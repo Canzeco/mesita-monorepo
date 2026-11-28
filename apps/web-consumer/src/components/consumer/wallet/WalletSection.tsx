@@ -260,8 +260,8 @@ export function WalletSection({
             themselves" dialog. With no card it is the tab's one row
             (MESITA-4765, D5). Not while the cards load. */}
         {creditsState !== "loading" ? (
-          <button type="button" onClick={() => setAddOpen(true)} className={cn(PAY_ROW, "bg-muted rounded-xl hover:bg-foreground/10")} data-wallet-add-card>
-            <span className={cn(PAY_THUMB, "bg-card text-foreground")} aria-hidden>
+          <button type="button" onClick={() => setAddOpen(true)} className={cn(PAY_ROW, "bg-card border-border hover:bg-muted rounded-xl border")} data-wallet-add-card>
+            <span className={cn(PAY_THUMB, "bg-muted text-foreground")} aria-hidden>
               <Plus className="h-4 w-4" strokeWidth={2.25} />
             </span>
             <span className={cn(PAY_ROW_TEXT, "min-w-0 flex-1 truncate")}>Add Loyalty Card</span>

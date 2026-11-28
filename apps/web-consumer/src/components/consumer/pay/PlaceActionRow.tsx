@@ -10,6 +10,9 @@ import { PlacePhoto } from "./pay-common";
 // arrow"; then "make the box and the gift separate boxes, both with
 // its own >", MESITA-4855): two boxes, 56px, Add Loyalty Card's height. The card opens the Loyalty Card. The photo
 // repeated behind the words before (MESITA-4839..4843).
+// WHITE, LIKE THE BALANCE (Pato, 2026-11-28, MESITA-5143: "wallet must have
+// a white background like the current balance"): a white card with a 1px
+// border, grey only on hover; the grey fill before.
 
 export function PlaceActionRow({
   name,
@@ -45,7 +48,7 @@ export function PlaceActionRow({
         disabled={disabled}
         aria-label={disabled ? `${name}. ${subtitle ?? "Ask Mesita support to use it."}` : `${name}, ${amount} in credits`}
         onClick={() => onOpen?.()}
-        className="bg-muted hover:bg-foreground/10 flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 max-[429px]:gap-2 max-[429px]:px-2 py-1.5 text-left transition disabled:cursor-default"
+        className="bg-card border-border hover:bg-muted border flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 max-[429px]:gap-2 max-[429px]:px-2 py-1.5 text-left transition disabled:cursor-default"
         data-loyalty-card
       >
         {/* A CARD'S SHAPE, the + chip's (Pato, 2026-11-24, MESITA-4855). */}
