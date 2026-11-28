@@ -95,10 +95,11 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         {balance || offers.length > 0 ? (
           <View style={styles.bottomStack} pointerEvents="none">
             {balance ? (
-              <View style={styles.balance} accessibilityLabel={`Credits ${balance}`}>
-                <Text style={styles.balanceWords}>Credits</Text>
-                <Text numberOfLines={1} style={[styles.balanceWords, styles.shrink]}>
-                  {balance}
+              // Reserve's size and type, black (MESITA-5144).
+              <View style={[styles.reserve, styles.balance]} accessibilityLabel={`Credits ${balance}`}>
+                <Icon strokeWidth={2} name="wallet" size={16} color={colors.onInk} />
+                <Text numberOfLines={1} style={[styles.reserveWord, styles.shrink]}>
+                  {`Credits ${balance}`}
                 </Text>
               </View>
             ) : null}
@@ -307,10 +308,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.vip,
   },
   premierWord: { ...text.sm, fontWeight: weight.semibold, color: colors.onPremier },
-  // rounded-lg, bg-neutral-950, px-2, h-8, 12 semibold white (MESITA-5136).
   bottomStack: { position: "absolute", left: STEP, right: STEP, bottom: STEP, gap: STEP },
-  balance: { height: BUTTON, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: STEP, paddingHorizontal: STEP, borderRadius: radius.lg, backgroundColor: colors.percentBox },
-  balanceWords: { ...text.xs, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.onInk },
+  // Reserve's box (styles.reserve), black (MESITA-5144).
+  balance: { backgroundColor: colors.percentBox },
   offerBox: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   offer: { flexGrow: 1, flexShrink: 1, flexBasis: 0, height: BUTTON, alignItems: "center", justifyContent: "center", paddingHorizontal: 3, borderRadius: radius.lg },
   // gap-0.5 from word to percent; the content row is measured, never squeezed.

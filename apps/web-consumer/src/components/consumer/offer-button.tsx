@@ -359,7 +359,7 @@ export function PremierPill({
  *  Search's four cells, two with a percent box, fit a 360px phone
  *  (MESITA-5131). The cells share the row, so the 3px shows only where the
  *  row is full. */
-const BANNER_CELL =
+export const BANNER_CELL =
   "pointer-events-auto relative flex min-w-0 items-center justify-center gap-1 px-[3px] font-sans text-xs font-semibold whitespace-nowrap focus-visible:ring-primary outline-none focus-visible:ring-2";
 
 /** The Search map card's top strip (MESITA-3444): the same slides on the
