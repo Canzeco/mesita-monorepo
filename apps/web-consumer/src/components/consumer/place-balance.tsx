@@ -69,3 +69,30 @@ export function PlaceBalanceChip({
     </span>
   );
 }
+
+/** CREDITS OVER PREPAY · PAY (Pato, 2026-11-28, MESITA-5140: "put credits
+ *  on top of prepay and pay. one black thing symmetrical to reserve button.
+ *  just a black box credits"). Home's photo: one black box the width of the
+ *  offer row and Reserve's height (CARD_BUTTON_BOX), "Credits" left, the
+ *  whole amount right, never cut. It replaces the top-right chip
+ *  (MESITA-5136) on Home; Search's thumb keeps the chip. In the flow: the
+ *  caller stacks it over the offers. Nothing when the guest has no credit. */
+export function PlaceBalanceBox({ placeId, className }: { placeId: string; className?: string }) {
+  const balances = usePlaceBalances();
+  const here = balances?.get(placeId);
+  if (!here) return null;
+  const amount = money(here.cents, here.currency);
+  return (
+    <span
+      className={cn(
+        "flex h-8 items-center justify-between gap-2 rounded-lg bg-neutral-950 px-2 font-sans text-xs font-semibold whitespace-nowrap text-white tabular-nums",
+        className,
+      )}
+      aria-label={`Credits ${amount}`}
+      data-card-balance
+    >
+      <span>Credits</span>
+      <span>{amount}</span>
+    </span>
+  );
+}

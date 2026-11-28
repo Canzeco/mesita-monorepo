@@ -76,33 +76,35 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         {showScores ? <ScoreLabel area={place.area ?? null} ad={ad} lane={place.lane ?? undefined} rank={rank} /> : null}
         {/* Premier at the photo's top-left, Save's width: (100% − 25) / 2
             (MESITA-5090, MESITA-5117). */}
-        {/* The guest's credit here at the top-right, a small black card
-            (MESITA-5136), at most the other half of the row. */}
-        {place.isPremier || balance ? (
+        {place.isPremier ? (
           <View style={styles.premierRow} pointerEvents="none">
-            {place.isPremier ? (
-              <View style={styles.premier}>
-                <PremierSeal size={16} color={colors.offerBox} check={colors.onInk} />
-                <Text style={styles.premierWord}>Premier</Text>
-              </View>
-            ) : (
-              <View style={styles.flex} />
-            )}
-            <View style={styles.balanceSlot}>
-              {balance ? (
-                <View style={styles.balance}>
-                  <Text numberOfLines={1} style={styles.balanceWords}>
-                    {balance}
-                  </Text>
-                </View>
-              ) : null}
+            <View style={styles.premier}>
+              <PremierSeal size={16} color={colors.offerBox} check={colors.onInk} />
+              <Text style={styles.premierWord}>Premier</Text>
             </View>
+            <View style={styles.flex} />
           </View>
         ) : null}
-        {/* Prepay left, Pay right, straight on the photo 8 in; each percent
-            in a small black box (MESITA-5123, MESITA-5128). Under 360 the two
-            stack, each the full width. */}
-        {offers.length > 0 ? <OfferRow offers={offers} /> : null}
+        {/* CREDITS OVER PREPAY · PAY (Pato, 2026-11-28, MESITA-5140: "put
+            credits on top of prepay and pay. one black thing symmetrical to
+            reserve button"): one black box the row's width and Reserve's
+            height, 8 over the offers, so it lines up with Reserve across the
+            card. Prepay left, Pay right, straight on the photo 8 in; each
+            percent in a small black box (MESITA-5123, MESITA-5128). Under 360
+            the two stack, each the full width. */}
+        {balance || offers.length > 0 ? (
+          <View style={styles.bottomStack} pointerEvents="none">
+            {balance ? (
+              <View style={styles.balance} accessibilityLabel={`Credits ${balance}`}>
+                <Text style={styles.balanceWords}>Credits</Text>
+                <Text numberOfLines={1} style={[styles.balanceWords, styles.shrink]}>
+                  {balance}
+                </Text>
+              </View>
+            ) : null}
+            {offers.length > 0 ? <OfferRow offers={offers} /> : null}
+          </View>
+        ) : null}
       </Pressable>
 
       <Pressable accessible={false} onPress={google ? onGenerate : onOpen} style={styles.info}>
@@ -306,10 +308,10 @@ const styles = StyleSheet.create({
   },
   premierWord: { ...text.sm, fontWeight: weight.semibold, color: colors.onPremier },
   // rounded-lg, bg-neutral-950, px-2, h-8, 12 semibold white (MESITA-5136).
-  balanceSlot: { flex: 1, flexDirection: "row", justifyContent: "flex-end" },
-  balance: { height: BUTTON, maxWidth: "100%", justifyContent: "center", paddingHorizontal: STEP, borderRadius: radius.lg, backgroundColor: colors.percentBox },
+  bottomStack: { position: "absolute", left: STEP, right: STEP, bottom: STEP, gap: STEP },
+  balance: { height: BUTTON, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: STEP, paddingHorizontal: STEP, borderRadius: radius.lg, backgroundColor: colors.percentBox },
   balanceWords: { ...text.xs, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.onInk },
-  offerBox: { position: "absolute", left: STEP, right: STEP, bottom: STEP, flexDirection: "row", flexWrap: "wrap", gap: 4 },
+  offerBox: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   offer: { flexGrow: 1, flexShrink: 1, flexBasis: 0, height: BUTTON, alignItems: "center", justifyContent: "center", paddingHorizontal: 3, borderRadius: radius.lg },
   // gap-0.5 from word to percent; the content row is measured, never squeezed.
   offerInner: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },

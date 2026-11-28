@@ -124,12 +124,13 @@ export function OfferButton({
  *  (measured), with 4px between the two, 3px inside each and inside each
  *  percent box, 2px from word to percent. Loosen any of them and it stops
  *  fitting. Under 360px the two stack, each the full width, never clipped. */
-export function OfferDisplay({ offers }: { offers: OfferInput | null | undefined }) {
+export function OfferDisplay({ offers, inline = false }: { offers: OfferInput | null | undefined; inline?: boolean }) {
   const boxes = cardOfferBoxes(offers);
   if (boxes.length === 0) return null;
   return (
     <p
-      className="pointer-events-none absolute right-2 bottom-2 left-2 z-10 m-0 flex flex-wrap gap-1"
+      // `inline`: in the caller's stack (Home's credits over it, MESITA-5140).
+      className={cn("pointer-events-none m-0 flex flex-wrap gap-1", inline ? null : "absolute right-2 bottom-2 left-2 z-10")}
       aria-label={boxes.map((b) => b.words).join(", ")}
       data-card-offer-display
     >
