@@ -60,6 +60,7 @@ import {
   placeReservePath,
   placeUpgradePath,
   reservationPath,
+  walletPlacePath,
 } from "@/lib/consumer-route-contract";
 import {
   apiListReservations,
@@ -261,6 +262,11 @@ export function useMemberPlaceActions(place: PlaceDetail): {
       const href = placeOffersPath(place.id, section);
       askOr(href, () => navigateTo(router, href, { motion: "drill" }))();
     },
+    // THE CREDITS BOX (MESITA-5142): the guest's Loyalty Card here, the
+    // Wallet's own page; signed out, Sign first, as Offers does.
+    onOpenCredits: askOr(walletPlacePath(place.id), () =>
+      navigateTo(router, walletPlacePath(place.id), { motion: "drill" }),
+    ),
   };
 
   const enriching =
