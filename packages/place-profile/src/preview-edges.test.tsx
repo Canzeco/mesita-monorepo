@@ -153,14 +153,17 @@ describe("member preview edges", () => {
     const saveAt = html.indexOf('aria-label="Add to favorites"');
     const contactAt = html.indexOf('aria-label="Contact"');
     const shareAt = html.indexOf('aria-label="Share"');
-    // Save · Maps · Contact · Share · Upgrade / Reserve · Offers (MESITA-4151).
+    // Save · Maps · Contact · Share · Upgrade / Reserve · Credits · Offers
+    // (MESITA-5142). No money read: Credits reads $0.00MX, never blank.
     const reserveAt = html.indexOf('aria-label="Reserve a table');
+    const creditsAt = html.indexOf('aria-label="Credits here: $0.00MX');
     expect(saveAt).toBeGreaterThan(-1);
     expect(directionsAt).toBeGreaterThan(saveAt);
     expect(contactAt).toBeGreaterThan(directionsAt);
     expect(shareAt).toBeGreaterThan(contactAt);
     expect(reserveAt).toBeGreaterThan(shareAt);
-    expect(offersAt).toBeGreaterThan(reserveAt);
+    expect(creditsAt).toBeGreaterThan(reserveAt);
+    expect(offersAt).toBeGreaterThan(creditsAt);
     expect(html).not.toContain("Save, Soon");
     expect(html).toContain("Menu");
     expect(html).not.toContain(">Products<");

@@ -143,6 +143,7 @@ function OfferWords({
   plain = false,
   full = false,
   bare = false,
+  inline = false,
   className,
 }: {
   slide: OfferSlide;
@@ -150,8 +151,19 @@ function OfferWords({
   plain?: boolean;
   full?: boolean;
   bare?: boolean;
+  inline?: boolean;
   className?: string;
 }) {
+  // ONE LINE IN A THIRD (MESITA-5142): the small-caps lead beside the words,
+  // "TOMORROW 14:30". The lead gives way first; the words never clip.
+  if (inline) {
+    return (
+      <span className={cn("absolute inset-0 flex items-center justify-center gap-1 px-1 leading-none whitespace-nowrap", className)}>
+        {slide.lead ? <span className="min-w-0 truncate type-meta font-bold tracking-wider uppercase opacity-90">{slide.lead}</span> : null}
+        <span className="shrink-0">{slide.pillShort}</span>
+      </span>
+    );
+  }
   // THE WORDS ALONE (Pato, 2026-11-28, MESITA-5096: "only focus on the
   // carousel … like the offers button"; "don't mention pay nor prepay"):
   // "5% to 10% Back", "10% to 30% Bonus" on the slide's own colour, no lead,
@@ -228,10 +240,13 @@ export function OfferTrack({
   plain,
   full,
   bare,
+  inline,
 }: {
   slides: OfferSlide[];
   index: number;
   previous: number | null;
+  /** One line, lead beside the words: the place screen's thirds (MESITA-5142). */
+  inline?: boolean;
   short?: boolean;
   /** The place screen's chips: the words alone, a 500ms slide (MESITA-4160). */
   plain?: boolean;
@@ -240,17 +255,18 @@ export function OfferTrack({
   /** The words alone, no lead or pill: Home's photo (MESITA-5096). */
   bare?: boolean;
 }) {
-  const inCls = plain ? "offer-in-slow" : "offer-in";
-  const outCls = plain ? "offer-out-slow" : "offer-out";
+  const slow = plain || inline;
+  const inCls = slow ? "offer-in-slow" : "offer-in";
+  const outCls = slow ? "offer-out-slow" : "offer-out";
   return (
     <span className="relative block h-full w-full overflow-hidden" aria-hidden>
       <style href="mesita-offer-slide" precedence="default">
         {OFFER_SLIDE_CSS}
       </style>
       {previous !== null ? (
-        <OfferWords key={`out-${slides[previous].key}-${index}`} slide={slides[previous]} short={short} plain={plain} full={full} bare={bare} className={outCls} />
+        <OfferWords key={`out-${slides[previous].key}-${index}`} slide={slides[previous]} short={short} plain={plain} full={full} bare={bare} inline={inline} className={outCls} />
       ) : null}
-      <OfferWords key={`in-${slides[index].key}`} slide={slides[index]} short={short} plain={plain} full={full} bare={bare} className={previous !== null ? inCls : undefined} />
+      <OfferWords key={`in-${slides[index].key}`} slide={slides[index]} short={short} plain={plain} full={full} bare={bare} inline={inline} className={previous !== null ? inCls : undefined} />
     </span>
   );
 }

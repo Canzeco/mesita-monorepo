@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
@@ -9,11 +9,14 @@ import { RemoveSaved } from "@/components/remove-saved";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { colors, pressedStyle, radius, space, weight } from "@/theme";
 import { formatPlacePriceChip } from "@/generated/shared/lib/place-price";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatCompactCount, formatDistanceKm, formatRating } from "@/generated/shared/lib/format";
 import { toAmPm } from "@/generated/shared/lib/place-time";
+import { DEFAULT_CURRENCY, moneyLabel } from "@/generated/shared/lib/money";
+import { rowOfferSlides } from "@/generated/shared/lib/offers";
+import { reserveTimes } from "@/generated/shared/lib/reserve-times";
 
 import { getPlaceDetail } from "../api";
 import { MenuTab } from "./menu-panel";
@@ -28,6 +31,8 @@ type Nav = {
   onReport: () => void;
   onReserve: () => void;
   onOffers: () => void;
+  /** The Credits box: the guest's Loyalty Card at this place. */
+  onCredits: () => void;
   onBack: () => void;
   saved: boolean;
   onSave: () => void;
@@ -51,7 +56,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   return <PlaceView place={query.data} center={center} {...nav} />;
 }
 
-export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact, onReport, onReserve, onOffers, onBack, saved, onSave }: Nav & { place: PlaceDetail; center?: { lat: number; lng: number } | null }) {
+export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact, onReport, onReserve, onOffers, onCredits, onBack, saved, onSave }: Nav & { place: PlaceDetail; center?: { lat: number; lng: number } | null }) {
   const width = useWindowDimensions().width;
   const [tab, setTab] = useState<Tab>("Overview");
   const [photo, setPhoto] = useState(0);
@@ -62,6 +67,14 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
   const distance = kmBetween(center, place);
   const reserveOn = place.reservations_enabled === true;
   const offersOn = (place.money?.sell.length ?? 0) > 0;
+  const { tick, tenMin } = useRowTick();
+  const times = useMemo(() => (reserveOn && tenMin !== null ? reserveTimes(place, tenMin * TEN_MIN) : []), [place, reserveOn, tenMin]);
+  const offers = useMemo(() => rowOfferSlides(place.money), [place.money]);
+  // The web's row beat (offer-slides.tsx): each box changes every 2s, Reserve
+  // on the even ticks and Offers on the odd, a second apart.
+  const time = times.length > 0 ? times[Math.floor(tick / 2) % times.length] : null;
+  const offer = offers.length > 0 ? offers[Math.floor((tick + 1) / 2) % offers.length] : null;
+  const credits = moneyLabel(place.money?.balance?.spendable_cents ?? 0, place.money?.currency || place.currency || DEFAULT_CURRENCY);
   const share = () => void Share.share({ message: `${place.name}\nhttps://mesita.ai/place/${place.id}` });
   const maps = () => {
     if (place.lat == null || place.lng == null) return;
@@ -104,16 +117,42 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
         <Black label="Share" icon="share-2" onPress={share} />
         <Black label="Upgrade" icon="rocket" onPress={() => void Linking.openURL(`https://mesita.ai/place/${place.id}/upgrade`)} />
       </View>
+      {/* THREE BOXES (Pato, 2026-11-28, MESITA-5142: "Reserve. Credits.
+          Offers. 3 boxes."): the web's row (ProfileActions.tsx) in thirds,
+          each the black box with the glyph and word on top and its value in
+          a small inner box under them: Reserve's next time in red, the
+          guest's credit here in white ("$0.00MX" signed out), the offer in
+          its own colour. Credits opens the Loyalty Card. */}
       <View style={styles.split}>
-        <Pressable accessibilityRole="button" onPress={() => (reserveOn ? onReserve() : Alert.alert("Reserve", "This place doesn't offer reservations."))} style={styles.half}>
-          <Icon strokeWidth={2.25} name="calendar" size={16} color={colors.onInk} />
-          <Text role="label" tone="onInk">Reserve</Text>
-          <Text role="caption" tone="onInk" style={styles.off}>{reserveOn ? "" : "Off"}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => (offersOn ? onOffers() : Alert.alert("Offers", "This place has no offers right now."))} style={styles.half}>
-          <Text role="label" tone="onInk">Offers</Text>
-          <Text role="caption" tone="onInk" style={styles.off}>{offersOn ? "" : "Off"}</Text>
-        </Pressable>
+        <Third
+          icon="calendar-check"
+          word="Reserve"
+          label={reserveOn ? `Reserve a table${time ? `, from ${time.day} ${time.time}` : ""}` : "Reserve, off: this place doesn't offer reservations"}
+          onPress={() => (reserveOn ? onReserve() : Alert.alert("Reserve", "This place doesn't offer reservations."))}
+          chip={reserveOn ? styles.reserveChip : styles.offChip}
+          tone={reserveOn ? "onInk" : "onInkSoft"}
+          lead={time?.day}
+          value={reserveOn ? (time?.time ?? "") : "Off"}
+        />
+        <Third
+          icon="wallet"
+          word="Credits"
+          label={`Credits here: ${credits}. Opens your Loyalty Card.`}
+          onPress={onCredits}
+          chip={styles.creditsChip}
+          tone="ink"
+          value={credits}
+          wraps
+        />
+        <Third
+          icon="tag"
+          word="Offers"
+          label={offersOn ? `Offers${offer ? `: ${offer.spoken}` : ""}` : "Offers, off: this place has no offers"}
+          onPress={() => (offersOn ? onOffers() : Alert.alert("Offers", "This place has no offers right now."))}
+          chip={offer ? (offer.section === "cashback" ? styles.payChip : styles.prepayChip) : styles.offChip}
+          tone={offer ? (offer.section === "cashback" ? "onPay" : "onPrepay") : "onInkSoft"}
+          value={offer ? offer.pillShort : offersOn ? "" : "Off"}
+        />
       </View>
       <RemoveSaved
         name={drop ? place.name : null}
@@ -175,6 +214,70 @@ function Black({ label, icon, onPress }: { label: string; icon: "heart" | "heart
   );
 }
 
+const TEN_MIN = 600_000;
+
+/** The row's 1s tick and the clock in ten-minute steps; null until the
+ *  first tick, as the web's server render. */
+function useRowTick(): { tick: number; tenMin: number | null } {
+  const [state, setState] = useState<{ tick: number; tenMin: number | null }>({ tick: 0, tenMin: null });
+  useEffect(() => {
+    const step = () => setState((s) => ({ tick: s.tick + 1, tenMin: Math.floor(Date.now() / TEN_MIN) }));
+    const first = setTimeout(step, 0);
+    const id = setInterval(step, 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
+  }, []);
+  return state;
+}
+
+/** One third of the row: the glyph and word over the value's inner box. The
+ *  value is one line and shrinks to fit; Credits' amount may take two lines
+ *  and is never cut. */
+function Third({
+  icon,
+  word,
+  label,
+  onPress,
+  chip,
+  tone,
+  lead,
+  value,
+  wraps = false,
+}: {
+  icon: "calendar-check" | "wallet" | "tag";
+  word: string;
+  label: string;
+  onPress: () => void;
+  chip: StyleProp<ViewStyle>;
+  tone: "onInk" | "onInkSoft" | "ink" | "onPay" | "onPrepay";
+  lead?: string;
+  value: string;
+  wraps?: boolean;
+}) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.third, pressed && pressedStyle]}>
+      <View style={styles.thirdHead}>
+        <Icon strokeWidth={2.25} name={icon} size={16} color={colors.onInk} />
+        <Text role="button" tone="onInk" numberOfLines={1}>{word}</Text>
+      </View>
+      <View style={[styles.chip, chip]}>
+        {lead ? <Text role="meta" tone={tone} numberOfLines={1} style={styles.lead}>{lead}</Text> : null}
+        <Text
+          role="button"
+          tone={tone}
+          numberOfLines={wraps ? 2 : 1}
+          adjustsFontSizeToFit={!wraps}
+          style={[styles.value, wraps && styles.wraps]}
+        >
+          {value}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
 export function Row({ label, onPress }: { label: string; onPress?: () => void }) {
   return (
     <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => [styles.row, pressed && onPress && pressedStyle]}>
@@ -198,8 +301,17 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg },
   black: { flex: 1, backgroundColor: colors.ink, borderRadius: radius["2xl"], minHeight: 64, alignItems: "center", justifyContent: "center", gap: 4 },
   split: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg },
-  half: { flex: 1, backgroundColor: colors.ink, borderRadius: radius["2xl"], minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
-  off: { opacity: 0.7 },
+  third: { flex: 1, minWidth: 0, backgroundColor: colors.ink, borderRadius: radius["2xl"], minHeight: 64, padding: 6, gap: space.xs },
+  thirdHead: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xs },
+  chip: { flex: 1, minHeight: 24, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xs, paddingHorizontal: space.xs },
+  reserveChip: { backgroundColor: colors.reserve },
+  creditsChip: { backgroundColor: colors.paper },
+  payChip: { backgroundColor: colors.pay },
+  prepayChip: { backgroundColor: colors.prepay },
+  offChip: { backgroundColor: colors.onPhotoFill },
+  lead: { flexShrink: 1, textTransform: "uppercase" },
+  value: { flexShrink: 0, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
+  wraps: { flexShrink: 1, textAlign: "center" },
   tabs: { flexDirection: "row", borderBottomWidth: 1, borderColor: colors.border },
   tab: { flex: 1, alignItems: "center", paddingVertical: space.md },
   tabLine: { position: "absolute", left: space.md, right: space.md, bottom: 0, height: 2, backgroundColor: colors.distance },
