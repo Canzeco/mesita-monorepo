@@ -194,6 +194,8 @@ export function RailCard({
               reserveHref={placeReservePath(place.slug || place.id)}
               offerHref={placeHref(place.slug || place.id)}
               premier={premier}
+              // All black on the map (MESITA-5141): no cell reads as a pin.
+              mono
               className="gap-0"
               cellClassName={RAIL_CARD_STRIP}
             />
