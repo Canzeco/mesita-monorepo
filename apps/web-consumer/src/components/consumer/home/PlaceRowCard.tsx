@@ -20,7 +20,7 @@ import { PlaceFactsLines } from "./place-facts";
 import { ordinal } from "@/lib/catalog-modes";
 import { notePremierAd } from "@/lib/premier-ads";
 import { PremierAdBeacon } from "@/components/consumer/PremierAdBeacon";
-import { PlaceBalanceChip } from "@/components/consumer/place-balance";
+import { PlaceBalanceBox } from "@/components/consumer/place-balance";
 
 /** Four significant digits (MESITA-4450: Popularity runs into the tens,
  *  Proximity can sit under 0.01); under 0.0001 in scientific form so a
@@ -244,10 +244,16 @@ export function PlaceRowCard({
             </div>
           )}
           {isPremierPlace(place) ? <PremierPill placement="top" /> : null}
-          {/* The guest's credit here at the top-right (MESITA-5136). */}
-          {google ? null : <PlaceBalanceChip placeId={place.id} />}
-          {/* Prepay left, Pay right along the photo's bottom (MESITA-5123). */}
-          <OfferDisplay offers={google || !place.offers ? null : ({ ...place.offers, vouchers_on_sale: place.vouchers_on_sale } as OfferInput)} />
+          {/* CREDITS OVER PREPAY · PAY (Pato, 2026-11-28, MESITA-5140: "one
+              black thing symmetrical to reserve button"): the guest's credit
+              here, one black box Reserve's height, 8px over the offer row,
+              so it lines up with Reserve across the card. It was a chip at
+              the photo's top-right (MESITA-5136). Prepay left, Pay right
+              along the photo's bottom (MESITA-5123). */}
+          <span className="pointer-events-none absolute right-2 bottom-2 left-2 z-10 flex flex-col gap-2" data-card-bottom>
+            {google ? null : <PlaceBalanceBox placeId={place.id} />}
+            <OfferDisplay inline offers={google || !place.offers ? null : ({ ...place.offers, vouchers_on_sale: place.vouchers_on_sale } as OfferInput)} />
+          </span>
           {showScores ? (
             <ScoreLabel area={place.area} ad={ad} lane={place.lane} rank={rank} />
           ) : null}
