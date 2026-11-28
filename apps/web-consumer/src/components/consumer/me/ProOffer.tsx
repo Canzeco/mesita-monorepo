@@ -25,8 +25,8 @@ export const PRO_INK = { color: "var(--brand-pink-600)" } as const;
 /** Mesita Pro (MESITA-4385, cleaned in MESITA-4388, Pato: "chill out with
  *  your fucking shadows and ilumaination..its just a fucking subscription.
  *  make stuff cleaner"): the Me card's hairline border, no shadow; a pink
- *  band with the name and price; then two boxes (Pro's reservations per month,
- *  Better prepay rates Soon) and the action the guest's plan calls for
+ *  band with the name and price; then boxes (Pro's reservations per month,
+ *  then Better prepay rates and MCP connector, both Soon) and the action the guest's plan calls for
  *  (`children`). */
 export function ProOffer({
   current,
@@ -67,11 +67,12 @@ export function ProOffer({
         </p>
       </div>
       <div className="bg-card flex flex-col gap-3 p-4">
-        {/* Two boxes, Pato's words (MESITA-4388: "just two boxes"): Pro's
-            reservations per month, and Better prepay rates, Soon (MESITA-5007;
-            the MCP connector before it). */}
+        {/* Boxes (MESITA-4388: "just two boxes"): Pro's reservations per
+            month across the top, then one box per Soon perk side by side:
+            Better prepay rates (MESITA-5007) and the MCP connector
+            (MESITA-5135). */}
         <div className="grid grid-cols-2 gap-2">
-          <div className="bg-muted rounded-xl px-3 py-2.5">
+          <div className="bg-muted col-span-2 rounded-xl px-3 py-2.5">
             <p className="text-xl font-bold tabular-nums" style={PRO_INK}>
               {PRO_RESERVATIONS_PER_MONTH}
             </p>
@@ -79,15 +80,17 @@ export function ProOffer({
               reservations per month
             </p>
           </div>
-          <div className="bg-muted rounded-xl px-3 py-2.5">
-            <p className="text-xl font-bold" style={PRO_INK}>
-              Better
-            </p>
-            <p className="text-muted-foreground type-label">
-              prepay rates ·{" "}
-              <span className="text-foreground font-semibold">Soon</span>
-            </p>
-          </div>
+          {words.soonPerks?.map(([big, rest]) => (
+            <div key={big} className="bg-muted rounded-xl px-3 py-2.5">
+              <p className="text-xl font-bold" style={PRO_INK}>
+                {big}
+              </p>
+              <p className="text-muted-foreground type-label">
+                {rest} ·{" "}
+                <span className="text-foreground font-semibold">Soon</span>
+              </p>
+            </div>
+          ))}
         </div>
         {children}
       </div>

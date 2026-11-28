@@ -19,9 +19,9 @@ import {
 const view = (over: Partial<GuestPlanView> = {}): GuestPlanView => ({
   plan: "free",
   granted: false,
-  // Free 10, Pro 30 since MESITA-5007.
-  cap: 10,
-  used: 10,
+  // Free 3, Pro 10 since MESITA-5135.
+  cap: 3,
+  used: 3,
   price_cents: 100,
   currency: "usd",
   paid_until: null,
@@ -34,15 +34,15 @@ const view = (over: Partial<GuestPlanView> = {}): GuestPlanView => ({
 describe("offerPro", () => {
   it("offers Pro to a Free guest with none left and no operator cap", () => {
     expect(offerPro(view())).toBe(true);
-    expect(offerPro(view({ used: 29 }))).toBe(true);
+    expect(offerPro(view({ used: 9 }))).toBe(true);
   });
   it("never offers Pro when Pro would not help", () => {
-    expect(offerPro(view({ plan: "premium", cap: 30, used: 30 }))).toBe(false);
+    expect(offerPro(view({ plan: "premium", cap: 10, used: 10 }))).toBe(false);
     expect(
-      offerPro(view({ plan: "premium", granted: true, cap: 30, used: 30 })),
+      offerPro(view({ plan: "premium", granted: true, cap: 10, used: 10 })),
     ).toBe(false);
     expect(offerPro(view({ cap_override: true }))).toBe(false);
-    expect(offerPro(view({ used: 30 }))).toBe(false);
+    expect(offerPro(view({ used: 10 }))).toBe(false);
     expect(offerPro(view({ used: 2 }))).toBe(false);
     expect(offerPro(view({ cap_lifted: true }))).toBe(false);
   });
@@ -150,7 +150,7 @@ describe("returnOutcome", () => {
     expect(
       returnOutcome({
         ...s,
-        view: view({ plan: "premium", cap: 30, confirmed: "paid" }),
+        view: view({ plan: "premium", cap: 10, confirmed: "paid" }),
       }),
     ).toEqual({ kind: "paid" });
     expect(
@@ -160,7 +160,7 @@ describe("returnOutcome", () => {
       kind: "check_failed",
     });
     expect(
-      returnOutcome({ ...s, view: view({ plan: "premium", cap: 30 }) }),
+      returnOutcome({ ...s, view: view({ plan: "premium", cap: 10 }) }),
     ).toEqual({ kind: "paid" });
     expect(returnOutcome({ ...s, view: view() })).toEqual({
       kind: "check_failed",
@@ -171,7 +171,7 @@ describe("returnOutcome", () => {
     expect(
       returnOutcome({
         ...base,
-        view: view({ plan: "premium", cap: 30, used: 4 }),
+        view: view({ plan: "premium", cap: 10, used: 4 }),
       }),
     ).toEqual({ kind: "form" });
   });

@@ -25,8 +25,8 @@ export type PlanRowWords = {
   price: string;
   /** The one capability. */
   perk: string;
-  /** A perk not built yet, under the capability with a Soon pill. */
-  soonPerk?: string;
+  /** Perks not built yet, each with a Soon mark: [big word, the rest]. */
+  soonPerks?: ReadonlyArray<readonly [string, string]>;
 };
 
 /** "$2" for whole dollars, "$2.50" otherwise. */
@@ -55,7 +55,12 @@ export const PLAN_ROWS: Record<GuestPlan, PlanRowWords> = {
     perk: `${PRO_RESERVATIONS_PER_MONTH} reservations per month`,
     // Better prepay rates in place of MCP (Pato, 2026-11-26, MESITA-5007:
     // "write better prepay rates as fake perk"): nothing grants it yet, so
-    // it keeps the Soon mark MCP had.
-    soonPerk: "Better prepay rates",
+    // it keeps the Soon mark MCP had. The MCP connector is back beside it,
+    // also Soon (Pato, 2026-11-28, MESITA-5135: "both keep better prepayment
+    // rates as Soon; and also MCP connector as Soon").
+    soonPerks: [
+      ["Better", "prepay rates"],
+      ["MCP", "connector"],
+    ],
   },
 };
