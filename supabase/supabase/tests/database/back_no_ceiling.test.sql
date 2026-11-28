@@ -17,6 +17,9 @@ insert into public.places (id, slug, state, content_state, currency)
 values ('00000000-0000-4000-8000-000000014728', 'mesita-4728-probe', 'active', 'generating', 'MXN');
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014728', '00000000-0000-4000-8000-0000000c4728', 'owner', 'draft-2026-11', repeat('0', 64));
+-- MESITA-5134: Cashback needs a charging Stripe account (the extended guard).
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
+values ('00000000-0000-4000-8000-000000014728', 'acct_test_4728', false, true);
 insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000014728', true);
 
 -- A MX$50,000 bill (MX$49,000 by card, MX$1,000 cash) plus a MX$1,000 tip

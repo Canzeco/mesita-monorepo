@@ -103,6 +103,8 @@ function world() {
     // Google type the category gate admits, and no other row (MESITA-2974, MESITA-4576).
     membership: Object.keys(GOOGLE_TYPE_SUPER).sort().filter((slug) => familiesForGoogleType(slug).length > 0).map((slug) => ({ slug, enabled: true })) as { slug: string; enabled: boolean }[],
     failSql: null as Got | null,
+    // The cloud cashback_defaults row (MESITA-5134), equal to the landing's OFFER_NUMBERS.
+    offers: [{ returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 }] as Record<string, number>[],
   };
 }
 type World = ReturnType<typeof world>;
@@ -171,7 +173,7 @@ function ioFor(w: World): Io & { calls: string[] } {
     return Promise.resolve({ code: 1, stdout: "", stderr: `unexpected git call: ${a}` });
   };
   const functions = () => Promise.resolve(w.failFunctions ?? ok(w.cloud));
-  const sql = (_query: string) => Promise.resolve(w.failSql ?? ok(w.membership));
+  const sql = (query: string) => Promise.resolve(query.includes("cashback_defaults") ? ok(w.offers) : w.failSql ?? ok(w.membership));
   return { github, git, functions, sql, now: NOW, calls };
 }
 
@@ -190,6 +192,7 @@ Deno.test("a clean pipeline passes, and every check ran", async () => {
     ["edge-functions", true],
     ["bot-prs", true],
     ["catalog-membership", true],
+    ["offer-numbers", true],
   ]);
   assertStringIncludes(render(r, NOW), "**PASS**");
 });
@@ -235,6 +238,9 @@ const CASES: [string, (w: World) => void, string][] = [
   ["a row for a Google type the gate refuses", (w) => w.membership.push({ slug: "beauty_salon", enabled: true }), "PA-MEMBERSHIP-DRIFT:gate"],
   // MESITA-4576: the table is the allow-list; a switched-off leftover is not-allowed data again.
   ["a switched-off row for a type the gate refuses", (w) => w.membership.push({ slug: "hotel", enabled: false }), "PA-MEMBERSHIP-DRIFT:gate"],
+  // MESITA-5134: an Admin save of the package that the landing did not follow.
+  ["a live package the landing does not print", (w) => (w.offers[0].big_bonus_bps = 3000), "PA-OFFER-DRIFT:landing"],
+  ["no cashback_defaults row in the cloud", (w) => (w.offers = []), "PA-OFFER-DRIFT:missing"],
 ];
 
 for (const [name, mutate, code] of CASES) {

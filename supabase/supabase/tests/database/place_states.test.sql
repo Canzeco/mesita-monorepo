@@ -1,6 +1,7 @@
 -- MESITA-3589 — the Place states of Main §10, the money and legal guards.
 -- The Loyalty Cards Agreement is EF-only and one live per place; Loyalty Cards
--- On needs it; the vouchers and Mesita Prepayments (MESITA-3597) need Loyalty Cards;
+-- On needs it; since MESITA-5134 each voucher is its own switch and needs the
+-- agreement itself (Cashback, loyalty_cards, no longer gates it);
 -- ending the contract turns Loyalty Cards and the
 -- vouchers off; and Loyalty Cards Off never stops a guest spending credit
 -- they already hold (a credit-only bill still settles).
@@ -40,7 +41,7 @@ insert into public.place_payment_settings (place_id) values ('00000000-0000-4000
 
 select throws_ok(
   $$update public.place_payment_settings set voucher_200 = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
-  '23514', null, 'a voucher On without Loyalty Cards is refused');
+  '23514', null, 'a voucher On without a signed agreement is refused (MESITA-5134)');
 
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000013589', '00000000-0000-4000-8000-0000000b3589', 'owner', 'draft-2026-11', repeat('0', 64));
@@ -50,9 +51,9 @@ select throws_ok(
     values ('00000000-0000-4000-8000-000000013589', '00000000-0000-4000-8000-0000000b3589', 'owner', 'draft-2026-11', repeat('0', 64))$$,
   '23505', null, 'a place has one live contract');
 
-select throws_ok(
-  $$update public.place_payment_settings set prepayments = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
-  '23514', null, 'Mesita Prepayments On without Loyalty Cards is refused (MESITA-3597)');
+select lives_ok(
+  $$update public.place_payment_settings set prepayments = true, voucher_200 = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
+  'signed: a voucher turns on without Cashback, each offer its own switch (MESITA-5134)');
 
 select lives_ok(
   $$update public.place_payment_settings set loyalty_cards = true, prepayments = true, voucher_200 = true
@@ -79,11 +80,11 @@ select is(
   (select (loyalty_cards, prepayments, voucher_200)::text from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000013589'),
   '(f,f,f)', 'ending the contract turns Loyalty Cards, Mesita Prepayments and the vouchers off');
 select throws_ok(
-  $$update public.place_payment_settings set loyalty_cards = false, prepayments = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
-  '23514', null, 'Mesita Prepayments stays Off while Loyalty Cards is Off');
+  $$update public.place_payment_settings set prepayments = true, voucher_200 = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
+  '23514', null, 'an ended agreement does not let a voucher back on');
 select ok(
-  (select prepayments = false from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000013589'),
-  'the refused update left Mesita Prepayments Off');
+  (select prepayments = false and voucher_200 = false from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000013589'),
+  'the refused update left the vouchers and Mesita Prepayments Off');
 select throws_ok(
   $$update public.place_payment_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
   '23514', null, 'an ended contract does not let Loyalty Cards back on');

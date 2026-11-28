@@ -18,8 +18,8 @@ const OFFER: PlaceMoney = {
   sell: ["voucher_200", "voucher_1000"],
   unavailable: { voucher_5000: "not_yet", voucher_welcome: "used" },
   catalog: {
-    voucher_200: { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 3600 },
-    voucher_1000: { price_cents: 100000, bonus_cents: 20000, credit_cents: 120000, available_after_sec: 3600 },
+    voucher_200: { price_cents: 10000, bonus_cents: 1000, credit_cents: 11000, available_after_sec: 10800 },
+    voucher_1000: { price_cents: 100000, bonus_cents: 15000, credit_cents: 115000, available_after_sec: 10800 },
   },
   balance: { available_cents: 22000, pending_cents: 10000, held_cents: 0, spendable_cents: 22000 },
 };
@@ -88,8 +88,9 @@ describe("Vouchers tab", () => {
     expect(pesos(22000, "mxn")).toBe("$220.00MX");
     expect(pesos(120000, "mxn")).toBe("$1,200.00MX");
     expect(pesos(1050, "mxn")).toBe("$10.50MX");
-    expect(row(render(OFFER), "voucher_1000").replace(/<[^>]+>/g, "")).toContain("Pay $1,000 · Get $1,200");
-    expect(row(render(OFFER), "voucher_1000")).toContain("+20%");
+    expect(row(render(OFFER), "voucher_1000").replace(/<[^>]+>/g, "")).toContain("Pay $1,000 · Get $1,150");
+    expect(row(render(OFFER), "voucher_1000")).toContain("+15%");
+    expect(row(render(OFFER), "voucher_200").replace(/<[^>]+>/g, "")).toContain("Pay $100 · Get $110");
   });
 
   it("the pending time is the server's; a bad one is no time (MESITA-4224)", () => {

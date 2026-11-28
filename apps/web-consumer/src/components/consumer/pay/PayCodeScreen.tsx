@@ -551,7 +551,13 @@ export function PayCodeScreen({ from }: { from: string | null }) {
           {bill.tip_cents > 0
             ? line(bill.bill_cents ? `Tip · ${Math.round((bill.tip_cents * 100) / bill.bill_cents)}%` : "Tip", m(bill.tip_cents))
             : null}
-          {q.cashback_cents > 0 ? line(q.cashback_capped ? "Cashback (maximum)" : `${q.cashback_bps / 100}% Cashback`, `+${m(q.cashback_cents)}`, true) : null}
+          {/* THE CASHBACK AS AN AMOUNT (MESITA-5134): the server's, worked out
+              from the part paid outside credits; none when credits paid it all. */}
+          {q.cashback_cents > 0
+            ? line(q.cashback_capped ? "Cashback (maximum)" : `${q.cashback_bps / 100}% Cashback`, `${m(q.cashback_cents)} back`, true)
+            : q.credit_cents > 0 && q.outside_cents === 0
+              ? line("Cashback", "No cashback: credits paid the whole bill")
+              : null}
         </dl>
       </LocalDialog>
     </section>

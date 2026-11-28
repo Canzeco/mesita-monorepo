@@ -12,7 +12,7 @@ import { moneyText } from "./pay.ts";
 import { MESITA_FEE_BPS_VOUCHER, MIN_CHARGE_CENTS, MONEY_CURRENCY, VOUCHER_CATALOG, type VoucherBonusBps, voucherBonusCents, voucherFeeCents, currencyForCountry, voucherPriceCents } from "./money.ts";
 import { readCashbackRates, voucherBonusFrom } from "./cashback.ts";
 import type { MoneyCode } from "./money-codes.ts";
-import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey, moneyState, type VoucherReason } from "./money-state.ts";
+import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey, moneyState, previewVoucher, type VoucherReason } from "./money-state.ts";
 import { type AccountRow, type PaymentSettings, readAccount, readSettings } from "./payments.ts";
 import { readMoneyConfig } from "./money-config.ts";
 import { readVipStanding, type VipGuestRow } from "./consumer-doc.ts";
@@ -56,12 +56,59 @@ export type VoucherOffer = {
   /** The signed-in guest's credit at this place; null when anonymous. */
   balance: PlaceBalance | null;
   paused: boolean;
+  /** MESITA-5134: the one Prepay flag (moneyState's, plus the admin pause
+   *  and the Credits Limit): false hides every Prepay row; Pay stays. */
+  vouchers_on_sale: boolean;
+  /** Why vouchers_on_sale is false, or null when it is true: `off` (no
+   *  voucher switched on), `stripe` (Stripe not charging, or card payments
+   *  off), `paused` (the admin pause), `limit` (the Credits Limit is reached). */
+  vouchers_paused: VouchersPaused;
+  /** The one voucher a preview shows: PREVIEW_ORDER's first in `sell` (this
+   *  guest's), or null (MESITA-5134). */
+  preview_voucher: MoneyVoucherKey | null;
 };
+
+export type VouchersPaused = "off" | "stripe" | "paused" | "limit" | null;
+
+/** Room under the place's Credits Limit: what guests hold now (money in
+ *  flight included, wallet_place_outstanding) and the limit; null when the
+ *  read failed (the buy door re-checks, so the page still offers). */
+export type CreditRoom = { outstandingCents: number; limitCents: number | null } | null;
+
+/** The one Prepay flag and its reason (MESITA-5134). Pure: `state` is
+ *  moneyState's, `lines` the catalog in the place's currency. `off` when no
+ *  voucher is switched on here (each is its own switch; Cashback never
+ *  counts); `stripe` when one is but nothing sells (Stripe not charging,
+ *  card payments off, the fee hold). Under the limit means the cheapest
+ *  voucher on sale still fits. */
+export function vouchersOnSale(
+  state: { vouchers_on_sale: boolean; sell: readonly MoneyVoucherKey[]; unavailable: Partial<Record<MoneyVoucherKey, VoucherReason>> },
+  paused: boolean,
+  room: CreditRoom,
+  lines: Record<MoneyVoucherKey, VoucherCatalogLine>,
+): { vouchers_on_sale: boolean; vouchers_paused: VouchersPaused } {
+  if (!state.vouchers_on_sale) {
+    const switchedOn = SELLING_VOUCHERS.some((k) => state.sell.includes(k) || (state.unavailable[k] !== undefined && state.unavailable[k] !== "off"));
+    return { vouchers_on_sale: false, vouchers_paused: switchedOn ? "stripe" : "off" };
+  }
+  if (paused) return { vouchers_on_sale: false, vouchers_paused: "paused" };
+  if (room) {
+    const credits = state.sell.filter((k) => k !== "voucher_vip").map((k) => lines[k].credit_cents);
+    const cheapest = credits.length ? Math.min(...credits) : 0;
+    if (room.limitCents === null || room.outstandingCents + cheapest > room.limitCents) {
+      return { vouchers_on_sale: false, vouchers_paused: "limit" };
+    }
+  }
+  return { vouchers_on_sale: true, vouchers_paused: null };
+}
+
+/** The four vouchers a place can switch on (VIP stays off). */
+const SELLING_VOUCHERS: readonly MoneyVoucherKey[] = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
 
 /** The catalog in one currency (MESITA-3914); a currency without voucher
  *  prices gets the pesos' lines, and buyRefusal refuses every buy there.
- *  `bonus`: the place's picked bonus per voucher (MESITA-4764); absent, the
- *  catalog's defaults. */
+ *  `bonus`: the package's bonus per voucher (the cashback_defaults row,
+ *  MESITA-5134); absent, the catalog's fallbacks. */
 export function catalogLines(currency: string = MONEY_CURRENCY, bonus?: VoucherBonusBps | null): Record<MoneyVoucherKey, VoucherCatalogLine> {
   const cur = voucherPriceCents("voucher_200", currency) === null ? MONEY_CURRENCY : currency;
   return Object.fromEntries(
@@ -101,8 +148,11 @@ export type OfferInput = {
   perVisitUsed?: Partial<Record<PerVisitVoucher, boolean>>;
   /** The place has a place code, so the waiter's charge can open (MESITA-3545). */
   hasPlaceCode?: boolean;
-  /** The place's picked voucher bonuses (MESITA-4764); absent reads the defaults. */
+  /** The package's voucher bonuses (MESITA-5134); absent reads the fallbacks. */
   voucherBonus?: VoucherBonusBps;
+  /** Room under the place's Credits Limit (MESITA-5134); absent or null
+   *  reads as room enough. */
+  room?: CreditRoom;
 };
 
 /** This guest's own block on one voucher at one place, or null: Welcome
@@ -136,6 +186,16 @@ export function offerFrom(i: OfferInput): VoucherOffer {
       else sell.push(k);
     }
   }
+  // WELCOME IN SMALL'S PLACE (MESITA-5134): Welcome is the guest's first
+  // Small, so while it is on sale to this guest Small is not, and a basket
+  // holds Welcome or Small, never both. Signed out reads unbought. Where the
+  // place has Welcome off (or this guest used it), Small sells as usual.
+  if (sell.includes("voucher_welcome") && sell.includes("voucher_200")) {
+    sell.splice(sell.indexOf("voucher_200"), 1);
+    unavailable.voucher_200 = "welcome_first";
+  }
+  const catalog = catalogLines(i.currency, i.voucherBonus);
+  const onSale = vouchersOnSale(state, i.paused, i.room ?? null, catalog);
   // The guest's offer carries the voucher switches alone; the Mesita Payments switch
   // (MESITA-3396) is already folded into the mark.
   const vouchers = Object.fromEntries(MONEY_VOUCHER_KEYS.map((k) => [k, i.settings[k] === true])) as Record<MoneyVoucherKey, boolean>;
@@ -149,9 +209,11 @@ export function offerFrom(i: OfferInput): VoucherOffer {
     vouchers,
     sell,
     unavailable,
-    catalog: catalogLines(i.currency, i.voucherBonus),
+    catalog,
     balance: i.balance,
     paused: i.paused,
+    ...onSale,
+    preview_voucher: onSale.vouchers_on_sale ? previewVoucher(sell) : null,
   };
 }
 
@@ -225,10 +287,16 @@ export type GuestBlocks = { welcomeUsed: boolean; perVisitUsed: Partial<Record<P
 /** The vouchers a place's list row sells, minus this guest's own blocks
  *  (MESITA-4207): Home's and Search's chips agree with the place screen's
  *  Offers. No blocks (anonymous, or a place the guest never bought at)
- *  leaves the place's list as it is. */
+ *  leaves the place's list as it is, Welcome in Small's place included. */
 export function guestSell(sell: readonly MoneyVoucherKey[], blocks: GuestBlocks | undefined): MoneyVoucherKey[] {
-  if (!blocks) return [...sell];
-  return sell.filter((k) => guestReason(k, blocks) === null);
+  const out = blocks ? sell.filter((k) => guestReason(k, blocks) === null) : [...sell];
+  return welcomeInSmallsPlace(out);
+}
+
+/** WELCOME IN SMALL'S PLACE (MESITA-5134): while Welcome is on sale to this
+ *  guest, Small is not (Welcome is the guest's first Small). Pure. */
+export function welcomeInSmallsPlace(sell: readonly MoneyVoucherKey[]): MoneyVoucherKey[] {
+  return sell.includes("voucher_welcome") ? sell.filter((k) => k !== "voucher_200") : [...sell];
 }
 
 /** The pure half of readGuestBlocks: the guest's live purchases (not expired
@@ -293,9 +361,9 @@ export async function withGuestOffers<T extends { id: string; offers: { sell: Mo
   consumerId: string | null,
   rows: T[],
 ): Promise<T[]> {
-  if (!admin || !consumerId) return rows;
+  if (!admin || !consumerId) return rows.map((r) => ({ ...r, offers: { ...r.offers, sell: welcomeInSmallsPlace(r.offers.sell) } }));
   const blocks = await readGuestBlocks(admin, consumerId, rows.map((r) => r.id));
-  return rows.map((r) => ({ ...r, offers: { ...r.offers, sell: blocks ? guestSell(r.offers.sell, blocks.get(r.id)) : [...r.offers.sell] } }));
+  return rows.map((r) => ({ ...r, offers: { ...r.offers, sell: blocks ? guestSell(r.offers.sell, blocks.get(r.id)) : welcomeInSmallsPlace(r.offers.sell) } }));
 }
 
 /** The whole offer for one place and one (maybe anonymous) guest. */
@@ -306,7 +374,7 @@ export async function voucherOffer(
   livemode: boolean,
 ): Promise<VoucherOffer> {
   const currency = String(place.currency ?? MONEY_CURRENCY).toLowerCase();
-  const [settings, account, config, balance, welcomeUsed, perVisitUsed, code, rates] = await Promise.all([
+  const [settings, account, config, balance, welcomeUsed, perVisitUsed, code, rates, room] = await Promise.all([
     readSettings(admin, place.id),
     readAccount(admin, place.id),
     readMoneyConfig(admin),
@@ -315,6 +383,7 @@ export async function voucherOffer(
     readPerVisitUsed(admin, consumerId, place.id),
     admin.from("place_waiters").select("place_id").eq("place_id", place.id).is("removed_at", null).limit(1).maybeSingle(),
     readCashbackRates(admin, place.id),
+    readCreditRoom(admin, place.id, currency, livemode),
   ]);
   // A failed read reads no code: Offers never advertises 2% it cannot honour.
   if (code.error) console.error("[vouchers] place_code_read", JSON.stringify({ place_id: place.id, error: code.error.message }));
@@ -329,7 +398,23 @@ export async function voucherOffer(
     perVisitUsed,
     hasPlaceCode: !code.error && !!code.data,
     voucherBonus: voucherBonusFrom(rates),
+    room,
   });
+}
+
+/** The place's room under its Credits Limit, best-effort: a failed read is
+ *  logged and reads null (the page still offers; the buy door re-checks). */
+export async function readCreditRoom(admin: SupabaseClient, placeId: string, currency: string, livemode: boolean): Promise<CreditRoom> {
+  try {
+    const [outstandingCents, limitCents] = await Promise.all([
+      readPlaceOutstanding(admin, placeId, currency, livemode),
+      readPlaceCreditLimit(admin, placeId),
+    ]);
+    return { outstandingCents, limitCents };
+  } catch (err) {
+    console.error("[vouchers] credit_room_read", JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }));
+    return null;
+  }
 }
 
 // ── Buying ─────────────────────────────────────────────────────────────────
@@ -347,6 +432,7 @@ export const REFUSAL_FOR: Record<VoucherReason, { code: MoneyCode; error: string
   needs_instagram: { code: "needs_instagram", error: "This voucher needs the Instagram connection, which is not on yet" },
   paused: { code: "paused", error: "Voucher sales are paused for a moment" },
   used: { code: "welcome_used", error: "You already had your Welcome voucher here" },
+  welcome_first: { code: "welcome_first", error: "Your first one here is Welcome: +50%." },
   needs_visit: { code: "needs_visit", error: "One each visit: pay a bill here by card to buy it again" },
   not_vip: { code: "not_vip", error: "The VIP voucher is for guests with an invitation code." },
 };
@@ -475,13 +561,49 @@ export function voucherMetadata(args: {
 
 // ── The basket (MESITA-3841) ───────────────────────────────────────────────
 
-/** One line of a basket as the client sends it. */
-export type BasketItem = { voucher: MoneyVoucherKey; qty: number };
+/** One line of a basket as the client sends it. `expected` (the body's
+ *  `expected_cents`, MESITA-5134) is the one unit's price and credit the
+ *  guest saw; absent on an old bundle, which priceChanged refuses. */
+export type BasketItem = { voucher: MoneyVoucherKey; qty: number; expected?: ExpectedCents | null };
+export type ExpectedCents = { price_cents: number; credit_cents: number };
 
-/** At most this many of one voucher in a basket (Small and Big). */
+function expectedOf(v: unknown): ExpectedCents | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  return Number.isInteger(o.price_cents) && Number.isInteger(o.credit_cents)
+    ? { price_cents: o.price_cents as number, credit_cents: o.credit_cents as number }
+    : null;
+}
+
+/** MESITA-5134, one basket never charges an amount the guest did not see:
+ *  every line's expected_cents must equal today's price and credit for one
+ *  unit. Null when they all do; else the current lines, which the 409
+ *  price_changed answer carries (a line without expected_cents counts as
+ *  changed). Pure. */
+export function priceChanged(
+  items: readonly BasketItem[],
+  lines: Record<MoneyVoucherKey, VoucherCatalogLine>,
+): Array<{ voucher: MoneyVoucherKey; qty: number; price_cents: number; bonus_cents: number; credit_cents: number }> | null {
+  const changed = items.some((i) => {
+    const line = lines[i.voucher];
+    return !i.expected || i.expected.price_cents !== line.price_cents || i.expected.credit_cents !== line.credit_cents;
+  });
+  if (!changed) return null;
+  return items.map((i) => ({
+    voucher: i.voucher,
+    qty: i.qty,
+    price_cents: lines[i.voucher].price_cents,
+    bonus_cents: lines[i.voucher].bonus_cents,
+    credit_cents: lines[i.voucher].credit_cents,
+  }));
+}
+
+/** At most this many of one voucher in a basket (Small and Medium). */
 export const BASKET_MAX_QTY = 5;
-/** Once per guest per place (Welcome) or one each visit (VIP): one unit. */
-export const BASKET_ONE_ONLY: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_welcome", "voucher_vip"]);
+/** One unit: Welcome (once per guest per place), VIP (one each visit) and
+ *  Big (MESITA-5134: MX$15,000 of credit each, against a MX$50,000 Credits
+ *  Limit; "One Big per purchase"). */
+export const BASKET_ONE_ONLY: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_welcome", "voucher_vip", "voucher_5000"]);
 
 /** Vouchers that existed and are not sold any more: STORIES ARE GONE (Pato,
  *  2026-11-22, MESITA-4641). Old purchases keep their key; a buy is refused
@@ -490,11 +612,12 @@ export const BASKET_ONE_ONLY: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_w
 // MESITA-5124: Welcome is a voucher again; VIP and Story stay retired.
 export const RETIRED_VOUCHERS: ReadonlySet<string> = new Set(["voucher_story", "voucher_vip"]);
 
-/** The request's basket: `items: [{voucher, qty}]`, or the old one-voucher
- *  `voucher` as a basket of one. Known keys, whole qty 1..5, Welcome and
- *  VIP at most 1, no key twice. Pure. */
+/** The request's basket: `items: [{voucher, qty, expected_cents}]`, or the
+ *  old one-voucher `voucher` (+ `expected_cents`) as a basket of one. Known
+ *  keys, whole qty 1..5, Welcome, VIP and Big at most 1, no key twice. A
+ *  malformed expected_cents reads as absent (priceChanged refuses it). Pure. */
 
-export function parseBasket(body: { items?: unknown; voucher?: unknown }): { ok: true; items: BasketItem[] } | { ok: false; error: string; code?: "voucher_retired" } {
+export function parseBasket(body: { items?: unknown; voucher?: unknown; expected_cents?: unknown }): { ok: true; items: BasketItem[] } | { ok: false; error: string; code?: "voucher_retired" } {
   const asked = body.items === undefined || body.items === null
     ? [body.voucher]
     : Array.isArray(body.items) ? body.items.map((i) => (i ?? {} as Record<string, unknown>).voucher) : [];
@@ -504,7 +627,7 @@ export function parseBasket(body: { items?: unknown; voucher?: unknown }): { ok:
   const isKey = (v: unknown): v is MoneyVoucherKey => typeof v === "string" && (MONEY_VOUCHER_KEYS as readonly string[]).includes(v);
   if (body.items === undefined || body.items === null) {
     if (!isKey(body.voucher)) return { ok: false, error: "voucher must be one of the catalog's keys" };
-    return { ok: true, items: [{ voucher: body.voucher, qty: 1 }] };
+    return { ok: true, items: [{ voucher: body.voucher, qty: 1, expected: expectedOf(body.expected_cents) }] };
   }
   if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > MONEY_VOUCHER_KEYS.length) {
     return { ok: false, error: "items must list one to six vouchers" };
@@ -520,7 +643,7 @@ export function parseBasket(body: { items?: unknown; voucher?: unknown }): { ok:
     if (typeof it.qty !== "number" || !Number.isInteger(it.qty) || it.qty < 1 || it.qty > max) {
       return { ok: false, error: `qty must be a whole number from 1 to ${max}` };
     }
-    items.push({ voucher: it.voucher, qty: it.qty });
+    items.push({ voucher: it.voucher, qty: it.qty, expected: expectedOf(it.expected_cents) });
   }
   return { ok: true, items };
 }
@@ -604,15 +727,22 @@ export async function readPlaceOutstanding(admin: SupabaseClient, placeId: strin
   return typeof data === "number" ? data : Number(data ?? 0);
 }
 
-/** The Credits Limit, then one `opening` row under the guest's request_id; the
- *  Checkout path and the saved-card path (MESITA-3552) both start here.
+/** The Credits Limit, then one `opening` row under the guest's request_id;
+ *  the Checkout path and the saved-card path (MESITA-3552) both start here.
  *  `duplicate`: the request_id (or Welcome's once-per-guest index) already
  *  has a row; the caller resumes it.
  *
  *  A basket (MESITA-3841): `followers` are the other voucher units, one row
- *  each, written right after the lead with basket_lead_id and no
- *  request_id (a retry finds them by the lead). The limit counts them all. A
- *  follower the database refuses fails the lead too: all or nothing. */
+ *  each, pointing to the lead (basket_lead_id, no request_id: a retry finds
+ *  them by the lead). All or nothing.
+ *
+ *  MESITA-5134: the check and the rows are ONE database call,
+ *  wallet_open_purchase, under a per-place advisory lock, and
+ *  wallet_place_outstanding counts the credit of purchases still being paid
+ *  (opening or open, last 30 minutes), so two buys at once can never both
+ *  pass the limit. A quick read here first answers the common refusal
+ *  without the lock. The bonus is the package's now, stored on the row, so a
+ *  later change never moves a bought voucher. */
 export async function openPurchaseRow(
   admin: SupabaseClient,
   args: {
@@ -628,12 +758,7 @@ export async function openPurchaseRow(
     paySource?: "card" | "express";
   },
 ): Promise<{ ok: true; duplicate: false; purchaseId: string } | { ok: true; duplicate: true } | BuyRefusal> {
-  const pay = args.paySource === "express" ? { pay_source: "express", pay_with: "express" } : { pay_source: "card" };
   const followers = args.followers ?? [];
-  // The Credits Limit (MESITA-3947): read once, no lock. Two taps at
-  // once can each pass it by one basket; the limit is a safety margin, not
-  // an exact ceiling. The bonus is the place's pick now (MESITA-4764),
-  // stored on the row, so a later change never moves a bought voucher.
   const [outstanding, limit, rates] = await Promise.all([
     readPlaceOutstanding(admin, args.place.id, args.currency, args.livemode),
     readPlaceCreditLimit(admin, args.place.id),
@@ -641,59 +766,65 @@ export async function openPurchaseRow(
   ]);
   const bonus = voucherBonusFrom(rates);
   const lines = catalogLines(args.currency, bonus);
-  const line = lines[args.voucher];
-  if (overCreditLimit(outstanding, [args.voucher, ...followers], limit, args.currency, bonus)) {
-    return { ok: false, status: 409, code: "place_cap", error: "This place can't take more credit for now. Try again later." };
-  }
-  const { data: row, error: insertErr } = await admin
-    .from("wallet_purchases")
-    .insert({
-      consumer_id: args.consumerId,
-      place_id: args.place.id,
-      amount_cents: line.price_cents,
-      currency: args.currency,
-      status: "opening",
-      livemode: args.livemode,
-      stripe_account_id: args.account.stripe_account_id,
-      voucher: args.voucher,
-      bonus_cents: line.bonus_cents,
-      application_fee_cents: voucherFeeCents(args.voucher, args.currency),
-      request_id: args.requestId,
-      ...pay,
-    })
-    .select("id")
-    .single();
-  if (insertErr) {
-    if (insertErr.code === "23505") return { ok: true, duplicate: true };
-    throw new Error(`purchase_insert: ${insertErr.message}`);
-  }
-  const purchaseId = String((row as { id: string }).id);
-  if (followers.length > 0) {
-    const { error: followErr } = await admin.from("wallet_purchases").insert(followers.map((k) => ({
-      consumer_id: args.consumerId,
-      place_id: args.place.id,
-      amount_cents: lines[k].price_cents,
-      currency: args.currency,
-      status: "opening",
-      livemode: args.livemode,
-      stripe_account_id: args.account.stripe_account_id,
-      voucher: k,
-      bonus_cents: lines[k].bonus_cents,
-      application_fee_cents: voucherFeeCents(k, args.currency),
-      basket_lead_id: purchaseId,
-      ...pay,
-    })));
-    if (followErr) {
-      console.error("[vouchers] basket_write", JSON.stringify({ purchase_id: purchaseId, code: followErr.code, error: followErr.message }));
-      await admin.from("wallet_purchases")
-        .update({ status: "failed", stripe_error: "basket_write", updated_at: new Date().toISOString() })
-        .eq("id", purchaseId).eq("status", "opening");
-      // Welcome's once-per-guest index (another tap bought it meanwhile).
-      if (followErr.code === "23505") return { ok: false, status: 409, ...REFUSAL_FOR.used };
-      throw new Error(`basket_insert: ${followErr.message}`);
+  const capped = { ok: false as const, status: 409, code: "place_cap" as const, error: "Vouchers here are paused right now." };
+  if (overCreditLimit(outstanding, [args.voucher, ...followers], limit, args.currency, bonus)) return capped;
+  const row = (k: MoneyVoucherKey) => ({
+    consumer_id: args.consumerId,
+    place_id: args.place.id,
+    amount_cents: lines[k].price_cents,
+    currency: args.currency,
+    livemode: args.livemode,
+    stripe_account_id: args.account.stripe_account_id,
+    voucher: k,
+    bonus_cents: lines[k].bonus_cents,
+    application_fee_cents: voucherFeeCents(k, args.currency),
+    pay_source: args.paySource === "express" ? "express" : "card",
+    pay_with: args.paySource === "express" ? "express" : null,
+  });
+  const { data, error } = await admin.rpc("wallet_open_purchase", {
+    p_lead: { ...row(args.voucher), request_id: args.requestId },
+    p_followers: followers.map(row),
+    p_limit_cents: limit,
+  });
+  if (error) throw new Error(`wallet_open_purchase: ${error.message}`);
+  const res = (data ?? {}) as { ok?: boolean; code?: string; purchase_id?: string };
+  if (res.ok && typeof res.purchase_id === "string") return { ok: true, duplicate: false, purchaseId: res.purchase_id };
+  if (res.code === "duplicate") return { ok: true, duplicate: true };
+  if (res.code === "place_cap") return capped;
+  // Welcome's once-per-guest index on a follower (another tap bought it meanwhile).
+  if (res.code === "welcome_used") return { ok: false, status: 409, ...REFUSAL_FOR.used };
+  throw new Error(`wallet_open_purchase: ${res.code ?? "unknown"}`);
+}
+
+/** MESITA-5134: the Credits Limit again when a voucher settles. A payment
+ *  that lands over the limit is KEPT (the guest paid; refusing it after the
+ *  charge would be worse) and logged; the next sale is refused with
+ *  place_cap. Pure. */
+export function settledOverLimit(outstandingCents: number, limitCents: number | null): boolean {
+  return limitCents !== null && outstandingCents > limitCents;
+}
+
+/** The settlement re-check, best-effort: reads the place's outstanding
+ *  credit and limit after the credit landed and logs an over-limit
+ *  settlement; never throws (the credit already stands). */
+export async function recheckLimitAtSettle(admin: SupabaseClient, purchaseId: string): Promise<boolean> {
+  try {
+    const { data, error } = await admin.from("wallet_purchases").select("place_id, currency, livemode").eq("id", purchaseId).maybeSingle();
+    if (error || !data) return false;
+    const row = data as { place_id: string; currency: string; livemode: boolean };
+    const [outstanding, limit] = await Promise.all([
+      readPlaceOutstanding(admin, row.place_id, row.currency, row.livemode),
+      readPlaceCreditLimit(admin, row.place_id),
+    ]);
+    const over = settledOverLimit(outstanding, limit);
+    if (over) {
+      console.error("[vouchers] settled_over_limit", JSON.stringify({ purchase_id: purchaseId, place_id: row.place_id, outstanding_cents: outstanding, limit_cents: limit }));
     }
+    return over;
+  } catch (err) {
+    console.error("[vouchers] settle_limit_recheck", JSON.stringify({ purchase_id: purchaseId, error: err instanceof Error ? err.message : String(err) }));
+    return false;
   }
-  return { ok: true, duplicate: false, purchaseId };
 }
 
 export { MESITA_FEE_BPS_VOUCHER, readVoucherPlace };

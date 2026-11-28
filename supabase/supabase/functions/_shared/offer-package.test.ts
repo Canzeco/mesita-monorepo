@@ -1,0 +1,42 @@
+// MESITA-5134 — one package for every place. Its numbers live in the
+// cashback_defaults row (seeded by 20261128230000_offers_one_package.sql),
+// fall back to OFFER_PACKAGE in money.ts, and are printed by the landing from
+// apps/web-landing/src/lib/offer-numbers.ts. A promise on the landing is a
+// promise to guests, so the three are pinned equal; the weekly pipeline-audit
+// compares the landing with the LIVE row (an Admin save).
+import { assertEquals } from "jsr:@std/assert@1";
+import { OFFER_PACKAGE } from "./money.ts";
+
+const LANDING = new URL("../../../../apps/web-landing/src/lib/offer-numbers.ts", import.meta.url);
+const MIGRATION = new URL("../../migrations/20261128230000_offers_one_package.sql", import.meta.url);
+
+/** The landing's OFFER_NUMBERS, parsed from its source (never imported or edited here). */
+async function landingNumbers(): Promise<Record<string, number>> {
+  const src = await Deno.readTextFile(LANDING);
+  const body = /OFFER_NUMBERS\s*=\s*\{([^}]*)\}/.exec(src)?.[1];
+  if (!body) throw new Error("OFFER_NUMBERS not found in offer-numbers.ts");
+  return Object.fromEntries([...body.matchAll(/(\w+)\s*:\s*([\d_]+)/g)].map((m) => [m[1], Number(m[2].replaceAll("_", ""))]));
+}
+
+/** The values the migration sets on the cashback_defaults row. */
+async function seededNumbers(): Promise<Record<string, number>> {
+  const sql = await Deno.readTextFile(MIGRATION);
+  const set = /update public\.cashback_defaults\s+set ([\s\S]*?)\s+where id;/.exec(sql)?.[1];
+  if (!set) throw new Error("the cashback_defaults update is not in the migration");
+  return Object.fromEntries([...set.matchAll(/(\w+_bps)\s*=\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]));
+}
+
+Deno.test("the landing's numbers equal the cashback_defaults seed and the code's fallback (MESITA-5134)", async () => {
+  const landing = await landingNumbers();
+  const seed = await seededNumbers();
+  const asSeed = {
+    returning_bps: landing.cashbackBps,
+    welcome_bonus_bps: landing.welcomeBonusBps,
+    small_bonus_bps: landing.smallBonusBps,
+    medium_bonus_bps: landing.mediumBonusBps,
+    big_bonus_bps: landing.bigBonusBps,
+  };
+  assertEquals(asSeed, seed, "landing vs migration seed");
+  assertEquals(seed, { ...OFFER_PACKAGE }, "migration seed vs money.ts OFFER_PACKAGE");
+  assertEquals(seed, { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 });
+});

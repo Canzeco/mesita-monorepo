@@ -123,19 +123,19 @@ Deno.test("settings: no row is everything Off, App Payments included; unknown ke
 Deno.test("list rows (MESITA-3408): the mark lights where a guest can pay by card or buy a voucher", () => {
   // No settings row, charging account: Mesita Payments is Off until the owner
   // turns it on (MESITA-3599), so no mark.
-  assertEquals(listRowMoney(undefined, true), { sell: [], mesita_pay: false });
+  assertEquals(listRowMoney(undefined, true), { sell: [], mesita_pay: false, vouchers_on_sale: false });
   // No charging account: nothing.
-  assertEquals(listRowMoney({ ...settingsFromRow(null), loyalty_cards: true, voucher_200: true }, false), { sell: [], mesita_pay: false });
+  assertEquals(listRowMoney({ ...settingsFromRow(null), loyalty_cards: true, voucher_200: true }, false), { sell: [], mesita_pay: false, vouchers_on_sale: false });
   // Pay by phone off, MX$200 on with Loyalty Cards, charging: sells and shows the mark.
-  assertEquals(listRowMoney({ ...settingsFromRow(null), loyalty_cards: true, prepayments: true, pay_cards: false, voucher_200: true }, true), { sell: ["voucher_200"], mesita_pay: true });
+  assertEquals(listRowMoney({ ...settingsFromRow(null), loyalty_cards: true, prepayments: true, pay_cards: false, voucher_200: true }, true), { sell: ["voucher_200"], mesita_pay: true, vouchers_on_sale: true });
   // Mesita Prepayments Off (MESITA-3597): the voucher's own switch alone sells nothing.
   assertEquals(listRowMoney({ ...settingsFromRow(null), loyalty_cards: true, pay_cards: false, voucher_200: true }, true).sell, []);
   // Pay by phone off, nothing on: no mark.
-  assertEquals(listRowMoney({ ...settingsFromRow(null), pay_cards: false, loyalty_cards: true }, true), { sell: [], mesita_pay: false });
+  assertEquals(listRowMoney({ ...settingsFromRow(null), pay_cards: false, loyalty_cards: true }, true), { sell: [], mesita_pay: false, vouchers_on_sale: false });
   // Accept Stripe Payments Off (MESITA-3946): no card pay, no voucher, no mark.
   assertEquals(
     listRowMoney({ ...settingsFromRow(null), stripe_payments: false, loyalty_cards: true, prepayments: true, pay_cards: true, voucher_200: true }, true),
-    { sell: [], mesita_pay: false },
+    { sell: [], mesita_pay: false, vouchers_on_sale: false },
   );
 });
 

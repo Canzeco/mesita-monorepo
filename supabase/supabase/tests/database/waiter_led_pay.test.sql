@@ -19,8 +19,17 @@ insert into public.places (id, slug, state, content_state, currency) values
 insert into public.place_cashback_settings (place_id, welcome_bps, returning_bps, small_bonus_bps) values
   ('00000000-0000-4000-8000-000000014823', 0, 1000, 2000),
   ('00000000-0000-4000-8000-000000024823', 0, 1000, 2000);
+-- MESITA-5134: every place reads the package (cashback_defaults), so this
+-- file sets it to 10% (Small +20%, within the ladder); the place rows above
+-- are parked.
+update public.cashback_defaults
+   set returning_bps = 1000, small_bonus_bps = 2000, medium_bonus_bps = 2000, big_bonus_bps = 5000, welcome_bonus_bps = 5000
+ where id;
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014823', '00000000-0000-4000-8000-0000000f4823', 'owner', 'draft-2026-11', repeat('0', 64));
+-- Cashback needs a charging Stripe account (the extended guard).
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
+values ('00000000-0000-4000-8000-000000014823', 'acct_test_14823', false, true);
 insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000014823', true);
 -- MX$300 of credit at the first place (an earlier paid bill's cashback).
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, livemode, expires_at, status, bill_cents, tip_cents,
@@ -62,8 +71,8 @@ select is((select b.spendable_cents from public.wallet_balance('00000000-0000-40
 select is((public.pay_bill_send((select (v->>'bill_id')::uuid from t where k='open'), '00000000-0000-4000-8000-000000014823', 2, 70000, 0, repeat('c', 64))->>'code'), 'accepted', 'an accepted bill is not edited');
 select is((public.pay_bill_open(repeat('2', 64), null, '00000000-0000-4000-8000-000000014823', 'mxn', false, repeat('f', 64))->>'outcome'), 'accepted', 'a rescan finds the accepted bill');
 select is((public.pay_bill_open(repeat('2', 64), null, '00000000-0000-4000-8000-000000014823', 'mxn', false, repeat('f', 64))->>'bill_id'), (select v->>'bill_id' from t where k='open'), 'the same bill');
--- The owner changes the rate and turns Loyalty Cards off meanwhile.
-update public.place_cashback_settings set returning_bps = 0 where place_id = '00000000-0000-4000-8000-000000014823';
+-- The package changes (an Admin save) and the owner turns Cashback off meanwhile.
+update public.cashback_defaults set returning_bps = 500 where id;
 update public.place_payment_settings set loyalty_cards = false where place_id = '00000000-0000-4000-8000-000000014823';
 select is((public.pay_guest_claim_confirm((select (v->>'attempt_id')::uuid from t where k='acc'), '00000000-0000-4000-8000-000000014823', repeat('c', 64))->>'outcome'), 'claimed', 'the waiter taps Received');
 insert into t select 'close', public.pay_guest_close((select (v->>'attempt_id')::uuid from t where k='acc'));
@@ -120,6 +129,8 @@ insert into t select 's5', public.pay_bill_send((select (v->>'bill_id')::uuid fr
 -- The place signs the Credits Agreement: the bill now earns cashback.
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000024823', '00000000-0000-4000-8000-0000000f4823', 'owner', 'draft-2026-11', repeat('0', 64));
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
+values ('00000000-0000-4000-8000-000000024823', 'acct_test_24823', false, true);
 insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000024823', true)
   on conflict (place_id) do update set loyalty_cards = true;
 select is((public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='o5'), '00000000-0000-4000-8000-0000000a4823', 1, repeat('a', 63) || '4')->>'code'), 'quote_changed', 'numbers that changed are shown again');

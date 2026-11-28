@@ -10,7 +10,9 @@ export const VOUCHER_KEYS = ["voucher_welcome", "voucher_200", "voucher_1000", "
 export type VoucherKey = (typeof VOUCHER_KEYS)[number];
 
 /** One catalog line as the server prices it (MESITA-3303). The client shows
- *  these numbers and never adds them. */
+ *  these numbers and never adds them. `price_cents` is required: no client
+ *  works a price out of a key name (MESITA-5134: voucher_200 sells MX$100,
+ *  voucher_5000 MX$10,000), and the buy sends it back as `expected_cents`. */
 export type VoucherCatalogLine = {
   price_cents: number;
   bonus_cents: number;
@@ -46,6 +48,10 @@ export type PlaceMoney = {
   currency: string;
   /** The vouchers a guest can buy here now (MESITA-3303). */
   sell: VoucherKey[];
+  /** MESITA-5134: the server's one flag for Prepay (offers on, Stripe
+   *  charging, under the credits limit). False hides every Prepay row;
+   *  absent (an older read) leaves `sell` to decide. */
+  vouchers_on_sale?: boolean;
   /** Every other voucher and why. */
   unavailable: Partial<Record<VoucherKey, VoucherReason>>;
   catalog: Partial<Record<VoucherKey, VoucherCatalogLine>>;

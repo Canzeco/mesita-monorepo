@@ -92,6 +92,8 @@ export const placeSchema = z
     googleOnly: z.boolean().optional().catch(false),
     from_google: z.boolean().optional().catch(false),
     offers: offersSchema,
+    // MESITA-5134: the row's one Prepay flag, carried into its offers.
+    vouchers_on_sale: z.boolean().optional().catch(undefined),
     area: areaSchema,
     lane: text,
   })
@@ -125,7 +127,7 @@ export const placeSchema = z
       googleOnly: googleOnly(p),
       // The web's googlePlaceIdOf: the Google id, else the slug.
       googleId: (p.google_place_id ?? p.slug)?.trim() || null,
-      offers: p.offers,
+      offers: p.offers && typeof p.vouchers_on_sale === "boolean" ? { ...p.offers, vouchers_on_sale: p.vouchers_on_sale } : p.offers,
       area: p.area,
       lane: orNull(p.lane),
     }),

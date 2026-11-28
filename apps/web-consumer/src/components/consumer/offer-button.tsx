@@ -13,7 +13,7 @@ import {
   type OfferInput,
   type OfferSlide,
 } from "@mesita/place-profile";
-import { CASHBACK_TONE, STANDARD_BONUS, VOUCHER_TONE, voucherPct } from "@mesita/place-profile/lib/offers";
+import { CASHBACK_TONE, prepayPreviewPct, previewVoucherOf, VOUCHER_TONE } from "@mesita/place-profile/lib/offers";
 import type { Place } from "@/lib/api/places";
 import { trackEvent } from "@/lib/analytics/track";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
@@ -159,20 +159,19 @@ function PercentBox({ pct }: { pct: number }) {
 }
 
 /** ONE SOURCE FOR A CARD'S TWO OFFERS (MESITA-5129): Home's photo boxes and
- *  Search's band read the same words, numbers and colours. Prepay: Medium's
- *  bonus where the place sells it, else the best standard voucher on sale.
- *  Pay: the place's cashback rate. A side that is 0 is left out; `voucher`
+ *  Search's band read the same words, numbers and colours. Prepay: "Prepay
+ *  N%", N the bonus of ONE voucher, the first the place sells in the order
+ *  Welcome → Medium → Small → Big, only while vouchers are on sale
+ *  (MESITA-5134). Pay: the place's cashback rate. A side that is 0 is left out; `voucher`
  *  is what a tap reports (offer_chip_tap). */
 /** `words` is the whole label (Search's band, the spoken label); `word` and
  *  `pct` are its two halves, for Home's percent box (MESITA-5128). */
 type CardOfferBox = { key: "prepay" | "pay"; words: string; word: string; pct: number; tone: string; voucher: string };
 export function cardOfferBoxes(offers: OfferInput | null | undefined): CardOfferBox[] {
   if (!offers) return [];
-  const sold = Object.keys(STANDARD_BONUS).filter((k) => offers.sell.includes(k));
-  const lead = offers.sell.includes("voucher_1000")
-    ? "voucher_1000"
-    : sold.reduce<string | null>((a, b) => (a && voucherPct(offers, a) >= voucherPct(offers, b) ? a : b), null);
-  const prepay = lead ? voucherPct(offers, lead) : 0;
+  // The preview's one voucher (Welcome → Medium → Small → Big), what a tap reports.
+  const lead = previewVoucherOf(offers);
+  const prepay = prepayPreviewPct(offers);
   const pay = offers.cashback_pct ?? 0;
   return [
     ...(lead && prepay > 0 ? [{ key: "prepay" as const, words: `Prepay ${prepay}%`, word: "Prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }] : []),

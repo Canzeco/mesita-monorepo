@@ -82,99 +82,85 @@ export function bps(cents: number, rateBps: number): number {
   return Math.floor((cents * rateBps) / 10000);
 }
 
-/** The bonus's wait, every voucher (MESITA-4214). */
+/** The voucher's wait, every voucher (MESITA-4214): what the guest paid
+ *  and the bonus both land this long after the charge (MESITA-4717; Pato,
+ *  2026-11-28, MESITA-5134: "locked 3 hours, keep it like the code"). */
 export const BONUS_WAIT_SEC = 3 * 60 * 60;
 
 export type VoucherEntry = {
   /** What the guest pays, in centavos. */
   price_cents: number;
-  /** The bonus on top, in basis points of the price. */
+  /** The bonus on top, in basis points of the price: the fallback when the
+   *  cashback_defaults row is missing (MESITA-5134). */
   bonus_bps: number;
   /** Open vouchers are bought in advance; earned ones are given on a rule. */
   kind: "open" | "earned";
-  /** How long after the charge the BONUS turns Available; what the guest
-   *  paid is Available at once (MESITA-4214). */
+  /** How long after the charge the voucher's credit, what the guest paid
+   *  and the bonus together, turns Available (MESITA-4717). */
   available_after_sec: number;
 };
 
-/** The catalog, versioned by PR (MESITA-3272 gate: MX$200 +10%, MX$1,000
- *  +20%, MX$5,000 +30%; Welcome, Story and VIP at MX$100 +30%). Every
- *  voucher's credit turns Available one hour after the charge except Story,
- *  ready at once (Pato, MESITA-3323: "Prepayments must be one [hour] before
- *  the bill. All but the Instagram one"; Welcome and VIP were instant from
- *  MESITA-3302 until then). WELCOME IS +50% (Pato, 2026-11-13, MESITA-3832:
- *  "set Welcome as 50% Bonus"; +30% until then): pay MX$100, get MX$150.
- *  FOUR ON SALE (Pato, 2026-11-13, MESITA-3834: "Welcome Voucher: $100MX.
- *  50% Bonus. Small Voucher: $200MX. 10% Bonus. Big Voucher: $1000MX. 20%
- *  Bonus. VIP Voucher: 50MX. 50% Bonus. KEEP IT LIKE THIS."): VIP is MX$50
- *  +50% (MX$100 +30% before); voucher_1000 is now called Big (Medium
- *  before); voucher_5000 and Story stayed in this catalog for purchases already
- *  made but were off sale (money-state's NOT_YET_SELLABLE). WELCOME AND VIP
- *  ARE MX$100 +100% (Pato, MESITA-3835: "Welcome Voucher: $100 MX. 100%
- *  Bonus ... VIP Voucher: $100 MX. 100% Bonus."): pay MX$100, get MX$200.
- *  THE WAIT STAYS ONE HOUR for every voucher but Story (Pato, MESITA-3835:
- *  "they should actually land 1hr after payment"; 30 minutes was asked and
- *  taken back before merge). THREE SIZES (Pato, 2026-11-15, MESITA-4056:
- *  "$200MX +10% Small · $500MX +20% Medium · $1000MX +30% Big"): Small is
- *  2× the currency's base, Medium 5× and back on sale under the old
- *  voucher_5000 key (never bought), Big 10× at +30%. EACH KEY ITS OWN PRICE
- *  (Pato, 2026-11-16, MESITA-4152: "$200MX 10% Small · $1,000MX 20% Medium ·
- *  $5,000MX 30% Big"): Medium is voucher_1000 (MX$1,000 +20%, 10×), Big is
- *  voucher_5000 (MX$5,000 +30%, 50×). Purchases keep their stored amounts.
- *  YOUR MONEY NOW, THE BONUS IN 3 HOURS (Pato, 2026-11-17, MESITA-4214:
- *  "Pay now, get X right now, get Y in [3] hours"; Notion Main §8): every
- *  voucher, Welcome and Story included. What the guest paid is Available the
- *  moment it is credited (wallet_credit_purchase); available_after_sec is
- *  now the bonus's wait. A meal is shorter, so a bonus never pays the bill
- *  it was bought at. */
+/** ONE PACKAGE FOR EVERY PLACE (Pato, 2026-11-28, MESITA-5134: "only one
+ *  package fits all"; "Small: 100 · Medium: 1,000 · Big: 10,000", "10% 15%
+ *  50%"): cashback 5 %, Welcome +50 % (the guest's first Small at a place),
+ *  Small +10 %, Medium +15 %, Big +50 %. The live numbers are the
+ *  cashback_defaults row, edited in Admin › Offers for every place at once
+ *  (range and ladder CHECKs in SQL); these are its seed and the fallback when
+ *  the row is missing. pgTAP pins the seed to the same five. */
+export const OFFER_PACKAGE = {
+  returning_bps: 500,
+  welcome_bonus_bps: 5000,
+  small_bonus_bps: 1000,
+  medium_bonus_bps: 1500,
+  big_bonus_bps: 5000,
+} as const;
+
+/** The voucher's price and credit both land after BONUS_WAIT_SEC, so a
+ *  voucher never pays the bill it was bought at (rule 4, MESITA-5134). The
+ *  history of every number lives in git; purchases keep their stored price
+ *  and bonus, so receipts never read this catalog. VIP is off sale
+ *  (money-state's NOT_YET_SELLABLE) and priced at the base. */
 export const VOUCHER_CATALOG: Record<MoneyVoucherKey, VoucherEntry> = {
-  voucher_200: { price_cents: 200_00, bonus_bps: 1000, kind: "open", available_after_sec: BONUS_WAIT_SEC },
-  voucher_1000: { price_cents: 1_000_00, bonus_bps: 2000, kind: "open", available_after_sec: BONUS_WAIT_SEC },
-  // THE OWNER PICKS THE BONUS (Pato, 2026-11-23, MESITA-4762: "small: 10%
-  // 20% · mid 20 40 · big 30 60"): bonus_bps here is each size's default;
-  // the place's pick lives on place_cashback_settings (VOUCHER_BONUS_STEPS_BPS).
-  // THE THREE COLUMNS ARE 10, 20, 30 (Pato, 2026-11-25, MESITA-4980).
-  // Big's default was 40% from MESITA-4764; the high pick stays 60%.
-  voucher_5000: { price_cents: 5_000_00, bonus_bps: 3000, kind: "open", available_after_sec: BONUS_WAIT_SEC },
-  // WELCOME IS BACK (Pato, 2026-11-22, MESITA-4645: "RETURN THE WELCOME
-  // BONUS"; gone 2026-11-21, MESITA-4636). Welcome's MX$100 lands with
-  // its bonus in 3 hours (MESITA-4717); once per guest per place.
-  // ON SALE AGAIN AT +30% OR +60% (Pato, 2026-11-28, MESITA-5124: "the
-  // welcome thing is the voucher, not the visit ... Welcome Voucher (+30% or
-  // 60%) $100MX just one"): a cashback line from MESITA-4698 until then, at
-  // +100% before that. The place picks the bonus (VOUCHER_BONUS_STEPS_BPS).
-  voucher_welcome: { price_cents: 100_00, bonus_bps: 3000, kind: "earned", available_after_sec: BONUS_WAIT_SEC },
-  // THE STORY VOUCHER IS GONE (Pato, 2026-11-22, MESITA-4641/4642); its
-  // purchases keep their stored amounts.
-  // VIP IS BACK (Pato, 2026-11-22, MESITA-4640): MESITA-4249's line, pay
-  // MX$100, get MX$200; the bonus in 3 hours like every voucher.
+  voucher_200: { price_cents: 100_00, bonus_bps: OFFER_PACKAGE.small_bonus_bps, kind: "open", available_after_sec: BONUS_WAIT_SEC },
+  voucher_1000: { price_cents: 1_000_00, bonus_bps: OFFER_PACKAGE.medium_bonus_bps, kind: "open", available_after_sec: BONUS_WAIT_SEC },
+  voucher_5000: { price_cents: 10_000_00, bonus_bps: OFFER_PACKAGE.big_bonus_bps, kind: "open", available_after_sec: BONUS_WAIT_SEC },
+  // Welcome: the guest's first Small at each place, once per guest per place.
+  voucher_welcome: { price_cents: 100_00, bonus_bps: OFFER_PACKAGE.welcome_bonus_bps, kind: "earned", available_after_sec: BONUS_WAIT_SEC },
   voucher_vip: { price_cents: 100_00, bonus_bps: 10000, kind: "earned", available_after_sec: BONUS_WAIT_SEC },
 };
 
-/** VOUCHERS IN TWO CURRENCIES (Pato, 2026-11-14, MESITA-3914: "100 MX
- *  10% · 1000 MX 20% · 10 USD 10% · 100 USD 20% ... all small must start
- *  with 1 and big be 10X that"). Each place sells in its own currency
- *  (places.currency, MESITA-3913); a currency missing here sells none. The
- *  bonus and the wait are the catalog's, the same everywhere. The Small
- *  voucher's key stays voucher_200 (a renamed key resets live config). */
-export const VOUCHER_PRICE_CENTS: Record<string, Record<MoneyVoucherKey, number>> = {};
-// Filled from VOUCHER_CURRENCY_LIST below (MESITA-3923; the three of MESITA-3943): Small
-// 2× the base, Medium (voucher_5000) 5×, Big 10×, Welcome and VIP at the base
-// (MESITA-4056, MESITA-4645).
+/** THE ONE TABLE OF SIZES (MESITA-5134): each voucher key, the size the
+ *  guest sees and its price as a multiple of the currency's base. The keys
+ *  keep their names (a renamed key resets live config): voucher_200 sells
+ *  MX$100 and voucher_5000 MX$10,000. Every surface reads this, never the
+ *  number in a key's name. */
+export type VoucherSize = "welcome" | "small" | "medium" | "big" | "vip";
+export const VOUCHER_SIZES: Record<MoneyVoucherKey, { size: VoucherSize; multiplier: number }> = {
+  voucher_welcome: { size: "welcome", multiplier: 1 },
+  voucher_200: { size: "small", multiplier: 1 },
+  voucher_1000: { size: "medium", multiplier: 10 },
+  voucher_5000: { size: "big", multiplier: 100 },
+  voucher_vip: { size: "vip", multiplier: 1 },
+};
 
-/** THE TEN CURRENCIES (Pato, 2026-11-14, MESITA-3919: "make a list of all
- *  the currencies"): Small starts with 1, near half an inexpensive meal for
- *  one in that country; Big is 10× Small; VIP costs the
- *  Small price. Amounts in whole units (¥1,000, not cents). All ten sell
- *  (MESITA-3923), each only at places whose currency it is. */
+/** Voucher prices per currency (MESITA-3914). Each place sells in its own
+ *  currency (places.currency, MESITA-3913); a currency missing here sells
+ *  none. The bonus and the wait are the package's, the same everywhere.
+ *  Filled from VOUCHER_CURRENCY_LIST below: the base times VOUCHER_SIZES'
+ *  multiplier (MESITA-5134: Welcome and Small ×1, Medium ×10, Big ×100). */
+export const VOUCHER_PRICE_CENTS: Record<string, Record<MoneyVoucherKey, number>> = {};
+
+/** The currencies that sell vouchers (MESITA-3919). `small` is the base,
+ *  Small's and Welcome's price in whole units: MX$100, US$5, CA$5 (MESITA-5134,
+ *  MX$20 ≈ US$1); Medium is 10× it and Big 100×. */
 // THREE SINCE MESITA-3943 (Pato, 2026-11-14: "just leave mex and usa and
 // canada"): the launch countries. Europe, the UK and Japan wait (tax work:
 // reverse-charge fee invoices, DAC7, voucher VAT); Brazil is outside Stripe's
 // Managed Risk; Colombia, Chile and Peru have no Stripe accounts.
 export const VOUCHER_CURRENCY_LIST: readonly { code: string; country: string; small: number }[] = [
   { code: "MXN", country: "Mexico", small: 100 },
-  { code: "USD", country: "United States", small: 10 },
-  { code: "CAD", country: "Canada", small: 10 },
+  { code: "USD", country: "United States", small: 5 },
+  { code: "CAD", country: "Canada", small: 5 },
 ];
 
 /** Where vouchers and cards are not offered, and why (Admin › Payments). */
@@ -186,9 +172,9 @@ export const UNSUPPORTED_COUNTRIES: readonly { region: string; why: string }[] =
 ];
 for (const r of VOUCHER_CURRENCY_LIST) {
   const s = r.small * 100;
-  VOUCHER_PRICE_CENTS[r.code.toLowerCase()] = {
-    voucher_welcome: s, voucher_200: s * 2, voucher_1000: s * 10, voucher_5000: s * 50, voucher_vip: s,
-  };
+  VOUCHER_PRICE_CENTS[r.code.toLowerCase()] = Object.fromEntries(
+    (Object.keys(VOUCHER_SIZES) as MoneyVoucherKey[]).map((k) => [k, s * VOUCHER_SIZES[k].multiplier]),
+  ) as Record<MoneyVoucherKey, number>;
 }
 
 /** The voucher's price in this currency, null where vouchers aren't sold. */
@@ -196,22 +182,11 @@ export function voucherPriceCents(key: MoneyVoucherKey, currency: string = MONEY
   return VOUCHER_PRICE_CENTS[currency.toLowerCase()]?.[key] ?? null;
 }
 
-/** MESITA-4762: the two bonuses an owner can pick per size, in basis points;
- *  the first is the default (VOUCHER_CATALOG's bonus_bps). */
-export const VOUCHER_BONUS_STEPS_BPS = {
-  // MESITA-5124: Welcome, +30% or +60%, once per guest per place.
-  voucher_welcome: [3000, 6000],
-  voucher_200: [1000, 2000],
-  voucher_1000: [2000, 4000],
-  voucher_5000: [3000, 6000],
-} as const;
-export type PickedVoucherKey = keyof typeof VOUCHER_BONUS_STEPS_BPS;
-
-/** A place's picked bonus per voucher, in basis points; a missing key reads
- *  the catalog's default. */
+/** The package's bonus per voucher, in basis points (the cashback_defaults
+ *  row, MESITA-5134); a missing key reads the catalog's fallback. */
 export type VoucherBonusBps = Partial<Record<MoneyVoucherKey, number>>;
 
-/** The bonus this place gives on this voucher, in basis points. */
+/** The bonus on this voucher, in basis points. */
 export function voucherBonusBps(key: MoneyVoucherKey, bonus?: VoucherBonusBps | null): number {
   return bonus?.[key] ?? VOUCHER_CATALOG[key].bonus_bps;
 }
@@ -225,10 +200,12 @@ export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_C
 }
 
 /** The best bonus among the vouchers a place sells now, as a whole percent
- *  for the Home tile's one line ("Up to 30% extra credit", MESITA-3312);
- *  null when it sells none. The client prints it, never computes it. */
+ *  for the list card's "Prepay N%" pill (MESITA-3312); null when it sells
+ *  none. Welcome is left out (MESITA-5134): it is once per guest, so the
+ *  line says what every guest gets (Big's 50 % today). The client prints it,
+ *  never computes it. */
 export function vouchersUpToPct(sell: readonly MoneyVoucherKey[], bonus?: VoucherBonusBps | null): number | null {
   let best = 0;
-  for (const key of sell) best = Math.max(best, voucherBonusBps(key, bonus));
+  for (const key of sell) if (key !== "voucher_welcome") best = Math.max(best, voucherBonusBps(key, bonus));
   return best > 0 ? Math.floor(best / 100) : null;
 }

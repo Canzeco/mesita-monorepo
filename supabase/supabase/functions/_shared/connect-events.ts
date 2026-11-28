@@ -38,6 +38,7 @@ import { timingSafeEqual } from "./timing-safe-equal.ts";
 import { type StripeCall } from "./stripe.ts";
 import { fromStripeAmount } from "./money.ts";
 import { availableAtFor } from "./wallet.ts";
+import { recheckLimitAtSettle } from "./vouchers.ts";
 import { errorMessage } from "./errors.ts";
 
 export const SIGNATURE_TOLERANCE_SEC = 300;
@@ -598,6 +599,9 @@ async function voucherIntent(
     for (const f of followers) await store.credit(f.id, piId, availableAtFromSession(obj, event.created, f.voucher));
     // MESITA-4384: an express purchase's wallet, by the one writer.
     if (row.pay_source === "express") await recordPayWith(store, stripe, { leadId: row.id, account: event.account as string, pi: obj });
+    // MESITA-5134: the Credits Limit again at settlement. Over it, the
+    // payment is kept (the guest paid) and logged; the next sale is refused.
+    if (outcome === "credited") await recheckLimitAtSettle(admin, row.id);
     return { status: 200, body: { ok: true, purchase_id: row.id, outcome, ...basket } };
   }
   await store.release(row.id, "pi_canceled");

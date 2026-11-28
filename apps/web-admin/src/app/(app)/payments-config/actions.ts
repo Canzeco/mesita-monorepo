@@ -2,10 +2,11 @@
 
 // Admin › Payments (MESITA-3918): a thin wrapper over admin-web-get-voucher-prices.
 // Read-only: the voucher catalog changes only in code (_shared/money.ts).
-// The cashback defaults are the one editable part (MESITA-4700).
+// The package (cashback_defaults, MESITA-5134) is the one editable part.
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
+import { PACKAGE_FIELDS, readDefaults, type CashbackDefaults } from "./package-rules";
 
 export type VoucherPriceRow = {
   key: string;
@@ -18,23 +19,7 @@ export type VoucherPriceRow = {
 
 export type CurrencyRow = { code: string; country: string; small: number; big: number; selling: boolean };
 
-/** MESITA-4700: the cashback defaults (basis points; at most MX$1,000 a bill, MESITA-4831).
- *  One line since MESITA-5124: Cashback, stored as returning_bps (Welcome is
- *  a voucher again). small_bonus_bps is read only: 10% is allowed only where
- *  it is 2000 (+20%). */
-export type CashbackDefaults = {
-  returning_bps: number;
-  small_bonus_bps: number;
-};
-
-/** Anything else the server sends is dropped. */
-function readDefaults(d: Partial<CashbackDefaults> | null | undefined): CashbackDefaults | null {
-  if (!d) return null;
-  return {
-    returning_bps: Number(d.returning_bps ?? 0),
-    small_bonus_bps: Number(d.small_bonus_bps ?? 1000),
-  };
-}
+export type { CashbackDefaults } from "./package-rules";
 
 export type VoucherPrices = {
   currencies: string[];
@@ -52,13 +37,14 @@ export async function getVoucherPrices(): Promise<ActionResult<VoucherPrices>> {
   return { ok: true, currencies: r.data.currencies ?? [], fee_bps: r.data.fee_bps ?? 0, vouchers: r.data.vouchers ?? [], currency_list: r.data.currency_list ?? [], unsupported: r.data.unsupported ?? [], cashback_defaults: readDefaults(r.data.cashback_defaults) };
 }
 
-/** MESITA-4700: save the cashback defaults every place without its own lines reads. */
+/** MESITA-5134: save the package every place runs, the five numbers at
+ *  once. A broken rule answers 400 `invalid_package` with the sentence
+ *  naming it, shown as is. */
 export async function saveCashbackDefaults(d: CashbackDefaults): Promise<ActionResult<{ cashback_defaults: CashbackDefaults }>> {
-  // The one rate only; the server writes Welcome and both VIP rates 0
-  // (MESITA-5072, MESITA-5124).
-  const r = await efInvoke<{ cashback_defaults: CashbackDefaults }>("admin-web-save-cashback-defaults", {
-    returning_bps: d.returning_bps,
-  });
+  const body = Object.fromEntries(PACKAGE_FIELDS.map((k) => [k, d[k]]));
+  const r = await efInvoke<{ cashback_defaults: CashbackDefaults }>("admin-web-save-cashback-defaults", body);
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, cashback_defaults: readDefaults(r.data.cashback_defaults)! };
+  const saved = readDefaults(r.data.cashback_defaults);
+  if (!saved) return { ok: false, error: "Saved, but the answer had no package. Reload to see it." };
+  return { ok: true, cashback_defaults: saved };
 }

@@ -17,13 +17,20 @@
 //             distance_m | null, currency, available_cents,
 //             pending_cents, outside_ok, test_mode,
 //             paid_recent: { payment_id, total_cents, paid_at } | null,
-//             offers_ok, credits_ok, offers: { sell, cashback_pct, cashback_flat,
+//             offers_ok, credits_ok, vouchers_on_sale, preview_voucher,
+//             offers: { sell, cashback_pct, cashback_flat, voucher_pct,
 //             welcome_pct, welcome_vip_pct, returning_pct, returning_vip_pct } }] }
+//   MESITA-5134: vouchers_on_sale = a voucher switched on, Stripe charging and
+//   sales not paused (the Prepay columns show only then; the Credits Limit is
+//   the buy door's); offers.sell = the voucher keys THIS guest can buy here
+//   (Welcome unbought stands in Small's place); preview_voucher =
+//   PREVIEW_ORDER's first of them.
 //   MESITA-4748: welcome_pct | returning_pct, the two Back lines apart, for
 //   the Pay Bill sheet's two boxes.
 //   credits_ok = Loyalty Cards On at an active place (the place takes Mesita
 //   credit).
-//   MESITA-4698: offers_ok = Loyalty Cards On at an active place (cashback,
+//   MESITA-5134: offers_ok = any offer on (Cashback or a voucher) at an active place;
+//   MESITA-4698: was Loyalty Cards On at an active place (cashback,
 //   and vouchers where sold): Pay's Get Offers lists these.
 //   visit_line = returning, always: Cashback is one line (MESITA-5124);
 //   welcome_pct is always null. Older guest apps still read both.
@@ -40,8 +47,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
 import { MONEY_CURRENCY } from "../_shared/money.ts";
-import { moneyState } from "../_shared/money-state.ts";
-import { listRowMoney, NO_LIST_ROW_OFFERS, type PaymentKey, type PaymentSettings, SETTINGS_COLUMNS, settingsFromRow, withVouchersUpTo } from "../_shared/payments.ts";
+import { moneyState, previewVoucher } from "../_shared/money-state.ts";
+import { withGuestOffers } from "../_shared/vouchers.ts";
+import { listRowMoney, NO_LIST_ROW_OFFERS, type PaymentKey, type PaymentSettings, SELLING_VOUCHER_KEYS, SETTINGS_COLUMNS, settingsFromRow, withVouchersUpTo } from "../_shared/payments.ts";
 import { PAID_RECENT_HOURS, type PayPlaceInput, payPlaces, readLocation } from "../_shared/pay-places.ts";
 import { chunked, ID_CHUNK } from "../_shared/postgrest.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
@@ -171,7 +179,8 @@ serveJson("consumer-web-list-pay-places", async (req) => {
       available_cents: active ? (b?.spendable_cents ?? 0) : 0,
       pending_cents: active ? (b?.pending_cents ?? 0) : 0,
       outside_ok: outsideOk,
-      offers_ok: active && s.loyalty_cards === true,
+      // MESITA-5134: any offer on (Cashback or a voucher, each its own switch).
+      offers_ok: active && (s.loyalty_cards === true || SELLING_VOUCHER_KEYS.some((k) => s[k] === true)),
       on_mesita: active,
       paid_recent: paid.get(p.id) ?? null,
     });
@@ -186,14 +195,24 @@ serveJson("consumer-web-list-pay-places", async (req) => {
   // the same rule as Home's rows. It logs its own failures and answers no
   // offers then, so Pay still lists.
   const withOffers = await withVouchersUpTo(admin, listed.map((p) => ({ id: p.place_id })));
-  const offers = new Map(withOffers.map((r) => [r.id, r.offers]));
+  // MESITA-5134: `offers.sell` narrowed to what THIS guest can buy (Welcome
+  // used drops it; Welcome unbought stands in Small's place), as Home's
+  // rows; a failed guest read keeps the place's list.
+  const guestRows = await withGuestOffers(admin, userId, withOffers);
+  const offers = new Map(guestRows.map((r) => [r.id, r.offers]));
+  const onSale = new Map(withOffers.map((r) => [r.id, r.vouchers_on_sale]));
   return json({
     ok: true,
     places: listed.map((p) => {
       const o = offers.get(p.place_id) ?? NO_LIST_ROW_OFFERS;
+      const vouchersOnSale = onSale.get(p.place_id) === true && p.on_mesita === true;
       return {
         ...p,
-        // Accepts Credits is Loyalty Cards on.
+        // MESITA-5134: the one Prepay flag (a voucher switched on, Stripe
+        // charging, not paused) and the one voucher a preview shows.
+        vouchers_on_sale: vouchersOnSale,
+        preview_voucher: vouchersOnSale ? previewVoucher(o.sell) : null,
+        // Any offer on (MESITA-5134; was Loyalty Cards on).
         credits_ok: p.offers_ok,
         offers_ok: p.offers_ok,
         // One Cashback line (MESITA-5124): a first bill earns like any other.

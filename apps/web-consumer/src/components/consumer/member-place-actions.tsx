@@ -548,15 +548,21 @@ export function usePlaceVouchers(
         return "failed";
       }
       setBuying(items[0].voucher);
-      // One voucher reads exactly as before; a basket sends its lines, one
-      // charge for all (MESITA-3841).
-      const one = items.length === 1 && items[0].qty === 1;
-      const args = {
+      // Every basket sends its lines, one charge for all (MESITA-3841), each
+      // with the price and credit the guest saw (MESITA-5134: the door
+      // answers price_changed when they are not today's). A line the shop
+      // did not price takes the offer's own catalog line.
+      const catalog = offer?.placeId === placeId ? offer.money?.catalog ?? {} : {};
+      const args: Parameters<typeof apiBuyVoucher>[1] = {
         place_id: placeId,
-        ...(one ? { voucher: items[0].voucher } : { items }),
+        items: items.map((i) => {
+          const line = catalog[i.voucher];
+          const expected = i.expected_cents ?? (line ? { price_cents: line.price_cents, credit_cents: line.credit_cents } : undefined);
+          return { voucher: i.voucher, qty: i.qty, ...(expected ? { expected_cents: expected } : {}) };
+        }),
         request_id: pending.current.requestId,
         card_pm_id: cardId,
-      } as Parameters<typeof apiBuyVoucher>[1];
+      };
       let bankChecked = false;
       try {
         let r = await apiBuyVoucher(getSupabase(), args);
@@ -588,7 +594,11 @@ export function usePlaceVouchers(
           onPaid.current?.();
           return r.card.status === "succeeded" ? "paid" : "processing";
         }
-        toast("Your bank didn't confirm the payment.", { tone: "error" });
+        // The bank check failed or was abandoned (MESITA-5134): the Offers
+        // page says it under the basket, which stays; the same request_id
+        // continues this PaymentIntent on the next tap.
+        if (bankChecked) return "bank_declined";
+        toast("Your bank didn't approve the payment.", { tone: "error" });
         return "failed";
       } catch (err: unknown) {
         const code = err instanceof EFError ? err.code : null;
@@ -601,6 +611,10 @@ export function usePlaceVouchers(
         if (action.kind === "reload_cards") void loadCards();
         // The shop's own window says it (MESITA-4923): no toast.
         if (action.kind === "full") return "full";
+        // MESITA-5134: the Offers page says these under the basket and the
+        // offer reloads (finally), so Welcome swaps in or the new prices show.
+        if (code === "welcome_first") return "welcome_first";
+        if (code === "price_changed") return "price_changed";
         const line =
           !definitive &&
           pending.current &&
@@ -617,7 +631,7 @@ export function usePlaceVouchers(
     },
     // getSupabase is a stable lazy getter (MESITA-3207).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mesita, placeId, load, loadCards],
+    [mesita, placeId, load, loadCards, offer],
   );
 
   const opened = useCallback(

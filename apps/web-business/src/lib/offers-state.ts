@@ -19,6 +19,24 @@ export function prepaymentsOn(settings: PaymentSettings, takesCards: boolean): b
 
 /** Guests can buy a voucher now: Accept Prepayments on, no fee hold, one voucher on. */
 export function vouchersLive(p: PlacePayments): boolean {
+  // MESITA-5134: the server's one Prepay flag when it sends one.
+  if (typeof p.vouchers_on_sale === "boolean") return p.vouchers_on_sale;
   const s = p.settings;
   return prepaymentsOn(s, stripeTakesCards(p)) && !p.fee.hold && OFFERED_VOUCHER_KEYS.some((k) => Boolean(s[k]));
 }
+
+/** MESITA-5134: the package Mesita ships (the `cashback_defaults` seed), in
+ *  basis points; what the Offers table shows when the server sent none. */
+export const PACKAGE_SEED = {
+  returning_bps: 500,
+  welcome_bonus_bps: 5000,
+  small_bonus_bps: 1000,
+  medium_bonus_bps: 1500,
+  big_bonus_bps: 5000,
+} as const;
+
+/** MESITA-5134: the five offers a place turns on or off, one key each:
+ *  Cashback (`loyalty_cards`), Welcome, Small, Medium, Big. The rates are
+ *  Mesita's, fixed for every place. */
+export const OFFER_KEYS = ["loyalty_cards", "voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
+export type OfferKey = (typeof OFFER_KEYS)[number];

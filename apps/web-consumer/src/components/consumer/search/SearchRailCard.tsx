@@ -187,7 +187,7 @@ export function RailCard({
             <PlaceBannerRow
               name={place.name}
               placeId={place.id}
-              offers={google ? null : (place.offers as OfferInput | null | undefined)}
+              offers={google || !place.offers ? null : ({ ...place.offers, vouchers_on_sale: place.vouchers_on_sale } as OfferInput)}
               hours={place.hours}
               timezone={place.timezone}
               reservable={reservable}

@@ -177,7 +177,7 @@ export async function apiBuyVoucher(
     place_id: string;
     request_id: string;
     card_pm_id: string;
-  } & ({ voucher: VoucherKey; items?: never } | { items: Array<{ voucher: VoucherKey; qty: number }>; voucher?: never }),
+  } & { items: Array<{ voucher: VoucherKey; qty: number; expected_cents?: { price_cents: number; credit_cents: number } }> },
 ): Promise<{ purchase_id: string; card: VoucherCardStep }> {
   return await invokeEF<{ purchase_id: string; card: VoucherCardStep }>(client, "consumer-web-buy-voucher", args);
 }
@@ -245,6 +245,10 @@ export const BUY_REFUSAL: Record<string, string> = {
   not_yet: "This voucher isn't on sale yet.",
   needs_card_payments: "This voucher arrives with card payments.",
   welcome_used: "You already had your Welcome voucher here.",
+  // MESITA-5134: Small while Welcome is unbought here; a price that moved
+  // since the page drew it (the offer reloads with the new lines).
+  welcome_first: "Your first one here is Welcome: +50%.",
+  price_changed: "Prices here changed. Check the new amounts.",
   needs_visit: "One per visit. Pay a bill here by card to buy another.",
   // MESITA-4641: a voucher no longer sold; nothing was charged.
   voucher_retired: "This voucher isn't sold any more.",
@@ -499,6 +503,10 @@ export type PayPlace = {
   /** Loyalty Cards is on at an active place: it takes Mesita credit. Absent
    *  from an older server reads as no. */
   credits_ok?: boolean;
+  /** MESITA-5134: the server's one Prepay flag (offers on, Stripe charging,
+   *  not paused); false shows no bonus. Absent from an older server: `sell`
+   *  decides. */
+  vouchers_on_sale?: boolean;
   /** What the guest can buy here now (MESITA-4519), the card's offer
    *  slides, plus the Pay (cashback) offer the server already sends
    *  (MESITA-4731). Absent from an older server reads as none. */

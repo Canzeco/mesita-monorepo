@@ -1,9 +1,12 @@
+import { OFFER_NUMBERS as N } from "@/lib/offer-numbers";
+
 // The page says what 🦚 Main says (MESITA-4994, Pato: "landing page must say
 // the shit notion says. don't mention soon for anything."). Main's own
 // sentences, trimmed of what only matters inside Mesita: § 3 Consumer
 // Solutions, § 4 Restaurant Solutions, § 5 Restaurant Modules. Checkout is
 // led by the waiter (MESITA-4999) and offers are what the app sells
-// (MESITA-5126): four vouchers and one credit-back rate, every reward credit,
+// (MESITA-5126): four vouchers and one credit-back rate, one package for
+// every place (MESITA-5134, numbers from OFFER_NUMBERS), every reward credit,
 // no discounts and no VIP lines. Main's Instagram Stories is left out until
 // the app pays a Story Reward. Change Main first.
 
@@ -25,7 +28,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
   },
   {
     name: "Visit Discounts",
-    body: "Pay upfront and get more credit than you paid for: Welcome MX$100 (one per guest per place), Small MX$200, Medium MX$1,000 and Big MX$5,000, each with a bonus the place picks, up to +60%. What you pay and the bonus land together 3 hours later. The credit works only at the place that issued it and never expires. Paying a bill also earns credit back: one rate, 5%, on every bill. Every reward is credit at that place; there are no discounts off the bill.",
+    body: `Pay upfront and get more credit than you paid for: Small MX$100 (+${N.smallBonusBps / 100}%), Medium MX$1,000 (+${N.mediumBonusBps / 100}%) and Big MX$10,000 (+${N.bigBonusBps / 100}%), the same at every place. Your first Small at each place is the Welcome voucher, +${N.welcomeBonusBps / 100}%. What you pay and the bonus land together 3 hours later. The credit works only at the place that issued it and never expires. Paying a bill also earns credit back: ${N.cashbackBps / 100}% on the part not paid with credit. Every reward is credit at that place; there are no discounts off the bill.`,
   },
   {
     name: "Gift Credits",
@@ -36,7 +39,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
 export const PLACE_SOLUTIONS: Solution[] = [
   {
     name: "New Customers",
-    body: "Get discovered by diners who haven’t visited yet. Global Discovery puts the restaurant in front of people browsing or searching for somewhere to go, when it matches what they’re looking for. The Welcome voucher (pay MX$100, get +30% or +60%, one per guest) makes the first visit a Mesita visit.",
+    body: `Get discovered by diners who haven’t visited yet. Global Discovery puts the restaurant in front of people browsing or searching for somewhere to go, when it matches what they’re looking for. The Welcome voucher (pay MX$100, get +${N.welcomeBonusBps / 100}%, one per guest) makes the first visit a Mesita visit.`,
   },
   {
     name: "Returning Customers",
@@ -71,7 +74,7 @@ export const MODULES: Solution[] = [
   },
   {
     name: "Vouchers",
-    body: "The products a guest buys ahead. Each voucher is its own switch, so the place sells only the offers it wants.",
+    body: "The products a guest buys ahead, at the same rates at every place, set by Mesita. The place turns each offer on or off.",
   },
   {
     name: "Checkout",

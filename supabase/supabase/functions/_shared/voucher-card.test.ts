@@ -8,7 +8,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { type PurchaseCardRow, type PurchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { ownCard } from "./tab-card.ts";
-import { runVoucherCard, voucherBuyGate } from "./voucher-card.ts";
+import { runVoucherCard, threeDSecureFor, voucherBuyGate } from "./voucher-card.ts";
 import { type StripeCall, StripeError } from "./stripe.ts";
 
 type Call = { method: string; path: string; params?: Record<string, unknown>; opts?: Record<string, unknown> };
@@ -24,7 +24,7 @@ function row(over: Partial<PurchaseCardRow> = {}): PurchaseCardRow {
     place_id: "p",
     voucher: "voucher_1000",
     amount_cents: 100000,
-    bonus_cents: 20000,
+    bonus_cents: 15000,
     stripe_account_id: "acct_place",
     stripe_checkout_session_id: null,
     stripe_payment_intent_id: null,
@@ -126,7 +126,7 @@ Deno.test("voucher card: clone, create unconfirmed, store, confirm — keyed by 
     consumer_id: "c",
     voucher: "voucher_1000",
     amount_cents: "100000",
-    bonus_cents: "20000",
+    bonus_cents: "15000",
   });
   assertEquals(calls[2].params, { use_stripe_sdk: true });
   // Stored before confirmed; credited once with the voucher's hour.
@@ -279,11 +279,11 @@ Deno.test("settle by PI: a PI whose metadata names another purchase is a mismatc
 
 const F1 = "33333333-3333-4333-8333-333333333333";
 const F2 = "44444444-4444-4444-8444-444444444444";
-/** 1× Big (the lead) + 2× Small: three rows. */
+/** 1× Medium (the lead) + 2× Small: three rows (MESITA-5134 prices). */
 function basket(status = "opening", pi: string | null = null) {
   return fakeStore(row({ status, stripe_payment_intent_id: pi }), [
-    row({ id: F1, voucher: "voucher_200", amount_cents: 20000, bonus_cents: 2000, status, stripe_payment_intent_id: pi }),
-    row({ id: F2, voucher: "voucher_200", amount_cents: 20000, bonus_cents: 2000, status, stripe_payment_intent_id: pi }),
+    row({ id: F1, voucher: "voucher_200", amount_cents: 10000, bonus_cents: 1000, status, stripe_payment_intent_id: pi }),
+    row({ id: F2, voucher: "voucher_200", amount_cents: 10000, bonus_cents: 1000, status, stripe_payment_intent_id: pi }),
   ]);
 }
 
@@ -299,12 +299,14 @@ Deno.test("basket: three rows, ONE PaymentIntent for the sum, stored on every ro
   assertEquals(res.purchase_id, PURCHASE);
   assertEquals(calls.map((c) => c.path), ["payment_methods", "payment_intents", "payment_intents/pi_b/confirm"]);
   const create = calls[1].params!;
-  assertEquals(create.amount, 140000);
+  assertEquals(create.amount, 120000);
+  // No Big in it: no 3-D Secure asked (MESITA-5134).
+  assertEquals("payment_method_options" in create, false);
   const meta = create.metadata as Record<string, string>;
   assertEquals(meta.purchase_id, PURCHASE);
   assertEquals(meta.basket, "3");
-  assertEquals(meta.amount_cents, "140000");
-  assertEquals(meta.bonus_cents, "24000");
+  assertEquals(meta.amount_cents, "120000");
+  assertEquals(meta.bonus_cents, "17000");
   assertEquals(meta.basket_items, "voucher_1000x1,voucher_200x2");
   const hour = new Date(NOW + 10_800_000).toISOString();
   assertEquals(s.log, ["openPi:pi_b", `credit:pi_b:${hour}`, `credit@${F1}:pi_b:${hour}`, `credit@${F2}:pi_b:${hour}`]);
@@ -386,4 +388,32 @@ Deno.test("voucherBuyGate: a malformed card id is not the guest's card", () => {
 
 Deno.test("voucherBuyGate: a saved card passes, return_url ignored", () => {
   assertEquals(voucherBuyGate({ card_pm_id: "pm_1AbCdEfGh", return_url: "https://mesita.ai/x" }), { ok: true, cardPmId: "pm_1AbCdEfGh" });
+});
+
+// MESITA-5134: a basket with a Big (MX$10,000) asks the bank for 3-D Secure,
+// on the saved-card path and the express path alike; any other basket does not.
+Deno.test("3-D Secure: a basket with a Big asks for it on its PaymentIntent; one without does not", async () => {
+  assertEquals(threeDSecureFor(["voucher_5000"]), { payment_method_options: { card: { request_three_d_secure: "any" } } });
+  assertEquals(threeDSecureFor(["voucher_200", "voucher_5000"]), { payment_method_options: { card: { request_three_d_secure: "any" } } });
+  assertEquals(threeDSecureFor(["voucher_welcome", "voucher_1000", "voucher_200"]), {});
+
+  const big = fakeStore(row({ voucher: "voucher_5000", amount_cents: 1_000_000, bonus_cents: 500_000 }));
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_big", status: "requires_confirmation" };
+    return { id: "pi_big", status: "requires_action", client_secret: "pi_big_secret" };
+  });
+  await runVoucherCard(big.store, stripe, { ...ARGS, voucher: "voucher_5000" });
+  const create = calls.find((c) => c.path === "payment_intents")!.params!;
+  assertEquals(create.payment_method_options, { card: { request_three_d_secure: "any" } });
+  assertEquals(create.amount, 1_000_000);
+
+  const small = fakeStore(row({ voucher: "voucher_200", amount_cents: 10000, bonus_cents: 1000 }));
+  const plain = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_s", status: "requires_confirmation" };
+    return { id: "pi_s", status: "succeeded" };
+  });
+  await runVoucherCard(small.store, plain.stripe, { ...ARGS, voucher: "voucher_200" });
+  assertEquals("payment_method_options" in plain.calls.find((c) => c.path === "payment_intents")!.params!, false);
 });

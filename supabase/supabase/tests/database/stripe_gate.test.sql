@@ -1,14 +1,15 @@
 -- MESITA-3599 — Mesita Pay (pay_cards) and every Prepaid Voucher need the place's Stripe
 -- account to take cards (Pato, 2026-11-10: "neither Mesita Pay nor Mesita
 -- Payments can be enabled without the Stripe Account"). Mesita Pay defaults
--- Off; turning Off never needs Stripe; Loyalty Cards and Cash Payments are
--- independent of Stripe. Mesita Prepayments (MESITA-3597) needs it too.
+-- Off; turning Off never needs Stripe; Cash Payments is independent of
+-- Stripe. Mesita Prepayments (MESITA-3597) needs it too, and since MESITA-5134
+-- so does Cashback (loyalty_cards): no cashback without Stripe at launch.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(11);
+select plan(13);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000b3599');
 insert into public.place_profiles (id, google_name) values ('00000000-0000-4000-8000-000000013599', 'Stripe Gate Probe');
@@ -29,10 +30,13 @@ select is(
   (select pay_cards from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000013599'),
   false, 'Mesita Pay defaults Off');
 
+select throws_ok(
+  $$update public.place_payment_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000013599'$$,
+  '23514', null, 'Cashback (loyalty_cards) On without Stripe is refused (MESITA-5134)');
 select lives_ok(
-  $$update public.place_payment_settings set loyalty_cards = true, cash_payments = true
+  $$update public.place_payment_settings set cash_payments = true
      where place_id = '00000000-0000-4000-8000-000000013599'$$,
-  'Loyalty Cards and Cash Payments do not need Stripe');
+  'Cash Payments does not need Stripe');
 
 select throws_ok(
   $$update public.place_payment_settings set pay_cards = true where place_id = '00000000-0000-4000-8000-000000013599'$$,
@@ -58,9 +62,9 @@ select throws_ok(
 update public.place_payment_accounts set charges_enabled = true where place_id = '00000000-0000-4000-8000-000000013599';
 
 select lives_ok(
-  $$update public.place_payment_settings set pay_cards = true, voucher_vip = true
+  $$update public.place_payment_settings set pay_cards = true, voucher_vip = true, loyalty_cards = true
      where place_id = '00000000-0000-4000-8000-000000013599'$$,
-  'with charges enabled, Mesita Pay and a voucher turn on');
+  'with charges enabled, Mesita Pay, a voucher and Cashback turn on');
 
 -- Stripe pauses charges: the stored switches stay (money-state hides them
 -- from guests), an unrelated save still works, and Off always works.
@@ -76,6 +80,9 @@ select lives_ok(
 select throws_ok(
   $$update public.place_payment_settings set pay_cards = true where place_id = '00000000-0000-4000-8000-000000013599'$$,
   '23514', null, 'once Stripe stops charging, Mesita Pay cannot turn back on');
+select is(
+  (select loyalty_cards from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000013599'),
+  true, 'a Stripe pause after switch-on leaves Cashback on (the gate runs only at switch-on)');
 
 select * from finish();
 rollback;

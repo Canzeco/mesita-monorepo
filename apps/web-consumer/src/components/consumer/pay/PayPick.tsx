@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 import { newSessionToken } from "@/components/consumer/search/search-utils";
-import { voucherPct } from "@mesita/place-profile/lib/offers";
+import { prepayOnSale, voucherPct, welcomeHidesSmall } from "@mesita/place-profile/lib/offers";
 import { EFError } from "@/lib/api/_invoke";
 import { apiSuggestPlacesWithIdle, type PlacePrediction } from "@/lib/api/places";
 import { payPlaceCashbackBps, type PayPlace } from "@/lib/api/wallet";
@@ -34,19 +34,14 @@ import type { Loc } from "./pay-location";
 
 type ListKind = "prepay" | "pay";
 
-/** Closest uses the location in this modal. Best offers is a sum on Prepay
- *  and this guest's next-bill percent on Pay (MESITA-4973). */
-type SortId = "closest" | "best";
+/** ONE PACKAGE FOR EVERY PLACE (MESITA-5134): every place with offers on
+ *  gives the same bonuses, so "Best offers" sorted nothing and went. Places
+ *  sort by distance, by name without a location. */
 
 /** Prepay is binary. Pay is all places, or the ones with cashback. */
 type ShowId = "all" | "one" | "cashback";
 
 const VOUCHERS_SHOWN = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
-
-const SORTS: { id: SortId; label: string }[] = [
-  { id: "closest", label: "Closest" },
-  { id: "best", label: "Best offers" },
-];
 
 const PREPAY_SHOWS: { id: ShowId; label: string }[] = [
   { id: "all", label: "All places" },
@@ -58,25 +53,19 @@ const PAY_SHOWS: { id: ShowId; label: string }[] = [
   { id: "cashback", label: "Cashback" },
 ];
 
-/** At least one of the three prepayments ($200, $1,000, $5,000). */
+/** Prepay is on sale here (the server's flag, MESITA-5134) and it sells at
+ *  least one size, or Welcome in Small's place. */
 function sellsOneVoucher(p: PayPlace): boolean {
-  return VOUCHERS_SHOWN.some((k) => p.offers?.sell.includes(k) === true);
-}
-
-/** Prepay: the three bonuses added. Pay: the cashback percent this guest's
- *  next bill gets (welcome or returning). */
-function offerScore(p: PayPlace, kind: ListKind): number {
-  if (kind === "prepay") {
-    return VOUCHERS_SHOWN.reduce((sum, k) => {
-      if (!p.offers?.sell.includes(k)) return sum;
-      return sum + Math.max(0, voucherPct(p.offers, k) || 0);
-    }, 0);
-  }
-  return payPlaceCashbackBps(p);
+  if (!p.offers || !prepayOnSale({ sell: p.offers.sell, vouchers_on_sale: p.vouchers_on_sale })) return false;
+  return VOUCHERS_SHOWN.some((k) => p.offers?.sell.includes(k) === true) || welcomeHidesSmall(p.offers.sell);
 }
 
 function byDistance(a: PayPlace, b: PayPlace): number {
   return (a.distance_m ?? Number.POSITIVE_INFINITY) - (b.distance_m ?? Number.POSITIVE_INFINITY);
+}
+
+function byName(a: PayPlace, b: PayPlace): number {
+  return (a.name ?? "").localeCompare(b.name ?? "", undefined, { sensitivity: "base" });
 }
 
 function passesShow(p: PayPlace, kind: ListKind, show: ShowId): boolean {
@@ -86,13 +75,11 @@ function passesShow(p: PayPlace, kind: ListKind, show: ShowId): boolean {
   return false;
 }
 
-function orderPlaces(list: PayPlace[], kind: ListKind, sort: SortId): PayPlace[] {
+/** Nearest first; without a location, by name. */
+export function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
   return list
     .map((p, i) => ({ p, i }))
-    .sort((a, b) => {
-      const score = sort === "best" ? offerScore(b.p, kind) - offerScore(a.p, kind) : 0;
-      return score || byDistance(a.p, b.p) || a.i - b.i;
-    })
+    .sort((a, b) => (located ? byDistance(a.p, b.p) : 0) || byName(a.p, b.p) || a.i - b.i)
     .map(({ p }) => p);
 }
 
@@ -110,21 +97,17 @@ function FilterChoice({ on, label, onPick }: { on: boolean; label: string; onPic
   );
 }
 
-/** Location, then sort, then what to show. Prepay and Pay share the shell. */
+/** Location, then what to show. Prepay and Pay share the shell. */
 function ListFilters({
   kind,
   open,
-  sort,
   show,
-  onSort,
   onShow,
   onClose,
 }: {
   kind: ListKind;
   open: boolean;
-  sort: SortId;
   show: ShowId;
-  onSort: (id: SortId) => void;
   onShow: (id: ShowId) => void;
   onClose: () => void;
 }) {
@@ -141,12 +124,6 @@ function ListFilters({
         <section className="flex flex-col gap-2">
           <h3 className="text-muted-foreground text-sm font-semibold">Location</h3>
           <LocationPicker wide />
-        </section>
-        <section className="flex flex-col gap-1">
-          <h3 className="text-muted-foreground px-1 text-sm font-semibold">Sort</h3>
-          {SORTS.map((o) => (
-            <FilterChoice key={o.id} on={sort === o.id} label={o.label} onPick={() => onSort(o.id)} />
-          ))}
         </section>
         <section className="flex flex-col gap-1">
           <h3 className="text-muted-foreground px-1 text-sm font-semibold">Show</h3>
@@ -182,7 +159,6 @@ export function PlaceList({
   const supabase = useBrowserSupabase();
   const [query, setQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sort, setSort] = useState<SortId>("closest");
   const [show, setShow] = useState<ShowId>("all");
   const [hits, setHits] = useState<PlacePrediction[]>([]);
   const [searching, setSearching] = useState(false);
@@ -195,8 +171,8 @@ export function PlaceList({
   const lng = loc.state === "on" ? loc.at.lng : null;
   const places = all;
   const matches = (places ?? []).filter((p) => passesShow(p, kind, show));
-  const shown = orderPlaces(matches, kind, sort);
-  const filtersOn = sort !== "closest" || show !== "all";
+  const shown = orderPlaces(matches, loc.state === "on");
+  const filtersOn = show !== "all";
 
   function changeQuery(next: string) {
     setQuery(next);
@@ -242,8 +218,9 @@ export function PlaceList({
     <div className="flex min-h-0 flex-1 flex-col" data-pay-list={kind}>
       {/* SEARCH, THEN FILTERS, THEN THE LIST (Pato, 2026-11-25, MESITA-4973).
           An empty bar is the nearby table. Typing searches every place
-          (MESITA-4975). Filters hold the location, Closest or Best offers,
-          and what the table shows. The controls share the title's 16px inset
+          (MESITA-4975). Filters hold the location and what the table
+          shows (no sort since MESITA-5134: nearest first, by name without a
+          location). The controls share the title's 16px inset
           (MESITA-4978). The column bar stays full width. */}
       <div className="border-border bg-card flex shrink-0 flex-col gap-2 border-b px-4 pt-3 pb-3">
         <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,1fr)] gap-2">
@@ -275,9 +252,7 @@ export function PlaceList({
         <ListFilters
           kind={kind}
           open={filtersOpen}
-          sort={sort}
           show={show}
-          onSort={setSort}
           onShow={setShow}
           onClose={() => setFiltersOpen(false)}
         />
@@ -344,7 +319,7 @@ export function PlaceList({
           {kind === "prepay" ? (
             <div className={cn(PREPAY_GRID, HEAD_BAR, "h-11")} aria-hidden data-pay-head-row>
               <span className="pl-2.5 text-base max-[374px]:text-sm">Place</span>
-              {PREPAY_HEADS.map((h) => (
+              {prepayHeads(places[0]?.currency).map((h) => (
                 <span key={h} className="text-center text-base tabular-nums max-[374px]:text-sm">
                   {h}
                 </span>
@@ -455,8 +430,33 @@ function SearchHit({ hit, onPick }: { hit: PlacePrediction; onPick: (placeId: st
 }
 
 /** Prepay's columns (Pato, 2026-11-24, MESITA-4845), a › ending every row
- *  (MESITA-4848). */
-const PREPAY_HEADS = ["$200", "$1,000", "$5,000"];
+ *  (MESITA-4848): the package's three sizes in the place's currency
+ *  (MESITA-5134: MX$100 · 1,000 · 10,000; US$ and CA$ 5 · 50 · 500, the
+ *  server's VOUCHER_PRICE_CENTS). Column names only: every amount a guest
+ *  pays is the server's catalog line on the Offers page. */
+const PREPAY_SIZES: Record<string, readonly [number, number, number]> = {
+  MXN: [100, 1_000, 10_000],
+  USD: [5, 50, 500],
+  CAD: [5, 50, 500],
+};
+export function prepayHeads(currency: string | null | undefined): string[] {
+  const sizes = PREPAY_SIZES[(currency ?? "MXN").toUpperCase()] ?? PREPAY_SIZES.MXN;
+  return sizes.map((n) => `$${n.toLocaleString("en-US")}`);
+}
+
+/** The bonus in each column for this guest (MESITA-5134): the $100 cell is
+ *  Welcome's +50% while it sells to this guest here (signed out included),
+ *  else Small's +10%; a column not on sale is null (a gray dash). */
+export function prepayBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">): (number | null)[] {
+  const o = p.offers;
+  if (!o || !prepayOnSale({ sell: o.sell, vouchers_on_sale: p.vouchers_on_sale })) return VOUCHERS_SHOWN.map(() => null);
+  return VOUCHERS_SHOWN.map((k) => {
+    const key = k === "voucher_200" && welcomeHidesSmall(o.sell) ? "voucher_welcome" : k;
+    if (!o.sell.includes(key)) return null;
+    const pct = voucherPct(o, key);
+    return pct > 0 ? pct : null;
+  });
+}
 const PREPAY_GRID = "grid w-full grid-cols-[46%_repeat(3,minmax(0,1fr))_1.5rem] items-center";
 /** Pay is the name, then Accepts Credits and Cashback (Pato, 2026-11-25,
  *  MESITA-4976; Cashback back and Discount gone 2026-11-27, MESITA-5067).
@@ -471,7 +471,7 @@ const HEAD_BAR = "bg-foreground text-background sticky top-0 z-10 text-xs font-s
  *  "that way we can quickly spot the high bonuses"): Prepay's purple in four
  *  steps, by the percent itself, so a shade means the same in every row. */
 function bonusShade(pct: number): string {
-  if (pct >= 60) return "bg-[#352CB8] text-white";
+  if (pct >= 50) return "bg-[#352CB8] text-white";
   if (pct >= 40) return "bg-[#635BFF] text-white";
   if (pct >= 20) return "bg-[#BDB9FF] text-indigo-950";
   return "bg-[#E6E4FF] text-indigo-950";
@@ -486,12 +486,9 @@ function PlaceRow({ p, onPick, kind }: { p: PayPlace; onPick: (placeId: string) 
  *  (MESITA-4989): a dash means there is no prepayment. There is no 0% prepay. */
 function PrepayRow({ p, onPick }: { p: PayPlace; onPick: (placeId: string) => void }) {
   const name = p.name ?? "A Mesita place";
-  const bonuses = VOUCHERS_SHOWN.map((k) => {
-    if (!p.offers?.sell.includes(k)) return null;
-    const pct = voucherPct(p.offers, k);
-    return pct > 0 ? pct : null;
-  });
-  const spoken = [name, ...bonuses.map((pct, i) => (pct ? `${PREPAY_HEADS[i]}, +${pct}% bonus` : null))];
+  const bonuses = prepayBonuses(p);
+  const heads = prepayHeads(p.currency);
+  const spoken = [name, ...bonuses.map((pct, i) => (pct ? `${heads[i]}, +${pct}% bonus` : null))];
   return (
     <button
       type="button"

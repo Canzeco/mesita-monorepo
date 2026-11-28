@@ -15,6 +15,7 @@ import {
   type AccountRow,
   type AccountView,
   accountView,
+  LOYALTY_CARDS_TERMS_VERSION,
   type PaymentKey,
   type PaymentSettings,
   SETTINGS_COLUMNS,
@@ -78,7 +79,10 @@ export async function readPlaceStatesFacts(
   const [accounts, settings, contracts, codes, invoices, managers, claims, backings] = await Promise.all([
     admin.from("place_payment_accounts").select(ACCOUNT_COLUMNS).in("place_id", ids),
     admin.from("place_payment_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
-    admin.from("loyalty_cards_contracts").select("place_id").in("place_id", ids).is("ended_at", null),
+    // Signed only at the current terms version (MESITA-5134): a place signed
+    // at an older one reads unsigned until it re-signs.
+    admin.from("loyalty_cards_contracts").select("place_id").in("place_id", ids).is("ended_at", null)
+      .eq("terms_version", LOYALTY_CARDS_TERMS_VERSION),
     admin.from("place_waiters").select("place_id").in("place_id", ids).is("removed_at", null),
     admin
       .from("place_fee_invoices")

@@ -105,6 +105,9 @@ insert into public.places (id, slug, state, content_state, currency)
 values ('00000000-0000-4000-8000-000000014766', 'mesita-4766-probe', 'active', 'generating', 'MXN');
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014766', '00000000-0000-4000-8000-000000114766', 'owner', 'draft-2026-11', repeat('0', 64));
+-- MESITA-5134: Cashback needs a charging Stripe account (the extended guard).
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
+values ('00000000-0000-4000-8000-000000014766', 'acct_test_14766', false, true);
 insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000014766', true);
 insert into public.place_cashback_settings (place_id, welcome_bps, returning_bps)
 values ('00000000-0000-4000-8000-000000014766', 0, 500);
@@ -152,13 +155,13 @@ values
 select is(pg_temp.line(9), 'returning:500', 'test mode: its first bill earns the one Cashback line');
 select is(pg_temp.line(10), 'returning:500', 'test mode: the emulator makes no VIP (MESITA-4849)');
 
--- Off pays nothing.
-update public.place_cashback_settings set returning_bps = 0 where place_id = '00000000-0000-4000-8000-000000014766';
+-- Off pays nothing: the Cashback switch is the only off (MESITA-5134).
+update public.place_payment_settings set loyalty_cards = false where place_id = '00000000-0000-4000-8000-000000014766';
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
                              origin, paid_at, card_bill_cents, cash_bill_cents, livemode)
 values ('00000000-0000-4000-8000-000000114766', '00000000-0000-4000-8000-000000014766', '00000000-0000-4000-8000-0000000a4766',
         repeat('b', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0, 'waiter', now() + interval '30 minutes', 10000, 0, true);
-select is(pg_temp.line(11), null, 'Returning Off: a VIP''s later bill earns nothing');
+select is(pg_temp.line(11), null, 'Cashback Off: a VIP''s later bill earns nothing');
 
 -- ━━━ Stories are gone ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

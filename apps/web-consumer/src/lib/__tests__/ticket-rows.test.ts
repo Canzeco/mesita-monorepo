@@ -171,3 +171,17 @@ describe("an old Story purchase", () => {
     expect(r.line).toContain(money(5000, "MXN"));
   });
 });
+
+// THE STORED PRICE (MESITA-5134): voucher_200 sells MX$100 now, but a
+// purchase made before the merge at MX$200 +10% keeps its stored amounts on
+// its ticket. A receipt reads the ledger, never the key or today's catalog.
+describe("a pre-merge voucher_200 receipt", () => {
+  it("shows its stored MX$200 and its +MX$20 bonus", () => {
+    const buy = e("voucher", 20000, { purchase_id: "old-small" });
+    const bonus = e("bonus", 2000, { purchase_id: "old-small" });
+    const r = only(walletRows(wallet([buy, bonus])));
+    expect(r.big).toBe(money(20000, "MXN"));
+    expect(r.big).toBe("$200.00MX");
+    expect(r.line).toContain(`+${money(2000, "MXN")} bonus`);
+  });
+});

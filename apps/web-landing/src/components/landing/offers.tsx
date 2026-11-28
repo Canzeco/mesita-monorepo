@@ -1,26 +1,50 @@
-// 🦚 Main § 7, Voucher Offers (MESITA-5126): what the app sells. Four
-// vouchers, each bonus the place's pick (money.ts VOUCHER_BONUS_STEPS_BPS);
-// then the one credit-back rate on every bill (MESITA-5124). Every reward is
-// credit: there are no discounts and no VIP lines. Guest words: credit and
-// bonus.
+import { OFFER_NUMBERS } from "@/lib/offer-numbers";
+
+// 🦚 Main § 7, Voucher Offers (MESITA-5126): what the app sells. ONE PACKAGE
+// FOR EVERY PLACE (MESITA-5134): the same four vouchers and the same
+// credit-back rate everywhere, read from OFFER_NUMBERS (the twin of the
+// `cashback_defaults` row). Welcome is a guest's first Small at each place.
+// Every reward is credit: there are no discounts and no VIP lines. No Post
+// reward is named while Post is not built. Guest words: credit and bonus.
+const pct = (bps: number) => `${bps / 100}%`;
+const mx = (pesos: number) => `MX$${pesos.toLocaleString("en-US")}`;
+const credit = (pesos: number, bps: number) =>
+  pesos + Math.floor((pesos * bps) / 10000);
+
+const N = OFFER_NUMBERS;
 const VOUCHERS = [
   {
     name: "Welcome",
-    note: "One per guest per place",
-    pay: "MX$100",
-    bonus: "+30% or +60%",
+    note: "Your first Small at each place, once",
+    pay: mx(100),
+    gets: mx(credit(100, N.welcomeBonusBps)),
+    bonus: `+${pct(N.welcomeBonusBps)}`,
   },
-  { name: "Small", pay: "MX$200", bonus: "+10% or +20%" },
-  { name: "Medium", pay: "MX$1,000", bonus: "+20% or +40%" },
-  { name: "Big", pay: "MX$5,000", bonus: "+30% or +60%" },
+  {
+    name: "Small",
+    pay: mx(100),
+    gets: mx(credit(100, N.smallBonusBps)),
+    bonus: `+${pct(N.smallBonusBps)}`,
+  },
+  {
+    name: "Medium",
+    pay: mx(1_000),
+    gets: mx(credit(1_000, N.mediumBonusBps)),
+    bonus: `+${pct(N.mediumBonusBps)}`,
+  },
+  {
+    name: "Big",
+    pay: mx(10_000),
+    gets: mx(credit(10_000, N.bigBonusBps)),
+    bonus: `+${pct(N.bigBonusBps)}`,
+  },
 ];
 
 const BACK = [
-  { name: "Every bill", who: "The first like every later one", back: "5%" },
   {
-    name: "Where Small is +20%",
-    who: "A place whose Small voucher bonus is +20% can give more",
-    back: "10%",
+    name: "Every bill",
+    who: "The first like every later one, on the part not paid with credit",
+    back: pct(N.cashbackBps),
   },
 ];
 
@@ -50,10 +74,10 @@ function Offers() {
             Voucher Offers
           </p>
           <h2 className="font-display text-3xl font-semibold tracking-tight md:text-5xl">
-            Pay MX$1,000. Get up to MX$1,400.
+            Pay {mx(1_000)}. Get {mx(credit(1_000, N.mediumBonusBps))}.
           </h2>
           <p className="text-muted-foreground text-base leading-relaxed md:text-lg">
-            Four vouchers, each with a bonus the place picks. What you pay and
+            Four vouchers, the same at every place on Mesita. What you pay and
             the bonus land together, 3 hours later.
           </p>
         </div>
@@ -64,11 +88,12 @@ function Offers() {
               <tr className="text-muted-foreground border-border border-b text-xs font-semibold tracking-wide uppercase">
                 <th className={TH}>Voucher</th>
                 <th className={TH}>You pay</th>
+                <th className={`${TH} hidden md:table-cell`}>You get</th>
                 <th className={`${TH} text-right`}>Bonus</th>
               </tr>
             </thead>
             <tbody className="divide-border divide-y">
-              {VOUCHERS.map(({ name, note, pay, bonus }) => (
+              {VOUCHERS.map(({ name, note, pay, gets, bonus }) => (
                 <tr key={name} className="align-top">
                   <th scope="row" className={`${TH} font-semibold`}>
                     {name}
@@ -79,6 +104,9 @@ function Offers() {
                     )}
                   </th>
                   <td className={`${TH} tabular-nums`}>{pay}</td>
+                  <td className={`${TH} hidden tabular-nums md:table-cell`}>
+                    {gets}
+                  </td>
                   <td
                     className={`${TH} text-primary text-right font-semibold whitespace-nowrap tabular-nums`}
                   >
@@ -96,8 +124,8 @@ function Offers() {
           </h3>
           <p className="text-muted-foreground max-w-3xl text-[15px] leading-relaxed">
             Paying a bill also earns credit back, on the part not paid with
-            credit. Each place decides whether to give it. It is paid in credit
-            at that place, never as a discount off the bill.
+            credit, at every place with offers on. It is paid in credit at that
+            place, never as a discount off the bill.
           </p>
           <div className="border-border bg-card shadow-elev overflow-hidden rounded-3xl border">
             <table className="w-full text-left text-[15px]">

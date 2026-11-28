@@ -5,7 +5,6 @@
 // server decides who may see or change a place, never these wrappers.
 
 import { efInvoke } from "@/lib/supabase-ef";
-import { CASHBACK_DEFAULTS, type CashbackRates, readCashback } from "@/lib/cashback";
 import type { RefillOrigin } from "@/lib/premier-origin";
 import type { CustomerCursor, CustomersPage, MonitorCursor, MonitorFilter, MonitorKind, MonitorPage, PayoutsAnswer } from "@/lib/monitor";
 
@@ -440,7 +439,9 @@ export type PaymentKey =
   | "voucher_vip";
 export type PaymentSettings = Record<PaymentKey, boolean>;
 /** The Loyalty Cards Agreement (MESITA-3589), independent of Stripe. */
-export type LoyaltyCardsContract = { signed: boolean; signed_at: string | null; terms_version: string | null; text?: string };
+/** `signed` only at the current terms version (MESITA-5134); `outdated`: an
+ *  older version is live, so the place signs the new one. */
+export type LoyaltyCardsContract = { signed: boolean; outdated?: boolean; signed_at: string | null; terms_version: string | null; text?: string };
 /** The Stripe Account's seven values (Main §10). */
 export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted";
 export type PaymentAccount = {
@@ -480,14 +481,53 @@ export type PlacePayments = {
   fee: PlaceFee;
   /** MESITA-4502: cash amounts waiting for Received. Not tickets. */
   cash_due?: { attempt_id: string; cash_cents: number; credit_cents?: number; guest_label: string; created_at: string }[];
-  /** MESITA-4698: the one Cashback line (returning_bps, MESITA-5124; the
-   *  Welcome and VIP fields read 0) and the voucher bonuses, Welcome's
-   *  included, in basis points; older servers lack it. */
-  cashback?: CashbackRates;
+  /** MESITA-5134: the package every place runs (the `cashback_defaults`
+   *  row, sent as `cashback`), in basis points; null when the server sent
+   *  none (the Offers table then shows the seed numbers). Read-only here:
+   *  Mesita sets it in Admin › Offers. */
+  package: OffersPackage | null;
+  /** MESITA-5134: the package's voucher lines in the place's currency (the
+   *  server's prices; the table never works one out). Empty from an older
+   *  server. */
+  catalog: Partial<Record<"voucher_welcome" | "voucher_200" | "voucher_1000" | "voucher_5000", { price_cents: number; bonus_cents: number; credit_cents: number }>>;
+  /** MESITA-5134: the one Prepay flag and why not (the paused banner);
+   *  absent from an older server. */
+  vouchers_on_sale?: boolean;
+  vouchers_paused?: "off" | "stripe" | "paused" | "limit" | null;
   /** MESITA-4732: the place's credit limit and the step that raises it;
    *  older servers lack it (null: the Credit Limit box hides). */
   credit_limit: CreditLimit | null;
 };
+
+/** MESITA-5134: the one package, in basis points. `returning_bps` is the
+ *  cashback (a renamed key resets live config). */
+export type OffersPackage = {
+  returning_bps: number;
+  welcome_bonus_bps: number;
+  small_bonus_bps: number;
+  medium_bonus_bps: number;
+  big_bonus_bps: number;
+};
+
+function readPackage(v: unknown): OffersPackage | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const keys = ["returning_bps", "welcome_bonus_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const;
+  if (!keys.every((k) => typeof o[k] === "number")) return null;
+  return Object.fromEntries(keys.map((k) => [k, o[k] as number])) as OffersPackage;
+}
+
+function readCatalog(v: unknown): PlacePayments["catalog"] {
+  const out: PlacePayments["catalog"] = {};
+  if (!v || typeof v !== "object") return out;
+  for (const k of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const) {
+    const l = (v as Record<string, unknown>)[k] as Record<string, unknown> | undefined;
+    if (l && typeof l.price_cents === "number" && typeof l.bonus_cents === "number" && typeof l.credit_cents === "number") {
+      out[k] = { price_cents: l.price_cents, bonus_cents: l.bonus_cents, credit_cents: l.credit_cents };
+    }
+  }
+  return out;
+}
 
 /** MESITA-4732: own admin-set limit ("custom") wins; MXN places step
  *  none → credits (MX$10,000) → stripe (MX$50,000); others keep "default". */
@@ -553,7 +593,10 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
         : null,
       fee: { hold: r.data.fee?.hold === true, invoice: r.data.fee?.invoice ?? null },
       cash_due: Array.isArray(r.data.cash_due) ? r.data.cash_due : [],
-      cashback: r.data.cashback ? readCashback(r.data.cashback) : CASHBACK_DEFAULTS,
+      package: readPackage((r.data as { cashback?: unknown }).cashback),
+      catalog: readCatalog((r.data as { catalog?: unknown }).catalog),
+      ...(typeof r.data.vouchers_on_sale === "boolean" ? { vouchers_on_sale: r.data.vouchers_on_sale } : {}),
+      ...(["off", "stripe", "paused", "limit", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
       credit_limit: readCreditLimit(r.data.credit_limit),
     },
   };
@@ -637,18 +680,16 @@ export async function receiveGuestCash(placeId: string, attemptId: string, amoun
   return { ok: true, data: { outcome: r.data.outcome } };
 }
 
+/** One switch a call (MESITA-5134: each offer, `loyalty_cards` for Cashback
+ *  and each `voucher_*`, is its own key). Turning an offer on needs the
+ *  credits agreement at the current version (409 `needs_contract`) and
+ *  Stripe charging (409 `needs_stripe`); off is always allowed. A refusal
+ *  carries its code; 500 `internal` (or no answer, code null) means the
+ *  outcome is unknown. */
 export async function setPlacePayment(placeId: string, key: PaymentKey, enabled: boolean): Promise<Result<PaymentSettings>> {
   const r = await efInvoke<{ settings: PaymentSettings }>("business-web-set-payment", { place_id: placeId, key, enabled });
   if (!r.ok) return fail(r);
   return { ok: true, data: r.data.settings };
-}
-
-/** MESITA-4698: save the place's three cashback lines (MESITA-4766) and the
- *  voucher bonuses; exactly these fields go to the server. */
-export async function setPlaceCashback(placeId: string, rates: CashbackRates): Promise<Result<CashbackRates>> {
-  const r = await efInvoke<{ cashback: CashbackRates }>("business-web-set-cashback", { place_id: placeId, ...readCashback(rates) });
-  if (!r.ok) return fail(r);
-  return { ok: true, data: readCashback(r.data.cashback) };
 }
 
 /** The owner agrees to the Loyalty Cards Agreement (MESITA-3589). */
