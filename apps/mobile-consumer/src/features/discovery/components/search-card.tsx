@@ -40,9 +40,13 @@ export function fitCells(mins: readonly number[], row: number): number[] {
 
 type Cell = { key: string; tone: "premier" | "reserve" | "prepay" | "pay"; body: ReactNode; label: string; onPress?: () => void };
 
-/** The band across the card's top: Premier, Reserve, Prepay, Pay, each in its
- *  colour, sharing the row (the web's PlaceBannerRow with `premier` and
- *  `offers`, MESITA-5094, 5129, 5131). */
+/** The band across the card's top: Premier, Reserve, Prepay, Pay, sharing
+ *  the row (the web's PlaceBannerRow with `premier`, `offers` and `mono`,
+ *  MESITA-5094, 5129, 5131). ALL BLACK ON THE MAP (Pato, 2026-11-28,
+ *  MESITA-5141: "keep all the colors of the banners black, to avoid
+ *  confusions"): Reserve, Prepay and Pay are black with white type, a
+ *  hairline between two black cells, each percent in a white box. Premier
+ *  keeps its gold. */
 function Band({ cells }: { cells: Cell[] }) {
   const [mins, setMins] = useState<Record<string, number>>({});
   const [row, setRow] = useState(0);
@@ -51,7 +55,8 @@ function Band({ cells }: { cells: Cell[] }) {
   return (
     <View style={styles.band} onLayout={(e) => setRow(e.nativeEvent.layout.width)}>
       {cells.map((c, i) => {
-        const style = [styles.cell, styles[c.tone], widths ? { width: widths[i] } : styles.flex];
+        const divided = i > 0 && cells[i - 1].tone !== "premier" && c.tone !== "premier";
+        const style = [styles.cell, styles[c.tone], divided && styles.divided, widths ? { width: widths[i] } : styles.flex];
         const inner = <View style={styles.cellInner}>{c.body}</View>;
         return c.onPress ? (
           <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.label} onPress={c.onPress} style={style}>
@@ -136,7 +141,7 @@ export function SearchCard({ place, width, selected, saved, onOpen, onReserve, o
       onPress: onOpen,
       body: (
         <View style={styles.offerInner}>
-          <Text numberOfLines={1} style={[styles.cellWords, o.key === "prepay" ? styles.onPrepay : styles.onPay]}>
+          <Text numberOfLines={1} style={[styles.cellWords, styles.onReserve]}>
             {o.word}
           </Text>
           <Percent pct={o.pct} />
@@ -340,16 +345,15 @@ const styles = StyleSheet.create({
   offerInner: { flexDirection: "row", alignItems: "center", gap: 2 },
   measure: { position: "absolute", top: 0, left: 0, opacity: 0, flexDirection: "row" },
   premier: { backgroundColor: colors.vip },
-  reserve: { backgroundColor: colors.reserve },
-  prepay: { backgroundColor: colors.prepay },
-  pay: { backgroundColor: colors.pay },
+  reserve: { backgroundColor: colors.percentBox },
+  prepay: { backgroundColor: colors.percentBox },
+  pay: { backgroundColor: colors.percentBox },
+  divided: { borderLeftWidth: 1, borderLeftColor: colors.onInkLine },
   cellWords: { ...text.xs, fontWeight: weight.semibold },
   onPremier: { color: colors.onPremier },
   onReserve: { color: colors.onInk },
-  onPrepay: { color: colors.onPrepay },
-  onPay: { color: colors.onPay },
-  pct: { paddingHorizontal: 3, paddingVertical: 2, borderRadius: radius.base, backgroundColor: colors.percentBox },
-  pctWords: { ...text.xs, lineHeight: text.xs.fontSize, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.onInk },
+  pct: { paddingHorizontal: 3, paddingVertical: 2, borderRadius: radius.base, backgroundColor: colors.paper },
+  pctWords: { ...text.xs, lineHeight: text.xs.fontSize, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.percentBox },
   row: { height: ROW, flexDirection: "row" },
   photo: { height: ROW, overflow: "hidden", backgroundColor: colors.fill },
   // top-1.5 right-1.5, h-6, rounded-md, px-1.5, bg-neutral-950 (MESITA-5136).

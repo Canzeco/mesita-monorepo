@@ -155,8 +155,12 @@ export function OfferDisplay({ offers, inline = false }: { offers: OfferInput | 
 /** A card offer's percent: a small black box, white type, 3px inside
  *  (MESITA-5128). Home's photo and Search's band draw the same one
  *  (MESITA-5131). */
-function PercentBox({ pct }: { pct: number }) {
-  return <span className="rounded bg-neutral-950 px-[3px] py-0.5 leading-none text-white tabular-nums">{pct}%</span>;
+function PercentBox({ pct, invert = false }: { pct: number; invert?: boolean }) {
+  return (
+    <span className={cn("rounded px-[3px] py-0.5 leading-none tabular-nums", invert ? "bg-white text-neutral-950" : "bg-neutral-950 text-white")}>
+      {pct}%
+    </span>
+  );
 }
 
 /** ONE SOURCE FOR A CARD'S TWO OFFERS (MESITA-5129): Home's photo boxes and
@@ -209,7 +213,13 @@ export function listCardReservable(place: {
  *  inside each cell (BANNER_CELL), none with 6px.
  *  Reserve opens Reserve; an offer cell opens the place (MESITA-4455). A live
  *  table says Booking, or Booked once the place confirms, in the red button
- *  (MESITA-5014). */
+ *  (MESITA-5014).
+ *  ALL BLACK ON THE MAP (Pato, 2026-11-28, MESITA-5141: "in the map keep all
+ *  the colors of the banners black, to avoid confusions. all black, reserve
+ *  prepay, pay"): `mono` paints Reserve, Prepay and Pay black with white
+ *  type, a white hairline between cells, each percent in a white box, so no
+ *  cell reads as a pin's colour. Premier keeps its gold seal. Home keeps
+ *  its red Reserve. */
 export function PlaceBannerRow({
   name,
   placeId,
@@ -222,9 +232,12 @@ export function PlaceBannerRow({
   premier = false,
   className,
   cellClassName,
+  mono = false,
 }: {
   name: string;
   placeId?: string;
+  /** Black cells, white type (Search's map card, MESITA-5141). */
+  mono?: boolean;
   /** The place's offers, for Search's Prepay and Pay cells; absent = none
    *  (Home shows them on its photo, OfferDisplay). */
   offers?: OfferInput | null;
@@ -251,6 +264,7 @@ export function PlaceBannerRow({
   const showReserve = reservable || holding;
   if (!showReserve && boxes.length === 0 && !premier) return null;
   const kinds = [...(premier ? ["premier"] : []), ...(showReserve ? ["reserve"] : []), ...boxes.map((b) => b.key)];
+  const ink = "bg-neutral-950 text-white border-l border-white/25 first:border-l-0";
   return (
     <div
       className={cn("grid w-full auto-cols-[minmax(max-content,1fr)] grid-flow-col", className)}
@@ -271,7 +285,7 @@ export function PlaceBannerRow({
               : `Reserve at ${name}`
           }
           data-card-table={holding ? (reserveLabel === "Booked" ? "booked" : "booking") : undefined}
-          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "bg-reserve text-reserve-foreground", cellClassName)}
+          className={cn(CARD_BUTTON_BOX, BANNER_CELL, mono ? ink : "bg-reserve text-reserve-foreground", cellClassName)}
           data-tile-reserve
         >
           <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden />
@@ -286,12 +300,12 @@ export function PlaceBannerRow({
           onClick={() => {
             if (placeId) trackEvent(getSupabase(), "offer_chip_tap", { place_id: placeId, voucher: b.voucher });
           }}
-          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "gap-0.5", b.tone, cellClassName)}
+          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "gap-0.5", mono ? ink : b.tone, cellClassName)}
           data-tile-bonus
           data-card-offer={b.key}
         >
           {b.word}
-          <PercentBox pct={b.pct} />
+          <PercentBox pct={b.pct} invert={mono} />
         </PushLink>
       ))}
     </div>

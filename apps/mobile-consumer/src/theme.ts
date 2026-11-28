@@ -49,6 +49,8 @@ export const colors = {
   priceLine: "rgba(0, 130, 54, 0.3)",
   /** Paper at 70% on ink (the Add card's second line). */
   onInkSoft: "rgba(255, 255, 255, 0.7)",
+  /** The hairline between two black cells (Search's band, MESITA-5141). */
+  onInkLine: "rgba(255, 255, 255, 0.25)",
   /** The percent's small black box on an offer (MESITA-5128). */
   percentBox: "#0a0a0a",
   /** Ink on the Premier gold (the web's text-neutral-950). */
