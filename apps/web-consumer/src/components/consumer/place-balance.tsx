@@ -91,7 +91,7 @@ export function PlaceBalanceBox({ placeId, className }: { placeId: string; class
   // black instead of red. A label, not a link: the photo opens the place.
   return (
     <span
-      className={cn(CARD_BUTTON_BOX, BANNER_CELL, "pointer-events-none bg-neutral-950 text-white tabular-nums", className)}
+      className={cn(CARD_BUTTON_BOX, BANNER_CELL, "pointer-events-none border border-neutral-300 bg-neutral-950 text-white tabular-nums", className)}
       aria-label={`Credits ${amount}`}
       data-card-balance
     >

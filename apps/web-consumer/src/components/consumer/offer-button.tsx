@@ -139,7 +139,9 @@ export function OfferDisplay({ offers, inline = false }: { offers: OfferInput | 
           key={b.key}
           className={cn(
             CARD_BUTTON_BOX,
-            "flex min-w-max flex-[1_1_0] items-center justify-center gap-0.5 px-[3px] font-sans text-xs font-semibold whitespace-nowrap tabular-nums",
+            // A light-grey 1px edge, night or day photo, and 6px from word
+            // to percent (Pato, 2026-11-28, MESITA-5144).
+            "flex min-w-max flex-[1_1_0] items-center justify-center gap-1.5 border border-neutral-300 px-[3px] font-sans text-xs font-semibold whitespace-nowrap tabular-nums",
             b.tone,
           )}
           data-card-offer={b.key}
@@ -300,7 +302,7 @@ export function PlaceBannerRow({
           onClick={() => {
             if (placeId) trackEvent(getSupabase(), "offer_chip_tap", { place_id: placeId, voucher: b.voucher });
           }}
-          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "gap-0.5", mono ? ink : b.tone, cellClassName)}
+          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "gap-1.5", mono ? ink : b.tone, cellClassName)}
           data-tile-bonus
           data-card-offer={b.key}
         >

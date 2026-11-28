@@ -35,10 +35,12 @@ function creditHere(place: PlaceDetail, clock: boolean): { label: string; ready:
   const currency = place.money?.currency ?? "mxn";
   const ready = money(balance.spendable_cents, currency);
   const at = clock && balance.next_ready_at ? readyClock(balance.next_ready_at) : "";
-  const pending = balance.pending_cents > 0
-    ? `+${money(balance.pending_cents, currency)} ${at ? `lands at ${at}` : "lands soon"}`
-    : null;
-  return { label: `Credits ${ready}${pending ? `. ${pending}` : ""}`, ready, pending };
+  const waiting = balance.pending_cents > 0 ? `+${money(balance.pending_cents, currency)}` : null;
+  // Shown "+$X pending" inline after the balance (MESITA-5144, D4); spoken
+  // with its time.
+  const pending = waiting ? `${waiting} pending` : null;
+  const spoken = waiting ? `${waiting} ${at ? `lands at ${at}` : "lands soon"}` : null;
+  return { label: `Credits ${ready}${spoken ? `. ${spoken}` : ""}`, ready, pending };
 }
 
 function noopSubscribe() {
@@ -204,17 +206,27 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
             className="min-w-0 flex-1"
             {...(credit ? { role: "group", "aria-label": `${place.name}. ${credit.label}`, "data-offers-balance": true } : {})}
           >
-            <h1 className="truncate text-base leading-tight font-semibold">{place.name}</h1>
+            {/* Heard as "Offers at <place>" (MESITA-5144, D3). */}
+            <h1 className="truncate text-base leading-tight font-semibold">
+              <span className="sr-only">Offers at </span>
+              {place.name}
+            </h1>
+            {/* TWO LINES, ALWAYS (MESITA-5144, D4): pending sits after the
+                balance, "$X · +$Y pending" at 70%, and truncates first. */}
             {credit ? (
-              <span className="block truncate text-base leading-tight font-semibold tabular-nums">{credit.ready}</span>
-            ) : null}
-            {credit?.pending ? (
-              <span className="text-paper/70 block truncate text-xs leading-tight font-semibold tabular-nums" data-offers-pending>
-                {credit.pending}
+              <span className="flex min-w-0 items-baseline gap-1 text-base leading-tight font-semibold tabular-nums">
+                <span className="shrink-0">{credit.ready}</span>
+                {credit.pending ? (
+                  <span className="text-paper/70 min-w-0 truncate text-xs" data-offers-pending>
+                    · {credit.pending}
+                  </span>
+                ) : null}
               </span>
             ) : null}
           </div>
-          <span className="type-eyebrow text-paper/70 shrink-0">Offers</span>
+          {/* A WHITE PILL (MESITA-5144, D2): the page reads as Offers at a
+              glance, where the Wallet row's chevron sat. */}
+          <span className="type-eyebrow bg-paper text-foreground shrink-0 rounded-full px-2.5 py-1">Offers</span>
         </div>
       </header>
       {/* ALL WHITE (Pato, 2026-11-23, MESITA-4727: "I DON'T WANT GRAY
