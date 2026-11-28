@@ -100,11 +100,13 @@ type Props = {
   onReserve: () => void;
   onSave: () => void;
   onShare: () => void;
+  /** The guest's credit here (MESITA-5136); null shows nothing. */
+  balance?: string | null;
 };
 
 /** One card on Search's rail: the web's RailCard. One tap opens the place;
  *  Reserve, Save and Share catch their own. */
-export function SearchCard({ place, width, selected, saved, onOpen, onReserve, onSave, onShare }: Props) {
+export function SearchCard({ place, width, selected, saved, onOpen, onReserve, onSave, onShare, balance = null }: Props) {
   const facts = factsOf(place);
   const google = place.googleOnly === true;
   const reservable = !google && place.reservable === true;
@@ -165,6 +167,14 @@ export function SearchCard({ place, width, selected, saved, onOpen, onReserve, o
               )}
             </View>
           )}
+          {/* The guest's credit here (MESITA-5136). */}
+          {balance ? (
+            <View style={styles.balance} pointerEvents="none">
+              <Text numberOfLines={1} style={styles.balanceWords}>
+                {balance}
+              </Text>
+            </View>
+          ) : null}
         </View>
         <View style={styles.text}>
           <Text numberOfLines={1} style={styles.name}>
@@ -342,6 +352,9 @@ const styles = StyleSheet.create({
   pctWords: { ...text.xs, lineHeight: text.xs.fontSize, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.onInk },
   row: { height: ROW, flexDirection: "row" },
   photo: { height: ROW, overflow: "hidden", backgroundColor: colors.fill },
+  // top-1.5 right-1.5, h-6, rounded-md, px-1.5, bg-neutral-950 (MESITA-5136).
+  balance: { position: "absolute", top: 6, right: 6, maxWidth: "90%", height: 24, justifyContent: "center", paddingHorizontal: 6, borderRadius: radius.md, backgroundColor: colors.percentBox },
+  balanceWords: { ...text.xs, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.onInk },
   placeholder: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
   emoji: { ...text["5xl"], lineHeight: text["5xl"].fontSize },
   initial: { ...text["3xl"], fontWeight: weight.bold, letterSpacing: text["3xl"].fontSize * tracking.tight },

@@ -20,6 +20,7 @@ import { SearchHeader, type Locate } from "../components/search-header";
 import { chipsFor, type ChipKey } from "../families";
 import { useActiveLocation } from "../location-context";
 import { shareUrl, type CatalogPlace, type Point } from "../model";
+import { usePlaceBalances } from "../balances";
 import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved, useShareCode, useToggleSaved } from "../queries";
 import {
   ANCHOR_DROP_KM,
@@ -75,6 +76,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onAd
   const saved = useSaved();
   const toggle = useToggleSaved();
   const shareCode = useShareCode();
+  const balanceOf = usePlaceBalances();
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const shown: ChipKey = mapChip === "saved" || mapChip === "social" ? "all" : mapChip;
@@ -590,6 +592,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onAd
                     width={card}
                     selected={place.id === picked.id}
                     saved={savedIds.includes(place.id)}
+                    balance={place.googleOnly ? null : balanceOf(place.id)}
                     onOpen={() =>
                       place.googleOnly && place.googleId ? setGenerate({ gid: place.googleId, name: place.name, address: null }) : onOpen(place.id)
                     }
