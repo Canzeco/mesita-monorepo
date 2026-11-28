@@ -13,6 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import { isAdPlace } from "@/lib/catalog-modes";
 import { notePremierAd } from "@/lib/premier-ads";
+import { PlaceBalanceChip } from "@/components/consumer/place-balance";
 import { PremierAdBeacon } from "@/components/consumer/PremierAdBeacon";
 import { Skeleton } from "@/components/shared";
 import {
@@ -248,6 +249,8 @@ export function RailCard({
             )}
             {/* A CLEAN PHOTO (MESITA-5094): Premier lives in the top band now. */}
             {photoOverlay}
+            {/* The guest's credit here (MESITA-5136). */}
+            {google ? null : <PlaceBalanceChip placeId={place.id} size="thumb" />}
           </div>
           <div className={cn("text-foreground", RAIL_CARD_TEXT)}>
             <p className="truncate font-sans text-base leading-5 font-semibold tracking-tight">

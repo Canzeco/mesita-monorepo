@@ -22,6 +22,8 @@ type Props = {
   showScores?: boolean;
   ad?: boolean;
   rank?: Rank | null;
+  /** The guest's credit here, "$250.00MX" (MESITA-5136); null shows nothing. */
+  balance?: string | null;
 };
 
 /** The web's card buttons: 32 tall, corner 8 (CARD_BUTTON_BOX). */
@@ -36,7 +38,7 @@ const STEP = 8;
  * (MESITA-5024). The whole info box opens the place; Reserve, Save and Share
  * catch their own taps.
  */
-export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, showScores = false, ad = false, rank = null }: Props) {
+export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, showScores = false, ad = false, rank = null, balance = null }: Props) {
   const facts = factsOf(place);
   const offers = cardOffers(place);
   const google = place.googleOnly === true;
@@ -74,13 +76,27 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         {showScores ? <ScoreLabel area={place.area ?? null} ad={ad} lane={place.lane ?? undefined} rank={rank} /> : null}
         {/* Premier at the photo's top-left, Save's width: (100% − 25) / 2
             (MESITA-5090, MESITA-5117). */}
-        {place.isPremier ? (
+        {/* The guest's credit here at the top-right, a small black card
+            (MESITA-5136), at most the other half of the row. */}
+        {place.isPremier || balance ? (
           <View style={styles.premierRow} pointerEvents="none">
-            <View style={styles.premier}>
-              <PremierSeal size={16} color={colors.offerBox} check={colors.onInk} />
-              <Text style={styles.premierWord}>Premier</Text>
+            {place.isPremier ? (
+              <View style={styles.premier}>
+                <PremierSeal size={16} color={colors.offerBox} check={colors.onInk} />
+                <Text style={styles.premierWord}>Premier</Text>
+              </View>
+            ) : (
+              <View style={styles.flex} />
+            )}
+            <View style={styles.balanceSlot}>
+              {balance ? (
+                <View style={styles.balance}>
+                  <Text numberOfLines={1} style={styles.balanceWords}>
+                    {balance}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            <View style={styles.flex} />
           </View>
         ) : null}
         {/* Prepay left, Pay right, straight on the photo 8 in; each percent
@@ -289,6 +305,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.vip,
   },
   premierWord: { ...text.sm, fontWeight: weight.semibold, color: colors.onPremier },
+  // rounded-lg, bg-neutral-950, px-2, h-8, 12 semibold white (MESITA-5136).
+  balanceSlot: { flex: 1, flexDirection: "row", justifyContent: "flex-end" },
+  balance: { height: BUTTON, maxWidth: "100%", justifyContent: "center", paddingHorizontal: STEP, borderRadius: radius.lg, backgroundColor: colors.percentBox },
+  balanceWords: { ...text.xs, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.onInk },
   offerBox: { position: "absolute", left: STEP, right: STEP, bottom: STEP, flexDirection: "row", flexWrap: "wrap", gap: 4 },
   offer: { flexGrow: 1, flexShrink: 1, flexBasis: 0, height: BUTTON, alignItems: "center", justifyContent: "center", paddingHorizontal: 3, borderRadius: radius.lg },
   // gap-0.5 from word to percent; the content row is measured, never squeezed.
