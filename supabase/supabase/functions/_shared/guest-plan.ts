@@ -20,11 +20,11 @@ import { UNCOUNTED_STATES_FILTER } from "./reservation-cap.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { StripeCall } from "./stripe.ts";
 
-/** Pro's price: $3.00 a month (MESITA-5022, Pato: "make the consumer
- *  subscription 3 dollars a month"; $1.00 under MESITA-3881, $2.00 under
+/** Pro's price: $1.00 a month (MESITA-5135, Pato: "make the plan $1/month
+ *  not $3"; $3.00 under MESITA-5022, $1.00 under MESITA-3881, $2.00 under
  *  MESITA-3870). Existing subscribers keep what Stripe already bills them. web-consumer's plan-perks.ts prints the same
  *  number; reservation-cap.test.ts pins the two together. */
-export const PRO_PRICE_CENTS = 300;
+export const PRO_PRICE_CENTS = 100;
 export const PRO_CURRENCY = "usd";
 
 /** The consumers columns this module reads. */
@@ -245,7 +245,7 @@ export async function findBlockingSubscription(
 /** Checkout lives 30 minutes: a stale tab cannot pay later. */
 const CHECKOUT_TTL_SEC = 30 * 60;
 
-/** The Pro Checkout: a $2/month subscription, card only. Returns to
+/** The Pro Checkout: a $1/month subscription, card only. Returns to
  *  `returnUrl` with `plan={CHECKOUT_SESSION_ID}`. */
 export function planCheckoutParams(args: {
   customer: string;

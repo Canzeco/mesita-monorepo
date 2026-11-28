@@ -33,21 +33,22 @@ export function PlanScreen() {
           <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
         </View>
       </View>
-      <PlanRow title="Free" perk="10 reservations per month" price="$0" current={plan.name === "Free"} />
-      <PlanRow title="Pro" perk="30 reservations per month" soon="Better prepay rates" price={plan.price ? `${plan.price} USD a month` : "$3 USD a month"} current={plan.name === "Pro"} />
+      {/* Free 3, Pro 10, Pro US$1 (MESITA-5135); web's plan-perks.ts holds the same numbers. */}
+      <PlanRow title="Free" perk="3 reservations per month" price="$0" current={plan.name === "Free"} />
+      <PlanRow title="Pro" perk="10 reservations per month" soon={["Better prepay rates", "MCP connector"]} price={plan.price ? `${plan.price} USD a month` : "$1 USD a month"} current={plan.name === "Pro"} />
       {plan.name === "Free" ? <Text role="caption" tone="muted">Pro is on the web.</Text> : null}
     </ScrollView>
   );
 }
 
-function PlanRow({ title, perk, soon, price, current }: { title: string; perk: string; soon?: string; price: string; current: boolean }) {
+function PlanRow({ title, perk, soon, price, current }: { title: string; perk: string; soon?: string[]; price: string; current: boolean }) {
   return (
     <View style={styles.card} accessibilityLabel={title}>
       <View style={styles.row}>
         <View style={styles.words}>
           <Text role="heading">{current ? `${title} · Current` : title}</Text>
           <Text role="small" tone="muted">{perk}</Text>
-          {soon ? <Text role="caption" tone="muted">{`${soon} · Soon`}</Text> : null}
+          {soon?.map((s) => <Text key={s} role="caption" tone="muted">{`${s} · Soon`}</Text>)}
         </View>
         <Text role="label">{price}</Text>
       </View>

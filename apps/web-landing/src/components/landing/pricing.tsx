@@ -4,8 +4,9 @@ import { BUSINESS_URL, CONSUMER_URL } from "@/components/landing/urls";
 
 // 🦚 Main § 8, what Mesita costs (MESITA-4994). Rows of numbers are a table:
 // restaurants first, then guests. Premier orders, it never hides or shows a
-// place, and it is always marked Ad. Guest Pro is US$3 a month (MESITA-5022; Pato,
-// 2026-11-26): every reservation is a phone call Mesita pays for.
+// place, and it is always marked Ad. Guest Pro is US$1 a month; Free gets 3
+// reservations a month and Pro 10 (MESITA-5135, Pato 2026-11-28; US$3 and
+// 10 / 30 before): every reservation is a phone call Mesita pays for.
 type Plan = { name: string; price: string; what: string };
 
 const GROUPS: { who: string; plans: Plan[] }[] = [
@@ -40,12 +41,12 @@ const GROUPS: { who: string; plans: Plan[] }[] = [
       {
         name: "Free",
         price: "US$0",
-        what: "10 reservation requests a month.",
+        what: "3 reservation requests a month.",
       },
       {
         name: "Pro",
-        price: "US$3 a month",
-        what: "30 reservation requests a month.",
+        price: "US$1 a month",
+        what: "10 reservation requests a month.",
       },
     ],
   },
