@@ -342,7 +342,8 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.priceLine,
   },
   cellInner: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
-  offerInner: { flexDirection: "row", alignItems: "center", gap: 2 },
+  // gap-1.5 from word to percent (MESITA-5144).
+  offerInner: { flexDirection: "row", alignItems: "center", gap: 6 },
   measure: { position: "absolute", top: 0, left: 0, opacity: 0, flexDirection: "row" },
   premier: { backgroundColor: colors.vip },
   reserve: { backgroundColor: colors.percentBox },

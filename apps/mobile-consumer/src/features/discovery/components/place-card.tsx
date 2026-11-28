@@ -95,10 +95,11 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         {balance || offers.length > 0 ? (
           <View style={styles.bottomStack} pointerEvents="none">
             {balance ? (
-              <View style={styles.balance} accessibilityLabel={`Credits ${balance}`}>
-                <Text style={styles.balanceWords}>Credits</Text>
-                <Text numberOfLines={1} style={[styles.balanceWords, styles.shrink]}>
-                  {balance}
+              // Reserve's size and type, black (MESITA-5144).
+              <View style={[styles.reserve, styles.balance]} accessibilityLabel={`Credits ${balance}`}>
+                <Icon strokeWidth={2} name="wallet" size={16} color={colors.onInk} />
+                <Text numberOfLines={1} style={[styles.reserveWord, styles.shrink]}>
+                  {`Credits ${balance}`}
                 </Text>
               </View>
             ) : null}
@@ -204,7 +205,7 @@ function OfferRow({ offers }: { offers: CardOffer[] }) {
   // CSS grows both from 0 (Yoga grows from the min): exact halves when each
   // fits in half; else the wider one is held at its min and the other takes
   // the rest; else both keep their mins and wrap to two full rows.
-  const mins = offers.map((o) => (widths[o.key] ? Math.ceil(widths[o.key]) + 6 : 0));
+  const mins = offers.map((o) => (widths[o.key] ? Math.ceil(widths[o.key]) + 8 : 0));
   const half = (row - 4) / 2;
   const sizeOf = (i: number) => {
     if (offers.length < 2 || row === 0 || mins.some((m) => m === 0)) return null;
@@ -307,14 +308,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.vip,
   },
   premierWord: { ...text.sm, fontWeight: weight.semibold, color: colors.onPremier },
-  // rounded-lg, bg-neutral-950, px-2, h-8, 12 semibold white (MESITA-5136).
   bottomStack: { position: "absolute", left: STEP, right: STEP, bottom: STEP, gap: STEP },
-  balance: { height: BUTTON, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: STEP, paddingHorizontal: STEP, borderRadius: radius.lg, backgroundColor: colors.percentBox },
-  balanceWords: { ...text.xs, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.onInk },
+  // Reserve's box (styles.reserve), black (MESITA-5144).
+  balance: { backgroundColor: colors.percentBox, borderWidth: 1, borderColor: colors.border },
   offerBox: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  offer: { flexGrow: 1, flexShrink: 1, flexBasis: 0, height: BUTTON, alignItems: "center", justifyContent: "center", paddingHorizontal: 3, borderRadius: radius.lg },
-  // gap-0.5 from word to percent; the content row is measured, never squeezed.
-  offerInner: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },
+  // A 1 pt light-grey edge on every box on the photo, night or day
+  // (MESITA-5144).
+  offer: { flexGrow: 1, flexShrink: 1, flexBasis: 0, height: BUTTON, alignItems: "center", justifyContent: "center", paddingHorizontal: 3, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  // gap-1.5 from word to percent (MESITA-5144); the content row is measured, never squeezed.
+  offerInner: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 },
   // Hidden, content-sized: an absolute child of a row is not bounded by it.
   measure: { position: "absolute", top: 0, left: 0, opacity: 0, alignSelf: "flex-start", flexDirection: "row" },
   // rounded, bg-neutral-950, px-[3px] py-0.5, leading-none, white.

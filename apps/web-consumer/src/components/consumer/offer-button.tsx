@@ -139,7 +139,9 @@ export function OfferDisplay({ offers, inline = false }: { offers: OfferInput | 
           key={b.key}
           className={cn(
             CARD_BUTTON_BOX,
-            "flex min-w-max flex-[1_1_0] items-center justify-center gap-0.5 px-[3px] font-sans text-xs font-semibold whitespace-nowrap tabular-nums",
+            // A light-grey 1px edge, night or day photo, and 6px from word
+            // to percent (Pato, 2026-11-28, MESITA-5144).
+            "flex min-w-max flex-[1_1_0] items-center justify-center gap-1.5 border border-neutral-300 px-[3px] font-sans text-xs font-semibold whitespace-nowrap tabular-nums",
             b.tone,
           )}
           data-card-offer={b.key}
@@ -300,7 +302,7 @@ export function PlaceBannerRow({
           onClick={() => {
             if (placeId) trackEvent(getSupabase(), "offer_chip_tap", { place_id: placeId, voucher: b.voucher });
           }}
-          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "gap-0.5", mono ? ink : b.tone, cellClassName)}
+          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "gap-1.5", mono ? ink : b.tone, cellClassName)}
           data-tile-bonus
           data-card-offer={b.key}
         >
@@ -359,7 +361,7 @@ export function PremierPill({
  *  Search's four cells, two with a percent box, fit a 360px phone
  *  (MESITA-5131). The cells share the row, so the 3px shows only where the
  *  row is full. */
-const BANNER_CELL =
+export const BANNER_CELL =
   "pointer-events-auto relative flex min-w-0 items-center justify-center gap-1 px-[3px] font-sans text-xs font-semibold whitespace-nowrap focus-visible:ring-primary outline-none focus-visible:ring-2";
 
 /** The Search map card's top strip (MESITA-3444): the same slides on the

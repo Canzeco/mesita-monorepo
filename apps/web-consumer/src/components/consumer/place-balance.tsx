@@ -14,6 +14,9 @@
 // anonymous on purpose (MESITA-4208). A visitor who is not a member never
 // asks; signed out or $0 shows nothing.
 
+import { Wallet as WalletIcon } from "lucide-react";
+import { BANNER_CELL } from "@/components/consumer/offer-button";
+import { CARD_BUTTON_BOX } from "@/components/consumer/place-card";
 import { apiGetWallet, money, WALLET_CACHE_KEY, type Wallet } from "@/lib/api/wallet";
 import { useViewer } from "@/lib/identity-context";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
@@ -82,17 +85,18 @@ export function PlaceBalanceBox({ placeId, className }: { placeId: string; class
   const here = balances?.get(placeId);
   if (!here) return null;
   const amount = money(here.cents, here.currency);
+  // THE RESERVE BOX'S SIZE AND TYPE (Pato, 2026-11-28, MESITA-5144: "same
+  // change and font size credits box than reserve box"): Reserve's own
+  // classes (CARD_BUTTON_BOX, BANNER_CELL) and its icon-then-words layout,
+  // black instead of red. A label, not a link: the photo opens the place.
   return (
     <span
-      className={cn(
-        "flex h-8 items-center justify-between gap-2 rounded-lg bg-neutral-950 px-2 font-sans text-xs font-semibold whitespace-nowrap text-white tabular-nums",
-        className,
-      )}
+      className={cn(CARD_BUTTON_BOX, BANNER_CELL, "pointer-events-none border border-neutral-300 bg-neutral-950 text-white tabular-nums", className)}
       aria-label={`Credits ${amount}`}
       data-card-balance
     >
-      <span>Credits</span>
-      <span>{amount}</span>
+      <WalletIcon className="h-4 w-4 shrink-0" aria-hidden />
+      Credits {amount}
     </span>
   );
 }
