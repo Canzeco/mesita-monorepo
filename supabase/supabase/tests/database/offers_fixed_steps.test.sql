@@ -31,6 +31,9 @@ insert into public.places (id, slug, state, content_state, currency)
 values ('00000000-0000-4000-8000-000000014717', 'mesita-4717-probe', 'active', 'generating', 'MXN');
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014717', '00000000-0000-4000-8000-0000000c4717', 'owner', 'draft-2026-11', repeat('0', 64));
+-- MESITA-5134: Cashback needs a charging Stripe account (the extended guard).
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
+values ('00000000-0000-4000-8000-000000014717', 'acct_test_4717', false, true);
 insert into public.place_payment_settings (place_id, loyalty_cards)
 values ('00000000-0000-4000-8000-000000014717', true);
 

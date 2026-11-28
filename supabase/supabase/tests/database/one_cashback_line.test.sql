@@ -3,8 +3,9 @@
 -- rate (returning_bps), a guest's first bill like every later one, VIP or
 -- not, read by pay_bill_quote and pay_tab_grant_cashback. welcome_bps and the
 -- VIP columns hold 0 and accept only 0 (two lines, Welcome and Returning,
--- from MESITA-5072), and 10% needs the Small bonus at +20%. The Welcome offer
--- is the Welcome voucher: its bonus is welcome_bonus_bps, +30% or +60%.
+-- from MESITA-5072). The Welcome offer is the Welcome voucher. MESITA-5134:
+-- the rate is the package's (cashback_defaults) for every place; the place
+-- columns are parked, wide CHECKs only, never read.
 
 begin;
 
@@ -23,7 +24,7 @@ insert into public.consumers (id, vip_invited_at) values
 insert into public.place_profiles (id, google_name) values ('00000000-0000-4000-8000-000000014789', 'One Line Probe');
 insert into public.places (id, slug, state, content_state, currency)
 values ('00000000-0000-4000-8000-000000014789', 'mesita-5072-probe', 'active', 'generating', 'MXN');
--- Cashback 10% (Small at +20%).
+-- A parked place row saying 10% (Small at +20%): never read since MESITA-5134.
 insert into public.place_cashback_settings (place_id, returning_bps, small_bonus_bps)
 values ('00000000-0000-4000-8000-000000014789', 1000, 2000);
 
@@ -32,18 +33,18 @@ select throws_ok(
   '23514', null, 'a Welcome cashback rate is refused: Welcome is a voucher');
 select is(
   (select welcome_bonus_bps from public.place_cashback_settings where place_id = '00000000-0000-4000-8000-000000014789'),
-  3000, 'the Welcome voucher''s bonus starts at +30%');
+  5000, 'a parked Welcome bonus defaults to the package''s +50% (MESITA-5134)');
 update public.place_cashback_settings set welcome_bonus_bps = 6000 where place_id = '00000000-0000-4000-8000-000000014789';
 select throws_ok(
-  $$update public.place_cashback_settings set welcome_bonus_bps = 10000 where place_id = '00000000-0000-4000-8000-000000014789'$$,
-  '23514', null, 'the Welcome voucher''s bonus is +30% or +60% only');
+  $$update public.place_cashback_settings set welcome_bonus_bps = 10001 where place_id = '00000000-0000-4000-8000-000000014789'$$,
+  '23514', null, 'a parked column keeps a wide CHECK: 0 to 100%');
 
 select throws_ok(
   $$update public.place_cashback_settings set welcome_vip_bps = 2000 where place_id = '00000000-0000-4000-8000-000000014789'$$,
   '23514', null, 'a non-zero VIP rate is refused');
-select throws_ok(
+select lives_ok(
   $$update public.place_cashback_settings set small_bonus_bps = 1000 where place_id = '00000000-0000-4000-8000-000000014789'$$,
-  '23514', null, 'Cashback 10% needs Small at +20%');
+  'the ladder lives on the package row now, not on the parked columns (MESITA-5134)');
 select is(
   (select r.welcome_bps + r.welcome_vip_bps + r.returning_vip_bps from public.place_cashback_rates('00000000-0000-4000-8000-000000014789') r),
   0, 'place_cashback_rates reads Welcome and the VIP lines as 0');
@@ -58,6 +59,9 @@ select is(
 
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014789', '00000000-0000-4000-8000-0000000f4789', 'owner', 'draft-2026-11', repeat('0', 64));
+-- MESITA-5134: Cashback needs a charging Stripe account (the extended guard).
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
+values ('00000000-0000-4000-8000-000000014789', 'acct_test_4789', false, true);
 insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000014789', true);
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
                              origin, paid_at, cash_bill_cents)
@@ -69,7 +73,7 @@ select public.pay_tab_grant_cashback('00000000-0000-4000-8000-0000000e4789');
 select is(
   (select reason || ':' || amount_cents from public.wallet_entries
     where tab_id = '00000000-0000-4000-8000-0000000e4789' and kind = 'cashback'),
-  'returning:1000', 'a first paid bill earns the one rate: MX$10 on MX$100');
+  'returning:500', 'a first paid bill earns the package''s one rate, not the parked 10%: MX$5 on MX$100');
 
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
                              origin, paid_at, cash_bill_cents)
@@ -81,7 +85,7 @@ select public.pay_tab_grant_cashback('00000000-0000-4000-8000-000000104789');
 select is(
   (select reason || ':' || amount_cents from public.wallet_entries
     where tab_id = '00000000-0000-4000-8000-000000104789' and kind = 'cashback'),
-  'returning:1000', 'a later bill earns the same: MX$10 on MX$100');
+  'returning:500', 'a later bill earns the same: MX$5 on MX$100');
 
 -- A bill frozen at a VIP line before MESITA-5072 keeps the rate its guest accepted.
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,

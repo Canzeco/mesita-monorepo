@@ -1,33 +1,32 @@
-// Cashback (MESITA-4698). ONE LINE SINCE MESITA-5124 (Pato, 2026-11-28: "Just
-// one cashback. and the welcome thing is the voucher, not the visit"). Two
-// lines, Welcome and Returning, from MESITA-5072. Docs › Credits.
+// Cashback (MESITA-4698). ONE LINE SINCE MESITA-5124; ONE PACKAGE FOR EVERY
+// PLACE SINCE MESITA-5134 (Pato, 2026-11-28: "only one package fits all").
+// Docs › Credits.
 //
 // A paid bill earns credit at the place at ONE rate, the first bill here
-// like every later one: Off · 5 %, and 10 % only where the Small voucher's
-// bonus is +20 %, so every voucher bonus beats Cashback. The rate lives in
-// `returning_bps` and a new bill's line is "returning" (a renamed key resets
-// live config). `welcome_bps` and the VIP columns stay (old receipts name
-// welcome / welcome_vip / returning_vip) and hold 0; every save writes 0.
-// The Welcome offer is the Welcome voucher (money.ts), its bonus the place's
-// pick in `welcome_bonus_bps`. Earned on the part not paid with credit (never the tip), Pending
-// 1 hour (3 until MESITA-4717), only where Loyalty Cards is On. At most MX$1,000
-// a bill (MESITA-4831) and no once-a-day rule (MESITA-4728): a bill earns once, on every peso paid by card or cash. The SQL trigger pay_tabs_grant_cashback
-// (20261123010000_cashback_mvp) is the one writer; this file reads and
-// validates the owner's lines and says what a bill would earn.
+// like every later one. The rate and the four voucher bonuses live once, in
+// the cashback_defaults row, which Admin › Offers edits for every place at
+// once (admin-web-save-cashback-defaults); every reader here reads that row
+// for every place. The place's own columns (place_cashback_settings) are
+// parked, never read: per-place numbers come back by pointing these readers
+// at them again. The rate lives in `returning_bps` and a new bill's line is
+// "returning" (a renamed key resets live config); `welcome_bps` and the VIP
+// columns stay 0 so old readers parse. Loyalty Cards (the Offers switch) is
+// the only off: a rate is never 0. Earned on the part not paid with credit
+// (never the tip), Pending 1 hour, only where Loyalty Cards is On, at most
+// MX$1,000 a bill (MESITA-4831). The SQL function pay_tab_grant_cashback is
+// the one writer; this file reads and validates the package and says what a
+// bill would earn.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { VOUCHER_BONUS_STEPS_BPS, type VoucherBonusBps } from "./money.ts";
+import { OFFER_PACKAGE, type VoucherBonusBps } from "./money.ts";
 
-/** The rates an owner can pick, in basis points (0 = Off). TWO PICKS EACH
- *  (Pato, 2026-11-23, MESITA-4762: "welcome: 10% back or 20% back ·
- *  returning: 5% back or 10% back"). */
-/** Retired (MESITA-5124): Welcome is a voucher, so its cashback line is 0. */
-export const WELCOME_STEPS_BPS = [0] as const;
-/** The one Cashback rate (MESITA-5124), stored as returning_bps. */
-export const RETURNING_STEPS_BPS = [0, 500, 1000] as const;
-/** MESITA-5072: Returning's 10 % step needs the Small bonus at this rate. */
-export const RETURNING_TOP_BPS = 1000;
-export const RETURNING_TOP_NEEDS_SMALL_BPS = 2000;
+/** The package's ceilings and ladder (MESITA-5134, the credits agreement
+ *  v2's ceilings). TWIN of the CHECKs on public.cashback_defaults
+ *  (20261128230000_offers_one_package.sql): each bonus 0..+50 %, cashback
+ *  1..10 % and below Small's bonus, Welcome ≥ Small, Small ≤ Medium ≤ Big. */
+export const PACKAGE_BONUS_MAX_BPS = 5000;
+export const PACKAGE_CASHBACK_MIN_BPS = 100;
+export const PACKAGE_CASHBACK_MAX_BPS = 1000;
 
 export const CASHBACK_WAIT_SEC = 60 * 60;
 /** MESITA-4831: the most one bill earns (SQL: visit_cashback_cap_cents). */
@@ -46,13 +45,12 @@ export type CashbackRates = {
   returning_vip_bps: number;
   /** Retired (MESITA-5072): always 0. */
   welcome_vip_bps: number;
-  /** MESITA-4762: the bonus each prepaid voucher gives here, in basis points:
-   *  Small 10 · 20 %, Medium 20 · 40 %, Big 30 · 60 % (VOUCHER_BONUS_STEPS_BPS,
-   *  Big's default 30% since MESITA-4980). */
+  /** The bonus each voucher gives, in basis points of its price: the
+   *  package's (MESITA-5134), Small 10 %, Medium 15 %, Big 50 %. */
   small_bonus_bps: number;
   medium_bonus_bps: number;
   big_bonus_bps: number;
-  /** MESITA-5124: the Welcome voucher's bonus here, 30 · 60 %. */
+  /** The Welcome voucher's bonus (the guest's first Small here), 50 %. */
   welcome_bonus_bps: number;
 };
 
@@ -65,11 +63,11 @@ export const VOUCHER_BONUS_FIELDS = {
 } as const;
 type VoucherBonusField = keyof typeof VOUCHER_BONUS_FIELDS;
 
-/** The place's picks as the voucher catalog reads them. */
+/** The package's bonuses as the voucher catalog reads them. */
 export function voucherBonusFrom(r: Partial<Pick<CashbackRates, VoucherBonusField>> | null | undefined): VoucherBonusBps {
   const out: VoucherBonusBps = {};
   if (!r) return out;
-  for (const [field, key] of Object.entries(VOUCHER_BONUS_FIELDS) as Array<[VoucherBonusField, keyof typeof VOUCHER_BONUS_STEPS_BPS]>) {
+  for (const [field, key] of Object.entries(VOUCHER_BONUS_FIELDS) as Array<[VoucherBonusField, (typeof VOUCHER_BONUS_FIELDS)[VoucherBonusField]]>) {
     if (typeof r[field] === "number") out[key] = r[field];
   }
   return out;
@@ -78,64 +76,77 @@ export function voucherBonusFrom(r: Partial<Pick<CashbackRates, VoucherBonusFiel
 /** The columns every rates read selects. */
 export const CASHBACK_RATE_COLUMNS = "welcome_bps, welcome_vip_bps, returning_bps, returning_vip_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, welcome_bonus_bps";
 
-/** The last fallback, 5 %: cashback_defaults' seed and
- *  place_cashback_rates' literal. The live defaults are that row (MESITA-4700). */
+/** The last fallback: cashback_defaults' seed (the package, MESITA-5134),
+ *  read when the row is missing. */
 export const CASHBACK_DEFAULTS: CashbackRates = {
   welcome_bps: 0,
-  returning_bps: 500,
+  returning_bps: OFFER_PACKAGE.returning_bps,
   returning_vip_bps: 0,
   welcome_vip_bps: 0,
-  welcome_bonus_bps: VOUCHER_BONUS_STEPS_BPS.voucher_welcome[0],
-  small_bonus_bps: VOUCHER_BONUS_STEPS_BPS.voucher_200[0],
-  medium_bonus_bps: VOUCHER_BONUS_STEPS_BPS.voucher_1000[0],
-  big_bonus_bps: VOUCHER_BONUS_STEPS_BPS.voucher_5000[0],
+  welcome_bonus_bps: OFFER_PACKAGE.welcome_bonus_bps,
+  small_bonus_bps: OFFER_PACKAGE.small_bonus_bps,
+  medium_bonus_bps: OFFER_PACKAGE.medium_bonus_bps,
+  big_bonus_bps: OFFER_PACKAGE.big_bonus_bps,
 };
 
-const isIn = (steps: readonly number[], v: unknown): v is number => typeof v === "number" && steps.includes(v);
+/** The five numbers Admin › Offers saves. */
+export const PACKAGE_FIELDS = ["returning_bps", "welcome_bonus_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const;
+export type PackageField = (typeof PACKAGE_FIELDS)[number];
+export type PackageRates = Record<PackageField, number>;
 
-/** The owner's save: the one Cashback rate (`returning_bps`) present and
- *  allowed, or why not. Pure. The voucher bonuses (MESITA-4762, Welcome's
- *  since MESITA-5124) are optional; absent, the saved value stays as it is.
- *  Cashback 10 % needs Small at +20 % (this save's, else `saved`'s;
- *  MESITA-5072). A `welcome_bps` an older console still sends is ignored:
- *  every save writes Welcome 0 (MESITA-5124). A VIP rate is refused unless
- *  0, and every save writes both VIP columns 0. A `cap_cents` or
- *  `story_reward_cents` an older console still sends is ignored
- *  (MESITA-4728, MESITA-4766), and so is a `visit_mechanism`: the visit
- *  lines pay out as Cashback only (MESITA-5076). */
-export function readCashbackInput(
-  body: Record<string, unknown>,
-  saved?: Pick<CashbackRates, "small_bonus_bps"> | null,
-): { ok: true; rates: Pick<CashbackRates, "welcome_bps" | "returning_bps"> & Partial<CashbackRates> } | { ok: false; error: string } {
-  const { returning_bps, returning_vip_bps, welcome_vip_bps } = body;
-  if (!isIn(RETURNING_STEPS_BPS, returning_bps)) return { ok: false, error: "Cashback must be Off, 5% or 10%" };
-  if ((returning_vip_bps !== undefined && returning_vip_bps !== 0) || (welcome_vip_bps !== undefined && welcome_vip_bps !== 0)) {
-    return { ok: false, error: "VIP cashback is gone: a VIP guest earns Cashback like everyone" };
-  }
-  const rates: Pick<CashbackRates, "welcome_bps" | "returning_bps"> & Partial<CashbackRates> = {
-    welcome_bps: 0,
-    returning_bps,
-    returning_vip_bps: 0,
-    welcome_vip_bps: 0,
+const pctText = (bps: number) => `${bps / 100}%`;
+
+/** The package's ceilings and ladder on five numbers, or the first rule
+ *  broken in a sentence Admin shows as is. Pure; TWIN of the SQL CHECKs. */
+export function packageRuleBroken(p: PackageRates): string | null {
+  const names: Record<PackageField, string> = {
+    returning_bps: "Cashback",
+    welcome_bonus_bps: "Welcome's bonus",
+    small_bonus_bps: "Small's bonus",
+    medium_bonus_bps: "Medium's bonus",
+    big_bonus_bps: "Big's bonus",
   };
-  for (const [field, key] of Object.entries(VOUCHER_BONUS_FIELDS) as Array<[VoucherBonusField, keyof typeof VOUCHER_BONUS_STEPS_BPS]>) {
-    const v = body[field];
-    if (v === undefined) continue;
-    if (!isIn(VOUCHER_BONUS_STEPS_BPS[key], v)) {
-      return { ok: false, error: `${field} must be ${VOUCHER_BONUS_STEPS_BPS[key].map((b) => `${b / 100}%`).join(" or ")}` };
-    }
-    rates[field] = v;
+  for (const f of PACKAGE_FIELDS) {
+    if (!Number.isInteger(p[f])) return `${names[f]} must be a whole number of basis points.`;
   }
-  if (!returningAllowed(returning_bps, rates.small_bonus_bps ?? saved?.small_bonus_bps)) {
-    return { ok: false, error: "Cashback can be 10% only where the Small voucher's bonus is +20%" };
+  if (p.returning_bps < PACKAGE_CASHBACK_MIN_BPS || p.returning_bps > PACKAGE_CASHBACK_MAX_BPS) {
+    return `Cashback must be between ${pctText(PACKAGE_CASHBACK_MIN_BPS)} and ${pctText(PACKAGE_CASHBACK_MAX_BPS)}.`;
   }
-  return { ok: true, rates };
+  for (const f of ["welcome_bonus_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const) {
+    if (p[f] < 0 || p[f] > PACKAGE_BONUS_MAX_BPS) return `${names[f]} must be between 0% and ${pctText(PACKAGE_BONUS_MAX_BPS)}.`;
+  }
+  if (p.returning_bps >= p.small_bonus_bps) return `Cashback must be below Small's bonus (${pctText(p.small_bonus_bps)}).`;
+  if (p.welcome_bonus_bps < p.small_bonus_bps) return `Welcome's bonus must be at least Small's (${pctText(p.small_bonus_bps)}).`;
+  if (p.medium_bonus_bps < p.small_bonus_bps) return `Medium's bonus must be at least Small's (${pctText(p.small_bonus_bps)}).`;
+  if (p.big_bonus_bps < p.medium_bonus_bps) return `Big's bonus must be at least Medium's (${pctText(p.medium_bonus_bps)}).`;
+  return null;
 }
 
-/** MESITA-5072: Returning's 10 % step only where Small gives +20 %, so every
- *  voucher bonus beats Returning. An unknown Small never allows it. Pure. */
-export function returningAllowed(returningBps: number, smallBonusBps: number | undefined): boolean {
-  return returningBps !== RETURNING_TOP_BPS || smallBonusBps === RETURNING_TOP_NEEDS_SMALL_BPS;
+/** Admin's package save (admin-web-save-cashback-defaults, MESITA-5134):
+ *  the five numbers, each optional (absent keeps `saved`'s), checked whole
+ *  against the ceilings and the ladder; `invalid_package` names the rule.
+ *  Welcome's cashback and the VIP lines are written 0; an older console's
+ *  welcome_bps, cap_cents, story_reward_cents or visit_mechanism is ignored;
+ *  a non-zero VIP rate is refused. Pure. */
+export function readCashbackInput(
+  body: Record<string, unknown>,
+  saved?: Partial<PackageRates> | null,
+):
+  | { ok: true; rates: PackageRates & Pick<CashbackRates, "welcome_bps" | "returning_vip_bps" | "welcome_vip_bps"> }
+  | { ok: false; code: "invalid_package"; error: string } {
+  const { returning_vip_bps, welcome_vip_bps } = body;
+  if ((returning_vip_bps !== undefined && returning_vip_bps !== 0) || (welcome_vip_bps !== undefined && welcome_vip_bps !== 0)) {
+    return { ok: false, code: "invalid_package", error: "VIP cashback is gone: a VIP guest earns Cashback like everyone." };
+  }
+  const merged = {} as PackageRates;
+  for (const f of PACKAGE_FIELDS) {
+    const v = body[f] === undefined ? saved?.[f] ?? CASHBACK_DEFAULTS[f] : body[f];
+    if (typeof v !== "number" || !Number.isFinite(v)) return { ok: false, code: "invalid_package", error: `${f} must be a number of basis points.` };
+    merged[f] = v;
+  }
+  const broken = packageRuleBroken(merged);
+  if (broken) return { ok: false, code: "invalid_package", error: broken };
+  return { ok: true, rates: { ...merged, welcome_bps: 0, returning_vip_bps: 0, welcome_vip_bps: 0 } };
 }
 
 /** The line a new bill falls in (MESITA-5124, one line): always
@@ -164,20 +175,16 @@ export function cashbackCents(rates: CashbackRates, line: CashbackLine, earnCent
   return Math.min(Math.floor((earnCents * bps) / 10000), CASHBACK_CAP_CENTS);
 }
 
-/** The place's lines now (its row, else the defaults). */
-export async function readCashbackRates(admin: SupabaseClient, placeId: string): Promise<CashbackRates> {
-  const { data, error } = await admin
-    .from("place_cashback_settings")
-    .select(CASHBACK_RATE_COLUMNS)
-    .eq("place_id", placeId)
-    .maybeSingle();
-  if (error) throw new Error(`place_cashback_settings: ${error.message}`);
-  return data ? (data as unknown as CashbackRates) : await readCashbackDefaults(admin);
+/** The rates a place gives now: the package, the cashback_defaults row,
+ *  for every place (MESITA-5134). `placeId` stays so per-place numbers can
+ *  come back without touching a caller. */
+export async function readCashbackRates(admin: SupabaseClient, _placeId: string): Promise<CashbackRates> {
+  return await readCashbackDefaults(admin);
 }
 
-/** MESITA-4700: the defaults an admin set (cashback_defaults, one row), what
- *  every place without its own lines reads; the code's literals when the row
- *  is missing (the same fallback as place_cashback_rates). */
+/** MESITA-4700: the package (cashback_defaults, one row) that Admin set;
+ *  the code's literals when the row is missing (the same fallback as
+ *  place_cashback_rates). */
 export async function readCashbackDefaults(admin: SupabaseClient): Promise<CashbackRates> {
   const { data, error } = await admin
     .from("cashback_defaults")
@@ -188,21 +195,12 @@ export async function readCashbackDefaults(admin: SupabaseClient): Promise<Cashb
   return data ? (data as unknown as CashbackRates) : { ...CASHBACK_DEFAULTS };
 }
 
-/** Several places' lines at once, defaults filled in. */
+/** Several places' rates at once: the package for each (one read). */
 export async function readCashbackRatesMany(admin: SupabaseClient, placeIds: string[]): Promise<Map<string, CashbackRates>> {
   const out = new Map<string, CashbackRates>();
   if (placeIds.length === 0) return out;
   const defaults = await readCashbackDefaults(admin);
   for (const id of placeIds) out.set(id, { ...defaults });
-  const { data, error } = await admin
-    .from("place_cashback_settings")
-    .select(`place_id, ${CASHBACK_RATE_COLUMNS}`)
-    .in("place_id", placeIds);
-  if (error) throw new Error(`place_cashback_settings: ${error.message}`);
-  for (const r of (data ?? []) as unknown as Array<CashbackRates & { place_id: string }>) {
-    const { place_id, ...rates } = r;
-    out.set(place_id, rates);
-  }
   return out;
 }
 

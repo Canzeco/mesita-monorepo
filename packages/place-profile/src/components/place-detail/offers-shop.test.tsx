@@ -25,9 +25,9 @@ const MONEY: PlaceMoney = {
   sell: ["voucher_200", "voucher_1000", "voucher_5000"],
   unavailable: { voucher_welcome: "used" },
   catalog: {
-    voucher_200: { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 10800 },
-    voucher_1000: { price_cents: 100000, bonus_cents: 20000, credit_cents: 120000, available_after_sec: 10800 },
-    voucher_5000: { price_cents: 500000, bonus_cents: 150000, credit_cents: 650000, available_after_sec: 10800 },
+    voucher_200: { price_cents: 10000, bonus_cents: 1000, credit_cents: 11000, available_after_sec: 10800 },
+    voucher_1000: { price_cents: 100000, bonus_cents: 15000, credit_cents: 115000, available_after_sec: 10800 },
+    voucher_5000: { price_cents: 1000000, bonus_cents: 500000, credit_cents: 1500000, available_after_sec: 10800 },
   },
   balance: { available_cents: 0, pending_cents: 0, held_cents: 0, spendable_cents: 0 },
 };
@@ -73,24 +73,27 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     expect(q("[data-offer-select]")!.disabled).toBe(true);
     expect(q("[data-offer-pay]")).toBeNull();
     expect(buy).not.toHaveBeenCalled();
+    // One Big per purchase (MESITA-5134): the second + is refused.
     plus("voucher_5000");
+    expect(q('[data-voucher="voucher_5000"] [data-offer-plus]')!.disabled).toBe(true);
     plus("voucher_5000");
     plus("voucher_200");
-    expect(q("[data-offer-pay]")!.textContent).toContain("$10,200");
+    expect(q("[data-offer-pay]")!.textContent).toContain("$10,100");
     await pay();
     expect(buy).toHaveBeenCalledTimes(1);
+    // Each line carries the price the guest saw (expected_cents).
     expect(buy).toHaveBeenCalledWith(
       [
-        { voucher: "voucher_200", qty: 1 },
-        { voucher: "voucher_5000", qty: 2 },
+        { voucher: "voucher_200", qty: 1, expected_cents: { price_cents: 10000, credit_cents: 11000 } },
+        { voucher: "voucher_5000", qty: 1, expected_cents: { price_cents: 1000000, credit_cents: 1500000 } },
       ],
       "pm_pick",
     );
     const receipt = document.querySelector("[data-offer-receipt]")!;
     expect(receipt.getAttribute("data-offer-receipt")).toBe("paid");
-    expect(receipt.textContent).toContain("2 × Big");
-    expect(receipt.textContent).toContain("$10,200");
-    expect(receipt.textContent).toContain("$13,220");
+    expect(receipt.textContent).toContain("1 × Big");
+    expect(receipt.textContent).toContain("$10,100");
+    expect(receipt.textContent).toContain("$15,110");
   });
 
   it("locks the steppers while the charge is out", async () => {
@@ -105,7 +108,7 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     plus("voucher_200");
     await act(async () => answer("failed"));
     expect(buy).toHaveBeenCalledTimes(1);
-    expect(buy).toHaveBeenCalledWith([{ voucher: "voucher_200", qty: 1 }], "pm_pick");
+    expect(buy).toHaveBeenCalledWith([{ voucher: "voucher_200", qty: 1, expected_cents: { price_cents: 10000, credit_cents: 11000 } }], "pm_pick");
   });
 
   it("a declined charge keeps the basket; no card opens Add a card and charges nothing", async () => {
@@ -156,17 +159,70 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     expect(buy).toHaveBeenCalledTimes(1);
     expect(buy).toHaveBeenCalledWith(
       [
-        { voucher: "voucher_200", qty: 1 },
-        { voucher: "voucher_1000", qty: 1 },
+        { voucher: "voucher_200", qty: 1, expected_cents: { price_cents: 10000, credit_cents: 11000 } },
+        { voucher: "voucher_1000", qty: 1, expected_cents: { price_cents: 100000, credit_cents: 115000 } },
       ],
       "pm_pick",
     );
   });
 
   it("the basket keeps the server's caps and drops what can't be bought", () => {
-    expect(basketItems({ voucher_welcome: 2, voucher_200: 9, voucher_1000: 0, voucher_vip: 1 }, (k) => k !== "voucher_vip")).toEqual([
+    expect(basketItems({ voucher_welcome: 2, voucher_200: 9, voucher_1000: 0, voucher_5000: 3, voucher_vip: 1 }, (k) => k !== "voucher_vip")).toEqual([
       { voucher: "voucher_welcome", qty: 1 },
       { voucher: "voucher_200", qty: 5 },
+      { voucher: "voucher_5000", qty: 1 },
     ]);
+  });
+
+  // MESITA-5134: a stale page asking for Small while Welcome is unused, a
+  // moved price, or a bank that said no: the basket stays, one line says why.
+  it("keeps the basket and says why on welcome_first, price_changed and a declined bank check", async () => {
+    for (const [out, line] of [
+      ["price_changed", "Prices here changed. Check the new amounts."],
+      ["bank_declined", "Your bank didn't approve the payment."],
+    ] as const) {
+      const buy = vi.fn(async (): Promise<VoucherBuyOutcome> => out);
+      mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" });
+      plus("voucher_1000");
+      await pay();
+      expect(document.querySelector("[data-offer-receipt]")).toBeNull();
+      expect(document.querySelector("[data-offers-notice]")!.textContent).toBe(line);
+      expect(q('[data-voucher="voucher_1000"] [data-offer-qty]')!.textContent).toBe("1");
+      act(() => root?.unmount());
+    }
+  });
+});
+
+// WELCOME IN SMALL'S PLACE (MESITA-5134): one rule, Small hidden and not
+// sold while Welcome sells to this guest; "Welcome used" under Small after.
+describe("Welcome and Small (MESITA-5134)", () => {
+  const WELCOME = { price_cents: 10000, bonus_cents: 5000, credit_cents: 15000, available_after_sec: 10800 };
+  function mountMoney(money: PlaceMoney) {
+    document.body.innerHTML = `<div id="host"></div>`;
+    root = createRoot(document.getElementById("host")!);
+    const place = { name: "Probe", photos: [], money } as unknown as PlaceDetail;
+    act(() => root!.render(<VouchersPane place={place} actions={{ onBuyVoucher: async (): Promise<VoucherBuyOutcome> => "paid", payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }} />));
+  }
+
+  it("shows Welcome in Small's place, at the catalog's price, until it is bought", () => {
+    mountMoney({ ...MONEY, sell: ["voucher_welcome", "voucher_200", "voucher_1000"], unavailable: {}, catalog: { ...MONEY.catalog, voucher_welcome: WELCOME } });
+    expect(document.querySelector('[data-voucher="voucher_200"]')).toBeNull();
+    const welcome = document.querySelector('[data-voucher="voucher_welcome"]')!;
+    expect(welcome.textContent).toContain("First time here · once");
+    expect(welcome.textContent).toContain("Pay $100 · Get $150");
+    expect(welcome.textContent).toContain("Ready to spend 3 hours after you buy.");
+  });
+
+  it("shows Small with Welcome used once Welcome is bought", () => {
+    mountMoney(MONEY);
+    expect(document.querySelector('[data-voucher="voucher_welcome"]')).toBeNull();
+    const small = document.querySelector('[data-voucher="voucher_200"]')!;
+    expect(small.textContent).toContain("Pay $100 · Get $110");
+    expect(small.textContent).toContain("Welcome used");
+  });
+
+  it("hides every voucher while vouchers are not on sale", () => {
+    mountMoney({ ...MONEY, vouchers_on_sale: false });
+    expect(document.querySelector("[data-voucher]")).toBeNull();
   });
 });

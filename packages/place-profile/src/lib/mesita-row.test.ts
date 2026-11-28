@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PlaceMoney } from "../place-detail";
-import { offerSlides } from "./offers";
+import { offerSlides, prepayPreviewPct, previewVoucherOf, welcomeHidesSmall } from "./offers";
 import { mesitaRowState, PREPAY_PAUSED } from "./mesita-row";
 
 const BASE: PlaceMoney = {
@@ -30,11 +30,12 @@ describe("offerSlides", () => {
       cashback_pct: 10,
       cashback_flat: false,
     });
-    expect(slides.map((s) => `${s.lead} ${s.pill}`)).toEqual(["Pay 10% Back", "Prepay +10% to +30% Bonus"]);
+    expect(slides.map((s) => `${s.lead} ${s.pill}`)).toEqual(["Pay 10% Back", "Prepay +50% Bonus"]);
     expect(slides.map((s) => s.section)).toEqual(["cashback", "prepayment"]);
-    expect(slides[1]?.voucher).toBe("voucher_5000");
-    // The place's own pick wins (MESITA-4764).
-    expect(offerSlides({ sell: ["voucher_200", "voucher_5000"], voucher_pct: { voucher_200: 20, voucher_5000: 60 } })[0]?.pill).toBe("+20% to +60% Bonus");
+    // One voucher, the preview's: Welcome first (MESITA-5134).
+    expect(slides[1]?.voucher).toBe("voucher_welcome");
+    // The row's number wins over the default.
+    expect(offerSlides({ sell: ["voucher_200", "voucher_5000"], voucher_pct: { voucher_200: 20, voucher_5000: 60 } })[0]?.pill).toBe("+20% Bonus");
     // One rate reads alone; no cashback, no Pay slide.
     expect(offerSlides({ sell: [], cashback_pct: 5, cashback_flat: true }).map((s) => s.pill)).toEqual(["5% Back"]);
     expect(offerSlides({ sell: ["voucher_200"], cashback_pct: null }).map((s) => s.lead)).toEqual(["Prepay"]);
@@ -54,7 +55,8 @@ describe("mesitaRowState", () => {
   });
 
   it("works with one slide, and says paused while Mesita pauses sales", () => {
-    expect(mesitaRowState({ money: { ...BASE, sell: ["voucher_200"] } }).offers.works).toBe(true);
+    const small = { voucher_200: { price_cents: 10000, bonus_cents: 1000, credit_cents: 11000, available_after_sec: 10800 } };
+    expect(mesitaRowState({ money: { ...BASE, sell: ["voucher_200"], catalog: small } }).offers.works).toBe(true);
     const paused = mesitaRowState({ money: { ...BASE, unavailable: { voucher_200: "paused" } } });
     expect(paused.offers).toMatchObject({ works: false, note: PREPAY_PAUSED });
   });
@@ -67,7 +69,7 @@ describe("mesitaRowState", () => {
 // The place screen's Offers box (MESITA-5120): one offer a slide, what you
 // do over what you get, with the place's real prices and bonuses.
 describe("rowOfferSlides", () => {
-  it("reads Pay Bill, then each voucher on sale by price", () => {
+  it("reads Pay, then the preview's voucher", () => {
     const slides = mesitaRowState({
       money: {
         ...BASE,
@@ -80,10 +82,52 @@ describe("rowOfferSlides", () => {
       },
     }).offers.slides;
     expect(slides.map((s) => `${s.lead} / ${s.pillShort}`)).toEqual([
-      "Pay Bill / 5% Cashback",
-      "Prepay $200MX / +10% Bonus",
+      "Pay / 5% Cashback",
       "Prepay $1,000MX / +40% Bonus",
     ]);
-    expect(slides.map((s) => s.voucher ?? null)).toEqual([null, "voucher_200", "voucher_1000"]);
+    expect(slides.map((s) => s.voucher ?? null)).toEqual([null, "voucher_1000"]);
+  });
+});
+
+// THE PREVIEW (MESITA-5134): the purple Prepay preview shows ONE voucher,
+// the first the place sells in the fixed order Welcome → Medium → Small →
+// Big, at its catalog price (never one worked out from a key name), and
+// nothing while vouchers are not on sale.
+describe("the Prepay preview", () => {
+  const CATALOG: PlaceMoney["catalog"] = {
+    voucher_welcome: { price_cents: 10000, bonus_cents: 5000, credit_cents: 15000, available_after_sec: 10800 },
+    voucher_200: { price_cents: 10000, bonus_cents: 1000, credit_cents: 11000, available_after_sec: 10800 },
+    voucher_1000: { price_cents: 100000, bonus_cents: 15000, credit_cents: 115000, available_after_sec: 10800 },
+    voucher_5000: { price_cents: 1000000, bonus_cents: 500000, credit_cents: 1500000, available_after_sec: 10800 },
+  };
+  const slides = (money: Partial<PlaceMoney>) => mesitaRowState({ money: { ...BASE, catalog: CATALOG, ...money } }).offers.slides.map((s) => `${s.lead} / ${s.pillShort}`);
+
+  it("picks Welcome, then Medium, then Small, then Big", () => {
+    expect(previewVoucherOf({ sell: ["voucher_5000", "voucher_200", "voucher_1000", "voucher_welcome"] })).toBe("voucher_welcome");
+    expect(previewVoucherOf({ sell: ["voucher_5000", "voucher_200", "voucher_1000"] })).toBe("voucher_1000");
+    expect(previewVoucherOf({ sell: ["voucher_5000", "voucher_200"] })).toBe("voucher_200");
+    expect(previewVoucherOf({ sell: ["voucher_5000"] })).toBe("voucher_5000");
+    expect(previewVoucherOf({ sell: ["voucher_vip"] })).toBeNull();
+    expect(previewVoucherOf({ sell: ["voucher_1000"], vouchers_on_sale: false })).toBeNull();
+    // "Prepay N%" is that voucher's bonus, not the best one.
+    expect(prepayPreviewPct({ sell: ["voucher_200", "voucher_5000"] })).toBe(10);
+    expect(prepayPreviewPct({ sell: ["voucher_1000", "voucher_5000"] })).toBe(15);
+    expect(prepayPreviewPct({ sell: ["voucher_welcome", "voucher_5000"] })).toBe(50);
+  });
+
+  it("shows the preview voucher at its catalog price, Big at MX$10,000", () => {
+    expect(slides({ sell: ["voucher_200", "voucher_1000", "voucher_5000"] })).toEqual(["Prepay $1,000MX / +15% Bonus"]);
+    expect(slides({ sell: ["voucher_5000"] })).toEqual(["Prepay $10,000MX / +50% Bonus"]);
+    expect(slides({ sell: ["voucher_welcome", "voucher_200"] })).toEqual(["Prepay $100MX / +50% Bonus"]);
+  });
+
+  it("shows no voucher without a catalog line (no price from a key name)", () => {
+    expect(slides({ sell: ["voucher_200"], catalog: {} })).toEqual([]);
+  });
+
+  it("shows no Prepay while vouchers are not on sale", () => {
+    expect(slides({ sell: ["voucher_200"], vouchers_on_sale: false })).toEqual([]);
+    expect(welcomeHidesSmall(["voucher_welcome"])).toBe(true);
+    expect(welcomeHidesSmall(["voucher_200"])).toBe(false);
   });
 });

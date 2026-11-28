@@ -143,6 +143,11 @@ select is(
 
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000024732', '00000000-0000-4000-8000-0000000c4732', 'owner', 'draft-2026-11', repeat('0', 64));
+-- MESITA-5134: Cashback needs a charging Stripe account in either mode (the
+-- extended guard). A LIVE-mode one lets it on while the test universe, which
+-- this probe reads, still has none: the Credits tier.
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
+values ('00000000-0000-4000-8000-000000024732', 'acct_test_4732', true, true);
 insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000024732', true);
 
 select is(
@@ -152,8 +157,8 @@ select is(
   'Credits Account On: MX$10,000, the next step is the Stripe Account and MX$50,000'
 );
 
-insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
-values ('00000000-0000-4000-8000-000000024732', 'acct_test_4732', false, true);
+-- The account moves to the test universe: it charges there now.
+update public.place_payment_accounts set livemode = false where place_id = '00000000-0000-4000-8000-000000024732';
 
 select is(
   public.place_credit_limit_info('00000000-0000-4000-8000-000000024732', false),

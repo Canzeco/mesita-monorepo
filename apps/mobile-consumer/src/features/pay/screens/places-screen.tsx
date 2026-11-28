@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, radius, space } from "@/theme";
 
-import { acceptsCredits, bonusPct, cashbackBps, offerScore, passesShow, VOUCHERS, type PayPlace, type PayShow, type PaySort } from "../places";
+import { acceptsCredits, cashbackBps, orderPlaces, passesShow, prepayBonuses, prepayHeads, VOUCHERS, type PayPlace, type PayShow } from "../places";
 import { PlacePhoto } from "./photo";
 
 type Kind = "prepay" | "pay";
@@ -30,18 +30,15 @@ export function PlacesSheet({
 }) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<PaySort>("closest");
   const [show, setShow] = useState<PayShow>("all");
   const [filters, setFilters] = useState(false);
   const rows = useMemo(() => {
     if (!kind) return [];
     const q = query.trim().toLowerCase();
     const list = places.filter((p) => passesShow(p, kind, show) && (!q || (p.name ?? "").toLowerCase().includes(q)));
-    return [...list].sort((a, b) => {
-      const score = sort === "best" ? offerScore(b, kind) - offerScore(a, kind) : 0;
-      return score || (a.distance_m ?? Number.POSITIVE_INFINITY) - (b.distance_m ?? Number.POSITIVE_INFINITY);
-    });
-  }, [kind, places, query, show, sort]);
+    // Nearest first; by name when no row has a distance (no location).
+    return orderPlaces(list, list.some((p) => p.distance_m !== null));
+  }, [kind, places, query, show]);
 
   return (
     <Modal visible={kind !== null} animationType="slide" onRequestClose={onClose}>
@@ -68,16 +65,14 @@ export function PlacesSheet({
         <Filters
           open={filters}
           kind={kind ?? "pay"}
-          sort={sort}
           show={show}
-          onSort={setSort}
           onShow={setShow}
           onClose={() => setFilters(false)}
         />
         <View style={styles.banner}>
           <Text role="small" style={{ color: colors.testBannerInk }}>Test mode. No real money is moving, and the offers are fake.</Text>
         </View>
-        {kind === "pay" ? <PayHeads /> : <PrepayHeads />}
+        {kind === "pay" ? <PayHeads /> : <PrepayHeads currency={places[0]?.currency ?? null} />}
         {failed ? (
           <View style={styles.note}>
             <Text role="label">{"Couldn't load the places"}</Text>
@@ -106,10 +101,6 @@ export function PlacesSheet({
   );
 }
 
-const SORTS: { id: PaySort; label: string }[] = [
-  { id: "closest", label: "Closest" },
-  { id: "best", label: "Best offers" },
-];
 const PREPAY_SHOWS: { id: PayShow; label: string }[] = [
   { id: "all", label: "All places" },
   { id: "one", label: "Sells a prepayment" },
@@ -122,17 +113,13 @@ const PAY_SHOWS: { id: PayShow; label: string }[] = [
 function Filters({
   open,
   kind,
-  sort,
   show,
-  onSort,
   onShow,
   onClose,
 }: {
   open: boolean;
   kind: Kind;
-  sort: PaySort;
   show: PayShow;
-  onSort: (id: PaySort) => void;
   onShow: (id: PayShow) => void;
   onClose: () => void;
 }) {
@@ -146,10 +133,6 @@ function Filters({
             <Icon strokeWidth={2.25} name="x" size={24} />
           </Pressable>
         </View>
-        <Text role="strong" tone="muted" style={styles.group}>Sort</Text>
-        {SORTS.map((option) => (
-          <Choice key={option.id} label={option.label} on={sort === option.id} onPress={() => onSort(option.id)} />
-        ))}
         <Text role="strong" tone="muted" style={styles.group}>Show</Text>
         {options.map((option) => (
           <Choice key={option.id} label={option.label} on={show === option.id} onPress={() => onShow(option.id)} />
@@ -168,11 +151,11 @@ function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: (
   );
 }
 
-function PrepayHeads() {
+function PrepayHeads({ currency }: { currency: string | null }) {
   return (
     <View style={styles.bar}>
       <Text role="caption" tone="onInk" style={styles.barName}>Place</Text>
-      {["$200", "$1,000", "$5,000"].map((label) => (
+      {prepayHeads(currency).map((label) => (
         <Text key={label} role="caption" tone="onInk" style={styles.barCell}>{label}</Text>
       ))}
     </View>
@@ -198,8 +181,8 @@ function PrepayRow({ place, onPick }: { place: PayPlace; onPick: (id: string) =>
         <PlacePhoto place={place} />
         <Text role="label" numberOfLines={2} style={styles.nameText}>{name}</Text>
       </View>
-      {VOUCHERS.map((key) => {
-        const pct = place.offers?.sell.includes(key) === true ? bonusPct(place.offers, key) : 0;
+      {VOUCHERS.map((key, i) => {
+        const pct = prepayBonuses(place)[i] ?? 0;
         const on = pct > 0;
         return (
           <View key={key} style={[styles.bonus, { backgroundColor: on ? bonusColor(pct) : colors.fill }]}>
@@ -235,7 +218,7 @@ function PayRow({ place, onPick }: { place: PayPlace; onPick: (id: string) => vo
 }
 
 function bonusColor(pct: number): string {
-  if (pct >= 60) return colors.bonus60;
+  if (pct >= 50) return colors.bonus60;
   if (pct >= 40) return colors.prepay;
   if (pct >= 20) return colors.bonus20;
   return colors.bonusLow;

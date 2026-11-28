@@ -74,8 +74,12 @@ Deno.test("cash (MESITA-3589, MESITA-4485): Cash Payments needs the switch, not 
   assertEquals(moneyState({ ...cash, cash_payments: false }, null, null).cash, false);
 });
 
-Deno.test("Prepayments (MESITA-3589) need Loyalty Cards and Billing paid up", () => {
-  assertEquals(moneyState({ ...allOn, loyalty_cards: false }, can, null).unavailable.voucher_200, "needs_loyalty_cards");
+Deno.test("each voucher is its own switch: Cashback (loyalty_cards) never gates it; Billing paid up does (MESITA-5134)", () => {
+  const noCashback = moneyState({ ...allOn, loyalty_cards: false }, can, null);
+  assertEquals(noCashback.sell.includes("voucher_200"), true);
+  assertEquals(noCashback.vouchers_on_sale, true);
+  assertEquals(moneyState({ ...off, loyalty_cards: true }, can, null).vouchers_on_sale, false, "Cashback alone sells no voucher");
+  assertEquals(moneyState({ ...off, prepayments: true, voucher_5000: true }, can, null).preview_voucher, "voucher_5000");
   assertEquals(moneyState(allOn, { charges_enabled: true, fee_hold: true }, null).unavailable.voucher_200, "needs_billing");
   assertEquals(moneyState(allOn, { charges_enabled: true, fee_hold: true }, null).sell, []);
 });

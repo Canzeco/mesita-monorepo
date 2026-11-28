@@ -4,14 +4,21 @@
 // §10: Loyalty Cards Agreement, Not signed · Signed). Independent of Stripe
 // Connect (Pato, 2026-11-09: "REMEMBER THAT CONTRACT IS INDEPENDENT FROM
 // STRIPE CONNECT"): nothing here reads or needs the place's Stripe account.
-// The text is a placeholder until a lawyer writes it (terms_version
-// draft-2026-11); the record keeps who agreed, when and to which version.
+// The text is a placeholder until a lawyer writes it, which bumps the
+// version again; the record keeps who agreed, when and to which version.
 // Signing never turns Loyalty Cards on: that is the owner's next switch.
+//
+// MESITA-5134, THE CREDITS AGREEMENT v2 (terms_version package-2026-11): a
+// place whose live agreement is an older version re-signs through ONE
+// SECURITY DEFINER call, loyalty_cards_contract_resign, which ends the old
+// row and inserts the new one in one statement and keeps the place's offer
+// switches as they were (ending a row alone switches offers off,
+// loyalty_cards_contracts_end). outcome: resigned.
 //
 // The place's owner (or Mesita staff on the owner's behalf) only.
 //
 // Body: { place_id: uuid }
-// Response: { ok: true, contract: { signed, signed_at, terms_version, text }, outcome: signed|already_signed }
+// Response: { ok: true, contract: { signed, outdated, signed_at, terms_version }, outcome: signed|resigned|already_signed }
 // The record keeps the signer's id, email and role (owner | superadmin), the
 // version, the sha256 of the exact text shown, the time, IP and user agent;
 // it is append-only (SQL), so a signature is never edited.
@@ -47,8 +54,7 @@ serveJson("business-web-sign-loyalty-cards-contract", async (req) => {
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   const currency = String(placeRes.place?.currency ?? "MXN").toUpperCase();
 
-  const { error } = await admin.from("loyalty_cards_contracts").insert({
-    place_id: placeId,
+  const signature = {
     currency,
     signed_by: user.id,
     signed_by_email: user.email ?? null,
@@ -57,7 +63,30 @@ serveJson("business-web-sign-loyalty-cards-contract", async (req) => {
     text_sha256: await sha256Hex(LOYALTY_CARDS_TERMS_TEXT),
     ip: (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || null,
     user_agent: (req.headers.get("user-agent") ?? "").slice(0, 400) || null,
-  });
+  };
+
+  if (existing.outdated) {
+    // An older version is live: end it and sign this one in one statement,
+    // the offer switches kept (MESITA-5134).
+    const { error: resignErr } = await admin.rpc("loyalty_cards_contract_resign", {
+      p_place_id: placeId,
+      p_currency: signature.currency,
+      p_signed_by: signature.signed_by,
+      p_signed_by_email: signature.signed_by_email,
+      p_signer_role: signature.signer_role,
+      p_terms_version: signature.terms_version,
+      p_text_sha256: signature.text_sha256,
+      p_ip: signature.ip,
+      p_user_agent: signature.user_agent,
+    });
+    if (resignErr && resignErr.code !== "23505") {
+      return json({ ok: false, error: `loyalty_cards_contract_resign: ${resignErr.message}` }, 500);
+    }
+    console.log("[business-web-sign-loyalty-cards-contract]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: LOYALTY_CARDS_TERMS_VERSION, from: existing.terms_version }));
+    return json({ ok: true, outcome: resignErr ? "already_signed" : "resigned", contract: await readContract(admin, placeId) });
+  }
+
+  const { error } = await admin.from("loyalty_cards_contracts").insert({ place_id: placeId, ...signature });
   // Two taps at once: the unique live-contract index lets one through.
   if (error && error.code !== "23505") {
     return json({ ok: false, error: `loyalty_cards_contracts: ${error.message}` }, 500);

@@ -1,5 +1,7 @@
 /** The numbers the Pay list prints. The server decides them; these only read the fields. */
 
+import { prepayOnSale, voucherPct, welcomeHidesSmall } from "@/generated/shared/lib/offers";
+
 export type VisitLine = "welcome" | "welcome_vip" | "returning" | "returning_vip";
 
 export type PayOffers = {
@@ -16,17 +18,63 @@ export type PayPlace = {
   name: string | null;
   photo: string | null;
   distance_m: number | null;
+  /** The place's currency ("mxn"); null from an older server. */
+  currency?: string | null;
+  /** MESITA-5134: the server's one Prepay flag; false shows no bonus. */
+  vouchers_on_sale?: boolean;
   credits_ok?: boolean;
   offers_ok?: boolean;
   offers?: PayOffers | null;
   visit_line?: VisitLine;
 };
 
-const BONUS: Record<string, number> = { voucher_200: 10, voucher_1000: 20, voucher_5000: 30 };
 export const VOUCHERS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
 
+/** A voucher's bonus here: the row's number, else the package default
+ *  (the shared offers rule). */
 export function bonusPct(offers: PayOffers | null | undefined, key: string): number {
-  return offers?.voucher_pct?.[key] ?? BONUS[key] ?? 0;
+  return offers ? voucherPct(offers, key) : 0;
+}
+
+/** The bonus in each Prepay column for this guest (the web's prepayBonuses,
+ *  MESITA-5134): the $100 cell is Welcome's while it sells to this guest
+ *  here, else Small's; null where nothing is on sale (a dash). */
+export function prepayBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">): (number | null)[] {
+  const o = p.offers;
+  if (!o || !prepayOnSale({ sell: o.sell, vouchers_on_sale: p.vouchers_on_sale })) return VOUCHERS.map(() => null);
+  return VOUCHERS.map((k) => {
+    const key = k === "voucher_200" && welcomeHidesSmall(o.sell) ? "voucher_welcome" : k;
+    if (!o.sell.includes(key)) return null;
+    const pct = bonusPct(o, key);
+    return pct > 0 ? pct : null;
+  });
+}
+
+/** The Prepay columns' names in the place's currency (the web's
+ *  prepayHeads): the package's sizes, MX$100 · 1,000 · 10,000, US$ and CA$
+ *  5 · 50 · 500. Names only; every amount paid is the server's line. */
+const PREPAY_SIZES: Record<string, readonly [number, number, number]> = {
+  MXN: [100, 1_000, 10_000],
+  USD: [5, 50, 500],
+  CAD: [5, 50, 500],
+};
+export function prepayHeads(currency: string | null | undefined): string[] {
+  const sizes = PREPAY_SIZES[(currency ?? "MXN").toUpperCase()] ?? PREPAY_SIZES.MXN;
+  return sizes.map((n) => `$${n.toLocaleString("en-US")}`);
+}
+
+/** Nearest first; without a location, by name (MESITA-5134: no "Best
+ *  offers", every place gives the same package). */
+export function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
+  return list
+    .map((p, i) => ({ p, i }))
+    .sort(
+      (a, b) =>
+        (located ? (a.p.distance_m ?? Number.POSITIVE_INFINITY) - (b.p.distance_m ?? Number.POSITIVE_INFINITY) : 0) ||
+        (a.p.name ?? "").localeCompare(b.p.name ?? "", undefined, { sensitivity: "base" }) ||
+        a.i - b.i,
+    )
+    .map(({ p }) => p);
 }
 
 function visitBps(p: PayPlace): number {
@@ -50,21 +98,10 @@ export function acceptsCredits(p: PayPlace): boolean {
 }
 
 export function sellsVoucher(p: PayPlace): boolean {
-  return VOUCHERS.some((key) => p.offers?.sell.includes(key) === true);
+  return prepayBonuses(p).some((pct) => pct !== null);
 }
 
-export type PaySort = "closest" | "best";
 export type PayShow = "all" | "one" | "cashback";
-
-export function offerScore(p: PayPlace, kind: "prepay" | "pay"): number {
-  if (kind === "prepay") {
-    return VOUCHERS.reduce((sum, key) => {
-      if (p.offers?.sell.includes(key) !== true) return sum;
-      return sum + Math.max(0, bonusPct(p.offers, key));
-    }, 0);
-  }
-  return cashbackBps(p);
-}
 
 export function passesShow(p: PayPlace, kind: "prepay" | "pay", show: PayShow): boolean {
   if (show === "all") return true;

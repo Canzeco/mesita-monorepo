@@ -244,7 +244,7 @@ export function PlaceRowCard({
           )}
           {isPremierPlace(place) ? <PremierPill placement="top" /> : null}
           {/* Prepay left, Pay right along the photo's bottom (MESITA-5123). */}
-          <OfferDisplay offers={google ? null : (place.offers as OfferInput | null | undefined)} />
+          <OfferDisplay offers={google || !place.offers ? null : ({ ...place.offers, vouchers_on_sale: place.vouchers_on_sale } as OfferInput)} />
           {showScores ? (
             <ScoreLabel area={place.area} ad={ad} lane={place.lane} rank={rank} />
           ) : null}

@@ -479,7 +479,7 @@ Deno.test("voucher pi: succeeded credits the purchase its metadata names with it
   assertEquals(first.body, { ok: true, purchase_id: PURCHASE, outcome: "credited" });
   const again = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, e);
   assertEquals(again.body.ignored, "replay");
-  assertEquals(fake.rpcs, [{
+  assertEquals(fake.rpcs.filter((x) => x.name === "wallet_credit_purchase"), [{
     name: "wallet_credit_purchase",
     args: { p_purchase_id: PURCHASE, p_payment_intent: "pi_v", p_available_at: new Date((1_800_000_000 + 10800) * 1000).toISOString() },
   }]);
@@ -541,7 +541,33 @@ Deno.test("basket pi: succeeded credits the lead and every follower with the sam
   );
   assertEquals(r.body, { ok: true, purchase_id: PURCHASE, outcome: "credited", basket: 3 });
   const hour = new Date((1_800_000_000 + 10800) * 1000).toISOString();
-  assertEquals(fake.rpcs.map((x) => x.args), [PURCHASE, F1, F2].map((id) => ({ p_purchase_id: id, p_payment_intent: "pi_b", p_available_at: hour })));
+  assertEquals(fake.rpcs.filter((x) => x.name === "wallet_credit_purchase").map((x) => x.args), [PURCHASE, F1, F2].map((id) => ({ p_purchase_id: id, p_payment_intent: "pi_b", p_available_at: hour })));
+});
+
+// MESITA-5134: the Credits Limit again at settlement. A voucher that settles
+// over the limit is kept (the guest paid) and logged; nothing is reversed.
+Deno.test("voucher pi: a settlement over the Credits Limit is kept and logged, never refused", async () => {
+  const errors: string[] = [];
+  const original = console.error;
+  console.error = (...a: unknown[]) => void errors.push(a.map(String).join(" "));
+  try {
+    const fake = fakeAdmin({
+      table: purchaseRow(null),
+      rpc: (name) => {
+        if (name === "wallet_place_outstanding") return { data: 5_100_000 };
+        if (name === "place_credit_limit") return { data: 5_000_000 };
+        return { data: { ok: true, outcome: "credited" } };
+      },
+    });
+    const e = event("payment_intent.succeeded", { id: "pi_v", metadata: { mesita_kind: "wallet_voucher", purchase_id: PURCHASE, voucher: "voucher_5000" } });
+    const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, e);
+    assertEquals(r.body, { ok: true, purchase_id: PURCHASE, outcome: "credited" });
+    assertEquals(fake.rpcs.map((x) => x.name).sort(), ["place_credit_limit", "wallet_credit_purchase", "wallet_place_outstanding"]);
+    assertEquals(errors.some((l) => l.includes("settled_over_limit")), true);
+    assertEquals(fake.ops.filter((o) => o.table === "wallet_purchases" && o.kind === "update").length, 0);
+  } finally {
+    console.error = original;
+  }
 });
 
 Deno.test("basket pi: canceled releases the lead and every follower", async () => {

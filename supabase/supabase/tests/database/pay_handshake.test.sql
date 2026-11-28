@@ -14,12 +14,16 @@ insert into public.places (id, slug, state, content_state, currency) values
   ('00000000-0000-4000-8000-000000024889', 'mesita-4889-c', 'active', 'generating', 'MXN'),
   ('00000000-0000-4000-8000-000000034889', 'mesita-4889-n', 'active', 'generating', 'MXN');
 -- The first place has rates but no Credits Agreement, so it earns nothing; the
--- second earns cashback (Discount is gone, MESITA-5076).
+-- second earns cashback (Discount is gone, MESITA-5076). MESITA-5134: the
+-- rate is the package's 5% (cashback_defaults); the place rows are parked.
 insert into public.place_cashback_settings (place_id, welcome_bps, returning_bps, small_bonus_bps) values
   ('00000000-0000-4000-8000-000000014889', 0, 1000, 2000),
   ('00000000-0000-4000-8000-000000024889', 0, 1000, 2000);
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000024889', '00000000-0000-4000-8000-0000000f4889', 'owner', 'draft-2026-11', repeat('0', 64));
+-- MESITA-5134: Cashback needs a charging Stripe account (the extended guard).
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
+values ('00000000-0000-4000-8000-000000024889', 'acct_test_24889', false, true);
 insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000024889', true);
 insert into public.place_waiters (id, place_id, name, lookup_hash)
 select ('00000000-0000-4000-8000-0000000' || n || '4890')::uuid, ('00000000-0000-4000-8000-0000000' || n || '4889')::uuid,
@@ -70,13 +74,14 @@ create temp table m (n integer, place uuid, credit boolean, bill integer, tip in
 insert into m (n, place, credit, bill, tip, first, want)
 select (row_number() over ())::integer, p.id, c.credit, c.bill, t.tip, f.first,
        concat_ws('|', 'closed', d.cred, c.bill - d.cred, t.tip, -d.cred,
-         case when p.k = 2 then (c.bill - d.cred) / 10 else 0 end, 'W' || p.k)
+         case when p.k = 2 then (c.bill - d.cred) / 20 else 0 end, 'W' || p.k)
   from (values (1, '00000000-0000-4000-8000-000000014889'::uuid), (2, '00000000-0000-4000-8000-000000024889'::uuid), (3, '00000000-0000-4000-8000-000000034889'::uuid)) p(k, id)
   cross join (values (false, 50000), (true, 50000), (true, 10000)) c(credit, bill)
   cross join (values (0), (1000)) t(tip)
   cross join (values ('guest'), ('waiter')) f(first)
   cross join lateral (select case when c.credit then least(22000, c.bill) else 0 end as cred) d;
--- The third place gives nothing: its rates are zero whatever the defaults are.
+-- The third place gives nothing: Cashback is off there (no switch row); its
+-- parked rates are not read.
 insert into public.place_cashback_settings (place_id, welcome_bps, returning_bps)
 values ('00000000-0000-4000-8000-000000034889', 0, 0);
 do $$
@@ -119,8 +124,9 @@ select is((select public.pay_guest_claim_end(attempt_id, 'cancelled')->>'outcome
 select is((select pg_temp.take(b)->>'code' from s where k = 'undo'), 'already_final', 'a bill being cancelled is not received');
 
 insert into s select 'drift', pg_temp.sent(103, '00000000-0000-4000-8000-000000024889', false, 50000, 0);
-select is((select pg_temp.take(b)->>'outcome' from s where k = 'drift'), 'ready', 'tapped at 10% cashback');
-update public.place_cashback_settings set returning_bps = 500 where place_id = '00000000-0000-4000-8000-000000024889';
+select is((select pg_temp.take(b)->>'outcome' from s where k = 'drift'), 'ready', 'tapped at 5% cashback');
+-- MESITA-5134: the package changes for every place (an Admin save).
+update public.cashback_defaults set returning_bps = 400 where id;
 select is((select pg_temp.pay(b)->>'code' from s where k = 'drift'), 'quote_changed', 'the offer changed');
 select is((select concat_ws('|', version, coalesce(received_version::text, 'none'), took_cents) from public.pay_bills where id = (select (b).id from s where k = 'drift')), '2|none|50000', 'both tap again; what was taken is remembered');
 

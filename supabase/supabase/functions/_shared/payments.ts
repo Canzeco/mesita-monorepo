@@ -15,7 +15,7 @@
 // Test mode until Pato flips PAYMENTS_STRIPE_MODE (paymentsStripeKey); agents never do.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { moneyState, type MoneyVoucherKey } from "./money-state.ts";
+import { moneyState, type MoneyVoucherKey, previewVoucher } from "./money-state.ts";
 import { readMoneyConfig } from "./money-config.ts";
 import { type CashbackRates, maxCashbackBps, readCashbackRatesMany, voucherBonusFrom } from "./cashback.ts";
 import { errorMessage } from "./errors.ts";
@@ -54,6 +54,8 @@ export type PaymentKey = (typeof PAYMENT_KEYS)[number];
  *  they turn On (MESITA-3599): Mesita Payments,
  *  Mesita Prepayments (MESITA-3597) and its six vouchers. Loyalty Cards and Cash Payments never do. */
 export const NEEDS_STRIPE_KEYS = [
+  // MESITA-5134: Cashback (loyalty_cards) needs Stripe charging too.
+  "loyalty_cards",
   "pay_cards",
   "prepayments",
   "voucher_welcome",
@@ -65,6 +67,27 @@ export const NEEDS_STRIPE_KEYS = [
 export function needsStripe(key: string): boolean {
   return (NEEDS_STRIPE_KEYS as readonly string[]).includes(key);
 }
+
+/** THE OFFER SWITCHES (MESITA-5134, Pato's spec change 2026-11-28: "each
+ *  offer is its own per-place switch"): Cashback (`loyalty_cards`) and the
+ *  four vouchers, each On/Off by itself; the rates are the package's, the
+ *  same everywhere. Turning any of them On needs the credits agreement at the
+ *  current version and the Stripe account charging, and sets Accept Stripe
+ *  Payments. `prepayments` is derived (On while any voucher is), never a key
+ *  of its own; `voucher_vip` is never one of them (it stays off). */
+export const OFFER_SWITCH_KEYS = [
+  "loyalty_cards",
+  "voucher_welcome",
+  "voucher_200",
+  "voucher_1000",
+  "voucher_5000",
+] as const;
+export type OfferSwitchKey = (typeof OFFER_SWITCH_KEYS)[number];
+export function isOfferSwitchKey(v: unknown): v is OfferSwitchKey {
+  return typeof v === "string" && (OFFER_SWITCH_KEYS as readonly string[]).includes(v);
+}
+/** The four voucher switches; `prepayments` is On exactly while one is. */
+export const SELLING_VOUCHER_KEYS = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
 
 export function isPaymentKey(v: unknown): v is PaymentKey {
   return typeof v === "string" && (PAYMENT_KEYS as readonly string[]).includes(v);
@@ -95,25 +118,41 @@ export async function readSettings(admin: SupabaseClient, placeId: string): Prom
   return settingsFromRow(data as Partial<Record<PaymentKey, unknown>> | null);
 }
 
-/** The place's Loyalty Cards Agreement, live or none (MESITA-3589). */
-export const LOYALTY_CARDS_TERMS_VERSION = "draft-2026-11";
-/** The exact text the owner is shown and agrees to (Pato, 2026-11-09: "JUST
- *  MAKE AN AGREE MODAL EXPLAINING NOTHING"); a lawyer's text replaces it and
- *  bumps the version before launch. Its sha256 is stored with the signature. */
-export const LOYALTY_CARDS_TERMS_TEXT = "The full agreement will be added before launch.";
+/** The place's credits agreement (MESITA-3589), the version a signature
+ *  must carry to count. v2, `package-2026-11` (Pato, gate uc2a, MESITA-5134):
+ *  Mesita sets one package for every place, within ceilings (each voucher
+ *  bonus at most +50 %, cashback at most 10 %, the cashback_defaults CHECKs);
+ *  a change applies to vouchers bought after it, never to credit already
+ *  held. `draft-2026-11` was v1. The text is still a placeholder: a lawyer's
+ *  text replaces it and bumps the version again. */
+export const LOYALTY_CARDS_TERMS_VERSION = "package-2026-11";
+/** The exact text the owner is shown and agrees to (a placeholder until the
+ *  lawyer's text; Pato, 2026-11-09: "JUST MAKE AN AGREE MODAL EXPLAINING
+ *  NOTHING"). Its sha256 is stored with the signature. */
+export const LOYALTY_CARDS_TERMS_TEXT =
+  "Mesita sets one package of offers for every place on Mesita, within these ceilings: any voucher bonus at most +50%, cashback at most 10%. A change applies to vouchers bought after it, never to credit guests already hold. You pay the bonus in food: guests spend their credit here. The full agreement will be added before launch.";
 
 export async function sha256Hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-export type ContractView = { signed: boolean; signed_at: string | null; terms_version: string | null };
+/** `signed`: a live agreement at the CURRENT version (MESITA-5134); a place
+ *  signed at an older one reads `signed: false, outdated: true` and must
+ *  re-sign before Offers turns on (offers already on stay on). The database
+ *  guard accepts any version: the door is the stricter one. */
+export type ContractView = { signed: boolean; outdated: boolean; signed_at: string | null; terms_version: string | null };
+
+/** Pure: a live row (or none) as the view. */
+export function contractViewOf(row: { signed_at?: string | null; terms_version?: string | null } | null): ContractView {
+  const current = !!row && row.terms_version === LOYALTY_CARDS_TERMS_VERSION;
+  return { signed: current, outdated: !!row && !current, signed_at: row?.signed_at ?? null, terms_version: row?.terms_version ?? null };
+}
 
 export async function readContract(admin: SupabaseClient, placeId: string): Promise<ContractView> {
   const { data, error } = await admin.from("loyalty_cards_contracts").select("signed_at, terms_version")
     .eq("place_id", placeId).is("ended_at", null).maybeSingle();
   if (error) throw new Error(`loyalty_cards_contracts: ${error.message}`);
-  const row = data as { signed_at?: string; terms_version?: string } | null;
-  return { signed: !!row, signed_at: row?.signed_at ?? null, terms_version: row?.terms_version ?? null };
+  return contractViewOf(data as { signed_at?: string; terms_version?: string } | null);
 }
 
 /** A place's Stripe state for the admin console (MESITA-3395), three values:
@@ -192,7 +231,7 @@ export type ListRowOffers = {
   /** Retired (MESITA-5072): always null. */
   welcome_vip_pct: number | null;
   /** MESITA-4764: each voucher sold here and its bonus in whole percent (the
-   *  owner's pick: Small 10 · 20, Medium 20 · 40, Big 40 · 60). */
+   *  package's since MESITA-5134: Welcome 50, Small 10, Medium 15, Big 50). */
   voucher_pct: Partial<Record<MoneyVoucherKey, number>>;
 };
 /** A row with nothing on offer. */
@@ -230,18 +269,18 @@ export function cashbackOffer(r: CashbackRates | undefined | null): Pick<ListRow
 export async function withVouchersUpTo<T extends { id: string }>(
   admin: SupabaseClient | null,
   places: T[],
-): Promise<(T & { vouchers_up_to_pct: number | null; mesita_pay: boolean; offers: ListRowOffers })[]> {
+): Promise<ListRow<T>[]> {
   // The account read is one URL. The wallet list is the whole catalog
   // (MESITA-4986), so a long page is read a chunk at a time.
   if (places.length > ID_CHUNK) {
-    const out: (T & { vouchers_up_to_pct: number | null; mesita_pay: boolean; offers: ListRowOffers })[] = [];
+    const out: ListRow<T>[] = [];
     for (const some of chunked(places, ID_CHUNK)) out.push(...await withVouchersUpTo(admin, some));
     return out;
   }
   const ids = places.map((p) => p.id);
   if (ids.length === 0) return [];
   // No admin client (a run with no service key): nothing for sale, no line.
-  if (!admin) return places.map((p) => ({ ...p, vouchers_up_to_pct: null, mesita_pay: false, offers: NO_LIST_ROW_OFFERS }));
+  if (!admin) return places.map((p) => ({ ...p, vouchers_up_to_pct: null, mesita_pay: false, vouchers_on_sale: false, preview_voucher: null, offers: NO_LIST_ROW_OFFERS }));
   // One list page of ids, so no chunking. The account read is the shared
   // in-mode rule (MESITA-3394); a failed read reads as no Pay, as before.
   // BUYING PAUSED SELLS NOTHING (autoplan eng E3, MESITA-4207): the admin
@@ -270,28 +309,44 @@ export async function withVouchersUpTo<T extends { id: string }>(
     const money = listRowMoney(settings.get(p.id), charges.has(p.id));
     const sell = config.buying_paused ? [] : money.sell;
     const all = rates.get(p.id);
+    // MESITA-5134: Cashback is its own switch (loyalty_cards); a voucher's
+    // bonus is the package's wherever that voucher sells.
     const credits = settings.get(p.id)?.loyalty_cards === true;
-    // Cashback and the voucher bonuses only where credit can be born.
     const cashback = cashbackOffer(credits ? all : undefined);
-    const bonus = voucherBonusFrom(credits ? all : undefined);
+    const bonus = voucherBonusFrom(all);
     const voucher_pct = Object.fromEntries(sell.map((k) => [k, Math.floor(voucherBonusBps(k, bonus) / 100)]));
     return {
       ...p,
       vouchers_up_to_pct: vouchersUpToPct(sell, bonus),
       mesita_pay: money.mesita_pay,
+      // MESITA-5134: the one Prepay flag (a voucher switched on, Stripe
+      // charging, not paused). A list row does not read the Credits Limit (one read per
+      // place); the place page and the buy door do.
+      vouchers_on_sale: !config.buying_paused && money.vouchers_on_sale,
+      preview_voucher: config.buying_paused ? null : previewVoucher(sell),
       offers: { sell, ...cashback, voucher_pct },
     };
   });
 }
+
+/** A list row with its money fields (withVouchersUpTo). */
+export type ListRow<T> = T & {
+  vouchers_up_to_pct: number | null;
+  mesita_pay: boolean;
+  vouchers_on_sale: boolean;
+  /** The one voucher a preview shows (PREVIEW_ORDER's first on sale), or null. */
+  preview_voucher: MoneyVoucherKey | null;
+  offers: ListRowOffers;
+};
 
 /** One list row's money, pure: what sells and whether the mark shows. A
  *  place with no settings row reads as `settingsFromRow(null)`. */
 export function listRowMoney(
   settings: PaymentSettings | undefined,
   charges: boolean,
-): { sell: MoneyVoucherKey[]; mesita_pay: boolean } {
+): { sell: MoneyVoucherKey[]; mesita_pay: boolean; vouchers_on_sale: boolean } {
   const state = moneyState(settings ?? settingsFromRow(null), charges ? { charges_enabled: true } : null, null);
-  return { sell: state.sell, mesita_pay: state.mesita_pay };
+  return { sell: state.sell, mesita_pay: state.mesita_pay, vouchers_on_sale: state.vouchers_on_sale };
 }
 
 // ── The account ────────────────────────────────────────────────────────────

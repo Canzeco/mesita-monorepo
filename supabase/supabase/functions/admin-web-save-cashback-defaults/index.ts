@@ -1,24 +1,43 @@
-// admin-web-save-cashback-defaults — the one door onto the cashback defaults
-// (MESITA-4700, Pato: "Yes, editable"): the Welcome and Returning rates
-// (MESITA-4709; Off · 5 · 10 · 15 · 20 %) and the cap per bill that
-// every place without its own saved lines reads. A place's own lines
-// (place_cashback_settings) are never touched.
+// admin-web-save-cashback-defaults — the one door onto THE PACKAGE (MESITA-5134,
+// Pato, 2026-11-28: "only one package fits all"): the five numbers every
+// place gives, saved for all places at once in the cashback_defaults row
+// (MESITA-4700). No place tunes anything; its own columns are parked.
 //
-// MESITA-5072: the VIP lines are gone (0 only, written 0); Returning 10% only
-// where the defaults' Small bonus is +20%.
+// The numbers: cashback (returning_bps) and the four voucher bonuses
+// (welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps), in
+// basis points. Each is optional (absent keeps the saved one); the whole
+// package must keep the credits agreement's ceilings and the ladder (each
+// bonus 0..+50 %, cashback 1..10 % and below Small's bonus, Welcome ≥ Small,
+// Small ≤ Medium ≤ Big), the same rules as the row's CHECKs. Welcome's
+// cashback and the VIP lines are written 0; a non-zero VIP rate is refused;
+// an older console's welcome_bps or cap_cents is ignored.
 //
-// MESITA-5124: one Cashback line, returning_bps; Welcome is written 0 and a
-// welcome_bps sent is ignored. The Welcome voucher's default bonus is
-// welcome_bonus_bps 3000 · 6000 (optional).
+// Every save writes the old and the new row, who and when to
+// cashback_defaults_history (an AFTER UPDATE trigger, so the save and its
+// history row are one statement): the undo. A change applies to vouchers
+// bought and bills confirmed after it; credit already held stays as it was.
 //
-// Body: { returning_bps, welcome_bps? (ignored), returning_vip_bps?, welcome_vip_bps?, welcome_bonus_bps?, small_bonus_bps?, medium_bonus_bps?, big_bonus_bps? } (a cap_cents is ignored; MESITA-4728)
-// Response: { ok: true, cashback_defaults } · 400 bad input
-// Super-admins only. A change applies to the next confirmed bill; cashback
-// already earned stays as it was.
+// Body: { returning_bps?, welcome_bonus_bps?, small_bonus_bps?, medium_bonus_bps?, big_bonus_bps? }
+// Response: { ok: true, cashback_defaults }
+//   400 { code: invalid_package, error } (the sentence names the rule, shown as is)
+//   500 { code: internal, request_id }
+// Super-admins only.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/http.ts";
 import { requireAdminRequest } from "../_shared/request.ts";
 import { CASHBACK_RATE_COLUMNS, readCashbackDefaults, readCashbackInput } from "../_shared/cashback.ts";
+import { errorMessage } from "../_shared/errors.ts";
+
+function internal(where: string, err: unknown): Response {
+  const requestId = crypto.randomUUID();
+  console.error("[admin-web-save-cashback-defaults] internal", JSON.stringify({ request_id: requestId, where, error: errorMessage(err) }));
+  return json({
+    ok: false,
+    code: "internal",
+    request_id: requestId,
+    error: `Something went wrong. Try again; if it repeats, send Mesita this code: ${requestId}.`,
+  }, 500);
+}
 
 serveJson("admin-web-save-cashback-defaults", async (req) => {
   const ctx = await requireAdminRequest(req);
@@ -29,17 +48,23 @@ serveJson("admin-web-save-cashback-defaults", async (req) => {
   try {
     saved = await readCashbackDefaults(ctx.admin);
   } catch (err) {
-    return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
+    return internal("read", err);
   }
   const input = readCashbackInput(bodyRes.body, saved);
-  if (!input.ok) return json({ ok: false, error: input.error }, 400);
+  if (!input.ok) return json({ ok: false, code: input.code, error: input.error }, 400);
   const by = ctx.user.email ?? ctx.user.id;
   const { data, error } = await ctx.admin
     .from("cashback_defaults")
     .upsert({ id: true, ...input.rates, updated_at: new Date().toISOString(), updated_by: by }, { onConflict: "id" })
     .select(CASHBACK_RATE_COLUMNS)
     .single();
-  if (error) return json({ ok: false, error: `cashback_defaults: ${error.message}` }, 500);
+  if (error) {
+    // A CHECK the validator missed still answers the owner's words.
+    if (error.code === "23514") {
+      return json({ ok: false, code: "invalid_package", error: "These numbers break the package's ceilings or ladder." }, 400);
+    }
+    return internal("cashback_defaults", error.message);
+  }
   console.log("[admin-web-save-cashback-defaults]", JSON.stringify({ ...input.rates, by }));
   return json({ ok: true, cashback_defaults: data });
 });

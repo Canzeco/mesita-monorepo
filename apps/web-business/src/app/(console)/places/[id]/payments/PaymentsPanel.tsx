@@ -1,49 +1,47 @@
 "use client";
 
 // Offers (MESITA-3296; the Place states of Main §10 since MESITA-3589).
-// FIVE BOXES SINCE MESITA-4871 (Waiter Codes); four since MESITA-4766 (Instagram Stories removed; five under
-// MESITA-4744, six under MESITA-4732), each a card with its own
-// anchor, which Monitor's "Turn on in Offers" links to:
-//   Credits Account    #credits-account    · Credits Agreement · Credits Balance
-//                                            (read-only) · Outstanding Credit
-//                                            (#credit-limit: of the limit, and the
-//                                            next step that raises it) · Accept
-//                                            Credits Payments (Loyalty Cards: on
-//                                            once signed, then locked)
-//   Stripe Account     #stripe-account     · the account and its button
-//   Visit Checkout     #visit-checkout     · Enabled (Cashback) · one
-//                                            Cashback line, every bill
-//                                            (MESITA-5124; 10% only where
-//                                            Small is +20%)
+// FIXED RATES, ONE SWITCH EACH (MESITA-5134, Pato 2026-11-28): the numbers
+// are Mesita's, the same at every place (Cashback 5%, Welcome +50% at
+// MX$100, Small +10% at MX$100, Medium +15% at MX$1,000, Big +50% at
+// MX$10,000); a place tunes none of them, it turns EACH offer on or off.
+// One page, two steps in order, each with its tick, then the offers:
+//   Stripe Account     #stripe-account     · step 1: "Connect Stripe" until it
+//                                            takes cards in the server's mode
+//   Credits Account    #credits-account    · step 2: the Credits Agreement
+//                                            (#loyalty-cards-agreement; signed
+//                                            at an older terms version reads
+//                                            unsigned, "sign the new version"),
+//                                            Credits Limit (#credit-limit),
+//                                            Credits Outstanding
+//   Offers             #prepaid-vouchers   · ONE TABLE OF FIVE ROWS, Cashback
+//                                            (`loyalty_cards`), Welcome, Small,
+//                                            Medium, Big (`voucher_*`): each its
+//                                            fixed rate and price, "Off" or
+//                                            "N%", and its own switch, disabled
+//                                            until steps 1 and 2 are done; the
+//                                            paused banner over it
+//   Visit Checkout     #visit-checkout     · read-only: the cashback line, guests
+//                                            who came back, cash waiting for
+//                                            Received
 //   Waiter Codes       #waiter-codes       · one 6-digit code, always asked
-//   Prepaid Vouchers   #prepaid-vouchers   · ONE master switch, Accept Prepayments
-//                                            (the `prepayments` key, and
-//                                            `stripe_payments` under it), then
-//                                            Welcome (one per guest,
-//                                            MESITA-5124) · Small · Medium · Big
-// The rates and the voucher bonuses are one saved record (business-web-set-
-// cashback).
-// SAVE CHANGES (Pato, 2026-11-23, MESITA-4769: "don't enable to directly
-// configurate. it must have like a save changes button"): every switch and
-// pick in Visit Checkout and Prepaid Vouchers is a draft until Save changes,
-// in a bar at the foot of the screen while anything is unsaved (Discard drops
-// it). Agree and Enable on the Credits Agreement, the Stripe button and cash
-// Received stay instant: they are actions, not settings.
-// A switch that can't turn on is disabled and its row says the one missing
-// step, with a link to it. Never "Mesita Pay" (Pato, 2026-11-10).
-// The Loyalty Cards Agreement is independent of Stripe (Pato, 2026-11-09). A
-// guest's credit is the place's debt: Loyalty Cards Off stops new credit,
-// never what guests hold. The owner and Mesita staff change these; the
-// server refuses anyone else and repeats each rule. Configuration only
+// A SWITCH SAVES AT ONCE (business-web-set-payment, one key a call): pending
+// while it saves; a refusal (a code from the server) leaves it where it was
+// and shows the server's sentence; an unknown outcome (no answer, or 500
+// `internal`) never turns it back by assumption: the page refetches what the
+// server holds and retries at most once. Off asks first. Agree, the Stripe
+// button and cash Received are actions too. Never "Mesita Pay" (Pato,
+// 2026-11-10). A guest's credit is the place's debt: an offer Off stops new
+// credit, never what guests hold. The owner and Mesita staff change these;
+// the server refuses anyone else and repeats each rule. Configuration only
 // (MESITA-3596): the money and its log live on Monitor.
 
-import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
-import { moneyState, NOT_YET_SELLABLE, TestBand, type VoucherReason } from "@mesita/place-profile";
+import { useState } from "react";
+import { moneyState, TestBand } from "@mesita/place-profile";
 import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowSquareOutIcon,
-  ArrowsClockwiseIcon,
+  CheckCircleIcon,
   HashIcon,
   ReceiptIcon,
   StripeLogoIcon,
@@ -53,30 +51,19 @@ import {
 import { Card } from "@/components/shell/Page";
 import { WaiterCodes } from "./WaiterCodes";
 import { Switch } from "@/components/ui/config";
-import { ERROR_BOX_CLASS, FOCUS_RING_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
+import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { placeTabHref, returnUrl } from "@/lib/routes";
-import { guardUnsavedEdits } from "@/lib/unsaved-edits";
-import { prepaymentsOn as prepaymentsLive, stripeTakesCards } from "@/lib/offers-state";
+import { OFFER_KEYS, type OfferKey, PACKAGE_SEED, stripeTakesCards } from "@/lib/offers-state";
 import { day } from "@/lib/format";
 import { ticketWhen } from "@/lib/ticket-desk";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
-  CASHBACK_DEFAULTS,
-  type CashbackRates,
-  VISIT_PICKS_BPS,
-  returningPicks,
-  saveableCashback,
-  type VisitRateField,
-  VOUCHER_BONUS_PICKS_BPS,
-  type VoucherBonusField,
-} from "@/lib/cashback";
-import {
-  setPlaceCashback,
   openPaymentDashboard,
   type CreditLimit,
   getPlacePayments,
   type LoyaltyCardsContract,
+  type OffersPackage,
   type PaymentAccount,
   type PaymentKey,
   type PaymentSettings,
@@ -103,38 +90,23 @@ const VALUE = "shrink-0 text-right font-semibold whitespace-nowrap tabular-nums"
 const ROWS = "divide-border border-border divide-y border-t";
 const ACTION = cn(PILL_BUTTON_CLASS, "h-10 shrink-0 px-4 text-sm whitespace-nowrap");
 const FOOT = "border-border bg-muted/40 text-muted-foreground space-y-1 border-t px-5 py-3 text-xs sm:px-6";
-const NOTE = "text-muted-foreground text-xs";
 const BLOCKED = "text-xs text-amber-800 dark:text-amber-300";
 const SECTION = "flex flex-col overflow-hidden p-0 sm:p-0";
-/** A voucher: its bonus field, one objective line, and the Offers page's face. */
-type Product = { key: PaymentKey; name: string; line: string; field: VoucherBonusField; tone: string; icon: Icon };
 
-// PRICED IN THE PLACE'S CURRENCY (MESITA-3914). TWIN of VOUCHER_PRICE_CENTS
-// in _shared/money.ts. The base price per currency, in whole units
-// (MESITA-3943); Small 2×, Medium 10×, Big 50× (MESITA-4152), Welcome and VIP
-// at the base. TWIN of VOUCHER_CURRENCY_LIST in _shared/money.ts.
-const SMALL: Record<string, number> = { MXN: 100, USD: 10, CAD: 10 };
-const TIMES: Record<VoucherKey, number> = { voucher_200: 2, voucher_1000: 10, voucher_5000: 50, voucher_welcome: 1, voucher_vip: 1 };
-const VOUCHER_PRICE: Record<string, Record<VoucherKey, number>> = Object.fromEntries(
-  Object.entries(SMALL).map(([c, small]) => [
-    c,
-    Object.fromEntries(Object.entries(TIMES).map(([k, n]) => [k, small * 100 * n])) as Record<VoucherKey, number>,
-  ]),
-);
-
-/** A voucher row before its price. */
-type VoucherSeed = Omit<Product, "line" | "key"> & { key: VoucherKey };
-
-// THE OWNER PICKS EACH BONUS (Pato, 2026-11-23, MESITA-4764: "small: 10% 20% ·
-// mid 20 40 · big 30 60"); the prices stay.
-// WELCOME FIRST (Pato, 2026-11-28, MESITA-5124: "the welcome thing is the
-// voucher, not the visit ... Welcome Voucher (+30% or 60%) $100MX just
-// one"): the currency's base price, one per guest per place.
-const STANDARD: VoucherSeed[] = [
-  { key: "voucher_welcome", name: "Welcome Voucher", field: "welcome_bonus_bps", tone: "bg-green-100 text-green-700", icon: TicketIcon },
-  { key: "voucher_200", name: "Small Voucher", field: "small_bonus_bps", tone: "bg-green-100 text-green-700", icon: TicketIcon },
-  { key: "voucher_1000", name: "Medium Voucher", field: "medium_bonus_bps", tone: "bg-green-100 text-green-700", icon: TicketIcon },
-  { key: "voucher_5000", name: "Big Voucher", field: "big_bonus_bps", tone: "bg-green-100 text-green-700", icon: TicketIcon },
+// THE FIVE ROWS (MESITA-5134), in this order. The voucher prices are the
+// server's catalog in the place's currency (MX$100 · 1,000 · 10,000; US$5 ·
+// 50 · 500); an older server without one falls back to BASE, the twin of
+// VOUCHER_PRICE_CENTS in _shared/money.ts (Welcome and Small ×1, Medium ×10,
+// Big ×100). Display only: the guest's buy is priced by the server.
+const BASE: Record<string, number> = { MXN: 100, USD: 5, CAD: 5 };
+type VoucherRowKey = keyof PlacePayments["catalog"];
+type OfferRow = { key: OfferKey; name: string; note: string; field: keyof OffersPackage; times: number | null };
+const OFFER_ROWS: OfferRow[] = [
+  { key: "loyalty_cards", name: "Cashback", note: "Every bill, on the part paid outside credits", field: "returning_bps", times: null },
+  { key: "voucher_welcome", name: "Welcome", note: "A guest's first time here, once", field: "welcome_bonus_bps", times: 1 },
+  { key: "voucher_200", name: "Small", note: "As many as they like", field: "small_bonus_bps", times: 1 },
+  { key: "voucher_1000", name: "Medium", note: "As many as they like", field: "medium_bonus_bps", times: 10 },
+  { key: "voucher_5000", name: "Big", note: "One per purchase", field: "big_bonus_bps", times: 100 },
 ];
 
 /** An amount in whole units where it is whole: MX$10,000, MX$20, $12.50. */
@@ -152,72 +124,12 @@ function wholeMoney(cents: number, currency: string): string {
   }
 }
 
-/** Visit Checkout's one line (Pato, 2026-11-28, MESITA-5124: "Just one
- *  cashback"; Welcome and Returning from MESITA-5072): Off or a rate, on
- *  every bill, paid out as Cashback for the next visit. 10% shows only where
- *  Small's bonus is +20%. The Welcome offer is the Welcome Voucher below. */
-const RATE_ROWS: Array<{ key: VisitRateField; id: string; name: string; line: string; icon: Icon }> = [
-  { key: "returning_bps", id: "returning-regular", name: "Cashback", line: "Cashback on every bill here.", icon: ArrowsClockwiseIcon },
-];
 const pct = (bps: number) => `${bps / 100}%`;
-/** Every visit rate at 0: what Enabled Off stores. */
-const NO_RATES = { returning_bps: 0 } as const;
-const anyRate = (r: Pick<CashbackRates, VisitRateField>) => r.returning_bps > 0;
-
-/** The voucher rows in the place's currency; none where vouchers aren't sold. */
-function voucherProducts(currency: string, rates: CashbackRates): Product[] {
-  const prices = VOUCHER_PRICE[currency];
-  if (!prices) return [];
-  return STANDARD.map((p) => {
-    const bps = rates[p.field];
-    const price = prices[p.key];
-    const credit = price + Math.floor((price * bps) / 10000);
-    const once = p.key === "voucher_welcome" ? " One per guest." : "";
-    return { ...p, line: `Guest pays ${moneyLabel(price, currency)}, gets ${moneyLabel(credit, currency)} of credit.${once}` };
-  });
-}
-
-/** What a card payment costs the place (MESITA-3461), in its currency (MESITA-3913). */
-const per100 = (currency: string) =>
-  `Per ${moneyLabel(100_00, currency)} by card: Stripe's card fee + ${moneyLabel(5_00, currency)} to Mesita.`;
 
 /** The currency's name in the plural (MESITA-3913). */
 const CURRENCY_NAME: Record<string, string> = {
   MXN: "Mexican pesos", USD: "US dollars", CAD: "Canadian dollars", EUR: "euros", GBP: "pounds sterling",
   BRL: "Brazilian reais", COP: "Colombian pesos", CLP: "Chilean pesos", PEN: "Peruvian soles", JPY: "Japanese yen",
-};
-
-/** The waiter's charge (MESITA-3306) and the staff list (MESITA-3462). */
-
-type VoucherKey = Extract<PaymentKey, `voucher_${string}`>;
-const isVoucherKey = (k: PaymentKey): k is VoucherKey => k.startsWith("voucher_");
-/** The switches Save changes writes (MESITA-4769); every other key is an action. */
-type DraftKey = "prepayments" | VoucherKey;
-
-const CASHBACK_FIELDS: readonly (keyof CashbackRates)[] = [
-  "returning_bps",
-  "welcome_bonus_bps",
-  "small_bonus_bps",
-  "medium_bonus_bps",
-  "big_bonus_bps",
-];
-const sameRates = (a: CashbackRates, b: CashbackRates) => CASHBACK_FIELDS.every((k) => a[k] === b[k]);
-
-/** What Visit Checkout's Enabled switch comes back to when turned on again:
- *  the set with any rate on, else the defaults. */
-const restoreRates = (c: CashbackRates): Pick<CashbackRates, VisitRateField> =>
-  anyRate(c)
-    ? { returning_bps: c.returning_bps }
-    : { returning_bps: CASHBACK_DEFAULTS.returning_bps };
-
-/** Why a switched-on voucher is not for sale yet (MESITA-3303). */
-const NOT_SELLING: Partial<Record<VoucherReason, string>> = {
-  needs_account: "Not for sale until the Stripe Account takes cards.",
-  needs_loyalty_cards: "Not for sale until the Credits Account is on.",
-  needs_billing: "Not for sale until Mesita's invoice is paid.",
-  not_yet: "Not on sale yet.",
-  needs_card_payments: "On sale once card payments are on.",
-  needs_instagram: "On sale once the Instagram connection is on.",
 };
 
 /** The Stripe Account's seven values, in the owner's words. */
@@ -236,13 +148,13 @@ const COUNTRY: Record<string, string> = {
   ES: "Spain", FR: "France", DE: "Germany", IT: "Italy", NL: "Netherlands", PT: "Portugal", IE: "Ireland", BE: "Belgium", AT: "Austria",
 };
 
-/** The quiet grey pill (Cancel in the Agreement dialog). */
+/** The quiet grey pill (Cancel in the dialogs). */
 const QUIET_PILL_CLASS = "bg-muted text-foreground hover:bg-muted/70 hover:opacity-100";
 
 function accountCopy(a: PaymentAccount): { line: string; button: string | null; open: boolean } {
   switch (a.state) {
     case "none":
-      return { line: "Your own account, where prepaid vouchers land. Not needed for credits or cash.", button: "Connect Stripe", open: false };
+      return { line: "Your own account, where voucher sales land. Offers need it.", button: "Connect Stripe", open: false };
     case "onboarding":
       return { line: "Setup not finished.", button: "Continue setup", open: false };
     case "restricted":
@@ -266,17 +178,21 @@ function signedOn(c: LoyaltyCardsContract): string {
 function limitLine(c: CreditLimit): string {
   switch (c.tier) {
     case "none":
-      return "No new credit until the Credits Account is on.";
+      return "No new credit until Offers are on.";
     case "credits":
-      return "Credits Account on.";
+      return "Credits agreement signed.";
     case "stripe":
-      return "Credits Account on and the Stripe Account takes cards.";
+      return "Credits agreement signed and the Stripe Account takes cards.";
     case "custom":
       return "Set by Mesita for this place.";
     case "default":
       return `The standard limit in ${CURRENCY_NAME[c.currency] ?? c.currency}.`;
   }
 }
+
+/** A refusal is the server's answer (it holds a code); no code, or 500
+ *  `internal`, leaves the outcome unknown. */
+const refused = (r: { code?: string | null }) => !!r.code && r.code !== "internal";
 
 export function PaymentsPanel({
   placeId,
@@ -287,178 +203,77 @@ export function PaymentsPanel({
   initial: PlacePayments;
   back: "return" | "refresh" | null;
 }) {
-  const [settings, setSettings] = useState(initial.settings);
+  const [settings, setSettings] = useState<PaymentSettings>(initial.settings);
   const [cashDue, setCashDue] = useState(initial.cash_due ?? []);
-  // SAVED: what the server holds. The page draws the draft over it.
-  const [cashback, setCashback] = useState<CashbackRates>(initial.cashback ?? CASHBACK_DEFAULTS);
-  // THE DRAFT (MESITA-4769): switch edits over `settings`, and the whole
-  // cashback record once any rate or bonus is touched. An edit equal to the
-  // saved value is dropped, so "unsaved" means something differs.
-  const [edits, setEdits] = useState<Partial<Record<DraftKey, boolean>>>({});
-  const [cashbackDraft, setCashbackDraft] = useState<CashbackRates | null>(null);
-  const [saving, setSaving] = useState(false);
-  // The rates Visit Checkout comes back to when enabled again (Off stores 0
-  // for all three; MESITA-4752): the last saved set with any rate on.
-  const [lastRates, setLastRates] = useState(() => restoreRates(initial.cashback ?? CASHBACK_DEFAULTS));
-  // What the server last held with a rate on: where Discard goes back to, so
-  // an abandoned draft never returns (MESITA-4918).
-  const [savedRates, setSavedRates] = useState(lastRates);
   const currency = initial.currency ?? "MXN";
+  const pkg: OffersPackage = initial.package ?? PACKAGE_SEED;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
   const [agreeing, setAgreeing] = useState(false);
-  const [busy, setBusy] = useState<PaymentKey | "stripe" | "contract" | "cashback" | null>(null);
+  const [askingOff, setAskingOff] = useState<OfferKey | null>(null);
+  const [busy, setBusy] = useState<OfferKey | "stripe" | "contract" | null>(null);
   // The cash row being marked received (MESITA-4900: one request per tap).
   const [receiving, setReceiving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(back === "refresh" ? "The Stripe setup link expired. Open it again." : null);
   const { account, can_edit: canEdit, test_mode: testMode, fee } = initial;
-  // The tier moves when the Credits Account flips here; refetched then.
+  // The tier and what guests hold move when Offers flip; refetched then.
   const [creditLimit, setCreditLimit] = useState<CreditLimit | null>(initial.credit_limit ?? null);
   const copy = accountCopy(account);
   const ready = account.state === "ready";
   const stage: StripeStage = account.stage ?? (ready ? "connected" : account.state === "none" ? "none" : "onboarding");
-  const pending = !canEdit || busy !== null || saving;
-  // Prepayments and every voucher need the Stripe Account to take cards in
-  // the server's mode (MESITA-3599; the set EF and SQL refuse otherwise).
+  const pending = !canEdit || busy !== null;
+  // Step 1: the Stripe Account takes cards in the server's mode (the door
+  // checks that mode; the database guard accepts either).
   const takesCards = stripeTakesCards(initial);
-  // What the page shows: the saved switches with the draft over them. Turning
-  // Prepaid Vouchers on also turns on `stripe_payments` at Save (MESITA-3946).
-  const view: PaymentSettings = {
-    ...settings,
-    ...edits,
-    ...(edits.prepayments ? { stripe_payments: true } : null),
-  };
-  const rates = cashbackDraft ?? cashback;
-  const draftKeys = Object.keys(edits) as DraftKey[];
-  const dirty = draftKeys.length > 0 || cashbackDraft !== null;
-  // The same rule the server sells and pays by (money-state, one source),
-  // read from what is saved: "not for sale" is about the live place.
+  // Step 2: signed at the current terms version (the server reads an older
+  // signature as unsigned and keeps its version, MESITA-5134 uc2a).
+  const resign = !contract.signed && (contract.outdated ?? !!contract.terms_version);
+  // Both modules active: only then can an offer switch on.
+  const modulesOn = takesCards && contract.signed;
+  const anyVoucherOn = OFFER_KEYS.some((k) => k !== "loyalty_cards" && settings[k]);
+  // The same rule the server sells by (money-state, one source), read from
+  // what is saved: "paused" is about the live place.
   const state = moneyState({ ...settings, has_place_code: true }, { charges_enabled: account.charges_enabled, fee_hold: fee.hold }, null);
+  // The one Prepay flag (MESITA-5134): the server's, with the pause and the
+  // Credits Limit folded in; an older server's read falls back to the rule.
+  const [sale, setSale] = useState({ on: initial.vouchers_on_sale, why: initial.vouchers_paused });
+  const atLimit = sale.why === "limit" || (sale.why === undefined && !!creditLimit && creditLimit.limit_cents !== null && creditLimit.outstanding_cents >= creditLimit.limit_cents);
+  const onSale = sale.on ?? (state.vouchers_on_sale && !atLimit);
 
-  /** A switch into the draft; back to its saved value drops the edit. */
-  function editSwitch(key: DraftKey, on: boolean) {
-    const saved = key === "prepayments" ? prepaymentsLive(settings, takesCards) : settings[key];
-    setEdits((e) => {
-      const { [key]: _drop, ...rest } = e;
-      void _drop;
-      return on === saved ? rest : { ...rest, [key]: on };
-    });
+  /** Everything the server holds now: after an unknown outcome, and to move
+   *  the Credits Limit box once Offers flip. */
+  async function refetch(): Promise<PlacePayments | null> {
+    const r = await attempt(getPlacePayments(placeId));
+    if (!r.ok) return null;
+    setSettings(r.data.settings);
+    setCreditLimit(r.data.credit_limit ?? null);
+    setSale({ on: r.data.vouchers_on_sale, why: r.data.vouchers_paused });
+    if (r.data.contract) setContract(r.data.contract);
+    return r.data;
   }
 
-  /** The cashback record into the draft; equal to the saved one drops it. */
-  function editRates(picked: CashbackRates) {
-    // Small below +20% takes Returning 10% down to 5% (MESITA-5072).
-    const next = saveableCashback(picked);
-    const same = sameRates(next, cashback);
-    setCashbackDraft(same ? null : next);
-    // Back to a saved Off drops the rates picked on the way there.
-    if (same && !anyRate(cashback)) setLastRates(savedRates);
-  }
-
-  function discard() {
-    setEdits({});
-    setCashbackDraft(null);
-    setLastRates(savedRates);
-    setError(null);
-  }
-
-  /** Save changes: the cashback record, then Prepaid Vouchers, then each
-   *  voucher. A refused step stops there and keeps what is still unsaved. */
-  async function saveAll() {
-    setSaving(true);
-    setError(null);
-    try {
-      if (cashbackDraft) {
-        const r = await attempt(setPlaceCashback(placeId, cashbackDraft));
-        if (!r.ok) return setError(r.error);
-        setCashback(r.data);
-        setCashbackDraft(null);
-        // Saved Off keeps the rates it comes back to (MESITA-4752).
-        if (anyRate(r.data)) {
-          setLastRates(restoreRates(r.data));
-          setSavedRates(restoreRates(r.data));
-        }
-      }
-      let saved = settings;
-      const order = [...draftKeys].sort((a, b) => Number(b === "prepayments") - Number(a === "prepayments"));
-      for (const key of order) {
-        const on = edits[key] === true;
-        if (key === "prepayments" && on && !saved.stripe_payments) {
-          const s = await attempt(setPlacePayment(placeId, "stripe_payments", true));
-          if (!s.ok) return setError(s.error);
-          saved = s.data;
-          setSettings(saved);
-        }
-        const r = await attempt(setPlacePayment(placeId, key, on));
-        if (!r.ok) return setError(r.error);
-        saved = r.data;
-        setSettings(saved);
-        setEdits((e) => {
-          const { [key]: _done, ...rest } = e;
-          void _done;
-          return rest;
-        });
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  // Unsaved edits: the deploy watcher never reloads over them, and closing
-  // or reloading the tab asks first.
-  useEffect(() => {
-    if (!dirty) return;
-    return guardUnsavedEdits("offers");
-  }, [dirty]);
-
-  async function flip(key: PaymentKey, enabled: boolean) {
+  /** One offer's switch: one key a call (MESITA-5134). */
+  async function setOffer(key: OfferKey, enabled: boolean) {
     setBusy(key);
     setError(null);
-    const r = await attempt(setPlacePayment(placeId, key, enabled));
-    setBusy(null);
-    if (!r.ok) return setError(r.error);
-    setSettings(r.data);
-    if (key === "loyalty_cards") void refreshCreditLimit();
+    try {
+      for (let tries = 0; tries < 2; tries++) {
+        const r = await attempt(setPlacePayment(placeId, key as PaymentKey, enabled));
+        if (r.ok) {
+          setSettings(r.data);
+          void refetch();
+          return;
+        }
+        // The server said no: the switch stays where it was.
+        if (refused(r)) return setError(r.error);
+        // Unknown: show what the server holds, never a guess; one retry.
+        const now = await refetch();
+        if (now && now.settings[key] === enabled) return;
+        if (tries === 1 || !now) return setError(r.error);
+      }
+    } finally {
+      setBusy(null);
+    }
   }
-
-  /** The Credit Limit box's tier follows the Credits Account; read it again. */
-  async function refreshCreditLimit() {
-    const r = await attempt(getPlacePayments(placeId));
-    if (r.ok) setCreditLimit(r.data.credit_limit ?? null);
-  }
-
-  /** One choice of two: a grey track, the picked half raised. Halves are
-   *  equal, so every track lines up down the page. */
-  const segments = <T extends string | number>(
-    label: string,
-    values: readonly T[],
-    shown: T,
-    text: (v: T) => string,
-    disabled: boolean,
-    pick: (v: T) => void,
-    width = "w-34",
-  ) => (
-    <div className={cn("bg-muted grid h-10 shrink-0 auto-cols-fr grid-flow-col rounded-full p-0.75", width)} role="group" aria-label={label}>
-      {values.map((v) => {
-        const picked = shown === v;
-        return (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={picked}
-            disabled={disabled}
-            onClick={() => pick(v)}
-            className={cn(
-              "rounded-full text-sm tabular-nums transition-colors disabled:opacity-50",
-              FOCUS_RING_CLASS,
-              picked ? "bg-card text-foreground font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground font-medium",
-            )}
-          >
-            {text(v)}
-          </button>
-        );
-      })}
-    </div>
-  );
 
   async function agree() {
     setBusy("contract");
@@ -468,9 +283,7 @@ export function PaymentsPanel({
     setAgreeing(false);
     if (!r.ok) return setError(r.error);
     setContract(r.data);
-    // CREDITS ARE ALWAYS ON (Pato, 2026-11-23, MESITA-4752: "it's all in. If
-    // they owe credits, they will accept in visit"): signing turns them on.
-    if (!settings.loyalty_cards) await flip("loyalty_cards", true);
+    void refetch();
   }
 
   async function stripe() {
@@ -483,7 +296,6 @@ export function PaymentsPanel({
     }
     window.location.assign(r.data.url);
   }
-
 
   /** A box's header: mark, title, line, and its one control on the right. */
   const head = (Mark: Icon, title: string, opts: { line?: React.ReactNode; control?: React.ReactNode; id?: string; state?: string; stack?: boolean; stripe?: boolean } = {}) => (
@@ -501,6 +313,12 @@ export function PaymentsPanel({
     </header>
   );
   const line = (text: React.ReactNode) => <p className="text-muted-foreground">{text}</p>;
+  const tick = (done: boolean, label: string) =>
+    done ? (
+      <span className="text-foreground inline-flex items-center gap-1 text-xs font-semibold" data-step-done>
+        <CheckCircleIcon size={16} weight="fill" aria-hidden /> {label}
+      </span>
+    ) : null;
 
   /** The one missing step, linked to the box that does it. */
   const step = (text: string, href: string) => (
@@ -508,57 +326,8 @@ export function PaymentsPanel({
       {text}
     </a>
   );
-  const needsContract = step("Sign the Credits Agreement first.", "#loyalty-cards-agreement");
-  const needsCredits = step("Enable the Credits Account first.", "#loyalty-cards-agreement");
-  const needsStripe = step("Connect the Stripe Account first.", "#stripe-account");
-  const needsPrepayments = step("Enable Prepaid Vouchers first.", "#accept-prepayments");
-  const creditsSet = contract.signed && settings.loyalty_cards;
-  const creditsBlock = settings.loyalty_cards ? null : contract.signed ? needsCredits : needsContract;
-
-  /** A row's one line under its title: the missing step if blocked, else its note. */
-  const under = (blocked: React.ReactNode, note: React.ReactNode) =>
-    blocked ? <p className={BLOCKED}>{blocked}</p> : note ? <p className={NOTE}>{note}</p> : null;
-
-  // Accept Prepayments is over every voucher (MESITA-4300): while it reads
-  // Off, each voucher reads Off with its switch disabled and the one step; the
-  // stored choice is kept and comes back when it is on.
-  const prepaymentsOn = prepaymentsLive(view, takesCards);
-  const prepaymentsBlocked = prepaymentsOn ? null : !takesCards ? needsStripe : creditsBlock;
-  const vouchers = voucherProducts(currency, rates).filter((p) => !isVoucherKey(p.key) || !NOT_YET_SELLABLE[p.key]);
-  const anyTierOn = vouchers.some((p) => view[p.key]);
-
-  const voucherRow = ({ key, name, line, field }: Product) => {
-    const on = view[key] && prepaymentsOn;
-    const reason = isVoucherKey(key) ? state.unavailable[key] : undefined;
-    const blocked = !takesCards ? needsStripe : !prepaymentsOn ? needsPrepayments : !on && !settings.loyalty_cards ? creditsBlock : null;
-    const note = on && reason && NOT_SELLING[reason] ? NOT_SELLING[reason] : null;
-    return (
-      <li key={key} className={cn(ROW, STACK)} data-place-state={key}>
-        <div className={STACK_TEXT}>
-          <p className="font-medium">{name}</p>
-          <p className="text-muted-foreground">{line}</p>
-          {/* The header already says the box's own missing step. */}
-          {under(prepaymentsBlocked ? null : blocked, note)}
-        </div>
-        <div className={CONTROLS}>
-        {segments(`${name} bonus`, VOUCHER_BONUS_PICKS_BPS[field], rates[field], (b) => `+${pct(b)}`, pending || !!blocked, (b) =>
-          editRates({ ...rates, [field]: b }),
-        )}
-        <Switch
-          on={on}
-          pending={pending || !!blocked}
-          onClick={() => isVoucherKey(key) && editSwitch(key, !on)}
-          label={`${name}: ${on ? "on" : "off"}`}
-        />
-        </div>
-      </li>
-    );
-  };
-
-  // Cashback needs the Credits Agreement (new credit is born only while the
-  // Credits Account is on).
-  const visitBlock = creditsBlock;
-  const visitOn = settings.loyalty_cards && anyRate(rates);
+  // Why the switches can't turn on, in step order.
+  const blocked = modulesOn ? null : !takesCards ? step("Connect Stripe first", "#stripe-account") : step("Sign the credits agreement first", "#loyalty-cards-agreement");
 
   return (
     <>
@@ -578,74 +347,22 @@ export function PaymentsPanel({
         </p>
       ) : null}
 
-      <div id="credits-account" className="scroll-mt-24">
-        <Card className={SECTION}>
-          {head(WalletIcon, "Credits Account")}
-          <ul className={ROWS}>
-            <li id="loyalty-cards-agreement" className={cn(ROW, !creditsSet && STACK)} data-place-state="loyalty_cards_contract">
-              <div className={creditsSet ? TEXT : STACK_TEXT}>
-                <p className="font-medium">Credits Agreement</p>
-                <p className="text-muted-foreground">Your agreement with Mesita to run credits here. Separate from Stripe.</p>
-              </div>
-              <div className={creditsSet ? undefined : CONTROLS}>
-                <p className={cn(VALUE, !contract.signed && "text-muted-foreground")}>{contract.signed ? signedOn(contract) : "Not signed"}</p>
-                {creditsSet ? null : contract.signed ? (
-                  <button type="button" className={ACTION} disabled={pending} onClick={() => void flip("loyalty_cards", true)}>
-                    Enable
-                  </button>
-                ) : (
-                  <button type="button" className={ACTION} disabled={pending} onClick={() => setAgreeing(true)}>
-                    Agree
-                  </button>
-                )}
-              </div>
-            </li>
-            {/* CREDITS LIMIT · CREDITS OUTSTANDING (Pato, 2026-11-23, MESITA-4752:
-                "Credits Agreement · Credits Limit · Credits Outstanding (remove
-                Credit Balance, it's redundant)"). The Accept Credits Payments
-                switch is gone: signing turns credits on, and they stay on.
-                Older servers send no limit: no rows. */}
-            {creditLimit ? (
-              <li id="credit-limit" className={ROW} data-place-state="credit_limit">
-                <div className={TEXT}>
-                  <p className="font-medium">Credits Limit</p>
-                  <p className="text-muted-foreground">{limitLine(creditLimit)}</p>
-                  {creditLimit.next ? (
-                    <p className={BLOCKED}>
-                      {creditLimit.next.step === "credits"
-                        ? step(`Enable Credits Account → ${wholeMoney(creditLimit.next.limit_cents, creditLimit.currency)}`, "#loyalty-cards-agreement")
-                        : step(`Connect Stripe Account → ${wholeMoney(creditLimit.next.limit_cents, creditLimit.currency)}`, "#stripe-account")}
-                    </p>
-                  ) : null}
-                </div>
-                <p className={cn(VALUE, creditLimit.limit_cents === null && "text-muted-foreground")}>
-                  {creditLimit.limit_cents === null ? "No new credit" : wholeMoney(creditLimit.limit_cents, creditLimit.currency)}
-                </p>
-              </li>
-            ) : null}
-            {creditLimit ? (
-              <li id="credits-outstanding" className={ROW} data-place-state="credits_outstanding">
-                <div className={TEXT}>
-                  <p className="font-medium">Credits Outstanding</p>
-                  <p className="text-muted-foreground">What guests hold here now: your debt, always honoured.</p>
-                </div>
-                <p className={VALUE}>{wholeMoney(creditLimit.outstanding_cents, creditLimit.currency)}</p>
-              </li>
-            ) : null}
-          </ul>
-        </Card>
-      </div>
-
+      {/* STEP 1 */}
       <div id="stripe-account" className="scroll-mt-24">
         <Card className={SECTION}>
-          {head(StripeLogoIcon, "Stripe Account", {
+          {head(StripeLogoIcon, "1. Stripe Account", {
             state: "stripe",
             stack: true,
             stripe: true,
-            line: line(
-              ready
-                ? ["Managed by Stripe", account.country ? COUNTRY[account.country] ?? account.country : null, testMode ? "Sandbox" : "Live", copy.line].filter(Boolean).join(" · ")
-                : `${copy.line}${testMode ? " Sandbox." : ""}`,
+            line: (
+              <>
+                {line(
+                  ready
+                    ? ["Managed by Stripe", account.country ? COUNTRY[account.country] ?? account.country : null, testMode ? "Sandbox" : "Live", copy.line].filter(Boolean).join(" · ")
+                    : `${copy.line}${testMode ? " Sandbox." : ""}`,
+                )}
+                {tick(takesCards, "Takes cards")}
+              </>
             ),
             control: (
               <div className={CONTROLS}>
@@ -668,75 +385,154 @@ export function PaymentsPanel({
         </Card>
       </div>
 
+      {/* STEP 2 */}
+      <div id="credits-account" className="scroll-mt-24">
+        <Card className={SECTION}>
+          {head(WalletIcon, "2. Credits Agreement", { line: tick(contract.signed, "Signed") })}
+          <ul className={ROWS}>
+            <li id="loyalty-cards-agreement" className={cn(ROW, !contract.signed && STACK)} data-place-state="loyalty_cards_contract">
+              <div className={contract.signed ? TEXT : STACK_TEXT}>
+                <p className="font-medium">Credits Agreement</p>
+                <p className="text-muted-foreground">
+                  {resign ? "The credits agreement changed: sign the new version." : "Your agreement with Mesita to run credits here."}
+                </p>
+              </div>
+              <div className={contract.signed ? undefined : CONTROLS}>
+                <p className={cn(VALUE, !contract.signed && "text-muted-foreground")}>{contract.signed ? signedOn(contract) : resign ? "New version" : "Not signed"}</p>
+                {contract.signed ? null : (
+                  <button type="button" className={ACTION} disabled={pending} onClick={() => setAgreeing(true)}>
+                    {resign ? "Sign the new version" : "Sign the credits agreement"}
+                  </button>
+                )}
+              </div>
+            </li>
+            {/* CREDITS LIMIT · CREDITS OUTSTANDING (MESITA-4752). Older servers send no limit: no rows. */}
+            {creditLimit ? (
+              <li id="credit-limit" className={ROW} data-place-state="credit_limit">
+                <div className={TEXT}>
+                  <p className="font-medium">Credits Limit</p>
+                  <p className="text-muted-foreground">{limitLine(creditLimit)}</p>
+                  {creditLimit.next ? (
+                    <p className={BLOCKED}>
+                      {creditLimit.next.step === "credits"
+                        ? step(`Sign the credits agreement → ${wholeMoney(creditLimit.next.limit_cents, creditLimit.currency)}`, "#loyalty-cards-agreement")
+                        : step(`Connect Stripe Account → ${wholeMoney(creditLimit.next.limit_cents, creditLimit.currency)}`, "#stripe-account")}
+                    </p>
+                  ) : null}
+                </div>
+                <p className={cn(VALUE, creditLimit.limit_cents === null && "text-muted-foreground")}>
+                  {creditLimit.limit_cents === null ? "No new credit" : wholeMoney(creditLimit.limit_cents, creditLimit.currency)}
+                </p>
+              </li>
+            ) : null}
+            {creditLimit ? (
+              <li id="credits-outstanding" className={ROW} data-place-state="credits_outstanding">
+                <div className={TEXT}>
+                  <p className="font-medium">Credits Outstanding</p>
+                  <p className="text-muted-foreground">What guests hold here now: your debt, always honoured.</p>
+                </div>
+                <p className={VALUE}>{wholeMoney(creditLimit.outstanding_cents, creditLimit.currency)}</p>
+              </li>
+            ) : null}
+          </ul>
+        </Card>
+      </div>
+
+      {/* THE OFFERS (MESITA-5134): five rows, each its fixed rate and price
+          and its own switch. The anchor keeps its old name: Monitor's "Turn
+          on in Offers" links here (CapabilityOff). */}
+      <div id="prepaid-vouchers" className="scroll-mt-24">
+        <Card className={SECTION}>
+          {head(TicketIcon, "Offers", {
+            id: "offers",
+            state: "offers",
+            line: (
+              <>
+                {line("The same rates at every place on Mesita. Turn on the ones you want.")}
+                {blocked ? <p className={BLOCKED}>{blocked}</p> : null}
+              </>
+            ),
+          })}
+          {/* PAUSED: a voucher on, vouchers not on sale. Cashback and held credit keep working. */}
+          {anyVoucherOn && !onSale ? (
+            <p className={cn(BLOCKED, "border-border border-t px-5 py-3 text-sm sm:px-6")} data-offers-paused>
+              {atLimit && creditLimit
+                ? `Voucher sales stopped: guests hold ${wholeMoney(creditLimit.outstanding_cents, creditLimit.currency)} of your credit. Sales resume as they spend it, or ask Mesita to raise your limit.`
+                : sale.why === "paused"
+                  ? "Mesita paused voucher sales for a moment. Cashback and held credit still work."
+                  : (
+                  <>
+                    Voucher sales are paused: Stripe isn&apos;t accepting charges. Cashback and held credit still work.{" "}
+                    {step("Open the Stripe step", "#stripe-account")}
+                  </>
+                )}
+            </p>
+          ) : null}
+          <ul className={ROWS} data-place-state="offer_rows">
+            {OFFER_ROWS.flatMap((r) => {
+              const isOn = settings[r.key] === true;
+              const cat = r.times === null ? undefined : initial.catalog[r.key as VoucherRowKey];
+              const fallback = r.times !== null && BASE[currency] ? BASE[currency] * 100 * r.times : null;
+              const price = cat?.price_cents ?? fallback;
+              if (r.times !== null && price === null) return [];
+              const bps = cat && cat.price_cents > 0 ? Math.round((cat.bonus_cents * 10000) / cat.price_cents) : pkg[r.field];
+              const credit = price === null ? null : cat?.credit_cents ?? price + Math.floor((price * bps) / 10000);
+              const deal =
+                price === null || credit === null
+                  ? `${pct(bps)} back on every bill`
+                  : `Guest pays ${wholeMoney(price, currency)}, gets ${wholeMoney(credit, currency)} (+${pct(bps)})`;
+              // On is always allowed off; on needs both modules.
+              const locked = pending || (!isOn && !modulesOn);
+              return [
+                <li key={r.key} className={cn(ROW, STACK)} data-place-state={r.key}>
+                  <div className={STACK_TEXT}>
+                    <p className="font-medium">{r.name}</p>
+                    <p className="text-muted-foreground">{deal}</p>
+                    <p className="text-muted-foreground text-xs">{r.note}</p>
+                  </div>
+                  <div className={CONTROLS}>
+                    <p className={cn(VALUE, !isOn && "text-muted-foreground")} aria-live="polite">
+                      {busy === r.key ? "Saving…" : isOn ? pct(bps) : "Off"}
+                    </p>
+                    <Switch
+                      on={isOn}
+                      pending={locked}
+                      onClick={() => (isOn ? setAskingOff(r.key) : void setOffer(r.key, true))}
+                      label={`${r.name}: ${isOn ? "on" : "off"}`}
+                    />
+                  </div>
+                </li>,
+              ];
+            })}
+          </ul>
+          <footer className={FOOT}>
+            <p>You pay the bonus in food: guests spend their credit here.</p>
+            <p>
+              Stripe pays you when a voucher sells, minus its card fee and Mesita&apos;s. The guest&apos;s credit, what they paid and the bonus, is ready to spend 3
+              hours later.
+            </p>
+          </footer>
+        </Card>
+      </div>
+
       {/* VISIT CHECKOUT (MESITA-4732): how a guest pays the bill at the visit,
-          and the cashback it earns. Mesita Credits has no switch: a guest's
-          credit is the place's debt, always honoured. */}
+          and the cashback it earns. Read-only since MESITA-5134: the rate is
+          Mesita's, on while the Cashback offer is on. */}
       <div id="visit-checkout" className="scroll-mt-24">
         <Card className={SECTION}>
-          {/* ENABLED (Pato, 2026-11-23, MESITA-4752): cash, card and credits
-              are always accepted at the visit, so no switch asks; the header's
-              switch is whether a bill here earns (Off stores 0 for every rate). */}
           {head(ReceiptIcon, "Visit Checkout", {
             id: "visit-checkout-enabled",
             state: "visit_checkout",
-            line: (
-              <>
-                {line("Guests pay the bill here by cash or credit, and earn cashback.")}
-                {under(visitBlock, null)}
-              </>
-            ),
-            control: (
-              <Switch
-                on={visitOn}
-                pending={pending || !!visitBlock}
-                onClick={() => {
-                  if (visitOn) {
-                    setLastRates(restoreRates(rates));
-                    editRates({ ...rates, ...NO_RATES });
-                  } else editRates({ ...rates, ...lastRates });
-                }}
-                label={`Visit Checkout: ${visitOn ? "on" : "off"}`}
-              />
-            ),
+            line: line("Guests pay the bill here in cash, on your terminal or with credit, and earn cashback."),
           })}
           <ul className={ROWS}>
-            {/* LIKE A VOUCHER ROW (Pato, 2026-11-23, MESITA-4789: "same design
-                for these cashback mechanics"): two rate pills, then the
-                voucher's switch for On/Off; no Off pill. Off keeps the last
-                rate on its pill, greyed, and On brings it back. */}
-            {RATE_ROWS.map((row) => {
-              const live = settings.loyalty_cards ? rates[row.key] : 0;
-              const on = live > 0;
-              const picks = row.key === "returning_bps" ? returningPicks(rates.small_bonus_bps) : VISIT_PICKS_BPS[row.key];
-              const steps = picks.filter((b) => b > 0);
-              const fallback = CASHBACK_DEFAULTS[row.key] > 0 ? CASHBACK_DEFAULTS[row.key] : steps[0];
-              const remembered = steps.includes(lastRates[row.key]) ? lastRates[row.key] : steps.includes(fallback) ? fallback : steps[0];
-              const locked = pending || !!visitBlock;
-              return (
-                <li key={row.key} id={row.id} className={cn(ROW, STACK)} data-place-state={row.key}>
-                  <div className={STACK_TEXT}>
-                    <p className="font-medium">{row.name}</p>
-                    <p className="text-muted-foreground">{row.line}</p>
-                  </div>
-                  <div className={CONTROLS}>
-                  {segments(row.name, steps, on ? live : remembered, pct, locked || !on, (b) => editRates({ ...rates, [row.key]: b }))}
-                  <Switch
-                    on={on}
-                    pending={locked}
-                    onClick={() => {
-                      if (on) {
-                        setLastRates((l) => ({ ...l, [row.key]: live }));
-                        editRates({ ...rates, [row.key]: 0 });
-                      } else {
-                        editRates({ ...rates, [row.key]: remembered });
-                      }
-                    }}
-                    label={`${row.name}: ${on ? "on" : "off"}`}
-                  />
-                  </div>
-                </li>
-              );
-            })}
+            <li id="returning-regular" className={ROW} data-place-state="returning_bps">
+              <div className={TEXT}>
+                <p className="font-medium">Cashback</p>
+                <p className="text-muted-foreground">On the part of every bill paid outside credits, never the tip.</p>
+              </div>
+              <p className={cn(VALUE, !settings.loyalty_cards && "text-muted-foreground")}>{settings.loyalty_cards ? pct(pkg.returning_bps) : "Off"}</p>
+            </li>
           </ul>
           {/* GUESTS WHO CAME BACK (Pato, 2026-11-27, MESITA-5069): the owner
               sees cashback working. Read-only; the server counts it. */}
@@ -780,10 +576,7 @@ export function PaymentsPanel({
             </ul>
           ) : null}
           <footer className={FOOT} data-waiter-charge>
-            <p>
-              A confirmed bill earns cashback on the part not paid with credit, never the tip, 1 hour later, up to $1,000MX per bill.
-            </p>
-            <p>VIP guests: by invitation code.</p>
+            <p>A confirmed bill earns cashback on the part not paid with credit, never the tip, 1 hour later, up to $1,000MX per bill.</p>
           </footer>
         </Card>
       </div>
@@ -796,40 +589,6 @@ export function PaymentsPanel({
             line: line("Staff scan the guest's QR and type this code to send the bill."),
           })}
           <WaiterCodes placeId={placeId} initialCode={initial.staff_code} initialAskName={initial.name_required} canEdit={canEdit} onError={setError} />
-        </Card>
-      </div>
-
-      {/* PREPAID VOUCHERS (MESITA-4732): ONE master switch, Accept Prepayments,
-          over the tiers. It stands for `prepayments` and the old Accept Stripe
-          Payments (`stripe_payments`) gate, which no longer has a row. */}
-      <div id="prepaid-vouchers" className="scroll-mt-24">
-        <Card className={SECTION}>
-          {head(TicketIcon, "Prepaid Vouchers", {
-            id: "accept-prepayments",
-            state: "prepayments",
-            line: (
-              <>
-                {line("Guests pay by card through your Stripe Account")}
-                {under(prepaymentsBlocked, prepaymentsOn && fee.hold ? "Off until Mesita's invoice is paid." : null)}
-              </>
-            ),
-            control: (
-              <Switch
-                on={prepaymentsOn}
-                pending={pending || !!prepaymentsBlocked}
-                onClick={() => editSwitch("prepayments", !prepaymentsOn)}
-                label={`Prepaid Vouchers: ${prepaymentsOn ? "on" : "off"}`}
-              />
-            ),
-          })}
-          <ul className={ROWS} data-place-state="vouchers">
-            {/* Welcome, Small, Medium, Big; what money-state's NOT_YET_SELLABLE lists is off sale. */}
-            {vouchers.map(voucherRow)}
-          </ul>
-          <footer className={FOOT}>
-            <p>{per100(currency)} You get the money now; the bonus lands 3 hours later.</p>
-            {!anyTierOn ? <p>No vouchers available</p> : null}
-          </footer>
         </Card>
       </div>
 
@@ -861,58 +620,50 @@ export function PaymentsPanel({
           </div>
         </div>
       ) : null}
+      {askingOff ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={() => setAskingOff(null)} onKeyDown={(e) => e.key === "Escape" && setAskingOff(null)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="hc-offers-off-title"
+            className="bg-background w-full max-w-sm rounded-2xl p-6 text-sm shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="hc-offers-off-title" className="text-base font-semibold">
+              Turn {OFFER_ROWS.find((r) => r.key === askingOff)?.name ?? "this offer"} off?
+            </h2>
+            <p className="text-muted-foreground mt-2">
+              {askingOff === "loyalty_cards" ? "Bills here stop earning cashback." : "Guests stop buying this voucher here."} Credit they already hold still works.
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET_PILL_CLASS)} autoFocus onClick={() => setAskingOff(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={PILL_BUTTON_CLASS}
+                onClick={() => {
+                  const key = askingOff;
+                  setAskingOff(null);
+                  void setOffer(key, false);
+                }}
+              >
+                Turn off
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {back === "return" && account.state !== "ready" && !error ? (
         <p className="text-muted-foreground text-sm">Stripe is still checking your details. This page updates when it answers.</p>
       ) : null}
-      {error && !(dirty || saving) ? (
+      {error ? (
         // In view from every box: the row that failed may be far above (MESITA-4900).
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40")}>
           {error}
         </p>
       ) : null}
       {!canEdit ? <p className="text-muted-foreground text-sm">Only the owner can change offers.</p> : null}
-
-      {/* THE ONE SAVE (MESITA-4769), PlaceSaveBar's look: at the foot of the
-          screen while anything is unsaved, so it is reachable from every box. */}
-      {dirty || saving ? (
-        <div
-          className="pointer-events-none sticky inset-x-0 bottom-0 z-40 flex justify-center pb-4 sm:pb-6"
-          style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
-          data-offers-save
-        >
-          <div className="border-border bg-card shadow-elev pointer-events-auto flex w-full flex-col gap-2 rounded-2xl border p-3 sm:flex-row sm:items-center sm:gap-4 sm:rounded-full sm:py-2.5 sm:pr-2.5 sm:pl-5">
-            <div className="flex min-w-0 flex-1 items-center gap-2.5" aria-live="polite">
-              {saving ? (
-                <Loader2 className="text-muted-foreground h-4 w-4 shrink-0 animate-spin" aria-hidden />
-              ) : (
-                <span className="bg-foreground h-2 w-2 shrink-0 animate-pulse rounded-full" aria-hidden />
-              )}
-              <span className="min-w-0 text-sm font-semibold">
-                {saving ? "Saving…" : "Unsaved changes"}
-                {error && !saving ? <span role="alert" className="text-destructive block font-medium">{error}</span> : null}
-              </span>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={discard}
-                disabled={saving}
-                className="border-border/70 text-foreground/70 hover:bg-muted hover:text-foreground inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
-              >
-                Discard
-              </button>
-              <button
-                type="button"
-                onClick={() => void saveAll()}
-                disabled={saving || !canEdit}
-                className="bg-pink-gradient shadow-save inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.98] disabled:opacity-60"
-              >
-                Save changes
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </>
   );
 }

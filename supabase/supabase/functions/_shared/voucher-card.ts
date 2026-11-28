@@ -233,6 +233,14 @@ async function expressStepOf(
   }
 }
 
+/** MESITA-5134: a basket with a Big (MX$10,000) asks the card's bank for
+ *  3-D Secure, so a fraud chargeback on an authenticated payment moves to
+ *  the bank; the web finishes the challenge through the requires_action
+ *  path. Any other basket asks nothing extra. Pure. */
+export function threeDSecureFor(units: readonly (string | null)[]): { payment_method_options?: { card: { request_three_d_secure: "any" } } } {
+  return units.includes("voucher_5000") ? { payment_method_options: { card: { request_three_d_secure: "any" } } } : {};
+}
+
 /** MESITA-4384: open an express purchase's PaymentIntent: the server's own
  *  amount, card only (Apple Pay and Google Pay are cards), NO payment method
  *  and NO confirm; the row names it before the browser ever sees it. */
@@ -265,6 +273,7 @@ async function openExpressIntent(
       amount,
       currency: args.currency,
       payment_method_types: ["card"],
+      ...threeDSecureFor([args.voucher, ...args.followerKeys]),
       description: `${args.count > 1 ? `${args.count} vouchers` : voucherName(args.voucher, args.currency)} · ${(args.placeName ?? "Mesita place")}`.slice(0, 250),
       metadata: {
         ...voucherMetadata({
@@ -396,6 +405,7 @@ export async function runVoucherCard(
       currency: args.currency,
       payment_method: String(cloned.id),
       payment_method_types: ["card"],
+      ...threeDSecureFor([args.voucher, ...followerKeys]),
       description: `${all.length > 1 ? `${all.length} vouchers` : voucherName(args.voucher, args.currency)} · ${(args.placeName ?? "Mesita place")}`.slice(0, 250),
       metadata: voucherMetadata({
         purchaseId: row.id,

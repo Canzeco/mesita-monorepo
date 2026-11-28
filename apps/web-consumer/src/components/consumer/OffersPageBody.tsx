@@ -62,17 +62,16 @@ function readFromPay(): boolean {
 /** THE TAB IS IN THE ADDRESS (MESITA-4710): `?rewards=` names it, so a
  *  reload or Back from Pay Bill returns to the same tab. `prepayment` and
  *  `special` (the carousel's and the Wallet's links) open Prepay, `cashback`
- *  Pay; anything else (an old `post` or `earned` link since Post left with
- *  Stories, MESITA-4766), or none, Prepay. An asked voucher opens Prepay
+ *  Pay; anything else (an old `post` or `earned` link: Post is gone,
+ *  MESITA-5134), or none, Prepay. An asked voucher opens Prepay
  *  whatever this says (the pane decides that). */
 function tabOf(rewards: string | null): OffersTab {
   if (rewards === "cashback") return "pay";
-  if (rewards === "post") return "post";
   return "prepay";
 }
 
 /** The `?rewards=` value a tab writes back. */
-const REWARDS_PARAM: Record<OffersTab, string> = { prepay: "prepayment", pay: "cashback", post: "post" };
+const REWARDS_PARAM: Record<OffersTab, string> = { prepay: "prepayment", pay: "cashback" };
 
 // THE OFFERS PAGE (MESITA-4379, Pato: "when i click to see a profile, why the
 // fuck are you showing me that … why it needs to pass across that page"):
@@ -172,59 +171,51 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
           Balance card in the same white block (MESITA-4727). TALLER, A LINE
           UNDER IT (Pato, 2026-11-24, MESITA-4881): the name row and its hairline
           part the header from the page, signed in or out. */}
-      <header className="bg-card z-20 flex shrink-0 flex-col">
-        <div className="border-border flex h-[4.5rem] shrink-0 items-center gap-1 border-b px-1.5">
+      {/* ONE BLACK HEADER (Pato, 2026-11-28, MESITA-5134: "to save space
+          balance and header must be the same. like make a black header and
+          there mention the amount … without the gift button there, just to
+          return and keep everything super clean"). The Wallet's place row
+          (PlaceActionRow) in black: Back, the place's photo, its name over
+          the guest's credits here, and "Offers" at the right where the row's
+          chevron sits, so the page says what it is. It replaces the white
+          name bar (MESITA-4224, 4881) and the black Credits card under it
+          (MESITA-4725, 4727, 4895). Signed out there is no balance (D6): the
+          name alone, centred in the box. The amount only, no link
+          (MESITA-4633): Offers never opens the Loyalty Card. 16px in, 12px
+          to the tabs, as between the tabs and the list. */}
+      <header className="bg-card z-20 flex shrink-0 flex-col px-4 pt-3">
+        <div
+          className="bg-foreground text-paper flex min-h-16 shrink-0 items-center gap-2 rounded-2xl py-2 pr-4 pl-1"
+          data-offers-header
+        >
           <button
             type="button"
             aria-label="Back"
             onClick={back}
-            className="text-foreground hover:bg-muted flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition"
+            className="hover:bg-paper/10 focus-visible:ring-paper flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:outline-none"
           >
             <ChevronLeft className="h-6 w-6" strokeWidth={2.25} />
           </button>
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 pr-3">
-            {place.profilePhoto ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={place.profilePhoto} alt="" className="bg-muted h-11 w-11 shrink-0 rounded-full object-cover" />
-            ) : null}
-            <h1 className="text-foreground truncate text-lg leading-tight font-semibold">{place.name}</h1>
-          </div>
-        </div>
-        {/* READY NOW, PENDING AND WHEN (Pato, 2026-11-17, MESITA-4224, D3).
-            Signed out there is no balance and no card (D6).
-            THE AMOUNT ONLY, NO LINK (MESITA-4633): Offers never opens the
-            Loyalty Card, so the two can't stack.
-            A BLACK CARD (Pato, 2026-11-23, MESITA-4725: "better design for
-            the shitty box there. maybe a black box"): the page's one anchor,
-            a full card, not MESITA-4701's thin strip nor MESITA-4714's white
-            card joined to the tabs. "Balance" at 70% white over the amount in
-            large bold white, one 70% "+$X lands at <time>" while anything
-            waits.
-            ONE HEADER (Pato, 2026-11-23, MESITA-4727: "name and black box
-            must be in the same part"): the card sits in the fixed white
-            header under the name row and its line (MESITA-4881).
-            ONE LINE (Pato, 2026-11-24, MESITA-4895: "this together looks like
-            shit", then option A): the word left, the amount right, so the
-            offers lead. 12px to the tabs, as between the tabs and the list;
-            the box touched the tabs before. */}
-        {credit ? (
+          {place.profilePhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={place.profilePhoto} alt="" className="bg-paper/10 h-8 w-12 shrink-0 rounded-md object-cover max-[359px]:hidden" />
+          ) : null}
           <div
-            className="bg-foreground text-paper mx-4 mt-4 flex shrink-0 flex-col gap-1 rounded-2xl px-4 py-3.5"
-            role="group"
-            aria-label={credit.label}
-            data-offers-balance
+            className="min-w-0 flex-1"
+            {...(credit ? { role: "group", "aria-label": `${place.name}. ${credit.label}`, "data-offers-balance": true } : {})}
           >
-            <span className="flex items-center justify-between gap-3">
-              <span className="text-paper/70 text-sm font-semibold">Credits</span>
-              <span className="min-w-0 truncate text-xl leading-tight font-bold tabular-nums">{credit.ready}</span>
-            </span>
-            {credit.pending ? (
-              <span className="text-paper/70 truncate text-right text-sm tabular-nums" data-offers-pending>
+            <h1 className="truncate text-base leading-tight font-semibold">{place.name}</h1>
+            {credit ? (
+              <span className="block truncate text-base leading-tight font-semibold tabular-nums">{credit.ready}</span>
+            ) : null}
+            {credit?.pending ? (
+              <span className="text-paper/70 block truncate text-xs leading-tight font-semibold tabular-nums" data-offers-pending>
                 {credit.pending}
               </span>
             ) : null}
           </div>
-        ) : null}
+          <span className="type-eyebrow text-paper/70 shrink-0">Offers</span>
+        </div>
       </header>
       {/* ALL WHITE (Pato, 2026-11-23, MESITA-4727: "I DON'T WANT GRAY
           BACKGROUNDS"): the grey page of MESITA-4196 is gone. */}

@@ -335,7 +335,12 @@ function Why({ open, bill, onClose }: { open: boolean; bill: GuestBill | null; o
             <Line label="Bill" value={moneyLabel(bill.billCents ?? 0, bill.currency)} />
             {quote.creditCents > 0 ? <Line label="Your credits" value={`−${moneyLabel(quote.creditCents, bill.currency)}`} /> : null}
             {bill.tipCents > 0 ? <Line label={bill.billCents ? `Tip · ${Math.round((bill.tipCents * 100) / bill.billCents)}%` : "Tip"} value={moneyLabel(bill.tipCents, bill.currency)} /> : null}
-            {quote.cashbackCents > 0 ? <Line label={quote.cashbackCapped ? "Cashback (maximum)" : `${quote.cashbackBps / 100}% Cashback`} value={`+${moneyLabel(quote.cashbackCents, bill.currency)}`} /> : null}
+            {/* The cashback as an amount, the web's (MESITA-5134). */}
+            {quote.cashbackCents > 0 ? (
+              <Line label={quote.cashbackCapped ? "Cashback (maximum)" : `${quote.cashbackBps / 100}% Cashback`} value={`${moneyLabel(quote.cashbackCents, bill.currency)} back`} />
+            ) : quote.creditCents > 0 && quote.outsideCents === 0 ? (
+              <Line label="Cashback" value="No cashback: credits paid the whole bill" />
+            ) : null}
           </View>
         ) : null}
         <Button label="Close" kind="secondary" onPress={onClose} />

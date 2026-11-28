@@ -3,7 +3,8 @@
 // track are components/place-detail/offer-slides.tsx.
 
 import type { RewardsSection } from "../rewards-section";
-import type { MoneyVoucherKey } from "../money-state";
+import { PREVIEW_ORDER, type MoneyVoucherKey } from "../money-state";
+import type { VoucherCatalogLine } from "../place-detail";
 
 /** One offer on the moving button (MESITA-3467). */
 export type OfferSlide = {
@@ -59,7 +60,44 @@ export type OfferInput = {
   /** MESITA-4764: each voucher's bonus at this place in whole percent (a
    *  list row's field, the owner's pick); absent reads STANDARD_BONUS. */
   voucher_pct?: Partial<Record<string, number>> | null;
+  /** MESITA-5134: the server's one flag for Prepay (offers on, Stripe
+   *  charging, under the credits limit). False: no Prepay offer anywhere.
+   *  Absent (an older read): `sell` decides alone. */
+  vouchers_on_sale?: boolean | null;
 };
+
+/** WELCOME IN SMALL'S PLACE (MESITA-5134): a guest's first Small at each
+ *  place is the Welcome voucher (MX$100 at +50%), so while the server sells
+ *  this guest Welcome, Small is hidden and not sold. ONE RULE, read by the
+ *  Offers page (offerRules) and the place row (rowOfferSlides); the buy door
+ *  refuses Small with `welcome_first` until Welcome is bought. */
+export function welcomeHidesSmall(sell: readonly string[] | null | undefined): boolean {
+  return (sell ?? []).includes("voucher_welcome");
+}
+
+/** THE PREVIEW'S ONE VOUCHER (MESITA-5134, Pato): the purple Prepay
+ *  preview (Home's card, the place's chips, the map card, "Prepay N%")
+ *  shows ONE voucher's bonus, the first the place sells in the fixed order
+ *  Welcome → Medium → Small → Big (PREVIEW_ORDER, _shared/money-state.ts).
+ *  Null when Prepay is not on sale here. */
+export function previewVoucherOf(o: Pick<OfferInput, "sell" | "vouchers_on_sale"> | null | undefined): MoneyVoucherKey | null {
+  if (!o || !prepayOnSale(o)) return null;
+  return PREVIEW_ORDER.find((k) => o.sell.includes(k)) ?? null;
+}
+
+/** Prepay is on sale here: the server's flag when it sent one, else `sell`. */
+export function prepayOnSale(o: Pick<OfferInput, "sell" | "vouchers_on_sale"> | null | undefined): boolean {
+  if (!o) return false;
+  if (o.vouchers_on_sale === false) return false;
+  return o.sell.length > 0;
+}
+
+/** "Prepay N%" on Home, Search and the map card (MESITA-5134): the preview
+ *  voucher's bonus (previewVoucherOf), or 0 when Prepay is not on sale. */
+export function prepayPreviewPct(o: OfferInput | null | undefined): number {
+  const k = previewVoucherOf(o);
+  return k && o ? voucherPct(o, k) : 0;
+}
 
 /** THE RANGE (Pato, 2026-11-27, MESITA-5093: "mention the ranges because we
  *  have welcome and returning"): the lowest and highest line that is on, in
@@ -148,21 +186,21 @@ const OFFER_SLIDES: OfferSlide[] = [
   // No Welcome voucher slide since MESITA-4698: Welcome is a cashback line.
 ];
 
-/** The standard vouchers' default bonuses: the server's catalog (supabase
- *  _shared/money.ts VOUCHER_CATALOG: Small +10%, Medium +20%, Big +30%;
- *  MESITA-4980). Each place picks its own (Small 10 · 20, Medium 20 · 40,
- *  Big 30 · 60): `voucherPct` reads the row's pick first. */
+/** The vouchers' default bonuses: ONE PACKAGE FOR EVERY PLACE (MESITA-5134,
+ *  the `cashback_defaults` seed and the server's fallback catalog): Small
+ *  +10%, Medium +15%, Big +50%, Welcome +50%. Mesita changes them in Admin
+ *  for every place at once; a row's `voucher_pct` carries the live ones. */
 export const STANDARD_BONUS: Record<string, number> = {
   voucher_200: 10,
-  voucher_1000: 20,
-  voucher_5000: 30,
-  // MESITA-5124: Welcome sells again, +30% (or +60%, the place's pick), one
-  // per guest per place. Last, so a size wins a tie for the lead voucher.
-  voucher_welcome: 30,
+  voucher_1000: 15,
+  voucher_5000: 50,
+  // Welcome, a guest's first Small at each place. Last, so a size wins a
+  // tie for the lead voucher.
+  voucher_welcome: 50,
 };
 
-/** A voucher's bonus at this place in whole percent: the row's pick, else
- *  the catalog default. */
+/** A voucher's bonus at this place in whole percent: the row's number, else
+ *  the package default. */
 export function voucherPct(offers: Pick<OfferInput, "voucher_pct"> | null | undefined, key: string): number {
   return offers?.voucher_pct?.[key] ?? STANDARD_BONUS[key] ?? 0;
 }
@@ -170,9 +208,10 @@ export function voucherPct(offers: Pick<OfferInput, "voucher_pct"> | null | unde
 /** The place's slides, in the fixed order; none = nothing to show. */
 export function offerSlides(offers: OfferInput | null | undefined): OfferSlide[] {
   if (!offers) return [];
-  const sell = new Set(offers.sell);
-  const standard = Object.keys(STANDARD_BONUS).filter((key) => sell.has(key)).map((key): [string, number] => [key, voucherPct(offers, key)]);
-  const top = standard.reduce<[string, number] | null>((a, b) => (a && a[1] >= b[1] ? a : b), null);
+  const sell = new Set(prepayOnSale(offers) ? offers.sell : []);
+  // ONE VOUCHER (MESITA-5134): the preview's, Welcome → Medium → Small → Big.
+  const lead = previewVoucherOf(offers);
+  const top: [string, number] | null = lead ? [lead, voucherPct(offers, lead)] : null;
   return OFFER_SLIDES.flatMap((s): OfferSlide[] => {
     if (s.key === "cashback") {
       const range = cashbackRange(offers);
@@ -185,14 +224,11 @@ export function offerSlides(offers: OfferInput | null | undefined): OfferSlide[]
       return [{ ...s, tone: CASHBACK_TONE, pill: words, pillShort: words, stacked: { top: `Pay ${rangeWords(range)}`, under: word }, spoken: `Pay, ${words.toLowerCase()}` }];
     }
     if (s.key === "prepay") {
-      if (!top) return [];
-      // THE RANGE (Pato, 2026-11-27, MESITA-5093: "Prepay +10% to +30%
-      // Bonus … there are multiple offers, so mention the ranges"): the
-      // lowest to the highest bonus of the vouchers sold here. "Up to 30%
-      // Bonus" under MESITA-4702.
-      const range: [number, number] = [Math.min(...standard.map(([, n]) => n)), top[1]];
-      const words = `${rangeWords(range, true)} Bonus`;
-      return [{ ...s, pill: words, pillShort: words, stacked: { top: `Prepay ${rangeWords(range, true)}`, under: "Bonus" }, spoken: `Prepay, ${words.toLowerCase()}`, bonus: top[1], voucher: top[0] }];
+      if (!top || top[1] <= 0) return [];
+      // ONE BONUS, NOT A RANGE (MESITA-5134; the range of MESITA-5093 went):
+      // the preview voucher's.
+      const words = `+${top[1]}% Bonus`;
+      return [{ ...s, pill: words, pillShort: words, stacked: { top: `Prepay +${top[1]}%`, under: "Bonus" }, spoken: `Prepay, ${words.toLowerCase()}`, bonus: top[1], voucher: top[0] }];
     }
     return sell.has(s.key) ? [s] : [];
   });
@@ -213,16 +249,16 @@ function priceWords(cents: number, currency: string | undefined): string {
 /** THE PLACE SCREEN ROW'S OFFER WORDS: ONE OFFER A SLIDE (Pato, 2026-11-28,
  *  MESITA-5120: "Prepay $200MX / 5% cashback … or pay y / 20% bonus. top
  *  (for pay or prepay x), bottom for (amount and type)"). Laid out like the
- *  Reserve box's TODAY / 15:00: the small caption says what you do (PAY
- *  BILL, PREPAY $200MX), the big line what you get (5% Cashback, +10%
- *  Bonus). "Pay Bill", not "Pay" (Pato, 2026-11-28, MESITA-5128: "here in
- *  offers in the long text say Pay Bill"); Home's card keeps the short Pay.
- *  Pay first, then each voucher on sale, smallest first. Cashback reads the
+ *  Reserve box's TODAY / 15:00: the small caption says what you do (PAY,
+ *  PREPAY $200MX), the big line what you get (5% Cashback, +10% Bonus).
+ *  "Pay", not "Pay Bill" (Pato, 2026-11-28, MESITA-5134: "don't say pay
+ *  bill here in offers, just say pay, its cleaner"; undoes MESITA-5128).
+ *  Pay first, then the preview's one voucher (MESITA-5134). Cashback reads the
  *  rate of this guest's next bill when the server names its line, else the
- *  range of the lines that are on. A voucher's bonus is its catalog line's
- *  (the place's pick), else voucherPct. Home and Search keep offerSlides. */
+ *  range of the lines that are on. A voucher's bonus and price are its catalog
+ *  line's (no line, no slide). Home and Search keep offerSlides. */
 export function rowOfferSlides(
-  offers: (OfferInput & { catalog?: Partial<Record<string, { price_cents: number; bonus_cents: number }>>; currency?: string }) | null | undefined,
+  offers: (OfferInput & { catalog?: Partial<Record<string, Pick<VoucherCatalogLine, "price_cents" | "bonus_cents">>>; currency?: string }) | null | undefined,
 ): OfferSlide[] {
   if (!offers) return [];
   const out: OfferSlide[] = [];
@@ -232,19 +268,20 @@ export function rowOfferSlides(
   if (range) {
     const rate = range[0] === range[1] ? `${range[1]}%` : `${range[0]}–${range[1]}%`;
     const words = `${rate} Cashback`;
-    out.push({ key: "cashback", lead: "Pay Bill", pill: words, pillShort: words, short: "Pay", spoken: `Pay bill, ${words.toLowerCase()}`, section: "cashback", tone: CASHBACK_TONE });
+    out.push({ key: "cashback", lead: "Pay", pill: words, pillShort: words, short: "Pay", spoken: `Pay, ${words.toLowerCase()}`, section: "cashback", tone: CASHBACK_TONE });
   }
-  const sell = new Set(offers.sell);
-  const vouchers = Object.keys(STANDARD_BONUS)
-    .filter((key) => sell.has(key))
-    .map((key) => {
+  // ONE VOUCHER (MESITA-5134): the preview's (Welcome → Medium → Small →
+  // Big). PRICES ARE THE SERVER'S: it shows only with its catalog line,
+  // never a price worked out from its key name (voucher_200 sells MX$100,
+  // voucher_5000 MX$10,000).
+  const lead = previewVoucherOf(offers);
+  const vouchers = (lead ? [lead] : [])
+    .flatMap((key) => {
       const line = offers.catalog?.[key];
-      // Welcome's price is the currency's base (MX$100); a size's is in its key.
-      const price = line?.price_cents ?? (key === "voucher_welcome" ? 100_00 : Number(key.replace("voucher_", "")) * 100);
-      const pct = line && line.price_cents > 0 ? Math.round((line.bonus_cents / line.price_cents) * 100) : voucherPct(offers, key);
-      return { key, price, pct };
+      if (!line || line.price_cents <= 0) return [];
+      return [{ key, price: line.price_cents, pct: Math.round((line.bonus_cents / line.price_cents) * 100) }];
     })
-    .filter((v) => v.pct > 0 && v.price > 0)
+    .filter((v) => v.pct > 0)
     .sort((a, b) => a.price - b.price);
   for (const v of vouchers) {
     const lead = `Prepay ${priceWords(v.price, offers.currency)}`;

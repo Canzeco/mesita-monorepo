@@ -15,7 +15,7 @@
 //
 // MESITA-3841: a BASKET. `items: [{ voucher, qty }]` buys several vouchers
 // with ONE charge, all or nothing (the old `voucher` field is a basket of
-// one). Small, Medium and Big take qty 1..5; Welcome and VIP at most 1. Every gate
+// one). Small and Medium take qty 1..5; Welcome, VIP and Big at most 1. Every gate
 // runs per voucher; the place cap counts the whole basket. One row per unit:
 // the lead under request_id, the others pointing to it (basket_lead_id).
 //
@@ -27,8 +27,16 @@
 // (voucherBuyGate), then the place and voucher gates. A replay of the same
 // request_id never opens a second PaymentIntent.
 //
+// MESITA-5134, ONE PACKAGE: every line carries `expected_cents`, the one
+// unit's { price_cents, credit_cents } the guest was shown; a line that
+// differs from today's (or has none) answers 409 price_changed with the
+// current `lines`, before any row or charge. Small while the guest's Welcome
+// here is unbought answers 409 welcome_first (Welcome is the first Small).
+// Big (voucher_5000) is one a basket and asks the bank for 3-D Secure.
+//
 // Body: { place_id: uuid, voucher: voucher_200|voucher_1000|voucher_welcome|…,
-//         items?: [{ voucher, qty }] (in place of voucher),
+//         expected_cents: { price_cents, credit_cents } (with voucher),
+//         items?: [{ voucher, qty, expected_cents: { price_cents, credit_cents } }] (in place of voucher),
 //         request_id: uuid (one per basket and card; every retry after an
 //           unknown outcome carries the same),
 //         card_pm_id: pm_… (a card saved on the guest's own customer) }
@@ -41,7 +49,8 @@
 //   409 card_declined (+decline_code) | card_needs_auth | closed | in_progress
 //   404 place · 409 no_account | currency_mismatch | paused | not_available |
 //   not_yet | needs_card_payments | needs_instagram | voucher_retired |
-//   not_vip | welcome_used | below_minimum | place_cap (MESITA-3947)
+//   not_vip | welcome_used | welcome_first | price_changed (+lines) |
+//   below_minimum | place_cap (MESITA-3947)
 //   502 card_failed | stripe_unreachable · 503 payments not configured
 // The client secret of a bank check is returned, never logged.
 //
@@ -83,6 +92,7 @@ import {
   basketUnits,
   buyRefusal,
   parseBasket,
+  priceChanged,
   sameUnits,
   readVipGuest,
   vipRefusal,
@@ -187,6 +197,12 @@ serveJson("consumer-web-buy-voucher", async (req) => {
   for (const k of kinds) {
     const refusal = buyRefusal(offer, k, account);
     if (refusal) return json({ ok: false, code: refusal.code, error: refusal.error }, refusal.status);
+  }
+  // MESITA-5134: never charge an amount the guest did not see. Every line's
+  // expected_cents must be today's price and credit for one unit.
+  const changed = priceChanged(basket.items, offer.catalog);
+  if (changed) {
+    return json({ ok: false, code: "price_changed", error: "Prices here changed. Check the new amounts.", lines: changed }, 409);
   }
   if (!account) return json({ ok: false, code: "no_account", error: "This place has not connected payments yet" }, 409);
   const key = paymentsStripeKey();

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CaretRightIcon, CoinsIcon, GaugeIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
+import { CaretRightIcon, CoinsIcon, EyeIcon, GaugeIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
   FOCUS_RING_CLASS,
@@ -29,15 +29,18 @@ const NAME: Record<string, string> = {
   voucher_200: "Small",
   voucher_1000: "Medium",
   voucher_5000: "Big",
-  voucher_vip: "VIP",
 };
-// Welcome, then VIP, then the sizes (MESITA-4645: "WELCOME AND THEN THE OTHER BONUSES").
-const ORDER = ["voucher_welcome", "voucher_vip", "voucher_200", "voucher_1000", "voucher_5000"];
+// Welcome, then the sizes (MESITA-4645: "WELCOME AND THEN THE OTHER BONUSES");
+// VIP is off sale and not listed (MESITA-5134).
+const ORDER = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
+/** The order the Prepay preview picks its one voucher in (MESITA-5134,
+ *  PREVIEW_ORDER in _shared/money-state.ts). */
+const PREVIEW_LINE = "The Prepay preview shows the first voucher a place sells, in this order: Welcome, Medium, Small, Big.";
 const WHO: Record<string, string> = {
-  voucher_welcome: "One per guest per place",
+  voucher_welcome: "A guest's first time at each place, once",
   voucher_200: "As many as they like",
   voucher_1000: "As many as they like",
-  voucher_5000: "As many as they like",
+  voucher_5000: "One per purchase",
   voucher_vip: "Only VIP guests (invited by code), one per visit",
 };
 
@@ -48,12 +51,12 @@ export default async function PaymentsConfigPage() {
   const rows: VoucherPriceRow[] = res.ok
     ? [...res.vouchers]
         // Only what sells is listed: Welcome is a voucher again (MESITA-5124); no VIP (MESITA-4709).
-        .filter((v) => v.on_sale)
+        .filter((v) => v.on_sale && ORDER.includes(v.key))
         .sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key))
     : [];
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader title="Offers" description="Cashbacks and Vouchers, the two offers a place can run. The cashback defaults are editable; the vouchers change only in code." />
+      <PageHeader title="Offers" description="The same rates at every place: Cashback and four vouchers, each switched on or off by the place. The voucher prices change only in code." />
       {/* MESITA-3947: the one editable part of Payments, on its own page. */}
       <Link
         href="/payments-config/credits-limit"
@@ -69,6 +72,9 @@ export default async function PaymentsConfigPage() {
       </Link>
       {/* MESITA-4698: Stage 1 of a place's Offers; editable since MESITA-4700. */}
       <CashbackDefaultsCard initial={res.ok ? res.cashback_defaults : null} />
+      {/* THE PREVIEW ORDER (Pato, 2026-11-28, MESITA-5134): Home's card, the
+          place's chips, the map card and "Prepay N%" show one voucher. */}
+      <SectionCard icon={<EyeIcon aria-hidden />} title="Prepay preview" id="preview-order" subtitle={PREVIEW_LINE} />
       <SectionCard
           icon={<TicketIcon aria-hidden />}
           title="Vouchers"

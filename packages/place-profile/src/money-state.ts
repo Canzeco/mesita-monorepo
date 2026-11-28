@@ -39,6 +39,16 @@ export const MONEY_VOUCHER_KEYS = [
 ] as const;
 export type MoneyVoucherKey = (typeof MONEY_VOUCHER_KEYS)[number];
 
+/** MESITA-5134: the order a one-voucher preview picks in (the place card,
+ *  the list rows): the first of these on sale is the one shown. */
+export const PREVIEW_ORDER: readonly MoneyVoucherKey[] = ["voucher_welcome", "voucher_1000", "voucher_200", "voucher_5000"];
+
+/** The voucher a preview shows: the first of PREVIEW_ORDER in `sell` (the
+ *  vouchers on sale, the guest's own when known), or null when none is. */
+export function previewVoucher(sell: readonly MoneyVoucherKey[]): MoneyVoucherKey | null {
+  return PREVIEW_ORDER.find((k) => sell.includes(k)) ?? null;
+}
+
 /** The owner's switches, the Place states of Main §10 (MESITA-3589).
  *  `pay_cards` is Mesita Payments (MESITA-3396, the key is never renamed:
  *  renaming resets live config); absent reads ON, so a reader from before it
@@ -83,6 +93,9 @@ export type VoucherReason =
   | "paused"
   /** Welcome: this guest already had theirs here, or has paid here before. */
   | "used"
+  /** Small, while this guest's Welcome here is still unbought (MESITA-5134):
+   *  Welcome is the first Small, so it shows and sells in Small's place. */
+  | "welcome_first"
   /** The VIP voucher is for the VIP class (MESITA-4640). */
   | "not_vip"
   /** VIP, one each new visit (MESITA-3463): this guest already
@@ -138,13 +151,22 @@ export type MoneyState = {
   /** A bill paid outside can be confirmed here by the waiter's Received
    *  (Cash Payments On and a place code). */
   cash: boolean;
-  /** Loyalty Cards is On here: new credit can be born (vouchers).
+  /** Cashback is On here (loyalty_cards, MESITA-5134: its own switch).
    *  Off never stops a guest spending credit they already hold. */
   loyalty_cards: boolean;
   /** How a guest can pay here: from credit, by card, both, or not at all. */
   pay: PayWay;
   /** The green mark: Mesita Payments or Mesita Prepayments here now (see the header). */
   mesita_pay: boolean;
+  /** MESITA-5134: the ONE flag every Prepay surface reads (the place page,
+   *  the list pill, the Pay tab, the Business banner): one of the four
+   *  vouchers switched on and Stripe charging. Here it knows the switches and
+   *  the account only; the place reads (vouchers.ts vouchersOnSale) also fold
+   *  in the admin pause and the Credits Limit. `loyalty_cards` is Cashback's
+   *  own switch and never decides whether Prepay shows. */
+  vouchers_on_sale: boolean;
+  /** MESITA-5134: the one voucher a preview shows (PREVIEW_ORDER), or null. */
+  preview_voucher: MoneyVoucherKey | null;
 };
 
 export function moneyState(settings: MoneySettings, account: MoneyAccount, balance: MoneyBalance): MoneyState {
@@ -161,9 +183,10 @@ export function moneyState(settings: MoneySettings, account: MoneyAccount, balan
   const prepayments = stripe && settings.prepayments !== false;
   const sell: MoneyVoucherKey[] = [];
   const unavailable: Partial<Record<MoneyVoucherKey, VoucherReason>> = {};
+  // MESITA-5134: each voucher is its own switch; Cashback (loyalty_cards)
+  // no longer gates them.
   for (const key of MONEY_VOUCHER_KEYS) {
     if (settings[key] !== true || !prepayments) unavailable[key] = "off";
-    else if (!loyaltyCards) unavailable[key] = "needs_loyalty_cards";
     else if (!charges) unavailable[key] = "needs_account";
     else if (billingDue) unavailable[key] = "needs_billing";
     else if (NOT_YET_SELLABLE[key]) unavailable[key] = NOT_YET_SELLABLE[key];
@@ -179,5 +202,7 @@ export function moneyState(settings: MoneySettings, account: MoneyAccount, balan
     loyalty_cards: loyaltyCards,
     pay,
     mesita_pay,
+    vouchers_on_sale: sell.some((k) => k !== "voucher_vip"),
+    preview_voucher: previewVoucher(sell),
   };
 }

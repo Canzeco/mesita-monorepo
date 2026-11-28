@@ -3,37 +3,60 @@
 // MESITA-3296: Business › Payments, one setting at a time. The owner and
 // Mesita staff only: it is the place's money.
 //
-// MESITA-3589: the Place states of Main §10. A switch (Loyalty Cards, Cash
-// Payments, Mesita Payments, Mesita Prepayments (MESITA-3597), or one of its
-// six vouchers) on or off.
-// The rules, each with the one step that unlocks it:
-//   - Loyalty Cards On needs a signed Loyalty Cards Agreement (SQL refuses
-//     too). Loyalty Cards Off turns the vouchers off with it, since they
-//     sell Loyalty Cards; credit guests already hold stays spendable.
-//   - Mesita Prepayments On needs Loyalty Cards On (SQL refuses too) and,
-//     as below, the Stripe Account taking cards. Loyalty Cards Off turns it
-//     off too.
-//   - A voucher On needs Loyalty Cards On (SQL refuses too). It sells only
-//     while Mesita Prepayments is on as well (moneyState).
-//   - Cash Payments On needs the place code (the waiter's Received).
-//   - Mesita Payments, Mesita Prepayments and every voucher On need the place's
-//     Stripe account, in the server's payments mode, to take cards
-//     (MESITA-3599; SQL refuses too, in either mode). Off never needs it.
+// MESITA-5134, ONE PACKAGE, A SWITCH PER OFFER (Pato's spec change,
+// 2026-11-28: "each offer is its own per-place switch"). The rates are the
+// package's, the same at every place; each place switches Cashback
+// (`loyalty_cards`) and each voucher (`voucher_welcome`, `voucher_200`,
+// `voucher_1000`, `voucher_5000`) On or Off by itself. Turning any of them
+// On needs the credits agreement signed at the CURRENT terms version
+// (needs_contract) and the place's Stripe account charging in the server's
+// payments mode (needs_stripe; the SQL guards refuse too, in either mode:
+// the door is the stricter one), and sets Accept Stripe Payments on in the
+// same update. Off needs nothing. The gate runs only at switch-on: a Stripe
+// pause later stops voucher sales and nothing else.
 //
-// Body: { place_id: uuid, key: stripe_payments|loyalty_cards|cash_payments|pay_cards|prepayments|voucher_*, enabled: boolean }
+// `prepayments` (Mesita Prepayments) is DERIVED: the same update sets it On
+// exactly while one of the four vouchers is. Sent as a key of its own it is
+// refused (400 unknown_switch, "This page changed"): a stale tab can never
+// make it disagree with the vouchers. `voucher_vip` is never touched and is
+// refused as a key (it stays off).
+//
+// The other switches keep their own keys (how a guest pays the bill):
+//   - Mesita Payments (pay_cards) On needs the Stripe account charging.
+//   - Accept Stripe Payments (stripe_payments) Off is refused while any offer
+//     is on (409 offers_on: offers need card payments).
+//
+// Body: { place_id: uuid, key: loyalty_cards|voucher_welcome|voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
-//   409 { code: needs_contract | needs_loyalty_cards | needs_place_code | needs_stripe }
+//   400 { code: unknown_switch | invalid }
+//   409 { code: needs_contract | needs_stripe | offers_on }
+//   500 { code: internal, request_id } (the real error is logged under the id)
+// Every refusal is { ok: false, code, error } with `error` shown as is.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/http.ts";
 import { requireBusinessRequest } from "../_shared/request.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/place-access.ts";
 import { isUuid } from "../_shared/place-id.ts";
-import { MONEY_VOUCHER_KEYS } from "../_shared/money-state.ts";
-import { isPaymentKey, needsStripe, readAccount, readContract, readSettings, stripeStateOf } from "../_shared/payments.ts";
+import { isOfferSwitchKey, isPaymentKey, needsStripe, readAccount, readContract, readSettings, stripeStateOf } from "../_shared/payments.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
+import { errorMessage } from "../_shared/errors.ts";
+import { anyOfferOn, guardRefusal, NEEDS_STRIPE, offerGate, offerPatch } from "./offers.ts";
 
-const NEEDS_STRIPE = { ok: false, code: "needs_stripe", error: "Connect the Stripe Account first: App Payments and App Prepayments need an account that takes cards." };
+const UNKNOWN_SWITCH = { ok: false, code: "unknown_switch", error: "This page changed. Reload it." };
+const OFFERS_ON = { ok: false, code: "offers_on", error: "Turn the offers off first: they need card payments." };
+
+/** 500 with an id the owner can send; the Postgres text stays in the log. */
+function internal(where: string, err: unknown): Response {
+  const requestId = crypto.randomUUID();
+  console.error("[business-web-set-payment] internal", JSON.stringify({ request_id: requestId, where, error: errorMessage(err) }));
+  return json({
+    ok: false,
+    code: "internal",
+    request_id: requestId,
+    error: `Something went wrong. Try again; if it repeats, send Mesita this code: ${requestId}.`,
+  }, 500);
+}
 
 serveJson("business-web-set-payment", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -43,13 +66,10 @@ serveJson("business-web-set-payment", async (req) => {
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const { place_id: placeId, key, enabled } = bodyRes.body;
-  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  // A stale Payments tab can still send a setting that left (Cash, Credits,
-  // MESITA-3408; the rates, MESITA-4194): its own code and an owner-facing
-  // line, shown as-is.
-  if (!isPaymentKey(key)) {
-    return json({ ok: false, code: "unknown_switch", error: "This page changed. Reload to see the new settings." }, 400);
-  }
+  if (!isUuid(placeId)) return json({ ok: false, code: "invalid", error: "place_id must be a Mesita place id" }, 400);
+  // prepayments is derived from the vouchers and voucher_vip stays off, so
+  // neither is a key any more; a setting that left is unknown_switch too.
+  if (!isPaymentKey(key) || key === "prepayments" || key === "voucher_vip") return json(UNKNOWN_SWITCH, 400);
   if (typeof enabled !== "boolean") {
     return json({ ok: false, code: "invalid", error: "enabled must be true or false" }, 400);
   }
@@ -58,38 +78,31 @@ serveJson("business-web-set-payment", async (req) => {
   if (access instanceof Response) return access;
   if (!canManage(access.role)) return ownerOnly();
 
-  const current = await readSettings(admin, placeId);
-  const patch: Record<string, unknown> = {};
-
-  const on = enabled;
-  if (on && needsStripe(key)) {
-    const account = await readAccount(admin, placeId);
-    if (stripeStateOf(account, paymentsLivemode()) !== "charging") return json(NEEDS_STRIPE, 409);
-  }
-
-  if (key === "loyalty_cards" && on) {
-    const contract = await readContract(admin, placeId);
-    if (!contract.signed) {
-      return json({ ok: false, code: "needs_contract", error: "Sign the Loyalty Cards Agreement first." }, 409);
+  let patch: Record<string, unknown>;
+  try {
+    const current = await readSettings(admin, placeId);
+    const on = enabled;
+    if (isOfferSwitchKey(key)) {
+      if (on) {
+        const [contract, account] = await Promise.all([readContract(admin, placeId), readAccount(admin, placeId)]);
+        const refused = offerGate(on, () => contract, () => stripeStateOf(account, paymentsLivemode()));
+        if (refused) return json(refused, 409);
+      }
+      patch = offerPatch(current, key, on);
+    } else {
+      if (key === "stripe_payments" && !on && anyOfferOn(current)) return json(OFFERS_ON, 409);
+      if (on && needsStripe(key)) {
+        const account = await readAccount(admin, placeId);
+        if (stripeStateOf(account, paymentsLivemode()) !== "charging") return json(NEEDS_STRIPE, 409);
+      }
+      patch = { [key]: on };
     }
+  } catch (err) {
+    return internal("read", err);
   }
-  if (key === "loyalty_cards" && !on) {
-    // Mesita Prepayments sells Loyalty Cards: it and its vouchers go off with it.
-    patch.prepayments = false;
-    for (const v of MONEY_VOUCHER_KEYS) patch[v] = false;
-  }
-  if (key === "prepayments" && on && !current.loyalty_cards) {
-    return json({ ok: false, code: "needs_loyalty_cards", error: "Turn Loyalty Cards on first." }, 409);
-  }
-  if ((MONEY_VOUCHER_KEYS as readonly string[]).includes(key) && on && !current.loyalty_cards) {
-    return json({ ok: false, code: "needs_loyalty_cards", error: "Turn Loyalty Cards on first." }, 409);
-  }
-  patch[key] = on;
 
   // Update the row, insert only when there is none (MESITA-3603): an upsert's
-  // INSERT half is CHECKed before ON CONFLICT, with the column defaults
-  // (loyalty_cards = false), so "Prepayments needs Loyalty Cards" refused
-  // every place that already had Loyalty Cards On.
+  // INSERT half is CHECKed before ON CONFLICT, with the column defaults.
   const stamp = { ...patch, updated_at: new Date().toISOString(), updated_by: user.id };
   const updated = await admin.from("place_payment_settings").update(stamp).eq("place_id", placeId).select("place_id");
   const { error } = updated.error || (updated.data?.length ?? 0) > 0
@@ -97,15 +110,14 @@ serveJson("business-web-set-payment", async (req) => {
     : await admin.from("place_payment_settings").insert({ place_id: placeId, ...stamp });
   if (error) {
     // The SQL guards answer in their own words; say the owner's step.
-    if (error.message.includes("loyalty_cards_unsigned")) {
-      return json({ ok: false, code: "needs_contract", error: "Sign the Loyalty Cards Agreement first." }, 409);
-    }
-    if (error.message.includes("needs_stripe")) return json(NEEDS_STRIPE, 409);
-    if (error.message.includes("prepay_needs_loyalty_cards") || error.message.includes("prepayments_needs_loyalty_cards")) {
-      return json({ ok: false, code: "needs_loyalty_cards", error: "Turn Loyalty Cards on first." }, 409);
-    }
-    return json({ ok: false, error: `place_payment_settings: ${error.message}` }, 500);
+    const refusal = guardRefusal(error.message);
+    if (refusal) return json(refusal.body, refusal.status);
+    return internal("place_payment_settings", error.message);
   }
 
-  return json({ ok: true, settings: await readSettings(admin, placeId) });
+  try {
+    return json({ ok: true, settings: await readSettings(admin, placeId) });
+  } catch (err) {
+    return internal("reread", err);
+  }
 });

@@ -9,12 +9,23 @@ export type { RewardsSection };
 export type PlaceMenuItem = PlaceDetail["products"]["menu"][number];
 
 /** One line of the Offers page's basket (MESITA-3841): a voucher and how many. */
-export type VoucherBasketItem = { voucher: VoucherKey; qty: number };
+export type VoucherBasketItem = {
+  voucher: VoucherKey;
+  qty: number;
+  /** MESITA-5134: one unit's price and credit as the guest saw them (the
+   *  catalog line); the buy door answers 409 `price_changed` when they are
+   *  not today's, or absent. */
+  expected_cents?: { price_cents: number; credit_cents: number };
+};
 /** How a voucher buy ended (MESITA-4224): the ticket moves to Credits on
  *  "paid" or "processing" and stays on Pay to try again on "failed" (the
  *  host already said why). */
 /** `full` (MESITA-4923): the place cannot issue this much credit; not charged. */
-export type VoucherBuyOutcome = "paid" | "processing" | "failed" | "full";
+/** MESITA-5134: `welcome_first` (Small asked while this guest's Welcome
+ *  here is unused), `price_changed` (the catalog moved since the page drew
+ *  it) and `bank_declined` (the bank check failed or was abandoned) keep the
+ *  basket and leave one line on the page; the host reloads the offer. */
+export type VoucherBuyOutcome = "paid" | "processing" | "failed" | "full" | "welcome_first" | "price_changed" | "bank_declined";
 
 /** The profile is on screen before Mesita holds it — a Google-only card the
  *  guest opened (MESITA-2307). While the create runs a Creating fact leads

@@ -10,16 +10,23 @@
 //             account: { state: none|onboarding|ready|restricted, ... },
 //             settings: { loyalty_cards, cash_payments, pay_cards, voucher_200,
 //                         ..., voucher_vip },
-//             contract: { signed, signed_at, terms_version },  the Loyalty
-//                          Cards Agreement (MESITA-3589), independent of Stripe
+//             contract: { signed, outdated, signed_at, terms_version, text },
+//                          the credits agreement (MESITA-3589), independent of
+//                          Stripe; signed only at the current version, outdated
+//                          when an older version is live (MESITA-5134)
 //             account.stage: none|onboarding|in_review|connected|action_needed|
 //                          payouts_paused|restricted (Main §10's Place Stripe)
 //             code_set,    whether the place has a code
 //             staff_code (who manages the place only), name_required,
 //             fee: { hold, invoice },
-//             cashback: { welcome_bps, returning_bps, returning_vip_bps, … } }
-//                          MESITA-4698: the owner's two cashback lines and
-//                          the cap per bill (defaults when never saved)  Mesita's fee invoice (MESITA-3461):
+//             cashback: { returning_bps, welcome_bonus_bps, small_bonus_bps, … }
+//                          the package every place gives (MESITA-5134)
+//             catalog: { voucher_*: { price_cents, bonus_cents, credit_cents,
+//                          available_after_sec } }  the read-only table, in the
+//                          place's currency (MESITA-5134)
+//             vouchers_on_sale, vouchers_paused: off|stripe|paused|limit|null
+//                          the one Prepay flag and why not (the banner)
+//             fee: Mesita's fee invoice (MESITA-3461):
 //                          hold = cards are off until it is paid; invoice =
 //                          the one to pay (amount, due, Stripe's page)
 //             credit_limit: { limit_cents, outstanding_cents, currency,
@@ -46,7 +53,11 @@ import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/st
 import { errorMessage } from "../_shared/errors.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { CASHBACK_DEFAULTS, readCashbackRates } from "../_shared/cashback.ts";
-import { readPlaceOutstanding } from "../_shared/vouchers.ts";
+import { catalogLines, readPlaceOutstanding, vouchersOnSale } from "../_shared/vouchers.ts";
+import { voucherBonusFrom } from "../_shared/cashback.ts";
+import { moneyState } from "../_shared/money-state.ts";
+import { readMoneyConfig } from "../_shared/money-config.ts";
+import { stripeStateOf } from "../_shared/payments.ts";
 import { readCameBack } from "../_shared/came-back.ts";
 
 type CreditLimitStep = { step: "credits" | "stripe"; limit_cents: number };
@@ -169,12 +180,26 @@ serveJson("business-web-get-payments", async (req) => {
   if (limitRes.error) console.error(`[business-web-get-payments] place_credit_limit_info: ${limitRes.error.message}`);
   if (profileRes.error) console.error(`[business-web-get-payments] place_profiles: ${profileRes.error.message}`);
   const credit_limit = limitRes.error || outstanding === null ? null : creditLimitView(limitRes.data, outstanding, currency);
+  // MESITA-5134: the read-only package table and the one Prepay flag, by the
+  // guest's own rule (moneyState, the pause and the Credits Limit).
+  const catalog = catalogLines(currency.toLowerCase(), voucherBonusFrom(cashback));
+  const charging = stripeStateOf(account, paymentsLivemode()) === "charging";
+  const state = moneyState(settings, { charges_enabled: charging, fee_hold: charging && account?.fee_hold === true }, null);
+  const config = await readMoneyConfig(admin);
+  const sale = vouchersOnSale(
+    state,
+    config.buying_paused,
+    credit_limit ? { outstandingCents: credit_limit.outstanding_cents, limitCents: credit_limit.limit_cents } : null,
+    catalog,
+  );
   const igRaw = (profileRes.data as { instagram_url?: unknown } | null)?.instagram_url;
   const instagram_url = typeof igRaw === "string" && igRaw.trim() ? igRaw.trim() : null;
   return json({
     ok: true,
     can_edit: canManage(access.role),
     cashback,
+    catalog,
+    ...sale,
     test_mode: !paymentsLivemode(),
     account: accountView(account),
     settings,

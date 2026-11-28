@@ -3,7 +3,8 @@
 // One line since MESITA-5124: every bill earns the one Cashback rate
 // (returning_bps); Welcome is a voucher. A VIP earns the same.
 import { assertEquals } from "jsr:@std/assert@1";
-import { CASHBACK_CAP_CENTS, CASHBACK_DEFAULTS, cashbackCents, cashbackLine, maxCashbackBps, readCashbackInput, voucherBonusFrom } from "./cashback.ts";
+import { CASHBACK_CAP_CENTS, CASHBACK_DEFAULTS, cashbackCents, cashbackLine, maxCashbackBps, packageRuleBroken, readCashbackInput, readCashbackRates, readCashbackRatesMany } from "./cashback.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 Deno.test("cashback: one line — every bill is Returning; Welcome and the VIP lines earn nothing new (MESITA-5124)", () => {
   assertEquals(cashbackLine(), "returning");
@@ -17,36 +18,48 @@ Deno.test("cashback: one line — every bill is Returning; Welcome and the VIP l
   assertEquals([CASHBACK_DEFAULTS.welcome_bps, CASHBACK_DEFAULTS.welcome_vip_bps, CASHBACK_DEFAULTS.returning_vip_bps], [0, 0, 0]);
 });
 
-Deno.test("cashback save: a Welcome rate an older console sends is ignored; every save writes Welcome 0 (MESITA-5124)", () => {
-  for (const welcome_bps of [1000, 2000, 500, "x", undefined]) {
-    const r = readCashbackInput({ welcome_bps, returning_bps: 500 });
-    assertEquals(r.ok && r.rates.welcome_bps, 0, `welcome_bps=${welcome_bps}`);
+const PKG = { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 };
+
+Deno.test("the package's fallback is the seed: cashback 5%, Welcome 50, Small 10, Medium 15, Big 50 (MESITA-5134)", () => {
+  const { returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps } = CASHBACK_DEFAULTS;
+  assertEquals({ returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps }, PKG);
+  assertEquals(packageRuleBroken(PKG), null);
+});
+
+Deno.test("package save: the whole package saves; a missing number keeps the saved one; Welcome and VIP cashback write 0 (MESITA-5134)", () => {
+  const r = readCashbackInput({ ...PKG, welcome_bps: 1000, cap_cents: 20000, visit_mechanism: "cashback", story_reward_cents: 2000 });
+  assertEquals(r.ok && r.rates, { ...PKG, welcome_bps: 0, returning_vip_bps: 0, welcome_vip_bps: 0 });
+  const partial = readCashbackInput({ big_bonus_bps: 4000 }, PKG);
+  assertEquals(partial.ok && partial.rates.big_bonus_bps, 4000);
+  assertEquals(partial.ok && partial.rates.medium_bonus_bps, 1500);
+  // Nothing saved yet reads the seed.
+  assertEquals(readCashbackInput({}).ok, true);
+  assertEquals(readCashbackInput({ ...PKG, welcome_vip_bps: 2000 }).ok, false);
+  assertEquals(readCashbackInput({ ...PKG, returning_vip_bps: 0, welcome_vip_bps: 0 }).ok, true);
+  assertEquals(readCashbackInput({ ...PKG, small_bonus_bps: "1000" }).ok, false);
+});
+
+Deno.test("package save: the ceilings and the ladder answer invalid_package naming the rule (MESITA-5134)", () => {
+  const cases: Array<[Record<string, number>, string]> = [
+    [{ returning_bps: 0 }, "Cashback must be between 1% and 10%."],
+    [{ returning_bps: 1100 }, "Cashback must be between 1% and 10%."],
+    [{ big_bonus_bps: 5100 }, "Big's bonus must be between 0% and 50%."],
+    [{ welcome_bonus_bps: -1 }, "Welcome's bonus must be between 0% and 50%."],
+    [{ returning_bps: 1000 }, "Cashback must be below Small's bonus (10%)."],
+    [{ welcome_bonus_bps: 500 }, "Welcome's bonus must be at least Small's (10%)."],
+    [{ medium_bonus_bps: 900 }, "Medium's bonus must be at least Small's (10%)."],
+    [{ big_bonus_bps: 1400 }, "Big's bonus must be at least Medium's (15%)."],
+    [{ small_bonus_bps: 1250 }, "Small's bonus must be a whole number of basis points."],
+  ];
+  for (const [patch, error] of cases) {
+    if (patch.small_bonus_bps === 1250) patch.small_bonus_bps = 1250.5;
+    const r = readCashbackInput({ ...PKG, ...patch });
+    assertEquals(r.ok ? null : [r.code, r.error], ["invalid_package", error], JSON.stringify(patch));
   }
-  assertEquals(readCashbackInput({ welcome_bps: 1000 }).ok, false, "the one rate is required");
-});
-
-Deno.test("cashback save: a non-zero VIP rate is refused; every save writes both VIP rates 0 (MESITA-5072)", () => {
-  const base = { welcome_bps: 1000, returning_bps: 500 };
-  assertEquals(readCashbackInput({ ...base, welcome_vip_bps: 2000 }).ok, false);
-  assertEquals(readCashbackInput({ ...base, returning_vip_bps: 1000 }).ok, false);
-  assertEquals(readCashbackInput({ ...base, returning_vip_bps: "0" }).ok, false);
-  const zero = readCashbackInput({ ...base, welcome_vip_bps: 0, returning_vip_bps: 0 });
-  assertEquals(zero.ok && [zero.rates.welcome_vip_bps, zero.rates.returning_vip_bps], [0, 0]);
-  const absent = readCashbackInput(base);
-  assertEquals(absent.ok && [absent.rates.welcome_vip_bps, absent.rates.returning_vip_bps], [0, 0]);
-  const story = readCashbackInput({ ...base, story_reward_cents: 2000 });
-  assertEquals(story.ok && "story_reward_cents" in story.rates, false);
-});
-
-Deno.test("cashback save: Returning 10% only where Small's bonus is +20% (MESITA-5072)", () => {
-  const top = { welcome_bps: 1000, returning_bps: 1000 };
-  assertEquals(readCashbackInput({ ...top, small_bonus_bps: 2000 }).ok, true);
-  assertEquals(readCashbackInput({ ...top, small_bonus_bps: 1000 }).ok, false);
-  assertEquals(readCashbackInput(top, { small_bonus_bps: 2000 }).ok, true, "the saved Small");
-  assertEquals(readCashbackInput(top, { small_bonus_bps: 1000 }).ok, false);
-  assertEquals(readCashbackInput({ ...top, small_bonus_bps: 1000 }, { small_bonus_bps: 2000 }).ok, false, "this save's Small wins");
-  assertEquals(readCashbackInput(top).ok, false, "an unknown Small never allows 10%");
-  assertEquals(readCashbackInput({ welcome_bps: 1000, returning_bps: 500 }, { small_bonus_bps: 1000 }).ok, true);
+  // At the edges: cashback 1% and just under Small; every bonus at +50%.
+  assertEquals(readCashbackInput({ ...PKG, returning_bps: 100 }).ok, true);
+  assertEquals(readCashbackInput({ ...PKG, returning_bps: 999 }).ok, true);
+  assertEquals(readCashbackInput({ returning_bps: 1000, welcome_bonus_bps: 5000, small_bonus_bps: 5000, medium_bonus_bps: 5000, big_bonus_bps: 5000 }).ok, true);
 });
 
 Deno.test("cashback: rate on the part, rounded down, capped", () => {
@@ -61,48 +74,29 @@ Deno.test("cashback: rate on the part, rounded down, capped", () => {
   assertEquals(cashbackCents(CASHBACK_DEFAULTS, "returning", 0), 0);
 });
 
-Deno.test("cashback: the one rate is Off, 5 or 10% (MESITA-4764, MESITA-5124)", () => {
-  assertEquals(readCashbackInput({ returning_bps: 1000, small_bonus_bps: 2000, cap_cents: 20000 }).ok, true);
-  assertEquals(readCashbackInput({ returning_bps: 0, cap_cents: 0 }).ok, true);
-  assertEquals(readCashbackInput({ returning_bps: 2000 }).ok, false);
-  assertEquals(readCashbackInput({ returning_bps: 1500 }).ok, false);
-  // An older console's cap is ignored, never stored (MESITA-4728).
-  const old = readCashbackInput({ returning_bps: 500, cap_cents: -1 });
-  assertEquals(old.ok && "cap_cents" in old.rates, false);
-  assertEquals(readCashbackInput({ returning_bps: 500 }).ok, true, "no cap to send");
-  // The retired VIP line's old field alone no longer passes for the rate.
-  assertEquals(readCashbackInput({ regular_bps: 500, cap_cents: 20000 }).ok, false);
-});
-
-Deno.test("voucher bonus: two picks per size; absent keeps the saved one (MESITA-4764)", () => {
-  const base = { welcome_bps: 1000, returning_bps: 500 };
-  const ok = readCashbackInput({ ...base, small_bonus_bps: 2000, medium_bonus_bps: 4000, big_bonus_bps: 6000 });
-  assertEquals(ok.ok && [ok.rates.small_bonus_bps, ok.rates.medium_bonus_bps, ok.rates.big_bonus_bps], [2000, 4000, 6000]);
-  assertEquals(readCashbackInput({ ...base, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 3000 }).ok, true);
-  for (const [f, v] of [["small_bonus_bps", 4000], ["medium_bonus_bps", 1000], ["big_bonus_bps", 4000], ["big_bonus_bps", 0], ["small_bonus_bps", "2000"]] as const) {
-    assertEquals(readCashbackInput({ ...base, [f]: v }).ok, false, `${f}=${v}`);
-  }
-  const absent = readCashbackInput(base);
-  assertEquals(absent.ok && "small_bonus_bps" in absent.rates, false);
-  assertEquals(voucherBonusFrom({ small_bonus_bps: 2000, medium_bonus_bps: 2000, big_bonus_bps: 6000 }), { voucher_200: 2000, voucher_1000: 2000, voucher_5000: 6000 });
-});
-
-Deno.test("voucher bonus: Welcome is +30% or +60%, the place's pick (MESITA-5124)", () => {
-  const base = { returning_bps: 500 };
-  for (const v of [3000, 6000]) {
-    const r = readCashbackInput({ ...base, welcome_bonus_bps: v });
-    assertEquals(r.ok && r.rates.welcome_bonus_bps, v);
-  }
-  for (const v of [0, 1000, 10000, "3000"]) assertEquals(readCashbackInput({ ...base, welcome_bonus_bps: v }).ok, false, `welcome_bonus_bps=${v}`);
-  assertEquals(CASHBACK_DEFAULTS.welcome_bonus_bps, 3000);
-  assertEquals(voucherBonusFrom({ welcome_bonus_bps: 6000 }), { voucher_welcome: 6000 });
-});
-
 // MESITA-5076: the column is gone; an older console's visit_mechanism is
 // ignored so the save still lands (a write naming it would fail).
 Deno.test("cashback save: a visit_mechanism an older console sends never reaches the write", () => {
-  const r = readCashbackInput({ welcome_bps: 1000, returning_bps: 500, visit_mechanism: "cashback" });
+  const r = readCashbackInput({ ...PKG, visit_mechanism: "cashback" });
   assertEquals(r.ok && "visit_mechanism" in r.rates, false);
+});
+
+// MESITA-5134: every reader reads the defaults row for every place, never a
+// place's own (parked) columns.
+Deno.test("readers: every place reads the package row; place_cashback_settings is never read", async () => {
+  const tables: string[] = [];
+  const row = { ...CASHBACK_DEFAULTS, big_bonus_bps: 4000 };
+  const admin = {
+    from: (table: string) => {
+      tables.push(table);
+      const chain = { select: () => chain, eq: () => chain, in: () => chain, maybeSingle: () => Promise.resolve({ data: row, error: null }) };
+      return chain;
+    },
+  } as unknown as SupabaseClient;
+  assertEquals((await readCashbackRates(admin, "a")).big_bonus_bps, 4000);
+  const many = await readCashbackRatesMany(admin, ["a", "b"]);
+  assertEquals([many.get("a")?.big_bonus_bps, many.get("b")?.big_bonus_bps], [4000, 4000]);
+  assertEquals([...new Set(tables)], ["cashback_defaults"]);
 });
 
 Deno.test("cashback: one bill earns MX$1,000 at most (MESITA-4831)", () => {

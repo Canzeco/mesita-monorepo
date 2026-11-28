@@ -115,6 +115,9 @@ export type Place = {
    *  account can charge, from the server; absent = no mark. list-catalog and
    *  list-places send it. */
   mesita_pay?: boolean;
+  /** MESITA-5134: the server's one Prepay flag for this row (offers on,
+   *  Stripe charging, not paused); false = no "Prepay N%". */
+  vouchers_on_sale?: boolean;
   /** The offer button's slides (MESITA-3467): the vouchers the place sells
    *  now; absent = no button. list-catalog and list-places send it. */
   offers?: {

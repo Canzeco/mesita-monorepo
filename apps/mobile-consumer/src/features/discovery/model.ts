@@ -1,6 +1,6 @@
 import { formatCompactCount, formatRating } from "@/generated/shared/lib/format";
 import { googleTypeEmoji } from "@/generated/shared/lib/google-type-emoji";
-import { STANDARD_BONUS, voucherPct, type OfferInput } from "@/generated/shared/lib/offers";
+import { prepayPreviewPct, type OfferInput } from "@/generated/shared/lib/offers";
 import { formatPlacePriceLevelSymbols } from "@/generated/shared/lib/place-price";
 import { computeOpenState } from "@/generated/shared/place-to-detail-helpers";
 
@@ -138,15 +138,13 @@ export function placeholderOf(p: Pick<CatalogPlace, "name" | "googleType">): Pla
 export type CardOffer = { key: "prepay" | "pay"; words: string; word: string; pct: number };
 
 /** The photo's offers, Prepay left and Pay right (the web's cardOfferBoxes,
- *  MESITA-5123): Medium's bonus where the place sells it, else the best
- *  standard voucher on sale; Pay is the highest cashback line. None for a
- *  Google-only row. */
+ *  MESITA-5123): "Prepay N%", N the bonus of the first voucher on sale in
+ *  the order Welcome → Medium → Small → Big (MESITA-5134); Pay is the
+ *  cashback rate. None for a Google-only row. */
 export function cardOffers(p: Pick<CatalogPlace, "offers" | "googleOnly">): CardOffer[] {
   const offers = p.googleOnly ? null : p.offers;
   if (!offers) return [];
-  const prepay = offers.sell.includes("voucher_1000")
-    ? voucherPct(offers, "voucher_1000")
-    : Math.max(0, ...Object.keys(STANDARD_BONUS).filter((k) => offers.sell.includes(k)).map((k) => voucherPct(offers, k)));
+  const prepay = prepayPreviewPct(offers);
   const pay = offers.cashback_pct ?? 0;
   return [
     ...(prepay > 0 ? [{ key: "prepay" as const, words: `Prepay ${prepay}%`, word: "Prepay", pct: prepay }] : []),

@@ -15,6 +15,8 @@
 //   bot PRs           Dependabot PRs open over 7 days (re-land the month's set under one issue)
 //   membership        cloud catalog_membership: not empty, enabled, one row per allowed Google type and no other (MESITA-4576),
 //                     each type's switch equal to the category gate's answer (MESITA-2974)
+//   offer numbers     cloud cashback_defaults (the package) vs the landing's OFFER_NUMBERS
+//                     (MESITA-5134): an Admin save the landing did not follow
 //
 // Exit 0: no finding outside scripts/pipeline-audit.accepted.json. Exit 1: an unaccepted
 // finding, or a check that could not run. Exit 2: bad usage. A check whose call fails reports
@@ -29,6 +31,7 @@
 import { dirname, fromFileUrl, join } from "@std/path";
 import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/google-type-super.ts";
 import { familiesForGoogleType } from "../supabase/supabase/functions/_shared/sourcing.ts";
+import { OFFER_NUMBERS } from "../apps/web-landing/src/lib/offer-numbers.ts";
 
 const repoRoot = dirname(dirname(fromFileUrl(import.meta.url)));
 
@@ -83,7 +86,7 @@ export type Io = {
 
 export type Finding = { code: string; detail: string };
 export type Unknown = { endpoint: string; status: number | null; permission: string; message: string };
-export type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership";
+export type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers";
 export type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown };
 
 export type Accepted = Record<string, { reason: string; until: string }>;
@@ -106,6 +109,7 @@ export const CHECK_OF: Record<string, CheckId> = {
   "PA-EF-DRIFT": "edge-functions",
   "PA-BOT-PR": "bot-prs",
   "PA-MEMBERSHIP-DRIFT": "catalog-membership",
+  "PA-OFFER-DRIFT": "offer-numbers",
 };
 
 // ── Reading ─────────────────────────────────────────────────────────────────
@@ -502,6 +506,45 @@ async function checkMembership(io: Io): Promise<Omit<CheckResult, "check">> {
   return { findings, notes: [] };
 }
 
+// ── The package vs the landing (MESITA-5134) ────────────────────────────────
+
+/** The read the offer-numbers check runs against the cloud. */
+export const OFFERS_SQL =
+  "select returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps from public.cashback_defaults where id";
+
+/** The landing constant's key for each cashback_defaults column. */
+export const OFFER_COLUMNS: Record<string, keyof typeof OFFER_NUMBERS> = {
+  returning_bps: "cashbackBps",
+  welcome_bonus_bps: "welcomeBonusBps",
+  small_bonus_bps: "smallBonusBps",
+  medium_bonus_bps: "mediumBonusBps",
+  big_bonus_bps: "bigBonusBps",
+};
+
+// One package for every place lives in the cashback_defaults row, which Admin › Offers saves
+// for every place at once; the landing prints the same five numbers from OFFER_NUMBERS
+// (apps/web-landing/src/lib/offer-numbers.ts), and its own test pins them to the seed only.
+// A save the landing did not follow is a promise the product no longer keeps.
+export async function checkOfferNumbers(io: Io, landing: Record<string, number> = OFFER_NUMBERS): Promise<Omit<CheckResult, "check">> {
+  const got = await io.sql(OFFERS_SQL);
+  if (!got.ok) {
+    throw new Blind({ endpoint: `supabase db query --linked "${OFFERS_SQL}"`, status: got.status, permission: NEEDS.membership, message: got.message });
+  }
+  if (!Array.isArray(got.data)) throw new Error("the cashback_defaults query did not return a JSON list");
+  const row = got.data[0] as Record<string, unknown> | undefined;
+  if (!row) {
+    return { findings: [{ code: "PA-OFFER-DRIFT:missing", detail: "the cloud has no cashback_defaults row: every reader falls back to the code's numbers; restore the row from the seed" }], notes: [] };
+  }
+  const off = Object.entries(OFFER_COLUMNS)
+    .filter(([col, key]) => Number(row[col]) !== landing[key])
+    .map(([col, key]) => `${col} ${String(row[col])} vs ${key} ${landing[key]}`);
+  if (off.length === 0) return { findings: [], notes: [] };
+  return {
+    findings: [{ code: "PA-OFFER-DRIFT:landing", detail: `the live package and the landing disagree (${off.join("; ")}): update apps/web-landing/src/lib/offer-numbers.ts and the seed, or undo the Admin save from cashback_defaults_history` }],
+    notes: [],
+  };
+}
+
 const CHECKS: [CheckId, (io: Io) => Promise<Omit<CheckResult, "check">>][] = [
   ["required-checks", checkRequired],
   ["merged-prs", checkMerged],
@@ -509,6 +552,7 @@ const CHECKS: [CheckId, (io: Io) => Promise<Omit<CheckResult, "check">>][] = [
   ["edge-functions", checkFunctions],
   ["bot-prs", checkBots],
   ["catalog-membership", checkMembership],
+  ["offer-numbers", (io) => checkOfferNumbers(io)],
 ];
 
 /** Read the accepted file. A malformed entry is a finding, never a silent acceptance. */

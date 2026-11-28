@@ -6,6 +6,7 @@ import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { MIN_CHARGE_CENTS, VOUCHER_CATALOG, voucherFeeCents } from "./money.ts";
 import type { AccountRow, PaymentSettings } from "./payments.ts";
+import { PREVIEW_ORDER, previewVoucher } from "./money-state.ts";
 import {
   basketUnits,
   buyRefusal,
@@ -19,6 +20,8 @@ import {
   openPurchaseRow,
   overCreditLimit,
   parseBasket,
+  priceChanged,
+  settledOverLimit,
   sameUnits,
   voucherMetadata,
 } from "./vouchers.ts";
@@ -55,19 +58,23 @@ const ACCOUNT: AccountRow = {
 
 const base = { settings: ALL_ON, account: ACCOUNT, livemode: false, currency: "mxn", paused: false, balance: null, welcomeUsed: false };
 
-Deno.test("every switched-on voucher sells: Welcome, Small, Medium, Big (MESITA-5124: Welcome is a voucher again; VIP stays off)", () => {
+Deno.test("every switched-on voucher sells, Welcome in Small's place: Welcome, Medium, Big (MESITA-5134; VIP stays off)", () => {
   const o = offerFrom(base);
-  assertEquals(o.sell, ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]);
-  assertEquals(o.unavailable, { voucher_vip: "off" });
+  assertEquals(o.sell, ["voucher_welcome", "voucher_1000", "voucher_5000"]);
+  assertEquals(o.unavailable, { voucher_vip: "off", voucher_200: "welcome_first" });
+  assertEquals([o.vouchers_on_sale, o.vouchers_paused, o.preview_voucher], [true, null, "voucher_welcome"]);
   assertEquals(o.test_mode, true);
   assertEquals(o.charges_enabled, true);
   assertEquals(o.mesita_pay, true);
   assertEquals("pay_cards" in o.vouchers, false);
-  assertEquals(o.catalog.voucher_200, { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 10800 });
-  // Welcome (MESITA-5124): MX$100 +30%, or +60% where the place picks it;
-  // its bonus in 3 hours. No Story (MESITA-4642) in the catalog.
-  assertEquals(o.catalog.voucher_welcome, { price_cents: 10000, bonus_cents: 3000, credit_cents: 13000, available_after_sec: 10800 });
-  assertEquals(offerFrom({ ...base, voucherBonus: { voucher_welcome: 6000 } }).catalog.voucher_welcome, { price_cents: 10000, bonus_cents: 6000, credit_cents: 16000, available_after_sec: 10800 });
+  // The package (MESITA-5134): Small MX$100 +10%, Medium MX$1,000 +15%,
+  // Big MX$10,000 +50%, Welcome MX$100 +50%; all in 3 hours.
+  assertEquals(o.catalog.voucher_200, { price_cents: 10000, bonus_cents: 1000, credit_cents: 11000, available_after_sec: 10800 });
+  assertEquals(o.catalog.voucher_1000, { price_cents: 100000, bonus_cents: 15000, credit_cents: 115000, available_after_sec: 10800 });
+  assertEquals(o.catalog.voucher_5000, { price_cents: 1000000, bonus_cents: 500000, credit_cents: 1500000, available_after_sec: 10800 });
+  assertEquals(o.catalog.voucher_welcome, { price_cents: 10000, bonus_cents: 5000, credit_cents: 15000, available_after_sec: 10800 });
+  // The live package row's numbers win over the fallback.
+  assertEquals(offerFrom({ ...base, voucherBonus: { voucher_welcome: 3000 } }).catalog.voucher_welcome.credit_cents, 13000);
   assertEquals("voucher_story" in o.catalog, false);
 });
 
@@ -84,6 +91,7 @@ Deno.test("paused stops every sale; Welcome once; an account from the other univ
   assertEquals(offerFrom({ ...base, paused: true }).unavailable.voucher_200, "paused");
   const used = offerFrom({ ...base, welcomeUsed: true });
   assertEquals(used.sell, ["voucher_200", "voucher_1000", "voucher_5000"]);
+  assertEquals(used.preview_voucher, "voucher_1000");
   // One Welcome per guest per place (MESITA-5124: "just one").
   assertEquals(used.unavailable.voucher_welcome, "used");
   assertEquals(buyRefusal(used, "voucher_welcome", ACCOUNT)?.code, "welcome_used");
@@ -107,7 +115,7 @@ Deno.test("Story is retired (MESITA-4641): a basket naming it is refused with vo
 Deno.test("VIP is retired as a voucher (MESITA-4698); Welcome sells again, one a basket (MESITA-5124)", () => {
   const vip = parseBasket({ voucher: "voucher_vip" });
   assertEquals(vip.ok ? null : vip.code, "voucher_retired");
-  assertEquals(parseBasket({ voucher: "voucher_welcome" }), { ok: true, items: [{ voucher: "voucher_welcome", qty: 1 }] });
+  assertEquals(parseBasket({ voucher: "voucher_welcome" }), { ok: true, items: [{ voucher: "voucher_welcome", qty: 1, expected: null }] });
   // One Welcome a basket: it is once per guest per place.
   assertEquals(parseBasket({ items: [{ voucher: "voucher_welcome", qty: 2 }] }).ok, false);
   // One VIP a basket: it is one each new visit.
@@ -166,7 +174,10 @@ Deno.test("VIP is one each new visit (MESITA-4640)", () => {
 
 Deno.test("buyRefusal: codes for every closed door, null for an open one", () => {
   const o = offerFrom(base);
-  assertEquals(buyRefusal(o, "voucher_200", ACCOUNT), null);
+  // Welcome unbought: Small answers welcome_first (MESITA-5134).
+  assertEquals(buyRefusal(o, "voucher_200", ACCOUNT)?.code, "welcome_first");
+  assertEquals(buyRefusal(o, "voucher_200", ACCOUNT)?.error, "Your first one here is Welcome: +50%.");
+  assertEquals(buyRefusal(offerFrom({ ...base, welcomeUsed: true }), "voucher_200", ACCOUNT), null);
   assertEquals(buyRefusal(o, "voucher_5000", ACCOUNT), null);
   assertEquals(buyRefusal(offerFrom({ ...base, paused: true }), "voucher_200", ACCOUNT)?.code, "paused");
   // Welcome is off sale (MESITA-4698): never null.
@@ -174,10 +185,14 @@ Deno.test("buyRefusal: codes for every closed door, null for an open one", () =>
   assertEquals(buyRefusal(offerFrom({ ...base, account: null }), "voucher_200", null)?.code, "no_account");
   const off = offerFrom({ ...base, settings: { ...ALL_ON, voucher_200: false } });
   assertEquals(buyRefusal(off, "voucher_200", ACCOUNT)?.code, "not_available");
+  // Welcome switched off here: Small sells as usual (each offer its own switch).
+  const noWelcome = offerFrom({ ...base, settings: { ...ALL_ON, voucher_welcome: false } });
+  assertEquals(buyRefusal(noWelcome, "voucher_200", ACCOUNT), null);
+  assertEquals(noWelcome.preview_voucher, "voucher_1000");
   // The place sells in pesos; a US account settles in dollars.
   const us = { ...ACCOUNT, account_country: "US" };
-  assertEquals(buyRefusal(offerFrom({ ...base, account: us }), "voucher_200", us)?.code, "currency_mismatch");
-  assertEquals(buyRefusal(offerFrom({ ...base, currency: "usd" }), "voucher_200", ACCOUNT)?.code, "currency_mismatch");
+  assertEquals(buyRefusal(offerFrom({ ...base, account: us }), "voucher_5000", us)?.code, "currency_mismatch");
+  assertEquals(buyRefusal(offerFrom({ ...base, currency: "usd" }), "voucher_5000", ACCOUNT)?.code, "currency_mismatch");
   // Every sellable price clears Stripe's minimum.
   for (const k of o.sell) assertEquals(CATALOG_LINES[k].price_cents >= MIN_CHARGE_CENTS.mxn, true);
 });
@@ -186,6 +201,8 @@ type Fake = {
   admin: SupabaseClient;
   inserts: Array<Record<string, unknown>>;
   updates: Array<{ patch: Record<string, unknown>; eq: Record<string, unknown> }>;
+  /** wallet_open_purchase's calls (MESITA-5134). */
+  opens: Array<Record<string, unknown>>;
 };
 
 /** A wallet_purchases table of one insert and its updates; the place's
@@ -203,12 +220,22 @@ function fakeAdmin(opts: {
   limit?: number | null;
   /** The place's saved offers row (MESITA-4764); undefined = none, the defaults. */
   rates?: Record<string, number> | null;
+  /** wallet_open_purchase's answer; undefined = ok with ROW. */
+  open?: Record<string, unknown>;
+  openError?: { code: string; message: string };
 }): Fake {
   const inserts: Fake["inserts"] = [];
   const updates: Fake["updates"] = [];
+  const opens: Fake["opens"] = [];
   const admin = {
-    rpc: (name: string) => {
+    rpc: (name: string, args: Record<string, unknown>) => {
       if (name === "place_credit_limit") return Promise.resolve({ data: opts.limit === undefined ? LIMIT : opts.limit, error: null });
+      if (name === "wallet_open_purchase") {
+        // MESITA-5134: the check and the rows in one locked call.
+        opens.push(args);
+        if (opts.openError) return Promise.resolve({ data: null, error: opts.openError });
+        return Promise.resolve({ data: opts.open ?? { ok: true, purchase_id: ROW }, error: null });
+      }
       assertEquals(name, "wallet_place_outstanding");
       return Promise.resolve({ data: opts.outstanding ?? 0, error: null });
     },
@@ -256,7 +283,7 @@ function fakeAdmin(opts: {
       };
     },
   } as unknown as SupabaseClient;
-  return { admin, inserts, updates };
+  return { admin, inserts, updates, opens };
 }
 
 const BUY = {
@@ -272,77 +299,134 @@ const BUY = {
   nowSec: 1_000_000,
 };
 
-Deno.test("a buy opens one `opening` row under the request_id with the price, bonus, fee and account", async () => {
+Deno.test("a buy opens one `opening` row under the request_id with the price, bonus, fee and account, in one locked call", async () => {
   const fake = fakeAdmin({});
   const r = await openPurchaseRow(fake.admin, BUY);
   assertEquals(r, { ok: true, duplicate: false, purchaseId: ROW });
-  assertEquals(fake.inserts.length, 1);
-  const row = fake.inserts[0];
-  assertEquals(row.status, "opening");
-  assertEquals(row.request_id, REQUEST);
-  assertEquals(row.stripe_account_id, "acct_place");
-  assertEquals(row.amount_cents, 20000);
-  assertEquals(row.bonus_cents, 2000);
-  assertEquals(row.application_fee_cents, voucherFeeCents("voucher_200"));
-  assertEquals(row.voucher, "voucher_200");
-  assertEquals(row.livemode, false);
+  assertEquals(fake.opens.length, 1);
+  assertEquals(fake.inserts.length, 0, "the rows are written by wallet_open_purchase, never by a bare insert");
+  const lead = fake.opens[0].p_lead as Record<string, unknown>;
+  assertEquals(lead.request_id, REQUEST);
+  assertEquals(lead.stripe_account_id, "acct_place");
+  assertEquals(lead.amount_cents, 10000);
+  assertEquals(lead.bonus_cents, 1000);
+  assertEquals(lead.application_fee_cents, voucherFeeCents("voucher_200"));
+  assertEquals(lead.voucher, "voucher_200");
+  assertEquals(lead.livemode, false);
+  assertEquals(lead.pay_source, "card");
+  assertEquals(fake.opens[0].p_followers, []);
+  assertEquals(fake.opens[0].p_limit_cents, LIMIT);
 });
 
-Deno.test("any other insert error is thrown, so the EF answers 500 and nothing reaches Stripe", async () => {
-  const fake = fakeAdmin({ insertError: { code: "42501", message: "denied" } });
-  await assertRejects(() => openPurchaseRow(fake.admin, BUY), Error, "purchase_insert");
+Deno.test("wallet_open_purchase's answers: duplicate resumes, place_cap refuses, welcome_used on a follower, an error throws", async () => {
+  assertEquals(await openPurchaseRow(fakeAdmin({ open: { ok: false, code: "duplicate" } }).admin, BUY), { ok: true, duplicate: true });
+  const cap = await openPurchaseRow(fakeAdmin({ open: { ok: false, code: "place_cap" } }).admin, BUY);
+  assertEquals(cap.ok === false && [cap.code, cap.error], ["place_cap", "Vouchers here are paused right now."]);
+  const used = await openPurchaseRow(fakeAdmin({ open: { ok: false, code: "welcome_used" } }).admin, { ...BUY, voucher: "voucher_welcome", followers: ["voucher_1000"] });
+  assertEquals(used.ok === false && used.code, "welcome_used");
+  await assertRejects(() => openPurchaseRow(fakeAdmin({ openError: { code: "42501", message: "denied" } }).admin, BUY), Error, "wallet_open_purchase");
 });
 
-// ── MESITA-3947: the Credits Limit; MESITA-3305 ─────────────────
+// ── MESITA-3947: the Credits Limit; MESITA-5134: money in flight ─────────
 
-Deno.test("place_cap: a buy that would take the place past its Credits Limit is refused, in test and live alike", async () => {
-  // MX$99,900 outstanding + MX$220 of credit from a MX$200 Small = MX$100,120.
+Deno.test("place_cap: a buy that would take the place past its Credits Limit is refused before the locked call, in test and live alike", async () => {
+  // MX$99,900 outstanding + MX$110 of credit from a MX$100 Small = MX$100,010.
   for (const livemode of [false, true]) {
     const fake = fakeAdmin({ outstanding: 99_900_00 });
     const r = await openPurchaseRow(fake.admin, { ...BUY, livemode });
     assertEquals(r.ok === false && r.code, "place_cap");
-    assertEquals(fake.inserts.length, 0);
+    assertEquals(fake.opens.length, 0);
   }
   assertEquals(overCreditLimit(99_900_00, "voucher_200", LIMIT), true);
-  assertEquals(overCreditLimit(99_780_00, "voucher_200", LIMIT), false);
+  assertEquals(overCreditLimit(99_890_00, "voucher_200", LIMIT), false);
 });
 
-Deno.test("Credits Limit: landing exactly on the limit sells; a place's own limit binds; no limit refuses", async () => {
-  // MX$220 of credit lands exactly on the limit: allowed (over, not at).
-  assertEquals(overCreditLimit(LIMIT - 220_00, "voucher_200", LIMIT), false);
-  assertEquals(overCreditLimit(LIMIT - 219_00, "voucher_200", LIMIT), true);
-  // A place's own MX$500 limit, nothing owed yet: one Small sells, Big does not.
-  const own = fakeAdmin({ limit: 500_00 });
-  assertEquals((await openPurchaseRow(own.admin, BUY)).ok, true);
-  const big = fakeAdmin({ limit: 500_00 });
-  const r = await openPurchaseRow(big.admin, { ...BUY, voucher: "voucher_1000" });
+Deno.test("Credits Limit at MX$50,000: three unspent Bigs leave room for no fourth; landing exactly on the limit sells; no limit refuses", async () => {
+  const MX50K = 50_000_00;
+  // One Big is MX$15,000 of credit.
+  assertEquals(overCreditLimit(0, "voucher_5000", MX50K), false);
+  assertEquals(overCreditLimit(3 * 15_000_00, "voucher_5000", MX50K), true);
+  assertEquals(overCreditLimit(3 * 15_000_00, "voucher_1000", MX50K), false, "MX$5,000 of room: a Medium still fits");
+  assertEquals(overCreditLimit(MX50K - 110_00, "voucher_200", MX50K), false);
+  assertEquals(overCreditLimit(MX50K - 109_00, "voucher_200", MX50K), true);
+  const big = fakeAdmin({ limit: MX50K, outstanding: 3 * 15_000_00 });
+  const r = await openPurchaseRow(big.admin, { ...BUY, voucher: "voucher_5000" });
   assertEquals(r.ok === false && r.code, "place_cap");
-  // A currency without a default: fail closed.
   assertEquals(overCreditLimit(0, "voucher_200", null), true);
-  // A limit of 0 stops every sale.
   assertEquals(overCreditLimit(0, "voucher_200", 0), true);
-  // USD: US$20 Small gives US$22 of credit against US$10,000.
-  assertEquals(overCreditLimit(10_000_00 - 22_00, "voucher_200", 10_000_00, "usd"), false);
-  assertEquals(overCreditLimit(10_000_00 - 21_00, "voucher_200", 10_000_00, "usd"), true);
+  // USD: a US$5 Small gives US$5.50 of credit.
+  assertEquals(overCreditLimit(10_000_00 - 5_50, "voucher_200", 10_000_00, "usd"), false);
+  assertEquals(overCreditLimit(10_000_00 - 5_49, "voucher_200", 10_000_00, "usd"), true);
+  // Settlement: over the limit is kept and logged (MESITA-5134).
+  assertEquals(settledOverLimit(MX50K + 1, MX50K), true);
+  assertEquals(settledOverLimit(MX50K, MX50K), false);
+  assertEquals(settledOverLimit(1, null), false);
 });
 
 Deno.test("the mark (MESITA-3408) is taken before the pause, so it matches the list rows", () => {
-  // Pay by phone off, so only a voucher can light the mark.
   const onlySmall: PaymentSettings = { ...ALL_ON, pay_cards: false, voucher_welcome: false, voucher_1000: false, voucher_5000: false, voucher_vip: false };
   assertEquals(offerFrom({ ...base, settings: onlySmall }).mesita_pay, true);
   assertEquals(offerFrom({ ...base, settings: onlySmall, paused: true }).mesita_pay, true);
-  // Welcome alone lights it: it is a voucher again (MESITA-5124).
   const onlyWelcome: PaymentSettings = { ...onlySmall, voucher_200: false, voucher_welcome: true };
   assertEquals(offerFrom({ ...base, settings: onlyWelcome }).mesita_pay, true);
-  // Nothing on: no mark.
   const nothing: PaymentSettings = { ...onlySmall, voucher_200: false };
   assertEquals(offerFrom({ ...base, settings: nothing }).mesita_pay, false);
 });
 
+// ── MESITA-5134: one Prepay flag, each voucher its own switch ─────────────
+
+Deno.test("vouchers_on_sale: a voucher switched on and Stripe charging; Cashback alone never; why not, in one word", () => {
+  const none: PaymentSettings = { ...ALL_ON, voucher_welcome: false, voucher_200: false, voucher_1000: false, voucher_5000: false };
+  const only = (k: keyof PaymentSettings): PaymentSettings => ({ ...none, [k]: true });
+  for (const k of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const) {
+    assertEquals(offerFrom({ ...base, settings: only(k) }).vouchers_on_sale, true, k);
+  }
+  // Each voucher sells without Cashback (loyalty_cards is Cashback's switch only).
+  assertEquals(offerFrom({ ...base, settings: { ...only("voucher_1000"), loyalty_cards: false } }).sell, ["voucher_1000"]);
+  const o = offerFrom({ ...base, settings: { ...none, loyalty_cards: true } });
+  assertEquals([o.vouchers_on_sale, o.vouchers_paused, o.preview_voucher], [false, "off", null]);
+  assertEquals(offerFrom({ ...base, account: null }).vouchers_paused, "stripe");
+  assertEquals(offerFrom({ ...base, paused: true }).vouchers_paused, "paused");
+  // The Credits Limit: the cheapest voucher on sale no longer fits.
+  assertEquals(offerFrom({ ...base, room: { outstandingCents: 50_000_00 - 100_00, limitCents: 50_000_00 } }).vouchers_paused, "limit");
+  assertEquals(offerFrom({ ...base, room: { outstandingCents: 50_000_00 - 150_00, limitCents: 50_000_00 } }).vouchers_on_sale, true);
+  assertEquals(offerFrom({ ...base, room: { outstandingCents: 0, limitCents: null } }).vouchers_paused, "limit");
+  // A failed room read keeps the page offering (the buy door re-checks).
+  assertEquals(offerFrom({ ...base, room: null }).vouchers_on_sale, true);
+});
+
+Deno.test("the preview order is Welcome, Medium, Small, Big: the first on sale", () => {
+  assertEquals(PREVIEW_ORDER, ["voucher_welcome", "voucher_1000", "voucher_200", "voucher_5000"]);
+  assertEquals(previewVoucher(["voucher_200", "voucher_1000", "voucher_5000"]), "voucher_1000");
+  assertEquals(previewVoucher(["voucher_5000", "voucher_200"]), "voucher_200");
+  assertEquals(previewVoucher(["voucher_5000"]), "voucher_5000");
+  assertEquals(previewVoucher(["voucher_vip"]), null);
+  assertEquals(previewVoucher([]), null);
+});
+
+Deno.test("priceChanged: every line's expected_cents must be today's price and credit; else the current lines", () => {
+  const lines = offerFrom(base).catalog;
+  const big = { price_cents: 1_000_000, credit_cents: 1_500_000 };
+  assertEquals(priceChanged([{ voucher: "voucher_5000", qty: 1, expected: big }], lines), null);
+  // An old bundle that still shows Big at MX$5,000 +30%.
+  const stale = priceChanged([{ voucher: "voucher_5000", qty: 1, expected: { price_cents: 500_000, credit_cents: 650_000 } }], lines);
+  assertEquals(stale, [{ voucher: "voucher_5000", qty: 1, price_cents: 1_000_000, bonus_cents: 500_000, credit_cents: 1_500_000 }]);
+  // No expected_cents at all counts as changed; a changed bonus alone too.
+  assertEquals(priceChanged([{ voucher: "voucher_1000", qty: 2 }], lines)?.length, 1);
+  assertEquals(priceChanged([{ voucher: "voucher_1000", qty: 1, expected: { price_cents: 100_000, credit_cents: 120_000 } }], lines) !== null, true);
+  // The body's shape: expected_cents on each item, or beside the old voucher field.
+  const parsed = parseBasket({ items: [{ voucher: "voucher_1000", qty: 2, expected_cents: { price_cents: 100_000, credit_cents: 115_000 } }] });
+  assertEquals(parsed.ok && parsed.items, [{ voucher: "voucher_1000", qty: 2, expected: { price_cents: 100_000, credit_cents: 115_000 } }]);
+  const single = parseBasket({ voucher: "voucher_welcome", expected_cents: { price_cents: 10_000, credit_cents: 15_000 } });
+  assertEquals(single.ok && priceChanged(single.items, lines), null);
+  const junk = parseBasket({ items: [{ voucher: "voucher_1000", qty: 1, expected_cents: { price_cents: "100000" } }] });
+  assertEquals(junk.ok && junk.items[0].expected, null);
+});
+
 // ── The basket (MESITA-3841) ───────────────────────────────────────────────
 
-Deno.test("parseBasket: the old voucher field is a basket of one; items need known keys, qty 1..5, one Welcome / VIP, no key twice", () => {
-  assertEquals(parseBasket({ voucher: "voucher_200" }), { ok: true, items: [{ voucher: "voucher_200", qty: 1 }] });
+Deno.test("parseBasket: the old voucher field is a basket of one; qty 1..5; one Welcome, VIP and Big (MESITA-5134); no key twice", () => {
+  assertEquals(parseBasket({ voucher: "voucher_200" }), { ok: true, items: [{ voucher: "voucher_200", qty: 1, expected: null }] });
   assertEquals(parseBasket({ items: [{ voucher: "voucher_200", qty: 2 }, { voucher: "voucher_1000", qty: 1 }] }).ok, true);
   assertEquals(parseBasket({ voucher: "bogus" }).ok, false);
   assertEquals(parseBasket({ items: [] }).ok, false);
@@ -350,8 +434,10 @@ Deno.test("parseBasket: the old voucher field is a basket of one; items need kno
   assertEquals(parseBasket({ items: [{ voucher: "voucher_200", qty: 0 }] }).ok, false);
   assertEquals(parseBasket({ items: [{ voucher: "voucher_200", qty: 1.5 }] }).ok, false);
   assertEquals(parseBasket({ items: [{ voucher: "voucher_welcome", qty: 2 }] }).ok, false);
-  // On sale again (MESITA-5124), one a basket.
-  assertEquals(parseBasket({ items: [{ voucher: "voucher_welcome", qty: 1 }, { voucher: "voucher_200", qty: 2 }] }).ok, true);
+  // One Big per purchase.
+  const twoBigs = parseBasket({ items: [{ voucher: "voucher_5000", qty: 2 }] });
+  assertEquals(twoBigs.ok ? null : twoBigs.error, "qty must be a whole number from 1 to 1");
+  assertEquals(parseBasket({ items: [{ voucher: "voucher_5000", qty: 1 }, { voucher: "voucher_1000", qty: 5 }] }).ok, true);
   assertEquals(parseBasket({ items: [{ voucher: "voucher_vip", qty: 2 }] }).ok, false);
   assertEquals(parseBasket({ items: [{ voucher: "voucher_200", qty: 1 }, { voucher: "voucher_200", qty: 1 }] }).ok, false);
   assertEquals(parseBasket({ items: [{ voucher: "nope", qty: 1 }] }).ok, false);
@@ -360,7 +446,6 @@ Deno.test("parseBasket: the old voucher field is a basket of one; items need kno
 Deno.test("basketUnits: one unit per row, Welcome then VIP leads; sameUnits compares baskets as multisets", () => {
   const units = basketUnits([{ voucher: "voucher_200", qty: 2 }, { voucher: "voucher_vip", qty: 1 }, { voucher: "voucher_1000", qty: 1 }]);
   assertEquals(units, ["voucher_vip", "voucher_200", "voucher_200", "voucher_1000"]);
-  // Welcome leads, then VIP, then the sizes (MESITA-4645).
   const both = basketUnits([{ voucher: "voucher_vip", qty: 1 }, { voucher: "voucher_200", qty: 1 }, { voucher: "voucher_welcome", qty: 1 }]);
   assertEquals(both, ["voucher_welcome", "voucher_vip", "voucher_200"]);
   assertEquals(sameUnits(["voucher_200", "voucher_1000"], ["voucher_1000", "voucher_200"]), true);
@@ -369,34 +454,29 @@ Deno.test("basketUnits: one unit per row, Welcome then VIP leads; sameUnits comp
 });
 
 Deno.test("the Credits Limit counts the whole basket's credit", () => {
-  // 2× Small (MX$220 credit each) + Medium (MX$1,200): MX$1,640.
+  // 2× Small (MX$110 credit each) + Medium (MX$1,150): MX$1,370.
   const basket = ["voucher_200", "voucher_200", "voucher_1000"] as const;
-  assertEquals(overCreditLimit(LIMIT - 1_640_00, basket, LIMIT), false);
-  assertEquals(overCreditLimit(LIMIT - 1_639_00, basket, LIMIT), true);
+  assertEquals(overCreditLimit(LIMIT - 1_370_00, basket, LIMIT), false);
+  assertEquals(overCreditLimit(LIMIT - 1_369_00, basket, LIMIT), true);
 });
 
-Deno.test("a basket's rows: the lead under the request_id, one follower row per other unit pointing to it, no request_id", async () => {
+Deno.test("a basket's rows: the lead under the request_id, one follower per other unit, all in the one locked call", async () => {
   const fake = fakeAdmin({});
   const r = await openPurchaseRow(fake.admin, { ...BUY, followers: ["voucher_200", "voucher_1000"] });
   assertEquals(r, { ok: true, duplicate: false, purchaseId: ROW });
-  assertEquals(fake.inserts.length, 2);
-  assertEquals(fake.inserts[0].request_id, REQUEST);
-  const followers = fake.inserts[1] as unknown as Array<Record<string, unknown>>;
-  assertEquals(followers.map((f) => [f.voucher, f.amount_cents, f.bonus_cents, f.basket_lead_id, f.status, "request_id" in f]), [
-    ["voucher_200", 20000, 2000, ROW, "opening", false],
-    ["voucher_1000", 100000, 20000, ROW, "opening", false],
+  assertEquals(fake.opens.length, 1);
+  const followers = fake.opens[0].p_followers as Array<Record<string, unknown>>;
+  assertEquals(followers.map((f) => [f.voucher, f.amount_cents, f.bonus_cents, "request_id" in f]), [
+    ["voucher_200", 10000, 1000, false],
+    ["voucher_1000", 100000, 15000, false],
   ]);
 });
 
-Deno.test("a basket the Credits Limit refuses writes no row; a follower the database refuses fails the lead (all or nothing)", async () => {
+Deno.test("a basket the Credits Limit refuses opens nothing", async () => {
   const capped = fakeAdmin({ outstanding: LIMIT - 200_00 });
   const r = await openPurchaseRow(capped.admin, { ...BUY, followers: ["voucher_200"] });
   assertEquals(r.ok === false && r.code, "place_cap");
-  assertEquals(capped.inserts.length, 0);
-
-  const broken = fakeAdmin({ followerError: { code: "XX000", message: "boom" } });
-  await assertRejects(() => openPurchaseRow(broken.admin, { ...BUY, followers: ["voucher_200"] }), Error, "basket_insert");
-  assertEquals(broken.updates.map((u) => [u.patch.status, u.patch.stripe_error, u.eq]), [["failed", "basket_write", { id: ROW, status: "opening" }]]);
+  assertEquals(capped.opens.length, 0);
 });
 
 Deno.test("a basket's metadata names the lead and carries the sums; a single voucher's is unchanged", () => {
@@ -407,13 +487,13 @@ Deno.test("a basket's metadata names the lead and carries the sums; a single vou
     place_id: PLACE,
     consumer_id: GUEST,
     voucher: "voucher_200",
-    amount_cents: "20000",
-    bonus_cents: "2000",
+    amount_cents: "10000",
+    bonus_cents: "1000",
   });
   const many = voucherMetadata({ purchaseId: ROW, placeId: PLACE, consumerId: GUEST, voucher: "voucher_200", followers: ["voucher_200", "voucher_1000"] });
   assertEquals(many.purchase_id, ROW);
-  assertEquals(many.amount_cents, "140000");
-  assertEquals(many.bonus_cents, "24000");
+  assertEquals(many.amount_cents, "120000");
+  assertEquals(many.bonus_cents, "17000");
   assertEquals(many.basket, "3");
   assertEquals(many.basket_items, "voucher_200x2,voucher_1000x1");
 });
@@ -433,17 +513,19 @@ Deno.test("list rows: guestSell drops Welcome used here and a per-visit voucher 
     ],
     [{ place_id: "c" }, { place_id: "d" }],
   );
-  // a: a Story bought before MESITA-4642 blocks nothing.
-  assertEquals(guestSell(sell, blocks.get("a")), [...sell]);
+  // a: a Story bought before MESITA-4642 blocks nothing; Welcome unbought
+  // stands in Small's place (MESITA-5134).
+  const noSmall = sell.filter((k) => k !== "voucher_200");
+  assertEquals(guestSell(sell, blocks.get("a")), noSmall);
   // b: one VIP, no visit yet: spent until the guest pays a bill here.
-  assertEquals(guestSell(sell, blocks.get("b")), ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]);
+  assertEquals(guestSell(sell, blocks.get("b")), ["voucher_welcome", "voucher_1000", "voucher_5000"]);
   // e: Welcome bought here; VIP still open (no VIP bought).
   assertEquals(guestSell(sell, blocks.get("e")), ["voucher_200", "voucher_1000", "voucher_5000", "voucher_vip"]);
   // c: two VIPs, one visit: spent.
   assertEquals(blocks.get("c")?.perVisitUsed.voucher_vip, true);
   // d: a visit and no purchase: nothing blocked, no entry.
   assertEquals(blocks.has("d"), false);
-  assertEquals(guestSell(sell, blocks.get("d")), [...sell]);
+  assertEquals(guestSell(sell, blocks.get("d")), noSmall);
   // Same answer as the place screen's offer for every place.
   for (const id of ["a", "b", "c", "d", "e"]) {
     const g = blocks.get(id);

@@ -1,0 +1,179 @@
+-- MESITA-5134 — one package for every place, each offer its own switch.
+-- The numbers live once, in cashback_defaults (cashback 5%, Welcome +50%,
+-- Small +10%, Medium +15%, Big +50%) under the credits agreement v2's
+-- ceilings and the ladder; every reader reads that row for every place; each
+-- save is logged; Cashback (loyalty_cards) and each voucher need a charging
+-- Stripe account and a signed agreement; a re-sign keeps the switches; the
+-- Credits Limit counts money in flight under one lock; ranking counts only
+-- what a place offers.
+
+begin;
+
+create extension if not exists pgtap with schema public;
+
+select plan(33);
+
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5134'), ('00000000-0000-4000-8000-0000000a5134');
+insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5134');
+
+-- ━━━ The seed and the rules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+select is(
+  (select (returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps)::text from public.cashback_defaults where id),
+  '(500,5000,1000,1500,5000)', 'the package: cashback 5%, Welcome +50%, Small +10%, Medium +15%, Big +50%');
+select is(
+  (select (column_default)::text from information_schema.columns
+    where table_schema = 'public' and table_name = 'cashback_defaults' and column_name = 'medium_bonus_bps'),
+  '1500', 'a fresh row seeds the package');
+
+select lives_ok(
+  $$update public.cashback_defaults set returning_bps = 100, small_bonus_bps = 1000, medium_bonus_bps = 1000, big_bonus_bps = 5000, welcome_bonus_bps = 5000 where id$$,
+  'values inside the ceilings and the ladder save');
+select throws_ok($$update public.cashback_defaults set returning_bps = 0 where id$$, '23514', null, 'cashback below 1% is refused (0% would print "0% back")');
+select throws_ok($$update public.cashback_defaults set returning_bps = 1100, small_bonus_bps = 2000 where id$$, '23514', null, 'cashback above 10% is refused');
+select throws_ok($$update public.cashback_defaults set big_bonus_bps = 5100 where id$$, '23514', null, 'a bonus above +50% is refused');
+select throws_ok($$update public.cashback_defaults set returning_bps = 1000 where id$$, '23514', null, 'cashback at Small''s bonus is refused: Prepay always beats Pay');
+select throws_ok($$update public.cashback_defaults set welcome_bonus_bps = 500 where id$$, '23514', null, 'Welcome below Small is refused');
+select throws_ok($$update public.cashback_defaults set medium_bonus_bps = 900 where id$$, '23514', null, 'Medium below Small is refused');
+select throws_ok($$update public.cashback_defaults set big_bonus_bps = 900 where id$$, '23514', null, 'Big below Medium is refused');
+
+-- ━━━ History ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+update public.cashback_defaults set returning_bps = 500, updated_by = 'pato@probe' where id;
+select is(
+  (select (old_row ->> 'returning_bps') || '>' || (new_row ->> 'returning_bps') || ':' || changed_by
+     from public.cashback_defaults_history order by id desc limit 1),
+  '100>500:pato@probe', 'a save writes the old row, the new row and who, in its own statement');
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.cashback_defaults_history'::regclass)
+  and not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'cashback_defaults_history')
+  and not has_table_privilege('anon', 'public.cashback_defaults_history', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.cashback_defaults_history', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.cashback_defaults_history', 'INSERT'),
+  'the history is EF-only: RLS on, no policy, no client grant');
+select ok(exists (select 1 from public.admin_reset_preserve where table_name = 'cashback_defaults_history'),
+  'a database reset keeps the history');
+
+-- ━━━ Every reader reads the package ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+insert into public.place_profiles (id, google_name, family_keys, enrichment_sources, lat, lng, google_stars_overall, google_review_count, business_state) values
+  ('00000000-0000-4000-8000-000000015134', 'Package On',  array['tacos'], '{}'::jsonb, 25.700, -100.30, 4.5, 100, 'OPERATIONAL'),
+  ('00000000-0000-4000-8000-000000025134', 'Package Off', array['tacos'], '{}'::jsonb, 25.670, -100.30, 4.5, 100, 'OPERATIONAL');
+insert into public.places (id, slug, state, content_state, currency) values
+  ('00000000-0000-4000-8000-000000015134', 'mesita-5134-on', 'active', 'ready', 'MXN'),
+  ('00000000-0000-4000-8000-000000025134', 'mesita-5134-off', 'active', 'ready', 'MXN');
+update public.places set content_state = 'generating' where id::text not like '00000000-0000-4000-8000-0000000_5134';
+-- A parked place row that says 10%: never read.
+insert into public.place_cashback_settings (place_id, returning_bps, small_bonus_bps)
+values ('00000000-0000-4000-8000-000000015134', 1000, 2000);
+
+select is((select returning_bps from public.place_cashback_rates('00000000-0000-4000-8000-000000015134')), 500,
+  'a place with its own parked row reads the package');
+select is((select returning_bps from public.place_cashback_rates('00000000-0000-4000-8000-0000000e5134')), 500,
+  'any place reads the package');
+select is(
+  (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosrc ~ 'place_cashback_settings'),
+  0, 'no SQL function reads the parked place columns');
+
+-- ━━━ Each offer needs Stripe and the agreement ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
+values ('00000000-0000-4000-8000-000000015134', '00000000-0000-4000-8000-0000000f5134', 'owner', 'draft-2026-11', repeat('0', 64));
+insert into public.place_payment_settings (place_id) values ('00000000-0000-4000-8000-000000015134');
+select throws_like(
+  $$update public.place_payment_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000015134'$$,
+  'needs_stripe:%', 'Cashback without a charging Stripe account: the guard keeps the needs_stripe: prefix');
+select throws_like(
+  $$update public.place_payment_settings set voucher_1000 = true, prepayments = true where place_id = '00000000-0000-4000-8000-000000015134'$$,
+  'needs_stripe:%', 'a voucher without a charging Stripe account is refused the same way');
+
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
+values ('00000000-0000-4000-8000-000000015134', 'acct_test_5134', true, true);
+select lives_ok(
+  $$update public.place_payment_settings set loyalty_cards = true, voucher_1000 = true, prepayments = true
+     where place_id = '00000000-0000-4000-8000-000000015134'$$,
+  'an account charging in either mode lets Cashback and a voucher on (the door asks for the server''s mode)');
+select lives_ok(
+  $$update public.place_payment_settings set loyalty_cards = false where place_id = '00000000-0000-4000-8000-000000015134'$$,
+  'each offer is its own switch: Cashback off leaves the voucher on');
+select is((select voucher_1000 from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000015134'), true,
+  'the voucher is still on');
+
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
+values ('00000000-0000-4000-8000-000000025134', 'acct_test_25134', false, true);
+insert into public.place_payment_settings (place_id) values ('00000000-0000-4000-8000-000000025134');
+select throws_like(
+  $$update public.place_payment_settings set voucher_200 = true, prepayments = true where place_id = '00000000-0000-4000-8000-000000025134'$$,
+  'loyalty_cards_unsigned%', 'a voucher without a signed agreement is refused');
+
+-- ━━━ The re-sign keeps the switches ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+update public.place_payment_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000015134';
+select ok(
+  public.loyalty_cards_contract_resign('00000000-0000-4000-8000-000000015134', 'MXN', '00000000-0000-4000-8000-0000000f5134',
+    null, 'owner', 'package-2026-11', repeat('1', 64), null, null) is not null,
+  'a v1 place re-signs at v2 in one call');
+select is(
+  (select string_agg(terms_version || ':' || (ended_at is null)::text, ',' order by signed_at, terms_version)
+     from public.loyalty_cards_contracts where place_id = '00000000-0000-4000-8000-000000015134'),
+  'draft-2026-11:false,package-2026-11:true', 'the old row ends, the new one is the live one');
+select is(
+  (select (loyalty_cards, prepayments, voucher_1000)::text from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000015134'),
+  '(t,t,t)', 're-signing keeps the place''s offers on');
+select ok(
+  not has_function_privilege('authenticated', 'public.loyalty_cards_contract_resign(uuid, text, uuid, text, text, text, text, text, text)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.wallet_open_purchase(jsonb, jsonb, bigint)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.wallet_open_purchase(jsonb, jsonb, bigint)', 'EXECUTE'),
+  'the re-sign and the locked buy are service-role only');
+
+-- ━━━ Ranking counts only what a place offers ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+create or replace function pg_temp.order_with(p_exp double precision)
+returns text language sql as $$
+  select string_agg(case e #>> '{}' when '00000000-0000-4000-8000-000000015134' then 'on' else 'off' end, ',' order by o)
+    from jsonb_array_elements(public.catalog_rank_lanes(
+      p_lat => 25.670, p_lng => -100.30,
+      p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
+      p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
+      p_premier_1 => 2, p_premier_2 => 5, p_families => null, p_known_families => array['tacos'], p_require_active => false,
+      p_organic_offers_exp => p_exp, p_ad_offers_exp => p_exp) -> 'ids') with ordinality as t(e, o)
+$$;
+select is(pg_temp.order_with(0), 'off,on', 'without the offers factor the nearer place leads');
+select is(pg_temp.order_with(1), 'on,off', 'with it, the place that offers something leads; one that offers nothing scores 0');
+
+-- ━━━ The Credits Limit counts money in flight, under one lock ━━━━━━━━━━━━━━
+
+select is(
+  public.wallet_open_purchase(
+    jsonb_build_object('consumer_id', '00000000-0000-4000-8000-0000000a5134', 'place_id', '00000000-0000-4000-8000-000000015134',
+      'amount_cents', 1000000, 'currency', 'mxn', 'livemode', false, 'stripe_account_id', 'acct_test_5134',
+      'voucher', 'voucher_5000', 'bonus_cents', 500000, 'application_fee_cents', 50000,
+      'request_id', '00000000-0000-4000-8000-0000000b5134', 'pay_source', 'card'),
+    '[]'::jsonb, 5000000) ->> 'ok',
+  'true', 'a Big opens under the limit');
+select is(public.wallet_place_outstanding('00000000-0000-4000-8000-000000015134', 'MXN', false), 1500000,
+  'its price and bonus count as owed while it is being paid');
+select is(
+  public.wallet_open_purchase(
+    jsonb_build_object('consumer_id', '00000000-0000-4000-8000-0000000a5134', 'place_id', '00000000-0000-4000-8000-000000015134',
+      'amount_cents', 1000000, 'currency', 'mxn', 'livemode', false, 'stripe_account_id', 'acct_test_5134',
+      'voucher', 'voucher_5000', 'bonus_cents', 500000, 'application_fee_cents', 50000,
+      'request_id', '00000000-0000-4000-8000-0000000b5134', 'pay_source', 'card'),
+    '[]'::jsonb, 5000000) ->> 'code',
+  'duplicate', 'the same request_id again opens nothing: the caller resumes');
+select is(
+  public.wallet_open_purchase(
+    jsonb_build_object('consumer_id', '00000000-0000-4000-8000-0000000a5134', 'place_id', '00000000-0000-4000-8000-000000015134',
+      'amount_cents', 1000000, 'currency', 'mxn', 'livemode', false, 'stripe_account_id', 'acct_test_5134',
+      'voucher', 'voucher_5000', 'bonus_cents', 500000, 'application_fee_cents', 50000,
+      'request_id', '00000000-0000-4000-8000-0000000c5134', 'pay_source', 'card'),
+    '[]'::jsonb, 2000000) ->> 'code',
+  'place_cap', 'a second Big that would pass the limit with the first still in flight is refused');
+update public.wallet_purchases set created_at = now() - interval '31 minutes'
+ where place_id = '00000000-0000-4000-8000-000000015134';
+select is(public.wallet_place_outstanding('00000000-0000-4000-8000-000000015134', 'MXN', false), 0,
+  'a purchase abandoned over 30 minutes no longer counts (the settle cron closes it)');
+
+select * from finish();
+rollback;
