@@ -5,15 +5,16 @@
 // are Mesita's, the same at every place (Cashback 5%, Welcome +50% at
 // MX$100, Small +10% at MX$100, Medium +15% at MX$1,000, Big +50% at
 // MX$10,000); a place tunes none of them, it turns EACH offer on or off.
-// One page, two steps in order, each with its tick, then the offers:
-//   Stripe Account     #stripe-account     · step 1: "Connect Stripe" until it
-//                                            takes cards in the server's mode
-//   Credits Account    #credits-account    · step 2: the Credits Agreement
-//                                            (#loyalty-cards-agreement; signed
-//                                            at an older terms version reads
-//                                            unsigned, "sign the new version"),
-//                                            Credits Limit (#credit-limit),
-//                                            Credits Outstanding
+// One page: Offers Setup (one box, its rows in order), then the offers:
+//   Offers Setup       #credits-account    · ONE BOX (Pato, 2026-11-28,
+//                                            MESITA-5146), four rows:
+//     Stripe Account   #stripe-account     · "Connect Stripe" until it takes
+//                                            cards in the server's mode
+//     Credits Agreement #loyalty-cards-agreement · signed at an older terms
+//                                            version reads unsigned, "sign the
+//                                            new version"
+//     Credits Limit    #credit-limit
+//     Credits Outstanding #credits-outstanding
 //   Offers             #prepaid-vouchers   · ONE TABLE OF FIVE ROWS, Cashback
 //                                            (`loyalty_cards`), Welcome, Small,
 //                                            Medium, Big (`voucher_*`): each its
@@ -298,10 +299,10 @@ export function PaymentsPanel({
   }
 
   /** A box's header: mark, title, line, and its one control on the right. */
-  const head = (Mark: Icon, title: string, opts: { line?: React.ReactNode; control?: React.ReactNode; id?: string; state?: string; stack?: boolean; stripe?: boolean } = {}) => (
-    <header id={opts.id} data-place-state={opts.state} className={cn("flex scroll-mt-24 items-center gap-4 px-5 py-4 text-sm sm:px-6", opts.stack && STACK)}>
-      <div className={cn("flex items-center gap-4", opts.stack ? STACK_TEXT : TEXT)}>
-        <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", opts.stripe ? "bg-[#635BFF] text-white" : "bg-muted text-foreground")}>
+  const head = (Mark: Icon, title: string, opts: { line?: React.ReactNode; control?: React.ReactNode; id?: string; state?: string } = {}) => (
+    <header id={opts.id} data-place-state={opts.state} className="flex scroll-mt-24 items-center gap-4 px-5 py-4 text-sm sm:px-6">
+      <div className={cn("flex items-center gap-4", TEXT)}>
+        <span className="bg-muted text-foreground grid size-9 shrink-0 place-items-center rounded-lg">
           <Mark size={20} weight="bold" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -347,24 +348,29 @@ export function PaymentsPanel({
         </p>
       ) : null}
 
-      {/* STEP 1 */}
-      <div id="stripe-account" className="scroll-mt-24">
+      {/* OFFERS SETUP: ONE BOX, the two steps as rows in order (Pato,
+          2026-11-28, MESITA-5146: "merge these two into same box"). The rows
+          keep their anchors: #stripe-account is the Stripe row, and
+          #credits-account is the whole box. */}
+      <div id="credits-account" className="scroll-mt-24">
         <Card className={SECTION}>
-          {head(StripeLogoIcon, "1. Stripe Account", {
-            state: "stripe",
-            stack: true,
-            stripe: true,
-            line: (
-              <>
-                {line(
-                  ready
-                    ? ["Managed by Stripe", account.country ? COUNTRY[account.country] ?? account.country : null, testMode ? "Sandbox" : "Live", copy.line].filter(Boolean).join(" · ")
-                    : `${copy.line}${testMode ? " Sandbox." : ""}`,
-                )}
-                {tick(takesCards, "Takes cards")}
-              </>
-            ),
-            control: (
+          {head(WalletIcon, "Offers Setup", { line: tick(modulesOn, "Ready") })}
+          <ul className={ROWS}>
+            <li id="stripe-account" className={cn(ROW, STACK)} data-place-state="stripe">
+              <div className={cn("flex items-center gap-4", STACK_TEXT)}>
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#635BFF] text-white">
+                  <StripeLogoIcon size={20} weight="bold" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-medium">Stripe Account</p>
+                  {line(
+                    ready
+                      ? ["Managed by Stripe", account.country ? COUNTRY[account.country] ?? account.country : null, testMode ? "Sandbox" : "Live", copy.line].filter(Boolean).join(" · ")
+                      : `${copy.line}${testMode ? " Sandbox." : ""}`,
+                  )}
+                  {tick(takesCards, "Takes cards")}
+                </div>
+              </div>
               <div className={CONTROLS}>
                 <p className={cn(VALUE, !ready && "text-muted-foreground")}>{STAGE_LABEL[stage]}</p>
                 {copy.button ? (
@@ -380,16 +386,7 @@ export function PaymentsPanel({
                   </button>
                 ) : null}
               </div>
-            ),
-          })}
-        </Card>
-      </div>
-
-      {/* STEP 2 */}
-      <div id="credits-account" className="scroll-mt-24">
-        <Card className={SECTION}>
-          {head(WalletIcon, "2. Credits Agreement", { line: tick(contract.signed, "Signed") })}
-          <ul className={ROWS}>
+            </li>
             <li id="loyalty-cards-agreement" className={cn(ROW, !contract.signed && STACK)} data-place-state="loyalty_cards_contract">
               <div className={contract.signed ? TEXT : STACK_TEXT}>
                 <p className="font-medium">Credits Agreement</p>
