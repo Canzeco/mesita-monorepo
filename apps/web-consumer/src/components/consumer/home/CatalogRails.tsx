@@ -730,19 +730,11 @@ export function CatalogRails() {
               MESITA-4782: "colors encode information"; chose "A · Fluent
               Flat"): each chip wears its family's picture from our files.
               Social stays a happy face (MESITA-4768). */}
-          {c.key === EVERY_CHIP ? (
-            // All is the Places icon, the store (Pato, 2026-11-29,
-            // MESITA-5183: "change the icon for all, maybe use the places
-            // icon"). A fork and knife before it (MESITA-5177); the ⭐ is
-            // Popular's, on the top bar.
-            <Store
-              aria-hidden
-              className={cn("h-[18px] w-[18px]", on ? "text-card" : "text-foreground")}
-              strokeWidth={2.25}
-            />
-          ) : (
-            <FamilyMark name={c.key} on={on} />
-          )}
+          {/* ALL'S STORE IN COLOUR (Pato, 2026-11-29, MESITA-5184: "its not
+              harmonic with the other categories"): the store he picked
+              (MESITA-5183) as a flat picture like every family's,
+              families/every.svg. A line icon before it. */}
+          <FamilyMark name={c.key} on={on} />
         </span>
         <span
           className={cn(

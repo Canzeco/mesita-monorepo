@@ -3,7 +3,8 @@
 // MESITA-4782: "colors encode information", then chose "A · Fluent Flat"
 // over Apple's emoji, Noto, Twemoji, OpenMoji and one-colour icons). The
 // same picture on every phone. Brunch's
-// pancakes are drawn for Mesita in the same flat style. Files: public/families/<key>.svg.
+// pancakes and All's storefront (`every`, MESITA-5184) are drawn for Mesita
+// in the same flat style. Files: public/families/<key>.svg.
 //
 // CONSUMER ONLY. The family list and its emoji (lib/place-families.ts) stay
 // the data admin and business show. Home's strip and menu, Search's chips
@@ -15,6 +16,7 @@ export const FAMILY_MARK_KEYS = [
   "social",
   "near",
   "all",
+  "every",
   "restaurants",
   "coffee",
   "drinks",
