@@ -19,14 +19,13 @@ import {
   normalizeDiscoveryConfig,
   normalizeMapConfig,
   normalizeMix,
-  premierFactors,
   normalizeRecipes,
   normalizeSignalParams,
   PREMIER_YEARLY_CENTS_MAX,
   PREMIER_YEARLY_CENTS_MIN,
   SIGNAL_PARAM_BOUNDS,
 } from "./discovery-config.ts";
-import { PREMIER_YEARLY_CENTS } from "./boost.ts";
+import { PREMIER_FACTOR, PREMIER_YEARLY_CENTS } from "./boost.ts";
 
 const CATALOG_SRC = Deno.readTextFileSync(
   new URL(
@@ -448,7 +447,7 @@ Deno.test("recipes: the table by default; organic Premier exponent forced 0; map
   assertEquals(normalizeDiscoveryConfig({}).params.recipes, DEFAULT_RECIPES);
   assertEquals(normalizeDiscoveryConfig({}).params.mix, DEFAULT_MIX);
   assertEquals(DEFAULT_RECIPES.catalogNearbyOrganic, { halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.mapInorganic, { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 1, offersExp: 0, batch: null });
+  assertEquals(DEFAULT_RECIPES.mapInorganic, { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: null });
   assertEquals(DEFAULT_RECIPES.pay.offersExp, 1);
   const clamps: Array<[string, unknown]> = [];
   const r = normalizeRecipes({
@@ -514,8 +513,6 @@ Deno.test("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 wh
   assertEquals(m, {
     temperature: { nearby: 5, family: 0, popular: 0.33 },
     adEvery: 4,
-    proFactor: 2,
-    maxFactor: 5,
     growthWeightCap: 0.5,
   });
   assertEquals(normalizeMix({ growthWeightCap: 0.8 }).growthWeightCap, 0.8);
@@ -527,11 +524,13 @@ Deno.test("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 wh
   assertEquals(normalizeMix({ adEvery: 99 }).adEvery, 10);
 });
 
-Deno.test("Premier Pro and Max are Mixing numbers, 1–10, defaults 2 and 5 (MESITA-5028)", () => {
-  const m = normalizeMix({ proFactor: 0, maxFactor: 20 });
-  assertEquals([m.proFactor, m.maxFactor], [1, 10]);
-  assertEquals(premierFactors({ params: {} }), { 0: 1, 1: 2, 2: 5 });
-  assertEquals(premierFactors({ params: { mix: normalizeMix({ proFactor: 1, maxFactor: 3 }) } }), { 0: 1, 1: 1, 2: 3 });
+Deno.test("the plan factors are fixed at 1 · 2 · 3; a saved Pro / Max knob is dropped (MESITA-5150)", () => {
+  const m = normalizeMix({ proFactor: 7, maxFactor: 9 });
+  assertEquals("proFactor" in m || "maxFactor" in m, false);
+  assertEquals(PREMIER_FACTOR, { 0: 1, 1: 2, 2: 3 });
+  for (const row of ["catalogNearbyInorganic", "catalogPopularInorganic", "catalogFamilyCloseInorganic", "mapInorganic", "mapFamilyInorganic"] as const) {
+    assertEquals(DEFAULT_RECIPES[row].premierExp, 2, row);
+  }
 });
 
 Deno.test("unknown keys under params and map survive a normalize and a round trip (H-2)", () => {

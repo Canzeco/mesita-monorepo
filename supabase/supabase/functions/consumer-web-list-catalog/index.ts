@@ -17,7 +17,8 @@
 //   Score     = Proximity × ((1 − w) × stars × reviews + w × growth) ^ GoogleExp
 //               × premierFactor ^ PremierExp
 //   Proximity = 1 ÷ (1 + (distance ÷ HalfDistance) ^ DistanceExp); no point = 1
-//   premierFactor = 1 · Pro · Max (no plan; Mixing, defaults 2 and 5, MESITA-5028)
+//   premierFactor = 1 · 2 · 3 (no plan · Pro · Max; fixed, MESITA-5150). The
+//   Inorganic lane ranks every place; only its Pro and Max ids are `adIds`.
 // The numbers are the mode's recipe rows (`params.recipes`). SQL
 // (`catalog_rank_lanes`) ranks the Organic lane (every place; the n-th of a
 // kind × `params.variety.repeat`^(n − 1), off on Nearby) and the Inorganic

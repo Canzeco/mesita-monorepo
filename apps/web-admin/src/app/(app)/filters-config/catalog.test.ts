@@ -226,7 +226,7 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     expect(coerceConfig({}).params.recipes).toEqual(DEFAULT_RECIPES);
     expect(coerceConfig({}).params.mix).toEqual(DEFAULT_MIX);
     expect(DEFAULT_RECIPES.catalogNearbyOrganic).toEqual({ halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-    expect(DEFAULT_RECIPES.mapInorganic).toEqual({ halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 1, offersExp: 0, batch: null });
+    expect(DEFAULT_RECIPES.mapInorganic).toEqual({ halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: null });
     expect(DEFAULT_RECIPES.prepay.offersExp).toBe(1);
   });
 
@@ -259,12 +259,10 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     expect(coerceMix({ temperature: { nearby: 9, family: -1, popular: 0.333 }, adFloor: 2, adEvery: 3.6 })).toEqual({
       temperature: { nearby: 5, family: 0, popular: 0.33 },
       adEvery: 4,
-      proFactor: 2,
-      maxFactor: 5,
       growthWeightCap: 0.5,
     });
-    // MESITA-5028: Pro and Max are 1–10, defaults 2 and 5.
-    expect(coerceMix({ proFactor: 0, maxFactor: 20 })).toMatchObject({ proFactor: 1, maxFactor: 10 });
+    // MESITA-5150: the plan factors are fixed; a saved knob is dropped.
+    expect(coerceMix({ proFactor: 7, maxFactor: 9 })).not.toHaveProperty("proFactor");
     expect(coerceMix({ growthWeightCap: 0.8 }).growthWeightCap).toBe(0.8);
     expect(coerceMix({ growthWeightCap: 2 }).growthWeightCap).toBe(0.8);
     expect(coerceMix({ adEvery: 0 }).adEvery).toBe(0);

@@ -267,7 +267,7 @@ Deno.test("the Catalog: every place, no radius; the Organic row ignores the plan
   assertEquals(ids(out.places), ["plain", "paid", "far"]);
   assertEquals(byId["far"].area.gates.radius, null);
   // The raw plan value rides along; the Organic row scores it × 1.
-  assertEquals(byId["paid"].area.selectedFactor, 5);
+  assertEquals(byId["paid"].area.selectedFactor, 3);
   assertEquals(byId["paid"].area.premierBoost, 1);
   assertEquals("ad" in byId["paid"], false);
   for (const p of out.places) {
@@ -276,11 +276,46 @@ Deno.test("the Catalog: every place, no radius; the Organic row ignores the plan
     const want = (a.signals.proximity ?? 0) * (a.signals.popularity ?? 0) * a.premierBoost;
     assertEquals(Math.abs(a.final - want) < 1e-9, true);
   }
-  // A fill's ad id is scored with the Popular Inorganic row (× 5^1) and wears `ad`.
+  // A fill's ad id is scored with the Popular Inorganic row (Max 3 ^ 2) and wears `ad`.
   const ad = Object.fromEntries((await run(["paid"])).places.map((p) => [p.id, p]));
   assertEquals(ad["paid"].ad, true);
-  assertEquals(ad["paid"].area.premierBoost, 5);
+  assertEquals(ad["paid"].area.premierBoost, 9);
   assertEquals("ad" in ad["plain"], false);
+});
+
+Deno.test("a place with no plan in an ad slot scores with the Inorganic row and wears no Ad (MESITA-5150)", async () => {
+  const plain = mrow("plain", { lat: 25.6702, google_stars_overall: 4.9, google_review_count: 9000 });
+  const paid = mrow("paid", { lat: 25.6702, google_stars_overall: 4.0, google_review_count: 200, boost_tier: 1 });
+  const out = await selectAreaPool(
+    deps({
+      surface: "catalog",
+      radiusKm: null,
+      mode: "popular",
+      adIds: ["paid"],
+      laneOf: { plain: "catalogPopularInorganic", paid: "catalogPopularInorganic" },
+      mesitaRows: [plain, paid],
+    }).d,
+  );
+  const byId = Object.fromEntries(out.places.map((p) => [p.id, p]));
+  assertEquals("ad" in byId["plain"], false);
+  assertEquals(byId["plain"].lane, "catalogPopularInorganic");
+  assertEquals(byId["plain"].area.premierBoost, 1);
+  assertEquals(byId["paid"].ad, true);
+  assertEquals(byId["paid"].area.premierBoost, 4);
+});
+
+Deno.test("the Map's Inorganic lane takes every place; only Pro and Max wear Ad (MESITA-5150)", async () => {
+  // No Premier place at all: before MESITA-5150 the inorganic slots stayed empty.
+  const rows = ["a", "b", "c", "d"].map((id, i) =>
+    mrow(id, { lat: 25.6702 + i * 0.001, google_stars_overall: 4.5, google_review_count: 100 * (4 - i) })
+  );
+  const out = await selectAreaPool(deps({ surface: "map", radiusKm: 50, mesitaRows: rows }).d);
+  assertEquals(out.places.length, 4);
+  assertEquals(out.places.some((p) => p.ad === true), false);
+  const withPaid = await selectAreaPool(
+    deps({ surface: "map", radiusKm: 50, mesitaRows: [...rows, mrow("pro", { lat: 25.6702, google_stars_overall: 4.0, google_review_count: 50, boost_tier: 1 })] }).d,
+  );
+  assertEquals(withPaid.places.filter((p) => p.ad === true).map((p) => p.id), ["pro"]);
 });
 
 // Territory is retired (MESITA-2500, MESITA-2603): a point or nothing.

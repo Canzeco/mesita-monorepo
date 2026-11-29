@@ -249,7 +249,7 @@ function laneNote(row: RecipeRow, group: string, recipe: Recipe): string {
   const parts = [group];
   if (recipe.halfKm != null) parts.push(`½ at ${recipe.halfKm} km`);
   else parts.push("no distance");
-  if (row.endsWith("Inorganic")) parts.push("Premier places");
+  if (row.endsWith("Inorganic")) parts.push("every place, Premier first");
   return parts.join(" · ");
 }
 
@@ -287,8 +287,9 @@ export function HowRankedCard() {
             decides who is on it, never the order.
           </p>
           <p>
-            Premier is the place&apos;s plan: 1 with no plan, Premier Pro and Premier Max from Mixing (2 and 5 by default). The plan&apos;s weight in
-            the score is Premier ^ Premier exponent.
+            Premier is the place&apos;s plan: 1 with no plan, 2 for Pro, 3 for Max. The plan&apos;s weight in
+            the score is Premier ^ Premier exponent, so exponent 2 reads 1 · 4 · 9. Every place can take an
+            inorganic slot; only a Pro or Max place there wears &ldquo;Ad&rdquo;.
           </p>
           <p>
             Home has three chips. Each chip is one organic lane and one inorganic lane. Family is one
@@ -388,7 +389,7 @@ function recipeEffect(row: RecipeRow, recipe: Recipe): string {
   const h = recipe.halfKm;
   const e = recipe.distanceExp;
   if (h == null || e == null) {
-    return isOrganicRow(row) ? "No distance on the Map" : "Any Premier place on screen";
+    return isOrganicRow(row) ? "No distance on the Map" : "Any place on screen, Premier first";
   }
   return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))}`;
 }
@@ -488,8 +489,8 @@ export function RankingBox(seed: ConfigSeed<DiscoveryConfig>) {
           {RECIPE_BOUNDS.distanceExp.min}–{RECIPE_BOUNDS.distanceExp.max}, blank on the Map. Google exponent{" "}
           {RECIPE_BOUNDS.googleExp.min}–{RECIPE_BOUNDS.googleExp.max}. Foursquare exponent{" "}
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}; the factor is always 1.
-          Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}. Pro is 2 and Max is 5,
-          set in Mixing. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
+          Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
+          Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
           Home and Map stay at 0. Pay and Prepay edit it. Effect: where Proximity is ½, and its value at 2 km.
         </Meta>
         </div>
@@ -556,31 +557,6 @@ export function MixingBox(seed: ConfigSeed<DiscoveryConfig>) {
             />
           </div>
         </Group>
-        <Group title="Premier plans">
-          <Meta>What each paid plan multiplies a place&apos;s score by. A free place is 1.</Meta>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <NumberField
-              label="Premier Pro"
-              value={mix.proFactor}
-              min={MIX_BOUNDS.proFactor.min}
-              max={MIX_BOUNDS.proFactor.max}
-              decimals
-              disabled={off}
-              hint={`A Pro place counts ${mix.proFactor}× in the Inorganic lane. Default 2.`}
-              onChange={(proFactor) => patchMix({ proFactor })}
-            />
-            <NumberField
-              label="Premier Max"
-              value={mix.maxFactor}
-              min={MIX_BOUNDS.maxFactor.min}
-              max={MIX_BOUNDS.maxFactor.max}
-              decimals
-              disabled={off}
-              hint={`A Max place counts ${mix.maxFactor}× in the Inorganic lane. Default 5.`}
-              onChange={(maxFactor) => patchMix({ maxFactor })}
-            />
-          </div>
-        </Group>
       </div>
       <Save editor={editor} dirty={dirty} slices={BOX_SLICES.mixing} />
       <Collapsible summary="How it works">
@@ -595,10 +571,11 @@ export function MixingBox(seed: ConfigSeed<DiscoveryConfig>) {
           <Meta>
             At cadence 0
             the list is the Organic lane alone, on Home and on the Map. A place already shown is skipped and
-            its slot takes the next place of its lane. An inorganic slot with no Premier place left is
-            dropped and the organic list continues. A place appears once; guests see it marked
-            &ldquo;Ad&rdquo; only in an inorganic slot. Every Premier place can take an inorganic slot; the
-            nearest and most popular come first. On the Map the screen is the cut, and inorganic pins count
+            its slot takes the next place of its lane. An inorganic slot with no place left is
+            dropped and the organic list continues. A place appears once. Every place can take an inorganic
+            slot: the Premier exponent makes a Pro or Max place more likely, and the nearest and most popular
+            come first. Guests see &ldquo;Ad&rdquo; only on a Pro or Max place in an inorganic slot; a place
+            with no plan there looks like any other card. On the Map the screen is the cut, and inorganic pins count
             against Most pins shown.
           </Meta>
         </div>

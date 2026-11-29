@@ -78,8 +78,8 @@ export const CHARGING_GIVE_UP_MS = 24 * 3600_000;
 
 /** The Stripe product line's name: the plan, never its multiplier (Pato,
  *  MESITA-3916: "also the name of the stripe products"; "Premier 2X/5X" from
- *  MESITA-2925 until then). The wire tiers keep their stored `boost_*` keys,
- *  and the 2 and 5 live on in PREMIER_FACTOR below. */
+ *  MESITA-2925 until then). The wire tiers keep their stored `boost_*` keys;
+ *  the plan's factor is PREMIER_FACTOR below. */
 export const PREMIER_LABEL: Record<BoostTier, string> = {
   boost_2x: "Mesita Pro",
   boost_5x: "Mesita Max",
@@ -103,10 +103,10 @@ export function usdText(cents: number): string {
 }
 
 /** The Premier factor a place's `boost_tier` (0..2) earns in the Area
- *  score. The 2 and the 5 are Discovery's anchors: every other ranking knob
- *  was tuned against them (Pato, MESITA-3916), so renaming what guests read
- *  never touches them. */
-export const PREMIER_FACTOR: Record<0 | 1 | 2, number> = { 0: 1, 1: 2, 2: 5 };
+ *  score: no plan 1, Pro 2, Max 3, fixed (Pato, MESITA-5150: "leave it 1 2
+ *  and 3 and tune that with the exponent"). Each recipe row's Premier
+ *  exponent is the only dial: exponent 2 reads 1 · 4 · 9. */
+export const PREMIER_FACTOR: Record<0 | 1 | 2, number> = { 0: 1, 1: 2, 2: 3 };
 
 export type TierRank = 1 | 2;
 

@@ -418,7 +418,7 @@ Deno.test("payments have their own mode: Premier going live never takes payments
 Deno.test("premier: the factor is the tier's number; a Google stub is never Premier (MESITA-2925)", () => {
   assertEquals(premierFactor({ source: "mesita", premierTier: 0 }), 1);
   assertEquals(premierFactor({ source: "mesita", premierTier: 1 }), 2);
-  assertEquals(premierFactor({ source: "mesita", premierTier: 2 }), 5);
+  assertEquals(premierFactor({ source: "mesita", premierTier: 2 }), 3);
   // A tier outside 0..2 earns no paid reach (MESITA-3041).
   assertEquals(premierFactor({ source: "mesita", premierTier: 3 }), 1);
   assertEquals(premierFactor({ source: "mesita" }), 1);

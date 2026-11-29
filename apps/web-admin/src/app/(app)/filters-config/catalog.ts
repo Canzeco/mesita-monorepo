@@ -58,13 +58,10 @@ export const RECIPE_ROWS = [
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
-/** `params.mix`: per-mode Temperature, the ad cadence, the Pro and Max factors (no ad floor since MESITA-5029). */
+/** `params.mix`: per-mode Temperature and the ad cadence (no ad floor since MESITA-5029; the plan factors are fixed at 1 · 2 · 3 since MESITA-5150). */
 export type MixParams = {
   temperature: Record<RankMode, number>;
   adEvery: number;
-  /** Premier Pro's and Premier Max's factor (MESITA-5028). Free is 1. */
-  proFactor: number;
-  maxFactor: number;
   /** Growth's share of Popularity after 30 days of review history. 0.50 at launch. */
   growthWeightCap: number;
 };
@@ -216,9 +213,6 @@ export const MIX_TEMPERATURE_MIN = 0;
 export const MIX_TEMPERATURE_MAX = 5;
 export const AD_EVERY_MIN = 0;
 export const AD_EVERY_MAX = 10;
-/** Mirrors PLAN_FACTOR_* in _shared/pipeline-signals.ts (MESITA-5028). */
-export const PLAN_FACTOR_MIN = 1;
-export const PLAN_FACTOR_MAX = 10;
 export const GROWTH_WEIGHT_CAP_MIN = 0;
 export const GROWTH_WEIGHT_CAP_MAX = 0.8;
 
@@ -237,23 +231,21 @@ export const RECIPE_BOUNDS = {
 export const MIX_BOUNDS = {
   temperature: { min: MIX_TEMPERATURE_MIN, max: MIX_TEMPERATURE_MAX, decimals: 2 },
   adEvery: { min: AD_EVERY_MIN, max: AD_EVERY_MAX, decimals: 0 },
-  proFactor: { min: PLAN_FACTOR_MIN, max: PLAN_FACTOR_MAX, decimals: 1 },
-  maxFactor: { min: PLAN_FACTOR_MIN, max: PLAN_FACTOR_MAX, decimals: 1 },
   growthWeightCap: { min: GROWTH_WEIGHT_CAP_MIN, max: GROWTH_WEIGHT_CAP_MAX, decimals: 2 },
 } as const;
 
 /** The recipe table (Pato, 2026-11-26). Mirrors DEFAULT_RECIPES. */
 export const DEFAULT_RECIPES: Recipes = {
   catalogNearbyOrganic: { halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  catalogNearbyInorganic: { halfKm: 0.5, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 1, offersExp: 0, batch: 10 },
+  catalogNearbyInorganic: { halfKm: 0.5, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
   catalogPopularOrganic: { halfKm: 10, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  catalogPopularInorganic: { halfKm: 10, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 1, offersExp: 0, batch: 10 },
+  catalogPopularInorganic: { halfKm: 10, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
   catalogFamilyClose: { halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  catalogFamilyCloseInorganic: { halfKm: 2, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 1, offersExp: 0, batch: 10 },
+  catalogFamilyCloseInorganic: { halfKm: 2, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
   mapOrganic: { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: null },
-  mapInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 1, offersExp: 0, batch: null },
+  mapInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: null },
   mapFamilyOrganic: { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: null },
-  mapFamilyInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 1, offersExp: 0, batch: null },
+  mapFamilyInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: null },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
   prepay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
 };
@@ -262,8 +254,6 @@ export const DEFAULT_RECIPES: Recipes = {
 export const DEFAULT_MIX: MixParams = {
   temperature: { nearby: 0.33, family: 0.5, popular: 1 },
   adEvery: 1,
-  proFactor: 2,
-  maxFactor: 5,
   growthWeightCap: 0.5,
 };
 
@@ -462,8 +452,6 @@ export function coerceMix(raw: unknown): MixParams {
   return {
     temperature: { nearby: temp("nearby"), family: temp("family"), popular: temp("popular") },
     adEvery: bounds(r.adEvery, DEFAULT_MIX.adEvery, MIX_BOUNDS.adEvery),
-    proFactor: bounds(r.proFactor, DEFAULT_MIX.proFactor, MIX_BOUNDS.proFactor),
-    maxFactor: bounds(r.maxFactor, DEFAULT_MIX.maxFactor, MIX_BOUNDS.maxFactor),
     growthWeightCap: bounds(r.growthWeightCap, DEFAULT_MIX.growthWeightCap, MIX_BOUNDS.growthWeightCap),
   };
 }

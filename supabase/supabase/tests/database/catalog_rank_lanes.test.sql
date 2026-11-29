@@ -1,14 +1,15 @@
 -- MESITA-4454 — catalog_rank_lanes: the Organic and Inorganic lanes in one
 -- statement, and the seed that adds
 -- only absent config keys (E3, DX-n). Six fixture places (M-e): 0 reviews,
--- no stars, a 2X, a 5X, a far 2X, and a family filter. No ad floor since
--- MESITA-5029: every Premier place is in the Inorganic lane.
+-- no stars, a Pro, a Max, a far Pro, and a family filter. No ad floor since
+-- MESITA-5029. Since MESITA-5150 the Inorganic lane ranks every place
+-- (`inorganic`), and `premier` is its Pro and Max ids; plan factors 1 · 2 · 3.
 --
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(20);
+select plan(23);
 
 insert into public.place_profiles
   (id, google_name, family_keys, enrichment_sources, lat, lng, google_stars_overall, google_review_count, business_state) values
@@ -39,7 +40,7 @@ returns jsonb language sql as $$
     p_lat => p_lat, p_lng => p_lng,
     p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
     p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
-    p_premier_1 => 2, p_premier_2 => 5,
+    p_premier_1 => 2, p_premier_2 => 3,
     p_families => p_families,
     p_known_families => array['tacos', 'coffee', 'dinner'],
     p_require_active => false)
@@ -81,20 +82,33 @@ select is(
     p_lat => 25.67, p_lng => -100.30,
     p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
     p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
-    p_premier_1 => 2, p_premier_2 => 5, p_families => array[]::text[],
+    p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
     p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
     p_organic_offers_exp => 1, p_ad_offers_exp => 1) -> 'ids'),
   'ABCDEF',
   'Offers exponent 1 and no offer points scores every place 0, so distance orders them');
 
+select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'inorganic'), 'AEDFBC',
+  'Inorganic ranks every place (MESITA-5150): no-plan A next door beats Max E 2 km out at exponent 1');
+
 select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'premier'), 'EDF',
-  'Inorganic: Premier places only, 5X E above 2X D; far F is last, never cut (MESITA-5029)');
+  'premier is the Inorganic order''s Pro and Max ids: Max E above Pro D; far F is last, never cut (MESITA-5029)');
+
+select is(
+  pg_temp.letters(public.catalog_rank_lanes(
+    p_lat => 25.67, p_lng => -100.30,
+    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
+    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 4,
+    p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
+    p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false) -> 'inorganic'),
+  'EDAFBC',
+  'a larger Premier exponent lifts Pro and Max above the no-plan place next door');
 
 select ok(not (pg_temp.lanes(25.67, -100.30, array[]::text[]) ? 'below_floor'),
   'no ad floor (MESITA-5029): the answer has no below_floor (MESITA-5036)');
 
-select is((pg_temp.lanes(25.67, -100.30, array[]::text[]) ->> 'inorganic_total')::int, 3,
-  'inorganic_total counts every gated Premier place');
+select is((pg_temp.lanes(25.67, -100.30, array[]::text[]) ->> 'inorganic_total')::int, 6,
+  'inorganic_total counts every gated place (MESITA-5150)');
 
 select is((pg_temp.lanes(25.67, -100.30, array[]::text[]) ->> 'read')::int, 6,
   'read counts the gated places');
@@ -113,6 +127,11 @@ select ok(
   (select c.discovery_config #> '{params,variety}' is null from public.app_config c where c.id = 1),
   'params.variety is gone from the live config');
 
+select ok(
+  (select c.discovery_config #> '{params,mix,proFactor}' is null and c.discovery_config #> '{params,mix,maxFactor}' is null
+     from public.app_config c where c.id = 1),
+  'the Pro and Max factor knobs are gone from the config (MESITA-5150)');
+
 -- ━━━ The family filter ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array['coffee']) -> 'ids'), 'FC',
@@ -123,16 +142,16 @@ select is(
     'premier', pg_temp.lanes(25.67, -100.30, array['coffee']) -> 'premier',
     'inorganic_total', pg_temp.lanes(25.67, -100.30, array['coffee']) -> 'inorganic_total',
     'read', pg_temp.lanes(25.67, -100.30, array['coffee']) -> 'read'),
-  '{"premier": ["00000000-0000-4000-8000-000000445406"], "inorganic_total": 1, "read": 2}'::jsonb,
-  'coffee has one Premier place, far away: still an ad (MESITA-5029)');
+  '{"premier": ["00000000-0000-4000-8000-000000445406"], "inorganic_total": 2, "read": 2}'::jsonb,
+  'coffee has one Premier place, far away: still an ad (MESITA-5029); both coffee places are in the lane');
 
 -- ━━━ No point: Proximity abstains at 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select is(pg_temp.letters(pg_temp.lanes(null, null, array[]::text[]) -> 'premier'), 'EFD',
   'no point: every Premier place, ordered by Popularity × premierFactor');
 
-select is((pg_temp.lanes(null, null, array[]::text[]) ->> 'inorganic_total')::int, 3,
-  'no point: every gated Premier place is counted');
+select is((pg_temp.lanes(null, null, array[]::text[]) ->> 'inorganic_total')::int, 6,
+  'no point: every gated place is counted');
 
 -- ━━━ The seed: absent keys only ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -149,8 +168,8 @@ select is(
             c.discovery_config #> '{params,recipes,mapInorganic}')
      from public.app_config c where c.id = 1),
   '[{"halfKm": 0.1, "distanceExp": 4, "googleExp": 0.33, "premierExp": 0},
-    {"halfKm": null, "distanceExp": null, "googleExp": 0.17, "premierExp": 1}]'::jsonb,
-  'recipe rows carry the table values; map rows have no distance numbers');
+    {"halfKm": null, "distanceExp": null, "googleExp": 0.17, "premierExp": 2}]'::jsonb,
+  'recipe rows carry the table values; map rows have no distance numbers; Inorganic squares the plan (MESITA-5150)');
 
 select is(
   (select c.discovery_config #> '{params,mix}' from public.app_config c where c.id = 1),

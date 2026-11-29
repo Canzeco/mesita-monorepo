@@ -27,9 +27,10 @@
 // ranked in two lanes, no Proximity (MESITA-4454, MESITA-4514): the Map Organic row
 // (((1 − w) × stars × reviews + w × growth)^GoogleExp; w is 0 with no usable
 // review history; its Premier exponent is 0) and the
-// Map Inorganic row over Premier places only (× premierFactor^PremierExp,
-// 2X · 5X), merged one ad after every `params.mix.adEvery` organic places
-// (0 = no ads; a place shows once). An ad pin carries `ad: true` and counts
+// Map Inorganic row over every place (× premierFactor^PremierExp, 1 · 2 · 3;
+// MESITA-5150), merged one ad after every `params.mix.adEvery` organic places
+// (0 = no ads; a place shows once). A Pro or Max pin in an ad slot carries
+// `ad: true`; every pin in an ad slot counts
 // against `map.placesShown`; ties break by id. EVERY ready place in the box is
 // ranked (MESITA-2950): the read walks the scoring columns by id, page after
 // page (`selectMapPool`, the Catalog's two passes from MESITA-2921), then
@@ -130,7 +131,7 @@ type WireScore = {
   proximity: number | null;
   popularity: number | null;
   final: number;
-  /** The factor `final` carries: the Premier factor, ×2 · ×5, else 1
+  /** The factor `final` carries: the Premier factor, ×2 · ×3, else 1
    *  (MESITA-2925; the key predates Premier). */
   selectedFactor: number;
   /** Km from the cross (MESITA-2830); it screens, never scores. */
