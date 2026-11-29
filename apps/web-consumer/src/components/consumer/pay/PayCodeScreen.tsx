@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { EFError } from "@/lib/api/_invoke";
 import { apiAnswerBill, apiGetPayCode, type BillTyping, billNeedsGuest, type GuestBill, type PayCode } from "@/lib/api/pay-bill";
 import { apiListVisits } from "@/lib/api/tab";
-import { money, WALLET_CACHE_KEY } from "@/lib/api/wallet";
+import { money, type PayPlace, WALLET_CACHE_KEY } from "@/lib/api/wallet";
 import { CONSUMER_ROUTES, payBillPath } from "@/lib/consumer-route-contract";
 import { navigateTo } from "@/lib/navigate";
 import { fetchCached, invalidateCached } from "@/lib/screen-cache";
@@ -461,6 +461,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
             </a>
           ) : null}
         </PaySection>
+        {here ? null : <YourCredits places={places} />}
       </>,
       rescan ? (
         <button type="button" className={QUIET_BUTTON_CLASS} onClick={() => setShowAgain(false)}>
@@ -683,6 +684,31 @@ export function PayCodeScreen({ from }: { from: string | null }) {
 }
 
 /** The screen's shape while it loads. */
+/** YOUR CREDITS UNDER THE QR (Pato, 2026-11-29, MESITA-5194: "B Pay"):
+ *  Pay Bill opens this page with no place picked, so every place the guest
+ *  holds credits at shows here, most first; the waiter's code names the
+ *  place and its credits go first. Nothing while they load or with none. */
+function YourCredits({ places }: { places: PayPlace[] | null }) {
+  const held = (places ?? []).filter((p) => p.available_cents > 0).sort((a, b) => b.available_cents - a.available_cents);
+  if (held.length === 0) return null;
+  return (
+    <section className="bg-foreground mt-3 flex max-h-48 shrink-0 flex-col rounded-2xl px-1.5 pb-1.5" aria-labelledby="pay-code-credits" data-pay-code-credits>
+      <h2 id="pay-code-credits" className="text-background flex h-11 shrink-0 items-center px-2.5 text-base font-semibold">
+        Your credits
+      </h2>
+      <div className="bg-card divide-border min-h-0 divide-y overflow-y-auto rounded-xl">
+        {held.map((p) => (
+          <div key={p.place_id} className="flex min-h-12 items-center gap-3 px-3 py-2">
+            <PlacePhoto place={p} className="h-8 w-8" />
+            <span className="min-w-0 flex-1 truncate text-base font-semibold">{p.name ?? "A Mesita place"}</span>
+            <span className="shrink-0 text-base font-semibold tabular-nums">{money(p.available_cents, p.currency)}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function PayCodeLoading() {
   const router = useRouter();
   return (

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Percent, ChevronRight, type LucideIcon, QrCode, Wallet as WalletIcon, X } from "lucide-react";
 import { money } from "@/lib/api/wallet";
 import { cn } from "@/lib/utils";
-import { CONSUMER_ROUTES, payCodePath, placeOffersPath } from "@/lib/consumer-route-contract";
+import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
 import { hasInAppBack, lastMoveWasTraverse, navigateTo, noteTraverse, replaceAddress } from "@/lib/navigate";
 import { LocalSheet } from "@/components/consumer/overlay/LocalOverlay";
 import { PlacePhoto } from "./pay-common";
@@ -19,7 +19,7 @@ import { useOpenBill } from "./use-open-bill";
 import type { GuestBill } from "@/lib/api/pay-bill";
 import { PayHeader } from "./PayHeader";
 import { PayFrameLoading } from "./PayFrameLoading";
-import { PlaceList } from "./PayPick";
+import { PlaceList, prepayPath } from "./PayPick";
 import { TicketsShortcut } from "./TicketsShortcut";
 import { PAY_FILL, PAY_TILE, type PayModal, payModalPath, readPayModal, SECTION_CARD, SECTION_ROWS, SECTION_TITLE } from "./pay-sections";
 import { WalletSection } from "@/components/consumer/wallet/WalletSection";
@@ -34,10 +34,11 @@ import { WalletSection } from "@/components/consumer/wallet/WalletSection";
 //   | the Loyalty Cards          |  one black box to the bar, scrolling inside
 //   +----------------------------+
 //
-// Prepay's modal: the places that sell credit; a row opens its Offers. Pay's:
-// the places to pay at; a row opens the one QR (/pay/code), which stays its
-// own page. With an open bill, Pay opens that bill (one at a time,
-// MESITA-3772). The page paints whole: it stays the loading frame until every
+// Prepay's modal: the four vouchers once, then the places; a row opens its
+// Offers. PAY BILL IS THE QR (Pato, 2026-11-29, MESITA-5194: "B Pay"): its
+// tile opens /pay/code, no place list (the waiter's code names the place);
+// an old /pay?tab=pay lands there too. With an open bill, the QR page shows
+// that bill (one at a time, MESITA-3772). The page paints whole: it stays the loading frame until every
 // read answered (MESITA-4586).
 
 export function PayPage({
@@ -48,6 +49,11 @@ export function PayPage({
 } = {}) {
   const router = useRouter();
   const modal = readPayModal(useSearchParams().get("tab"));
+  const openQr = () => navigateTo(router, CONSUMER_ROUTES.payCode, { motion: "drill" });
+  // The Pay Bill list is gone (MESITA-5194): an old ?tab=pay opens the QR.
+  useEffect(() => {
+    if (modal === "pay") navigateTo(router, CONSUMER_ROUTES.payCode, { replace: true });
+  }, [modal, router]);
   const openModal = (m: PayModal) => {
     if (openNow() === m) return;
     noteTraverse(false);
@@ -108,11 +114,7 @@ export function PayPage({
         ) : null}
         <div className="mt-2 grid shrink-0 grid-cols-2 gap-2" data-pay-tiles>
           <Tile id="prepay" onClick={() => openModal("prepay")} />
-          <Tile
-            id="pay"
-            line={bill ? "See your bill" : undefined}
-            onClick={() => (bill ? navigateTo(router, CONSUMER_ROUTES.payCode, { motion: "drill" }) : openModal("pay"))}
-          />
+          <Tile id="pay" line={bill ? "See your bill" : undefined} onClick={openQr} />
         </div>
         {/* ONE BORDER, black, its title on it; 8px off every side, the tiles'
             corners (Pato, MESITA-4848: "i don't like the credits box without
@@ -130,14 +132,7 @@ export function PayPage({
         </section>
       </div>
       <PlaceModal id="prepay" open={modal === "prepay"} onClose={closeModal}>
-        <PlaceList
-          kind="prepay"
-          {...list}
-          onPick={(id) => pick(placeOffersPath(id, "prepayment"))}
-        />
-      </PlaceModal>
-      <PlaceModal id="pay" open={modal === "pay"} onClose={closeModal}>
-        <PlaceList kind="pay" {...list} onPick={(id) => pick(payCodePath(id))} />
+        <PlaceList {...list} onPick={(id, voucher) => pick(prepayPath(id, voucher))} />
       </PlaceModal>
     </>
   );
