@@ -23,6 +23,9 @@ type Props = {
   showScores?: boolean;
   ad?: boolean;
   rank?: Rank | null;
+  /** Search's map card (MESITA-5171): Premier along the photo's bottom, the
+   *  photo's width; Reserve and Prepay side by side on one row. */
+  map?: boolean;
 };
 
 /** The web's card buttons: 32 tall, corner 8 (CARD_BUTTON_BOX). */
@@ -37,7 +40,7 @@ const STEP = 8;
  * (MESITA-5024). The whole info box opens the place; Reserve, Save and Share
  * catch their own taps.
  */
-export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, showScores = false, ad = false, rank = null }: Props) {
+export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, showScores = false, ad = false, rank = null, map = false }: Props) {
   const facts = factsOf(place);
   const prepay = cardOffers(place)[0] ?? null;
   const google = place.googleOnly === true;
@@ -76,12 +79,12 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         {/* Premier at the photo's top-left, Save's width: (100% − 25) / 2
             (MESITA-5090, MESITA-5117). */}
         {place.isPremier ? (
-          <View style={styles.premierRow} pointerEvents="none">
+          <View style={[styles.premierRow, map && styles.premierBottom]} pointerEvents="none">
             <View style={styles.premier}>
               <PremierSeal size={16} color={colors.offerBox} check={colors.onInk} />
               <Text style={styles.premierWord}>Premier</Text>
             </View>
-            <View style={styles.flex} />
+            {map ? null : <View style={styles.flex} />}
           </View>
         ) : null}
       </Pressable>
@@ -145,7 +148,14 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         <View style={styles.buttons}>
           {/* PREPAY OVER RESERVE (Pato, 2026-11-29, MESITA-5164: "on top of
               reserve put the prepay green button"); no Credits on the card. */}
-          {prepay ? (
+          {map && (prepay || reservable) ? (
+            // RESERVE | PREPAY ON ONE ROW (Pato's sketch, MESITA-5171).
+            <View style={styles.actions} testID="map-offer-row">
+              {reservable ? reserveButton(place.name, onReserve ?? onOpen) : null}
+              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen) : null}
+            </View>
+          ) : null}
+          {!map && prepay ? (
             <View style={styles.actions}>
               <Pressable
                 accessibilityRole="button"
@@ -165,7 +175,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               </Pressable>
             </View>
           ) : null}
-          {reservable ? (
+          {!map && reservable ? (
             <View style={styles.actions} testID="reserve-row">
               <Pressable
                 accessibilityRole="button"
@@ -196,6 +206,29 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         </View>
       </Pressable>
     </View>
+  );
+}
+
+function reserveButton(name: string, onPress: () => void) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Reserve at ${name}`} onPress={onPress} style={[styles.reserve, styles.flex]}>
+      <Icon strokeWidth={2} name="calendar-check" size={16} color={colors.onInk} />
+      <Text numberOfLines={1} style={styles.reserveWord}>Reserve</Text>
+    </Pressable>
+  );
+}
+
+function prepayButton(name: string, prepay: { words: string; word: string; pct: number }, onPress: () => void) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${prepay.words} at ${name}`} onPress={onPress} style={[styles.reserve, styles.prepay, styles.tight, styles.flex]}>
+      <Text numberOfLines={1} style={[styles.reserveWord, styles.onPrepay]}>
+        {prepay.word}
+      </Text>
+      <View style={styles.pctBox}>
+        <Icon strokeWidth={3.5} name="plus" size={10} color={colors.onInk} />
+        <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}% Bonus`}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -236,6 +269,8 @@ const styles = StyleSheet.create({
   // The info box spends 1 of border and 8 of padding on its right: the
   // same inset here makes the pill exactly Save's width.
   premierRow: { position: "absolute", top: STEP, left: STEP, right: STEP + 1, flexDirection: "row", gap: STEP },
+  // Search's map card: along the bottom, the photo's width (MESITA-5171).
+  premierBottom: { top: undefined, bottom: STEP, right: STEP },
   premier: {
     flex: 1,
     height: BUTTON,
