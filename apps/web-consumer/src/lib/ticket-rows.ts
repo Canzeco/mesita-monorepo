@@ -219,6 +219,24 @@ export const backToCard = (reversals: WalletEntry[]) =>
   reversals.find((x) => x.refunded_cents !== undefined)?.refunded_cents ?? Math.abs(sum(reversals));
 const sum = (es: WalletEntry[]) => es.reduce((n, e) => n + e.amount_cents, 0);
 
+/** When a held bonus turns spendable, in the guest's own clock: "at 6:40 PM"
+ *  today, "on Dec 2" later, "soon" when the read has no time (MESITA-5229). */
+export function landsWhen(at: string | null | undefined, now: Date = new Date()): string {
+  if (!at) return "soon";
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime()) || d.getTime() <= now.getTime()) return "soon";
+  if (d.toDateString() === now.toDateString())
+    return `at ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+  return `on ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+}
+
+/** A voucher's bonus on its line: "+$200.00MX bonus", or while you still
+ *  wait for it "+$200.00MX bonus on Dec 2" (MESITA-5229). */
+function bonusWords(bonus: WalletEntry, cur: string, refunded: boolean): string {
+  const amount = `+${money(bonus.amount_cents, cur)} bonus`;
+  return bonus.pending && !refunded ? `${amount} ${landsWhen(bonus.available_at)}` : amount;
+}
+
 export function walletRows(w: Wallet): Row[] {
   const out: Row[] = [];
   for (const b of w.balances) {
@@ -284,21 +302,23 @@ export function walletRows(w: Wallet): Row[] {
           photo,
           // ONE GREEN PER ROW (MESITA-5215): the "+$X" that came in is green,
           // so its state under it is quiet grey; two greens stacked before.
+          // A BONUS YOU WAIT FOR SAYS SO (MESITA-5229): the voucher is
+          // spendable, only its bonus is on hold, so the state names the
+          // bonus, in the landing blue, and the line says when it lands.
           status: refunded
             ? { label: "Refunded", tone: "grey" }
-            : pending
+            : e.pending
               ? { label: "Pending", tone: "ink" }
-              : { label: "Available", tone: "grey" },
+              : bonus?.pending
+                ? { label: "Bonus pending", tone: "blue" }
+                : { label: "Available", tone: "grey" },
           // STILL LANDING IS BLUE (Pato, 2026-11-21, MESITA-4625).
           landing: pending,
           big: money(e.amount_cents, cur),
           money: true,
-          line: join(
-            ENTRY_LABEL[e.kind] ?? e.kind,
-            bonus && `+${money(bonus.amount_cents, cur)} bonus`,
-          ),
+          line: join(ENTRY_LABEL[e.kind] ?? e.kind, bonus && bonusWords(bonus, cur, refunded)),
           // On the place's own card the title already says Voucher.
-          sub: join(bonus && `+${money(bonus.amount_cents, cur)} bonus`),
+          sub: join(bonus && bonusWords(bonus, cur, refunded)),
           href: creditEntryPath(b.place_id, e),
         });
         return;
@@ -347,13 +367,13 @@ export function walletRows(w: Wallet): Row[] {
         place,
         photo,
         status: e.pending
-          ? { label: "Pending", tone: "ink" }
+          ? { label: "Pending", tone: "blue" }
           : { label: "Available", tone: "grey" },
         landing: e.pending,
         big: money(e.amount_cents, cur),
         money: true,
-        line: "Bonus",
-        sub: "",
+        line: e.pending ? `Bonus ${landsWhen(e.available_at)}` : "Bonus",
+        sub: e.pending ? `Lands ${landsWhen(e.available_at)}` : "",
         href: creditEntryPath(b.place_id, e),
       });
     }

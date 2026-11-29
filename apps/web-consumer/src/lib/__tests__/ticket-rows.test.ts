@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { GuestVisit } from "@/lib/api/tab";
 import { money, type Wallet, type WalletEntry } from "@/lib/api/wallet";
-import { KIND_WORD, visitRows, walletRows, type Row } from "@/lib/ticket-rows";
+import { KIND_WORD, landsWhen, visitRows, walletRows, type Row } from "@/lib/ticket-rows";
 
 const AT = "2026-11-14T12:00:00.000Z";
 const e = (kind: string, amount_cents: number, extra: Partial<WalletEntry> = {}): WalletEntry => ({
@@ -167,8 +167,38 @@ describe("an old Story purchase", () => {
     const buy = e("voucher", 10000, { purchase_id: "p1" });
     const bonus = e("bonus", 5000, { purchase_id: "p1", at: LATER, pending: true });
     const r = only(walletRows(wallet([bonus, buy])));
-    expect([r.type, r.kind, r.status.label]).toEqual(["vouchers", "voucher", "Pending"]);
+    expect([r.type, r.kind, r.status.label]).toEqual(["vouchers", "voucher", "Bonus pending"]);
     expect(r.line).toContain(money(5000, "MXN"));
+  });
+});
+
+// A BONUS YOU WAIT FOR (MESITA-5229): the row says the bonus is on hold and
+// when it lands; a landed one reads plain again. A wrong state tells the guest
+// money is spendable that is not.
+describe("a voucher whose bonus is still on hold", () => {
+  const LATER = new Date(Date.parse(AT) + 3 * 86400_000).toISOString();
+  it("reads Bonus pending, in blue, with when it lands", () => {
+    const r = only(
+      walletRows(
+        wallet([
+          e("voucher", 100000, { purchase_id: "p1" }),
+          e("bonus", 20000, { purchase_id: "p1", pending: true, available_at: LATER }),
+        ]),
+      ),
+    );
+    expect(r.status).toEqual({ label: "Bonus pending", tone: "blue" });
+    expect(r.line).toBe(`Voucher · +${money(20000, "MXN")} bonus ${landsWhen(LATER)}`);
+  });
+  it("reads Available once the bonus landed", () => {
+    const r = only(
+      walletRows(wallet([e("voucher", 100000, { purchase_id: "p1" }), e("bonus", 20000, { purchase_id: "p1" })])),
+    );
+    expect(r.status.label).toBe("Available");
+    expect(r.line).toBe(`Voucher · +${money(20000, "MXN")} bonus`);
+  });
+  it("says soon when the read carries no time", () => {
+    expect(landsWhen(null)).toBe("soon");
+    expect(landsWhen("2000-01-01T00:00:00Z")).toBe("soon");
   });
 });
 
