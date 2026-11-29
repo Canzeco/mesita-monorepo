@@ -140,12 +140,11 @@ export function RailCard({
           </span>
         )}
         {photoOverlay}
-        {/* PREMIER TOP-LEFT, SAVE'S SIZE (Pato, 2026-11-29, MESITA-5186: "the
-            issue here is that premier is larger than save and share"; chose
-            A, Home's spot and size). The info side is 8/5 of the photo, so
-            Save, (info − 25px) / 2, is 80% of the photo less 12.5px. It ran
-            the photo's width along its bottom (MESITA-5171). */}
-        {isPremierPlace(place) ? <PremierPill placement="top" className="w-[calc(80%-12.5px)]" /> : null}
+        {/* PREMIER ACROSS THE PHOTO'S TOP (Pato, 2026-11-29, MESITA-5205:
+            "maybe the premier tag here must be 100% wide"): 8px in on both
+            sides. It was Save's width (MESITA-5186) and, before that, ran
+            along the photo's bottom (MESITA-5171). */}
+        {isPremierPlace(place) ? <PremierPill placement="top" className="right-2 w-auto" /> : null}
       </button>
 
       <div className={ROW_INFO}>
