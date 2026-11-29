@@ -67,7 +67,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { Compass, Heart, LayoutGrid, Store, Users, X } from "lucide-react";
+import { Compass, Heart, LayoutGrid, Store, Users, Utensils, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   apiFillAreaPool,
@@ -283,7 +283,7 @@ export function placesChips(): { key: string; label: string; emoji: string }[] {
     { key: SAVED_CHIP, label: SAVED_LABEL, emoji: "❤️" },
     // All leads the families row (MESITA-5176); Social, Nearby and Popular
     // are the top bar now.
-    { key: EVERY_CHIP, label: EVERY_LABEL, emoji: "⭐" },
+    { key: EVERY_CHIP, label: EVERY_LABEL, emoji: "🍴" },
     ...FILTERABLE_PLACE_FAMILIES.map((f) => ({
       key: f.key as string,
       label: f.label,
@@ -719,9 +719,17 @@ export function CatalogRails() {
               MESITA-4782: "colors encode information"; chose "A · Fluent
               Flat"): each chip wears its family's picture from our files.
               Social stays a happy face (MESITA-4768). */}
-          {/* All wears the ⭐ Popular wore, the phone's mark too
-              (MESITA-5176). */}
-          <FamilyMark name={c.key === EVERY_CHIP ? ALL_CHIP : c.key} on={on} />
+          {c.key === EVERY_CHIP ? (
+            // All is a plain fork and knife: the ⭐ is Popular's again, on
+            // the top bar (MESITA-5177).
+            <Utensils
+              aria-hidden
+              className={cn("h-[18px] w-[18px]", on ? "text-card" : "text-foreground")}
+              strokeWidth={2.25}
+            />
+          ) : (
+            <FamilyMark name={c.key} on={on} />
+          )}
         </span>
         <span
           className={cn(
@@ -766,11 +774,20 @@ export function CatalogRails() {
             onClick={() => selectLens(l.key)}
             aria-pressed={on}
             className={cn(
-              "h-9 min-w-0 flex-1 truncate rounded-full px-2 text-sm font-semibold transition active:scale-[0.98]",
-              on ? "bg-foreground text-card" : "bg-muted text-muted-foreground",
+              "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold transition active:scale-[0.98]",
+              // WHITE, LIKE THE CATEGORY CIRCLES (Pato, 2026-11-29, MESITA-5177:
+              // "must have white background same as the categories boxes"):
+              // card fill and the hairline ring; the chosen one ink. MENU'S
+              // ROUNDED BOX, NOT A PILL ("menu must also be a rounded box
+              // here", MESITA-5177).
+              on ? cn(CAT_EMOJI_ON, "text-card") : cn(CAT_EMOJI_OFF, "text-muted-foreground"),
             )}
           >
-            {l.label}
+            {/* AN ICON BEFORE EACH WORD (Pato, 2026-11-29, MESITA-5177: "add
+                icons to nearby and popular and social too"): the pin, the
+                star and the face the chips wore (MESITA-4782). */}
+            <FamilyMark name={l.key} size={18} className="shrink-0" />
+            <span className="truncate">{l.label}</span>
           </button>
         );
       })}
@@ -860,7 +877,9 @@ export function CatalogRails() {
           location, don't even show the families carousel"). */}
       {/* The top bar always: Social needs no location (MESITA-5176). */}
       {lensBar}
-      {here !== null ? strip : null}
+      {/* NO FAMILIES ON SOCIAL (Pato, 2026-11-29, MESITA-5177: "in social
+          remove the categories"): the feed has none to pick. */}
+      {here !== null && tab !== "social" ? strip : null}
       <div className="relative flex min-h-0 flex-1">
         {here !== null ? menu : null}
         {/* ISOLATE: the rows' own z-10 (the offer and Save · Share over the

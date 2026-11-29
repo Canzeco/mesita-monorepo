@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors } from "@/theme";
 
@@ -24,7 +25,11 @@ export function FamilyChip({ chip, on, onPress, wide }: Props) {
       ]}
     >
       <View style={[styles.circle, on && styles.on]}>
-        <Image source={chip.picture} style={styles.picture} contentFit="contain" accessible={false} />
+        {chip.icon ? (
+          <Icon name={chip.icon} size={18} color={on ? colors.paper : colors.ink} />
+        ) : (
+          <Image source={chip.picture} style={styles.picture} contentFit="contain" accessible={false} />
+        )}
       </View>
       <Text role="meta" tone={on ? "ink" : "muted"} numberOfLines={1} style={styles.name}>
         {chip.label}

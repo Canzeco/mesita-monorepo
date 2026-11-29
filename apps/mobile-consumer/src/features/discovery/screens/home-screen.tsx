@@ -196,8 +196,9 @@ export function HomeView(props: ViewProps) {
         <>
           {/* Nearby · Popular · Social over the family row (Pato, MESITA-5176). */}
           <LensBar chosen={props.lens} onSelect={props.onLens} />
-          {/* Saved is not in the row (MESITA-5161): the Categories window and Me hold it. */}
-          <FamilyStrip chips={props.chips.filter((c) => c.key !== "saved")} chosen={props.chip} onSelect={props.onChip} onMenu={props.onMenu} menuOpen={props.menuOpen} />
+          {/* Saved is not in the row (MESITA-5161): the Categories window and Me hold it.
+              NO FAMILIES ON SOCIAL (Pato, MESITA-5177: "in social remove the categories"). */}
+          {props.lens === "social" ? null : <FamilyStrip chips={props.chips.filter((c) => c.key !== "saved")} chosen={props.chip} onSelect={props.onChip} onMenu={props.onMenu} menuOpen={props.menuOpen} />}
         </>
       ) : (
         <>

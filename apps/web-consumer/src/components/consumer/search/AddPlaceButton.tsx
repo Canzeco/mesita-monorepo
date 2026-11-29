@@ -23,6 +23,7 @@ export function AddPlaceButton({
   onAdd,
   empty = false,
   filterLabel = null,
+  fill = false,
 }: {
   onAdd: () => void;
   /** No places in this area: the line says so. */
@@ -31,13 +32,16 @@ export function AddPlaceButton({
    *  MESITA-4685: "maybe they wrongly selected a filter and that's why there
    *  is nothing"). */
   filterLabel?: string | null;
+  /** Beside place cards: their height, not its own (MESITA-5177). Alone (an
+   *  empty area) it keeps RAIL_CARD_HEIGHT_CLASS. */
+  fill?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onAdd}
       className={cn(
-        RAIL_CARD_HEIGHT_CLASS,
+        fill ? "h-full min-h-0 py-3" : RAIL_CARD_HEIGHT_CLASS,
         "group bg-foreground text-paper shadow-elev focus-visible:ring-primary flex w-full flex-col items-center justify-center gap-1 rounded-2xl px-5 text-center transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
       )}
       data-search-add-button

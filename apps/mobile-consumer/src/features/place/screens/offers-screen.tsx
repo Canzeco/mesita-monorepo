@@ -1,17 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { Linking, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
-import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { prepaySplitWords } from "@/generated/shared/lib/offers";
+import { prepaySplitWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
 import type { PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, space } from "@/theme";
+import { colors, leading, pressedStyle, radius, space, text, toneFill, tracking, weight } from "@/theme";
 
 import { getPlaceDetail } from "../api";
 
@@ -22,6 +21,38 @@ const NAME: Record<VoucherKey, string> = {
   voucher_1000: "Medium Bonus",
   voucher_5000: "Big Bonus",
 };
+
+/** The row's name: the size alone (the web's Product.short). */
+const SHORT: Record<VoucherKey, string> = {
+  voucher_welcome: "Welcome",
+  voucher_vip: "VIP",
+  voucher_200: "Small",
+  voucher_1000: "Medium",
+  voucher_5000: "Big",
+};
+
+/** The row's one grey rule, Welcome and Big only (the web's Product.brief, MESITA-5177). */
+const RULE: Partial<Record<VoucherKey, string>> = {
+  voucher_welcome: "First time here · once",
+  voucher_5000: "One Big per purchase",
+};
+
+/** How it works, said once (the web's PrepayHowItWorks note, MESITA-5177). */
+const HOW_IT_WORKS =
+  "Welcome is once per place, your first time here. Small, Medium and Big you can buy as often as you like, one Big per purchase. What you pay is ready at once; the bonus lands 3 hours later. Your credit pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.";
+
+/** "Not read yet": a number before its catalog line arrives. */
+const UNREAD = "…";
+
+/** The badge, "+15%": the server's catalog line only. */
+function bonusTag(line: VoucherCatalogLine): string {
+  return line.price_cents > 0 ? `+${Math.round((line.bonus_cents * 100) / line.price_cents)}%` : UNREAD;
+}
+
+/** "$100" for "$100.00MX": the rows' whole amounts drop the cents and the MX. */
+function whole(v: string): string {
+  return v.replace(/MX$/, "").replace(/\.00$/, "");
+}
 
 const LIMIT: Record<VoucherKey, string> = {
   voucher_welcome: "One per place.",
@@ -104,23 +135,38 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       {moneyBox?.test_mode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
       {moneyBox && balanceLine(moneyBox) ? <Text role="strong">{balanceLine(moneyBox)}</Text> : null}
       {sell.length === 0 ? <Text role="body">This place has no offers right now.</Text> : (
-        <SettingsGroup>
-          {sell.map((key) => {
+        // ONE PLAIN LIST (Pato, 2026-11-29, MESITA-5177): every voucher in one
+        // card, in the server's order; no Special · Classic sections. A row is
+        // the "+N%" badge, the name, "Pay $X · Get $Y", and one rule for
+        // Welcome and Big. The timing is said once, in the note below.
+        <View style={styles.card} testID="offers-list">
+          {sell.map((key, i) => {
             const line = moneyBox?.catalog[key];
-            const facts = line && moneyBox ? offerFacts(key, line, moneyBox.currency ?? "mxn") : null;
-            const sub = facts ? `${facts.pay} ${facts.limit}` : "On the web";
+            const currency = moneyBox?.currency ?? "mxn";
+            const fill = toneFill(VOUCHER_TONE[key]);
             return (
-              <SettingsRow
+              <Pressable
                 key={key}
-                icon="coins"
-                label={NAME[key]}
-                sub={sub}
+                accessibilityRole="button"
+                accessibilityLabel={SHORT[key]}
                 onPress={() => router.setParams({ key })}
-              />
+                style={({ pressed }) => [styles.row, i > 0 && styles.rule, pressed && pressedStyle]}
+                testID={`voucher-${key}`}
+              >
+                <View style={[styles.badge, { backgroundColor: fill.bg }]}>
+                  <Text style={[styles.badgeWords, { color: fill.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
+                </View>
+                <View style={styles.copy}>
+                  <Text numberOfLines={1} style={styles.name}>{SHORT[key]}</Text>
+                  <Text role="label">{line ? `Pay ${whole(moneyLabel(line.price_cents, currency))} · Get ${whole(moneyLabel(line.credit_cents, currency))}` : UNREAD}</Text>
+                  {RULE[key] ? <Text role="small" tone="muted">{RULE[key]}</Text> : null}
+                </View>
+              </Pressable>
             );
           })}
-        </SettingsGroup>
+        </View>
       )}
+      <Text role="caption" tone="muted">{HOW_IT_WORKS}</Text>
       <Text role="caption" tone="muted">Prepay happens on the web.</Text>
     </ScrollView>
   );
@@ -130,4 +176,11 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.page },
   page: { padding: space.lg, gap: space.md },
   facts: { gap: space.xs },
+  card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 64, paddingHorizontal: space.md, paddingVertical: space.sm },
+  rule: { borderTopWidth: 1, borderTopColor: colors.border },
+  badge: { width: 64, height: 64, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
+  badgeWords: { ...text.xl, lineHeight: text.xl.fontSize, fontWeight: weight.bold, letterSpacing: text.xl.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
+  copy: { flex: 1, minWidth: 0 },
+  name: { ...text.lg, lineHeight: text.lg.fontSize * leading.tight, fontWeight: weight.semibold, color: colors.ink },
 });

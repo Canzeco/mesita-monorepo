@@ -88,8 +88,8 @@ describe("One ranking, no prefer (MESITA-2516)", () => {
     // location gate (MESITA-4589), and no families row.
     const body = rails.slice(rails.indexOf("if (chip === SAVED_CHIP) {"));
     expect(body.indexOf("if (noPoint) return shell(waiting);")).toBeGreaterThan(-1);
-    // MESITA-4758: no tab strip; the chips show on Places and Social alike.
-    expect(rails).toContain("{here !== null ? strip : null}");
+    // No point, no families row; and none on Social (MESITA-5177).
+    expect(rails).toContain('{here !== null && tab !== "social" ? strip : null}');
     // The gate covers Home and Search (only) until a point exists.
     const gateSrc = src("components/consumer/LocationGate.tsx");
     expect(gateSrc).toContain("const asking = here && answered && !hasPoint;");

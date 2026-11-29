@@ -27,8 +27,11 @@ export function railPageWidth(clientWidth: number): number {
   return clientWidth - RAIL_PAGE_INSET_PX;
 }
 
+// EVERY CARD ONE HEIGHT (Pato, 2026-11-29, MESITA-5177: "all places must
+// be same size. also the add place black box"): the pages stretch to the
+// row's tallest card and the card fills its page.
 const RAIL_PAGE =
-  "flex w-[calc(100%-48px)] shrink-0 snap-center flex-col gap-1.5 px-[3px] first:ml-[24px] last:mr-[24px]";
+  "flex w-[calc(100%-48px)] shrink-0 snap-center flex-col gap-1.5 px-[3px] first:ml-[24px] last:mr-[24px] [&>*]:flex-1";
 
 /** Cards per carousel page: the rail is ONE card tall (Pato, MESITA-2885:
  *  "the carousel must be one item tall, not two, its a horizontal
@@ -63,7 +66,7 @@ const RAIL_ROW = "flex items-start pb-1";
  *  discount stands taller and every photo and button stays on one line
  *  (MESITA-3246). */
 const RAIL_SCROLLER =
-  "scrollbar-hide flex min-w-0 flex-1 snap-x snap-mandatory items-end overflow-x-auto";
+  "scrollbar-hide flex min-w-0 flex-1 snap-x snap-mandatory items-stretch overflow-x-auto";
 
 /** The first load's carousel (Pato, MESITA-2701: "the placeholders must be
  *  similar to the page you are loading, like the sizes"): the loaded row's
@@ -310,7 +313,7 @@ export function SearchRailOverlay({
             >
               {/* Page 0: off-screen left while the rail rests on place #1. */}
               <div className={RAIL_PAGE}>
-                <AddPlaceButton onAdd={onAdd} />
+                <AddPlaceButton onAdd={onAdd} fill />
               </div>
               {railPages(places).map((page) => (
                 <div

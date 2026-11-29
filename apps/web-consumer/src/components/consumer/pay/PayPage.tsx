@@ -226,7 +226,9 @@ const PENDING_LINE = "text-muted-foreground block truncate text-sm tabular-nums"
 // the QR, the same marks everywhere.
 const TILES: Record<PayModal, { word: string; line: string; icon: LucideIcon; ink: string }> = {
   // "Prepay" (MESITA-5145: every entry point starts with Prepay or Pay Bill).
-  prepay: { word: "Prepay", line: "Get Bonus", icon: Percent, ink: "bg-neutral-950 text-white" },
+  // "Prepay Credits" (Pato, 2026-11-29, MESITA-5177: "name it Prepay
+  // Credits and Pay Bill. keep those names").
+  prepay: { word: "Prepay Credits", line: "Get Bonus", icon: Percent, ink: "bg-neutral-950 text-white" },
   pay: { word: "Pay Bill", line: "Cash, Card, or Credits", icon: QrCode, ink: "bg-neutral-950 text-white" },
 };
 
