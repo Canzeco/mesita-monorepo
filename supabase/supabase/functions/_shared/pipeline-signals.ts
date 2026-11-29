@@ -355,50 +355,7 @@ export function recipeScore(
 }
 
 
-// ── The merge and the shuffle (MESITA-4454) ─────────────────────────────────
-
-/**
- * THE MERGE (M-g): `adEvery` organic places, then one ad slot, again and
- * again. A place already shown is skipped and its slot takes the next place
- * of its lane; an ad slot with no Premier place left is dropped and the
- * organic list continues; a place appears once. `adEvery` 0 = no ad slots.
- * `adIds` are the ids sitting in ad slots (the only ones that wear "Ad").
- */
-export function mergeLanes(
-  organic: readonly string[],
-  premier: readonly string[],
-  adEvery: number,
-): { order: string[]; adIds: string[] } {
-  const every = Number.isFinite(adEvery) ? Math.floor(adEvery) : 0;
-  const seen = new Set<string>();
-  const order: string[] = [];
-  const adIds: string[] = [];
-  let p = 0;
-  const nextAd = (): string | null => {
-    while (p < premier.length) {
-      const id = premier[p++];
-      if (!seen.has(id)) return id;
-    }
-    return null;
-  };
-  let sinceAd = 0;
-  for (const id of organic) {
-    if (seen.has(id)) continue;
-    seen.add(id);
-    order.push(id);
-    sinceAd++;
-    if (every > 0 && sinceAd >= every) {
-      sinceAd = 0;
-      const ad = nextAd();
-      if (ad !== null) {
-        seen.add(ad);
-        order.push(ad);
-        adIds.push(ad);
-      }
-    }
-  }
-  return { order, adIds };
-}
+// ── The weave and the shuffle (MESITA-4454) ─────────────────────────────────
 
 /** One organic lane of a feed (MESITA-4517): its ranked ids and how many
  *  places it gives each weave. `key` names the lane (a recipe row). */

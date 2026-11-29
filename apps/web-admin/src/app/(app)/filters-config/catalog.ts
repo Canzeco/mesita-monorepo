@@ -36,9 +36,31 @@ export type Recipe = {
   foursquareExponent: number;
   premierExp: number;
   offersExp: number;
-  /** A Catalog lane's batch per weave (MESITA-4517); null on the Map. */
+  /** A lane's batch per weave (MESITA-4517); the Map's lanes too since
+   *  MESITA-5151. The type keeps null: a row stored before then reads 10. */
   batch: number | null;
 };
+
+/** Every Recipe key, once (MESITA-5151). The Lanes box owns every key but
+ *  `batch`; the Feeds box owns `batch`. A key added to Recipe must be added
+ *  here or this file fails to compile, so no key is left without a box. */
+export const RECIPE_KEYS = [
+  "halfKm",
+  "distanceExp",
+  "googleExp",
+  "foursquareFactor",
+  "foursquareExponent",
+  "premierExp",
+  "offersExp",
+  "batch",
+] as const satisfies readonly (keyof Recipe)[];
+type MissingRecipeKey = Exclude<keyof Recipe, (typeof RECIPE_KEYS)[number]>;
+const _everyRecipeKey: MissingRecipeKey extends never ? true : never = true;
+void _everyRecipeKey;
+/** The Lanes box's keys: the numbers in a lane's score. */
+export const LANE_KEYS = RECIPE_KEYS.filter((k) => k !== "batch");
+/** The Feeds box's keys in each recipe row. */
+export const FEED_RECIPE_KEYS = ["batch"] as const;
 
 /** The twelve lanes (MESITA-5030). Mirrors RECIPE_ROWS in _shared/discovery-config.ts. */
 export const RECIPE_ROWS = [
@@ -242,10 +264,10 @@ export const DEFAULT_RECIPES: Recipes = {
   catalogPopularInorganic: { halfKm: 10, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
   catalogFamilyClose: { halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
   catalogFamilyCloseInorganic: { halfKm: 2, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
-  mapOrganic: { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: null },
-  mapInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: null },
-  mapFamilyOrganic: { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: null },
-  mapFamilyInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: null },
+  mapOrganic: { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
+  mapInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
+  mapFamilyOrganic: { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
+  mapFamilyInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
   prepay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
 };
@@ -438,7 +460,8 @@ export function coerceRecipes(raw: unknown): Recipes {
       foursquareExponent: bounds(v.foursquareExponent, d.foursquareExponent, RECIPE_BOUNDS.foursquareExponent),
       premierExp: isOrganicRow(row) ? 0 : bounds(v.premierExp, d.premierExp, RECIPE_BOUNDS.premierExp),
       offersExp: offersOpen(row) ? bounds(v.offersExp, d.offersExp, RECIPE_BOUNDS.offersExp) : 0,
-      batch: map ? null : bounds(v.batch, d.batch as number, RECIPE_BOUNDS.batch),
+      // A Map row stored before MESITA-5151 holds null: it reads the default.
+      batch: bounds(v.batch, d.batch as number, RECIPE_BOUNDS.batch),
     };
   }
   return out;

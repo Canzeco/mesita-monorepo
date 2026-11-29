@@ -309,11 +309,17 @@ Deno.test("the Map's Inorganic lane takes every place; only Pro and Max wear Ad 
   const rows = ["a", "b", "c", "d"].map((id, i) =>
     mrow(id, { lat: 25.6702 + i * 0.001, google_stars_overall: 4.5, google_review_count: 100 * (4 - i) })
   );
-  const out = await selectAreaPool(deps({ surface: "map", radiusKm: 50, mesitaRows: rows }).d);
+  // Small batches so the Inorganic lane gets slots (MESITA-5151 weaves by batch).
+  const small = (d: ReturnType<typeof deps>["d"]) => {
+    const r = d.cfg.params.recipes;
+    d.cfg = { ...d.cfg, params: { ...d.cfg.params, recipes: { ...r, mapOrganic: { ...r.mapOrganic, batch: 1 }, mapInorganic: { ...r.mapInorganic, batch: 1 } } } };
+    return d;
+  };
+  const out = await selectAreaPool(small(deps({ surface: "map", radiusKm: 50, mesitaRows: rows }).d));
   assertEquals(out.places.length, 4);
   assertEquals(out.places.some((p) => p.ad === true), false);
   const withPaid = await selectAreaPool(
-    deps({ surface: "map", radiusKm: 50, mesitaRows: [...rows, mrow("pro", { lat: 25.6702, google_stars_overall: 4.0, google_review_count: 50, boost_tier: 1 })] }).d,
+    small(deps({ surface: "map", radiusKm: 50, mesitaRows: [...rows, mrow("pro", { lat: 25.6702, google_stars_overall: 4.0, google_review_count: 50, boost_tier: 1 })] }).d),
   );
   assertEquals(withPaid.places.filter((p) => p.ad === true).map((p) => p.id), ["pro"]);
 });
@@ -457,7 +463,9 @@ Deno.test("the Map keeps its top map.placesShown; the Catalog keeps all and send
   const rows = Array.from({ length: 80 }, (_, i) => mrow(`m${String(i).padStart(2, "0")}`, { google_review_count: 10 + i }));
   const run = async (surface: "map" | "catalog", map: Partial<DiscoveryConfig["map"]> = {}) => {
     const { d } = deps({ mesitaRows: rows, surface, radiusKm: surface === "map" ? 50 : null });
-    d.cfg = { ...d.cfg, map: { ...d.cfg.map, ...map } };
+    // Cadence 0: the Organic lane alone, so the cut is plain to read (the
+    // weave is pinned below, MESITA-5151).
+    d.cfg = { ...d.cfg, map: { ...d.cfg.map, ...map }, params: { ...d.cfg.params, mix: { ...d.cfg.params.mix, adEvery: 0 } } };
     return await selectAreaPool(d);
   };
   const top5 = await run("map", { placesShown: 5 });
@@ -475,7 +483,9 @@ Deno.test("the Map's dots are ranks placesShown+1..dotsShown, bare coordinates; 
   const rows = Array.from({ length: 80 }, (_, i) => mrow(`m${String(i).padStart(2, "0")}`, { google_review_count: 10 + i }));
   const run = async (surface: "map" | "catalog", map: Partial<DiscoveryConfig["map"]>) => {
     const { d } = deps({ mesitaRows: rows, surface, radiusKm: surface === "map" ? 50 : null });
-    d.cfg = { ...d.cfg, map: { ...d.cfg.map, ...map } };
+    // Cadence 0: the Organic lane alone, so the cut is plain to read (the
+    // weave is pinned below, MESITA-5151).
+    d.cfg = { ...d.cfg, map: { ...d.cfg.map, ...map }, params: { ...d.cfg.params, mix: { ...d.cfg.params.mix, adEvery: 0 } } };
     return await selectAreaPool(d);
   };
   const out = await run("map", { placesShown: 5, dotsShown: 12 });
@@ -512,30 +522,94 @@ Deno.test("a Premier place past the pins is a red dot: the dot carries premier (
 
 // ── MESITA-4454: the Map's two lanes ──────────────────────────────────────
 
-Deno.test("the Map merges its lanes: one ad pin after every adEvery organic pins, ad pins count against placesShown, adEvery 0 = none", async () => {
+Deno.test("the Map weaves its lanes by batch: the organic batch first, then one ad after every adEvery organic pins, at most the inorganic batch; adEvery 0 = none (MESITA-5151)", async () => {
   // Eight plain places, best first by reviews; two Premier places that the
-  // Organic row (PremierExp 0) ranks last.
+  // Organic row (PremierExp 0) ranks last and the Inorganic row (Premier
+  // exponent 2: Max 9, Pro 4) ranks first.
   const plain = Array.from({ length: 8 }, (_, i) => mrow(`p${i}`, { google_review_count: 1000 - i * 50 }));
   const paid5 = mrow("x5", { google_review_count: 20, boost_tier: 2 });
   const paid2 = mrow("x2", { google_review_count: 30, boost_tier: 1 });
-  const run = async (adEvery: number, placesShown = 6) => {
+  const run = async (adEvery: number, placesShown = 6, organicBatch = 2, inorganicBatch = 1) => {
     const { d } = deps({ mesitaRows: [...plain, paid5, paid2], surface: "map", radiusKm: 50 });
+    const r = d.cfg.params.recipes;
     d.cfg = {
       ...d.cfg,
       map: { ...d.cfg.map, placesShown, dotsShown: 0 },
-      params: { ...d.cfg.params, mix: { ...d.cfg.params.mix, adEvery } },
+      params: {
+        ...d.cfg.params,
+        mix: { ...d.cfg.params.mix, adEvery },
+        recipes: {
+          ...r,
+          mapOrganic: { ...r.mapOrganic, batch: organicBatch },
+          mapInorganic: { ...r.mapInorganic, batch: inorganicBatch },
+        },
+      },
     };
     return await selectAreaPool(d);
   };
+  // Weave 1: p0 p1 claimed, one ad (x5); weave 2: p2 p3, one ad (x2).
   const one = await run(1);
-  // Map Inorganic (× premierFactor): 5 × (16 × 20)^0.17 > 2 × (16 × 30)^0.17.
-  assertEquals(ids(one.places), ["p0", "x5", "p1", "x2", "p2", "p3"]);
+  assertEquals(ids(one.places), ["p0", "x5", "p1", "p2", "x2", "p3"]);
   assertEquals(one.places.filter((p) => p.ad).map((p) => p.id), ["x5", "x2"]);
   assertEquals(one.summary.ads, 2);
-  const three = await run(3, 10);
-  assertEquals(ids(three.places), ["p0", "p1", "p2", "x5", "p3", "p4", "p5", "x2", "p6", "p7"]);
+  // Weave 3's ad slot holds p6, a place with no plan: placed, never marked.
+  const all = await run(1, 10);
+  assertEquals(ids(all.places), ["p0", "x5", "p1", "p2", "x2", "p3", "p4", "p6", "p5", "p7"]);
+  assertEquals(all.places.filter((p) => p.ad).map((p) => p.id), ["x5", "x2"]);
+  // A cadence above the organic batch leaves no ad slot at all.
+  const wide = await run(3, 10);
+  assertEquals(wide.places.some((p) => p.ad), false);
+  assertEquals(ids(wide.places).slice(0, 4), ["p0", "p1", "p2", "p3"]);
   const none = await run(0, 10);
   assertEquals(none.places.some((p) => p.ad), false);
   assertEquals(ids(none.places).slice(-2), ["x2", "x5"]);
+});
+
+Deno.test("the Map's woven order: a paid organic winner is placed without Ad; dots continue the weave (MESITA-5151)", async () => {
+  // A Pro place with the most reviews: first in the organic lane and first
+  // in the inorganic lane. The organic batch claims it, so it wears no Ad.
+  const top = mrow("pro", { google_review_count: 5000, boost_tier: 1 });
+  const plain = Array.from({ length: 6 }, (_, i) => mrow(`p${i}`, { google_review_count: 1000 - i * 50 }));
+  const { d } = deps({ mesitaRows: [top, ...plain], surface: "map", radiusKm: 50 });
+  const r = d.cfg.params.recipes;
+  d.cfg = {
+    ...d.cfg,
+    map: { ...d.cfg.map, placesShown: 3, dotsShown: 6 },
+    params: {
+      ...d.cfg.params,
+      mix: { ...d.cfg.params.mix, adEvery: 1 },
+      recipes: { ...r, mapOrganic: { ...r.mapOrganic, batch: 2 }, mapInorganic: { ...r.mapInorganic, batch: 1 } },
+    },
+  };
+  const out = await selectAreaPool(d);
+  // Weave 1: pro p0 claimed, ad p1; weave 2: p2 p3, ad p4.
+  assertEquals(ids(out.places), ["pro", "p1", "p0"]);
+  assertEquals(out.places.some((p) => p.ad), false);
+  assertEquals(out.dots.map((x) => x.id), ["p2", "p4", "p3"]);
+});
+
+Deno.test("under a family chip the Map weaves Map Family's batches, not Map Popular's (MESITA-5151)", async () => {
+  const rows = Array.from({ length: 12 }, (_, i) => mrow(`f${String(i).padStart(2, "0")}`, { google_review_count: 1000 - i * 10 }));
+  const { d } = deps({ mesitaRows: rows, surface: "map", radiusKm: 50, families: ["dinner"] });
+  const r = d.cfg.params.recipes;
+  d.cfg = {
+    ...d.cfg,
+    map: { ...d.cfg.map, placesShown: 12, dotsShown: 0 },
+    params: {
+      ...d.cfg.params,
+      mix: { ...d.cfg.params.mix, adEvery: 1 },
+      recipes: {
+        ...r,
+        mapOrganic: { ...r.mapOrganic, batch: 1 },
+        mapInorganic: { ...r.mapInorganic, batch: 1 },
+        mapFamilyOrganic: { ...r.mapFamilyOrganic, batch: 5 },
+        mapFamilyInorganic: { ...r.mapFamilyInorganic, batch: 3 },
+      },
+    },
+  };
+  const out = await selectAreaPool(d);
+  // Weave 1 claims f00–f04, then 3 ads (f05 f06 f07, the inorganic lane's
+  // next unseen); Map Popular's 1/1 would read f00 f01 f02 f03 instead.
+  assertEquals(ids(out.places).slice(0, 8), ["f00", "f05", "f01", "f06", "f02", "f07", "f03", "f04"]);
 });
 

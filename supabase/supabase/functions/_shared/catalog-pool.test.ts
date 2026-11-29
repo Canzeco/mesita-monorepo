@@ -414,7 +414,13 @@ Deno.test("the Map ranks every place in its ring and keeps the best placesShown,
   const rows = Array.from({ length: 1500 }, (_, i) =>
     row(i, i >= 1450 ? { google_stars_overall: 4.9, google_review_count: 5000 } : {}));
   const fake = fakeRead(rows);
-  const cfg = { ...DISCOVERY_DEFAULTS, map: { ...DISCOVERY_DEFAULTS.map, placesShown: 50 } };
+  // Cadence 0: the Organic lane alone, so the pins are the best 50 (the
+  // weave's ad slots are pinned in area-pipeline.test.ts, MESITA-5151).
+  const cfg = {
+    ...DISCOVERY_DEFAULTS,
+    map: { ...DISCOVERY_DEFAULTS.map, placesShown: 50 },
+    params: { ...DISCOVERY_DEFAULTS.params, mix: { ...DISCOVERY_DEFAULTS.params.mix, adEvery: 0 } },
+  };
   const { places, summary } = await selectMapPool({
     read: fake.read,
     cfg,

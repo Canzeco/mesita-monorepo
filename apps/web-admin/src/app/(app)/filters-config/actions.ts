@@ -19,7 +19,17 @@
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
-import { coerceConfig, type DiscoveryConfig } from "./catalog";
+import {
+  coerceConfig,
+  type DiscoveryConfig,
+  FEED_RECIPE_KEYS,
+  isMapRow,
+  LANE_KEYS,
+  type Recipe,
+  type Recipes,
+  RECIPE_ROWS,
+  type RecipeRow,
+} from "./catalog";
 
 type GetDiscoveryConfigResult = ActionResult<{
   config: DiscoveryConfig;
@@ -56,12 +66,12 @@ export type DiscoverySlice =
   | "nameDeep"
   // The Chat Agent's prompt (MESITA-2303), on the Deep box since MESITA-2327.
   | "chat"
-  // The Ranking card (MESITA-4454): `params.recipes`, sent whole.
-  | "ranking"
-  // The Mixing card (MESITA-4454): `params.mix`, sent whole. It no longer
-  // writes `map.catalogPageSize` (MESITA-4517: the lanes' batches size
-  // each weave); the stored value loads and is ignored.
-  | "mixing"
+  // The Lanes card (MESITA-5151, was Ranking): every recipe row's score
+  // keys (`LANE_KEYS`, every key but `batch`), laid over the live rows.
+  | "lanes"
+  // The Feeds card (MESITA-5151, was Mixing): every recipe row's `batch`
+  // plus `params.mix`. `map.catalogPageSize` stays unwritten (MESITA-4517).
+  | "feeds"
   | "deep"
   // The Social discovery card (MESITA-4572): `social`, sent whole.
   | "social"
@@ -83,6 +93,26 @@ const CONFLICT = "Config changed, reload";
 /** Shown when the answer lacks a slice just written: an older server build
  *  took the save and dropped it. */
 const OLDER_SERVER = "Saved by an older server, retry";
+/** A Feeds save whose answer blanks a Map batch: the Edge Function is the
+ *  build before MESITA-5151 (it lands minutes after the admin). The other
+ *  fields were stored. */
+const OLDER_SERVER_MAP_BATCH = "Map batches need the new server; retry in a few minutes";
+
+/** `keys` of every row in `sent`, laid over `live` row by row, over the
+ *  union of both row sets so no row is dropped (MESITA-5151). */
+function layRecipes(live: Recipes, sent: Recipes, keys: readonly (keyof Recipe)[]): Recipes {
+  const out = { ...live } as Recipes;
+  const rows = new Set<RecipeRow>([...(Object.keys(live) as RecipeRow[]), ...(Object.keys(sent) as RecipeRow[])]);
+  for (const row of rows) {
+    const from = sent[row];
+    const base = live[row] ?? from;
+    if (!base) continue;
+    const next = { ...base };
+    if (from) for (const k of keys) (next as Record<string, unknown>)[k] = from[k];
+    out[row] = next;
+  }
+  return out;
+}
 
 function pick<T extends object, K extends keyof T>(o: T, keys: readonly K[]): Pick<T, K> {
   const out = {} as Pick<T, K>;
@@ -97,9 +127,21 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
  *  MESITA-4454 slices can be missing: an older build dropped them. */
 function carriesWrittenSlices(raw: unknown, keys: ReadonlySet<DiscoverySlice>): boolean {
   const params = isObject(raw) && isObject(raw.params) ? raw.params : {};
-  if (keys.has("ranking") && !isObject(params.recipes)) return false;
-  if (keys.has("mixing") && !isObject(params.mix)) return false;
+  if ((keys.has("lanes") || keys.has("feeds")) && !isObject(params.recipes)) return false;
+  if (keys.has("feeds") && !isObject(params.mix)) return false;
   return true;
+}
+
+/** A Feeds save's answer keeps a numeric batch on every Map row: the build
+ *  before MESITA-5151 forced it to null. Read on the raw answer, before
+ *  `coerceConfig` turns null into the default. */
+function keepsMapBatches(raw: unknown): boolean {
+  const params = isObject(raw) && isObject(raw.params) ? raw.params : {};
+  const recipes = isObject(params.recipes) ? params.recipes : {};
+  return RECIPE_ROWS.filter(isMapRow).every((row) => {
+    const r = recipes[row];
+    return isObject(r) && typeof r.batch === "number" && Number.isFinite(r.batch);
+  });
 }
 
 export async function updateDiscoveryConfig(
@@ -137,8 +179,13 @@ export async function updateDiscoveryConfig(
     },
     params: {
       ...live.config.params,
-      ...(keys.has("ranking") ? { recipes: config.params.recipes } : null),
-      ...(keys.has("mixing") ? { mix: config.params.mix } : null),
+      recipes: (() => {
+        let recipes = live.config.params.recipes;
+        if (keys.has("lanes")) recipes = layRecipes(recipes, config.params.recipes, LANE_KEYS);
+        if (keys.has("feeds")) recipes = layRecipes(recipes, config.params.recipes, FEED_RECIPE_KEYS);
+        return recipes;
+      })(),
+      ...(keys.has("feeds") ? { mix: config.params.mix } : null),
     },
     deep: keys.has("deep") ? config.deep : live.config.deep,
     chat: keys.has("chat") ? config.chat : live.config.chat,
@@ -158,5 +205,6 @@ export async function updateDiscoveryConfig(
     return { ok: false, error: r.error };
   }
   if (!carriesWrittenSlices(r.data.config, keys)) return { ok: false, error: OLDER_SERVER };
+  if (keys.has("feeds") && !keepsMapBatches(r.data.config)) return { ok: false, error: OLDER_SERVER_MAP_BATCH };
   return { ok: true, config: coerceConfig(r.data.config), updatedAt: r.data.updatedAt ?? null };
 }

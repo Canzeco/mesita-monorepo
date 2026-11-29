@@ -16,8 +16,8 @@ const HOW = "s-how";
 
 const SECTIONS: readonly (readonly [string, string])[] = [
   ["s-scores", "Scores"],
-  ["s-ranking", "Ranking"],
-  ["s-mixing", "Mixing"],
+  ["s-lanes", "Lanes"],
+  ["s-feeds", "Feeds"],
   ["s-social", "Social"],
   ["s-map", "Map"],
   // `s-name` is frozen: Crenup, Multiple Places and Single Place link to it.
