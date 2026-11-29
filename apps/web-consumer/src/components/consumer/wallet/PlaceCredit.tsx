@@ -9,8 +9,6 @@ import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { canRemoveLoyaltyCard, money } from "@/lib/api/wallet";
 import { creditEntryPath, payCodePath, payReceiptPath, walletSendPath } from "@/lib/consumer-route-contract";
-import { useRouter } from "next/navigation";
-import { navigateTo } from "@/lib/navigate";
 import { placeHref } from "@/lib/place-route";
 import { nextAvailableMs, shouldReread } from "@/lib/wallet-countdown";
 import { type EntryGroup, groupKeys, splitEntries } from "@/lib/wallet-entries";
@@ -22,13 +20,12 @@ import { ActivityRowsSkeleton } from "@/components/consumer/activity/ActivityRow
 import { PRIMARY, SECONDARY } from "./wallet-buttons";
 import { offerHref } from "@/components/consumer/offer-button";
 import { cardAmount, giftAction } from "@/lib/wallet-card";
-import { OffersTile } from "@mesita/place-profile";
 import { toast } from "@/lib/toast";
 import type { CreditRow } from "./use-wallet";
 
 /** THE BANK ROW (MESITA-4281, Pato picked drawing A: "the four buttons like
  *  that look like shit"): four round 52px faces with the label under,
- *  the banking-app look. Only Pay Bill has colour (Stripe purple). */
+ *  the banking-app look. All four round buttons white (MESITA-5208). */
 const ROUND =
   "flex w-18 flex-col items-center gap-1.5 text-center text-xs leading-tight font-semibold text-white outline-none transition active:scale-[0.97] focus-visible:[&>span]:ring-2 focus-visible:[&>span]:ring-neutral-400";
 const ROUND_FACE = "relative flex h-13 w-13 items-center justify-center rounded-full";
@@ -226,7 +223,6 @@ export function PlaceCredit({
 
   const [removeOpen, setRemoveOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const router = useRouter();
   const spendable = balance?.spendable_cents ?? 0;
   const gift = giftAction({ canSend, spendableCents: spendable, shownCents: cardAmount(card).cents });
   // Nothing spendable yet: a muted $0, never a minus (a refund can settle
@@ -336,7 +332,7 @@ export function PlaceCredit({
               className={ROUND}
               data-loyalty-card-prepay
             >
-              <span className={cn(ROUND_FACE, "bg-[#00D66F] text-neutral-950")}>
+              <span className={cn(ROUND_FACE, "text-foreground bg-white")}>
                 <Percent className={ROUND_GLYPH} strokeWidth={2.25} aria-hidden />
               </span>
               Prepay
@@ -348,7 +344,7 @@ export function PlaceCredit({
             aria-label={spendable > 0 ? `Pay Bill: use ${money(spendable, card.currency)} at the table` : "Pay Bill"}
             data-loyalty-card-pay
           >
-            <span className={cn(ROUND_FACE, "bg-[#00D66F] text-neutral-950")}>
+            <span className={cn(ROUND_FACE, "text-foreground bg-white")}>
               <QrCode className={ROUND_GLYPH} strokeWidth={2.25} aria-hidden />
             </span>
             Pay Bill
@@ -389,28 +385,11 @@ export function PlaceCredit({
         </p>
       ) : null}
 
-      {/* OFFERS SECOND (MESITA-4573): the card, then what to buy here, then
-          the Tickets. THE PLACE PROFILE'S OFFERS TILE (Pato, 2026-11-21,
-          MESITA-4577: "ALL OFFERS MUST BE SHOWN IN A CARROUSEL, JUST LIKE
-          THE OFFERS THING IN PLACE PROFILE. YOU JUST CHANGE OFFER … PUT
-          THAT GREEN BOX IN A BLACK BOX … ADD FUNDS, GET BONUS"): one black
-          tile, full width and 64px, its chip in the offer's colour moving
-          to the next offer on the profile's beat and held under the finger;
-          a tap opens the Offers page on the offer on screen and comes back
-          here (from=wallet). ITS WORD IS "OFFERS" (Pato, 2026-11-21,
-          MESITA-4582: "here don't mention add funds get a bonus, just
-          mention offers"), the profile tile's own. A sliding strip of green tiles for one deploy
-          before (MESITA-4573). */}
-      {!gone && offers.length > 0 ? (
-        <OffersTile
-          name={card.name}
-          slides={offers}
-          className="mt-4 h-16 w-full rounded-2xl"
-          full
-          open={(slide) => () => navigateTo(router, offerHref(href, slide, true), { motion: "drill" })}
-        />
-      ) : null}
-
+      {/* NO OFFERS TILE (Pato, 2026-11-29, MESITA-5208: "Remove the stupid
+          offers view ... just leave View Place. Prepay. Pay. Send Gift. all
+          white"): the four round buttons carry it; Prepay opens the Offers.
+          The place profile's black Offers tile sat here since MESITA-4577.
+          Pending Bonuses stays next, between the card and the tabs. */}
       {/* MONEY ON ITS WAY (MESITA-4279): the pending lines, each with its
           countdown, stay in their own panel while there are any. */}
       {pending.length > 0 ? (
