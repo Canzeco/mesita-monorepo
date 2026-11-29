@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 import { newSessionToken } from "@/components/consumer/search/search-utils";
 import { prepayOnSale, voucherPct } from "@mesita/place-profile/lib/offers";
+import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { EFError } from "@/lib/api/_invoke";
 import { apiSuggestPlacesWithIdle, type PlacePrediction } from "@/lib/api/places";
 import type { PayPlace } from "@/lib/api/wallet";
@@ -74,11 +75,20 @@ function passesShow(p: PayPlace, kind: ListKind, show: ShowId): boolean {
   return false;
 }
 
-/** Nearest first; without a location, by name. */
-export function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
+/** The guest holds credits here: the server's spendable amount, above 0. */
+function hasCredits(p: PayPlace): boolean {
+  return (p.available_cents ?? 0) > 0;
+}
+
+/** Nearest first; without a location, by name. PAY BILL PUTS YOUR CREDITS
+ *  FIRST (Pato, 2026-11-29, MESITA-5179): on the pay list the places the
+ *  guest holds credits at lead, in that same order, then the rest; it was
+ *  one distance order for every place. Prepay's order is unchanged. */
+export function orderPlaces(list: PayPlace[], located: boolean, kind: ListKind = "prepay"): PayPlace[] {
+  const credits = (p: PayPlace) => (kind === "pay" && hasCredits(p) ? 0 : 1);
   return list
     .map((p, i) => ({ p, i }))
-    .sort((a, b) => (located ? byDistance(a.p, b.p) : 0) || byName(a.p, b.p) || a.i - b.i)
+    .sort((a, b) => credits(a.p) - credits(b.p) || (located ? byDistance(a.p, b.p) : 0) || byName(a.p, b.p) || a.i - b.i)
     .map(({ p }) => p);
 }
 
@@ -172,7 +182,7 @@ export function PlaceList({
   const lng = loc.state === "on" ? loc.at.lng : null;
   const places = all;
   const matches = (places ?? []).filter((p) => passesShow(p, kind, show));
-  const shown = orderPlaces(matches, loc.state === "on");
+  const shown = orderPlaces(matches, loc.state === "on", kind);
   const filtersOn = show !== "all";
 
   function changeQuery(next: string) {
@@ -332,7 +342,7 @@ export function PlaceList({
               <span className="pl-4 text-base max-[374px]:text-sm">Place</span>
               <span className={PAY_OFFERS}>
                 <span className="text-center leading-tight">
-                  Accepts
+                  Your
                   <br />
                   Credits
                 </span>
@@ -443,12 +453,13 @@ export function prepayBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">):
 }
 /** The name takes 36%: four 44px circles and the › fit a 360px phone. */
 const PREPAY_GRID = "grid w-full grid-cols-[36%_repeat(4,minmax(0,1fr))_1.5rem] items-center";
-/** Pay is the name, then Accepts Credits and Cashback (Pato, 2026-11-25,
- *  MESITA-4976; Cashback back and Discount gone 2026-11-27, MESITA-5067).
- *  The gaps between those boxes match the 16px from the last box to the
- *  sheet edge, the same inset as the title and the search row (MESITA-4979). */
+/** Pay is the name, then Your Credits (MESITA-5179; Accepts Credits and
+ *  Cashback from 2026-11-25, MESITA-4976, Cashback gone in MESITA-5145).
+ *  The box keeps the 16px to the sheet edge, the same inset as the title and
+ *  the search row (MESITA-4979). It is at least 4rem and grows with the
+ *  amount (MESITA-5179; a fixed 4rem before). */
 const PAY_GRID = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center";
-const PAY_OFFERS = "grid grid-cols-[4rem] gap-4 pr-4";
+const PAY_OFFERS = "grid grid-cols-[minmax(4rem,auto)] gap-4 pr-4";
 /** The bar that names Place and the three offers. Dark, on both lists. */
 const HEAD_BAR = "bg-foreground text-background sticky top-0 z-10 text-xs font-semibold";
 
@@ -505,18 +516,25 @@ function PrepayRow({ p, onPick }: { p: PayPlace; onPick: (placeId: string) => vo
   );
 }
 
-/** PAY BILL IS ONE COLUMN (MESITA-5145: cashback off): the name, then
- *  Accepts Credits. Two columns, Accepts Credits and Cashback, under
- *  MESITA-5067. The header stays dark. Yes is blue, No is gray (MESITA-4977).
- *  The row selects the place. */
+/** "$34,756" for "$34,756.00MX": the Offers rows' whole amount (vouchers.tsx
+ *  `whole`, MESITA-4186): no MX, no .00; an amount with cents keeps them. */
+function wholeMoney(cents: number, currency: string): string {
+  return moneyLabel(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
+}
+
+/** PAY BILL IS ONE COLUMN (MESITA-5145: cashback off): the name, then YOUR
+ *  CREDITS (Pato, 2026-11-29, MESITA-5179): "Pay" over what the guest holds
+ *  here, blue; no credits is a gray "Pay". It was Accepts Credits Yes (blue)
+ *  or No (gray), MESITA-4977. The header stays dark. The row is still the
+ *  one button that selects the place. */
 function PayRow({ p, onPick }: { p: PayPlace; onPick: (placeId: string) => void }) {
   const name = p.name ?? "A Mesita place";
-  const accepts = p.credits_ok === true;
+  const amount = hasCredits(p) ? wholeMoney(p.available_cents, p.currency) : null;
   return (
     <button
       type="button"
       onClick={() => onPick(p.place_id)}
-      aria-label={`Select ${name}, Accepts Credits ${accepts ? "Yes" : "No"}`}
+      aria-label={amount ? `Pay at ${name}, ${amount} in credits` : `Pay at ${name}, no credits`}
       className={cn(PAY_GRID, "hover:bg-muted/60 min-h-[72px] py-2 text-left transition-colors")}
       data-pay-pick-place
     >
@@ -525,20 +543,26 @@ function PayRow({ p, onPick }: { p: PayPlace; onPick: (placeId: string) => void 
         <span className="line-clamp-2 min-w-0 text-sm leading-tight font-semibold">{name}</span>
       </span>
       <span className={PAY_OFFERS}>
-        <PayCell className={accepts ? "bg-[#BFDBFE] text-blue-950" : EMPTY_BOX}>{accepts ? "Yes" : "No"}</PayCell>
+        <PayCell amount={amount} className={amount ? "bg-[#BFDBFE] text-blue-950" : EMPTY_BOX} />
       </span>
     </button>
   );
 }
 
 
-/** No, and a percent that is off. Gray, so it stays a box on the white row. */
+/** No credits, and a percent that is off. Gray, so it stays a box on the white row. */
 const EMPTY_BOX = "bg-muted text-muted-foreground";
 
-function PayCell({ children, className }: { children: string; className: string }) {
+/** "Pay" over the amount; 44px tall, at least 4rem wide, wider for a long
+ *  amount so it is never clipped. */
+function PayCell({ amount, className }: { amount: string | null; className: string }) {
   return (
-    <span className={cn("flex h-11 w-full items-center justify-center rounded-xl text-sm font-semibold tabular-nums", className)} aria-hidden>
-      {children}
+    <span
+      className={cn("flex h-11 w-full min-w-16 flex-col items-center justify-center rounded-xl px-2 leading-tight whitespace-nowrap tabular-nums", className)}
+      aria-hidden
+    >
+      <span className={cn("font-semibold", amount ? "text-xs" : "text-sm")}>Pay</span>
+      {amount ? <span className="text-sm font-semibold">{amount}</span> : null}
     </span>
   );
 }

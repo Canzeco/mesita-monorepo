@@ -36,8 +36,11 @@ export const colors = {
   /** Pay percent boxes, darker as the percent rises. */
   pay10: "#85edb6",
   payLow: "#d3f8e2",
-  /** Pay's Accepts Credits Yes, the web's blue box. */
+  /** Pay Bill's Your Credits box, the web's blue (bg-[#BFDBFE]); Accepts
+   *  Credits Yes until MESITA-5179. */
   creditsYes: "#bfdbfe",
+  /** Ink on that box, the web's text-blue-950 (MESITA-5179). */
+  onCredits: "#172554",
   pay: "#00d66f",
   onPay: "#0a0a0a",
   /** Sky blue with ink type (MESITA-5177: "make pay bill like ceil blue, not

@@ -1,5 +1,6 @@
 /** The numbers the Pay list prints. The server decides them; these only read the fields. */
 
+import { moneyLabel } from "@/generated/shared/lib/money";
 import { prepayOnSale, voucherPct } from "@/generated/shared/lib/offers";
 
 export type VisitLine = "welcome" | "welcome_vip" | "returning" | "returning_vip";
@@ -22,6 +23,8 @@ export type PayPlace = {
   distance_m: number | null;
   /** The place's currency ("mxn"); null from an older server. */
   currency?: string | null;
+  /** The guest's spendable credits here (the server's; MESITA-5179). */
+  available_cents?: number;
   /** MESITA-5134: the server's one Prepay flag; false shows no bonus. */
   vouchers_on_sale?: boolean;
   credits_ok?: boolean;
@@ -57,13 +60,29 @@ export function prepayBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">):
  *  not their amounts (MESITA-5178). */
 export const PREPAY_HEADS = ["Welcome", "Small", "Medium", "Big"] as const;
 
+/** The guest holds credits here: the server's spendable amount, above 0. */
+export function hasCredits(p: PayPlace): boolean {
+  return (p.available_cents ?? 0) > 0;
+}
+
+/** "$34,756" for "$34,756.00MX": the Offers rows' whole amount (the offers
+ *  screen's `whole`): no MX, no .00; an amount with cents keeps them. */
+export function wholeMoney(cents: number, currency: string): string {
+  return moneyLabel(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
+}
+
 /** Nearest first; without a location, by name (MESITA-5134: no "Best
- *  offers", every place gives the same package). */
-export function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
+ *  offers", every place gives the same package). PAY BILL PUTS YOUR CREDITS
+ *  FIRST (Pato, 2026-11-29, MESITA-5179, the web's orderPlaces): on the pay
+ *  list the places the guest holds credits at lead, in that same order, then
+ *  the rest; it was one distance order for every place. Prepay unchanged. */
+export function orderPlaces(list: PayPlace[], located: boolean, kind: "prepay" | "pay" = "prepay"): PayPlace[] {
+  const credits = (p: PayPlace) => (kind === "pay" && hasCredits(p) ? 0 : 1);
   return list
     .map((p, i) => ({ p, i }))
     .sort(
       (a, b) =>
+        credits(a.p) - credits(b.p) ||
         (located ? (a.p.distance_m ?? Number.POSITIVE_INFINITY) - (b.p.distance_m ?? Number.POSITIVE_INFINITY) : 0) ||
         (a.p.name ?? "").localeCompare(b.p.name ?? "", undefined, { sensitivity: "base" }) ||
         a.i - b.i,
