@@ -48,9 +48,12 @@ export function rankModeForChip(key: string): RankMode {
   return "family";
 }
 
-/** One cache slot per question: the mode, and the family for a family row. */
+/** One cache slot per question: the mode, and the family when one is
+ *  chosen. Since MESITA-5176 a family is asked under Nearby or Popular (the
+ *  top bar), so Nearby · Tacos and Popular · Tacos are two lists. */
 export function modeKey(rankMode: RankMode, familyKeys: readonly string[]): string {
-  return rankMode === "family" ? `family:${familyKeys.join(",")}` : rankMode;
+  if (rankMode === "family") return `family:${familyKeys.join(",")}`;
+  return familyKeys.length > 0 ? `${rankMode}:${familyKeys.join(",")}` : rankMode;
 }
 
 /** A move past this re-seeds the mode (C2): a new seed at the new point. */

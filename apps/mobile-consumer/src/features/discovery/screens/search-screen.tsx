@@ -79,7 +79,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const shareCode = useShareCode();
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const shown: ChipKey = mapChip === "saved" || mapChip === "social" ? "all" : mapChip;
+  const shown: ChipKey = mapChip === "saved" ? "all" : mapChip;
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
   const [term, setTerm] = useState("");
   const [focused, setFocused] = useState(false);

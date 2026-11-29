@@ -5,19 +5,20 @@ import { useSession } from "@/features/auth";
 import { colors } from "@/theme";
 
 import { FamilyChip } from "../components/family-chip";
-import { chipsFor, isSpecial, type Chip, type ChipKey } from "../families";
+import { chipsFor, homeChips, isSpecial, type Chip, type ChipKey } from "../families";
 import { useActiveLocation } from "../location-context";
 
-/** Every family, five across, under the special lists: Social on its own,
- *  an upright line, then the specials (the web's CategoriesModal). */
+/** Every family, five across, under the special lists: Saved, an upright
+ *  line, then the specials (the web's CategoriesModal). */
 export function CategoriesScreen({ onClose, home = true }: { onClose: () => void; home?: boolean }) {
   const context = useActiveLocation();
+  const member = useSession().guestId !== null;
   // Home's window writes Home's chip; Search's writes the map's own.
   const chip = home ? context.chip : context.mapChip;
   const selectChip = home ? context.selectChip : context.selectMapChip;
-  // Saved is Home's (Search's window has Nearby and Popular only).
-  const chips = chipsFor(useSession().guestId !== null && home, home);
-  const lead = chips.filter((c) => c.key === "social");
+  // Home's window: Saved | All, then the families; Nearby, Popular and
+  // Social live in Home's top bar (MESITA-5176). Search's: Nearby Popular.
+  const chips = home ? homeChips(member) : chipsFor(false);
   const saved = chips.filter((c) => c.key === "saved");
   const families = chips.filter((c) => !isSpecial(c.key));
   // Rows of five equal columns, 2 apart: the web's grid-cols-5 gap-x-0.5.
@@ -33,13 +34,11 @@ export function CategoriesScreen({ onClose, home = true }: { onClose: () => void
     <Window title="Categories" label="Categories" onClose={onClose}>
       <ScrollView>
         <View style={styles.specials}>
-          {/* Three groups, a line after each that is there (MESITA-5131):
-              Social | Saved | Nearby Popular. */}
-          {lead.map(draw)}
-          {lead.length > 0 ? <View style={styles.upright} /> : null}
+          {/* Two groups, a line after Saved when it is there (MESITA-5131):
+              Saved | All on Home, Nearby Popular on Search. */}
           {saved.map(draw)}
           {saved.length > 0 ? <View style={styles.upright} /> : null}
-          {chips.filter((c) => isSpecial(c.key) && c.key !== "social" && c.key !== "saved").map(draw)}
+          {chips.filter((c) => isSpecial(c.key) && c.key !== "saved").map(draw)}
         </View>
         <View style={styles.rule} />
         <View style={styles.grid}>

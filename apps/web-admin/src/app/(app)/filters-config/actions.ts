@@ -133,7 +133,7 @@ function carriesWrittenSlices(raw: unknown, keys: ReadonlySet<DiscoverySlice>): 
 
 /** A Lanes or Feeds save's answer holds every lane: the build before
  *  MESITA-5162 knew only the twelve old rows and dropped Nearby, Popular
- *  and Premier. Read on the raw answer, before `coerceConfig` fills a
+ *  and Premier; the build before MESITA-5176 knew one Premier row. Read on the raw answer, before `coerceConfig` fills a
  *  missing row with its default. */
 function keepsEveryLane(raw: unknown): boolean {
   const params = isObject(raw) && isObject(raw.params) ? raw.params : {};

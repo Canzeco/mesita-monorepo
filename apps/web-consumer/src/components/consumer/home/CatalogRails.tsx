@@ -46,6 +46,17 @@ import { FamilyMark } from "@/lib/family-icons";
 // (lib/catalog-modes.ts; a reload draws a new feed, MESITA-4463): a seed per mode, held until the guest moves 300 m,
 // so going back to a mode shows the same order, instantly, at the scroll it
 // was left at. A row wears "Ad" only when the rank put it in an ad slot.
+//
+// TWO BARS (Pato, 2026-11-29, MESITA-5176: "i want an extra bar in this
+// menu" — Nearby | Popular | Social over Menu · All · F1 · F2):
+//
+//   [ Nearby ] [ Popular ] [ Social ]     the feed (the lens)
+//   [▦] (All) (☕) (🍺) (🍳) …             the family inside it
+//
+// The question is now lens × family: Nearby or Popular, every family (All)
+// or one. A family chip no longer asks the Family feed: it narrows the
+// lens's own feed (Nearby Organic + Nearby Premier, or Popular Organic +
+// Popular Premier, discovery-feeds.ts), so each pair is its own list.
 
 import {
   useEffect,
@@ -73,7 +84,6 @@ import {
   modePoolFor,
   noteHomeSeen,
   seenForRank,
-  rankModeForChip,
   readModePool,
   seedFor,
   subscribeModePools,
@@ -187,10 +197,11 @@ const CAT_TINT_FAMILY = CAT_EMOJI_OFF;
 const CAT_EMOJI_ON = "bg-foreground border border-transparent";
 const CAT_NAME = "relative w-full truncate text-center";
 
-/** Saved, Near and Top: not families, so the Categories modal lists them
- *  first, apart (MESITA-4417, Near since MESITA-4423). */
+/** Saved and All: not families, so the Categories modal lists them first,
+ *  apart (MESITA-4417). Nearby, Popular and Social moved to the top bar
+ *  (MESITA-5176). */
 function isSpecial(key: string): boolean {
-  return key === SAVED_CHIP || key === SOCIAL_CHIP || key === NEAR_CHIP || key === ALL_CHIP;
+  return key === SAVED_CHIP || key === EVERY_CHIP;
 }
 
 /** The column's default row: every place, one list, ranked like the Search
@@ -220,9 +231,25 @@ export const NEAR_LABEL = "Nearby";
 export const SOCIAL_CHIP = "social";
 export const SOCIAL_LABEL = "Social";
 
-/** Top and Near are every family; any other row is one family. */
+/** ALL, THE FAMILIES ROW'S FIRST CIRCLE (Pato, 2026-11-29, MESITA-5176:
+ *  "Menu · All · F1 · F2"): every family, under whichever lens is on. */
+export const EVERY_CHIP = "every";
+export const EVERY_LABEL = "All";
+
+/** The top bar (MESITA-5176): the feed, then Social. Keys are the old chip
+ *  keys (`near`, `all`, `social`): ?row= links and stored choices keep
+ *  working. */
+export const LENSES = [
+  { key: NEAR_CHIP, label: NEAR_LABEL },
+  { key: ALL_CHIP, label: TOP_LABEL },
+  { key: SOCIAL_CHIP, label: SOCIAL_LABEL },
+] as const;
+export type Lens = typeof NEAR_CHIP | typeof ALL_CHIP;
+
+/** All (and the old Top and Near keys) are every family; any other row is
+ *  one family. */
 export function isEveryFamily(chip: string): boolean {
-  return chip === ALL_CHIP || chip === NEAR_CHIP;
+  return chip === EVERY_CHIP || chip === ALL_CHIP || chip === NEAR_CHIP;
 }
 
 /** Home's two tabs, each its own address (Pato, MESITA-2597). PLACES IS
@@ -252,16 +279,11 @@ export function homeTabOf(pathname: string): HomeTab {
  *  says so rather than hiding. */
 export function placesChips(): { key: string; label: string; emoji: string }[] {
   return [
-    // Social before Saved (Pato, MESITA-4802; after it in MESITA-4758): the feed, not a pool.
-    { key: SOCIAL_CHIP, label: SOCIAL_LABEL, emoji: "😊" },
     // A HEART, AND THE WORD IS SAVED, never Favorites (Pato, MESITA-3718).
     { key: SAVED_CHIP, label: SAVED_LABEL, emoji: "❤️" },
-    // The word is Top, the key stays `all` (Pato, MESITA-2534: "all is the
-    // wrong word … one might thing that is the sum aof all the other
-    // subests, but not"): it is the best-ranked pool, not every place.
-    // Nearby before Popular (MESITA-4423); its own list since MESITA-4454.
-    { key: NEAR_CHIP, label: NEAR_LABEL, emoji: "📍" },
-    { key: ALL_CHIP, label: TOP_LABEL, emoji: "⭐" },
+    // All leads the families row (MESITA-5176); Social, Nearby and Popular
+    // are the top bar now.
+    { key: EVERY_CHIP, label: EVERY_LABEL, emoji: "⭐" },
     ...FILTERABLE_PLACE_FAMILIES.map((f) => ({
       key: f.key as string,
       label: f.label,
@@ -310,8 +332,12 @@ export function savedPlaceList(
  * MESITA-2472 ("no location is not a dead end": Popular ranked with
  * Proximity abstaining) and MESITA-4454's "See Popular". */
 
-/** Each chip's scroll offset, for the tab session (MESITA-4454, H3). */
+/** Each row's scroll offset, for the tab session (MESITA-4454, H3); keyed
+ *  by lens and family since MESITA-5176. */
 const chipScroll = new Map<string, number>();
+
+/** The family keys a ?row= link may ask for (MESITA-5176). */
+const familyKeySet: ReadonlySet<string> = new Set(FILTERABLE_PLACE_FAMILIES.map((f) => f.key as string));
 
 export function CatalogRails() {
   const supabase = useBrowserSupabase();
@@ -340,10 +366,13 @@ export function CatalogRails() {
   const router = useRouter();
   // HOME OPENS ON NEARBY (Pato, MESITA-4467: "the default must be nearby
   // not popular"); Popular before. With no location Nearby asks for it.
-  const [chip, setChip] = useState<string>(NEAR_CHIP);
-  // The last chip that reads a pool (MESITA-2438): Saved and the Social tab
+  // The top bar's feed (MESITA-5176).
+  const [lens, setLens] = useState<Lens>(NEAR_CHIP);
+  // The families row's choice: All, Saved or one family.
+  const [chip, setChip] = useState<string>(EVERY_CHIP);
+  // The last row that reads a pool (MESITA-2438): Saved and the Social tab
   // read none, so they keep it and never spend a request.
-  const [poolChip, setPoolChip] = useState<string>(NEAR_CHIP);
+  const [poolChip, setPoolChip] = useState<string>(EVERY_CHIP);
   // ?row=saved OPENS ON SAVED (MESITA-4327): Me's Saved box is a shortcut
   // to this row, not a page of its own. Read during render (React's
   // prop-to-state pattern), once per ask, so a tap on another row after
@@ -353,16 +382,23 @@ export function CatalogRails() {
   if (rowAsk !== lastRowAsk) {
     setLastRowAsk(rowAsk);
     if (rowAsk === SAVED_CHIP) setChip(SAVED_CHIP);
-    // HOME OPENS ON NEARBY (MESITA-4808): the page sends ?row=near; a chip
-    // tapped from Social may send ?row=all. The row opens with its pool.
+    // HOME OPENS ON NEARBY (MESITA-4808): the page sends ?row=near, every
+    // family; the top bar tapped from Social sends ?row=near or ?row=all.
     if (rowAsk === NEAR_CHIP || rowAsk === ALL_CHIP) {
+      setLens(rowAsk);
+      setChip(EVERY_CHIP);
+      setPoolChip(EVERY_CHIP);
+    }
+    // A family tapped from Social keeps the lens (MESITA-5176).
+    if (rowAsk && familyKeySet.has(rowAsk)) {
       setChip(rowAsk);
       setPoolChip(rowAsk);
     }
   }
   const families = useMemo(() => chipFamilies(poolChip), [poolChip]);
-  // The question (MESITA-4454): Nearby, Popular or this family.
-  const rankMode = rankModeForChip(poolChip);
+  // The question (MESITA-4454, MESITA-5176): the lens's feed, every family
+  // or one.
+  const rankMode = lens === NEAR_CHIP ? "nearby" : "popular";
   const mode = modeKey(rankMode, families);
   // NO POINT, NO FEED (MESITA-4542): every ranking chip shows the chooser;
   // Saved never gates (it ranks nothing).
@@ -470,8 +506,8 @@ export function CatalogRails() {
   }, [requestKey]);
   const shown: Place[] = useMemo(
     () =>
-      pool ? withCreatedPlaces(poolPlaces(pool, chip), createdPlaces) : [],
-    [pool, chip, createdPlaces],
+      pool ? withCreatedPlaces(poolPlaces(pool, poolChip), createdPlaces) : [],
+    [pool, poolChip, createdPlaces],
   );
   const asked = pool?.asked ?? 0;
   const order = pool?.order;
@@ -594,14 +630,13 @@ export function CatalogRails() {
   const chips = placesChips().filter(
     (c) => viewer !== "anonymous" || c.key !== SAVED_CHIP,
   );
+  // A row's scroll slot: the lens and the family (MESITA-5176); Saved is
+  // one slot whatever the lens.
+  const slot = chip === SAVED_CHIP ? SAVED_CHIP : `${lens}|${chip}`;
+  const keepScroll = () => {
+    if (scrollerRef.current) chipScroll.set(slot, scrollerRef.current.scrollTop);
+  };
   const selectFamily = (key: string) => {
-    if (key === SOCIAL_CHIP) {
-      if (tab !== "social") {
-        trackEvent(supabase, "home_mode_view", { mode: SOCIAL_LABEL });
-        router.replace(CONSUMER_ROUTES.homeSocial, { scroll: false });
-      }
-      return;
-    }
     if (tab === "social") {
       // Back to the rows with this one asked (MESITA-4758).
       router.replace(`${CONSUMER_ROUTES.home}?row=${encodeURIComponent(key)}`, { scroll: false });
@@ -611,17 +646,38 @@ export function CatalogRails() {
     if (c) trackEvent(supabase, "home_mode_view", { mode: c.label });
     // EACH ROW KEEPS ITS PLACE (MESITA-4454, H3): the offset it was left at
     // comes back with it.
-    if (scrollerRef.current) chipScroll.set(chip, scrollerRef.current.scrollTop);
+    keepScroll();
     setChip(key);
     // Saved reads no pool: the last pool chip stays asked.
     if (key !== SAVED_CHIP) setPoolChip(key);
+  };
+  // THE TOP BAR (MESITA-5176): Nearby or Popular keeps the family; Social
+  // is its own address, as the Social chip was (MESITA-4758).
+  const selectLens = (key: string) => {
+    if (key === SOCIAL_CHIP) {
+      if (tab !== "social") {
+        trackEvent(supabase, "home_mode_view", { mode: SOCIAL_LABEL });
+        router.replace(CONSUMER_ROUTES.homeSocial, { scroll: false });
+      }
+      return;
+    }
+    if (key !== NEAR_CHIP && key !== ALL_CHIP) return;
+    if (tab === "social") {
+      router.replace(`${CONSUMER_ROUTES.home}?row=${key}`, { scroll: false });
+    }
+    if (lens === key && tab !== "social") return;
+    trackEvent(supabase, "home_mode_view", { mode: key === NEAR_CHIP ? NEAR_LABEL : TOP_LABEL });
+    keepScroll();
+    setLens(key);
+    // Saved is not a feed: a lens tapped over it shows that feed's rows.
+    if (chip === SAVED_CHIP) setChip(poolChip);
   };
   // A row's offset returns with it; a row seen for the first time starts
   // at the top. Only the DOM is touched, never state.
   useLayoutEffect(() => {
     if (tab !== "places" || !scrollerRef.current) return;
-    scrollerRef.current.scrollTop = chipScroll.get(chip) ?? 0;
-  }, [chip, tab]);
+    scrollerRef.current.scrollTop = chipScroll.get(slot) ?? 0;
+  }, [slot, tab]);
   // THE LANDING (MESITA-4542): a location chosen under the app's location
   // gate (MESITA-4589) opens the feed at the top; the chip's stored offset
   // is from before it.
@@ -630,14 +686,14 @@ export function CatalogRails() {
     const had = hadPoint.current;
     hadPoint.current = here !== null;
     if (had || here === null) return;
-    chipScroll.delete(chip);
+    chipScroll.delete(slot);
     if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
     // Fires on the null → point transition only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hereKey]);
   const pill = (c: { key: string; label: string; emoji: string }, inMenu: boolean) => {
-    // On Social the Social chip is the one lit (MESITA-4758).
-    const on = (tab === "social" ? SOCIAL_CHIP : chip) === c.key;
+    // On Social no family is lit: the top bar's Social is (MESITA-5176).
+    const on = tab !== "social" && chip === c.key;
     return (
       <button
         key={c.key}
@@ -663,7 +719,9 @@ export function CatalogRails() {
               MESITA-4782: "colors encode information"; chose "A · Fluent
               Flat"): each chip wears its family's picture from our files.
               Social stays a happy face (MESITA-4768). */}
-          <FamilyMark name={c.key} on={on} />
+          {/* All wears the ⭐ Popular wore, the phone's mark too
+              (MESITA-5176). */}
+          <FamilyMark name={c.key === EVERY_CHIP ? ALL_CHIP : c.key} on={on} />
         </span>
         <span
           className={cn(
@@ -690,6 +748,34 @@ export function CatalogRails() {
     if (left < row.scrollLeft) row.scrollTo({ left, behavior: "smooth" });
     else if (right > row.scrollLeft) row.scrollTo({ left: right, behavior: "smooth" });
   }, [chip, tab]);
+  // THE TOP BAR (Pato, 2026-11-29, MESITA-5176): three equal segments over
+  // the families row; the chosen one ink, the rest the app's grey chip.
+  const lensOn = tab === "social" ? SOCIAL_CHIP : lens;
+  const lensBar = (
+    <nav
+      aria-label="Feeds"
+      className="bg-card border-border flex shrink-0 gap-2 border-b px-2 py-2"
+      data-home-lenses
+    >
+      {LENSES.map((l) => {
+        const on = lensOn === l.key;
+        return (
+          <button
+            key={l.key}
+            type="button"
+            onClick={() => selectLens(l.key)}
+            aria-pressed={on}
+            className={cn(
+              "h-9 min-w-0 flex-1 truncate rounded-full px-2 text-sm font-semibold transition active:scale-[0.98]",
+              on ? "bg-foreground text-card" : "bg-muted text-muted-foreground",
+            )}
+          >
+            {l.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
   const strip = (
     // NO LABEL (Pato, MESITA-4418: "don't mention categories it looks super
     // dirty"): MESITA-4415's "Categories" eyebrow is gone; the circles say it.
@@ -703,7 +789,7 @@ export function CatalogRails() {
         <button
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
-          aria-label={menuOpen ? "Close families" : isSpecial(chip) ? "All families" : "All families, a family is chosen"}
+          aria-label={menuOpen ? "Close families" : isSpecial(chip) || tab === "social" ? "All families" : "All families, a family is chosen"}
           aria-expanded={menuOpen}
           className={CAT}
           data-places-menu-button
@@ -713,12 +799,11 @@ export function CatalogRails() {
             className={cn(
               CAT_EMOJI,
               CAT_SQUARE,
-              // Red while a family is chosen (not Saved, Nearby or Popular),
-              // as Search's Menu (Pato, 2026-11-24, MESITA-4847; a red dot,
-              // MESITA-4685).
+              // Red while a family is chosen (not All or Saved), as Search's
+              // Menu (Pato, 2026-11-24, MESITA-4847; a red dot, MESITA-4685).
               menuOpen
                 ? cn(CAT_EMOJI_ON, "text-card")
-                : isSpecial(chip)
+                : isSpecial(chip) || tab === "social"
                   ? cn(CAT_EMOJI_OFF, "text-foreground")
                   : "border border-destructive bg-destructive text-destructive-foreground",
             )}
@@ -737,9 +822,10 @@ export function CatalogRails() {
         aria-label="Families"
         className="scrollbar-hide relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto overscroll-x-contain px-1"
       >
-        {/* Social leads, right of Menu (Pato, MESITA-4803). SAVED IS NOT IN
-            THE ROW (Pato, 2026-11-29, MESITA-5161: "not direct access in
-            home"): it lives in the Menu window and on Me. */}
+        {/* All leads, right of Menu (MESITA-5176; Social did, MESITA-4803,
+            before it moved to the top bar). SAVED IS NOT IN THE ROW (Pato,
+            2026-11-29, MESITA-5161: "not direct access in home"): it lives
+            in the Menu window and on Me. */}
         {chips.filter((c) => c.key !== SAVED_CHIP).map((c) => pill(c, false))}
       </nav>
     </div>
@@ -750,11 +836,10 @@ export function CatalogRails() {
     <CategoriesModal
       open={menuOpen}
       onClose={() => setMenuOpen(false)}
-      lead={chips.filter((c) => c.key === SOCIAL_CHIP).map((c) => pill(c, true))}
       // Saved alone, between two lines (MESITA-5131); an anonymous visitor
       // has no Saved, so no group and no line.
       saved={chips.some((c) => c.key === SAVED_CHIP) ? chips.filter((c) => c.key === SAVED_CHIP).map((c) => pill(c, true)) : undefined}
-      specials={chips.filter((c) => isSpecial(c.key) && c.key !== SOCIAL_CHIP && c.key !== SAVED_CHIP).map((c) => pill(c, true))}
+      specials={chips.filter((c) => c.key === EVERY_CHIP).map((c) => pill(c, true))}
     >
       {chips.filter((c) => !isSpecial(c.key)).map((c) => pill(c, true))}
     </CategoriesModal>
@@ -773,6 +858,8 @@ export function CatalogRails() {
       />
       {/* NO LOCATION, NO FAMILIES (Pato, 2026-11-21, MESITA-4589: "if no
           location, don't even show the families carousel"). */}
+      {/* The top bar always: Social needs no location (MESITA-5176). */}
+      {lensBar}
       {here !== null ? strip : null}
       <div className="relative flex min-h-0 flex-1">
         {here !== null ? menu : null}
@@ -875,7 +962,11 @@ export function CatalogRails() {
 
   if (pool === null) return shell(waiting);
 
-  const label = chips.find((c) => c.key === chip)?.label ?? "Places";
+  const lensLabel = lens === NEAR_CHIP ? NEAR_LABEL : TOP_LABEL;
+  const label = chip === EVERY_CHIP
+    ? lensLabel
+    : `${lensLabel} · ${chips.find((c) => c.key === chip)?.label ?? "Places"}`;
+  const familyLabel = chips.find((c) => c.key === chip)?.label ?? "Places";
   // The Catalog has no radius (MESITA-2909): an empty pool is an empty
   // catalog (or every place under the floor), wherever the point is.
   const empty = isEveryFamily(chip) ? (
@@ -887,7 +978,7 @@ export function CatalogRails() {
   ) : (
     <EmptyState
       icon={Compass}
-      title={`Nothing in ${label} here yet`}
+      title={`Nothing in ${familyLabel} here yet`}
       description="Try another family, or another location."
     />
   );

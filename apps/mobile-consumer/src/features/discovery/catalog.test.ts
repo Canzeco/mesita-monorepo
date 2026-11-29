@@ -1,5 +1,5 @@
 import { rankSchema } from "./api";
-import { chipsFor, questionOf } from "./families";
+import { chipsFor, homeChips, questionKey, questionOf } from "./families";
 import { DISTRITO_TEC, factsOf, PAGE, pageIds, readActiveLocation, uniquePlaces, withDefaultLocation, type CatalogPlace } from "./model";
 import { withSaved } from "./queries";
 
@@ -47,13 +47,14 @@ test("a card prints what it knows and guesses nothing", () => {
   });
 });
 
-test("a chip asks its own question, and Saved is a member's", () => {
-  expect(questionOf("near")).toEqual({ rankMode: "nearby", familyKeys: [] });
-  expect(questionOf("all").rankMode).toBe("popular");
-  expect(questionOf("drinks")).toEqual({ rankMode: "family", familyKeys: ["drinks"] });
+test("Home asks the lens times the family, never rankMode family (MESITA-5176)", () => {
+  expect(questionOf("nearby", "all")).toEqual({ rankMode: "nearby", familyKeys: [] });
+  expect(questionOf("popular", "drinks")).toEqual({ rankMode: "popular", familyKeys: ["drinks"] });
+  expect(questionKey(questionOf("nearby", "tacos"))).not.toBe(questionKey(questionOf("popular", "tacos")));
+  expect(questionKey(questionOf("nearby", "tacos"))).not.toBe(questionKey(questionOf("nearby", "all")));
   expect(chipsFor(false).map((c) => c.key)).not.toContain("saved");
-  expect(chipsFor(true)).toHaveLength(28);
-  expect(chipsFor(false, true).map((c) => c.key).slice(0, 3)).toEqual(["social", "near", "all"]);
+  expect(homeChips(false).map((c) => c.key).slice(0, 2)).toEqual(["all", "restaurants"]);
+  expect(homeChips(true)[0].key).toBe("saved");
 });
 
 test("saving shows at once and unsaving takes it back", () => {

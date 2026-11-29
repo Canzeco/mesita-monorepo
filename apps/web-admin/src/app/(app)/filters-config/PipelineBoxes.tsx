@@ -45,6 +45,7 @@ import { formatShortDate } from "@/lib/format";
 import { getDiscoveryConfig, updateDiscoveryConfig, type DiscoverySlice } from "./actions";
 import {
   isOrganicRow,
+  isPremierRow,
   LANE_KEYS,
   RECIPE_ROWS,
   type Recipes,
@@ -230,13 +231,15 @@ function proximityAt(d: number, halfKm: number, exp: number): number {
 
 const fmtProx = (p: number) => (p >= 0.01 ? p.toFixed(2) : p.toPrecision(1));
 
-/** The Lanes table (MESITA-5162, Pato 2026-11-29): three lanes every feed
+/** The Lanes table (MESITA-5176, Pato 2026-11-29: "Nearby Organic, Nearby
+ *  Premier, Popular Organic, Popular Premier"): the four lanes every feed
  *  is built from, then Pay: Prepay and Pay Bill, one list (MESITA-5172).
  *  The first column is the lane. */
 const LANE_ROWS: readonly { row: RecipeRow; name: string; group: string }[] = [
-  { row: "nearby", name: "Nearby", group: "Organic" },
-  { row: "popular", name: "Popular", group: "Organic" },
-  { row: "premier", name: "Premier", group: "Inorganic" },
+  { row: "nearby", name: "Nearby Organic", group: "Organic" },
+  { row: "nearbyPremier", name: "Nearby Premier", group: "Inorganic" },
+  { row: "popular", name: "Popular Organic", group: "Organic" },
+  { row: "popularPremier", name: "Popular Premier", group: "Inorganic" },
   { row: "pay", name: "Pay", group: "Prepay and Pay Bill" },
 ];
 
@@ -248,7 +251,7 @@ const feedsReading = (row: RecipeRow) =>
 function laneNote(row: RecipeRow, group: string): string {
   const feeds = feedsReading(row);
   const parts = [group];
-  if (row === "premier") parts.push("every place, Premier first");
+  if (isPremierRow(row)) parts.push("every place, Premier first");
   if (feeds.length > 0) parts.push(feeds.join(", "));
   return parts.join(" · ");
 }
@@ -256,12 +259,12 @@ function laneNote(row: RecipeRow, group: string): string {
 // 1 ─ How places are ranked ───────────────────────────────────────────────
 export function HowRankedCard() {
   const uses: readonly [string, string][] = [
-    ["Home › Nearby", "Nearby + Premier"],
-    ["Home › Popular", "Popular + Premier"],
-    ["Home › a family chip", "Nearby + Popular + Premier, that family. One Nearby, one Popular."],
+    ["Home › Nearby", "Nearby Organic + Nearby Premier"],
+    ["Home › Popular", "Popular Organic + Popular Premier"],
+    ["Home › a family chip", "The bar's feed (Nearby or Popular), inside that family."],
     ["Chat", "Nearby, inside its 15 km circle. No Premier lane, no shuffle."],
     ["The place screen's score", "Popular"],
-    ["Search map", "Popular + Premier with no distance in the score. A family chip only filters."],
+    ["Search map", "Popular Organic + Popular Premier with no distance in the score. A family chip only filters."],
     ["Pay", "The Pay row. The Pay list still orders by distance."],
     ["Prepay", "The Prepay row. The Prepay list still orders by distance."],
   ];
@@ -291,13 +294,13 @@ export function HowRankedCard() {
             inorganic slot; only a Pro or Max place there wears &ldquo;Ad&rdquo;.
           </p>
           <p>
-            Three lanes build every feed: Nearby (close), Popular (well known, a wider circle) and
-            Premier (the inorganic slots). Home has three chips: Nearby is Nearby + Premier, Popular is
-            Popular + Premier, and a family chip is Nearby + Popular + Premier inside that family, one
-            Nearby place then one Popular place. The Map is Popular + Premier with distance left out of
-            the score. Pay and Prepay are one lane each. Nearby and Popular keep Premier exponent 0, so a
-            plan never moves them. Premier ranks every place, Premier first; guests see &ldquo;Ad&rdquo;
-            only on a Pro or Max place there.
+            Four lanes build every feed: Nearby Organic (close), Popular Organic (well known, a wider
+            circle), and Nearby Premier and Popular Premier (the inorganic slots of each). Home&apos;s top
+            bar picks Nearby (Nearby Organic + Nearby Premier) or Popular (Popular Organic + Popular
+            Premier); a family chip under it keeps that feed, inside the family. The Map is Popular
+            Organic + Popular Premier with distance left out of the score. Pay is one lane. The organic
+            lanes keep Premier exponent 0, so a plan never moves them. The Premier lanes rank every place,
+            Premier first; guests see &ldquo;Ad&rdquo; only on a Pro or Max place there.
           </p>
           <p>
             Two boxes: <strong>Lanes</strong> holds each lane&apos;s score numbers; <strong>Feeds</strong> holds
@@ -589,7 +592,7 @@ function FirstScreen({ slots }: { slots: Slot[] }) {
 }
 
 /** The lanes each round takes from, in the Feeds box's first line. */
-const WOVEN_LANES: readonly RecipeRow[] = ["nearby", "popular", "premier"];
+const WOVEN_LANES: readonly RecipeRow[] = ["nearby", "nearbyPremier", "popular", "popularPremier"];
 
 /** The feeds whose first screen would hold no ad while ads are on: Premier's
  *  ad slots silently gone (the gap is shared). */
@@ -735,8 +738,9 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
         <div className="flex flex-col gap-3">
           <Meta>
             A feed is what a guest sees, built from the Lanes box. Each round takes that many places from
-            each lane; Home Family takes half from Nearby and half from Popular, one of each in turn. An ad
-            follows every N places (N = places between ads), up to Premier&apos;s places for the round. Rounds
+            each lane; Home Family (older phone builds only) takes half from Nearby and half from Popular, one
+            of each in turn. An ad follows every N places (N = places between ads), up to the Premier
+            lane&apos;s places for the round. Rounds
             repeat until the lanes run out, and a place appears once. Guests see &ldquo;Ad&rdquo; only on a Pro
             or Max place in an ad slot. At 0 there are no ads.
           </Meta>

@@ -227,30 +227,36 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     expect(coerceConfig({}).params.mix).toEqual(DEFAULT_MIX);
     expect(DEFAULT_RECIPES.nearby).toEqual({ halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
     expect(DEFAULT_RECIPES.popular).toEqual({ halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-    expect(DEFAULT_RECIPES.premier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 });
-    expect(Object.keys(DEFAULT_RECIPES)).toEqual(["nearby", "popular", "premier", "pay"]);
+    expect(DEFAULT_RECIPES.nearbyPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 });
+    expect(DEFAULT_RECIPES.popularPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 });
+    expect(Object.keys(DEFAULT_RECIPES)).toEqual(["nearby", "nearbyPremier", "popular", "popularPremier", "pay"]);
     expect(DEFAULT_RECIPES.pay.offersExp).toBe(1);
   });
 
   it("clamp each field; an organic row's Premier exponent is 0; a retired row is dropped (C1, L-1, MESITA-5162)", () => {
     const r = coerceRecipes({
       popular: { halfKm: 500, distanceExp: -1, googleExp: -0.5, premierExp: 2 },
-      premier: { premierExp: 3, googleExp: "0.5" },
+      popularPremier: { premierExp: 3, googleExp: "0.5" },
       nearby: { halfKm: null, distanceExp: "x", batch: 0 },
       pay: { offersExp: 1.24 },
       catalogNearbyOrganic: { halfKm: 3 },
     });
     expect(r.popular).toEqual({ halfKm: 100, distanceExp: 0, googleExp: 0, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-    expect(r.premier.premierExp).toBe(2);
-    expect(r.premier.googleExp).toBe(0.5);
+    expect(r.popularPremier.premierExp).toBe(2);
+    expect(r.popularPremier.googleExp).toBe(0.5);
+    // A config from before MESITA-5176: its one `premier` row seeds both
+    // Premier lanes and is never kept (MESITA-5176).
+    const old = coerceRecipes({ premier: { halfKm: 7 } });
+    expect([old.nearbyPremier.halfKm, old.popularPremier.halfKm]).toEqual([7, 7]);
+    expect(old).not.toHaveProperty("premier");
     expect([r.nearby.halfKm, r.nearby.distanceExp]).toEqual([0.5, 4]);
     expect(r.nearby.batch).toBe(1);
     expect(r).not.toHaveProperty("catalogNearbyOrganic");
     expect(coerceRecipes({ nearby: { halfKm: 0.123 } }).nearby.halfKm).toBe(0.12);
-    expect(coerceRecipes({ premier: { batch: 30 } }).premier.batch).toBe(25);
+    expect(coerceRecipes({ nearbyPremier: { batch: 30 } }).nearbyPremier.batch).toBe(25);
     expect(coerceRecipes({ nearby: { foursquareFactor: 0 } }).nearby.foursquareFactor).toBe(1);
     // A fraction is kept, never rounded to a whole number (MESITA-5132).
-    expect(coerceRecipes({}).premier.foursquareExponent).toBe(0.5);
+    expect(coerceRecipes({}).popularPremier.foursquareExponent).toBe(0.5);
     expect(r.pay.offersExp).toBe(1.2);
     expect(coerceRecipes({ nearby: { offersExp: 2 } }).nearby.offersExp).toBe(0);
   });

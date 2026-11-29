@@ -54,11 +54,12 @@ describe("the How places are ranked card draws the runtime model (MESITA-2338)",
 describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-5151)", () => {
   it("Lanes offers no field the server forces and no batch (C1, L-1)", () => {
     const html = render(<LanesBox {...seed} />);
-    // Nearby and Popular × 4 (half, distance, Google, Foursquare), Premier
-    // × 5 (+ Premier), Pay × 6 (+ Offers): Prepay and Pay Bill are one
-    // list (MESITA-5172). Batches are in Feeds.
-    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 5 + 6);
-    for (const name of [">Nearby<", ">Popular<", ">Premier<", ">Pay<", "Prepay and Pay Bill", "½ at 0.5 km", ">Lane<"]) {
+    // Nearby Organic and Popular Organic × 4 (half, distance, Google,
+    // Foursquare), Nearby Premier and Popular Premier × 5 (+ Premier), Pay
+    // × 6 (+ Offers): Prepay and Pay Bill are one list (MESITA-5172).
+    // Batches are in Feeds. Four lanes since MESITA-5176.
+    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 6);
+    for (const name of [">Nearby Organic<", ">Nearby Premier<", ">Popular Organic<", ">Popular Premier<", ">Pay<", "Prepay and Pay Bill", "½ at 0.5 km", ">Lane<"]) {
       expect(html).toContain(name);
     }
     expect(html).not.toContain(">Batch<");
@@ -68,11 +69,11 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
 
   it("Feeds is one card: the round's numbers in one line, a first-screen strip per feed, no Pay or Prepay row (MESITA-5172)", () => {
     const html = render(<FeedsBox {...seed} />);
-    // 3 lane rounds + the gap between ads + 3 Home temperatures.
-    expect(html.match(/<input/g)?.length).toBe(3 + 1 + 3);
+    // 4 lane rounds + the gap between ads + 3 Home temperatures.
+    expect(html.match(/<input/g)?.length).toBe(4 + 1 + 3);
     for (const name of [
       "Each round", "place between ads", "Home Nearby", "Home Popular", "Home Family", ">Map<",
-      "Nearby + Popular + Premier", "Popular + Premier · no distance", "20 · 10 ads",
+      "Nearby Organic + Nearby Premier", "Popular Organic + Popular Premier · no distance", "20 · 10 ads",
       'aria-label="First screen: 10 Nearby, 10 ads"', 'aria-label="First screen: 5 Nearby, 5 Popular, 10 ads"',
     ]) {
       expect(html).toContain(name);

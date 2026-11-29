@@ -1,13 +1,17 @@
-// Discovery's feeds (MESITA-5151; three lanes and four feeds since
-// MESITA-5162, Pato 2026-11-29).
+// Discovery's feeds (MESITA-5151; four lanes since MESITA-5176, Pato
+// 2026-11-29: "Nearby Organic, Nearby Premier, Popular Organic, Popular
+// Premier").
 //
 // A LANE is one recipe row: the numbers in one score (discovery-config.ts
-// `params.recipes`). There are three: Nearby and Popular (organic) and
-// Premier (inorganic, the ad slots). A FEED is what a guest sees: its
-// organic lanes and Premier woven by their batches (`weaveLanes`,
-// pipeline-signals.ts). Home has three feeds (one per chip); the Map one.
-// Home Family alternates Nearby and Popular, each giving half its batch per
-// round (`splitBatch`). The Map ranks Popular and Premier with no Proximity:
+// `params.recipes`). There are four: Nearby and Popular (organic, keys
+// `nearby` and `popular`) and Nearby Premier and Popular Premier
+// (inorganic, the ad slots). A FEED is what a guest sees: its organic lane
+// and its Premier lane woven by their batches (`weaveLanes`,
+// pipeline-signals.ts). Home's top bar picks Nearby or Popular; a family
+// chip under it narrows that feed to the family. Home Family (Nearby and
+// Popular alternating, half a batch each, `splitBatch`) is no longer asked
+// by Home; it stays for phone builds already installed. The Map ranks
+// Popular and Popular Premier with no Proximity:
 // distance is its screen circle, never its score. Pay and Prepay are lanes
 // but not feeds: nothing weaves them.
 //
@@ -31,10 +35,10 @@ export type Feed = {
 
 /** Every feed and the lanes it is woven from. The keys are recipe rows. */
 export const FEEDS: Record<FeedKey, Feed> = {
-  nearby: { name: "Home Nearby", organic: ["nearby"], inorganic: "premier", distance: true },
-  popular: { name: "Home Popular", organic: ["popular"], inorganic: "premier", distance: true },
-  family: { name: "Home Family", organic: ["nearby", "popular"], inorganic: "premier", distance: true },
-  map: { name: "Map", organic: ["popular"], inorganic: "premier", distance: false },
+  nearby: { name: "Home Nearby", organic: ["nearby"], inorganic: "nearbyPremier", distance: true },
+  popular: { name: "Home Popular", organic: ["popular"], inorganic: "popularPremier", distance: true },
+  family: { name: "Home Family (older phone builds)", organic: ["nearby", "popular"], inorganic: "nearbyPremier", distance: true },
+  map: { name: "Map", organic: ["popular"], inorganic: "popularPremier", distance: false },
 };
 
 /** One organic lane's share of a round in a feed of `lanes` organic lanes:
