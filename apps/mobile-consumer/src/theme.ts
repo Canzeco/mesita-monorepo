@@ -12,6 +12,8 @@ export const colors = {
   fill: "#efefef",
 
   ink: "#171717",
+  /** The place screen's action tiles: dark grey, not black (MESITA-5157). */
+  tile: "#3a3a3a",
   muted: "#5d5d5d",
   border: "#dbdbdb",
   onInk: "#ffffff",

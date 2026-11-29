@@ -27,10 +27,21 @@ import { OffTileSheet, type OffTile } from "./OffTileSheet";
 import { buildDirectionsUrl } from "../../lib/maps-link";
 
 
-// TWO ROWS OF TILES (Pato's sketches, MESITA-3419 then MESITA-4151):
+// THREE ROWS OF TILES (Pato, 2026-11-28, MESITA-5157: "add three lines
+// instead of 2: save maps contact share upgrade / credits long (only if has
+// credits) / reserve offers"):
 //
-//   [ Save ] [ Maps ] [ Contact ] [ Share ] [ Upgrade ]   black, glyph over label (MESITA-3581)
-//   [  Reserve  ] [  Credits  ] [  Offers  ]             pinned, thirds (MESITA-5142)
+//   [ Save ] [ Maps ] [ Contact ] [ Share ] [ Upgrade ]   dark grey, glyph over label
+//   [            Credits            $120.00MX ]           pinned, only with credit here
+//   [     Reserve      ] [      Offers      ]             pinned, halves, 1.5× tall
+//
+// DARK GREY, NOT BLACK (MESITA-5157: "dark buttons are okay dark but not
+// that darky, like gray dark is better and cleaner"): every tile is
+// TILE_INK. RESERVE AND OFFERS 1.5× THE TILES ("make the buttons a bit
+// taller … 1.5 height of top 5 buttons"): 78px. OFFERS SAYS THE WORD AND THE
+// BONUS ("Prepay (+20% Bonus) … mention word bonus … but not x amount"):
+// "Prepay +20% Bonus" in the green box.
+// The thirds below (MESITA-5142) gave way to this.
 //
 // THREE BOXES (Pato, 2026-11-28, MESITA-5142: "Reserve. Credits. Offers. 3
 // boxes."): the row is equal thirds, 8px apart like the tiles above, each
@@ -85,10 +96,15 @@ export const PROFILE_TILE_BOX_CLASS =
   "flex h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1";
 /** Row 2, pinned: Reserve · Credits · Offers in thirds (MESITA-5142); halves
  *  from MESITA-4159 (MESITA-4169: "50% and 50%"), 2/5 · 3/5 before that. */
-export const PROFILE_MESITA_ROW_CLASS = "grid grid-cols-3 gap-2";
+export const PROFILE_MESITA_ROW_CLASS = "grid grid-cols-2 gap-2";
+
+/** The tiles' ink: dark grey, not black (MESITA-5157). */
+const TILE_INK = "bg-[#3a3a3a] text-paper";
 
 /** A Mesita tile's box: the grey tile's own (MESITA-3419, MESITA-3421). */
 export const PROFILE_MESITA_TILE_BOX_CLASS = PROFILE_TILE_BOX_CLASS;
+/** Reserve and Offers: 1.5× the tiles' 52px (MESITA-5157). */
+export const PROFILE_MESITA_TALL_CLASS = "min-h-[78px]";
 
 /** A BLACK BOX WITH THE MOVING BOX INSIDE (Pato, 2026-11-16, MESITA-4184:
  *  "black box but with red box inside"; design review pick A): the tile is
@@ -96,7 +112,7 @@ export const PROFILE_MESITA_TILE_BOX_CLASS = PROFILE_TILE_BOX_CLASS;
  *  BE SAME HEIGHT AS TOP BUTTONS"), the icon over the word at the left, and
  *  the coloured box inside at the right with a 6px black frame. The colour
  *  ran edge to edge from MESITA-4164; an inset 32px chip before that. */
-const ROW_TILE = "bg-foreground text-paper flex-row items-stretch gap-1.5 overflow-hidden p-1.5 text-xs font-semibold transition hover:opacity-90 active:scale-[0.99]";
+const ROW_TILE = TILE_INK + " flex-row items-stretch gap-1.5 overflow-hidden p-1.5 text-xs font-semibold transition hover:opacity-90 active:scale-[0.99]";
 // The glyph over the word, as in the row above, in one fixed width: the
 // boxes say "Reserve" and "Offers" (Pato, MESITA-4171).
 const ROW_LEAD = "flex w-13 shrink-0 flex-col items-center justify-center gap-1";
@@ -114,11 +130,11 @@ const OFF_CHIP = "bg-paper/15 text-paper/70 flex items-center justify-center";
 // A THIRD, STACKED (MESITA-5142): the box grows past 52px only if its value
 // needs a second line; the grid stretches its neighbours with it.
 const STACK_TILE =
-  "bg-foreground text-paper h-auto min-h-13 flex-col items-stretch justify-start gap-1 overflow-hidden p-1.5 text-xs font-semibold transition hover:opacity-90 active:scale-[0.99]";
-const STACK_HEAD = "flex min-w-0 items-center justify-center gap-1 leading-none";
-const STACK_ICON = "h-4 w-4 shrink-0";
+  TILE_INK + " h-auto min-h-[78px] flex-col items-stretch justify-start gap-1 overflow-hidden p-1.5 text-xs font-semibold transition hover:opacity-90 active:scale-[0.99]";
+const STACK_HEAD = "flex min-w-0 items-center justify-center gap-1.5 text-sm leading-none";
+const STACK_ICON = "h-[18px] w-[18px] shrink-0";
 // The inner box: one line of 12px tabular numbers; it fills what the head leaves.
-const STACK_CHIP = "relative min-h-5 min-w-0 flex-1 overflow-hidden rounded-md text-xs leading-tight font-bold tabular-nums";
+const STACK_CHIP = "relative min-h-7 min-w-0 flex-1 overflow-hidden rounded-md text-sm leading-tight font-bold tabular-nums";
 // Credits' amount is still and may wrap to two lines; it is never truncated.
 const CREDITS_CHIP =
   "bg-paper text-foreground flex items-center justify-center px-1 py-0.5 text-center [overflow-wrap:anywhere]";
@@ -135,7 +151,7 @@ function StackHead({ Icon, word }: { Icon: LucideIcon; word: string }) {
 // The reservation button's tones: green once confirmed, grey while booking.
 const tileBtn = cn(
   PROFILE_TILE_BOX_CLASS,
-  "bg-foreground text-paper hover:opacity-90 text-xs font-semibold transition active:scale-[0.99]",
+  TILE_INK + " hover:opacity-90 text-xs font-semibold transition active:scale-[0.99]",
 );
 
 function ActionTile({
@@ -315,11 +331,13 @@ export function MesitaActions({
   // reservations-only place can say it has none.
   const reserveLive = Boolean(actions?.reservation) || row.reserve.works;
   const offersLive = row.offers.works || row.offers.loading;
-  // Credits is always drawn, between the two (MESITA-5142).
   const showReserve = reserveLive || !offersLive;
+  // CREDITS, ITS OWN LONG ROW, ONLY WITH CREDIT HERE (MESITA-5157).
+  const credit = place.money?.balance?.spendable_cents ?? 0;
   return (
     <div className="flex flex-col gap-2">
-    <div className={showReserve ? PROFILE_MESITA_ROW_CLASS : "grid grid-cols-2 gap-2"} data-profile-actions="mesita">
+    {credit > 0 ? <CreditsTile place={place} onOpen={actions?.onOpenCredits} /> : null}
+    <div className={showReserve ? PROFILE_MESITA_ROW_CLASS : "grid grid-cols-1 gap-2"} data-profile-actions="mesita">
       {offOpen ? (
         <OffTileSheet tile={offOpen} line={offOpen === "offers" ? row.offers.note : undefined} onClose={() => setOffOpen(null)} />
       ) : null}
@@ -343,7 +361,6 @@ export function MesitaActions({
           </button>
         )
       ) : null}
-      <CreditsTile place={place} onOpen={actions?.onOpenCredits} />
       {row.offers.works ? (
         <OffersTile name={place.name} slides={row.offers.slides} open={openSlide} stacked />
       ) : (
@@ -364,9 +381,9 @@ export function MesitaActions({
   );
 }
 
-/** THE CREDITS BOX (MESITA-5142): the guest's spendable credit at this
- *  place, the server's number in the shared money words; "$0.00MX" in the
- *  place's currency when signed out or none. Tap: the Loyalty Card. */
+/** THE CREDITS ROW (MESITA-5142, a long row since MESITA-5157): the guest's
+ *  spendable credit at this place, the server's number in the shared money
+ *  words, drawn only when there is some. Tap: the Loyalty Card. */
 function CreditsTile({ place, onOpen }: { place: PlaceDetail; onOpen?: () => void }) {
   const cents = place.money?.balance?.spendable_cents ?? 0;
   const amount = moneyLabel(cents, place.money?.currency || place.currency || DEFAULT_CURRENCY);
@@ -376,10 +393,13 @@ function CreditsTile({ place, onOpen }: { place: PlaceDetail; onOpen?: () => voi
       {...(onOpen ? { onClick: onOpen } : inertButtonProps(false))}
       aria-label={`Credits here: ${amount}. Opens your Loyalty Card.`}
       data-profile-actions="credits"
-      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, STACK_TILE)}
+      className={cn(PROFILE_TILE_BOX_CLASS, ROW_TILE, "w-full")}
     >
-      <StackHead Icon={Wallet} word="Credits" />
-      <span className={cn(STACK_CHIP, CREDITS_CHIP)}>{amount}</span>
+      <span className="flex shrink-0 items-center gap-2 px-2 text-sm">
+        <Wallet className={MESITA_TILE_ICON} strokeWidth={2.25} />
+        <span>Credits</span>
+      </span>
+      <span className={cn(ROW_CHIP, CREDITS_CHIP, "text-base")}>{amount}</span>
     </button>
   );
 }
@@ -478,7 +498,12 @@ export function OffersTile({
   stacked?: boolean;
 }) {
   const wide = label !== "Offers";
-  const shown = useMemo(() => (stacked ? slides.map((s) => ({ ...s, lead: "" })) : slides), [slides, stacked]);
+  // The halves' chip (MESITA-5157): "Prepay +20% Bonus", no amount, where
+  // the slide names it; else its words alone.
+  const shown = useMemo(
+    () => (stacked ? slides.map((s) => ({ ...s, lead: "", pillShort: s.boxWords ?? s.pillShort })) : slides),
+    [slides, stacked],
+  );
   const live = useOfferSlide(slides, ROW_TICK_MS, { every: ROW_TICKS_PER_CHANGE, phase: 1 });
   const [held, setHeld] = useState<number | null>(null);
   const index = held ?? live.index;

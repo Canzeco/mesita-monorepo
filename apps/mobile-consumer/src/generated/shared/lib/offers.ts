@@ -33,6 +33,10 @@ export type OfferSlide = {
   bonus?: number;
   /** The voucher a tap ticks on the Offers page (`?voucher=`, MESITA-4219). */
   voucher?: string;
+  /** The place screen's Offers box, the word and the bonus (Pato,
+   *  2026-11-28, MESITA-5157: "in prepay be clearer … Prepay (+20% Bonus) …
+   *  mention word bonus … but not x amount"): "Prepay +20% Bonus". */
+  boxWords?: string;
 };
 
 /** What a place offers now: the list row's `offers` and the place screen's
@@ -249,7 +253,7 @@ export function rowOfferSlides(
   for (const v of vouchers) {
     const lead = `Prepay ${priceWords(v.price, offers.currency)}`;
     const words = `+${v.pct}% Bonus`;
-    out.push({ key: `prepay-${v.key}`, lead, pill: words, pillShort: words, short: "Prepay", spoken: `${lead}, ${words.toLowerCase()}`, section: "prepayment", tone: GREEN, bonus: v.pct, voucher: v.key });
+    out.push({ key: `prepay-${v.key}`, lead, pill: words, pillShort: words, short: "Prepay", spoken: `${lead}, ${words.toLowerCase()}`, section: "prepayment", tone: GREEN, bonus: v.pct, voucher: v.key, boxWords: `Prepay ${words}` });
   }
   return out;
 }
