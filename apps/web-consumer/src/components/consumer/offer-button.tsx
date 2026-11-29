@@ -104,11 +104,18 @@ export function OfferButton({
 
 /** A card offer's percent: a small black box, white type, 3px inside
  *  (MESITA-5128). Home's photo and Search's band draw the same one
- *  (MESITA-5131). "+N%" since MESITA-5153 (Pato: "prepay +X%"). */
+ *  (MESITA-5131). A PLUS ICON BEFORE THE BONUS (Pato, 2026-11-28,
+ *  MESITA-5153: "add + icon before bonus, if not enough space, make letter a
+ *  bit smaller and remove space between word prepay and bonus"): the plus
+ *  sits inside the box, 1px before the number; the word is not iconed. */
 function PercentBox({ pct, invert = false }: { pct: number; invert?: boolean }) {
   return (
-    <span className={cn("rounded px-[3px] py-0.5 leading-none tabular-nums", invert ? "bg-white text-neutral-950" : "bg-neutral-950 text-white")}>
-      +{pct}%
+    <span
+      className={cn("inline-flex items-center gap-px rounded px-[3px] py-0.5 leading-none tabular-nums", invert ? "bg-white text-neutral-950" : "bg-neutral-950 text-white")}
+      data-card-percent
+    >
+      <Plus className="h-2.5 w-2.5 shrink-0" strokeWidth={3.5} aria-hidden />
+      {pct}%
     </span>
   );
 }
@@ -173,11 +180,10 @@ export function listCardReservable(place: {
 // alone takes the full row. Reverses "Reserve alone takes the row"
 // (MESITA-5091). SEARCH'S BAND (MESITA-5145: "only mention Premier, Reserve,
 // Prepay. reserve and prepay must be black in this view"): Premier gold,
-// PREPAY'S PLUS (Pato, 2026-11-28, MESITA-5153: "use the plus icon / prepay
-// +X%"): a plus before the word, as Reserve has its calendar, and "+N%";
-// reverses "no icon" above. Home and Search alike.
 // Reserve and Prepay black (`mono`), no Pay cell. A named exception to
-// "the same mark everywhere".
+// "the same mark everywhere". PREPAY'S PLUS (Pato, 2026-11-28, MESITA-5153:
+// "add + icon before bonus"): a plus icon inside the percent box, the word
+// 2px from the box; Home and Search alike.
 export function PlaceBannerRow({
   name,
   placeId,
@@ -260,11 +266,10 @@ export function PlaceBannerRow({
           onClick={() => {
             if (placeId) trackEvent(getSupabase(), "offer_chip_tap", { place_id: placeId, voucher: b.voucher });
           }}
-          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "gap-1.5", mono ? ink : b.tone, cellClassName)}
+          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "gap-0.5", mono ? ink : b.tone, cellClassName)}
           data-tile-bonus
           data-card-offer={b.key}
         >
-          <Plus className="h-4 w-4 shrink-0" aria-hidden />
           {b.word}
           <PercentBox pct={b.pct} invert={mono} />
         </PushLink>

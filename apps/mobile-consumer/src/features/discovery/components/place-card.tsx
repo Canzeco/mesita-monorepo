@@ -175,16 +175,17 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
                   accessibilityRole="button"
                   accessibilityLabel={`${prepay.words} at ${place.name}`}
                   onPress={onPrepay ?? onOpen}
-                  style={[styles.reserve, styles.prepay, styles.flex]}
+                  style={[styles.reserve, styles.prepay, styles.flex, styles.tight]}
                 >
-                  {/* THE WEB'S BUTTON (MESITA-5153, Pato: "use the plus icon /
-                      prepay +X%"): a plus, the word, "+N%" in a black box. */}
-                  <Icon strokeWidth={2} name="plus" size={16} color={colors.onPrepay} />
+                  {/* THE WEB'S BUTTON (MESITA-5153, Pato: "add + icon before
+                      bonus … remove space between word prepay and bonus"):
+                      the word, 2 pt, then the black box with a plus and N%. */}
                   <Text numberOfLines={1} style={[styles.reserveWord, styles.onPrepay]}>
                     {prepay.word}
                   </Text>
                   <View style={styles.pctBox}>
-                    <Text numberOfLines={1} style={styles.pctWords}>{`+${prepay.pct}%`}</Text>
+                    <Icon strokeWidth={3.5} name="plus" size={10} color={colors.onInk} />
+                    <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}%`}</Text>
                   </View>
                 </Pressable>
               ) : null}
@@ -267,7 +268,8 @@ const styles = StyleSheet.create({
   balance: { backgroundColor: colors.percentBox, borderWidth: 1, borderColor: colors.border },
   prepay: { backgroundColor: colors.prepay },
   onPrepay: { color: colors.onPrepay },
-  pctBox: { paddingHorizontal: 3, paddingVertical: 2, borderRadius: radius.base, backgroundColor: colors.percentBox },
+  tight: { gap: 2 },
+  pctBox: { flexDirection: "row", alignItems: "center", gap: 1, paddingHorizontal: 3, paddingVertical: 2, borderRadius: radius.base, backgroundColor: colors.percentBox },
   pctWords: { ...text.xs, lineHeight: text.xs.fontSize, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.onInk },
   info: {
     flex: 1,
