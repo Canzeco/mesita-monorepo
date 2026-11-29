@@ -147,23 +147,12 @@ export function BillScreen({ billId }: { billId: string }) {
     }
   }
 
-  const [named, setNamed] = useState(false);
-  const [askName, setAskName] = useState(false);
-  async function unlock(code: string, name: string | null = null): Promise<boolean> {
+  async function unlock(code: string): Promise<boolean> {
     if (busy) return false;
     setBusy("code");
     setError(null);
-    const r = await checkCode(code, { bill_id: billId }, name);
+    const r = await checkCode(code, { bill_id: billId });
     setBusy(null);
-    if (r !== "failed" && "refused" in r) {
-      if (r.name_required) setNamed(true);
-      if (r.code === "name_needed" && !name) {
-        setAskName(true);
-        return true;
-      }
-      // Refused: the code is typed again.
-      setAskName(false);
-    }
     if (r !== "failed" && "refused" in r && r.code === "ticket_closed") {
       setGone(true);
       setLocked(false);
@@ -174,7 +163,6 @@ export function BillScreen({ billId }: { billId: string }) {
       return r === "failed";
     }
     keepBillStaff(billId, { place_id: r.place.id, staff_token: r.staff_token, waiter: r.waiter?.name ?? null });
-    setAskName(false);
     setLocked(false);
     return true;
   }
@@ -182,15 +170,9 @@ export function BillScreen({ billId }: { billId: string }) {
   if (locked) return (
     <CodeEntry
       label="Open bill"
-      named={named}
-      askName={askName}
       busy={busy === "code"}
       error={error}
       onCode={unlock}
-      onBack={() => {
-        setError(null);
-        setAskName(false);
-      }}
     />
   );
   if (gone) {
@@ -297,7 +279,7 @@ export function BillScreen({ billId }: { billId: string }) {
     // RECEIPT.
     return (
       <main className="wp" data-bill="paid">
-        <WaiterSteps at="Receipt" named={waiter !== null} />
+        <WaiterSteps at="Receipt" />
         {band}
         {ticket("green", "Paid", m(collected), [
           ...detailLines,
@@ -375,7 +357,7 @@ export function BillScreen({ billId }: { billId: string }) {
     const waiting = ready && !guestReady;
     return (
       <main className="wp" data-bill="handshake" data-ready={ready}>
-        <WaiterSteps at="Payment" named={waiter !== null} />
+        <WaiterSteps at="Payment" />
         {band}
         {reconnecting}
         <section className="tk tk-open" data-pay-amount>
@@ -478,7 +460,6 @@ export function BillScreen({ billId }: { billId: string }) {
   // TYPE THE BILL: open, declined, or an edit.
   return (
     <BillEntry
-      named={waiter !== null}
       key={bill.state === "declined" ? `declined-${bill.version}` : "type"}
       start={bill.bill_cents ? { bill: bill.bill_cents, tip: bill.tip_cents } : undefined}
       busy={busy === "send"}

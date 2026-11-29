@@ -3,7 +3,7 @@
 -- nothing owed still takes both taps, releases free the credit.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(91);
+select plan(92);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a4823'), ('00000000-0000-4000-8000-0000000b4823'), ('00000000-0000-4000-8000-0000000f4823');
@@ -204,7 +204,9 @@ values ('00000000-0000-4000-8000-000000034823', '00000000-0000-4000-8000-0000000
 select is((select count(*)::int from public.place_waiters where place_id = '00000000-0000-4000-8000-000000034823' and name = 'Staff' and code ~ '^[0-9]{6}$'), 1, 'an owner starts with one Staff code');
 update public.place_managers set role = 'owner' where place_id = '00000000-0000-4000-8000-000000034823';
 select is((select count(*)::int from public.place_waiters where place_id = '00000000-0000-4000-8000-000000034823'), 1, 'and only one');
-select throws_ok($$insert into public.place_waiters (place_id, name, code, lookup_hash) values ('00000000-0000-4000-8000-000000034823', 'Second', '111222', repeat('9', 64))$$, '23505', null, 'a place has one code');
+-- MESITA-5218: many codes, one per waiter; a code is unique in its place.
+select lives_ok($$insert into public.place_waiters (place_id, name, code, lookup_hash) select '00000000-0000-4000-8000-000000034823', 'Ana', case when code = '111222' then '111223' else '111222' end, repeat('9', 64) from public.place_waiters where place_id = '00000000-0000-4000-8000-000000034823'$$, 'a place holds a code per waiter');
+select throws_ok($$insert into public.place_waiters (place_id, name, code, lookup_hash) select place_id, 'Luis', code, repeat('8', 64) from public.place_waiters where place_id = '00000000-0000-4000-8000-000000034823' and name = 'Ana'$$, '23505', null, 'never the same code twice in a place');
 select public.pay_guest_code_set('00000000-0000-4000-8000-0000000f4823', repeat('5', 64), p_place_id => '00000000-0000-4000-8000-000000034823');
 select is(public.waiter_name_required(repeat('5', 64), null), false, 'no name is asked until the owner turns it on');
 update public.place_waiters set name_required = true where place_id = '00000000-0000-4000-8000-000000034823';

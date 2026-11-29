@@ -18,9 +18,6 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   const [view, setView] = useState<"code" | "guest" | "type" | "ended" | "closed">("code");
   const [found, setFound] = useState<Found | null>(null);
   const [busy, setBusy] = useState<"code" | "send" | "no" | null>(null);
-  // This place asks for a name; the code was right, so it is asked now.
-  const [named, setNamed] = useState(false);
-  const [askName, setAskName] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // THE GUEST WATCHES IT BEING TYPED (MESITA-4887): every 250 ms when it
@@ -69,7 +66,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     setBusy(null);
   };
 
-  async function enter(code: string, name: string | null = null): Promise<boolean> {
+  async function enter(code: string): Promise<boolean> {
     if (busy) return false;
     setBusy("code");
     setError(null);
@@ -83,17 +80,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       // Only a refused code is typed again.
       return r === "failed" || !("code" in r) || r.code !== "staff_only";
     };
-    const key = await signIn(code, { token }, name);
-    if (key !== "failed" && "refused" in key) {
-      if (key.name_required) setNamed(true);
-      if (key.code === "name_needed" && !name) {
-        setAskName(true);
-        setBusy(null);
-        return true;
-      }
-      // The code changed meanwhile: it is typed again.
-      if (key.code === "staff_only") setAskName(false);
-    }
+    const key = await signIn(code, { token });
     if (key === "failed" || "refused" in key) return fail(key);
     const staff: Staff = { place_id: key.place.id, staff_token: key.staff_token, waiter: key.waiter?.name ?? null };
     const opened = await openBill(staff, { token });
@@ -174,7 +161,6 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   if (view === "guest" && found) {
     return (
       <GuestCheck
-        named={found.staff.waiter != null}
         name={found.name}
         photo={found.photo}
         age={found.age}
@@ -194,12 +180,6 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     return (
       <CodeEntry
         label="Next"
-        named={named}
-        askName={askName}
-        onBack={() => {
-          setError(null);
-          setAskName(false);
-        }}
         busy={busy === "code"}
         error={error}
         onCode={enter}
@@ -208,7 +188,6 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   }
   return (
     <BillEntry
-      named={found?.staff.waiter != null}
       start={start}
       onTyping={onType}
       busy={busy === "send"}
