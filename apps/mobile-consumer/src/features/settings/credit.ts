@@ -21,7 +21,7 @@ const BOUGHT = new Set(["prepay", "voucher"]);
 
 const LABEL: Record<string, string> = {
   prepay: "Prepaid",
-  voucher: "Voucher",
+  voucher: "Prepaid",
   bonus: "Bonus",
   cashback: "Cashback",
   story: "Instagram Story credit",
@@ -53,7 +53,8 @@ export type Credit = {
   purchase: string | null;
   canPay: boolean;
   canGift: boolean;
-  bonusStep: { pay: string; waiting: boolean; bonus: string; ready: string | null } | null;
+  /** MESITA-5145: the paid part is ready at once; the bonus lands later. */
+  bonusStep: { pay: string; waiting: boolean; bonus: string; bonusCents: number; currency: string; ready: string | null; timeZone: string | null } | null;
   refundCard: {
     bought: { when: string; value: string } | null;
     refundedOn: string;
@@ -113,7 +114,7 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
         available_cents: z.number().catch(0),
         pending_cents: z.number().catch(0),
         spendable_cents: z.number().catch(0),
-        place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
+        place: z.object({ name: z.string().nullish().catch(null), timezone: z.string().nullish().catch(null) }).nullish().catch(null),
         entries: z.array(entrySchema).catch([]),
       })).catch([]),
     }),
@@ -216,9 +217,12 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
       bonusStep: bought && bonus && !refund
         ? {
             pay: moneyLabel(amount, currency),
-            waiting: entry.pending || bonus.pending,
+            waiting: bonus.pending,
             bonus: `+${moneyLabel(bonus.amount_cents, currency)}`,
+            bonusCents: bonus.amount_cents,
+            currency,
             ready: bonus.pending && bonus.available_at ? bonus.available_at : null,
+            timeZone: balance.place?.timezone ?? null,
           }
         : null,
       refundCard: null,

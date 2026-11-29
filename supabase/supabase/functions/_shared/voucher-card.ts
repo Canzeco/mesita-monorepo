@@ -43,7 +43,7 @@ import type { MoneyVoucherKey } from "./money-state.ts";
 import type { AccountRow } from "./payments.ts";
 import { PURCHASE_PI_TTL_MS, type PurchaseStore, purchaseStore, recordPayWith } from "./purchase-pi.ts";
 import { type CardStep, isPaymentMethodId } from "./tab-card.ts";
-import { type BuyRefusal, openPurchaseRow, REFUSAL_FOR, sameUnits, voucherMetadata, voucherName } from "./vouchers.ts";
+import { type BuyRefusal, openPurchaseRow, type PurchaseOrigin, REFUSAL_FOR, sameUnits, voucherMetadata, voucherName } from "./vouchers.ts";
 import { availableAtFor, type VoucherPlace } from "./wallet.ts";
 import { type StripeCall, StripeError } from "./stripe.ts";
 
@@ -131,7 +131,7 @@ async function cancelQuietly(stripe: StripeCall, account: string, piId: string, 
 }
 
 /** The rows one tap pays: the lead, then a basket's followers (MESITA-3841). */
-type Units = { id: string; account: string; rows: Array<{ id: string; availableAt: string | null }> };
+type Units = { id: string; account: string; rows: Array<{ id: string; availableAt: string | null; bonusAvailableAt: string | null }> };
 
 async function releaseAll(store: PurchaseStore, row: Units, code: string): Promise<void> {
   for (const r of row.rows) await store.release(r.id, code);
@@ -149,7 +149,7 @@ async function stepOf(
   const piId = String(pi.id);
   switch (pi.status) {
     case "succeeded":
-      for (const r of row.rows) await store.credit(r.id, piId, r.availableAt);
+      for (const r of row.rows) await store.credit(r.id, piId, r.availableAt, r.bonusAvailableAt);
       return { ok: true, step: { status: "succeeded", payment_intent_id: piId } };
     case "processing":
       return { ok: true, step: { status: "processing", payment_intent_id: piId } };
@@ -198,7 +198,7 @@ async function expressStepOf(
   const piId = String(pi.id);
   switch (pi.status) {
     case "succeeded": {
-      for (const r of row.rows) await store.credit(r.id, piId, r.availableAt);
+      for (const r of row.rows) await store.credit(r.id, piId, r.availableAt, r.bonusAvailableAt);
       const wallet = await recordPayWith(store, stripe, { leadId: row.id, account: row.account, pi });
       return { ok: true, step: { status: "succeeded", payment_intent_id: piId, pay_with: wallet ?? "express" } };
     }
@@ -349,7 +349,11 @@ export async function runVoucherCard(
   const ref: Units = {
     id: row.id,
     account,
-    rows: all.map((r) => ({ id: r.id, availableAt: availableAtFor(r.voucher ?? args.voucher, args.nowMs) })),
+    rows: all.map((r) => ({
+      id: r.id,
+      availableAt: availableAtFor(r.voucher ?? args.voucher, args.nowMs, "paid"),
+      bonusAvailableAt: availableAtFor(r.voucher ?? args.voucher, args.nowMs, "bonus"),
+    })),
   };
   const done = (step: CardStep): CardBuyOk => ({ ok: true, purchase_id: row.id, card: step });
   const closed = () => refuse(409, "closed", "That purchase was cancelled. Tap again to start over.");
@@ -506,6 +510,8 @@ export async function openVoucherCard(
     publishableKey: string | null;
     nowMs: number;
     followers?: readonly MoneyVoucherKey[];
+    /** MESITA-5145: where the buy started (pay_bill = the Pay Bill offer). */
+    origin?: PurchaseOrigin | null;
   },
 ): Promise<CardBuyOk | ExpressBuyOk | CardBuyRefusal | BuyRefusal> {
   const opened = await openPurchaseRow(admin, { ...args, paySource: args.source.kind });

@@ -3,7 +3,7 @@
 // and the place's live config, so pinned.
 import { assertEquals } from "jsr:@std/assert@1";
 import { contractViewOf, LOYALTY_CARDS_TERMS_VERSION, OFFER_SWITCH_KEYS, type PaymentSettings, settingsFromRow, type StripeState } from "../_shared/payments.ts";
-import { anyOfferOn, guardRefusal, offerGate, offerPatch } from "./offers.ts";
+import { anyOfferOn, guardRefusal, offerGate, offerPatch, retiredKey } from "./offers.ts";
 
 const OFF: PaymentSettings = { ...settingsFromRow(null), stripe_payments: false };
 const SIGNED = contractViewOf({ signed_at: "2026-11-28T00:00:00Z", terms_version: LOYALTY_CARDS_TERMS_VERSION });
@@ -65,4 +65,14 @@ Deno.test("the SQL guards' words map to the owner's step; the needs_stripe: pref
   });
   assertEquals(guardRefusal("loyalty_cards_unsigned: Offers need a signed credits agreement")?.body.code, "needs_contract");
   assertEquals(guardRefusal("deadlock detected"), null);
+});
+
+Deno.test("Cashback is off in the MVP: loyalty_cards is refused as a key, the guard's cashback_off: is the owner's words (MESITA-5145)", () => {
+  assertEquals(retiredKey("loyalty_cards"), true);
+  assertEquals(retiredKey("prepayments"), true);
+  assertEquals(retiredKey("voucher_vip"), true);
+  for (const key of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000", "stripe_payments", "cash_payments", "pay_cards"]) {
+    assertEquals(retiredKey(key), false, key);
+  }
+  assertEquals(guardRefusal("cashback_off: Cashback is off in the MVP")?.body.code, "cashback_off");
 });

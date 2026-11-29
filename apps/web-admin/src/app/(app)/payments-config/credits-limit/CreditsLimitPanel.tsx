@@ -196,7 +196,7 @@ export function CreditsLimitPanel({
                         ) : (
                           <span className="font-semibold">{r.place_name ?? r.place_id}</span>
                         )}
-                        {!r.loyalty_cards ? <span className="text-muted-foreground block text-xs">Loyalty Cards off</span> : null}
+                        {!r.loyalty_cards ? <span className="text-muted-foreground block text-xs">Offers off</span> : null}
                       </Td>
                       <Td className="text-muted-foreground">
                         {r.currency}

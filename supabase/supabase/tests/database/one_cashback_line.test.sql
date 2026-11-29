@@ -59,27 +59,27 @@ select is(
 
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014789', '00000000-0000-4000-8000-0000000f4789', 'owner', 'draft-2026-11', repeat('0', 64));
--- MESITA-5134: Cashback needs a charging Stripe account (the extended guard).
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000014789', 'acct_test_4789', false, true);
-insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000014789', true);
+-- MESITA-5145: Cashback is off in the MVP (the guard refuses loyalty_cards);
+-- these bills were accepted before the switch, with the package's 5 % frozen.
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, cash_bill_cents)
+                             origin, paid_at, cash_bill_cents, cashback_bps)
 values ('00000000-0000-4000-8000-0000000e4789', '00000000-0000-4000-8000-000000014789',
         '00000000-0000-4000-8000-0000000a4789', repeat('e', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0,
-        'guest', now(), 10000);
+        'guest', now(), 10000, 500);
 select public.pay_tab_grant_cashback('00000000-0000-4000-8000-0000000e4789');
 
 select is(
   (select reason || ':' || amount_cents from public.wallet_entries
     where tab_id = '00000000-0000-4000-8000-0000000e4789' and kind = 'cashback'),
-  'returning:500', 'a first paid bill earns the package''s one rate, not the parked 10%: MX$5 on MX$100');
+  'returning:500', 'a first paid bill earns its frozen package rate, not the parked 10%: MX$5 on MX$100');
 
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, cash_bill_cents)
+                             origin, paid_at, cash_bill_cents, cashback_bps)
 values ('00000000-0000-4000-8000-000000104789', '00000000-0000-4000-8000-000000014789',
         '00000000-0000-4000-8000-0000000a4789', repeat('f', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0,
-        'guest', now() + interval '1 minute', 10000);
+        'guest', now() + interval '1 minute', 10000, 500);
 select public.pay_tab_grant_cashback('00000000-0000-4000-8000-000000104789');
 
 select is(

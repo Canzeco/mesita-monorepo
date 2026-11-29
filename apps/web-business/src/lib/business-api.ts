@@ -680,8 +680,8 @@ export async function receiveGuestCash(placeId: string, attemptId: string, amoun
   return { ok: true, data: { outcome: r.data.outcome } };
 }
 
-/** One switch a call (MESITA-5134: each offer, `loyalty_cards` for Cashback
- *  and each `voucher_*`, is its own key). Turning an offer on needs the
+/** One switch a call (MESITA-5134: each `voucher_*` offer is its own key;
+ *  `loyalty_cards`, Cashback, is refused since MESITA-5145). Turning an offer on needs the
  *  credits agreement at the current version (409 `needs_contract`) and
  *  Stripe charging (409 `needs_stripe`); off is always allowed. A refusal
  *  carries its code; 500 `internal` (or no answer, code null) means the

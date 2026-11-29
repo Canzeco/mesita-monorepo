@@ -19,6 +19,10 @@ export type VoucherCatalogLine = {
   /** Price plus bonus: the credit the guest ends up with. */
   credit_cents: number;
   available_after_sec: number;
+  /** MESITA-5145: the paid part is credit at once; the bonus lands this many
+   *  seconds after the purchase settles (3 hours). Absent on an older read:
+   *  callers read 3 hours (offers.ts bonusAfterSec). */
+  bonus_after_sec?: number;
 };
 
 /** The guest's credit at this place (consumer-web-list-vouchers). */

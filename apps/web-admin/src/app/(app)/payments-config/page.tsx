@@ -14,8 +14,10 @@ import {
   Th,
   Tr,
 } from "@/components/admin-ui";
-import { getVoucherPrices, type VoucherPriceRow } from "./actions";
+import { getBillOfferStats, getVoucherPrices, type VoucherPriceRow } from "./actions";
 import { CashbackDefaultsCard } from "./CashbackDefaultsCard";
+import { BillOfferStatsCard } from "./BillOfferStatsCard";
+import { voucherCostLines } from "./package-rules";
 
 // ADMIN › PAYMENTS (Pato, 2026-11-14, MESITA-3918: "create a new page in
 // Admin called Payments, there create a subsection called Vouchers ... must
@@ -47,7 +49,7 @@ const WHO: Record<string, string> = {
 const wait = (sec: number) => (sec <= 0 ? "At once" : sec % 3600 === 0 ? `${sec / 3600} h` : `${Math.round(sec / 60)} min`);
 
 export default async function PaymentsConfigPage() {
-  const res = await getVoucherPrices();
+  const [res, stats] = await Promise.all([getVoucherPrices(), getBillOfferStats()]);
   const rows: VoucherPriceRow[] = res.ok
     ? [...res.vouchers]
         // Only what sells is listed: Welcome is a voucher again (MESITA-5124); no VIP (MESITA-4709).
@@ -56,7 +58,7 @@ export default async function PaymentsConfigPage() {
     : [];
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader title="Offers" description="The same rates at every place: Cashback and four vouchers, each switched on or off by the place. The voucher prices change only in code." />
+      <PageHeader title="Offers" description="The same rates at every place: four vouchers, each switched on or off by the place. Cashback is off in the MVP. The voucher prices change only in code." />
       {/* MESITA-3947: the one editable part of Payments, on its own page. */}
       <Link
         href="/payments-config/credits-limit"
@@ -75,6 +77,20 @@ export default async function PaymentsConfigPage() {
       {/* THE PREVIEW ORDER (Pato, 2026-11-28, MESITA-5134): Home's card, the
           place's chips, the map card and "Prepay N%" show one voucher. */}
       <SectionCard icon={<EyeIcon aria-hidden />} title="Prepay preview" id="preview-order" subtitle={PREVIEW_LINE} />
+      {/* WHAT EACH VOUCHER COSTS THE PLACE (MESITA-5145): from the one global
+          row (cashback_defaults) and the catalog's MXN prices, in the page. */}
+      {res.ok && res.cashback_defaults ? (
+        <SectionCard icon={<CoinsIcon aria-hidden />} title="Cost to the place" subtitle="The bonus is paid in food, at menu prices.">
+          <ul className="mt-4 flex flex-col gap-1 text-sm" data-admin-voucher-cost>
+            {voucherCostLines(res.cashback_defaults, rows).map((l) => (
+              <li key={l.key} data-voucher-cost={l.key}>
+                {l.text}
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      ) : null}
+      <BillOfferStatsCard stats={stats} />
       <SectionCard
           icon={<TicketIcon aria-hidden />}
           title="Vouchers"

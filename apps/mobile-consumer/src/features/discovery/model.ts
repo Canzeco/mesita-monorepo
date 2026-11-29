@@ -133,23 +133,18 @@ export function placeholderOf(p: Pick<CatalogPlace, "name" | "googleType">): Pla
   return { kind: "initial", text: p.name.trim().slice(0, 1).toUpperCase() || "·" };
 }
 
-/** `words` is the whole label (spoken); `word` and `pct` its two halves, for
- *  the percent's black box (MESITA-5128). */
-export type CardOffer = { key: "prepay" | "pay"; words: string; word: string; pct: number };
+/** `words` is the whole label (spoken); `word` and `pct` its two halves. */
+export type CardOffer = { key: "prepay"; words: string; word: string; pct: number };
 
-/** The photo's offers, Prepay left and Pay right (the web's cardOfferBoxes,
- *  MESITA-5123): "Prepay N%", N the bonus of the first voucher on sale in
- *  the order Welcome → Medium → Small → Big (MESITA-5134); Pay is the
- *  cashback rate. None for a Google-only row. */
+/** The card's one offer (MESITA-5145): "Prepay N%", N the bonus of the first
+ *  voucher this guest can buy here in the order Welcome → Medium → Small →
+ *  Big (the server's per-guest `sell` already drops a used Welcome). Cashback
+ *  is off in the MVP: no Pay box. None for a Google-only row. */
 export function cardOffers(p: Pick<CatalogPlace, "offers" | "googleOnly">): CardOffer[] {
   const offers = p.googleOnly ? null : p.offers;
   if (!offers) return [];
   const prepay = prepayPreviewPct(offers);
-  const pay = offers.cashback_pct ?? 0;
-  return [
-    ...(prepay > 0 ? [{ key: "prepay" as const, words: `Prepay ${prepay}%`, word: "Prepay", pct: prepay }] : []),
-    ...(pay > 0 ? [{ key: "pay" as const, words: `Pay ${pay}%`, word: "Pay", pct: pay }] : []),
-  ];
+  return prepay > 0 ? [{ key: "prepay", words: `Prepay ${prepay}%`, word: "Prepay", pct: prepay }] : [];
 }
 
 /** `code`: the guest's share code (MESITA-5060), so the opens and new guests

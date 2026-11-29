@@ -4,7 +4,7 @@
 // current step lit in ink, the done ones ticked green, the rest muted. Every
 // ticket wears Pato's own step titles (MESITA-4747, 2026-11-23):
 //
-//   voucher   Pay · Wait 3 hours · Get Bonus                     (CreditEntry)
+//   voucher   Ready now · Bonus lands at 18:40 · Bonus  (CreditEntry, MESITA-5145)
 //   visit     Pay · Wait 1 hour · Get Back                      (VisitSummary)
 //
 // The story ticket's steps left with Instagram Stories (MESITA-4766).

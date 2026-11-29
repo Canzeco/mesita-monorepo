@@ -14,6 +14,7 @@ import {
   walletPlacePath,
 } from "@/lib/consumer-route-contract";
 import { visitMoment } from "@/lib/time-ago";
+import { bonusLandsWords } from "@mesita/place-profile/lib/offers";
 import type { TicketKind } from "@/lib/ticket-kinds";
 import type {
   ActivityItem,
@@ -163,7 +164,8 @@ export function visitRows(
       place: v.place.name ?? "A Mesita place",
       photo: v.place.photo_url,
       // WHAT IT GAVE, NOT "PAID" (Pato, MESITA-4893): a paid row says what the
-      // guest earned, or nothing; any other state says itself.
+      // guest earned, or nothing; any other state says itself. Cashback is off
+      // in the MVP (MESITA-5145); an old visit that earned some keeps its line.
       status:
         v.status !== "paid"
           ? { label, tone }
@@ -390,4 +392,39 @@ export function paymentRow(
     ),
     href,
   };
+}
+
+// ── The bill receipt's credit lines (MESITA-5145) ────────────────────────────
+
+/** Whenever credit paid part of a bill: "Paid with your credits: $500.00MX",
+ *  from the tab's credits-applied amount whatever the credit's source, then
+ *  "Left at <place>: $500.00MX", with the next bonus when one waits ("+$150.00MX
+ *  lands at 18:40" in the place's timezone, "landed" once passed, "· more
+ *  pending" with several; "+$X pending" when its time is unknown). Null when
+ *  no credit paid the bill. */
+export function billCreditLines(args: {
+  creditCents: number;
+  currency: string;
+  placeName: string;
+  /** The guest's spendable balance at the place after the bill; null unknown. */
+  leftCents: number | null;
+  /** Bonus still pending at the place. */
+  pendingCents?: number;
+  /** When the next pending bonus lands, if the read carries it. */
+  nextBonusAt?: string | null;
+  timeZone?: string | null;
+  morePending?: boolean;
+  now?: Date;
+}): { paid: string; left: string | null } | null {
+  if (args.creditCents <= 0) return null;
+  const paid = `Paid with your credits: ${money(args.creditCents, args.currency)}`;
+  if (args.leftCents === null) return { paid, left: null };
+  let left = `Left at ${args.placeName}: ${money(args.leftCents, args.currency)}`;
+  const pending = args.pendingCents ?? 0;
+  if (pending > 0) {
+    left += args.nextBonusAt
+      ? ` · ${bonusLandsWords(pending, args.currency, args.nextBonusAt, { timeZone: args.timeZone, now: args.now, more: args.morePending })}`
+      : ` · +${money(pending, args.currency)} pending`;
+  }
+  return { paid, left };
 }

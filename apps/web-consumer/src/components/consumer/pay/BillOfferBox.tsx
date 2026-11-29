@@ -1,0 +1,332 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import type { PlaceMoney, VoucherKey } from "@mesita/place-profile";
+import { prepayOnSale } from "@mesita/place-profile/lib/offers";
+import { moneyLabel } from "@mesita/place-profile/lib/money";
+import { Skeleton } from "@/components/shared/Skeleton";
+import { Spinner } from "@/components/shared/Spinner";
+import { trackEvent } from "@/lib/analytics/track";
+import { EFError } from "@/lib/api/_invoke";
+import { apiBuyBillPrepay, apiCancelVoucher, apiGetVoucherPurchase } from "@/lib/api/bill-offer";
+import { apiListCards, isExpired } from "@/lib/api/cards";
+import type { GuestBill } from "@/lib/api/pay-bill";
+import { runBankCheck } from "@/lib/api/tab";
+import { apiListVouchers } from "@/lib/api/wallet";
+import {
+  billLeftCents,
+  billOfferErrorLine,
+  billOfferRequestId,
+  billOfferWords,
+  boughtWords,
+  CARD_INSTEAD_AFTER_MS,
+  errorOfCode,
+  firstShow,
+  newPriceOf,
+  openPrepays,
+  payLabel,
+  pickBillOffer,
+  POLL_MS,
+  retryBillOffer,
+  type BillOfferError,
+  type BillOfferKey,
+} from "@/lib/bill-offer";
+import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
+import { cn } from "@/lib/utils";
+
+// PREPAY INSIDE PAY BILL (Pato, 2026-11-28, MESITA-5145, item 4). On the
+// Payment view, once the bill is known and before Pay: one optional box that
+// offers a Prepay covering what is left to pay (the bill before tip, minus the
+// credit already applied; the tip is never paid with credit). Its own bordered
+// card between the quote and Pay; Prepay is a green OUTLINE button, so Pay
+// stays the only filled button on the screen. While the place's offer loads a
+// skeleton holds the box's space, so it never pushes a visible Pay down.
+
+type Phase = "idle" | "processing" | "bought" | "card" | "dismissed";
+type Context = { placeId: string; money: PlaceMoney | null; card: string | null };
+
+const BOX = "border-border flex shrink-0 flex-col gap-1.5 rounded-xl border p-3 text-sm";
+
+export type BillOfferState = {
+  /** The box (or its skeleton, its bought row, its one error line). */
+  box: ReactNode;
+  /** Pay's label while the box matters; null keeps the screen's own. */
+  label: string | null;
+  /** Card pay is locked: a Prepay for this guest here is processing. */
+  locked: boolean;
+};
+
+/** The box's whole life for one bill. `bill` is the bill on screen (the box
+ *  is active only while it waits for the guest's answer); `refresh` re-reads
+ *  the bill so the new quote applies the credit. */
+export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void>): BillOfferState {
+  const getSupabase = useLazyBrowserSupabase();
+  const placeId = bill?.place.id ?? "";
+  const billId = bill?.id ?? "";
+  const active = bill?.state === "sent" && !!bill.quote;
+
+  const [ctx, setCtx] = useState<Context | null>(null);
+  const [phase, setPhase] = useState<Phase>(() => (placeId && openPrepays.get(placeId) ? "processing" : "idle"));
+  const [error, setError] = useState<BillOfferError | null>(null);
+  const [newPrice, setNewPrice] = useState<string | null>(null);
+  const [exclude, setExclude] = useState<string[]>([]);
+  const [retried, setRetried] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [partCents, setPartCents] = useState(0);
+  const [now, setNow] = useState(0);
+  // When this tab's Prepay started; a lock from before a reload has its own.
+  const [startedAt, setStartedAt] = useState(0);
+  const [reload, setReload] = useState(0);
+  const checked = useRef<string | null>(null);
+
+  // A new bill is a new box; a Prepay still running here keeps card pay locked.
+  const [forBill, setForBill] = useState(billId);
+  if (forBill !== billId) {
+    setForBill(billId);
+    setPhase(placeId && openPrepays.get(placeId) ? "processing" : "idle");
+    setError(null);
+    setNewPrice(null);
+    setExclude([]);
+    setRetried(false);
+  }
+
+  // The place's offer and the guest's saved card, read once per place.
+  useEffect(() => {
+    if (!placeId) return;
+    let live = true;
+    const client = getSupabase();
+    void Promise.all([
+      apiListVouchers(client, placeId).then((r) => r.money ?? null).catch(() => null),
+      apiListCards(client).then((r) => r.cards.find((c) => !isExpired(c))?.id ?? null).catch(() => null),
+    ]).then(([money, card]) => {
+      if (live) setCtx({ placeId, money, card });
+    });
+    return () => {
+      live = false;
+    };
+  }, [placeId, getSupabase, reload]);
+
+  const loaded = ctx?.placeId === placeId ? ctx : null;
+  const money = loaded?.money ?? null;
+  const card = loaded?.card ?? null;
+  const left = bill ? billLeftCents(bill) : 0;
+  const currency = money?.currency || bill?.currency || "mxn";
+  const pickInput = money ? { remainderCents: left, sell: money.sell, catalog: money.catalog, welcomeUsed: false, exclude } : null;
+  const offer = pickInput && card && prepayOnSale(money) ? pickBillOffer(pickInput) : null;
+  const showing = active && phase === "idle" && offer !== null;
+
+  useEffect(() => {
+    if (showing && offer && firstShow(billId)) {
+      trackEvent(getSupabase(), "pay_bill_offer_shown", { place_id: placeId, voucher: offer.voucher, bill_id: billId });
+    }
+  }, [showing, offer, billId, placeId, getSupabase]);
+
+  const finish = useCallback(
+    async (end: "paid" | "failed" | "expired", credited = false) => {
+      const open = openPrepays.get(placeId);
+      openPrepays.clear(placeId);
+      if (end === "paid") {
+        if (open) setPartCents(open.partCents);
+        setError(credited ? "credited" : null);
+        setPhase("bought");
+        await refresh();
+        return;
+      }
+      setAttempt((n) => n + 1);
+      setError(end === "expired" ? "expired" : "declined");
+      setPhase("card");
+    },
+    [placeId, refresh],
+  );
+
+  // While a Prepay processes: the clock for "Pay by card instead" and the
+  // status read every 5 seconds (never a replay of the buy).
+  useEffect(() => {
+    if (phase !== "processing") return;
+    const client = getSupabase();
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    const poll = setInterval(() => {
+      const open = openPrepays.get(placeId);
+      if (!open) return;
+      void apiGetVoucherPurchase(client, open.purchaseId)
+        .then((status) => {
+          if (status === "paid" || status === "failed" || status === "expired") void finish(status);
+        })
+        .catch(() => undefined);
+    }, POLL_MS);
+    return () => {
+      clearInterval(tick);
+      clearInterval(poll);
+    };
+  }, [phase, placeId, finish, getSupabase]);
+
+  const buy = async () => {
+    if (!bill || !offer || !card || phase !== "idle") return;
+    const client = getSupabase();
+    const part = offer.to_bill_cents;
+    setError(null);
+    setNewPrice(null);
+    const started = Date.now();
+    setNow(started);
+    setStartedAt(started);
+    setPhase("processing");
+    try {
+      const r = await apiBuyBillPrepay(client, {
+        placeId,
+        requestId: billOfferRequestId({ billId: bill.id, voucher: offer.voucher, cardId: card, attempt }),
+        cardId: card,
+        voucher: offer.voucher as VoucherKey,
+        priceCents: offer.price_cents,
+        creditCents: offer.price_cents + offer.bonus_cents,
+      });
+      openPrepays.set(placeId, { purchaseId: r.purchase_id, startedAt: started, voucher: offer.voucher, partCents: part });
+      if (r.card.status === "succeeded") {
+        const status = await apiGetVoucherPurchase(client, r.purchase_id).catch(() => "processing" as const);
+        if (status === "paid" || status === "failed" || status === "expired") await finish(status);
+        return;
+      }
+      if (r.card.status === "requires_action" && checked.current !== r.purchase_id) {
+        checked.current = r.purchase_id;
+        // The bank's check opens inline (Stripe.js on the place's account);
+        // the status read goes on after it.
+        await runBankCheck(r.card);
+        const status = await apiGetVoucherPurchase(client, r.purchase_id).catch(() => "processing" as const);
+        if (status === "paid" || status === "failed" || status === "expired") await finish(status);
+      }
+    } catch (err) {
+      const why = errorOfCode(err instanceof EFError ? err.code : null);
+      if ((why === "place_cap" || why === "welcome_first") && !retried && pickInput) {
+        // The next larger voucher, once, under the same rules (2×, never Big).
+        setRetried(true);
+        const next = retryBillOffer(pickInput, offer.voucher as BillOfferKey);
+        const refused = offer.price_cents;
+        setExclude((was) => [
+          ...was,
+          ...Object.keys(money?.catalog ?? {}).filter((k) => k === offer.voucher || (money?.catalog[k as VoucherKey]?.price_cents ?? 0) <= refused),
+        ]);
+        if (next) {
+          setPhase("idle");
+          return;
+        }
+        setError(why);
+        setPhase("card");
+        return;
+      }
+      if (why === "price_changed") {
+        const cents = err instanceof EFError ? newPriceOf(err.body) : null;
+        setNewPrice(cents !== null ? moneyLabel(cents, currency) : null);
+        setError("price_changed");
+        setPhase("idle");
+        setReload((n) => n + 1);
+        return;
+      }
+      setAttempt((n) => n + 1);
+      setError(why);
+      setPhase("card");
+    }
+  };
+
+  const cardInstead = async () => {
+    const open = openPrepays.get(placeId);
+    if (!open) {
+      setPhase("card");
+      return;
+    }
+    try {
+      const result = await apiCancelVoucher(getSupabase(), open.purchaseId);
+      if (result === "credited") {
+        await finish("paid", true);
+        return;
+      }
+      openPrepays.clear(placeId);
+      setAttempt((n) => n + 1);
+      setPhase("card");
+    } catch {
+      // The cancel did not land: the Prepay may still go through, so card pay stays locked.
+    }
+  };
+
+  const notNow = () => {
+    if (offer) trackEvent(getSupabase(), "pay_bill_offer_dismissed", { place_id: placeId, voucher: offer.voucher, bill_id: billId });
+    setPhase("dismissed");
+  };
+
+  const processing = phase === "processing";
+  const owed = bill?.quote?.outside_cents ?? 0;
+  const label = payLabel({ processing, bought: phase === "bought", owedCents: owed, currency });
+
+  const place = bill?.place.name ?? "this place";
+  let box: ReactNode = null;
+  if (!bill || (!active && !processing)) box = null;
+  else if (processing) {
+    const began = openPrepays.get(placeId)?.startedAt ?? startedAt;
+    const armed = now - began >= CARD_INSTEAD_AFTER_MS;
+    const billGone = bill.state === "expired" || bill.state === "cancelled";
+    box = (
+      <div className={BOX} data-bill-offer="processing">
+        <p className="flex items-center gap-2" role="status">
+          <Spinner size="sm" label="Confirming" />
+          Confirming with your bank…
+        </p>
+        {billGone ? <p className="text-destructive">{billOfferErrorLine("bill_expired")}</p> : null}
+        <button
+          type="button"
+          className={cn("self-start font-semibold underline underline-offset-2", !armed && "text-muted-foreground cursor-not-allowed no-underline")}
+          disabled={!armed}
+          onClick={() => void cardInstead()}
+          data-bill-offer-card-instead
+        >
+          Pay by card instead
+        </button>
+      </div>
+    );
+  } else if (phase === "bought") {
+    box = (
+      <div className={BOX} data-bill-offer="bought">
+        <p className="font-semibold text-green-700" role="status">
+          {boughtWords(partCents, currency)}
+        </p>
+        {error === "credited" ? <p className="text-muted-foreground">{billOfferErrorLine("credited")}</p> : null}
+      </div>
+    );
+  } else if (phase === "card" || phase === "dismissed" || (phase === "idle" && !offer && loaded)) {
+    box =
+      error && phase !== "dismissed" ? (
+        <p className="text-destructive shrink-0 text-sm" role="alert" data-bill-offer="error">
+          {billOfferErrorLine(error, newPrice)}
+        </p>
+      ) : null;
+  } else if (phase === "idle" && !loaded) {
+    box = (
+      <div className="shrink-0" data-bill-offer="loading">
+        <Skeleton className="h-[120px] w-full rounded-xl" />
+      </div>
+    );
+  } else if (showing && offer) {
+    const words = billOfferWords(offer, currency, place);
+    box = (
+      <section className={BOX} aria-label={words.heading} data-bill-offer="offer">
+        <p className="font-semibold">{words.heading}</p>
+        <p>{words.pays}</p>
+        <p>{words.stays}</p>
+        <p className="text-muted-foreground text-xs">{words.bonusWhen}</p>
+        {error === "price_changed" ? <p className="text-destructive" role="alert">{billOfferErrorLine("price_changed", newPrice)}</p> : null}
+        <div className="mt-1 flex items-center gap-4">
+          <button
+            type="button"
+            className="bg-card min-h-11 rounded-xl border-2 border-[#00D66F] px-4 font-semibold text-neutral-950 hover:bg-[#00D66F]/10"
+            onClick={() => void buy()}
+            data-bill-offer-prepay
+          >
+            {words.button}
+          </button>
+          <button type="button" className="min-h-11 font-semibold underline underline-offset-2" onClick={notNow} data-bill-offer-not-now>
+            Not now
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  return { box, label, locked: processing };
+}

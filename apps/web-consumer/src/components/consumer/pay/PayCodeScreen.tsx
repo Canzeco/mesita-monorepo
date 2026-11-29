@@ -11,14 +11,15 @@ import { Button } from "@/components/ui/button";
 import { EFError } from "@/lib/api/_invoke";
 import { apiAnswerBill, apiGetPayCode, type BillTyping, billNeedsGuest, type GuestBill, type PayCode } from "@/lib/api/pay-bill";
 import { apiListVisits } from "@/lib/api/tab";
-import { money, payPlaceCashbackBps, WALLET_CACHE_KEY } from "@/lib/api/wallet";
+import { money, WALLET_CACHE_KEY } from "@/lib/api/wallet";
 import { CONSUMER_ROUTES, payBillPath } from "@/lib/consumer-route-contract";
 import { navigateTo } from "@/lib/navigate";
 import { fetchCached, invalidateCached } from "@/lib/screen-cache";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { cn } from "@/lib/utils";
-import { BAD, BOX_TINT, PaySection, StepBody, StepStrip, TicketHeader } from "./pay-flow";
+import { useBillOffer } from "./BillOfferBox";
+import { BAD, PaySection, StepBody, StepStrip, TicketHeader } from "./pay-flow";
 import { CancelBillButtons, NETWORK_FAILURE, PlacePhoto, QUIET_BUTTON_CLASS } from "./pay-common";
 import { usePayPlaces } from "./use-pay-places";
 
@@ -30,13 +31,14 @@ import { usePayPlaces } from "./use-pay-places";
 // FOUR VIEWS (MESITA-4883, Pato: "1. QR 2. Write Bill (observe in real time)
 // 3. Pay Bill 4. Receipt"; three under MESITA-4878):
 //   1 QR          "Show this to your waiter"; opened from a place, the guest's
-//                 credits and rate there and nothing more (MESITA-4881, Pato:
-//                 "don't overexplain here")
+//                 credits there and nothing more (MESITA-4881, Pato: "don't
+//                 overexplain here"; no cashback since MESITA-5145)
 //   2 Bill      the waiter's code being entered, never a digit (first since
 //                 MESITA-4914), then the bill and the tip as the waiter types
 //                 them, read every 250 ms; shown, never paid
 //   3 Payment     what it comes to and the handshake: the guest's Pay and the
-//                 waiter's Receive, in any order, then the receipt by itself
+//                 waiter's Receive, in any order, then the receipt by itself;
+//                 before Pay, the optional Prepay box (BillOfferBox, MESITA-5145)
 //   4 Receipt   /pay/bill/<id>
 //   over       declined, cancelled or expired, and the QR again
 //
@@ -194,6 +196,9 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       if (alive.current) setMisses((x) => x + 1);
     }
   }, [getSupabase, take]);
+
+  // PREPAY INSIDE PAY BILL (MESITA-5145): the one optional box before Pay.
+  const offerBox = useBillOffer(bill, refresh);
 
   const mint = useCallback(async () => {
     try {
@@ -406,24 +411,18 @@ export function PayCodeScreen({ from }: { from: string | null }) {
 
   // THE QR.
   if (!bill || bill.state === "open" || rescan) {
-    const back = here ? payPlaceCashbackBps(here) : 0;
+    // No cashback in the MVP (MESITA-5145): the credits here, nothing more.
+    const credits = here ? here.available_cents : 0;
     return frame(
       "Your QR",
       <>
-        {here && (here.available_cents > 0 || back > 0) ? (
+        {here && credits > 0 ? (
           <PaySection className="flex items-center gap-3 px-4 py-3" data-pay-code-from>
             <PlacePhoto place={here} className="h-10 w-10" />
             <span className="min-w-0 flex-1 text-left">
               <span className="block truncate text-base font-semibold">{here.name}</span>
-              {here.available_cents > 0 ? (
-                <span className="text-muted-foreground block truncate text-sm">{money(here.available_cents, here.currency)} in credits</span>
-              ) : null}
+              <span className="text-muted-foreground block truncate text-sm">{money(credits, here.currency)} in credits</span>
             </span>
-            {back > 0 ? (
-              <span className={cn("shrink-0 rounded-lg px-2.5 py-1 text-sm font-semibold", BOX_TINT.cashback)}>
-                {back / 100}% Cashback
-              </span>
-            ) : null}
           </PaySection>
         ) : null}
         <PaySection className="flex min-h-0 flex-1 flex-col items-center gap-3 p-4 text-center">
@@ -495,9 +494,13 @@ export function PayCodeScreen({ from }: { from: string | null }) {
                 : "No credits were used. If you already paid, show this screen to the staff."}
         </p>
       </PaySection>,
-      <Button size="lg" className="min-h-12 w-full text-base font-semibold" onClick={again}>
-        Show my QR
-      </Button>,
+      <>
+        {/* A Prepay still running when the bill window ended: it stays safe. */}
+        {offerBox.locked ? offerBox.box : null}
+        <Button size="lg" className="min-h-12 w-full text-base font-semibold" onClick={again}>
+          Show my QR
+        </Button>
+      </>,
       1,
     );
   }
@@ -551,13 +554,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
           {bill.tip_cents > 0
             ? line(bill.bill_cents ? `Tip · ${Math.round((bill.tip_cents * 100) / bill.bill_cents)}%` : "Tip", m(bill.tip_cents))
             : null}
-          {/* THE CASHBACK AS AN AMOUNT (MESITA-5134): the server's, worked out
-              from the part paid outside credits; none when credits paid it all. */}
-          {q.cashback_cents > 0
-            ? line(q.cashback_capped ? "Cashback (maximum)" : `${q.cashback_bps / 100}% Cashback`, `${m(q.cashback_cents)} back`, true)
-            : q.credit_cents > 0 && q.outside_cents === 0
-              ? line("Cashback", "No cashback: credits paid the whole bill")
-              : null}
+          {/* No cashback row: cashback is off in the MVP (MESITA-5145). */}
         </dl>
       </LocalDialog>
     </section>
@@ -663,6 +660,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
           Not my bill
         </button>
       </p>
+      {offerBox.box}
     </>,
     // Decline a third, Pay two thirds: one clear next step.
     <div className="grid grid-cols-[1fr_2fr] gap-2">
@@ -672,12 +670,12 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       <Button
         size="lg"
         className="min-h-12 w-full rounded-2xl bg-[#00D66F] text-base font-semibold text-neutral-950 hover:bg-[#00c265]"
-        disabled={busy !== null || now < armedAt}
+        disabled={busy !== null || now < armedAt || offerBox.locked}
         onClick={() => void answer("accept")}
-        aria-label={nothingOwed ? `Use ${m(q.credit_cents)} of my credits` : `I paid ${m(q.outside_cents)} to my waiter`}
+        aria-label={offerBox.label ?? (nothingOwed ? `Use ${m(q.credit_cents)} of my credits` : `I paid ${m(q.outside_cents)} to my waiter`)}
         data-bill-accept
       >
-        {busy === "accept" ? <Spinner size="sm" label="Confirming" /> : nothingOwed ? "Use my credits" : `I paid ${big}`}
+        {busy === "accept" ? <Spinner size="sm" label="Confirming" /> : (offerBox.label ?? (nothingOwed ? "Use my credits" : `I paid ${big}`))}
       </Button>
     </div>,
     3,

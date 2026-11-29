@@ -2,8 +2,8 @@
 -- account to take cards (Pato, 2026-11-10: "neither Mesita Pay nor Mesita
 -- Payments can be enabled without the Stripe Account"). Mesita Pay defaults
 -- Off; turning Off never needs Stripe; Cash Payments is independent of
--- Stripe. Mesita Prepayments (MESITA-3597) needs it too, and since MESITA-5134
--- so does Cashback (loyalty_cards): no cashback without Stripe at launch.
+-- Stripe. Mesita Prepayments (MESITA-3597) needs it too. Cashback
+-- (loyalty_cards) is off in the MVP (MESITA-5145): refused, Stripe or not.
 
 begin;
 
@@ -32,7 +32,7 @@ select is(
 
 select throws_ok(
   $$update public.place_payment_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000013599'$$,
-  '23514', null, 'Cashback (loyalty_cards) On without Stripe is refused (MESITA-5134)');
+  '23514', null, 'Cashback (loyalty_cards) On is refused (off in the MVP, MESITA-5145)');
 select lives_ok(
   $$update public.place_payment_settings set cash_payments = true
      where place_id = '00000000-0000-4000-8000-000000013599'$$,
@@ -62,9 +62,9 @@ select throws_ok(
 update public.place_payment_accounts set charges_enabled = true where place_id = '00000000-0000-4000-8000-000000013599';
 
 select lives_ok(
-  $$update public.place_payment_settings set pay_cards = true, voucher_vip = true, loyalty_cards = true
+  $$update public.place_payment_settings set pay_cards = true, voucher_vip = true
      where place_id = '00000000-0000-4000-8000-000000013599'$$,
-  'with charges enabled, Mesita Pay, a voucher and Cashback turn on');
+  'with charges enabled, Mesita Pay and a voucher turn on');
 
 -- Stripe pauses charges: the stored switches stay (money-state hides them
 -- from guests), an unrelated save still works, and Off always works.
@@ -82,7 +82,7 @@ select throws_ok(
   '23514', null, 'once Stripe stops charging, Mesita Pay cannot turn back on');
 select is(
   (select loyalty_cards from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000013599'),
-  true, 'a Stripe pause after switch-on leaves Cashback on (the gate runs only at switch-on)');
+  false, 'Cashback never turned on, Stripe or not (MESITA-5145)');
 
 select * from finish();
 rollback;

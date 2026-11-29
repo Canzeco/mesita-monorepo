@@ -20,7 +20,7 @@ values ('00000000-0000-4000-8000-0000000d4501', '00000000-0000-4000-8000-0000000
         '00000000-0000-4000-8000-000000014501', 20000, 'mxn', 'open', 'acct_test_4501',
         'voucher_200', 2000, 1000, 'cs_test_4501');
 do $$ begin
-  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000d4501', 'pi_test_4501', now() - interval '1 minute');
+  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000d4501', 'pi_test_4501', now() - interval '1 minute', now() - interval '1 minute');
 end $$;
 
 create temp table g1 on commit drop as

@@ -65,8 +65,10 @@ export type PurchaseStore = {
   openPi(id: string, pi: string): Promise<boolean>;
   /** opening/open → failed with the code; a paid row is left alone. */
   release(id: string, code: string): Promise<void>;
-  /** Stripe said succeeded: the voucher and its bonus, once. */
-  credit(id: string, pi: string, availableAt: string | null): Promise<"credited" | "already_paid">;
+  /** Stripe said succeeded: the voucher and its bonus, once. MESITA-5145:
+   *  both times, what was paid (`availableAt`, null = now) and the bonus
+   *  (`bonusAvailableAt`, null = never before now + 3 hours, in SQL). */
+  credit(id: string, pi: string, availableAt: string | null, bonusAvailableAt: string | null): Promise<"credited" | "already_paid">;
   /** MESITA-4384: the wallet that paid an express purchase, on the row and
    *  every follower of it; only rows whose pay_source is express. */
   payWith?(id: string, wallet: "apple_pay" | "google_pay"): Promise<void>;
@@ -108,11 +110,12 @@ export function purchaseStore(admin: SupabaseClient): PurchaseStore {
         .eq("id", id).in("status", ["opening", "open"]);
       if (error) throw new Error(`purchase_release: ${error.message}`);
     },
-    async credit(id, pi, availableAt) {
+    async credit(id, pi, availableAt, bonusAvailableAt) {
       const { data, error } = await admin.rpc("wallet_credit_purchase", {
         p_purchase_id: id,
         p_payment_intent: pi,
         p_available_at: availableAt,
+        p_bonus_available_at: bonusAvailableAt,
       });
       if (error) throw new Error(`wallet_credit_purchase: ${error.message}`);
       const res = data as { ok?: boolean; outcome?: string; code?: string } | null;
@@ -184,6 +187,8 @@ export async function settlePurchaseByPaymentIntent(
     stripe_payment_intent_id: string;
     created_at: string;
     available_at: string | null;
+    /** MESITA-5145: the bonus's own time; null = never before now + 3 hours. */
+    bonus_available_at: string | null;
     /** MESITA-3841: when known; otherwise read on a purchase_id that is not this row's. */
     basket_lead_id?: string | null;
     /** MESITA-4384: when known; otherwise read when the PI succeeded. */
@@ -207,7 +212,7 @@ export async function settlePurchaseByPaymentIntent(
   }
   const decide = async (status: unknown, intent: Record<string, unknown>): Promise<PurchasePiOutcome | null> => {
     if (status === "succeeded") {
-      const outcome = await store.credit(purchase.id, piId, purchase.available_at);
+      const outcome = await store.credit(purchase.id, piId, purchase.available_at, purchase.bonus_available_at);
       // MESITA-4384: an express purchase learns its wallet here too (the
       // receiver may settle before the guest's own re-call).
       const source = purchase.pay_source !== undefined ? purchase.pay_source : (await store.read(purchase.id))?.pay_source ?? "card";

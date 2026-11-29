@@ -512,9 +512,10 @@ async function checkMembership(io: Io): Promise<Omit<CheckResult, "check">> {
 export const OFFERS_SQL =
   "select returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps from public.cashback_defaults where id";
 
-/** The landing constant's key for each cashback_defaults column. */
+/** The landing constant's key for each cashback_defaults column the landing
+ *  prints. returning_bps (Cashback) is not printed: Cashback is off in the
+ *  MVP (MESITA-5145), so the live row's rate is no promise. */
 export const OFFER_COLUMNS: Record<string, keyof typeof OFFER_NUMBERS> = {
-  returning_bps: "cashbackBps",
   welcome_bonus_bps: "welcomeBonusBps",
   small_bonus_bps: "smallBonusBps",
   medium_bonus_bps: "mediumBonusBps",
@@ -522,7 +523,7 @@ export const OFFER_COLUMNS: Record<string, keyof typeof OFFER_NUMBERS> = {
 };
 
 // One package for every place lives in the cashback_defaults row, which Admin › Offers saves
-// for every place at once; the landing prints the same five numbers from OFFER_NUMBERS
+// for every place at once; the landing prints the same four voucher bonuses from OFFER_NUMBERS
 // (apps/web-landing/src/lib/offer-numbers.ts), and its own test pins them to the seed only.
 // A save the landing did not follow is a promise the product no longer keeps.
 export async function checkOfferNumbers(io: Io, landing: Record<string, number> = OFFER_NUMBERS): Promise<Omit<CheckResult, "check">> {

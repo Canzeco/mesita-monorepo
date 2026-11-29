@@ -1,7 +1,8 @@
 // MESITA-5134 — one package for every place. Its numbers live in the
 // cashback_defaults row (seeded by 20261128230000_offers_one_package.sql),
 // fall back to OFFER_PACKAGE in money.ts, and are printed by the landing from
-// apps/web-landing/src/lib/offer-numbers.ts. A promise on the landing is a
+// apps/web-landing/src/lib/offer-numbers.ts. MESITA-5145: Cashback is off in
+// the MVP, so the landing prints no cashback number; the seed keeps 5 %. A promise on the landing is a
 // promise to guests, so the three are pinned equal; the weekly pipeline-audit
 // compares the landing with the LIVE row (an Admin save).
 import { assertEquals } from "jsr:@std/assert@1";
@@ -26,17 +27,19 @@ async function seededNumbers(): Promise<Record<string, number>> {
   return Object.fromEntries([...set.matchAll(/(\w+_bps)\s*=\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]));
 }
 
-Deno.test("the landing's numbers equal the cashback_defaults seed and the code's fallback (MESITA-5134)", async () => {
+Deno.test("the landing's numbers equal the cashback_defaults seed and the code's fallback (MESITA-5134, MESITA-5145)", async () => {
   const landing = await landingNumbers();
   const seed = await seededNumbers();
+  // Cashback is off in the MVP: the landing promises none.
+  assertEquals("cashbackBps" in landing, false, "the landing prints no cashback number");
+  const { returning_bps: _cashback, ...vouchers } = seed;
   const asSeed = {
-    returning_bps: landing.cashbackBps,
     welcome_bonus_bps: landing.welcomeBonusBps,
     small_bonus_bps: landing.smallBonusBps,
     medium_bonus_bps: landing.mediumBonusBps,
     big_bonus_bps: landing.bigBonusBps,
   };
-  assertEquals(asSeed, seed, "landing vs migration seed");
+  assertEquals(asSeed, vouchers, "landing vs migration seed");
   assertEquals(seed, { ...OFFER_PACKAGE }, "migration seed vs money.ts OFFER_PACKAGE");
   assertEquals(seed, { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 });
 });

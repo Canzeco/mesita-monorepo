@@ -6,6 +6,16 @@ import { type ContractView, type OfferSwitchKey, type PaymentSettings, SELLING_V
 export const NEEDS_STRIPE = { ok: false, code: "needs_stripe", error: "Connect Stripe first: offers need an account that takes cards." };
 export const NEEDS_CONTRACT = { ok: false, code: "needs_contract", error: "Sign the credits agreement first." };
 export const NEEDS_NEW_CONTRACT = { ok: false, code: "needs_contract", error: "The credits agreement changed: sign the new version." };
+/** MESITA-5145: the loyalty_cards guard's `cashback_off:` (the old door during the deploy window). */
+export const CASHBACK_OFF = { ok: false, code: "cashback_off", error: "Cashback is off in the MVP." };
+
+/** A key this door no longer takes (400 unknown_switch, "This page
+ *  changed"): `prepayments` is derived from the vouchers, `voucher_vip`
+ *  stays off, and `loyalty_cards` (Cashback) is off in the Prepay-only MVP
+ *  (MESITA-5145), On or Off alike. Pure. */
+export function retiredKey(key: unknown): boolean {
+  return key === "prepayments" || key === "voucher_vip" || key === "loyalty_cards";
+}
 
 /** The patch one offer switch writes, given the place's settings now: the
  *  switch itself; On also sets stripe_payments (vouchers and cashback need
@@ -37,6 +47,7 @@ export function anyOfferOn(current: PaymentSettings): boolean {
 
 /** A database error as the owner's step (409), or null for an unexpected one. */
 export function guardRefusal(message: string): { status: 409; body: Record<string, unknown> } | null {
+  if (message.includes("cashback_off")) return { status: 409, body: CASHBACK_OFF };
   if (message.includes("loyalty_cards_unsigned")) return { status: 409, body: NEEDS_CONTRACT };
   // The Stripe guard, extended to loyalty_cards (MESITA-5134), keeps the
   // `needs_stripe:` prefix; pgTAP pins it.

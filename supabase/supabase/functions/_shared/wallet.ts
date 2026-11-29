@@ -30,20 +30,36 @@ export type OpenPurchase = {
   created_at: string;
   /** The catalog key; null on a legacy prepay. */
   voucher?: string | null;
-  /** When the credit turns Available; null credits at once. */
+  /** When what was paid turns Available; null credits at once. */
   available_at?: string | null;
+  /** When the bonus turns Available (MESITA-5145); null: never before now
+   *  + 3 hours (the RPC's own default). */
+  bonus_available_at?: string | null;
   /** A voucher bought with a saved card (MESITA-3552) has a PaymentIntent
    *  and no Checkout session. */
   stripe_payment_intent_id?: string | null;
 };
 
-/** When a voucher paid now turns Available, price and bonus together: 3 hours after the
- *  charge, every voucher (the catalog's available_after_sec, MESITA-4214).
- *  MESITA-4717: what the guest paid waits with the bonus (wallet_credit_purchase). */
-export function availableAtFor(voucher: string | null | undefined, nowMs: number): string | null {
+/** Which half of a voucher a time is for (MESITA-5145). */
+export type CreditPart = "paid" | "bonus";
+
+/** When one part of a voucher paid now turns Available (MESITA-5145): what
+ *  the guest paid at once (the catalog's available_after_sec, 0), the bonus
+ *  3 hours after the charge (bonus_after_sec). null for a legacy prepay or
+ *  an unknown voucher (the RPC then credits what was paid at once, and never
+ *  the bonus before now + 3 hours). An unknown part throws: it never falls
+ *  back to the paid time. */
+export function availableAtFor(voucher: string | null | undefined, nowMs: number, part: CreditPart): string | null {
+  if (part !== "paid" && part !== "bonus") throw new Error(`availableAtFor: unknown part ${String(part)}`);
   const line = voucher ? VOUCHER_CATALOG[voucher as MoneyVoucherKey] : undefined;
-  if (!line || line.available_after_sec <= 0) return null;
-  return new Date(nowMs + line.available_after_sec * 1000).toISOString();
+  if (!line) return null;
+  const after = part === "paid" ? line.available_after_sec : line.bonus_after_sec;
+  return new Date(nowMs + Math.max(0, after) * 1000).toISOString();
+}
+
+/** Both times of one purchase, as every settle path passes them. */
+export function creditTimesFor(voucher: string | null | undefined, nowMs: number): { paid: string | null; bonus: string | null } {
+  return { paid: availableAtFor(voucher, nowMs, "paid"), bonus: availableAtFor(voucher, nowMs, "bonus") };
 }
 
 /** The wallet read's settle-on-read under ONE budget: an AbortController on
@@ -73,7 +89,11 @@ export async function settleAll(
         const o = await settlePurchase(
           admin,
           stripe,
-          { ...p, available_at: p.available_at ?? availableAtFor(p.voucher, nowMs) },
+          {
+            ...p,
+            available_at: p.available_at ?? availableAtFor(p.voucher, nowMs, "paid"),
+            bonus_available_at: p.bonus_available_at ?? availableAtFor(p.voucher, nowMs, "bonus"),
+          },
           nowMs,
           { signal: controller.signal },
         );
@@ -109,6 +129,7 @@ export async function settlePurchase(
       stripe_payment_intent_id: purchase.stripe_payment_intent_id,
       created_at: purchase.created_at,
       available_at: purchase.available_at ?? null,
+      bonus_available_at: purchase.bonus_available_at ?? null,
     }, nowMs, opts);
   }
   if (!sessionId) {
@@ -137,6 +158,7 @@ export async function settlePurchase(
     p_purchase_id: purchase.id,
     p_payment_intent: c.paymentIntent,
     p_available_at: purchase.available_at ?? null,
+    p_bonus_available_at: purchase.bonus_available_at ?? null,
   });
   if (error) throw new Error(`wallet_credit: ${error.message}`);
   const res = data as { ok?: boolean; outcome?: SettleOutcome; code?: string } | null;

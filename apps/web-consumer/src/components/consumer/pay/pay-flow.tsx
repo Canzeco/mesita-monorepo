@@ -19,9 +19,10 @@ export const GOOD_TINT = "bg-green-50";
 export const WAIT = "text-amber-700";
 export const BAD = "text-red-700";
 
-/** An offer's tint under black ink: Prepay purple, Cashback green (Pato,
- *  2026-11-27, MESITA-5088); offers.ts holds the solid tones. */
-export const BOX_TINT = { prepay: "bg-[#635BFF]/15", cashback: "bg-[#00D66F]/15" } as const;
+/** An offer's tint under black ink: one green since MESITA-5145 (Prepay
+ *  purple, Cashback green under MESITA-5088); offers.ts holds the solid
+ *  tones. `cashback` stays for old receipts. */
+export const BOX_TINT = { prepay: "bg-[#00D66F]/15", cashback: "bg-[#00D66F]/15" } as const;
 
 /** Why a bill ended unpaid, in one line (money rules, Not paid copy). */
 export const NOT_PAID_REASON: Record<string, string> = {

@@ -86,13 +86,15 @@ Deno.test("Stripe gets yen and Chilean pesos in whole units; the ledger keeps hu
   assertEquals(countryForCurrency("eur", "FR"), "FR");
   assertEquals(countryForCurrency("eur", "MX"), "ES");
   assertEquals(countryForCurrency("cad"), "CA");
-  // VIP (off sale) MX$100 +100%; every voucher's credit lands in 3 hours.
+  // VIP (off sale) MX$100 +100%. MESITA-5145: every voucher's paid part is
+  // spendable at once; its bonus lands in 3 hours.
   assertEquals(voucherBonusCents("voucher_vip"), 100_00);
-  assertEquals(VOUCHER_CATALOG.voucher_vip.available_after_sec, 10800);
-  assertEquals(VOUCHER_CATALOG.voucher_welcome.available_after_sec, 10800);
+  for (const line of Object.values(VOUCHER_CATALOG)) {
+    assertEquals(line.available_after_sec, 0);
+    assertEquals(line.bonus_after_sec, 10800);
+  }
   assertEquals(voucherFeeCents("voucher_200"), 5_00);
   assertEquals(voucherFeeCents("voucher_5000"), 500_00);
-  assertEquals(VOUCHER_CATALOG.voucher_200.available_after_sec, 10800);
   // No Story voucher since MESITA-4642: its key left the catalog.
   assertEquals("voucher_story" in VOUCHER_CATALOG, false);
 });

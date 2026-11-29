@@ -37,7 +37,7 @@ import { cancelReleasedHolds, releasePayment, settlePaidPayment, SIGN_WINDOW } f
 import { timingSafeEqual } from "./timing-safe-equal.ts";
 import { type StripeCall } from "./stripe.ts";
 import { fromStripeAmount } from "./money.ts";
-import { availableAtFor } from "./wallet.ts";
+import { availableAtFor, type CreditPart } from "./wallet.ts";
 import { recheckLimitAtSettle } from "./vouchers.ts";
 import { errorMessage } from "./errors.ts";
 
@@ -376,7 +376,8 @@ async function dispatch(
       const { data, error } = await admin.rpc("wallet_credit_purchase", {
         p_purchase_id: row.id,
         p_payment_intent: pi,
-        p_available_at: availableAtFromSession(obj, event.created),
+        p_available_at: availableAtFromSession(obj, event.created, undefined, "paid"),
+        p_bonus_available_at: availableAtFromSession(obj, event.created, undefined, "bonus"),
       });
       if (error) throw new Error(`wallet_credit_purchase: ${error.message}`);
       const res = data as { ok?: boolean; outcome?: string; code?: string } | null;
@@ -595,8 +596,20 @@ async function voucherIntent(
   const followers = await store.followers(row.id);
   const basket = followers.length > 0 ? { basket: followers.length + 1 } : {};
   if (event.type === "payment_intent.succeeded") {
-    const outcome = await store.credit(row.id, piId, availableAtFromSession(obj, event.created));
-    for (const f of followers) await store.credit(f.id, piId, availableAtFromSession(obj, event.created, f.voucher));
+    const outcome = await store.credit(
+      row.id,
+      piId,
+      availableAtFromSession(obj, event.created, undefined, "paid"),
+      availableAtFromSession(obj, event.created, undefined, "bonus"),
+    );
+    for (const f of followers) {
+      await store.credit(
+        f.id,
+        piId,
+        availableAtFromSession(obj, event.created, f.voucher, "paid"),
+        availableAtFromSession(obj, event.created, f.voucher, "bonus"),
+      );
+    }
     // MESITA-4384: an express purchase's wallet, by the one writer.
     if (row.pay_source === "express") await recordPayWith(store, stripe, { leadId: row.id, account: event.account as string, pi: obj });
     // MESITA-5134: the Credits Limit again at settlement. Over it, the
@@ -609,14 +622,13 @@ async function voucherIntent(
   return { status: 200, body: { ok: true, purchase_id: row.id, outcome: "released", ...basket } };
 }
 
-/** When a voucher (price and bonus, MESITA-4717) turns Available: the catalog's wait from the
- *  charge, here the event's time (MESITA-4214, every voucher 3 hours; what
- *  the guest paid lands with the bonus since MESITA-4717). It reads
- *  the same rule as the read path (wallet.ts availableAtFor), so the two
- *  never disagree; it hard-coded an hour before. */
-function availableAtFromSession(session: Record<string, unknown>, createdSec?: number, voucher?: string | null): string | null {
+/** When one part of a voucher turns Available, from the charge, here the
+ *  event's time (MESITA-5145: what was paid at once, the bonus 3 hours
+ *  later). It reads the same rule as the read path (wallet.ts
+ *  availableAtFor), so the two never disagree. */
+function availableAtFromSession(session: Record<string, unknown>, createdSec: number | undefined, voucher: string | null | undefined, part: CreditPart): string | null {
   const meta = (session.metadata ?? {}) as Record<string, unknown>;
   const key = voucher !== undefined ? voucher : (typeof meta.voucher === "string" ? meta.voucher : null);
   const base = (createdSec ?? Math.floor(Date.now() / 1000)) * 1000;
-  return availableAtFor(key, base);
+  return availableAtFor(key, base, part);
 }

@@ -105,10 +105,10 @@ insert into public.places (id, slug, state, content_state, currency)
 values ('00000000-0000-4000-8000-000000014766', 'mesita-4766-probe', 'active', 'generating', 'MXN');
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014766', '00000000-0000-4000-8000-000000114766', 'owner', 'draft-2026-11', repeat('0', 64));
--- MESITA-5134: Cashback needs a charging Stripe account (the extended guard).
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000014766', 'acct_test_14766', false, true);
-insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000014766', true);
+-- MESITA-5145: Cashback is off in the MVP (the guard refuses loyalty_cards).
+-- Bills 1-10 were accepted before the switch, the package's 5 % frozen on each.
 insert into public.place_cashback_settings (place_id, welcome_bps, returning_bps)
 values ('00000000-0000-4000-8000-000000014766', 0, 500);
 
@@ -127,10 +127,10 @@ update public.consumers set instagram_handle = 'probe_4766_g', instagram_verifie
  where id = '00000000-0000-4000-8000-0000000f4766';
 
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, card_bill_cents, cash_bill_cents, livemode)
+                             origin, paid_at, card_bill_cents, cash_bill_cents, livemode, cashback_bps)
 select ('00000000-0000-4000-8000-000000' || lpad(b.n::text, 2, '0') || '4766')::uuid, '00000000-0000-4000-8000-000000014766',
        b.consumer, repeat(b.n::text, 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0,
-       'waiter', now() + (b.n || ' minutes')::interval, 10000, 0, b.live
+       'waiter', now() + (b.n || ' minutes')::interval, 10000, 0, b.live, 500
   from bills b order by b.n;
 
 create function pg_temp.line(n int) returns text language sql as $$
@@ -146,22 +146,22 @@ select is(pg_temp.line(8), 'returning:500', 'live money pays an emulator-only gu
 -- Test mode: the same emulator-only guest is paid as Regular; earlier live bills
 -- change nothing in test mode.
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, card_bill_cents, cash_bill_cents, livemode)
+                             origin, paid_at, card_bill_cents, cash_bill_cents, livemode, cashback_bps)
 values
   ('00000000-0000-4000-8000-000000094766', '00000000-0000-4000-8000-000000014766', '00000000-0000-4000-8000-0000000f4766',
-   repeat('9', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0, 'waiter', now() + interval '20 minutes', 10000, 0, false),
+   repeat('9', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0, 'waiter', now() + interval '20 minutes', 10000, 0, false, 500),
   ('00000000-0000-4000-8000-000000104766', '00000000-0000-4000-8000-000000014766', '00000000-0000-4000-8000-0000000f4766',
-   repeat('a', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0, 'waiter', now() + interval '21 minutes', 10000, 0, false);
+   repeat('a', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0, 'waiter', now() + interval '21 minutes', 10000, 0, false, 500);
 select is(pg_temp.line(9), 'returning:500', 'test mode: its first bill earns the one Cashback line');
 select is(pg_temp.line(10), 'returning:500', 'test mode: the emulator makes no VIP (MESITA-4849)');
 
--- Off pays nothing: the Cashback switch is the only off (MESITA-5134).
-update public.place_payment_settings set loyalty_cards = false where place_id = '00000000-0000-4000-8000-000000014766';
+-- Off pays nothing: Cashback is off in the MVP, so a bill with no frozen
+-- rate earns nothing (MESITA-5145).
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
                              origin, paid_at, card_bill_cents, cash_bill_cents, livemode)
 values ('00000000-0000-4000-8000-000000114766', '00000000-0000-4000-8000-000000014766', '00000000-0000-4000-8000-0000000a4766',
         repeat('b', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0, 'waiter', now() + interval '30 minutes', 10000, 0, true);
-select is(pg_temp.line(11), null, 'Cashback Off: a VIP''s later bill earns nothing');
+select is(pg_temp.line(11), null, 'Cashback off in the MVP: a VIP''s bill with no frozen rate earns nothing');
 
 -- ━━━ Stories are gone ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

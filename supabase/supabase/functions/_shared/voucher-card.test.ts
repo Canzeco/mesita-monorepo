@@ -56,8 +56,8 @@ function fakeStore(initial: PurchaseCardRow, followers: PurchaseCardRow[] = []) 
       if (r.status === "opening" || r.status === "open") rows.set(id, { ...r, status: "failed" });
       return Promise.resolve();
     },
-    credit: (id, pi, at) => {
-      log.push(`credit${tag(id)}:${pi}:${at}`);
+    credit: (id, pi, at, bonusAt) => {
+      log.push(`credit${tag(id)}:${pi}:${at}:${bonusAt}`);
       const r = rows.get(id)!;
       const already = r.status === "paid";
       rows.set(id, { ...r, status: "paid", stripe_payment_intent_id: pi });
@@ -130,7 +130,8 @@ Deno.test("voucher card: clone, create unconfirmed, store, confirm — keyed by 
   });
   assertEquals(calls[2].params, { use_stripe_sdk: true });
   // Stored before confirmed; credited once with the voucher's hour.
-  assertEquals(s.log, ["openPi:pi_1", `credit:pi_1:${new Date(NOW + 10_800_000).toISOString()}`]);
+  // MESITA-5145: what was paid lands now, the bonus 3 hours later.
+  assertEquals(s.log, ["openPi:pi_1", `credit:pi_1:${new Date(NOW).toISOString()}:${new Date(NOW + 10_800_000).toISOString()}`]);
 });
 
 Deno.test("voucher card: a decline cancels the PI and fails the row; nothing is credited", async () => {
@@ -230,7 +231,7 @@ Deno.test("own card: a card on another customer, a missing card or no customer i
 
 // ── Settling by PaymentIntent (the cron and the Wallet read) ───────────────
 
-const OPEN = { id: PURCHASE, stripe_account_id: "acct_place", stripe_payment_intent_id: "pi_6", available_at: null };
+const OPEN = { id: PURCHASE, stripe_account_id: "acct_place", stripe_payment_intent_id: "pi_6", available_at: null, bonus_available_at: null };
 
 Deno.test("settle by PI: succeeded credits once; canceled fails the row", async () => {
   const s = fakeStore(row({ status: "open", stripe_payment_intent_id: "pi_6" }));
@@ -265,7 +266,7 @@ Deno.test("settle by PI: unfinished waits ten minutes, then cancels FIRST; a PI 
     return { id: "pi_7", status: reads === 1 ? "requires_action" : "succeeded" };
   });
   assertEquals(await settlePurchaseByPaymentIntent(raced.store, won.stripe, { ...OPEN, stripe_payment_intent_id: "pi_7", created_at: new Date(NOW - 11 * 60_000).toISOString() }, NOW), "credited");
-  assertEquals(raced.log, ["credit:pi_7:null"]);
+  assertEquals(raced.log, ["credit:pi_7:null:null"]);
 });
 
 Deno.test("settle by PI: a PI whose metadata names another purchase is a mismatch, nothing written", async () => {
@@ -308,8 +309,8 @@ Deno.test("basket: three rows, ONE PaymentIntent for the sum, stored on every ro
   assertEquals(meta.amount_cents, "120000");
   assertEquals(meta.bonus_cents, "17000");
   assertEquals(meta.basket_items, "voucher_1000x1,voucher_200x2");
-  const hour = new Date(NOW + 10_800_000).toISOString();
-  assertEquals(s.log, ["openPi:pi_b", `credit:pi_b:${hour}`, `credit@${F1}:pi_b:${hour}`, `credit@${F2}:pi_b:${hour}`]);
+  const both = `${new Date(NOW).toISOString()}:${new Date(NOW + 10_800_000).toISOString()}`;
+  assertEquals(s.log, ["openPi:pi_b", `credit:pi_b:${both}`, `credit@${F1}:pi_b:${both}`, `credit@${F2}:pi_b:${both}`]);
   assertEquals([s.row(PURCHASE), s.row(F1), s.row(F2)].map((r) => [r.status, r.stripe_payment_intent_id]), [
     ["paid", "pi_b"],
     ["paid", "pi_b"],
@@ -357,9 +358,9 @@ Deno.test("settle by PI: a follower whose PI names its lead settles itself, neve
   const s = basket("open", "pi_s");
   const ok = fakeStripe(() => ({ id: "pi_s", status: "succeeded", metadata: { mesita_kind: "wallet_voucher", purchase_id: PURCHASE, basket: "3" } }));
   // The cron and the Wallet read pass no basket_lead_id: the row is read.
-  const follower = { id: F1, stripe_account_id: "acct_place", stripe_payment_intent_id: "pi_s", available_at: null, created_at: new Date(NOW).toISOString() };
+  const follower = { id: F1, stripe_account_id: "acct_place", stripe_payment_intent_id: "pi_s", available_at: null, bonus_available_at: null, created_at: new Date(NOW).toISOString() };
   assertEquals(await settlePurchaseByPaymentIntent(s.store, ok.stripe, follower, NOW), "credited");
-  assertEquals(s.log, [`credit@${F1}:pi_s:null`]);
+  assertEquals(s.log, [`credit@${F1}:pi_s:null:null`]);
 
   const gone = basket("open", "pi_s");
   const canceled = fakeStripe(() => ({ id: "pi_s", status: "canceled", metadata: { purchase_id: PURCHASE } }));

@@ -14,7 +14,7 @@ import { newSessionToken } from "@/components/consumer/search/search-utils";
 import { prepayOnSale, voucherPct, welcomeHidesSmall } from "@mesita/place-profile/lib/offers";
 import { EFError } from "@/lib/api/_invoke";
 import { apiSuggestPlacesWithIdle, type PlacePrediction } from "@/lib/api/places";
-import { payPlaceCashbackBps, type PayPlace } from "@/lib/api/wallet";
+import type { PayPlace } from "@/lib/api/wallet";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { PlacePhoto } from "./pay-common";
@@ -38,8 +38,9 @@ type ListKind = "prepay" | "pay";
  *  gives the same bonuses, so "Best offers" sorted nothing and went. Places
  *  sort by distance, by name without a location. */
 
-/** Prepay is binary. Pay is all places, or the ones with cashback. */
-type ShowId = "all" | "one" | "cashback";
+/** Prepay is binary. Pay Bill shows every place: cashback is off in the MVP
+ *  (MESITA-5145), so its Cashback filter went. */
+type ShowId = "all" | "one";
 
 const VOUCHERS_SHOWN = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
 
@@ -48,10 +49,7 @@ const PREPAY_SHOWS: { id: ShowId; label: string }[] = [
   { id: "one", label: "Sells a prepayment" },
 ];
 
-const PAY_SHOWS: { id: ShowId; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "cashback", label: "Cashback" },
-];
+const PAY_SHOWS: { id: ShowId; label: string }[] = [];
 
 /** Prepay is on sale here (the server's flag, MESITA-5134) and it sells at
  *  least one size, or Welcome in Small's place. */
@@ -71,7 +69,6 @@ function byName(a: PayPlace, b: PayPlace): number {
 function passesShow(p: PayPlace, kind: ListKind, show: ShowId): boolean {
   if (show === "all") return true;
   if (kind === "prepay") return show === "one" && sellsOneVoucher(p);
-  if (show === "cashback") return payPlaceCashbackBps(p) > 0;
   return false;
 }
 
@@ -125,12 +122,14 @@ function ListFilters({
           <h3 className="text-muted-foreground text-sm font-semibold">Location</h3>
           <LocationPicker wide />
         </section>
-        <section className="flex flex-col gap-1">
-          <h3 className="text-muted-foreground px-1 text-sm font-semibold">Show</h3>
-          {options.map((o) => (
-            <FilterChoice key={o.id} on={show === o.id} label={o.label} onPick={() => onShow(o.id)} />
-          ))}
-        </section>
+        {options.length > 0 ? (
+          <section className="flex flex-col gap-1">
+            <h3 className="text-muted-foreground px-1 text-sm font-semibold">Show</h3>
+            {options.map((o) => (
+              <FilterChoice key={o.id} on={show === o.id} label={o.label} onPick={() => onShow(o.id)} />
+            ))}
+          </section>
+        ) : null}
       </div>
     </LocalDialog>
   );
@@ -335,13 +334,6 @@ export function PlaceList({
                   <br />
                   Credits
                 </span>
-                {/* "Cashback on Bill" (Pato, 2026-11-27, MESITA-5089): the share of
-                    the bill that comes back, two lines like Accepts Credits. */}
-                <span className="text-center leading-tight">
-                  Cashback
-                  <br />
-                  on Bill
-                </span>
               </span>
             </div>
           )}
@@ -463,18 +455,19 @@ const PREPAY_GRID = "grid w-full grid-cols-[46%_repeat(3,minmax(0,1fr))_1.5rem] 
  *  The gaps between those boxes match the 16px from the last box to the
  *  sheet edge, the same inset as the title and the search row (MESITA-4979). */
 const PAY_GRID = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center";
-const PAY_OFFERS = "grid grid-cols-[repeat(2,4rem)] gap-4 pr-4";
+const PAY_OFFERS = "grid grid-cols-[4rem] gap-4 pr-4";
 /** The bar that names Place and the three offers. Dark, on both lists. */
 const HEAD_BAR = "bg-foreground text-background sticky top-0 z-10 text-xs font-semibold";
 
-/** THE HIGHER THE BONUS, THE DARKER ITS PURPLE (Pato, 2026-11-24, MESITA-4860:
- *  "that way we can quickly spot the high bonuses"): Prepay's purple in four
- *  steps, by the percent itself, so a shade means the same in every row. */
+/** THE HIGHER THE BONUS, THE DARKER ITS GREEN (Pato, 2026-11-24, MESITA-4860:
+ *  "that way we can quickly spot the high bonuses"): Prepay's tone in four
+ *  steps, by the percent itself, so a shade means the same in every row.
+ *  Green since MESITA-5145 (Prepay and Pay Bill one green; purple before). */
 function bonusShade(pct: number): string {
-  if (pct >= 50) return "bg-[#352CB8] text-white";
-  if (pct >= 40) return "bg-[#635BFF] text-white";
-  if (pct >= 20) return "bg-[#BDB9FF] text-indigo-950";
-  return "bg-[#E6E4FF] text-indigo-950";
+  if (pct >= 50) return "bg-[#00A85A] text-white";
+  if (pct >= 40) return "bg-[#00D66F] text-neutral-950";
+  if (pct >= 20) return "bg-[#85EDB6] text-neutral-950";
+  return "bg-[#D3F8E2] text-neutral-950";
 }
 
 /** A place, one row, the one button. */
@@ -520,22 +513,18 @@ function PrepayRow({ p, onPick }: { p: PayPlace; onPick: (placeId: string) => vo
   );
 }
 
-/** PAY IS TWO COLUMNS (Pato, 2026-11-27, MESITA-5067: Prepay is the
- *  business, Cashback is the first step, Discount is gone): the name, then
- *  Accepts Credits and Cashback. The gap between those boxes is the same
- *  16px as the space from the last box to the right edge (MESITA-4979). The
- *  header stays dark. Yes is blue, the percent that is on is shaded, No and
- *  0% are gray (MESITA-4977). Cashback accepts credits. The row selects the
- *  place. */
+/** PAY BILL IS ONE COLUMN (MESITA-5145: cashback off): the name, then
+ *  Accepts Credits. Two columns, Accepts Credits and Cashback, under
+ *  MESITA-5067. The header stays dark. Yes is blue, No is gray (MESITA-4977).
+ *  The row selects the place. */
 function PayRow({ p, onPick }: { p: PayPlace; onPick: (placeId: string) => void }) {
   const name = p.name ?? "A Mesita place";
-  const cashback = payPlaceCashbackBps(p) / 100;
-  const accepts = cashback > 0 || p.credits_ok === true;
+  const accepts = p.credits_ok === true;
   return (
     <button
       type="button"
       onClick={() => onPick(p.place_id)}
-      aria-label={`Select ${name}, Accepts Credits ${accepts ? "Yes" : "No"}, Cashback ${cashback}%`}
+      aria-label={`Select ${name}, Accepts Credits ${accepts ? "Yes" : "No"}`}
       className={cn(PAY_GRID, "hover:bg-muted/60 min-h-[72px] py-2 text-left transition-colors")}
       data-pay-pick-place
     >
@@ -545,18 +534,11 @@ function PayRow({ p, onPick }: { p: PayPlace; onPick: (placeId: string) => void 
       </span>
       <span className={PAY_OFFERS}>
         <PayCell className={accepts ? "bg-[#BFDBFE] text-blue-950" : EMPTY_BOX}>{accepts ? "Yes" : "No"}</PayCell>
-        <PayCell className={cashback > 0 ? offerShade(cashback) : EMPTY_BOX}>{`${cashback}%`}</PayCell>
       </span>
     </button>
   );
 }
 
-/** A cashback percent that is on: deeper green for more. */
-function offerShade(pct: number): string {
-  if (pct >= 20) return "bg-[#00D66F] text-neutral-950";
-  if (pct >= 10) return "bg-[#85EDB6] text-neutral-950";
-  return "bg-[#D3F8E2] text-neutral-950";
-}
 
 /** No, and a percent that is off. Gray, so it stays a box on the white row. */
 const EMPTY_BOX = "bg-muted text-muted-foreground";

@@ -39,7 +39,11 @@
 //         items?: [{ voucher, qty, expected_cents: { price_cents, credit_cents } }] (in place of voucher),
 //         request_id: uuid (one per basket and card; every retry after an
 //           unknown outcome carries the same),
-//         card_pm_id: pm_… (a card saved on the guest's own customer) }
+//         card_pm_id: pm_… (a card saved on the guest's own customer),
+//         origin?: "pay_bill" (MESITA-5145: bought from the Pay Bill offer;
+//           stored on wallet_purchases.origin; other values 400 bad_body
+//           field=origin. parseBasket reads only items / voucher /
+//           expected_cents, so an old door ignores the field) }
 // Response: { ok: true, purchase_id, card: { status: succeeded | processing |
 //   requires_action, payment_intent_id, client_secret?, stripe_account?,
 //   publishable_key? } }
@@ -92,6 +96,7 @@ import {
   basketUnits,
   buyRefusal,
   parseBasket,
+  parseOrigin,
   priceChanged,
   sameUnits,
   readVipGuest,
@@ -121,6 +126,10 @@ serveJson("consumer-web-buy-voucher", async (req) => {
   const followers = units.slice(1);
   const kinds = basket.items.map((i) => i.voucher);
   if (!isUuid(requestId)) return json({ ok: false, code: "bad_body", field: "request_id", error: "request_id must be a uuid" }, 400);
+  // MESITA-5145: where the buy started, stored on the purchase (Admin's
+  // bill-offer counts and the bill's processing lock read it).
+  const originRes = parseOrigin(bodyRes.body.origin);
+  if (!originRes.ok) return json({ ok: false, code: "bad_body", field: "origin", error: originRes.error }, 400);
   // MESITA-4384: express pay or a saved card, never both.
   const how = expressBodyGate(bodyRes.body);
   if (!how.ok) return json({ ok: false, code: how.code, field: how.field, error: how.error }, how.status);
@@ -242,6 +251,7 @@ serveJson("consumer-web-buy-voucher", async (req) => {
       source,
       publishableKey: paymentsPublishableKey(livemode),
       nowMs: Date.now(),
+      origin: originRes.origin,
     });
     if (!card.ok) {
       const detail = "detail" in card && card.detail ? card.detail : {};

@@ -1,5 +1,5 @@
 -- MESITA-4823 — waiter-led pay: the quote equals what is written, Accept
--- freezes the cashback and holds the credit, versions refuse stale answers,
+-- freezes the cashback (0 since MESITA-5145: Cashback off) and holds the credit, versions refuse stale answers,
 -- nothing owed still takes both taps, releases free the credit.
 begin;
 create extension if not exists pgtap with schema public;
@@ -27,18 +27,18 @@ update public.cashback_defaults
  where id;
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014823', '00000000-0000-4000-8000-0000000f4823', 'owner', 'draft-2026-11', repeat('0', 64));
--- Cashback needs a charging Stripe account (the extended guard).
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000014823', 'acct_test_14823', false, true);
-insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000014823', true);
--- MX$300 of credit at the first place (an earlier paid bill's cashback).
+-- MESITA-5145: Cashback is off in the MVP (the guard refuses loyalty_cards).
+-- MX$300 of credit at the first place: an earlier bill accepted before the
+-- switch, its 10% frozen, still earns it.
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, livemode, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, cash_bill_cents)
+                             origin, paid_at, cash_bill_cents, cashback_bps)
 values ('00000000-0000-4000-8000-0000000d4823', '00000000-0000-4000-8000-000000014823', '00000000-0000-4000-8000-0000000a4823',
-        repeat('9', 64), 'mxn', false, now(), 'paid', 300000, 0, 'guest', now() - interval '2 days', 300000);
+        repeat('9', 64), 'mxn', false, now(), 'paid', 300000, 0, 'guest', now() - interval '2 days', 300000, 1000);
 
 select is((select sum(amount_cents)::int from public.wallet_entries where tab_id = '00000000-0000-4000-8000-0000000d4823'), 30000,
-  'a bill with no frozen rate still earns by the place''s rate');
+  'a bill accepted with a frozen rate still earns it, with Cashback off (MESITA-5145)');
 
 create temp table t (k text primary key, v jsonb);
 grant all on t to public;
@@ -61,7 +61,7 @@ select is((public.pay_bill_send((select (v->>'bill_id')::uuid from t where k='op
 select is((public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='open'), '00000000-0000-4000-8000-0000000a4823', 1, repeat('4', 64))->>'code'), 'quote_changed', 'the old version is not accepted');
 select is((public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='open'), '00000000-0000-4000-8000-0000000b4823', 2, repeat('4', 64))->>'code'), 'gone', 'another guest never accepts it');
 select is((select (quote->>'credit_cents')::int from public.pay_bills where id = (select (v->>'bill_id')::uuid from t where k='open')), 30000, 'credits are used to the maximum');
-select is((select (quote->>'cashback_cents')::int from public.pay_bills where id = (select (v->>'bill_id')::uuid from t where k='open')), 3000, 'cashback is on what is paid outside, never the tip');
+select is((select (quote->>'cashback_cents')::int from public.pay_bills where id = (select (v->>'bill_id')::uuid from t where k='open')), 0, 'Cashback is off in the MVP: the quote''s cashback is 0 (MESITA-5145)');
 
 -- ── Accept ──
 insert into t select 'acc', public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='open'), '00000000-0000-4000-8000-0000000a4823', 2, repeat('4', 64));
@@ -71,13 +71,12 @@ select is((select b.spendable_cents from public.wallet_balance('00000000-0000-40
 select is((public.pay_bill_send((select (v->>'bill_id')::uuid from t where k='open'), '00000000-0000-4000-8000-000000014823', 2, 70000, 0, repeat('c', 64))->>'code'), 'accepted', 'an accepted bill is not edited');
 select is((public.pay_bill_open(repeat('2', 64), null, '00000000-0000-4000-8000-000000014823', 'mxn', false, repeat('f', 64))->>'outcome'), 'accepted', 'a rescan finds the accepted bill');
 select is((public.pay_bill_open(repeat('2', 64), null, '00000000-0000-4000-8000-000000014823', 'mxn', false, repeat('f', 64))->>'bill_id'), (select v->>'bill_id' from t where k='open'), 'the same bill');
--- The package changes (an Admin save) and the owner turns Cashback off meanwhile.
+-- The package changes meanwhile (an Admin save): the accepted bill is not touched.
 update public.cashback_defaults set returning_bps = 500 where id;
-update public.place_payment_settings set loyalty_cards = false where place_id = '00000000-0000-4000-8000-000000014823';
 select is((public.pay_guest_claim_confirm((select (v->>'attempt_id')::uuid from t where k='acc'), '00000000-0000-4000-8000-000000014823', repeat('c', 64))->>'outcome'), 'claimed', 'the waiter taps Received');
 insert into t select 'close', public.pay_guest_close((select (v->>'attempt_id')::uuid from t where k='acc'));
 select is((select v->>'outcome' from t where k='close'), 'closed', 'the bill is paid');
-select is((select amount_cents from public.wallet_entries where tab_id = (select (v->>'tab_id')::uuid from t where k='close') and kind = 'cashback'), 3000, 'the cashback granted is the one the guest accepted');
+select is((select count(*)::int from public.wallet_entries where tab_id = (select (v->>'tab_id')::uuid from t where k='close') and kind = 'cashback'), 0, 'the bill accepted with Cashback off earns none (MESITA-5145)');
 select is((select sum(amount_cents)::int from public.wallet_entries where consumer_id = '00000000-0000-4000-8000-0000000a4823' and kind = 'spend'), -30000, 'the credit is spent once');
 select is((public.pay_guest_close((select (v->>'attempt_id')::uuid from t where k='acc'))->>'outcome'), 'already', 'Received twice moves nothing');
 
@@ -85,7 +84,7 @@ select is((public.pay_guest_close((select (v->>'attempt_id')::uuid from t where 
 insert into t select 'ref', public.wallet_refund_outside((select payment_id from public.guest_pay_attempts where id = (select (v->>'attempt_id')::uuid from t where k='acc')));
 select is((select v->>'status' from t where k='ref'), 'refunded', 'a cash bill refunds');
 select is((select v->>'credit_refunded_cents' from t where k='ref'), '30000', 'its credits come back');
-select is((select v->>'cashback_reversed_cents' from t where k='ref'), '3000', 'and the cashback it earned is taken back');
+select is((select v->>'cashback_reversed_cents' from t where k='ref'), '0', 'and it earned no cashback to take back');
 select is((select b.pending_cents from public.wallet_balance('00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000014823', 'mxn', false) b), 0, 'the reversal lands with the Pending cashback');
 select is((select b.spendable_cents from public.wallet_balance('00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000014823', 'mxn', false) b), 30000, 'and never eats other credit');
 
@@ -102,7 +101,7 @@ insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, cu
                                      voucher, bonus_cents, application_fee_cents, stripe_checkout_session_id)
 values ('00000000-0000-4000-8000-0000000e4823', '00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000024823',
         20000, 'mxn', 'open', 'acct_test_4823', 'voucher_200', 2000, 1000, 'cs_test_4823');
-do $$ begin perform wallet_credit_purchase('00000000-0000-4000-8000-0000000e4823', 'pi_test_4823', now() - interval '1 minute'); end $$;
+do $$ begin perform wallet_credit_purchase('00000000-0000-4000-8000-0000000e4823', 'pi_test_4823', now() - interval '1 minute', now() - interval '1 minute'); end $$;
 select is((public.pay_bill_open(repeat('2', 64), null, '00000000-0000-4000-8000-000000024823', 'mxn', false, repeat('d', 64))->>'code'), 'code_gone', 'after Not my bill the old QR opens nothing');
 select is((public.pay_guest_code_set('00000000-0000-4000-8000-0000000a4823', repeat('7', 64))->>'ok'), 'true', 'a new QR');
 insert into t select 'o3', public.pay_bill_open(repeat('7', 64), null, '00000000-0000-4000-8000-000000024823', 'mxn', false, repeat('d', 64));
@@ -126,13 +125,17 @@ select is((select verified_key_hash from public.pay_tabs where id = (select tab_
 -- The offer changed between Send and Accept.
 insert into t select 'o5', public.pay_bill_open(repeat('7', 64), null, '00000000-0000-4000-8000-000000024823', 'mxn', false, repeat('d', 64));
 insert into t select 's5', public.pay_bill_send((select (v->>'bill_id')::uuid from t where k='o5'), '00000000-0000-4000-8000-000000024823', 0, 10000, 0, repeat('d', 64));
--- The place signs the Credits Agreement: the bill now earns cashback.
+-- MESITA-5145: a Prepay bought at the table settles; what was paid is
+-- spendable at once, so the bill now uses more credit.
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000024823', '00000000-0000-4000-8000-0000000f4823', 'owner', 'draft-2026-11', repeat('0', 64));
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000024823', 'acct_test_24823', false, true);
-insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000024823', true)
-  on conflict (place_id) do update set loyalty_cards = true;
+insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
+                                     voucher, bonus_cents, application_fee_cents, origin)
+values ('00000000-0000-4000-8000-0000001e4823', '00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000024823',
+        10000, 'mxn', 'open', 'acct_test_24823', 'voucher_200', 1000, 500, 'pay_bill');
+do $$ begin perform wallet_credit_purchase('00000000-0000-4000-8000-0000001e4823', 'pi_test_4823_bill', null); end $$;
 select is((public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='o5'), '00000000-0000-4000-8000-0000000a4823', 1, repeat('a', 63) || '4')->>'code'), 'quote_changed', 'numbers that changed are shown again');
 select is((public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='o5'), '00000000-0000-4000-8000-0000000a4823', 2, repeat('a', 63) || '4')->>'outcome'), 'accepted', 'and then accepted');
 select ok(not has_table_privilege('authenticated', 'public.pay_bills', 'select'), 'guests never read pay_bills');

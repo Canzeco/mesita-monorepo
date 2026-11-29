@@ -30,8 +30,10 @@ export type PlaceBalance = {
 };
 
 /** One catalog line as the client shows it: the price, the bonus, and the
- *  credit the guest ends up with (the sum, so no client adds). */
-export type VoucherCatalogLine = { price_cents: number; bonus_cents: number; credit_cents: number; available_after_sec: number };
+ *  credit the guest ends up with (the sum, so no client adds). MESITA-5145:
+ *  "$X to use now · +$Y bonus in 3 hours": the price is spendable after
+ *  available_after_sec (0, at once), the bonus after bonus_after_sec. */
+export type VoucherCatalogLine = { price_cents: number; bonus_cents: number; credit_cents: number; available_after_sec: number; bonus_after_sec: number };
 
 /** What the place screen's Vouchers tab and the buy door read. */
 export type VoucherOffer = {
@@ -119,6 +121,7 @@ export function catalogLines(currency: string = MONEY_CURRENCY, bonus?: VoucherB
         bonus_cents: voucherBonusCents(k, cur, bonus),
         credit_cents: price + voucherBonusCents(k, cur, bonus),
         available_after_sec: VOUCHER_CATALOG[k].available_after_sec,
+        bonus_after_sec: VOUCHER_CATALOG[k].bonus_after_sec,
       }];
     }),
   ) as Record<MoneyVoucherKey, VoucherCatalogLine>;
@@ -612,6 +615,18 @@ export const BASKET_ONE_ONLY: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_w
 // MESITA-5124: Welcome is a voucher again; VIP and Story stay retired.
 export const RETIRED_VOUCHERS: ReadonlySet<string> = new Set(["voucher_story", "voucher_vip"]);
 
+/** MESITA-5145: where a buy started, stored on wallet_purchases.origin. */
+export type PurchaseOrigin = "pay_bill";
+
+/** The body's optional `origin`: absent or null is none; "pay_bill" is the
+ *  Pay Bill offer; anything else is refused (400 bad_body field=origin).
+ *  Pure. */
+export function parseOrigin(v: unknown): { ok: true; origin: PurchaseOrigin | null } | { ok: false; error: string } {
+  if (v === undefined || v === null) return { ok: true, origin: null };
+  if (v === "pay_bill") return { ok: true, origin: "pay_bill" };
+  return { ok: false, error: "origin must be pay_bill or absent" };
+}
+
 /** The request's basket: `items: [{voucher, qty, expected_cents}]`, or the
  *  old one-voucher `voucher` (+ `expected_cents`) as a basket of one. Known
  *  keys, whole qty 1..5, Welcome, VIP and Big at most 1, no key twice. A
@@ -756,6 +771,8 @@ export async function openPurchaseRow(
     followers?: readonly MoneyVoucherKey[];
     /** MESITA-4384: card (default) | express, on the lead and every follower. */
     paySource?: "card" | "express";
+    /** MESITA-5145: where the buy started (pay_bill = the Pay Bill offer). */
+    origin?: PurchaseOrigin | null;
   },
 ): Promise<{ ok: true; duplicate: false; purchaseId: string } | { ok: true; duplicate: true } | BuyRefusal> {
   const followers = args.followers ?? [];
@@ -782,7 +799,7 @@ export async function openPurchaseRow(
     pay_with: args.paySource === "express" ? "express" : null,
   });
   const { data, error } = await admin.rpc("wallet_open_purchase", {
-    p_lead: { ...row(args.voucher), request_id: args.requestId },
+    p_lead: { ...row(args.voucher), request_id: args.requestId, ...(args.origin ? { origin: args.origin } : {}) },
     p_followers: followers.map(row),
     p_limit_cents: limit,
   });

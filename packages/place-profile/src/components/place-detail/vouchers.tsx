@@ -2,14 +2,14 @@
 
 import { type ComponentType, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Wallet, Clock, ArrowRight, Banknote, Percent, Receipt as ReceiptIcon, ChevronDown, CircleCheck, CreditCard, Crown, Info, Lock, Minus, PartyPopper, Plus, QrCode, Ticket, X, type LucideIcon } from "lucide-react";
+import { Wallet, Clock, ArrowRight, Percent, Receipt as ReceiptIcon, ChevronDown, CircleCheck, CreditCard, Crown, Info, Lock, Minus, PartyPopper, Plus, QrCode, Ticket, X, type LucideIcon } from "lucide-react";
 import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { cn } from "../../lib/cn";
-import { CASHBACK_TONE, VOUCHER_TONE, welcomeHidesSmall } from "../../lib/offers";
+import { bonusAfterSec, bonusLandsWords, bonusWaitWords, prepaySplitWords, VOUCHER_TONE, welcomeHidesSmall } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
-import type { PlaceCashback, PlaceDetail, VoucherCatalogLine } from "../../place-detail";
+import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
 // THE VOUCHERS TAB IS SIX DIGITAL PRODUCTS IN ONE VERTICAL LIST (Pato,
 // MESITA-3309: "Make the Vouchers graphics. It must look like 6 digital
@@ -165,9 +165,16 @@ function priceValue(line: VoucherCatalogLine | undefined, currency: string): str
   return line ? pesos(line.price_cents, currency) : UNREAD;
 }
 
-/** Every voucher row ends with it (MESITA-5134; the code locks what was
- *  paid and the bonus 3 hours, migrations/20261123070000). */
-export const READY_LINE = "Ready to spend 3 hours after you buy.";
+/** Every voucher row ends with it when its catalog line is not read yet.
+ *  PAID NOW, BONUS IN 3 HOURS (Pato, 2026-11-28, MESITA-5145): what the
+ *  guest pays is credit at once; the bonus lands 3 hours later. A read line
+ *  says it in numbers (prepaySplitWords). */
+export const READY_LINE = "Use it right away · bonus in 3 hours";
+
+/** "$1,000.00MX to use now · +$150.00MX bonus in 3 hours", or READY_LINE. */
+function splitLine(line: VoucherCatalogLine | undefined, currency: string): string {
+  return line ? prepaySplitWords(line, currency) : READY_LINE;
+}
 /** Under Small once this guest's Welcome here is bought. */
 export const WELCOME_USED = "Welcome used";
 
@@ -241,7 +248,7 @@ function whole(v: string): string {
  *  hours, Receive Y (you now receive all in one run)"): every voucher. The
  *  row and the button say only "Pay $X · Get $Y"; the steps say when. Your
  *  money now and the bonus later was MESITA-4214. */
-const READY_IN = "all in 3 hr";
+const READY_IN = "bonus in 3 hr";
 
 /** The (i)'s "Your status" line for a prepayment offer (MESITA-3502). */
 function offerStatus(
@@ -364,7 +371,7 @@ export type VoucherOffer = {
   bonus: string;
   pay: string;
   get: string;
-  /** "all in 3 hr" (MESITA-4717; "bonus in 3 hr" since MESITA-4214). */
+  /** "bonus in 3 hr" (MESITA-5145: what was paid is ready at once). */
   ready: string;
   /** This guest can buy it now. */
   buyable: boolean;
@@ -494,7 +501,12 @@ type Receipt = {
   pay: string;
   bonus: string | null;
   get: string;
+  /** When the bonus lands (MESITA-5145: the paid part is ready at once). */
   readyAt: string | null;
+  /** The receipt's words, in cents, for "ready now" and "+$Y lands at". */
+  priceCents: number;
+  bonusCents: number;
+  currency: string;
   card: { label: string; last4: string } | null;
   at: string;
 };
@@ -512,7 +524,8 @@ function basketTotals(items: VoucherBasketItem[], catalog: Partial<Record<MoneyV
     price += line.price_cents * i.qty;
     bonus += line.bonus_cents * i.qty;
     credit += line.credit_cents * i.qty;
-    wait = Math.max(wait, line.available_after_sec);
+    // The bonus's wait (MESITA-5145); the paid part is ready at once.
+    wait = Math.max(wait, bonusAfterSec(line));
   }
   return { price, bonus, credit, wait };
 }
@@ -614,45 +627,6 @@ function Stepper({ name, n, max, disabled, onChange }: { name: string; n: number
 // SQUARE (Pato, 2026-11-24, MESITA-4875: "must be squares").
 const BADGE = "flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-xl tabular-nums";
 
-/** THE PAY CARD (Pato, 2026-11-27, MESITA-5071): one card, only the rate
- *  that applies to this guest, never the place's whole table. ONE RATE SINCE
- *  MESITA-5124: the server sends Welcome 0 and line "returning", so the card
- *  reads "X% Back · On every bill you pay here"; the first-bill branch stays for an
- *  older server. The server's
- *  `line` says whether the next bill is their first here; VIP changes
- *  nothing on Pay (VIP lives on Post only). Signed out reads as a first
- *  visit. A first-visit rate of Off falls through to Returning. Null when
- *  nothing applies: the tab shows its empty state. Pure. */
-export function payCard(cashback: PlaceCashback | null | undefined): { bps: number; first: boolean; thenBps: number } | null {
-  if (!cashback) return null;
-  const first = cashback.line == null || cashback.line === "welcome" || cashback.line === "welcome_vip";
-  if (first && cashback.welcome_bps > 0) return { bps: cashback.welcome_bps, first: true, thenBps: cashback.returning_bps };
-  if (cashback.returning_bps > 0) return { bps: cashback.returning_bps, first: false, thenBps: 0 };
-  return null;
-}
-
-/** "5% Back" over what it is for (Pato, 2026-11-28, MESITA-5133: "use camel
- *  case. for Back. mention that is for the bill and blabalabla"): the bill,
- *  then how it arrives and what never earns. "X% back · On every bill here,
- *  in credits" before. Guests never read the word cashback here
- *  (MESITA-5071). The first-bill words stay for an older server. */
-function PayCardView({ card }: { card: { bps: number; first: boolean; thenBps: number } }) {
-  return (
-    <section className={cn(CARD, "flex shrink-0 items-center gap-3 p-3")} aria-label="Pay offer" data-promos="cashback" data-pay-card={card.first ? "first" : "every"}>
-      <span className={cn(BADGE, CASHBACK_TONE, "text-xl font-bold")}>{card.bps / 100}%</span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={OFFERS_TITLE_CLASS}>{card.bps / 100}% Back</span>
-        <span className="text-foreground text-sm">{card.first ? "On your first bill here" : "On every bill you pay here"}</span>
-        <span className="text-muted-foreground text-sm">
-          {card.first && card.thenBps > 0
-            ? `Then ${card.thenBps / 100}% Back on every bill.`
-            : "In credits, 1 hour after you pay. Not on the tip or on credits you spend."}
-        </span>
-      </span>
-    </section>
-  );
-}
-
 /** HOW IT WORKS BEHIND AN (i) (Pato, 2026-11-23, MESITA-4725: "don't
  *  overexplain there. just the boxes. then below or something an i icon to
  *  see explanation, but don't show that always"): one quiet 44px text button
@@ -728,7 +702,7 @@ function HowItWorks({ title, lead, tab, menu, children }: { title: string; lead:
 /** The bill the worked example uses, in whole pesos. */
 const EXAMPLE_BILL = 500;
 
-const SCENE_TINT = { prepay: "bg-indigo-50", cashback: "bg-green-50" } as const;
+const SCENE_TINT = { prepay: "bg-green-50" } as const;
 
 function Scene({ n, tint, art, title, text }: { n: number; tint: keyof typeof SCENE_TINT; art: ReactNode; title: string; text: string }) {
   return (
@@ -814,49 +788,6 @@ function ArtClock({ text }: { text: string }) {
   );
 }
 
-/** Pay's How it works: cashback only (Pato, 2026-11-27, MESITA-5067:
- *  Discount is gone; cashback is how a guest starts coming back). */
-function PayHowItWorks({ bps }: { bps: number }) {
-  const rate = `${bps / 100}%`;
-  const gives = (EXAMPLE_BILL * bps) / 10000;
-  return (
-    <HowItWorks
-      tab="pay"
-      title="How it works"
-      lead="Part of what you pay here comes back as credits for your next visit."
-    >
-      <Scenes note="The tip and the part you pay with credits earn nothing back, and one bill earns $1,000 at most. Your credit never expires.">
-        <Scene n={1} tint="cashback" art={<ArtPhone />} title="Show your QR" text="When you want the bill, open Pay and show your QR to your waiter. Check the bill on your phone and tap Accept." />
-        <Scene
-          n={2}
-          tint="cashback"
-          art={
-            <>
-              <Banknote className="text-foreground h-14 w-14" strokeWidth={1.5} />
-              <CreditCard className="text-foreground h-14 w-14" strokeWidth={1.5} />
-            </>
-          }
-          title={`Pay your waiter $${EXAMPLE_BILL}`}
-          text="Cash or card, like always. Your waiter confirms it."
-        />
-        <Scene
-          n={3}
-          tint="cashback"
-          art={
-            <>
-              <ArtClock text="1 hour" />
-              <ArtArrow />
-              <ArtCredit label={`${rate} back`} amount={`+$${gives}`} />
-            </>
-          }
-          title={`Get $${gives} back`}
-          text="One hour later it is in your Wallet. Use it on any bill at this place."
-        />
-      </Scenes>
-    </HowItWorks>
-  );
-}
-
 /** Prepay's How it works, on one of this place's own offers: the middle one. */
 function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout }) {
   const { catalog, currency } = co;
@@ -867,14 +798,14 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
   const pay = whole(priceValue(line, currency));
   const get = whole(creditValue(line, currency));
   return (
-    <HowItWorks tab="prepay" title="How Prepay Credits work" lead="Prepay now and get a bonus to spend here on your next visits.">
+    <HowItWorks tab="prepay" title="How Prepay works" lead="Prepay now and get a bonus to spend here on your next visits.">
       <Scenes note="Your credit pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.">
         <Scene
           n={1}
           tint="prepay"
           art={
             <>
-              <span className="flex h-[5.5rem] w-[5.5rem] flex-col items-center justify-center gap-1 rounded-2xl bg-[#635BFF] text-2xl font-bold text-white tabular-nums shadow-sm">
+              <span className="flex h-[5.5rem] w-[5.5rem] flex-col items-center justify-center gap-1 rounded-2xl bg-[#00D66F] text-2xl font-bold text-neutral-950 tabular-nums shadow-sm">
                 <span className="leading-none">{bonusValue(line)}</span>
                 <span className="text-sm leading-none font-semibold">Bonus</span>
               </span>
@@ -892,13 +823,13 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
           tint="prepay"
           art={
             <>
-              <ArtClock text="3 hours" />
+              <ArtCredit label="Credits" amount={pay} />
               <ArtArrow />
-              <ArtCredit label="Credits" amount={get} />
+              <ArtClock text="3 hours" />
             </>
           }
-          title={`Get ${get}`}
-          text="What you paid and your bonus arrive together in your Wallet, 3 hours later. You don't have to do anything."
+          title={`Use ${pay} now, get ${get}`}
+          text={`What you paid is in your Wallet right away. ${line.bonus_cents > 0 ? `Your bonus lands ${bonusWaitWords(bonusAfterSec(line))}, by itself.` : ""}`.trim()}
         />
         <Scene
           n={3}
@@ -938,7 +869,8 @@ export type OffersTab = "prepay" | "pay";
 // loaded ahead, before), Pay a receipt (the bill).
 const OFFERS_TABS: { id: OffersTab; word: string; Icon: ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: "prepay", word: "Prepay", Icon: Percent },
-  { id: "pay", word: "Pay", Icon: ReceiptIcon },
+  // "Pay Bill" (Pato, 2026-11-28, MESITA-5145: "Prepay / Pay Bill").
+  { id: "pay", word: "Pay Bill", Icon: ReceiptIcon },
 ];
 
 /** The tab bar (MESITA-4710), MESITA-4701's last approved bar: two equal
@@ -1024,23 +956,6 @@ function OffersTabs({
   );
 }
 
-/** Two grey bone rows while a read is out. */
-function BoneRows({ n }: { n: number }) {
-  return (
-    <div className={cn(CARD, "divide-border shrink-0 divide-y overflow-hidden")} aria-busy data-offers-bones>
-      {Array.from({ length: n }, (_, i) => (
-        <div key={i} className="flex min-h-16 items-center gap-2.5 px-3 py-2" aria-hidden>
-          <span className="bg-muted h-11 w-16 shrink-0 animate-pulse rounded-xl" />
-          <span className="flex flex-1 flex-col gap-1.5">
-            <span className="bg-muted h-4 w-32 animate-pulse rounded" />
-            <span className="bg-muted h-3 w-44 animate-pulse rounded" />
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 type Checkout = ReturnType<typeof useOfferCheckout> & { notice?: string | null };
 
 /** The lines a refused buy leaves on the Offers page (MESITA-5134). */
@@ -1085,7 +1000,7 @@ function PrepaySection({
     // EVERY TAB HAS AN EMPTY STATE (MESITA-4710): no row to show, no bar.
     return (
       <p className={cn(CARD, "text-muted-foreground flex shrink-0 flex-col items-center gap-2 px-4 py-6 text-center text-sm")} data-offers-none="prepay">
-        No Prepay Credits offers yet.
+        No Prepay offers yet.
         {failed && actions?.onLoadVouchers ? (
           <button type="button" onClick={actions.onLoadVouchers} className="text-foreground min-h-9 font-semibold underline underline-offset-2">
             Retry
@@ -1155,7 +1070,7 @@ function PrepaySection({
                       ) : p.key === "voucher_200" && co.welcomeUsed ? (
                         <span className="text-muted-foreground text-sm" data-voucher-welcome-used>{WELCOME_USED}</span>
                       ) : null}
-                      <span className="text-muted-foreground text-sm" data-voucher-ready>{READY_LINE}</span>
+                      <span className="text-muted-foreground text-sm" data-voucher-ready>{splitLine(line, currency)}</span>
                       {blocked ? (
                         <span className="text-foreground mt-0.5 flex min-w-0 items-center gap-1 text-sm font-semibold" data-voucher-why>
                           <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
@@ -1195,13 +1110,13 @@ function PrepaySection({
           if (loading || !co.live || !products.some((p) => buyable(p.key))) return null;
           return (
             <div className="bg-card border-border sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-offer-pay-bar>
-              <button type="button" disabled className="flex h-12 w-full items-center justify-center rounded-full bg-[#635BFF] text-base font-semibold text-white opacity-60" data-offer-select>
+              <button type="button" disabled className="flex h-12 w-full items-center justify-center rounded-full bg-[#00D66F] text-base font-semibold text-neutral-950 opacity-60" data-offer-select>
                 Select an offer
               </button>
             </div>
           );
         }
-        const sum = totals ?? { price: 0, bonus: 0 };
+        const sum = totals ?? { price: 0, bonus: 0, wait: 0 };
         const amount = (cents: number) => whole(pesos(cents, currency));
         const payDisabled = count === 0 || locked || totals === null || (co.payCards !== undefined && co.payCards.state !== "ready");
         const split = co.payCard !== null && !co.signedOut && count > 0 && totals !== null && !locked;
@@ -1209,15 +1124,15 @@ function PrepaySection({
           <div className="bg-card border-border sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 flex flex-col gap-2 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-offer-pay-bar>
             <dl className="flex flex-col gap-0.5 text-base" data-offer-summary>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-foreground font-semibold">Pay</dt>
+                <dt className="text-foreground font-semibold">To use now</dt>
                 <dd className="text-foreground font-semibold tabular-nums" data-offer-sum-pay>{amount(sum.price)}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted-foreground">Bonus</dt>
+                <dt className="text-muted-foreground">Bonus {bonusWaitWords(sum.wait || undefined)}</dt>
                 <dd className="font-semibold text-[#00A85A] tabular-nums" data-offer-sum-bonus>+{amount(sum.bonus)}</dd>
               </div>
               <div className="border-border mt-1.5 flex items-center justify-between gap-3 border-t pt-1.5 text-lg">
-                <dt className="text-foreground font-bold">You get in 3 hours</dt>
+                <dt className="text-foreground font-bold">You get</dt>
                 <dd className="text-foreground font-bold tabular-nums" data-offer-sum-total>{amount(sum.price + sum.bonus)}</dd>
               </div>
             </dl>
@@ -1230,7 +1145,7 @@ function PrepaySection({
               </p>
             ) : null}
             {split && co.payCard && totals ? (
-              <div className="flex h-14 w-full items-stretch overflow-hidden rounded-full bg-[#635BFF] text-white" data-offer-pay-split>
+              <div className="flex h-14 w-full items-stretch overflow-hidden rounded-full bg-[#00D66F] text-neutral-950" data-offer-pay-split>
                 <button
                   type="button"
                   disabled={!co.canChange}
@@ -1245,7 +1160,7 @@ function PrepaySection({
                   </span>
                   {co.canChange ? <ChevronDown className="h-4 w-4 shrink-0" aria-hidden /> : null}
                 </button>
-                <span className="my-3 w-px shrink-0 bg-white/30" aria-hidden />
+                <span className="my-3 w-px shrink-0 bg-neutral-950/20" aria-hidden />
                 <button
                   type="button"
                   disabled={payDisabled}
@@ -1262,10 +1177,10 @@ function PrepaySection({
                 type="button"
                 disabled={payDisabled}
                 onClick={onPay}
-                className="flex h-12 w-full items-center justify-center rounded-full bg-[#635BFF] text-base font-semibold text-white hover:bg-[#5249e6] disabled:opacity-60"
+                className="flex h-12 w-full items-center justify-center rounded-full bg-[#00D66F] text-base font-semibold text-neutral-950 hover:bg-[#00c265] disabled:opacity-60"
                 data-offer-pay
               >
-                {locked ? "Paying…" : co.needsCard ? "Add a card" : totals ? `Prepay ${amount(totals.price)}` : "Prepay Credits"}
+                {locked ? "Paying…" : co.needsCard ? "Add a card" : totals ? `Prepay ${amount(totals.price)}` : "Prepay"}
               </button>
             )}
           </div>
@@ -1275,42 +1190,27 @@ function PrepaySection({
   );
 }
 
-/** PAY (MESITA-4710; one card since MESITA-5071): the rate this guest gets
- *  on their next bill, How it works, then Pay Bill at the bottom
- *  (MESITA-4699). Nothing to buy: a confirmed bill earns it, 1 hour later. */
-function CheckoutSection({
-  cashback,
-  loading,
-  onPay,
-}: {
-  cashback: PlaceCashback | null;
-  loading: boolean;
-  onPay: (() => void) | undefined;
-}) {
-  const card = payCard(cashback);
+/** PAY BILL (MESITA-4710; cashback off since MESITA-5145): one short block
+ *  on paying with credits, then the green Pay Bill bar at the bottom
+ *  (MESITA-4699). Nothing to buy and nothing earned here. */
+export const PAY_BILL_BLOCK = "Pay your bill with your credits: your waiter sends the bill, you tap Pay, and credits go first; the tip is always by card.";
+
+function CheckoutSection({ onPay }: { onPay: (() => void) | undefined }) {
   return (
     <>
-      {loading ? (
-        <BoneRows n={1} />
-      ) : card ? (
-        <PayCardView card={card} />
-      ) : (
-        // Nothing back here, or the read failed: Pay Bill still works.
-        <p className={cn(CARD, "text-muted-foreground shrink-0 px-4 py-6 text-center text-sm")} data-offers-none="pay">
-          No Pay offers yet.
-        </p>
-      )}
-      {card ? <PayHowItWorks bps={card.bps} /> : null}
+      <p className={cn(CARD, "text-foreground shrink-0 px-4 py-3 text-sm leading-snug")} data-pay-bill-block>
+        {PAY_BILL_BLOCK}
+      </p>
       {/* PAY BILL UNDER CHECKOUT (Pato, 2026-11-22, MESITA-4699), sticky like
-          Add's Pay bar; "Pay Bill", not "Go to Pay Bill" (MESITA-5071).
+          Prepay's bar; "Pay Bill", not "Go to Pay Bill" (MESITA-5071).
           Absent onPay (admin's preview), no bar. */}
       {onPay ? (
-        <div className="bg-card border-border sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-cashback-pay-bar>
+        <div className="bg-card border-border sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-pay-bill-bar>
           <button
             type="button"
             onClick={onPay}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#00D66F] text-base font-semibold text-neutral-950 hover:bg-[#00c265]"
-            data-cashback-pay-bill
+            data-pay-bill
           >
             <QrCode className="h-5 w-5" strokeWidth={2.25} aria-hidden />
             Pay Bill
@@ -1430,6 +1330,9 @@ export function VouchersPane({
         bonus: sentTotals.bonus > 0 ? pesos(sentTotals.bonus, currency) : null,
         get: pesos(sentTotals.credit, currency),
         readyAt: new Date(Date.now() + sentTotals.wait * 1000).toISOString(),
+        priceCents: sentTotals.price,
+        bonusCents: sentTotals.bonus,
+        currency,
         card,
         at: new Date().toISOString(),
       });
@@ -1447,7 +1350,6 @@ export function VouchersPane({
   // HIDDEN ROWS ARE GONE (MESITA-4603), never drawn while list-vouchers is
   // still loading (every row is a grey bone then).
   const products = listedProducts().filter((p) => loading || co.show(p.key) !== "hidden");
-  const cashback = place.money?.cashback ?? null;
 
   return (
     // THE MENU EDGE TO EDGE, THEN ONE TAB'S BOXES ON WHITE (MESITA-4727),
@@ -1478,11 +1380,7 @@ export function VouchersPane({
             onPay={() => void pay()}
           />
         ) : (
-          <CheckoutSection
-            cashback={cashback}
-            loading={loading}
-            onPay={actions?.onPay}
-          />
+          <CheckoutSection onPay={actions?.onPay} />
         )}
         {/* ONE LINE ON EVERY TAB (MESITA-5071). */}
         <p className="text-muted-foreground shrink-0 text-center text-sm" data-offers-footer>
@@ -1519,7 +1417,7 @@ function PlaceFull({ name, onClose }: { name: string; onClose: () => void }) {
         className="bg-card flex w-full max-w-sm cursor-auto flex-col items-center gap-2 rounded-2xl p-6 text-center shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-[#635BFF]/10 text-[#635BFF]">
+        <span className="mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-[#00D66F]/15 text-[#00A85A]">
           <Ticket className="h-8 w-8" strokeWidth={2.25} aria-hidden />
         </span>
         <h2 id="place-full-title" className="text-foreground text-xl font-bold">
@@ -1558,7 +1456,9 @@ function BasketReceipt({ receipt, onDone }: { receipt: Receipt; onDone: () => vo
           <CircleCheck className={cn("h-10 w-10", paid ? "text-[#00A85A]" : "text-muted-foreground")} strokeWidth={2.25} aria-hidden />
           <h3 className={OFFERS_TITLE_CLASS}>{paid ? "Paid" : "Confirming your payment"}</h3>
           <p className="text-muted-foreground text-sm">
-            {paid ? "Everything lands together in 3 hours, by itself." : "Your bank is confirming it. Your credit shows once it does."}
+            {paid
+              ? `${whole(receipt.pay)} ready now.${receipt.bonusCents > 0 ? ` ${bonusLandsWords(receipt.bonusCents, receipt.currency, receipt.readyAt).replace(/MX/g, "")}.` : ""}`
+              : "Your bank is confirming it. Your credits show once it does."}
           </p>
         </div>
         <div className="border-border divide-border divide-y border-t">
@@ -1568,8 +1468,9 @@ function BasketReceipt({ receipt, onDone }: { receipt: Receipt; onDone: () => vo
           <ReceiptRow label="You paid" value={whole(receipt.pay)} />
           <ReceiptRow label="Card" value={receipt.card ? `${receipt.card.label} •••• ${receipt.card.last4}` : "Card"} />
           {when ? <ReceiptRow label="Date" value={when} /> : null}
-          {receipt.bonus ? <ReceiptRow label="Bonus" value={`+${whole(receipt.bonus)}`} green /> : null}
-          <ReceiptRow label={bonusAt ? `You get at ${bonusAt}` : "You get in 3 hours"} value={whole(receipt.get)} green />
+          <ReceiptRow label="Ready now" value={whole(receipt.pay)} />
+          {receipt.bonus ? <ReceiptRow label={bonusAt ? `Bonus lands at ${bonusAt}` : "Bonus in 3 hours"} value={`+${whole(receipt.bonus)}`} green /> : null}
+          <ReceiptRow label="You get" value={whole(receipt.get)} green />
         </div>
       </section>
       <button type="button" onClick={onDone} className="bg-foreground text-paper mt-auto flex h-12 w-full shrink-0 items-center justify-center rounded-full text-base font-semibold" data-offer-done>

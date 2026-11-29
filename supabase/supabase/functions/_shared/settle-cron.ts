@@ -174,7 +174,8 @@ export async function settleRow(deps: TickDeps, cfg: SettleConfig, row: BatchRow
       stripe_account_id: row.stripe_account_id ?? "",
       created_at: row.created_at,
       voucher: row.voucher,
-      available_at: availableAtFor(row.voucher, nowMs),
+      available_at: availableAtFor(row.voucher, nowMs, "paid"),
+      bonus_available_at: availableAtFor(row.voucher, nowMs, "bonus"),
       stripe_payment_intent_id: purchasePi,
     };
     return await settlePurchase(admin, stripe, purchase, nowMs);

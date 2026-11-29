@@ -2,9 +2,9 @@
 // answer credits a balance, that a purchase is read on its own connected
 // account, and how entries sum into Available and Pending.
 
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { availableAtFor, balancesOf, classifySession, type OpenPurchase, settleAll, settlePurchase } from "./wallet.ts";
+import { availableAtFor, balancesOf, creditTimesFor, classifySession, type OpenPurchase, settleAll, settlePurchase } from "./wallet.ts";
 import { type StripeCall } from "./stripe.ts";
 
 const PURCHASE = "00000000-0000-4000-8000-0000000a3097";
@@ -49,7 +49,7 @@ Deno.test("settlePurchase reads the session on the purchase's connected account 
   assertEquals(calls[0].opts?.signal, signal);
   assertEquals(rpcs, [{
     name: "wallet_credit_purchase",
-    args: { p_purchase_id: PURCHASE, p_payment_intent: "pi_1", p_available_at: "2026-11-07T01:00:00Z" },
+    args: { p_purchase_id: PURCHASE, p_payment_intent: "pi_1", p_available_at: "2026-11-07T01:00:00Z", p_bonus_available_at: null },
   }]);
 });
 
@@ -106,7 +106,7 @@ Deno.test("settleAll: a Stripe that never answers is cut by the budget; the read
   const rpcs: string[] = [];
   const admin = {
     rpc: (name: string, args: Record<string, unknown>) => {
-      rpcs.push(`${name}:${args.p_purchase_id}:${args.p_available_at}`);
+      rpcs.push(`${name}:${args.p_purchase_id}:${args.p_available_at}:${args.p_bonus_available_at}`);
       return Promise.resolve({ data: { ok: true, outcome: "credited" }, error: null });
     },
   } as unknown as SupabaseClient;
@@ -130,14 +130,23 @@ Deno.test("settleAll: a Stripe that never answers is cut by the budget; the read
   assertEquals(outcomes.get("p_next"), "pending");
   assertEquals(settling, ["p_slow", "p_next"]);
   assertEquals(hung, 1);
-  // An open voucher turns Available an hour after the charge.
-  assertEquals(rpcs, ["wallet_credit_purchase:p_ok:2026-11-07T03:05:00.000Z"]);
-  // Every voucher's bonus waits 3 hours (MESITA-4214); a retired key has none.
-  assertEquals(availableAtFor("voucher_200", now), "2026-11-07T03:05:00.000Z");
-  // Welcome's bonus waits 3 hours too (MESITA-4214; back since MESITA-4645).
-  assertEquals(availableAtFor("voucher_welcome", now), "2026-11-07T03:05:00.000Z");
-  assertEquals(availableAtFor("voucher_story", now), null);
-  assertEquals(availableAtFor(null, now), null);
+  // MESITA-5145: settle-on-read sets both times: what was paid now, the bonus 3 hours later.
+  assertEquals(rpcs, ["wallet_credit_purchase:p_ok:2026-11-07T00:05:00.000Z:2026-11-07T03:05:00.000Z"]);
+});
+
+Deno.test("availableAtFor splits paid and bonus: paid at once, bonus 3 hours later; an unknown part throws (MESITA-5145)", () => {
+  const now = Date.parse("2026-11-07T00:05:00Z");
+  for (const key of ["voucher_200", "voucher_1000", "voucher_5000", "voucher_welcome"]) {
+    assertEquals(availableAtFor(key, now, "paid"), "2026-11-07T00:05:00.000Z", key);
+    assertEquals(availableAtFor(key, now, "bonus"), "2026-11-07T03:05:00.000Z", key);
+  }
+  assertEquals(creditTimesFor("voucher_1000", now), { paid: "2026-11-07T00:05:00.000Z", bonus: "2026-11-07T03:05:00.000Z" });
+  // A retired key or a legacy prepay: the RPC's own defaults (paid now, bonus never before now + 3 hours).
+  assertEquals(availableAtFor("voucher_story", now, "bonus"), null);
+  assertEquals(availableAtFor(null, now, "paid"), null);
+  // Never falls back to the paid time.
+  assertThrows(() => availableAtFor("voucher_200", now, "both" as unknown as "paid"), Error, "unknown part");
+  assertThrows(() => availableAtFor(null, now, undefined as unknown as "paid"), Error, "unknown part");
 });
 
 Deno.test("balancesOf: spendable comes from SQL by (place, currency); unnamed reads 0", () => {

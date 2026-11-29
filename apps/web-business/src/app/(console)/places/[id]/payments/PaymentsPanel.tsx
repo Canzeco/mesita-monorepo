@@ -2,7 +2,7 @@
 
 // Offers (MESITA-3296; the Place states of Main §10 since MESITA-3589).
 // FIXED RATES, ONE SWITCH EACH (MESITA-5134, Pato 2026-11-28): the numbers
-// are Mesita's, the same at every place (Cashback 5%, Welcome +50% at
+// are Mesita's, the same at every place (Welcome +50% at
 // MX$100, Small +10% at MX$100, Medium +15% at MX$1,000, Big +50% at
 // MX$10,000); a place tunes none of them, it turns EACH offer on or off.
 // One page: Offers Setup (one box, its rows in order), then the offers:
@@ -15,14 +15,14 @@
 //                                            new version"
 //     Credits Limit    #credit-limit
 //     Credits Outstanding #credits-outstanding
-//   Offers             #prepaid-vouchers   · ONE TABLE OF FIVE ROWS, Cashback
-//                                            (`loyalty_cards`), Welcome, Small,
+//   Offers             #prepaid-vouchers   · ONE TABLE OF FOUR ROWS (Cashback
+//                                            off in the MVP, MESITA-5145): Welcome, Small,
 //                                            Medium, Big (`voucher_*`): each its
 //                                            fixed rate and price, "Off" or
 //                                            "N%", and its own switch, disabled
 //                                            until steps 1 and 2 are done; the
 //                                            paused banner over it
-//   Visit Checkout     #visit-checkout     · read-only: the cashback line, guests
+//   Visit Checkout     #visit-checkout     · read-only: guests
 //                                            who came back, cash waiting for
 //                                            Received
 //   Waiter Codes       #waiter-codes       · one 6-digit code, always asked
@@ -103,7 +103,6 @@ const BASE: Record<string, number> = { MXN: 100, USD: 5, CAD: 5 };
 type VoucherRowKey = keyof PlacePayments["catalog"];
 type OfferRow = { key: OfferKey; name: string; note: string; field: keyof OffersPackage; times: number | null };
 const OFFER_ROWS: OfferRow[] = [
-  { key: "loyalty_cards", name: "Cashback", note: "Every bill, on the part paid outside credits", field: "returning_bps", times: null },
   { key: "voucher_welcome", name: "Welcome", note: "A guest's first time here, once", field: "welcome_bonus_bps", times: 1 },
   { key: "voucher_200", name: "Small", note: "As many as they like", field: "small_bonus_bps", times: 1 },
   { key: "voucher_1000", name: "Medium", note: "As many as they like", field: "medium_bonus_bps", times: 10 },
@@ -230,7 +229,7 @@ export function PaymentsPanel({
   const resign = !contract.signed && (contract.outdated ?? !!contract.terms_version);
   // Both modules active: only then can an offer switch on.
   const modulesOn = takesCards && contract.signed;
-  const anyVoucherOn = OFFER_KEYS.some((k) => k !== "loyalty_cards" && settings[k]);
+  const anyVoucherOn = OFFER_KEYS.some((k) => settings[k]);
   // The same rule the server sells by (money-state, one source), read from
   // what is saved: "paused" is about the live place.
   const state = moneyState({ ...settings, has_place_code: true }, { charges_enabled: account.charges_enabled, fee_hold: fee.hold }, null);
@@ -450,16 +449,16 @@ export function PaymentsPanel({
               </>
             ),
           })}
-          {/* PAUSED: a voucher on, vouchers not on sale. Cashback and held credit keep working. */}
+          {/* PAUSED: a voucher on, vouchers not on sale. Held credit keeps working. */}
           {anyVoucherOn && !onSale ? (
             <p className={cn(BLOCKED, "border-border border-t px-5 py-3 text-sm sm:px-6")} data-offers-paused>
               {atLimit && creditLimit
                 ? `Voucher sales stopped: guests hold ${wholeMoney(creditLimit.outstanding_cents, creditLimit.currency)} of your credit. Sales resume as they spend it, or ask Mesita to raise your limit.`
                 : sale.why === "paused"
-                  ? "Mesita paused voucher sales for a moment. Cashback and held credit still work."
+                  ? "Mesita paused voucher sales for a moment. Held credit still works."
                   : (
                   <>
-                    Voucher sales are paused: Stripe isn&apos;t accepting charges. Cashback and held credit still work.{" "}
+                    Voucher sales are paused: Stripe isn&apos;t accepting charges. Held credit still works.{" "}
                     {step("Open the Stripe step", "#stripe-account")}
                   </>
                 )}
@@ -504,41 +503,29 @@ export function PaymentsPanel({
           </ul>
           <footer className={FOOT}>
             <p>You pay the bonus in food: guests spend their credit here.</p>
-            <p>
-              Stripe pays you when a voucher sells, minus its card fee and Mesita&apos;s. The guest&apos;s credit, what they paid and the bonus, is ready to spend 3
-              hours later.
-            </p>
+            <p>Guests can spend what they paid right away; the bonus lands 3 hours later.</p>
+            <p>Stripe pays you when a voucher sells, minus its card fee and Mesita&apos;s.</p>
           </footer>
         </Card>
       </div>
 
       {/* VISIT CHECKOUT (MESITA-4732): how a guest pays the bill at the visit,
-          and the cashback it earns. Read-only since MESITA-5134: the rate is
-          Mesita's, on while the Cashback offer is on. */}
+          read-only. Cashback is off in the MVP (MESITA-5145): no cashback row. */}
       <div id="visit-checkout" className="scroll-mt-24">
         <Card className={SECTION}>
           {head(ReceiptIcon, "Visit Checkout", {
             id: "visit-checkout-enabled",
             state: "visit_checkout",
-            line: line("Guests pay the bill here in cash, on your terminal or with credit, and earn cashback."),
+            line: line("Guests pay the bill here in cash, on your terminal or with credit."),
           })}
-          <ul className={ROWS}>
-            <li id="returning-regular" className={ROW} data-place-state="returning_bps">
-              <div className={TEXT}>
-                <p className="font-medium">Cashback</p>
-                <p className="text-muted-foreground">On the part of every bill paid outside credits, never the tip.</p>
-              </div>
-              <p className={cn(VALUE, !settings.loyalty_cards && "text-muted-foreground")}>{settings.loyalty_cards ? pct(pkg.returning_bps) : "Off"}</p>
-            </li>
-          </ul>
           {/* GUESTS WHO CAME BACK (Pato, 2026-11-27, MESITA-5069): the owner
               sees cashback working. Read-only; the server counts it. */}
           {initial.came_back ? (
             <div className="border-border flex items-center justify-between gap-3 border-t px-5 py-3 text-sm sm:px-6" data-place-state="came_back">
               <p className="text-muted-foreground">
                 {initial.came_back.guests === 0
-                  ? `No guest came back to spend their cashback in the last ${initial.came_back.days} days yet.`
-                  : `${initial.came_back.guests} ${initial.came_back.guests === 1 ? "guest" : "guests"} came back to spend their cashback in the last ${initial.came_back.days} days, and spent ${wholeMoney(initial.came_back.spent_cents, currency)}.`}
+                  ? `No guest came back to spend their credit in the last ${initial.came_back.days} days yet.`
+                  : `${initial.came_back.guests} ${initial.came_back.guests === 1 ? "guest" : "guests"} came back to spend their credit in the last ${initial.came_back.days} days, and spent ${wholeMoney(initial.came_back.spent_cents, currency)}.`}
               </p>
             </div>
           ) : null}
@@ -573,7 +560,7 @@ export function PaymentsPanel({
             </ul>
           ) : null}
           <footer className={FOOT} data-waiter-charge>
-            <p>A confirmed bill earns cashback on the part not paid with credit, never the tip, 1 hour later, up to $1,000MX per bill.</p>
+            <p>Credit a guest holds here pays the bill first; the tip is always paid by card or cash.</p>
           </footer>
         </Card>
       </div>
@@ -630,7 +617,7 @@ export function PaymentsPanel({
               Turn {OFFER_ROWS.find((r) => r.key === askingOff)?.name ?? "this offer"} off?
             </h2>
             <p className="text-muted-foreground mt-2">
-              {askingOff === "loyalty_cards" ? "Bills here stop earning cashback." : "Guests stop buying this voucher here."} Credit they already hold still works.
+              Guests stop buying this voucher here. Credit they already hold still works.
             </p>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET_PILL_CLASS)} autoFocus onClick={() => setAskingOff(null)}>

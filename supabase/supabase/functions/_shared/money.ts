@@ -82,9 +82,11 @@ export function bps(cents: number, rateBps: number): number {
   return Math.floor((cents * rateBps) / 10000);
 }
 
-/** The voucher's wait, every voucher (MESITA-4214): what the guest paid
- *  and the bonus both land this long after the charge (MESITA-4717; Pato,
- *  2026-11-28, MESITA-5134: "locked 3 hours, keep it like the code"). */
+/** The bonus wait, every voucher (MESITA-4214): the bonus lands this long
+ *  after the charge. What the guest paid is spendable at once (MESITA-5145,
+ *  Pato 2026-11-28: "The prepaid amount is usable right away; the bonus
+ *  unlocks after three hours"), so buying at the table never unlocks the
+ *  bonus at once. */
 export const BONUS_WAIT_SEC = 3 * 60 * 60;
 
 export type VoucherEntry = {
@@ -95,9 +97,12 @@ export type VoucherEntry = {
   bonus_bps: number;
   /** Open vouchers are bought in advance; earned ones are given on a rule. */
   kind: "open" | "earned";
-  /** How long after the charge the voucher's credit, what the guest paid
-   *  and the bonus together, turns Available (MESITA-4717). */
+  /** How long after the charge what the guest paid turns Available: 0, at
+   *  once (MESITA-5145). */
   available_after_sec: number;
+  /** How long after the charge the bonus turns Available: BONUS_WAIT_SEC
+   *  (MESITA-5145). */
+  bonus_after_sec: number;
 };
 
 /** ONE PACKAGE FOR EVERY PLACE (Pato, 2026-11-28, MESITA-5134: "only one
@@ -115,18 +120,19 @@ export const OFFER_PACKAGE = {
   big_bonus_bps: 5000,
 } as const;
 
-/** The voucher's price and credit both land after BONUS_WAIT_SEC, so a
- *  voucher never pays the bill it was bought at (rule 4, MESITA-5134). The
+/** What the guest paid is spendable at once, so a voucher bought at the
+ *  table can pay that bill (MESITA-5145 reverses MESITA-5134's rule 4); the
+ *  bonus lands BONUS_WAIT_SEC later, so it never pays that bill. The
  *  history of every number lives in git; purchases keep their stored price
  *  and bonus, so receipts never read this catalog. VIP is off sale
  *  (money-state's NOT_YET_SELLABLE) and priced at the base. */
 export const VOUCHER_CATALOG: Record<MoneyVoucherKey, VoucherEntry> = {
-  voucher_200: { price_cents: 100_00, bonus_bps: OFFER_PACKAGE.small_bonus_bps, kind: "open", available_after_sec: BONUS_WAIT_SEC },
-  voucher_1000: { price_cents: 1_000_00, bonus_bps: OFFER_PACKAGE.medium_bonus_bps, kind: "open", available_after_sec: BONUS_WAIT_SEC },
-  voucher_5000: { price_cents: 10_000_00, bonus_bps: OFFER_PACKAGE.big_bonus_bps, kind: "open", available_after_sec: BONUS_WAIT_SEC },
+  voucher_200: { price_cents: 100_00, bonus_bps: OFFER_PACKAGE.small_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
+  voucher_1000: { price_cents: 1_000_00, bonus_bps: OFFER_PACKAGE.medium_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
+  voucher_5000: { price_cents: 10_000_00, bonus_bps: OFFER_PACKAGE.big_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
   // Welcome: the guest's first Small at each place, once per guest per place.
-  voucher_welcome: { price_cents: 100_00, bonus_bps: OFFER_PACKAGE.welcome_bonus_bps, kind: "earned", available_after_sec: BONUS_WAIT_SEC },
-  voucher_vip: { price_cents: 100_00, bonus_bps: 10000, kind: "earned", available_after_sec: BONUS_WAIT_SEC },
+  voucher_welcome: { price_cents: 100_00, bonus_bps: OFFER_PACKAGE.welcome_bonus_bps, kind: "earned", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
+  voucher_vip: { price_cents: 100_00, bonus_bps: 10000, kind: "earned", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
 };
 
 /** THE ONE TABLE OF SIZES (MESITA-5134): each voucher key, the size the

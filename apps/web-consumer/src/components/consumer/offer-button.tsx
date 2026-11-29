@@ -13,7 +13,7 @@ import {
   type OfferInput,
   type OfferSlide,
 } from "@mesita/place-profile";
-import { CASHBACK_TONE, prepayPreviewPct, previewVoucherOf, VOUCHER_TONE } from "@mesita/place-profile/lib/offers";
+import { prepayPreviewPct, previewVoucherOf, VOUCHER_TONE } from "@mesita/place-profile/lib/offers";
 import type { Place } from "@/lib/api/places";
 import { trackEvent } from "@/lib/analytics/track";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
@@ -102,58 +102,6 @@ export function OfferButton({
   );
 }
 
-/** THE OFFERS ON THE PHOTO: PREPAY LEFT, PAY RIGHT (Pato, 2026-11-28,
- *  MESITA-5123: "i want prepay and pay, two buttons. prepay bottom left is
- *  purple. pay bottom right is green. just mention Prepay (X%), Pay (Y%)").
- *  Two still boxes along the photo's bottom, 8px in on every side. Left,
- *  purple "Prepay X%": the Medium voucher's bonus (MESITA-5099: "select
- *  always the medium prepay bonus"), or the best voucher on sale where the
- *  place does not sell Medium. Right, green "Pay Y%": the place's highest
- *  cashback line. One alone takes the full width (MESITA-5105). Equal
- *  halves where both fit; on a narrow phone Prepay keeps its words and Pay
- *  takes the rest. No icon. A label: a tap opens the place. One green
- *  Cashback band before (MESITA-5103).
- *  NO BLACK BOX AROUND THE TWO, THE PERCENT IN ONE (Pato, 2026-11-28,
- *  MESITA-5128: "the purple and green is okey but don't put thsoe two
- *  buttons inside a black box", then "the porcentages must be inside a box
- *  black box with white text"): the two sit straight on the photo, 8px from
- *  its sides and bottom, and each percent sits in a small black box, white
- *  type. No black box around both (MESITA-5125) and no black border on each
- *  (MESITA-5091).
- *  THE FIT: worst case "Prepay 60%" + "Pay 10%" at 360px leaves about 5px
- *  (measured), with 4px between the two, 3px inside each and inside each
- *  percent box, 2px from word to percent. Loosen any of them and it stops
- *  fitting. Under 360px the two stack, each the full width, never clipped. */
-export function OfferDisplay({ offers, inline = false }: { offers: OfferInput | null | undefined; inline?: boolean }) {
-  const boxes = cardOfferBoxes(offers);
-  if (boxes.length === 0) return null;
-  return (
-    <p
-      // `inline`: in the caller's stack (Home's credits over it, MESITA-5140).
-      className={cn("pointer-events-none m-0 flex flex-wrap gap-1", inline ? null : "absolute right-2 bottom-2 left-2 z-10")}
-      aria-label={boxes.map((b) => b.words).join(", ")}
-      data-card-offer-display
-    >
-      {boxes.map((b) => (
-        <span
-          key={b.key}
-          className={cn(
-            CARD_BUTTON_BOX,
-            // A light-grey 1px edge, night or day photo, and 6px from word
-            // to percent (Pato, 2026-11-28, MESITA-5144).
-            "flex min-w-max flex-[1_1_0] items-center justify-center gap-1.5 border border-neutral-300 px-[3px] font-sans text-xs font-semibold whitespace-nowrap tabular-nums",
-            b.tone,
-          )}
-          data-card-offer={b.key}
-        >
-          {b.word}
-          <PercentBox pct={b.pct} />
-        </span>
-      ))}
-    </p>
-  );
-}
-
 /** A card offer's percent: a small black box, white type, 3px inside
  *  (MESITA-5128). Home's photo and Search's band draw the same one
  *  (MESITA-5131). */
@@ -165,25 +113,21 @@ function PercentBox({ pct, invert = false }: { pct: number; invert?: boolean }) 
   );
 }
 
-/** ONE SOURCE FOR A CARD'S TWO OFFERS (MESITA-5129): Home's photo boxes and
- *  Search's band read the same words, numbers and colours. Prepay: "Prepay
- *  N%", N the bonus of ONE voucher, the first the place sells in the order
- *  Welcome → Medium → Small → Big, only while vouchers are on sale
- *  (MESITA-5134). Pay: the place's cashback rate. A side that is 0 is left out; `voucher`
- *  is what a tap reports (offer_chip_tap). */
+/** ONE SOURCE FOR A CARD'S OFFER (MESITA-5129): Home's button row and
+ *  Search's band read the same words, numbers and colours. "Prepay N%", N
+ *  the bonus of ONE voucher, the first this guest can buy here in the order
+ *  Welcome → Medium → Small → Big (the server's `sell` is per viewer: a used
+ *  Welcome or a place over its cap is not in it), only while vouchers are on
+ *  sale (MESITA-5134). CASHBACK OFF (Pato, 2026-11-28, MESITA-5145): no Pay
+ *  box on any card. `voucher` is what a tap reports (offer_chip_tap). */
 /** `words` is the whole label (Search's band, the spoken label); `word` and
- *  `pct` are its two halves, for Home's percent box (MESITA-5128). */
-type CardOfferBox = { key: "prepay" | "pay"; words: string; word: string; pct: number; tone: string; voucher: string };
+ *  `pct` are its two halves, for the percent box (MESITA-5128). */
+type CardOfferBox = { key: "prepay"; words: string; word: string; pct: number; tone: string; voucher: string };
 export function cardOfferBoxes(offers: OfferInput | null | undefined): CardOfferBox[] {
   if (!offers) return [];
-  // The preview's one voucher (Welcome → Medium → Small → Big), what a tap reports.
   const lead = previewVoucherOf(offers);
   const prepay = prepayPreviewPct(offers);
-  const pay = offers.cashback_pct ?? 0;
-  return [
-    ...(lead && prepay > 0 ? [{ key: "prepay" as const, words: `Prepay ${prepay}%`, word: "Prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }] : []),
-    ...(pay > 0 ? [{ key: "pay" as const, words: `Pay ${pay}%`, word: "Pay", pct: pay, tone: CASHBACK_TONE, voucher: "cashback" }] : []),
-  ];
+  return lead && prepay > 0 ? [{ key: "prepay", words: `Prepay ${prepay}%`, word: "Prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }] : [];
 }
 
 /** A list card may show Reserve (MESITA-5021). The switch has to be on and
@@ -222,6 +166,15 @@ export function listCardReservable(place: {
  *  type, a white hairline between cells, each percent in a white box, so no
  *  cell reads as a pin's colour. Premier keeps its gold seal. Home keeps
  *  its red Reserve. */
+// HOME: RESERVE AND PREPAY IN ONE ROW (Pato, 2026-11-28, MESITA-5145: "premier
+// is okey at top left … ((Icon)Reserve) Prepay(30%) … put reserve and prepay
+// in the same line"): `halves` gives Home's row two equal halves 8px apart,
+// red Reserve with its calendar and green "Prepay N%" with no icon; either
+// alone takes the full row. Reverses "Reserve alone takes the row"
+// (MESITA-5091). SEARCH'S BAND (MESITA-5145: "only mention Premier, Reserve,
+// Prepay. reserve and prepay must be black in this view"): Premier gold,
+// Reserve and Prepay black (`mono`), no Pay cell. A named exception to
+// "the same mark everywhere".
 export function PlaceBannerRow({
   name,
   placeId,
@@ -235,13 +188,15 @@ export function PlaceBannerRow({
   className,
   cellClassName,
   mono = false,
+  halves = false,
 }: {
+  /** Home's row: equal halves (MESITA-5145). */
+  halves?: boolean;
   name: string;
   placeId?: string;
   /** Black cells, white type (Search's map card, MESITA-5141). */
   mono?: boolean;
-  /** The place's offers, for Search's Prepay and Pay cells; absent = none
-   *  (Home shows them on its photo, OfferDisplay). */
+  /** The place's offers, for the Prepay cell; absent = none. */
   offers?: OfferInput | null;
   /** A gold Premier segment first (Pato, 2026-11-27, MESITA-5094). Search's
    *  map card only; Home keeps Premier on its photo. A label: a tap opens
@@ -269,7 +224,7 @@ export function PlaceBannerRow({
   const ink = "bg-neutral-950 text-white border-l border-white/25 first:border-l-0";
   return (
     <div
-      className={cn("grid w-full auto-cols-[minmax(max-content,1fr)] grid-flow-col", className)}
+      className={cn("grid w-full grid-flow-col", halves ? "auto-cols-fr" : "auto-cols-[minmax(max-content,1fr)]", className)}
       data-place-banner={kinds.join("-")}
     >
       {premier ? (
