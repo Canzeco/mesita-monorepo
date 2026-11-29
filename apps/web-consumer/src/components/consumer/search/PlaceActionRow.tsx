@@ -87,7 +87,7 @@ export function PlaceActionRow({
               ? `Open ${title}`
               : action.price
                 ? `Add ${title} to Mesita for ${action.price}`
-                : `Generate a profile for ${title}`
+                : `Add ${title} to Mesita`
           }
           className={cn(
             "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold transition active:scale-[0.97]",
@@ -104,7 +104,9 @@ export function PlaceActionRow({
             ? "Open"
             : action.price
               ? `Add · ${action.price}`
-              : "Generate"}
+              : // "ADD" (Pato, 2026-11-29, MESITA-5189: "change generate for
+                // add, add is shorter and cleaner").
+                "Add"}
         </button>
       ) : null}
     </div>

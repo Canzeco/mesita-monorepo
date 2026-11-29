@@ -54,7 +54,7 @@ export function GenerateSheet({
   const refused = facts !== undefined && !facts.canAdd;
   const name = facts?.name || target?.name || "";
   const address = facts?.address || target?.address;
-  const title = openingId ? "Opening profile…" : create.isPending ? "Generating profile…" : create.isError ? "Couldn't generate this profile" : refused ? "Can't add this place" : web ? "Not on Mesita yet" : "Generate a profile?";
+  const title = openingId ? "Opening profile…" : create.isPending ? "Adding…" : create.isError ? "Couldn't add this place" : refused ? "Can't add this place" : web ? "Not on Mesita yet" : "Add this place?";
   const body = create.isError ? "Try again." : refused ? facts?.message || "Can't add this place" : web ? "New places are added on mesita.ai." : "We'll build its profile from Google.";
   return (
     <Modal visible={target !== null} transparent animationType="fade" onRequestClose={() => { if (!create.isPending) onClose(); }}>
@@ -100,7 +100,7 @@ export function GenerateSheet({
                   onPress={() => create.mutate()}
                   style={[styles.go, refused && styles.off]}
                 >
-                  <Text role="strong" tone="onInk">{create.isError ? "Try again" : "Generate"}</Text>
+                  <Text role="strong" tone="onInk">{create.isError ? "Try again" : "Add"}</Text>
                 </Pressable>
               )}
             </View>

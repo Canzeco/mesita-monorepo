@@ -119,7 +119,7 @@ export function AddPlaceSheet({
         <p className="text-muted-foreground mt-1 text-sm">
           {price
             ? `Find it on Google. If it isn't on Mesita yet, add it for ${price}.`
-            : "Find it on Google. If it isn't on Mesita yet, generate its profile."}
+            : "Find it on Google. If it isn't on Mesita yet, add it."}
         </p>
         <label className="relative mt-4 block">
           <Search

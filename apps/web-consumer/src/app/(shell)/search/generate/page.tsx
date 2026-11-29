@@ -20,7 +20,7 @@ function GenerateBody() {
 
   if (!gid) {
     return (
-      <Screen title="Generate" scrolls onBack={() => goBack(router)}>
+      <Screen title="Add" scrolls onBack={() => goBack(router)}>
         <p className="text-muted-foreground p-6 text-center text-sm">
           This place isn&apos;t available.
         </p>
