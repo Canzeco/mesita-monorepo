@@ -44,7 +44,10 @@ export function PlacesSheet({
   const [query, setQuery] = useState("");
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = places.filter((p) => !q || (p.name ?? "").toLowerCase().includes(q));
+    // TWO PAGES (MESITA-5224, the web's): Buy Credits lists only the places that sell.
+    const list = places.filter(
+      (p) => (door === "pay" || placeBonuses(p).some((b) => b !== null)) && (!q || (p.name ?? "").toLowerCase().includes(q)),
+    );
     // Credits first, then nearest; by name when no row has a distance.
     return orderPlaces(list, list.some((p) => p.distance_m !== null), door);
   }, [places, query, door]);
@@ -53,7 +56,7 @@ export function PlacesSheet({
     <Modal visible={open} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.sheet, { paddingTop: insets.top }]}>
         <View style={styles.head}>
-          <Text role="title" style={styles.title}>{door === "prepay" ? "Prepay Credits" : "Pay Bill"}</Text>
+          <Text role="title" style={styles.title}>{door === "prepay" ? "Buy Credits" : "Pay Bill"}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
             <Icon strokeWidth={2.25} name="x" size={24} />
           </Pressable>
@@ -81,11 +84,14 @@ export function PlacesSheet({
           </View>
         ) : null}
         {loading ? <Text role="body" tone="muted" style={styles.note}>Loading places.</Text> : null}
+        {!loading && !failed && door === "prepay" && places.length > 0 && rows.length === 0 && !query.trim() ? (
+          <Text role="body" tone="muted" style={styles.note}>No place sells credits near you yet.</Text>
+        ) : null}
         <FlatList
           data={rows}
           keyExtractor={(p) => p.place_id}
           contentContainerStyle={styles.list}
-          renderItem={({ item }) => <PlaceCard place={item} onPick={onPick} onPay={onPay} />}
+          renderItem={({ item }) => <PlaceCard place={item} door={door} onPick={onPick} onPay={onPay} />}
         />
       </View>
     </Modal>
@@ -100,7 +106,7 @@ function wholeMoney(cents: number, currency: string): string {
 /** A PLACE, ONE BOX (MESITA-5197): the box is not a button, each of the
  *  five is. A place that sells nothing has no offer row and still
  *  takes Pay (MESITA-5207). */
-function PlaceCard({ place, onPick, onPay }: { place: PayPlace; onPick: (id: string) => void; onPay: (id: string) => void }) {
+function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayDoor; onPick: (id: string) => void; onPay: (id: string) => void }) {
   const name = place.name ?? "A Mesita place";
   const credits = wholeMoney(place.available_cents ?? 0, place.currency ?? "mxn");
   const bonuses = placeBonuses(place);
@@ -117,13 +123,15 @@ function PlaceCard({ place, onPick, onPay }: { place: PayPlace; onPick: (id: str
           <Text role="numeric">{credits}</Text>
           <Text role="caption" tone="muted">credits</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.box, styles.boxPay]}>
-          <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
-          <Text role="caption" style={{ color: colors.onPayBill }}>Pay</Text>
-        </Pressable>
+        {/* Pay Bill: the Pay box, no offers; Buy Credits: the offers, no Pay box (MESITA-5224). */}
+        {door === "pay" ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.box, styles.boxPay]}>
+            <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
+            <Text role="caption" style={{ color: colors.onPayBill }}>Pay</Text>
+          </Pressable>
+        ) : null}
       </View>
-      {/* A place that sells nothing has no offer row (MESITA-5207). */}
-      {sellsAny ? (
+      {door === "prepay" && sellsAny ? (
       <View style={styles.boxes}>
         {PREPAY_TILES.map((key, i) => {
           const pct = bonuses[i];
