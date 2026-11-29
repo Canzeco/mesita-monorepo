@@ -1,33 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MapPin, Search, X } from "lucide-react";
+import { ChevronRight, MapPin } from "lucide-react";
 
-import { Spinner } from "@/components/shared";
+import { EmptyState, Spinner } from "@/components/shared";
 import { apiSuggestPlaces, type PlacePrediction } from "@/lib/api/place-search";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
-import {
-  ERROR_BOX_CLASS,
-  INPUT_CLASS,
-  SHEET_BODY_CLASS,
-  SHEET_TITLE_CLASS,
-} from "@/lib/ui-classes";
+import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn, errMsg } from "@/lib/utils";
 
-import { PlaceActionRow } from "./PlaceActionRow";
+import { BAR } from "./header-classes";
+import { SearchBar } from "./SearchBar";
 import { predictionOnMesita } from "./search-pins";
 import { newSessionToken } from "./search-utils";
 
 // ADD A PLACE (Pato, MESITA-2902: "open a new modal and write a searchbar of
 // the place to add, and actually show the results … and click the create new
 // profile"). The carousel's Add card opens this sheet — Home's location
-// picker pattern (LocalSheet): a focused field, Google's names (`deep`:
-// Autocomplete + Text Search, MESITA-2896), and one button a row. A place
-// not on Mesita says Generate: the Generate dialog confirms, calls
+// picker pattern (LocalSheet): a focused field and Google's names (`deep`:
+// Autocomplete + Text Search, MESITA-2896). A tap on a row is the whole
+// action (MESITA-5203): a place not on Mesita opens the Generate dialog,
+// which confirms (and charges, MESITA-5180), calls
 // consumer-web-create-place (get-or-create, MESITA-2298) and opens the
-// profile. A place Mesita already holds says Open. Areas
-// (Locations) are not places, so they never list here. Generate (was Create
-// profile) asks first in SearchClient's Generate dialog (MESITA-2935).
+// profile; a place Mesita already holds opens. Areas (Locations) are not
+// places, so they never list here.
 
 const MIN_QUERY = 2;
 const SEARCH_DELAY_MS = 400;
@@ -113,92 +109,129 @@ export function AddPlaceSheet({
 
   const typing = trimmed.length >= MIN_QUERY;
 
+  // CLEANER (Pato, 2026-11-29, MESITA-5203: "that looks like sad shit"):
+  // the header already says Add a place, so no second title; Screen pads
+  // the body, so no second inset; the field is Pay's grey 48px pill.
   return (
-      <div className={SHEET_BODY_CLASS} data-search-add-sheet>
-        <h2 className={SHEET_TITLE_CLASS}>Add a place</h2>
-        <p className="text-muted-foreground mt-1 text-sm">
-          {price
-            ? `Find it on Google. If it isn't on Mesita yet, add it for ${price}.`
-            : "Find it on Google. If it isn't on Mesita yet, add it."}
-        </p>
-        <label className="relative mt-4 block">
-          <Search
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
-            aria-hidden
-          />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => change(e.target.value)}
-            placeholder="Search a restaurant, café, bar…"
-            aria-label="Search a place to add"
-            enterKeyHint="search"
-            autoCapitalize="none"
-            autoCorrect="off"
-            autoComplete="off"
-            spellCheck={false}
-            className={cn(INPUT_CLASS, "pr-10 pl-9")}
-            data-search-add-input
-          />
-          {query ? (
-            <button
-              type="button"
-              onClick={() => change("")}
-              aria-label="Clear"
-              className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full"
-            >
-              <X className="h-4 w-4" aria-hidden />
-            </button>
-          ) : null}
-        </label>
-
-        {error ? <p className={cn(ERROR_BOX_CLASS, "mt-3")}>{error}</p> : null}
-
-        {typing ? (
-          <ul
-            role="list"
-            aria-label="Places on Google"
-            aria-busy={searching}
-            className="divide-border mt-2 divide-y"
-            data-search-add-results
-          >
-            {results.map((row) => {
-              const onMesita = predictionOnMesita(row);
-              return (
-                <li key={row.mesitaId ?? row.placeId}>
-                  <PlaceActionRow
-                    mark={
-                      <MapPin
-                        className="text-fact-closed h-5 w-5"
-                        strokeWidth={2.25}
-                        aria-hidden
-                      />
-                    }
-                    title={row.mainText}
-                    subtitle={row.secondaryText}
-                    action={{ onMesita, onClick: () => pick(row), price }}
-                  />
-                </li>
-              );
-            })}
-            {results.length === 0 ? (
-              <li className="text-muted-foreground flex items-center gap-2 py-3 text-sm">
-                {searching ? (
-                  <>
-                    <Spinner size="sm" label="Searching Google" />
-                    Searching Google…
-                  </>
-                ) : error ? null : (
-                  "No places on Google match that."
-                )}
-              </li>
-            ) : null}
-          </ul>
-        ) : (
-          <p className="text-muted-foreground mt-4 text-sm">
-            Type at least two letters.
-          </p>
-        )}
+    <div className="flex min-h-0 flex-1 flex-col" data-search-add-sheet>
+      <div className={cn(BAR, "h-12 w-full")}>
+        <SearchBar
+          query={query}
+          showClear={query.length > 0}
+          onQueryChange={change}
+          onClear={() => change("")}
+          placeholder="Search a restaurant, café, bar…"
+          label="Search a place to add"
+          inputRef={inputRef}
+        />
       </div>
+
+      {error ? <p className={cn(ERROR_BOX_CLASS, "mt-3")}>{error}</p> : null}
+
+      {typing ? (
+        <ul
+          role="list"
+          aria-label="Places on Google"
+          aria-busy={searching}
+          className="divide-border mt-2 divide-y"
+          data-search-add-results
+        >
+          {results.map((row) => {
+            const onMesita = predictionOnMesita(row);
+            return (
+              <li key={row.mesitaId ?? row.placeId}>
+                <AddPlaceRow
+                  row={row}
+                  onMesita={onMesita}
+                  price={price}
+                  onClick={() => pick(row)}
+                />
+              </li>
+            );
+          })}
+          {results.length === 0 ? (
+            <li className="text-muted-foreground flex items-center gap-2 py-3 text-sm">
+              {searching ? (
+                <>
+                  <Spinner size="sm" label="Searching Google" />
+                  Searching Google…
+                </>
+              ) : error ? null : (
+                "No places on Google match that."
+              )}
+            </li>
+          ) : null}
+        </ul>
+      ) : (
+        <EmptyState
+          icon={MapPin}
+          title="Find any place on Google"
+          description={
+            price
+              ? `Not on Mesita yet? Add it for ${price}.`
+              : "Not on Mesita yet? Add it."
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+// ONE TAP A ROW (Pato, MESITA-5203: "just by clicking the place is enough.
+// not the buttons"): the whole row is the button. A place Mesita holds opens
+// (black pin); a Google-only one opens the add confirm (red pin), its price
+// in quiet text instead of the old "Add · US$1" pill.
+function AddPlaceRow({
+  row,
+  onMesita,
+  price,
+  onClick,
+}: {
+  row: PlacePrediction;
+  onMesita: boolean;
+  price: string | null;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={
+        onMesita
+          ? `Open ${row.mainText}`
+          : `Add ${row.mainText} to Mesita${price ? ` for ${price}` : ""}`
+      }
+      className="hover:bg-muted/60 active:bg-muted -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-3 text-left transition"
+      data-search-add-row={onMesita ? "open" : "add"}
+    >
+      <MapPin
+        className={cn(
+          "h-5 w-5 shrink-0",
+          onMesita ? "text-foreground" : "text-fact-closed",
+        )}
+        strokeWidth={2.25}
+        aria-hidden
+      />
+      <span className="min-w-0 flex-1">
+        <span className="text-foreground block truncate text-sm font-semibold">
+          {row.mainText}
+        </span>
+        {row.secondaryText ? (
+          <span className="text-muted-foreground block truncate text-xs">
+            {row.secondaryText}
+          </span>
+        ) : null}
+      </span>
+      {!onMesita && price ? (
+        <span className="text-muted-foreground shrink-0 text-xs font-semibold">
+          {price}
+        </span>
+      ) : null}
+      <ChevronRight
+        className="text-muted-foreground h-4 w-4 shrink-0"
+        strokeWidth={2}
+        aria-hidden
+      />
+    </button>
   );
 }

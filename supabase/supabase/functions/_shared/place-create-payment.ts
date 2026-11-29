@@ -263,6 +263,12 @@ export function sessionExpiresSec(row: Pick<PlaceCreateRow, "created_at">): numb
 export const checkoutKey = (rowId: string) => `place-create-checkout-${rowId}`;
 export const refundKey = (rowId: string) => `place-create-refund-${rowId}`;
 
+/** The line's picture on Stripe's page (Pato, 2026-11-29, MESITA-5203: "add
+ *  a color or image or something"): Mesita's app icon, a PNG mesita.ai
+ *  serves. Not the place's Google photo: Google wants its author shown next
+ *  to it, and Stripe's line has no room for that. */
+export const PLACE_CREATE_CHECKOUT_IMAGE = "https://mesita.ai/apple-icon";
+
 export function placeCreateCheckoutParams(args: {
   customer: string;
   row: PlaceCreateRow;
@@ -290,7 +296,7 @@ export function placeCreateCheckoutParams(args: {
       price_data: {
         currency: PLACE_CREATE_CURRENCY,
         unit_amount: toStripeAmount(row.amount_cents, PLACE_CREATE_CURRENCY),
-        product_data: { name: checkoutLineName(row.name) },
+        product_data: { name: checkoutLineName(row.name), images: [PLACE_CREATE_CHECKOUT_IMAGE] },
       },
     }],
     payment_intent_data: { metadata },
