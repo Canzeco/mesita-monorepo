@@ -49,13 +49,15 @@ function scoreNumber(n: number | null | undefined): string {
  * `general.showScores`) turns it off without a deploy.
  * TO REMOVE: delete this, its one use and the `showScores` prop.
  */
-/** A lane key's name on the tag (MESITA-4517; four lanes since
- *  MESITA-5176). */
+/** A lane key's name on the tag (MESITA-4517; seven lanes since
+ *  MESITA-5202). */
 const LANE_NAMES: Record<string, string> = {
   nearby: "Nearby",
   popular: "Popular",
-  nearbyPremier: "Near Premier",
-  popularPremier: "Pop Premier",
+  nearbyPremier: "Near Inorganic",
+  popularPremier: "Pop Inorganic",
+  map: "Map",
+  mapPremier: "Map Inorganic",
   premier: "Premier",
 };
 
@@ -77,7 +79,7 @@ function ScoreLabel({
       : ordinal(rank.shown)
     : null;
   const rows: Array<[string, string]> = [
-    ["Lane", (lane && LANE_NAMES[lane]) || (ad ? "Premier" : "Organic")],
+    ["Lane", (lane && LANE_NAMES[lane]) || (ad ? "Inorganic" : "Organic")],
     // Popularity = Google × the Foursquare boost (MESITA-4515, MESITA-4517).
     // The row shows only our boost, not Foursquare's raw 0–1 score (Pato,
     // MESITA-4692: "show boost implicit").

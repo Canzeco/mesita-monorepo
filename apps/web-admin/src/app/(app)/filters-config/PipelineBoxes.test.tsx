@@ -54,12 +54,16 @@ describe("the How places are ranked card draws the runtime model (MESITA-2338)",
 describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-5151)", () => {
   it("Lanes offers no field the server forces and no batch (C1, L-1)", () => {
     const html = render(<LanesBox {...seed} />);
-    // Nearby Organic and Popular Organic × 4 (half, distance, Google,
-    // Foursquare), Nearby Premier and Popular Premier × 5 (+ Premier), Pay
-    // × 6 (+ Offers): Prepay and Pay Bill are one list (MESITA-5172).
-    // Batches are in Feeds. Four lanes since MESITA-5176.
-    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 6);
-    for (const name of [">Nearby Organic<", ">Nearby Premier<", ">Popular Organic<", ">Popular Premier<", ">Pay<", "Prepay and Pay Bill", "½ at 0.5 km", ">Lane<"]) {
+    // Nearby and Popular Organic × 4 (half, distance, Google, Foursquare),
+    // Nearby and Popular Inorganic × 5 (+ Premier), Map Organic × 2 and Map
+    // Inorganic × 3 (no distance on the Map), Paypage Inorganic × 6
+    // (+ Offers). Batches are in Feeds. Seven lanes since MESITA-5202.
+    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 2 + 3 + 6);
+    for (const name of [
+      ">Nearby Organic<", ">Nearby Inorganic<", ">Popular Organic<", ">Popular Inorganic<",
+      ">Map Organic<", ">Map Inorganic<", ">Paypage Inorganic<", "Prepay and Pay Bill", "½ at 0.5 km",
+      "No distance on the Map", ">Lane<",
+    ]) {
       expect(html).toContain(name);
     }
     expect(html).not.toContain(">Batch<");
@@ -69,12 +73,12 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
 
   it("Feeds is one card: the round's numbers in one line, a first-screen strip per feed, no Pay or Prepay row (MESITA-5172)", () => {
     const html = render(<FeedsBox {...seed} />);
-    // 4 lane rounds + the gap between ads + 2 Home temperatures (no Home
-    // Family since MESITA-5181).
-    expect(html.match(/<input/g)?.length).toBe(4 + 1 + 2);
+    // 6 lane rounds (the Map's own two since MESITA-5202) + the gap between
+    // ads + 2 Home temperatures (no Home Family since MESITA-5181).
+    expect(html.match(/<input/g)?.length).toBe(6 + 1 + 2);
     for (const name of [
       "Each round", "place between ads", "Home Nearby", "Home Popular", ">Map<",
-      "Nearby Organic + Nearby Premier", "Popular Organic + Popular Premier · no distance", "20 · 10 ads",
+      "Nearby Organic + Nearby Inorganic", "Map Organic + Map Inorganic · no distance", "20 · 10 ads",
       'aria-label="First screen: 10 Nearby, 10 ads"',
     ]) {
       expect(html).toContain(name);

@@ -1,18 +1,18 @@
-// Discovery's feeds (MESITA-5151; four lanes since MESITA-5176, Pato
-// 2026-11-29: "Nearby Organic, Nearby Premier, Popular Organic, Popular
-// Premier").
+// Discovery's feeds (MESITA-5151; seven lanes since MESITA-5202, Pato
+// 2026-11-29: "Nearby Organic, Nearby Inorganic, Popular Organic, Popular
+// Inorganic, Map Organic, Map Inorganic, Paypage Inorganic").
 //
 // A LANE is one recipe row: the numbers in one score (discovery-config.ts
-// `params.recipes`). There are four: Nearby and Popular (organic, keys
-// `nearby` and `popular`) and Nearby Premier and Popular Premier
-// (inorganic, the ad slots). A FEED is what a guest sees: its organic lane
+// `params.recipes`). Each feed has its own pair: Nearby, Popular and Map
+// Organic (keys `nearby`, `popular`, `map`) and their Inorganic lanes, the
+// ad slots (keys `nearbyPremier`, `popularPremier`, `mapPremier`). A FEED is what a guest sees: its organic lane
 // and its Premier lane woven by their batches (`weaveLanes`,
 // pipeline-signals.ts). Home's top bar picks Nearby or Popular; a family
 // chip under it narrows that feed to the family. Home Family is gone
 // (MESITA-5181, Pato: "remove older"). The Map ranks
-// Popular and Popular Premier with no Proximity:
-// distance is its screen circle, never its score. Pay and Prepay are lanes
-// but not feeds: nothing weaves them.
+// Map Organic and Map Inorganic with no Proximity:
+// distance is its screen circle, never its score. Paypage Inorganic (`pay`)
+// is a lane but not a feed: nothing weaves it.
 //
 // No imports on purpose: the admin keeps a plain twin
 // (apps/web-admin/src/app/(app)/filters-config/discovery-feeds.ts) and
@@ -36,7 +36,7 @@ export type Feed = {
 export const FEEDS: Record<FeedKey, Feed> = {
   nearby: { name: "Home Nearby", organic: ["nearby"], inorganic: "nearbyPremier", distance: true },
   popular: { name: "Home Popular", organic: ["popular"], inorganic: "popularPremier", distance: true },
-  map: { name: "Map", organic: ["popular"], inorganic: "popularPremier", distance: false },
+  map: { name: "Map", organic: ["map"], inorganic: "mapPremier", distance: false },
 };
 
 /** One organic lane's share of a round in a feed of `lanes` organic lanes:
