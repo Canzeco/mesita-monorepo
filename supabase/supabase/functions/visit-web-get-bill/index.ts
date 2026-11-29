@@ -7,7 +7,9 @@
 // Body: { bill_id, place_id, staff_token }
 // Response: { ok: true, bill: { id, state, version, currency, bill_cents, tip_cents,
 //             credit_cents, outside_bill_cents, outside_cents,
-//             expires_at, test_mode, waiter_ready, took_cents, left_by }, place: { id, name }, guest_photo, guest_name, guest_age, guest_sex }
+//             expires_at, deadline_at, test_mode, waiter_ready, took_cents, left_by, ended_by },
+//             place: { id, name }, guest_photo, guest_name, guest_age, guest_sex, server_time }
+//   deadline_at / ended_by (MESITA-5236): the ticket's 10-minute clock and who ended it.
 //   403 staff_code_needed · 404 gone
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -15,7 +17,7 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/http.ts
 import { openRequest } from "../_shared/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
-import { billState, billStaff, readBill, readBillAttempt, seeBill, staffBillView } from "../_shared/pay-bill.ts";
+import { billStaff, readBill, readBillAttempt, seeBill, staffBillView } from "../_shared/pay-bill.ts";
 
 serveJson("visit-web-get-bill", async (req) => {
   const ctx = openRequest(req);
@@ -32,7 +34,8 @@ serveJson("visit-web-get-bill", async (req) => {
     let bill = await readBill(admin, body.bill_id);
     if (!bill || bill.place_id !== staff.placeId) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
     // MESITA-5230: this poll is the waiter being here; a guest gone a minute ends it.
-    if (["open", "sent", "accepted"].includes(billState(bill, await readBillAttempt(admin, bill), Date.now()))) bill = await seeBill(admin, bill, "waiter");
+    // MESITA-5236: and a ticket past its clock ends here too.
+    if (!bill.ended_by && !bill.left_by && ["open", "sent", "declined", "accepted"].includes(bill.status)) bill = await seeBill(admin, bill, "waiter");
     const [attempt, placeRes, guest] = await Promise.all([
       readBillAttempt(admin, bill),
       readVoucherPlace(admin, bill.place_id),
@@ -43,6 +46,7 @@ serveJson("visit-web-get-bill", async (req) => {
     const photo = g?.avatar_url ?? null;
     return json({
       ok: true,
+      server_time: new Date().toISOString(),
       bill: staffBillView(bill, attempt, Date.now()),
       place: { id: bill.place_id, name: placeRes.place?.name ?? null },
       guest_photo: typeof photo === "string" && photo.startsWith("https://") ? photo : null,

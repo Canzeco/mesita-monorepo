@@ -27,7 +27,7 @@ export const WAITER_STEPS = ["Code", "Bill", "Payment", "Receipt"] as const;
 export type WaiterStep = (typeof WAITER_STEPS)[number];
 
 /** Where the waiter is; a picture, not buttons. */
-export function WaiterSteps({ at, onBack, busy }: { at: WaiterStep; onBack?: () => void; busy?: boolean }) {
+export function WaiterSteps({ at, onBack, busy, end }: { at: WaiterStep; onBack?: () => void; busy?: boolean; end?: React.ReactNode }) {
   const steps = WAITER_STEPS;
   return (
     <div className="wp-head">
@@ -43,6 +43,8 @@ export function WaiterSteps({ at, onBack, busy }: { at: WaiterStep; onBack?: () 
           </li>
         ))}
       </ol>
+      {/* The ticket's ✕ (MESITA-5236). */}
+      {end}
     </div>
   );
 }
@@ -56,6 +58,8 @@ function Keypad({ onKey, dot, onEnter }: { onKey: (k: Key) => void; dot?: boolea
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      // A dialog over the page (the ✕'s confirm, Why) takes the keys.
+      if (document.querySelector('[aria-modal="true"]')) return;
       if (/^\d$/.test(e.key)) latest.current.onKey(e.key as Key);
       else if (e.key === "." && dot) latest.current.onKey(".");
       else if (e.key === "Backspace") latest.current.onKey("back");
@@ -138,12 +142,15 @@ export function CodeEntry({ busy, error, label, onCode }: { busy: boolean; error
 }
 
 /** Whose QR it is, before the bill is typed. */
-export function GuestCheck({ name, photo, age, sex, busy, error, onYes, onNo }: { name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null; busy: boolean; error: string | null; onYes: () => void; onNo: () => void }) {
+export function GuestCheck({ name, photo, age, sex, busy, error, onYes, onNo, timer, cancel }: { name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null; busy: boolean; error: string | null; onYes: () => void; onNo: () => void; timer?: React.ReactNode; cancel?: React.ReactNode }) {
   return (
     <main className="wp" data-bill="guest">
-      <WaiterSteps at="Code" />
+      <WaiterSteps at="Code" end={cancel} />
       <div className="wp-body">
-        <h1 className="wp-title">Is this your guest?</h1>
+        <div className="wp-titlerow">
+          <h1 className="wp-title">Is this your guest?</h1>
+          {timer}
+        </div>
         <span className="wp-face" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {photo ? <img src={photo} alt="" /> : (name ?? "?").slice(0, 1).toUpperCase()}
@@ -177,10 +184,15 @@ export type BillEntryProps = {
   /** Every key, for the guest's screen (MESITA-4883). */
   onTyping?: (billCents: number, tipCents: number, step: "bill" | "tip") => void;
   onSend: (billCents: number, tipCents: number) => void;
+  /** Back only navigates: the ticket stays live. */
   onLeave?: () => void;
+  /** MESITA-5236: the ticket's timer, beside the title from the first key,
+   *  and its ✕ in the step bar. */
+  timer?: React.ReactNode;
+  cancel?: React.ReactNode;
 };
 
-export function BillEntry({ start, busy, error, top, onTyping, onSend, onLeave }: BillEntryProps) {
+export function BillEntry({ start, busy, error, top, onTyping, onSend, onLeave, timer, cancel }: BillEntryProps) {
   const [step, setStep] = useState(0);
   const [bill, setBill] = useState(start?.bill ? amountText(start.bill) : "");
   // A tip is a picked percent, which follows the bill, or typed.
@@ -215,10 +227,13 @@ export function BillEntry({ start, busy, error, top, onTyping, onSend, onLeave }
 
   return (
     <main className="wp" data-bill="type" data-step={step === 0 ? "bill" : "tip"}>
-      <WaiterSteps at="Bill" busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} />
+      <WaiterSteps at="Bill" busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} end={cancel} />
       {top}
       <div className="wp-body">
-        <h1 className="wp-title">{step === 0 ? "How much is the bill?" : "Tip? Ask the guest"}</h1>
+        <div className="wp-titlerow">
+          <h1 className="wp-title">{step === 0 ? "How much is the bill?" : "Tip? Ask the guest"}</h1>
+          {timer}
+        </div>
         {step === 0 ? (
           <>
             <Amount text={bill} label="Bill" />

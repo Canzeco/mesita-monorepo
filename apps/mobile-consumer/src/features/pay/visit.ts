@@ -23,14 +23,66 @@ export type GuestBill = {
   tookCents: number | null;
   /** MESITA-5230: the side that left mid-handshake. */
   leftBy: "guest" | "waiter" | null;
+  /** MESITA-5236: the ticket's one clock (created + 10 min), and who ended it. */
+  deadlineAt: string;
+  endedBy: "guest" | "waiter" | "timer" | null;
+  notMine: boolean;
   place: { id: string | null; name: string | null; photo: string | null };
   quote: BillQuote | null;
 };
 
-export type CodePhase = "closed" | "writing" | "qr" | "over" | "confirming" | "paid" | "accepted" | "sent";
+export type CodePhase = "closed" | "writing" | "qr" | "over" | "declined" | "confirming" | "paid" | "accepted" | "sent";
 
 export function needsGuest(bill: GuestBill | null): bill is GuestBill {
   return !!bill && (bill.state === "sent" || bill.state === "accepted" || bill.state === "confirming");
+}
+
+// THE TEN-MINUTE TICKET (MESITA-5236), the web's pay-bill.ts helpers.
+
+/** Still running: the clock counts and a poll can end it. */
+export function isLive(bill: GuestBill | null): bill is GuestBill {
+  return !!bill && (bill.state === "open" || bill.state === "sent" || bill.state === "declined" || bill.state === "accepted" || bill.state === "confirming");
+}
+
+/** The guest's ✕ works: every live state but a payment going through. */
+export function canCancel(bill: GuestBill | null): bill is GuestBill {
+  return !!bill && (bill.state === "open" || bill.state === "sent" || bill.state === "declined" || bill.state === "accepted");
+}
+
+/** Over unpaid: the server keeps returning it until the waiter sends a newer one. */
+export function isEnded(bill: GuestBill | null): bill is GuestBill {
+  return !!bill && (bill.state === "cancelled" || bill.state === "expired");
+}
+
+/** The ended ticket's one line. */
+export function endedLine(bill: Pick<GuestBill, "state" | "endedBy" | "leftBy" | "notMine">): string {
+  if (bill.endedBy === "guest") return "You cancelled";
+  if (bill.endedBy === "waiter") return "Your waiter cancelled";
+  if (bill.endedBy === "timer" || bill.state === "expired") return "Time ran out";
+  if (bill.leftBy === "waiter") return "Your waiter left";
+  if (bill.leftBy === "guest") return "You left this screen";
+  if (bill.notMine) return "Not your bill";
+  return "This ticket was closed";
+}
+
+/** The server's clock minus this phone's, at a read; null without one. */
+export function clockSkew(serverTime: string | null, readAtMs: number): number | null {
+  const t = serverTime ? Date.parse(serverTime) : NaN;
+  return Number.isFinite(t) ? t - readAtMs : null;
+}
+
+/** The ticket's small line: "9:41 left"; under a minute on the Bill and
+ *  Payment steps "0:45 left · pay before it ends" (amber); at 0 "Ending…"
+ *  until the server answers, "Ending… check your connection" 5 s on. */
+export function ticketClock(deadlineAt: string, skewMs: number, nowMs: number, state: string): { text: string; warn: boolean; ending: boolean } | null {
+  const end = Date.parse(deadlineAt);
+  if (!Number.isFinite(end)) return null;
+  const leftMs = end - (nowMs + skewMs);
+  if (leftMs <= 0) return { text: leftMs <= -5000 ? "Ending… check your connection" : "Ending…", warn: false, ending: true };
+  const secs = Math.ceil(leftMs / 1000);
+  const shown = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  const warn = secs < 60 && (state === "sent" || state === "accepted");
+  return { text: warn ? `${shown} left · pay before it ends` : `${shown} left`, warn, ending: false };
 }
 
 export function codePhase(input: {
@@ -46,7 +98,9 @@ export function codePhase(input: {
   const writing = !rescan && (!bill || bill.state === "open") && !input.hideWriting && typing !== null;
   if (writing) return "writing";
   if (!bill || bill.state === "open" || rescan) return "qr";
-  if (bill.state === "cancelled" || bill.state === "expired" || bill.state === "declined" || !bill.quote) return "over";
+  // Declined is live (MESITA-5236): the guest waits for the waiter's fix.
+  if (bill.state === "declined") return "declined";
+  if (bill.state === "cancelled" || bill.state === "expired" || !bill.quote) return "over";
   if (bill.state === "confirming") return "confirming";
   if (bill.state === "paid") return "paid";
   if (bill.state === "accepted") return "accepted";

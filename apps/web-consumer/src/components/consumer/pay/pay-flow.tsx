@@ -110,7 +110,7 @@ export function PayTitle({ title, back = false }: { title: string; back?: boolea
  *  step's: ← (only where it steps back), the question at the left in 20px
  *  semibold, a 44px ✕ at the right, a hairline under. One component so the
  *  sheet and the page read as one ticket. */
-export function TicketHeader({ title, onBack, onClose, closeLabel = "Close" }: { title: string; onBack?: () => void; onClose?: () => void; closeLabel?: string }) {
+export function TicketHeader({ title, onBack, onClose, closeLabel = "Close", closeDisabled = false }: { title: string; onBack?: () => void; onClose?: () => void; closeLabel?: string; closeDisabled?: boolean }) {
   return (
     <div className={cn("border-border bg-card flex min-h-[3.75rem] shrink-0 items-center gap-1 border-b py-2 pr-3", onBack ? "pl-2" : "pl-5")} data-pay-head>
       {onBack ? (
@@ -120,7 +120,7 @@ export function TicketHeader({ title, onBack, onClose, closeLabel = "Close" }: {
       ) : null}
       <h1 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">{title}</h1>
       {onClose ? (
-        <button type="button" onClick={onClose} aria-label={closeLabel} className="hover:bg-muted flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition" data-pay-close>
+        <button type="button" onClick={onClose} aria-label={closeLabel} disabled={closeDisabled} className="hover:bg-muted flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition disabled:opacity-50" data-pay-close>
           <X className="h-6 w-6" strokeWidth={2.25} aria-hidden />
         </button>
       ) : null}

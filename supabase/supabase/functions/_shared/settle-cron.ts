@@ -28,6 +28,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { cancelReleasedHolds, settlePayment } from "./settle-payment.ts";
 import { sweepGuestAttempts } from "./guest-attempt.ts";
+import { sweepBills } from "./pay-bill.ts";
 import { availableAtFor, type OpenPurchase, settlePurchase } from "./wallet.ts";
 import { type StripeCall, StripeError } from "./stripe.ts";
 import { errorMessage } from "./errors.ts";
@@ -242,6 +243,16 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
     if (holds > 0) console.log("[settle-cron] holds_cancelled", JSON.stringify({ count: holds }));
   } catch (err) {
     console.error("[settle-cron] holds_cancel", errorMessage(err));
+  }
+
+  // MESITA-5236: a visit ticket past its ten minutes ends here when no phone
+  // is left to end it: its hold comes back and the guest is told. Before the
+  // attempt sweep, so the bill records who ended it.
+  try {
+    const swept = await sweepBills(deps.admin, deps.livemode, deps.now());
+    if (swept.ended + swept.failed > 0) console.log("[settle-cron] bills_ended", JSON.stringify(swept));
+  } catch (err) {
+    console.error("[settle-cron] bills_sweep", errorMessage(err));
   }
 
   // MESITA-4524: every guest pay ticket ends. Past its window it is let go

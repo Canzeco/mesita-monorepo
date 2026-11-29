@@ -1550,3 +1550,29 @@ button.why-x {
 [data-bill="handshake"] button.hs-go {
   margin: 8px 0;
 }
+
+/* The ticket's clock and its ✕ (MESITA-5236): the clock beside the title, the
+   ✕ at the end of the step bar; under a minute the clock takes .hs-warn. */
+.wp-titlerow {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.wp-timer {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tk-who .wp-timer {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.tc-card {
+  padding: 20px;
+}

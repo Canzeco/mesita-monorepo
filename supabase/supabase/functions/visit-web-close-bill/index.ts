@@ -5,7 +5,8 @@
 //   receive    pay_bill_receive, on the version on screen: closes the bill when
 //              the guest already paid, waits for them when not
 //   unreceive  takes that tap back, until the guest pays
-//   cancel     until both sides tapped
+//   cancel     the waiter's ✕ (MESITA-5236): ends the ticket for both sides
+//              in any live state, before Send too, through endTicket
 //   received   an open page from before the handshake: accepted bills only
 //
 // Body: { bill_id, place_id, staff_token, action: receive | unreceive | cancel |
@@ -13,15 +14,16 @@
 // Response: { ok: true, outcome: paid | ready | undone | cancelled | received |
 //             already | confirming }
 //   400 bad_request · 403 staff_code_needed | forbidden · 404 gone ·
-//   409 stale (+version) | accepted | not_accepted | expired | already_final | charging
+//   409 stale (+version) | accepted | not_accepted | expired | ended | paid |
+//   confirming | already_final · 503 try_again
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/http.ts";
 import { openRequest } from "../_shared/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { callTabRpc } from "../_shared/tab.ts";
-import { confirmAttempt, endAttempt } from "../_shared/guest-attempt.ts";
-import { billRefusal, billStaff, readBill, readBillAttempt } from "../_shared/pay-bill.ts";
+import { confirmAttempt } from "../_shared/guest-attempt.ts";
+import { billRefusal, billStaff, endTicket, readBill, readBillAttempt } from "../_shared/pay-bill.ts";
 
 serveJson("visit-web-close-bill", async (req) => {
   const ctx = openRequest(req);
@@ -76,11 +78,9 @@ serveJson("visit-web-close-bill", async (req) => {
       return json({ ok: true, outcome: r.outcome });
     }
 
-    let r: Record<string, unknown> = await callTabRpc(admin, "pay_bill_cancel", { p_bill_id: bill.id, p_place_id: staff.placeId });
-    if (r.code === "accepted" && typeof r.attempt_id === "string") {
-      const out = await endAttempt(admin, null, r.attempt_id, "rejected", { placeId: staff.placeId, source: "visit-web-close-bill" });
-      r = out.ok ? { ok: true } : { ok: false, code: out.code };
-    }
+    // No card pays a bill (MESITA-4708): no Stripe here.
+    const out = await endTicket(admin, null, bill, "waiter", { placeId: staff.placeId });
+    const r: Record<string, unknown> = out.ok ? { ok: true } : { ok: false, code: out.code, tab_id: out.tabId ?? null };
     log(r.ok === true ? "cancelled" : r.code);
     if (r.ok !== true) {
       const refusal = billRefusal(r);

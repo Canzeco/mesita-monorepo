@@ -31,7 +31,7 @@ function outcome(value: string | null): string {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type NoticeView = { reservationId: string } | { placeId: string };
+export type NoticeView = { reservationId: string } | { placeId: string } | { payCode: true };
 
 function routeId(payload: Record<string, unknown> | null, key: string): string | null {
   const value = text(payload, key);
@@ -49,11 +49,11 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
     return { place, sentence: `· ${line}.`, view: placeId ? { placeId } : null };
   }
   if (kind === "ticket_ended") {
-    // MESITA-5230: a pay handshake one side left.
-    const line = text(payload, "left") === "guest"
-      ? "Your ticket ended because you left before paying. Nothing was charged"
-      : "Your ticket ended because the waiter left before it was paid. Nothing was charged";
-    return { place, sentence: `· ${line}.`, view: null };
+    // MESITA-5236, the web's ticketEndedReason: "Your ticket at {place} ended:
+    // …". Rows from before it carry only `left`.
+    const ended = text(payload, "ended");
+    const why = ended === "waiter" ? "your waiter cancelled" : ended === "timer" ? "time ran out" : text(payload, "left") === "guest" ? "you left before paying" : "your waiter left";
+    return { place: `Your ticket at ${place}`, sentence: `ended: ${why}.`, view: { payCode: true } };
   }
   const reservationId = routeId(payload, "reservation_id");
   return { place, sentence: outcome(text(payload, "outcome")), view: reservationId ? { reservationId } : null };

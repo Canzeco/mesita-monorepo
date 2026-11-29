@@ -3,11 +3,15 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BillEntry, CodeEntry, GuestCheck } from "@/components/BillEntry";
+import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelConfirm, CancelX, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
 import { closeBill, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, sendBill, signIn, type Staff, typeBill, type Typing } from "@/lib/bill-api";
 
 // /pay/<token> — the waiter scanned a guest's Mesita QR: the Code first
 // (MESITA-4916): the place's 6 digits (MESITA-4904), the name where asked, then whose QR it is; then
-// Bill, Tip and Send bill. Nothing about the phone is kept.
+// Bill, Tip and Send bill. Nothing about the phone is kept. The ticket's
+// 10-minute clock starts at the code (MESITA-5236): from the first read the
+// page counts it and polls the ticket, and any ending opens the bill's own
+// screen, which says why and offers Send again.
 
 type Found = { billId: string; staff: Staff; version: number; name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null };
 
@@ -17,8 +21,11 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   const [start, setStart] = useState<{ bill: number; tip: number } | undefined>();
   const [view, setView] = useState<"code" | "guest" | "type" | "ended" | "closed">("code");
   const [found, setFound] = useState<Found | null>(null);
-  const [busy, setBusy] = useState<"code" | "send" | "no" | null>(null);
+  const [busy, setBusy] = useState<"code" | "send" | "no" | "cancel" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [clock, setClock] = useState<Clock | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const keepTicket = useCallback(() => setCancelling(false), []);
 
   // THE GUEST WATCHES IT BEING TYPED (MESITA-4887): every 250 ms when it
   // changed, every five while it did not, one call at a time.
@@ -56,11 +63,43 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     return () => clearInterval(id);
   }, [live, token]);
 
-  const go = (billId: string, staff: Staff) => {
+  const go = useCallback((billId: string, staff: Staff) => {
     keepBillStaff(billId, staff);
     keepBillDraft(billId, null);
     router.replace(`/bill/${billId}`);
-  };
+  }, [router]);
+
+  // THE TICKET LIVES (MESITA-5236): read every half second while the guest
+  // check and the keys are up, so a cancel or the clock shows within a second.
+  // A Send or a cancel in flight answers for itself.
+  const quiet = useRef(false);
+  useEffect(() => {
+    quiet.current = busy === "send" || busy === "cancel" || busy === "no";
+  }, [busy]);
+  const polled = view === "guest" || view === "type" ? found : null;
+  useEffect(() => {
+    if (!polled) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const loop = async () => {
+      if (document.visibilityState === "visible" && !quiet.current) {
+        const r = await getBill(polled.staff, polled.billId);
+        if (!alive) return;
+        if (r !== "failed" && !quiet.current) {
+          if ("refused" in r) return go(polled.billId, polled.staff);
+          const readAt = Date.now();
+          setClock((c) => clockOf(r.bill.deadline_at ?? r.bill.expires_at, r.server_time, readAt, c));
+          if (r.bill.state !== "open") return go(polled.billId, polled.staff);
+        }
+      }
+      if (alive) timer = setTimeout(() => void loop(), 500);
+    };
+    timer = setTimeout(() => void loop(), 500);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [polled, go]);
   const say = (r: "failed" | { error: string }) => {
     setError(r === "failed" ? "Couldn't reach Mesita. Tap again." : r.error);
     setBusy(null);
@@ -87,6 +126,8 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     if (opened === "failed" || "refused" in opened) return fail(opened);
     const now = await getBill(staff, opened.bill_id);
     if (now === "failed" || "refused" in now) return fail(now);
+    const readAt = Date.now();
+    setClock(clockOf(now.bill.deadline_at ?? now.bill.expires_at, now.server_time, readAt, null));
     setBusy(null);
     // A bill already sent, accepted or over: its own screen, never typed again.
     if (now.bill.state !== "open") {
@@ -105,7 +146,9 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     const bill_tip = { bill_cents: bill, tip_cents: tip };
     let at = found;
     let r = await sendBill(at.staff, { bill_id: at.billId, version: at.version, ...bill_tip });
-    // Typed past its 15 minutes: a new one, sent once. A cancelled one stays so.
+    // The old "expired" answer only: a new one, sent once. A ticket that
+    // ended (MESITA-5236, "ended") is never reopened silently: its screen
+    // says why, with Send again.
     if (r !== "failed" && "refused" in r && r.code === "expired") {
       const old = await getBill(at.staff, at.billId);
       if (old !== "failed" && !("refused" in old) && old.bill.state === "expired") {
@@ -122,7 +165,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     if ("refused" in r) {
       // Accepted, changed or over, or the code is needed again: the bill's own
       // screen says it.
-      if (["accepted", "stale", "expired", "gone", "staff_code_needed"].includes(r.code)) return go(at.billId, at.staff);
+      if (["accepted", "stale", "expired", "ended", "gone", "staff_code_needed"].includes(r.code)) return go(at.billId, at.staff);
       return say(r);
     }
     go(at.billId, at.staff);
@@ -138,6 +181,20 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     if ("refused" in r) return go(found.billId, found.staff);
     setBusy(null);
     setView("ended");
+  }
+
+  /** The ✕: ends the ticket for both sides; the bill's screen says so.
+   *  No answer in 5 s: back to the keys, "Couldn't cancel", ✕ enabled. */
+  async function cancelTicket() {
+    if (!found || busy) return;
+    setBusy("cancel");
+    setError(null);
+    const r = await withinMs(closeBill(found.staff, found.billId, "cancel"), CANCEL_WAIT_MS);
+    setBusy(null);
+    setCancelling(false);
+    if (r === "late" || r === "failed") return setError(CANCEL_FAILED);
+    // Cancelled, or paid, confirming, ended: the bill's own screen says which.
+    go(found.billId, found.staff);
   }
 
   // THREE WRONG CODES (Pato, MESITA-4898: "terminate the ticket due to many
@@ -158,8 +215,12 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       </main>
     );
   }
+  const timer = <TicketTimer clock={clock} />;
+  const cancelX = <CancelX disabled={busy !== null} onOpen={() => setCancelling(true)} />;
+  const confirm = <CancelConfirm open={cancelling} waiting={busy === "cancel"} onKeep={keepTicket} onCancel={() => void cancelTicket()} />;
   if (view === "guest" && found) {
     return (
+      <>
       <GuestCheck
         name={found.name}
         photo={found.photo}
@@ -173,7 +234,11 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
           setView("type");
         }}
         onNo={() => void no()}
+        timer={timer}
+        cancel={cancelX}
       />
+      {confirm}
+      </>
     );
   }
   if (view === "code") {
@@ -187,12 +252,17 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     );
   }
   return (
-    <BillEntry
-      start={start}
-      onTyping={onType}
-      busy={busy === "send"}
-      error={error}
-      onSend={(bill, tip) => void send(bill, tip)}
-    />
+    <>
+      <BillEntry
+        start={start}
+        onTyping={onType}
+        busy={busy === "send"}
+        error={error}
+        onSend={(bill, tip) => void send(bill, tip)}
+        timer={timer}
+        cancel={cancelX}
+      />
+      {confirm}
+    </>
   );
 }
