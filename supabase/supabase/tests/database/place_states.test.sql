@@ -5,13 +5,13 @@
 -- agreement itself (Cashback, loyalty_cards, no longer gates it);
 -- ending the contract turns Loyalty Cards and the
 -- vouchers off; and Loyalty Cards Off never stops a guest spending credit
--- they already hold (a credit-only bill still settles).
+-- they already hold (a credit-only payment still settles).
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(16);
+select plan(13);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3589'), ('00000000-0000-4000-8000-0000000b3589');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3589');
@@ -103,22 +103,6 @@ values ('00000000-0000-4000-8000-0000000d3589', '00000000-0000-4000-8000-0000000
 do $$ begin
   perform wallet_credit_purchase('00000000-0000-4000-8000-0000000d3589', 'pi_test_3589', now() - interval '1 minute', now() - interval '1 minute');
 end $$;
-
-create temp table t1 on commit drop as
-select pay_tab_open('00000000-0000-4000-8000-0000000a3589', '00000000-0000-4000-8000-000000013589',
-  repeat('a', 64), 'MXN', false) as r;
-select is(pay_tab_bill(repeat('a', 64), repeat('e', 64), true, 0, 15000, 0, 'T1', 'Ana')->>'outcome',
-  'billed', 'the waiter bills $150MX with no tip');
-
-create temp table p1 on commit drop as
-select pay_tab_open_parts((select (r->>'tab_id')::uuid from t1), '00000000-0000-4000-8000-0000000a3589', 1,
-  15000, 0, 0, 0, 0, gen_random_uuid(), null, 2) as r;
-select is((select r->>'status' from p1), 'paid',
-  'Loyalty Cards, Cash Payments and Mesita Payments all Off: a credit-only bill still settles');
-select is(
-  (select sum(amount_cents)::int from public.wallet_entries
-    where consumer_id = '00000000-0000-4000-8000-0000000a3589' and amount_cents > 0),
-  22000, 'and no new credit is born from it: only the $220MX bought');
 
 -- The waiter's code path: a credit-only payment with every switch off.
 select is(

@@ -1,43 +1,12 @@
-// MESITA-3562 — Pay at the table: the doors' money and auth rules that live
-// in TypeScript (the ledger's are pgTAP's, pay_tabs.test.sql).
+// Pay at the table: the refusals, the RPC errors and the guest's read of a tab
+// that live doors still use (MESITA-5239 removed the guest-led tab doors).
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { callTabRpc, effectiveStatus, guestTabView, guestRefusal, readGuestPayBody, hashTabStaffKey, hashTabToken, readBillBody, readCashBody, readSplitBody, readSplitTabBody, rpcRefusal, tableView, type TabPartRow, type TabRow, tabMoney } from "./tab.ts";
+import { callTabRpc, effectiveStatus, guestTabView, guestRefusal, hashTabToken, rpcRefusal, tableView, type TabPartRow, type TabRow, tabMoney } from "./tab.ts";
 
 const TOKEN = "AbCdEfGhIjKlMnOpQrStUv";
 const TAB = "00000000-0000-4000-8000-000000003562";
 const REQ = "00000000-0000-4000-8000-0000000a3562";
-
-Deno.test("Received needs staff: the guest's QR token alone is refused", () => {
-  const r = readCashBody({ token: TOKEN });
-  assertEquals(r.ok ? null : [r.status, r.code], [403, "staff_only"]);
-  assertEquals(readCashBody({ token: TOKEN, staff_token: "s1.x" }).ok, true);
-});
-
-Deno.test("billing needs staff and the version the screen read", () => {
-  const noKey = readBillBody({ token: TOKEN, bill_cents: 30000, bill_version: 0 });
-  assertEquals(noKey.ok ? null : noKey.code, "staff_only");
-  const noVersion = readBillBody({ token: TOKEN, place_code: "123456", bill_cents: 30000 });
-  assertEquals(noVersion.ok ? null : noVersion.code, "bad_request");
-  const zero = readBillBody({ token: TOKEN, place_code: "123456", bill_cents: 0, bill_version: 0 });
-  assertEquals(zero.ok ? null : zero.code, "amount_required");
-  const ok = readBillBody({ token: TOKEN, place_code: "123456", bill_cents: 30000, tip_cents: 4500, bill_version: 0, waiter_name: "  Ana " });
-  assertEquals(ok.ok ? [ok.input.billCents, ok.input.tipCents, ok.input.waiterName] : null, [30000, 4500, "Ana"]);
-});
-
-Deno.test("the split: whole centavos, never a credit tip", () => {
-  const base = { tab_id: TAB, request_id: REQ, bill_version: 1, credit_cents: 1000, cash_bill_cents: 2000, cash_tip_cents: 300 };
-  const ok = readSplitBody(base);
-  assertEquals(ok.ok ? [ok.input.creditCents, ok.input.cashBillCents, ok.input.cashTipCents] : null, [1000, 2000, 300]);
-  const creditTip = readSplitBody({ ...base, credit_tip_cents: 100 });
-  assertEquals(creditTip.ok ? null : creditTip.code, "tip_by_credit");
-  const negative = readSplitBody({ ...base, cash_bill_cents: -1 });
-  assertEquals(negative.ok ? null : negative.code, "parts");
-  const fractional = readSplitBody({ ...base, credit_cents: 10.5 });
-  assertEquals(fractional.ok ? null : fractional.code, "parts");
-  const noRequest = readSplitBody({ ...base, request_id: undefined });
-  assertEquals(noRequest.ok ? null : noRequest.code, "bad_request");
-});
 
 Deno.test("a short Received answers what is missing", () => {
   const r = rpcRefusal({ ok: false, code: "short", missing_cents: 1000, cash_bill_cents: 10000 });
@@ -45,8 +14,7 @@ Deno.test("a short Received answers what is missing", () => {
   assertEquals(rpcRefusal({ ok: false, code: "staff_key" }).status, 403);
 });
 
-Deno.test("the token and the staff key hash apart", async () => {
-  assertEquals((await hashTabToken(TOKEN)) === (await hashTabStaffKey(TOKEN)), false);
+Deno.test("the token is stored as a 64-character hash", async () => {
   assertEquals((await hashTabToken(TOKEN)).length, 64);
 });
 
@@ -110,15 +78,6 @@ Deno.test("a split table past its time with nothing moving reads expired; a shar
   assertEquals(tableView(table, [paid, paying], late).status, "billed");
 });
 
-Deno.test("the split body: ways 2 to 20 with a share, whole, or a share alone", () => {
-  assertEquals(readSplitTabBody({ tab_id: TAB, ways: 2, share_cents: 50000 }), { ok: true, input: { kind: "split", tabId: TAB, ways: 2, shareCents: 50000 } });
-  assertEquals(readSplitTabBody({ tab_id: TAB, whole: true }), { ok: true, input: { kind: "whole", tabId: TAB } });
-  assertEquals(readSplitTabBody({ tab_id: TAB, share_cents: 100 }), { ok: true, input: { kind: "share", tabId: TAB, shareCents: 100 } });
-  for (const bad of [{ tab_id: TAB, ways: 1, share_cents: 100 }, { tab_id: TAB, ways: 21, share_cents: 100 }, { tab_id: TAB, ways: 2 }, { tab_id: TAB, share_cents: 0 }, { tab_id: "x", whole: true }]) {
-    assertEquals(readSplitTabBody(bad).ok, false);
-  }
-});
-
 Deno.test("a split guard's raise is a refusal the screens can read, with what is left", async () => {
   const fake = (message: string) => ({ rpc: () => Promise.resolve({ data: null, error: { message } }) }) as unknown as Parameters<typeof callTabRpc>[0];
   assertEquals(await callTabRpc(fake("share_too_big:50000"), "pay_tab_open_parts", {}), { ok: false, code: "share_too_big", left_cents: 50000 });
@@ -146,29 +105,6 @@ Deno.test("a guest's refused tap reads back as its refusal", async () => {
   assertEquals((await callTabRpc(rpc, "pay_tab_guest_pay", {})).code, "insufficient");
 });
 
-Deno.test("the guest's tap: a typed bill in whole centavos, never a credit tip", () => {
-  const base = { place_id: "00000000-0000-4000-8000-000000003707", request_id: "00000000-0000-4000-8000-0000000e3707" };
-  const ok = readGuestPayBody({ ...base, bill_cents: 45000, credit_cents: 20000, cash_bill_cents: 25000, cash_tip_cents: 4500 });
-  assertEquals(ok.ok && ok.input.billCents, 45000);
-  assertEquals(ok.ok && ok.input.cashTipCents, 4500);
-  const noBill = readGuestPayBody({ ...base, credit_cents: 100 });
-  assertEquals(noBill.ok ? null : noBill.code, "amount_required");
-  const half = readGuestPayBody({ ...base, bill_cents: 100.5, credit_cents: 100 });
-  assertEquals(half.ok ? null : half.code, "amount_required");
-  const creditTip = readGuestPayBody({ ...base, bill_cents: 100, credit_cents: 100, credit_tip_cents: 10 });
-  assertEquals(creditTip.ok ? null : creditTip.code, "tip_by_credit");
-});
-
-Deno.test("no card for a bill (MESITA-4708): a card part, a saved card or Apple Pay / Google Pay is cards_off", () => {
-  const base = { place_id: "00000000-0000-4000-8000-000000003707", request_id: "00000000-0000-4000-8000-0000000e3707", bill_cents: 100 };
-  for (const extra of [{ card_bill_cents: 100 }, { credit_cents: 100, card_tip_cents: 10 }, { cash_bill_cents: 100, express: true }, { cash_bill_cents: 100, card_pm_id: "pm_abcdefgh12" }]) {
-    const r = readGuestPayBody({ ...base, ...extra });
-    assertEquals(r.ok ? null : [r.status, r.code], [409, "cards_off"]);
-  }
-  const split = readSplitBody({ tab_id: TAB, request_id: REQ, bill_version: 1, card_bill_cents: 100 });
-  assertEquals(split.ok ? null : split.code, "cards_off");
-});
-
 // ━━━ MESITA-3772: guest tabs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 const NOW = Date.parse("2026-11-09T10:10:00Z");
@@ -189,22 +125,6 @@ Deno.test("too_many_open names the open payment", () => {
 // ━━━ MESITA-3776: the guest's ticket number ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Money: a ticket already paid must reach the guest as its refusal (never a
 // second charge by accident); the guest's own repeat is never overridable.
-
-Deno.test("the guest's tap reads the ticket, trimmed, and repeat_ok", () => {
-  const base = { place_id: "00000000-0000-4000-8000-000000003707", request_id: "00000000-0000-4000-8000-0000000e3707", bill_cents: 1000, cash_bill_cents: 1000 };
-  const typed = readGuestPayBody({ ...base, ticket: " A-0012 ", repeat_ok: true });
-  assertEquals(typed.ok ? [typed.input.ticket, typed.input.repeatOk] : null, ["A-0012", true]);
-  const none = readGuestPayBody(base);
-  assertEquals(none.ok ? [none.input.ticket, none.input.repeatOk] : null, [null, false]);
-  const blank = readGuestPayBody({ ...base, ticket: "   ", repeat_ok: null });
-  assertEquals(blank.ok ? [blank.input.ticket, blank.input.repeatOk] : null, [null, false]);
-  for (const bad of ["A#1", "12345678901234567", 12]) {
-    const r = readGuestPayBody({ ...base, ticket: bad });
-    assertEquals(r.ok ? null : [r.status, r.code, r.error], [400, "ticket_invalid", "That ticket number isn't valid."]);
-  }
-  const notBool = readGuestPayBody({ ...base, repeat_ok: "yes" });
-  assertEquals(notBool.ok ? null : notBool.code, "bad_request");
-});
 
 Deno.test("a ticket already paid reads back as its refusal: another guest's, or the guest's own with its id", async () => {
   assertEquals([rpcRefusal({ ok: false, code: "ticket_invalid" }).status, rpcRefusal({ ok: false, code: "ticket_invalid" }).error],

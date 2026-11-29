@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(36);
+select plan(35);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3302'),
@@ -48,9 +48,8 @@ select ok(
     and not has_function_privilege('authenticated', 'public.wallet_credit_purchase(uuid, text, timestamptz, timestamptz)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.wallet_refund_purchase(uuid, integer, text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_refund_payment(uuid, integer, text)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.wallet_balance(uuid, uuid, text, boolean, timestamptz)', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.place_code_check(uuid, text)', 'EXECUTE'),
-  'client roles hold nothing on the ledger; every wallet_* function and place_code_check are service-role only'
+    and not has_function_privilege('authenticated', 'public.wallet_balance(uuid, uuid, text, boolean, timestamptz)', 'EXECUTE'),
+  'client roles hold nothing on the ledger; every wallet_* function is service-role only'
 );
 
 select hasnt_function('public', 'wallet_credit_purchase', array['uuid', 'text'],
@@ -312,14 +311,6 @@ select lives_ok(
   $$insert into public.place_charges (place_id, code_hash, token_hash, amount_cents, currency, expires_at)
     values ('00000000-0000-4000-8000-000000003302', 'code-1234', 'tok-3', 100, 'mxn', now() + interval '10 minutes')$$,
   'once that charge is paid the code can be used again'
-);
-
-insert into public.place_codes (place_id, code_hash) values ('00000000-0000-4000-8000-000000003302', 'hash-3302');
-
-select ok(
-  place_code_check('00000000-0000-4000-8000-000000003302', 'hash-3302')
-    and not place_code_check('00000000-0000-4000-8000-000000003302', 'hash-wrong'),
-  'place_code_check answers by hash'
 );
 
 -- ━━━ History is never edited ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
