@@ -300,7 +300,7 @@ export function HowRankedCard() {
           </p>
           <p>
             Each Home lane gives its <strong>batch</strong> per weave. A weave takes that batch, then one
-            inorganic place after every cadence organic places, up to the inorganic batch. A place appears
+            inorganic place after every N organic places (Organic places between inorganic ones), up to the inorganic batch. A place appears
             once. The first weave is Home&apos;s first screen. The Map has no batch: Most pins shown cuts it.
           </p>
           <p>
@@ -543,7 +543,7 @@ export function MixingBox(seed: ConfigSeed<DiscoveryConfig>) {
         <Group title="Inorganic lane">
           <div className="grid gap-3 sm:grid-cols-2">
             <NumberField
-              label="Inorganic cadence"
+              label="Organic places between inorganic ones"
               value={mix.adEvery}
               min={MIX_BOUNDS.adEvery.min}
               max={MIX_BOUNDS.adEvery.max}
@@ -569,7 +569,7 @@ export function MixingBox(seed: ConfigSeed<DiscoveryConfig>) {
             shuffled.
           </Meta>
           <Meta>
-            At cadence 0
+            At 0 organic places between inorganic ones
             the list is the Organic lane alone, on Home and on the Map. A place already shown is skipped and
             its slot takes the next place of its lane. An inorganic slot with no place left is
             dropped and the organic list continues. A place appears once. Every place can take an inorganic
