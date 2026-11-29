@@ -149,7 +149,7 @@ export function getPlan(signal?: AbortSignal): Promise<Plan> {
     }),
     { signal },
   ).then((row) => ({
-    name: row.plan === "premium" ? "Pro" : "Free",
+    name: row.plan === "premium" ? "Mesita One" : "Free",
     used: row.used,
     cap: row.cap,
     // A plan price, not an amount: the web's dollars() (me/plan-words.ts) prints

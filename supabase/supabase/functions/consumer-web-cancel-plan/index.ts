@@ -30,7 +30,7 @@ serveJson("consumer-web-cancel-plan", async (req) => {
   const subId = row && typeof row.plan_stripe_subscription === "string" && row.plan_livemode === livemode
     ? row.plan_stripe_subscription
     : null;
-  if (!subId) return json({ ok: false, code: "not_subscribed", error: "You're not paying for Pro." });
+  if (!subId) return json({ ok: false, code: "not_subscribed", error: "You're not paying for Mesita One." });
 
   try {
     await stripe("POST", `subscriptions/${encodeURIComponent(subId)}`, { cancel_at_period_end: true });

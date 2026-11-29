@@ -75,7 +75,7 @@ serveJson("consumer-web-start-plan", async (req) => {
         await syncPlan(admin, stripe, user.id, liveSub, livemode);
         return json({ ok: true, resumed: true });
       }
-      return json({ ok: false, code: "already_pro", error: "You're already on Pro." });
+      return json({ ok: false, code: "already_pro", error: "You're already on Mesita One." });
     }
 
     const session = await stripe(

@@ -175,7 +175,7 @@ function UsageCard({ view }: { view: GuestPlanView | null }) {
           <>
             {" · "}
             <span className="font-semibold" style={PRO_INK}>
-              Pro gives you {proMore} more now
+              Mesita One gives you {proMore} more now
             </span>
           </>
         )}
@@ -226,7 +226,7 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
         setFailed(false);
         if (v.confirmed === "paid") {
           clearSessionId();
-          setNotice("You're on Pro.");
+          setNotice("You're on Mesita One.");
         } else if (v.confirmed === "pending")
           setNotice(
             "Your payment is still processing. Check back in a minute.",
@@ -266,10 +266,10 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
       return;
     }
     if (res.kind === "resumed") {
-      setNotice("Pro will renew.");
+      setNotice("Mesita One will renew.");
       setReload((n) => n + 1);
     } else if (res.kind === "already_pro") {
-      setError("You're already on Pro.");
+      setError("You're already on Mesita One.");
       setReload((n) => n + 1);
     } else {
       setError(res.message);
@@ -284,7 +284,7 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
     setNotice(null);
     try {
       const res = await apiCancelPlan(getSupabase());
-      setNotice(`Pro won't renew. It stays on until ${day(res.paid_until)}.`);
+      setNotice(`Mesita One won't renew. It stays on until ${day(res.paid_until)}.`);
       setReload((n) => n + 1);
     } catch (err) {
       setError(refusal(err, "Couldn't cancel. Try again."));
@@ -328,12 +328,12 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
           className="text-foreground -my-3 inline-flex min-h-11 items-center font-semibold underline"
           data-plan-cancel=""
         >
-          Cancel Pro
+          Cancel Mesita One
         </button>
       </p>
     ) : paidPro && view?.cancel_at_period_end ? (
       <div className="mt-1 flex flex-col gap-2">
-        {proButton("Keep Pro", { "data-plan-keep": "" })}
+        {proButton("Keep Mesita One", { "data-plan-keep": "" })}
         <p className="text-muted-foreground type-label text-center">
           Ends {day(view.paid_until)}, then you&apos;re on Free.
         </p>

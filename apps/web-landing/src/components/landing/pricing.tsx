@@ -44,7 +44,7 @@ const GROUPS: { who: string; plans: Plan[] }[] = [
         what: "3 reservation requests a month.",
       },
       {
-        name: "Pro",
+        name: "Mesita One",
         price: "US$1 a month",
         what: "10 reservation requests a month.",
       },

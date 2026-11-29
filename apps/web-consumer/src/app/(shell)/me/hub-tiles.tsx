@@ -216,7 +216,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     // plan so it doesn't conflict"): the card is Cards' now.
     Icon: Gem,
     title: "Plan",
-    summary: "Free or Pro",
+    summary: "Free or Mesita One",
     href: CONSUMER_ROUTES.mePages.plan,
   },
   // NO GIFT BOX (Pato, 2026-11-23, MESITA-4740: "remove gift from here is

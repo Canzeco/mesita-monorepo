@@ -10,8 +10,8 @@ import { apiStartPlan } from "@/lib/api/plan";
 
 /** The server's refusal codes, in the guest's words. */
 export const REFUSED: Record<string, string> = {
-  already_pro: "You're already on Pro.",
-  not_subscribed: "You're not paying for Pro.",
+  already_pro: "You're already on Mesita One.",
+  not_subscribed: "You're not paying for Mesita One.",
   payment_pending: "Your last payment is still processing. Check back in a minute.",
   stripe_unavailable: "Payments are not available right now.",
 };
