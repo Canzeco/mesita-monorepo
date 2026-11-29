@@ -120,9 +120,9 @@ export const colors = {
   testBanner: "#fde68a",
   testBannerInk: "#451a03",
 
-  /** Search map. Black places, strong yellow Premier (MESITA-5156), red selected, blue for you (MESITA-5154). */
+  /** Search map. Black places, strong yellow Premier (MESITA-5156), purple selected (red read as Reserve), blue for you (MESITA-5154). */
   mapPin: "#111111",
-  mapSelected: "#ff2357",
+  mapSelected: "#7c3aed",
   mapYou: "#007aff",
   mapPremier: "#FFC700",
   mapWait: "#cdeec4",

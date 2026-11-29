@@ -130,7 +130,7 @@ describe("pin tones — premier > mesita > google", () => {
     expect(pinFillColor("mesita")).toBe(MAP_GOOGLE_PIN_COLOR);
     expect(pinFillColor("google")).toBe(MAP_GOOGLE_PIN_COLOR);
     // Held (tapped): red fill (MESITA-5154), the same white ring, whatever the tone was.
-    expect(MAP_SELECTED_PIN_COLOR).toBe("#ff2357");
+    expect(MAP_SELECTED_PIN_COLOR).toBe("#7c3aed");
     expect(pinFillColor("premier", true)).toBe(MAP_SELECTED_PIN_COLOR);
     expect(pinFillColor("google", true)).toBe(MAP_SELECTED_PIN_COLOR);
     expect(MAP_SELECTED_PIN_COLOR).not.toBe(MAP_PREMIER_PIN_COLOR);
