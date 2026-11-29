@@ -22,12 +22,13 @@ const KEYS: Key[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "bac
 const REARM_MS = 700;
 const TIP_PCTS = [10, 15, 20] as const;
 
-export const WAITER_STEPS = ["Code", "Name", "Bill", "Payment", "Receipt"] as const;
+// No Name step (MESITA-5218): each code is one waiter's, named on Business.
+export const WAITER_STEPS = ["Code", "Bill", "Payment", "Receipt"] as const;
 export type WaiterStep = (typeof WAITER_STEPS)[number];
 
-/** Where the waiter is; a picture, not buttons. `named`: this place asks for a name. */
-export function WaiterSteps({ at, named, onBack, busy }: { at: WaiterStep; named: boolean; onBack?: () => void; busy?: boolean }) {
-  const steps = WAITER_STEPS.filter((s) => named || s !== "Name");
+/** Where the waiter is; a picture, not buttons. */
+export function WaiterSteps({ at, onBack, busy }: { at: WaiterStep; onBack?: () => void; busy?: boolean }) {
+  const steps = WAITER_STEPS;
   return (
     <div className="wp-head">
       {onBack ? (
@@ -112,51 +113,17 @@ const Alert = ({ text }: { text: string | null }) =>
     </p>
   ) : null;
 
-/** The place's code: after the scan, or again from another phone. `named`: the
- *  owner asks for the waiter's name; `askName`: the code was right, so it is asked
- *  now (MESITA-4925). Nothing is kept. */
-export function CodeEntry({ busy, error, label, named, askName, onCode, onBack }: { busy: boolean; error: string | null; label: string; named: boolean; askName: boolean; onCode: (code: string, name: string | null) => Promise<boolean>; onBack: () => void }) {
+/** A waiter's code: after the scan, or again from another phone. Each code is
+ *  one waiter's (MESITA-5218), so nothing else is asked. Nothing is kept. */
+export function CodeEntry({ busy, error, label, onCode }: { busy: boolean; error: string | null; label: string; onCode: (code: string) => Promise<boolean> }) {
   const [code, setCode] = useState("");
-  const [name, setName] = useState("");
   const ready = code.length === WAITER_CODE_LENGTH && !busy;
   const go = () => {
-    if (ready) void onCode(code, null).then((ok) => !ok && setCode(""));
+    if (ready) void onCode(code).then((ok) => !ok && setCode(""));
   };
-  if (askName) {
-    const sendable = name.trim() !== "" && !busy;
-    const next = () => {
-      if (sendable) void onCode(code, name.trim()).then((ok) => !ok && setCode(""));
-    };
-    return (
-      <main className="wp" data-bill="name">
-        <WaiterSteps at="Name" named busy={busy} onBack={onBack} />
-        <div className="wp-body">
-          <h1 className="wp-title">Your name</h1>
-          <input
-            className="wp-input"
-            value={name}
-            maxLength={40}
-            autoFocus
-            autoComplete="off"
-            aria-label="Your name"
-            placeholder="Your name"
-            enterKeyHint="next"
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing) next();
-            }}
-          />
-          <Alert text={error} />
-        </div>
-        <button type="button" className="wp-go" disabled={!sendable} onClick={next}>
-          {busy ? "Checking…" : label}
-        </button>
-      </main>
-    );
-  }
   return (
     <main className="wp" data-bill="code">
-      <WaiterSteps at="Code" named={named} busy={busy} />
+      <WaiterSteps at="Code" busy={busy} />
       <div className="wp-body">
         <h1 className="wp-title">Waiter code</h1>
         <Code code={code} />
@@ -164,17 +131,17 @@ export function CodeEntry({ busy, error, label, named, askName, onCode, onBack }
       </div>
       <Keypad onKey={(k) => setCode((c) => pressCode(c, k))} onEnter={go} />
       <button type="button" className="wp-go" disabled={!ready} onClick={go}>
-        {busy ? "Checking…" : named ? "Next" : label}
+        {busy ? "Checking…" : label}
       </button>
     </main>
   );
 }
 
 /** Whose QR it is, before the bill is typed. */
-export function GuestCheck({ named, name, photo, age, sex, busy, error, onYes, onNo }: { named: boolean; name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null; busy: boolean; error: string | null; onYes: () => void; onNo: () => void }) {
+export function GuestCheck({ name, photo, age, sex, busy, error, onYes, onNo }: { name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null; busy: boolean; error: string | null; onYes: () => void; onNo: () => void }) {
   return (
     <main className="wp" data-bill="guest">
-      <WaiterSteps at={named ? "Name" : "Code"} named={named} />
+      <WaiterSteps at="Code" />
       <div className="wp-body">
         <h1 className="wp-title">Is this your guest?</h1>
         <span className="wp-face" aria-hidden>
@@ -201,7 +168,6 @@ export function GuestCheck({ named, name, photo, age, sex, busy, error, onYes, o
 
 export type BillEntryProps = {
   /** This place asks for the waiter's name. */
-  named: boolean;
   /** Cents to start from, on an edit. */
   start?: { bill: number; tip: number };
   busy: boolean;
@@ -214,7 +180,7 @@ export type BillEntryProps = {
   onLeave?: () => void;
 };
 
-export function BillEntry({ named, start, busy, error, top, onTyping, onSend, onLeave }: BillEntryProps) {
+export function BillEntry({ start, busy, error, top, onTyping, onSend, onLeave }: BillEntryProps) {
   const [step, setStep] = useState(0);
   const [bill, setBill] = useState(start?.bill ? amountText(start.bill) : "");
   // A tip is a picked percent, which follows the bill, or typed.
@@ -249,7 +215,7 @@ export function BillEntry({ named, start, busy, error, top, onTyping, onSend, on
 
   return (
     <main className="wp" data-bill="type" data-step={step === 0 ? "bill" : "tip"}>
-      <WaiterSteps at="Bill" named={named} busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} />
+      <WaiterSteps at="Bill" busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} />
       {top}
       <div className="wp-body">
         <h1 className="wp-title">{step === 0 ? "How much is the bill?" : "Tip? Ask the guest"}</h1>

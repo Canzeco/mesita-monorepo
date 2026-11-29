@@ -23,9 +23,9 @@
 //                                            until steps 1 and 2 are done; the
 //                                            paused banner over it
 //   Visit Checkout     #visit-checkout     · cash waiting for Received; the
-//                                            place's one 6-digit waiter code,
-//                                            always asked, and whether the
-//                                            waiter types their name
+//                                            waiter codes, one per waiter
+//                                            (name + Mesita's random 6 digits),
+//                                            always asked
 // A SWITCH SAVES AT ONCE (business-web-set-payment, one key a call): pending
 // while it saves; a refusal (a code from the server) leaves it where it was
 // and shows the server's sentence; an unknown outcome (no answer, or 500
@@ -550,10 +550,10 @@ export function PaymentsPanel({
               ))}
             </ul>
           ) : null}
-          {/* WAITER CODE, one per place (MESITA-4904), inside this box (Pato,
-              2026-11-29, MESITA-5173). Configuration only: a typed name is on the
-              visit (MESITA-4890: "just to configure, not to monitor"). */}
-          <WaiterCodes placeId={placeId} initialCode={initial.staff_code} initialAskName={initial.name_required} canEdit={canEdit} onError={setError} />
+          {/* WAITER CODES, one per waiter (MESITA-5218), inside this box (Pato,
+              2026-11-29, MESITA-5173). Configuration only: the code's name is on
+              the visit (MESITA-4890: "just to configure, not to monitor"). */}
+          <WaiterCodes placeId={placeId} initialCodes={initial.staff_codes} canEdit={canEdit} onError={setError} />
           <footer className={FOOT} data-waiter-charge>
             <p>Credit a guest holds here pays the bill first; the tip is always paid by card or cash.</p>
           </footer>

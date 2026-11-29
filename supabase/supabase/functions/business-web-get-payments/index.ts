@@ -17,7 +17,8 @@
 //             account.stage: none|onboarding|in_review|connected|action_needed|
 //                          payouts_paused|restricted (Main §10's Place Stripe)
 //             code_set,    whether the place has a code
-//             staff_code (who manages the place only), name_required,
+//             staff_codes: [{ id, name, code }] (who manages the place
+//                          only, else []; MESITA-5218: one per waiter),
 //             fee: { hold, invoice },
 //             cashback: { returning_bps, welcome_bonus_bps, small_bonus_bps, … }
 //                          the package every place gives (MESITA-5134)
@@ -119,9 +120,9 @@ serveJson("business-web-get-payments", async (req) => {
   const placeRes = await readVoucherPlace(admin, placeId);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   const placeRow = placeRes.place;
-  // MESITA-4904: the place's one code; itself only for who manages the place (MESITA-4886).
-  const { data: codeRow, error: codeErr } = await admin.from("place_waiters").select("code, name_required")
-    .eq("place_id", placeId).is("removed_at", null).maybeSingle();
+  // MESITA-5218: the place's codes, one per waiter; the codes only for who manages the place (MESITA-4886).
+  const { data: codeRows, error: codeErr } = await admin.from("place_waiters").select("id, name, code, created_at")
+    .eq("place_id", placeId).is("removed_at", null).order("created_at", { ascending: true });
   if (codeErr) return json({ ok: false, error: `place_waiters: ${codeErr.message}` }, 500);
   const { data: invoices, error: feeErr } = await admin
     .from("place_fee_invoices")
@@ -207,9 +208,10 @@ serveJson("business-web-get-payments", async (req) => {
     credit_limit,
     instagram_url,
     contract: { ...contract, text: LOYALTY_CARDS_TERMS_TEXT },
-    code_set: codeRow !== null,
-    staff_code: canManage(access.role) ? codeRow?.code ?? null : null,
-    name_required: codeRow?.name_required === true,
+    code_set: (codeRows ?? []).length > 0,
+    staff_codes: canManage(access.role)
+      ? ((codeRows ?? []) as { id: string; name: string; code: string | null }[]).map((r) => ({ id: r.id, name: r.name, code: r.code }))
+      : [],
     credits_balance,
     came_back,
     fee: feeView(hold, (invoices ?? []) as FeeInvoiceRow[], Date.now()),

@@ -165,7 +165,7 @@ export async function billStaff(
   const waiter = waiterId ? await readWaiter(admin, waiterId) : null;
   if (!waiter || waiter.placeId !== placeId) return null;
   const key = await checkWaiterToken(serviceKey, waiter, token, nowMs);
-  return key ? { placeId, keyHash: await staffDeviceHash(key.jti), waiterId: waiter.id, waiterName: key.name } : null;
+  return key ? { placeId, keyHash: await staffDeviceHash(key.jti), waiterId: waiter.id, waiterName: waiter.name } : null;
 }
 
 // ── The database ────────────────────────────────────────────────────────────

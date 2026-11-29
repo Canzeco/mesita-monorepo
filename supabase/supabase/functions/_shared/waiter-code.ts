@@ -1,8 +1,9 @@
-// One 6-digit code per place (MESITA-4904). Mesita makes it on
-// Business › Offers; the waiter types it at service.mesita.ai on each bill, and
-// the place is the guest's QR's. It buys a token `w2.<exp>.<code row>.<jti>.<name>.<mac>`
-// (the name typed with it, or empty) of 12 hours, signed over place_waiters.lookup_hash, a random key: a new code
-// or a removal ends it.
+// Waiter codes (MESITA-5218): many per place, each a waiter's name and a 6-digit
+// code Mesita makes on Business › Payments. The waiter types it at
+// service.mesita.ai on each bill, and the place is the guest's QR's. It buys a
+// token `w2.<exp>.<code row>.<jti>.<name>.<mac>` (the code's waiter name) of 12
+// hours, signed over place_waiters.lookup_hash, a random key: a new code or a
+// removal ends it.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { timingSafeEqual } from "./timing-safe-equal.ts";
@@ -61,7 +62,7 @@ async function mac(serviceKey: string, text: string): Promise<string> {
   return b64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))));
 }
 
-export type Waiter = { id: string; placeId: string; lookupHash: string };
+export type Waiter = { id: string; placeId: string; lookupHash: string; name: string | null };
 
 export async function mintWaiterToken(serviceKey: string, w: Waiter, name: string | null, nowMs: number): Promise<string> {
   const exp = Math.floor(nowMs / 1000) + TOKEN_TTL_SEC;
@@ -92,8 +93,8 @@ export async function checkWaiterToken(serviceKey: string, w: Waiter, token: str
 
 /** A place's code row while it is live, or null. */
 export async function readWaiter(admin: SupabaseClient, id: string): Promise<Waiter | null> {
-  const { data, error } = await admin.from("place_waiters").select("id, place_id, lookup_hash").eq("id", id).is("removed_at", null).maybeSingle();
+  const { data, error } = await admin.from("place_waiters").select("id, place_id, lookup_hash, name").eq("id", id).is("removed_at", null).maybeSingle();
   if (error) throw new Error(`place_waiters_read: ${error.message}`);
-  const r = data as { id: string; place_id: string; lookup_hash: string | null } | null;
-  return r?.lookup_hash ? { id: r.id, placeId: r.place_id, lookupHash: r.lookup_hash } : null;
+  const r = data as { id: string; place_id: string; lookup_hash: string | null; name: string | null } | null;
+  return r?.lookup_hash ? { id: r.id, placeId: r.place_id, lookupHash: r.lookup_hash, name: readWaiterName(r.name) } : null;
 }
