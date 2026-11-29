@@ -115,12 +115,12 @@ describe("pin tones — premier > mesita > google", () => {
     ).toBe("mesita");
   });
 
-  it("uses gold for Mesita Premier and black for everything else (MESITA-2316, MESITA-5154)", () => {
+  it("uses a strong yellow for Mesita Premier and black for everything else (MESITA-2316, MESITA-5154, MESITA-5156)", () => {
     expect(pinToneColor("premier")).toBe(MAP_PREMIER_PIN_COLOR);
     // A Mesita place that is not Premier is black like a Google row.
     expect(pinToneColor("mesita")).toBe(MAP_GOOGLE_PIN_COLOR);
     expect(pinToneColor("google")).toBe(MAP_GOOGLE_PIN_COLOR);
-    expect(MAP_PREMIER_PIN_COLOR).toBe("#E9C46A");
+    expect(MAP_PREMIER_PIN_COLOR).toBe("#FFC700");
     expect(MAP_GOOGLE_PIN_COLOR).toBe("#111111");
     expect(MAP_PREMIER_PIN_COLOR).not.toBe(MAP_GOOGLE_PIN_COLOR);
   });
