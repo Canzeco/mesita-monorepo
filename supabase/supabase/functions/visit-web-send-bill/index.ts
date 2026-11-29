@@ -49,7 +49,7 @@ serveJson("visit-web-send-bill", async (req) => {
       const refusal = billRefusal(r);
       return json(refusal.body, refusal.status);
     }
-    return json({ ok: true, outcome: r.outcome, version: r.version });
+    return json({ ok: true, outcome: r.outcome, version: r.version, deadline_at: r.deadline_at ?? null, server_time: new Date().toISOString() });
   } catch (err) {
     return failWithRequestId("visit-web-send-bill", "Couldn't send the bill. Try again.", err);
   }

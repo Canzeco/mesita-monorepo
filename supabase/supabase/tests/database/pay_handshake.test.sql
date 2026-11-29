@@ -148,7 +148,7 @@ select is((select pg_temp.pay(b)->>'status' from s where k = 'fired'), 'due', 'a
 select ok(not has_function_privilege('authenticated', 'public.pay_bill_receive(uuid, uuid, integer, text, uuid, timestamptz)', 'execute')
   and not has_function_privilege('anon', 'public.pay_bill_unreceive(uuid, uuid, timestamptz)', 'execute'), 'clients never call them');
 insert into s select 'late', pg_temp.sent(106, '00000000-0000-4000-8000-000000024889', false, 50000, 0);
-select is((select public.pay_bill_receive((b).id, (b).place_id, 1, repeat('e', 64), null, now() + interval '16 minutes')->>'code' from s where k = 'late'), 'expired', 'an expired bill is not received');
+select is((select public.pay_bill_receive((b).id, (b).place_id, 1, repeat('e', 64), null, now() + interval '11 minutes')->>'code' from s where k = 'late'), 'ended', 'a bill past its ten minutes is not received (MESITA-5236)');
 
 -- A guest for the suspension checks below.
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000900d4889');

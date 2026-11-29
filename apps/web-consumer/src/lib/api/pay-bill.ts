@@ -25,6 +25,12 @@ export type GuestBill = {
   took_cents?: number | null;
   /** MESITA-5230: the side that left mid-handshake, so the bill ended. */
   left_by?: "guest" | "waiter" | null;
+  /** MESITA-5236: the ticket's one clock, created + 10 minutes; never moves. */
+  deadline_at?: string;
+  /** MESITA-5236: who ended it: the guest's ✕, the waiter's ✕, or the clock. */
+  ended_by?: "guest" | "waiter" | "timer" | null;
+  /** MESITA-5236: the guest said "Not my bill". */
+  not_mine?: boolean;
   place: { id: string; name: string | null; photo_url: string | null };
   quote: {
     credit_cents: number;
@@ -47,9 +53,12 @@ export type PayCode = { url: string; expires_at: string };
 export async function apiGetPayCode(
   client: SupabaseClient,
   args: { mint?: boolean; bill_id?: string; place_id?: string } = {},
-): Promise<{ code: PayCode | null; bill: GuestBill | null; typing?: BillTyping | null; closed?: boolean }> {
-  return await invokeEF<{ code: PayCode | null; bill: GuestBill | null; typing?: BillTyping | null; closed?: boolean }>(client, "consumer-web-get-pay-code", args);
+): Promise<PayCodeRead> {
+  return await invokeEF<PayCodeRead>(client, "consumer-web-get-pay-code", args);
 }
+
+/** One read of the QR and the ticket; `server_time` sets the clock's skew. */
+export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing?: BillTyping | null; closed?: boolean; server_time?: string };
 
 export async function apiAnswerBill(
   client: SupabaseClient,
@@ -60,5 +69,57 @@ export async function apiAnswerBill(
 
 /** A bill that needs the guest: to answer, or to pay. */
 export function billNeedsGuest(b: GuestBill | null): b is GuestBill {
-  return !!b && (b.state === "sent" || b.state === "accepted" || b.state === "confirming");
+  // A declined ticket is still running (MESITA-5236): the waiter fixes it.
+  return !!b && (b.state === "sent" || b.state === "declined" || b.state === "accepted" || b.state === "confirming");
+}
+
+// THE TEN-MINUTE TICKET (MESITA-5236). The server's clock decides; these only
+// say it. Pure.
+
+/** Still running: the clock counts and a poll can end it. */
+export function billIsLive(b: GuestBill | null): b is GuestBill {
+  return !!b && (b.state === "open" || b.state === "sent" || b.state === "declined" || b.state === "accepted" || b.state === "confirming");
+}
+
+/** The guest's ✕ works: every live state but a payment going through. */
+export function billCanCancel(b: GuestBill | null): b is GuestBill {
+  return !!b && (b.state === "open" || b.state === "sent" || b.state === "declined" || b.state === "accepted");
+}
+
+/** Over unpaid: the server keeps returning it until the waiter sends a newer one. */
+export function billEnded(b: GuestBill | null): b is GuestBill {
+  return !!b && (b.state === "cancelled" || b.state === "expired");
+}
+
+/** The ended ticket's one line (D-A2). */
+export function ticketEndedLine(b: Pick<GuestBill, "state" | "ended_by" | "left_by" | "not_mine">): string {
+  if (b.ended_by === "guest") return "You cancelled";
+  if (b.ended_by === "waiter") return "Your waiter cancelled";
+  if (b.ended_by === "timer" || b.state === "expired") return "Time ran out";
+  if (b.left_by === "waiter") return "Your waiter left";
+  if (b.left_by === "guest") return "You left this screen";
+  if (b.not_mine) return "Not your bill";
+  return "This ticket was closed";
+}
+
+/** What the server's clock reads now: `skewMs` is server_time minus the
+ *  device's clock at the read (C15). */
+export function clockSkew(serverTime: string | undefined, readAtMs: number): number | null {
+  const t = serverTime ? Date.parse(serverTime) : NaN;
+  return Number.isFinite(t) ? t - readAtMs : null;
+}
+
+/** The ticket's small line (D-A1, D-A7, D-A4): "9:41 left"; under a minute
+ *  on the Bill and Payment steps "0:45 left · pay before it ends" in amber;
+ *  at 0 "Ending…" until the server answers, "Ending… check your connection"
+ *  five seconds on. Never a local verdict. */
+export function ticketClock(deadlineAt: string, skewMs: number, nowMs: number, state: BillState): { text: string; warn: boolean; ending: boolean } | null {
+  const end = Date.parse(deadlineAt);
+  if (!Number.isFinite(end)) return null;
+  const leftMs = end - (nowMs + skewMs);
+  if (leftMs <= 0) return { text: leftMs <= -5000 ? "Ending… check your connection" : "Ending…", warn: false, ending: true };
+  const secs = Math.ceil(leftMs / 1000);
+  const shown = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  const warn = secs < 60 && (state === "sent" || state === "accepted");
+  return { text: warn ? `${shown} left · pay before it ends` : `${shown} left`, warn, ending: false };
 }

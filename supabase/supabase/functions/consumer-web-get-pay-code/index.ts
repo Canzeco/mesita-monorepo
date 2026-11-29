@@ -16,6 +16,8 @@
 //             closed: boolean (three wrong waiter codes ended the QR, MESITA-4898),
 //             server_time }
 //   bill.left_by (MESITA-5230): guest | waiter, the side that left mid-handshake.
+//   bill.deadline_at, bill.ended_by (MESITA-5236): the ticket's clock (also
+//   expires_at) and who ended it: guest | waiter | timer.
 //   typing (MESITA-4883): what the waiter is typing now, before a bill is sent.
 //   401 sign_in
 
@@ -53,13 +55,14 @@ serveJson("consumer-web-get-pay-code", async (req) => {
     }
     // A bill that ended unpaid gives way to the one the waiter sent after it
     // ("Send again" opens a new row, MESITA-4905). Never to one still open.
-    if (found && ["cancelled", "expired", "declined"].includes(billState(found.bill, found.attempt, nowMs))) {
+    if (found && ["cancelled", "expired"].includes(billState(found.bill, found.attempt, nowMs))) {
       const next = await readGuestActiveBill(admin, user.id, paymentsLivemode(), nowMs);
       if (next && billState(next.bill, next.attempt, nowMs) !== "open") found = next;
     }
     found ??= await readGuestActiveBill(admin, user.id, paymentsLivemode(), nowMs);
-    // MESITA-5230: this poll is the guest being here; a waiter gone a minute ends it.
-    if (found && ["open", "sent", "accepted"].includes(billState(found.bill, found.attempt, nowMs))) {
+    // MESITA-5230: this poll is the guest being here; a waiter gone a minute
+    // ends it, and so does the clock (MESITA-5236).
+    if (found && !found.bill.ended_by && !found.bill.left_by && ["open", "sent", "declined", "accepted"].includes(found.bill.status)) {
       const bill = await seeBill(admin, found.bill, "guest");
       if (bill !== found.bill) found = { bill, attempt: await readBillAttempt(admin, bill) };
     }

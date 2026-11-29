@@ -50,7 +50,7 @@ serveJson("visit-web-open-bill", async (req) => {
       const refusal = billRefusal(r);
       return json(refusal.body, refusal.status);
     }
-    return json({ ok: true, bill_id: r.bill_id, outcome: r.outcome });
+    return json({ ok: true, bill_id: r.bill_id, outcome: r.outcome, server_time: new Date().toISOString() });
   } catch (err) {
     return failWithRequestId("visit-web-open-bill", "Couldn't open the bill. Try again.", err);
   }

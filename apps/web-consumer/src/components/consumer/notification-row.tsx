@@ -24,11 +24,14 @@ export const CREDIT_READY_KIND = "credit_ready";
 // ticket and writes one per bill.
 export const TICKET_ENDED_KIND = "ticket_ended";
 
-/** A ticket_ended row's line. Nothing was charged: ending it released the credits. */
-export function ticketEndedLabel(payload: unknown): string {
-  return payloadString(payload, "left") === "guest"
-    ? "Your ticket ended because you left before paying. Nothing was charged"
-    : "Your ticket ended because the waiter left before it was paid. Nothing was charged";
+/** Why a ticket_ended row's ticket ended (MESITA-5236): `ended` is waiter,
+ *  timer or left; rows from before it carry only `left`. The line reads
+ *  "Your ticket at {place} ended: {this}". */
+export function ticketEndedReason(payload: unknown): string {
+  const ended = payloadString(payload, "ended");
+  if (ended === "waiter") return "your waiter cancelled";
+  if (ended === "timer") return "time ran out";
+  return payloadString(payload, "left") === "guest" ? "you left before paying" : "your waiter left";
 }
 
 // Every kind Me › Notifications renders (NotificationsClient filters on this
@@ -99,16 +102,18 @@ export function NotificationRow({ n }: { n: ConsumerNotification }) {
   const placeId = payloadString(n.payload, "place_id");
   const place = payloadString(n.payload, "place_name") ?? "Mesita";
   const photo = payloadString(n.payload, "place_photo_url");
+  const ticket = n.kind === TICKET_ENDED_KIND;
   const sentence = credit
     ? `· ${creditReadyLabel(n.payload)}.`
-    : n.kind === TICKET_ENDED_KIND
-      ? `· ${ticketEndedLabel(n.payload)}.`
-      : outcomeSentence(payloadString(n.payload, "outcome"));
+    : outcomeSentence(payloadString(n.payload, "outcome"));
   // A booking row opens its reservation (MESITA-4053, decision 2B: the
   // "Next up" card left Notifications, so "confirmed your table" carries
   // View, as the ready-to-spend rows do).
   const reservationId = payloadString(n.payload, "reservation_id");
-  const href = credit
+  // An ended ticket opens Pay's QR, for the next one (MESITA-5236).
+  const href = ticket
+    ? CONSUMER_ROUTES.payCode
+    : credit
     ? isRouteId(placeId)
       ? walletPlacePath(placeId)
       : CONSUMER_ROUTES.pay
@@ -125,7 +130,15 @@ export function NotificationRow({ n }: { n: ConsumerNotification }) {
         <span className="bg-muted h-11 w-11 shrink-0 rounded-full" aria-hidden />
       )}
       <p className="min-w-0 flex-1 text-sm leading-snug">
-        <span className="font-semibold">{place}</span> {sentence}{" "}
+        {ticket ? (
+          <>
+            Your ticket at <span className="font-semibold">{place}</span> ended: {ticketEndedReason(n.payload)}.
+          </>
+        ) : (
+          <>
+            <span className="font-semibold">{place}</span> {sentence}
+          </>
+        )}{" "}
         <span className="text-muted-foreground tabular-nums">{when}</span>
       </p>
       {href ? (

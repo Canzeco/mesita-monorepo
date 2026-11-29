@@ -9,7 +9,20 @@ import { Skeleton } from "@/components/shared/Skeleton";
 import { Spinner } from "@/components/shared/Spinner";
 import { Button } from "@/components/ui/button";
 import { EFError } from "@/lib/api/_invoke";
-import { apiAnswerBill, apiGetPayCode, type BillTyping, billNeedsGuest, type GuestBill, type PayCode } from "@/lib/api/pay-bill";
+import {
+  apiAnswerBill,
+  apiGetPayCode,
+  billCanCancel,
+  billEnded,
+  billIsLive,
+  type BillTyping,
+  billNeedsGuest,
+  clockSkew,
+  type GuestBill,
+  type PayCode,
+  ticketClock,
+  ticketEndedLine,
+} from "@/lib/api/pay-bill";
 import { apiListVisits } from "@/lib/api/tab";
 import { money, type PayPlace, WALLET_CACHE_KEY } from "@/lib/api/wallet";
 import { CONSUMER_ROUTES, payBillPath } from "@/lib/consumer-route-contract";
@@ -19,8 +32,8 @@ import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { cn } from "@/lib/utils";
 import { useBillOffer } from "./BillOfferBox";
-import { BAD, PaySection, StepBody, StepStrip, TicketHeader } from "./pay-flow";
-import { CancelBillButtons, NETWORK_FAILURE, PlacePhoto, QUIET_BUTTON_CLASS } from "./pay-common";
+import { BAD, PaySection, StepBody, StepStrip, TicketHeader, WAIT } from "./pay-flow";
+import { NETWORK_FAILURE, PlacePhoto, QUIET_BUTTON_CLASS } from "./pay-common";
 import { usePayPlaces } from "./use-pay-places";
 
 // THE WAITER LEADS (Pato, 2026-11-24, MESITA-4823): /pay/code. The guest's one
@@ -40,7 +53,13 @@ import { usePayPlaces } from "./use-pay-places";
 //                 waiter's Receive, in any order, then the receipt by itself;
 //                 before Pay, the optional Prepay box (BillOfferBox, MESITA-5145)
 //   4 Receipt   /pay/bill/<id>
-//   over       declined, cancelled or expired, and the QR again
+//   over       cancelled or expired: who ended it, and the QR again
+//
+// TEN MINUTES (MESITA-5236): every ticket step (open, sent, declined,
+// accepted) shows one small line, "9:41 left", from the server's deadline_at
+// and its clock (server_time), never the device's alone; the header ✕ ends
+// the ticket for both sides after a confirm. Confirming has no ✕ and no clock.
+// Back and the tab bar only navigate: the ticket stays live.
 //
 // `from`, the place the guest picked, goes with the QR: the waiter's code is
 // checked at that place (MESITA-4904). Credits are used to the maximum
@@ -62,6 +81,10 @@ const RENEW_MS = 60_000;
 /** A bill that just changed can't be accepted by a tap already on its way. */
 const REARM_MS = 1000;
 const CODE_KEY = "mesita.pay.code";
+/** The ✕'s answer, or the screen gives the ✕ back (D-A4). */
+const CANCEL_WAIT_MS = 5000;
+const CANCEL_FAILED = "Couldn't cancel. Try again.";
+const CONFIRMING_LINE = "Payment in progress. This can take a few seconds.";
 
 /** One side of the handshake: a word and an icon, never colour alone. */
 function HandshakeSide({ who, ready }: { who: string; ready: boolean }) {
@@ -144,6 +167,18 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   const [armedAt, setArmedAt] = useState(0);
   // The itemized bill stays behind Why until the guest asks (MESITA-4955).
   const [whyOpen, setWhyOpen] = useState(false);
+  // The server's clock minus this device's, from the last read; null until
+  // the first one, and no timer is drawn before it (D-A8).
+  const [skew, setSkew] = useState<number | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  // "New ticket from your waiter", once, on the bill that replaced an ended one (D-A10).
+  const [newTicket, setNewTicket] = useState<string | null>(null);
+  const cancelSeq = useRef(0);
+  // Bills seen accepted here: ending one released held credits (D-A3).
+  const [held, setHeld] = useState<readonly string[]>([]);
+  const lastEnded = useRef<string | null>(null);
+  const openNow = useRef(false);
+  const endedHeading = useRef<HTMLHeadingElement>(null);
   const following = useRef<string | null>(null);
   const seen = useRef("");
   const changedAt = useRef(0);
@@ -160,7 +195,9 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   }, []);
 
   const take = useCallback(
-    (b: GuestBill | null, t: BillTyping | null, ended = false) => {
+    (b: GuestBill | null, t: BillTyping | null, ended = false, serverTime?: string, readAt = Date.now()) => {
+      const k = clockSkew(serverTime, readAt);
+      if (k !== null) setSkew(k);
       setMisses(0);
       setTyping(t);
       setClosed(ended);
@@ -169,12 +206,21 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       if (!t) setQrOver(false);
       setNow(Date.now());
       const shown = b;
-      if (billNeedsGuest(shown)) following.current = shown.id;
+      // A live ticket is followed, so when it ends it stays on screen.
+      if (billIsLive(shown)) following.current = shown.id;
+      openNow.current = shown?.state === "open";
+      if (shown && (shown.state === "accepted" || shown.state === "confirming")) setHeld((h) => (h.includes(shown.id) ? h : [...h, shown.id]));
+      if (billIsLive(shown) && lastEnded.current && lastEnded.current !== shown.id) {
+        lastEnded.current = null;
+        setNewTicket(shown.id);
+      }
+      if (billEnded(shown)) lastEnded.current = shown.id;
       const key = `${shown ? `${shown.id}:${shown.state}:${shown.version}:${shown.waiter_ready === true}` : ""}:${t ? `${t.step}:${t.bill_cents}:${t.tip_cents}` : ""}`;
       if (key !== seen.current) {
         seen.current = key;
         changedAt.current = Date.now();
         setArmedAt(Date.now() + REARM_MS);
+        if (billEnded(shown)) setError(null);
       }
       if (shown?.state === "paid" && shown.attempt_id) {
         if (!opened.current) {
@@ -194,8 +240,9 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   const refresh = useCallback(async () => {
     const n = ++reads.current;
     try {
+      const sent = Date.now();
       const r = await apiGetPayCode(getSupabase(), following.current ? { bill_id: following.current } : {});
-      if (alive.current && n === reads.current) take(r.bill, r.typing ?? null, r.closed === true);
+      if (alive.current && n === reads.current) take(r.bill, r.typing ?? null, r.closed === true, r.server_time, Math.round((sent + Date.now()) / 2));
     } catch {
       if (alive.current) setMisses((x) => x + 1);
     }
@@ -206,6 +253,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
 
   const mint = useCallback(async () => {
     try {
+      const sent = Date.now();
       const r = await apiGetPayCode(getSupabase(), { mint: true, ...(from ? { place_id: from } : {}), ...(following.current ? { bill_id: following.current } : {}) });
       if (!alive.current) return;
       setCodeFailed(false);
@@ -218,7 +266,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         }
       }
       reads.current++;
-      take(r.bill, r.typing ?? null, r.closed === true);
+      take(r.bill, r.typing ?? null, r.closed === true, r.server_time, Math.round((sent + Date.now()) / 2));
     } catch {
       if (!alive.current) return;
       // No signal: the last QR still works until it ends.
@@ -228,7 +276,11 @@ export function PayCodeScreen({ from }: { from: string | null }) {
     }
   }, [getSupabase, take, from]);
 
-  const busyBill = billNeedsGuest(bill);
+  const live = billIsLive(bill);
+  const canCancel = billCanCancel(bill);
+  const clock = canCancel && skew !== null ? ticketClock(bill.deadline_at ?? bill.expires_at, skew, now, bill.state) : null;
+  const ending = clock?.ending === true;
+  const endedId = billEnded(bill) ? bill.id : null;
   const rescan = showAgain && bill?.state === "accepted";
   const showing = !bill || bill.state === "open" || rescan;
 
@@ -258,7 +310,8 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       const started = Date.now();
       if (opened.current) return;
       if (document.visibilityState === "visible") await refresh();
-      if (alive.current && !opened.current) timer = setTimeout(() => void loop(), Date.now() - changedAt.current > 120_000 ? SLOW_MS : following.current ? (Date.now() - changedAt.current < 30_000 ? HANDSHAKE_MS : FAST_MS) : typingNow.current ? Math.max(TYPING_MS - (Date.now() - started), 0) : LIVE_MS);
+      const idle = Date.now() - changedAt.current;
+      if (alive.current && !opened.current) timer = setTimeout(() => void loop(), idle > 120_000 ? SLOW_MS : typingNow.current ? Math.max(TYPING_MS - (Date.now() - started), 0) : following.current && !openNow.current ? (idle < 30_000 ? HANDSHAKE_MS : FAST_MS) : LIVE_MS);
     };
     timer = setTimeout(() => void loop(), LIVE_MS);
     const onVisible = () => {
@@ -273,11 +326,21 @@ export function PayCodeScreen({ from }: { from: string | null }) {
 
   // The countdown, and Accept's one-second re-arm.
   useEffect(() => {
-    if (!busyBill) return;
+    if (!live) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [busyBill]);
-  useWakeLock(showing || busyBill);
+  }, [live]);
+  // At 0 the server decides: read every second until it answers (D-A4).
+  useEffect(() => {
+    if (!ending) return;
+    const id = setInterval(() => void refresh(), 1000);
+    return () => clearInterval(id);
+  }, [ending, refresh]);
+  // An ended ticket takes the focus to what ended it (D-A12).
+  useEffect(() => {
+    if (endedId) endedHeading.current?.focus();
+  }, [endedId]);
+  useWakeLock(showing || live);
 
   async function answer(action: "accept" | "decline" | "not_mine" | "cancel") {
     if (!bill || busy) return;
@@ -310,10 +373,45 @@ export function PayCodeScreen({ from }: { from: string | null }) {
     }
   }
 
+  // THE GUEST'S ✕ (MESITA-5236): ends the ticket for both sides, in any live
+  // state. "Cancelling…" until the server answers; nothing in 5 s gives the ✕
+  // back with one line (D-A4). A late yes still ends it on the next read.
+  async function cancelTicket() {
+    if (!bill || cancelling) return;
+    const n = ++cancelSeq.current;
+    following.current = bill.id;
+    setConfirmCancel(false);
+    setShowAgain(false);
+    setCancelling(true);
+    setError(null);
+    const late = setTimeout(() => {
+      if (!alive.current || cancelSeq.current !== n) return;
+      cancelSeq.current++;
+      setCancelling(false);
+      setError(CANCEL_FAILED);
+    }, CANCEL_WAIT_MS);
+    try {
+      await apiAnswerBill(getSupabase(), { bill_id: bill.id, action: "cancel" });
+    } catch (e) {
+      if (alive.current && cancelSeq.current === n) {
+        const code = e instanceof EFError ? e.code : null;
+        // Paid opens the receipt and ended shows who ended it, on the read below.
+        if (code === "confirming") setError(CONFIRMING_LINE);
+        else if (code !== "paid" && code !== "ended") setError(e instanceof EFError && e.status !== null && e.status < 500 && e.code !== "try_again" ? e.message : CANCEL_FAILED);
+      }
+    } finally {
+      clearTimeout(late);
+    }
+    await refresh();
+    if (alive.current && cancelSeq.current === n) setCancelling(false);
+  }
+
   function again() {
     // A declined bill the waiter sends again comes back by itself.
     reads.current++;
     following.current = null;
+    lastEnded.current = null;
+    setNewTicket(null);
     setError(null);
     setBill(null);
     void mint();
@@ -322,9 +420,26 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // CLOSE LANDS ON PAY (Pato, 2026-11-26, MESITA-5033). Picking a place
   // replaces the consumer page under this screen, so Back can miss it.
   const leave = () => navigateTo(router, CONSUMER_ROUTES.pay, { replace: true, motion: "pop" });
-  const frame = (title: string, body: React.ReactNode, footer: React.ReactNode, step: number | "done") => (
+  // The ticket's line under the step's action: the clock, or "Cancelling…".
+  const clockLine = !canCancel ? null : cancelling ? (
+    <p className="text-muted-foreground text-center text-sm" role="status" data-ticket-clock="cancelling">
+      Cancelling…
+    </p>
+  ) : clock ? (
+    <p className={cn("text-center text-sm tabular-nums", clock.warn ? cn(WAIT, "font-semibold") : "text-muted-foreground")} data-ticket-clock={clock.ending ? "ending" : clock.warn ? "warn" : "on"}>
+      {clock.text}
+    </p>
+  ) : null;
+  const accepted = bill?.state === "accepted";
+  const frame = (title: string, body: React.ReactNode, footer: React.ReactNode, step: number | "done", ticket = true) => (
     <div className="bg-card flex h-full min-h-0 flex-1 flex-col" data-pay-code={bill?.state ?? "qr"}>
-      <TicketHeader title={title} onClose={leave} closeLabel="Close" />
+      {/* ✕ on a live ticket ends it after a confirm; confirming has none (D-A5). */}
+      <TicketHeader
+        title={title}
+        onClose={ticket && canCancel ? () => setConfirmCancel(true) : ticket && bill?.state === "confirming" ? undefined : leave}
+        closeLabel={ticket && canCancel ? "Cancel ticket" : "Close"}
+        closeDisabled={ticket && canCancel && cancelling}
+      />
       <div className="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <StepBody className="min-h-0 flex-1">
           {misses >= 2 ? (
@@ -342,8 +457,31 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         <div className="border-border -mx-4 mt-3 flex shrink-0 flex-col gap-3 border-t px-4 pt-3">
           <StepStrip at={step} className="[@media(max-height:620px)]:hidden" />
           {footer}
+          {ticket ? clockLine : null}
         </div>
       </div>
+      {ticket && canCancel ? (
+        <LocalDialog open={confirmCancel} onClose={() => setConfirmCancel(false)} ariaLabel="Cancel this ticket?">
+          <div className="p-5">
+            <p className="text-base font-semibold">Cancel this ticket?</p>
+            <p className="text-muted-foreground mt-2 text-sm">
+              It ends for you and the waiter.{accepted ? " Your held credits come back to your Wallet." : ""}
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                className="border-border bg-card hover:bg-muted inline-flex h-11 flex-1 items-center justify-center rounded-full border px-4 text-sm font-semibold transition"
+                onClick={() => setConfirmCancel(false)}
+              >
+                Keep ticket
+              </button>
+              <Button variant="danger" className="flex-1 px-4 text-sm font-semibold" disabled={cancelling} onClick={() => void cancelTicket()} data-ticket-cancel>
+                Cancel ticket
+              </Button>
+            </div>
+          </div>
+        </LocalDialog>
+      ) : null}
     </div>
   );
 
@@ -359,6 +497,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         New QR
       </Button>,
       1,
+      false,
     );
   }
 
@@ -433,7 +572,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
           <h2 className="text-base font-semibold" role="status">
             Show this to your waiter
           </h2>
-          {bill?.state === "open" ? <p className="text-muted-foreground text-sm">Your waiter has your bill open</p> : null}
+          {bill?.state === "open" ? <p className="text-muted-foreground text-sm">Waiting for your waiter</p> : null}
           <div className="flex min-h-[80px] w-full flex-1 items-center justify-center">
             <div className="flex aspect-square h-full max-h-[340px] max-w-full items-center justify-center rounded-2xl bg-white">
               {code ? (
@@ -474,27 +613,40 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   const m = (c: number) => money(c, bill.currency);
   const q = bill.quote;
   const placeName = bill.place.name ?? "A Mesita place";
-  const secs = Math.max(0, Math.ceil((Date.parse(bill.expires_at) - now) / 1000));
-  const left = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   const took = bill.took_cents ?? null;
-  // OVER.
-  if (bill.state === "cancelled" || bill.state === "expired" || bill.state === "declined" || !q) {
-    const words =
-      bill.state === "declined" ? "You declined this bill." : bill.state === "expired" ? "Time ran out on this bill."
-        // MESITA-5230: a side that went quiet a minute mid-handshake ended it.
-        : bill.left_by === "waiter" ? "Your waiter left, so this bill ended." : bill.left_by === "guest" ? "You left this screen, so this bill ended."
-        : "This bill was cancelled.";
+  // DECLINED IS LIVE (MESITA-5236): the waiter fixes it and sends it again;
+  // the guest waits on the Bill step, ✕ and clock as any ticket.
+  if (bill.state === "declined") {
     return frame(
-      bill.state === "declined" ? "Declined" : "Not paid",
-      <PaySection className="flex flex-col items-center p-4 text-center">
-        <XCircle className={cn("h-10 w-10", BAD)} aria-hidden />
-        <p className="mt-2 text-base">{words}</p>
+      "Bill",
+      <PaySection className="flex flex-col items-center p-4 text-center" data-pay-declined>
+        <Loader2 className="text-muted-foreground h-8 w-8 animate-spin motion-reduce:animate-none" aria-hidden />
+        <h2 className="mt-2 text-base font-semibold" role="status">
+          You declined · waiting for your waiter
+        </h2>
         <p className="text-muted-foreground mt-1 max-w-xs text-sm">
-          {bill.state === "declined"
-            ? "Your waiter can fix it and send it again. It shows up here." + (took !== null && took > 0 ? ` If you paid ${m(took)}, ask for it back.` : "")
-            : took !== null && took > 0
-                ? `No credits were used. Your waiter said they took ${m(took)}. Show them this screen.`
-                : "No credits were used. If you already paid, show this screen to the staff."}
+          Your waiter can fix it and send it again. It shows up here.{took !== null && took > 0 ? ` If you paid ${m(took)}, ask for it back.` : ""}
+        </p>
+      </PaySection>,
+      null,
+      2,
+    );
+  }
+  // OVER (D-A3): who ended it, the credits a hold gave back, the QR again.
+  if (bill.state === "cancelled" || bill.state === "expired" || !q) {
+    const back = billEnded(bill) && held.includes(bill.id);
+    return frame(
+      "Not paid",
+      <PaySection className="flex flex-col items-center p-4 text-center" data-pay-ended={bill.ended_by ?? bill.left_by ?? bill.state}>
+        <XCircle className={cn("h-10 w-10", BAD)} aria-hidden />
+        <h2 ref={endedHeading} tabIndex={-1} className="mt-2 text-base font-semibold outline-none" role="status">
+          {ticketEndedLine(bill)}
+        </h2>
+        {back ? <p className="mt-1 text-base font-semibold text-green-700">Your credits are back</p> : null}
+        <p className="text-muted-foreground mt-1 max-w-xs text-sm">
+          {took !== null && took > 0
+            ? `${back ? "" : "No credits were used. "}Your waiter said they took ${m(took)}. Show them this screen.`
+            : back ? "If you already paid, show this screen to the staff." : "No credits were used. If you already paid, show this screen to the staff."}
         </p>
       </PaySection>,
       <>
@@ -588,6 +740,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         <h2 className="mt-2 text-xl font-semibold" role="status">
           {bill.state === "paid" ? "Paid. Opening your receipt…" : "Confirming…"}
         </h2>
+        {bill.state === "confirming" ? <p className="text-muted-foreground mt-1 text-sm">{CONFIRMING_LINE}</p> : null}
       </PaySection>,
       bill.state === "paid" && bill.attempt_id ? (
         <button type="button" className={QUIET_BUTTON_CLASS} onClick={() => navigateTo(router, payBillPath(bill.attempt_id ?? ""), { replace: true })}>
@@ -608,43 +761,25 @@ export function PayCodeScreen({ from }: { from: string | null }) {
             {ticket}
             {handshake}
             {changedLine}
-            <p className="text-muted-foreground flex items-center justify-center gap-2 text-sm tabular-nums">
+            <p className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
-              Waiting for your waiter · {left}
+              Waiting for your waiter
             </p>
           </>,
           <div className="flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            className={cn(QUIET_BUTTON_CLASS, "h-11 w-auto px-5")}
-            onClick={() => {
-              setShowAgain(true);
-              void mint();
-            }}
-          >
-            Show my QR
-          </button>
-          <button
-            type="button"
-            className="border-destructive/40 text-destructive hover:bg-destructive/5 bg-card h-11 self-center rounded-xl border px-5 text-sm font-semibold transition disabled:opacity-50"
-            disabled={busy !== null}
-            onClick={() => setConfirmCancel(true)}
-          >
-            Cancel bill
-          </button>
+            <button
+              type="button"
+              className={cn(QUIET_BUTTON_CLASS, "h-11 w-auto px-5")}
+              onClick={() => {
+                setShowAgain(true);
+                void mint();
+              }}
+            >
+              Show my QR
+            </button>
           </div>,
           3,
         )}
-        <LocalDialog open={confirmCancel} onClose={() => setConfirmCancel(false)} ariaLabel="Cancel this bill">
-          <div className="p-5">
-            <p className="text-base font-semibold">Cancel this bill?</p>
-            <ul className="mt-2 flex flex-col gap-1.5 text-sm">
-              {q.credit_cents > 0 ? <li className="text-muted-foreground">Your {m(q.credit_cents)} of credits stay in your Wallet.</li> : null}
-              <li className="text-destructive font-semibold">Money you already gave the place is not returned by Mesita. Ask the place for it.</li>
-            </ul>
-            <CancelBillButtons busy={busy === "cancel"} disabled={busy !== null} onCancel={() => void answer("cancel")} onKeep={() => setConfirmCancel(false)} />
-          </div>
-        </LocalDialog>
       </>
     );
   }
@@ -656,9 +791,12 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       {ticket}
       {handshake}
       {changedLine}
-      <p className="text-muted-foreground flex shrink-0 items-center justify-center gap-2 text-sm tabular-nums">
-        Answer in {left}
-        <span aria-hidden>·</span>
+      {newTicket === bill.id ? (
+        <p className="shrink-0 text-center text-sm font-semibold" role="status" data-new-ticket>
+          New ticket from your waiter
+        </p>
+      ) : null}
+      <p className="text-muted-foreground flex shrink-0 items-center justify-center text-sm">
         <button type="button" className="min-h-11 font-semibold underline underline-offset-2" disabled={busy !== null} onClick={() => void answer("not_mine")}>
           Not my bill
         </button>

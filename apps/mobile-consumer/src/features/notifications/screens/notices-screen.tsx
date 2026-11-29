@@ -21,6 +21,8 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   const view = row.view;
   if (!view) return;
   if ("reservationId" in view) router.push({ pathname: "/reservations/[id]", params: { id: view.reservationId } });
+  // A ticket that ended (MESITA-5236): Pay's QR, as on the web.
+  else if ("payCode" in view) router.push("/pay/code");
   else void Linking.openURL(`https://mesita.ai/wallet/place/${view.placeId}`);
 }
 

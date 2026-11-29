@@ -8,6 +8,7 @@ import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
 import { closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, sendBill, unreceiveBill, signIn as checkCode, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
 import { BillEntry, CodeEntry, WaiterSteps } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
+import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelConfirm, CancelX, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
 import { UserIcon, XIcon } from "@/components/icons";
 
 // THE WAITER'S BILL (MESITA-4823), by its state:
@@ -21,16 +22,19 @@ import { UserIcon, XIcon } from "@/components/icons";
 //   paid       the green screen, Next guest
 //   cancelled, expired   why, Send again
 //
+// Every live screen but confirming shows the ticket's 10-minute clock and its
+// ✕ (MESITA-5236); the clock is the server's, counted with its skew.
+//
 // The tip is never picked for the guest: None until the waiter asks. The
 // waiter never reads the guest's name or balance. Every peso is the server's.
 
 const DONE: BillState[] = ["paid", "cancelled", "expired"];
 /** 200 ms after each answer while it moves (MESITA-5230, Pato: "every
  *  200ms"; one call at a time, so the read's own time sets the real pace),
- *  5 s after 30 s still, 10 s after 3 min. */
+ *  then 1 s: while the ticket lives an ending shows within a second
+ *  (MESITA-5236). Only a live ticket is polled. */
 function nextDelay(stillMs: number): number {
-  if (stillMs < 30_000) return 200;
-  return stillMs < 180_000 ? 5000 : 10_000;
+  return stillMs < 30_000 ? 200 : 1000;
 }
 
 export function BillScreen({ billId }: { billId: string }) {
@@ -42,6 +46,7 @@ export function BillScreen({ billId }: { billId: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [clock, setClock] = useState<Clock | null>(null);
   const reads = useRef(0);
   const [finished, setFinished] = useState(false);
   // A bill that just changed is not received by a tap already on its way.
@@ -79,6 +84,7 @@ export function BillScreen({ billId }: { billId: string }) {
     // A newer read is on its way: this one is old.
     if (n !== reads.current) return;
     if (r === "failed") return setMisses((x) => x + 1);
+    const readAt = Date.now();
     if ("refused" in r) {
       if (r.code === "staff_code_needed") return signIn();
       return setGone(true);
@@ -91,6 +97,7 @@ export function BillScreen({ billId }: { billId: string }) {
       setArmedAt(Date.now() + 1000);
       setTimeout(() => setNow(Date.now()), 1050);
     }
+    setClock((c) => clockOf(r.bill.deadline_at ?? r.bill.expires_at, r.server_time, readAt, c));
     setRead(r);
   }, [billId, signIn, staff]);
 
@@ -148,6 +155,24 @@ export function BillScreen({ billId }: { billId: string }) {
       setBusy(null);
     }
   }
+
+  /** The ✕'s Cancel ticket: "Cancelling…"; no answer in 5 s, back with
+   *  "Couldn't cancel" and the ✕ enabled. Paid, confirming or ended: the read
+   *  shows which. */
+  async function cancelTicket() {
+    const s = staff();
+    if (!s) return signIn();
+    if (busy) return;
+    setBusy("cancel");
+    setError(null);
+    const r = await withinMs(closeBill(s, billId, "cancel"), CANCEL_WAIT_MS);
+    setBusy(null);
+    setCancelling(false);
+    if (r === "late" || r === "failed") return setError(CANCEL_FAILED);
+    if ("refused" in r && !["paid", "confirming", "ended", "gone"].includes(r.code)) say(r);
+    await refresh();
+  }
+  const keepTicket = useCallback(() => setCancelling(false), []);
 
   async function unlock(code: string): Promise<boolean> {
     if (busy) return false;
@@ -305,23 +330,27 @@ export function BillScreen({ billId }: { billId: string }) {
     );
   }
 
-  // OVER.
+  // OVER (MESITA-5236): money first, then why, then Send again (a new ticket,
+  // a new 10 minutes). It stays until Send again or the page is left.
   if (bill.state === "cancelled" || bill.state === "expired") {
+    const why =
+      bill.ended_by === "waiter" ? "You cancelled"
+        : bill.ended_by === "guest" ? "The guest cancelled"
+        : bill.ended_by === "timer" || bill.state === "expired" ? "Time ran out"
+        : bill.left_by === "guest" ? "The guest left"
+        : bill.left_by === "waiter" ? "You left this screen"
+        : bill.not_mine ? "The guest said this isn't their bill"
+        : "This ticket was closed";
     return (
       <main className="proof pay-end" data-bill={bill.state}>
         {band}
-        <h1>
-          {bill.state === "expired" ? "This bill expired"
-            : bill.left_by === "guest" ? "The guest left, so this bill ended"
-            : bill.left_by === "waiter" ? "You left this screen, so this bill ended"
-            : "This bill was cancelled"}
-        </h1>
-        {/* Cash may already have changed hands: never "nothing was paid". */}
-        <p className="proof-line">
-          {took !== null && took > 0
-            ? `You took ${m(took)} and no credits were used. Give it back${took < total ? `, or collect ${m(total - took)} more` : ""}.`
-            : bill.bill_cents ? `${m(total)}. No credits were used. Send it again if the guest still wants Mesita.` : "Nothing was sent."}
-        </p>
+        {/* Cash may already have changed hands: that comes first. */}
+        {took !== null && took > 0 ? (
+          <p className="proof-status warn" role="alert" data-took>
+            You took {m(took)}, give it back to the guest
+          </p>
+        ) : null}
+        <h1>{why}</h1>
         {alert}
         <button type="button" style={{ marginTop: 16, alignSelf: "stretch" }} disabled={busy !== null} onClick={() => void sendAgain()}>
           {busy === "again" ? "Opening…" : "Send again"}
@@ -330,20 +359,9 @@ export function BillScreen({ billId }: { billId: string }) {
     );
   }
 
-  const cancelRow = cancelling ? (
-    <div className="pay-reject-confirm" role="group" aria-label="Cancel this bill?">
-      <p className="proof-line pay-reject-title">Cancel this bill?</p>
-      {bill.state === "accepted" || took !== null ? <p className="pay-final-line">No credits are used. Give back any money the guest already paid.</p> : null}
-      <div className="yes-no">
-        <button type="button" className="verify-reject" disabled={busy !== null} onClick={() => void run("cancel", (s) => closeBill(s, billId, "cancel")).then(() => setCancelling(false))}>
-          {busy === "cancel" ? "Cancelling…" : "Yes, cancel"}
-        </button>
-        <button type="button" className="quiet" onClick={() => setCancelling(false)}>
-          No
-        </button>
-      </div>
-    </div>
-  ) : null;
+  const confirm = <CancelConfirm open={cancelling} waiting={busy === "cancel"} onKeep={keepTicket} onCancel={() => void cancelTicket()} />;
+  const timer = <TicketTimer clock={clock} />;
+  const cancelX = <CancelX disabled={busy !== null} onOpen={() => setCancelling(true)} />;
 
   // THE HANDSHAKE (Pato, 2026-11-24, MESITA-4889: "a screen that waits for both
   // sides to confirm, not sequential order, but just both sides to coincide").
@@ -362,9 +380,11 @@ export function BillScreen({ billId }: { billId: string }) {
       </span>
     );
     const waiting = ready && !guestReady;
+    const confirming = bill.state === "confirming";
     return (
       <main className="wp" data-bill="handshake" data-ready={ready}>
-        <WaiterSteps at="Payment" />
+        {/* Confirming: the payment is going through, so no ✕ and no clock. */}
+        <WaiterSteps at="Payment" end={confirming ? null : cancelX} />
         {band}
         {reconnecting}
         <section className="tk tk-open" data-pay-amount>
@@ -377,6 +397,7 @@ export function BillScreen({ billId }: { billId: string }) {
               <b>{guestName ?? "Guest"}</b>
               <span>{placeName}</span>
             </span>
+            {confirming ? null : timer}
           </div>
           <p className="tk-say" role="status">
             {waiting ? <>Waiting for {guest} {dots}</> : due > 0 ? "Collect this, cash or card" : "Nothing to collect"}
@@ -425,8 +446,9 @@ export function BillScreen({ billId }: { billId: string }) {
         {alert}
         <div className="wp-space" />
         {waiting ? <p className="wp-line wp-center hs-warn">Not done yet. Don&apos;t let {guest} leave until they tap I paid.</p> : null}
-        {cancelRow ??
-          (waiting ? (
+        {confirm}
+        {confirming ? <p className="wp-line wp-center">Payment in progress. This can take a few seconds.</p> : null}
+        {waiting ? (
             <div className="wp-actions wp-half">
               <button type="button" className="wp-no" disabled={busy !== null} onClick={() => setCancelling(true)}>
                 Cancel
@@ -440,32 +462,35 @@ export function BillScreen({ billId }: { billId: string }) {
               <button
                 type="button"
                 className="wp-go wp-yes hs-go"
-                disabled={busy !== null || ready || now < armedAt}
+                disabled={busy !== null || ready || confirming || now < armedAt}
                 onClick={() => void run("receive", (s) => receiveBill(s, billId, bill.version))}
               >
-                {busy === "receive" || bill.state === "confirming" ? "Confirming…" : due > 0 ? `Guest paid me ${m(due)}` : "Confirm"}
+                {busy === "receive" || confirming ? "Confirming…" : due > 0 ? `Guest paid me ${m(due)}` : "Confirm"}
               </button>
-              <div className={guestReady ? "" : "wp-actions wp-half"}>
-                <button type="button" className="wp-no" disabled={busy !== null || bill.state === "confirming"} onClick={() => setCancelling(true)}>
-                  Cancel
-                </button>
-                {guestReady ? null : (
-                  <button type="button" className="wp-no" disabled={busy !== null} onClick={() => {
-                    setError(null);
-                    setEditing(true);
-                  }}>
-                    Edit
+              {confirming ? null : (
+                <div className={guestReady ? "" : "wp-actions wp-half"}>
+                  <button type="button" className="wp-no" disabled={busy !== null} onClick={() => setCancelling(true)}>
+                    Cancel
                   </button>
-                )}
-              </div>
+                  {guestReady ? null : (
+                    <button type="button" className="wp-no" disabled={busy !== null} onClick={() => {
+                      setError(null);
+                      setEditing(true);
+                    }}>
+                      Edit
+                    </button>
+                  )}
+                </div>
+              )}
             </>
-          ))}
+          )}
       </main>
     );
   }
 
   // TYPE THE BILL: open, declined, or an edit.
   return (
+    <>
     <BillEntry
       key={bill.state === "declined" ? `declined-${bill.version}` : "type"}
       start={bill.bill_cents ? { bill: bill.bill_cents, tip: bill.tip_cents } : undefined}
@@ -489,6 +514,10 @@ export function BillScreen({ billId }: { billId: string }) {
         })
       }
       onLeave={editing ? () => setEditing(false) : undefined}
+      timer={timer}
+      cancel={cancelX}
     />
+    {confirm}
+    </>
   );
 }

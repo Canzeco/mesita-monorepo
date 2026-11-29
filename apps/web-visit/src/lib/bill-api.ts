@@ -26,8 +26,16 @@ export type Bill = {
   took_cents?: number | null;
   /** MESITA-5230: the side that left mid-handshake, so the bill ended. */
   left_by?: "guest" | "waiter" | null;
+  /** MESITA-5236: the ticket's one clock (== expires_at): the waiter's code
+   *  entry + 10 min, never moves. */
+  deadline_at?: string;
+  /** Who ended it: the waiter's or guest's cancel, or the clock. */
+  ended_by?: "guest" | "waiter" | "timer" | null;
+  /** The guest said this is not their bill. */
+  not_mine?: boolean;
 };
-export type BillRead = { bill: Bill; place: { id: string; name: string | null }; guest_photo: string | null; guest_name?: string | null; guest_age?: number | null; guest_sex?: "female" | "male" | null };
+/** `server_time`: the server's clock at the read, for the ticket's timer. */
+export type BillRead = { bill: Bill; place: { id: string; name: string | null }; guest_photo: string | null; guest_name?: string | null; guest_age?: number | null; guest_sex?: "female" | "male" | null; server_time?: string };
 
 export type Refused = { refused: true; code: string; error: string };
 const refused = (data: Record<string, unknown>, fallback: string): Refused => ({
@@ -95,10 +103,10 @@ export type Typing = { bill_cents: number; tip_cents: number; step: "bill" | "ti
 export const typeBill = (token: string, typing: Typing) => post("visit-web-type-bill", { token, ...typing });
 
 export const openBill = (staff: Staff, by: { token: string } | { again_bill_id: string }) =>
-  call<{ bill_id: string }>("visit-web-open-bill", { ...keyed(staff), ...by }, "Couldn't open the bill. Try again.");
+  call<{ bill_id: string; server_time?: string }>("visit-web-open-bill", { ...keyed(staff), ...by }, "Couldn't open the bill. Try again.");
 
 export const sendBill = (staff: Staff, args: { bill_id: string; version: number; bill_cents: number; tip_cents: number }) =>
-  call<{ version: number }>("visit-web-send-bill", { ...keyed(staff), ...args }, "Couldn't send the bill. Try again.");
+  call<{ version: number; deadline_at?: string | null; server_time?: string }>("visit-web-send-bill", { ...keyed(staff), ...args }, "Couldn't send the bill. Try again.");
 
 export const getBill = (staff: Staff, bill_id: string) => call<BillRead>("visit-web-get-bill", { ...keyed(staff), bill_id }, "Couldn't read the bill.");
 
@@ -109,5 +117,7 @@ export const receiveBill = (staff: Staff, bill_id: string, version: number) =>
 export const unreceiveBill = (staff: Staff, bill_id: string) =>
   call<{ outcome: string }>("visit-web-close-bill", { ...keyed(staff), bill_id, action: "unreceive" }, "Couldn't reach Mesita. Tap again.");
 
+/** The ✕ (MESITA-5236): ends the ticket for both sides in every live state.
+ *  409 paid | confirming | ended; 503 try_again reads as "failed". */
 export const closeBill = (staff: Staff, bill_id: string, action: "cancel") =>
   call<{ outcome: string }>("visit-web-close-bill", { ...keyed(staff), bill_id, action }, "Couldn't reach Mesita. Tap again.");

@@ -113,6 +113,11 @@ export const colors = {
   /** The mark, and nothing else. */
   brand: BRAND.pink,
 
+  /** The ticket's last minute (the web's WAIT, text-amber-700, MESITA-5236). */
+  wait: "#bb4d00",
+  /** Credits a released hold gave back (the web's text-green-700). */
+  good: "#008236",
+
   /** Pay's test-mode strip (the web's amber banner). */
   testBanner: "#fde68a",
   testBannerInk: "#451a03",

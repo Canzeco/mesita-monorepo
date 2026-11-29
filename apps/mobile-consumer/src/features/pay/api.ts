@@ -107,6 +107,9 @@ const billSchema = z
     waiter_ready: z.boolean().optional().catch(undefined),
     took_cents: z.number().nullish().catch(null),
     left_by: z.enum(["guest", "waiter"]).nullish().catch(null),
+    deadline_at: z.string().nullish().catch(null),
+    ended_by: z.enum(["guest", "waiter", "timer"]).nullish().catch(null),
+    not_mine: z.boolean().optional().catch(false),
     place: z
       .object({
         id: z.string().nullish().catch(null),
@@ -129,6 +132,9 @@ const billSchema = z
       waiterReady: bill.waiter_ready === true,
       tookCents: bill.took_cents ?? null,
       leftBy: bill.left_by ?? null,
+      deadlineAt: bill.deadline_at ?? bill.expires_at,
+      endedBy: bill.ended_by ?? null,
+      notMine: bill.not_mine === true,
       place: { id: bill.place.id ?? null, name: bill.place.name ?? null, photo: bill.place.photo_url ?? null },
       quote: bill.quote
         ? {
@@ -153,7 +159,8 @@ const typingSchema = z
   .catch(null);
 
 export type PayCode = { url: string; expiresAt: string };
-export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing: BillTyping | null; closed: boolean };
+/** `serverTime` and `readAt` (this phone's clock mid-read) give the ticket clock's skew. */
+export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing: BillTyping | null; closed: boolean; serverTime: string | null; readAt: number };
 
 export function readPayCode(
   args: { placeId?: string; billId?: string; mint?: boolean },
@@ -163,6 +170,7 @@ export function readPayCode(
   if (args.mint) body.mint = true;
   if (args.placeId) body.place_id = args.placeId;
   if (args.billId) body.bill_id = args.billId;
+  const sent = Date.now();
   return callEdge(
     "consumer-web-get-pay-code",
     body,
@@ -171,6 +179,7 @@ export function readPayCode(
       bill: billSchema.nullish().catch(null),
       typing: typingSchema,
       closed: z.boolean().optional().catch(false),
+      server_time: z.string().nullish().catch(null),
     }),
     { signal },
   ).then((answer) => ({
@@ -178,6 +187,8 @@ export function readPayCode(
     bill: answer.bill ?? null,
     typing: answer.typing ?? null,
     closed: answer.closed === true,
+    serverTime: answer.server_time ?? null,
+    readAt: Math.round((sent + Date.now()) / 2),
   }));
 }
 
