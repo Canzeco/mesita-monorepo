@@ -252,8 +252,9 @@ serveJson("consumer-web-list-places", async (req) => {
   console.log(JSON.stringify({
     fn: "consumer-web-list-places",
     requestId,
-    // The Map's lanes (MESITA-4454): Popular or Family, and ads shown.
-    mode: guestSupers.length > 0 ? "family" : "popular",
+    // The Map's lanes (MESITA-4454): always Popular; a family only gates
+    // (MESITA-5181).
+    mode: "popular",
     radius: screenKm === null ? "operator" : "screen",
     radiusKm,
     ...area.summary,

@@ -332,9 +332,9 @@ Deno.test("foursquare boost: null and 0 are 1×, 0.95 is about 1.36×, 1 is 2×,
   assertAlmostEquals(off.popularity, google, 1e-9);
 });
 
-Deno.test("rankModeForChip: near is nearby, all is popular, any family key is family", () => {
+Deno.test("rankModeForChip: near is nearby; all and any family key are popular (MESITA-5181)", () => {
   assertEquals(rankModeForChip("near"), "nearby");
   assertEquals(rankModeForChip("all"), "popular");
-  assertEquals(rankModeForChip("tacos"), "family");
-  assertEquals(rankModeForChip("coffee"), "family");
+  assertEquals(rankModeForChip("tacos"), "popular");
+  assertEquals(rankModeForChip("coffee"), "popular");
 });

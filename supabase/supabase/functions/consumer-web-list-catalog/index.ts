@@ -23,8 +23,9 @@
 // (`catalog_rank_lanes`) ranks the Organic lane (every place; the n-th of a
 // kind × `params.variety.repeat`^(n − 1), off on Nearby) and the Inorganic
 // lane (every place since MESITA-5150; no ad floor since MESITA-5029). FEEDS AND LANES (MESITA-5162): Home
-// Nearby is Nearby + Premier, Home Popular is Popular + Premier, Home Family
-// is Nearby + Popular + Premier inside the guest's families (discovery-feeds.ts).
+// Nearby is Nearby + Premier, Home Popular is Popular + Premier, either
+// inside the guest's families (discovery-feeds.ts; Home Family is gone,
+// MESITA-5181).
 // One SQL rank per organic lane, each ranking Premier too. Each
 // lane gives its `batch` per weave; a weave interleaves the lanes and puts
 // one ad after every `params.mix.adEvery` organic places (0 = no ads; a
@@ -41,8 +42,9 @@
 // Request: POST { lat?, lng?, familyKeys?, rankMode?, shuffleSeed?,
 //   seedLat?, seedLng?, seen?, seenV?, fill?, adIds? }   (any request without
 //   `fill` is a rank)
-//   rankMode     "nearby" | "popular" | "family"; absent → familyKeys ?
-//                family : popular. Anything else = 400 `rank_mode_invalid`
+//   rankMode     "nearby" | "popular"; absent → popular, with or without
+//                familyKeys. Anything else ("family" too, MESITA-5181: old
+//                phone builds fail loudly) = 400 `rank_mode_invalid`
 //                before any read. Any rank (no `fill`) with no point = 400
 //                `location_required` (MESITA-4542).
 //   shuffleSeed  integer 0…2^32 − 1 (one per page load and mode); absent
@@ -220,9 +222,9 @@ serveJson("consumer-web-list-catalog", async (req) => {
   };
 
   // Every refusal comes before any read (DX-c, L-4).
-  const asked = readRankMode(body.rankMode, families);
+  const asked = readRankMode(body.rankMode);
   if (!asked.ok) {
-    return refuse("rank_mode_invalid", "rankMode is nearby, popular or family", { got: asked.got });
+    return refuse("rank_mode_invalid", "rankMode is nearby or popular", { got: asked.got });
   }
   const rankMode = asked.rankMode;
   const seeded = readShuffleSeed(body.shuffleSeed);

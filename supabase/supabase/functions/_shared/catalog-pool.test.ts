@@ -147,7 +147,7 @@ function pool(
       ...DISCOVERY_DEFAULTS.params,
       mix: {
         ...DISCOVERY_DEFAULTS.params.mix,
-        temperature: { nearby: t, family: t, popular: t },
+        temperature: { nearby: t, popular: t },
         adEvery: opts.adEvery ?? 1,
       },
       // The first page is the first weave (MESITA-4517): the Popular
@@ -261,9 +261,9 @@ Deno.test("catalog_rank_lanes' arguments are the mode's two recipe rows, the gat
   assert(!("p_repeat" in popular));
   assertEquals(popular.p_organic_half_km, cfg.params.recipes.popular.halfKm);
   assertEquals(popular.p_ad_half_km, cfg.params.recipes.popularPremier.halfKm);
-  // Home Family ranks each organic lane with its own row (MESITA-5162).
+  // A named organic row ranks with that row (MESITA-5162).
   assertEquals(
-    catalogRankLanesArgs(cfg, resolveAreaLocation(CENTER, null), ["tacos"], "family", "popular")
+    catalogRankLanesArgs(cfg, resolveAreaLocation(CENTER, null), ["tacos"], "nearby", "popular")
       .p_organic_half_km,
     cfg.params.recipes.popular.halfKm,
   );
@@ -326,11 +326,12 @@ Deno.test("the lanes merge: ad slots carry adIds over the whole order, the ad ca
   assertEquals([off.adIds, off.order], [[], organic]);
 });
 
-Deno.test("rankMode: absent is family with familyKeys else popular; anything else is refused (DX-c)", () => {
-  assertEquals(readRankMode(undefined, []), { ok: true, rankMode: "popular" });
-  assertEquals(readRankMode(null, ["tacos"]), { ok: true, rankMode: "family" });
-  for (const m of ["nearby", "popular", "family"] as const) assertEquals(readRankMode(m, []), { ok: true, rankMode: m });
-  for (const bad of ["near", "all", "Nearby", "", 1, {}]) assertEquals(readRankMode(bad, []), { ok: false, got: bad });
+Deno.test("rankMode: absent is popular; family and anything else are refused (DX-c, MESITA-5181)", () => {
+  assertEquals(readRankMode(undefined), { ok: true, rankMode: "popular" });
+  assertEquals(readRankMode(null), { ok: true, rankMode: "popular" });
+  for (const m of ["nearby", "popular"] as const) assertEquals(readRankMode(m), { ok: true, rankMode: m });
+  // An old phone build asking Home Family gets a 400, not a silent remap.
+  for (const bad of ["family", "near", "all", "Nearby", "", 1, {}]) assertEquals(readRankMode(bad), { ok: false, got: bad });
 });
 
 Deno.test("shuffleSeed: an integer 0…2^32 − 1, 0 included; absent draws one (L-4)", () => {

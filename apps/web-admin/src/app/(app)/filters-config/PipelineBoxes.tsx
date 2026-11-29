@@ -538,7 +538,7 @@ function feedWeave(cfg: DiscoveryConfig, key: FeedKey) {
 type Slot = "nearby" | "popular" | "ad";
 
 /** The first screen's slots in order (MESITA-5172): the organic lanes'
- *  places interleaved one from each (Home Family: Nearby, Popular, …), one
+ *  places interleaved one from each (one lane per feed since MESITA-5181), one
  *  ad after every `adEvery` organic places, at most Premier's round — the
  *  shape `weaveLanes` gives the first weave. Which places fill them is the
  *  reload's shuffle; the shape is fixed. */
@@ -601,7 +601,7 @@ function feedsWithoutAds(cfg: DiscoveryConfig): string[] {
   return FEED_KEYS.filter((k) => feedWeave(cfg, k)?.inorganic === 0).map((k) => FEEDS[k].name);
 }
 
-const isHomeFeed = (k: FeedKey): k is RankMode => k === "nearby" || k === "popular" || k === "family";
+const isHomeFeed = (k: FeedKey): k is RankMode => k === "nearby" || k === "popular";
 
 /** A feed's lanes in plain words: "Nearby + Popular + Premier". */
 const lanesOf = (key: FeedKey) => [...FEEDS[key].organic, FEEDS[key].inorganic].map(laneName).join(" + ");
@@ -738,8 +738,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
         <div className="flex flex-col gap-3">
           <Meta>
             A feed is what a guest sees, built from the Lanes box. Each round takes that many places from
-            each lane; Home Family (older phone builds only) takes half from Nearby and half from Popular, one
-            of each in turn. An ad follows every N places (N = places between ads), up to the Premier
+            its lane. An ad follows every N places (N = places between ads), up to the Premier
             lane&apos;s places for the round. Rounds
             repeat until the lanes run out, and a place appears once. Guests see &ldquo;Ad&rdquo; only on a Pro
             or Max place in an ad slot. At 0 there are no ads.
@@ -748,8 +747,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
             Home: every round is reshuffled by the feed&apos;s Temperature on every reload, ads fixed in
             place. 0 = the same order · 0.1 keeps ranking order among places the guest hasn&apos;t seen · 0.5
             mixes the top · 3+ ≈ random. Places this guest has already been shown move down either way; the
-            first screen draws from Nearby&apos;s first round, Family&apos;s first two, Popular&apos;s first
-            three. A reload (a new page load on the web; a pull, a cold start or 30 minutes away on the phone)
+            first screen draws from Nearby&apos;s first round and Popular&apos;s first three. A reload (a new page load on the web; a pull, a cold start or 30 minutes away on the phone)
             and a move of more than 300 m make a new feed; the server keeps none. The Map: the same rounds,
             never shuffled; Most pins shown and Most marks shown in the Map box cut it into pins and dots.
           </Meta>

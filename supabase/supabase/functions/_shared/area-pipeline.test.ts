@@ -94,7 +94,7 @@ Deno.test("chat: the Catalog score ranks; the nearer twin first", () => {
     mrow("near-twin", { lat: CENTER.lat + 0.001 }),
   ], selOpts);
   assertEquals(ids(out), ["near-twin", "far-twin"]);
-  // Home Family Organic is 0.1 km and exponent 4, so a quiet place at the
+  // Home Nearby Organic is 0.1 km and exponent 4, so a quiet place at the
   // guest outranks a famous place a kilometre away.
   const loved = rankMesitaPlaces([
     mrow("quiet", { google_stars_overall: 3.1, google_review_count: 5 }),

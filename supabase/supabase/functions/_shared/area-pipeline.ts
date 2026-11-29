@@ -13,8 +13,8 @@
 //     back as bare dots (MESITA-3980)
 //   Catalog (Home)         (point or nothing, NO radius)
 //     `catalog_rank_lanes` ranks each organic lane with Premier in SQL for
-//     the guest's feed (Home Nearby · Home Popular · Home Family, whose
-//     Nearby and Popular alternate); `weaveLanes` weaves them, every weave
+//     the guest's feed (Home Nearby · Home Popular; Home Family is gone,
+//     MESITA-5181); `weaveLanes` weaves them, every weave
 //     is shuffled by the mode's Temperature with ad slots fixed, places the
 //     guest has not been shown first (`shuffleWeaves`, MESITA-5170), and only
 //     the first weave's cards are read; the client pages the rest by id. The
@@ -712,8 +712,8 @@ export function catalogRankLanesArgs(
   location: AreaLocation,
   families: readonly string[],
   mode: RankMode,
-  /** Which organic row ranks (Home Family's Nearby and Popular,
-   *  MESITA-5162); absent = the mode's organic row. */
+  /** Which organic row ranks (the feed's lane, MESITA-5162); absent =
+   *  the mode's organic row. */
   organicRow?: RecipeRow,
   /** Which row ranks the ad slots; absent = Premier. */
   adRow?: RecipeRow,
@@ -814,7 +814,7 @@ const homeFeed = (mode: RankMode) => {
  *  MESITA-5150); Premier's order is the same in every answer, so the first
  *  one's is woven. `premier` is the Pro and Max ids, the ones that wear
  *  "Ad". An organic lane gives its batch split by the feed's organic lane
- *  count (`splitBatch`: Home Family is 5 Nearby + 5 Popular a round).
+ *  count (`splitBatch`; every Home feed has one since MESITA-5181).
  *  `answer` is the first SQL answer. */
 export async function weaveCatalog(
   rankLanes: CatalogRankRpc,
@@ -1053,7 +1053,7 @@ export type MesitaOpts = {
   growth?: ReadonlyMap<string, GrowthTerm>;
 };
 
-/** Ready Mesita rows ranked by Home Family Organic (M-f, MESITA-4454,
+/** Ready Mesita rows ranked by Home Nearby Organic (M-f, MESITA-4454,
  *  MESITA-5030: no Inorganic lane, no ads, no shuffle), inside the radius. */
 export function rankMesitaPlaces<T extends Record<string, unknown>>(
   rows: readonly T[],
@@ -1068,8 +1068,8 @@ export function rankMesitaPlaces<T extends Record<string, unknown>>(
     {
       location,
       families: opts.families ?? [],
-      // Chat ranks with Family well known (MESITA-4517).
-      recipe: recipeFor("family", "organic", { params: opts.params }),
+      // Chat ranks with Nearby, the row Family read (MESITA-5181).
+      recipe: recipeFor("nearby", "organic", { params: opts.params }),
       growth: opts.growth,
       growthWeightCap: mixFor({ params: opts.params }).growthWeightCap,
     },

@@ -79,16 +79,16 @@ describe("per-mode seeds and lists (C2, M-a, DX-b)", () => {
     expect(modePoolFor("g", "nearby", rec)?.order).toEqual(["a"]);
 
     // The same config keeps both.
-    const again = seedFor("family:coffee", tec, () => 3);
-    expect(acceptRank("g", "family:coffee", again, pool(["c"]), "2026-11-19T00:00:00Z")).toBe(false);
+    const again = seedFor("popular:coffee", tec, () => 3);
+    expect(acceptRank("g", "popular:coffee", again, pool(["c"]), "2026-11-19T00:00:00Z")).toBe(false);
     expect(readModePool("g", "popular")?.order).toEqual(["b"]);
 
     // A changed config: every other mode's list and seed are gone.
-    const fresh = seedFor("family:coffee", tec, () => 4);
-    expect(acceptRank("g", "family:coffee", fresh, pool(["d"]), "2026-11-20T00:00:00Z")).toBe(true);
+    const fresh = seedFor("popular:coffee", tec, () => 4);
+    expect(acceptRank("g", "popular:coffee", fresh, pool(["d"]), "2026-11-20T00:00:00Z")).toBe(true);
     expect(readModePool("g", "nearby")).toBeNull();
     expect(readModePool("g", "popular")).toBeNull();
-    expect(readModePool("g", "family:coffee")?.order).toEqual(["d"]);
+    expect(readModePool("g", "popular:coffee")?.order).toEqual(["d"]);
     expect(seedFor("nearby", tec, () => 99).seed).toBe(99);
   });
 
@@ -103,10 +103,10 @@ describe("per-mode seeds and lists (C2, M-a, DX-b)", () => {
 });
 
 describe("rankModeForChip twin (DX-c)", () => {
-  it("near → nearby, all → popular, a family → family", () => {
+  it("near → nearby; all and a family → popular (MESITA-5181)", () => {
     expect(rankModeForChip("near")).toBe("nearby");
     expect(rankModeForChip("all")).toBe("popular");
-    expect(rankModeForChip("coffee")).toBe("family");
+    expect(rankModeForChip("coffee")).toBe("popular");
   });
 
   it("has the same body as _shared/pipeline-signals.ts", () => {
