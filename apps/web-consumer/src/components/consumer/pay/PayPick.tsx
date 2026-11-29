@@ -397,7 +397,8 @@ function PlaceCard({
       <div className="flex gap-1.5">
         <div className={cn(INFO_BOX, "flex-1 gap-2 pr-2.5 pl-1.5")}>
           <PlacePhoto place={p} className="h-10 w-10" />
-          <h3 className="min-w-0 flex-1 truncate text-base font-semibold">{name}</h3>
+          {/* Two lines, then the ellipsis (MESITA-5214: "IS OKAY IF YOU JUST TWO LINES FOR THE NAME"). */}
+          <h3 className="line-clamp-2 min-w-0 flex-1 text-base leading-tight font-semibold">{name}</h3>
         </div>
         {/* Only with credits; the name box widens (MESITA-5207; "$0" before).
             Shown, it is the name box's width (Pato, 2026-11-29, MESITA-5213:

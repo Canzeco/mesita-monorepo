@@ -110,7 +110,7 @@ function PlaceCard({ place, onPick, onPay }: { place: PayPlace; onPick: (id: str
       <View style={styles.top}>
         <View style={[styles.info, styles.nameBox]}>
           <PlacePhoto place={place} size={40} />
-          <Text role="strong" numberOfLines={1} style={styles.name}>{name}</Text>
+          <Text role="strong" numberOfLines={2} style={styles.name}>{name}</Text>
         </View>
         {/* Only with credits; the name box widens (MESITA-5207). */}
         {credits ? (
