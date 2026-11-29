@@ -20,9 +20,9 @@
 
 import { num } from "@/lib/config-coerce";
 
-/** Home's three modes (MESITA-4454): chip Nearby (`near`), Popular (`all`),
- *  any family chip. Mirrors RankMode in _shared/pipeline-signals.ts. */
-export type RankMode = "nearby" | "popular" | "family";
+/** Home's two modes (MESITA-5176): Nearby and Popular; Family is gone
+ *  (MESITA-5181). Mirrors RankMode in _shared/pipeline-signals.ts. */
+export type RankMode = "nearby" | "popular";
 
 /** One recipe row (MESITA-5030). `halfKm` and `distanceExp` are null on the
  *  Map's rows (no Proximity there); `premierExp` is 0 on every Organic row;
@@ -256,7 +256,7 @@ export const DEFAULT_RECIPES: Recipes = {
 
 /** Mirrors DEFAULT_MIX. */
 export const DEFAULT_MIX: MixParams = {
-  temperature: { nearby: 0.33, family: 0.5, popular: 1 },
+  temperature: { nearby: 0.33, popular: 1 },
   adEvery: 1,
   growthWeightCap: 0.5,
 };
@@ -446,7 +446,8 @@ export function coerceMix(raw: unknown): MixParams {
   const t = asRecord(r.temperature);
   const temp = (mode: RankMode) => bounds(t[mode], DEFAULT_MIX.temperature[mode], MIX_BOUNDS.temperature);
   return {
-    temperature: { nearby: temp("nearby"), family: temp("family"), popular: temp("popular") },
+    // A stored `temperature.family` is not read; this save drops it (MESITA-5181).
+    temperature: { nearby: temp("nearby"), popular: temp("popular") },
     adEvery: bounds(r.adEvery, DEFAULT_MIX.adEvery, MIX_BOUNDS.adEvery),
     growthWeightCap: bounds(r.growthWeightCap, DEFAULT_MIX.growthWeightCap, MIX_BOUNDS.growthWeightCap),
   };

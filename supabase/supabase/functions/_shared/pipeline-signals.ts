@@ -507,8 +507,8 @@ export function cutAndShuffle(
 }
 
 /** How many leading weaves form the first-screen pool per feed (MESITA-5170):
- *  Nearby stays near (its own first weave), Family and Popular reach deeper. */
-export const POOL_WEAVES = { nearby: 1, family: 2, popular: 3 } as const;
+ *  Nearby stays near (its own first weave), Popular reaches deeper. */
+export const POOL_WEAVES = { nearby: 1, popular: 3 } as const;
 
 /** Salt for the Premier rotation, so it is not tied to the organic draw. */
 const AD_SALT = 0x9e3779b9;
@@ -602,20 +602,23 @@ export function cutAtWeave(
   return { order: order.slice(0, total), weaves: kept };
 }
 
-/** The three questions Home asks (Names: Nearby · Popular · Family). */
-export const RANK_MODES = ["nearby", "popular", "family"] as const;
+/** The two questions Home asks (Nearby · Popular, MESITA-5176); a family
+ *  narrows either. "family" is gone (MESITA-5181, Pato: "remove older. it
+ *  doesn't matter if phone breaks for the moment"): an old build asking it
+ *  gets a 400. */
+export const RANK_MODES = ["nearby", "popular"] as const;
 export type RankMode = (typeof RANK_MODES)[number];
 
 export function isRankMode(v: unknown): v is RankMode {
   return typeof v === "string" && (RANK_MODES as readonly string[]).includes(v);
 }
 
-/** A Home chip's key → its mode (DX-c): `near` → nearby, `all` → popular,
- *  any family key → family. Stored chip keys are never renamed. */
+/** A Home chip's key → its mode (DX-c): `near` → nearby, anything else
+ *  (`all`, a family key) → popular, what a family alone asks since
+ *  MESITA-5181. Stored chip keys are never renamed. */
 export function rankModeForChip(key: string): RankMode {
   if (key === "near") return "nearby";
-  if (key === "all") return "popular";
-  return "family";
+  return "popular";
 }
 
 /** True when the place's Popularity is at or over the operator's floor

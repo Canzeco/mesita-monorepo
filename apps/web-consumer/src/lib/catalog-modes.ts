@@ -34,25 +34,25 @@ import {
 } from "@mesita/place-profile/lib/home-seen";
 import { haversineKm } from "@/lib/utils";
 
-/** The three questions Home asks (Names: Nearby · Popular · Family). */
-export type RankMode = "nearby" | "popular" | "family";
+/** The two questions Home asks (Nearby · Popular, MESITA-5176); a family
+ *  narrows either. Family is gone (MESITA-5181). */
+export type RankMode = "nearby" | "popular";
 
-/** A Home chip's key → its mode (DX-c): `near` → nearby, `all` → popular,
- *  any family key → family. Stored chip keys are never renamed.
+/** A Home chip's key → its mode (DX-c): `near` → nearby, anything else
+ *  (`all`, a family key) → popular, what a family alone asks since
+ *  MESITA-5181. Stored chip keys are never renamed.
  *  TWIN of `rankModeForChip` in
  *  supabase/supabase/functions/_shared/pipeline-signals.ts (this app cannot
  *  import _shared; `catalog-modes.test.ts` pins the two bodies equal). */
 export function rankModeForChip(key: string): RankMode {
   if (key === "near") return "nearby";
-  if (key === "all") return "popular";
-  return "family";
+  return "popular";
 }
 
 /** One cache slot per question: the mode, and the family when one is
  *  chosen. Since MESITA-5176 a family is asked under Nearby or Popular (the
  *  top bar), so Nearby · Tacos and Popular · Tacos are two lists. */
 export function modeKey(rankMode: RankMode, familyKeys: readonly string[]): string {
-  if (rankMode === "family") return `family:${familyKeys.join(",")}`;
   return familyKeys.length > 0 ? `${rankMode}:${familyKeys.join(",")}` : rankMode;
 }
 

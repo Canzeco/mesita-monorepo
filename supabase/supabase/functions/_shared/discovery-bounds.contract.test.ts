@@ -122,14 +122,14 @@ Deno.test("Ranking and Mixing bounds, the recipe table and the mix defaults matc
     );
   }
   const mix = admin.match(
-    /export const DEFAULT_MIX: MixParams = \{\s*temperature: \{ nearby: ([0-9.]+), family: ([0-9.]+), popular: ([0-9.]+) \},\s*adEvery: ([0-9]+),\s*growthWeightCap: ([0-9.]+),\s*\};/,
+    /export const DEFAULT_MIX: MixParams = \{\s*temperature: \{ nearby: ([0-9.]+), popular: ([0-9.]+) \},\s*adEvery: ([0-9]+),\s*growthWeightCap: ([0-9.]+),\s*\};/,
   );
   assertEquals(
     mix
       ? {
-        temperature: { nearby: Number(mix[1]), family: Number(mix[2]), popular: Number(mix[3]) },
-        adEvery: Number(mix[4]),
-        growthWeightCap: Number(mix[5]),
+        temperature: { nearby: Number(mix[1]), popular: Number(mix[2]) },
+        adEvery: Number(mix[3]),
+        growthWeightCap: Number(mix[4]),
       }
       : null,
     DEFAULT_MIX,

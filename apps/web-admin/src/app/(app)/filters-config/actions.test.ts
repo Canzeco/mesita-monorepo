@@ -107,7 +107,7 @@ function editedEverywhere(live: DiscoveryConfig): DiscoveryConfig {
         nearby: { ...live.params.recipes.nearby, halfKm: 0.3, batch: 12 },
         popularPremier: { ...live.params.recipes.popularPremier, googleExp: 0.5, batch: 7 },
       },
-      mix: { temperature: { nearby: 2, family: 2, popular: 2 }, adEvery: 3, growthWeightCap: 0.5 },
+      mix: { temperature: { nearby: 2, popular: 2 }, adEvery: 3, growthWeightCap: 0.5 },
     },
     map: {
       ...live.map,
