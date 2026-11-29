@@ -293,8 +293,9 @@ export function premierBoost(premierFactor: number, premierExp: number): number 
   return Math.pow(f, e);
 }
 
-/** Offer points ^ Offers exponent. Exponent 0 is 1, even when the place has
- *  nothing on. Exponent above 0 and no points is 0, so the score is 0. */
+/** Offer points ^ Offers exponent. Offer points are the number of vouchers
+ *  a place has on, 0–4 (MESITA-5212; counted in catalog_rank_lanes). Exponent
+ *  0 is 1, even when the place has nothing on. Exponent above 0 and no points is 0, so the score is 0. */
 export function offersMultiplier(points: number | null | undefined, offersExp: number): number {
   const e = Number.isFinite(offersExp) && offersExp > 0 ? offersExp : 0;
   if (e === 0) return 1;
