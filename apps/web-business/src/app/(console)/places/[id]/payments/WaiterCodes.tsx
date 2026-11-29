@@ -59,12 +59,18 @@ export function WaiterCodes({
   return (
     <div className="text-sm" data-waiter-codes>
       <div className={ROW}>
-        <span className={cn(code ? "text-2xl font-semibold tracking-wider tabular-nums select-all" : "text-muted-foreground")}>
-          {code ? `${code.slice(0, 3)} ${code.slice(3)}` : "No code yet. Without one, nobody can send bills."}
+        <span>
+          <span className="block text-base font-medium">Waiter code</span>
+          <span className="text-muted-foreground block">
+            {code ? "Staff scan the guest's QR and type this code to send the bill." : "No code yet. Without one, nobody can send bills."}
+          </span>
         </span>
-        <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 shrink-0 px-4 text-sm whitespace-nowrap")} disabled={busy} onClick={() => void newCode()}>
-          New code
-        </button>
+        <span className="flex shrink-0 items-center gap-4">
+          {code ? <span className="text-2xl font-semibold tracking-wider tabular-nums select-all">{`${code.slice(0, 3)} ${code.slice(3)}`}</span> : null}
+          <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 shrink-0 px-4 text-sm whitespace-nowrap")} disabled={busy} onClick={() => void newCode()}>
+            New code
+          </button>
+        </span>
       </div>
       <div className={ROW}>
         <span>
