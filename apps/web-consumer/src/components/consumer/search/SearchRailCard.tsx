@@ -17,45 +17,53 @@ import { Skeleton } from "@/components/shared";
 import { CARD_ACTIONS_ROW, CARD_BUTTON_BOX, CardActions } from "@/components/consumer/place-card";
 import { PlaceBannerRow, PremierPill, listCardReservable } from "@/components/consumer/offer-button";
 import { PlaceFactsLines } from "@/components/consumer/home/place-facts";
-import { ROW_INFO, ROW_PAIR, ROW_PHOTO } from "@/components/consumer/home/place-grid-classes";
+import { ROW_INFO, ROW_PHOTO } from "@/components/consumer/home/place-grid-classes";
 
-// THE HOME CARD, ON THE MAP (Pato, 2026-11-29, MESITA-5171, his sketch and
-// pick E of five candidates): no strip over the card. Half photo, half
-// info, touching, the Home card's own boxes (ROW_PAIR, ROW_PHOTO, ROW_INFO):
+// THE MAP CARD: PHOTO 5, INFO 8 (Pato, 2026-11-29, MESITA-5175, his sketch:
+// "make this box smaller … photo must be 5x, and then other must be 8x.
+// Like fibonacci ratio … 1 and 1.6"). The Home card's boxes (ROW_PHOTO,
+// ROW_INFO) on a 5fr · 8fr grid, touching:
 //
-//   ┌──────────┐┌──────────────────┐
-//   │  photo   ││ Name             │
-//   │          ││ $$ · Kind        │
-//   │          ││ ➤ 1.1 km · ★ 4.7 │
-//   │[Premier] ││ [Reserve][Prepay]│
-//   └──────────┘│ [ Save ][ Share ]│
-//               └──────────────────┘
+//   ┌───────┐┌──────────────────────┐
+//   │ photo ││ Name                 │
+//   │       ││ $$ · Kind            │
+//   │       ││ ➤ 1.1 km · ★ 4.7 · Open
+//   │       ││ [Reserve ][ Prepay ] │
+//   │[Premr]││ [ Save   ][ Share  ] │
+//   └───────┘└──────────────────────┘
 //
-// The photo is at least square and stretches when the info side needs more.
+// SHORTER: the photo is as tall as the info side, never a square of its own;
+// the name is one line; the facts are two (PlaceFactsLines `compact`).
 // Premier is the gold box along the photo's bottom; Reserve and Prepay share
-// a row, each only when it applies; Save · Share under them. It was a black
+// a row, each only when it applies; Save · Share under them. It was half
+// photo, half info over a square (MESITA-5171), and before that a black
 // Premier · Reserve · Prepay strip over a 134px card (MESITA-3327 to
-// MESITA-5141), the credit chip on the photo (MESITA-5136) and no distance.
+// MESITA-5141).
 
-/** The Add card's height (AddPlaceButton): a card's least height, the two
- *  squares side by side. */
-export const RAIL_CARD_HEIGHT_CLASS = "aspect-[2/1]";
+/** The Add card's height (AddPlaceButton): about a card's height, 13 wide
+ *  to 6 tall. */
+export const RAIL_CARD_HEIGHT_CLASS = "aspect-[13/6]";
 
-/** The card on the map: the Home pair with the rail's soft shadow. */
-const RAIL_CARD = cn(ROW_PAIR, "shadow-elev relative isolate w-full rounded-2xl");
+/** Photo 5, info 8. */
+const RAIL_PAIR = "grid grid-cols-[5fr_8fr]";
+
+/** The card on the map: the 5 · 8 pair with the rail's soft shadow. */
+const RAIL_CARD = cn(RAIL_PAIR, "shadow-elev relative isolate w-full rounded-2xl");
 
 /** RailCard while the catalog loads (Pato, MESITA-2701: "the placeholders
  *  must be similar to the page you are loading, like the sizes"): the same
- *  pair, the square photo, three text bars and the two button rows. */
+ *  pair, the photo, three text bars and the two button rows. */
 export function RailCardSkeleton() {
   return (
     <div aria-hidden className={RAIL_CARD}>
-      <Skeleton className="aspect-square w-full rounded-none rounded-l-2xl" />
+      <Skeleton className="h-full w-full rounded-none rounded-l-2xl" />
       <div className={ROW_INFO}>
         <Skeleton className="h-4 w-3/4" />
         <Skeleton className="h-3.5 w-1/2" />
         <Skeleton className="h-3.5 w-3/5" />
         <div className={cn(CARD_ACTIONS_ROW, "mt-auto")}>
+          <Skeleton className={CARD_BUTTON_BOX} />
+          <Skeleton className={CARD_BUTTON_BOX} />
           <Skeleton className={CARD_BUTTON_BOX} />
           <Skeleton className={CARD_BUTTON_BOX} />
         </div>
@@ -108,15 +116,13 @@ export function RailCard({
         aria-label={`Open ${place.name}`}
         className={cn(ROW_PHOTO, "block text-left", focus)}
       >
-        {/* The square, in the flow, so the card is at least this tall. */}
-        <span aria-hidden className="block aspect-square w-full" />
         {photo ? (
           <SizedImage
             src={photo}
             size="card"
             alt=""
             fill
-            sizes="(max-width: 768px) 50vw, 240px"
+            sizes="(max-width: 768px) 40vw, 200px"
             className="border-0 object-cover outline-none"
           />
         ) : (
@@ -147,8 +153,8 @@ export function RailCard({
             focus,
           )}
         >
-          <p className="text-foreground line-clamp-2 text-base leading-snug font-semibold tracking-tight">{place.name}</p>
-          <PlaceFactsLines place={place} />
+          <p className="text-foreground line-clamp-1 text-base leading-snug font-semibold tracking-tight">{place.name}</p>
+          <PlaceFactsLines place={place} compact />
         </button>
         {/* Taps between the buttons fall through to the name's stretched
             button; only the buttons catch them. */}

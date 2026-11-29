@@ -24,7 +24,9 @@ type Props = {
   ad?: boolean;
   rank?: Rank | null;
   /** Search's map card (MESITA-5171): Premier along the photo's bottom, the
-   *  photo's width; Reserve and Prepay side by side on one row. */
+   *  photo's width; Reserve and Prepay side by side on one row. PHOTO 5,
+   *  INFO 8 and shorter (MESITA-5175): no square, a one-line name, two fact
+   *  lines (kind; distance · stars · Open or Closed). */
   map?: boolean;
 };
 
@@ -52,9 +54,9 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         accessibilityRole="button"
         accessibilityLabel={`Open ${place.name}`}
         onPress={google ? onGenerate : onOpen}
-        style={styles.photoBox}
+        style={[styles.photoBox, map && styles.five]}
       >
-        <View style={styles.square} />
+        {map ? null : <View style={styles.square} />}
         {/* Drawn first: the web's Premier pill and offer box are z-10 above it. */}
         {place.photo ? (
           <Image
@@ -89,9 +91,9 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         ) : null}
       </Pressable>
 
-      <Pressable accessible={false} onPress={google ? onGenerate : onOpen} style={styles.info}>
+      <Pressable accessible={false} onPress={google ? onGenerate : onOpen} style={[styles.info, map && styles.eight]}>
         <View style={styles.words}>
-          <Text numberOfLines={2} style={styles.name}>
+          <Text numberOfLines={map ? 1 : 2} style={styles.name}>
             {place.name}
           </Text>
           {facts.price || facts.kind ? (
@@ -109,7 +111,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               ) : null}
             </View>
           ) : null}
-          {facts.rating || facts.distance ? (
+          {facts.rating || facts.distance || (map && facts.open) ? (
             <View style={styles.line}>
               {/* Distance first (MESITA-5164), as on the web. */}
               {facts.distance ? (
@@ -122,15 +124,21 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               ) : null}
               {facts.rating && facts.distance ? <Text role="small">·</Text> : null}
               {facts.rating ? (
-                <View style={[styles.pair, styles.shrink]}>
+                <View style={[styles.pair, map ? null : styles.shrink]}>
                   <Icon strokeWidth={2} name="star-filled" size={14} color={colors.ink} />
                   <Text role="small">{facts.rating}</Text>
-                  {facts.reviews ? <Text role="small" numberOfLines={1} style={styles.shrink}>{`(${facts.reviews})`}</Text> : null}
+                  {facts.reviews && !map ? <Text role="small" numberOfLines={1} style={styles.shrink}>{`(${facts.reviews})`}</Text> : null}
                 </View>
+              ) : null}
+              {map && facts.open && (facts.rating || facts.distance) ? <Text role="small">·</Text> : null}
+              {map && facts.open ? (
+                <Text role="small" numberOfLines={1}>
+                  {facts.open.now ? "Open" : "Closed"}
+                </Text>
               ) : null}
             </View>
           ) : null}
-          {facts.open ? (
+          {facts.open && !map ? (
             <View style={styles.line}>
               <Icon strokeWidth={2} name="clock" size={14} color={colors.ink} />
               <Text role="small">{facts.open.now ? "Open" : "Closed"}</Text>
@@ -255,6 +263,9 @@ function CardButton({ icon, label, spoken, onPress }: ButtonProps) {
 const styles = StyleSheet.create({
   card: { flexDirection: "row" },
   flex: { flex: 1 },
+  // Search's map card: photo 5, info 8 (MESITA-5175).
+  five: { flex: 5 },
+  eight: { flex: 8 },
   photoBox: {
     flex: 1,
     overflow: "hidden",
