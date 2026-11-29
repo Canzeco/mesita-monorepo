@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   changedPayload,
   clampFunnel,
+  priceCentsFromDollars,
   savePayload,
   type CrenupSettings,
 } from "./crenup-guards";
@@ -32,6 +33,9 @@ const seed: CrenupSettings = {
   consumerCreatesPerDay: 1000,
   consumerMinGoogleReviews: 10,
   consumerCreatesPerMonth: 10,
+  consumerCreatePaid: true,
+  consumerCreatePriceCents: 100,
+  consumerCreateStartsPerIpHour: 10,
   allowAnyGoogleCategory: false,
   updateEveryViews: 10,
   reviewsUpdateEveryViews: 50,
@@ -39,6 +43,33 @@ const seed: CrenupSettings = {
   reviewsUpdateFirstAfterViews: 50,
   enrichEveryViews: 300,
 };
+
+// Paid Add is money (MESITA-5180): the price and the per-IP cap must land
+// inside the bounds the enricher section checks, or a Save 400s.
+describe("paid Add bounds", () => {
+  it("clamps the price to 50–10000 cents and starts per IP to 1–100", () => {
+    const lo = clampFunnel({ ...seed, consumerCreatePriceCents: 10, consumerCreateStartsPerIpHour: 0 });
+    expect(lo.consumerCreatePriceCents).toBe(50);
+    expect(lo.consumerCreateStartsPerIpHour).toBe(1);
+    const hi = clampFunnel({ ...seed, consumerCreatePriceCents: 99999, consumerCreateStartsPerIpHour: 500 });
+    expect(hi.consumerCreatePriceCents).toBe(10000);
+    expect(hi.consumerCreateStartsPerIpHour).toBe(100);
+  });
+
+  it("turns typed dollars into whole cents inside the bounds", () => {
+    expect(priceCentsFromDollars(1)).toBe(100);
+    expect(priceCentsFromDollars(2.5)).toBe(250);
+    expect(priceCentsFromDollars(19.99)).toBe(1999);
+    expect(priceCentsFromDollars(0.1)).toBe(50);
+    expect(priceCentsFromDollars(500)).toBe(10000);
+  });
+
+  it("sends only the switch when only the switch changed", () => {
+    expect(changedPayload({ ...seed, consumerCreatePaid: false }, seed)).toEqual({
+      consumerCreatePaid: false,
+    });
+  });
+});
 
 describe("clampFunnel", () => {
   it("leaves a legal chain alone", () => {
@@ -114,6 +145,9 @@ describe("savePayload", () => {
     consumerCreatesPerDay: 123,
     consumerMinGoogleReviews: 10,
     consumerCreatesPerMonth: 10,
+    consumerCreatePaid: false,
+    consumerCreatePriceCents: 250,
+    consumerCreateStartsPerIpHour: 17,
     allowAnyGoogleCategory: false,
     updateEveryViews: 12,
     reviewsUpdateEveryViews: 13,
@@ -122,7 +156,7 @@ describe("savePayload", () => {
     enrichEveryViews: 16,
   };
 
-  it("sends exactly these 28 keys and values", () => {
+  it("sends exactly these 31 keys and values", () => {
     expect(savePayload(s)).toEqual({
       gatherGoogleImages: 7,
       gatherInstagramDepth: 21,
@@ -146,6 +180,9 @@ describe("savePayload", () => {
       consumerCreatesPerDay: 123,
       consumerMinGoogleReviews: 10,
       consumerCreatesPerMonth: 10,
+      consumerCreatePaid: false,
+      consumerCreatePriceCents: 250,
+      consumerCreateStartsPerIpHour: 17,
       allowAnyGoogleCategory: false,
       updateEveryViews: 12,
       reviewsUpdateEveryViews: 13,
@@ -155,6 +192,7 @@ describe("savePayload", () => {
     });
     expect(Object.keys(savePayload(s)).sort()).toEqual([
       "allowAnyGoogleCategory", "analyzeGoogleImages", "analyzeInstagramImages",
+      "consumerCreatePaid", "consumerCreatePriceCents", "consumerCreateStartsPerIpHour",
       "consumerCreatesPerDay", "consumerCreatesPerMonth", "consumerMinGoogleReviews",
       "createOnOpenAdmin", "createOnOpenConsumer", "discoverFacebookN",
       "discoverInstagramN", "discoverOpentableN", "discoverUbereatsN",

@@ -15,6 +15,11 @@
 //       month, else 429 `monthly_limit`; after Google's Details the minimum
 //       Google reviews and the Atlas category are checked by the same
 //       verdict the Generate preview shows (_shared/consumer-create-verdict.ts),
+//   2b'. MESITA-5180: while Creation charges (`enrichConsumerCreatePaid`), a
+//       NEW place answers 402 `payment_required` with the price; the paid
+//       create runs only from a paid place_creation_payments row
+//       (_shared/place-create-payment.ts). The monthly cap and the 24 h
+//       quota below count free creates only: paid adds write neither ledger.
 //   3. createMinimalPlace (_shared/create-place.ts): dedupe → Google spine →
 //      save ready + enriched_at null. Does NOT seed Enricher. Guests vote
 //      on the Enrich tab; the Crenup threshold queues Enricher 1–8.
@@ -49,6 +54,7 @@ import {
 import { normalizeEnrichmentConfig } from "../_shared/enrichment-config.ts";
 import { readAppConfig } from "../_shared/write-config.ts";
 import { addVerdict, placesAddedThisMonth } from "../_shared/consumer-create-verdict.ts";
+import { paymentRequired } from "../_shared/place-create-payment.ts";
 
 type Body = { googlePlaceId?: string };
 
@@ -116,6 +122,18 @@ serveJson("consumer-web-create-place", async (req) => {
     );
   }
 
+  // Adding a place costs money (MESITA-5180): while Creation charges, a NEW
+  // place is added only through consumer-web-start-place-create's Checkout;
+  // existing places opened free above. Nothing is spent or metered here.
+  const pay = paymentRequired({
+    paid: creationConfig.enrichConsumerCreatePaid,
+    priceCents: creationConfig.enrichConsumerCreatePriceCents,
+  });
+  if (pay) {
+    await log({ outcome: "refused", code: "payment_required" });
+    return json(pay.body, pay.status);
+  }
+
   // The guest's month, before any spend. The place's own gates (reviews,
   // category) need Google's Details, so createMinimalPlace answers them below.
   const used = await placesAddedThisMonth(
@@ -143,6 +161,7 @@ serveJson("consumer-web-create-place", async (req) => {
     googlePlaceId,
     "consumer-web-create-place",
     creationConfig.enrichConsumerCreatesPerDay,
+    { ownCallerOnly: true },
   );
   if (!quota.ok) {
     await log({ outcome: "refused", code: "quota" });

@@ -5,7 +5,7 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { createPlace } from "@/features/place";
+import { createPlace, openWebAdd, useAddOnWeb, WEB_ADD_LABEL } from "@/features/place";
 import { colors, radius, space } from "@/theme";
 
 import { previewGooglePlace } from "../api";
@@ -28,10 +28,23 @@ export function GenerateSheet({
     queryFn: ({ signal }) => previewGooglePlace(target?.gid ?? "", signal),
   });
   const [openingId, setOpeningId] = useState<string | null>(null);
+  // Adding a new place is paid: the phone sends the guest to mesita.ai (MESITA-5180).
+  const paid = useAddOnWeb();
+  const [refused402, setRefused402] = useState(false);
   const create = useMutation({
     mutationFn: () => createPlace(target?.gid ?? ""),
-    onSuccess: (place) => setOpeningId(place.id),
+    onSuccess: (place) => {
+      if (place.kind === "opened") setOpeningId(place.id);
+      else setRefused402(true);
+    },
   });
+  // A new sheet starts from the pricing again, not from the last place's 402.
+  const [shownGid, setShownGid] = useState(target?.gid);
+  if (shownGid !== target?.gid) {
+    setShownGid(target?.gid);
+    setRefused402(false);
+  }
+  const web = paid || refused402;
   useEffect(() => {
     if (!openingId) return;
     const id = setTimeout(() => onOpen(openingId), 400);
@@ -41,8 +54,8 @@ export function GenerateSheet({
   const refused = facts !== undefined && !facts.canAdd;
   const name = facts?.name || target?.name || "";
   const address = facts?.address || target?.address;
-  const title = openingId ? "Opening profile…" : create.isPending ? "Generating profile…" : create.isError ? "Couldn't generate this profile" : refused ? "Can't add this place" : "Generate a profile?";
-  const body = create.isError ? "Try again." : refused ? facts?.message || "Can't add this place" : "We'll build its profile from Google.";
+  const title = openingId ? "Opening profile…" : create.isPending ? "Generating profile…" : create.isError ? "Couldn't generate this profile" : refused ? "Can't add this place" : web ? "Not on Mesita yet" : "Generate a profile?";
+  const body = create.isError ? "Try again." : refused ? facts?.message || "Can't add this place" : web ? "New places are added on mesita.ai." : "We'll build its profile from Google.";
   return (
     <Modal visible={target !== null} transparent animationType="fade" onRequestClose={() => { if (!create.isPending) onClose(); }}>
       <View style={styles.scrim}>
@@ -68,14 +81,28 @@ export function GenerateSheet({
               <Pressable accessibilityRole="button" onPress={onClose} style={styles.cancel}>
                 <Text role="strong">Cancel</Text>
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={refused}
-                onPress={() => create.mutate()}
-                style={[styles.go, refused && styles.off]}
-              >
-                <Text role="strong" tone="onInk">{create.isError ? "Try again" : "Generate"}</Text>
-              </Pressable>
+              {web ? (
+                <Pressable
+                  accessibilityRole="link"
+                  disabled={refused}
+                  onPress={() => {
+                    onClose();
+                    openWebAdd();
+                  }}
+                  style={[styles.go, refused && styles.off]}
+                >
+                  <Text role="strong" tone="onInk" numberOfLines={1}>{WEB_ADD_LABEL}</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={refused}
+                  onPress={() => create.mutate()}
+                  style={[styles.go, refused && styles.off]}
+                >
+                  <Text role="strong" tone="onInk">{create.isError ? "Try again" : "Generate"}</Text>
+                </Pressable>
+              )}
             </View>
           )}
         </View>

@@ -46,6 +46,9 @@ Deno.test("normalizeEnrichmentConfig: live-shaped blob round-trips", () => {
     enrichConsumerMinGoogleReviews: 10,
     enrichConsumerCreatesPerMonth: 10,
     enrichAllowAnyGoogleCategory: false,
+    enrichConsumerCreatePaid: false,
+    enrichConsumerCreatePriceCents: 250,
+    enrichConsumerCreateStartsPerIpHour: 20,
     createFamiliesMax: 3,
     enrichFamiliesMax: 6,
     createPresentationMaxChars: 900,
@@ -151,4 +154,16 @@ Deno.test("field limits: defaults, clamped to the hard ceiling, one stage at a t
   });
   assertEquals(stageFieldLimits(wild, "create"), { families: 7, presentation: 200, tags: 0 });
   assertEquals(stageFieldLimits(wild, "enrich"), { families: 1, presentation: 2000, tags: 20 });
+});
+
+Deno.test("normalizeEnrichmentConfig: paid adds default on at 100 cents and 10 starts per IP hour, clamped (MESITA-5180)", () => {
+  const d = normalizeEnrichmentConfig({});
+  assertEquals(d.enrichConsumerCreatePaid, true);
+  assertEquals(d.enrichConsumerCreatePriceCents, 100);
+  assertEquals(d.enrichConsumerCreateStartsPerIpHour, 10);
+  assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreatePaid: false }).enrichConsumerCreatePaid, false);
+  assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreatePriceCents: 10 }).enrichConsumerCreatePriceCents, 50);
+  assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreatePriceCents: 999999 }).enrichConsumerCreatePriceCents, 10000);
+  assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreateStartsPerIpHour: 0 }).enrichConsumerCreateStartsPerIpHour, 1);
+  assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreateStartsPerIpHour: 500 }).enrichConsumerCreateStartsPerIpHour, 100);
 });

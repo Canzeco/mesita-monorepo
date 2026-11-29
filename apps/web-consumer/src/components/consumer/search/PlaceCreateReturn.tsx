@@ -1,0 +1,146 @@
+"use client";
+
+// BACK FROM PAYING TO ADD A PLACE (MESITA-5180). Stripe Checkout returns to
+// /search/add/done?place_create=<row_id> (and &cancel=1 when the guest backed
+// out). The page asks consumer-web-get-place-create every 2 s for up to 30 s
+// — each ask also moves the payment along on the server — and says only what
+// the status says (lib/place-create.ts › placeCreateReturnView): created
+// opens the place; refunded says the money is on its way back; still going
+// after 30 s says it'll be on Mesita in a few minutes (the cron finishes
+// it). A cancel asks once with `cancel`, then says nothing was charged —
+// unless Stripe had already taken the payment, which then carries on.
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Info, XCircle } from "lucide-react";
+
+import { Spinner } from "@/components/shared";
+import { Screen } from "@/components/consumer/nav/Screen";
+import { apiGetPlaceCreate } from "@/lib/api/place-create";
+import { routeHref } from "@/lib/consumer-route-contract";
+import { goBack, navigateTo } from "@/lib/navigate";
+import {
+  placeCreateReturnView,
+  RETURN_POLL_MS,
+  type ReturnView,
+} from "@/lib/place-create";
+import { useBrowserSupabase } from "@/lib/supabase/browser";
+import { PRIMARY_BUTTON_CLASS, SHEET_TITLE_CLASS } from "@/lib/ui-classes";
+import { cn, errMsg } from "@/lib/utils";
+
+type Shown = ReturnView | { kind: "failed"; line: string };
+
+export function PlaceCreateReturn({
+  rowId,
+  cancelled,
+}: {
+  rowId: string;
+  cancelled: boolean;
+}) {
+  const supabase = useBrowserSupabase();
+  const router = useRouter();
+  const [shown, setShown] = useState<Shown>({ kind: "poll" });
+
+  useEffect(() => {
+    if (!rowId) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const startedAt = Date.now();
+    const ask = async (first: boolean) => {
+      try {
+        const payment = await apiGetPlaceCreate(supabase, rowId, {
+          cancel: cancelled && first,
+        });
+        if (!live) return;
+        const view = placeCreateReturnView(payment, {
+          elapsedMs: Date.now() - startedAt,
+          cancelled,
+        });
+        if (view.kind === "open") {
+          // A full load: Stripe brought the guest here, so a soft replace
+          // would paint the profile as a panel with no Back under it.
+          window.location.replace(view.href);
+          return;
+        }
+        setShown(view);
+        if (view.kind === "poll") timer = setTimeout(() => void ask(false), RETURN_POLL_MS);
+      } catch (err) {
+        if (live)
+          setShown({
+            kind: "failed",
+            line: errMsg(err, "We couldn't find this payment."),
+          });
+      }
+    };
+    void ask(true);
+    return () => {
+      live = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [supabase, rowId, cancelled]);
+
+  const toSearch = () =>
+    navigateTo(router, routeHref("search"), { replace: true });
+
+  const missing = !rowId;
+  const view: Shown = missing
+    ? { kind: "failed", line: "We couldn't find this payment." }
+    : shown;
+
+  return (
+    <Screen
+      title="Add a place"
+      scrolls
+      onBack={() => goBack(router, routeHref("search"))}
+    >
+      <div
+        className="flex flex-col items-center px-6 pt-16 pb-10 text-center"
+        role="status"
+        aria-live="polite"
+        aria-busy={view.kind === "poll" || view.kind === "open"}
+        data-place-create-return={view.kind}
+      >
+        {view.kind === "poll" || view.kind === "open" ? (
+          <>
+            <Spinner size="lg" label="Confirming your payment" />
+            <p className={cn(SHEET_TITLE_CLASS, "mt-5")}>
+              Confirming your payment…
+            </p>
+            <p className="text-muted-foreground mt-1.5 max-w-xs text-sm">
+              This takes a few seconds.
+            </p>
+          </>
+        ) : (
+          <>
+            <ReturnMark
+              tone={view.kind === "failed" ? "error" : view.tone}
+            />
+            <p className={cn(SHEET_TITLE_CLASS, "mt-5")}>
+              {view.kind === "failed" ? "Something went wrong" : view.title}
+            </p>
+            <p className="text-muted-foreground mt-1.5 max-w-xs text-sm leading-relaxed">
+              {view.line}
+            </p>
+            <button
+              type="button"
+              onClick={toSearch}
+              className={cn(PRIMARY_BUTTON_CLASS, "mt-6 max-w-xs")}
+              data-place-create-return-done
+            >
+              Back to Search
+            </button>
+          </>
+        )}
+      </div>
+    </Screen>
+  );
+}
+
+function ReturnMark({ tone }: { tone: "ok" | "info" | "error" }) {
+  const Icon = tone === "ok" ? CheckCircle2 : tone === "error" ? XCircle : Info;
+  return (
+    <span className="bg-muted text-foreground flex h-14 w-14 items-center justify-center rounded-2xl">
+      <Icon className="h-6 w-6" strokeWidth={2} aria-hidden />
+    </span>
+  );
+}

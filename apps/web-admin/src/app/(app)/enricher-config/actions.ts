@@ -74,6 +74,10 @@ type AtlasConfigResponse = {
   enrichConsumerMinGoogleReviews?: number;
   enrichConsumerCreatesPerMonth?: number;
   enrichAllowAnyGoogleCategory?: boolean;
+  /** Paid Add (MESITA-5180). Optional: an older EF omits them. */
+  enrichConsumerCreatePaid?: boolean;
+  enrichConsumerCreatePriceCents?: number;
+  enrichConsumerCreateStartsPerIpHour?: number;
   updatedAt: string | null;
 };
 
@@ -126,6 +130,9 @@ export async function updateAtlasConfig(patch: {
   consumerMinGoogleReviews?: number;
   consumerCreatesPerMonth?: number;
   allowAnyGoogleCategory?: boolean;
+  consumerCreatePaid?: boolean;
+  consumerCreatePriceCents?: number;
+  consumerCreateStartsPerIpHour?: number;
 }): Promise<UpdateAtlasConfigResult> {
   const r = await efInvoke<AtlasConfigResponse>(
     "admin-web-update-config",

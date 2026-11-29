@@ -592,6 +592,9 @@ export type PlaceWriteArgs =
     patch: PlacePatch;
     select?: string;
     selectMode?: SelectMode;
+    /** Insert-only (MESITA-5180): the place_creation_payments row whose paid
+     *  create mints this place. Not a patch key, so no editor can write it. */
+    creationPaymentId?: string;
   }
   | {
     table: "places";
@@ -658,7 +661,11 @@ export async function writePlace(
 
   if (args.mode === "insert") {
     const row: Record<string, unknown> = args.table === "places"
-      ? { id: args.id, ...validated.patch }
+      ? {
+        id: args.id,
+        ...validated.patch,
+        ...(args.creationPaymentId ? { creation_payment_id: args.creationPaymentId } : {}),
+      }
       : { ...validated.patch };
     const builder = admin.from(args.table).insert(row);
     if (args.select) {

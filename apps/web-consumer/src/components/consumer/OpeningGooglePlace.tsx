@@ -15,6 +15,8 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { GeneratingPlaceScreen } from "@/components/consumer/GeneratingPlace";
+import { GoogleAddPreview } from "@/components/consumer/search/GeneratePlaceDialog";
+import { paymentRequiredCents } from "@/lib/api/place-create";
 import { navigateTo } from "@/lib/navigate";
 import {
   clearPendingPlace,
@@ -50,6 +52,8 @@ export function OpeningGooglePlace({
   const card = useMemo(() => parsePendingPlace(raw), [raw]);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // Set by a 402: what adding this place costs.
+  const [priceCents, setPriceCents] = useState<number | null>(null);
   const title = card?.name ?? (name.trim() || null);
 
   // The create, awaited: one shared request per Google Place ID. Landed,
@@ -71,7 +75,13 @@ export function OpeningGooglePlace({
         if (variant === "page") window.location.replace(opened.href);
         else navigateTo(router, opened.href, { replace: true });
       } catch (err) {
-        if (live) setError(errMsg(err, "Couldn't generate that profile right now."));
+        if (!live) return;
+        // 402: the place is new and adding it costs a price (MESITA-5180,
+        // gate d1a). Nothing was created; the screen becomes Google's
+        // preview with "Add to Mesita · {price}".
+        const cents = paymentRequiredCents(err);
+        if (cents !== null) setPriceCents(cents);
+        else setError(errMsg(err, "Couldn't generate that profile right now."));
       }
     })();
     return () => {
@@ -92,6 +102,16 @@ export function OpeningGooglePlace({
       error={error}
       onRetry={retry}
       attempt={attempt}
+      body={
+        priceCents !== null ? (
+          <GoogleAddPreview
+            gid={gid}
+            name={title ?? ""}
+            address={card?.address ?? null}
+            priceCents={priceCents}
+          />
+        ) : undefined
+      }
     />
   );
 }

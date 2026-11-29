@@ -78,6 +78,7 @@ export async function savePlaceData(
   admin: SupabaseClient,
   place: PlacePayload,
   contentState = "ready",
+  opts: { creationPaymentId?: string } = {},
 ): Promise<SavePlaceOutcome> {
   const fail = (status: number, body: Record<string, unknown>): SavePlaceOutcome => ({
     ok: false,
@@ -168,6 +169,9 @@ export async function savePlaceData(
       content_state: state as PlaceRow["content_state"],
     },
     select: "id, slug, state",
+    // A paid add (MESITA-5180): the payment that made this place, in the same
+    // insert, so a retried create recognises its own place and never refunds.
+    creationPaymentId: opts.creationPaymentId,
   });
   if (!placeRes.ok || !placeRes.row) {
     // Compensate: drop the orphan place so a failed create leaves nothing.

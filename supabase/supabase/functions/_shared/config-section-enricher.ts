@@ -21,6 +21,8 @@
 //   consumerCreatesPerDay (1–10000, MESITA-2376)
 //   consumerMinGoogleReviews (0–100000), consumerCreatesPerMonth (1–10000),
 //     allowAnyGoogleCategory (boolean, every app): the Create gates (MESITA-4681)
+//   consumerCreatePaid (boolean), consumerCreatePriceCents (50–10000),
+//     consumerCreateStartsPerIpHour (1–100): paid adds (MESITA-5180)
 //   createFamiliesMax / enrichFamiliesMax (1–7), createPresentationMaxChars /
 //     enrichPresentationMaxChars (200–2000), createTagsMax / enrichTagsMax
 //     (0–20): Atlas's field limits (MESITA-4581)
@@ -38,6 +40,9 @@ import type { ConfigSection, SectionWriteContext } from "./config-section-base.t
 import { normalizeEnrichmentTriggers } from "./enrich-triggers.ts";
 import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
 import {
+  CONSUMER_CREATE_PRICE_CENTS_MAX,
+  CONSUMER_CREATE_PRICE_CENTS_MIN,
+  CONSUMER_CREATE_STARTS_PER_IP_HOUR_MAX,
   CONSUMER_CREATES_PER_DAY_MAX,
   CONSUMER_CREATES_PER_MONTH_MAX,
   CONSUMER_MIN_GOOGLE_REVIEWS_MAX,
@@ -84,6 +89,9 @@ type Body = {
   consumerMinGoogleReviews?: number;
   consumerCreatesPerMonth?: number;
   allowAnyGoogleCategory?: boolean;
+  consumerCreatePaid?: boolean;
+  consumerCreatePriceCents?: number;
+  consumerCreateStartsPerIpHour?: number;
   createFamiliesMax?: number;
   enrichFamiliesMax?: number;
   createPresentationMaxChars?: number;
@@ -396,6 +404,35 @@ export async function writeEnricherSection(
       return jsonError("allowAnyGoogleCategory must be a boolean", 400);
     }
     next.enrichAllowAnyGoogleCategory = body.allowAnyGoogleCategory;
+    blobTouched = true;
+  }
+  if (body.consumerCreatePaid !== undefined) {
+    if (typeof body.consumerCreatePaid !== "boolean") {
+      return jsonError("consumerCreatePaid must be a boolean", 400);
+    }
+    next.enrichConsumerCreatePaid = body.consumerCreatePaid;
+    blobTouched = true;
+  }
+  if (body.consumerCreatePriceCents !== undefined) {
+    const n = intInRange(body.consumerCreatePriceCents, CONSUMER_CREATE_PRICE_CENTS_MIN, CONSUMER_CREATE_PRICE_CENTS_MAX);
+    if (n === null) {
+      return jsonError(
+        `consumerCreatePriceCents must be an integer ${CONSUMER_CREATE_PRICE_CENTS_MIN}-${CONSUMER_CREATE_PRICE_CENTS_MAX}`,
+        400,
+      );
+    }
+    next.enrichConsumerCreatePriceCents = n;
+    blobTouched = true;
+  }
+  if (body.consumerCreateStartsPerIpHour !== undefined) {
+    const n = intInRange(body.consumerCreateStartsPerIpHour, 1, CONSUMER_CREATE_STARTS_PER_IP_HOUR_MAX);
+    if (n === null) {
+      return jsonError(
+        `consumerCreateStartsPerIpHour must be an integer 1-${CONSUMER_CREATE_STARTS_PER_IP_HOUR_MAX}`,
+        400,
+      );
+    }
+    next.enrichConsumerCreateStartsPerIpHour = n;
     blobTouched = true;
   }
 

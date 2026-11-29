@@ -176,6 +176,9 @@ export async function createMinimalPlace(opts: {
   googlePlaceId: string;
   /** The consumer app's minimum Google reviews (MESITA-4681); other apps pass none. */
   minGoogleReviews?: number;
+  /** The place_creation_payments row paying for this create (MESITA-5180):
+   *  stamped on places.creation_payment_id so a retry finds its own place. */
+  creationPaymentId?: string;
 }): Promise<CreatePlaceOutcome> {
   const { admin, callerName, googlePlaceId } = opts;
 
@@ -348,7 +351,9 @@ export async function createMinimalPlace(opts: {
   // ── 2) Persist the minimal rows (in-process). The mint lands 'ready' with
   // enriched_at null — the ugly profile is viewable; Enriched stays no until
   // an Enricher run finishes. ──
-  const saveRes = await savePlaceData(admin, place, "ready");
+  const saveRes = await savePlaceData(admin, place, "ready", {
+    creationPaymentId: opts.creationPaymentId,
+  });
   if (!saveRes.ok) {
     return { ok: false, status: saveRes.status, body: saveRes.body };
   }
