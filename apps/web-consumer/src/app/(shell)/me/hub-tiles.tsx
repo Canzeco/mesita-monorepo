@@ -8,9 +8,9 @@ import {
   Settings as SettingsIcon,
   Ticket,
   UserRound,
-  Share2,
   type LucideIcon,
 } from "lucide-react";
+import { Instagram } from "@/components/shared/instagram-icon";
 import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
 import { DestGrid, type DestShape } from "./profile-sections";
 
@@ -133,101 +133,69 @@ export type HubTile = {
   soon?: boolean;
 };
 
-/** The grid cells, in reading order; Settings is the last (MESITA-4736:
- *  Profile · Instagram / Reservations · Notifications / Tickets · Cards /
- *  Saved · Plan / Share · Settings; no Gift since MESITA-4740). */
+/** The grid cells, in reading order; Settings is the last (MESITA-5223:
+ *  Profile · Instagram / Saved · Method / Notifications · Tickets /
+ *  Plan · Settings). */
 export const ME_HUB_GRID: readonly HubTile[] = [
-  // GROUPED BY TOPIC (Pato, 2026-11-23, MESITA-4736: "redo the order of
-  // those bottom boxes"), two to a row: you (Profile · Instagram), your
-  // bookings (Reservations · Notifications), your money (Tickets · Cards),
-  // your list and your plan (Saved · Plan), then Share · Settings (no
-  // Gift since MESITA-4740). The comments below keep each cell's history.
-  // PROFILE LEADS (Pato, 2026-09-08), INSTAGRAM BESIDE IT (MESITA-2080). The
-  // tile only names the page (MESITA-2607).
+  // PATO'S ORDER (2026-11-29, MESITA-5223: "Profile. Instagram. / Saved.
+  // Method. / Notifications. Tickets. / Plan. Settings"), two to a row. NO
+  // SHARE ("nobody will use it. they will share a place but not mesita
+  // directly"); /share stays a live address. History: MESITA-4736 grouped
+  // by topic; MESITA-4863 took Instagram off Me; MESITA-5220 took Bookings
+  // (the bar's tab); MESITA-4740 Gift; MESITA-5083 Class.
+  // PROFILE LEADS (Pato, 2026-09-08). The tile only names the page (MESITA-2607).
   {
     Icon: UserRound,
     title: "Profile",
     summary: "Name and photo",
     href: CONSUMER_ROUTES.mePages.profile,
   },
-  // NO INSTAGRAM (Pato, 2026-11-24, MESITA-4863): it only unlocks VIP; its
-  // doors are a place's locked VIP offer and Class.
-  // VIP IS THE THIRD BOX (Pato, 2026-11-23, MESITA-4774: "vip box must be
-  // the third box … not 100% wide but 50%"): a cell like the others, opening
-  // Me › VIP (status, or the invitation code). A crown, not Plan's gem.
-  // CALLED CLASS (Pato, 2026-11-23, MESITA-4784: "the box must be called
-  // Class, not VIP"): Class is Regular or VIP; the route stays /me/vip.
-  // CLASS HIDDEN (Pato, 2026-11-27, MESITA-5083: VIP is gone for now; the
-  // /me/vip route stays).
-  // NO BOOKINGS BOX (Pato, 2026-11-29, MESITA-5220: "remove bookings me
-  // shortcut. i already have a full page for bookings"): the bar's Bookings
-  // tab is the one door (MESITA-5055).
-  // ACTIVITY'S CHIPS, AS ME'S PAGES (MESITA-3855). The Notifications cell
-  // wears the red dot the bar's Activity tab wore (MESITA-3717).
+  // INSTAGRAM BACK (MESITA-5223; beside Profile since MESITA-2080, gone with
+  // MESITA-4863). The handle is also under the name in the header.
   {
-    Icon: Bell,
-    title: "Notifications",
-    summary: "Bookings and updates",
-    href: CONSUMER_ROUTES.mePages.notifications,
+    Icon: Instagram,
+    title: "Instagram",
+    summary: "Your account",
+    href: CONSUMER_ROUTES.mePages.instagram,
   },
-  // TICKETS BEFORE GIFT (MESITA-3885, Pato: "tickets before gift").
-  // Every transaction, four kinds — Visit, Voucher, Gift, Refund.
-  {
-    Icon: Ticket,
-    title: "Tickets",
-    summary: "Every transaction",
-    href: CONSUMER_ROUTES.mePages.tickets,
-  },
-  // CARDS (Pato, 2026-11-22, MESITA-4698: "move card to this part. Cards.
-  // remove payment method from pay page"): the saved card, Apple Pay and
-  // Google Pay (/wallet/methods), which buy vouchers; a bill is paid outside
-  // since card bill pay left. It sits beside Settings on the last row.
-  {
-    // AN ACTUAL CARD (MESITA-4706: "card must be an actual card").
-    // MESITA-4742: "maybe call it card instead of cards".
-    Icon: CreditCard,
-    title: "Card",
-    summary: "Ways to pay",
-    href: CONSUMER_ROUTES.walletMethods,
-  },
-  // SAVED, A SHORTCUT (after Reservations since MESITA-4657) (Pato, 2026-11-18, MESITA-4327: "add a new box, a
-  // shortcut for saved places. not own place. just a shortcut"): Home on
-  // its ❤️ Saved row, no page of its own. Right after Plan (MESITA-4329:
-  // "put it after plan"); it sat beside Settings first.
+  // SAVED, A SHORTCUT (Pato, 2026-11-18, MESITA-4327): Home on its ❤️ Saved
+  // row, no page of its own.
   {
     Icon: Heart,
     title: "Saved",
     summary: "Places you saved",
     href: `${CONSUMER_ROUTES.home}?row=saved`,
   },
-  // NO CLASS (Pato, 2026-11-22, MESITA-4709: "no more VIP"): the Class
-  // tile and /me/class left again (back with MESITA-4657, first gone with
-  // MESITA-4306).
-  // PLAN IS SOLD AGAIN (Pato, 2026-11-14, MESITA-3870: "Add the Plan
-  // again"): the cell opens /me/plan — Free 3 reservation tickets a month, Pro 10
-  // at $2 a month. It read Soon under MESITA-3855.
+  // METHOD (Pato, 2026-11-29, MESITA-5223; "Card" since MESITA-4742): the
+  // saved card, Apple Pay and Google Pay (/wallet/methods), which buy
+  // vouchers. AN ACTUAL CARD for the icon (MESITA-4706).
   {
-    // A GEM, NOT A CARD (MESITA-4706: "Plan use other thing to represent
-    // plan so it doesn't conflict"): the card is Cards' now.
+    Icon: CreditCard,
+    title: "Method",
+    summary: "Ways to pay",
+    href: CONSUMER_ROUTES.walletMethods,
+  },
+  // The Notifications cell wears the red dot (MESITA-3717).
+  {
+    Icon: Bell,
+    title: "Notifications",
+    summary: "Bookings and updates",
+    href: CONSUMER_ROUTES.mePages.notifications,
+  },
+  // Every transaction: Visit, Voucher, Gift, Refund (MESITA-3885).
+  {
+    Icon: Ticket,
+    title: "Tickets",
+    summary: "Every transaction",
+    href: CONSUMER_ROUTES.mePages.tickets,
+  },
+  // PLAN (MESITA-3870): Free or Mesita One. A GEM, NOT A CARD (MESITA-4706).
+  {
     Icon: Gem,
     title: "Plan",
     summary: "Free or Mesita One",
     href: CONSUMER_ROUTES.mePages.plan,
   },
-  // NO GIFT BOX (Pato, 2026-11-23, MESITA-4740: "remove gift from here is
-  // redundant"): Send Gift is Pay's black tile. Back on Me with MESITA-4670.
-  // SHARE REPLACES GIFT (Pato, 2026-11-14, MESITA-3940: "here add share
-  // instead of gift"): the cell opens /share, the channel-rows page Wallet
-  // opens too (MESITA-3886). /me/gift stays a live address; gifting credit
-  // lives on a place's Loyalty Card in Wallet.
-  {
-    Icon: Share2,
-    title: "Share",
-    summary: "Tell a friend",
-    href: CONSUMER_ROUTES.share,
-  },
-  // NO INTEGRATIONS CELL (Pato, 2026-11-22, MESITA-4657: "Share Settings
-  // (integrations here inside)"): it is Settings' first row.
 ];
 
 /** The last cell: Settings closes the grid (MESITA-2562); a full-width row

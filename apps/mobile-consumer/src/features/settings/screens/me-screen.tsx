@@ -20,24 +20,25 @@ export type MeState =
 
 export type MeNav = {
   onProfile: () => void;
-  onClass: () => void;
+  onInstagram: () => void;
   onNotifications: () => void;
   onTickets: () => void;
-  onCard: () => void;
+  onMethod: () => void;
   onSaved: () => void;
   onPlan: () => void;
-  onShare: () => void;
   onSettings: () => void;
 };
 
+/** The web's grid (MESITA-5223, Pato: "Profile. Instagram. / Saved. Method. /
+ *  Notifications. Tickets. / Plan. Settings"); no Share. */
 const TILES: { key: keyof MeNav; label: string; icon: IconName }[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
+  { key: "onInstagram", label: "Instagram", icon: "instagram" },
+  { key: "onSaved", label: "Saved", icon: "heart" },
+  { key: "onMethod", label: "Method", icon: "card" },
   { key: "onNotifications", label: "Notifications", icon: "bell" },
   { key: "onTickets", label: "Tickets", icon: "ticket" },
-  { key: "onCard", label: "Card", icon: "card" },
-  { key: "onSaved", label: "Saved", icon: "heart" },
   { key: "onPlan", label: "Plan", icon: "gem" },
-  { key: "onShare", label: "Share", icon: "share-2" },
   { key: "onSettings", label: "Settings", icon: "settings" },
 ];
 
@@ -93,6 +94,19 @@ export function MeView({
             <View style={styles.nameBar}>
               <Text role="strong">{state.profile.firstName?.trim() || state.profile.fullName?.trim() || "Mesita member"}</Text>
             </View>
+            {/* INSTAGRAM UNDER THE NAME (MESITA-5223), the web's line: the
+                guest's own handle or Connect Instagram; it opens Instagram. */}
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={state.profile.instagramHandle?.trim() ? `Instagram: @${state.profile.instagramHandle.trim()}` : "Connect Instagram"}
+              onPress={nav?.onInstagram}
+              style={({ pressed }) => [styles.instagram, pressed && pressedStyle]}
+            >
+              <Icon strokeWidth={2.25} name="instagram" size={18} />
+              <Text role="label" numberOfLines={1}>
+                {state.profile.instagramHandle?.trim() ? `@${state.profile.instagramHandle.trim()}` : "Connect Instagram"}
+              </Text>
+            </Pressable>
           </View>
           <View style={styles.grid}>
             {TILES.map((tile) => (
@@ -138,6 +152,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: space.sm,
+  },
+  instagram: {
+    alignSelf: "stretch",
+    minHeight: 44,
+    borderRadius: radius.lg,
+    backgroundColor: colors.paper,
+    borderWidth: 1,
+    borderColor: colors.border,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.sm,
+    paddingHorizontal: space.md,
   },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   tile: {

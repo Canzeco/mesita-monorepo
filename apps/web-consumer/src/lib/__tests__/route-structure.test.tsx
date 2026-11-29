@@ -684,17 +684,16 @@ describe("T8 — Me's grid is ten cells, every one a live door", () => {
     // MESITA-4736: grouped by topic, two to a row. MESITA-4774: VIP is the
     // third cell, called Class since MESITA-4784. MESITA-4863: no Instagram.
     // MESITA-5083: Class hidden again (VIP gone for now).
+    // MESITA-5223 (Pato, 2026-11-29): Profile · Instagram / Saved · Method /
+    // Notifications · Tickets / Plan · Settings; no Share.
     expect(gridTitles()).toEqual([
       "Profile",
-      // No Bookings since MESITA-5220: the bar's tab is the door.
+      "Instagram",
+      "Saved",
+      "Method",
       "Notifications",
       "Tickets",
-      "Card",
-      // A shortcut to Home's ❤️ Saved row (MESITA-4327).
-      "Saved",
       "Plan",
-      // Share opens /share (MESITA-3940); no Gift since MESITA-4740.
-      "Share",
       "Settings",
     ]);
     // No Soon cell since MESITA-3954: MCP is a Soon row on Integrations.
