@@ -74,6 +74,11 @@ export function orderPlaces(list: PayPlace[], located: boolean, door: PayModal =
     .map(({ p }) => p);
 }
 
+/** The place sells at least one of the four now. */
+function sells(p: PayPlace): boolean {
+  return placeBonuses(p).some((b) => b !== null);
+}
+
 /** "$34,756": whole pesos, no cents, no currency word. */
 function wholeMoney(cents: number, currency: string): string {
   return money(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
@@ -132,7 +137,9 @@ export function PlaceList({
   const lat = loc.state === "on" ? loc.at.lat : null;
   const lng = loc.state === "on" ? loc.at.lng : null;
   const places = all;
-  const shown = orderPlaces(places ?? [], loc.state === "on", door);
+  // TWO PAGES (Pato, 2026-11-29, MESITA-5224: "better two different pages in
+  // prepay and pay"): Buy Credits lists only the places that sell.
+  const shown = orderPlaces((places ?? []).filter((p) => door === "pay" || sells(p)), loc.state === "on", door);
 
   function changeQuery(next: string) {
     setQuery(next);
@@ -224,7 +231,7 @@ export function PlaceList({
         </p>
       ) : null}
       {querying ? (
-        <SearchHits hits={hits} places={places ?? []} searching={searching} error={searchError} query={trimmed} onPick={onPick} onPay={onPay} />
+        <SearchHits door={door} hits={hits} places={places ?? []} searching={searching} error={searchError} query={trimmed} onPick={onPick} onPay={onPay} />
       ) : places === null && failed ? (
         <div className="px-3.5 py-4">
           <EmptyState
@@ -241,10 +248,14 @@ export function PlaceList({
         <p className="text-muted-foreground px-3.5 py-4 text-sm">
           {loc.state !== "on" ? "Turn on location to see places near you" : "No Mesita place near you"}
         </p>
+      ) : shown.length === 0 ? (
+        <p className="text-muted-foreground px-3.5 py-4 text-sm" data-pay-none-sell>
+          No place sells credits near you yet.
+        </p>
       ) : (
         <div className={CARDS} data-pay-places>
           {shown.map((p) => (
-            <PlaceCard key={p.place_id} p={p} onPick={onPick} onPay={onPay} />
+            <PlaceCard key={p.place_id} p={p} door={door} onPick={onPick} onPay={onPay} />
           ))}
         </div>
       )}
@@ -260,6 +271,7 @@ export function PlaceList({
  *  place is a box with See Offers and Pay (its numbers are not read here). A
  *  Google-only row stays, with a mark and no way to add it. */
 function SearchHits({
+  door,
   hits,
   places,
   searching,
@@ -268,6 +280,7 @@ function SearchHits({
   onPick,
   onPay,
 }: {
+  door: PayModal;
   hits: PlacePrediction[];
   places: PayPlace[];
   searching: boolean;
@@ -286,9 +299,9 @@ function SearchHits({
       {hits.map((hit) => {
         const known = hit.mesitaId ? places.find((p) => p.place_id === hit.mesitaId) : undefined;
         return known ? (
-          <PlaceCard key={known.place_id} p={known} onPick={onPick} onPay={onPay} />
+          <PlaceCard key={known.place_id} p={known} door={door} onPick={onPick} onPay={onPay} />
         ) : (
-          <SearchHit key={hit.placeId || hit.mesitaId} hit={hit} onPick={onPick} onPay={onPay} />
+          <SearchHit key={hit.placeId || hit.mesitaId} hit={hit} door={door} onPick={onPick} onPay={onPay} />
         );
       })}
     </div>
@@ -306,10 +319,12 @@ function hitPhoto(hit: PlacePrediction): string | null {
 
 function SearchHit({
   hit,
+  door,
   onPick,
   onPay,
 }: {
   hit: PlacePrediction;
+  door: PayModal;
   onPick: (placeId: string, pick: string | null) => void;
   onPay: (placeId: string) => void;
 }) {
@@ -323,7 +338,7 @@ function SearchHit({
           {hit.secondaryText ? <span className="text-muted-foreground block truncate text-sm">{hit.secondaryText}</span> : null}
         </span>
         {id ? (
-          <PayBox name={hit.mainText} onPay={() => onPay(id)} />
+          door === "pay" ? <PayBox name={hit.mainText} onPay={() => onPay(id)} /> : null
         ) : (
           <span className="type-label bg-muted text-muted-foreground shrink-0 rounded-xl px-2 py-1.5 text-center leading-tight font-semibold" data-pay-not-on-mesita>
             Not on
@@ -332,7 +347,7 @@ function SearchHit({
           </span>
         )}
       </div>
-      {id ? (
+      {id && door === "prepay" ? (
         <button type="button" onClick={() => onPick(id, null)} className={cn(BOX, PREPAY_BOX, "w-full text-base font-semibold")} data-pay-box="offers">
           See Offers
         </button>
@@ -381,10 +396,13 @@ function PayBox({ name, onPay }: { name: string; onPay: () => void }) {
  *  button: Pay and the offers are. */
 function PlaceCard({
   p,
+  door,
   onPick,
   onPay,
 }: {
   p: PayPlace;
+  /** Pay Bill: the Pay box, no offers. Buy Credits: the offers, no Pay box (MESITA-5224). */
+  door: PayModal;
   onPick: (placeId: string, pick: string | null) => void;
   onPay: (placeId: string) => void;
 }) {
@@ -407,10 +425,11 @@ function PlaceCard({
           <span className="text-base font-bold tabular-nums">{credits}</span>
           <span className="text-muted-foreground text-xs">credits</span>
         </div>
-        <PayBox name={name} onPay={() => onPay(p.place_id)} />
+        {door === "pay" ? <PayBox name={name} onPay={() => onPay(p.place_id)} /> : null}
       </div>
-      {/* A place that sells nothing has no offer row (MESITA-5207). */}
-      {sellsAny ? (
+      {/* The offers on Buy Credits only (MESITA-5224); a place that sells
+          nothing is not on that page. */}
+      {door === "prepay" && sellsAny ? (
       <div className="grid grid-cols-4 gap-1.5">
         {TILES.map((k, i) => {
           const pct = bonuses[i];
