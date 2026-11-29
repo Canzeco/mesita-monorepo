@@ -83,8 +83,6 @@ Deno.test("Ranking and Mixing bounds, the recipe table and the mix defaults matc
     ["LANE_BATCH", RECIPE_BOUNDS.batch],
     ["MIX_TEMPERATURE", MIX_BOUNDS.temperature],
     ["AD_EVERY", MIX_BOUNDS.adEvery],
-    ["PLAN_FACTOR", MIX_BOUNDS.proFactor],
-    ["PLAN_FACTOR", MIX_BOUNDS.maxFactor],
     ["GROWTH_WEIGHT_CAP", MIX_BOUNDS.growthWeightCap],
   ] as const) {
     assertEquals(constant(`${name}_MIN`), b.min, name);
@@ -124,16 +122,14 @@ Deno.test("Ranking and Mixing bounds, the recipe table and the mix defaults matc
     );
   }
   const mix = admin.match(
-    /export const DEFAULT_MIX: MixParams = \{\s*temperature: \{ nearby: ([0-9.]+), family: ([0-9.]+), popular: ([0-9.]+) \},\s*adEvery: ([0-9]+),\s*proFactor: ([0-9.]+),\s*maxFactor: ([0-9.]+),\s*growthWeightCap: ([0-9.]+),\s*\};/,
+    /export const DEFAULT_MIX: MixParams = \{\s*temperature: \{ nearby: ([0-9.]+), family: ([0-9.]+), popular: ([0-9.]+) \},\s*adEvery: ([0-9]+),\s*growthWeightCap: ([0-9.]+),\s*\};/,
   );
   assertEquals(
     mix
       ? {
         temperature: { nearby: Number(mix[1]), family: Number(mix[2]), popular: Number(mix[3]) },
         adEvery: Number(mix[4]),
-        proFactor: Number(mix[5]),
-        maxFactor: Number(mix[6]),
-        growthWeightCap: Number(mix[7]),
+        growthWeightCap: Number(mix[5]),
       }
       : null,
     DEFAULT_MIX,

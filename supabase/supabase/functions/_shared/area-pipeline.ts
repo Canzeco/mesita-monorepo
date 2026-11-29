@@ -24,7 +24,7 @@
 // (Pato, MESITA-2909: on the Map distance is a screen, not a sort; the
 // Catalog "literal podemos sacar la lista final de todos los lugares en una
 // corrida", paged, with Proximity's half distance as its knob.) s is the
-// Premier factor, the paid tier's ×2 · ×5 (area-score.ts). Gates: Family, Radius
+// Premier factor, the plan's ×2 · ×3 (area-score.ts). Gates: Family, Radius
 // (the Map) and the operational ones the read applies (active, ready); no
 // reviews floor (MESITA-2721) and no Popularity floor (Name-only since
 // MESITA-3086). The two source switches
@@ -57,7 +57,6 @@ import {
   laneBatch,
   mixFor,
   NO_SCREEN_RADIUS_KM,
-  premierFactors,
   recipeFor,
   recipeRow,
   type RecipeRow,
@@ -65,6 +64,7 @@ import {
 } from "./discovery-config.ts";
 import { chunked, ID_CHUNK } from "./postgrest.ts";
 import { finiteOrNull } from "./input.ts";
+import { PREMIER_FACTOR } from "./boost.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
 
 /** Which pipeline runs: the Map (the Search tab) or the Catalog (Home),
@@ -205,8 +205,9 @@ export type AreaPoolDiagnostics = AreaDiagnostics & {
   halfKm: number | null;
 };
 
-/** `ad: true` when the place sits in an ad slot (the Inorganic lane,
- *  MESITA-4454): the only places that wear "Ad". */
+/** `ad: true` when a Pro or Max place sits in an ad slot (the Inorganic
+ *  lane, MESITA-4454): the only places that wear "Ad". A place with no plan
+ *  can fill an ad slot too (MESITA-5150) and shows as a plain card. */
 export type AreaPoolPlace = Record<string, unknown> & {
   id: string;
   area: AreaPoolDiagnostics;
@@ -271,6 +272,9 @@ function mapDots(
 /** `map.catalogPageSize` when a caller's cfg predates it. */
 const CATALOG_PAGE_SIZE_FALLBACK = 20;
 
+/** A Pro or Max place: the only kind that wears "Ad" (MESITA-5150). */
+const isPaid = (c: AreaCandidate) => c.premierTier === 1 || c.premierTier === 2;
+
 type Lane<T> = {
   item: { candidate: AreaCandidate; place: T & { distance_km: number | null } };
   area: ReturnType<typeof rankArea>[number]["area"];
@@ -307,7 +311,6 @@ export function selectAreaPool<T extends PoolRow>(
     ties: catalog ? "distance" : "id",
     growth: deps.growth,
     growthWeightCap: mixFor(deps.cfg).growthWeightCap,
-    premierFactors: premierFactors(deps.cfg),
   });
   const items = deps.mesitaRows.map((row) => ({
     candidate: mesitaCandidate(row),
@@ -325,8 +328,11 @@ export function selectAreaPool<T extends PoolRow>(
     };
     const adArea = new Map<string, Lane<T>["area"]>();
     const adGroups = new Map<RecipeRow | null, typeof items>();
+    // An ad-slot place with no plan (MESITA-5150) is not in `adIds` but its
+    // `laneOf` names the Inorganic row: it scores with that row, unmarked.
+    const slot = (id: string) => ads.has(id) || adRowOf(id) !== null;
     for (const i of items) {
-      if (!ads.has(i.candidate.id)) continue;
+      if (!slot(i.candidate.id)) continue;
       const k = adRowOf(i.candidate.id);
       adGroups.set(k, [...(adGroups.get(k) ?? []), i]);
     }
@@ -340,7 +346,7 @@ export function selectAreaPool<T extends PoolRow>(
     const laneArea = new Map<string, { area: Lane<T>["area"]; row: RecipeRow }>();
     const rows = new Set(Object.values(laneOf).filter((row) => !row.endsWith("Inorganic")));
     for (const row of rows) {
-      const members = items.filter((i) => laneOf[i.candidate.id] === row && !ads.has(i.candidate.id));
+      const members = items.filter((i) => laneOf[i.candidate.id] === row && !slot(i.candidate.id));
       if (members.length === 0) continue;
       for (const r of rankArea(members, (item) => item.candidate, ctx(recipeRow(row, deps.cfg)))) {
         laneArea.set(r.item.candidate.id, { area: r.area, row });
@@ -349,18 +355,14 @@ export function selectAreaPool<T extends PoolRow>(
     lanes = organic.map((r) => {
       const id = r.item.candidate.id;
       const a = adArea.get(id);
-      if (a) return { item: r.item, area: a, ad: true, row: adRowOf(id) ?? undefined };
+      if (a) return { item: r.item, area: a, ad: ads.has(id) && isPaid(r.item.candidate), row: adRowOf(id) ?? undefined };
       const l = laneArea.get(id);
       return l ? { item: r.item, area: l.area, ad: false, row: l.row } : { ...r, ad: false };
     });
   } else {
-    // The Map's Inorganic lane: Premier places only; the screen is its cut
-    // (no ad floor on the Map).
-    const inorganic = rankArea(
-      items.filter((i) => i.candidate.premierTier === 1 || i.candidate.premierTier === 2),
-      (item) => item.candidate,
-      ctx(adRecipe),
-    );
+    // The Map's Inorganic lane: every place (MESITA-5150), a plan winning by
+    // its factor ^ Premier exponent; the screen is its cut.
+    const inorganic = rankArea(items, (item) => item.candidate, ctx(adRecipe));
     const merged = mergeLanes(
       organic.map((r) => r.item.candidate.id),
       inorganic.map((r) => r.item.candidate.id),
@@ -370,9 +372,9 @@ export function selectAreaPool<T extends PoolRow>(
     const orgById = new Map(organic.map((r) => [r.item.candidate.id, r] as const));
     const adById = new Map(inorganic.map((r) => [r.item.candidate.id, r] as const));
     lanes = merged.order.flatMap((id) => {
-      const ad = adIds.has(id);
-      const r = ad ? adById.get(id) : orgById.get(id);
-      return r ? [{ ...r, ad }] : [];
+      const inSlot = adIds.has(id);
+      const r = inSlot ? adById.get(id) : orgById.get(id);
+      return r ? [{ ...r, ad: inSlot && isPaid(r.item.candidate) }] : [];
     });
   }
   const shown = deps.cfg.map.placesShown ?? AREA_PLACES_SHOWN_FALLBACK;
@@ -684,8 +686,8 @@ function gateArgs(
   return {
     p_lat: anchor?.lat ?? null,
     p_lng: anchor?.lng ?? null,
-    p_premier_1: premierFactors(cfg)[1],
-    p_premier_2: premierFactors(cfg)[2],
+    p_premier_1: PREMIER_FACTOR[1],
+    p_premier_2: PREMIER_FACTOR[2],
     p_families: [...families],
     p_known_families: [...KNOWN_FAMILY_SLUGS],
     p_require_active: cfg.general.requireActive === true,
@@ -750,10 +752,10 @@ export type CatalogRankSummary = AreaPoolSummary & {
 export type CatalogLaneStats = {
   /** Places in the Organic lane. */
   organic: number;
-  /** Premier places in the Inorganic lane (every gated Premier place, no
-   *  floor since MESITA-5029). */
+  /** Pro and Max places past the gates (MESITA-5150: the Inorganic lane
+   *  ranks every place; these are the ones that wear "Ad"). */
   premier: number;
-  /** Premier places past the gates. */
+  /** Places in the Inorganic lane: every gated place since MESITA-5150. */
   inorganicTotal: number;
   /** Ad-slot places on the first page, after the shuffle. */
   adsFirstPage: number;
@@ -769,7 +771,9 @@ export type CatalogPool = {
    *  then the exact merged tail, at most CATALOG_ORDER_CAP (MESITA-4462).
    *  Home fills cards by id. */
   order: string[];
-  /** The ids in ad slots, across the whole `order` (M-6). */
+  /** The Pro and Max ids in ad slots, across the whole `order` (M-6): the
+   *  ones that wear "Ad". An ad slot holding a place with no plan
+   *  (MESITA-5150) is only in `laneOf`, under its Inorganic row. */
   adIds: string[];
   /** id → its 1-based rank in the merged order before the shuffle, for the
    *  first page's ids (M-c). */
@@ -797,7 +801,8 @@ const FEEDS: Record<RankMode, Array<{ organic: RecipeRow; inorganic: RecipeRow }
 };
 
 /** A feed's one lane, ranked and woven (MESITA-5030): Home's rank. The
- *  Inorganic row ranks Premier places in the same SQL call. The lane's
+ *  Inorganic row ranks every place in the same SQL call (MESITA-5150);
+ *  `premier` is its Pro and Max ids, the ones that wear "Ad". The lane's
  *  batch is its row's. `answer` is that SQL answer. */
 export async function weaveCatalog(
   rankLanes: CatalogRankRpc,
@@ -820,10 +825,15 @@ export async function weaveCatalog(
   const answers = await Promise.all(lanes.map((l) => rankWith(l.organic, l.inorganic)));
   const lane = (key: RecipeRow, list: string[]) => ({ key, ids: list, batch: laneBatch(recipeRow(key, cfg)) });
   const organicLanes = lanes.map((l, i) => lane(l.organic, ids(answers[i].ids)));
-  const inorganicLanes = lanes.map((l, i) => lane(l.inorganic, ids(answers[i].premier)));
-  const premier = [...new Set(inorganicLanes.flatMap((l) => l.ids))];
+  // `inorganic` is every place in the lane's order; `premier` its Pro and Max
+  // ids. A SQL answer from before MESITA-5150 has only `premier`.
+  const inorganicLanes = lanes.map((l, i) =>
+    lane(l.inorganic, ids(answers[i].inorganic ?? answers[i].premier))
+  );
+  const premier = [...new Set(answers.flatMap((a) => ids(a.premier)))];
+  const paid = new Set(premier);
   const woven = weaveLanes(organicLanes, inorganicLanes, mixFor(cfg).adEvery);
-  return { answer: answers[0] ?? {}, organicLanes, premier, woven };
+  return { answer: answers[0] ?? {}, organicLanes, premier, woven: { ...woven, adIds: woven.adIds.filter((id) => paid.has(id)) } };
 }
 
 /**
@@ -1031,7 +1041,6 @@ export function rankMesitaPlaces<T extends Record<string, unknown>>(
       recipe: recipeFor("family", "organic", { params: opts.params }),
       growth: opts.growth,
       growthWeightCap: mixFor({ params: opts.params }).growthWeightCap,
-      premierFactors: premierFactors({ params: opts.params }),
     },
   );
   const out = ranked.map(({ item }) => ({

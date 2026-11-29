@@ -82,8 +82,6 @@ import { asRecord, bool, num } from "./config-coerce.ts";
 import {
   AD_EVERY_MAX,
   AD_EVERY_MIN,
-  PLAN_FACTOR_MAX,
-  PLAN_FACTOR_MIN,
   FOURSQUARE_EXPONENT_MAX,
   FOURSQUARE_EXPONENT_MIN,
   FOURSQUARE_FACTOR_MAX,
@@ -117,7 +115,7 @@ import {
   STARS_POWER_MIN,
 } from "./pipeline-signals.ts";
 import { errorMessage } from "./errors.ts";
-import { PREMIER_FACTOR, PREMIER_TIERS, PREMIER_YEARLY_CENTS, type PremierPrices } from "./boost.ts";
+import { PREMIER_TIERS, PREMIER_YEARLY_CENTS, type PremierPrices } from "./boost.ts";
 
 /**
  * The stored signal numbers (MESITA-3083): Proximity's half distance (km)
@@ -172,11 +170,8 @@ export type Recipes = Record<RecipeRow, Recipe>;
 export type MixParams = {
   temperature: Record<RankMode, number>;
   adEvery: number;
-  /** Premier Pro's and Premier Max's factor (MESITA-5028): what each plan
-   *  multiplies a score by. Free is 1. (The ad floor that
-   *  compared them is gone, MESITA-5029; a saved `adFloor` is dropped.) */
-  proFactor: number;
-  maxFactor: number;
+  /** No plan factors here since MESITA-5150: PREMIER_FACTOR is fixed at
+   *  1 · 2 · 3 and a saved `proFactor` / `maxFactor` is dropped. */
   growthWeightCap: number;
 };
 
@@ -190,18 +185,19 @@ export const isMapRow = (row: RecipeRow) => row.startsWith("map");
 
 /** The recipe table (Pato, 2026-11-26). Foursquare factor is always 1.
  *  Home Family copies the old close lane. Map Family copies Map Popular.
- *  Pay and Prepay start mild on Premier and at Offers exponent 1. */
+ *  Pay and Prepay start mild on Premier and at Offers exponent 1. Every
+ *  Inorganic row squares the plan factor (MESITA-5150: 1 · 4 · 9). */
 export const DEFAULT_RECIPES: Recipes = {
   catalogNearbyOrganic: { halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  catalogNearbyInorganic: { halfKm: 0.5, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 1, offersExp: 0, batch: 10 },
+  catalogNearbyInorganic: { halfKm: 0.5, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
   catalogPopularOrganic: { halfKm: 10, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  catalogPopularInorganic: { halfKm: 10, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 1, offersExp: 0, batch: 10 },
+  catalogPopularInorganic: { halfKm: 10, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
   catalogFamilyClose: { halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  catalogFamilyCloseInorganic: { halfKm: 2, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 1, offersExp: 0, batch: 10 },
+  catalogFamilyCloseInorganic: { halfKm: 2, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
   mapOrganic: { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: null },
-  mapInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 1, offersExp: 0, batch: null },
+  mapInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: null },
   mapFamilyOrganic: { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: null },
-  mapFamilyInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 1, offersExp: 0, batch: null },
+  mapFamilyInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: null },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
   prepay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
 };
@@ -216,8 +212,6 @@ export const LANE_BATCH_MAX = 25;
 export const DEFAULT_MIX: MixParams = {
   temperature: { nearby: 0.33, family: 0.5, popular: 1 },
   adEvery: 1,
-  proFactor: PREMIER_FACTOR[1],
-  maxFactor: PREMIER_FACTOR[2],
   growthWeightCap: 0.5,
 };
 
@@ -236,8 +230,6 @@ export const RECIPE_BOUNDS = {
 export const MIX_BOUNDS = {
   temperature: { min: MIX_TEMPERATURE_MIN, max: MIX_TEMPERATURE_MAX, decimals: 2 },
   adEvery: { min: AD_EVERY_MIN, max: AD_EVERY_MAX, decimals: 0 },
-  proFactor: { min: PLAN_FACTOR_MIN, max: PLAN_FACTOR_MAX, decimals: 1 },
-  maxFactor: { min: PLAN_FACTOR_MIN, max: PLAN_FACTOR_MAX, decimals: 1 },
   growthWeightCap: { min: GROWTH_WEIGHT_CAP_MIN, max: GROWTH_WEIGHT_CAP_MAX, decimals: 2 },
 } as const;
 
@@ -854,8 +846,6 @@ export function normalizeMix(raw: unknown, onClamp?: OnClamp): MixParams {
   return {
     temperature: { nearby: temp("nearby"), family: temp("family"), popular: temp("popular") },
     adEvery: reportedParam(r.adEvery, DEFAULT_MIX.adEvery, MIX_BOUNDS.adEvery, "params.mix.adEvery", onClamp),
-    proFactor: reportedParam(r.proFactor, DEFAULT_MIX.proFactor, MIX_BOUNDS.proFactor, "params.mix.proFactor", onClamp),
-    maxFactor: reportedParam(r.maxFactor, DEFAULT_MIX.maxFactor, MIX_BOUNDS.maxFactor, "params.mix.maxFactor", onClamp),
     growthWeightCap: reportedParam(
       r.growthWeightCap,
       DEFAULT_MIX.growthWeightCap,
@@ -1023,13 +1013,6 @@ export function recipeRow(
 export function laneBatch(recipe: Recipe): number {
   const b = recipe.batch;
   return typeof b === "number" && Number.isFinite(b) && b >= 1 ? Math.floor(b) : LANE_BATCH_DEFAULT;
-}
-
-/** The factor each `boost_tier` (0 free, 1 Pro, 2 Max) earns, from the
- *  saved mix (MESITA-5028); a cfg that predates the two keys reads 2 and 5. */
-export function premierFactors(cfg: { params: Partial<Pick<SignalParams, "mix">> }): Record<0 | 1 | 2, number> {
-  const mix = mixFor(cfg);
-  return { 0: 1, 1: mix.proFactor ?? PREMIER_FACTOR[1], 2: mix.maxFactor ?? PREMIER_FACTOR[2] };
 }
 
 /** The mix, or its defaults on a cfg that predates it. */

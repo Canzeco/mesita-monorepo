@@ -11,10 +11,10 @@
 //
 // The Map's rows have no Proximity (distance is a SCREEN there, MESITA-2909:
 // the Radius gate decides who is in, the score orders them); with no
-// location Proximity abstains at 1. premierFactor is the paid tier, ×2 · ×5
+// location Proximity abstains at 1. premierFactor is the plan, 1 · 2 · 3
 // (`places.boost_tier`), and an Organic row's PremierExp is 0, so a plan
-// never moves the organic list; the Inorganic (ad) lane ranks Premier places
-// with its own row (area-pipeline.ts merges the two). The product is never
+// never moves the organic list; the Inorganic (ad) lane ranks every place
+// (MESITA-5150), a plan winning by its factor ^ PremierExp, with its own row (area-pipeline.ts merges the two). The product is never
 // clamped or normalized (MESITA-2710). A place with 0 reviews or no stars
 // scores 0 and ranks last.
 //
@@ -63,8 +63,6 @@ export type AreaContext = {
   growth?: ReadonlyMap<string, GrowthTerm>;
   /** Shared cap from `params.mix.growthWeightCap`. */
   growthWeightCap?: number;
-  /** Each plan's factor from `params.mix` (MESITA-5028); absent = 1 · 2 · 5. */
-  premierFactors?: Record<0 | 1 | 2, number>;
 };
 
 /** One candidate, normalized from whichever source produced it. */
@@ -136,16 +134,13 @@ function factor(x: number): number {
 }
 
 /** The Premier factor a candidate's score is multiplied by (MESITA-2925,
- *  was Boost MESITA-2789): a Premier place's tier, ×2 · ×5
+ *  was Boost MESITA-2789): a Premier place's tier, ×2 · ×3
  *  (PREMIER_FACTOR); 1 for every other place and for a Google stub. */
-export function premierFactor(
-  c: Pick<AreaCandidate, "source" | "premierTier">,
-  factors: Record<0 | 1 | 2, number> = PREMIER_FACTOR,
-): number {
+export function premierFactor(c: Pick<AreaCandidate, "source" | "premierTier">): number {
   const tier = c.source === "google" ? 0 : c.premierTier ?? 0;
   // A tier outside 0..2 (impossible past the DB check) earns no paid reach
   // (MESITA-3041): it reads 1, never the top rung.
-  return tier === 2 ? factors[2] : tier === 1 ? factors[1] : 1;
+  return tier === 2 ? PREMIER_FACTOR[2] : tier === 1 ? PREMIER_FACTOR[1] : 1;
 }
 
 /** Popularity, or null (n/a) when the place has no rating or no review
@@ -188,7 +183,7 @@ export type AreaDiagnostics = {
   google: number | null;
   foursquare: { raw: number | null; boost: number };
   source: AreaSource;
-  /** premierFactor, the raw plan value (DX-e): 2 or 5 for a Premier place,
+  /** premierFactor, the raw plan value (DX-e): 2 or 3 for a Premier place,
    *  1 for every other. The wire key predates Premier and is kept so the
    *  score tags read on. */
   selectedFactor: number;
@@ -214,7 +209,7 @@ export function areaScore(c: AreaCandidate, ctx: AreaContext): AreaScore {
   const radius = loc.kind === "point" && loc.radiusKm !== null
     ? (km !== null && km <= loc.radiusKm ? 1 : 0)
     : null;
-  const sel = premierFactor(c, ctx.premierFactors);
+  const sel = premierFactor(c);
   // The Map's rows carry no half distance: distance screens, never sorts
   // (MESITA-2909). A place that cannot be measured from a point (no
   // coordinates) has Proximity 0.
