@@ -61,14 +61,16 @@ export function hasCredits(p: PayPlace): boolean {
   return (p.available_cents ?? 0) > 0;
 }
 
-/** Nearest first; without a location, by name (MESITA-5134: no "Best
- *  offers", every place gives the same package). Prepay is the one list
- *  since MESITA-5194 (Pay Bill opens the QR), so credits no longer lead. */
+/** YOUR CREDITS FIRST, then nearest; without a location, by name (the web's
+ *  orderPlaces). Prepay and Pay are one list since MESITA-5197, so the
+ *  places the guest holds credits at lead again (MESITA-5179's Pay order). */
 export function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
+  const credits = (p: PayPlace) => (hasCredits(p) ? 0 : 1);
   return list
     .map((p, i) => ({ p, i }))
     .sort(
       (a, b) =>
+        credits(a.p) - credits(b.p) ||
         (located ? (a.p.distance_m ?? Number.POSITIVE_INFINITY) - (b.p.distance_m ?? Number.POSITIVE_INFINITY) : 0) ||
         (a.p.name ?? "").localeCompare(b.p.name ?? "", undefined, { sensitivity: "base" }) ||
         a.i - b.i,
@@ -76,26 +78,17 @@ export function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
     .map(({ p }) => p);
 }
 
-/** THE OFFER, ONCE (MESITA-5194, the web's packageBonuses): each voucher's
- *  bonus from a place that sells (every place sells the same package), else
- *  the package default. */
-export function packageBonuses(places: PayPlace[]): number[] {
-  const source = places.find(sellsVoucher)?.offers ?? null;
-  return PREPAY_TILES.map((k) => (source ? bonusPct(source, k) : voucherPct(null, k)));
+/** The place's bonus per box, Small · Medium · Big (the web's
+ *  placeBonuses); null where it sells nothing for it. */
+export function placeBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">): (number | null)[] {
+  const all = prepayBonuses(p);
+  return PREPAY_TILES.map((k) => all[VOUCHERS.indexOf(k)] ?? null);
 }
 
-/** THREE TILES, NO WELCOME (Pato, 2026-11-29, MESITA-5194: "for prepay just
+/** THREE BOXES, NO WELCOME (Pato, 2026-11-29, MESITA-5194: "for prepay just
  *  keep the three offers, don't include welcome"). */
 export const PREPAY_TILES = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
 export const PREPAY_TILE_NAMES = ["Small", "Medium", "Big"] as const;
-
-/** "350 m", "1.4 km" (the web's distanceWords). */
-export function distanceWords(m: number | null): string | null {
-  if (m === null) return null;
-  if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
-  const km = m / 1000;
-  return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
-}
 
 /** CASHBACK OFF IN THE MVP (MESITA-5145): a place accepts credits on its
  *  server flag alone; the cashback column and filter went. */
@@ -105,11 +98,4 @@ export function acceptsCredits(p: PayPlace): boolean {
 
 export function sellsVoucher(p: PayPlace): boolean {
   return prepayBonuses(p).some((pct) => pct !== null);
-}
-
-export type PayShow = "all" | "one";
-
-/** Prepay's one filter: every place, or the ones selling. */
-export function passesShow(p: PayPlace, show: PayShow): boolean {
-  return show === "all" || sellsVoucher(p);
 }
