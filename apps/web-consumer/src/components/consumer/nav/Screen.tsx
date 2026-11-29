@@ -50,6 +50,7 @@ export function Screen({
   scrolls = false,
   bare = false,
   footer,
+  header,
 }: {
   title: string;
   children: React.ReactNode;
@@ -80,6 +81,9 @@ export function Screen({
    *  scroller, above the tab bar (MESITA-4052, Pato: "the button module or
    *  section must also have a hr line dividing stuff from white land"). */
   footer?: React.ReactNode;
+  /** A band of the page's own in place of the title row (Bookings wears
+   *  Home's BrandHeader, MESITA-5195); title is still the page's name. */
+  header?: React.ReactNode;
 }) {
   const router = useRouter();
   const back = useCallback(() => goBack(router), [router]);
@@ -96,7 +100,7 @@ export function Screen({
 
   return (
     <div className="bg-card flex h-full min-h-0 flex-1 flex-col">
-      <ScreenHeader
+      {header ?? <ScreenHeader
         title={title}
         onBack={onBack ?? back}
         noBack={noBack}
@@ -104,7 +108,7 @@ export function Screen({
         titleMark={titleMark}
         action={action}
         bare={bare}
-      />
+      />}
 
       <div
         ref={setBody}
