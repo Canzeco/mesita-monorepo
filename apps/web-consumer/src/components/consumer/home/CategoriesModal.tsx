@@ -1,8 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { X, Zap } from "lucide-react";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
+import { routeHref } from "@/lib/consumer-route-contract";
+import { useOpenPlaceHref } from "@/lib/use-open-place-href";
 
 // THE CATEGORIES MODAL (Pato, 2026-11-18, MESITA-4417: "for menu actually
 // open a modal covering full page"): Home's Menu tile opens every family
@@ -26,6 +28,7 @@ export function CategoriesModal({
   lead,
   saved,
   specials,
+  addPlaceAt,
   children,
 }: {
   open: boolean;
@@ -37,9 +40,20 @@ export function CategoriesModal({
   saved?: ReactNode;
   /** Nearby and Popular as circles, the same as the families. */
   specials: ReactNode;
+  /** Where Add a place biases Google: Home's active point, Search's map
+   *  centre; null opens it unbiased. */
+  addPlaceAt: { lat: number; lng: number } | null;
   /** The family tiles, drawn by Home's row so both look the same. */
   children: ReactNode;
 }) {
+  const go = useOpenPlaceHref();
+  const addPlace = () => {
+    const q = addPlaceAt
+      ? `?${new URLSearchParams({ lat: String(addPlaceAt.lat), lng: String(addPlaceAt.lng) })}`
+      : "";
+    onClose();
+    go(`${routeHref("searchAdd")}${q}`);
+  };
   return (
     // FLOATING (Pato, 2026-11-18, MESITA-4433: "build the modal better.
     // modal floating"): the app's floating card, 20px in from every edge,
@@ -90,6 +104,24 @@ export function CategoriesModal({
         <div className="grid shrink-0 grid-cols-5 content-start gap-x-0.5 gap-y-3 px-1.5 pt-3 pb-4">
           {children}
         </div>
+        {/* ADD A PLACE AT THE FOOT (Pato, 2026-11-29, MESITA-5240: "below
+            here add a black box … not in mesita, add place … hidden there
+            somewhere in the menu"): after the last family, inside the scroll,
+            one slim black row in Search's AddPlaceButton ink and words. The
+            whole row is the button; it closes the window and opens Add. */}
+        <button
+          type="button"
+          onClick={addPlace}
+          aria-label="Add a place to Mesita"
+          className="group bg-foreground text-paper focus-visible:ring-primary mx-5 mb-4 flex h-14 shrink-0 items-center justify-between gap-3 rounded-2xl pr-2.5 pl-5 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+          data-places-menu-add
+        >
+          <span className="truncate text-sm font-semibold">Not on Mesita yet?</span>
+          <span className="bg-paper text-foreground flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition group-active:scale-[0.96]">
+            <Zap aria-hidden className="h-4 w-4 fill-current" strokeWidth={2} />
+            Add a place
+          </span>
+        </button>
       </nav>
     </LocalDialog>
   );
