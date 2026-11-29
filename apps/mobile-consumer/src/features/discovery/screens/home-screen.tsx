@@ -49,6 +49,12 @@ export type HomeState =
 // guest has an account.
 let welcomed = false;
 
+// The family row's sideways offset, kept across its remounts (MESITA-5182).
+let stripX = 0;
+const keepStripX = (x: number) => {
+  stripX = x;
+};
+
 export function HomeScreen(nav: Nav) {
   const { location, lens, selectLens, rankLens, chip, selectChip, pool } = useActiveLocation();
   const member = useSession().guestId !== null;
@@ -189,6 +195,24 @@ export function HomeView(props: ViewProps) {
   }
   // The strip shows once there is a point (the web hides it before).
   const point = props.location !== null;
+  // Saved is not in the row (MESITA-5161): the Categories window and Me hold it.
+  // NO FAMILIES ON SOCIAL (Pato, MESITA-5177: "in social remove the categories").
+  const strip =
+    point && props.lens !== "social" ? (
+      <FamilyStrip
+        chips={props.chips.filter((c) => c.key !== "saved")}
+        chosen={props.chip}
+        onSelect={props.onChip}
+        onMenu={props.onMenu}
+        menuOpen={props.menuOpen}
+        startX={stripX}
+        onScrollX={keepStripX}
+      />
+    ) : null;
+  // THE FAMILIES SCROLL AWAY (Pato, 2026-11-29, MESITA-5182: "the categories
+  // menu … must be scrollable to optimize and save space"): over places the
+  // row is the list's header, so it leaves with them; the top bar stays.
+  const inList = props.state.kind === "places";
   return (
     <View style={styles.page}>
       <HomeHeader location={props.location} onPress={props.onChooseLocation} />
@@ -196,9 +220,7 @@ export function HomeView(props: ViewProps) {
         <>
           {/* Nearby · Popular · Social over the family row (Pato, MESITA-5176). */}
           <LensBar chosen={props.lens} onSelect={props.onLens} />
-          {/* Saved is not in the row (MESITA-5161): the Categories window and Me hold it.
-              NO FAMILIES ON SOCIAL (Pato, MESITA-5177: "in social remove the categories"). */}
-          {props.lens === "social" ? null : <FamilyStrip chips={props.chips.filter((c) => c.key !== "saved")} chosen={props.chip} onSelect={props.onChip} onMenu={props.onMenu} menuOpen={props.menuOpen} />}
+          {inList ? null : strip}
         </>
       ) : (
         <>
@@ -208,12 +230,12 @@ export function HomeView(props: ViewProps) {
           <StripSkeleton />
         </>
       )}
-      <Body {...props} />
+      <Body {...props} strip={inList ? strip : null} />
     </View>
   );
 }
 
-function Body(props: ViewProps) {
+function Body(props: ViewProps & { strip: ReactNode }) {
   const { state } = props;
   if (state.kind === "loading") return <RowsSkeleton />;
   if (state.kind === "social") return <>{props.social}</>;
@@ -251,7 +273,12 @@ function Body(props: ViewProps) {
       contentContainerStyle={styles.list}
       contentInsetAdjustmentBehavior="automatic"
       ItemSeparatorComponent={Gap}
-      ListHeaderComponent={props.refreshFailed ? RefreshFailed : null}
+      ListHeaderComponent={
+        <>
+          {props.strip ? <View style={styles.stripHeader}>{props.strip}</View> : null}
+          {props.refreshFailed ? <RefreshFailed /> : null}
+        </>
+      }
       ListFooterComponent={props.more ? Sentinel : null}
       renderItem={({ item, index }) => (
         <PlaceCard
@@ -341,6 +368,9 @@ const styles = StyleSheet.create({
   none: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24, backgroundColor: colors.page },
   gate: { width: "100%", maxWidth: 320 },
   list: { padding: 8 },
+  // The family row as the list's header: out of the list's 8 padding to the
+  // edges, the same 8 under it as before.
+  stripHeader: { marginHorizontal: -8, marginTop: -8, marginBottom: 8 },
   gap: { height: 8 },
   refreshFailed: { ...text.body, color: colors.muted, textAlign: "center", paddingBottom: 8 },
   sentinel: { height: 9 },
