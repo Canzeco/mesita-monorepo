@@ -7,7 +7,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
-import { colors, radius, space } from "@/theme";
+import { colors, radius, space, text } from "@/theme";
 
 import { listCredits, listPayPlaces, readPayCode } from "../api";
 import { pendingLine } from "../open-bill";
@@ -165,7 +165,7 @@ function Tile({ label, line, mark, color, ink, bubble, bubbleInk, onPress }: { l
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.tile, { backgroundColor: color }]}>
       <View style={[styles.bubble, { backgroundColor: bubble }]}>
-        {mark === "QR" ? <Icon strokeWidth={2.25} name="qr" size={40} color={bubbleInk} /> : <Text role="heading" style={{ color: bubbleInk, fontSize: 40, lineHeight: 44 }}>%</Text>}
+        {mark === "QR" ? <Icon strokeWidth={2.25} name="qr" size={40} color={bubbleInk} /> : <Text role="heading" style={[text["4xl"], { color: bubbleInk }]}>%</Text>}
       </View>
       <Text role="strong" style={{ color: ink }}>{label}</Text>
       <Text role="caption" style={{ color: ink }}>{line}</Text>
