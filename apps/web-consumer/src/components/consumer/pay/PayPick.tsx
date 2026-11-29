@@ -22,8 +22,9 @@ import { PlacePhoto } from "./pay-common";
 import type { Loc } from "./pay-location";
 
 // PREPAY CREDITS, OFFER FIRST (Pato, 2026-11-29, MESITA-5194: "A Prepay +
-// B Pay"): every place sells the same package (MESITA-5134), so the four
-// vouchers show ONCE, as tiles over the list, not as four columns on every
+// B Pay"): every place sells the same package (MESITA-5134), so Small ·
+// Medium · Big show ONCE, as tiles over the list (no Welcome tile), not as
+// four columns on every
 // row. A picked tile rides to the place's Offers as `?pick=`. Then the search
 // and the places, nearest first: photo, name, distance, ›. A place that
 // sells nothing reads "No offers". A row opens its Offers. Pay Bill has no
@@ -35,13 +36,15 @@ import type { Loc } from "./pay-location";
 /** Prepay is binary: every place, or the ones selling. */
 type ShowId = "all" | "one";
 
-/** The four vouchers, Welcome first (MESITA-5178). */
+/** The vouchers a place may sell, Welcome first (MESITA-5178). */
 const VOUCHERS_SHOWN = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
-type VoucherKey = (typeof VOUCHERS_SHOWN)[number];
 
-/** The tiles' names (MESITA-5178): the vouchers, not their amounts; the
- *  price is the server's catalog line on the Offers page. */
-export const PREPAY_HEADS = ["Welcome", "Small", "Medium", "Big"] as const;
+/** THREE TILES, NO WELCOME (Pato, 2026-11-29, MESITA-5194: "for prepay just
+ *  keep the three offers, don't include welcome"): Small · Medium · Big, by
+ *  name, not amount; the price is the server's catalog line on Offers. */
+const TILES = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
+type VoucherKey = (typeof TILES)[number];
+const TILE_NAMES = ["Small", "Medium", "Big"] as const;
 
 const PREPAY_SHOWS: { id: ShowId; label: string }[] = [
   { id: "all", label: "All places" },
@@ -81,7 +84,7 @@ function distanceWords(m: number | null): string | null {
  *  (every place sells the same, MESITA-5134), else the package default. */
 function packageBonuses(places: PayPlace[] | null): number[] {
   const source = places?.find(sellsOneVoucher)?.offers ?? null;
-  return VOUCHERS_SHOWN.map((k) => voucherPct(source, k));
+  return TILES.map((k) => voucherPct(source, k));
 }
 
 /** The place's Offers, the picked voucher chosen there when the guest can buy it. */
@@ -403,13 +406,12 @@ function SearchHit({ hit, onPick }: { hit: PlacePrediction; onPick: (placeId: st
   );
 }
 
-/** THE OFFER, ONCE (MESITA-5194): the four vouchers as tiles, two by two,
- *  each its name and its bonus. Tap picks it (green, ringed); tap again lets
- *  go. Welcome is once per place. */
+/** THE OFFER, ONCE (MESITA-5194): Small · Medium · Big in one row, each its
+ *  name and its bonus. Tap picks it (green, ringed); tap again lets go. */
 function OfferTiles({ bonuses, pick, onPick }: { bonuses: number[]; pick: VoucherKey | null; onPick: (k: VoucherKey | null) => void }) {
   return (
-    <div className="grid grid-cols-2 gap-2" role="group" aria-label="Pick an amount" data-pay-offer-tiles>
-      {VOUCHERS_SHOWN.map((k, i) => {
+    <div className="grid grid-cols-3 gap-2" role="group" aria-label="Pick an amount" data-pay-offer-tiles>
+      {TILES.map((k, i) => {
         const on = pick === k;
         const pct = bonuses[i] ?? 0;
         return (
@@ -419,16 +421,13 @@ function OfferTiles({ bonuses, pick, onPick }: { bonuses: number[]; pick: Vouche
             aria-pressed={on}
             onClick={() => onPick(on ? null : k)}
             className={cn(
-              "flex min-h-16 flex-col items-start justify-center gap-0.5 rounded-2xl border-2 px-3.5 py-2 text-left transition",
+              "flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1.5 py-2 text-center transition",
               on ? "border-foreground bg-[#00D66F] text-neutral-950" : "border-transparent bg-[#00D66F]/15 text-foreground",
             )}
             data-pay-offer-tile={k}
           >
-            <span className="text-sm font-semibold">
-              {PREPAY_HEADS[i]}
-              {k === "voucher_welcome" ? <span className="font-normal"> · once</span> : null}
-            </span>
-            <span className="text-base font-semibold tabular-nums">{pct > 0 ? `+${pct}% Bonus` : "No bonus"}</span>
+            <span className="text-sm font-semibold">{TILE_NAMES[i]}</span>
+            <span className="text-base font-semibold whitespace-nowrap tabular-nums max-[374px]:text-sm">{pct > 0 ? `+${pct}% Bonus` : "No bonus"}</span>
           </button>
         );
       })}

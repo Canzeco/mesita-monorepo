@@ -14,8 +14,6 @@ import { pendingLine } from "../open-bill";
 import { needsGuest } from "../visit";
 import { PlacesSheet } from "./places-screen";
 
-type Kind = "prepay" | "pay";
-
 export function PayScreen({
   signedIn,
   onSignIn,
@@ -42,7 +40,7 @@ export function PayScreen({
     queryFn: ({ signal }) => listCredits(signal),
     enabled: signedIn,
   });
-  const [open, setOpen] = useState<Kind | null>(null);
+  const [open, setOpen] = useState(false);
   const [addCard, setAddCard] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const openBill = useQuery({
@@ -87,8 +85,8 @@ export function PayScreen({
         </Pressable>
       ) : null}
       <View style={styles.tiles}>
-        <Tile label="Prepay Credits" line="Get Bonus" mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.paper} bubbleInk={colors.prepay} onPress={() => setOpen("prepay")} />
-        <Tile label="Pay Bill" line={bill ? "See your bill" : "Cash, Card, or Credits"} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : setOpen("pay"))} />
+        <Tile label="Prepay Credits" line="Get Bonus" mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.paper} bubbleInk={colors.prepay} onPress={() => setOpen(true)} />
+        <Tile label="Pay Bill" line={bill ? "See your bill" : "Cash, Card, or Credits"} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => onCode(bill?.place.id ?? "")} />
       </View>
       <View style={styles.credits}>
         <Text role="strong" tone="onInk" style={styles.creditsTitle}>Credits</Text>
@@ -101,7 +99,7 @@ export function PayScreen({
               </Pressable>
             ))
           ) : credits.isError ? null : (
-            <Pressable accessibilityRole="button" onPress={() => setOpen("prepay")}>
+            <Pressable accessibilityRole="button" onPress={() => setOpen(true)}>
               <Text role="label" tone="onInk" style={styles.empty}>Find a place</Text>
             </Pressable>
           )}
@@ -122,16 +120,15 @@ export function PayScreen({
       </View>
       <AddCard open={addCard} onClose={() => setAddCard(false)} onFind={() => { setAddCard(false); router.push("/search"); }} />
       <PlacesSheet
-        kind={open}
+        open={open}
         places={places.data ?? []}
         loading={places.isLoading}
         failed={places.isError}
         onRetry={() => void places.refetch()}
-        onClose={() => setOpen(null)}
+        onClose={() => setOpen(false)}
         onPick={(id) => {
-          setOpen(null);
-          if (open === "pay") onCode(id);
-          else onPlace(id);
+          setOpen(false);
+          onPlace(id);
         }}
       />
     </View>

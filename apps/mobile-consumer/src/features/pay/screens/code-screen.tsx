@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Modal, Pressable, StyleSheet, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
@@ -9,7 +10,9 @@ import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { colors, disabledOpacity, radius, space } from "@/theme";
 
-import { answerBill, readPayCode, type PayCode, type PayCodeRead } from "../api";
+import { answerBill, listPayPlaces, readPayCode, type PayCode, type PayCodeRead } from "../api";
+import { hasCredits, type PayPlace } from "../places";
+import { PlacePhoto } from "./photo";
 import { payLabel } from "../bill-offer";
 import { useBillOffer } from "./bill-box";
 import { clock, codePhase, connectionLine, hidePayable, needsGuest, type GuestBill } from "../visit";
@@ -28,6 +31,8 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
   const [now, setNow] = useState(() => Date.now());
   const [armedAt, setArmedAt] = useState(0);
   const following = useRef<string | null>(null);
+  // YOUR CREDITS UNDER THE QR (MESITA-5194): Pay Bill opens with no place.
+  const places = useQuery({ queryKey: ["pay-places", null, null], queryFn: ({ signal }) => listPayPlaces(null, signal), enabled: placeId === "" });
   const seen = useRef("");
   const alive = useRef(true);
 
@@ -164,6 +169,7 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
       {phase === "closed" ? <Closed /> : null}
       {phase === "writing" && read?.typing ? <Writing typing={read.typing} currency={bill?.currency ?? "usd"} /> : null}
       {phase === "qr" ? <Qr code={code} failed={failed && !code} open={bill?.state === "open"} onRetry={() => void mint()} /> : null}
+      {phase === "qr" && placeId === "" ? <YourCredits places={places.data ?? []} /> : null}
       {phase === "over" && bill ? <Over bill={bill} /> : null}
       {phase === "confirming" || phase === "paid" ? <Text role="title">{phase === "paid" ? "Paid" : "Confirming…"}</Text> : null}
       {(phase === "sent" || phase === "accepted" || phase === "paid") && bill?.quote && !stale ? (
@@ -294,6 +300,28 @@ function Qr({ code, failed, open, onRetry }: { code: PayCode | null; failed: boo
   );
 }
 
+/** YOUR CREDITS (Pato, 2026-11-29, MESITA-5194, the web's YourCredits):
+ *  every place the guest holds credits at, most first; the waiter's code
+ *  names the place. Nothing with none. */
+function YourCredits({ places }: { places: PayPlace[] }) {
+  const held = places.filter(hasCredits).sort((a, b) => (b.available_cents ?? 0) - (a.available_cents ?? 0));
+  if (held.length === 0) return null;
+  return (
+    <View style={styles.credits}>
+      <Text role="strong" tone="onInk" style={styles.creditsTitle}>Your credits</Text>
+      <View style={styles.creditsBox}>
+        {held.map((p, i) => (
+          <View key={p.place_id} style={[styles.creditRow, i > 0 && styles.creditLine]}>
+            <PlacePhoto place={p} />
+            <Text role="strong" numberOfLines={1} style={styles.creditName}>{p.name ?? "A Mesita place"}</Text>
+            <Text role="strong">{moneyLabel(p.available_cents ?? 0, p.currency ?? "mxn")}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function Over({ bill }: { bill: GuestBill }) {
   const words = bill.state === "declined" ? "You declined this bill." : bill.state === "expired" ? "Time ran out on this bill." : "This bill was cancelled.";
   const took = bill.tookCents;
@@ -382,6 +410,12 @@ function Cancel({ open, bill, busy, onKeep, onCancel }: { open: boolean; bill: G
 }
 
 const styles = StyleSheet.create({
+  credits: { backgroundColor: colors.ink, borderRadius: radius.xl, padding: space.xs },
+  creditsTitle: { paddingHorizontal: space.sm, paddingVertical: space.sm },
+  creditsBox: { backgroundColor: colors.paper, borderRadius: radius.lg },
+  creditRow: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md },
+  creditLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  creditName: { flex: 1 },
   center: { gap: space.sm, alignItems: "center" },
   live: { backgroundColor: colors.payLow, overflow: "hidden", borderRadius: radius.panel, paddingHorizontal: space.md, paddingVertical: space.xs },
   qr: { marginTop: space.lg, backgroundColor: colors.paper, padding: space.md },
