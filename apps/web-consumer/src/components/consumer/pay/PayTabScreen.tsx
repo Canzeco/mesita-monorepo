@@ -2,34 +2,26 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  CONSUMER_ROUTES,
-  payCodePath,
-  payReceiptPath,
-  payBillPath,
-} from "@/lib/consumer-route-contract";
-import { goBack, navigateTo, replaceAddress } from "@/lib/navigate";
+import { CONSUMER_ROUTES, payCodePath } from "@/lib/consumer-route-contract";
+import { goBack, navigateTo } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { locationSnapshot } from "@/lib/use-user-location";
 import { PayHeadContext, TicketHeader, type PayHead } from "./pay-flow";
-import { PayForm } from "./PayForm";
-import { writeOpenTabId } from "./pay-common";
 import { TabView, type TabStart } from "./TabView";
 import { usePayPlaces } from "./use-pay-places";
 
-// THE BILL AT THE TABLE (MESITA-3564, TabView.tsx), at /pay/bill/<id> (a
-// reload shows the same bill) and /pay/join/<token> (a friend's share).
-// /pay/place/<placeId> is a door to the QR, /pay/code (MESITA-4823).
+// A BILL BY ITS ID (TabView.tsx), at /pay/bill/<id>: the waiter-led flow's
+// receipt and an open visit. /pay/place/<placeId> is a door to the QR,
+// /pay/code (MESITA-4823). The guest-led tab, /pay/join and the waiter's code
+// form left with MESITA-5238.
 //
 // Back and Done land where the guest came from (goBack), or on the Pay list
-// when the bill was opened from outside the app. "Waiter gave you a code?"
-// opens the older form as a sheet over the bill; paying there opens the
-// receipt in the bill's place.
+// when the bill was opened from outside the app.
 
 export function PayTabScreen({ start }: { start: TabStart }) {
   const router = useRouter();
   const getSupabase = useLazyBrowserSupabase();
-  // The places that take the waiter's code (and the form's place).
+  // The places (for a place's photo).
   // A fix already in hand gives the distance on Open (MESITA-3861); none is asked here.
   const [at] = useState(() => {
     const c = typeof window === "undefined" ? null : locationSnapshot().coords;
@@ -40,12 +32,7 @@ export function PayTabScreen({ start }: { start: TabStart }) {
         }
       : null;
   });
-  const { places, refresh } = usePayPlaces(at);
-  const [formPlaceId, setFormPlaceId] = useState<string | null>(null);
-  const formPlace =
-    formPlaceId && places
-      ? (places.find((p) => p.place_id === formPlaceId) ?? null)
-      : null;
+  const { places } = usePayPlaces(at);
   const leave = () => goBack(router);
   // MESITA-3715: on the guest's steps the back arrow steps back first.
   const stepBack = useRef<(() => boolean) | null>(null);
@@ -83,30 +70,9 @@ export function PayTabScreen({ start }: { start: TabStart }) {
           each step's flexible part. A guest step's body scrolls only when its
           one centred group does not fit (MESITA-4061); the footer never moves. */}
         <div className="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {formPlace ? (
-            <PayForm
-              key={formPlace.place_id}
-              place={formPlace}
-              onBack={() => {
-                setFormPlaceId(null);
-                leave();
-              }}
-              onPaid={(p) => navigateTo(router, payReceiptPath(p.payment_id), { replace: true })}
-              onTaken={(id) => navigateTo(router, payReceiptPath(id), { replace: true })}
-              onRefresh={refresh}
-            />
-          ) : (
             <TabView
               start={start}
               getSupabase={getSupabase}
-              canUseCode={(placeId) =>
-                places?.some((p) => p.place_id === placeId && p.outside_ok) ?? false
-              }
-              onTabId={(id) => {
-                writeOpenTabId(id);
-                replaceAddress(payBillPath(id));
-              }}
-              onWaiterCode={setFormPlaceId}
               // Done lands on Pay itself, never the list to pay again (Pato,
               // MESITA-4892: "redirect me to the MAIN pay page").
               onDone={() => navigateTo(router, CONSUMER_ROUTES.pay, { replace: true, motion: "none" })}
@@ -117,7 +83,6 @@ export function PayTabScreen({ start }: { start: TabStart }) {
               registerBack={registerBack}
               registerClose={registerClose}
             />
-          )}
         </div>
       </div>
     </PayHeadContext.Provider>

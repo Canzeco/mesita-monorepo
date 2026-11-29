@@ -96,7 +96,6 @@ function liveAddresses(): Set<string> {
     CONSUMER_ROUTES.pay,
     `${CONSUMER_ROUTES.payPlace.prefix}:id`,
     `${CONSUMER_ROUTES.payBill.prefix}:id`,
-    `${CONSUMER_ROUTES.payJoin.prefix}:token`,
     `${CONSUMER_ROUTES.payReceipt.prefix}:id`,
     CONSUMER_ROUTES.wallet,
     `${CONSUMER_ROUTES.walletPlace.prefix}:id`,
@@ -142,7 +141,6 @@ describe("CONSUMER_ROUTES (canonical surface map)", () => {
       payPlace: { prefix: "/pay/place/" },
       payBill: { prefix: "/pay/bill/" },
       // A friend's share of a split bill (MESITA-3695).
-      payJoin: { prefix: "/pay/join/" },
       payReceipt: { prefix: "/pay/receipt/" },
       // Under Me › Tickets (MESITA-3855).
       visit: { prefix: "/me/tickets/visits/" },
@@ -229,6 +227,7 @@ describe("CONSUMER_ROUTES (canonical surface map)", () => {
         qr: "/qr",
         // The bill and the Google place before MESITA-4013.
         payTabPrefix: "/pay/tab/",
+        payJoinPrefix: "/pay/join/",
         placeOpenPrefix: "/place/open/",
         meTicketsVisitPrefix: "/me/tickets/visit/",
         // Me's Second Stage boxes. All land on `me` (Metrics on Settings,
@@ -445,6 +444,7 @@ describe("next.config redirects (static legacy → canonical, 308)", () => {
     expect(redirects).toEqual([
       // The addresses renamed to the product's words (MESITA-4013).
       { source: "/pay/tab/:id", destination: "/pay/bill/:id", permanent: true },
+      { source: "/pay/join/:token", destination: "/pay", permanent: true },
       // Offers left the profile for its own page (MESITA-4379).
       ...["prepayment", "special"].map((value) => ({
         source: "/place/:id",

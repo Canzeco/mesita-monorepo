@@ -345,69 +345,6 @@ export type PayProof = {
   test_mode: boolean;
 };
 
-type Started = {
-  payment_id: string;
-  status: string;
-  outcome: "paid" | "already_paid";
-  amount_cents?: number;
-  credit_cents?: number;
-  currency?: string;
-  paid_at?: string;
-  proof?: { token: string; url: string } | null;
-  test_mode: boolean;
-};
-
-/** What a start answers: a paid proof, or a payment already settled under
- *  this request id, to read back. */
-export type PayStart =
-  | { kind: "paid"; proof: PayProof }
-  | { kind: "already_paid"; payment_id: string };
-
-/** Pays the place from credit (MESITA-4708: the card part through Stripe
- *  Checkout is gone). Refusals arrive as EFError with a code from
- *  PAY_REFUSAL; `insufficient` carries `spendable_cents`, `taken` the
- *  `payment_id` that already went through (EFError.body). */
-export async function apiStartPayment(
-  client: SupabaseClient,
-  args: {
-    place_id: string;
-    place_name: string | null;
-    place_marks?: { tier: number | null; mesita_pay: boolean } | null;
-    amount_cents: number;
-    request_id: string;
-    ticket: string | null;
-    /** The waiter's 4-digit code (MESITA-3306): the charge sets the amount
-     *  and the ticket; the server refuses any other amount. */
-    charge_code?: string;
-  },
-): Promise<PayStart> {
-  const r = await invokeEF<Started>(client, "consumer-web-start-payment", {
-    place_id: args.place_id,
-    amount_cents: args.amount_cents,
-    request_id: args.request_id,
-    ...(args.ticket ? { ticket: args.ticket } : {}),
-    ...(args.charge_code ? { charge_code: args.charge_code } : {}),
-  });
-  if (!("outcome" in r) || r.paid_at === undefined) return { kind: "already_paid", payment_id: r.payment_id };
-  return {
-    kind: "paid",
-    proof: {
-      payment_id: r.payment_id,
-      place_name: args.place_name,
-      place_marks: args.place_marks ?? null,
-      status: r.status,
-      amount_cents: r.amount_cents ?? args.amount_cents,
-      credit_cents: r.credit_cents,
-      ticket: args.ticket,
-      currency: r.currency ?? "mxn",
-      paid_at: r.paid_at,
-      proof_seen_at: null,
-      proof: r.proof ?? null,
-      test_mode: r.test_mode,
-    },
-  };
-}
-
 /** One of the guest's payments: its proof again and whether staff saw it. */
 export async function apiGetPayment(client: SupabaseClient, paymentId: string): Promise<PayProof> {
   const r = await invokeEF<
@@ -438,42 +375,6 @@ export async function apiGetPayment(client: SupabaseClient, paymentId: string): 
     test_mode: r.test_mode,
   };
 }
-
-/** What the guest reads when a payment is refused, by the server's code.
- *  `insufficient` prints the server's spendable_cents instead. */
-export const PAY_REFUSAL: Record<string, string> = {
-  sign_in: "Sign in to pay.",
-  amount_required: "Type an amount to pay.",
-  above_cap: "That's more than one payment can be.",
-  gone: "This place can't take payments.",
-  taken: "This payment already went through.",
-  // MESITA-4708: a bill has no card part.
-  cards_off: "Pay the rest with cash or the place's own terminal.",
-};
-
-// ── The waiter's charge (MESITA-3306) ───────────────────────────────────────
-
-/** What a waiter's code names: the amount the guest pays, locked, and the
- *  ticket staff typed. */
-export type WaiterCharge = { amount_cents: number; currency: string; ticket: string | null; expires_at: string };
-
-/** Reads the charge a code names; moves no money. A wrong code is one try:
- *  refusals arrive as EFError with a code from CHARGE_REFUSAL. */
-export async function apiLookCharge(client: SupabaseClient, placeId: string, code: string): Promise<WaiterCharge> {
-  const r = await invokeEF<{ charge: WaiterCharge }>(client, "consumer-web-start-payment", {
-    place_id: placeId,
-    charge_code: code,
-    look: true,
-  });
-  return r.charge;
-}
-
-/** What the guest reads when a waiter's code is refused. */
-export const CHARGE_REFUSAL: Record<string, string> = {
-  gone: "That code isn't open here. Ask the waiter for it again.",
-  taken: "Someone else is paying this charge.",
-  locked: "Too many wrong codes.",
-};
 
 // ── The Pay tab's list (MESITA-3457) ────────────────────────────────────────
 

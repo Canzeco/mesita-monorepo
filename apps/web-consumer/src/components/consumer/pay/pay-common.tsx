@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils";
 // form sheet any of them can open.
 
 export const NETWORK_FAILURE = "Couldn't reach Mesita. Tap again.";
-export const NOT_TAKING = "This place isn't taking App Payments right now";
 
 export const FIELD_CLASS =
   "border-border bg-background text-foreground placeholder:text-muted-foreground h-12 w-full rounded-xl border px-3 text-base outline-none focus:border-foreground";
@@ -45,29 +44,6 @@ export const isGone = (e: unknown) => e instanceof EFError && (e.status === 403 
 
 /** A payment that is neither settled nor closed: the page keeps confirming. */
 export const isOpen = (p: PayProof) => p.status === "open" || p.status === "opening";
-
-/** The guest's open bill at the table (MESITA-3572): its id stays on this
- *  device so the Pay list can lead with it. The server is the truth: a bill
- *  that reads paid, expired or cancelled is forgotten. */
-const OPEN_TAB_KEY = "mesita.pay.open-tab";
-export const OPEN_TAB_STATUSES = new Set(["waiting_bill", "billed", "paying"]);
-
-export function readOpenTabId(): string | null {
-  try {
-    return window.localStorage.getItem(OPEN_TAB_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function writeOpenTabId(id: string | null) {
-  try {
-    if (id) window.localStorage.setItem(OPEN_TAB_KEY, id);
-    else window.localStorage.removeItem(OPEN_TAB_KEY);
-  } catch {
-    // Private mode or blocked storage: the list just doesn't lead with it.
-  }
-}
 
 /** MESITA-3709: the guest's own payments (guest tabs) on this device, newest
  *  first, so the Pay list shows them In progress and their QR survives a

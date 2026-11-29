@@ -894,7 +894,7 @@ describe("T7 — every former url still resolves after the move", () => {
 //
 // Pay and Wallet hold exactly these addresses (MESITA-3614: every money
 // object under the tab that owns it): /pay/place/<placeId>, /pay/bill/<id>,
-// /pay/join/<token>, /pay/receipt/<id>, /wallet/place/<placeId> and
+// /pay/receipt/<id>, /wallet/place/<placeId> and
 // /wallet/gift/<token> (the words since MESITA-4013). The Second
 // Stage route trees are deleted, not emptied. A change that grows either
 // tab another child or brings a tree back has to edit these lines to do it,
@@ -905,7 +905,7 @@ const childDirs = (dir: string) =>
     .sort();
 
 describe("T9 — the money tree, and the Second Stage trees are gone", () => {
-  it("(shell)/pay holds the door, the bill, a friend's share door and the receipt, and nothing else", () => {
+  it("(shell)/pay holds the door, the bill and the receipt, and nothing else", () => {
     const pay = join(SHELL, "pay");
     // The Wallet sits in its own group so its loading frame wraps it alone
     // (MESITA-4606).
@@ -915,12 +915,10 @@ describe("T9 — the money tree, and the Second Stage trees are gone", () => {
       "(wallet)",
       "bill",
       "code",
-      "join",
       "pick",
       "place",
       "receipt",
     ]);
-    expect(childDirs(join(pay, "join"))).toEqual(["[token]"]);
     expect(childDirs(join(pay, "bill"))).toEqual(["[billId]"]);
     expect(childDirs(join(pay, "place"))).toEqual(["[placeId]"]);
     expect(childDirs(join(pay, "receipt"))).toEqual(["[paymentId]"]);
@@ -968,7 +966,6 @@ describe("T9 — the money tree, and the Second Stage trees are gone", () => {
     // forward (MESITA-4013) must leave it alone.
     "/pay/bill",
     "/pay/place",
-    "/pay/join",
     "/pay/receipt",
     "/wallet/place",
   ])("no redirect shadows %s", async (address) => {

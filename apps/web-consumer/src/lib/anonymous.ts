@@ -101,7 +101,6 @@ const ACTION = new Set([
   "consumer-web-ask-memo",
   "consumer-web-claim-credit",
   "consumer-web-send-credit",
-  "consumer-web-start-payment",
   "consumer-web-create-reservation",
 ]);
 

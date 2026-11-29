@@ -8,7 +8,7 @@ import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
 import { closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, sendBill, unreceiveBill, signIn as checkCode, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
 import { BillEntry, CodeEntry, WaiterSteps } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
-import { UserIcon, XIcon } from "@/app/tab/[token]/icons";
+import { UserIcon, XIcon } from "@/components/icons";
 
 // THE WAITER'S BILL (MESITA-4823), by its state:
 //

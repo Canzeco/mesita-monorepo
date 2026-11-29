@@ -73,9 +73,6 @@ export const CONSUMER_ROUTES = {
   //   /pay/place/<placeId>       an old door (table QRs, sent links): opens the QR
   //                              with that place over it (/pay/code?from=)
   //   /pay/bill/<billId>         the bill at the table (MESITA-3564)
-  //   /pay/join/<token>          a friend's share of a split bill
-  //                              (MESITA-3695): takes the share, becomes
-  //                              /pay/bill/<shareId>
   //   /pay/receipt/<paymentId>   a paid bill's proof (MESITA-3459)
   //   /wallet                    the Wallet tab (MESITA-3886)
   //   /wallet/place/<placeId>    a place's Loyalty Card, full screen (MESITA-3533)
@@ -97,7 +94,6 @@ export const CONSUMER_ROUTES = {
   payCode: "/pay/code",
   payPlace: { prefix: "/pay/place/" },
   payBill: { prefix: "/pay/bill/" },
-  payJoin: { prefix: "/pay/join/" },
   payReceipt: { prefix: "/pay/receipt/" },
   // A FINISHED VISIT, ONE PAGE (MESITA-3770, Pato: "the live workflow visit
   // tickets and the output ticket must be different"): what was paid, how,
@@ -269,6 +265,8 @@ export const CONSUMER_ROUTES = {
     // prefix to name here; their redirects match a Mesita id only, so no
     // live word under /pay or /wallet is ever taken for one.
     payTabPrefix: "/pay/tab/",
+    // A split bill's friend door (MESITA-3695), gone with MESITA-5238.
+    payJoinPrefix: "/pay/join/",
     placeOpenPrefix: "/place/open/",
     // A finished Visit's detail beside its chip (MESITA-4016).
     meTicketsVisitPrefix: "/me/tickets/visit/",
@@ -423,10 +421,7 @@ export function payBillPath(tabId: string): string {
   return `${CONSUMER_ROUTES.payBill.prefix}${tabId}`;
 }
 
-/** A friend's door to their share of a split bill (MESITA-3695). */
-export function payJoinPath(token: string): string {
-  return `${CONSUMER_ROUTES.payJoin.prefix}${encodeURIComponent(token)}`;
-}
+
 
 /** A finished visit's one-page summary (MESITA-3770). */
 export function visitPath(tabId: string): string {
@@ -593,7 +588,6 @@ export const ROUTE_MAP = {
   payCode: row("/pay/code", "pay", "page", "pay", false),
   payPlace: row("/pay/place/:placeId", "pay", "door", "pay", false),
   payBill: row("/pay/bill/:billId", "pay", "page", "pay", false),
-  payJoin: row("/pay/join/:token", "pay", "door", "pay", false),
   payReceipt: row("/pay/receipt/:paymentId", "pay", "page", "pay", false),
   // THE WALLET IS PAY'S LOWER HALF (MESITA-4199): /wallet forwards to /pay;
   // its children keep their addresses, light Pay and land back on it. It
