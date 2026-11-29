@@ -73,7 +73,7 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
   // The web's row beat (offer-slides.tsx): each box changes every 2s, Reserve
   // on the even ticks and Offers on the odd, a second apart.
   const time = times.length > 0 ? times[Math.floor(tick / 2) % times.length] : null;
-  // ONE SLIDE (MESITA-5145: cashback off, Prepay only): it holds still.
+  // EVERY VOUCHER TURNS (MESITA-5163); one alone holds still.
   const offer = offers.length > 1 ? offers[Math.floor((tick + 1) / 2) % offers.length] : (offers[0] ?? null);
   const creditCents = place.money?.balance?.spendable_cents ?? 0;
   const credits = moneyLabel(creditCents, place.money?.currency || place.currency || DEFAULT_CURRENCY);
@@ -122,9 +122,12 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
       {/* THREE ROWS (Pato, 2026-11-28, MESITA-5157: "save maps contact share
           upgrade / credits long (only if has credits) / reserve offers"): the
           web's rows (ProfileActions.tsx). Credits is one long row, drawn only
-          with credit here; Reserve and Offers are halves 1.5× the tiles'
-          height; every tile is dark grey, not black. Offers says the word and
-          the bonus in its green box, no amount: "Prepay +20% Bonus". */}
+          with credit here; Reserve and Offers are halves; every tile is dark
+          grey, not black. EVERY ROW THE SAME HEIGHT, THE HALVES SIDEWAYS
+          (MESITA-5163: "all buttons must be same height … reserve word at the
+          left … offers word left, and actual offers right"): the glyph over
+          the word at the left, the value box at the right, 64 like the tiles.
+          Offers' box: PREPAY small over "+20% Bonus", no amount. */}
       {creditCents > 0 ? (
         <View style={styles.split}>
           <Pressable
@@ -161,7 +164,8 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
           onPress={() => (offersOn ? onOffers() : Alert.alert("Offers", "This place has no offers right now."))}
           chip={offer ? styles.prepayChip : styles.offChip}
           tone={offer ? "onPrepay" : "onInkSoft"}
-          value={offer ? (offer.boxWords ?? offer.pillShort) : offersOn ? "" : "Off"}
+          lead={offer?.short || undefined}
+          value={offer ? offer.pillShort : offersOn ? "" : "Off"}
         />
       </View>
       <RemoveSaved
@@ -242,9 +246,9 @@ function useRowTick(): { tick: number; tenMin: number | null } {
   return state;
 }
 
-/** One half of the row (a third until MESITA-5157): the glyph and word over the value's inner box. The
- *  value is one line and shrinks to fit; Credits' amount may take two lines
- *  and is never cut. */
+/** One half of the row (MESITA-5163): the glyph over the word at the left,
+ *  the value's box at the right, its small lead over the value. The value is
+ *  one line and shrinks to fit. */
 function Third({
   icon,
   word,
@@ -268,11 +272,11 @@ function Third({
 }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.third, pressed && pressedStyle]}>
-      <View style={styles.thirdHead}>
-        <Icon strokeWidth={2.25} name={icon} size={16} color={colors.onInk} />
-        <Text role="button" tone="onInk" numberOfLines={1}>{word}</Text>
+      <View style={styles.halfLead}>
+        <Icon strokeWidth={2.25} name={icon} size={18} color={colors.onInk} />
+        <Text role="caption" tone="onInk" numberOfLines={1}>{word}</Text>
       </View>
-      <View style={[styles.chip, chip]}>
+      <View style={[styles.chip, styles.halfChip, chip]}>
         {lead ? <Text role="meta" tone={tone} numberOfLines={1} style={styles.lead}>{lead}</Text> : null}
         <Text
           role="button"
@@ -311,8 +315,10 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg },
   black: { flex: 1, backgroundColor: colors.tile, borderRadius: radius["2xl"], minHeight: 64, alignItems: "center", justifyContent: "center", gap: 4 },
   split: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg },
-  // Reserve and Offers: halves, 1.5× the tiles' 64 (MESITA-5157).
-  third: { flex: 1, minWidth: 0, backgroundColor: colors.tile, borderRadius: radius["2xl"], minHeight: 96, padding: 8, gap: space.xs },
+  // Reserve and Offers: halves, sideways, the tiles' 64 (MESITA-5163).
+  third: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.tile, borderRadius: radius["2xl"], minHeight: 64, padding: 8, gap: space.xs },
+  halfLead: { width: 56, alignItems: "center", justifyContent: "center", gap: 4 },
+  halfChip: { flexDirection: "column", gap: 0 },
   creditsRow: { flex: 1, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.tile, borderRadius: radius["2xl"], minHeight: 64, padding: 8, gap: space.sm },
   thirdHead: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xs },
   chip: { flex: 1, minHeight: 24, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xs, paddingHorizontal: space.xs },

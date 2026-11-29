@@ -251,7 +251,7 @@ function priceWords(cents: number, currency: string | undefined): string {
  *  PREPAY $200MX), the big line what you get (5% Cashback, +10% Bonus).
  *  "Pay", not "Pay Bill" (Pato, 2026-11-28, MESITA-5134: "don't say pay
  *  bill here in offers, just say pay, its cleaner"; undoes MESITA-5128).
- *  Pay first, then the preview's one voucher (MESITA-5134). Cashback reads the
+ *  Every voucher on sale, the preview's first (MESITA-5163). Cashback reads the
  *  rate of this guest's next bill when the server names its line, else the
  *  range of the lines that are on. A voucher's bonus and price are its catalog
  *  line's (no line, no slide). Home and Search keep offerSlides. */
@@ -260,20 +260,24 @@ export function rowOfferSlides(
 ): OfferSlide[] {
   if (!offers) return [];
   const out: OfferSlide[] = [];
-  // No cashback slide (MESITA-5145): the Offers box shows the Prepay slide only.
-  // ONE VOUCHER (MESITA-5134): the preview's (Welcome → Medium → Small →
-  // Big). PRICES ARE THE SERVER'S: it shows only with its catalog line,
+  // No cashback slide (MESITA-5145): the Offers box shows Prepay slides only.
+  // EVERY VOUCHER, TURNING (Pato, 2026-11-29, MESITA-5163: "offers carousel
+  // should also be dancing … x / y / z"): each voucher on sale, a slide each,
+  // in the preview order (Admin › Offers, MESITA-5158; Welcome in Small's
+  // place), so the preview's leads. One voucher (MESITA-5134) before.
+  // PRICES ARE THE SERVER'S: a voucher shows only with its catalog line,
   // never a price worked out from its key name (voucher_200 sells MX$100,
   // voucher_5000 MX$10,000).
-  const lead = previewVoucherOf(offers);
-  const vouchers = (lead ? [lead] : [])
+  if (!prepayOnSale(offers)) return out;
+  const sell = offers.sell.includes("voucher_welcome") ? offers.sell.filter((k) => k !== "voucher_200") : offers.sell;
+  const vouchers = previewOrder(offers.preview_order)
+    .filter((k) => sell.includes(k))
     .flatMap((key) => {
       const line = offers.catalog?.[key];
       if (!line || line.price_cents <= 0) return [];
       return [{ key, price: line.price_cents, pct: Math.round((line.bonus_cents / line.price_cents) * 100) }];
     })
-    .filter((v) => v.pct > 0)
-    .sort((a, b) => a.price - b.price);
+    .filter((v) => v.pct > 0);
   for (const v of vouchers) {
     const lead = `Prepay ${priceWords(v.price, offers.currency)}`;
     const words = `+${v.pct}% Bonus`;

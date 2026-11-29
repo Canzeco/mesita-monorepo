@@ -33,7 +33,14 @@ import { buildDirectionsUrl } from "../../lib/maps-link";
 //
 //   [ Save ] [ Maps ] [ Contact ] [ Share ] [ Upgrade ]   dark grey, glyph over label
 //   [            Credits            $120.00MX ]           pinned, only with credit here
-//   [     Reserve      ] [      Offers      ]             pinned, halves, 1.5× tall
+//   [ Reserve  TODAY 20:00 ] [ Offers  PREPAY +50% ]      pinned, halves
+//
+// EVERY ROW THE SAME HEIGHT, RESERVE AND OFFERS SIDEWAYS (Pato, 2026-11-29,
+// MESITA-5163: "all buttons must be same height … reserve word at the left,
+// and reserve offers at its right … not vertical grid, but horizontal, as in
+// prev versions"): each half is the 52px box again, the glyph over the word
+// at the left and the coloured value box at the right, as from MESITA-4159
+// to MESITA-5141. The 1.5× tall stacked halves (MESITA-5157) gave way.
 //
 // DARK GREY, NOT BLACK (MESITA-5157: "dark buttons are okay dark but not
 // that darky, like gray dark is better and cleaner"): every tile is
@@ -103,8 +110,6 @@ const TILE_INK = "bg-[#3a3a3a] text-paper";
 
 /** A Mesita tile's box: the grey tile's own (MESITA-3419, MESITA-3421). */
 export const PROFILE_MESITA_TILE_BOX_CLASS = PROFILE_TILE_BOX_CLASS;
-/** Reserve and Offers: 1.5× the tiles' 52px (MESITA-5157). */
-export const PROFILE_MESITA_TALL_CLASS = "min-h-[78px]";
 
 /** A BLACK BOX WITH THE MOVING BOX INSIDE (Pato, 2026-11-16, MESITA-4184:
  *  "black box but with red box inside"; design review pick A): the tile is
@@ -127,23 +132,16 @@ const RESERVE_CHIP = "bg-[#DA3743] text-white";
 const OFFERS_CHIP = "bg-[#00D66F] text-neutral-950";
 const OFF_CHIP = "bg-paper/15 text-paper/70 flex items-center justify-center";
 
-// A THIRD, STACKED (MESITA-5142): the box grows past 52px only if its value
-// needs a second line; the grid stretches its neighbours with it.
-const STACK_TILE =
-  TILE_INK + " h-auto min-h-[78px] flex-col items-stretch justify-start gap-1 overflow-hidden p-1.5 text-xs font-semibold transition hover:opacity-90 active:scale-[0.99]";
-const STACK_HEAD = "flex min-w-0 items-center justify-center gap-1.5 text-sm leading-none";
-const STACK_ICON = "h-[18px] w-[18px] shrink-0";
-// The inner box: one line of 12px tabular numbers; it fills what the head leaves.
-const STACK_CHIP = "relative min-h-7 min-w-0 flex-1 overflow-hidden rounded-md text-sm leading-tight font-bold tabular-nums";
 // Credits' amount is still and may wrap to two lines; it is never truncated.
 const CREDITS_CHIP =
   "bg-paper text-foreground flex items-center justify-center px-1 py-0.5 text-center [overflow-wrap:anywhere]";
 
-function StackHead({ Icon, word }: { Icon: LucideIcon; word: string }) {
+/** A half's lead: the glyph over the word, as in the tiles above. */
+function RowLead({ Icon, word }: { Icon: LucideIcon; word: string }) {
   return (
-    <span className={STACK_HEAD}>
-      <Icon className={STACK_ICON} strokeWidth={2.25} />
-      <span className="min-w-0 truncate">{word}</span>
+    <span className={ROW_LEAD}>
+      <Icon className={MESITA_TILE_ICON} strokeWidth={2.25} />
+      <span>{word}</span>
     </span>
   );
 }
@@ -352,26 +350,26 @@ export function MesitaActions({
             onClick={() => setOffOpen("reserve")}
             aria-haspopup="dialog"
             aria-label="Reserve, off: this place doesn't offer reservations"
-            className={cn(PROFILE_MESITA_TILE_BOX_CLASS, STACK_TILE)}
+            className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE)}
           >
-            <StackHead Icon={CalendarCheck} word="Reserve" />
-            <span className={cn(STACK_CHIP, OFF_CHIP)} aria-hidden>
+            <RowLead Icon={CalendarCheck} word="Reserve" />
+            <span className={cn(ROW_CHIP, OFF_CHIP)} aria-hidden>
               Off
             </span>
           </button>
         )
       ) : null}
       {row.offers.works ? (
-        <OffersTile name={place.name} slides={row.offers.slides} open={openSlide} stacked />
+        <OffersTile name={place.name} slides={row.offers.slides} open={openSlide} placeRow />
       ) : (
         <button
           type="button"
           {...(row.offers.loading ? inertButtonProps(false) : { onClick: () => setOffOpen("offers"), "aria-haspopup": "dialog" as const })}
           aria-label={row.offers.loading ? "Offers, loading" : "Offers, off: this place has no offers"}
-          className={cn(PROFILE_MESITA_TILE_BOX_CLASS, STACK_TILE)}
+          className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE)}
         >
-          <StackHead Icon={Tag} word="Offers" />
-          <span className={cn(STACK_CHIP, OFF_CHIP)} aria-hidden>
+          <RowLead Icon={Tag} word="Offers" />
+          <span className={cn(ROW_CHIP, OFF_CHIP)} aria-hidden>
             {row.offers.loading ? "…" : "Off"}
           </span>
         </button>
@@ -454,13 +452,13 @@ function ReserveTile({ place, onReserve }: { place: PlaceDetail; onReserve?: () 
           ? `Reserve a table: ${slides.length} times in the next 24 hours, from ${slides[0].spoken}`
           : "Reserve a table"
       }
-      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, STACK_TILE)}
+      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE)}
     >
-      <StackHead Icon={CalendarCheck} word="Reserve" />
-      {/* Under the word, one line (MESITA-5142): TOMORROW 14:30. Before the
-          clock runs (the server render) the red box stands empty. */}
-      <span className={cn(STACK_CHIP, RESERVE_CHIP)}>
-        {slides.length > 0 ? <OfferTrack slides={slides} index={live.index} previous={live.previous} inline /> : null}
+      <RowLead Icon={CalendarCheck} word="Reserve" />
+      {/* Beside the word (MESITA-5163): TODAY small over 20:00 big. Before
+          the clock runs (the server render) the red box stands empty. */}
+      <span className={cn(ROW_CHIP, RESERVE_CHIP)}>
+        {slides.length > 0 ? <OfferTrack slides={slides} index={live.index} previous={live.previous} plain /> : null}
       </span>
     </button>
   );
@@ -479,7 +477,7 @@ export function OffersTile({
   label = "Offers",
   className,
   full = false,
-  stacked = false,
+  placeRow = false,
 }: {
   name: string;
   slides: OfferSlide[];
@@ -493,16 +491,16 @@ export function OffersTile({
   className?: string;
   /** The whole offer in one line (the Loyalty Card's wide tile, MESITA-4615). */
   full?: boolean;
-  /** The place screen's third (MESITA-5142): the glyph and word over the
-   *  slide's box, the words alone ("5% Cashback", "+30% Bonus"). */
-  stacked?: boolean;
+  /** The place screen's half (MESITA-5163): PREPAY small over "+20% Bonus",
+   *  no amount (MESITA-5157). */
+  placeRow?: boolean;
 }) {
   const wide = label !== "Offers";
-  // The halves' chip (MESITA-5157): "Prepay +20% Bonus", no amount, where
-  // the slide names it; else its words alone.
+  // The halves' chip (MESITA-5157, MESITA-5163): the slide's short word
+  // ("Prepay") over its bonus, never the amount.
   const shown = useMemo(
-    () => (stacked ? slides.map((s) => ({ ...s, lead: "", pillShort: s.boxWords ?? s.pillShort })) : slides),
-    [slides, stacked],
+    () => (placeRow ? slides.map((s) => ({ ...s, lead: s.short || s.lead })) : slides),
+    [slides, placeRow],
   );
   const live = useOfferSlide(slides, ROW_TICK_MS, { every: ROW_TICKS_PER_CHANGE, phase: 1 });
   const [held, setHeld] = useState<number | null>(null);
@@ -530,28 +528,17 @@ export function OffersTile({
       onPointerUp={() => setTimeout(release, 0)}
       onPointerCancel={release}
       onPointerLeave={release}
-      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, stacked ? STACK_TILE : ROW_TILE, className)}
+      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE, className)}
       data-tile-bonus
     >
-      {stacked ? (
-        <>
-          <StackHead Icon={Tag} word={label} />
-          <span className={cn(STACK_CHIP, "transition-colors duration-300", slides[index]?.tone ?? OFFERS_CHIP)}>
-            <OfferTrack slides={shown} index={index} previous={held === null ? live.previous : null} inline />
-          </span>
-        </>
-      ) : (
-      <>
       <span className={wide ? WIDE_LEAD : ROW_LEAD}>
         <Tag className={MESITA_TILE_ICON} strokeWidth={2.25} />
         <span>{label}</span>
       </span>
       {/* THE CHIP WEARS THE OFFER ON SCREEN'S COLOUR (MESITA-4207). */}
       <span className={cn(ROW_CHIP, "transition-colors duration-300", slides[index]?.tone ?? OFFERS_CHIP)}>
-        <OfferTrack slides={slides} index={index} previous={held === null ? live.previous : null} plain full={full} />
+        <OfferTrack slides={shown} index={index} previous={held === null ? live.previous : null} plain full={full} />
       </span>
-      </>
-      )}
     </button>
   );
 }
@@ -589,12 +576,10 @@ function TableTile({
   // red box"): small words are the tiles' text-xs semibold (Saved, Maps,
   // Offers), the date and the weekday · time the chips' text-sm extrabold
   // ("Off"); no 10px caps, no 16/18px numbers.
-  // A THIRD LIKE ITS NEIGHBOURS (MESITA-5142): a third has no room for the
-  // tear-off calendar, the state pill and the chevron side by side
-  // (MESITA-4435, MESITA-4444), nor for red edge to edge beside two black
-  // boxes (MESITA-4407). It is the black box: the state on top, a tick once
-  // Booked, a pulsing dot while Booking; the day and time in the red inner
-  // box, "THU 20:00". The aria-label still says it all.
+  // A HALF LIKE ITS NEIGHBOUR (MESITA-5142, sideways since MESITA-5163):
+  // the grey box, the state at the left (a tick once Booked, a pulsing dot
+  // while Booking, over the word), the day small over the time big in the red
+  // box at the right. The aria-label still says it all.
   const slide: OfferSlide = {
     key: "table",
     lead: weekday ?? "",
@@ -612,18 +597,18 @@ function TableTile({
       data-profile-actions="reservation"
       data-reservation-state={r.confirmed ? "booked" : "booking"}
       aria-label={`Your table here: ${state}, ${day}${time ? `, ${time}` : ""}. Opens Reserve to change or cancel it.`}
-      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, STACK_TILE)}
+      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE)}
     >
-      <span className={STACK_HEAD}>
+      <span className={ROW_LEAD}>
         {r.confirmed ? (
-          <Check className={STACK_ICON} strokeWidth={3} aria-hidden />
+          <Check className={MESITA_TILE_ICON} strokeWidth={3} aria-hidden />
         ) : (
-          <span aria-hidden className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-white" />
+          <span aria-hidden className="flex h-[18px] items-center"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /></span>
         )}
-        <span className="min-w-0 truncate">{state}</span>
+        <span>{state}</span>
       </span>
-      <span className={cn(STACK_CHIP, RESERVE_CHIP)}>
-        <OfferTrack slides={[slide]} index={0} previous={null} inline />
+      <span className={cn(ROW_CHIP, RESERVE_CHIP)}>
+        <OfferTrack slides={[slide]} index={0} previous={null} plain />
       </span>
     </button>
   );

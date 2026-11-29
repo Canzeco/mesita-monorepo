@@ -67,7 +67,7 @@ describe("mesitaRowState", () => {
 // The place screen's Offers box (MESITA-5120): one offer a slide, what you
 // do over what you get, with the place's real prices and bonuses.
 describe("rowOfferSlides", () => {
-  it("reads the preview's voucher only, never a cashback slide (MESITA-5145)", () => {
+  it("reads every voucher on sale, the preview's first, never a cashback slide (MESITA-5145, MESITA-5163)", () => {
     const slides = mesitaRowState({
       money: {
         ...BASE,
@@ -79,8 +79,8 @@ describe("rowOfferSlides", () => {
         cashback: { welcome_bps: 1000, returning_bps: 500, returning_vip_bps: 0, welcome_vip_bps: 0, line: "returning" },
       },
     }).offers.slides;
-    expect(slides.map((s) => `${s.lead} / ${s.pillShort}`)).toEqual(["Prepay $1,000MX / +40% Bonus"]);
-    expect(slides.map((s) => s.voucher ?? null)).toEqual(["voucher_1000"]);
+    expect(slides.map((s) => `${s.lead} / ${s.pillShort}`)).toEqual(["Prepay $1,000MX / +40% Bonus", "Prepay $200MX / +10% Bonus"]);
+    expect(slides.map((s) => s.voucher ?? null)).toEqual(["voucher_1000", "voucher_200"]);
   });
 });
 
@@ -133,8 +133,8 @@ describe("the Prepay preview", () => {
     expect(prepayPreviewPct({ sell: ["voucher_200"] })).toBe(10);
   });
 
-  it("shows the preview voucher at its catalog price, Big at MX$10,000", () => {
-    expect(slides({ sell: ["voucher_200", "voucher_1000", "voucher_5000"] })).toEqual(["Prepay $1,000MX / +15% Bonus"]);
+  it("shows every voucher at its catalog price, the preview's first, Big at MX$10,000", () => {
+    expect(slides({ sell: ["voucher_200", "voucher_1000", "voucher_5000"] })).toEqual(["Prepay $1,000MX / +15% Bonus", "Prepay $100MX / +10% Bonus", "Prepay $10,000MX / +50% Bonus"]);
     expect(slides({ sell: ["voucher_5000"] })).toEqual(["Prepay $10,000MX / +50% Bonus"]);
     expect(slides({ sell: ["voucher_welcome", "voucher_200"] })).toEqual(["Prepay $100MX / +50% Bonus"]);
   });
