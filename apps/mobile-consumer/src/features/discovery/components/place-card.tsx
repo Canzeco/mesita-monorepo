@@ -108,20 +108,21 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           ) : null}
           {facts.rating || facts.distance ? (
             <View style={styles.line}>
-              {facts.rating ? (
+              {/* Distance first (MESITA-5164), as on the web. */}
+              {facts.distance ? (
                 <View style={styles.pair}>
-                  <Icon strokeWidth={2} name="star-filled" size={14} color={colors.ink} />
-                  <Text role="small">{facts.rating}</Text>
-                  {facts.reviews ? <Text role="small">{`(${facts.reviews})`}</Text> : null}
+                  <Icon strokeWidth={2} name="navigation-filled" size={14} color={colors.ink} />
+                  <Text role="small" numberOfLines={1}>
+                    {facts.distance}
+                  </Text>
                 </View>
               ) : null}
               {facts.rating && facts.distance ? <Text role="small">·</Text> : null}
-              {facts.distance ? (
+              {facts.rating ? (
                 <View style={[styles.pair, styles.shrink]}>
-                  <Icon strokeWidth={2} name="navigation-filled" size={14} color={colors.ink} />
-                  <Text role="small" numberOfLines={1} style={styles.shrink}>
-                    {facts.distance}
-                  </Text>
+                  <Icon strokeWidth={2} name="star-filled" size={14} color={colors.ink} />
+                  <Text role="small">{facts.rating}</Text>
+                  {facts.reviews ? <Text role="small" numberOfLines={1} style={styles.shrink}>{`(${facts.reviews})`}</Text> : null}
                 </View>
               ) : null}
             </View>
