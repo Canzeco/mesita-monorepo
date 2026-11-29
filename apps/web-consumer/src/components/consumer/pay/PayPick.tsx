@@ -17,7 +17,7 @@ import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { placeOffersPath } from "@/lib/consumer-route-contract";
 import { PlacePhoto } from "./pay-common";
-import { PAY_FILL } from "./pay-sections";
+import { PAY_FILL, type PayModal } from "./pay-sections";
 import type { Loc } from "./pay-location";
 
 // PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197: "Prepay and Pay
@@ -64,11 +64,13 @@ function hasCredits(p: PayPlace): boolean {
 
 /** YOUR CREDITS FIRST (MESITA-5179's Pay order, now the one list's), then
  *  nearest; without a location, by name. */
-export function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
-  const credits = (p: PayPlace) => (hasCredits(p) ? 0 : 1);
+export function orderPlaces(list: PayPlace[], located: boolean, door: PayModal = "pay"): PayPlace[] {
+  // THE DOOR SETS THE ORDER (Pato, 2026-11-29, MESITA-5207): from Pay Bill
+  // your credits lead; from Prepay the places that sell lead.
+  const lead = (p: PayPlace) => (door === "pay" ? hasCredits(p) : placeBonuses(p).some((b) => b !== null)) ? 0 : 1;
   return list
     .map((p, i) => ({ p, i }))
-    .sort((a, b) => credits(a.p) - credits(b.p) || (located ? byDistance(a.p, b.p) : 0) || byName(a.p, b.p) || a.i - b.i)
+    .sort((a, b) => lead(a.p) - lead(b.p) || (located ? byDistance(a.p, b.p) : 0) || byName(a.p, b.p) || a.i - b.i)
     .map(({ p }) => p);
 }
 
@@ -94,6 +96,7 @@ export function prepayPath(placeId: string, pick: string | null): string {
 }
 
 export function PlaceList({
+  door,
   places: all,
   failed,
   loc,
@@ -114,6 +117,8 @@ export function PlaceList({
   onPick: (placeId: string, pick: string | null) => void;
   /** Pay Bill: the QR for this place. */
   onPay: (placeId: string) => void;
+  /** The tile that opened the list: it sets the order (MESITA-5207). */
+  door: PayModal;
 }) {
   const supabase = useBrowserSupabase();
   const [query, setQuery] = useState("");
@@ -127,7 +132,7 @@ export function PlaceList({
   const lat = loc.state === "on" ? loc.at.lat : null;
   const lng = loc.state === "on" ? loc.at.lng : null;
   const places = all;
-  const shown = orderPlaces(places ?? [], loc.state === "on");
+  const shown = orderPlaces(places ?? [], loc.state === "on", door);
 
   function changeQuery(next: string) {
     setQuery(next);
@@ -394,15 +399,18 @@ function PlaceCard({
           <PlacePhoto place={p} className="h-10 w-10" />
           <h3 className="min-w-0 flex-1 truncate text-base font-semibold">{name}</h3>
         </div>
-        {/* $0 in grey with no credits, so every card has the same edges. */}
-        <div className={cn(INFO_BOX, "w-24 shrink-0 flex-col justify-center leading-tight")} data-pay-credits-here>
-          <span className={cn("text-base font-bold tabular-nums", !credits && "text-muted-foreground")}>{credits ?? "$0"}</span>
-          <span className="text-muted-foreground text-xs">credits</span>
-        </div>
+        {/* Only with credits; the name box widens (MESITA-5207; "$0" before). */}
+        {credits ? (
+          <div className={cn(INFO_BOX, "w-24 shrink-0 flex-col justify-center leading-tight")} data-pay-credits-here>
+            <span className="text-base font-bold tabular-nums">{credits}</span>
+            <span className="text-muted-foreground text-xs">credits</span>
+          </div>
+        ) : null}
         <PayBox name={name} onPay={() => onPay(p.place_id)} />
       </div>
+      {/* A place that sells nothing has no offer row (MESITA-5207). */}
+      {sellsAny ? (
       <div className="grid grid-cols-4 gap-1.5">
-        {sellsAny ? null : <span className="sr-only">No offers</span>}
         {TILES.map((k, i) => {
           const pct = bonuses[i];
           return pct === null ? (
@@ -424,6 +432,7 @@ function PlaceCard({
           );
         })}
       </div>
+      ) : null}
     </article>
   );
 }

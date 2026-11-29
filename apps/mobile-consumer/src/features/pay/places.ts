@@ -56,6 +56,9 @@ export function prepayBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">):
 }
 
 
+/** The tile that opened the list (the web's PayModal). */
+export type PayDoor = "prepay" | "pay";
+
 /** The guest holds credits here: the server's spendable amount, above 0. */
 export function hasCredits(p: PayPlace): boolean {
   return (p.available_cents ?? 0) > 0;
@@ -64,8 +67,10 @@ export function hasCredits(p: PayPlace): boolean {
 /** YOUR CREDITS FIRST, then nearest; without a location, by name (the web's
  *  orderPlaces). Prepay and Pay are one list since MESITA-5197, so the
  *  places the guest holds credits at lead again (MESITA-5179's Pay order). */
-export function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
-  const credits = (p: PayPlace) => (hasCredits(p) ? 0 : 1);
+export function orderPlaces(list: PayPlace[], located: boolean, door: PayDoor = "pay"): PayPlace[] {
+  // THE DOOR SETS THE ORDER (Pato, 2026-11-29, MESITA-5207, the web's): from
+  // Pay Bill your credits lead; from Prepay the places that sell lead.
+  const credits = (p: PayPlace) => ((door === "pay" ? hasCredits(p) : placeBonuses(p).some((b) => b !== null)) ? 0 : 1);
   return list
     .map((p, i) => ({ p, i }))
     .sort(

@@ -7,7 +7,7 @@ import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { colors, radius, space } from "@/theme";
 
-import { hasCredits, orderPlaces, placeBonuses, PREPAY_TILE_NAMES, PREPAY_TILES, type PayPlace } from "../places";
+import { hasCredits, orderPlaces, placeBonuses, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 
 /** PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197, the web's
@@ -18,6 +18,7 @@ import { PlacePhoto } from "./photo";
  *  the place; the blue one opens the QR for it. No tiles over the list and
  *  no Filters (MESITA-5194's before). */
 export function PlacesSheet({
+  door,
   open,
   places,
   loading,
@@ -36,6 +37,8 @@ export function PlacesSheet({
   /** Pay Bill: the QR for this place. */
   onPay: (id: string) => void;
   onRetry?: () => void;
+  /** The tile that opened it: the title and the order (MESITA-5207). */
+  door: PayDoor;
 }) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
@@ -43,14 +46,14 @@ export function PlacesSheet({
     const q = query.trim().toLowerCase();
     const list = places.filter((p) => !q || (p.name ?? "").toLowerCase().includes(q));
     // Credits first, then nearest; by name when no row has a distance.
-    return orderPlaces(list, list.some((p) => p.distance_m !== null));
-  }, [places, query]);
+    return orderPlaces(list, list.some((p) => p.distance_m !== null), door);
+  }, [places, query, door]);
 
   return (
     <Modal visible={open} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.sheet, { paddingTop: insets.top }]}>
         <View style={styles.head}>
-          <Text role="title" style={styles.title}>Prepay or Pay</Text>
+          <Text role="title" style={styles.title}>{door === "prepay" ? "Prepay Credits" : "Pay Bill"}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
             <Icon strokeWidth={2.25} name="x" size={24} />
           </Pressable>
@@ -95,12 +98,13 @@ function wholeMoney(cents: number, currency: string): string {
 }
 
 /** A PLACE, ONE BOX (MESITA-5197): the box is not a button, each of the
- *  five is. A place that sells nothing shows grey dashes and still
- *  takes Pay. */
+ *  five is. A place that sells nothing has no offer row and still
+ *  takes Pay (MESITA-5207). */
 function PlaceCard({ place, onPick, onPay }: { place: PayPlace; onPick: (id: string) => void; onPay: (id: string) => void }) {
   const name = place.name ?? "A Mesita place";
   const credits = hasCredits(place) ? wholeMoney(place.available_cents ?? 0, place.currency ?? "mxn") : null;
   const bonuses = placeBonuses(place);
+  const sellsAny = bonuses.some((b) => b !== null);
   return (
     <View style={styles.card} accessibilityLabel={name}>
       <View style={styles.top}>
@@ -108,16 +112,20 @@ function PlaceCard({ place, onPick, onPay }: { place: PayPlace; onPick: (id: str
           <PlacePhoto place={place} size={40} />
           <Text role="strong" numberOfLines={1} style={styles.name}>{name}</Text>
         </View>
-        {/* $0 in grey with no credits, so every card has the same edges. */}
-        <View style={[styles.info, styles.credits]}>
-          <Text role="numeric" tone={credits ? "ink" : "muted"}>{credits ?? "$0"}</Text>
-          <Text role="caption" tone="muted">credits</Text>
-        </View>
+        {/* Only with credits; the name box widens (MESITA-5207). */}
+        {credits ? (
+          <View style={[styles.info, styles.credits]}>
+            <Text role="numeric">{credits}</Text>
+            <Text role="caption" tone="muted">credits</Text>
+          </View>
+        ) : null}
         <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.box, styles.boxPay]}>
           <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
           <Text role="caption" style={{ color: colors.onPayBill }}>Pay</Text>
         </Pressable>
       </View>
+      {/* A place that sells nothing has no offer row (MESITA-5207). */}
+      {sellsAny ? (
       <View style={styles.boxes}>
         {PREPAY_TILES.map((key, i) => {
           const pct = bonuses[i];
@@ -139,6 +147,7 @@ function PlaceCard({ place, onPick, onPay }: { place: PayPlace; onPick: (id: str
           );
         })}
       </View>
+      ) : null}
     </View>
   );
 }

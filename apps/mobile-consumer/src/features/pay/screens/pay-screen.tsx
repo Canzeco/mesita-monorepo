@@ -11,6 +11,7 @@ import { colors, radius, space, text } from "@/theme";
 
 import { listCredits, listPayPlaces, readPayCode } from "../api";
 import { pendingLine } from "../open-bill";
+import type { PayDoor } from "../places";
 import { needsGuest } from "../visit";
 import { PlacesSheet } from "./places-screen";
 
@@ -41,6 +42,12 @@ export function PayScreen({
     enabled: signedIn,
   });
   const [open, setOpen] = useState(false);
+  // The tile that opened the list: its title and order (MESITA-5207).
+  const [door, setDoor] = useState<PayDoor>("pay");
+  const openList = (d: PayDoor) => {
+    setDoor(d);
+    setOpen(true);
+  };
   const [addCard, setAddCard] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const openBill = useQuery({
@@ -85,8 +92,8 @@ export function PayScreen({
         </Pressable>
       ) : null}
       <View style={styles.tiles}>
-        <Tile label="Prepay Credits" line="Get Bonus" mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.paper} bubbleInk={colors.prepay} onPress={() => setOpen(true)} />
-        <Tile label="Pay Bill" line={bill ? "See your bill" : "Cash, Card, or Credits"} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : setOpen(true))} />
+        <Tile label="Prepay Credits" line="Get Bonus" mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.paper} bubbleInk={colors.prepay} onPress={() => openList("prepay")} />
+        <Tile label="Pay Bill" line={bill ? "See your bill" : "Cash, Card, or Credits"} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))} />
       </View>
       <View style={styles.credits}>
         <Text role="strong" tone="onInk" style={styles.creditsTitle}>Credits</Text>
@@ -99,7 +106,7 @@ export function PayScreen({
               </Pressable>
             ))
           ) : credits.isError ? null : (
-            <Pressable accessibilityRole="button" onPress={() => setOpen(true)}>
+            <Pressable accessibilityRole="button" onPress={() => openList("prepay")}>
               <Text role="label" tone="onInk" style={styles.empty}>Find a place</Text>
             </Pressable>
           )}
@@ -120,6 +127,7 @@ export function PayScreen({
       </View>
       <AddCard open={addCard} onClose={() => setAddCard(false)} onFind={() => { setAddCard(false); router.push("/search"); }} />
       <PlacesSheet
+        door={door}
         open={open}
         places={places.data ?? []}
         loading={places.isLoading}
@@ -166,7 +174,7 @@ function Tile({ label, line, mark, color, ink, bubble, bubbleInk, onPress }: { l
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.tile, { backgroundColor: color }]}>
       <View style={[styles.bubble, { backgroundColor: bubble }]}>
-        {mark === "QR" ? <Icon strokeWidth={2.25} name="qr" size={56} color={bubbleInk} /> : <Text role="heading" style={[text["5xl"], { color: bubbleInk }]}>%</Text>}
+        {mark === "QR" ? <Icon strokeWidth={2.25} name="qr" size={48} color={bubbleInk} /> : <Text role="heading" style={[text["4xl"], { color: bubbleInk }]}>%</Text>}
       </View>
       <Text role="strong" style={{ color: ink }}>{label}</Text>
       <Text role="caption" style={{ color: ink }}>{line}</Text>
@@ -182,10 +190,9 @@ const styles = StyleSheet.create({
   pending: { backgroundColor: colors.paper, borderRadius: radius.xl, padding: space.md, gap: 2, marginTop: space.sm },
   tiles: { flexDirection: "row", gap: space.sm },
   tile: { flex: 1, aspectRatio: 1, borderRadius: radius["2xl"], alignItems: "center", justifyContent: "center", gap: 8 },
-  // Squares again (Pato, 2026-11-29, MESITA-5191: "return to squares"), the
-  // mark the biggest that fits with the words: 112/56; 144/72 in the 5:8
-  // tile (MESITA-5190), 80/40 under MESITA-5188.
-  bubble: { width: 112, height: 112, borderRadius: 56, alignItems: "center", justifyContent: "center" },
+  // Squares (Pato, 2026-11-29, MESITA-5191), the mark a bit smaller: 96/48
+  // (MESITA-5207: "make circles a bit smaller ... just a bit"); 112/56 before.
+  bubble: { width: 96, height: 96, borderRadius: 48, alignItems: "center", justifyContent: "center" },
   credits: { flex: 1, marginVertical: space.sm, backgroundColor: colors.ink, borderRadius: radius["2xl"], padding: 6 },
   creditsTitle: { textAlign: "center", paddingVertical: space.md },
   creditList: { flex: 1, backgroundColor: colors.paper, borderRadius: radius.xl },
