@@ -30,7 +30,7 @@ import { timeAgo } from "@/lib/time-ago";
 import { KindBadge, KindMark } from "./KindBadge";
 import { cn } from "@/lib/utils";
 
-export type StatusTone = "green" | "ink" | "grey";
+export type StatusTone = "green" | "ink" | "grey" | "blue";
 
 /** What a row is (MESITA-4001): its badge and the first word its name says. */
 export type TicketRowKind =
@@ -94,6 +94,8 @@ const TONE: Record<StatusTone, string> = {
   green: "text-green-700",
   ink: "text-foreground",
   grey: "text-muted-foreground",
+  // Still landing (MESITA-4625, MESITA-5229): the row's blue.
+  blue: "text-blue-700",
 };
 
 /** The box every Me list sits in: the app's one Panel (components/shared,
