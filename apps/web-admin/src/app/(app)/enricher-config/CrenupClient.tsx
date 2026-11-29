@@ -7,6 +7,8 @@ import {
   Users,
   Star,
   CalendarDays,
+  DollarSign,
+  Timer,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -16,6 +18,7 @@ import {
   SectionCard,
   SwitchRow,
 } from "@/components/admin-ui";
+import { KnobState } from "@/components/admin-ui/config";
 import { chipsFor } from "./crenup-steps";
 import {
   computeCreateCost,
@@ -33,7 +36,16 @@ import {
   FlowPanel,
 } from "./blocks";
 import { SectionStrip, type CrenupView } from "./SectionStrip";
-import { changedPayload, clampFunnel, type CrenupSettings } from "./crenup-guards";
+import {
+  CREATE_PRICE_CENTS_MAX,
+  CREATE_PRICE_CENTS_MIN,
+  CREATE_STARTS_PER_IP_HOUR_MAX,
+  CREATE_STARTS_PER_IP_HOUR_MIN,
+  changedPayload,
+  clampFunnel,
+  priceCentsFromDollars,
+  type CrenupSettings,
+} from "./crenup-guards";
 import { MODELS_PARENT } from "../models-config/nav";
 import { UPRICH_PARENT } from "./nav";
 
@@ -223,6 +235,42 @@ export function CrenupClient({
                   pending={pending}
                   onCheckedChange={(next) => patch({ createOnOpenAdmin: next })}
                 />
+                {/* Paid Add (MESITA-5180): a NEW place costs the guest a
+                    Stripe Checkout; opening one already on Mesita is free. */}
+                <SwitchRow
+                  label="Charge to add a place"
+                  hint="Guests pay to add a new place. Opening a place already on Mesita stays free."
+                  checked={settings.consumerCreatePaid}
+                  pending={pending}
+                  onCheckedChange={(next) => patch({ consumerCreatePaid: next })}
+                />
+                <Fields>
+                  <NumberField
+                    icon={<DollarSign className="text-muted-foreground h-4 w-4" />}
+                    label="Price to add a place · US$"
+                    value={settings.consumerCreatePriceCents / 100}
+                    min={CREATE_PRICE_CENTS_MIN / 100}
+                    max={CREATE_PRICE_CENTS_MAX / 100}
+                    decimals
+                    onChange={(v) =>
+                      patch({ consumerCreatePriceCents: priceCentsFromDollars(v) })
+                    }
+                    disabled={pending}
+                  />
+                  <NumberField
+                    icon={<Timer className="text-muted-foreground h-4 w-4" />}
+                    label="Starts per hour per IP"
+                    value={settings.consumerCreateStartsPerIpHour}
+                    min={CREATE_STARTS_PER_IP_HOUR_MIN}
+                    max={CREATE_STARTS_PER_IP_HOUR_MAX}
+                    onChange={(v) => patch({ consumerCreateStartsPerIpHour: v })}
+                    disabled={pending}
+                  />
+                </Fields>
+                <p className="text-muted-foreground text-sm leading-relaxed">
+                  The price is what a guest pays at checkout, in US dollars.
+                  Starts per hour caps how many checkouts one IP may open.
+                </p>
                 <Fields>
                   <NumberField
                     icon={<Users className="text-muted-foreground h-4 w-4" />}
@@ -239,6 +287,12 @@ export function CrenupClient({
                   open says the daily limit is reached. 1000 while testing; lower
                   it before launch.
                 </p>
+                {settings.consumerCreatePaid && (
+                  <KnobState
+                    kind="fallback"
+                    reason="Charge to add a place is on: this daily limit applies only while charging is off."
+                  />
+                )}
                 {/* The Create gates (Pato, 2026-11-22, MESITA-4681). A guest
                     still sees any place's preview; Generate follows these. */}
                 <Fields>
@@ -268,6 +322,12 @@ export function CrenupClient({
                   Mexico City time). The preview tells them how many are left.
                   Anonymous visitors never add a place.
                 </p>
+                {settings.consumerCreatePaid && (
+                  <KnobState
+                    kind="fallback"
+                    reason="Charge to add a place is on: the monthly limit applies only while charging is off."
+                  />
+                )}
                 <SwitchRow
                   label="Allow places outside Atlas's Google categories · every app"
                   hint="Off: Create refuses a place whose main Google category Atlas does not allow. On: it lands on Undefined. Rating and review floors still apply."

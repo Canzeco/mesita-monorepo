@@ -36,6 +36,13 @@ export type CrenupSettings = {
   consumerMinGoogleReviews: number;
   /** …and add at most this many places a calendar month. */
   consumerCreatesPerMonth: number;
+  /** Paid Add (MESITA-5180): guests pay to add a NEW place; opening one
+   *  already on Mesita stays free. Code default true; live seeds false. */
+  consumerCreatePaid: boolean;
+  /** What one Add costs, US cents (50–10000; currency fixed usd). */
+  consumerCreatePriceCents: number;
+  /** Checkout starts one IP may open per hour (1–100). */
+  consumerCreateStartsPerIpHour: number;
   /** Every app: Create may add a place outside Atlas's Google categories. */
   allowAnyGoogleCategory: boolean;
   /** Fast Update: first after N, then every M views (MESITA-3934). */
@@ -50,6 +57,17 @@ export type CrenupSettings = {
 
 const clampN = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, Math.round(v)));
+
+// Paid Add bounds (MESITA-5180) — the same ranges the enricher section checks.
+export const CREATE_PRICE_CENTS_MIN = 50;
+export const CREATE_PRICE_CENTS_MAX = 10000;
+export const CREATE_STARTS_PER_IP_HOUR_MIN = 1;
+export const CREATE_STARTS_PER_IP_HOUR_MAX = 100;
+
+/** Dollars typed on the page → whole cents inside the stored bounds. */
+export function priceCentsFromDollars(dollars: number): number {
+  return clampN(dollars * 100, CREATE_PRICE_CENTS_MIN, CREATE_PRICE_CENTS_MAX);
+}
 
 export function clampFunnel(s: CrenupSettings): CrenupSettings {
   const gatherGoogleImages = clampN(s.gatherGoogleImages, 1, MAX_GOOGLE_COLLECT);
@@ -80,6 +98,16 @@ export function clampFunnel(s: CrenupSettings): CrenupSettings {
       Math.min(MAX_SAVE_IMAGES, analyzeGoogleImages + analyzeInstagramImages),
     ),
     requestThreshold: clampN(s.requestThreshold, 1, 100),
+    consumerCreatePriceCents: clampN(
+      s.consumerCreatePriceCents,
+      CREATE_PRICE_CENTS_MIN,
+      CREATE_PRICE_CENTS_MAX,
+    ),
+    consumerCreateStartsPerIpHour: clampN(
+      s.consumerCreateStartsPerIpHour,
+      CREATE_STARTS_PER_IP_HOUR_MIN,
+      CREATE_STARTS_PER_IP_HOUR_MAX,
+    ),
   };
 }
 
@@ -113,6 +141,9 @@ export function savePayload(s: CrenupSettings) {
     consumerCreatesPerDay: s.consumerCreatesPerDay,
     consumerMinGoogleReviews: s.consumerMinGoogleReviews,
     consumerCreatesPerMonth: s.consumerCreatesPerMonth,
+    consumerCreatePaid: s.consumerCreatePaid,
+    consumerCreatePriceCents: s.consumerCreatePriceCents,
+    consumerCreateStartsPerIpHour: s.consumerCreateStartsPerIpHour,
     allowAnyGoogleCategory: s.allowAnyGoogleCategory,
     updateEveryViews: s.updateEveryViews,
     reviewsUpdateEveryViews: s.reviewsUpdateEveryViews,

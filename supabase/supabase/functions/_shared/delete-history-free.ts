@@ -47,6 +47,7 @@ export const HISTORY = [
   ["place_backings", "consumer_id"],
   ["place_charges", "consumer_id"],
   ["premier_refill_purchases", "consumer_id"],
+  ["place_creation_payments", "consumer_id"],
   ["wallet_entries", "consumer_id"],
   ["wallet_gifts", "sender_id"],
   ["wallet_gifts", "recipient_id"],

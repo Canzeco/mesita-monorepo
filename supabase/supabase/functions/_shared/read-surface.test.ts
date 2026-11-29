@@ -284,6 +284,10 @@ const PLACES_READ_ALLOWLIST = [
   "_shared/place-scores.ts", // boost_tier for the Premier row of the Profile Scores box (MESITA-4515)
   "_shared/test-guest.ts", // is_test_place only, error logged and refused (MESITA-4931)
   "_shared/share-place-ref.ts", // id only, by id or slug, for a share link's counts (MESITA-5060)
+  // A paid add (MESITA-5180): creation_payment_id (not on the profiles view)
+  // decides whether a found place is this payment's own, and the slug the
+  // return screen opens. Errors throw.
+  "_shared/place-create-payment.ts",
 ];
 
 Deno.test("PLACE ROW READ: no new raw reader of places outside the allowlist", async () => {

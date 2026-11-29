@@ -34,6 +34,10 @@ export async function consumeConsumerCreateQuota(
   googlePlaceId: string,
   caller: string,
   perDay: number,
+  /** Count only this caller's attempts (MESITA-5180): the Add sheet's
+   *  preview meters its own Details calls (M3) and the free create counts
+   *  only creates (M2), each in its own window. */
+  opts: { ownCallerOnly?: boolean } = {},
 ): Promise<{ ok: true } | { ok: false; response: Response }> {
   const reject = (status: number, body: Record<string, unknown>) => ({
     ok: false as const,
@@ -52,11 +56,12 @@ export async function consumeConsumerCreateQuota(
 
   // 2) Count the rolling window, own attempt included.
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { count, error: cntErr } = await admin
+  let counted = admin
     .from("place_creation_attempts")
     .select("id", { count: "exact", head: true })
-    .eq("consumer_id", consumerId)
-    .gte("created_at", since);
+    .eq("consumer_id", consumerId);
+  if (opts.ownCallerOnly) counted = counted.eq("caller", caller);
+  const { count, error: cntErr } = await counted.gte("created_at", since);
   if (cntErr || count === null) {
     await withdrawAttempt(admin, attempt.id);
     return reject(500, { error: `create_quota: ${cntErr?.message ?? "no count"}` });

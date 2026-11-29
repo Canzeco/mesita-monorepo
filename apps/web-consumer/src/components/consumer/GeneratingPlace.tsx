@@ -19,7 +19,7 @@
 // They advance on a timer, never past the last, and nothing else moves: the
 // icon is still, the line is the one motion (design review D4, D8).
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { goBack } from "@/lib/navigate";
 import { Sparkles } from "lucide-react";
@@ -137,6 +137,7 @@ export function GeneratingPlace({
  *  the bar draws no name and no ⋯ (design review D5). */
 export function GeneratingPlaceScreen({
   variant,
+  body,
   ...view
 }: {
   variant: "modal" | "page";
@@ -145,29 +146,42 @@ export function GeneratingPlaceScreen({
   error?: string | null;
   onRetry?: () => void;
   attempt?: number;
+  /** Drawn in the frame instead of the generating view: the Google preview
+   *  a place that costs a price to add shows (MESITA-5180). */
+  body?: ReactNode;
 }) {
   return variant === "modal" ? (
-    <GeneratingSlideOver {...view} />
+    <GeneratingSlideOver view={view} body={body} />
   ) : (
-    <GeneratingPage {...view} />
+    <GeneratingPage view={view} body={body} />
   );
 }
 
 type ViewProps = Parameters<typeof GeneratingPlace>[0];
 
-function GeneratingSlideOver(view: ViewProps) {
+function FrameBody({ view, body }: { view: ViewProps; body?: ReactNode }) {
+  return body ? (
+    <div className="scrollbar-thin-dark min-h-0 flex-1 overflow-y-auto pb-20">
+      {body}
+    </div>
+  ) : (
+    <div className="flex min-h-0 flex-1 items-center justify-center pb-20">
+      <GeneratingPlace {...view} />
+    </div>
+  );
+}
+
+function GeneratingSlideOver({ view, body }: { view: ViewProps; body?: ReactNode }) {
   const close = useSlideOverClose();
   return (
     <>
       <PlaceTopBar name={null} onBack={close} backOnly />
-      <div className="flex min-h-0 flex-1 items-center justify-center pb-20">
-        <GeneratingPlace {...view} />
-      </div>
+      <FrameBody view={view} body={body} />
     </>
   );
 }
 
-function GeneratingPage(view: ViewProps) {
+function GeneratingPage({ view, body }: { view: ViewProps; body?: ReactNode }) {
   // The page hides the bottom bar, so Back must always lead somewhere.
   const router = useRouter();
   // Back where you came from, or Home on a cold open (lib/navigate.ts).
@@ -175,9 +189,7 @@ function GeneratingPage(view: ViewProps) {
   return (
     <div className="bg-card relative flex flex-1 flex-col overflow-hidden">
       <PlaceTopBar name={null} onBack={onBack} backOnly />
-      <div className="flex min-h-0 flex-1 items-center justify-center pb-20">
-        <GeneratingPlace {...view} />
-      </div>
+      <FrameBody view={view} body={body} />
     </div>
   );
 }

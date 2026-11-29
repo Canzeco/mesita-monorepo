@@ -22,6 +22,7 @@
 //   supabase-cron-refresh-instagram-token
 //   supabase-cron-retry-reservations
 //   supabase-cron-settle-wallet
+//   supabase-cron-sync-place-creates
 //   supabase-cron-sync-premier
 //   supabase-edgefunc-discover-places
 //   supabase-edgefunc-get-memo-config

@@ -38,7 +38,17 @@ export type AddVerdict = {
 type Gates = Pick<
   EnrichmentConfig,
   "enrichConsumerMinGoogleReviews" | "enrichConsumerCreatesPerMonth" | "enrichAllowAnyGoogleCategory"
->;
+> & Partial<Pick<EnrichmentConfig, "enrichConsumerCreatePaid" | "enrichConsumerCreatePriceCents">>;
+
+/** "US$1", "US$2.50": the price as the Add flow writes it (MESITA-5180). */
+export function usdPrice(cents: number): string {
+  const whole = cents % 100 === 0;
+  const n = (cents / 100).toLocaleString("en-US", {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  });
+  return "US$" + n;
+}
 
 /** Pure: the verdict from facts already read. Order: who, then the place, then the month. */
 export function addVerdict(input: {
@@ -71,6 +81,11 @@ export function addVerdict(input: {
     return refuse("category_not_on_mesita", "This kind of place isn't on Mesita.");
   }
   if (input.placeRulesRefusal) return refuse("place_rules", input.placeRulesRefusal);
+  // A paid add has no count limit (MESITA-5180, Pato: "there is not limit").
+  if (config.enrichConsumerCreatePaid === true) {
+    const price = usdPrice(config.enrichConsumerCreatePriceCents ?? 100);
+    return { canAdd: true, code: null, message: `Adding a place to Mesita costs ${price}.`, monthly: null };
+  }
   if (input.usedThisMonth >= limit) {
     return refuse(
       "monthly_limit",

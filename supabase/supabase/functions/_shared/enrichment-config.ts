@@ -112,6 +112,20 @@ export type EnrichmentConfig = {
    */
   enrichAllowAnyGoogleCategory: boolean;
   /**
+   * ADDING A PLACE COSTS MONEY (MESITA-5180, Pato 2026-11-29: "it costs one
+   * dollar to create or add new place"). On, a guest adds a NEW place only by
+   * paying `enrichConsumerCreatePriceCents` (USD) through Stripe Checkout
+   * (consumer-web-start-place-create); consumer-web-create-place answers 402
+   * `payment_required` for a new google_place_id, and the 24 h quota and the
+   * monthly cap do not apply to paid adds. Off, the free create is back with
+   * both caps. Code default on; the migration seeded the live row off.
+   */
+  enrichConsumerCreatePaid: boolean;
+  /** The price of one add, in US cents (50–10000, default 100). */
+  enrichConsumerCreatePriceCents: number;
+  /** Paid-add starts per hour from one IP address, across accounts (1–100, default 10). */
+  enrichConsumerCreateStartsPerIpHour: number;
+  /**
    * FIELD LIMITS (MESITA-4581, Pato 2026-11-21: "two limits. One for on
    * create, other for on enrich … LIMITS FOR BOTH FOR EACH FIELD"). How many
    * Mesita Families, Presentation characters and Mesita tags the Description
@@ -174,6 +188,9 @@ export const CONSUMER_CREATES_PER_DAY_MAX = 10000;
 export const CONSUMER_CREATES_PER_MONTH_MAX = 10000;
 export const CONSUMER_MIN_GOOGLE_REVIEWS_MAX = 100000;
 export const UPDATE_EVERY_VIEWS_MAX = 1000;
+export const CONSUMER_CREATE_PRICE_CENTS_MIN = 50;
+export const CONSUMER_CREATE_PRICE_CENTS_MAX = 10000;
+export const CONSUMER_CREATE_STARTS_PER_IP_HOUR_MAX = 100;
 
 export const DEFAULT_ENRICHMENT_CONFIG: EnrichmentConfig = {
   enrichGatherGoogleImages: 10,
@@ -207,6 +224,9 @@ export const DEFAULT_ENRICHMENT_CONFIG: EnrichmentConfig = {
   enrichConsumerMinGoogleReviews: 10,
   enrichConsumerCreatesPerMonth: 10,
   enrichAllowAnyGoogleCategory: false,
+  enrichConsumerCreatePaid: true,
+  enrichConsumerCreatePriceCents: 100,
+  enrichConsumerCreateStartsPerIpHour: 10,
   // MESITA-4581: Pato's example ("ON CREATE … 3, BUT ON ENRICH WE SAVE 5")
   // for families; Create's thin door writes a shorter text and fewer tags.
   createFamiliesMax: 3,
@@ -308,6 +328,19 @@ export function normalizeEnrichmentConfig(raw: unknown): EnrichmentConfig {
       d.enrichConsumerCreatesPerMonth,
     ),
     enrichAllowAnyGoogleCategory: r.enrichAllowAnyGoogleCategory === true,
+    enrichConsumerCreatePaid: r.enrichConsumerCreatePaid !== false,
+    enrichConsumerCreatePriceCents: intIn(
+      r.enrichConsumerCreatePriceCents,
+      CONSUMER_CREATE_PRICE_CENTS_MIN,
+      CONSUMER_CREATE_PRICE_CENTS_MAX,
+      d.enrichConsumerCreatePriceCents,
+    ),
+    enrichConsumerCreateStartsPerIpHour: intIn(
+      r.enrichConsumerCreateStartsPerIpHour,
+      1,
+      CONSUMER_CREATE_STARTS_PER_IP_HOUR_MAX,
+      d.enrichConsumerCreateStartsPerIpHour,
+    ),
     createFamiliesMax: intIn(r.createFamiliesMax, 1, ENRICH_FIELD_LIMITS.familiesPerPlace.max, d.createFamiliesMax),
     enrichFamiliesMax: intIn(r.enrichFamiliesMax, 1, ENRICH_FIELD_LIMITS.familiesPerPlace.max, d.enrichFamiliesMax),
     createPresentationMaxChars: intIn(

@@ -348,6 +348,16 @@ verify_jwt = true
 [functions.consumer-web-get-premier-refill]
 verify_jwt = true
 
+# MESITA-5180: adding a new place costs US$1 (Creation's price). start = the
+# ledger row + Stripe Checkout on Mesita's own account; get = the pricing
+# read and Checkout's return (paid → create past the answer, cancel →
+# expired). supabase-cron-sync-place-creates sweeps the rest.
+[functions.consumer-web-start-place-create]
+verify_jwt = true
+
+[functions.consumer-web-get-place-create]
+verify_jwt = true
+
 # MESITA-3870: the guest Plan, sold — Pro $2/month by Stripe subscription
 # (_shared/guest-plan.ts). get = Me › Plan's read (and Checkout's return),
 # start = Upgrade (Checkout, or the renewal back on), cancel = stop renewing.
@@ -557,6 +567,12 @@ verify_jwt = true
 
 # Kill switch: select cron.unschedule('sync-premier');
 [functions.supabase-cron-sync-premier]
+verify_jwt = true
+
+# MESITA-5180: paid place adds, every 5 minutes (open → paid/expired, paid →
+# create, stuck creates, refunds owed).
+# Kill switch: select cron.unschedule('sync-place-creates');
+[functions.supabase-cron-sync-place-creates]
 verify_jwt = true
 
 # MESITA-3037: weekly pg_cron refresh of the Instagram DM bot's 60-day token.

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
+import { WEB_ADD_LABEL } from "@/features/place";
 import { colors, radius, shadow, text, tracking, weight } from "@/theme";
 
 import type { CatalogPlace } from "../model";
@@ -75,22 +76,38 @@ export function SearchCardSkeleton({ width }: { width: number }) {
  *  `fill`: beside place cards it takes their height, not its own (MESITA-5177:
  *  "all places must be same size. also the add place black box"); alone in an
  *  empty area it keeps its 13 to 6. */
-export function AddCard({ width, empty, filterLabel, onAdd, fill = false }: { width: number; empty: boolean; filterLabel: string | null; onAdd: () => void; fill?: boolean }) {
-  const line =
-    empty && filterLabel
+export function AddCard({
+  width,
+  empty,
+  filterLabel,
+  onAdd,
+  fill = false,
+  web = false,
+}: {
+  width: number;
+  empty: boolean;
+  filterLabel: string | null;
+  onAdd: () => void;
+  fill?: boolean;
+  /** Adding is paid: the card links to mesita.ai's Add flow (MESITA-5180). */
+  web?: boolean;
+}) {
+  const line = web
+    ? "New places are added on mesita.ai."
+    : empty && filterLabel
       ? `Nothing here for ${filterLabel} yet. Takes under 10 seconds.`
       : empty
         ? "Nothing here yet. Takes under 10 seconds."
         : "Not on Mesita yet? Takes under 10 seconds.";
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Add a place" onPress={onAdd} style={[styles.add, fill ? styles.addFill : styles.addOwn, { width }]} testID="search-add">
+    <Pressable accessibilityRole={web ? "link" : "button"} accessibilityLabel={web ? WEB_ADD_LABEL : "Add a place"} onPress={onAdd} style={[styles.add, fill ? styles.addFill : styles.addOwn, { width }]} testID="search-add">
       {({ pressed }) => (
         <>
           <Text style={styles.addHead}>Add a new place to Mesita</Text>
           <Text style={styles.addLine}>{line}</Text>
           <View style={[styles.addCta, pressed && styles.ctaPressed]}>
             <Icon strokeWidth={2} name="zap" size={16} color={colors.ink} fill />
-            <Text role="label">Add a place</Text>
+            <Text role="label">{web ? WEB_ADD_LABEL : "Add a place"}</Text>
           </View>
         </>
       )}

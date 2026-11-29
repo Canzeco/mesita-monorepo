@@ -22,6 +22,9 @@ import { cn } from "@/lib/utils";
 export type PlaceRowAction = {
   onMesita: boolean;
   onClick: () => void;
+  /** A new place's price, when adding costs one (MESITA-5180): the button
+   *  reads "Add · US$1" instead of Generate. */
+  price?: string | null;
 };
 
 export function PlaceActionRow({
@@ -79,7 +82,13 @@ export function PlaceActionRow({
         <button
           type="button"
           onClick={action.onClick}
-          aria-label={`${action.onMesita ? "Open" : "Generate a profile for"} ${title}`}
+          aria-label={
+            action.onMesita
+              ? `Open ${title}`
+              : action.price
+                ? `Add ${title} to Mesita for ${action.price}`
+                : `Generate a profile for ${title}`
+          }
           className={cn(
             "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold transition active:scale-[0.97]",
             action.onMesita
@@ -91,7 +100,11 @@ export function PlaceActionRow({
           {action.onMesita ? null : (
             <Sparkles className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
           )}
-          {action.onMesita ? "Open" : "Generate"}
+          {action.onMesita
+            ? "Open"
+            : action.price
+              ? `Add · ${action.price}`
+              : "Generate"}
         </button>
       ) : null}
     </div>

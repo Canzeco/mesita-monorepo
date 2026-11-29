@@ -542,6 +542,9 @@ export const ROUTE_MAP = {
   // over the map.
   searchAdd: row("/search/add", "search", "page", "search", false),
   searchGenerate: row("/search/generate", "search", "page", "search", false),
+  // Stripe returns here after paying to add a place (MESITA-5180):
+  // ?place_create=<row_id>, &cancel=1 when the guest backed out.
+  searchAddDone: row("/search/add/done", "search", "page", "searchAdd", false),
   place: row("/place/:id", "home", "panel", "home", false),
   placeGoogle: row("/place/google/:gid", "home", "panel", "home", false),
   placeReserve: row("/place/:id/reserve", "home", "page", "place", false),

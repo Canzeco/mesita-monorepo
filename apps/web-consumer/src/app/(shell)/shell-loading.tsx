@@ -54,6 +54,7 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   search: () => <SearchLoading />,
   searchAdd: () => <SearchLoading />,
   searchGenerate: () => <SearchLoading />,
+  searchAddDone: () => <SearchLoading />,
   place: () => <PlacePageSkeleton />,
   placeGoogle: () => (
     <div className="flex h-full min-h-0 flex-col">

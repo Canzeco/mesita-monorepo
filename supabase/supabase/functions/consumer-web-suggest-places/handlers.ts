@@ -7,6 +7,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
 import { loadEnrichmentConfig } from "../_shared/enrichment-config.ts";
 import { previewAddVerdict } from "../_shared/consumer-create-verdict.ts";
+import { consumeConsumerCreateQuota } from "../_shared/create-quota.ts";
 import {
   fetchLocationAnchor,
   fetchPlacePreview,
@@ -54,6 +55,21 @@ export async function runPlacePreview(
   if (!keyRes.ok) return keyRes.response;
   const placeId = stripPlacesPrefix(rawPlaceId.trim());
   if (!placeId) return json({ ok: false, error: "Missing previewPlaceId" }, 400);
+  // MESITA-5180 (M3): a signed-in guest's preview is one Google Details call
+  // before any payment, so it counts against the 24 h attempt quota (in its
+  // own window, apart from the free create's), whatever its verdict.
+  const config = await loadEnrichmentConfig(admin);
+  if (consumerId) {
+    const quota = await consumeConsumerCreateQuota(
+      admin,
+      consumerId,
+      placeId,
+      "consumer-web-suggest-places",
+      config.enrichConsumerCreatesPerDay,
+      { ownCallerOnly: true },
+    );
+    if (!quota.ok) return quota.response;
+  }
   const res = await fetchPlacePreview(placeId, keyRes.key);
   if (!res.ok) {
     return res.reason === "not_found"
@@ -71,7 +87,7 @@ export async function runPlacePreview(
     admin,
     consumerId,
     res.preview,
-    await loadEnrichmentConfig(admin),
+    config,
   );
   return json({ ok: true, preview: shown, addable });
 }

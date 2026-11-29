@@ -48,6 +48,8 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-web-get-place": "open",
   "consumer-web-get-plan": "open",
   "consumer-web-get-premier-refill": "open",
+  // MESITA-5180: a paid place add; the test guest pays for none.
+  "consumer-web-get-place-create": "open",
   "consumer-web-get-profile": "open",
   "consumer-web-get-tab": "open",
   "consumer-web-get-voucher-purchase": "open",
@@ -87,6 +89,7 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-web-start-payment": "pay",
   "consumer-web-start-plan": "buy",
   "consumer-web-start-premier-refill": "buy",
+  "consumer-web-start-place-create": "buy",
   "consumer-web-suggest-places": "open",
   "consumer-web-take-back-credit": "credit",
   "consumer-web-track-activity": "uncounted",

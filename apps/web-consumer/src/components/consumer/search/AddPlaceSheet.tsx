@@ -35,11 +35,15 @@ const SEARCH_DELAY_MS = 400;
 export function AddPlaceSheet({
   origin,
   onPick,
+  price = null,
 }: {
   /** Biases Google to where the guest is looking (the map's camera). */
   origin: { lat: number; lng: number };
   /** Create (Google-only row) or open (Mesita row). */
   onPick: (prediction: PlacePrediction) => void;
+  /** What adding a new place costs ("US$1", MESITA-5180), or null while
+   *  adding is free: then every row reads Generate, as before. */
+  price?: string | null;
 }) {
   const supabase = useBrowserSupabase();
   const [query, setQuery] = useState("");
@@ -113,8 +117,9 @@ export function AddPlaceSheet({
       <div className={SHEET_BODY_CLASS} data-search-add-sheet>
         <h2 className={SHEET_TITLE_CLASS}>Add a place</h2>
         <p className="text-muted-foreground mt-1 text-sm">
-          Find it on Google. If it isn&apos;t on Mesita yet, generate its
-          profile.
+          {price
+            ? `Find it on Google. If it isn't on Mesita yet, add it for ${price}.`
+            : "Find it on Google. If it isn't on Mesita yet, generate its profile."}
         </p>
         <label className="relative mt-4 block">
           <Search
@@ -171,7 +176,7 @@ export function AddPlaceSheet({
                     }
                     title={row.mainText}
                     subtitle={row.secondaryText}
-                    action={{ onMesita, onClick: () => pick(row) }}
+                    action={{ onMesita, onClick: () => pick(row), price }}
                   />
                 </li>
               );

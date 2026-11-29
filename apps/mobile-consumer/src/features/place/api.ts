@@ -1,3 +1,4 @@
+import * as WebBrowser from "expo-web-browser";
 import { z } from "zod";
 
 import { EdgeError, callEdge } from "@/lib/edge";
@@ -148,15 +149,55 @@ export async function suggestPlaces(
   return answer.predictions.filter((row) => row.kind !== "location");
 }
 
-export async function createPlace(googlePlaceId: string): Promise<{ id: string; name: string }> {
+/** What adding a NEW place costs (MESITA-5180). The phone never takes the
+ *  payment: while `paid`, Add goes to mesita.ai's Add flow in the browser. */
+export type PlaceCreatePricing = { paid: boolean; priceCents: number; currency: "usd" };
+
+export async function getPlaceCreatePricing(signal?: AbortSignal): Promise<PlaceCreatePricing> {
   const answer = await callEdge(
-    "consumer-web-create-place",
-    { googlePlaceId },
-    z.object({ place: z.object({ id: z.string(), name: z.string().catch("") }) }),
-    { mutation: true },
+    "consumer-web-get-place-create",
+    {},
+    z.object({ paid: z.boolean(), price_cents: z.coerce.number(), currency: z.literal("usd").catch("usd") }),
+    { signal },
   );
-  return answer.place;
+  return { paid: answer.paid, priceCents: answer.price_cents, currency: answer.currency };
 }
+
+/** opened: the place is on Mesita (it already was, or charging is off).
+ *  web: adding it costs money, so the guest adds it on mesita.ai. Never a free create. */
+export type CreatePlaceResult =
+  | { kind: "opened"; id: string; name: string }
+  | { kind: "web"; priceCents: number | null };
+
+export async function createPlace(googlePlaceId: string): Promise<CreatePlaceResult> {
+  try {
+    const answer = await callEdge(
+      "consumer-web-create-place",
+      { googlePlaceId },
+      z.object({ place: z.object({ id: z.string(), name: z.string().catch("") }) }),
+      { mutation: true },
+    );
+    return { kind: "opened", id: answer.place.id, name: answer.place.name };
+  } catch (err) {
+    if (err instanceof EdgeError && (err.status === 402 || err.code === "payment_required")) {
+      const cents = Number(err.body.price_cents);
+      return { kind: "web", priceCents: Number.isFinite(cents) ? cents : null };
+    }
+    throw err;
+  }
+}
+
+/** mesita.ai's Add flow (the web's /search/add), leaning to the map's point. */
+export function webAddUrl(near: { lat: number; lng: number } | null = null): string {
+  return near ? `https://mesita.ai/search/add?lat=${near.lat}&lng=${near.lng}` : "https://mesita.ai/search/add";
+}
+
+/** The in-app browser, as the app opens every mesita.ai page it has no screen for. */
+export function openWebAdd(near: { lat: number; lng: number } | null = null): void {
+  WebBrowser.openBrowserAsync(webAddUrl(near)).catch(() => undefined);
+}
+
+export const WEB_ADD_LABEL = "Add places on mesita.ai";
 
 export type PlaceActivity = {
   name: string;

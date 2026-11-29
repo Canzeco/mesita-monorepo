@@ -10,6 +10,10 @@
 // remembers the new id so it reads Saved. Share must fire inside the tap
 // (the OS sheet needs the activation), so it shares the opening link at
 // once — that screen get-or-creates — and starts the create behind it.
+//
+// While a new place costs a price (MESITA-5180) that create answers 402 and
+// makes nothing: Save opens the place's Google preview, whose "Add to
+// Mesita · {price}" is the paid add; Share's link lands on the same preview.
 
 import { useState } from "react";
 import type { Place } from "@/lib/api/places";
@@ -26,7 +30,9 @@ import {
   getOrCreateGooglePlace,
   googleOpenHref,
   googlePlaceIdOf,
+  useOpenGooglePlace,
 } from "@/lib/use-open-google-place";
+import { paymentRequiredCents } from "@/lib/api/place-create";
 import { errMsg } from "@/lib/utils";
 
 export type CardSaveShare = {
@@ -46,6 +52,7 @@ export function useCardSaveShare(
   onSaved?: (place: Place, rank: number) => void,
 ): CardSaveShare {
   const supabase = useBrowserSupabase();
+  const openGoogle = useOpenGooglePlace();
   const { savedIds, setSaved } = useSavedPlaces();
   const [createdIds, setCreatedIds] = useState<Record<string, string>>({});
   // REMOVING ASKS FIRST (MESITA-4676): an unsave waits here for the
@@ -79,6 +86,12 @@ export function useCardSaveShare(
       setCreatedIds((m) => ({ ...m, [gid]: made.id }));
       toggleSaved({ ...place, id: made.id, slug: made.slug }, saved, rank);
     } catch (e) {
+      // 402: the place is new and adding it costs a price (MESITA-5180).
+      // Nothing was created; its Google preview offers "Add to Mesita".
+      if (paymentRequiredCents(e) !== null) {
+        openGoogle(place);
+        return;
+      }
       toast.error(errMsg(e, "Couldn't save that place right now."));
     }
   };

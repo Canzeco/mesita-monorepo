@@ -3,7 +3,8 @@ import { addVerdict, monthStartMexicoCity } from "./consumer-create-verdict.ts";
 import { normalizeEnrichmentConfig } from "./enrichment-config.ts";
 
 // MESITA-4681: who may add a place, the one answer the preview and Create share.
-const config = normalizeEnrichmentConfig({});
+// The free path: charging off (MESITA-5180 keeps the monthly cap for free adds).
+const config = normalizeEnrichmentConfig({ enrichConsumerCreatePaid: false });
 const ok = { signedIn: true, reviewCount: 88, categoryAllowed: true, usedThisMonth: 3, config };
 
 Deno.test("the Create gates default to 10 reviews, 10 a month, allowed categories only", () => {

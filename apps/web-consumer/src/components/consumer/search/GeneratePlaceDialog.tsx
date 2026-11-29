@@ -32,10 +32,20 @@
 // reviews, an Atlas category, the month's limit). A refusal keeps the place on
 // screen, turns Generate off and says why in the body line; an allowed add
 // shows the month ("You can add 10 places a month to Mesita · 7 left").
+//
+// A NEW PLACE COSTS A PRICE (MESITA-5180, Pato: "it costs one dollar to
+// create or add new place"). With a price the same card reads "Add {name} to
+// Mesita", the price, and "Pay {price}": the tap asks
+// consumer-web-start-place-create and only its Checkout answer leaves for
+// Stripe (lib/place-create.ts › paidConfirmStep). An existing place opens,
+// free mode falls back to the free create, a refusal says why. A free create
+// answered 402 never creates: the card turns paid with the 402's price.
+// `GoogleAddPreview` is the Google-only screen's version (a 402 on open):
+// the preview with "Add to Mesita · {price}", which opens this card.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { MapPin, Sparkles, Star } from "lucide-react";
+import { CreditCard, MapPin, Sparkles, Star } from "lucide-react";
 
 import {
   GenerateSteps,
@@ -49,6 +59,15 @@ import {
   apiPreviewGooglePlace,
   type GooglePlacePreview,
 } from "@/lib/api/place-search";
+import {
+  apiStartPlaceCreate,
+  paymentRequiredCents,
+} from "@/lib/api/place-create";
+import {
+  paidConfirmStep,
+  placeCreatePrice,
+  placeCreateReturnUrl,
+} from "@/lib/place-create";
 import {
   getOrCreateGooglePlace,
   type OpenedGooglePlace,
@@ -65,11 +84,16 @@ export type GenerateTarget = {
   gid: string;
   name: string;
   address?: string | null;
+  /** Adding costs this much (MESITA-5180): the card asks to pay. */
+  priceCents?: number | null;
+  /** Google's preview, already read (the 402 screen): no second read. */
+  preview?: GooglePlacePreview | null;
 };
 
 // "opening": the create landed and the profile is on its way; the parent
-// closes the dialog once the address moves (MESITA-2957).
-type Phase = "confirm" | "generating" | "opening" | "error";
+// closes the dialog once the address moves (MESITA-2957). "paying": the
+// start is out, or the browser is on its way to Checkout.
+type Phase = "confirm" | "generating" | "paying" | "opening" | "error";
 
 export function generateHref(target: {
   gid: string;
@@ -178,11 +202,20 @@ function GenerateBody({
   const primaryRef = useRef<HTMLButtonElement | null>(null);
   // undefined while the read runs, null when it failed.
   const [preview, setPreview] = useState<GooglePlacePreview | null | undefined>(
-    undefined,
+    target.preview ?? undefined,
   );
+  // The price when adding costs one: the card asks to pay (MESITA-5180).
+  const [paidCents, setPaidCents] = useState<number | null>(
+    target.priceCents ?? null,
+  );
+  // A refusal a second tap can't fix keeps Pay off.
+  const [canRetry, setCanRetry] = useState(true);
+  const handedPreview = target.preview !== undefined;
 
-  // One Details read per open; the body is keyed per place.
+  // One Details read per open; the body is keyed per place. A preview the
+  // caller already read is not read again.
   useEffect(() => {
+    if (handedPreview) return;
     let live = true;
     apiPreviewGooglePlace(supabase, target.gid).then(
       (p) => live && setPreview(p),
@@ -191,13 +224,13 @@ function GenerateBody({
     return () => {
       live = false;
     };
-  }, [supabase, target.gid]);
+  }, [supabase, target.gid, handedPreview]);
 
   // Focus follows the state (D11). The dialog fades in over a frame, so the
   // first focus waits one.
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
-      if (phase === "generating" || phase === "opening")
+      if (phase === "generating" || phase === "paying" || phase === "opening")
         cardRef.current?.focus();
       else primaryRef.current?.focus();
     });
@@ -208,6 +241,7 @@ function GenerateBody({
     const mine = ++run.current;
     setPhase("generating");
     setError(null);
+    setCanRetry(true);
     setAttempt((n) => n + 1);
     onBusy(true);
     try {
@@ -219,13 +253,66 @@ function GenerateBody({
         onGenerated(opened);
       }
     } catch (err) {
-      if (run.current === mine) {
-        setError(errMsg(err, "Couldn't generate that profile right now."));
-        setPhase("error");
+      if (run.current !== mine) return;
+      // 402: this place is new and adding it costs a price. Nothing was
+      // created; the card asks to pay instead (MESITA-5180).
+      const cents = paymentRequiredCents(err);
+      if (cents !== null) {
+        setPaidCents(cents);
+        setPhase("confirm");
         onBusy(false);
+        return;
       }
+      setError(errMsg(err, "Couldn't generate that profile right now."));
+      setPhase("error");
+      onBusy(false);
     }
   };
+
+  // Pay: the start decides. Only its Checkout answer leaves for Stripe.
+  const pay = async () => {
+    const mine = ++run.current;
+    setPhase("paying");
+    setError(null);
+    setCanRetry(true);
+    onBusy(true);
+    const answer = await apiStartPlaceCreate(supabase, {
+      googlePlaceId: target.gid,
+      name: preview?.name || target.name,
+      returnUrl: placeCreateReturnUrl(window.location.origin),
+    });
+    if (run.current !== mine) return;
+    const step = paidConfirmStep(answer);
+    if (step.go === "checkout") {
+      // The page leaves; the card holds "Opening checkout…" until it does.
+      window.location.assign(step.url);
+      return;
+    }
+    if (step.go === "open" && answer.kind === "exists") {
+      setPhase("opening");
+      onGenerated({
+        href: step.href,
+        created: false,
+        id: answer.place.id,
+        slug: answer.place.slug,
+      });
+      return;
+    }
+    if (step.go === "free") {
+      // Charging is off: today's free create.
+      setPaidCents(null);
+      void generate();
+      return;
+    }
+    if (step.go === "message") {
+      setError(step.text);
+      setCanRetry(step.retry);
+    }
+    setPhase("error");
+    onBusy(false);
+  };
+
+  const primary = () => void (paidCents !== null ? pay() : generate());
 
   const cancel = () => {
     // A closed dialog drops a late answer; the create itself still lands
@@ -236,12 +323,39 @@ function GenerateBody({
   };
 
   const opening = phase === "opening";
-  const running = phase === "generating" || opening;
+  const paying = phase === "paying";
+  const running = phase === "generating" || paying || opening;
   const failed = phase === "error";
   const addable = preview?.addable ?? null;
   const refused = addable !== null && !addable.canAdd;
   const address = preview?.address || target.address;
   const rating = preview?.rating ? preview.rating.toFixed(1) : null;
+  const price = paidCents !== null ? placeCreatePrice(paidCents) : null;
+  const placeName = preview?.name || target.name;
+  const title = price
+    ? paying
+      ? "Opening checkout…"
+      : opening
+        ? "Opening profile…"
+        : failed
+          ? "Couldn't add this place"
+          : refused
+            ? "Can't add this place"
+            : `Add ${placeName} to Mesita`
+    : running
+      ? "Generating profile…"
+      : failed
+        ? "Couldn't generate this profile"
+        : refused
+          ? "Can't add this place"
+          : "Generate a profile?";
+  const line = failed
+    ? error
+    : refused
+      ? addable.message
+      : price
+        ? price
+        : "We'll build its profile from Google.";
 
   return (
     <div
@@ -253,23 +367,20 @@ function GenerateBody({
       <PreviewHero preview={preview} muted={failed} />
       <div className="flex w-full flex-col items-center px-6 pt-5 pb-6">
         <div role="status" aria-live="polite" aria-busy={running}>
-          <h2 className={SHEET_TITLE_CLASS}>
-            {running
-              ? "Generating profile…"
-              : failed
-                ? "Couldn't generate this profile"
-                : refused
-                  ? "Can't add this place"
-                  : "Generate a profile?"}
-          </h2>
-          <p className="text-muted-foreground mt-1.5 max-w-[280px] text-sm leading-relaxed">
-            {failed
-              ? error
-              : refused
-                ? addable.message
-                : "We'll build its profile from Google."}
+          <h2 className={SHEET_TITLE_CLASS}>{title}</h2>
+          <p
+            className={cn(
+              "mt-1.5 max-w-[280px] text-sm leading-relaxed",
+              price && !failed && !refused
+                ? "text-foreground font-semibold"
+                : "text-muted-foreground",
+            )}
+            data-generate-place-price={price && !failed && !refused ? "" : undefined}
+          >
+            {line}
           </p>
-          {addable?.canAdd && !failed ? (
+          {/* The month's limit counts free adds only; a paid add has none. */}
+          {addable?.canAdd && !failed && !price ? (
             <p className="text-foreground mt-1 max-w-[280px] text-xs font-semibold" data-generate-place-month>
               {addable.message}
             </p>
@@ -335,16 +446,20 @@ function GenerateBody({
             <button
               ref={primaryRef}
               type="button"
-              onClick={() => void generate()}
-              disabled={refused && !failed}
+              onClick={primary}
+              disabled={(refused && !failed) || (failed && !canRetry)}
               className={cn(
                 PRIMARY_BUTTON_CLASS,
                 "h-auto flex-1 py-3 disabled:pointer-events-none disabled:opacity-40",
               )}
-              data-generate-place-confirm
+              data-generate-place-confirm={price ? "pay" : "generate"}
             >
-              <Sparkles className="h-4 w-4" aria-hidden />
-              {failed ? "Try again" : "Generate"}
+              {price && !failed ? (
+                <CreditCard className="h-4 w-4" aria-hidden />
+              ) : (
+                <Sparkles className="h-4 w-4" aria-hidden />
+              )}
+              {failed ? "Try again" : price ? `Pay ${price}` : "Generate"}
             </button>
           </div>
           <div
@@ -354,9 +469,9 @@ function GenerateBody({
             )}
             aria-hidden={!running}
           >
-            {opening ? (
+            {opening || paying ? (
               <span className="text-foreground animate-in fade-in text-sm font-semibold duration-300 motion-reduce:animate-none">
-                Opening profile…
+                {paying ? "Opening checkout…" : "Opening profile…"}
               </span>
             ) : running ? (
               <GenerateSteps key={attempt} />
@@ -364,6 +479,99 @@ function GenerateBody({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** A Google-only place that costs a price to add (MESITA-5180, gate d1a):
+ *  the opening screen got a 402, so it shows Google's preview with "Add to
+ *  Mesita · {price}" instead of creating. The button opens the paid confirm
+ *  above with this preview, so Google is read once. */
+export function GoogleAddPreview({
+  gid,
+  name,
+  address,
+  priceCents,
+}: {
+  gid: string;
+  name: string;
+  address?: string | null;
+  priceCents: number;
+}) {
+  const supabase = useBrowserSupabase();
+  const { openGenerate, modal } = useGenerateModal();
+  const [preview, setPreview] = useState<GooglePlacePreview | null | undefined>(
+    undefined,
+  );
+  useEffect(() => {
+    let live = true;
+    apiPreviewGooglePlace(supabase, gid).then(
+      (p) => live && setPreview(p),
+      () => live && setPreview(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [supabase, gid]);
+
+  const price = placeCreatePrice(priceCents);
+  const addable = preview?.addable ?? null;
+  const refused = addable !== null && !addable.canAdd;
+  const shownName = preview?.name || name || "This place";
+  const shownAddress = preview?.address || address;
+  const rating = preview?.rating ? preview.rating.toFixed(1) : null;
+
+  return (
+    <div
+      className="mx-auto flex w-full max-w-md flex-col items-center text-center"
+      data-google-add-preview
+    >
+      <PreviewHero preview={preview} muted={false} />
+      <div className="flex w-full flex-col items-center px-6 pt-5 pb-6">
+        <h2 className={SHEET_TITLE_CLASS}>{shownName}</h2>
+        {preview?.category || rating ? (
+          <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-sm">
+            {preview?.category ? <span>{preview.category}</span> : null}
+            {preview?.category && rating ? <span aria-hidden>·</span> : null}
+            {rating ? (
+              <span className="inline-flex items-center gap-1">
+                <Star className="fill-fact-star text-fact-star h-3.5 w-3.5" aria-hidden />
+                {rating}
+                {preview?.reviewCount ? <span>({preview.reviewCount})</span> : null}
+              </span>
+            ) : null}
+          </p>
+        ) : null}
+        {shownAddress ? (
+          <p className="text-muted-foreground mt-0.5 line-clamp-2 max-w-[300px] text-xs">
+            {shownAddress}
+          </p>
+        ) : null}
+        <p className="text-muted-foreground mt-4 max-w-[280px] text-sm leading-relaxed">
+          {refused ? addable.message : "This place isn't on Mesita yet."}
+        </p>
+        <button
+          type="button"
+          onClick={() =>
+            openGenerate({
+              gid,
+              name: shownName,
+              address: shownAddress ?? null,
+              priceCents,
+              preview: preview ?? null,
+            })
+          }
+          disabled={refused || preview === undefined}
+          className={cn(
+            PRIMARY_BUTTON_CLASS,
+            "mt-5 h-auto max-w-xs py-3 disabled:pointer-events-none disabled:opacity-40",
+          )}
+          data-google-add-button
+        >
+          {`Add to Mesita · ${price}`}
+        </button>
+      </div>
+      {modal}
     </div>
   );
 }
