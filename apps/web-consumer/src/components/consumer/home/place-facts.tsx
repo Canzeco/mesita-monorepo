@@ -124,8 +124,12 @@ function hoursTail(open: boolean, when: string | null | undefined): string | nul
  * The neighborhood is gone. Every word and icon is ink, and every black
  * word but the name is this one 14px regular face (MESITA-5042), Save and
  * Share included. Reserve and Discounts stay their own buttons.
+ *
+ * `compact`: Search's map card (Pato, 2026-11-29, MESITA-5175: "make this
+ * box smaller"). TWO lines: the kind, then distance · stars · Open or
+ * Closed, with no review count and no hour, so the card is a line shorter.
  */
-export function PlaceFactsLines({ place }: { place: Place }) {
+export function PlaceFactsLines({ place, compact = false }: { place: Place; compact?: boolean }) {
   const facts = cardFacts(place);
   const overview = enrichPlaceOverview(place);
   const price = facts.price ?? priceSymbolsFromRange(place.price_range);
@@ -144,7 +148,7 @@ export function PlaceFactsLines({ place }: { place: Place }) {
           {facts.kind ? <span className="truncate">{facts.kind}</span> : null}
         </p>
       ) : null}
-      {facts.rating || facts.distance ? (
+      {facts.rating || facts.distance || (compact && facts.open !== null) ? (
         <p className={line} data-row-stars>
           {/* DISTANCE FIRST (Pato, 2026-11-29, MESITA-5164: "put distance
               before stars"). */}
@@ -156,15 +160,21 @@ export function PlaceFactsLines({ place }: { place: Place }) {
           ) : null}
           {facts.rating && facts.distance ? <span>·</span> : null}
           {facts.rating ? (
-            <span className="flex min-w-0 items-center gap-0.5 truncate">
+            <span className={cn("flex items-center gap-0.5", compact ? "shrink-0" : "min-w-0 truncate")}>
               <Star className={cn(icon, "fill-foreground")} aria-hidden />
               {facts.rating}
-              {facts.reviews ? <span>({facts.reviews})</span> : null}
+              {facts.reviews && !compact ? <span>({facts.reviews})</span> : null}
             </span>
+          ) : null}
+          {compact && facts.open !== null ? (
+            <>
+              {facts.rating || facts.distance ? <span>·</span> : null}
+              <span className="shrink-0" data-row-open>{facts.open ? "Open" : "Closed"}</span>
+            </>
           ) : null}
         </p>
       ) : null}
-      {facts.open !== null ? (
+      {facts.open !== null && !compact ? (
         <p className={line} data-row-open>
           <Clock className={icon} strokeWidth={2} aria-hidden />
           <span className="shrink-0">{facts.open ? "Open" : "Closed"}</span>

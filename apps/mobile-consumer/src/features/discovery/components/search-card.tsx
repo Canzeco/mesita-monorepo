@@ -26,8 +26,8 @@ type Props = {
 };
 
 /** One card on Search's rail: THE HOME CARD, ON THE MAP (Pato, 2026-11-29,
- *  MESITA-5171, his sketch and pick E): the web's RailCard. Half photo with
- *  Premier along its bottom; name, facts, Reserve | Prepay, Save | Share.
+ *  MESITA-5171, his sketch and pick E): the web's RailCard. Photo 5 to info 8
+ *  (MESITA-5175), Premier along the photo's bottom; name, facts, Reserve | Prepay, Save | Share.
  *  It was a black Premier · Reserve · Prepay band over a 134 pt card
  *  (MESITA-5094 to MESITA-5145) with the credit chip on the photo. */
 export function SearchCard({ place, width, selected, saved, onOpen, onReserve, onPrepay, onSave, onShare }: Props) {
@@ -59,6 +59,10 @@ export function SearchCardSkeleton({ width }: { width: number }) {
         <Skeleton style={{ height: 14, width: "50%" }} />
         <Skeleton style={{ height: 14, width: "60%" }} />
         <View style={styles.skeletonButtons}>
+          <Skeleton style={styles.skeletonButton} />
+          <Skeleton style={styles.skeletonButton} />
+        </View>
+        <View style={[styles.skeletonButtons, styles.skeletonSecond]}>
           <Skeleton style={styles.skeletonButton} />
           <Skeleton style={styles.skeletonButton} />
         </View>
@@ -96,13 +100,14 @@ const styles = StyleSheet.create({
   // The pin the rail is on: a 2 pt ink ring over the card.
   ring: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderWidth: 2, borderColor: colors.inkRing, borderRadius: radius["2xl"] },
   skeleton: { flexDirection: "row", overflow: "hidden", backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
-  skeletonPhoto: { flex: 1, aspectRatio: 1, borderRadius: 0 },
-  skeletonInfo: { flex: 1, gap: STEP, padding: STEP },
+  skeletonPhoto: { flex: 5, borderRadius: 0 },
+  skeletonInfo: { flex: 8, gap: STEP, padding: STEP },
+  skeletonSecond: { marginTop: 0 },
   skeletonButtons: { marginTop: "auto", flexDirection: "row", gap: STEP },
   skeletonButton: { flex: 1, height: BUTTON },
-  // The Add card: a card's least height, the two squares side by side.
+  // The Add card: about a card's height, 13 wide to 6 tall (MESITA-5175).
   add: {
-    aspectRatio: 2,
+    aspectRatio: 13 / 6,
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
