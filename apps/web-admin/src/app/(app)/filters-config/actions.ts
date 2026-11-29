@@ -23,7 +23,6 @@ import {
   coerceConfig,
   type DiscoveryConfig,
   FEED_RECIPE_KEYS,
-  isMapRow,
   LANE_KEYS,
   type Recipe,
   type Recipes,
@@ -96,7 +95,7 @@ const OLDER_SERVER = "Saved by an older server, retry";
 /** A Feeds save whose answer blanks a Map batch: the Edge Function is the
  *  build before MESITA-5151 (it lands minutes after the admin). The other
  *  fields were stored. */
-const OLDER_SERVER_MAP_BATCH = "Map batches need the new server; retry in a few minutes";
+const OLDER_SERVER_LANES = "The three lanes need the new server; retry in a few minutes";
 
 /** `keys` of every row in `sent`, laid over `live` row by row, over the
  *  union of both row sets so no row is dropped (MESITA-5151). */
@@ -132,13 +131,14 @@ function carriesWrittenSlices(raw: unknown, keys: ReadonlySet<DiscoverySlice>): 
   return true;
 }
 
-/** A Feeds save's answer keeps a numeric batch on every Map row: the build
- *  before MESITA-5151 forced it to null. Read on the raw answer, before
- *  `coerceConfig` turns null into the default. */
-function keepsMapBatches(raw: unknown): boolean {
+/** A Lanes or Feeds save's answer holds every lane: the build before
+ *  MESITA-5162 knew only the twelve old rows and dropped Nearby, Popular
+ *  and Premier. Read on the raw answer, before `coerceConfig` fills a
+ *  missing row with its default. */
+function keepsEveryLane(raw: unknown): boolean {
   const params = isObject(raw) && isObject(raw.params) ? raw.params : {};
   const recipes = isObject(params.recipes) ? params.recipes : {};
-  return RECIPE_ROWS.filter(isMapRow).every((row) => {
+  return RECIPE_ROWS.every((row) => {
     const r = recipes[row];
     return isObject(r) && typeof r.batch === "number" && Number.isFinite(r.batch);
   });
@@ -205,6 +205,8 @@ export async function updateDiscoveryConfig(
     return { ok: false, error: r.error };
   }
   if (!carriesWrittenSlices(r.data.config, keys)) return { ok: false, error: OLDER_SERVER };
-  if (keys.has("feeds") && !keepsMapBatches(r.data.config)) return { ok: false, error: OLDER_SERVER_MAP_BATCH };
+  if ((keys.has("lanes") || keys.has("feeds")) && !keepsEveryLane(r.data.config)) {
+    return { ok: false, error: OLDER_SERVER_LANES };
+  }
   return { ok: true, config: coerceConfig(r.data.config), updatedAt: r.data.updatedAt ?? null };
 }

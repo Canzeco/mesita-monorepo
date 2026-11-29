@@ -22,11 +22,10 @@
 // The numbers are the mode's recipe rows (`params.recipes`). SQL
 // (`catalog_rank_lanes`) ranks the Organic lane (every place; the n-th of a
 // kind × `params.variety.repeat`^(n − 1), off on Nearby) and the Inorganic
-// lane (every place since MESITA-5150; no ad floor since MESITA-5029). FEEDS AND LANES (MESITA-4517, MESITA-4548): Nearby
-// is close + both, Popular is popular + both, Family is close + well known
-// + both of one family; both = strong on close and on well known, ordered
-// nearest first (MESITA-4674). Every lane has an Organic and an Inorganic row; one SQL
-// rank per lane. Each
+// lane (every place since MESITA-5150; no ad floor since MESITA-5029). FEEDS AND LANES (MESITA-5162): Home
+// Nearby is Nearby + Premier, Home Popular is Popular + Premier, Home Family
+// is Nearby + Popular + Premier inside the guest's families (discovery-feeds.ts).
+// One SQL rank per organic lane, each ranking Premier too. Each
 // lane gives its `batch` per weave; a weave interleaves the lanes and puts
 // one ad after every `params.mix.adEvery` organic places (0 = no ads; a
 // place appears once), weaves repeating until the lanes run out. The first
@@ -93,9 +92,7 @@ import type { PlaceProfileRow } from "../_shared/place-pool-shape.ts";
 import { PLACE_CARD_COLUMNS } from "../_shared/place-columns.ts";
 import {
   CATALOG_PAGE_SIZE_MAX,
-  isMapRow,
   loadDiscoveryConfigWithMeta,
-  RECIPE_ROWS,
   type RecipeRow,
 } from "../_shared/discovery-config.ts";
 import { decideNearby } from "../_shared/geo.ts";
@@ -151,16 +148,19 @@ type Body = {
   laneOf?: unknown;
 };
 
-/** A fill's `laneOf`: absent is none; an object of uuid → Catalog recipe
- *  row (organic or, since MESITA-4548, Inorganic), else null. */
+/** The rows a Home card can be woven from (MESITA-5162). */
+const FEED_ROWS: readonly RecipeRow[] = ["nearby", "popular", "premier"];
+
+/** A fill's `laneOf`: absent is none; an object of uuid → a feed lane,
+ *  else null. A lane name from before MESITA-5162 (an order a guest held
+ *  across the deploy) is skipped, so that card scores with the mode's row. */
 function readLaneOf(v: unknown): Record<string, RecipeRow> | null {
   if (v === undefined || v === null) return {};
   if (typeof v !== "object" || Array.isArray(v)) return null;
   const out: Record<string, RecipeRow> = {};
   for (const [id, row] of Object.entries(v as Record<string, unknown>)) {
     if (!isUuid(id) || typeof row !== "string") return null;
-    if (!(RECIPE_ROWS as readonly string[]).includes(row)) return null;
-    if (isMapRow(row as RecipeRow)) continue;
+    if (!(FEED_ROWS as readonly string[]).includes(row)) continue;
     out[id] = row as RecipeRow;
   }
   return out;

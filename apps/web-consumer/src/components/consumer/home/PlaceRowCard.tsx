@@ -51,12 +51,9 @@ function scoreNumber(n: number | null | undefined): string {
  */
 /** A lane key's name on the tag (MESITA-4517). */
 const LANE_NAMES: Record<string, string> = {
-  catalogNearbyOrganic: "Home Nearby Organic",
-  catalogNearbyInorganic: "Home Nearby Inorganic",
-  catalogPopularOrganic: "Home Popular Organic",
-  catalogPopularInorganic: "Home Popular Inorganic",
-  catalogFamilyClose: "Home Family Organic",
-  catalogFamilyCloseInorganic: "Home Family Inorganic",
+  nearby: "Nearby",
+  popular: "Popular",
+  premier: "Premier",
 };
 
 function ScoreLabel({
@@ -77,7 +74,7 @@ function ScoreLabel({
       : ordinal(rank.shown)
     : null;
   const rows: Array<[string, string]> = [
-    ["Lane", (lane && LANE_NAMES[lane]) || (ad ? "Inorganic" : "Organic")],
+    ["Lane", (lane && LANE_NAMES[lane]) || (ad ? "Premier" : "Organic")],
     // Popularity = Google × the Foursquare boost (MESITA-4515, MESITA-4517).
     // The row shows only our boost, not Foursquare's raw 0–1 score (Pato,
     // MESITA-4692: "show boost implicit").

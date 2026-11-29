@@ -64,8 +64,8 @@
 // Migration 20261028233000 strips them from the stored row.
 
 //
-// DISCOVERY RANKING v2 (MESITA-4454): `params.recipes` (sixteen Catalog rows plus the Map's two since MESITA-4548, one per
-// screen · mode · lane) and `params.mix` (per-mode Temperature, ad floor,
+// DISCOVERY RANKING v2 (MESITA-4454): `params.recipes` (five lanes since
+// MESITA-5162: Nearby · Popular · Premier · Pay · Prepay) and `params.mix` (per-mode Temperature, ad floor,
 // ad cadence) are what the Map, the Catalog and Chat read now. Seeded by
 // migration 20261119060000; a missing key reads its default. The keys they
 // replace (`params.proximity`, `params.popularity.root` and `.starsPower`,
@@ -142,23 +142,12 @@ export type SignalParams = {
   mix: MixParams;
 };
 
-/** The twelve lanes (MESITA-5030). Home is Nearby, Popular and Family, each
- *  one organic lane and one inorganic lane. Map Nearby is Map Popular.
- *  Pay and Prepay are one lane each. Local Favorites is gone. */
-export const RECIPE_ROWS = [
-  "catalogNearbyOrganic",
-  "catalogNearbyInorganic",
-  "catalogPopularOrganic",
-  "catalogPopularInorganic",
-  "catalogFamilyClose",
-  "catalogFamilyCloseInorganic",
-  "mapOrganic",
-  "mapInorganic",
-  "mapFamilyOrganic",
-  "mapFamilyInorganic",
-  "pay",
-  "prepay",
-] as const;
+/** The lanes (MESITA-5162, Pato 2026-11-29): Nearby and Popular are the
+ *  organic lanes, Premier the one inorganic lane every feed draws its ad
+ *  slots from. Pay and Prepay are one lane each. The twelve rows before
+ *  them (`catalogNearbyOrganic` … `mapFamilyInorganic`) are dropped by
+ *  migration 20261129080000 and by the next save. */
+export const RECIPE_ROWS = ["nearby", "popular", "premier", "pay", "prepay"] as const;
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
@@ -175,38 +164,30 @@ export type MixParams = {
   growthWeightCap: number;
 };
 
-/** An organic lane locks Premier exponent at 0. Pay and Prepay are neither.
- *  Home Family Organic keeps the key `catalogFamilyClose`. */
-export const isOrganicRow = (row: RecipeRow) =>
-  row.endsWith("Organic") || row === "catalogFamilyClose";
+/** An organic lane locks Premier exponent at 0. Premier, Pay and Prepay
+ *  are not organic. */
+export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "popular";
 /** Home and Map keep Offers exponent at 0. Pay and Prepay edit it. */
 export const offersOpen = (row: RecipeRow) => row === "pay" || row === "prepay";
-export const isMapRow = (row: RecipeRow) => row.startsWith("map");
 
-/** The recipe table (Pato, 2026-11-26). Foursquare factor is always 1.
- *  Home Family copies the old close lane. Map Family copies Map Popular.
- *  Pay and Prepay start mild on Premier and at Offers exponent 1. Every
- *  Inorganic row squares the plan factor (MESITA-5150: 1 · 4 · 9). */
+/** The recipe table (Pato, 2026-11-29). Foursquare factor is always 1.
+ *  Nearby is short (half at 500 m, exponent 4), Popular long (half at 5 km,
+ *  exponent 2), Premier long and steep with the plan factor squared
+ *  (1 · 4 · 9) and Google and Foursquare softened. Pay and Prepay are
+ *  unchanged. */
 export const DEFAULT_RECIPES: Recipes = {
-  catalogNearbyOrganic: { halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  catalogNearbyInorganic: { halfKm: 0.5, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
-  catalogPopularOrganic: { halfKm: 10, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  catalogPopularInorganic: { halfKm: 10, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
-  catalogFamilyClose: { halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  catalogFamilyCloseInorganic: { halfKm: 2, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
-  mapOrganic: { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  mapInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
-  mapFamilyOrganic: { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  mapFamilyInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
+  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
+  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
+  premier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
   prepay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
 };
 
-/** A Catalog lane's batch when a caller's row has none (MESITA-4517). */
+/** A lane's batch when a caller's row has none (MESITA-4517). */
 export const LANE_BATCH_DEFAULT = 10;
 export const LANE_BATCH_MIN = 1;
-/** 25: a Family weave (three lanes plus Inorganic) stays within one
- *  100-id fill. */
+/** 25: a Family weave (two lanes plus Premier) stays within one 100-id
+ *  fill. */
 export const LANE_BATCH_MAX = 25;
 
 export const DEFAULT_MIX: MixParams = {
@@ -787,35 +768,23 @@ function reportedParam(
   return Math.round(Math.min(b.max, Math.max(b.min, n)) * factor) / factor;
 }
 
-/** A row saved under an older key. The one Family Inorganic row seeds Home
- *  Family Inorganic until a save writes the new key. */
-function legacyRow(row: RecipeRow, r: Record<string, unknown>): unknown {
-  if (row === "catalogFamilyCloseInorganic") return r.catalogFamilyInorganic;
-  if (row === "mapFamilyOrganic") return r.mapOrganic;
-  if (row === "mapFamilyInorganic") return r.mapInorganic;
-  return undefined;
-}
-
 /**
- * The recipe rows (MESITA-4454, MESITA-4517, MESITA-4548). A missing row or field reads the
- * recipe table. Map rows have no Proximity: their `halfKm` and
- * `distanceExp` are always null. A Catalog row's null distance number reads
- * its default and is reported (L-1). Every Organic row's Premier exponent is
- * 0 whatever is stored (C1): a plan never moves the organic list.
+ * The recipe rows (MESITA-4454, MESITA-4517, MESITA-5162). A missing row or
+ * field reads the recipe table; a retired row is dropped. A null distance
+ * number reads its default and is reported (L-1). Every organic row's
+ * Premier exponent is 0 whatever is stored (C1): a plan never moves the
+ * organic list. The Map leaves distance out at ranking time (`recipeFor`).
  */
 export function normalizeRecipes(raw: unknown, onClamp?: OnClamp): Recipes {
   const r = asRecord(raw);
   const out = {} as Recipes;
   for (const row of RECIPE_ROWS) {
-    const v = asRecord(r[row] !== undefined ? r[row] : legacyRow(row, r));
+    const v = asRecord(r[row]);
     const d = DEFAULT_RECIPES[row];
     const key = (f: string) => `params.recipes.${row}.${f}`;
-    const map = isMapRow(row);
     out[row] = {
-      halfKm: map ? null : reportedParam(v.halfKm, d.halfKm as number, RECIPE_BOUNDS.halfKm, key("halfKm"), onClamp),
-      distanceExp: map
-        ? null
-        : reportedParam(v.distanceExp, d.distanceExp as number, RECIPE_BOUNDS.distanceExp, key("distanceExp"), onClamp),
+      halfKm: reportedParam(v.halfKm, d.halfKm as number, RECIPE_BOUNDS.halfKm, key("halfKm"), onClamp),
+      distanceExp: reportedParam(v.distanceExp, d.distanceExp as number, RECIPE_BOUNDS.distanceExp, key("distanceExp"), onClamp),
       googleExp: reportedParam(v.googleExp, d.googleExp, RECIPE_BOUNDS.googleExp, key("googleExp"), onClamp),
       foursquareFactor: 1,
       foursquareExponent: reportedParam(
@@ -831,11 +800,7 @@ export function normalizeRecipes(raw: unknown, onClamp?: OnClamp): Recipes {
       offersExp: offersOpen(row)
         ? reportedParam(v.offersExp, d.offersExp, RECIPE_BOUNDS.offersExp, key("offersExp"), onClamp)
         : 0,
-      // Map lanes have a batch since MESITA-5151 (the Map feed weaves); a
-      // Map row stored before then holds null, which reads 10 silently.
-      batch: map && (v.batch === null || v.batch === undefined)
-        ? LANE_BATCH_DEFAULT
-        : reportedParam(v.batch, d.batch as number, RECIPE_BOUNDS.batch, key("batch"), onClamp),
+      batch: reportedParam(v.batch, d.batch as number, RECIPE_BOUNDS.batch, key("batch"), onClamp),
     };
   }
   return out;
@@ -984,25 +949,24 @@ export async function loadDiscoveryConfig(
   return (await loadDiscoveryConfigWithMeta(admin)).cfg;
 }
 
-/** The recipe row a screen, mode and lane read (M-f, MESITA-4454). `map`
- *  is the Map's pair (Popular and Family share it); no mode resolves to
- *  popular (the place screen's score). A cfg that predates the rows reads
- *  the recipe table. */
+/** The recipe row a screen, mode and lane read (M-f, MESITA-5162). Every
+ *  inorganic lane is Premier. Organic: Nearby reads Nearby; Popular, the
+ *  Map and no mode (the place screen's score) read Popular; Family (Chat,
+ *  a card with no lane) reads Nearby. The Map's recipes have no Proximity:
+ *  distance is its screen circle, never its score. */
 export function recipeFor(
   mode: RankMode | "map" | undefined,
   lane: "organic" | "inorganic",
   cfg: { params: Pick<SignalParams, "recipes"> | SignalParams },
 ): Recipe {
-  const m = mode ?? "popular";
-  const L = lane === "organic" ? "Organic" : "Inorganic";
-  // Family is one lane (MESITA-5030). Chat and a card with no lane read it.
-  // Map Nearby is Map Popular (`mapOrganic` / `mapInorganic`).
-  const row = (m === "map"
-    ? `map${L}`
-    : m === "family"
-    ? (lane === "organic" ? "catalogFamilyClose" : "catalogFamilyCloseInorganic")
-    : `catalog${m[0].toUpperCase()}${m.slice(1)}${L}`) as RecipeRow;
-  return recipeRow(row, cfg);
+  const row: RecipeRow = lane === "inorganic" ? "premier" : mode === "nearby" || mode === "family" ? "nearby" : "popular";
+  const r = recipeRow(row, cfg);
+  return mode === "map" ? withoutDistance(r) : r;
+}
+
+/** A recipe with Proximity left out (the Map, MESITA-5162). */
+export function withoutDistance(r: Recipe): Recipe {
+  return { ...r, halfKm: null, distanceExp: null };
 }
 
 /** One named row, or the recipe table's when a cfg predates it. */
@@ -1013,7 +977,7 @@ export function recipeRow(
   return cfg.params?.recipes?.[row] ?? DEFAULT_RECIPES[row];
 }
 
-/** A Catalog lane's batch: the row's, else 10 (MESITA-4517). */
+/** A lane's batch: the row's, else 10 (MESITA-4517). */
 export function laneBatch(recipe: Recipe): number {
   const b = recipe.batch;
   return typeof b === "number" && Number.isFinite(b) && b >= 1 ? Math.floor(b) : LANE_BATCH_DEFAULT;

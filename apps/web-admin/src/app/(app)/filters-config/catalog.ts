@@ -62,21 +62,8 @@ export const LANE_KEYS = RECIPE_KEYS.filter((k) => k !== "batch");
 /** The Feeds box's keys in each recipe row. */
 export const FEED_RECIPE_KEYS = ["batch"] as const;
 
-/** The twelve lanes (MESITA-5030). Mirrors RECIPE_ROWS in _shared/discovery-config.ts. */
-export const RECIPE_ROWS = [
-  "catalogNearbyOrganic",
-  "catalogNearbyInorganic",
-  "catalogPopularOrganic",
-  "catalogPopularInorganic",
-  "catalogFamilyClose",
-  "catalogFamilyCloseInorganic",
-  "mapOrganic",
-  "mapInorganic",
-  "mapFamilyOrganic",
-  "mapFamilyInorganic",
-  "pay",
-  "prepay",
-] as const;
+/** The lanes (MESITA-5162). Mirrors RECIPE_ROWS in _shared/discovery-config.ts. */
+export const RECIPE_ROWS = ["nearby", "popular", "premier", "pay", "prepay"] as const;
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
@@ -88,13 +75,11 @@ export type MixParams = {
   growthWeightCap: number;
 };
 
-/** An organic lane locks Premier exponent at 0. Pay and Prepay are neither.
- *  Home Family Organic keeps the key `catalogFamilyClose`. */
-export const isOrganicRow = (row: RecipeRow) =>
-  row.endsWith("Organic") || row === "catalogFamilyClose";
+/** An organic lane locks Premier exponent at 0. Premier, Pay and Prepay
+ *  are not organic. */
+export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "popular";
 /** Home and Map keep Offers exponent at 0. Pay and Prepay edit it. */
 export const offersOpen = (row: RecipeRow) => row === "pay" || row === "prepay";
-export const isMapRow = (row: RecipeRow) => row.startsWith("map");
 
 /**
  * The stored signal numbers (MESITA-3083): Proximity's half distance (km)
@@ -256,18 +241,11 @@ export const MIX_BOUNDS = {
   growthWeightCap: { min: GROWTH_WEIGHT_CAP_MIN, max: GROWTH_WEIGHT_CAP_MAX, decimals: 2 },
 } as const;
 
-/** The recipe table (Pato, 2026-11-26). Mirrors DEFAULT_RECIPES. */
+/** The recipe table (Pato, 2026-11-29). Mirrors DEFAULT_RECIPES. */
 export const DEFAULT_RECIPES: Recipes = {
-  catalogNearbyOrganic: { halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  catalogNearbyInorganic: { halfKm: 0.5, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
-  catalogPopularOrganic: { halfKm: 10, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  catalogPopularInorganic: { halfKm: 10, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
-  catalogFamilyClose: { halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  catalogFamilyCloseInorganic: { halfKm: 2, distanceExp: 2, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
-  mapOrganic: { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  mapInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
-  mapFamilyOrganic: { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  mapFamilyInorganic: { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 },
+  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
+  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
+  premier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
   prepay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
 };
@@ -433,34 +411,23 @@ function bounds(raw: unknown, fallback: number, b: { min: number; max: number; d
   return Math.round(v * factor) / factor;
 }
 
-/** A row saved under an older key. The one Family Inorganic row seeds Home
- *  Family Inorganic until a save writes the new key. */
-function legacyRow(row: RecipeRow, r: Record<string, unknown>): unknown {
-  if (row === "catalogFamilyCloseInorganic") return r.catalogFamilyInorganic;
-  if (row === "mapFamilyOrganic") return r.mapOrganic;
-  if (row === "mapFamilyInorganic") return r.mapInorganic;
-  return undefined;
-}
-
 /** The recipe rows. Mirrors `normalizeRecipes`: a missing row or field
- *  reads the table; Map rows have no distance numbers (null); every Organic
- *  row's Premier exponent is 0 whatever is stored (C1, L-1). */
+ *  reads the table; a retired row is dropped; every organic row's Premier
+ *  exponent is 0 whatever is stored (C1, L-1). */
 export function coerceRecipes(raw: unknown): Recipes {
   const r = asRecord(raw);
   const out = {} as Recipes;
   for (const row of RECIPE_ROWS) {
-    const v = asRecord(r[row] !== undefined ? r[row] : legacyRow(row, r));
+    const v = asRecord(r[row]);
     const d = DEFAULT_RECIPES[row];
-    const map = isMapRow(row);
     out[row] = {
-      halfKm: map ? null : bounds(v.halfKm, d.halfKm as number, RECIPE_BOUNDS.halfKm),
-      distanceExp: map ? null : bounds(v.distanceExp, d.distanceExp as number, RECIPE_BOUNDS.distanceExp),
+      halfKm: bounds(v.halfKm, d.halfKm as number, RECIPE_BOUNDS.halfKm),
+      distanceExp: bounds(v.distanceExp, d.distanceExp as number, RECIPE_BOUNDS.distanceExp),
       googleExp: bounds(v.googleExp, d.googleExp, RECIPE_BOUNDS.googleExp),
       foursquareFactor: 1,
       foursquareExponent: bounds(v.foursquareExponent, d.foursquareExponent, RECIPE_BOUNDS.foursquareExponent),
       premierExp: isOrganicRow(row) ? 0 : bounds(v.premierExp, d.premierExp, RECIPE_BOUNDS.premierExp),
       offersExp: offersOpen(row) ? bounds(v.offersExp, d.offersExp, RECIPE_BOUNDS.offersExp) : 0,
-      // A Map row stored before MESITA-5151 holds null: it reads the default.
       batch: bounds(v.batch, d.batch as number, RECIPE_BOUNDS.batch),
     };
   }

@@ -158,18 +158,17 @@ select is((pg_temp.lanes(null, null, array[]::text[]) ->> 'inorganic_total')::in
 select is(
   (select array_agg(k order by k) from public.app_config c,
           jsonb_object_keys(c.discovery_config #> '{params,recipes}') k where c.id = 1),
-  array['catalogFamilyInorganic', 'catalogFamilyOrganic', 'catalogNearbyInorganic', 'catalogNearbyOrganic',
-        'catalogPopularInorganic', 'catalogPopularOrganic', 'mapInorganic', 'mapOrganic'],
-  'the eight recipe rows are seeded');
+  array['nearby', 'popular', 'premier'],
+  'the three lanes replace the seeded rows (MESITA-5162)');
 
 select is(
   (select jsonb_build_array(
-            c.discovery_config #> '{params,recipes,catalogNearbyOrganic}',
-            c.discovery_config #> '{params,recipes,mapInorganic}')
+            c.discovery_config #> '{params,recipes,nearby}',
+            c.discovery_config #> '{params,recipes,premier}')
      from public.app_config c where c.id = 1),
-  '[{"halfKm": 0.1, "distanceExp": 4, "googleExp": 0.33, "premierExp": 0},
-    {"halfKm": null, "distanceExp": null, "googleExp": 0.17, "premierExp": 2}]'::jsonb,
-  'recipe rows carry the table values; map rows have no distance numbers; Inorganic squares the plan (MESITA-5150)');
+  '[{"halfKm": 0.5, "distanceExp": 4, "googleExp": 0.33, "foursquareFactor": 1, "foursquareExponent": 20, "premierExp": 0, "offersExp": 0, "batch": 10},
+    {"halfKm": 5, "distanceExp": 4, "googleExp": 0.17, "foursquareFactor": 1, "foursquareExponent": 0.5, "premierExp": 2, "offersExp": 0, "batch": 10}]'::jsonb,
+  'the lanes carry the table values; Premier squares the plan (MESITA-5150, MESITA-5162)');
 
 select is(
   (select c.discovery_config #> '{params,mix}' from public.app_config c where c.id = 1),
@@ -178,7 +177,7 @@ select is(
 
 select ok(
   (select public.jsonb_fill_absent(c.discovery_config, c.discovery_config) = c.discovery_config
-          and public.jsonb_fill_absent(c.discovery_config #- '{params,recipes,mapOrganic}', c.discovery_config)
+          and public.jsonb_fill_absent(c.discovery_config #- '{params,recipes,popular}', c.discovery_config)
               = c.discovery_config
           and public.jsonb_fill_absent(public.jsonb_fill_absent('{"params": {"x": 1}}'::jsonb, c.discovery_config),
                                        c.discovery_config)
@@ -187,10 +186,10 @@ select ok(
   'the seed fills what is absent and a second run changes nothing');
 
 select is(
-  (select jsonb_build_array(f #> '{mix,adEvery}', f #> '{recipes,catalogNearbyOrganic,halfKm}')
+  (select jsonb_build_array(f #> '{mix,adEvery}', f #> '{recipes,nearby,halfKm}')
      from (select public.jsonb_fill_absent(
                     jsonb_set(jsonb_set(c.discovery_config, '{params,mix,adEvery}', '3'),
-                              '{params,recipes,catalogNearbyOrganic,halfKm}', '0.7'),
+                              '{params,recipes,nearby,halfKm}', '0.7'),
                     c.discovery_config) #> '{params}' as f
              from public.app_config c where c.id = 1) s),
   '[3, 0.7]'::jsonb,
