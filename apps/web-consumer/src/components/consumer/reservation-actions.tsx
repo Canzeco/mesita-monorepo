@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { Screen } from "@/components/consumer/nav/Screen";
 import { PANEL_CLASS } from "@/components/shared/Panel";
-import { CalendarClock, Loader2, MapPin, XCircle } from "lucide-react";
+import { CalendarClock, CalendarPlus, Loader2, MapPin, XCircle } from "lucide-react";
 
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import {
@@ -23,6 +23,8 @@ import {
 import { toReservationItem } from "@/lib/reservations-adapter";
 import type { ReservationItem } from "@/lib/reservation-types";
 import { placeHref } from "@/lib/place-route";
+import { placeReservePath } from "@/lib/consumer-route-contract";
+import { stateMeta } from "@/lib/reservation-state";
 import { resolveSlot, weeklyHoursFrom } from "@/lib/reservation-slots";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
@@ -105,6 +107,25 @@ export function ReservationActions({
           Details, map, menu
         </span>
       </PushLink>
+
+      {/* BOOK AGAIN (MESITA-5215): a table that is over, cancelled or never
+          confirmed opens the place's Reserve page; the page had nothing to do
+          but View place. */}
+      {stateMeta(r.state).spent ? (
+        <PushLink
+          href={placeReservePath(r.projectId)}
+          className="hover:bg-muted flex items-center justify-between gap-3 px-4 py-3 transition"
+          data-book-again
+        >
+          <span className="flex items-center gap-3">
+            <span className="bg-muted text-foreground flex h-9 w-9 items-center justify-center rounded-full">
+              <CalendarPlus className="h-4 w-4" />
+            </span>
+            <span className="text-sm font-semibold">Book again</span>
+          </span>
+          <span className="text-muted-foreground text-xs">Pick a new time</span>
+        </PushLink>
+      ) : null}
 
       {canReschedule && (
         <PushLink

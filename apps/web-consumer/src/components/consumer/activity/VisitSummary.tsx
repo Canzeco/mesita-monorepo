@@ -185,6 +185,12 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   const tip = tab.cash_tip_cents + tab.card_tip_cents;
   const chosen = tab.credit_cents + cash + card;
   const total = chosen > 0 ? chosen : (tab.bill_cents ?? 0);
+  // THE RECEIPT ADDS UP (MESITA-5215): a bill paid for less than it was (the
+  // credits settle a discounted bill) wore no line for the difference, so the
+  // top said $210 and the Total $220. The read has no discount field: what
+  // the bill was, less what paid it, is what came off.
+  const billPaid = tab.credit_cents + tab.cash_bill_cents + tab.card_bill_cents;
+  const discount = paid && tab.bill_cents != null ? Math.max(0, tab.bill_cents - billPaid) : 0;
 
   // The newest part of each kind decides its method's state.
   const latest = (kind: string) => tab.parts.filter((p) => p.part === kind).at(-1);
@@ -194,7 +200,8 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   const state: [string, TicketTone] = paid
     ? guestTab && !tab.verified_at
       ? ["Paid · waiting for the waiter's signature", "ink"]
-      : [tab.paid_at ? `Paid · ${clockTime(tab.paid_at)}` : "Paid", "green"]
+      : // The date and time are written once, under the place (MESITA-5215).
+        ["Paid", "green"]
     : tab.status === "expired"
       ? ["Expired · nothing was paid", "grey"]
       : tab.status === "cancelled"
@@ -306,7 +313,8 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
     <TicketPage data-visit-summary>
       <TicketHero
         marks={<PlaceMark photo={photo} kind="visit" />}
-        headline={tab.bill_cents == null && chosen === 0 ? "No bill" : m(total)}
+        // What the meal came to, the number its row in the list says.
+        headline={tab.bill_cents == null && chosen === 0 ? "No bill" : m(tab.bill_cents != null ? tab.bill_cents + tip : total)}
         state={state[0]}
         tone={state[1]}
         place={placeName}
@@ -319,26 +327,38 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
 
       {paid && back ? <BackSteps back={back} paid={total} m={m} /> : null}
 
-      {showReceipt ? (
-        <>
-          {tab.bill_cents != null ? (
-            <TicketPanel title={unpaid ? "The bill" : "Receipt"}>
-              <TicketLine label="Bill" value={m(tab.bill_cents)} />
-              <TicketLine
-                label="Tip"
-                sub={suggested > 0 && suggested !== tip ? `The waiter suggested ${m(suggested)}` : null}
-                value={tip > 0 ? m(tip) : chosen > 0 ? "No tip" : suggested > 0 ? `${m(suggested)} suggested` : "—"}
-              />
-              <TicketLine label="Total" value={m(tab.bill_cents + tip)} strong />
-            </TicketPanel>
-          ) : null}
-          {!unpaid ? (
-            <TicketPanel title="Paid with">
-              {methods.length > 0 ? methods : <TicketLine label="No payment method chosen yet" />}
-            </TicketPanel>
-          ) : null}
-        </>
-      ) : null}
+      {/* ONE RECEIPT (MESITA-5215, Pato 2026-11-29: "better design those ugly
+          ass tickets"): the bill, what came off, what was paid and how, and
+          the details at its foot, in one box. "Receipt", "Paid with" and
+          "Details" were three. */}
+      <TicketPanel title={unpaid ? "The bill" : "Receipt"}>
+        {showReceipt && tab.bill_cents != null ? (
+          <>
+            <TicketLine label="Bill" value={m(tab.bill_cents)} />
+            <TicketLine
+              label="Tip"
+              sub={suggested > 0 && suggested !== tip ? `The waiter suggested ${m(suggested)}` : null}
+              value={tip > 0 ? m(tip) : chosen > 0 ? "No tip" : suggested > 0 ? `${m(suggested)} suggested` : "—"}
+            />
+            <TicketLine label="Total" value={m(tab.bill_cents + tip)} strong />
+            {discount > 0 ? (
+              <>
+                <TicketLine label="Discount" value={`−${m(discount)}`} />
+                <TicketLine label="You paid" value={m(total)} strong />
+              </>
+            ) : null}
+          </>
+        ) : null}
+        {showReceipt && !unpaid ? (methods.length > 0 ? methods : <TicketLine label="No payment method chosen yet" />) : null}
+        {tab.bill_cents != null && typedBy && typedBy !== tab.waiter_name ? <TicketLine label="Bill typed by" value={typedBy} /> : null}
+        {tab.waiter_name ? <TicketLine label="Waiter" value={tab.waiter_name} /> : null}
+        {tab.ticket ? <TicketLine label="Ticket" value={`#${tab.ticket}`} /> : null}
+        <TicketLine
+          label="Visit number"
+          value={tab.tab_id.slice(0, 8).toUpperCase()}
+          trailing={<CopyVisitId id={tab.tab_id} />}
+        />
+      </TicketPanel>
 
       {tab.table ? (
         <TicketPanel title="Split with friends">
@@ -353,22 +373,10 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
         </TicketPanel>
       ) : null}
 
-      <TicketPanel title="Details">
-        {tab.bill_cents != null && typedBy ? <TicketLine label="Bill typed by" value={typedBy} /> : null}
-        {tab.waiter_name ? <TicketLine label="Waiter" value={tab.waiter_name} /> : null}
-        {tab.ticket ? <TicketLine label="Ticket" value={`#${tab.ticket}`} /> : null}
-        <TicketLine
-          label="Visit number"
-          value={tab.tab_id.slice(0, 8).toUpperCase()}
-          trailing={<CopyVisitId id={tab.tab_id} />}
-        />
-      </TicketPanel>
       <TimelinePanel steps={events.map(([at, label, value]) => ({ label, when: when(at), value }))} />
 
-      <TicketActions
-        primary={{ label: "Pay Bill", href: payCodePath(tab.place.id), pay: true }}
-        secondary={{ label: "Open the place", href: placePath(tab.place.id) }}
-      />
+      {/* One action (MESITA-5215): the place is the link under the photo. */}
+      <TicketActions primary={{ label: "Pay Bill", href: payCodePath(tab.place.id), pay: true }} />
     </TicketPage>
   );
 }

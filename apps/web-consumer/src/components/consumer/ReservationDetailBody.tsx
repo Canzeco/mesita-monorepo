@@ -144,9 +144,12 @@ export function ReservationDetailBody({
 
   return (
     <div className="flex flex-col gap-4 px-5 pt-5 pb-8">
-      {/* Modular (MESITA-4115, Pato: "remember modular design ... inside
-          boxes"): the ticket, its progress and its actions are three panels. */}
-      <section className={cn(PANEL_CLASS, "p-4")}>
+      {/* ONE TICKET BOX (MESITA-5215, Pato 2026-11-29: "a bit better design
+          here too. more modular"): the header, the progress while the table
+          is still on its way, and the reference at its foot, in one panel;
+          a finished one drops the stepper (four full bars said nothing). The
+          ticket and its progress were two panels (MESITA-4115). */}
+      <section className={cn(PANEL_CLASS, "flex flex-col gap-4 p-4")}>
         <TicketHeader
           kind="reservation"
           photo={r.placePhoto}
@@ -158,25 +161,22 @@ export function ReservationDetailBody({
           tone={r.state === "confirmed" ? "green" : meta.spent ? "grey" : "ink"}
           dim={meta.spent}
         />
-      </section>
-
-      {reference || RESERVATION_FLOW.includes(r.state) ? (
-        <section className={cn(PANEL_CLASS, "flex flex-col gap-3 p-4")}>
-          {reference ? (
-            <button
-              type="button"
-              onClick={() => void copyReference()}
-              aria-label={`Copy reference ${reference}`}
-              className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 self-start text-sm tabular-nums transition"
-            >
-              Reference {reference}
+        {RESERVATION_FLOW.includes(r.state) && !meta.spent ? <LifecycleStepper state={r.state} /> : null}
+        {reference ? (
+          <button
+            type="button"
+            onClick={() => void copyReference()}
+            aria-label={`Copy reference ${reference}`}
+            className="border-border text-muted-foreground hover:text-foreground -mx-4 -mb-4 flex min-h-11 items-center justify-between gap-3 border-t px-4 text-sm tabular-nums transition"
+          >
+            <span>Reference</span>
+            <span className="text-foreground flex items-center gap-1.5">
+              {reference}
               <Copy className="h-3.5 w-3.5" aria-hidden />
-            </button>
-          ) : null}
-
-          <LifecycleStepper state={r.state} />
-        </section>
-      ) : null}
+            </span>
+          </button>
+        ) : null}
+      </section>
 
       {banner && (
         <p

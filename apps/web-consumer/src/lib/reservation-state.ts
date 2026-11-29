@@ -72,7 +72,9 @@ const RESERVATION_STATE_META: Record<
     banner: null,
   },
   failed: {
-    label: "Not booked",
+    // "Not confirmed" (MESITA-5215): the place never said yes; "Not booked"
+    // read like the guest's own doing.
+    label: "Not confirmed",
     pillClass: "border-border bg-muted text-foreground",
     Icon: CircleSlash,
     iconClass: "text-muted-foreground",

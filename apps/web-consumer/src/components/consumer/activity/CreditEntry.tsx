@@ -311,77 +311,77 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
             PAID NOW, BONUS IN 3 HOURS (Pato, 2026-11-28, MESITA-5145): what
             was paid is "Ready now"; the bonus "lands at 18:40", then
             "landed". "Pay · Wait 3 hours · Get Bonus" before. */}
-        {bought && bonus && !refund ? (
+        {/* THE PREPAY'S STEPS (MESITA-4717, MESITA-4747), ONLY WHILE SOMETHING
+            IS STILL LANDING (MESITA-5215, Pato 2026-11-29: "better design those
+            ugly ass tickets"): once the bonus landed the receipt says it all,
+            and the steps only said it twice. PAID NOW, BONUS IN 3 HOURS (Pato,
+            2026-11-28, MESITA-5145): what was paid is "Ready now"; the bonus
+            "lands at 18:40". */}
+        {bought && bonus && !refund && (e.pending || bonus.pending) ? (
           <VoucherSteps
             steps={[
               { key: "pay", Icon: BadgeDollarSign, title: "Ready now", amount: m(amount), state: e.pending ? "current" : "done" },
               {
                 key: "wait",
                 Icon: Clock3,
-                title: bonus.pending && bonus.available_at ? `Bonus lands at ${placeClock(bonus.available_at)}` : bonus.pending ? "Bonus in 3 hours" : "Bonus landed",
-                sub: bonus.pending && bonus.available_at ? readyIn(Date.parse(bonus.available_at), now) : null,
-                state: e.pending || bonus.pending ? "current" : "done",
+                title: bonus.available_at ? `Bonus lands at ${placeClock(bonus.available_at)}` : "Bonus in 3 hours",
+                sub: bonus.available_at ? readyIn(Date.parse(bonus.available_at), now) : null,
+                state: "current",
               },
               {
                 key: "receive",
                 Icon: Gift,
                 title: "Bonus",
                 amount: `+${m(bonus.amount_cents)}`,
-                amountTone: e.pending || bonus.pending ? undefined : "green",
-                state: e.pending || bonus.pending ? undefined : "done",
+                state: undefined,
               },
             ]}
           />
         ) : null}
 
-        {received || given ? null : bought ? (
-          <TicketPanel title="Your credit">
-            <TicketLine label="Bought" value={m(amount)} />
-            {bonus ? <TicketLine label="Bonus" value={`+${m(bonus.amount_cents)}`} /> : null}
-            {bonus ? (
-              <TicketLine label="Total credit" value={m(amount + bonus.amount_cents)} strong />
+        {/* ONE RECEIPT (MESITA-5215): what it was, what it came to, the
+            refund, the purchase number and the balance at its foot, in one
+            box. "Your credit", "Refund", "At <place>" and "Purchase" were four
+            boxes, the balance written twice. */}
+        {received || given ? null : (
+          <TicketPanel title="Receipt">
+            {bought ? (
+              <>
+                <TicketLine label="Paid" value={m(amount)} />
+                {bonus ? <TicketLine label="Bonus" value={`+${m(bonus.amount_cents)}`} /> : null}
+                {bonus ? <TicketLine label="Total credit" value={m(amount + bonus.amount_cents)} strong /> : null}
+              </>
+            ) : (
+              <TicketLine label="Type" value={entryLabel(e)} />
+            )}
+            {refund ? (
+              <TicketLine
+                label="Refund ticket"
+                sub={when(refund.at)}
+                value={m(refund.refunded_cents ?? Math.abs(refund.amount_cents))}
+                href={creditEntryPath(placeId, refund)}
+              />
             ) : null}
-          </TicketPanel>
-        ) : (
-          <TicketPanel title="Details">
-            <TicketLine label="Type" value={entryLabel(e)} />
+            {e.purchase_id ? (
+              <TicketLine
+                label="Purchase number"
+                value={e.purchase_id.slice(0, 8).toUpperCase()}
+                trailing={<CopyPurchaseId id={e.purchase_id} />}
+              />
+            ) : null}
+            <TicketLine
+              label={`Your balance at ${place}`}
+              sub={b.pending_cents > 0 ? `+${m(b.pending_cents)} still landing` : null}
+              value={m(b.spendable_cents)}
+            />
           </TicketPanel>
         )}
-
-        {refund ? (
-          <TicketPanel title="Refund">
-            <TicketLine
-              label="Refund ticket"
-              sub={when(refund.at)}
-              value={m(refund.refunded_cents ?? Math.abs(refund.amount_cents))}
-              href={creditEntryPath(placeId, refund)}
-            />
-          </TicketPanel>
-        ) : null}
-
-        <TicketPanel title={`At ${place}`}>
-          <TicketLine label="Available" value={m(b.available_cents)} />
-          {b.pending_cents > 0 ? <TicketLine label="Pending" value={m(b.pending_cents)} /> : null}
-          <TicketLine label="You can spend now" value={m(b.spendable_cents)} strong />
-        </TicketPanel>
-
-        {e.purchase_id ? (
-          <TicketPanel title="Purchase">
-            <TicketLine
-              label="Purchase number"
-              value={e.purchase_id.slice(0, 8).toUpperCase()}
-              trailing={<CopyPurchaseId id={e.purchase_id} />}
-            />
-          </TicketPanel>
-        ) : null}
 
         {given ? (
           <TicketActions primary={loyaltyCard} />
         ) : b.spendable_cents > 0 ? (
-          <TicketActions
-            primary={{ label: "Pay Bill", href: payCodePath(placeId), pay: true }}
-            secondary={received ? undefined : loyaltyCard}
-          />
+          // One action (MESITA-5215): Back already returns to the card.
+          <TicketActions primary={{ label: "Pay Bill", href: payCodePath(placeId), pay: true }} />
         ) : (
           <Link
             href={loyaltyCard.href}

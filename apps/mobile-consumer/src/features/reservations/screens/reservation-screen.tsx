@@ -96,7 +96,7 @@ function stateLabel(state: string, when: string, now: number): string {
   if (state === "passed" || (live && Number.isFinite(at) && at < now)) return "Passed";
   if (state === "confirmed") return "Confirmed";
   if (state === "cancelled") return "Cancelled";
-  if (state === "declined" || state === "failed") return "Not booked";
+  if (state === "declined" || state === "failed") return "Not confirmed";
   return state ? state[0].toUpperCase() + state.slice(1) : "Reservation";
 }
 

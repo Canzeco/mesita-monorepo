@@ -27,7 +27,7 @@ import { Skeleton } from "@/components/shared/Skeleton";
 import { PANEL_CLASS, Panel } from "@/components/shared/Panel";
 import { KIND_WORD } from "@/lib/ticket-rows";
 import { timeAgo } from "@/lib/time-ago";
-import { KindBadge } from "./KindBadge";
+import { KindBadge, KindMark } from "./KindBadge";
 import { cn } from "@/lib/utils";
 
 export type StatusTone = "green" | "ink" | "grey";
@@ -75,6 +75,13 @@ export type ActivityItem = {
   plain?: boolean;
   /** Its kind: the badge on the photo and the name's first word. */
   kind?: TicketRowKind;
+  /** ONE PLACE'S ROW (MESITA-5215): on a place's Loyalty Card the row leads
+   *  with what it is: `title` ("Voucher", "Visit") where the place's name
+   *  stood, the kind's mark where its photo stood, and `sub` (the line
+   *  without the kind word) under it. */
+  scoped?: boolean;
+  title?: string;
+  sub?: string;
   /** What happened to the guest's credit (MESITA-4001): "+" came in (green),
    *  "−" went out; none for card or cash money. Drawn before `big`. */
   sign?: "+" | "−" | null;
@@ -126,10 +133,16 @@ export function ActivityRows({
 
 export function ActivityRow({ t }: { t: ActivityItem }) {
   const amount = t.money && t.sign ? `${t.sign}${t.big}` : t.big;
+  const scoped = !!t.scoped && !!t.kind;
+  const name = scoped ? (t.title ?? t.place) : t.place;
+  const line = scoped ? (t.sub ?? t.line) : t.line;
   const body = (
     <>
       {/* ROOMIER (Pato, 2026-11-23, MESITA-4816: "too compressed, if you need
           more space, is okay"): 48px marks, 16px around; 40 and 12 before. */}
+      {scoped ? (
+        <KindMark kind={t.kind!} dim={t.dim} />
+      ) : (
       <span className="relative h-12 w-12 shrink-0 self-start">
         {t.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -146,6 +159,7 @@ export function ActivityRow({ t }: { t: ActivityItem }) {
         )}
         {t.kind && !t.plain ? <KindBadge kind={t.kind} /> : null}
       </span>
+      )}
       <span className="min-w-0 flex-1">
         {t.label ? (
           <span className="block text-xs font-semibold text-green-700">
@@ -158,16 +172,16 @@ export function ActivityRow({ t }: { t: ActivityItem }) {
             t.dim && "text-muted-foreground",
           )}
         >
-          {t.place}
+          {name}
         </span>
         {!t.money && t.big ? (
           <span className="mt-1 block text-sm break-words tabular-nums">
             {t.big}
           </span>
         ) : null}
-        {t.line || (t.when && !t.plain) ? (
+        {line || (t.when && !t.plain) ? (
           <span className="text-muted-foreground mt-1 block text-sm break-words tabular-nums">
-            {[t.line, t.when && !t.plain ? timeAgo(t.when) : ""].filter(Boolean).join(" · ")}
+            {[line, t.when && !t.plain ? timeAgo(t.when) : ""].filter(Boolean).join(" · ")}
           </span>
         ) : null}
       </span>
@@ -192,7 +206,9 @@ export function ActivityRow({ t }: { t: ActivityItem }) {
           </span>
         ) : null}
       </span>
-      {t.href && !t.plain ? (
+      {/* Every row that opens wears the arrow (MESITA-5215: one row shape on
+          every tab); a visit hid it before (MESITA-4893). */}
+      {t.href ? (
         <ChevronRight
           className="text-muted-foreground/60 h-4 w-4 shrink-0 self-center"
           aria-hidden
@@ -212,7 +228,7 @@ export function ActivityRow({ t }: { t: ActivityItem }) {
           className={cn(cls, "hover:bg-muted/40 active:bg-muted/60 transition")}
           aria-label={[
             t.kind && KIND_WORD[t.kind],
-            t.place,
+            scoped ? line : t.place,
             t.status.label,
             t.money ? amount : t.big,
             t.line,
