@@ -13,6 +13,7 @@ import {
   dropBoughtOffers,
   isAdPlace,
   oftenSeen,
+  recentSeen,
   modePoolFor,
   rankModeForChip,
   readModePool,
@@ -144,12 +145,17 @@ describe("a paid voucher leaves Home at once (MESITA-4209)", () => {
   });
 });
 
-describe("seen memory (MESITA-4459)", () => {
-  it("sends a place only after it has been shown three times", () => {
+describe("seen memory (MESITA-4459, MESITA-5170)", () => {
+  it("old builds sent a place only after three showings", () => {
     let counts = bumpSeen({}, ["a"]);
     counts = bumpSeen(counts, ["a"]);
     expect(oftenSeen(counts)).toEqual([]);
     counts = bumpSeen(counts, ["a", "b"]);
     expect(oftenSeen(counts)).toEqual(["a"]);
+  });
+  it("a rank sends every place shown at least once, most recent first", () => {
+    let counts = bumpSeen({}, ["a", "b"]);
+    counts = bumpSeen(counts, ["c", "a"]);
+    expect(recentSeen(counts)).toEqual(["a", "c", "b"]);
   });
 });

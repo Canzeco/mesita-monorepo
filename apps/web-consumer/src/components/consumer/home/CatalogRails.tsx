@@ -72,7 +72,7 @@ import {
   modeKey,
   modePoolFor,
   noteHomeSeen,
-  oftenSeenIds,
+  seenForRank,
   rankModeForChip,
   readModePool,
   seedFor,
@@ -405,10 +405,11 @@ export function CatalogRails() {
           rankMode,
           shuffleSeed: rec.seed,
           seedPoint: rec.point,
-          seen: oftenSeenIds(),
+          seen: seenForRank(mode, rec.seed),
+          seenV: 2,
         });
         if (cancelled) return;
-        noteHomeSeen(next.order.slice(0, next.pageSize ?? next.places.length));
+        noteHomeSeen(mode, rec.seed, next.order);
         // A new config drops every mode's list and seed (DX-b).
         acceptRank(guest, mode, rec, next, next.updatedAt);
         setFetchError(null);

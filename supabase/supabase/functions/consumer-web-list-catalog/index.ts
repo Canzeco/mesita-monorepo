@@ -29,15 +29,17 @@
 // lane gives its `batch` per weave; a weave interleaves the lanes and puts
 // one ad after every `params.mix.adEvery` organic places (0 = no ads; a
 // place appears once), weaves repeating until the lanes run out. The first
-// weave is the page and is shuffled by the mode's `params.mix.temperature`
-// with the guest's seed, keyed per place; the
-// tail keeps its exact order. A place with 0 reviews or no stars ranks last.
+// weave is the page. EVERY weave is shuffled by the mode's
+// `params.mix.temperature` with the guest's seed, keyed per place, ad slots
+// fixed; the first-screen pool puts places this guest has not been shown
+// first (MESITA-5170, `shuffleWeaves`). The server stores no order: a reload
+// is a new seed. A place with 0 reviews or no stars ranks last.
 // RETIRED, UNREAD (kept in the row until a follow-up migration deletes
 // them): `params.proximity`, `params.popularity.root`,
 // `params.popularity.starsPower`, `params.shuffle.temperature`.
 //
 // Request: POST { lat?, lng?, familyKeys?, rankMode?, shuffleSeed?,
-//   seedLat?, seedLng?, fill?, adIds? }   (any request without
+//   seedLat?, seedLng?, seen?, seenV?, fill?, adIds? }   (any request without
 //   `fill` is a rank)
 //   rankMode     "nearby" | "popular" | "family"; absent → familyKeys ?
 //                family : popular. Anything else = 400 `rank_mode_invalid`
@@ -48,6 +50,10 @@
 //                `shuffle_seed_invalid`.
 //   seedLat/Lng  the point the seed was made at (sent until the guest moves
 //                300 m): when a valid pair, it is the point that ranks.
+//   seen         up to 40 place ids. With `seenV: 2` (MESITA-5170): ids this
+//                guest has been shown at least once; they go after unseen
+//                places in the first-screen pool. Without it (older builds):
+//                ids shown 3+ times, sunk to the end of the first page.
 //   lat/lng      a POINT; required for a rank (MESITA-4542). A fill without
 //                one scores with Proximity 1.
 //   familyKeys   the family row's families (MESITA-2438); absent = every one.
@@ -62,7 +68,7 @@
 // Rank response: { ok, location: { kind }, rankMode, pageSize, total, order,
 //   adIds, lanes: true, preShuffle, seed, updatedAt, showScores, places: [... { area,
 //   ad? }], summary }.
-//   order       every ranked id: the shuffled first page, then the merged tail
+//   order       every ranked id, each weave shuffled (ad slots fixed)
 //   adIds       ids sitting in ad slots, across the whole order
 //   laneOf      id → the recipe row it was woven from (MESITA-4517); a fill
 //               sends its ids' entries back so each card scores by its lane
@@ -135,15 +141,18 @@ type Body = {
   fill?: unknown;
   /** nearby | popular | family (MESITA-4454). */
   rankMode?: unknown;
-  /** The first-page shuffle's seed, uint32 (MESITA-4454). */
+  /** The shuffle's seed, uint32, one per reload (MESITA-4454, MESITA-5170). */
   shuffleSeed?: unknown;
   /** The point the seed was made at (MESITA-4454, M-a). */
   seedLat?: unknown;
   seedLng?: unknown;
   /** With `fill`: the rank's ad-slot ids (MESITA-4454, M-c). */
   adIds?: unknown;
-  /** Place ids Home has already shown 3+ times (MESITA-4459). */
+  /** Place ids Home has already shown (MESITA-4459; 3+ times unless
+   *  `seenV` is 2, then at least once, MESITA-5170). */
   seen?: unknown;
+  /** 2 = `seen` means "shown at least once" (MESITA-5170). */
+  seenV?: unknown;
   /** With `fill`: id → the lane the rank wove it from (MESITA-4517). */
   laneOf?: unknown;
 };
@@ -319,6 +328,7 @@ serveJson("consumer-web-list-catalog", async (req) => {
     return json({ ok: true, rankMode, places: fillPlaces, summary: filled.summary });
   }
 
+  const seenV2 = body.seenV === 2;
   let pool: Awaited<ReturnType<typeof selectCatalogPool<PoolRow>>>;
   try {
     pool = await selectCatalogPool<PoolRow>({
@@ -335,6 +345,8 @@ serveJson("consumer-web-list-catalog", async (req) => {
       wire: wirePlaces,
       mode: rankMode,
       seed: seeded.seed,
+      // MESITA-5170: a `seenV: 2` list orders the first-screen pool.
+      ...(seenV2 ? { seen: readSeen(body.seen) } : {}),
     });
   } catch (err) {
     if (!(err instanceof CatalogReadError)) throw err;
@@ -344,7 +356,9 @@ serveJson("consumer-web-list-catalog", async (req) => {
   // The tile's voucher line (MESITA-3312), two reads for the page; every
   // offer the place sells, whoever looks (MESITA-4292).
   const page = pool.summary.pageSize ?? pool.places.length;
-  const order = demoteSeen(pool.order, readSeen(body.seen), page);
+  // Older builds (no `seenV: 2`): sink ids shown 3+ times on page 1. A
+  // `seenV: 2` list already ordered the pool, so nothing is demoted twice.
+  const order = seenV2 ? pool.order : demoteSeen(pool.order, readSeen(body.seen), page);
   const byId = new Map(pool.places.map((p) => [p.id, p]));
   const shown = [];
   for (const id of order.slice(0, page)) {
@@ -371,6 +385,8 @@ serveJson("consumer-web-list-catalog", async (req) => {
     weaves: pool.weaves.slice(0, 5),
     seed: seeded.seed,
     seedSent: seeded.sent,
+    seenV2,
+    seenSent: readSeen(body.seen).length,
     preShuffle: pool.preShuffle,
     updatedAt: loaded.updatedAt,
     ...areaPoolLogFields(pool.places),

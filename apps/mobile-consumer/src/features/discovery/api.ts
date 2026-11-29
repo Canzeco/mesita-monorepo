@@ -142,7 +142,8 @@ export const rankSchema = z.object({
   adIds: ids,
   laneOf: z.record(z.string(), z.string()).catch({}),
   places: z.array(placeSchema),
-  /** The rank before the first page's shuffle, for the score label. */
+  /** Each page-1 id's rank before the shuffle, for the score label (it can
+   *  exceed the page size: the first screen draws from deeper weaves). */
   preShuffle: z.record(z.string(), z.number()).catch({}),
   /** Discovery's Score overlay switch (MESITA-4757); absent is on, as on the web. */
   showScores: z.boolean().optional().catch(undefined),
@@ -156,9 +157,27 @@ const ask = (point: Point, question: Question) => ({
   ...(question.familyKeys.length > 0 ? { familyKeys: question.familyKeys } : {}),
 });
 
-/** A read: ranks every place from a point; the first page comes with cards. */
-export function rankCatalog(point: Point, question: Question, signal?: AbortSignal): Promise<CatalogRank> {
-  return callEdge("consumer-web-list-catalog", ask(point, question), rankSchema, { signal });
+/** What a rank holds for one reload (MESITA-5170, `reload.ts`). */
+export type RankEntry = { seed: number; seen: readonly string[]; point: Point };
+
+/** A read: ranks every place from a point; the first page comes with cards.
+ *  The reload's seed, its point and its seen list ride along, so every rank
+ *  of one reload returns the same order (MESITA-5170). */
+export function rankCatalog(
+  point: Point,
+  question: Question,
+  entry: RankEntry,
+  signal?: AbortSignal,
+): Promise<CatalogRank> {
+  const body = {
+    ...ask(point, question),
+    shuffleSeed: entry.seed,
+    seedLat: entry.point.lat,
+    seedLng: entry.point.lng,
+    ...(entry.seen.length > 0 ? { seen: [...entry.seen] } : {}),
+    seenV: 2,
+  };
+  return callEdge("consumer-web-list-catalog", body, rankSchema, { signal });
 }
 
 /** A read: the cards of ranked ids, in that order. Nothing is ranked again. */

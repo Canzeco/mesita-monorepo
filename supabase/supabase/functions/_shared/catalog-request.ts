@@ -1,5 +1,5 @@
 // The Catalog rank's request fields (MESITA-4454, DX-c, L-4): which question
-// Home asks (`rankMode`), the first-page shuffle's seed (`shuffleSeed`) and
+// Home asks (`rankMode`), the shuffle's seed (`shuffleSeed`, one per reload) and
 // the point the seed was made at (`seedLat` / `seedLng`, M-a). Pure, so the
 // EF validates before any read and the tests pin the 400s.
 

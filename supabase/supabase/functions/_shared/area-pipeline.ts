@@ -14,9 +14,11 @@
 //   Catalog (Home)         (point or nothing, NO radius)
 //     `catalog_rank_lanes` ranks each organic lane with Premier in SQL for
 //     the guest's feed (Home Nearby · Home Popular · Home Family, whose
-//     Nearby and Popular alternate); `weaveLanes` weaves them, the first page
-//     is shuffled by the mode's Temperature (`cutAndShuffle`), and only that
-//     page's cards are read; the client pages the rest by id
+//     Nearby and Popular alternate); `weaveLanes` weaves them, every weave
+//     is shuffled by the mode's Temperature with ad slots fixed, places the
+//     guest has not been shown first (`shuffleWeaves`, MESITA-5170), and only
+//     the first weave's cards are read; the client pages the rest by id. The
+//     server stores no order: a reload is a new seed
 //
 // DISCOVERY RANKING v2 (MESITA-4454, MESITA-5030): every score is one formula
 // with a recipe row per lane (`recipeFor`, discovery-config.ts):
@@ -54,7 +56,7 @@ import {
   type LatLng,
   rankArea,
 } from "./area-score.ts";
-import { cutAndShuffle, type RankMode, weaveLanes } from "./pipeline-signals.ts";
+import { cutAtWeave, POOL_WEAVES, type RankMode, shuffleWeaves, weaveLanes } from "./pipeline-signals.ts";
 import { FEEDS, splitBatch } from "./discovery-feeds.ts";
 import {
   type DiscoveryConfig,
@@ -771,8 +773,9 @@ export type CatalogLaneStats = {
 export type CatalogPool = {
   places: AreaPoolPlace[];
   summary: CatalogRankSummary;
-  /** Ranked ids (MESITA-3057), the merged list: the shuffled first page,
-   *  then the exact merged tail, at most CATALOG_ORDER_CAP (MESITA-4462).
+  /** Ranked ids (MESITA-3057), the merged list, every weave shuffled (ad
+   *  slots fixed, MESITA-5170), at most CATALOG_ORDER_CAP (MESITA-4462), cut
+   *  on a weave boundary.
    *  Home fills cards by id. */
   order: string[];
   /** The Pro and Max ids in ad slots, across the whole `order` (M-6): the
@@ -780,7 +783,8 @@ export type CatalogPool = {
    *  (MESITA-5150) is only in `laneOf`, under its Inorganic row. */
   adIds: string[];
   /** id → its 1-based rank in the merged order before the shuffle, for the
-   *  first page's ids (M-c). */
+   *  first page's ids (M-c); it can exceed the page size, since the first
+   *  screen draws from deeper weaves (MESITA-5170). */
   preShuffle: Record<string, number>;
   lanes: CatalogLaneStats;
   /** id → the lane it was woven from (MESITA-4517). */
@@ -850,8 +854,8 @@ export async function weaveCatalog(
  * The Catalog pool (MESITA-2921, MESITA-3059, MESITA-4454): one SQL rank
  * per request, no row cap. For a mode, `catalog_rank_lanes` answers both
  * lane orders; `weaveLanes` weaves them by batch, one ad after every
- * `params.mix.adEvery` organic places; `cutAndShuffle` redraws the first page by the mode's
- * Temperature with the guest's `seed` (the tail keeps its exact order). Only
+ * `params.mix.adEvery` organic places; `shuffleWeaves` reshuffles every weave by the mode's
+ * Temperature with the guest's `seed`, ad slots fixed and unseen places first (MESITA-5170). Only
  * the first weave's cards are read, scored here from the same point with
  * the mode's rows (ad slots with the Inorganic row). Home fills the rest
  * with `selectCatalogFill`. A failed
@@ -867,8 +871,11 @@ export async function selectCatalogPool<T extends PoolRow>(
     location: AreaLocation;
     /** The guest's mode (absent = popular). */
     mode?: RankMode;
-    /** The first-page shuffle's seed, uint32. */
+    /** The shuffle's seed, uint32. */
     seed: number;
+    /** Places this guest has been shown (a `seenV: 2` request, MESITA-5170):
+     *  they go after unseen ones in the first-screen pool. */
+    seen?: readonly string[];
   },
 ): Promise<CatalogPool> {
   const mode: RankMode = deps.mode ?? "popular";
@@ -887,12 +894,33 @@ export async function selectCatalogPool<T extends PoolRow>(
     deps.families,
     mode,
   );
-  const weaves = woven.weaves;
   let laneOf = woven.laneOf as Record<string, RecipeRow>;
+  let adIds = woven.adIds;
+  // Cut at the cap on a weave boundary first (MESITA-5170), then shuffle:
+  // no weave is half-kept, whatever the seed.
+  const ranked = woven.order.length;
+  const capped = ranked > CATALOG_ORDER_CAP;
+  const cut = cutAtWeave(woven.order, woven.weaves, CATALOG_ORDER_CAP);
+  const weaves = cut.weaves;
+  if (capped) {
+    const keep = new Set(cut.order);
+    adIds = adIds.filter((id) => keep.has(id));
+    laneOf = Object.fromEntries(Object.entries(laneOf).filter(([id]) => keep.has(id)));
+  }
   // The page is the first weave (MESITA-4517).
   const page = weaves[0] ?? 0;
-  let order = cutAndShuffle(woven.order, page, mix.temperature[mode], deps.seed);
-  let adIds = woven.adIds;
+  // A new feed on every reload (MESITA-5170): every weave reshuffled, ad
+  // slots fixed, places this guest has not been shown first.
+  const adSlot = new Set(Object.entries(laneOf).filter(([, row]) => row === "premier").map(([id]) => id));
+  const order = shuffleWeaves({
+    order: cut.order,
+    weaves,
+    adSlot,
+    seen: new Set(deps.seen ?? []),
+    poolWeaves: POOL_WEAVES[mode],
+    temperature: mix.temperature[mode],
+    seed: deps.seed,
+  });
   const rankOf = new Map(woven.order.map((id, i) => [id, i + 1] as const));
   const preShuffle = Object.fromEntries(order.slice(0, page).map((id) => [id, rankOf.get(id) ?? 0]));
   const organicCount = organicLanes.reduce((n, l) => Math.max(n, l.ids.length), 0);
@@ -907,14 +935,6 @@ export async function selectCatalogPool<T extends PoolRow>(
     adsFirstPage: order.slice(0, page).filter((id) => ads.has(id)).length,
     byLane,
   };
-  const ranked = order.length;
-  const capped = ranked > CATALOG_ORDER_CAP;
-  if (capped) {
-    order = order.slice(0, CATALOG_ORDER_CAP);
-    const keep = new Set(order);
-    adIds = adIds.filter((id) => keep.has(id));
-    laneOf = Object.fromEntries(Object.entries(laneOf).filter(([id]) => keep.has(id)));
-  }
   const kept = order.slice(0, page);
   const filled = await selectCatalogFill({ ...deps, mode, adIds, laneOf, ids: kept, growth });
   return {

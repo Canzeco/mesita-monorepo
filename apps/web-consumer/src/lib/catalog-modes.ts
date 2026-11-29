@@ -4,8 +4,10 @@
 // pool (MESITA-4423 had Near read Top's).
 //
 //   SEED   one per page load and mode (C2, DX-a), in memory only: a reload
-//          draws a new feed (MESITA-4463, Pato: "if i reload, the feed must
-//          be generated again"). Within one load the shuffle holds when the
+//          draws a new feed (MESITA-4463, MESITA-5170, Pato: "after each new
+//          RELOAD, a new feed must be generated. don't keep the feed in the
+//          backend"). The server stores no order; every weave is reshuffled
+//          and places this guest has not been shown lead the first screen. Within one load the shuffle holds when the
 //          guest comes back to a mode. It is made at a point (M-a) and that
 //          point is sent (`seedLat` / `seedLng`) until the guest moves more
 //          than 300 m; then a new seed at the new point. GPS drift never
@@ -22,6 +24,14 @@
 // `subscribeModePools` with useSyncExternalStore.
 
 import type { AreaOrigin, AreaPool, Place } from "@/lib/api/places";
+import {
+  bumpSeen,
+  HOME_SEEN_KEY,
+  parseSeenCounts,
+  recentSeen,
+  SEEN_SHOWN,
+  type SeenCounts,
+} from "@mesita/place-profile/lib/home-seen";
 import { haversineKm } from "@/lib/utils";
 
 /** The three questions Home asks (Names: Nearby · Popular · Family). */
@@ -252,65 +262,47 @@ export function readRankAdIds(data: { lanes?: unknown; adIds?: unknown }): {
   return { adIds: [], refused: data.lanes === true };
 }
 
-/** A place shown this many times on Home sinks on the next rank (MESITA-4459). */
-export const SEEN_OFTEN = 3;
-const SEEN_STORE_CAP = 200;
-const SEEN_SEND_CAP = 40;
-const SEEN_KEY = "mesita.home-seen.v1";
+// ── Seen memory (MESITA-4459, MESITA-5170) ──────────────────────────────
+// The rules are shared with the phone (`@mesita/place-profile/lib/home-seen`).
+// The counts live in localStorage; each mode's seen list is read ONCE when its
+// seed is made and held with it, so a same-seed re-rank (a config change, a
+// dropped pool, a retry) sends the same list and returns the same page 1.
 
-/** Count one more showing. The oldest ids past the cap drop first. */
-export function bumpSeen(
-  prev: Readonly<Record<string, number>>,
-  ids: readonly string[],
-): Record<string, number> {
-  const next: Record<string, number> = { ...prev };
-  for (const id of ids) {
-    if (!id) continue;
-    next[id] = (next[id] ?? 0) + 1;
-  }
-  const keys = Object.keys(next);
-  if (keys.length > SEEN_STORE_CAP) {
-    for (const id of keys.slice(0, keys.length - SEEN_STORE_CAP)) delete next[id];
-  }
-  return next;
-}
+export { bumpSeen, oftenSeen, recentSeen, SEEN_OFTEN } from "@mesita/place-profile/lib/home-seen";
 
-/** The ids shown at least SEEN_OFTEN times, most-shown first, capped. */
-export function oftenSeen(counts: Readonly<Record<string, number>>): string[] {
-  return Object.entries(counts)
-    .filter(([, n]) => n >= SEEN_OFTEN)
-    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
-    .slice(0, SEEN_SEND_CAP)
-    .map(([id]) => id);
-}
-
-function readSeenCounts(): Record<string, number> {
+function readSeenCounts(): SeenCounts {
   if (typeof localStorage === "undefined") return {};
   try {
-    const raw = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}") as unknown;
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-    const out: Record<string, number> = {};
-    for (const [id, n] of Object.entries(raw)) {
-      if (typeof n === "number" && n > 0) out[id] = n;
-    }
-    return out;
+    return parseSeenCounts(JSON.parse(localStorage.getItem(HOME_SEEN_KEY) ?? "{}"));
   } catch {
     return {};
   }
 }
 
-/** Ids to send on the next Home rank. */
-export function oftenSeenIds(): string[] {
-  return oftenSeen(readSeenCounts());
+/** mode key → the seed its seen list was read for, the list, and whether
+ *  that seed's first page was counted. Memory only, like the seeds. */
+const seenHeld = new Map<string, { seed: number; ids: string[]; counted: boolean }>();
+
+/** The seen list to send with this mode's rank: read once per seed. */
+export function seenForRank(key: string, seed: number): string[] {
+  const held = seenHeld.get(key);
+  if (held && held.seed === seed) return held.ids;
+  const ids = recentSeen(readSeenCounts());
+  seenHeld.set(key, { seed, ids, counted: false });
+  return ids;
 }
 
-/** Remember the first page Home just painted. */
-export function noteHomeSeen(ids: readonly string[]): void {
+/** Count the first SEEN_SHOWN cards of page 1, once per seed. */
+export function noteHomeSeen(key: string, seed: number, order: readonly string[]): void {
+  const held = seenHeld.get(key);
+  if (held && held.seed === seed && held.counted) return;
+  if (held && held.seed === seed) held.counted = true;
+  const ids = order.slice(0, SEEN_SHOWN);
   if (typeof localStorage === "undefined" || ids.length === 0) return;
   try {
-    localStorage.setItem(SEEN_KEY, JSON.stringify(bumpSeen(readSeenCounts(), ids)));
+    localStorage.setItem(HOME_SEEN_KEY, JSON.stringify(bumpSeen(readSeenCounts(), ids)));
   } catch {
-    // A full store only costs the next page its variety.
+    // A full store only costs the next reload its new places.
   }
 }
 

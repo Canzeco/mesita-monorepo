@@ -343,8 +343,9 @@ export function HowRankedCard() {
         summary="How Home and Chat rank, in full"
         explanation={
           <p>
-            Home ranks every Mesita place for the guest&apos;s location in two lanes, weaves them, then
-            shuffles the first page a little. There is no radius: a far place is never cut, only lowered.
+            Home ranks every Mesita place for the guest&apos;s location in its lanes, weaves them, then
+            shuffles every batch, ads fixed, with places the guest hasn&apos;t seen first. The server
+            keeps no feed: each reload is a new one. There is no radius: a far place is never cut, only lowered.
           </p>
         }
       />
@@ -711,9 +712,12 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
             At 0 a feed is its organic lanes alone.
           </Meta>
           <Meta>
-            Home: the first weave is the first screen, shuffled by the feed&apos;s Temperature (0 keeps the
-            order; 1 is loose; 3 or more is near random). Every page load shuffles again, and so does
-            moving more than 300 m. The Map: the same weave, never shuffled; Most pins shown and Most marks
+            Home: every weave is reshuffled by the feed&apos;s Temperature on every reload, ad slots fixed.
+            0 = the same order · 0.1 keeps ranking order among places the guest hasn&apos;t seen · 0.5
+            mixes the top · 3+ ≈ random. Places this guest has already been shown move down either way;
+            the first screen draws from Nearby&apos;s first batch, Family&apos;s first two, Popular&apos;s
+            first three. A reload (a new page load on the web; a pull, a cold start or 30 minutes away on
+            the phone) and a move of more than 300 m make a new seed; the server keeps no feed. The Map: the same weave, never shuffled; Most pins shown and Most marks
             shown in the Map box cut it into pins and dots. Pay and Prepay are not feeds yet: nothing weaves
             them, so they have no row here.
           </Meta>

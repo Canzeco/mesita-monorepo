@@ -151,8 +151,8 @@ export const RECIPE_ROWS = ["nearby", "popular", "premier", "pay", "prepay"] as 
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
-/** `params.mix` (MESITA-4454). `temperature` per mode (the first-page
- *  shuffle; 0 = the merged order exactly); `adEvery`: one ad slot after every N organic
+/** `params.mix` (MESITA-4454). `temperature` per mode (every weave's
+ *  shuffle, MESITA-5170; 0 = the merged order exactly); `adEvery`: one ad slot after every N organic
  *  places, 0 = no ads (Catalog and Map). `growthWeightCap` is still loaded so
  *  an old save round-trips. Ranking ignores it: recent weight is fixed at
  *  0.20 + 0.60 × min(observedDays / 30, 1), capped at 80%. */

@@ -387,7 +387,8 @@ export type AreaPool = {
    *  with it; a fill never adds or removes one. Empty from an older EF, or
    *  refused from a two-lane answer that lacks it (M-d). */
   adIds: string[];
-  /** id → its 1-based merged rank before the first page's shuffle (M-c);
+  /** id → its 1-based merged rank before the shuffle, for page 1 (M-c; it
+   *  can exceed the page size, MESITA-5170);
    *  the temporary score label reads "#3 → 1st" from it (H1). */
   preShuffle: Record<string, number>;
   /** id → the lane the rank wove it from (MESITA-4517); each fill sends
@@ -430,8 +431,11 @@ export async function apiListAreaPool(
     rankMode?: RankMode;
     shuffleSeed?: number;
     seedPoint?: AreaOrigin | null;
-    /** Places Home has already shown often (MESITA-4459). */
+    /** Places Home has already shown (MESITA-4459; at least once with
+     *  `seenV: 2`, MESITA-5170). */
     seen?: readonly string[];
+    /** 2 = `seen` means "shown at least once" (MESITA-5170). */
+    seenV?: 2;
   } = {},
 ): Promise<AreaPool> {
   const seedPoint = opts.seedPoint ?? null;
@@ -453,6 +457,7 @@ export async function apiListAreaPool(
     ...(opts.rankMode ? { rankMode: opts.rankMode } : {}),
     ...(typeof opts.shuffleSeed === "number" ? { shuffleSeed: opts.shuffleSeed } : {}),
     ...(opts.seen && opts.seen.length > 0 ? { seen: [...opts.seen] } : {}),
+    ...(opts.seenV === 2 ? { seenV: 2 } : {}),
     ...(seedPoint ? { seedLat: seedPoint.lat, seedLng: seedPoint.lng } : {}),
     ...(familyKeys.length > 0 ? { familyKeys: [...familyKeys] } : {}),
     // The point only scores: the Catalog has no radius (MESITA-2909).
