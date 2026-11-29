@@ -51,6 +51,10 @@ import { usePayPlaces } from "./use-pay-places";
  *  own time counts in it), while the QR waits, then with a bill. */
 const TYPING_MS = 250;
 const LIVE_MS = 1000;
+/** A bill waiting on the handshake, for 30 s after it last changed (MESITA-5230,
+ *  Pato: "every 200ms"): the gap after each answer, one call at a time, so the
+ *  read's own ~300 ms sets the real pace. */
+const HANDSHAKE_MS = 200;
 const FAST_MS = 3000;
 const SLOW_MS = 5000;
 /** A new QR this long before the old one ends. */
@@ -254,7 +258,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       const started = Date.now();
       if (opened.current) return;
       if (document.visibilityState === "visible") await refresh();
-      if (alive.current && !opened.current) timer = setTimeout(() => void loop(), Date.now() - changedAt.current > 120_000 ? SLOW_MS : following.current ? (Date.now() - changedAt.current < 30_000 ? LIVE_MS : FAST_MS) : typingNow.current ? Math.max(TYPING_MS - (Date.now() - started), 0) : LIVE_MS);
+      if (alive.current && !opened.current) timer = setTimeout(() => void loop(), Date.now() - changedAt.current > 120_000 ? SLOW_MS : following.current ? (Date.now() - changedAt.current < 30_000 ? HANDSHAKE_MS : FAST_MS) : typingNow.current ? Math.max(TYPING_MS - (Date.now() - started), 0) : LIVE_MS);
     };
     timer = setTimeout(() => void loop(), LIVE_MS);
     const onVisible = () => {
@@ -476,7 +480,10 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // OVER.
   if (bill.state === "cancelled" || bill.state === "expired" || bill.state === "declined" || !q) {
     const words =
-      bill.state === "declined" ? "You declined this bill." : bill.state === "expired" ? "Time ran out on this bill." : "This bill was cancelled.";
+      bill.state === "declined" ? "You declined this bill." : bill.state === "expired" ? "Time ran out on this bill."
+        // MESITA-5230: a side that went quiet a minute mid-handshake ended it.
+        : bill.left_by === "waiter" ? "Your waiter left, so this bill ended." : bill.left_by === "guest" ? "You left this screen, so this bill ended."
+        : "This bill was cancelled.";
     return frame(
       bill.state === "declined" ? "Declined" : "Not paid",
       <PaySection className="flex flex-col items-center p-4 text-center">

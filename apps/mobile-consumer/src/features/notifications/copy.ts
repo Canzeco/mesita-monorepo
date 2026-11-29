@@ -48,6 +48,13 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
     const placeId = routeId(payload, "place_id");
     return { place, sentence: `· ${line}.`, view: placeId ? { placeId } : null };
   }
+  if (kind === "ticket_ended") {
+    // MESITA-5230: a pay handshake one side left.
+    const line = text(payload, "left") === "guest"
+      ? "Your ticket ended because you left before paying. Nothing was charged"
+      : "Your ticket ended because the waiter left before it was paid. Nothing was charged";
+    return { place, sentence: `· ${line}.`, view: null };
+  }
   const reservationId = routeId(payload, "reservation_id");
   return { place, sentence: outcome(text(payload, "outcome")), view: reservationId ? { reservationId } : null };
 }

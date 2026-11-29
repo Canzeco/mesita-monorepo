@@ -106,6 +106,7 @@ const billSchema = z
     attempt_id: z.string().nullish().catch(null),
     waiter_ready: z.boolean().optional().catch(undefined),
     took_cents: z.number().nullish().catch(null),
+    left_by: z.enum(["guest", "waiter"]).nullish().catch(null),
     place: z
       .object({
         id: z.string().nullish().catch(null),
@@ -127,6 +128,7 @@ const billSchema = z
       attemptId: bill.attempt_id ?? null,
       waiterReady: bill.waiter_ready === true,
       tookCents: bill.took_cents ?? null,
+      leftBy: bill.left_by ?? null,
       place: { id: bill.place.id ?? null, name: bill.place.name ?? null, photo: bill.place.photo_url ?? null },
       quote: bill.quote
         ? {

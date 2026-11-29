@@ -21,6 +21,8 @@ export type GuestBill = {
   attemptId: string | null;
   waiterReady: boolean;
   tookCents: number | null;
+  /** MESITA-5230: the side that left mid-handshake. */
+  leftBy: "guest" | "waiter" | null;
   place: { id: string | null; name: string | null; photo: string | null };
   quote: BillQuote | null;
 };

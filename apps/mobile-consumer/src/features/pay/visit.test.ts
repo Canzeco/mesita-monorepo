@@ -10,6 +10,7 @@ function bill(patch: Partial<GuestBill>): GuestBill {
     tipCents: 0,
     expiresAt: "2099-01-01T00:00:00Z",
     attemptId: null,
+    leftBy: null,
     waiterReady: false,
     tookCents: null,
     place: { id: "p", name: "Place", photo: null },

@@ -1,6 +1,7 @@
 // Supabase Edge Function — consumer-web-list-visits
 //
-// MESITA-3688: Activity › Visits. The signed-in guest's own tabs (Pay at the
+// MESITA-3688: Activity › Visits. The signed-in guest's own PAID tabs (MESITA-5230:
+// an unfinished ticket is never a visit) (Pay at the
 // table), newest first, in the money mode the wallet uses, so Visits and
 // Payments show the same world. Read-only. The work is _shared/list-visits.ts.
 //

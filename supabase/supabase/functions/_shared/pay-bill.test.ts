@@ -8,7 +8,7 @@ const att = { status: "due" as const, charging_at: null, end_reason: null, expir
 const bill: BillRow = {
   id: "b", consumer_id: "c", place_id: "p", livemode: false, currency: "mxn", status: "sent", version: 1,
   bill_cents: 50000, tip_cents: 5000, attempt_id: null, expires_at: later, updated_at: before,
-  received_version: null, took_cents: null,
+  received_version: null, took_cents: null, left_by: null,
   quote: {
     line: "welcome", credit_cents: 20000, outside_bill_cents: 30000,
     tip_cents: 5000, outside_cents: 35000, cashback_bps: 1000, cashback_cents: 3000,

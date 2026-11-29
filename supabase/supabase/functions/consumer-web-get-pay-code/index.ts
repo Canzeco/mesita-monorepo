@@ -15,6 +15,7 @@
 //             typing: { bill_cents, tip_cents, step } | null,
 //             closed: boolean (three wrong waiter codes ended the QR, MESITA-4898),
 //             server_time }
+//   bill.left_by (MESITA-5230): guest | waiter, the side that left mid-handshake.
 //   typing (MESITA-4883): what the waiter is typing now, before a bill is sent.
 //   401 sign_in
 
@@ -25,7 +26,7 @@ import { isUuid } from "../_shared/place-id.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
 import { readWalletPlaces } from "../_shared/wallet.ts";
 import { callTabRpc } from "../_shared/tab.ts";
-import { billState, guestBillView, hashPayCode, mintPayCode, readBill, readBillAttempt, readGuestActiveBill, readTyping } from "../_shared/pay-bill.ts";
+import { billState, guestBillView, hashPayCode, mintPayCode, readBill, readBillAttempt, readGuestActiveBill, readTyping, seeBill } from "../_shared/pay-bill.ts";
 
 serveJson("consumer-web-get-pay-code", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to pay" });
@@ -57,6 +58,11 @@ serveJson("consumer-web-get-pay-code", async (req) => {
       if (next && billState(next.bill, next.attempt, nowMs) !== "open") found = next;
     }
     found ??= await readGuestActiveBill(admin, user.id, paymentsLivemode(), nowMs);
+    // MESITA-5230: this poll is the guest being here; a waiter gone a minute ends it.
+    if (found && ["open", "sent", "accepted"].includes(billState(found.bill, found.attempt, nowMs))) {
+      const bill = await seeBill(admin, found.bill, "guest");
+      if (bill !== found.bill) found = { bill, attempt: await readBillAttempt(admin, bill) };
+    }
     let bill = null;
     if (found) {
       const placesRes = await readWalletPlaces(admin, [found.bill.place_id]);
