@@ -37,7 +37,7 @@ import { cn, errMsg } from "@/lib/utils";
 // It reads top to bottom (MESITA-3257, Pato picked the rows and every line): who
 // it's for, one spot for messages, one card with a row per plan in Business ›
 // the plans' names (Mesita Free, Pro, Max, MESITA-3329; the perk is Premier: visibility
-// and the red tag), the terms in small type, then the owner box. Buy and Now
+// and the yellow tag), the terms in small type, then the owner box. Buy and Now
 // share one slot, and a reason a plan can't be bought stays in that plan's
 // row. Every amount, date and refusal is the server's
 // (consumer-web-get-premier-refill); nothing here computes money. Premier is
@@ -75,7 +75,8 @@ const FACE_CLASS =
 /** One width for Buy and Now, so the column reads as one edge. */
 const SLOT_CLASS = "w-[76px] shrink-0";
 
-/** Each paid plan's Buy, by rank: Pro red, Max deep red (MESITA-5166). */
+/** Each paid plan's Buy, by rank: Pro gold, Max strong yellow, dark ink on
+ *  both (MESITA-5174; red until then, MESITA-5166). */
 const BUY_CLASS: Record<number, string> = {
   1: "bg-premier-strong text-premier-foreground",
   2: "bg-premier-deep text-premier-foreground",
@@ -154,7 +155,7 @@ export function BoostPane({
               "bg-premier-soft text-premier-soft-foreground flex items-center gap-2 text-sm",
             )}
           >
-            <PremierRosette className="h-4 w-4" decorative />
+            <PremierRosette className="h-4 w-4" fill="#141414" decorative />
             {line}
           </p>
         ))}
@@ -191,7 +192,7 @@ export function BoostPane({
                 <p className="font-semibold">{name}</p>
                 {/* Words alone (MESITA-3374): the face already wears the
                     rosette, so the line does not repeat it. */}
-                <p className="text-muted-foreground">{VISIBILITY[t.rank]}, Premier red tag</p>
+                <p className="text-muted-foreground">{VISIBILITY[t.rank]}, Premier yellow tag</p>
                 <p className="font-semibold tabular-nums">
                   {p ? (
                     `${usd(p.price_cents)} for one year`
@@ -227,8 +228,8 @@ export function BoostPane({
   );
 }
 
-/** A plan's face: a grey rocket for Free, the red seal on soft red for Pro,
- *  a white seal on solid red for Max (MESITA-5166). Decorative: the row's
+/** A plan's face: a grey rocket for Free, the tag's black seal on soft gold
+ *  for Pro and on the tag's gold for Max, its check gold (MESITA-5174). Decorative: the row's
  *  text says the level. */
 function PlanFace({ rank }: { rank: number }) {
   return (
@@ -244,7 +245,7 @@ function PlanFace({ rank }: { rank: number }) {
       {rank === 0 ? (
         <Rocket className="h-6 w-6" strokeWidth={1.75} />
       ) : rank === 1 ? (
-        <PremierRosette className="h-7 w-7" decorative />
+        <PremierRosette className="h-7 w-7" fill="#141414" decorative />
       ) : (
         <PremierRosette
           className="h-7 w-7"
