@@ -44,7 +44,6 @@ export {
   basketItems,
   readyClock,
   VouchersPane,
-  type OffersTab,
   voucherOffers,
   type VoucherOffer,
 } from "./components/place-detail/vouchers";

@@ -1,8 +1,8 @@
 "use client";
 
-import { type ComponentType, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Wallet, Clock, ArrowRight, Percent, Receipt as ReceiptIcon, ChevronDown, CircleCheck, CreditCard, Crown, Info, Lock, Minus, PartyPopper, Plus, QrCode, Ticket, X, type LucideIcon } from "lucide-react";
+import { Wallet, Clock, ArrowRight, ChevronDown, CircleCheck, CreditCard, Crown, Info, Lock, Minus, PartyPopper, Plus, QrCode, Ticket, X, type LucideIcon } from "lucide-react";
 import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
@@ -855,106 +855,10 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
   );
 }
 
-/** ADD · PAY (Pato, 2026-11-27, MESITA-5071: "Prepay" became Add; the
- *  `prepay` key and `?rewards=` values stay so old links open).
- *  TWO SUBPAGES, PREPAY · PAY (MESITA-4710; Post went with Stories,
- *  MESITA-4766): Prepay sells the vouchers, Pay is paying the bill here and
- *  the cashback it earns. What a guest earned stays on the Loyalty Card and
- *  Tickets. */
-// PREPAY · PAY (Pato, 2026-11-28, MESITA-5134): Post is gone, not Soon; the
-// tab says Prepay (MESITA-5087; the Pay page's tile says Prepay Credits).
-export type OffersTab = "prepay" | "pay";
-
-// THE TABS' ICONS (Pato, 2026-11-23, MESITA-4726): Prepay the discount badge (MESITA-4844; the wallet, credit
-// loaded ahead, before), Pay a receipt (the bill).
-const OFFERS_TABS: { id: OffersTab; word: string; Icon: ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
-  { id: "prepay", word: "Prepay", Icon: Percent },
-  // "Pay Bill" (Pato, 2026-11-28, MESITA-5145: "Prepay / Pay Bill").
-  { id: "pay", word: "Pay Bill", Icon: ReceiptIcon },
-];
-
-/** The tab bar (MESITA-4710), MESITA-4701's last approved bar: two equal
- *  halves (Post left, MESITA-5134), an icon over the word, the open tab in ink with a 3px ink line
- *  under it, no product colour. It scrolls with the page; only the bottom
- *  bar is sticky. While a charge is out (`locked`) no tab switches. Arrow
- *  keys move between tabs (roving tabIndex). */
-function OffersTabs({
-  tab,
-  onTab,
-  locked,
-  picked,
-  barRef,
-}: {
-  tab: OffersTab;
-  onTab: (t: OffersTab) => void;
-  locked: boolean;
-  picked: number;
-  barRef: RefObject<HTMLDivElement | null>;
-}) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const move = (from: number, step: number) => {
-    if (locked) return;
-    const to = (from + step + OFFERS_TABS.length) % OFFERS_TABS.length;
-    onTab(OFFERS_TABS[to].id);
-    refs.current[to]?.focus();
-  };
-  return (
-    <div
-      ref={barRef}
-      // A SEGMENTED CONTROL (Pato, 2026-11-23, MESITA-4737: "not line ...
-      // maybe slightly gray background or something NOT in the items"): one
-      // light grey track across the page, the chosen tab a white raised pill;
-      // no underline, no hairline. Full width since MESITA-4727.
-      className="bg-card shrink-0 px-4 pb-3"
-      role="tablist"
-      aria-label="Offers"
-      data-offers-tabs
-    >
-      <div className="bg-muted flex gap-1 rounded-2xl p-1">
-      {OFFERS_TABS.map(({ id, word, Icon }, i) => {
-        const on = tab === id;
-        // "Prepay · N" while the basket holds anything (MESITA-4710).
-        const count = id === "prepay" && picked > 0 ? picked : 0;
-        return (
-          <button
-            key={id}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            type="button"
-            role="tab"
-            id={`offers-tab-${id}`}
-            aria-selected={on}
-            aria-controls={`offers-panel-${id}`}
-            aria-disabled={locked || undefined}
-            aria-label={count ? `${word}, ${count} picked` : undefined}
-            tabIndex={on ? 0 : -1}
-            onClick={() => onTab(id)}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                e.preventDefault();
-                move(i, e.key === "ArrowRight" ? 1 : -1);
-              }
-            }}
-            className={cn(
-              "flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl text-base font-semibold transition",
-              on ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
-              !on && !locked && "hover:text-foreground",
-              locked && "cursor-not-allowed",
-            )}
-            data-offers-tab={id}
-          >
-            <span className="flex" aria-hidden>
-              <Icon className="h-5 w-5" strokeWidth={on ? 2.5 : 2} />
-            </span>
-            <span className="truncate tabular-nums">{count ? `${word} · ${count}` : word}</span>
-          </button>
-        );
-      })}
-      </div>
-    </div>
-  );
-}
+// ONE LIST, NO TABS (Pato, 2026-11-29, MESITA-5169: "remove the division
+// between prepay and pay — there are no pay offers — just direct to the
+// offers"): the page is the vouchers. Prepay · Pay Bill tabs (MESITA-4710 to
+// MESITA-5168) are gone; Pay Bill lives on the Pay tab.
 
 type Checkout = ReturnType<typeof useOfferCheckout> & { notice?: string | null };
 
@@ -1190,52 +1094,14 @@ function PrepaySection({
   );
 }
 
-/** PAY BILL (MESITA-4710; cashback off since MESITA-5145): one short block
- *  on paying with credits, then the green Pay Bill bar at the bottom
- *  (MESITA-4699). Nothing to buy and nothing earned here. */
-export const PAY_BILL_BLOCK = "Pay your bill with your credits: your waiter sends the bill, you tap Pay, and credits go first; the tip is always by card.";
-
-function CheckoutSection({ onPay }: { onPay: (() => void) | undefined }) {
-  return (
-    <>
-      <p className={cn(CARD, "text-foreground shrink-0 px-4 py-3 text-sm leading-snug")} data-pay-bill-block>
-        {PAY_BILL_BLOCK}
-      </p>
-      {/* PAY BILL UNDER CHECKOUT (Pato, 2026-11-22, MESITA-4699), sticky like
-          Prepay's bar; "Pay Bill", not "Go to Pay Bill" (MESITA-5071).
-          Absent onPay (admin's preview), no bar. */}
-      {onPay ? (
-        <div className="bg-card border-border sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-pay-bill-bar>
-          <button
-            type="button"
-            onClick={onPay}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#00D66F] text-base font-semibold text-neutral-950 hover:bg-[#00c265]"
-            data-pay-bill
-          >
-            <QrCode className="h-5 w-5" strokeWidth={2.25} aria-hidden />
-            Pay Bill
-          </button>
-        </div>
-      ) : null}
-    </>
-  );
-}
-
 export function VouchersPane({
   place,
   actions,
   pick,
-  initialTab,
-  onTabChange,
 }: {
   place: PlaceDetail;
   actions?: PlaceActions;
   pick?: string | null;
-  /** The tab to open on (`?rewards=`), read once. An asked voucher (`pick`)
-   *  opens Prepay whatever this says. Absent: Prepay. */
-  initialTab?: OffersTab | null;
-  /** Called after each switch the pane accepts (the host keeps the address). */
-  onTabChange?: (tab: OffersTab) => void;
 }) {
   const onLoad = actions?.onLoadVouchers;
   useEffect(() => {
@@ -1244,15 +1110,9 @@ export function VouchersPane({
 
   const co = useOfferCheckout(place, actions);
   const { loading, buyable, catalog, currency } = co;
-  // ONE OWNER FOR LINKED STATE (MESITA-4710): the open tab lives here with
-  // the basket and `locked`, so a switch never empties the basket and never
-  // happens while a charge is out.
-  // Prepay not on sale (MESITA-5134): the page opens on Pay, which stays.
-  const [tab, setTab] = useState<OffersTab>(() => (pick ? "prepay" : initialTab ?? (place.money?.vouchers_on_sale === false ? "pay" : "prepay")));
   // The one line a refused buy leaves on the list (welcome_first,
   // price_changed, a bank that said no); the basket stays.
   const [notice, setNotice] = useState<string | null>(null);
-  const barRef = useRef<HTMLDivElement>(null);
   // The guest's own picks; until the first tap, an asked voucher counts as one.
   const [picked, setPicked] = useState<Basket | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -1268,23 +1128,6 @@ export function VouchersPane({
   // Locked while a charge is out (MESITA-4647): the basket a card answers for
   // is the basket on screen.
   const locked = co.buying || payingNow;
-
-  const switchTab = (t: OffersTab) => {
-    // Refused while a charge is out, here and not only by styling (MESITA-4710).
-    if (locked || paying.current || t === tab) return;
-    setTab(t);
-    onTabChange?.(t);
-    // The new tab starts at the bar when the bar has scrolled away above.
-    const bar = barRef.current;
-    if (bar && typeof window !== "undefined") {
-      window.requestAnimationFrame(() => {
-        let scroller: HTMLElement | null = bar.parentElement;
-        while (scroller && !/(auto|scroll)/.test(window.getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
-        const top = scroller ? scroller.getBoundingClientRect().top : 0;
-        if (bar.getBoundingClientRect().top < top) bar.scrollIntoView?.({ block: "start" });
-      });
-    }
-  };
 
   const setQty = (k: MoneyVoucherKey, n: number) => {
     if (locked) return;
@@ -1343,7 +1186,7 @@ export function VouchersPane({
     }
   };
 
-  // The receipt replaces the page body and the tabs (MESITA-4710); its Done
+  // The receipt replaces the page body (MESITA-4710); its Done
   // keeps the host's return rules.
   if (receipt) return <BasketReceipt receipt={receipt} onDone={() => (actions?.onOffersDone ? actions.onOffersDone() : setReceipt(null))} />;
 
@@ -1352,21 +1195,9 @@ export function VouchersPane({
   const products = listedProducts().filter((p) => loading || co.show(p.key) !== "hidden");
 
   return (
-    // THE MENU EDGE TO EDGE, THEN ONE TAB'S BOXES ON WHITE (MESITA-4727),
-    // its bar at the bottom (MESITA-4710).
+    // THE VOUCHERS ON WHITE (MESITA-4727), the bar at the bottom (MESITA-4710).
     <div className="-mx-4 flex flex-1 shrink-0 flex-col pb-4" data-promos-page>
-      <OffersTabs tab={tab} onTab={switchTab} locked={locked} picked={count} barRef={barRef} />
-      <div
-        role="tabpanel"
-        id={`offers-panel-${tab}`}
-        aria-labelledby={`offers-tab-${tab}`}
-        // ONE GAP (Pato, 2026-11-23, MESITA-4787: "keep same margins"): the
-        // switch's own pb-3 is the 12px to the list, as the host's pt-3 is
-        // to the switch and gap-3 is between the boxes; no pt-4 on top.
-        className="flex flex-1 shrink-0 flex-col gap-3 px-4"
-        data-offers-panel={tab}
-      >
-        {tab === "prepay" ? (
+      <div className="flex flex-1 shrink-0 flex-col gap-3 px-4" data-offers-panel>
           <PrepaySection
             products={products}
             co={{ ...co, notice }}
@@ -1379,10 +1210,7 @@ export function VouchersPane({
             onQty={setQty}
             onPay={() => void pay()}
           />
-        ) : (
-          <CheckoutSection onPay={actions?.onPay} />
-        )}
-        {/* ONE LINE ON EVERY TAB (MESITA-5071). */}
+        {/* ONE LINE UNDER THE LIST (MESITA-5071). */}
         <p className="text-muted-foreground shrink-0 text-center text-sm" data-offers-footer>
           Credits work only here and never expire.
         </p>
