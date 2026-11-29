@@ -166,7 +166,8 @@ const styles = StyleSheet.create({
   info: { height: 56, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center" },
   nameBox: { flex: 1, flexDirection: "row", gap: space.sm, paddingLeft: 6, paddingRight: 10 },
   name: { flex: 1 },
-  credits: { width: 96, justifyContent: "center" },
+  // The name box's width when shown (MESITA-5213: "make place and credits the same size if shown").
+  credits: { flex: 1, justifyContent: "center" },
   boxes: { flexDirection: "row", gap: 6 },
   box: { flex: 1, height: 56, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", gap: 2 },
   boxPrepay: { backgroundColor: colors.bonusLow },

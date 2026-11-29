@@ -399,9 +399,11 @@ function PlaceCard({
           <PlacePhoto place={p} className="h-10 w-10" />
           <h3 className="min-w-0 flex-1 truncate text-base font-semibold">{name}</h3>
         </div>
-        {/* Only with credits; the name box widens (MESITA-5207; "$0" before). */}
+        {/* Only with credits; the name box widens (MESITA-5207; "$0" before).
+            Shown, it is the name box's width (Pato, 2026-11-29, MESITA-5213:
+            "make place and credits the same size if shown"). */}
         {credits ? (
-          <div className={cn(INFO_BOX, "w-24 shrink-0 flex-col justify-center leading-tight")} data-pay-credits-here>
+          <div className={cn(INFO_BOX, "flex-1 flex-col justify-center leading-tight")} data-pay-credits-here>
             <span className="text-base font-bold tabular-nums">{credits}</span>
             <span className="text-muted-foreground text-xs">credits</span>
           </div>
