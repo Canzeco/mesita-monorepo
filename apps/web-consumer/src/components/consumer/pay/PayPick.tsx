@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 import { newSessionToken } from "@/components/consumer/search/search-utils";
-import { prepayOnSale, voucherPct, welcomeHidesSmall } from "@mesita/place-profile/lib/offers";
+import { prepayOnSale, voucherPct } from "@mesita/place-profile/lib/offers";
 import { EFError } from "@/lib/api/_invoke";
 import { apiSuggestPlacesWithIdle, type PlacePrediction } from "@/lib/api/places";
 import type { PayPlace } from "@/lib/api/wallet";
@@ -42,7 +42,9 @@ type ListKind = "prepay" | "pay";
  *  (MESITA-5145), so its Cashback filter went. */
 type ShowId = "all" | "one";
 
-const VOUCHERS_SHOWN = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
+// FOUR COLUMNS (Pato, 2026-11-29, MESITA-5178: "add the welcome offer here
+// too. Welcome Small Medium Big"): Welcome has its own column, first.
+const VOUCHERS_SHOWN = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
 
 const PREPAY_SHOWS: { id: ShowId; label: string }[] = [
   { id: "all", label: "All places" },
@@ -52,10 +54,10 @@ const PREPAY_SHOWS: { id: ShowId; label: string }[] = [
 const PAY_SHOWS: { id: ShowId; label: string }[] = [];
 
 /** Prepay is on sale here (the server's flag, MESITA-5134) and it sells at
- *  least one size, or Welcome in Small's place. */
+ *  least one of the four. */
 function sellsOneVoucher(p: PayPlace): boolean {
   if (!p.offers || !prepayOnSale({ sell: p.offers.sell, vouchers_on_sale: p.vouchers_on_sale })) return false;
-  return VOUCHERS_SHOWN.some((k) => p.offers?.sell.includes(k) === true) || welcomeHidesSmall(p.offers.sell);
+  return VOUCHERS_SHOWN.some((k) => p.offers?.sell.includes(k) === true);
 }
 
 function byDistance(a: PayPlace, b: PayPlace): number {
@@ -318,8 +320,8 @@ export function PlaceList({
           {kind === "prepay" ? (
             <div className={cn(PREPAY_GRID, HEAD_BAR, "h-11")} aria-hidden data-pay-head-row>
               <span className="pl-2.5 text-base max-[374px]:text-sm">Place</span>
-              {prepayHeads(places[0]?.currency).map((h) => (
-                <span key={h} className="text-center text-base tabular-nums max-[374px]:text-sm">
+              {PREPAY_HEADS.map((h) => (
+                <span key={h} className="text-center text-xs tracking-tight">
                   {h}
                 </span>
               ))}
@@ -422,34 +424,25 @@ function SearchHit({ hit, onPick }: { hit: PlacePrediction; onPick: (placeId: st
 }
 
 /** Prepay's columns (Pato, 2026-11-24, MESITA-4845), a › ending every row
- *  (MESITA-4848): the package's three sizes in the place's currency
- *  (MESITA-5134: MX$100 · 1,000 · 10,000; US$ and CA$ 5 · 50 · 500, the
- *  server's VOUCHER_PRICE_CENTS). Column names only: every amount a guest
- *  pays is the server's catalog line on the Offers page. */
-const PREPAY_SIZES: Record<string, readonly [number, number, number]> = {
-  MXN: [100, 1_000, 10_000],
-  USD: [5, 50, 500],
-  CAD: [5, 50, 500],
-};
-export function prepayHeads(currency: string | null | undefined): string[] {
-  const sizes = PREPAY_SIZES[(currency ?? "MXN").toUpperCase()] ?? PREPAY_SIZES.MXN;
-  return sizes.map((n) => `$${n.toLocaleString("en-US")}`);
-}
+ *  (MESITA-4848): the package's four vouchers by NAME (MESITA-5178; the
+ *  three sizes' amounts, $100 · $1,000 · $10,000, until then). Every amount
+ *  a guest pays is the server's catalog line on the Offers page. */
+export const PREPAY_HEADS = ["Welcome", "Small", "Medium", "Big"] as const;
 
-/** The bonus in each column for this guest (MESITA-5134): the $100 cell is
- *  Welcome's +50% while it sells to this guest here (signed out included),
- *  else Small's +10%; a column not on sale is null (a gray dash). */
+/** The bonus in each column for this guest: each voucher's own, where the
+ *  place sells it to this guest (signed out included); a column not on sale
+ *  is null (a gray dash). Welcome took Small's cell until MESITA-5178. */
 export function prepayBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">): (number | null)[] {
   const o = p.offers;
   if (!o || !prepayOnSale({ sell: o.sell, vouchers_on_sale: p.vouchers_on_sale })) return VOUCHERS_SHOWN.map(() => null);
   return VOUCHERS_SHOWN.map((k) => {
-    const key = k === "voucher_200" && welcomeHidesSmall(o.sell) ? "voucher_welcome" : k;
-    if (!o.sell.includes(key)) return null;
-    const pct = voucherPct(o, key);
+    if (!o.sell.includes(k)) return null;
+    const pct = voucherPct(o, k);
     return pct > 0 ? pct : null;
   });
 }
-const PREPAY_GRID = "grid w-full grid-cols-[46%_repeat(3,minmax(0,1fr))_1.5rem] items-center";
+/** The name takes 36%: four 44px circles and the › fit a 360px phone. */
+const PREPAY_GRID = "grid w-full grid-cols-[36%_repeat(4,minmax(0,1fr))_1.5rem] items-center";
 /** Pay is the name, then Accepts Credits and Cashback (Pato, 2026-11-25,
  *  MESITA-4976; Cashback back and Discount gone 2026-11-27, MESITA-5067).
  *  The gaps between those boxes match the 16px from the last box to the
@@ -480,8 +473,7 @@ function PlaceRow({ p, onPick, kind }: { p: PayPlace; onPick: (placeId: string) 
 function PrepayRow({ p, onPick }: { p: PayPlace; onPick: (placeId: string) => void }) {
   const name = p.name ?? "A Mesita place";
   const bonuses = prepayBonuses(p);
-  const heads = prepayHeads(p.currency);
-  const spoken = [name, ...bonuses.map((pct, i) => (pct ? `${heads[i]}, +${pct}% bonus` : null))];
+  const spoken = [name, ...bonuses.map((pct, i) => (pct ? `${PREPAY_HEADS[i]}, +${pct}% bonus` : null))];
   return (
     <button
       type="button"

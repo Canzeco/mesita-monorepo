@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, radius, space } from "@/theme";
 
-import { acceptsCredits, orderPlaces, passesShow, prepayBonuses, prepayHeads, VOUCHERS, type PayPlace, type PayShow } from "../places";
+import { acceptsCredits, orderPlaces, passesShow, prepayBonuses, PREPAY_HEADS, VOUCHERS, type PayPlace, type PayShow } from "../places";
 import { PlacePhoto } from "./photo";
 
 type Kind = "prepay" | "pay";
@@ -73,7 +73,7 @@ export function PlacesSheet({
         <View style={styles.banner}>
           <Text role="small" style={{ color: colors.testBannerInk }}>Test mode. No real money is moving, and the offers are fake.</Text>
         </View>
-        {kind === "pay" ? <PayHeads /> : <PrepayHeads currency={places[0]?.currency ?? null} />}
+        {kind === "pay" ? <PayHeads /> : <PrepayHeads />}
         {failed ? (
           <View style={styles.note}>
             <Text role="label">{"Couldn't load the places"}</Text>
@@ -145,12 +145,14 @@ function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: (
   );
 }
 
-function PrepayHeads({ currency }: { currency: string | null }) {
+/** Welcome · Small · Medium · Big over the row's four circles, on the row's
+ *  own insets (MESITA-5178). */
+function PrepayHeads() {
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, styles.prepayBar]}>
       <Text role="caption" tone="onInk" style={styles.barName}>Place</Text>
-      {prepayHeads(currency).map((label) => (
-        <Text key={label} role="caption" tone="onInk" style={styles.barCell}>{label}</Text>
+      {PREPAY_HEADS.map((label) => (
+        <Text key={label} role="caption" tone="onInk" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.barCell}>{label}</Text>
       ))}
     </View>
   );
@@ -240,7 +242,8 @@ const styles = StyleSheet.create({
   dotOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   bar: { flexDirection: "row", alignItems: "center", backgroundColor: colors.ink, paddingVertical: space.sm, paddingHorizontal: space.lg, gap: space.sm },
   barName: { flex: 1 },
-  barCell: { width: 56, textAlign: "center" },
+  prepayBar: { paddingHorizontal: space.sm, gap: space.xs },
+  barCell: { width: 44, textAlign: "center" },
   payHead: { width: 64, textAlign: "center" },
   row: { minHeight: 56, flexDirection: "row", alignItems: "center", paddingHorizontal: space.sm, gap: space.xs },
   payRow: { minHeight: 72, flexDirection: "row", alignItems: "center", paddingHorizontal: space.lg, gap: space.lg },
