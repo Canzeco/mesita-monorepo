@@ -621,13 +621,15 @@ describe("T6 — Activity's chips are Me's pages (MESITA-3855)", () => {
     .map((f) => readFileSync(join(SHELL, "me", f), "utf8"))
     .join("\n");
 
-  it("Me opens Notifications, Reservations and Tickets, and nothing under /activity", () => {
+  it("Me opens Notifications and Tickets, and nothing under /activity", () => {
     const hrefs = ME_HUB_GRID.map((c) => c.href);
     expect(hrefs.filter((h) => h.startsWith("/activity"))).toEqual([]);
-    for (const page of ["notifications", "reservations", "tickets"]) {
+    for (const page of ["notifications", "tickets"]) {
       expect(hrefs, page).toContain(`/me/${page}`);
       expect(existsSync(join(SHELL, "me", page, "page.tsx")), page).toBe(true);
     }
+    // Reservations is the bar's Bookings tab, not a Me box (MESITA-5220).
+    expect(existsSync(join(SHELL, "me", "reservations", "page.tsx"))).toBe(true);
     expect(existsSync(join(SHELL, "activity"))).toBe(false);
     expect(ME).not.toContain("SAVED_TAB_HREF");
     expect(ME).not.toMatch(/<(AlertsModal|VisitsModal|BookingsModal)\b/);
@@ -684,7 +686,7 @@ describe("T8 — Me's grid is ten cells, every one a live door", () => {
     // MESITA-5083: Class hidden again (VIP gone for now).
     expect(gridTitles()).toEqual([
       "Profile",
-      "Bookings",
+      // No Bookings since MESITA-5220: the bar's tab is the door.
       "Notifications",
       "Tickets",
       "Card",

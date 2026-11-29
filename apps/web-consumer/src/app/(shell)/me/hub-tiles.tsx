@@ -2,7 +2,6 @@ import { KeptScroll } from "@/components/consumer/nav/KeptScroll";
 import { Fragment, type ReactNode } from "react";
 import {
   Bell,
-  CalendarCheck,
   CreditCard,
   Gem,
   Heart,
@@ -160,13 +159,9 @@ export const ME_HUB_GRID: readonly HubTile[] = [
   // Class, not VIP"): Class is Regular or VIP; the route stays /me/vip.
   // CLASS HIDDEN (Pato, 2026-11-27, MESITA-5083: VIP is gone for now; the
   // /me/vip route stays).
-  {
-    Icon: CalendarCheck,
-    // The bar names it Bookings (MESITA-5055); this box is a second door.
-    title: "Bookings",
-    summary: "Upcoming and past",
-    href: CONSUMER_ROUTES.mePages.reservations,
-  },
+  // NO BOOKINGS BOX (Pato, 2026-11-29, MESITA-5220: "remove bookings me
+  // shortcut. i already have a full page for bookings"): the bar's Bookings
+  // tab is the one door (MESITA-5055).
   // ACTIVITY'S CHIPS, AS ME'S PAGES (MESITA-3855). The Notifications cell
   // wears the red dot the bar's Activity tab wore (MESITA-3717).
   {

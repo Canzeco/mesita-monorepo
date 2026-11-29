@@ -18,7 +18,6 @@ export default function Route() {
       nav={{
         onProfile: () => go("/me/profile"),
         onClass: () => go("/me/class"),
-        onReservations: () => router.navigate("/bookings"),
         onNotifications: () => go("/me/notifications"),
         onTickets: () => go("/me/tickets"),
         onCard: () => go("/me/card"),
