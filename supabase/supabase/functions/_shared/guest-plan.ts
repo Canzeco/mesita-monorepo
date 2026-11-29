@@ -271,7 +271,7 @@ export function planCheckoutParams(args: {
         currency: PRO_CURRENCY,
         unit_amount: PRO_PRICE_CENTS,
         recurring: { interval: "month" },
-        product_data: { name: "Mesita Pro" },
+        product_data: { name: "Mesita One" },
       },
     }],
   };

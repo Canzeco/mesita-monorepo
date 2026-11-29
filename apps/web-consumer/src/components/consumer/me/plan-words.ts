@@ -47,7 +47,7 @@ export const PLAN_ROWS: Record<GuestPlan, PlanRowWords> = {
     perk: `${FREE_RESERVATIONS_PER_MONTH} reservations per month`,
   },
   premium: {
-    title: "Pro",
+    title: "Mesita One",
     price: PRO_PRICE_LINE,
     // No "Max" since MESITA-4359 (11A); "reservations per month", not
     // "reservation tickets a month", since MESITA-4388 (Pato: "simple

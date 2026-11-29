@@ -589,7 +589,7 @@ export function ReservationForm({
         )}
         {!plan.pro && plan.paid && step === "when" && (
           <p className="type-body rounded-xl bg-emerald-500/10 px-3 py-2 font-semibold text-emerald-700">
-            You&apos;re on Pro.
+            You&apos;re on Mesita One.
           </p>
         )}
         {!plan.pro && step === "table" && existing && (
@@ -698,7 +698,7 @@ export function ReservationForm({
         )}
         {!plan.pro && plan.paid && last && (
           <p className="type-body mb-2 text-center font-semibold text-emerald-700">
-            You&apos;re on Pro.
+            You&apos;re on Mesita One.
           </p>
         )}
         {!plan.pro && last && plan.applies && plan.view && (
@@ -720,7 +720,7 @@ export function ReservationForm({
                   className="font-semibold underline"
                   data-reserve-see-pro=""
                 >
-                  See Pro
+                  See Mesita One
                 </PushLink>
               </>
             )}

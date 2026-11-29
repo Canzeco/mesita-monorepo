@@ -13,5 +13,5 @@ export function toGuestPlan(v: unknown): GuestPlan {
 }
 
 /** The words the app shows (MESITA-2553). */
-// The stored value stays "premium"; the word shown is Pro (MESITA-2948; Premier was MESITA-2942, now the paid place tier).
-export const PLAN_LABEL: Record<GuestPlan, string> = { free: "Free", premium: "Pro" };
+// The stored value stays "premium"; the name shown is Mesita One (MESITA-5167; Pro was MESITA-2948; Premier was MESITA-2942, now the paid place tier).
+export const PLAN_LABEL: Record<GuestPlan, string> = { free: "Free", premium: "Mesita One" };

@@ -1,4 +1,4 @@
-// The Mesita Pro card, shared by Me › Plan and the reserve flow's hidden Pro
+// The Mesita One card (the guest plan, named Mesita Pro before MESITA-5167), shared by Me › Plan and the reserve flow's hidden Pro
 // step (MESITA-4393; moved out of PlanModal, where MESITA-4385/4388 shaped
 // it). The card keeps PlanModal's contract: `current` marks the guest's own
 // plan and `children` is the action the caller needs (Upgrade, Renews ·
@@ -49,7 +49,7 @@ export function ProOffer({
         )}
       >
         <h3 className="text-xl leading-tight font-bold">
-          Mesita {words.title}
+          {words.title}
           {current && (
             <span
               data-plan-current=""
@@ -117,7 +117,7 @@ export function UpgradeAction({
         data-plan-upgrade=""
       >
         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-        Upgrade to Pro
+        Upgrade to Mesita One
       </Button>
       <p className="text-muted-foreground type-label text-center">
         Billed monthly in USD · Cancel anytime
