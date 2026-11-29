@@ -25,16 +25,17 @@ import { ROW_INFO, ROW_PHOTO } from "@/components/consumer/home/place-grid-class
 // ROW_INFO) on a 5fr · 8fr grid, touching:
 //
 //   ┌───────┐┌──────────────────────┐
-//   │ photo ││ Name                 │
-//   │       ││ $$ · Kind            │
+//   │[Premr]││ Name                 │
+//   │ photo ││ $$ · Kind            │
 //   │       ││ ➤ 1.1 km · ★ 4.7 · Open
 //   │       ││ [Reserve ][ Prepay ] │
-//   │[Premr]││ [ Save   ][ Share  ] │
+//   │       ││ [ Save   ][ Share  ] │
 //   └───────┘└──────────────────────┘
 //
 // SHORTER: the photo is as tall as the info side, never a square of its own;
 // the name is one line; the facts are two (PlaceFactsLines `compact`).
-// Premier is the gold box along the photo's bottom; Reserve and Prepay share
+// Premier is the gold box at the photo's top-left, Save's size (MESITA-5186);
+// it ran along the photo's bottom (MESITA-5171). Reserve and Prepay share
 // a row, each only when it applies; Save · Share under them. It was half
 // photo, half info over a square (MESITA-5171), and before that a black
 // Premier · Reserve · Prepay strip over a 134px card (MESITA-3327 to
@@ -139,8 +140,12 @@ export function RailCard({
           </span>
         )}
         {photoOverlay}
-        {/* PREMIER ALONG THE PHOTO'S BOTTOM (MESITA-5171), the photo's width. */}
-        {isPremierPlace(place) ? <PremierPill placement="save" className="right-2 w-auto" /> : null}
+        {/* PREMIER TOP-LEFT, SAVE'S SIZE (Pato, 2026-11-29, MESITA-5186: "the
+            issue here is that premier is larger than save and share"; chose
+            A, Home's spot and size). The info side is 8/5 of the photo, so
+            Save, (info − 25px) / 2, is 80% of the photo less 12.5px. It ran
+            the photo's width along its bottom (MESITA-5171). */}
+        {isPremierPlace(place) ? <PremierPill placement="top" className="w-[calc(80%-12.5px)]" /> : null}
       </button>
 
       <div className={ROW_INFO}>

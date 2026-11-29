@@ -88,8 +88,8 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         {/* Premier at the photo's top-left, Save's width: (100% − 25) / 2
             (MESITA-5090, MESITA-5117). */}
         {place.isPremier ? (
-          <View style={[styles.premierRow, map && styles.premierBottom]} pointerEvents="none">
-            <View style={styles.premier}>
+          <View style={map ? styles.premierMap : styles.premierRow} pointerEvents="none">
+            <View style={[styles.premier, map && styles.premierMapPill]}>
               <PremierSeal size={16} color={colors.offerBox} check={colors.onInk} />
               <Text style={styles.premierWord}>Premier</Text>
             </View>
@@ -288,8 +288,13 @@ const styles = StyleSheet.create({
   // The info box spends 1 of border and 8 of padding on its right: the
   // same inset here makes the pill exactly Save's width.
   premierRow: { position: "absolute", top: STEP, left: STEP, right: STEP + 1, flexDirection: "row", gap: STEP },
-  // Search's map card: along the bottom, the photo's width (MESITA-5171).
-  premierBottom: { top: undefined, bottom: STEP, right: STEP },
+  // SEARCH'S MAP CARD: TOP-LEFT, SAVE'S SIZE (Pato, 2026-11-29, MESITA-5186:
+  // "premier is larger than save and share"). The info side is 8/5 of the
+  // photo, so Save, (info − 25) / 2, is 80% of the photo less 12.5: a box
+  // 80% wide, the pill 8 in from its left and 4.5 from its right. It ran
+  // the photo's width along its bottom (MESITA-5171).
+  premierMap: { position: "absolute", top: STEP, left: 0, width: "80%", flexDirection: "row" },
+  premierMapPill: { marginLeft: STEP, marginRight: 4.5 },
   premier: {
     flex: 1,
     height: BUTTON,
