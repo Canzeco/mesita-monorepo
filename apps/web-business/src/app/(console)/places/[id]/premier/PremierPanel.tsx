@@ -69,11 +69,14 @@ const QUIET = "border-border hover:bg-muted border";
 
 type Action = { label: string; run: () => void; onBlur?: () => void; armed?: boolean; quiet?: boolean };
 
+// THE PREMIER TAG, as guests see it (Pato, 2026-11-29, MESITA-5173: "premier
+// is yellow now, not red"): the consumer app's gold, a 1px black border and
+// a black rosette (place-profile's profile-summary, MESITA-5095).
 function Seal() {
   return (
-    <span className="flex items-center gap-1.5">
-      <PremierRosette />
-      Premier red tag
+    <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#141414] bg-[#E9C46A] px-2.5 text-sm font-medium text-neutral-950">
+      <PremierRosette decorative className="h-4 w-4" fill="#141414" check="#fff" />
+      Premier
     </span>
   );
 }
@@ -248,7 +251,7 @@ export function PremierPanel({
         <div className="px-5 py-5 sm:px-6">
           <p className="font-display flex items-center gap-2 text-2xl font-semibold tracking-tight" >
             {level}
-            {rank > 0 ? <PremierRosette /> : null}
+            {rank > 0 ? <Seal /> : null}
           </p>
           <p className="text-muted-foreground mt-1 text-sm">{statusLine(data)}</p>
           <p className="text-muted-foreground mt-1 text-sm">

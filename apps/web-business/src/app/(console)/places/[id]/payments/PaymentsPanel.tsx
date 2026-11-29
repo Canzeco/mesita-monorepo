@@ -22,10 +22,10 @@
 //                                            "N%", and its own switch, disabled
 //                                            until steps 1 and 2 are done; the
 //                                            paused banner over it
-//   Visit Checkout     #visit-checkout     · read-only: guests
-//                                            who came back, cash waiting for
-//                                            Received
-//   Waiter Codes       #waiter-codes       · one 6-digit code, always asked
+//   Visit Checkout     #visit-checkout     · cash waiting for Received; the
+//                                            place's one 6-digit waiter code,
+//                                            always asked, and whether the
+//                                            waiter types their name
 // A SWITCH SAVES AT ONCE (business-web-set-payment, one key a call): pending
 // while it saves; a refusal (a code from the server) leaves it where it was
 // and shows the server's sentence; an unknown outcome (no answer, or 500
@@ -43,7 +43,6 @@ import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowSquareOutIcon,
   CheckCircleIcon,
-  HashIcon,
   ReceiptIcon,
   StripeLogoIcon,
   TicketIcon,
@@ -360,14 +359,16 @@ export function PaymentsPanel({
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#635BFF] text-white">
                   <StripeLogoIcon size={20} weight="bold" aria-hidden />
                 </span>
+                {/* TWO LINES, the other rows' height (Pato, 2026-11-29,
+                    MESITA-5173: "it must be same height as other boxes"). The
+                    state on the right already says it takes cards. */}
                 <div className="min-w-0">
                   <p className="font-medium">Stripe Account</p>
-                  {line(
-                    ready
-                      ? ["Managed by Stripe", account.country ? COUNTRY[account.country] ?? account.country : null, testMode ? "Sandbox" : "Live", copy.line].filter(Boolean).join(" · ")
-                      : `${copy.line}${testMode ? " Sandbox." : ""}`,
-                  )}
-                  {tick(takesCards, "Takes cards")}
+                  <p className="text-muted-foreground sm:truncate">
+                    {ready
+                      ? [account.country ? COUNTRY[account.country] ?? account.country : null, testMode ? "Sandbox" : "Live", copy.line].filter(Boolean).join(" · ")
+                      : `${copy.line}${testMode ? " Sandbox." : ""}`}
+                  </p>
                 </div>
               </div>
               <div className={CONTROLS}>
@@ -510,7 +511,8 @@ export function PaymentsPanel({
       </div>
 
       {/* VISIT CHECKOUT (MESITA-4732): how a guest pays the bill at the visit,
-          read-only. Cashback is off in the MVP (MESITA-5145): no cashback row. */}
+          and the waiter code that sends it. No log here (MESITA-5173): logs
+          live on Monitor. Cashback is off in the MVP (MESITA-5145). */}
       <div id="visit-checkout" className="scroll-mt-24">
         <Card className={SECTION}>
           {head(ReceiptIcon, "Visit Checkout", {
@@ -518,17 +520,6 @@ export function PaymentsPanel({
             state: "visit_checkout",
             line: line("Guests pay the bill here in cash, on your terminal or with credit."),
           })}
-          {/* GUESTS WHO CAME BACK (Pato, 2026-11-27, MESITA-5069): the owner
-              sees cashback working. Read-only; the server counts it. */}
-          {initial.came_back ? (
-            <div className="border-border flex items-center justify-between gap-3 border-t px-5 py-3 text-sm sm:px-6" data-place-state="came_back">
-              <p className="text-muted-foreground">
-                {initial.came_back.guests === 0
-                  ? `No guest came back to spend their credit in the last ${initial.came_back.days} days yet.`
-                  : `${initial.came_back.guests} ${initial.came_back.guests === 1 ? "guest" : "guests"} came back to spend their credit in the last ${initial.came_back.days} days, and spent ${wholeMoney(initial.came_back.spent_cents, currency)}.`}
-              </p>
-            </div>
-          ) : null}
           {cashDue.length > 0 ? (
             <ul className="divide-border border-border divide-y border-t" data-cash-due>
               {cashDue.map((row) => (
@@ -559,20 +550,13 @@ export function PaymentsPanel({
               ))}
             </ul>
           ) : null}
+          {/* WAITER CODE, one per place (MESITA-4904), inside this box (Pato,
+              2026-11-29, MESITA-5173). Configuration only: a typed name is on the
+              visit (MESITA-4890: "just to configure, not to monitor"). */}
+          <WaiterCodes placeId={placeId} initialCode={initial.staff_code} initialAskName={initial.name_required} canEdit={canEdit} onError={setError} />
           <footer className={FOOT} data-waiter-charge>
             <p>Credit a guest holds here pays the bill first; the tip is always paid by card or cash.</p>
           </footer>
-        </Card>
-      </div>
-
-      {/* WAITER CODE, one per place (MESITA-4904). Configuration only: a typed
-          name is on the visit (Pato, MESITA-4890: "just to configure, not to monitor"). */}
-      <div id="waiter-codes" className="scroll-mt-24">
-        <Card className={SECTION}>
-          {head(HashIcon, "Visit Checkout - Waiter Code", {
-            line: line("Staff scan the guest's QR and type this code to send the bill."),
-          })}
-          <WaiterCodes placeId={placeId} initialCode={initial.staff_code} initialAskName={initial.name_required} canEdit={canEdit} onError={setError} />
         </Card>
       </div>
 
