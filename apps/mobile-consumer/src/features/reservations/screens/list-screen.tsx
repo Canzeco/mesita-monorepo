@@ -54,14 +54,15 @@ function BookingsHeader() {
 }
 
 const SEGMENTS: readonly { key: ReservationHalf; label: string; icon: IconName }[] = [
-  { key: "upcoming", label: "Upcoming", icon: "calendar-check" },
+  { key: "upcoming", label: "Upcoming", icon: "clock" },
   { key: "past", label: "Past", icon: "history" },
 ];
 
 /** Home's small bar (Pato, MESITA-5195: "make buttons smaller as in home ·
  *  Upcoming, Past, Calendar"): LensBar's 36px rounded boxes, the chosen one
  *  ink. Calendar is the shortcut that sat top right. `half` null: loading,
- *  nothing chosen. The web's BookingsBar. */
+ *  nothing chosen. Calendar first, Upcoming a clock (MESITA-5196). The
+ *  web's BookingsBar. */
 function BookingsBar({ half, onPick, onCalendar }: { half: ReservationHalf | null; onPick: (half: ReservationHalf) => void; onCalendar?: () => void }) {
   const segment = (key: string, label: string, icon: IconName, on: boolean, onPress?: () => void, tab = true) => (
     <Pressable
@@ -81,8 +82,8 @@ function BookingsBar({ half, onPick, onCalendar }: { half: ReservationHalf | nul
   );
   return (
     <View style={styles.bar} accessibilityRole="tablist">
-      {SEGMENTS.map((s) => segment(s.key, s.label, s.icon, half === s.key, () => onPick(s.key)))}
       {onCalendar ? segment("calendar", "Calendar", "calendar-days", false, onCalendar, false) : null}
+      {SEGMENTS.map((s) => segment(s.key, s.label, s.icon, half === s.key, () => onPick(s.key)))}
     </View>
   );
 }
