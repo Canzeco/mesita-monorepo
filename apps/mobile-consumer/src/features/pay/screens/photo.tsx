@@ -5,9 +5,10 @@ import { colors } from "@/theme";
 
 import type { PayPlace } from "../places";
 
-export function PlacePhoto({ place }: { place: PayPlace }) {
-  if (!place.photo) return <View style={styles.photo} />;
-  return <Image source={{ uri: place.photo }} style={styles.photo} contentFit="cover" />;
+export function PlacePhoto({ place, size = 48 }: { place: PayPlace; size?: number }) {
+  const box = size === 48 ? styles.photo : [styles.photo, { width: size, height: size, borderRadius: size / 2 }];
+  if (!place.photo) return <View style={box} />;
+  return <Image source={{ uri: place.photo }} style={box} contentFit="cover" />;
 }
 
 const styles = StyleSheet.create({

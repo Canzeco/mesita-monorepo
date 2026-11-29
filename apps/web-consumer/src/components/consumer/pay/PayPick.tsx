@@ -23,10 +23,11 @@ import type { Loc } from "./pay-location";
 // PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197: "Prepay and Pay
 // must be the same page, entered from two different buttons ... searchbar
 // and list of places ... filters is not necessary"; design BC1 of five): the
-// search, then a box per place: photo, name, the guest's credits there, and
-// one row of five boxes: Welcome in sky tint (MESITA-5198), Small · Medium · Big in green (each opens the
-// place's Offers with that amount picked) and Pay in blue (the QR for that
-// place). A place that sells nothing shows grey dashes and still takes
+// search, then a box per place. Its top row: the photo and name in a grey
+// box, the guest's credits in a grey box, and Pay in blue (the QR for that
+// place; MESITA-5200, Pato's sketch 2). Under it: Welcome in sky tint
+// (MESITA-5198) and Small · Medium · Big in green, each opening the place's
+// Offers with that amount picked. A place that sells nothing shows grey dashes and still takes
 // Pay. Places the guest holds credits at come first, then nearest. This was
 // tiles over a plain list with Pay Bill straight to the QR (MESITA-5194),
 // two lists (MESITA-4838), a sheet (MESITA-4232), /wallet/buy (MESITA-4597),
@@ -316,7 +317,9 @@ function SearchHit({
           <span className="block truncate text-base font-semibold">{hit.mainText}</span>
           {hit.secondaryText ? <span className="text-muted-foreground block truncate text-sm">{hit.secondaryText}</span> : null}
         </span>
-        {id ? null : (
+        {id ? (
+          <PayBox name={hit.mainText} onPay={() => onPay(id)} />
+        ) : (
           <span className="type-label bg-muted text-muted-foreground shrink-0 rounded-xl px-2 py-1.5 text-center leading-tight font-semibold" data-pay-not-on-mesita>
             Not on
             <br />
@@ -325,12 +328,9 @@ function SearchHit({
         )}
       </div>
       {id ? (
-        <div className="grid grid-cols-5 gap-1.5">
-          <button type="button" onClick={() => onPick(id, null)} className={cn(BOX, PREPAY_BOX, "col-span-4 text-base font-semibold")} data-pay-box="offers">
-            See Offers
-          </button>
-          <PayBox name={hit.mainText} onPay={() => onPay(id)} />
-        </div>
+        <button type="button" onClick={() => onPick(id, null)} className={cn(BOX, PREPAY_BOX, "w-full text-base font-semibold")} data-pay-box="offers">
+          See Offers
+        </button>
       ) : null}
     </article>
   );
@@ -338,8 +338,8 @@ function SearchHit({
 
 /** The list's column of boxes: 8px off the sides and between. */
 const CARDS = "flex flex-col gap-2 px-2 py-2";
-const CARD = "border-border flex flex-col gap-2.5 rounded-2xl border p-3";
-/** One of the four boxes: 56px tall, a full touch target. */
+const CARD = "border-border flex flex-col gap-1.5 rounded-2xl border p-2";
+/** Every box in a card: 56px tall, a full touch target. */
 const BOX = "flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-center leading-tight transition active:opacity-80";
 const PREPAY_BOX = "bg-[#00D66F]/15 text-foreground hover:bg-[#00D66F]/25";
 /** WELCOME, A FIFTH BOX (Pato, 2026-11-29, MESITA-5198: "add a fifth one.
@@ -347,19 +347,33 @@ const PREPAY_BOX = "bg-[#00D66F]/15 text-foreground hover:bg-[#00D66F]/25";
  *  (VOUCHER_TONE), so it reads apart from the green three and the solid Pay. */
 const WELCOME_BOX = "bg-[#38BDF8]/15 text-foreground hover:bg-[#38BDF8]/25";
 
-/** Pay, the blue box: the QR for this place. */
+/** The name and the credits: grey boxes, not buttons (MESITA-5200: "put
+ *  credits in a box and name in a box"). */
+const INFO_BOX = "bg-muted flex h-14 min-w-0 items-center rounded-xl";
+
+/** PAY, A SUBTLY DIFFERENT BOX (Pato, 2026-11-29, MESITA-5200: "some really
+ *  subtle detail to suggest that is different from the others"): the only
+ *  solid one, a little rounder (16px vs 12px), with a faint ink ring inside.
+ *  It sits beside the name, so it pays THIS place. The QR for this place. */
 function PayBox({ name, onPay }: { name: string; onPay: () => void }) {
   return (
-    <button type="button" onClick={onPay} aria-label={`Pay bill at ${name}`} className={cn(BOX, PAY_FILL.pay)} data-pay-box="pay">
+    <button
+      type="button"
+      onClick={onPay}
+      aria-label={`Pay bill at ${name}`}
+      className={cn(BOX, PAY_FILL.pay, "w-16 shrink-0 rounded-2xl ring-[1.5px] ring-black/15 ring-inset")}
+      data-pay-box="pay"
+    >
       <QrCode className="h-5 w-5" strokeWidth={2.25} aria-hidden />
       <span className="text-xs font-semibold">Pay</span>
     </button>
   );
 }
 
-/** A PLACE, ONE BOX (MESITA-5197, design BC1): photo, name and the guest's
- *  credits; then Welcome · Small · Medium · Big and Pay. The box itself is not a
- *  button: each of the five is. */
+/** A PLACE, ONE BOX (MESITA-5197; Pato's sketch 2 under MESITA-5200): the
+ *  name in a grey box, the credits in a grey box, Pay; under them Welcome ·
+ *  Small · Medium · Big across the full width. The box itself is not a
+ *  button: Pay and the offers are. */
 function PlaceCard({
   p,
   onPick,
@@ -375,17 +389,19 @@ function PlaceCard({
   const sellsAny = bonuses.some((b) => b !== null);
   return (
     <article className={CARD} aria-label={name} data-pay-pick-place>
-      <div className="flex items-center gap-2.5">
-        <PlacePhoto place={p} className="h-11 w-11" />
-        <h3 className="min-w-0 flex-1 truncate text-base font-semibold">{name}</h3>
-        {credits ? (
-          <span className="shrink-0 text-right leading-tight" data-pay-credits-here>
-            <span className="block text-base font-bold tabular-nums">{credits}</span>
-            <span className="text-muted-foreground block text-xs">credits</span>
-          </span>
-        ) : null}
+      <div className="flex gap-1.5">
+        <div className={cn(INFO_BOX, "flex-1 gap-2 pr-2.5 pl-1.5")}>
+          <PlacePhoto place={p} className="h-10 w-10" />
+          <h3 className="min-w-0 flex-1 truncate text-base font-semibold">{name}</h3>
+        </div>
+        {/* $0 in grey with no credits, so every card has the same edges. */}
+        <div className={cn(INFO_BOX, "w-24 shrink-0 flex-col justify-center leading-tight")} data-pay-credits-here>
+          <span className={cn("text-base font-bold tabular-nums", !credits && "text-muted-foreground")}>{credits ?? "$0"}</span>
+          <span className="text-muted-foreground text-xs">credits</span>
+        </div>
+        <PayBox name={name} onPay={() => onPay(p.place_id)} />
       </div>
-      <div className="grid grid-cols-5 gap-1.5">
+      <div className="grid grid-cols-4 gap-1.5">
         {sellsAny ? null : <span className="sr-only">No offers</span>}
         {TILES.map((k, i) => {
           const pct = bonuses[i];
@@ -407,7 +423,6 @@ function PlaceCard({
             </button>
           );
         })}
-        <PayBox name={name} onPay={() => onPay(p.place_id)} />
       </div>
     </article>
   );
@@ -418,10 +433,7 @@ function RowsSkeleton() {
     <div className={CARDS} aria-busy>
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className={CARD}>
-          <div className="flex items-center gap-2.5">
-            <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
-            <Skeleton className="h-4 w-40" />
-          </div>
+          <Skeleton className="h-14 w-full rounded-xl" />
           <Skeleton className="h-14 w-full rounded-xl" />
         </div>
       ))}
