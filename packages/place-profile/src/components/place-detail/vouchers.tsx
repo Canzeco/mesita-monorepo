@@ -604,7 +604,7 @@ function Stepper({ name, n, max, disabled, onChange }: { name: string; n: number
 // SMALLER ON A NARROW PHONE (Pato, 2026-11-23, MESITA-4788: "info gets lost,
 // make items smaller"): 64px, not 76px, so the name and its line keep room.
 // SQUARE (Pato, 2026-11-24, MESITA-4875: "must be squares").
-const BADGE = "flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-xl tabular-nums";
+const BADGE = "flex h-16 w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl tabular-nums";
 
 /** HOW IT WORKS BEHIND AN (i) (Pato, 2026-11-23, MESITA-4725: "don't
  *  overexplain there. just the boxes. then below or something an i icon to
@@ -932,11 +932,11 @@ function PrepaySection({
                       aria-hidden
                       data-offer-bonus
                     >
-                      {/* "+50%" OVER "BONUS" (Pato, 2026-11-29, MESITA-5206:
-                          "mention the bonus is important, not only the
-                          number"); the percent alone under MESITA-5177 D4. */}
-                      <span className="text-xl leading-none font-bold tracking-tight">{bonus}</span>
-                      <span className="mt-0.5 text-xs leading-none font-semibold">Bonus</span>
+                      {/* THE NAME OVER THE BONUS (Pato, 2026-11-29, MESITA-5234:
+                          "use the names … Welcome, Small, Medium, Big"):
+                          "+50%" over "Bonus" under MESITA-5206. */}
+                      <span className="text-sm leading-none font-semibold">{p.short}</span>
+                      <span className="text-lg leading-none font-bold tracking-tight">{bonus}</span>
                     </span>
                     {/* THE ROW EXPLAINS ITSELF (MESITA-5206): the deal as the
                         title, what is usable at once, the bonus and when it
@@ -954,12 +954,12 @@ function PrepaySection({
                           {words.later ? <span className="text-foreground text-sm tabular-nums" data-voucher-later>{words.later}</span> : null}
                         </>
                       ) : null}
-                      {blocked ? null : (
+                      {/* The rule alone: the name is in the box (MESITA-5234). */}
+                      {blocked ? null : p.key === "voucher_welcome" || p.key === "voucher_5000" || (p.key === "voucher_200" && co.welcomeUsed) ? (
                         <span className="text-muted-foreground text-sm" data-voucher-limit>
-                          {p.short}
-                          {p.key === "voucher_welcome" || p.key === "voucher_5000" ? ` · ${p.brief}` : p.key === "voucher_200" && co.welcomeUsed ? ` · ${WELCOME_USED}` : ""}
+                          {p.key === "voucher_200" ? WELCOME_USED : p.brief}
                         </span>
-                      )}
+                      ) : null}
                       {blocked ? (
                         <span className="text-foreground mt-0.5 flex min-w-0 items-center gap-1 text-sm font-semibold" data-voucher-why>
                           <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />

@@ -138,10 +138,6 @@ export function prepayPreviewPct(o: OfferInput | null | undefined): number {
 // The Story offer is gone (MESITA-4641). The Welcome offer is back
 // (MESITA-4645; gone 2026-11-21, MESITA-4636), green like every offer.
 const GREEN = "bg-[#00D66F] text-neutral-950";
-/** WELCOME IS BLUE (Pato, 2026-11-29, MESITA-5177: "make welcome color blue
- *  here"): the sky blue Pay Bill wears, ink type. Every other offer stays
- *  green. */
-const SKY = "bg-[#38BDF8] text-neutral-950";
 
 /** THE ONE COLOUR MAP (autoplan F5, MESITA-4207): the slides, the Home chips
  *  and the Offers page rows (vouchers.tsx FACES) all read it, so the next
@@ -172,7 +168,9 @@ const SKY = "bg-[#38BDF8] text-neutral-950";
 // PREPAY AND PAY BILL BOTH GREEN (Pato, 2026-11-28, MESITA-5145: "green
 // buttons and clear labels"): the purple went; the words tell them apart.
 export const VOUCHER_TONE: Record<MoneyVoucherKey, string> = {
-  voucher_welcome: SKY,
+  // ONE GREEN FOR THE FOUR (Pato, 2026-11-29, MESITA-5234: "all must be same
+  // color, don't make welcome blue"): Welcome was sky under MESITA-5177.
+  voucher_welcome: GREEN,
   voucher_200: GREEN,
   voucher_1000: GREEN,
   voucher_5000: GREEN,

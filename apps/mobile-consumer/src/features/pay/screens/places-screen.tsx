@@ -177,7 +177,7 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
               accessibilityRole="button"
               accessibilityLabel={`Prepay ${PREPAY_TILE_NAMES[i]} at ${name}, +${pct}% bonus`}
               onPress={() => onPick(place.place_id)}
-              style={[styles.box, key === "voucher_welcome" ? styles.boxWelcome : styles.boxPrepay]}
+              style={[styles.box, styles.boxPrepay]}
             >
               <Text role="caption">{PREPAY_TILE_NAMES[i]}</Text>
               <Text role="numeric" numberOfLines={1}>{`+${pct}%`}</Text>
@@ -212,7 +212,6 @@ const styles = StyleSheet.create({
   boxes: { flexDirection: "row", gap: 6 },
   box: { flex: 1, height: 56, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", gap: 2 },
   boxPrepay: { backgroundColor: colors.bonusLow },
-  boxWelcome: { backgroundColor: colors.skyLow },
   // PAY, SUBTLY DIFFERENT (MESITA-5200): the only solid box, a little
   // rounder, a faint ink ring inside, beside the name.
   boxPay: { flex: 0, width: 64, backgroundColor: colors.payBill, borderRadius: radius["3xl"], borderWidth: 1.5, borderColor: colors.payRing },
