@@ -181,6 +181,7 @@ export type Database = {
           big_bonus_bps: number
           id: boolean
           medium_bonus_bps: number
+          preview_order: string[]
           returning_bps: number
           returning_vip_bps: number
           small_bonus_bps: number
@@ -194,6 +195,7 @@ export type Database = {
           big_bonus_bps?: number
           id?: boolean
           medium_bonus_bps?: number
+          preview_order?: string[]
           returning_bps?: number
           returning_vip_bps?: number
           small_bonus_bps?: number
@@ -207,6 +209,7 @@ export type Database = {
           big_bonus_bps?: number
           id?: boolean
           medium_bonus_bps?: number
+          preview_order?: string[]
           returning_bps?: number
           returning_vip_bps?: number
           small_bonus_bps?: number
@@ -215,6 +218,30 @@ export type Database = {
           welcome_bonus_bps?: number
           welcome_bps?: number
           welcome_vip_bps?: number
+        }
+        Relationships: []
+      }
+      cashback_defaults_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: number
+          new_row: Json
+          old_row: Json
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: never
+          new_row: Json
+          old_row: Json
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: never
+          new_row?: Json
+          old_row?: Json
         }
         Relationships: []
       }
@@ -1609,6 +1636,24 @@ export type Database = {
           },
         ]
       }
+      place_create_ip_hits: {
+        Row: {
+          count: number
+          hour: string
+          ip: string
+        }
+        Insert: {
+          count?: number
+          hour: string
+          ip: string
+        }
+        Update: {
+          count?: number
+          hour?: string
+          ip?: string
+        }
+        Relationships: []
+      }
       place_creation_attempts: {
         Row: {
           caller: string
@@ -1637,6 +1682,96 @@ export type Database = {
             columns: ["consumer_id"]
             isOneToOne: false
             referencedRelation: "consumers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      place_creation_payments: {
+        Row: {
+          amount_cents: number
+          checkout_session_id: string | null
+          claimed_at: string | null
+          consumer_id: string
+          create_attempts: number
+          created_at: string
+          currency: string
+          expires_at: string | null
+          google_place_id: string
+          id: string
+          livemode: boolean
+          name: string | null
+          paid_at: string | null
+          payment_intent_id: string | null
+          place_id: string | null
+          refund_attempts: number
+          refund_reason: string | null
+          refunded_at: string | null
+          status: string
+          stripe_charge_id: string | null
+          stripe_refund_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount_cents: number
+          checkout_session_id?: string | null
+          claimed_at?: string | null
+          consumer_id: string
+          create_attempts?: number
+          created_at?: string
+          currency?: string
+          expires_at?: string | null
+          google_place_id: string
+          id?: string
+          livemode: boolean
+          name?: string | null
+          paid_at?: string | null
+          payment_intent_id?: string | null
+          place_id?: string | null
+          refund_attempts?: number
+          refund_reason?: string | null
+          refunded_at?: string | null
+          status?: string
+          stripe_charge_id?: string | null
+          stripe_refund_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          checkout_session_id?: string | null
+          claimed_at?: string | null
+          consumer_id?: string
+          create_attempts?: number
+          created_at?: string
+          currency?: string
+          expires_at?: string | null
+          google_place_id?: string
+          id?: string
+          livemode?: boolean
+          name?: string | null
+          paid_at?: string | null
+          payment_intent_id?: string | null
+          place_id?: string | null
+          refund_attempts?: number
+          refund_reason?: string | null
+          refunded_at?: string | null
+          status?: string
+          stripe_charge_id?: string | null
+          stripe_refund_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_creation_payments_consumer_id_fkey"
+            columns: ["consumer_id"]
+            isOneToOne: false
+            referencedRelation: "consumers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "place_creation_payments_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
             referencedColumns: ["id"]
           },
         ]
@@ -3003,6 +3138,7 @@ export type Database = {
           boost_tier: number
           content_state: Database["public"]["Enums"]["content_state"]
           created_at: string
+          creation_payment_id: string | null
           credit_limit_cents: number | null
           currency: string
           id: string
@@ -3015,6 +3151,7 @@ export type Database = {
           boost_tier?: number
           content_state?: Database["public"]["Enums"]["content_state"]
           created_at?: string
+          creation_payment_id?: string | null
           credit_limit_cents?: number | null
           currency?: string
           id: string
@@ -3027,6 +3164,7 @@ export type Database = {
           boost_tier?: number
           content_state?: Database["public"]["Enums"]["content_state"]
           created_at?: string
+          creation_payment_id?: string | null
           credit_limit_cents?: number | null
           currency?: string
           id?: string
@@ -3036,6 +3174,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "places_creation_payment_id_fkey"
+            columns: ["creation_payment_id"]
+            isOneToOne: false
+            referencedRelation: "place_creation_payments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "places_place_fk"
             columns: ["id"]
@@ -4248,6 +4393,7 @@ export type Database = {
           fee_refunded_cents: number
           id: string
           livemode: boolean
+          origin: string | null
           paid_at: string | null
           pay_source: string
           pay_with: string | null
@@ -4277,6 +4423,7 @@ export type Database = {
           fee_refunded_cents?: number
           id?: string
           livemode?: boolean
+          origin?: string | null
           paid_at?: string | null
           pay_source?: string
           pay_with?: string | null
@@ -4306,6 +4453,7 @@ export type Database = {
           fee_refunded_cents?: number
           id?: string
           livemode?: boolean
+          origin?: string | null
           paid_at?: string | null
           pay_source?: string
           pay_with?: string | null
@@ -4728,6 +4876,20 @@ export type Database = {
       jsonb_fill_absent: {
         Args: { p_defaults: Json; p_target: Json }
         Returns: Json
+      }
+      loyalty_cards_contract_resign: {
+        Args: {
+          p_currency: string
+          p_ip: string
+          p_place_id: string
+          p_signed_by: string
+          p_signed_by_email: string
+          p_signer_role: string
+          p_terms_version: string
+          p_text_sha256: string
+          p_user_agent: string
+        }
+        Returns: string
       }
       open_place_enrichment_run: {
         Args: {
@@ -5226,6 +5388,21 @@ export type Database = {
       }
       place_country: { Args: { p_place_id: string }; Returns: string }
       place_country_from_address: { Args: { p_address: Json }; Returns: string }
+      place_create_ip_take: {
+        Args: { p_ip: string; p_limit: number }
+        Returns: boolean
+      }
+      place_create_open: {
+        Args: {
+          p_amount_cents: number
+          p_consumer_id: string
+          p_google_place_id: string
+          p_livemode: boolean
+          p_max_open?: number
+          p_name: string
+        }
+        Returns: Json
+      }
       place_credit_limit: { Args: { p_place_id: string }; Returns: number }
       place_credit_limit_info: {
         Args: { p_livemode: boolean; p_place_id: string }
@@ -5582,6 +5759,7 @@ export type Database = {
       wallet_credit_purchase: {
         Args: {
           p_available_at?: string
+          p_bonus_available_at?: string
           p_payment_intent: string
           p_purchase_id: string
         }
@@ -5668,6 +5846,10 @@ export type Database = {
       }
       wallet_open_payment_pi: {
         Args: { p_payment_id: string; p_payment_intent: string }
+        Returns: Json
+      }
+      wallet_open_purchase: {
+        Args: { p_followers: Json; p_lead: Json; p_limit_cents: number }
         Returns: Json
       }
       wallet_pay_credit: {
