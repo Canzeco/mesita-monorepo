@@ -70,7 +70,7 @@ export function PlacesSheet({
           autoCorrect={false}
         />
         <View style={styles.banner}>
-          <Text role="small" style={{ color: colors.testBannerInk }}>Test mode. No real money is moving, and the offers are fake.</Text>
+          <Text role="small" style={{ color: colors.testBannerInk }}>Tip: Buy credits before paying bill to get bonus.</Text>
         </View>
         {failed ? (
           <View style={styles.note}>
@@ -111,26 +111,56 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
   const credits = wholeMoney(place.available_cents ?? 0, place.currency ?? "mxn");
   const bonuses = placeBonuses(place);
   const sellsAny = bonuses.some((b) => b !== null);
+  const best = Math.max(0, ...bonuses.map((b) => b ?? 0));
+  const nameBox = (
+    <View style={[styles.info, styles.nameBox]}>
+      <PlacePhoto place={place} size={40} />
+      <Text role="strong" numberOfLines={2} style={styles.name}>{name}</Text>
+    </View>
+  );
+  // Credits on every row, $0 too (MESITA-5221).
+  const creditsBox = (
+    <View style={[styles.info, styles.credits]}>
+      <Text role="numeric">{credits}</Text>
+      <Text role="caption" tone="muted">credits</Text>
+    </View>
+  );
   return (
     <View style={styles.card} accessibilityLabel={name}>
-      <View style={styles.top}>
-        <View style={[styles.info, styles.nameBox]}>
-          <PlacePhoto place={place} size={40} />
-          <Text role="strong" numberOfLines={2} style={styles.name}>{name}</Text>
+      {door === "pay" ? (
+        <>
+          {/* PAY BILL, TWO ROWS (MESITA-5225, the web's): the place alone,
+              then one Offers summary, the credits and Pay. */}
+          <View style={styles.top}>{nameBox}</View>
+          <View style={styles.top}>
+            {sellsAny ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Buy credits at ${name}, up to +${best}% bonus`}
+                onPress={() => onPick(place.place_id)}
+                style={[styles.box, styles.boxPrepay]}
+              >
+                <Text role="numeric" numberOfLines={1}>{`Up to +${best}%`}</Text>
+                <Text role="caption">Buy credits</Text>
+              </Pressable>
+            ) : (
+              <View style={[styles.box, styles.boxOff]}>
+                <Text role="small" tone="muted">No offers</Text>
+              </View>
+            )}
+            {creditsBox}
+            <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.box, styles.boxPay]}>
+              <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
+              <Text role="caption" style={{ color: colors.onPayBill }}>Pay</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : (
+        <View style={styles.top}>
+          {nameBox}
+          {creditsBox}
         </View>
-        {/* Credits on every row, $0 too (MESITA-5221; only with credits under MESITA-5207). */}
-        <View style={[styles.info, styles.credits]}>
-          <Text role="numeric">{credits}</Text>
-          <Text role="caption" tone="muted">credits</Text>
-        </View>
-        {/* Pay Bill: the Pay box, no offers; Buy Credits: the offers, no Pay box (MESITA-5224). */}
-        {door === "pay" ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.box, styles.boxPay]}>
-            <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
-            <Text role="caption" style={{ color: colors.onPayBill }}>Pay</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      )}
       {door === "prepay" && sellsAny ? (
       <View style={styles.boxes}>
         {PREPAY_TILES.map((key, i) => {

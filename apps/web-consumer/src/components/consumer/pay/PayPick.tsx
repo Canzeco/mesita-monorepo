@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MapPin, QrCode, TriangleAlert } from "lucide-react";
+import { Lightbulb, MapPin, QrCode } from "lucide-react";
 import { KeptScroll } from "@/components/consumer/nav/KeptScroll";
 import { BAR } from "@/components/consumer/search/header-classes";
 import { SearchBar } from "@/components/consumer/search/SearchBar";
@@ -200,8 +200,10 @@ export function PlaceList({
       </div>
       {/* FOR THE MOMENT (Pato, 2026-11-26, MESITA-5005): a yellow warning over the places. */}
       <p className="flex shrink-0 items-start gap-2 border-b border-amber-400 bg-amber-200 px-4 py-3 text-sm font-semibold text-amber-950" data-pay-test-banner>
-        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
-        <span>Test mode. No real money is moving, and the offers are fake.</span>
+        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
+        {/* THE TIP, BOTH PAGES (Pato, 2026-11-29, MESITA-5225: "in the yellow
+            thing write the tip"); the test-mode line before. */}
+        <span>Tip: Buy credits before paying bill to get bonus.</span>
       </p>
       <section className="mb-[max(0.5rem,env(safe-area-inset-bottom))] flex min-h-0 flex-1 flex-col" aria-label="Places" data-pay-list-box>
       <div className="bg-card text-foreground flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -410,23 +412,57 @@ function PlaceCard({
   const credits = wholeMoney(p.available_cents ?? 0, p.currency);
   const bonuses = placeBonuses(p);
   const sellsAny = bonuses.some((b) => b !== null);
+  const best = Math.max(0, ...bonuses.map((b) => b ?? 0));
+  const placeBox = (
+    <div className={cn(INFO_BOX, "flex-1 gap-2 pr-2.5 pl-1.5")}>
+      <PlacePhoto place={p} className="h-10 w-10" />
+      {/* Two lines, then the ellipsis (MESITA-5214: "IS OKAY IF YOU JUST TWO LINES FOR THE NAME"). */}
+      <h3 className="line-clamp-2 min-w-0 flex-1 text-base leading-tight font-semibold">{name}</h3>
+    </div>
+  );
+  // CREDITS ON EVERY ROW, $0 too (Pato, 2026-11-29, MESITA-5221: "credits
+  // per place"), the name box's width on Buy Credits (MESITA-5213).
+  const creditsBox = (
+    <div className={cn(INFO_BOX, "flex-1 flex-col justify-center leading-tight")} data-pay-credits-here>
+      <span className="text-base font-bold tabular-nums">{credits}</span>
+      <span className="text-muted-foreground text-xs">credits</span>
+    </div>
+  );
   return (
     <article className={CARD} aria-label={name} data-pay-pick-place>
-      <div className="flex gap-1.5">
-        <div className={cn(INFO_BOX, "flex-1 gap-2 pr-2.5 pl-1.5")}>
-          <PlacePhoto place={p} className="h-10 w-10" />
-          {/* Two lines, then the ellipsis (MESITA-5214: "IS OKAY IF YOU JUST TWO LINES FOR THE NAME"). */}
-          <h3 className="line-clamp-2 min-w-0 flex-1 text-base leading-tight font-semibold">{name}</h3>
+      {door === "pay" ? (
+        <>
+          {/* PAY BILL, TWO ROWS (Pato, 2026-11-29, MESITA-5225: "Place /
+              Offers Wallet Pay LIKE THIS"): the place alone, then one Offers
+              summary, the credits and Pay. */}
+          {placeBox}
+          <div className="flex gap-1.5">
+            {sellsAny ? (
+              <button
+                type="button"
+                onClick={() => onPick(p.place_id, null)}
+                aria-label={`Buy credits at ${name}, up to +${best}% bonus`}
+                className={cn(BOX, PREPAY_BOX, "flex-1")}
+                data-pay-box="offers"
+              >
+                <span className="text-base font-bold tabular-nums">Up to +{best}%</span>
+                <span className="text-xs">Buy credits</span>
+              </button>
+            ) : (
+              <span className={cn(BOX, "bg-muted text-muted-foreground flex-1 text-sm")} data-pay-box="no-offers">
+                No offers
+              </span>
+            )}
+            {creditsBox}
+            <PayBox name={name} onPay={() => onPay(p.place_id)} />
+          </div>
+        </>
+      ) : (
+        <div className="flex gap-1.5">
+          {placeBox}
+          {creditsBox}
         </div>
-        {/* CREDITS ON EVERY ROW, $0 too (Pato, 2026-11-29, MESITA-5221:
-            "credits per place"; only with credits under MESITA-5207), the
-            name box's width (MESITA-5213). */}
-        <div className={cn(INFO_BOX, "flex-1 flex-col justify-center leading-tight")} data-pay-credits-here>
-          <span className="text-base font-bold tabular-nums">{credits}</span>
-          <span className="text-muted-foreground text-xs">credits</span>
-        </div>
-        {door === "pay" ? <PayBox name={name} onPay={() => onPay(p.place_id)} /> : null}
-      </div>
+      )}
       {/* The offers on Buy Credits only (MESITA-5224); a place that sells
           nothing is not on that page. */}
       {door === "prepay" && sellsAny ? (
