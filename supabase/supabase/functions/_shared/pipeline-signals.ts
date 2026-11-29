@@ -50,7 +50,8 @@ export const PROXIMITY_HALF_KM_MAX = 100;
  *  had ruled "never an exponent knob"; Pato reversed it to keep every
  *  hyperparameter functional. */
 export const PROXIMITY_EXPONENT_DEFAULT = 1;
-export const PROXIMITY_EXPONENT_MIN = 0.5;
+/** 0 since MESITA-5172 (Pato): distance ignored, every place ½. */
+export const PROXIMITY_EXPONENT_MIN = 0;
 export const PROXIMITY_EXPONENT_MAX = 5;
 
 /**
@@ -78,7 +79,7 @@ export function proximityFromDistance(
   if (Number.isNaN(distanceKm) || distanceKm === Infinity) return 0;
   if (distanceKm <= 0) return 1;
   if (!(Number.isFinite(halfKm) && halfKm > 0)) return 0;
-  const e = Number.isFinite(exponent) && exponent > 0 ? exponent : PROXIMITY_EXPONENT_DEFAULT;
+  const e = Number.isFinite(exponent) && exponent >= 0 ? exponent : PROXIMITY_EXPONENT_DEFAULT;
   return clamp01(1 / (1 + Math.pow(distanceKm / halfKm, e)));
 }
 
@@ -203,7 +204,8 @@ export function shuffleByRank<T>(
 
 /** Recipe bounds (DX-a, Names: never "root"). Half distance and Distance
  *  exponent are Proximity's own (above). */
-export const GOOGLE_EXP_MIN = 0.1;
+/** 0 since MESITA-5172 (Pato): Google ignored, every place 1. */
+export const GOOGLE_EXP_MIN = 0;
 export const GOOGLE_EXP_MAX = 1;
 export const PREMIER_EXP_MIN = 0;
 export const PREMIER_EXP_MAX = 2;
@@ -260,7 +262,7 @@ export function googlePopularity(
 ): number {
   const base = blendPopularity(establishedBase(candidate.rating, candidate.reviewCount), term, cap);
   if (!(base > 0)) return 0;
-  const g = Number.isFinite(googleExp) && googleExp > 0 ? googleExp : 1;
+  const g = Number.isFinite(googleExp) && googleExp >= 0 ? googleExp : 1;
   return Math.pow(base, g);
 }
 

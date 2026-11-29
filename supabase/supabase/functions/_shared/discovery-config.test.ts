@@ -447,21 +447,21 @@ Deno.test("Premier prices: the admin twin mirrors the bounds and the defaults", 
 Deno.test("recipes: the three lanes by default; organic Premier exponent forced 0; bounds clamp and report (MESITA-5162)", () => {
   assertEquals(normalizeDiscoveryConfig({}).params.recipes, DEFAULT_RECIPES);
   assertEquals(normalizeDiscoveryConfig({}).params.mix, DEFAULT_MIX);
-  assertEquals(Object.keys(DEFAULT_RECIPES), ["nearby", "popular", "premier", "pay", "prepay"]);
+  assertEquals(Object.keys(DEFAULT_RECIPES), ["nearby", "popular", "premier", "pay"]);
   assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
   assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
   assertEquals(DEFAULT_RECIPES.premier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 });
   assertEquals(DEFAULT_RECIPES.pay.offersExp, 1);
   const clamps: Array<[string, unknown]> = [];
   const r = normalizeRecipes({
-    popular: { halfKm: 500, distanceExp: 0.1, googleExp: 0.01, premierExp: 2, offersExp: 2 },
+    popular: { halfKm: 500, distanceExp: -1, googleExp: -0.5, premierExp: 2, offersExp: 2 },
     premier: { premierExp: 3, googleExp: "0.5" },
     nearby: { halfKm: null, distanceExp: "x", batch: 99, premierExp: 2 },
     catalogNearbyOrganic: { halfKm: 3 },
     pay: { offersExp: 9, premierExp: 0.24 },
   }, (key, raw) => clamps.push([key, raw]));
   // C1: an organic row never carries a plan, and Home Offers stays 0.
-  assertEquals(r.popular, { halfKm: 100, distanceExp: 0.5, googleExp: 0.1, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
+  assertEquals(r.popular, { halfKm: 100, distanceExp: 0, googleExp: 0, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
   assertEquals(r.premier.premierExp, 2);
   assertEquals(r.premier.googleExp, 0.5);
   assertEquals(r.premier.offersExp, 0);

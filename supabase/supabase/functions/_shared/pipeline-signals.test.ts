@@ -58,9 +58,11 @@ Deno.test("proximity: the exponent shapes the curve past D, ½ at D whatever it 
   assert(proximityFromDistance(10 * D, D, 0.5) > proximityFromDistance(10 * D, D, 1));
   // Past D the ratio is (d₂ ÷ d₁)^e: twice as far is a quarter at e = 2.
   assertAlmostEquals(proximityFromDistance(40 * D, D, 2) / proximityFromDistance(20 * D, D, 2), 0.25, 0.01);
-  // The default reads 1; an exponent that is not a positive number reads it too.
+  // The default reads 1; a negative exponent or one that is not a number reads it too.
   assertEquals(proximityFromDistance(2 * D, D), proximityFromDistance(2 * D, D, 1));
-  assertEquals(proximityFromDistance(2 * D, D, 0), proximityFromDistance(2 * D, D, 1));
+  assertEquals(proximityFromDistance(2 * D, D, -1), proximityFromDistance(2 * D, D, 1));
+  // 0 ignores distance: ½ for every placed distance (MESITA-5172).
+  for (const d of [D / 2, 2 * D, 50 * D]) assertEquals(proximityFromDistance(d, D, 0), 0.5);
   assertEquals(proximityFromDistance(2 * D, D, Number.NaN), proximityFromDistance(2 * D, D, 1));
   assertEquals(proximityFromDistance(0, D, 3), 1);
 });

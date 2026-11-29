@@ -55,9 +55,10 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
   it("Lanes offers no field the server forces and no batch (C1, L-1)", () => {
     const html = render(<LanesBox {...seed} />);
     // Nearby and Popular × 4 (half, distance, Google, Foursquare), Premier
-    // × 5 (+ Premier), Pay and Prepay × 6 (+ Offers). Batches are in Feeds.
-    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 5 + 2 * 6);
-    for (const name of [">Nearby<", ">Popular<", ">Premier<", "Pay", "Prepay", "½ at 0.5 km", ">Lane<"]) {
+    // × 5 (+ Premier), Pay × 6 (+ Offers): Prepay and Pay Bill are one
+    // list (MESITA-5172). Batches are in Feeds.
+    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 5 + 6);
+    for (const name of [">Nearby<", ">Popular<", ">Premier<", ">Pay<", "Prepay and Pay Bill", "½ at 0.5 km", ">Lane<"]) {
       expect(html).toContain(name);
     }
     expect(html).not.toContain(">Batch<");
@@ -65,14 +66,22 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
     expect(html).not.toContain("Foursquare factor");
   });
 
-  it("Feeds has the four feeds, one batch per lane and Home's temperatures, no Pay or Prepay row (MESITA-5162)", () => {
+  it("Feeds is one card: the round's numbers in one line, a first-screen strip per feed, no Pay or Prepay row (MESITA-5172)", () => {
     const html = render(<FeedsBox {...seed} />);
-    // 3 lane batches + 3 Home temperatures + the cadence field.
-    expect(html.match(/<input/g)?.length).toBe(3 + 3 + 1);
-    for (const name of ["Home Nearby", "Home Popular", "Home Family", ">Map<", "Nearby + Popular", "no distance in the score", "20 places (10 organic + 10 inorganic)", "20 places (10 organic (5 Nearby + 5 Popular) + 10 inorganic)"]) {
+    // 3 lane rounds + the gap between ads + 3 Home temperatures.
+    expect(html.match(/<input/g)?.length).toBe(3 + 1 + 3);
+    for (const name of [
+      "Each round", "place between ads", "Home Nearby", "Home Popular", "Home Family", ">Map<",
+      "Nearby + Popular + Premier", "Popular + Premier · no distance", "20 · 10 ads",
+      'aria-label="First screen: 10 Nearby, 10 ads"', 'aria-label="First screen: 5 Nearby, 5 Popular, 10 ads"',
+    ]) {
       expect(html).toContain(name);
     }
-    expect(html).not.toContain("Map Family");
+    // One table, no engineer words on the visible box (D3).
+    expect(html.match(/<table/g)?.length).toBe(1);
+    for (const word of ["Read by", "Organic lanes", "Inorganic lane", "Per weave", "between inorganic"]) {
+      expect(html).not.toContain(word);
+    }
     expect(html).not.toContain(">Prepay<");
   });
 });
