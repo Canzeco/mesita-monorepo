@@ -12,8 +12,9 @@ import { PlacePhoto } from "./photo";
 
 /** PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197, the web's
  *  PlaceList, design BC1): the search, then a box per place: photo, name,
- *  the guest's credits there, and one row of five boxes: Welcome in sky tint
- *  (MESITA-5198), Small · Medium · Big in green and Pay in blue. Buying stays on the web, so a green box opens
+ *  the guest's credits there and Pay in blue on top, each a box (MESITA-5200,
+ *  Pato's sketch 2), then Welcome in sky tint (MESITA-5198) and Small ·
+ *  Medium · Big in green across the full width. Buying stays on the web, so a green box opens
  *  the place; the blue one opens the QR for it. No tiles over the list and
  *  no Filters (MESITA-5194's before). */
 export function PlacesSheet({
@@ -103,14 +104,19 @@ function PlaceCard({ place, onPick, onPay }: { place: PayPlace; onPick: (id: str
   return (
     <View style={styles.card} accessibilityLabel={name}>
       <View style={styles.top}>
-        <PlacePhoto place={place} />
-        <Text role="strong" numberOfLines={1} style={styles.name}>{name}</Text>
-        {credits ? (
-          <View style={styles.credits}>
-            <Text role="numeric">{credits}</Text>
-            <Text role="caption" tone="muted">credits</Text>
-          </View>
-        ) : null}
+        <View style={[styles.info, styles.nameBox]}>
+          <PlacePhoto place={place} size={40} />
+          <Text role="strong" numberOfLines={1} style={styles.name}>{name}</Text>
+        </View>
+        {/* $0 in grey with no credits, so every card has the same edges. */}
+        <View style={[styles.info, styles.credits]}>
+          <Text role="numeric" tone={credits ? "ink" : "muted"}>{credits ?? "$0"}</Text>
+          <Text role="caption" tone="muted">credits</Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.box, styles.boxPay]}>
+          <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
+          <Text role="caption" style={{ color: colors.onPayBill }}>Pay</Text>
+        </Pressable>
       </View>
       <View style={styles.boxes}>
         {PREPAY_TILES.map((key, i) => {
@@ -132,10 +138,6 @@ function PlaceCard({ place, onPick, onPay }: { place: PayPlace; onPick: (id: str
             </Pressable>
           );
         })}
-        <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.box, styles.boxPay]}>
-          <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
-          <Text role="caption" style={{ color: colors.onPayBill }}>Pay</Text>
-        </Pressable>
       </View>
     </View>
   );
@@ -149,15 +151,20 @@ const styles = StyleSheet.create({
   search: { minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md, color: colors.ink, marginHorizontal: space.lg, marginBottom: space.md },
   banner: { backgroundColor: colors.testBanner, paddingHorizontal: space.lg, paddingVertical: space.md },
   list: { padding: space.sm, gap: space.sm },
-  card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], padding: space.md, gap: 10 },
-  top: { flexDirection: "row", alignItems: "center", gap: 10 },
+  card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], padding: space.sm, gap: 6 },
+  top: { flexDirection: "row", gap: 6 },
+  /** The name and the credits: grey boxes, not buttons (MESITA-5200). */
+  info: { height: 56, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center" },
+  nameBox: { flex: 1, flexDirection: "row", gap: space.sm, paddingLeft: 6, paddingRight: 10 },
   name: { flex: 1 },
-  credits: { alignItems: "flex-end" },
+  credits: { width: 96, justifyContent: "center" },
   boxes: { flexDirection: "row", gap: 6 },
   box: { flex: 1, height: 56, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", gap: 2 },
   boxPrepay: { backgroundColor: colors.bonusLow },
   boxWelcome: { backgroundColor: colors.skyLow },
-  boxPay: { backgroundColor: colors.payBill },
+  // PAY, SUBTLY DIFFERENT (MESITA-5200): the only solid box, a little
+  // rounder, a faint ink ring inside, beside the name.
+  boxPay: { flex: 0, width: 64, backgroundColor: colors.payBill, borderRadius: radius["3xl"], borderWidth: 1.5, borderColor: colors.payRing },
   boxOff: { backgroundColor: colors.fill },
   note: { padding: space.lg },
 });
