@@ -455,11 +455,6 @@ export function PayCodeScreen({ from }: { from: string | null }) {
               )}
             </div>
           </div>
-          {code && places?.some((p) => p.test_mode) ? (
-            <a href={code.url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground text-xs font-semibold underline">
-              Open as waiter (test)
-            </a>
-          ) : null}
         </PaySection>
         {here ? null : <YourCredits places={places} />}
       </>,

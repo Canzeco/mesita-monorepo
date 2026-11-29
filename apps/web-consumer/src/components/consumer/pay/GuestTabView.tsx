@@ -474,11 +474,6 @@ export function GuestTabView({
                 {error}
               </p>
             ) : null}
-            {tab.test_mode && qr ? (
-              <a href={qr} target="_blank" rel="noopener noreferrer" className="text-muted-foreground flex h-6 shrink-0 items-center text-xs font-semibold underline" data-open-as-waiter>
-                Open as waiter (test)
-              </a>
-            ) : null}
           </div>
         </PaySection>
         {/* PAY THE WAITER (MESITA-4618's Link green): one row, the step
