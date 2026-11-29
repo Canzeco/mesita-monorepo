@@ -96,7 +96,7 @@ function Percent({ pct }: { pct: number }) {
     <View style={styles.pct}>
       {/* A plus before the bonus (MESITA-5153). */}
       <Icon strokeWidth={3.5} name="plus" size={10} color={colors.percentBox} />
-      <Text numberOfLines={1} style={styles.pctWords}>{`${pct}%`}</Text>
+      <Text numberOfLines={1} style={styles.pctWords}>{`${pct}% Bonus`}</Text>
     </View>
   );
 }

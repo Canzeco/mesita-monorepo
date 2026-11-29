@@ -69,6 +69,9 @@ export type OfferInput = {
    *  charging, under the credits limit). False: no Prepay offer anywhere.
    *  Absent (an older read): `sell` decides alone. */
   vouchers_on_sale?: boolean | null;
+  /** MESITA-5158: Admin › Offers' preview order (the server carries it in
+   *  every offers object); absent or malformed reads PREVIEW_ORDER. */
+  preview_order?: readonly string[] | null;
 };
 
 /** WELCOME IN SMALL'S PLACE (MESITA-5134): a guest's first Small at each
@@ -85,9 +88,29 @@ export function welcomeHidesSmall(sell: readonly string[] | null | undefined): b
  *  shows ONE voucher's bonus, the first the place sells in the fixed order
  *  Welcome → Medium → Small → Big (PREVIEW_ORDER, _shared/money-state.ts).
  *  Null when Prepay is not on sale here. */
-export function previewVoucherOf(o: Pick<OfferInput, "sell" | "vouchers_on_sale"> | null | undefined): MoneyVoucherKey | null {
+export function previewVoucherOf(
+  o: Pick<OfferInput, "sell" | "vouchers_on_sale" | "preview_order"> | null | undefined,
+): MoneyVoucherKey | null {
   if (!o || !prepayOnSale(o)) return null;
-  return PREVIEW_ORDER.find((k) => o.sell.includes(k)) ?? null;
+  // WELCOME IN SMALL'S PLACE FIRST (MESITA-5134): a guest offered Welcome is
+  // never shown Small, whatever the order.
+  const sell = o.sell.includes("voucher_welcome") ? o.sell.filter((k) => k !== "voucher_200") : o.sell;
+  return previewOrder(o.preview_order).find((k) => sell.includes(k)) ?? null;
+}
+
+/** THE PREVIEW ORDER (Pato, 2026-11-28, MESITA-5158: "first the welcome if
+ *  available, then medium … then small … then big … add that configuration
+ *  to decide which item must be shown at the top"): Admin › Offers' order
+ *  when the server sent one, else PREVIEW_ORDER. Known keys only, each once,
+ *  and any key it lacks appended in the fixed order, so a malformed order
+ *  can never hide a voucher on sale. */
+export function previewOrder(order: readonly string[] | null | undefined): MoneyVoucherKey[] {
+  const out: MoneyVoucherKey[] = [];
+  for (const k of order ?? []) {
+    if ((PREVIEW_ORDER as readonly string[]).includes(k) && !out.includes(k as MoneyVoucherKey)) out.push(k as MoneyVoucherKey);
+  }
+  for (const k of PREVIEW_ORDER) if (!out.includes(k)) out.push(k);
+  return out;
 }
 
 /** Prepay is on sale here: the server's flag when it sent one, else `sell`. */
@@ -97,8 +120,9 @@ export function prepayOnSale(o: Pick<OfferInput, "sell" | "vouchers_on_sale"> | 
   return o.sell.length > 0;
 }
 
-/** "Prepay N%" on Home, Search and the map card (MESITA-5134): the preview
- *  voucher's bonus (previewVoucherOf), or 0 when Prepay is not on sale. */
+/** "Prepay +N% Bonus" on Home, Search and the map card (MESITA-5134,
+ *  MESITA-5158): the preview voucher's bonus (previewVoucherOf), or 0 when
+ *  Prepay is not on sale. */
 export function prepayPreviewPct(o: OfferInput | null | undefined): number {
   const k = previewVoucherOf(o);
   return k && o ? voucherPct(o, k) : 0;

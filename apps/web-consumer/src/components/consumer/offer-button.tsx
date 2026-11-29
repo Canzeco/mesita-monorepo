@@ -115,7 +115,10 @@ function PercentBox({ pct, invert = false }: { pct: number; invert?: boolean }) 
       data-card-percent
     >
       <Plus className="h-2.5 w-2.5 shrink-0" strokeWidth={3.5} aria-hidden />
-      {pct}%
+      {/* THE WORD BONUS, NO AMOUNT (Pato, 2026-11-28, MESITA-5158: "mention
+          Prepay (+20% Bonus) … mention word bonus, is clearer … but not x
+          amount"). Search's band has room: it lost its Pay cell (MESITA-5145). */}
+      {pct}% Bonus
     </span>
   );
 }
@@ -134,7 +137,7 @@ export function cardOfferBoxes(offers: OfferInput | null | undefined): CardOffer
   if (!offers) return [];
   const lead = previewVoucherOf(offers);
   const prepay = prepayPreviewPct(offers);
-  return lead && prepay > 0 ? [{ key: "prepay", words: `Prepay +${prepay}%`, word: "Prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }] : [];
+  return lead && prepay > 0 ? [{ key: "prepay", words: `Prepay +${prepay}% Bonus`, word: "Prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }] : [];
 }
 
 /** HOME'S PREPAY ON THE PHOTO (Pato, 2026-11-28, MESITA-5153: "make reserve

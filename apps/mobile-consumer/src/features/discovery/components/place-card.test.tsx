@@ -13,20 +13,20 @@ const nothing = () => undefined;
 const offers = { sell: ["voucher_welcome", "voucher_1000"], cashback_pct: 5 };
 
 test("the Home Prepay percent skips Welcome once it's used, and there is no Pay box", () => {
-  expect(cardOffers({ ...PLACE, offers })).toEqual([{ key: "prepay", words: "Prepay +50%", word: "Prepay", pct: 50 }]);
-  expect(cardOffers({ ...PLACE, offers: { sell: ["voucher_1000", "voucher_200"], cashback_pct: 5 } })[0]?.words).toBe("Prepay +15%");
+  expect(cardOffers({ ...PLACE, offers })).toEqual([{ key: "prepay", words: "Prepay +50% Bonus", word: "Prepay", pct: 50 }]);
+  expect(cardOffers({ ...PLACE, offers: { sell: ["voucher_1000", "voucher_200"], cashback_pct: 5 } })[0]?.words).toBe("Prepay +15% Bonus");
   expect(cardOffers({ ...PLACE, offers: { sell: [], cashback_pct: 5 } })).toEqual([]);
 });
 
 test("the Home card gives Reserve the full row and puts Prepay on the photo (MESITA-5153)", async () => {
   const both = await render(<PlaceCard place={{ ...PLACE, reservable: true, offers }} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
   expect(both.getByLabelText("Reserve at Pinto")).toBeTruthy();
-  expect(both.getByLabelText("Prepay +50% at Pinto")).toBeTruthy();
+  expect(both.getByLabelText("Prepay +50% Bonus at Pinto")).toBeTruthy();
   expect(both.getByTestId("reserve-row")).toBeTruthy();
   expect(both.queryByText(/Pay \d+%|Cashback/)).toBeNull();
 
   const prepayOnly = await render(<PlaceCard place={{ ...PLACE, offers }} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
-  expect(prepayOnly.getByLabelText("Prepay +50% at Pinto")).toBeTruthy();
+  expect(prepayOnly.getByLabelText("Prepay +50% Bonus at Pinto")).toBeTruthy();
   expect(prepayOnly.queryByTestId("reserve-row")).toBeNull();
 
   const none = await render(<PlaceCard place={PLACE} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
@@ -39,6 +39,6 @@ test("the Search band shows only Premier, Reserve and Prepay", async () => {
   );
   expect(view.getByLabelText("Premier")).toBeTruthy();
   expect(view.getByLabelText("Reserve at Pinto")).toBeTruthy();
-  expect(view.getByLabelText("Prepay +50% at Pinto")).toBeTruthy();
+  expect(view.getByLabelText("Prepay +50% Bonus at Pinto")).toBeTruthy();
   expect(view.queryByLabelText(/^Pay /)).toBeNull();
 });

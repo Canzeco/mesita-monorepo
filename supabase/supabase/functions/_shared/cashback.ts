@@ -222,3 +222,69 @@ export async function placeCashbackFor(
     return null;
   }
 }
+
+// ── THE PREVIEW ORDER (MESITA-5158) ───────────────────────────────────────
+// Pato, 2026-11-28: "first the welcome if available, then medium if
+// available, then small if available, then big available … add that
+// configuration to decide which item must be shown at the top". One order
+// for every place, on the package row (cashback_defaults.preview_order),
+// edited from Admin › Offers › Prepay preview. The server only CARRIES it in
+// every `offers` object; the client's `previewVoucherOf` applies it (after
+// Welcome takes Small's place). Read on its own, never with the rates, so a
+// missing column or a failed read never fails a rates read or a buy.
+
+/** The four voucher keys in today's fixed order (PREVIEW_ORDER,
+ *  money-state.ts): the seed and every fallback. */
+export const DEFAULT_PREVIEW_ORDER = ["voucher_welcome", "voucher_1000", "voucher_200", "voucher_5000"] as const;
+export type PreviewOrderKey = (typeof DEFAULT_PREVIEW_ORDER)[number];
+
+/** The saved order, or DEFAULT_PREVIEW_ORDER when the read fails or the row
+ *  holds no usable order (logged). Never throws. */
+export async function readPreviewOrder(admin: SupabaseClient): Promise<PreviewOrderKey[]> {
+  try {
+    const { data, error } = await admin.from("cashback_defaults").select("preview_order").eq("id", true).maybeSingle();
+    if (error) throw new Error(error.message);
+    const order = previewOrderFrom((data as { preview_order?: unknown } | null)?.preview_order);
+    return order ?? [...DEFAULT_PREVIEW_ORDER];
+  } catch (err) {
+    console.error("[cashback] preview_order_read_failed", err instanceof Error ? err.message : String(err));
+    return [...DEFAULT_PREVIEW_ORDER];
+  }
+}
+
+/** A permutation of the four keys, else null (the DB's CHECK, twice). */
+export function previewOrderFrom(v: unknown): PreviewOrderKey[] | null {
+  if (!Array.isArray(v) || v.length !== DEFAULT_PREVIEW_ORDER.length) return null;
+  const keys = new Set<string>(DEFAULT_PREVIEW_ORDER);
+  const seen = new Set<string>();
+  for (const k of v) {
+    if (typeof k !== "string" || !keys.has(k) || seen.has(k)) return null;
+    seen.add(k);
+  }
+  return v as PreviewOrderKey[];
+}
+
+/** The save's `preview_order` (admin-web-save-cashback-defaults): absent
+ *  keeps the saved order (a rates-only save); present must be the four keys
+ *  once each. */
+export function readPreviewOrderInput(
+  body: Record<string, unknown>,
+): { ok: true; order: PreviewOrderKey[] | null } | { ok: false; code: "invalid_preview_order"; error: string } {
+  if (body.preview_order === undefined) return { ok: true, order: null };
+  const order = previewOrderFrom(body.preview_order);
+  if (!order) {
+    return { ok: false, code: "invalid_preview_order", error: "The order must list Welcome, Medium, Small and Big once each." };
+  }
+  return { ok: true, order };
+}
+
+/** The package save's row (MESITA-5158): the rates, and the order only when
+ *  one was sent, so a rates-only save never touches the saved order. */
+export function packageUpsertRow(
+  rates: Record<string, number>,
+  order: PreviewOrderKey[] | null,
+  by: string,
+  now: string,
+): Record<string, unknown> {
+  return { id: true, ...rates, ...(order ? { preview_order: order } : {}), updated_at: now, updated_by: by };
+}

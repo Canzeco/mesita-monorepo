@@ -54,7 +54,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
-import { type CashbackRates, readCashbackRatesMany } from "../_shared/cashback.ts";
+import { type CashbackRates, readCashbackRatesMany, readPreviewOrder } from "../_shared/cashback.ts";
 import { errorMessage } from "../_shared/errors.ts";
 import { cashbackOffer, chargesEnabledByPlace, listRowMoney, type PaymentKey, SETTINGS_COLUMNS, settingsFromRow } from "../_shared/payments.ts";
 import { readMoneyConfig, sendingOn } from "../_shared/money-config.ts";
@@ -239,6 +239,9 @@ serveJson("consumer-web-get-wallet", async (req) => {
   });
   // MESITA-4766: the lines, as list rows read them, only where credit is born.
   const cashbackOf = (id: string) => cashbackOffer(credits(id) ? cashbackRates.get(id) : undefined);
+  // MESITA-5158: Admin › Offers' preview order, so the Wallet's preview
+  // picks the same voucher as Home (never throws).
+  const previewOrder = await readPreviewOrder(admin);
   const offerRows = await withGuestOffers(
     admin,
     userId,
@@ -249,6 +252,7 @@ serveJson("consumer-web-get-wallet", async (req) => {
           ? []
           : listRowMoney(settingsFromRow(settingsById.get(b.place_id) ?? null), charging?.has(b.place_id) ?? false).sell,
         ...cashbackOf(b.place_id),
+        preview_order: previewOrder,
       },
     })),
   );

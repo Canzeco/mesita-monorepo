@@ -17,7 +17,8 @@
 // history row are one statement): the undo. A change applies to vouchers
 // bought and bills confirmed after it; credit already held stays as it was.
 //
-// Body: { returning_bps?, welcome_bonus_bps?, small_bonus_bps?, medium_bonus_bps?, big_bonus_bps? }
+// Body: { returning_bps?, welcome_bonus_bps?, small_bonus_bps?, medium_bonus_bps?, big_bonus_bps?,
+//         preview_order? }  (MESITA-5158: the four voucher keys once each; absent keeps the saved order)
 // Response: { ok: true, cashback_defaults }
 //   400 { code: invalid_package, error } (the sentence names the rule, shown as is)
 //   500 { code: internal, request_id }
@@ -25,7 +26,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/http.ts";
 import { requireAdminRequest } from "../_shared/request.ts";
-import { CASHBACK_RATE_COLUMNS, readCashbackDefaults, readCashbackInput } from "../_shared/cashback.ts";
+import {
+  CASHBACK_RATE_COLUMNS,
+  packageUpsertRow,
+  readCashbackDefaults,
+  readCashbackInput,
+  readPreviewOrderInput,
+} from "../_shared/cashback.ts";
 import { errorMessage } from "../_shared/errors.ts";
 
 function internal(where: string, err: unknown): Response {
@@ -52,19 +59,25 @@ serveJson("admin-web-save-cashback-defaults", async (req) => {
   }
   const input = readCashbackInput(bodyRes.body, saved);
   if (!input.ok) return json({ ok: false, code: input.code, error: input.error }, 400);
+  // MESITA-5158: the Prepay preview's order; absent keeps the saved one.
+  const order = readPreviewOrderInput(bodyRes.body);
+  if (!order.ok) return json({ ok: false, code: order.code, error: order.error }, 400);
   const by = ctx.user.email ?? ctx.user.id;
   const { data, error } = await ctx.admin
     .from("cashback_defaults")
-    .upsert({ id: true, ...input.rates, updated_at: new Date().toISOString(), updated_by: by }, { onConflict: "id" })
-    .select(CASHBACK_RATE_COLUMNS)
+    .upsert(packageUpsertRow(input.rates, order.order, by, new Date().toISOString()), { onConflict: "id" })
+    .select(`${CASHBACK_RATE_COLUMNS}, preview_order`)
     .single();
   if (error) {
     // A CHECK the validator missed still answers the owner's words.
+    if (error.code === "23514" && error.message.includes("preview_order")) {
+      return json({ ok: false, code: "invalid_preview_order", error: "The order must list Welcome, Medium, Small and Big once each." }, 400);
+    }
     if (error.code === "23514") {
       return json({ ok: false, code: "invalid_package", error: "These numbers break the package's ceilings or ladder." }, 400);
     }
     return internal("cashback_defaults", error.message);
   }
-  console.log("[admin-web-save-cashback-defaults]", JSON.stringify({ ...input.rates, by }));
+  console.log("[admin-web-save-cashback-defaults]", JSON.stringify({ ...input.rates, preview_order: order.order, by }));
   return json({ ok: true, cashback_defaults: data });
 });

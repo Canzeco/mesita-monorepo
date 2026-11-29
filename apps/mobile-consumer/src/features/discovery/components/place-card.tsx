@@ -113,7 +113,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
                 </Text>
                 <View style={styles.pctBox}>
                   <Icon strokeWidth={3.5} name="plus" size={10} color={colors.onInk} />
-                  <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}%`}</Text>
+                  <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}% Bonus`}</Text>
                 </View>
               </Pressable>
             ) : null}

@@ -144,7 +144,7 @@ export function cardOffers(p: Pick<CatalogPlace, "offers" | "googleOnly">): Card
   const offers = p.googleOnly ? null : p.offers;
   if (!offers) return [];
   const prepay = prepayPreviewPct(offers);
-  return prepay > 0 ? [{ key: "prepay", words: `Prepay +${prepay}%`, word: "Prepay", pct: prepay }] : [];
+  return prepay > 0 ? [{ key: "prepay", words: `Prepay +${prepay}% Bonus`, word: "Prepay", pct: prepay }] : [];
 }
 
 /** `code`: the guest's share code (MESITA-5060), so the opens and new guests

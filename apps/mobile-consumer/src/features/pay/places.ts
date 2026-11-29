@@ -11,6 +11,8 @@ export type PayOffers = {
   returning_pct?: number | null;
   returning_vip_pct?: number | null;
   voucher_pct?: Record<string, number>;
+  /** MESITA-5158: Admin › Offers' preview order. */
+  preview_order?: string[] | null;
 };
 
 export type PayPlace = {

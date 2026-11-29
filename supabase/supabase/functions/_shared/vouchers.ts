@@ -10,7 +10,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { moneyText } from "./pay.ts";
 import { MESITA_FEE_BPS_VOUCHER, MIN_CHARGE_CENTS, MONEY_CURRENCY, VOUCHER_CATALOG, type VoucherBonusBps, voucherBonusCents, voucherFeeCents, currencyForCountry, voucherPriceCents } from "./money.ts";
-import { readCashbackRates, voucherBonusFrom } from "./cashback.ts";
+import { type PreviewOrderKey, readCashbackRates, readPreviewOrder, voucherBonusFrom } from "./cashback.ts";
 import type { MoneyCode } from "./money-codes.ts";
 import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey, moneyState, previewVoucher, type VoucherReason } from "./money-state.ts";
 import { type AccountRow, type PaymentSettings, readAccount, readSettings } from "./payments.ts";
@@ -66,8 +66,12 @@ export type VoucherOffer = {
    *  off), `paused` (the admin pause), `limit` (the Credits Limit is reached). */
   vouchers_paused: VouchersPaused;
   /** The one voucher a preview shows: PREVIEW_ORDER's first in `sell` (this
-   *  guest's), or null (MESITA-5134). */
+   *  guest's), or null (MESITA-5134). The fixed order: clients pick with
+   *  `preview_order` (previewVoucherOf), not this. */
   preview_voucher: MoneyVoucherKey | null;
+  /** MESITA-5158: Admin › Offers' preview order, carried for the client's
+   *  previewVoucherOf; absent reads the fixed order. */
+  preview_order?: PreviewOrderKey[];
 };
 
 export type VouchersPaused = "off" | "stripe" | "paused" | "limit" | null;
@@ -156,6 +160,8 @@ export type OfferInput = {
   /** Room under the place's Credits Limit (MESITA-5134); absent or null
    *  reads as room enough. */
   room?: CreditRoom;
+  /** Admin › Offers' preview order (MESITA-5158), passed through. */
+  previewOrder?: PreviewOrderKey[];
 };
 
 /** This guest's own block on one voucher at one place, or null: Welcome
@@ -217,6 +223,7 @@ export function offerFrom(i: OfferInput): VoucherOffer {
     paused: i.paused,
     ...onSale,
     preview_voucher: onSale.vouchers_on_sale ? previewVoucher(sell) : null,
+    ...(i.previewOrder ? { preview_order: i.previewOrder } : {}),
   };
 }
 
@@ -377,7 +384,7 @@ export async function voucherOffer(
   livemode: boolean,
 ): Promise<VoucherOffer> {
   const currency = String(place.currency ?? MONEY_CURRENCY).toLowerCase();
-  const [settings, account, config, balance, welcomeUsed, perVisitUsed, code, rates, room] = await Promise.all([
+  const [settings, account, config, balance, welcomeUsed, perVisitUsed, code, rates, room, previewOrder] = await Promise.all([
     readSettings(admin, place.id),
     readAccount(admin, place.id),
     readMoneyConfig(admin),
@@ -387,6 +394,8 @@ export async function voucherOffer(
     admin.from("place_waiters").select("place_id").eq("place_id", place.id).is("removed_at", null).limit(1).maybeSingle(),
     readCashbackRates(admin, place.id),
     readCreditRoom(admin, place.id, currency, livemode),
+    // Never throws: a failed read is the fixed order (MESITA-5158).
+    readPreviewOrder(admin),
   ]);
   // A failed read reads no code: Offers never advertises 2% it cannot honour.
   if (code.error) console.error("[vouchers] place_code_read", JSON.stringify({ place_id: place.id, error: code.error.message }));
@@ -402,6 +411,7 @@ export async function voucherOffer(
     hasPlaceCode: !code.error && !!code.data,
     voucherBonus: voucherBonusFrom(rates),
     room,
+    previewOrder,
   });
 }
 

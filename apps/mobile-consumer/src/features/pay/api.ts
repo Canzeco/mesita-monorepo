@@ -14,6 +14,8 @@ const offers = z
     returning_pct: z.number().nullish().catch(null),
     returning_vip_pct: z.number().nullish().catch(null),
     voucher_pct: z.record(z.string(), z.number()).optional().catch(undefined),
+    // MESITA-5158: Admin › Offers' preview order (previewVoucherOf reads it).
+    preview_order: z.array(z.string()).nullish().catch(null),
   })
   .catch({ sell: [] });
 
