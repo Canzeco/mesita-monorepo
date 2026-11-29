@@ -8,15 +8,13 @@ import { isRankMode, type RankMode } from "./pipeline-signals.ts";
 
 export type LatLngPoint = { lat: number; lng: number };
 
-/** `rankMode`, or the default: `familyKeys` → family, else popular. Absent
- *  is `undefined` or `null`; anything else that is not a mode is refused. */
+/** `rankMode`, or popular when absent (`undefined` or `null`), with or
+ *  without families (MESITA-5181: no Family mode). Anything else that is not
+ *  a mode is refused, "family" included, so an old phone build fails loudly. */
 export function readRankMode(
   raw: unknown,
-  familyKeys: readonly string[],
 ): { ok: true; rankMode: RankMode } | { ok: false; got: unknown } {
-  if (raw === undefined || raw === null) {
-    return { ok: true, rankMode: familyKeys.length > 0 ? "family" : "popular" };
-  }
+  if (raw === undefined || raw === null) return { ok: true, rankMode: "popular" };
   return isRankMode(raw) ? { ok: true, rankMode: raw } : { ok: false, got: raw };
 }
 

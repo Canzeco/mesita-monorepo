@@ -262,8 +262,9 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
   });
 
   it("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 whole", () => {
+    // A stored Home Family temperature is dropped (MESITA-5181).
     expect(coerceMix({ temperature: { nearby: 9, family: -1, popular: 0.333 }, adFloor: 2, adEvery: 3.6 })).toEqual({
-      temperature: { nearby: 5, family: 0, popular: 0.33 },
+      temperature: { nearby: 5, popular: 0.33 },
       adEvery: 4,
       growthWeightCap: 0.5,
     });

@@ -505,15 +505,13 @@ Deno.test("recipes: the four lanes by default; organic Premier exponent forced 0
   assertEquals(quiet, []);
 });
 
-Deno.test("recipeFor: Nearby and Family read Nearby Premier, Popular and the Map Popular Premier; the Map drops distance (MESITA-5176)", () => {
+Deno.test("recipeFor: Nearby reads Nearby Premier, Popular and the Map Popular Premier; the Map drops distance (MESITA-5176)", () => {
   const cfg = normalizeDiscoveryConfig({});
   const R = cfg.params.recipes;
   assertEquals(recipeFor("nearby", "organic", cfg), R.nearby);
-  assertEquals(recipeFor("family", "organic", cfg), R.nearby);
   assertEquals(recipeFor("popular", "organic", cfg), R.popular);
   assertEquals(recipeFor(undefined, "organic", cfg), R.popular);
   assertEquals(recipeFor("nearby", "inorganic", cfg), R.nearbyPremier);
-  assertEquals(recipeFor("family", "inorganic", cfg), R.nearbyPremier);
   assertEquals(recipeFor("popular", "inorganic", cfg), R.popularPremier);
   assertEquals(recipeFor("map", "organic", cfg), { ...R.popular, halfKm: null, distanceExp: null });
   assertEquals(recipeFor("map", "inorganic", cfg), { ...R.popularPremier, halfKm: null, distanceExp: null });
@@ -525,14 +523,15 @@ Deno.test("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 wh
     { temperature: { nearby: 9, family: -1, popular: 0.333 }, adFloor: 2, adEvery: 3.6 },
     (k) => seen.push(k),
   );
+  // A stored Home Family temperature is not read (MESITA-5181).
   assertEquals(m, {
-    temperature: { nearby: 5, family: 0, popular: 0.33 },
+    temperature: { nearby: 5, popular: 0.33 },
     adEvery: 4,
     growthWeightCap: 0.5,
   });
   assertEquals(normalizeMix({ growthWeightCap: 0.8 }).growthWeightCap, 0.8);
   assertEquals(normalizeMix({ growthWeightCap: 2 }).growthWeightCap, 0.8);
-  assertEquals(seen.sort(), ["params.mix.temperature.family", "params.mix.temperature.nearby"]);
+  assertEquals(seen.sort(), ["params.mix.temperature.nearby"]);
   // MESITA-5029: a saved adFloor is dropped, never read.
   assertEquals("adFloor" in m, false);
   assertEquals(normalizeMix({ adEvery: 0 }).adEvery, 0);

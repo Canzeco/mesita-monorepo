@@ -69,15 +69,17 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
 
   it("Feeds is one card: the round's numbers in one line, a first-screen strip per feed, no Pay or Prepay row (MESITA-5172)", () => {
     const html = render(<FeedsBox {...seed} />);
-    // 4 lane rounds + the gap between ads + 3 Home temperatures.
-    expect(html.match(/<input/g)?.length).toBe(4 + 1 + 3);
+    // 4 lane rounds + the gap between ads + 2 Home temperatures (no Home
+    // Family since MESITA-5181).
+    expect(html.match(/<input/g)?.length).toBe(4 + 1 + 2);
     for (const name of [
-      "Each round", "place between ads", "Home Nearby", "Home Popular", "Home Family", ">Map<",
+      "Each round", "place between ads", "Home Nearby", "Home Popular", ">Map<",
       "Nearby Organic + Nearby Premier", "Popular Organic + Popular Premier · no distance", "20 · 10 ads",
-      'aria-label="First screen: 10 Nearby, 10 ads"', 'aria-label="First screen: 5 Nearby, 5 Popular, 10 ads"',
+      'aria-label="First screen: 10 Nearby, 10 ads"',
     ]) {
       expect(html).toContain(name);
     }
+    expect(html).not.toContain("Home Family");
     // One table, no engineer words on the visible box (D3).
     expect(html.match(/<table/g)?.length).toBe(1);
     for (const word of ["Read by", "Organic lanes", "Inorganic lane", "Per weave", "between inorganic"]) {

@@ -877,9 +877,6 @@ export function CatalogRails() {
           location, don't even show the families carousel"). */}
       {/* The top bar always: Social needs no location (MESITA-5176). */}
       {lensBar}
-      {/* NO FAMILIES ON SOCIAL (Pato, 2026-11-29, MESITA-5177: "in social
-          remove the categories"): the feed has none to pick. */}
-      {here !== null && tab !== "social" ? strip : null}
       <div className="relative flex min-h-0 flex-1">
         {here !== null ? menu : null}
         {/* ISOLATE: the rows' own z-10 (the offer and Save · Share over the
@@ -889,6 +886,14 @@ export function CatalogRails() {
           className="bg-card scrollbar-thin-dark isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain"
           data-home-scroller
         >
+          {/* THE FAMILIES SCROLL AWAY (Pato, 2026-11-29, MESITA-5182: "the
+              categories menu … must be scrollable to optimize and save
+              space"): the row is the scroller's first child, so it leaves
+              with the places and the list gets its height; the top bar stays
+              pinned. It sat above the scroller (MESITA-4410). */}
+          {/* NO FAMILIES ON SOCIAL (Pato, 2026-11-29, MESITA-5177: "in social
+              remove the categories"): the feed has none to pick. */}
+          {here !== null && tab !== "social" ? strip : null}
           {inner}
         </div>
       </div>

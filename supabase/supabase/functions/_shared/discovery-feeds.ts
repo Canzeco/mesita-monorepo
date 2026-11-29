@@ -8,9 +8,8 @@
 // (inorganic, the ad slots). A FEED is what a guest sees: its organic lane
 // and its Premier lane woven by their batches (`weaveLanes`,
 // pipeline-signals.ts). Home's top bar picks Nearby or Popular; a family
-// chip under it narrows that feed to the family. Home Family (Nearby and
-// Popular alternating, half a batch each, `splitBatch`) is no longer asked
-// by Home; it stays for phone builds already installed. The Map ranks
+// chip under it narrows that feed to the family. Home Family is gone
+// (MESITA-5181, Pato: "remove older"). The Map ranks
 // Popular and Popular Premier with no Proximity:
 // distance is its screen circle, never its score. Pay and Prepay are lanes
 // but not feeds: nothing weaves them.
@@ -19,7 +18,7 @@
 // (apps/web-admin/src/app/(app)/filters-config/discovery-feeds.ts) and
 // `discovery-surface.contract.test.ts` pins the two equal.
 
-export const FEED_KEYS = ["nearby", "popular", "family", "map"] as const;
+export const FEED_KEYS = ["nearby", "popular", "map"] as const;
 export type FeedKey = (typeof FEED_KEYS)[number];
 
 export type Feed = {
@@ -37,13 +36,12 @@ export type Feed = {
 export const FEEDS: Record<FeedKey, Feed> = {
   nearby: { name: "Home Nearby", organic: ["nearby"], inorganic: "nearbyPremier", distance: true },
   popular: { name: "Home Popular", organic: ["popular"], inorganic: "popularPremier", distance: true },
-  family: { name: "Home Family (older phone builds)", organic: ["nearby", "popular"], inorganic: "nearbyPremier", distance: true },
   map: { name: "Map", organic: ["popular"], inorganic: "popularPremier", distance: false },
 };
 
 /** One organic lane's share of a round in a feed of `lanes` organic lanes:
- *  its batch split evenly, at least 1 (Home Family: 10 → 5 Nearby + 5
- *  Popular). */
+ *  its batch split evenly, at least 1 (every feed has one lane since
+ *  MESITA-5181, so its whole batch). */
 export function splitBatch(batch: number, lanes: number): number {
   const b = Number.isFinite(batch) && batch >= 1 ? Math.floor(batch) : 1;
   const n = Number.isFinite(lanes) && lanes >= 1 ? Math.floor(lanes) : 1;

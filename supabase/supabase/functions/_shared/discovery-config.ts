@@ -192,12 +192,11 @@ export const DEFAULT_RECIPES: Recipes = {
 /** A lane's batch when a caller's row has none (MESITA-4517). */
 export const LANE_BATCH_DEFAULT = 10;
 export const LANE_BATCH_MIN = 1;
-/** 25: a Family weave (two lanes plus Premier) stays within one 100-id
- *  fill. */
+/** 25: a weave (a lane plus Premier) stays within one 100-id fill. */
 export const LANE_BATCH_MAX = 25;
 
 export const DEFAULT_MIX: MixParams = {
-  temperature: { nearby: 0.33, family: 0.5, popular: 1 },
+  temperature: { nearby: 0.33, popular: 1 },
   adEvery: 1,
   growthWeightCap: 0.5,
 };
@@ -821,7 +820,9 @@ export function normalizeMix(raw: unknown, onClamp?: OnClamp): MixParams {
   const temp = (mode: RankMode) =>
     reportedParam(t[mode], DEFAULT_MIX.temperature[mode], MIX_BOUNDS.temperature, `params.mix.temperature.${mode}`, onClamp);
   return {
-    temperature: { nearby: temp("nearby"), family: temp("family"), popular: temp("popular") },
+    // A stored `temperature.family` (Home Family, removed by MESITA-5181)
+    // is not read; the next admin save drops it.
+    temperature: { nearby: temp("nearby"), popular: temp("popular") },
     adEvery: reportedParam(r.adEvery, DEFAULT_MIX.adEvery, MIX_BOUNDS.adEvery, "params.mix.adEvery", onClamp),
     growthWeightCap: reportedParam(
       r.growthWeightCap,
@@ -958,17 +959,17 @@ export async function loadDiscoveryConfig(
 }
 
 /** The recipe row a screen, mode and lane read (M-f, MESITA-5162,
- *  MESITA-5176). Inorganic: Nearby and Family read Nearby Premier; Popular,
- *  the Map and no mode read Popular Premier. Organic: Nearby reads Nearby; Popular, the
- *  Map and no mode (the place screen's score) read Popular; Family (Chat,
- *  a card with no lane) reads Nearby. The Map's recipes have no Proximity:
+ *  MESITA-5176, MESITA-5181). Inorganic: Nearby reads Nearby Premier;
+ *  Popular, the Map and no mode read Popular Premier. Organic: Nearby (Home
+ *  Nearby, Chat) reads Nearby; Popular, the Map and no mode (the place
+ *  screen's score) read Popular. The Map's recipes have no Proximity:
  *  distance is its screen circle, never its score. */
 export function recipeFor(
   mode: RankMode | "map" | undefined,
   lane: "organic" | "inorganic",
   cfg: { params: Pick<SignalParams, "recipes"> | SignalParams },
 ): Recipe {
-  const near = mode === "nearby" || mode === "family";
+  const near = mode === "nearby";
   const row: RecipeRow = lane === "inorganic"
     ? (near ? "nearbyPremier" : "popularPremier")
     : (near ? "nearby" : "popular");
