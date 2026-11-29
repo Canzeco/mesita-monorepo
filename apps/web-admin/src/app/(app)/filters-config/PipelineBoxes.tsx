@@ -43,7 +43,6 @@ import { useConfigEditor, type ConfigSeed } from "@/components/admin-ui/use-conf
 import { formatShortDate } from "@/lib/format";
 import { getDiscoveryConfig, updateDiscoveryConfig, type DiscoverySlice } from "./actions";
 import {
-  isMapRow,
   isOrganicRow,
   LANE_KEYS,
   RECIPE_ROWS,
@@ -73,7 +72,7 @@ import {
   type RecipeRow,
 } from "./catalog";
 import { HowItWorks } from "./PipelineBox";
-import { FEED_KEYS, FEEDS, type FeedKey, perWeave } from "./discovery-feeds";
+import { FEED_KEYS, FEEDS, type FeedKey, perWeave, splitBatch } from "./discovery-feeds";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -230,44 +229,38 @@ function proximityAt(d: number, halfKm: number, exp: number): number {
 
 const fmtProx = (p: number) => (p >= 0.01 ? p.toFixed(2) : p.toPrecision(1));
 
-/** The Lanes table (MESITA-5030, MESITA-5151). The first column is the lane. Names do
- *  not repeat "Lane". Map Nearby is Map Popular. Pay and Prepay are one
- *  lane each. Stored keys stay the old names where the lane is the same.
- *  Home reads Nearby, Family, Popular (Pato, 2026-11-28, MESITA-5159). */
+/** The Lanes table (MESITA-5162, Pato 2026-11-29): three lanes every feed
+ *  is built from, then Pay and Prepay. The first column is the lane. */
 const LANE_ROWS: readonly { row: RecipeRow; name: string; group: string }[] = [
-  { row: "catalogNearbyOrganic", name: "Home Nearby Organic", group: "Home" },
-  { row: "catalogNearbyInorganic", name: "Home Nearby Inorganic", group: "Home" },
-  { row: "catalogFamilyClose", name: "Home Family Organic", group: "Home" },
-  { row: "catalogFamilyCloseInorganic", name: "Home Family Inorganic", group: "Home" },
-  { row: "catalogPopularOrganic", name: "Home Popular Organic", group: "Home" },
-  { row: "catalogPopularInorganic", name: "Home Popular Inorganic", group: "Home" },
-  { row: "mapOrganic", name: "Map Popular Organic", group: "Map" },
-  { row: "mapInorganic", name: "Map Popular Inorganic", group: "Map" },
-  { row: "mapFamilyOrganic", name: "Map Family Organic", group: "Map" },
-  { row: "mapFamilyInorganic", name: "Map Family Inorganic", group: "Map" },
+  { row: "nearby", name: "Nearby", group: "Organic" },
+  { row: "popular", name: "Popular", group: "Organic" },
+  { row: "premier", name: "Premier", group: "Inorganic" },
   { row: "pay", name: "Pay", group: "Pay" },
   { row: "prepay", name: "Prepay", group: "Prepay" },
 ];
 
-/** Under the name: where it is used, and how close. */
-function laneNote(row: RecipeRow, group: string, recipe: Recipe): string {
+/** The feeds that read a lane, for the note under its name. */
+const feedsReading = (row: RecipeRow) =>
+  FEED_KEYS.filter((k) => FEEDS[k].organic.includes(row) || FEEDS[k].inorganic === row).map((k) => FEEDS[k].name);
+
+/** Under the name: organic or inorganic, and the feeds that read it. */
+function laneNote(row: RecipeRow, group: string): string {
+  const feeds = feedsReading(row);
   const parts = [group];
-  if (recipe.halfKm != null) parts.push(`½ at ${recipe.halfKm} km`);
-  else parts.push("no distance");
-  if (row.endsWith("Inorganic")) parts.push("every place, Premier first");
+  if (row === "premier") parts.push("every place, Premier first");
+  if (feeds.length > 0) parts.push(feeds.join(", "));
   return parts.join(" · ");
 }
 
 // 1 ─ How places are ranked ───────────────────────────────────────────────
 export function HowRankedCard() {
   const uses: readonly [string, string][] = [
-    ["Home › Nearby", "Home Nearby Organic + Home Nearby Inorganic"],
-    ["Home › Popular", "Home Popular Organic + Home Popular Inorganic"],
-    ["Home › a family chip", "Home Family Organic + Home Family Inorganic, that family"],
-    ["Chat", "Home Family Organic, inside its 15 km circle. No Inorganic lane, no shuffle."],
-    ["The place screen's score", "Home Popular Organic"],
-    ["Search map › Nearby or Popular", "Map Popular Organic + Map Popular Inorganic. Nearby is Popular."],
-    ["Search map › a family chip", "Map Family Organic + Map Family Inorganic"],
+    ["Home › Nearby", "Nearby + Premier"],
+    ["Home › Popular", "Popular + Premier"],
+    ["Home › a family chip", "Nearby + Popular + Premier, that family. One Nearby, one Popular."],
+    ["Chat", "Nearby, inside its 15 km circle. No Premier lane, no shuffle."],
+    ["The place screen's score", "Popular"],
+    ["Search map", "Popular + Premier with no distance in the score. A family chip only filters."],
     ["Pay", "The Pay row. The Pay list still orders by distance."],
     ["Prepay", "The Prepay row. The Prepay list still orders by distance."],
   ];
@@ -297,15 +290,17 @@ export function HowRankedCard() {
             inorganic slot; only a Pro or Max place there wears &ldquo;Ad&rdquo;.
           </p>
           <p>
-            Home has three chips. Each chip is one organic lane and one inorganic lane. Family is one
-            list, not three. Local Favorites is gone. On the map, Nearby is a shortcut to Popular. A family
-            chip on the map reads Map Family. Pay and Prepay are one lane each, with no organic split.
-            Organic lanes keep Premier exponent 0, so a plan never moves them. Inorganic lanes rank every
-            place, Premier first; guests see &ldquo;Ad&rdquo; only on a Pro or Max place there.
+            Three lanes build every feed: Nearby (close), Popular (well known, a wider circle) and
+            Premier (the inorganic slots). Home has three chips: Nearby is Nearby + Premier, Popular is
+            Popular + Premier, and a family chip is Nearby + Popular + Premier inside that family, one
+            Nearby place then one Popular place. The Map is Popular + Premier with distance left out of
+            the score. Pay and Prepay are one lane each. Nearby and Popular keep Premier exponent 0, so a
+            plan never moves them. Premier ranks every place, Premier first; guests see &ldquo;Ad&rdquo;
+            only on a Pro or Max place there.
           </p>
           <p>
             Two boxes: <strong>Lanes</strong> holds each lane&apos;s score numbers; <strong>Feeds</strong> holds
-            how two lanes are woven into what a guest sees. Each lane gives its <strong>batch</strong> per
+            how lanes are woven into what a guest sees. Each lane gives its <strong>batch</strong> per
             weave. A weave takes the organic batch, then one inorganic place after every N organic places (N =
             Organic places between inorganic ones)
             places, up to the inorganic batch. A place appears once. Home and the Map weave the same way;
@@ -393,10 +388,9 @@ const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
 function recipeEffect(row: RecipeRow, recipe: Recipe): string {
   const h = recipe.halfKm;
   const e = recipe.distanceExp;
-  if (h == null || e == null) {
-    return isOrganicRow(row) ? "No distance on the Map" : "Any place on screen, Premier first";
-  }
-  return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))}`;
+  if (h == null || e == null) return "No distance";
+  const onMap = FEEDS.map.organic.includes(row) || FEEDS.map.inorganic === row;
+  return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))}${onMap ? " · none on the Map" : ""}`;
 }
 
 /** A value the server forces: plain muted text, never an input (C1, L-1). */
@@ -422,7 +416,6 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
   const dirty = lanesDirty(cfg.params.recipes, saved.params.recipes);
   const cell = (row: RecipeRow, rowName: string, key: LaneKey, label: string) => {
     const recipe = cfg.params.recipes[row];
-    if (isMapRow(row) && (key === "halfKm" || key === "distanceExp")) return <Fixed>—</Fixed>;
     if (isOrganicRow(row) && key === "premierExp") return <Fixed>0</Fixed>;
     if (!offersOpen(row) && key === "offersExp") return <Fixed>0</Fixed>;
     return (
@@ -472,7 +465,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
                 <Td sticky className="font-medium">
                   {name}
                   <span className="text-muted-foreground type-meta block font-normal">
-                    {laneNote(row, group, cfg.params.recipes[row])}
+                    {laneNote(row, group)}
                   </span>
                 </Td>
                 {LANE_COLUMNS.map(({ key, label }) => (
@@ -495,8 +488,8 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           A lane is one ranked list: the numbers below decide each place&apos;s score in it. How lanes
           are woven into what a guest sees is the Feeds box. Half distance{" "}
           {RECIPE_BOUNDS.halfKm.min}–{RECIPE_BOUNDS.halfKm.max} km and Distance exponent{" "}
-          {RECIPE_BOUNDS.distanceExp.min}–{RECIPE_BOUNDS.distanceExp.max} are blank on the Map: the visible
-          circle decides who is on it, never the order. Google exponent{" "}
+          {RECIPE_BOUNDS.distanceExp.min}–{RECIPE_BOUNDS.distanceExp.max} are left out on the Map: the
+          visible circle decides who is on it, never the order. Google exponent{" "}
           {RECIPE_BOUNDS.googleExp.min}–{RECIPE_BOUNDS.googleExp.max}. Foursquare exponent{" "}
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}; the factor is always 1.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
@@ -511,8 +504,8 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
 
 // 3 ─ Feeds ────────────────────────────────────────────────────────────────
 //
-// What a guest sees (MESITA-5151): each feed is one organic lane and one
-// inorganic lane, woven by their batches. The rows come from the one feed
+// What a guest sees (MESITA-5151, MESITA-5162): each feed is its organic
+// lanes and Premier, woven by their batches. The rows come from the one feed
 // definition the Edge Functions weave from (discovery-feeds.ts, pinned by
 // discovery-surface.contract.test.ts). Pay and Prepay are not feeds yet.
 
@@ -524,12 +517,18 @@ const feedsDirty = (a: DiscoveryConfig, b: DiscoveryConfig) =>
   RECIPE_ROWS.some((row) => a.params.recipes[row].batch !== b.params.recipes[row].batch) ||
   !same(a.params.mix, b.params.mix);
 
-/** One feed's full weave from a config: organic, inorganic and total. */
+/** One feed's full weave from a config: organic, inorganic and total. Each
+ *  organic lane gives its batch split by the feed's organic lane count. */
 function feedWeave(cfg: DiscoveryConfig, key: FeedKey) {
   const f = FEEDS[key];
   const batch = (row: string) => cfg.params.recipes[row as RecipeRow]?.batch ?? Number.NaN;
-  return perWeave(batch(f.organic), batch(f.inorganic), cfg.params.mix.adEvery);
+  const organic = f.organic.reduce((n, row) => n + splitBatch(batch(row), f.organic.length), 0);
+  if (f.organic.some((row) => !Number.isFinite(batch(row)))) return null;
+  return perWeave(organic, batch(f.inorganic), cfg.params.mix.adEvery);
 }
+
+/** The lanes a feed weaves, in the Feeds box's batch table. */
+const WOVEN_LANES: readonly RecipeRow[] = ["nearby", "popular", "premier"];
 
 /** The feeds whose weave would hold no inorganic place while the cadence
  *  is on: Premier's ad slots silently gone (cadence is shared). */
@@ -587,21 +586,36 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
         <Table>
           <THead>
             <Tr>
+              <Th sticky>Lane</Th>
+              <Th numeric className="align-bottom whitespace-normal">
+                <span className="block">Batch</span>
+                <span className="text-muted-foreground type-meta block font-normal tabular-nums">
+                  {B.min}–{B.max}
+                </span>
+              </Th>
+              <Th className="align-bottom">Read by</Th>
+            </Tr>
+          </THead>
+          <TBody>
+            {WOVEN_LANES.map((row) => (
+              <Tr key={row}>
+                <Td sticky className="font-medium">
+                  {laneName(row)}
+                </Td>
+                <Td numeric>{batchCell(row)}</Td>
+                <Td className="text-muted-foreground type-meta whitespace-normal">
+                  {feedsReading(row).join(", ")}
+                </Td>
+              </Tr>
+            ))}
+          </TBody>
+        </Table>
+        <Table>
+          <THead>
+            <Tr>
               <Th sticky>Feed</Th>
-              <Th className="align-bottom">Organic lane</Th>
-              <Th numeric className="align-bottom whitespace-normal">
-                <span className="block">Organic batch</span>
-                <span className="text-muted-foreground type-meta block font-normal tabular-nums">
-                  {B.min}–{B.max}
-                </span>
-              </Th>
+              <Th className="align-bottom">Organic lanes</Th>
               <Th className="align-bottom">Inorganic lane</Th>
-              <Th numeric className="align-bottom whitespace-normal">
-                <span className="block">Inorganic batch</span>
-                <span className="text-muted-foreground type-meta block font-normal tabular-nums">
-                  {B.min}–{B.max}
-                </span>
-              </Th>
               <Th className="align-bottom">Per weave</Th>
               <Th numeric className="align-bottom whitespace-normal">
                 <span className="block">Temperature</span>
@@ -615,21 +629,25 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
             {FEED_KEYS.map((key) => {
               const f = FEEDS[key];
               const w = feedWeave(cfg, key);
+              const split = f.organic.length > 1
+                ? ` (${f.organic.map((row) => `${splitBatch(cfg.params.recipes[row as RecipeRow].batch ?? 10, f.organic.length)} ${laneName(row)}`).join(" + ")})`
+                : "";
               return (
                 <Tr key={key}>
                   <Td sticky className="font-medium">
                     {f.name}
+                    {f.distance ? null : (
+                      <span className="text-muted-foreground type-meta block font-normal">no distance in the score</span>
+                    )}
                   </Td>
-                  <Td className="text-muted-foreground type-meta">{laneName(f.organic)}</Td>
-                  <Td numeric>{batchCell(f.organic)}</Td>
+                  <Td className="text-muted-foreground type-meta">{f.organic.map(laneName).join(" + ")}</Td>
                   <Td className="text-muted-foreground type-meta">{laneName(f.inorganic)}</Td>
-                  <Td numeric>{batchCell(f.inorganic)}</Td>
                   <Td className="type-meta min-w-40 whitespace-normal">
                     {w === null ? (
                       <Fixed>—</Fixed>
                     ) : (
                       <>
-                        {w.total} places ({w.organic} organic + {w.inorganic} inorganic)
+                        {w.total} places ({w.organic} organic{split} + {w.inorganic} inorganic)
                         {mix.adEvery > 0 && w.inorganic === 0 ? (
                           <span className="text-destructive block">{NO_ADS}</span>
                         ) : null}
@@ -684,12 +702,13 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
       <Collapsible summary="How it works">
         <div className="flex flex-col gap-3">
           <Meta>
-            A feed is what a guest sees: one organic lane and one inorganic lane from the Lanes box. Each
-            weave takes the organic batch, then one inorganic place after every N organic places (N = Organic
+            A feed is what a guest sees: its organic lanes and Premier from the Lanes box. A lane&apos;s
+            batch is how many places it gives each weave; Home Family splits each organic batch in two,
+            one Nearby place then one Popular place. Each weave takes the organic places, then one inorganic place after every N organic places (N = Organic
             places between inorganic ones), at
             most the inorganic batch. Weaves repeat until the lanes run out; the last one can be shorter. A
             place appears once. Guests see &ldquo;Ad&rdquo; only on a Pro or Max place in an inorganic slot.
-            At 0 a feed is its organic lane alone.
+            At 0 a feed is its organic lanes alone.
           </Meta>
           <Meta>
             Home: the first weave is the first screen, shuffled by the feed&apos;s Temperature (0 keeps the
@@ -792,8 +811,7 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
   // (MESITA-5151, Pato: "that all depends on the sum of the two batches").
   const pins = cfg.map.placesShown;
   const marks = cfg.map.dotsShown;
-  const popular = feedWeave(saved, "mapPopular");
-  const family = feedWeave(saved, "mapFamily");
+  const popular = feedWeave(saved, "map");
   const weaveText = (w: NonNullable<typeof popular>) =>
     w.inorganic > 0
       ? `one weave is ${w.total} places (${w.organic} organic + ${w.inorganic} inorganic)`
@@ -807,11 +825,7 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
       ? "Full pins, each with a card."
       : `Cut from the Map feed: ${weaveText(popular)}, so ${pins} pins = ${weaves(pins, popular)} ${
           weaves(pins, popular) === "1" ? "weave" : "weaves"
-        }.${
-          family !== null && family.total !== popular.total
-            ? ` Under a family chip: ${weaveText(family)}.`
-            : ""
-        }`;
+        }.`;
   const marksHint =
     marks <= pins
       ? "No dots: marks do not exceed pins."

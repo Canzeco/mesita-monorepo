@@ -23,6 +23,7 @@ import {
   normalizeSignalParams,
   PREMIER_YEARLY_CENTS_MAX,
   PREMIER_YEARLY_CENTS_MIN,
+  recipeFor,
   SIGNAL_PARAM_BOUNDS,
 } from "./discovery-config.ts";
 import { PREMIER_FACTOR, PREMIER_YEARLY_CENTS } from "./boost.ts";
@@ -443,65 +444,52 @@ Deno.test("Premier prices: the admin twin mirrors the bounds and the defaults", 
 
 // ── Discovery ranking v2 (MESITA-4454): recipes, mix, unknown keys ──────────
 
-Deno.test("recipes: the table by default; organic Premier exponent forced 0; map rows have no distance; bounds clamp and report", () => {
+Deno.test("recipes: the three lanes by default; organic Premier exponent forced 0; bounds clamp and report (MESITA-5162)", () => {
   assertEquals(normalizeDiscoveryConfig({}).params.recipes, DEFAULT_RECIPES);
   assertEquals(normalizeDiscoveryConfig({}).params.mix, DEFAULT_MIX);
-  assertEquals(DEFAULT_RECIPES.catalogNearbyOrganic, { halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.mapInorganic, { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 });
+  assertEquals(Object.keys(DEFAULT_RECIPES), ["nearby", "popular", "premier", "pay", "prepay"]);
+  assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.premier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 });
   assertEquals(DEFAULT_RECIPES.pay.offersExp, 1);
   const clamps: Array<[string, unknown]> = [];
   const r = normalizeRecipes({
-    catalogPopularOrganic: { halfKm: 500, distanceExp: 0.1, googleExp: 0.01, premierExp: 2, offersExp: 2 },
-    catalogPopularInorganic: { premierExp: 3, googleExp: "0.5" },
-    catalogFamilyClose: { halfKm: null, distanceExp: "x", batch: 99, premierExp: 2 },
-    mapOrganic: { halfKm: 3, distanceExp: 2, premierExp: 1 },
+    popular: { halfKm: 500, distanceExp: 0.1, googleExp: 0.01, premierExp: 2, offersExp: 2 },
+    premier: { premierExp: 3, googleExp: "0.5" },
+    nearby: { halfKm: null, distanceExp: "x", batch: 99, premierExp: 2 },
+    catalogNearbyOrganic: { halfKm: 3 },
     pay: { offersExp: 9, premierExp: 0.24 },
   }, (key, raw) => clamps.push([key, raw]));
-  // C1: an Organic row never carries a plan, and Home Offers stays 0.
-  assertEquals(r.catalogPopularOrganic, { halfKm: 100, distanceExp: 0.5, googleExp: 0.1, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-  assertEquals(r.catalogPopularInorganic.premierExp, 2);
-  assertEquals(r.catalogPopularInorganic.googleExp, 0.5);
-  assertEquals(r.catalogPopularInorganic.offersExp, 0);
-  // L-1: a null on a Catalog row reads the default and is reported.
-  assertEquals([r.catalogFamilyClose.halfKm, r.catalogFamilyClose.distanceExp], [0.1, 4]);
-  assertEquals(r.catalogFamilyClose.batch, 25);
-  assertEquals(r.catalogFamilyClose.premierExp, 0);
-  // A Map row has no Proximity: its distance numbers are always null.
-  assertEquals(r.mapOrganic, { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-  // MESITA-5151: a Map row stored with a null batch reads 10 silently; an
-  // out-of-range batch clamps and is reported.
-  const seen: string[] = [];
-  const m = normalizeRecipes(
-    { mapOrganic: { batch: null }, mapInorganic: { batch: 30 }, mapFamilyOrganic: { batch: 0 } },
-    (key) => seen.push(key),
-  );
-  assertEquals([m.mapOrganic.batch, m.mapInorganic.batch, m.mapFamilyOrganic.batch], [10, 25, 1]);
-  // A missing Map Family Inorganic row copies Map Popular Inorganic, so its 30 is reported too.
-  assertEquals(seen.filter((k) => k.endsWith(".batch")).sort(), [
-    "params.recipes.mapFamilyInorganic.batch",
-    "params.recipes.mapFamilyOrganic.batch",
-    "params.recipes.mapInorganic.batch",
-  ]);
-  assertEquals(seen.includes("params.recipes.mapOrganic.batch"), false);
+  // C1: an organic row never carries a plan, and Home Offers stays 0.
+  assertEquals(r.popular, { halfKm: 100, distanceExp: 0.5, googleExp: 0.1, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
+  assertEquals(r.premier.premierExp, 2);
+  assertEquals(r.premier.googleExp, 0.5);
+  assertEquals(r.premier.offersExp, 0);
+  // L-1: a null distance number reads the default and is reported.
+  assertEquals([r.nearby.halfKm, r.nearby.distanceExp], [0.5, 4]);
+  assertEquals(r.nearby.batch, 25);
+  assertEquals(r.nearby.premierExp, 0);
+  // A retired row is dropped, never read (MESITA-5162).
+  assertEquals("catalogNearbyOrganic" in r, false);
   // The Foursquare factor is always 1, and an old 0.5 is not reported.
-  assertEquals(r.catalogFamilyClose.foursquareFactor, 1);
-  const kept = normalizeRecipes({ catalogNearbyOrganic: { foursquareFactor: 0.5, foursquareExponent: 20 } });
-  assertEquals(kept.catalogNearbyOrganic.foursquareFactor, 1);
-  assertEquals(kept.catalogNearbyOrganic.foursquareExponent, 20);
-  assertEquals(normalizeRecipes({ catalogNearbyOrganic: { foursquareExponent: 0 } }).catalogNearbyOrganic.foursquareExponent, 0);
+  assertEquals(r.nearby.foursquareFactor, 1);
+  const kept = normalizeRecipes({ nearby: { foursquareFactor: 0.5, foursquareExponent: 20 } });
+  assertEquals(kept.nearby.foursquareFactor, 1);
+  assertEquals(kept.nearby.foursquareExponent, 20);
+  assertEquals(normalizeRecipes({ nearby: { foursquareExponent: 0 } }).nearby.foursquareExponent, 0);
   // A fraction is kept to two decimals, never rounded to a whole number (MESITA-5132).
-  assertEquals(normalizeRecipes({ catalogNearbyOrganic: { foursquareExponent: 0.5 } }).catalogNearbyOrganic.foursquareExponent, 0.5);
+  assertEquals(normalizeRecipes({ nearby: { foursquareExponent: 0.5 } }).nearby.foursquareExponent, 0.5);
   // Pay edits Premier and Offers. 9 clamps to 2. 0.24 rounds to 0.2.
   assertEquals([r.pay.offersExp, r.pay.premierExp], [2, 0.2]);
   assertEquals(clamps.map(([k]) => k).sort(), [
-    "params.recipes.catalogFamilyClose.batch",
-    "params.recipes.catalogFamilyClose.distanceExp",
-    "params.recipes.catalogFamilyClose.halfKm",
-    "params.recipes.catalogPopularInorganic.premierExp",
-    "params.recipes.catalogPopularOrganic.distanceExp",
-    "params.recipes.catalogPopularOrganic.googleExp",
-    "params.recipes.catalogPopularOrganic.halfKm",
+    "params.recipes.nearby.batch",
+    "params.recipes.nearby.distanceExp",
+    "params.recipes.nearby.halfKm",
     "params.recipes.pay.offersExp",
+    "params.recipes.popular.distanceExp",
+    "params.recipes.popular.googleExp",
+    "params.recipes.popular.halfKm",
+    "params.recipes.premier.premierExp",
   ]);
   // An absent key is not a clamp.
   const quiet: string[] = [];
@@ -510,13 +498,16 @@ Deno.test("recipes: the table by default; organic Premier exponent forced 0; map
   assertEquals(quiet, []);
 });
 
-Deno.test("recipes: a save from before the twelve lanes keeps Family Inorganic on Home Family Inorganic", () => {
-  const old = { halfKm: 3, distanceExp: 2, googleExp: 0.25, premierExp: 1 };
-  const r = normalizeRecipes({ catalogFamilyInorganic: old });
-  assertEquals([r.catalogFamilyCloseInorganic.halfKm, r.catalogFamilyCloseInorganic.googleExp], [3, 0.25]);
-  assertEquals(r.catalogFamilyClose, DEFAULT_RECIPES.catalogFamilyClose);
-  const saved = normalizeRecipes({ catalogFamilyInorganic: old, catalogFamilyCloseInorganic: { halfKm: 1 } });
-  assertEquals(saved.catalogFamilyCloseInorganic.halfKm, 1);
+Deno.test("recipeFor: every inorganic lane is Premier; the Map drops distance (MESITA-5162)", () => {
+  const cfg = normalizeDiscoveryConfig({});
+  const R = cfg.params.recipes;
+  assertEquals(recipeFor("nearby", "organic", cfg), R.nearby);
+  assertEquals(recipeFor("family", "organic", cfg), R.nearby);
+  assertEquals(recipeFor("popular", "organic", cfg), R.popular);
+  assertEquals(recipeFor(undefined, "organic", cfg), R.popular);
+  for (const mode of ["nearby", "popular", "family"] as const) assertEquals(recipeFor(mode, "inorganic", cfg), R.premier);
+  assertEquals(recipeFor("map", "organic", cfg), { ...R.popular, halfKm: null, distanceExp: null });
+  assertEquals(recipeFor("map", "inorganic", cfg), { ...R.premier, halfKm: null, distanceExp: null });
 });
 
 Deno.test("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 whole", () => {
@@ -543,14 +534,12 @@ Deno.test("the plan factors are fixed at 1 · 2 · 3; a saved Pro / Max knob is 
   const m = normalizeMix({ proFactor: 7, maxFactor: 9 });
   assertEquals("proFactor" in m || "maxFactor" in m, false);
   assertEquals(PREMIER_FACTOR, { 0: 1, 1: 2, 2: 3 });
-  for (const row of ["catalogNearbyInorganic", "catalogPopularInorganic", "catalogFamilyCloseInorganic", "mapInorganic", "mapFamilyInorganic"] as const) {
-    assertEquals(DEFAULT_RECIPES[row].premierExp, 2, row);
-  }
+  assertEquals(DEFAULT_RECIPES.premier.premierExp, 2);
 });
 
 Deno.test("unknown keys under params and map survive a normalize and a round trip (H-2)", () => {
   const raw = {
-    params: { future: { knob: 1 }, recipes: { catalogNearbyOrganic: { halfKm: 0.3 } }, shuffle: { temperature: 1.5 } },
+    params: { future: { knob: 1 }, recipes: { nearby: { halfKm: 0.3 } }, shuffle: { temperature: 1.5 } },
     map: { futureMap: true, popularityRoot: 0.4 },
     future: { top: 1 },
   };
@@ -564,7 +553,7 @@ Deno.test("unknown keys under params and map survive a normalize and a round tri
     // Retired-but-stored keys stay put (deleted only by a migration, F8).
     assertEquals(cfg.params.shuffle.temperature, 1.5);
     assertEquals(cfg.map.popularityRoot, 0.4);
-    assertEquals(cfg.params.recipes.catalogNearbyOrganic.halfKm, 0.3);
+    assertEquals(cfg.params.recipes.nearby.halfKm, 0.3);
     // Top-level keys are still rebuilt.
     assertEquals("future" in cfg, false);
   }

@@ -94,7 +94,7 @@ export type Place = {
    *  reads the rank's `adIds` instead (`isAdPlace`). */
   ad?: true;
   /** The Catalog lane that scored this card (MESITA-4517), a recipe row
-   *  key such as `catalogFamilyClose`; absent from an older EF. */
+   *  key: `nearby`, `popular` or `premier` (MESITA-5162); absent from an older EF. */
   lane?: string;
   /** The Search map's score for this place (MESITA-2504 debug): the two
    *  signals, the sources that found it and the product. Only list-places

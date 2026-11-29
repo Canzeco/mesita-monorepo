@@ -50,7 +50,7 @@ function storedBlob(): Blob {
 }
 
 /** A stand-in for the discovery section of the config EFs. */
-function server(initial: Blob, opts: { olderBuild?: boolean; nullMapBatch?: boolean } = {}) {
+function server(initial: Blob, opts: { olderBuild?: boolean; oldLanes?: boolean } = {}) {
   const state = { stored: initial, updatedAt: "2026-11-19T10:00:00.000Z", n: 0, sent: [] as Blob[] };
   mockInvoke.mockImplementation(async (fn: string, body: unknown) => {
     if (fn === "admin-web-get-config") {
@@ -80,12 +80,10 @@ function server(initial: Blob, opts: { olderBuild?: boolean; nullMapBatch?: bool
       const { recipes: _r, mix: _m, ...rest } = rec(merged.params);
       merged.params = rest;
     }
-    if (opts.nullMapBatch) {
-      // The Edge Function before MESITA-5151 forced every Map row's batch to null.
+    if (opts.oldLanes) {
+      // The Edge Function before MESITA-5162 knew only the twelve old rows.
       const recipes = { ...rec(rec(merged.params).recipes) };
-      for (const row of ["mapOrganic", "mapInorganic", "mapFamilyOrganic", "mapFamilyInorganic"]) {
-        recipes[row] = { ...rec(recipes[row]), batch: null };
-      }
+      for (const row of ["nearby", "popular", "premier"]) delete recipes[row];
       merged.params = { ...rec(merged.params), recipes };
     }
     state.stored = merged;
@@ -106,8 +104,8 @@ function editedEverywhere(live: DiscoveryConfig): DiscoveryConfig {
       shuffle: { temperature: 1 },
       recipes: {
         ...live.params.recipes,
-        catalogNearbyOrganic: { ...live.params.recipes.catalogNearbyOrganic, halfKm: 0.3, batch: 12 },
-        mapInorganic: { ...live.params.recipes.mapInorganic, googleExp: 0.5, batch: 7 },
+        nearby: { ...live.params.recipes.nearby, halfKm: 0.3, batch: 12 },
+        premier: { ...live.params.recipes.premier, googleExp: 0.5, batch: 7 },
       },
       mix: { temperature: { nearby: 2, family: 2, popular: 2 }, adEvery: 3, growthWeightCap: 0.5 },
     },
@@ -176,7 +174,7 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
       for (const k of LANE_KEYS) expect(after.params.recipes[row][k]).toEqual(edited.params.recipes[row][k]);
       expect(after.params.recipes[row].batch).toEqual(before.params.recipes[row].batch);
     }
-    expect(after.params.recipes.catalogNearbyOrganic.halfKm).toBe(0.3);
+    expect(after.params.recipes.nearby.halfKm).toBe(0.3);
     expect(after.params.mix).toEqual(before.params.mix);
     expect({ ...after, params: { ...after.params, recipes: before.params.recipes } }).toEqual({
       ...before,
@@ -195,7 +193,7 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
       expect(after.params.recipes[row].batch).toEqual(edited.params.recipes[row].batch);
       for (const k of LANE_KEYS) expect(after.params.recipes[row][k]).toEqual(before.params.recipes[row][k]);
     }
-    expect(after.params.recipes.mapInorganic.batch).toBe(7);
+    expect(after.params.recipes.premier.batch).toBe(7);
     expect(after.params.mix).toEqual(edited.params.mix);
     expect({ ...after, params: { ...after.params, recipes: before.params.recipes, mix: before.params.mix } }).toEqual(before);
   });
@@ -203,7 +201,7 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
   it("the Lanes keys and the Feeds keys cover every Recipe key once (MESITA-5151)", () => {
     expect([...LANE_KEYS, ...FEED_RECIPE_KEYS].sort()).toEqual([...RECIPE_KEYS].sort());
     expect(LANE_KEYS.some((k) => (FEED_RECIPE_KEYS as readonly string[]).includes(k))).toBe(false);
-    expect(Object.keys(DEFAULT_RECIPES.mapOrganic).sort()).toEqual([...RECIPE_KEYS].sort());
+    expect(Object.keys(DEFAULT_RECIPES.popular).sort()).toEqual([...RECIPE_KEYS].sort());
   });
 
   it.each([
@@ -316,14 +314,16 @@ describe("a stale page and an older server are refused aloud (H-2, H-3)", () => 
     expect(r.ok).toBe(true);
   });
 
-  it("a Feeds save answered with a blank Map batch says the Map batches need the new server (MESITA-5151)", async () => {
-    server(storedBlob(), { nullMapBatch: true });
+  it("a Lanes or Feeds save answered without the three lanes says they need the new server (MESITA-5162)", async () => {
+    server(storedBlob(), { oldLanes: true });
     const live = coerceConfig(storedBlob());
-    const r = await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.feeds]);
-    expect(r).toEqual({ ok: false, error: "Map batches need the new server; retry in a few minutes" });
-    // Lanes owns no batch, so the same server takes it.
-    const l = await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.lanes]);
-    expect(l.ok).toBe(true);
+    const error = "The three lanes need the new server; retry in a few minutes";
+    for (const slices of [BOX_SLICES.feeds, BOX_SLICES.lanes]) {
+      expect(await updateDiscoveryConfig(editedEverywhere(live), [...slices])).toEqual({ ok: false, error });
+    }
+    // The Map box writes no lane, so the same server takes it.
+    const m = await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.mapDisplay]);
+    expect(m.ok).toBe(true);
   });
 });
 

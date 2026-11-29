@@ -145,7 +145,7 @@ export async function loadPlaceScores(admin: SupabaseClient, placeId: string): P
   if (error || !data) return null;
   const tierRow = await admin.from("places").select("boost_tier").eq("id", placeId).maybeSingle();
   const cfg = await loadDiscoveryConfig(admin);
-  const recipe = cfg.params.recipes.catalogPopularOrganic;
+  const recipe = cfg.params.recipes.popular;
   const terms = await fetchGrowthTerms(
     (args) => admin.rpc("discovery_growth_bases", args),
     cfg.general.requireActive === true,

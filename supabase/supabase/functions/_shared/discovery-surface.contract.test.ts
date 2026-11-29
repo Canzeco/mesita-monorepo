@@ -30,8 +30,9 @@ import { RECIPE_ROWS } from "./discovery-config.ts";
 Deno.test("admin Feeds rows are the feeds the Edge Functions weave (MESITA-5151)", () => {
   assertEquals(adminFeeds.FEED_KEYS, serverFeeds.FEED_KEYS);
   assertEquals(adminFeeds.FEEDS, serverFeeds.FEEDS);
+  assertEquals(adminFeeds.splitBatch(10, 2), serverFeeds.splitBatch(10, 2));
   for (const f of Object.values(serverFeeds.FEEDS)) {
-    assertEquals((RECIPE_ROWS as readonly string[]).includes(f.organic), true, f.organic);
+    for (const o of f.organic) assertEquals((RECIPE_ROWS as readonly string[]).includes(o), true, o);
     assertEquals((RECIPE_ROWS as readonly string[]).includes(f.inorganic), true, f.inorganic);
   }
 });

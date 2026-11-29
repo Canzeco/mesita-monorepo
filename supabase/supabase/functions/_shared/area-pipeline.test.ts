@@ -107,7 +107,7 @@ Deno.test("chat: the Catalog score ranks; the nearer twin first", () => {
   assertEquals(ids(loved), ["quiet", "loved"]);
 });
 
-Deno.test("chat: Chat ranks by Home Family Organic's half distance (MESITA-2909, MESITA-5030)", () => {
+Deno.test("chat: Chat ranks by the Nearby lane's half distance (MESITA-2909, MESITA-5162)", () => {
   const rows = [
     mrow("near-quiet", { lat: CENTER.lat + 0.001, google_stars_overall: 4.0, google_review_count: 100 }),
     mrow("far-loved", { lat: CENTER.lat + 0.05, google_stars_overall: 4.9, google_review_count: 4000 }),
@@ -118,7 +118,7 @@ Deno.test("chat: Chat ranks by Home Family Organic's half distance (MESITA-2909,
       ...selOpts.params,
       recipes: {
         ...selOpts.params.recipes,
-        catalogFamilyClose: { ...selOpts.params.recipes.catalogFamilyClose, halfKm },
+        nearby: { ...selOpts.params.recipes.nearby, halfKm },
       },
     },
   });
@@ -272,7 +272,7 @@ Deno.test("the Catalog: every place, no radius; the Organic row ignores the plan
   assertEquals("ad" in byId["paid"], false);
   for (const p of out.places) {
     const a = p.area;
-    assertEquals(a.halfKm, 10);
+    assertEquals(a.halfKm, 5);
     const want = (a.signals.proximity ?? 0) * (a.signals.popularity ?? 0) * a.premierBoost;
     assertEquals(Math.abs(a.final - want) < 1e-9, true);
   }
@@ -292,13 +292,13 @@ Deno.test("a place with no plan in an ad slot scores with the Inorganic row and 
       radiusKm: null,
       mode: "popular",
       adIds: ["paid"],
-      laneOf: { plain: "catalogPopularInorganic", paid: "catalogPopularInorganic" },
+      laneOf: { plain: "premier", paid: "premier" },
       mesitaRows: [plain, paid],
     }).d,
   );
   const byId = Object.fromEntries(out.places.map((p) => [p.id, p]));
   assertEquals("ad" in byId["plain"], false);
-  assertEquals(byId["plain"].lane, "catalogPopularInorganic");
+  assertEquals(byId["plain"].lane, "premier");
   assertEquals(byId["plain"].area.premierBoost, 1);
   assertEquals(byId["paid"].ad, true);
   assertEquals(byId["paid"].area.premierBoost, 4);
@@ -312,7 +312,7 @@ Deno.test("the Map's Inorganic lane takes every place; only Pro and Max wear Ad 
   // Small batches so the Inorganic lane gets slots (MESITA-5151 weaves by batch).
   const small = (d: ReturnType<typeof deps>["d"]) => {
     const r = d.cfg.params.recipes;
-    d.cfg = { ...d.cfg, params: { ...d.cfg.params, recipes: { ...r, mapOrganic: { ...r.mapOrganic, batch: 1 }, mapInorganic: { ...r.mapInorganic, batch: 1 } } } };
+    d.cfg = { ...d.cfg, params: { ...d.cfg.params, recipes: { ...r, popular: { ...r.popular, batch: 1 }, premier: { ...r.premier, batch: 1 } } } };
     return d;
   };
   const out = await selectAreaPool(small(deps({ surface: "map", radiusKm: 50, mesitaRows: rows }).d));
@@ -474,7 +474,7 @@ Deno.test("the Map keeps its top map.placesShown; the Catalog keeps all and send
   assertEquals((await run("map")).places.length, 50);
   const home = await run("catalog", { placesShown: 5, catalogPageSize: 12 });
   assertEquals(home.places.length, 80);
-  assertEquals([home.summary.surface, home.summary.halfKm, home.summary.pageSize, home.summary.placesShown], ["catalog", 10, 12, null]);
+  assertEquals([home.summary.surface, home.summary.halfKm, home.summary.pageSize, home.summary.placesShown], ["catalog", 5, 12, null]);
   assertEquals([top5.summary.surface, top5.summary.halfKm, top5.summary.pageSize, top5.summary.placesShown], ["map", null, null, 5]);
   assertEquals(catalogPageSize({}), 20);
 });
@@ -540,8 +540,8 @@ Deno.test("the Map weaves its lanes by batch: the organic batch first, then one 
         mix: { ...d.cfg.params.mix, adEvery },
         recipes: {
           ...r,
-          mapOrganic: { ...r.mapOrganic, batch: organicBatch },
-          mapInorganic: { ...r.mapInorganic, batch: inorganicBatch },
+          popular: { ...r.popular, batch: organicBatch },
+          premier: { ...r.premier, batch: inorganicBatch },
         },
       },
     };
@@ -578,7 +578,7 @@ Deno.test("the Map's woven order: a paid organic winner is placed without Ad; do
     params: {
       ...d.cfg.params,
       mix: { ...d.cfg.params.mix, adEvery: 1 },
-      recipes: { ...r, mapOrganic: { ...r.mapOrganic, batch: 2 }, mapInorganic: { ...r.mapInorganic, batch: 1 } },
+      recipes: { ...r, popular: { ...r.popular, batch: 2 }, premier: { ...r.premier, batch: 1 } },
     },
   };
   const out = await selectAreaPool(d);
@@ -588,7 +588,7 @@ Deno.test("the Map's woven order: a paid organic winner is placed without Ad; do
   assertEquals(out.dots.map((x) => x.id), ["p2", "p4", "p3"]);
 });
 
-Deno.test("under a family chip the Map weaves Map Family's batches, not Map Popular's (MESITA-5151)", async () => {
+Deno.test("under a family chip the Map is the same feed, Popular + Premier, with no distance (MESITA-5162)", async () => {
   const rows = Array.from({ length: 12 }, (_, i) => mrow(`f${String(i).padStart(2, "0")}`, { google_review_count: 1000 - i * 10 }));
   const { d } = deps({ mesitaRows: rows, surface: "map", radiusKm: 50, families: ["dinner"] });
   const r = d.cfg.params.recipes;
@@ -600,16 +600,16 @@ Deno.test("under a family chip the Map weaves Map Family's batches, not Map Popu
       mix: { ...d.cfg.params.mix, adEvery: 1 },
       recipes: {
         ...r,
-        mapOrganic: { ...r.mapOrganic, batch: 1 },
-        mapInorganic: { ...r.mapInorganic, batch: 1 },
-        mapFamilyOrganic: { ...r.mapFamilyOrganic, batch: 5 },
-        mapFamilyInorganic: { ...r.mapFamilyInorganic, batch: 3 },
+        popular: { ...r.popular, batch: 5 },
+        premier: { ...r.premier, batch: 3 },
       },
     },
   };
   const out = await selectAreaPool(d);
-  // Weave 1 claims f00–f04, then 3 ads (f05 f06 f07, the inorganic lane's
-  // next unseen); Map Popular's 1/1 would read f00 f01 f02 f03 instead.
+  // Weave 1 claims f00–f04 (Popular's batch), then 3 ads (f05 f06 f07,
+  // Premier's next unseen).
   assertEquals(ids(out.places).slice(0, 8), ["f00", "f05", "f01", "f06", "f02", "f07", "f03", "f04"]);
+  // No Proximity on the Map: the score has no distance factor.
+  assertEquals(out.places.every((p) => p.area.halfKm === null), true);
 });
 

@@ -225,37 +225,33 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
   it("read the recipe table and the mix defaults when absent", () => {
     expect(coerceConfig({}).params.recipes).toEqual(DEFAULT_RECIPES);
     expect(coerceConfig({}).params.mix).toEqual(DEFAULT_MIX);
-    expect(DEFAULT_RECIPES.catalogNearbyOrganic).toEqual({ halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-    expect(DEFAULT_RECIPES.mapInorganic).toEqual({ halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 });
+    expect(DEFAULT_RECIPES.nearby).toEqual({ halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
+    expect(DEFAULT_RECIPES.popular).toEqual({ halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
+    expect(DEFAULT_RECIPES.premier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 });
     expect(DEFAULT_RECIPES.prepay.offersExp).toBe(1);
   });
 
-  it("clamp each field; an Organic row's Premier exponent is 0 and a Map row has no distance (C1, L-1)", () => {
+  it("clamp each field; an organic row's Premier exponent is 0; a retired row is dropped (C1, L-1, MESITA-5162)", () => {
     const r = coerceRecipes({
-      catalogPopularOrganic: { halfKm: 500, distanceExp: 0.1, googleExp: 0.01, premierExp: 2 },
-      catalogPopularInorganic: { premierExp: 3, googleExp: "0.5" },
-      catalogFamilyClose: { halfKm: null, distanceExp: "x", batch: 0 },
-      catalogNearbyOrganic: { halfKm: 0.123 },
-      mapOrganic: { halfKm: 3, distanceExp: 2, premierExp: 1 },
+      popular: { halfKm: 500, distanceExp: 0.1, googleExp: 0.01, premierExp: 2 },
+      premier: { premierExp: 3, googleExp: "0.5" },
+      nearby: { halfKm: null, distanceExp: "x", batch: 0 },
       pay: { offersExp: 1.24 },
+      catalogNearbyOrganic: { halfKm: 3 },
     });
-    expect(r.catalogPopularOrganic).toEqual({ halfKm: 100, distanceExp: 0.5, googleExp: 0.1, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-    expect(r.catalogPopularInorganic.premierExp).toBe(2);
-    expect(r.catalogPopularInorganic.googleExp).toBe(0.5);
-    expect([r.catalogFamilyClose.halfKm, r.catalogFamilyClose.distanceExp]).toEqual([0.1, 4]);
-    expect(r.catalogFamilyClose.batch).toBe(1);
-    expect(coerceRecipes({ catalogFamilyInorganic: { halfKm: 3 } }).catalogFamilyCloseInorganic.halfKm).toBe(3);
-    expect(r.catalogNearbyOrganic.halfKm).toBe(0.12);
-    expect(r.mapOrganic).toEqual({ halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-    // MESITA-5151: a Map row stored with a null batch reads 10; an out-of-range one clamps.
-    expect(coerceRecipes({ mapInorganic: { batch: null } }).mapInorganic.batch).toBe(10);
-    expect(coerceRecipes({ mapFamilyOrganic: { batch: 30 } }).mapFamilyOrganic.batch).toBe(25);
-    expect(coerceRecipes({ catalogNearbyOrganic: { foursquareFactor: 0 } }).catalogNearbyOrganic.foursquareFactor).toBe(1);
-    expect(coerceRecipes({}).catalogNearbyOrganic.foursquareExponent).toBe(20);
+    expect(r.popular).toEqual({ halfKm: 100, distanceExp: 0.5, googleExp: 0.1, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
+    expect(r.premier.premierExp).toBe(2);
+    expect(r.premier.googleExp).toBe(0.5);
+    expect([r.nearby.halfKm, r.nearby.distanceExp]).toEqual([0.5, 4]);
+    expect(r.nearby.batch).toBe(1);
+    expect(r).not.toHaveProperty("catalogNearbyOrganic");
+    expect(coerceRecipes({ nearby: { halfKm: 0.123 } }).nearby.halfKm).toBe(0.12);
+    expect(coerceRecipes({ premier: { batch: 30 } }).premier.batch).toBe(25);
+    expect(coerceRecipes({ nearby: { foursquareFactor: 0 } }).nearby.foursquareFactor).toBe(1);
     // A fraction is kept, never rounded to a whole number (MESITA-5132).
-    expect(coerceRecipes({ catalogNearbyOrganic: { foursquareExponent: 0.5 } }).catalogNearbyOrganic.foursquareExponent).toBe(0.5);
+    expect(coerceRecipes({}).premier.foursquareExponent).toBe(0.5);
     expect(r.pay.offersExp).toBe(1.2);
-    expect(coerceRecipes({ catalogNearbyOrganic: { offersExp: 2 } }).catalogNearbyOrganic.offersExp).toBe(0);
+    expect(coerceRecipes({ nearby: { offersExp: 2 } }).nearby.offersExp).toBe(0);
   });
 
   it("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 whole", () => {
@@ -274,7 +270,7 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
 
   it("an unknown key under params and map survives coerce and a round trip (H-2)", () => {
     const raw = {
-      params: { future: { knob: 1 }, recipes: { catalogNearbyOrganic: { halfKm: 0.3 } } },
+      params: { future: { knob: 1 }, recipes: { nearby: { halfKm: 0.3 } } },
       map: { futureMap: true },
       future: { top: 1 },
     };
@@ -282,7 +278,7 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     for (const cfg of [once, coerceConfig(once)]) {
       expect((cfg.params as unknown as Record<string, unknown>).future).toEqual({ knob: 1 });
       expect((cfg.map as unknown as Record<string, unknown>).futureMap).toBe(true);
-      expect(cfg.params.recipes.catalogNearbyOrganic.halfKm).toBe(0.3);
+      expect(cfg.params.recipes.nearby.halfKm).toBe(0.3);
       expect(cfg).not.toHaveProperty("future");
     }
   });

@@ -54,11 +54,10 @@ describe("the How places are ranked card draws the runtime model (MESITA-2338)",
 describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-5151)", () => {
   it("Lanes offers no field the server forces and no batch (C1, L-1)", () => {
     const html = render(<LanesBox {...seed} />);
-    // 3 Home organic × 4 (half, distance, Google, Foursquare), 3 Home
-    // inorganic × 5 (+ Premier), 2 Map organic × 2 (no distance), 2 Map
-    // inorganic × 3, Pay and Prepay × 6 (+ Offers). Batches are in Feeds.
-    expect(html.match(/<input/g)?.length).toBe(3 * 4 + 3 * 5 + 2 * 2 + 2 * 3 + 2 * 6);
-    for (const name of ["Home Nearby Organic", "Map Popular Inorganic", "Pay", "Prepay", "½ at 0.1 km", ">Lane<"]) {
+    // Nearby and Popular × 4 (half, distance, Google, Foursquare), Premier
+    // × 5 (+ Premier), Pay and Prepay × 6 (+ Offers). Batches are in Feeds.
+    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 5 + 2 * 6);
+    for (const name of [">Nearby<", ">Popular<", ">Premier<", "Pay", "Prepay", "½ at 0.5 km", ">Lane<"]) {
       expect(html).toContain(name);
     }
     expect(html).not.toContain(">Batch<");
@@ -66,13 +65,14 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
     expect(html).not.toContain("Foursquare factor");
   });
 
-  it("Feeds has the five feeds with two batches each and Home's temperatures, no Pay or Prepay row", () => {
+  it("Feeds has the four feeds, one batch per lane and Home's temperatures, no Pay or Prepay row (MESITA-5162)", () => {
     const html = render(<FeedsBox {...seed} />);
-    // 5 feeds × 2 batches + 3 Home temperatures + the cadence field.
-    expect(html.match(/<input/g)?.length).toBe(5 * 2 + 3 + 1);
-    for (const name of ["Home Nearby", "Home Popular", "Home Family", "Map Popular", "Map Family", "Map Family Inorganic", "20 places (10 organic + 10 inorganic)"]) {
+    // 3 lane batches + 3 Home temperatures + the cadence field.
+    expect(html.match(/<input/g)?.length).toBe(3 + 3 + 1);
+    for (const name of ["Home Nearby", "Home Popular", "Home Family", ">Map<", "Nearby + Popular", "no distance in the score", "20 places (10 organic + 10 inorganic)", "20 places (10 organic (5 Nearby + 5 Popular) + 10 inorganic)"]) {
       expect(html).toContain(name);
     }
+    expect(html).not.toContain("Map Family");
     expect(html).not.toContain(">Prepay<");
   });
 });
