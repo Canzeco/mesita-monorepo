@@ -25,8 +25,8 @@ export const colors = {
   vip: "#e9c46a",
   onVip: "#141414",
 
-  /** Prepay and Pay Bill are one green (MESITA-5145): the words tell them
-   *  apart, not the colour. The purple went. */
+  /** Prepay and the pay screens are green (MESITA-5145); the Pay Bill tile
+   *  is blue (MESITA-5160), the web's guest-location blue. */
   prepay: "#00d66f",
   onPrepay: "#0a0a0a",
   /** Prepay bonus circles, darker as the percent rises (greens since MESITA-5145). */
@@ -40,6 +40,8 @@ export const colors = {
   creditsYes: "#bfdbfe",
   pay: "#00d66f",
   onPay: "#0a0a0a",
+  payBill: "#2563eb",
+  onPayBill: "#ffffff",
   /** Home's photo: the black box Prepay and Pay sit in (MESITA-5125), and
    *  the Premier pill's edge and seal. */
   offerBox: "#141414",

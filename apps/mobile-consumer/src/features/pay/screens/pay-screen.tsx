@@ -88,7 +88,7 @@ export function PayScreen({
       ) : null}
       <View style={styles.tiles}>
         <Tile label="Prepay" line="Use it now, bonus in 3 hours" mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.paper} bubbleInk={colors.prepay} onPress={() => setOpen("prepay")} />
-        <Tile label="Pay Bill" line={bill ? "See your bill" : "Cash, Card, or Credits"} mark="QR" color={colors.pay} ink={colors.onPay} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : setOpen("pay"))} />
+        <Tile label="Pay Bill" line={bill ? "See your bill" : "Cash, Card, or Credits"} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : setOpen("pay"))} />
       </View>
       <View style={styles.credits}>
         <Text role="strong" tone="onInk" style={styles.creditsTitle}>Credits</Text>

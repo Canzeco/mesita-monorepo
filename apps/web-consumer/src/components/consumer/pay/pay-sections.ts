@@ -46,11 +46,12 @@ export function readPayModal(v: string | null | undefined): PayModal | null {
 export function payModalPath(t: PayModal): string {
   return `/pay?tab=${t}`;
 }
-/** Each tile's own colour; its modal wears it too. ONE GREEN (Pato,
- *  2026-11-28, MESITA-5145): Prepay and Pay Bill, told apart by their words. */
+/** Each tile's own colour; its modal wears it too. Prepay green
+ *  (MESITA-5145), Pay Bill blue (Pato, 2026-11-28, MESITA-5160: "make pay
+ *  bill button blue, not green"), the app's guest-location blue. */
 export const PAY_FILL: Record<PayModal, string> = {
   prepay: "bg-[#00D66F] text-neutral-950",
-  pay: "bg-[#00D66F] text-neutral-950",
+  pay: "bg-[#2563EB] text-white",
 };
 /** A tile: half the row, 3:2 (Pato, MESITA-4855: "a bit taller"; 8:5 before). */
 export const PAY_TILE = "flex aspect-[3/2] min-w-0 flex-col items-center justify-center gap-3 rounded-2xl p-1 max-[374px]:gap-2 text-center";
