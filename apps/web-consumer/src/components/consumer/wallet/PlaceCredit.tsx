@@ -145,14 +145,19 @@ export function LoyaltyCardSkeleton() {
           ))}
         </div>
       </Panel>
-      <Skeleton className="mt-4 h-16 w-full rounded-2xl" />
+      {/* No Offers tile since MESITA-5208, and the Tickets strip as
+          TicketsBoard draws it: 12px, a grey rounded strip of three 44px
+          tabs, the hairline (MESITA-5227: the page jumped ~80px on load). */}
       <div className={cn(PANEL_CLASS, "mt-4")}>
-        <div className="border-border grid grid-cols-4 border-b">
-          {[0, 1, 2, 3].map((i) => (
-            <span key={i} className="flex justify-center py-3.5">
-              <Skeleton className="h-3.5 w-16 rounded-md" />
-            </span>
-          ))}
+        <div className="pt-3" />
+        <div className="border-border border-b px-3 pb-3">
+          <div className="bg-muted grid grid-cols-3 gap-1 rounded-2xl p-1">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="flex h-11 items-center justify-center">
+                <Skeleton className="h-3.5 w-16 rounded-md" />
+              </span>
+            ))}
+          </div>
         </div>
         <div className="[&_[aria-busy]]:rounded-none [&_[aria-busy]]:border-0">
           <ActivityRowsSkeleton />
