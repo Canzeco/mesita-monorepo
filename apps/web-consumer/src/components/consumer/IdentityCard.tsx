@@ -231,7 +231,12 @@ export function IdentityModules({
         // NO PHOTO: THE CAMERA IS THE SHORTCUT (Pato, 2026-11-25, MESITA-4960:
         // "if no pp, in header too in me add the little photo icon"). The same
         // black camera Profile uses. One tap opens the picker. The green +
-        // (MESITA-4888) is gone.
+        // (MESITA-4888) is gone. Pato, 2026-11-28, MESITA-5147: "if no profile
+        // photo, add the photo there on the header for people to actually post
+        // their photo quick". Profile's own hook (useAvatarUpload) does the
+        // upload and its errors; a saved photo lands in the profile cache, so
+        // the circle turns into the photo and the camera leaves. Only Me's own
+        // header passes `addPhoto`; Social's PersonModules never does.
         <>
           <input
             ref={fileInput}
@@ -251,7 +256,7 @@ export function IdentityModules({
             onClick={() => fileInput.current?.click()}
             disabled={adding.uploading}
             aria-label={
-              adding.uploading ? "Adding your photo" : "Add your photo"
+              adding.uploading ? "Adding your photo" : "Add a profile photo"
             }
             className={cn(
               IDENTITY_RING_CLASS,
@@ -304,6 +309,15 @@ export function IdentityModules({
                 className="h-full w-full object-cover"
                 onLoad={(e) => {
                   if (isBlankPersonIcon(e.currentTarget))
+                    setBlankUrl(avatarUrl);
+                }}
+                // A PHOTO THAT DOESN'T LOAD IS NO PHOTO (MESITA-5147): a stored
+                // copy can be gone (storage 404), and the grey stand-in then hid
+                // the camera. Treat it like the blank icon: show the picker.
+                // The first error only drops the resized copy (SizedImg falls
+                // back to the original); count it once the original fails.
+                onError={(e) => {
+                  if (e.currentTarget.getAttribute("src") === avatarUrl)
                     setBlankUrl(avatarUrl);
                 }}
               />
