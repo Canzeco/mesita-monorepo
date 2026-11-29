@@ -211,9 +211,9 @@ export function mapPinIcon(
 // be black dots. the selected place must be purple. the premier are the red
 // dots. location is blue"): every place that is not Premier is black (it
 // was a neutral grey, MESITA-2469), pins and dots alike.
-// PREMIER YELLOW, SELECTED RED (Pato, 2026-11-28, MESITA-5154: "premier
-// places in the map must be yellow, not red … select place must be red, not
-// purple"): Premier is yellow. A STRONG yellow since MESITA-5156 (Pato:
+// PREMIER YELLOW (Pato, 2026-11-28, MESITA-5154: "premier places in the map
+// must be yellow, not red"; its red selected pin is purple again, below):
+// Premier is yellow. A STRONG yellow since MESITA-5156 (Pato:
 // "premier must have a stronger yellow in the map"): the pill's soft gold
 // #E9C46A read as beige on the map's light tiles.
 export const MAP_PREMIER_PIN_COLOR = "#FFC700";
@@ -224,10 +224,12 @@ export const MAP_USER_LOCATION_PIN_COLOR = "#007aff";
 
 // Every place pin rings WHITE, so a black disk reads on the map (it rang
 // dark on grey, MESITA-2482). A SELECTED pin changes colour (Pato,
-// MESITA-2488; red since MESITA-5154, purple before): red fill, same size,
-// the same white ring, so it reads against both the gold and the black. The
+// MESITA-2488): PURPLE fill, same size, the same white ring, so it reads
+// against both the gold and the black. Purple again since 2026-11-29 (Pato:
+// "the selected place must be purple to avoid confusions, with
+// reservations's red color"); red under MESITA-5154 read as the Reserve button. The
 // blue you-are-here dot keeps a white ring (iOS).
-export const MAP_SELECTED_PIN_COLOR = "#ff2357";
+export const MAP_SELECTED_PIN_COLOR = "#7c3aed";
 export const MAP_SELECTED_PIN_STROKE_COLOR = "#ffffff";
 export const MAP_PIN_STROKE_COLOR = "#ffffff";
 export const MAP_USER_LOCATION_STROKE_COLOR = "#ffffff";
