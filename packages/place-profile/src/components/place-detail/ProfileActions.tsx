@@ -491,17 +491,15 @@ export function OffersTile({
   className?: string;
   /** The whole offer in one line (the Loyalty Card's wide tile, MESITA-4615). */
   full?: boolean;
-  /** The place screen's half (MESITA-5163): PREPAY small over "+20% Bonus",
-   *  no amount (MESITA-5157). */
+  /** The place screen's half (MESITA-5163). */
   placeRow?: boolean;
 }) {
   const wide = label !== "Offers";
-  // The halves' chip (MESITA-5157, MESITA-5163): the slide's short word
-  // ("Prepay") over its bonus, never the amount.
-  const shown = useMemo(
-    () => (placeRow ? slides.map((s) => ({ ...s, lead: s.short || s.lead })) : slides),
-    [slides, placeRow],
-  );
+  // THE AMOUNT IN THE CAPTION (Pato, 2026-11-29, MESITA-5168: "in prepay
+  // mention the amounts … prepay 200 or prepay x"): each slide's own lead,
+  // "PREPAY $200MX", small over "+50% Bonus"; "PREPAY" alone from MESITA-5157.
+  const shown = slides;
+  void placeRow;
   const live = useOfferSlide(slides, ROW_TICK_MS, { every: ROW_TICKS_PER_CHANGE, phase: 1 });
   const [held, setHeld] = useState<number | null>(null);
   const index = held ?? live.index;

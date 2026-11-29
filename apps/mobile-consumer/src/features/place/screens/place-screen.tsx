@@ -127,7 +127,8 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
           (MESITA-5163: "all buttons must be same height … reserve word at the
           left … offers word left, and actual offers right"): the glyph over
           the word at the left, the value box at the right, 64 like the tiles.
-          Offers' box: PREPAY small over "+20% Bonus", no amount. */}
+          Offers' box: "PREPAY $200MX" small over "+20% Bonus", turning
+          through every voucher (MESITA-5168: "mention the amounts"). */}
       {creditCents > 0 ? (
         <View style={styles.split}>
           <Pressable
@@ -164,7 +165,7 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
           onPress={() => (offersOn ? onOffers() : Alert.alert("Offers", "This place has no offers right now."))}
           chip={offer ? styles.prepayChip : styles.offChip}
           tone={offer ? "onPrepay" : "onInkSoft"}
-          lead={offer?.short || undefined}
+          lead={offer?.lead || undefined}
           value={offer ? offer.pillShort : offersOn ? "" : "Off"}
         />
       </View>
