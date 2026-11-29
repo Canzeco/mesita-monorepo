@@ -312,7 +312,7 @@ Deno.test("the Map's Inorganic lane takes every place; only Pro and Max wear Ad 
   // Small batches so the Inorganic lane gets slots (MESITA-5151 weaves by batch).
   const small = (d: ReturnType<typeof deps>["d"]) => {
     const r = d.cfg.params.recipes;
-    d.cfg = { ...d.cfg, params: { ...d.cfg.params, recipes: { ...r, popular: { ...r.popular, batch: 1 }, popularPremier: { ...r.popularPremier, batch: 1 } } } };
+    d.cfg = { ...d.cfg, params: { ...d.cfg.params, recipes: { ...r, map: { ...r.map, batch: 1 }, mapPremier: { ...r.mapPremier, batch: 1 } } } };
     return d;
   };
   const out = await selectAreaPool(small(deps({ surface: "map", radiusKm: 50, mesitaRows: rows }).d));
@@ -540,8 +540,8 @@ Deno.test("the Map weaves its lanes by batch: the organic batch first, then one 
         mix: { ...d.cfg.params.mix, adEvery },
         recipes: {
           ...r,
-          popular: { ...r.popular, batch: organicBatch },
-          popularPremier: { ...r.popularPremier, batch: inorganicBatch },
+          map: { ...r.map, batch: organicBatch },
+          mapPremier: { ...r.mapPremier, batch: inorganicBatch },
         },
       },
     };
@@ -578,7 +578,7 @@ Deno.test("the Map's woven order: a paid organic winner is placed without Ad; do
     params: {
       ...d.cfg.params,
       mix: { ...d.cfg.params.mix, adEvery: 1 },
-      recipes: { ...r, popular: { ...r.popular, batch: 2 }, popularPremier: { ...r.popularPremier, batch: 1 } },
+      recipes: { ...r, map: { ...r.map, batch: 2 }, mapPremier: { ...r.mapPremier, batch: 1 } },
     },
   };
   const out = await selectAreaPool(d);
@@ -588,7 +588,7 @@ Deno.test("the Map's woven order: a paid organic winner is placed without Ad; do
   assertEquals(out.dots.map((x) => x.id), ["p2", "p4", "p3"]);
 });
 
-Deno.test("under a family chip the Map is the same feed, Popular + Premier, with no distance (MESITA-5162)", async () => {
+Deno.test("under a family chip the Map is the same feed, Map Organic + Map Inorganic, with no distance (MESITA-5162)", async () => {
   const rows = Array.from({ length: 12 }, (_, i) => mrow(`f${String(i).padStart(2, "0")}`, { google_review_count: 1000 - i * 10 }));
   const { d } = deps({ mesitaRows: rows, surface: "map", radiusKm: 50, families: ["dinner"] });
   const r = d.cfg.params.recipes;
@@ -600,8 +600,8 @@ Deno.test("under a family chip the Map is the same feed, Popular + Premier, with
       mix: { ...d.cfg.params.mix, adEvery: 1 },
       recipes: {
         ...r,
-        popular: { ...r.popular, batch: 5 },
-        popularPremier: { ...r.popularPremier, batch: 3 },
+        map: { ...r.map, batch: 5 },
+        mapPremier: { ...r.mapPremier, batch: 3 },
       },
     },
   };

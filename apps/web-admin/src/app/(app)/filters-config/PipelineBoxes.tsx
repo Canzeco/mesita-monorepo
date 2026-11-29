@@ -231,16 +231,20 @@ function proximityAt(d: number, halfKm: number, exp: number): number {
 
 const fmtProx = (p: number) => (p >= 0.01 ? p.toFixed(2) : p.toPrecision(1));
 
-/** The Lanes table (MESITA-5176, Pato 2026-11-29: "Nearby Organic, Nearby
- *  Premier, Popular Organic, Popular Premier"): the four lanes every feed
- *  is built from, then Pay: Prepay and Pay Bill, one list (MESITA-5172).
- *  The first column is the lane. */
+/** The Lanes table (MESITA-5202, Pato 2026-11-29: "Nearby Organic, Nearby
+ *  Inorganic, Popular Organic, Popular Inorganic, Map Organic, Map
+ *  Inorganic, Paypage Inorganic"): an Organic and an Inorganic lane per
+ *  feed, then the Pay page's one list (Prepay and Pay Bill, MESITA-5172).
+ *  Names only: the stored keys keep `Premier` (a renamed key resets live
+ *  config). The first column is the lane. */
 const LANE_ROWS: readonly { row: RecipeRow; name: string; group: string }[] = [
   { row: "nearby", name: "Nearby Organic", group: "Organic" },
-  { row: "nearbyPremier", name: "Nearby Premier", group: "Inorganic" },
+  { row: "nearbyPremier", name: "Nearby Inorganic", group: "Inorganic" },
   { row: "popular", name: "Popular Organic", group: "Organic" },
-  { row: "popularPremier", name: "Popular Premier", group: "Inorganic" },
-  { row: "pay", name: "Pay", group: "Prepay and Pay Bill" },
+  { row: "popularPremier", name: "Popular Inorganic", group: "Inorganic" },
+  { row: "map", name: "Map Organic", group: "Organic" },
+  { row: "mapPremier", name: "Map Inorganic", group: "Inorganic" },
+  { row: "pay", name: "Paypage Inorganic", group: "Prepay and Pay Bill" },
 ];
 
 /** The feeds that read a lane, for the note under its name. */
@@ -259,14 +263,13 @@ function laneNote(row: RecipeRow, group: string): string {
 // 1 ─ How places are ranked ───────────────────────────────────────────────
 export function HowRankedCard() {
   const uses: readonly [string, string][] = [
-    ["Home › Nearby", "Nearby Organic + Nearby Premier"],
-    ["Home › Popular", "Popular Organic + Popular Premier"],
+    ["Home › Nearby", "Nearby Organic + Nearby Inorganic"],
+    ["Home › Popular", "Popular Organic + Popular Inorganic"],
     ["Home › a family chip", "The bar's feed (Nearby or Popular), inside that family."],
-    ["Chat", "Nearby, inside its 15 km circle. No Premier lane, no shuffle."],
-    ["The place screen's score", "Popular"],
-    ["Search map", "Popular Organic + Popular Premier with no distance in the score. A family chip only filters."],
-    ["Pay", "The Pay row. The Pay list still orders by distance."],
-    ["Prepay", "The Prepay row. The Prepay list still orders by distance."],
+    ["Chat", "Nearby Organic, inside its 15 km circle. No Inorganic lane, no shuffle."],
+    ["The place screen's score", "Popular Organic"],
+    ["Search map", "Map Organic + Map Inorganic with no distance in the score. A family chip only filters."],
+    ["Pay and Prepay", "Paypage Inorganic. The list still orders by distance."],
   ];
   return (
     <SectionCard
@@ -294,13 +297,14 @@ export function HowRankedCard() {
             inorganic slot; only a Pro or Max place there wears &ldquo;Ad&rdquo;.
           </p>
           <p>
-            Four lanes build every feed: Nearby Organic (close), Popular Organic (well known, a wider
-            circle), and Nearby Premier and Popular Premier (the inorganic slots of each). Home&apos;s top
-            bar picks Nearby (Nearby Organic + Nearby Premier) or Popular (Popular Organic + Popular
-            Premier); a family chip under it keeps that feed, inside the family. The Map is Popular
-            Organic + Popular Premier with distance left out of the score. Pay is one lane. The organic
-            lanes keep Premier exponent 0, so a plan never moves them. The Premier lanes rank every place,
-            Premier first; guests see &ldquo;Ad&rdquo; only on a Pro or Max place there.
+            Every feed has two lanes: an Organic lane and an Inorganic lane (its ad slots). Nearby
+            Organic is close, Popular Organic well known in a wider circle, Map Organic the Search
+            map&apos;s order. Home&apos;s top bar picks Nearby (Nearby Organic + Nearby Inorganic) or
+            Popular (Popular Organic + Popular Inorganic); a family chip under it keeps that feed, inside
+            the family. The Map is Map Organic + Map Inorganic with distance left out of the score.
+            Paypage Inorganic orders the Pay page. The Organic lanes keep Premier exponent 0, so a plan
+            never moves them. The Inorganic lanes rank every place, Premier first; guests see
+            &ldquo;Ad&rdquo; only on a Pro or Max place there.
           </p>
           <p>
             Two boxes: <strong>Lanes</strong> holds each lane&apos;s score numbers; <strong>Feeds</strong> holds
@@ -389,13 +393,18 @@ const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
   { key: "offersExp", label: "Offers exponent" },
 ];
 
+/** A lane only the Map reads: its distance numbers are never scored. */
+const onMapOnly = (row: RecipeRow) =>
+  FEED_KEYS.every((k) => k === "map" || (!FEEDS[k].organic.includes(row) && FEEDS[k].inorganic !== row)) &&
+  (FEEDS.map.organic.includes(row) || FEEDS.map.inorganic === row);
+
 /** What the row's numbers do, computed from the row as edited (1A). */
 function recipeEffect(row: RecipeRow, recipe: Recipe): string {
   const h = recipe.halfKm;
   const e = recipe.distanceExp;
+  if (onMapOnly(row)) return "No distance on the Map";
   if (h == null || e == null) return "No distance";
-  const onMap = FEEDS.map.organic.includes(row) || FEEDS.map.inorganic === row;
-  return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))}${onMap ? " · none on the Map" : ""}`;
+  return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))}`;
 }
 
 /** A value the server forces: plain muted text, never an input (C1, L-1). */
@@ -422,6 +431,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
   const cell = (row: RecipeRow, rowName: string, key: LaneKey, label: string) => {
     const recipe = cfg.params.recipes[row];
     if (isOrganicRow(row) && key === "premierExp") return <Fixed>0</Fixed>;
+    if (onMapOnly(row) && (key === "halfKm" || key === "distanceExp")) return <Fixed>—</Fixed>;
     if (!offersOpen(row) && key === "offersExp") return <Fixed>0</Fixed>;
     return (
       <NumberCell
@@ -499,7 +509,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}; the factor is always 1.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
-          Home and Map stay at 0. Pay and Prepay edit it. Effect: where Proximity is ½, and its value at 2 km.
+          Home and Map stay at 0. Paypage Inorganic edits it. Effect: where Proximity is ½, and its value at 2 km.
         </Meta>
         </div>
       </Collapsible>
@@ -535,7 +545,7 @@ function feedWeave(cfg: DiscoveryConfig, key: FeedKey) {
   return perWeave(organic, batch(f.inorganic), cfg.params.mix.adEvery);
 }
 
-type Slot = "nearby" | "popular" | "ad";
+type Slot = "nearby" | "popular" | "map" | "ad";
 
 /** The first screen's slots in order (MESITA-5172): the organic lanes'
  *  places interleaved one from each (one lane per feed since MESITA-5181), one
@@ -571,6 +581,7 @@ export function firstScreenSlots(cfg: DiscoveryConfig, key: FeedKey): Slot[] {
 const SLOT_CLASS: Record<Slot, string> = {
   nearby: "bg-foreground",
   popular: "bg-muted-foreground/40",
+  map: "bg-muted-foreground",
   ad: "bg-destructive",
 };
 
@@ -580,6 +591,7 @@ function FirstScreen({ slots }: { slots: Slot[] }) {
   const parts = [
     n("nearby") ? `${n("nearby")} Nearby` : null,
     n("popular") ? `${n("popular")} Popular` : null,
+    n("map") ? `${n("map")} Map` : null,
     `${n("ad")} ads`,
   ].filter(Boolean);
   return (
@@ -592,7 +604,7 @@ function FirstScreen({ slots }: { slots: Slot[] }) {
 }
 
 /** The lanes each round takes from, in the Feeds box's first line. */
-const WOVEN_LANES: readonly RecipeRow[] = ["nearby", "nearbyPremier", "popular", "popularPremier"];
+const WOVEN_LANES: readonly RecipeRow[] = ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier"];
 
 /** The feeds whose first screen would hold no ad while ads are on: Premier's
  *  ad slots silently gone (the gap is shared). */
@@ -603,7 +615,7 @@ function feedsWithoutAds(cfg: DiscoveryConfig): string[] {
 
 const isHomeFeed = (k: FeedKey): k is RankMode => k === "nearby" || k === "popular";
 
-/** A feed's lanes in plain words: "Nearby + Popular + Premier". */
+/** A feed's lanes in plain words: "Nearby Organic + Nearby Inorganic". */
 const lanesOf = (key: FeedKey) => [...FEEDS[key].organic, FEEDS[key].inorganic].map(laneName).join(" + ");
 
 export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
@@ -632,7 +644,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-feeds"
       icon={<Shuffle />}
       title="Feeds"
-      subtitle="What a guest sees on Home and the Map, built from the three lanes."
+      subtitle="What a guest sees on Home and the Map, built from its two lanes."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
@@ -720,10 +732,10 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
           </TBody>
         </Table>
         <div className="text-muted-foreground type-meta flex flex-wrap items-center gap-x-4 gap-y-1">
-          {(["nearby", "popular", "ad"] as const).map((slot) => (
+          {(["nearby", "popular", "map", "ad"] as const).map((slot) => (
             <span key={slot} className="flex items-center gap-1.5">
               <span className={cn("size-2.5 rounded-[2px]", SLOT_CLASS[slot])} />
-              {slot === "ad" ? "Ad (Premier)" : laneName(slot)}
+              {slot === "ad" ? "Ad (Inorganic)" : laneName(slot)}
             </span>
           ))}
         </div>

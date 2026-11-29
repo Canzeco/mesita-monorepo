@@ -8,13 +8,15 @@ import type { Area } from "../model";
 /** The merged rank before the first page's shuffle, and the shown position. */
 export type Rank = { pre: number | null; shown: number };
 
-/** A lane key's name on the label (MESITA-4517); the four lanes since
- *  MESITA-5176. An unknown key prints as it came. */
+/** A lane key's name on the label (MESITA-4517); the seven lanes since
+ *  MESITA-5202. An unknown key prints as it came. */
 const LANE_NAMES: Record<string, string> = {
   nearby: "Nearby",
   popular: "Popular",
-  nearbyPremier: "Nearby Premier",
-  popularPremier: "Popular Premier",
+  nearbyPremier: "Nearby Inorganic",
+  popularPremier: "Popular Inorganic",
+  map: "Map Organic",
+  mapPremier: "Map Inorganic",
   premier: "Premier",
 };
 
@@ -42,7 +44,7 @@ export function ScoreLabel({ area, ad, lane, rank }: { area: Area | null; ad: bo
   if (!area) return null;
   const head = rank ? (rank.pre !== null ? `#${rank.pre} → ${ordinal(rank.shown)}` : ordinal(rank.shown)) : null;
   const rows: [string, string][] = [
-    ["Lane", lane ? (LANE_NAMES[lane] ?? lane) : ad ? "Premier" : "Organic"],
+    ["Lane", lane ? (LANE_NAMES[lane] ?? lane) : ad ? "Inorganic" : "Organic"],
     ...(area.google !== undefined ? [["Google", scoreNumber(area.google)] as [string, string]] : []),
     ...(area.foursquare ? [["Foursquare", `×${scoreNumber(area.foursquare.boost)}`] as [string, string]] : []),
     ["Popularity", scoreNumber(area.signals.popularity)],

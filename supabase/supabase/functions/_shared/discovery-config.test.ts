@@ -444,10 +444,12 @@ Deno.test("Premier prices: the admin twin mirrors the bounds and the defaults", 
 
 // ── Discovery ranking v2 (MESITA-4454): recipes, mix, unknown keys ──────────
 
-Deno.test("recipes: the four lanes by default; organic Premier exponent forced 0; bounds clamp and report (MESITA-5162)", () => {
+Deno.test("recipes: the seven lanes by default; organic Premier exponent forced 0; bounds clamp and report (MESITA-5162)", () => {
   assertEquals(normalizeDiscoveryConfig({}).params.recipes, DEFAULT_RECIPES);
   assertEquals(normalizeDiscoveryConfig({}).params.mix, DEFAULT_MIX);
-  assertEquals(Object.keys(DEFAULT_RECIPES), ["nearby", "nearbyPremier", "popular", "popularPremier", "pay"]);
+  assertEquals(Object.keys(DEFAULT_RECIPES), ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay"]);
+  assertEquals(DEFAULT_RECIPES.map, DEFAULT_RECIPES.popular);
+  assertEquals(DEFAULT_RECIPES.mapPremier, DEFAULT_RECIPES.popularPremier);
   assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
   assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
   assertEquals(DEFAULT_RECIPES.nearbyPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 });
@@ -472,6 +474,13 @@ Deno.test("recipes: the four lanes by default; organic Premier exponent forced 0
   assertEquals([old.nearbyPremier.halfKm, old.popularPremier.halfKm], [7, 7]);
   assertEquals([old.nearbyPremier.batch, old.popularPremier.batch], [4, 4]);
   assertEquals("premier" in old, false);
+  // Before migration 20261129170000 the Map's lanes read the live Popular
+  // pair (MESITA-5202), so the Map never reorders on deploy.
+  const pre = normalizeRecipes({ popular: { googleExp: 0.9 }, popularPremier: { batch: 3 } });
+  assertEquals([pre.map.googleExp, pre.mapPremier.batch], [0.9, 3]);
+  assertEquals(pre.map.premierExp, 0);
+  const own = normalizeRecipes({ popular: { googleExp: 0.9 }, map: { googleExp: 0.1 } });
+  assertEquals(own.map.googleExp, 0.1);
   // L-1: a null distance number reads the default and is reported.
   assertEquals([r.nearby.halfKm, r.nearby.distanceExp], [0.5, 4]);
   assertEquals(r.nearby.batch, 25);
@@ -488,7 +497,13 @@ Deno.test("recipes: the four lanes by default; organic Premier exponent forced 0
   assertEquals(normalizeRecipes({ nearby: { foursquareExponent: 0.5 } }).nearby.foursquareExponent, 0.5);
   // Pay edits Premier and Offers. 9 clamps to 2. 0.24 rounds to 0.2.
   assertEquals([r.pay.offersExp, r.pay.premierExp], [2, 0.2]);
+  // The Map's lanes read the stored Popular pair until migrated, so a bad
+  // Popular value is reported for them too (MESITA-5202).
   assertEquals(clamps.map(([k]) => k).sort(), [
+    "params.recipes.map.distanceExp",
+    "params.recipes.map.googleExp",
+    "params.recipes.map.halfKm",
+    "params.recipes.mapPremier.premierExp",
     "params.recipes.nearby.batch",
     "params.recipes.nearby.distanceExp",
     "params.recipes.nearby.halfKm",
@@ -505,7 +520,7 @@ Deno.test("recipes: the four lanes by default; organic Premier exponent forced 0
   assertEquals(quiet, []);
 });
 
-Deno.test("recipeFor: Nearby reads Nearby Premier, Popular and the Map Popular Premier; the Map drops distance (MESITA-5176)", () => {
+Deno.test("recipeFor: Nearby reads its pair, Popular and no mode theirs, the Map its own two lanes without distance (MESITA-5202)", () => {
   const cfg = normalizeDiscoveryConfig({});
   const R = cfg.params.recipes;
   assertEquals(recipeFor("nearby", "organic", cfg), R.nearby);
@@ -513,8 +528,8 @@ Deno.test("recipeFor: Nearby reads Nearby Premier, Popular and the Map Popular P
   assertEquals(recipeFor(undefined, "organic", cfg), R.popular);
   assertEquals(recipeFor("nearby", "inorganic", cfg), R.nearbyPremier);
   assertEquals(recipeFor("popular", "inorganic", cfg), R.popularPremier);
-  assertEquals(recipeFor("map", "organic", cfg), { ...R.popular, halfKm: null, distanceExp: null });
-  assertEquals(recipeFor("map", "inorganic", cfg), { ...R.popularPremier, halfKm: null, distanceExp: null });
+  assertEquals(recipeFor("map", "organic", cfg), { ...R.map, halfKm: null, distanceExp: null });
+  assertEquals(recipeFor("map", "inorganic", cfg), { ...R.mapPremier, halfKm: null, distanceExp: null });
 });
 
 Deno.test("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 whole", () => {

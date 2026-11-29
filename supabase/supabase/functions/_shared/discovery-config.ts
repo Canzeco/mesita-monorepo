@@ -142,17 +142,20 @@ export type SignalParams = {
   mix: MixParams;
 };
 
-/** The lanes (MESITA-5176, Pato 2026-11-29: "Nearby Organic, Nearby
- *  Premier, Popular Organic, Popular Premier"): `nearby` and `popular` are
- *  the organic lanes (their keys predate the split: a renamed key resets
- *  live config), `nearbyPremier` and `popularPremier` the inorganic lanes
- *  Home Nearby and Home Popular (and the Map) draw their ad slots from. The
+/** The seven lanes (MESITA-5202, Pato 2026-11-29: "Nearby Organic, Nearby
+ *  Inorganic, Popular Organic, Popular Inorganic, Map Organic, Map
+ *  Inorganic, Paypage Inorganic"). `nearby`, `popular` and `map` are the
+ *  organic lanes; `nearbyPremier`, `popularPremier` and `mapPremier` the
+ *  inorganic ones each feed draws its ad slots from (the keys predate the
+ *  word Inorganic: a renamed key resets live config). `map` and
+ *  `mapPremier` were copied from the live Popular pair (migration
+ *  20261129170000); until then they read it (`fallbackRow`). The
  *  one Premier row of MESITA-5162 seeded both (migration 20261129120000). Pay is one lane: Prepay and Pay Bill are one list since
  *  MESITA-5172 (Pato: "prepay and pay must be same list"); a saved
  *  `prepay` row is dropped by the next save. The twelve rows before
  *  them (`catalogNearbyOrganic` … `mapFamilyInorganic`) are dropped by
  *  migration 20261129080000 and by the next save. */
-export const RECIPE_ROWS = ["nearby", "nearbyPremier", "popular", "popularPremier", "pay"] as const;
+export const RECIPE_ROWS = ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay"] as const;
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
@@ -171,9 +174,11 @@ export type MixParams = {
 
 /** An organic lane locks Premier exponent at 0. Premier and Pay are not
  *  organic. */
-export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "popular";
-/** The two inorganic Home lanes (MESITA-5176). */
-export const isPremierRow = (row: string) => row === "nearbyPremier" || row === "popularPremier";
+export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "popular" || row === "map";
+/** The three inorganic feed lanes (MESITA-5176; the Map's since
+ *  MESITA-5202). Their keys still say Premier; the admin calls them Inorganic. */
+export const isPremierRow = (row: string) =>
+  row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
 /** Home and Map keep Offers exponent at 0. Pay edits it. */
 export const offersOpen = (row: RecipeRow) => row === "pay";
 
@@ -186,6 +191,8 @@ export const DEFAULT_RECIPES: Recipes = {
   nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
   popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
   popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
+  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
+  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
 };
 
@@ -773,6 +780,16 @@ function reportedParam(
   return Math.round(Math.min(b.max, Math.max(b.min, n)) * factor) / factor;
 }
 
+/** The stored row a missing lane reads before its migration or the next
+ *  save writes it: a pre-MESITA-5176 `premier` row for the Premier lanes,
+ *  and the live Popular pair for the Map's two lanes (MESITA-5202), so the
+ *  Map never reorders on deploy. */
+function fallbackRow(r: Record<string, unknown>, row: RecipeRow): unknown {
+  if (row === "map") return r.popular;
+  if (row === "mapPremier") return r.popularPremier ?? r.premier;
+  return isPremierRow(row) ? r.premier : undefined;
+}
+
 /**
  * The recipe rows (MESITA-4454, MESITA-4517, MESITA-5162). A missing row or
  * field reads the recipe table; a retired row is dropped. A null distance
@@ -784,9 +801,7 @@ export function normalizeRecipes(raw: unknown, onClamp?: OnClamp): Recipes {
   const r = asRecord(raw);
   const out = {} as Recipes;
   for (const row of RECIPE_ROWS) {
-    // A config saved before MESITA-5176 has one `premier` row: both Premier
-    // lanes read it until the migration or the next save splits it.
-    const v = asRecord(r[row] ?? (isPremierRow(row) ? r.premier : undefined));
+    const v = asRecord(r[row] ?? fallbackRow(r, row));
     const d = DEFAULT_RECIPES[row];
     const key = (f: string) => `params.recipes.${row}.${f}`;
     out[row] = {
@@ -959,20 +974,22 @@ export async function loadDiscoveryConfig(
 }
 
 /** The recipe row a screen, mode and lane read (M-f, MESITA-5162,
- *  MESITA-5176, MESITA-5181). Inorganic: Nearby reads Nearby Premier;
- *  Popular, the Map and no mode read Popular Premier. Organic: Nearby (Home
- *  Nearby, Chat) reads Nearby; Popular, the Map and no mode (the place
- *  screen's score) read Popular. The Map's recipes have no Proximity:
+ *  MESITA-5176, MESITA-5181, MESITA-5202). The Map reads its own two lanes
+ *  (`map`, `mapPremier`). Otherwise Nearby (Home Nearby, Chat) reads
+ *  `nearby` / `nearbyPremier`; Popular and no mode (the place screen's
+ *  score) read `popular` / `popularPremier`. The Map's recipes have no Proximity:
  *  distance is its screen circle, never its score. */
 export function recipeFor(
   mode: RankMode | "map" | undefined,
   lane: "organic" | "inorganic",
   cfg: { params: Pick<SignalParams, "recipes"> | SignalParams },
 ): Recipe {
-  const near = mode === "nearby";
-  const row: RecipeRow = lane === "inorganic"
-    ? (near ? "nearbyPremier" : "popularPremier")
-    : (near ? "nearby" : "popular");
+  const inorganic = lane === "inorganic";
+  const row: RecipeRow = mode === "map"
+    ? (inorganic ? "mapPremier" : "map")
+    : mode === "nearby"
+    ? (inorganic ? "nearbyPremier" : "nearby")
+    : (inorganic ? "popularPremier" : "popular");
   const r = recipeRow(row, cfg);
   return mode === "map" ? withoutDistance(r) : r;
 }

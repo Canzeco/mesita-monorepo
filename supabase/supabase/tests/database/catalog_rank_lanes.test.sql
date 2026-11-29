@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(23);
+select plan(24);
 
 insert into public.place_profiles
   (id, google_name, family_keys, enrichment_sources, lat, lng, google_stars_overall, google_review_count, business_state) values
@@ -158,8 +158,14 @@ select is((pg_temp.lanes(null, null, array[]::text[]) ->> 'inorganic_total')::in
 select is(
   (select array_agg(k order by k) from public.app_config c,
           jsonb_object_keys(c.discovery_config #> '{params,recipes}') k where c.id = 1),
-  array['nearby', 'nearbyPremier', 'popular', 'popularPremier'],
-  'the four lanes: Premier split into Nearby Premier and Popular Premier (MESITA-5176)');
+  array['map', 'mapPremier', 'nearby', 'nearbyPremier', 'popular', 'popularPremier'],
+  'the six stored feed lanes: Premier split (MESITA-5176), the Map its own pair (MESITA-5202)');
+
+select ok(
+  (select c.discovery_config #> '{params,recipes,map}' = c.discovery_config #> '{params,recipes,popular}'
+          and c.discovery_config #> '{params,recipes,mapPremier}' = c.discovery_config #> '{params,recipes,popularPremier}'
+     from public.app_config c where c.id = 1),
+  'the Map lanes start as copies of the Popular pair, so the Map does not reorder (MESITA-5202)');
 
 select is(
   (select jsonb_build_array(

@@ -65,7 +65,7 @@ export const FEED_RECIPE_KEYS = ["batch"] as const;
 /** The lanes (MESITA-5176: Nearby Organic, Nearby Premier, Popular Organic,
  *  Popular Premier, then Pay). Mirrors RECIPE_ROWS in
  *  _shared/discovery-config.ts. */
-export const RECIPE_ROWS = ["nearby", "nearbyPremier", "popular", "popularPremier", "pay"] as const;
+export const RECIPE_ROWS = ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay"] as const;
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
@@ -79,9 +79,11 @@ export type MixParams = {
 
 /** An organic lane locks Premier exponent at 0. Premier, Pay and Prepay
  *  are not organic. */
-export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "popular";
-/** The two inorganic Home lanes (MESITA-5176). */
-export const isPremierRow = (row: string) => row === "nearbyPremier" || row === "popularPremier";
+export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "popular" || row === "map";
+/** The three inorganic feed lanes (MESITA-5176; the Map's since
+ *  MESITA-5202). Their keys still say Premier; the admin calls them Inorganic. */
+export const isPremierRow = (row: string) =>
+  row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
 /** Home and Map keep Offers exponent at 0. Pay and Prepay edit it. */
 export const offersOpen = (row: RecipeRow) => row === "pay";
 
@@ -251,6 +253,8 @@ export const DEFAULT_RECIPES: Recipes = {
   nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
   popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
   popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
+  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
+  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
 };
 
@@ -415,6 +419,16 @@ function bounds(raw: unknown, fallback: number, b: { min: number; max: number; d
   return Math.round(v * factor) / factor;
 }
 
+/** The stored row a missing lane reads before its migration or the next
+ *  save writes it: a pre-MESITA-5176 `premier` row for the Premier lanes,
+ *  and the live Popular pair for the Map's two lanes (MESITA-5202), so the
+ *  Map never reorders on deploy. */
+function fallbackRow(r: Record<string, unknown>, row: RecipeRow): unknown {
+  if (row === "map") return r.popular;
+  if (row === "mapPremier") return r.popularPremier ?? r.premier;
+  return isPremierRow(row) ? r.premier : undefined;
+}
+
 /** The recipe rows. Mirrors `normalizeRecipes`: a missing row or field
  *  reads the table; a retired row is dropped; every organic row's Premier
  *  exponent is 0 whatever is stored (C1, L-1). */
@@ -422,9 +436,7 @@ export function coerceRecipes(raw: unknown): Recipes {
   const r = asRecord(raw);
   const out = {} as Recipes;
   for (const row of RECIPE_ROWS) {
-    // A config saved before MESITA-5176 has one `premier` row: both Premier
-    // lanes read it until the migration or the next save splits it.
-    const v = asRecord(r[row] ?? (isPremierRow(row) ? r.premier : undefined));
+    const v = asRecord(r[row] ?? fallbackRow(r, row));
     const d = DEFAULT_RECIPES[row];
     out[row] = {
       halfKm: bounds(v.halfKm, d.halfKm as number, RECIPE_BOUNDS.halfKm),
