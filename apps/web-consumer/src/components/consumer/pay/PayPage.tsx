@@ -50,6 +50,9 @@ export function PayPage({
 } = {}) {
   const router = useRouter();
   const modal = readPayModal(useSearchParams().get("tab"));
+  // The last tile opened: the list keeps its title and order while it slides away.
+  const [door, setDoor] = useState<PayModal>("pay");
+  if (modal && modal !== door) setDoor(modal);
   const openQr = () => navigateTo(router, CONSUMER_ROUTES.payCode, { motion: "drill" });
   const openModal = (m: PayModal) => {
     if (openNow() === m) return;
@@ -128,8 +131,8 @@ export function PayPage({
           </div>
         </section>
       </div>
-      <PlaceModal open={modal !== null} onClose={closeModal}>
-        <PlaceList {...list} onPick={(id, voucher) => pick(prepayPath(id, voucher))} onPay={(id) => pick(payCodePath(id))} />
+      <PlaceModal open={modal !== null} door={door} onClose={closeModal}>
+        <PlaceList {...list} door={door} onPick={(id, voucher) => pick(prepayPath(id, voucher))} onPay={(id) => pick(payCodePath(id))} />
       </PlaceModal>
     </>
   );
@@ -152,16 +155,19 @@ function focusTitle(el: HTMLElement | null) {
  *  shows it at once. */
 function PlaceModal({
   open,
+  door,
   onClose,
   children,
 }: {
   open: boolean;
+  door: PayModal;
   onClose: () => void;
   children: ReactNode;
 }) {
   const [back] = useState(() => open && lastMoveWasTraverse());
-  // One title, whichever tile opened it (MESITA-5197).
-  const word = "Prepay or Pay";
+  // THE TITLE IS THE TILE'S (Pato, 2026-11-29, MESITA-5207): "Prepay
+  // Credits" or "Pay Bill"; one "Prepay or Pay" under MESITA-5197.
+  const { word } = TILES[door];
   return (
     <LocalSheet open={open} onClose={onClose} ariaLabel={word} fullScreen startShown={back}>
       <div className="border-border bg-card text-foreground shrink-0 border-b pt-[env(safe-area-inset-top)]" data-pay-modal>
@@ -237,8 +243,11 @@ function Tile({ id, line: own, onClick }: { id: PayModal; line?: string; onClick
           buttons must be even bigger"): the biggest that fits the square with the
           words under it (MESITA-5191), 112px, its glyph 56px; 144/72 in the
           5:8 tile, 80/40 under MESITA-5188. Under 375px wide 80/40. */}
-      <span className={cn("flex h-28 w-28 shrink-0 items-center justify-center rounded-full max-[374px]:h-20 max-[374px]:w-20", ink)} aria-hidden>
-        <Icon className="h-14 w-14 max-[374px]:h-10 max-[374px]:w-10" strokeWidth={2.25} />
+      {/* A BIT SMALLER (Pato, 2026-11-29, MESITA-5207: "make circles a bit
+          smaller ... just a bit. minimum"): 96px, its glyph 48px; 112/56
+          under MESITA-5191. */}
+      <span className={cn("flex h-24 w-24 shrink-0 items-center justify-center rounded-full max-[374px]:h-20 max-[374px]:w-20", ink)} aria-hidden>
+        <Icon className="h-12 w-12 max-[374px]:h-10 max-[374px]:w-10" strokeWidth={2.25} />
       </span>
       <span className="flex flex-col items-center gap-0.5 text-center">
         <span className={MARK_WORD}>{word}</span>
