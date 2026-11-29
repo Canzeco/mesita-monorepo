@@ -232,14 +232,15 @@ const fmtProx = (p: number) => (p >= 0.01 ? p.toFixed(2) : p.toPrecision(1));
 
 /** The Lanes table (MESITA-5030, MESITA-5151). The first column is the lane. Names do
  *  not repeat "Lane". Map Nearby is Map Popular. Pay and Prepay are one
- *  lane each. Stored keys stay the old names where the lane is the same. */
+ *  lane each. Stored keys stay the old names where the lane is the same.
+ *  Home reads Nearby, Family, Popular (Pato, 2026-11-28, MESITA-5159). */
 const LANE_ROWS: readonly { row: RecipeRow; name: string; group: string }[] = [
   { row: "catalogNearbyOrganic", name: "Home Nearby Organic", group: "Home" },
   { row: "catalogNearbyInorganic", name: "Home Nearby Inorganic", group: "Home" },
-  { row: "catalogPopularOrganic", name: "Home Popular Organic", group: "Home" },
-  { row: "catalogPopularInorganic", name: "Home Popular Inorganic", group: "Home" },
   { row: "catalogFamilyClose", name: "Home Family Organic", group: "Home" },
   { row: "catalogFamilyCloseInorganic", name: "Home Family Inorganic", group: "Home" },
+  { row: "catalogPopularOrganic", name: "Home Popular Organic", group: "Home" },
+  { row: "catalogPopularInorganic", name: "Home Popular Inorganic", group: "Home" },
   { row: "mapOrganic", name: "Map Popular Organic", group: "Map" },
   { row: "mapInorganic", name: "Map Popular Inorganic", group: "Map" },
   { row: "mapFamilyOrganic", name: "Map Family Organic", group: "Map" },
