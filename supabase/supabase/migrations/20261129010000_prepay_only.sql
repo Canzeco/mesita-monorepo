@@ -321,3 +321,57 @@ begin
     'bonus_reversed_cents', v_bonus_rev, 'paid_reversed_cents', v_paid_rev);
 end;
 $function$;
+
+-- ── Admin › Credits Limit lists every place with an offer on ───────────────
+-- Cashback is off, so the list's old filter (loyalty_cards) hid every place
+-- selling vouchers. The body is 20261123140000's with the filter and the
+-- loyalty_cards flag widened to any offer (same test as place_credit_limit_tier).
+create or replace function public.admin_credit_limits(p_livemode boolean)
+returns jsonb
+language sql
+stable security definer
+set search_path to 'public'
+as $function$
+  with owed as (
+    select place_id, currency, amount_cents::bigint as cents
+      from public.wallet_entries where livemode = p_livemode
+    union all
+    select place_id, currency, amount_cents::bigint
+      from public.wallet_gifts where livemode = p_livemode and status = 'open'
+  ),
+  totals as (
+    select o.place_id, sum(o.cents)::bigint as outstanding_cents
+      from owed o
+      join public.places p on p.id = o.place_id and o.currency = lower(p.currency)
+     group by o.place_id
+  ),
+  shown as (
+    select p.id, p.currency, p.credit_limit_cents,
+           coalesce(t.outstanding_cents, 0) as outstanding_cents,
+           coalesce(s.loyalty_cards or s.voucher_welcome or s.voucher_200 or s.voucher_1000 or s.voucher_5000, false) as loyalty_cards
+      from public.places p
+      left join totals t on t.place_id = p.id
+      left join public.place_payment_settings s on s.place_id = p.id
+     where coalesce(t.outstanding_cents, 0) <> 0
+        or coalesce(s.loyalty_cards or s.voucher_welcome or s.voucher_200 or s.voucher_1000 or s.voucher_5000, false)
+  )
+  select jsonb_build_object(
+    'defaults', coalesce((select jsonb_agg(jsonb_build_object(
+                    'currency', d.currency, 'limit_cents', d.limit_cents, 'updated_at', d.updated_at)
+                    order by d.currency) from public.credit_limit_defaults d), '[]'::jsonb),
+    'places', coalesce((select jsonb_agg(jsonb_build_object(
+                    'place_id', sh.id,
+                    'place_name', coalesce(nullif(pp.name, ''), pp.google_name),
+                    'currency', upper(sh.currency),
+                    'outstanding_cents', sh.outstanding_cents,
+                    'override_cents', sh.credit_limit_cents,
+                    'limit_cents', (public.place_credit_limit_info(sh.id, p_livemode) ->> 'limit_cents')::bigint,
+                    'loyalty_cards', sh.loyalty_cards,
+                    'tier', public.place_credit_limit_info(sh.id, p_livemode) ->> 'tier',
+                    'tier_limit_cents', (public.place_credit_limit_tier(sh.id, p_livemode) ->> 'limit_cents')::bigint,
+                    'tier_name', public.place_credit_limit_tier(sh.id, p_livemode) ->> 'tier'))
+                  from shown sh
+                  left join public.place_profiles pp on pp.id = sh.id), '[]'::jsonb));
+$function$;
+comment on function public.admin_credit_limits(boolean) is
+  'MESITA-3947/4732/4733/5145 (operator): Admin › Payments › Credits Limit in one universe (p_livemode): the default per currency, and every place holding credit or with an offer On (loyalty_cards in the answer = any offer On: Cashback or a voucher), with outstanding credit, its own limit (override_cents), the limit that binds (limit_cents) and its tier (tier: what binds; tier_limit_cents and tier_name: without its own limit). Read by admin-web-get-credits-limit. Service role only.';

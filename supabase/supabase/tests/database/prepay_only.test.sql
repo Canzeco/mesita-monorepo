@@ -185,14 +185,17 @@ select throws_ok(
   $$insert into public.wallet_purchases (consumer_id, place_id, amount_cents, currency, status, stripe_account_id, voucher, bonus_cents, origin)
     values ('00000000-0000-4000-8000-0000000a5145', '00000000-0000-4000-8000-000000015145', 10000, 'mxn', 'open', 'acct_test_5145', 'voucher_200', 1000, 'elsewhere')$$,
   '23514', null, 'origin is pay_bill or nothing');
-select is(
-  (select origin from public.wallet_purchases
-    where id = (public.wallet_open_purchase(
+-- Its own statement: a query cannot see rows a function it calls inserts
+-- (one snapshot per statement).
+create temp table open_5145 as
+  select (public.wallet_open_purchase(
       jsonb_build_object('consumer_id', '00000000-0000-4000-8000-0000000b5145', 'place_id', '00000000-0000-4000-8000-000000015145',
         'amount_cents', 100000, 'currency', 'mxn', 'livemode', false, 'stripe_account_id', 'acct_test_5145',
         'voucher', 'voucher_1000', 'bonus_cents', 15000, 'application_fee_cents', 5000,
         'request_id', '00000000-0000-4000-8000-0000000e5146', 'pay_source', 'card', 'origin', 'pay_bill'),
-      '[]'::jsonb, 100000000) ->> 'purchase_id')::uuid),
+      '[]'::jsonb, 100000000) ->> 'purchase_id')::uuid as id;
+select is(
+  (select origin from public.wallet_purchases where id = (select id from open_5145)),
   'pay_bill', 'wallet_open_purchase stores the lead''s origin');
 select ok(
   exists (select 1 from pg_indexes where schemaname = 'public' and tablename = 'wallet_purchases'
