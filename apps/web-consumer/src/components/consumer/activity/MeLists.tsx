@@ -47,9 +47,9 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
+import { CalendarPanel } from "@/components/consumer/me/CalendarModal";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { BrandHeader } from "@/components/consumer/ModeTabs";
-import { PushLink } from "@/components/consumer/nav/PushLink";
 import { NotificationsList } from "@/components/consumer/NotificationsClient";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { GiftTickets } from "./GiftTickets";
@@ -288,12 +288,17 @@ export function NotificationsPage() {
  *  Upcoming and Past, two subpages"): /me/reservations is Upcoming,
  *  /me/reservations/past is Past. */
 type ReservationHalf = "upcoming" | "past";
+/** Bookings' three tabs: Calendar is one like Upcoming and Past (Pato,
+ *  2026-11-29, MESITA-5201: "for calendar don't create an extra page"),
+ *  /me/reservations/calendar. */
+type BookingsTab = ReservationHalf | "calendar";
 
-const RESERVATION_TABS: ReadonlyArray<{
-  kind: ReservationHalf;
+const BOOKINGS_TABS: ReadonlyArray<{
+  kind: BookingsTab;
   label: string;
   icon: LucideIcon;
 }> = [
+  { kind: "calendar", label: "Calendar", icon: CalendarDays },
   { kind: "upcoming", label: "Upcoming", icon: Clock },
   { kind: "past", label: "Past", icon: History },
 ];
@@ -318,20 +323,22 @@ export function ReservationsPage() {
   const reservations = useReservations();
   // THE CHIP IS THE PATH, as Tickets' is (MESITA-3811).
   const pathname = usePathname() ?? CONSUMER_ROUTES.mePages.reservations;
-  const half: ReservationHalf = pathname.endsWith("/past")
+  const half: BookingsTab = pathname.endsWith("/past")
     ? "past"
-    : "upcoming";
+    : pathname.endsWith("/calendar")
+      ? "calendar"
+      : "upcoming";
   const halves = useMemo(
     () => (reservations.rows ? ordered(reservations.rows) : null),
     [reservations.rows],
   );
-  const pick = (k: ReservationHalf) =>
+  const pick = (k: BookingsTab) =>
     window.history.replaceState(
       null,
       "",
-      k === "past"
-        ? `${CONSUMER_ROUTES.mePages.reservations}/past`
-        : CONSUMER_ROUTES.mePages.reservations,
+      k === "upcoming"
+        ? CONSUMER_ROUTES.mePages.reservations
+        : `${CONSUMER_ROUTES.mePages.reservations}/${k}`,
     );
   return (
     // FLUSH (Pato, 2026-11-21, MESITA-4608: "i don't want a reservations
@@ -340,6 +347,9 @@ export function ReservationsPage() {
     <MeScreen title="Bookings" flush noBack header={<BookingsHeader />}>
       <div className={cn("flex min-h-0 flex-1 flex-col", FLUSH_ROWS)}>
         <BookingsBar on={half} onPick={pick} />
+        {half === "calendar" ? (
+          <CalendarPanel />
+        ) : (
         <TicketList
           type="reservations"
           rows={halves ? halves[half] : null}
@@ -350,6 +360,7 @@ export function ReservationsPage() {
           edge
           empty={EMPTY_HALF[half]}
         />
+        )}
       </div>
     </MeScreen>
   );
@@ -373,17 +384,17 @@ function BookingsHeader() {
  *  buttons are tooo big · make buttons smaller as in home · Upcoming, Past,
  *  Calendar"): Home's Nearby · Popular · Social segments, 36px rounded
  *  boxes, white with the hairline ring, the chosen one ink, an icon before
- *  each word. Calendar is the shortcut that sat top right (MESITA-4330),
- *  opening Me › Integrations › Calendar. It was MESITA-3889's 44px grey
- *  track with two tabs. Calendar first, Upcoming a clock (Pato, MESITA-5196:
- *  "calendar, upcoming, past … don't use same icon for upcoming and for
- *  calendar"). `on` null: the loading frame, nothing chosen. */
+ *  each word. Calendar first, Upcoming a clock (MESITA-5196). Calendar is a
+ *  tab like the others since MESITA-5201 ("for calendar don't create an
+ *  extra page"); it pushed Me › Integrations › Calendar before. It was
+ *  MESITA-3889's 44px grey track with two tabs. `on` null: the loading
+ *  frame, nothing chosen. */
 function BookingsBar({
   on,
   onPick,
 }: {
-  on: ReservationHalf | null;
-  onPick?: (k: ReservationHalf) => void;
+  on: BookingsTab | null;
+  onPick?: (k: BookingsTab) => void;
 }) {
   const segment = (chosen: boolean) =>
     cn(
@@ -394,18 +405,11 @@ function BookingsBar({
     );
   return (
     <nav
-      aria-label="Upcoming or past reservations"
+      aria-label="Calendar, upcoming or past reservations"
       className="bg-card border-border flex shrink-0 gap-2 border-b px-2 py-2"
       data-top-menu
     >
-      <PushLink
-        href={CONSUMER_ROUTES.mePages.integrationsCalendar}
-        className={segment(false)}
-      >
-        <CalendarDays className="h-[18px] w-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
-        <span className="truncate">Calendar</span>
-      </PushLink>
-      {RESERVATION_TABS.map((t) => {
+      {BOOKINGS_TABS.map((t) => {
         const chosen = on === t.kind;
         return (
           <button

@@ -151,6 +151,12 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   { source: "/me/passport", destination: "/me/profile", permanent: true },
   // Support (MESITA-2169). Terms and privacy live on Settings.
   { source: "/me/help", destination: "/me/settings", permanent: true },
+  // Calendar's own page became Bookings' Calendar tab (MESITA-5201).
+  {
+    source: "/me/integrations/calendar",
+    destination: "/me/reservations/calendar",
+    permanent: true,
+  },
   // Me › Transactions became Activity (MESITA-3631) and is Me › Tickets
   // again (MESITA-3855).
   { source: "/me/transactions", destination: ticketsHref(), permanent: true },

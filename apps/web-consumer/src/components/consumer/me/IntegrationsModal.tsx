@@ -1,7 +1,7 @@
 "use client";
 
 // /me/integrations (MESITA-3954): one card of rows, behind Me's
-// Integrations cell. Calendar opens its page; MCP is Soon and opens nothing
+// Integrations cell. Calendar opens Bookings' Calendar tab (MESITA-5201); MCP is Soon and opens nothing
 // (MESITA-3976, Pato: "MCP to soon, we said" — it was a working connector
 // for an hour under MESITA-3971). Pro's plan card says Soon too.
 //
@@ -39,7 +39,7 @@ export function IntegrationsModal() {
     <MeScreen title="Integrations">
       <SettingsGroup>
         <PushLink
-          href={CONSUMER_ROUTES.mePages.integrationsCalendar}
+          href={CONSUMER_ROUTES.mePages.reservationsCalendar}
           className={`${ROW_CLASS} hover:bg-muted transition`}
         >
           <RowBody

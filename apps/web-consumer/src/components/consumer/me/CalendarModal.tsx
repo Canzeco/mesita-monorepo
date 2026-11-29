@@ -1,6 +1,8 @@
 "use client";
 
-// /me/integrations/calendar (MESITA-3954; connected state MESITA-4041, Pato:
+// Bookings' Calendar tab, /me/reservations/calendar (MESITA-5201, Pato: "for
+// calendar don't create an extra page"; its own page /me/integrations/calendar
+// before, MESITA-3954). Connected state MESITA-4041, Pato:
 // "actually put toggles or something … to understand that calendar is
 // connected"). Each calendar has its own private feed link:
 //   not connected  (it never read its link)  → Add: that calendar's own
@@ -12,11 +14,10 @@
 // Make new links is one quiet link on the grey under the card (MESITA-4400,
 // Pato: "why add new links like that??? maybe just one link on the
 // background"), not a card of its own.
-// Reservations' header calendar icon opens this page too.
+// Me › Settings › Integrations' Calendar row opens the same tab.
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CalendarMark } from "@/components/shared/calendar-marks";
-import { MeScreen } from "@/components/consumer/me/MeScreen";
 import {
   ME_BUTTON_CLASS,
   RowDivider,
@@ -151,7 +152,8 @@ const noSubscribe = () => () => {};
 const userAgent = () => navigator.userAgent;
 const serverAgent = () => "";
 
-export function CalendarModal() {
+/** The calendars and their dialogs, drawn in Bookings' body under its bar. */
+export function CalendarPanel() {
   const getSupabase = useLazyBrowserSupabase();
   // The phone's own calendar first (MESITA-4355): Apple on an iPhone, iPad
   // or Mac, Google elsewhere; Outlook last.
@@ -212,8 +214,8 @@ export function CalendarModal() {
   };
 
   return (
-    <MeScreen title="Calendar">
-      <div className="flex flex-col gap-4">
+    <>
+      <div className="flex flex-col gap-4 p-4">
         {/* Google, Apple and Outlook only (MESITA-3964, Pato: "No other
             calendar must be enabled"): no copy-the-link row for other apps. */}
         <SettingsGroup title="Your calendars">
@@ -291,6 +293,6 @@ export function CalendarModal() {
           </div>
         </div>
       </LocalDialog>
-    </MeScreen>
+    </>
   );
 }

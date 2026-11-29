@@ -1,25 +1,37 @@
 import { useState } from "react";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
 import { useGate } from "@/features/auth";
-import type { ReservationHalf } from "@/features/reservations/screens/halves";
-import { ReservationsScreen } from "@/features/reservations/screens/list-screen";
+import { CalendarScreen } from "@/features/settings/screens/calendar-screen";
+import { ReservationsScreen, type BookingsTab } from "@/features/reservations/screens/list-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** The Bookings tab: the guest's reservations, Upcoming | Past. Members only; the tab is hidden signed out. */
+/** The Bookings tab: Calendar | Upcoming | Past, one screen (MESITA-5201).
+ *  `?half=calendar` opens it on Calendar (old /me/calendar links). Members
+ *  only; the tab is hidden signed out. */
 export default function Route() {
   const router = useRouter();
   const { member } = useGate();
-  const [half, setHalf] = useState<ReservationHalf>("upcoming");
+  const params = useLocalSearchParams<{ half?: string }>();
+  // A new ?half (Integrations' Calendar row, on a mounted tab) picks again;
+  // a tap picks without touching the address.
+  const [picked, setPicked] = useState<{ from?: string; half: BookingsTab }>({ from: params.half, half: tabOf(params.half) });
+  if (picked.from !== params.half) setPicked({ from: params.half, half: tabOf(params.half) });
+  const half = picked.half;
+  const setHalf = (next: BookingsTab) => setPicked({ from: params.half, half: next });
   if (!member) return <Redirect href="/me" />;
   return (
     <ReservationsScreen
       half={half}
       onHalf={setHalf}
+      calendar={<CalendarScreen />}
       onFind={() => router.navigate("/")}
-      onCalendar={() => router.push("/me/calendar")}
       onOpen={(id) => router.push({ pathname: "/reservations/[id]", params: { id } })}
     />
   );
+}
+
+function tabOf(half: string | undefined): BookingsTab {
+  return half === "calendar" || half === "past" ? half : "upcoming";
 }

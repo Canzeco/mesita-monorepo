@@ -42,7 +42,6 @@ import TicketsLoading from "./me/tickets/loading";
 import VipLoading from "./me/vip/loading";
 import ShareLoading from "./share/loading";
 import IntegrationsLoading from "./me/integrations/loading";
-import CalendarLoading from "./me/integrations/calendar/loading";
 import SignLoading from "./sign/loading";
 
 // One frame per screen in the route map (MESITA-3646): a screen without one
@@ -103,6 +102,7 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   meNotifications: () => <NotificationsLoading />,
   meReservations: () => <ReservationsLoading />,
   meReservationsPast: () => <ReservationsLoading />,
+  meReservationsCalendar: () => <ReservationsLoading />,
   meTickets: () => <TicketsLoading />,
   meTicketsKind: () => <TicketsLoading />,
   meSettings: () => <SettingsLoading />,
@@ -110,7 +110,6 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   meSettingsRefunds: () => <RefundsLoading />,
   meSettingsFeedback: () => <FeedbackLoading />,
   meIntegrations: () => <IntegrationsLoading />,
-  meIntegrationsCalendar: () => <CalendarLoading />,
 };
 
 // THE PLACEHOLDER IS THE LOADING SCREEN, NEVER A SPINNER (Pato, MESITA-2840:
