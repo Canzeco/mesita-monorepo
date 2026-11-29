@@ -4,7 +4,8 @@
 // their one-time code; Meta's webhook carries the message to us with the
 // sender's Instagram-scoped id (IGSID), and Meta's User Profile API returns
 // the sender's username, plus the follower count only when the guest allowed
-// the VIP check. Never a photo (MESITA-4858). Consent exists because
+// the VIP check, plus the profile picture only with the guest's own yes and
+// the server's copy flag (MESITA-5233; _shared/instagram-photo.ts). Consent exists because
 // the guest wrote first; Mesita never messages anyone first.
 //
 // Off until every Meta secret is set (MESITA-2579): nobody can verify then.
@@ -76,30 +77,35 @@ export function inboundMessages(body: unknown): InboundDm[] {
   return out;
 }
 
-/** The fields asked of Meta: the count only with the guest's yes. */
-export function profileFields(vipCheck: boolean): string {
-  return vipCheck ? "username,follower_count" : "username";
+/** The fields asked of Meta: the count only with the VIP yes, the picture only
+ *  with the photo yes (and the server flag; the caller decides `photo`). */
+export function profileFields(opts: { vipCheck: boolean; photo: boolean }): string {
+  return ["username", ...(opts.vipCheck ? ["follower_count"] : []), ...(opts.photo ? ["profile_pic"] : [])].join(",");
 }
 
 /** What the User Profile API told us about the sender. `isPrivate` is null
  *  whenever Meta does not say: today its API has no such field, so a public
- *  account cannot be confirmed and no one is made VIP by it. */
+ *  account cannot be confirmed and no one is made VIP by it. `photoUrl` is
+ *  Meta's expiring CDN link: downloaded once, never stored. */
 export type DmProfile = {
   handle: string;
   followers: number | null;
   isPrivate: boolean | null;
+  photoUrl: string | null;
 };
 
 /** The User Profile API's answer, checked; null when it has no username. */
-export function readDmProfile(raw: unknown, vipCheck: boolean): DmProfile | null {
+export function readDmProfile(raw: unknown, opts: { vipCheck: boolean; photo: boolean }): DmProfile | null {
   const r = raw as Record<string, unknown> | null;
   const handle = normalizeHandle(r?.username);
   if (!handle) return null;
-  const followers = vipCheck ? numOf(r?.follower_count) : null;
+  const followers = opts.vipCheck ? numOf(r?.follower_count) : null;
+  const pic = opts.photo && typeof r?.profile_pic === "string" ? r.profile_pic.trim() : "";
   return {
     handle,
     followers: followers != null && followers >= 0 ? Math.trunc(followers) : null,
-    isPrivate: vipCheck && typeof r?.is_private === "boolean" ? r.is_private : null,
+    isPrivate: opts.vipCheck && typeof r?.is_private === "boolean" ? r.is_private : null,
+    photoUrl: pic || null,
   };
 }
 

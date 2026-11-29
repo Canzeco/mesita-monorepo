@@ -59,15 +59,22 @@ Deno.test("only guest-sent text messages count: no echoes, no reads, no other ob
   assertEquals(inboundMessages(null), []);
 });
 
-Deno.test("the follower count is asked for and read only with the guest's yes; never a photo", () => {
-  assertEquals(profileFields(false), "username");
-  assertEquals(profileFields(true), "username,follower_count");
-  const raw = { username: "Vale.Soto", follower_count: 9300.7, profile_pic: "https://cdn/x.jpg" };
-  assertEquals(readDmProfile(raw, true), { handle: "vale.soto", followers: 9300, isPrivate: null });
-  assertEquals(readDmProfile(raw, false), { handle: "vale.soto", followers: null, isPrivate: null });
-  assertEquals(readDmProfile({ username: "vale", follower_count: -1 }, true)?.followers, null);
-  assertEquals(readDmProfile({ follower_count: 5 }, true), null);
-  assertEquals(readDmProfile(null, true), null);
+Deno.test("the follower count and the picture are asked for and read only with their own yes (MESITA-5233)", () => {
+  const no = { vipCheck: false, photo: false };
+  const vip = { vipCheck: true, photo: false };
+  const pic = { vipCheck: false, photo: true };
+  assertEquals(profileFields(no), "username");
+  assertEquals(profileFields(vip), "username,follower_count");
+  assertEquals(profileFields(pic), "username,profile_pic");
+  assertEquals(profileFields({ vipCheck: true, photo: true }), "username,follower_count,profile_pic");
+  const raw = { username: "Vale.Soto", follower_count: 9300.7, profile_pic: "https://scontent.cdninstagram.com/x.jpg" };
+  assertEquals(readDmProfile(raw, vip), { handle: "vale.soto", followers: 9300, isPrivate: null, photoUrl: null });
+  assertEquals(readDmProfile(raw, no), { handle: "vale.soto", followers: null, isPrivate: null, photoUrl: null });
+  assertEquals(readDmProfile(raw, pic)?.photoUrl, "https://scontent.cdninstagram.com/x.jpg");
+  assertEquals(readDmProfile({ username: "vale", profile_pic: 5 }, pic)?.photoUrl, null);
+  assertEquals(readDmProfile({ username: "vale", follower_count: -1 }, vip)?.followers, null);
+  assertEquals(readDmProfile({ follower_count: 5 }, vip), null);
+  assertEquals(readDmProfile(null, vip), null);
 });
 
 Deno.test("the subscribe handshake answers only the right token", () => {

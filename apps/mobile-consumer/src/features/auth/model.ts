@@ -18,6 +18,9 @@ export type Profile = {
   instagramProvedAt: string | null;
   instagramVipStatus: "eligible" | "not_enough" | "not_public" | "unconfirmed" | null;
   instagramFollowers: number | null;
+  /** MESITA-5233: the photo yes and what its switch says (the server decides). */
+  usePhoto: boolean;
+  instagramPhotoState: "not_live" | "off" | "kept" | "own_photo" | "copied" | "pending" | "upload" | null;
 };
 
 export type Session = {

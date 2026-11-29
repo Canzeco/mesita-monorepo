@@ -257,3 +257,12 @@ Deno.test("privacyRefusal: a minor cannot open the profile or change the year", 
   assertEquals(await code(privacyRefusal({ social_level: "public" }, { ...adult, birth_year: null }, undefined, now)), "birth_year_needed");
   assertEquals(await code(privacyRefusal({ social_level: "open" }, adult, undefined, now)), 400);
 });
+
+Deno.test("parseAvatarUrl: instagram- names are the server's copies, any case or encoding (MESITA-5233)", () => {
+  const base = `${SUPABASE_URL.replace(/\/+$/, "")}/storage/v1/object/public/consumer-avatars/${USER_ID}/`;
+  for (const name of ["instagram-photo-1.jpg", "INSTAGRAM-x.jpg", "%69nstagram-x.jpg"]) {
+    const res = parseAvatarUrl(base + name, USER_ID, SUPABASE_URL);
+    assertEquals(res.ok, false, name);
+  }
+  assertEquals(parseAvatarUrl(base + "avatar-1.jpg", USER_ID, SUPABASE_URL).ok, true);
+});

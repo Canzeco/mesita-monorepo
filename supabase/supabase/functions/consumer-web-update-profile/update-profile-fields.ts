@@ -1,3 +1,4 @@
+import { isReservedAvatarName } from "../_shared/instagram-photo.ts";
 import { json } from "../_shared/http.ts";
 import { isSocialLevel, levelPatch, type SocialFacts, socialLevel, socialLock } from "../_shared/social-level.ts";
 import {
@@ -58,7 +59,8 @@ export type UpdateProfileBody = {
   // Public URL of a photo the caller already uploaded to consumer-avatars
   // (MESITA-953). null/"" clears. Foreign hosts are rejected.
   avatar_url?: string | null;
-  // MESITA-2585: "Use my Instagram photo" on Me › Instagram.
+  // MESITA-5233: "Use my Instagram profile picture on Mesita" on Me ›
+  // Instagram, the guest's yes. A minor's yes is saved false (index.ts).
   use_instagram_photo?: boolean;
   // MESITA-4690: "Public profile" was removed; sending appear_anonymous with
   // any value is refused (REMOVED_FIELD_APPEAR_ANONYMOUS).
@@ -105,6 +107,13 @@ export function parseAvatarUrl(
   }
   // No query/hash tricks, and the remainder must stay a single object path.
   const rest = trimmed.slice(prefix.length);
+  // MESITA-5233: `instagram-…` names are the server's Instagram copies.
+  if (isReservedAvatarName(rest)) {
+    return {
+      ok: false,
+      response: json({ ok: false, error: "That photo name is reserved.", code: "avatar_name_reserved" }, 400),
+    };
+  }
   if (
     !rest ||
     rest.includes("..") ||

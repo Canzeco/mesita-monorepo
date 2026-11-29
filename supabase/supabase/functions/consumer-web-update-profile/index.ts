@@ -8,6 +8,7 @@
 // Self-contained: the consumer door verifies the JWT; own DB writes via the service role.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { photoYesAllowed } from "../_shared/instagram-photo.ts";
 import { json, readJson, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
 import { clean } from "../_shared/input.ts";
@@ -151,10 +152,14 @@ serveJson("consumer-web-update-profile", async (req) => {
   if (!built.ok) return built.response;
   const patch = built.patch;
 
-  // "Keep mine" keeps the picture (Pato, 2026-11-18, MESITA-4349): the
-  // photo is a question asked before each connect and sync now, not a
-  // standing switch, so a no never takes the current picture down. It took
-  // an Instagram-copied picture down until then (MESITA-2585).
+  // A no never takes the current picture down (Pato, 2026-11-18, MESITA-4349):
+  // use_instagram_photo is the guest's yes to a copy at the next DM check
+  // (MESITA-5233), and turning it off only stops future copies. A guest who
+  // is not surely an adult never says yes: the write is forced to false.
+  if (patch.use_instagram_photo === true) {
+    const year = birthYear !== undefined ? birthYear : (existing.data?.birth_year as number | null) ?? null;
+    if (!photoYesAllowed(year)) patch.use_instagram_photo = false;
+  }
 
   const update = await writeConsumer(admin, {
     mode: "update",

@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(22);
+select plan(26);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a4858'),
@@ -73,6 +73,28 @@ select ok((pg_temp.ana()).instagram_proved_at is null and (pg_temp.ana()).guest_
   'a new handle clears the badge, the VIP and the choice');
 select is((select count(*)::int from public.consumer_instagram_claims where consumer_id = '00000000-0000-4000-8000-0000000a4858'), 0,
   'and the pending code');
+
+-- MESITA-5233: the photo is a permission, per account.
+select is((select use_instagram_photo from public.consumers where id = '00000000-0000-4000-8000-0000000b4858'), false,
+  'a new guest has not said yes to the Instagram photo');
+update public.consumers set use_instagram_photo = true where id = '00000000-0000-4000-8000-0000000a4858';
+select public.consumer_instagram_set_handle('00000000-0000-4000-8000-0000000a4858', 'ana.other');
+select is((pg_temp.ana()).use_instagram_photo, false, 'a changed handle resets the yes');
+
+select public.consumer_instagram_set_handle('00000000-0000-4000-8000-0000000b4858', 'shared.5233');
+update public.consumers
+   set use_instagram_photo = true,
+       avatar_url = 'https://x.supabase.co/storage/v1/object/public/consumer-avatars/00000000-0000-4000-8000-0000000b4858/instagram-photo-1.jpg'
+ where id = '00000000-0000-4000-8000-0000000b4858';
+select public.consumer_instagram_set_handle('00000000-0000-4000-8000-0000000a4858', 'shared.5233');
+insert into public.consumer_instagram_claims (consumer_id, handle, code, vip_check)
+values ('00000000-0000-4000-8000-0000000a4858', 'shared.5233', 'MESITA-PHOTO1', false)
+on conflict (consumer_id) do update set handle = excluded.handle, code = excluded.code, vip_check = false,
+  created_at = now(), failed_reason = null;
+select is(public.consumer_instagram_prove('MESITA-PHOTO1', 'shared.5233'), 'verified', 'Ana proves the handle Bea held');
+select ok((select use_instagram_photo is false and avatar_url is null and instagram_handle is null
+             from public.consumers where id = '00000000-0000-4000-8000-0000000b4858'),
+  'Bea loses the handle, the yes and the Instagram-copied picture');
 
 select ok(
   not has_function_privilege('authenticated', 'public.consumer_instagram_set_handle(uuid, text, boolean)', 'EXECUTE')

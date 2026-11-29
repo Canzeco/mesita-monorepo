@@ -9,7 +9,8 @@ import { toast } from "@/lib/toast";
 import { Spinner } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { InstagramHandleField } from "@/components/consumer/me/InstagramHandleField";
-import { IconChip, ME_BUTTON_CLASS, SettingsGroup } from "@/components/consumer/me/settings-rows";
+import { IconChip, ME_BUTTON_CLASS, SettingsGroup, Switch } from "@/components/consumer/me/settings-rows";
+import { INSTAGRAM_PHOTO_LABEL, INSTAGRAM_PHOTO_LINE } from "@/lib/instagram-photo-copy";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import {
   apiDisconnectInstagram,
@@ -18,6 +19,7 @@ import {
   apiInstagramDmStatus,
   apiSetInstagram,
   apiStartInstagramDm,
+  apiUpdateConsumerProfile,
   dmVerified,
   type ConsumerProfile,
   type InstagramChannel,
@@ -31,11 +33,14 @@ import { goBack } from "@/lib/navigate";
 import { PROFILE_KEY, writeCached } from "@/lib/screen-cache";
 import { instagramVipLine } from "@/lib/vip";
 
-// ME › INSTAGRAM IS FOR VIP ONLY (Pato, 2026-11-24, MESITA-4863: "With VIP →
-// connect Instagram only at the VIP unlock, nowhere else"). A guest adds a
-// handle, then one DM from that account proves it and, with their yes, reads
-// the follower count. No guest ever sees it. Opened from a place's locked VIP
-// offer (`from=vip`), a finished check returns there. The server decides.
+// ME › INSTAGRAM, OPEN TO EVERY GUEST from the Me grid (MESITA-5223; it was
+// VIP-only under MESITA-4863). A guest adds a handle, then one DM from that
+// account proves it and, with their yes, reads the follower count. Opened from
+// a place's locked VIP offer (`from=vip`), a finished check returns there.
+// THE PHOTO SWITCH (MESITA-5233): "Use my Instagram profile picture on
+// Mesita", the guest's yes to a copy at the next DM check; adults only; a no
+// never takes the current picture down (MESITA-4349). The server decides
+// what its sub-line says (instagram_photo_state).
 
 /** The guest came from a VIP offer: a finished task pops back to it. */
 function cameFromVip(): boolean {
@@ -66,14 +71,61 @@ export function InstagramVip({ profile }: { profile: ConsumerProfile }) {
   const [editing, setEditing] = useState(false);
   const handle = profile.instagram_handle;
   return handle && !editing ? (
-    <VerifyCard
-      key={`${handle}:${profile.instagram_proved_at ?? ""}`}
-      profile={profile}
-      handle={handle}
-      onEdit={() => setEditing(true)}
-    />
+    <>
+      <VerifyCard
+        key={`${handle}:${profile.instagram_proved_at ?? ""}`}
+        profile={profile}
+        handle={handle}
+        onEdit={() => setEditing(true)}
+      />
+      {!profile.social_lock && <PhotoSwitch profile={profile} />}
+    </>
   ) : (
     <HandleForm current={handle} onDone={() => setEditing(false)} />
+  );
+}
+
+/** The photo yes (MESITA-5233): flips at once, flips back on failure. */
+function PhotoSwitch({ profile }: { profile: ConsumerProfile }) {
+  const supabase = useBrowserSupabase();
+  const reload = useReload();
+  const [on, setOn] = useState(profile.use_instagram_photo === true);
+  const [busy, setBusy] = useState(false);
+  const line = INSTAGRAM_PHOTO_LINE[profile.instagram_photo_state ?? "not_live"];
+
+  async function flip() {
+    if (busy) return;
+    const next = !on;
+    setOn(next);
+    setBusy(true);
+    try {
+      await apiUpdateConsumerProfile(supabase, { use_instagram_photo: next });
+      await reload();
+    } catch (err) {
+      setOn(!next);
+      toast.error(errMsg(err, "Couldn't save. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SettingsGroup title="Photo">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        onClick={() => void flip()}
+        className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left"
+        data-instagram-photo={on ? "on" : "off"}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{INSTAGRAM_PHOTO_LABEL}</span>
+          {line && <span className="text-muted-foreground type-label block">{line}</span>}
+        </span>
+        <Switch on={on} />
+      </button>
+    </SettingsGroup>
   );
 }
 
