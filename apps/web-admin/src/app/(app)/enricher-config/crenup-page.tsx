@@ -1,4 +1,5 @@
-import { ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout, FaqCard } from "@/components/admin-ui";
+import { CREATION_FAQS, UPDATION_FAQS } from "./faqs";
 import { normalizeTier } from "@/lib/synthesis-quality";
 import { getAtlasSettings } from "./actions";
 import { CrenupClient } from "./CrenupClient";
@@ -110,6 +111,9 @@ export async function CrenupPage({ view }: { view: CrenupView }) {
       // prompt the console invented would be worse than one it cannot show.
       prompts={settings.ok ? (settings.data.crenupPromptsMeta ?? []) : []}
     />
+    <div className="mt-6">
+      <FaqCard items={view === "creation" ? CREATION_FAQS : UPDATION_FAQS} />
+    </div>
     </ConfigPageLayout>
   );
 }

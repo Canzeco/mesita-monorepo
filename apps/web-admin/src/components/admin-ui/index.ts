@@ -23,6 +23,7 @@ export { Table, THead, TBody, Tr, Th, Td } from "./table";
 export { PageErrorState } from "./PageErrorState";
 export { Spinner, Skeleton, PageSkeleton, EmptyState, Soon } from "./states";
 export { ConfirmDialog } from "./dialog";
+export { FaqCard, type Faq } from "./faq";
 export { SaveBar } from "./save";
 export { Switch, SwitchRow, ChoicePill, Collapsible, CopyIdButton } from "./controls";
 export {

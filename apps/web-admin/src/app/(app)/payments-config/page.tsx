@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CaretRightIcon, CoinsIcon, GaugeIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
+  FaqCard,
   FOCUS_RING_CLASS,
   Notice,
   PageContainer,
@@ -19,6 +20,7 @@ import { CashbackDefaultsCard } from "./CashbackDefaultsCard";
 import { PreviewOrderCard } from "./PreviewOrderCard";
 import { BillOfferStatsCard } from "./BillOfferStatsCard";
 import { voucherCostLines } from "./package-rules";
+import { OFFERS_FAQS } from "./faqs";
 
 // ADMIN › PAYMENTS (Pato, 2026-11-14, MESITA-3918: "create a new page in
 // Admin called Payments, there create a subsection called Vouchers ... must
@@ -195,6 +197,7 @@ export default async function PaymentsConfigPage() {
             ) : null}
           </SectionCard>
       ) : null}
+      <FaqCard items={OFFERS_FAQS} />
     </PageContainer>
   );
 }

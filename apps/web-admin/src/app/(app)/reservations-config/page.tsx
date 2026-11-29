@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout, FaqCard } from "@/components/admin-ui";
+import { RESERVATIONS_FAQS } from "./faqs";
 import { getReservationsConfig } from "./actions";
 import { CallCostCard, CallCostShell } from "./CallCostCard";
 import { ReservationsConfigClient } from "./ReservationsConfigClient";
@@ -32,6 +33,7 @@ export default async function ReservationsConfigPage() {
         >
           <CallCostCard />
         </Suspense>
+        <FaqCard items={RESERVATIONS_FAQS} />
       </div>
     </ConfigPageLayout>
   );

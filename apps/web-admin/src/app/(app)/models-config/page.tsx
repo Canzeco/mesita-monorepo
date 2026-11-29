@@ -1,4 +1,6 @@
 import { getEnricherModelSettings, getModelsConfig } from "./actions";
+import { FaqCard } from "@/components/admin-ui";
+import { MODELS_FAQS } from "./faqs";
 import { ModelsConfigClient } from "./ModelsConfigClient";
 
 // Server-only load (MESITA-2126): the route is dynamic, so client navigation
@@ -13,10 +15,13 @@ export default async function ModelsConfigPage() {
     getEnricherModelSettings(),
   ]);
   return (
+    <div className="flex flex-col gap-6">
     <ModelsConfigClient
       initialConfig={models.ok ? models.data : null}
       initialEnricher={enricher.ok ? enricher.data : null}
       loadError={!models.ok ? models.error : !enricher.ok ? enricher.error : null}
     />
+    <FaqCard items={MODELS_FAQS} />
+    </div>
   );
 }
