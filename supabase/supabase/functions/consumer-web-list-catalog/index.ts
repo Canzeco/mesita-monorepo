@@ -116,6 +116,7 @@ import {
 import { readRankMode, readSeedPoint, readShuffleSeed } from "../_shared/catalog-request.ts";
 import { readGuestFamilyKeys } from "../_shared/place-taxonomy.ts";
 import { withVouchersUpTo } from "../_shared/payments.ts";
+import { readRecentLikers, withLikes } from "../_shared/place-likers.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { demoteSeen, readSeen } from "./seen.ts";
 
@@ -327,8 +328,12 @@ serveJson("consumer-web-list-catalog", async (req) => {
     }));
     // The tile's voucher line (MESITA-3312), two reads for the page; every
     // offer the place sells, whoever looks (MESITA-4292).
-    const fillPlaces = await withVouchersUpTo(admin, filled.places);
-    return json({ ok: true, rankMode, places: fillPlaces, summary: filled.summary });
+    // Home's like bar (MESITA-5226): the page's likers, beside the vouchers.
+    const [fillPlaces, fillLikes] = await Promise.all([
+      withVouchersUpTo(admin, filled.places),
+      readRecentLikers(admin, filled.places.map((p) => p.id), { requestId, mode }),
+    ]);
+    return json({ ok: true, rankMode, places: withLikes(fillPlaces, fillLikes), summary: filled.summary });
   }
 
   const seenV2 = body.seenV === 2;
@@ -368,7 +373,12 @@ serveJson("consumer-web-list-catalog", async (req) => {
     const row = byId.get(id);
     if (row) shown.push(row);
   }
-  const places = await withVouchersUpTo(admin, shown.length > 0 ? shown : pool.places);
+  const pageRows = shown.length > 0 ? shown : pool.places;
+  const [vouchered, likes] = await Promise.all([
+    withVouchersUpTo(admin, pageRows),
+    readRecentLikers(admin, pageRows.map((p) => p.id), { requestId, mode }),
+  ]);
+  const places = withLikes(vouchered, likes);
 
   console.log(JSON.stringify({
     fn: "consumer-web-list-catalog",
