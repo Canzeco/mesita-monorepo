@@ -38,8 +38,9 @@ export type Chip = {
   key: ChipKey;
   label: string;
   picture: number;
-  /** A drawn icon in place of the picture: Home's All (MESITA-5177). */
-  icon?: "utensils";
+  /** A drawn icon in place of the picture: Home's All, the Places store
+   *  (MESITA-5183; a fork and knife under MESITA-5177). */
+  icon?: "store";
 };
 
 const SPECIAL: readonly ChipKey[] = ["saved", "near", "all"];
@@ -70,7 +71,7 @@ export function homeChips(member: boolean): readonly Chip[] {
     if (c.key === "near" || (c.key === "saved" && !member)) return [];
     // All is a plain fork and knife: the ⭐ is Popular's again, on the top
     // bar (MESITA-5177).
-    return [c.key === "all" ? { ...c, label: "All", icon: "utensils" } : c];
+    return [c.key === "all" ? { ...c, label: "All", icon: "store" } : c];
   });
 }
 

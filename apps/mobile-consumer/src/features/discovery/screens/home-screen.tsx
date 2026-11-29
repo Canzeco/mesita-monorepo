@@ -1,5 +1,5 @@
-import { FlashList } from "@shopify/flash-list";
-import { useEffect, useState, type ReactNode } from "react";
+import { FlashList, type FlashListRef } from "@shopify/flash-list";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { RefreshControl, Share, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
@@ -182,6 +182,14 @@ type ViewProps = Nav & {
 };
 
 export function HomeView(props: ViewProps) {
+  // A TAP ON THE LIT SEGMENT GOES TO THE TOP (Pato, 2026-11-29, MESITA-5183:
+  // "if i am in nearby and i click nearby, scroll to the top"); another
+  // segment's list already opens at its top (listKey remounts it).
+  const listRef = useRef<FlashListRef<CatalogPlace>>(null);
+  const onLens = (lens: Lens) => {
+    if (lens === props.lens) listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    else props.onLens(lens);
+  };
   // No location: the web's LocationGate, one button on the grey, over the
   // rows' silhouette.
   if (props.state.kind === "no-location") {
@@ -219,7 +227,7 @@ export function HomeView(props: ViewProps) {
       {point ? (
         <>
           {/* Nearby · Popular · Social over the family row (Pato, MESITA-5176). */}
-          <LensBar chosen={props.lens} onSelect={props.onLens} />
+          <LensBar chosen={props.lens} onSelect={onLens} />
           {inList ? null : strip}
         </>
       ) : (
@@ -230,12 +238,12 @@ export function HomeView(props: ViewProps) {
           <StripSkeleton />
         </>
       )}
-      <Body {...props} strip={inList ? strip : null} />
+      <Body {...props} strip={inList ? strip : null} listRef={listRef} />
     </View>
   );
 }
 
-function Body(props: ViewProps & { strip: ReactNode }) {
+function Body({ listRef, ...props }: ViewProps & { strip: ReactNode; listRef: RefObject<FlashListRef<CatalogPlace> | null> }) {
   const { state } = props;
   if (state.kind === "loading") return <RowsSkeleton />;
   if (state.kind === "social") return <>{props.social}</>;
@@ -263,6 +271,7 @@ function Body(props: ViewProps & { strip: ReactNode }) {
   const { rank, showScores } = props;
   return (
     <FlashList
+      ref={listRef}
       key={`${props.listKey}:${props.generation}`}
       testID="catalog"
       data={state.places}
