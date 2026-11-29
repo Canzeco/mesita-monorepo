@@ -94,7 +94,7 @@ function Band({ cells }: { cells: Cell[] }) {
 function Percent({ pct }: { pct: number }) {
   return (
     <View style={styles.pct}>
-      <Text numberOfLines={1} style={styles.pctWords}>{`${pct}%`}</Text>
+      <Text numberOfLines={1} style={styles.pctWords}>{`+${pct}%`}</Text>
     </View>
   );
 }
@@ -144,6 +144,8 @@ export function SearchCard({ place, width, selected, saved, onOpen, onReserve, o
       onPress: onOpen,
       body: (
         <View style={styles.offerInner}>
+          {/* Prepay's plus, as Reserve has its calendar (MESITA-5153). */}
+          <Icon strokeWidth={2} name="plus" size={16} color={colors.onInk} />
           <Text numberOfLines={1} style={[styles.cellWords, styles.onReserve]}>
             {o.word}
           </Text>

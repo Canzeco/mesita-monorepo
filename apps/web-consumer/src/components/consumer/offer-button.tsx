@@ -2,7 +2,7 @@
 
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { useState } from "react";
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, Plus } from "lucide-react";
 
 import {
   OfferTrack,
@@ -104,11 +104,11 @@ export function OfferButton({
 
 /** A card offer's percent: a small black box, white type, 3px inside
  *  (MESITA-5128). Home's photo and Search's band draw the same one
- *  (MESITA-5131). */
+ *  (MESITA-5131). "+N%" since MESITA-5153 (Pato: "prepay +X%"). */
 function PercentBox({ pct, invert = false }: { pct: number; invert?: boolean }) {
   return (
     <span className={cn("rounded px-[3px] py-0.5 leading-none tabular-nums", invert ? "bg-white text-neutral-950" : "bg-neutral-950 text-white")}>
-      {pct}%
+      +{pct}%
     </span>
   );
 }
@@ -127,7 +127,7 @@ export function cardOfferBoxes(offers: OfferInput | null | undefined): CardOffer
   if (!offers) return [];
   const lead = previewVoucherOf(offers);
   const prepay = prepayPreviewPct(offers);
-  return lead && prepay > 0 ? [{ key: "prepay", words: `Prepay ${prepay}%`, word: "Prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }] : [];
+  return lead && prepay > 0 ? [{ key: "prepay", words: `Prepay +${prepay}%`, word: "Prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }] : [];
 }
 
 /** A list card may show Reserve (MESITA-5021). The switch has to be on and
@@ -173,6 +173,9 @@ export function listCardReservable(place: {
 // alone takes the full row. Reverses "Reserve alone takes the row"
 // (MESITA-5091). SEARCH'S BAND (MESITA-5145: "only mention Premier, Reserve,
 // Prepay. reserve and prepay must be black in this view"): Premier gold,
+// PREPAY'S PLUS (Pato, 2026-11-28, MESITA-5153: "use the plus icon / prepay
+// +X%"): a plus before the word, as Reserve has its calendar, and "+N%";
+// reverses "no icon" above. Home and Search alike.
 // Reserve and Prepay black (`mono`), no Pay cell. A named exception to
 // "the same mark everywhere".
 export function PlaceBannerRow({
@@ -261,6 +264,7 @@ export function PlaceBannerRow({
           data-tile-bonus
           data-card-offer={b.key}
         >
+          <Plus className="h-4 w-4 shrink-0" aria-hidden />
           {b.word}
           <PercentBox pct={b.pct} invert={mono} />
         </PushLink>

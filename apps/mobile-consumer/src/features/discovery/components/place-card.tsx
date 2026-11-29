@@ -177,9 +177,15 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
                   onPress={onPrepay ?? onOpen}
                   style={[styles.reserve, styles.prepay, styles.flex]}
                 >
+                  {/* THE WEB'S BUTTON (MESITA-5153, Pato: "use the plus icon /
+                      prepay +X%"): a plus, the word, "+N%" in a black box. */}
+                  <Icon strokeWidth={2} name="plus" size={16} color={colors.onPrepay} />
                   <Text numberOfLines={1} style={[styles.reserveWord, styles.onPrepay]}>
-                    {prepay.words}
+                    {prepay.word}
                   </Text>
+                  <View style={styles.pctBox}>
+                    <Text numberOfLines={1} style={styles.pctWords}>{`+${prepay.pct}%`}</Text>
+                  </View>
                 </Pressable>
               ) : null}
             </View>
@@ -261,6 +267,8 @@ const styles = StyleSheet.create({
   balance: { backgroundColor: colors.percentBox, borderWidth: 1, borderColor: colors.border },
   prepay: { backgroundColor: colors.prepay },
   onPrepay: { color: colors.onPrepay },
+  pctBox: { paddingHorizontal: 3, paddingVertical: 2, borderRadius: radius.base, backgroundColor: colors.percentBox },
+  pctWords: { ...text.xs, lineHeight: text.xs.fontSize, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.onInk },
   info: {
     flex: 1,
     gap: STEP,
