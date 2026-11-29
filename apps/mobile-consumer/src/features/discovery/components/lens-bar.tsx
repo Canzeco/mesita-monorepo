@@ -47,8 +47,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    // A full pill, as the web's bar (MESITA-5176).
-    borderRadius: radius.full,
+    // MENU'S ROUNDED BOX, NOT A PILL (Pato, 2026-11-29, MESITA-5177: "menu
+    // must also be a rounded box here"): the web's rounded-xl.
+    borderRadius: radius.xl,
   },
   on: { backgroundColor: colors.ink, borderColor: colors.ink },
   // White with the hairline ring, like the category circles (Pato,

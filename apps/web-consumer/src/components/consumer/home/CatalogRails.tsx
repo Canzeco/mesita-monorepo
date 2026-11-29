@@ -774,10 +774,12 @@ export function CatalogRails() {
             onClick={() => selectLens(l.key)}
             aria-pressed={on}
             className={cn(
-              "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-semibold transition active:scale-[0.98]",
+              "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold transition active:scale-[0.98]",
               // WHITE, LIKE THE CATEGORY CIRCLES (Pato, 2026-11-29, MESITA-5177:
               // "must have white background same as the categories boxes"):
-              // card fill and the hairline ring; the chosen one ink.
+              // card fill and the hairline ring; the chosen one ink. MENU'S
+              // ROUNDED BOX, NOT A PILL ("menu must also be a rounded box
+              // here", MESITA-5177).
               on ? cn(CAT_EMOJI_ON, "text-card") : cn(CAT_EMOJI_OFF, "text-muted-foreground"),
             )}
           >
