@@ -175,13 +175,13 @@ describe("CONSUMER_ROUTES (canonical surface map)", () => {
         // Activity's chips as Me's pages (MESITA-3855).
         notifications: "/me/notifications",
         reservations: "/me/reservations",
+        reservationsCalendar: "/me/reservations/calendar",
         tickets: "/me/tickets",
         settings: "/me/settings",
         settingsContact: "/me/settings/contact",
         settingsRefunds: "/me/settings/refunds",
         settingsFeedback: "/me/settings/feedback",
         integrations: "/me/integrations",
-        integrationsCalendar: "/me/integrations/calendar",
       },
       legacy: {
         profile: "/profile",
@@ -240,6 +240,7 @@ describe("CONSUMER_ROUTES (canonical surface map)", () => {
         meSettingsMetrics: "/me/settings/metrics",
         mePassport: "/me/passport",
         meHelp: "/me/help",
+        meIntegrationsCalendar: "/me/integrations/calendar",
         meTransactions: "/me/transactions",
         meConnector: "/me/connector",
         meRefunds: "/me/refunds",
@@ -536,6 +537,11 @@ describe("next.config redirects (static legacy → canonical, 308)", () => {
       },
       { source: "/me/passport", destination: "/me/profile", permanent: true },
       { source: "/me/help", destination: "/me/settings", permanent: true },
+      {
+        source: "/me/integrations/calendar",
+        destination: "/me/reservations/calendar",
+        permanent: true,
+      },
       {
         source: "/me/transactions",
         destination: "/me/tickets",

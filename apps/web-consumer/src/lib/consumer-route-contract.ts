@@ -170,6 +170,9 @@ export const CONSUMER_ROUTES = {
     // one chip per kind at /me/tickets/<kind> (lib/ticket-kinds.ts).
     notifications: "/me/notifications",
     reservations: "/me/reservations",
+    // Bookings' Calendar tab (MESITA-5201, Pato: "for calendar don't create
+    // an extra page"): the same page, its Calendar chip picked.
+    reservationsCalendar: "/me/reservations/calendar",
     tickets: "/me/tickets",
     settings: "/me/settings",
     settingsContact: "/me/settings/contact",
@@ -180,7 +183,6 @@ export const CONSUMER_ROUTES = {
     // Integrations (MESITA-3954): Calendar, and MCP Soon; Me's cell read
     // "MCP" before.
     integrations: "/me/integrations",
-    integrationsCalendar: "/me/integrations/calendar",
     // Me's Favorites page left for Activity (MESITA-3688) and then Home's
     // Saved row (MESITA-3723); its address is in `legacy`.
     // Me › Visits (MESITA-3264) left with the discount product (MESITA-3299);
@@ -301,6 +303,9 @@ export const CONSUMER_ROUTES = {
     mePassport: "/me/passport",
     // Support's page (MESITA-2169). Terms and privacy live on Settings.
     meHelp: "/me/help",
+    // Calendar's own page under Integrations (MESITA-3954), until it became
+    // Bookings' Calendar tab (MESITA-5201).
+    meIntegrationsCalendar: "/me/integrations/calendar",
     subscribe: "/subscribe/premium",
     // /web's anonymous dead end, deleted with anonymous sessions
     // (MESITA-2137). It lands on Home's deck, behind the sign-in wall.
@@ -637,6 +642,13 @@ export const ROUTE_MAP = {
   meReservations: row("/me/reservations", "bookings", "tab", null),
   // Reservations' Past half (MESITA-3888): the same page, its chip picked.
   meReservationsPast: row("/me/reservations/past", "bookings", "tab", null),
+  // Its Calendar tab (MESITA-5201): the same page, no pushed Calendar page.
+  meReservationsCalendar: row(
+    "/me/reservations/calendar",
+    "bookings",
+    "tab",
+    null,
+  ),
   meTickets: row("/me/tickets", "me", "page", "me"),
   // One kind of ticket, /me/tickets/<kind>: the same page, chip picked.
   meTicketsKind: row("/me/tickets/:kind", "me", "page", "me"),
@@ -644,15 +656,9 @@ export const ROUTE_MAP = {
   meSettingsContact: row("/me/settings/contact", "me", "page", "meSettings"),
   meSettingsRefunds: row("/me/settings/refunds", "me", "page", "meSettings"),
   meSettingsFeedback: row("/me/settings/feedback", "me", "page", "meSettings"),
-  // Integrations (MESITA-3954); Calendar is also Reservations' header icon.
-  // Inside Settings since MESITA-4657.
+  // Integrations (MESITA-3954), inside Settings since MESITA-4657. Its
+  // Calendar row opens Bookings' Calendar tab (MESITA-5201).
   meIntegrations: row("/me/integrations", "me", "page", "meSettings"),
-  meIntegrationsCalendar: row(
-    "/me/integrations/calendar",
-    "me",
-    "page",
-    "meIntegrations",
-  ),
 } as const satisfies Record<string, RouteRow>;
 
 export type RouteId = keyof typeof ROUTE_MAP;

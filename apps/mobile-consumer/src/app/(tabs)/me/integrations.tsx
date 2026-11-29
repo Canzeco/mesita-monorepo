@@ -4,5 +4,5 @@ import { IntegrationsScreen } from "@/features/settings/screens/integrations-scr
 
 export default function Route() {
   const router = useRouter();
-  return <IntegrationsScreen onCalendar={() => router.push("/me/calendar")} />;
+  return <IntegrationsScreen onCalendar={() => router.navigate({ pathname: "/bookings", params: { half: "calendar" } })} />;
 }

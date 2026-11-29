@@ -6,21 +6,29 @@ import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
+import { CalendarScreen } from "@/features/settings/screens/calendar-screen";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, text } from "@/theme";
 
 import { listReservations } from "../api";
 import { halvesOf, ReservationRows, useNow, type ReservationHalf } from "./halves";
 
-export function ReservationsScreen({ onOpen, onFind, onCalendar, half, onHalf }: { onOpen: (id: string) => void; onFind?: () => void; onCalendar?: () => void; half: ReservationHalf; onHalf: (half: ReservationHalf) => void }) {
+/** Bookings' three tabs. Calendar is a tab like Upcoming and Past (Pato,
+ *  2026-11-29, MESITA-5201: "for calendar don't create an extra page"):
+ *  its rows show in Bookings' body, under the same band and bar. */
+export type BookingsTab = ReservationHalf | "calendar";
+
+export function ReservationsScreen({ onOpen, onFind, half, onHalf }: { onOpen: (id: string) => void; onFind?: () => void; half: BookingsTab; onHalf: (half: BookingsTab) => void }) {
   const query = useQuery({ queryKey: ["reservations"], queryFn: ({ signal }) => listReservations(signal) });
   const copy = useErrorCopy(query.error);
   const now = useNow();
   return (
     <View style={styles.fill}>
       <BookingsHeader />
-      <BookingsBar half={query.isPending ? null : half} onPick={onHalf} onCalendar={onCalendar} />
-      {query.isPending ? (
+      <BookingsBar half={half === "calendar" || !query.isPending ? half : null} onPick={onHalf} />
+      {half === "calendar" ? (
+        <CalendarScreen />
+      ) : query.isPending ? (
         <Skeleton style={styles.fill} />
       ) : query.isError ? (
         <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} />
@@ -53,37 +61,39 @@ function BookingsHeader() {
   );
 }
 
-const SEGMENTS: readonly { key: ReservationHalf; label: string; icon: IconName }[] = [
+const SEGMENTS: readonly { key: BookingsTab; label: string; icon: IconName }[] = [
+  { key: "calendar", label: "Calendar", icon: "calendar-days" },
   { key: "upcoming", label: "Upcoming", icon: "clock" },
   { key: "past", label: "Past", icon: "history" },
 ];
 
 /** Home's small bar (Pato, MESITA-5195: "make buttons smaller as in home ·
  *  Upcoming, Past, Calendar"): LensBar's 36px rounded boxes, the chosen one
- *  ink. Calendar is the shortcut that sat top right. `half` null: loading,
- *  nothing chosen. Calendar first, Upcoming a clock (MESITA-5196). The
- *  web's BookingsBar. */
-function BookingsBar({ half, onPick, onCalendar }: { half: ReservationHalf | null; onPick: (half: ReservationHalf) => void; onCalendar?: () => void }) {
-  const segment = (key: string, label: string, icon: IconName, on: boolean, onPress?: () => void, tab = true) => (
-    <Pressable
-      key={key}
-      accessibilityRole={tab ? "tab" : "button"}
-      accessibilityLabel={label}
-      accessibilityState={tab ? { selected: on } : undefined}
-      onPress={onPress}
-      testID={`bookings-${key}`}
-      style={({ pressed }) => [styles.segment, on ? styles.on : styles.off, pressed && styles.pressed]}
-    >
-      <Icon name={icon} size={18} strokeWidth={2.25} color={on ? colors.onInk : colors.muted} />
-      <Text role="label" tone={on ? "onInk" : "muted"} numberOfLines={1} style={styles.label}>
-        {label}
-      </Text>
-    </Pressable>
-  );
+ *  ink. Calendar first, Upcoming a clock (MESITA-5196); Calendar a tab like
+ *  the others, not a pushed page (MESITA-5201). `half` null: loading,
+ *  nothing chosen. The web's BookingsBar. */
+function BookingsBar({ half, onPick }: { half: BookingsTab | null; onPick: (half: BookingsTab) => void }) {
   return (
     <View style={styles.bar} accessibilityRole="tablist">
-      {onCalendar ? segment("calendar", "Calendar", "calendar-days", false, onCalendar, false) : null}
-      {SEGMENTS.map((s) => segment(s.key, s.label, s.icon, half === s.key, () => onPick(s.key)))}
+      {SEGMENTS.map((s) => {
+        const on = half === s.key;
+        return (
+          <Pressable
+            key={s.key}
+            accessibilityRole="tab"
+            accessibilityLabel={s.label}
+            accessibilityState={{ selected: on }}
+            onPress={() => onPick(s.key)}
+            testID={`bookings-${s.key}`}
+            style={({ pressed }) => [styles.segment, on ? styles.on : styles.off, pressed && styles.pressed]}
+          >
+            <Icon name={s.icon} size={18} strokeWidth={2.25} color={on ? colors.onInk : colors.muted} />
+            <Text role="label" tone={on ? "onInk" : "muted"} numberOfLines={1} style={styles.label}>
+              {s.label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
