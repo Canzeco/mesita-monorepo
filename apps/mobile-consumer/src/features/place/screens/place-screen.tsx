@@ -75,7 +75,8 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
   const time = times.length > 0 ? times[Math.floor(tick / 2) % times.length] : null;
   // ONE SLIDE (MESITA-5145: cashback off, Prepay only): it holds still.
   const offer = offers.length > 1 ? offers[Math.floor((tick + 1) / 2) % offers.length] : (offers[0] ?? null);
-  const credits = moneyLabel(place.money?.balance?.spendable_cents ?? 0, place.money?.currency || place.currency || DEFAULT_CURRENCY);
+  const creditCents = place.money?.balance?.spendable_cents ?? 0;
+  const credits = moneyLabel(creditCents, place.money?.currency || place.currency || DEFAULT_CURRENCY);
   const share = () => void Share.share({ message: `${place.name}\nhttps://mesita.ai/place/${place.id}` });
   const maps = () => {
     if (place.lat == null || place.lng == null) return;
@@ -118,12 +119,30 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
         <Black label="Share" icon="share-2" onPress={share} />
         <Black label="Upgrade" icon="rocket" onPress={() => void Linking.openURL(`https://mesita.ai/place/${place.id}/upgrade`)} />
       </View>
-      {/* THREE BOXES (Pato, 2026-11-28, MESITA-5142: "Reserve. Credits.
-          Offers. 3 boxes."): the web's row (ProfileActions.tsx) in thirds,
-          each the black box with the glyph and word on top and its value in
-          a small inner box under them: Reserve's next time in red, the
-          guest's credit here in white ("$0.00MX" signed out), the offer in
-          its own colour. Credits opens the Loyalty Card. */}
+      {/* THREE ROWS (Pato, 2026-11-28, MESITA-5157: "save maps contact share
+          upgrade / credits long (only if has credits) / reserve offers"): the
+          web's rows (ProfileActions.tsx). Credits is one long row, drawn only
+          with credit here; Reserve and Offers are halves 1.5× the tiles'
+          height; every tile is dark grey, not black. Offers says the word and
+          the bonus in its green box, no amount: "Prepay +20% Bonus". */}
+      {creditCents > 0 ? (
+        <View style={styles.split}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Credits here: ${credits}. Opens your Loyalty Card.`}
+            onPress={onCredits}
+            style={({ pressed }) => [styles.creditsRow, pressed && pressedStyle]}
+          >
+            <View style={styles.thirdHead}>
+              <Icon strokeWidth={2.25} name="wallet" size={18} color={colors.onInk} />
+              <Text role="button" tone="onInk">Credits</Text>
+            </View>
+            <View style={[styles.chip, styles.creditsChip]}>
+              <Text role="button" tone="ink" numberOfLines={1} adjustsFontSizeToFit style={styles.value}>{credits}</Text>
+            </View>
+          </Pressable>
+        </View>
+      ) : null}
       <View style={styles.split}>
         <Third
           icon="calendar-check"
@@ -136,23 +155,13 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
           value={reserveOn ? (time?.time ?? "") : "Off"}
         />
         <Third
-          icon="wallet"
-          word="Credits"
-          label={`Credits here: ${credits}. Opens your Loyalty Card.`}
-          onPress={onCredits}
-          chip={styles.creditsChip}
-          tone="ink"
-          value={credits}
-          wraps
-        />
-        <Third
           icon="tag"
           word="Offers"
-          label={offersOn ? `Offers${offer ? `: ${offer.spoken}` : ""}` : "Offers, off: this place has no offers"}
+          label={offersOn ? `Offers${offer ? `: ${offer.boxWords ?? offer.spoken}` : ""}` : "Offers, off: this place has no offers"}
           onPress={() => (offersOn ? onOffers() : Alert.alert("Offers", "This place has no offers right now."))}
           chip={offer ? styles.prepayChip : styles.offChip}
           tone={offer ? "onPrepay" : "onInkSoft"}
-          value={offer ? offer.pillShort : offersOn ? "" : "Off"}
+          value={offer ? (offer.boxWords ?? offer.pillShort) : offersOn ? "" : "Off"}
         />
       </View>
       <RemoveSaved
@@ -233,7 +242,7 @@ function useRowTick(): { tick: number; tenMin: number | null } {
   return state;
 }
 
-/** One third of the row: the glyph and word over the value's inner box. The
+/** One half of the row (a third until MESITA-5157): the glyph and word over the value's inner box. The
  *  value is one line and shrinks to fit; Credits' amount may take two lines
  *  and is never cut. */
 function Third({
@@ -247,7 +256,7 @@ function Third({
   value,
   wraps = false,
 }: {
-  icon: "calendar-check" | "wallet" | "tag";
+  icon: "calendar-check" | "tag";
   word: string;
   label: string;
   onPress: () => void;
@@ -300,9 +309,11 @@ const styles = StyleSheet.create({
   facts: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.lg },
   fact: { borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: space.md, paddingVertical: space.xs },
   actions: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg },
-  black: { flex: 1, backgroundColor: colors.ink, borderRadius: radius["2xl"], minHeight: 64, alignItems: "center", justifyContent: "center", gap: 4 },
+  black: { flex: 1, backgroundColor: colors.tile, borderRadius: radius["2xl"], minHeight: 64, alignItems: "center", justifyContent: "center", gap: 4 },
   split: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg },
-  third: { flex: 1, minWidth: 0, backgroundColor: colors.ink, borderRadius: radius["2xl"], minHeight: 64, padding: 6, gap: space.xs },
+  // Reserve and Offers: halves, 1.5× the tiles' 64 (MESITA-5157).
+  third: { flex: 1, minWidth: 0, backgroundColor: colors.tile, borderRadius: radius["2xl"], minHeight: 96, padding: 8, gap: space.xs },
+  creditsRow: { flex: 1, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.tile, borderRadius: radius["2xl"], minHeight: 64, padding: 8, gap: space.sm },
   thirdHead: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xs },
   chip: { flex: 1, minHeight: 24, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xs, paddingHorizontal: space.xs },
   reserveChip: { backgroundColor: colors.reserve },
