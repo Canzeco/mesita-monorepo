@@ -8,7 +8,8 @@ import { ErrorState } from "@/components/error-state";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import type { PlaceMoney, VoucherKey } from "@/generated/shared/place-detail";
+import { prepaySplitWords } from "@/generated/shared/lib/offers";
+import type { PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
@@ -30,10 +31,12 @@ const LIMIT: Record<VoucherKey, string> = {
   voucher_5000: "As many as you like.",
 };
 
-function offerFacts(key: VoucherKey, line: { price_cents: number; credit_cents: number; bonus_cents: number }, currency: string) {
+/** PAID NOW, BONUS IN 3 HOURS (MESITA-5145): before the guest pays, both
+ *  parts: "$1,000.00MX to use now · +$150.00MX bonus in 3 hours". */
+function offerFacts(key: VoucherKey, line: VoucherCatalogLine, currency: string) {
   const bonus = line.price_cents > 0 ? `${Math.round((line.bonus_cents / line.price_cents) * 100)}% bonus` : null;
   return {
-    pay: `Pay ${moneyLabel(line.price_cents, currency)}, get ${moneyLabel(line.credit_cents, currency)}.`,
+    pay: `${prepaySplitWords(line, currency)}.`,
     limit: LIMIT[key],
     bonus,
   };
@@ -83,7 +86,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
         ) : (
           <Text role="body">{"This offer isn't priced yet."}</Text>
         )}
-        <Button label="Buy on the web" onPress={() => void Linking.openURL(`https://mesita.ai/place/${id}/offers/${asked}`)} />
+        <Button label="Prepay on the web" onPress={() => void Linking.openURL(`https://mesita.ai/place/${id}/offers/${asked}`)} />
         <Button kind="secondary" label="All offers" onPress={() => router.setParams({ key: "" })} />
       </ScrollView>
     );
@@ -118,7 +121,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           })}
         </SettingsGroup>
       )}
-      <Text role="caption" tone="muted">Buying an offer happens on the web.</Text>
+      <Text role="caption" tone="muted">Prepay happens on the web.</Text>
     </ScrollView>
   );
 }

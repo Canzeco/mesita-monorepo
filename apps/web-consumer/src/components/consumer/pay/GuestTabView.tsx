@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { EFError } from "@/lib/api/_invoke";
 import { apiCancelTab, apiGetTab, type GuestTab, TAB_REFUSAL, type TabRead } from "@/lib/api/tab";
-import { bpsOf, money, type PayPlace, payPlaceCashbackBps } from "@/lib/api/wallet";
+import { money, type PayPlace } from "@/lib/api/wallet";
+import { billCreditLines } from "@/lib/ticket-rows";
 import { untilLabel } from "@/components/consumer/wallet/WalletLists";
 import { cn } from "@/lib/utils";
 import { useWakeLock } from "@/lib/use-wake-lock";
@@ -88,9 +89,16 @@ export function GuestTabView({
   const cash = tab.cash_bill_cents + tab.cash_tip_cents;
   const tip = tab.cash_tip_cents;
   const total = tab.credit_cents + cash;
-  // What this bill will earn, while it waits (MESITA-4813).
-  const willEarn = bpsOf(tab.cash_bill_cents, payPlaceCashbackBps(place));
+  // No "You get X Cashback" while it waits: cashback is off in the MVP (MESITA-5145).
   const signed = tab.status === "paid" && !!tab.verified_at;
+  // The receipt's credit lines (MESITA-5145): what credit paid, and what stays.
+  const creditLines = billCreditLines({
+    creditCents: tab.credit_cents,
+    currency: tab.currency,
+    placeName: tab.place.name ?? "this place",
+    leftCents: place ? place.available_cents : null,
+    pendingCents: place?.pending_cents ?? 0,
+  });
   const ended = tab.status === "cancelled" || tab.status === "expired";
   useEffect(() => {
     if (ended) return;
@@ -275,10 +283,13 @@ export function GuestTabView({
               </span>
               <span className="min-w-0 flex-1 truncate text-base font-semibold">{placeName}</span>
             </div>
-            {tab.credit_cents > 0 ? <MoneyRow icon={<Wallet />} label="Credits" value={m(tab.credit_cents)} /> : null}
+            {tab.credit_cents > 0 ? <MoneyRow icon={<Wallet />} label="Paid with your credits" value={m(tab.credit_cents)} /> : null}
             {tab.cash_bill_cents > 0 ? <MoneyRow icon={<Banknote />} label="Paid to the waiter" value={m(tab.cash_bill_cents)} /> : null}
             {tip > 0 ? <MoneyRow icon={<HandCoins />} label="Tip" value={m(tip)} /> : null}
             <MoneyRow label="Total" value={m(total)} strong />
+            {/* HISTORY IS HISTORY (MESITA-5145): cashback is off in the MVP, so
+                only a bill accepted before the switch, with its frozen rate,
+                still shows what it earned. No "none" row. */}
             {back && back.amount_cents > 0 ? (
               <MoneyRow
                 className={BOX_TINT.cashback}
@@ -286,13 +297,11 @@ export function GuestTabView({
                 label={`Cashback · ${readyWords(back, now)}`}
                 value={`+${money(back.amount_cents, back.currency)}`}
               />
-            ) : back !== undefined ? (
-              // MESITA-4892: a bill that earned none says so, and why.
-              <MoneyRow
-                icon={<BadgePercent />}
-                label={tab.cash_bill_cents === 0 && tab.credit_cents > 0 ? "Cashback · none on credits" : "Cashback"}
-                value={m(0)}
-              />
+            ) : null}
+            {creditLines?.left ? (
+              <p className="text-muted-foreground px-4 py-3 text-sm tabular-nums" data-guest-credit-left>
+                {creditLines.left}
+              </p>
             ) : null}
             <MoneyRow
               icon={<PenLine />}
@@ -306,7 +315,7 @@ export function GuestTabView({
             <button
               type="button"
               onClick={() => navigateTo(router, placeOffersPath(tab.place.id, "prepayment"), { motion: "drill" })}
-              className="flex w-full shrink-0 items-center gap-3 rounded-2xl bg-indigo-50 px-4 py-3 text-left text-indigo-700"
+              className="flex w-full shrink-0 items-center gap-3 rounded-2xl bg-[#00D66F]/15 px-4 py-3 text-left text-neutral-950"
               data-guest-prepay-tip
             >
               <span className="min-w-0 flex-1">
@@ -433,11 +442,6 @@ export function GuestTabView({
             {tab.credit_cents > 0 ? (
               <p className="text-muted-foreground shrink-0 text-sm tabular-nums" data-guest-sign-parts>
                 {m(tab.credit_cents)} from your credits
-              </p>
-            ) : null}
-            {willEarn > 0 ? (
-              <p className={cn("shrink-0 rounded-lg px-2.5 py-0.5 text-sm font-semibold tabular-nums", BOX_TINT.cashback)} data-guest-sign-cashback>
-                You get {m(willEarn)} Cashback
               </p>
             ) : null}
             <div className="flex min-h-[80px] w-full flex-1 items-center justify-center">

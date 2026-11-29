@@ -44,7 +44,7 @@ const home: HomeState[] = [
   { kind: "loading" }, { kind: "no-location" }, { kind: "social" }, { kind: "empty" }, { kind: "nothing-saved" }, homeError, { ...homeError, offline: true },
   { kind: "places", places: [place] },
   { kind: "places", places: [{ ...place, photo: null, googleOnly: true, googleId: "g1" }] },
-  { kind: "places", places: [{ ...place, reservable: true, offers: { sell: ["voucher_1000"], cashback_pct: 5 } }] },
+  { kind: "places", places: [{ ...place, reservable: true, offers: { sell: ["voucher_1000"] } }] },
 ];
 test.each(home)("Home: $kind", async (state) => {
   const view = await render(

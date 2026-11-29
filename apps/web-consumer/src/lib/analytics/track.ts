@@ -39,7 +39,12 @@ export type AnalyticsEvent =
   // MESITA-4542 — Home's location gate: the chooser drew (once per page
   // load), and a location was then picked (source device · saved · pin).
   | "location_gate_shown"
-  | "location_gate_chosen";
+  | "location_gate_chosen"
+  // MESITA-5145 — the Pay Bill offer: shown once per bill id, and its Not now.
+  // Each carries place_id, voucher and bill_id; "bought" is counted on the
+  // server from wallet_purchases.origin, never a client event.
+  | "pay_bill_offer_shown"
+  | "pay_bill_offer_dismissed";
 
 /**
  * Fire-and-forget product event. NEVER throws and NEVER awaited by a

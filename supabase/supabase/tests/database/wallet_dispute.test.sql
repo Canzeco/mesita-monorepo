@@ -30,7 +30,7 @@ values ('00000000-0000-4000-8000-0000000c3460', '00000000-0000-4000-8000-0000000
         '00000000-0000-4000-8000-000000013460', 20000, 'mxn', 'open', 'acct_test_3460',
         'voucher_200', 2000, 1000, 'cs_test_3460');
 do $$ begin
-  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000c3460', 'pi_test_3460', now() - interval '1 minute');
+  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000c3460', 'pi_test_3460', now() - interval '1 minute', now() - interval '1 minute');
 end $$;
 
 -- ━━━ Shape and access ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -99,7 +99,7 @@ select is(
 );
 
 select is(
-  (select reason || ':' || (-amount_cents)::text from public.wallet_entries
+  (select string_agg(distinct reason, ',') || ':' || (-sum(amount_cents))::text from public.wallet_entries
     where purchase_id = '00000000-0000-4000-8000-0000000c3460' and kind = 'reversal'),
   'dispute_lost:22000',
   'and its reversal takes the voucher and the bonus back as dispute_lost'

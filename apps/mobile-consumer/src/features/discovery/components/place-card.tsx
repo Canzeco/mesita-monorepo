@@ -1,12 +1,11 @@
 import { Image } from "expo-image";
-import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon, PremierSeal, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, leading, motion, radius, text, tracking, weight } from "@/theme";
 
-import { cardOffers, factsOf, placeholderOf, type CardOffer, type CatalogPlace } from "../model";
+import { cardOffers, factsOf, placeholderOf, type CatalogPlace } from "../model";
 import { ScoreLabel, type Rank } from "./score-label";
 
 type Props = {
@@ -18,6 +17,8 @@ type Props = {
   /** A Google-only place: one Generate Profile button instead of Save and Share. */
   onGenerate?: () => void;
   onReserve?: () => void;
+  /** Prepay's tap; the place opens when absent. */
+  onPrepay?: () => void;
   /** The temporary score label (Discovery's Score overlay switch, MESITA-4757). */
   showScores?: boolean;
   ad?: boolean;
@@ -38,9 +39,9 @@ const STEP = 8;
  * (MESITA-5024). The whole info box opens the place; Reserve, Save and Share
  * catch their own taps.
  */
-export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, showScores = false, ad = false, rank = null, balance = null }: Props) {
+export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, showScores = false, ad = false, rank = null, balance = null }: Props) {
   const facts = factsOf(place);
-  const offers = cardOffers(place);
+  const prepay = cardOffers(place)[0] ?? null;
   const google = place.googleOnly === true;
   const reservable = !google && place.reservable === true;
   const placeholder = placeholderOf(place);
@@ -85,25 +86,16 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
             <View style={styles.flex} />
           </View>
         ) : null}
-        {/* CREDITS OVER PREPAY · PAY (Pato, 2026-11-28, MESITA-5140: "put
-            credits on top of prepay and pay. one black thing symmetrical to
-            reserve button"): one black box the row's width and Reserve's
-            height, 8 over the offers, so it lines up with Reserve across the
-            card. Prepay left, Pay right, straight on the photo 8 in; each
-            percent in a small black box (MESITA-5123, MESITA-5128). Under 360
-            the two stack, each the full width. */}
-        {balance || offers.length > 0 ? (
+        {/* CREDITS, THE ONE BOX ON THE PHOTO'S BOTTOM (MESITA-5145): Prepay
+            and Pay left the photo; Credits stays, Reserve's size, black. */}
+        {balance ? (
           <View style={styles.bottomStack} pointerEvents="none">
-            {balance ? (
-              // Reserve's size and type, black (MESITA-5144).
-              <View style={[styles.reserve, styles.balance]} accessibilityLabel={`Credits ${balance}`}>
-                <Icon strokeWidth={2} name="wallet" size={16} color={colors.onInk} />
-                <Text numberOfLines={1} style={[styles.reserveWord, styles.shrink]}>
-                  {`Credits ${balance}`}
-                </Text>
-              </View>
-            ) : null}
-            {offers.length > 0 ? <OfferRow offers={offers} /> : null}
+            <View style={[styles.reserve, styles.balance]} accessibilityLabel={`Credits ${balance}`}>
+              <Icon strokeWidth={2} name="wallet" size={16} color={colors.onInk} />
+              <Text numberOfLines={1} style={[styles.reserveWord, styles.shrink]}>
+                {`Credits ${balance}`}
+              </Text>
+            </View>
           </View>
         ) : null}
       </Pressable>
@@ -159,19 +151,38 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           ) : null}
         </View>
 
-        {/* What you can do, pinned to the box's bottom: Reserve the full
-            width (MESITA-5091), then Save · Share on one 8 pt grid. */}
+        {/* What you can do, pinned to the box's bottom. RESERVE AND PREPAY
+            ON ONE LINE (Pato, 2026-11-28, MESITA-5145: "((Icon)Reserve)
+            Prepay(30%) … put reserve and prepay in the same line"): equal
+            halves 8 apart at Reserve's height; either alone takes the row;
+            neither, no row. Then Save · Share on one 8 pt grid. */}
         <View style={styles.buttons}>
-          {reservable ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Reserve at ${place.name}`}
-              onPress={onReserve ?? onOpen}
-              style={styles.reserve}
-            >
-              <Icon strokeWidth={2} name="calendar-check" size={16} color={colors.onInk} />
-              <Text style={styles.reserveWord}>Reserve</Text>
-            </Pressable>
+          {reservable || prepay ? (
+            <View style={styles.actions} testID="reserve-prepay-row">
+              {reservable ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Reserve at ${place.name}`}
+                  onPress={onReserve ?? onOpen}
+                  style={[styles.reserve, styles.flex]}
+                >
+                  <Icon strokeWidth={2} name="calendar-check" size={16} color={colors.onInk} />
+                  <Text style={styles.reserveWord}>Reserve</Text>
+                </Pressable>
+              ) : null}
+              {prepay ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${prepay.words} at ${place.name}`}
+                  onPress={onPrepay ?? onOpen}
+                  style={[styles.reserve, styles.prepay, styles.flex]}
+                >
+                  <Text numberOfLines={1} style={[styles.reserveWord, styles.onPrepay]}>
+                    {prepay.words}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
           ) : null}
           {onGenerate && google ? (
             <View style={styles.actions}>
@@ -190,69 +201,6 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           )}
         </View>
       </Pressable>
-    </View>
-  );
-}
-
-/** The photo's offers, the web's flex flex-wrap gap-1 with min-w-max
- *  flex-[1_1_0] cells: never narrower than their content, equal halves where
- *  both fit, else they wrap and stack. Each content is measured by a hidden
- *  copy laid out across the whole row, so a label wider than half still
- *  claims its width. */
-function OfferRow({ offers }: { offers: CardOffer[] }) {
-  const [widths, setWidths] = useState<Record<string, number>>({});
-  const [row, setRow] = useState(0);
-  // CSS grows both from 0 (Yoga grows from the min): exact halves when each
-  // fits in half; else the wider one is held at its min and the other takes
-  // the rest; else both keep their mins and wrap to two full rows.
-  const mins = offers.map((o) => (widths[o.key] ? Math.ceil(widths[o.key]) + 8 : 0));
-  const half = (row - 4) / 2;
-  const sizeOf = (i: number) => {
-    if (offers.length < 2 || row === 0 || mins.some((m) => m === 0)) return null;
-    if (Math.max(...mins) <= half) return null;
-    if (mins[0] + mins[1] + 4 <= row) return mins[i] >= mins[1 - i] ? { flexGrow: 0, flexShrink: 0, flexBasis: mins[i] } : null;
-    return { minWidth: mins[i] };
-  };
-  return (
-    <View
-      style={styles.offerBox}
-      pointerEvents="none"
-      accessibilityLabel={offers.map((o) => o.words).join(", ")}
-      onLayout={(e) => setRow(e.nativeEvent.layout.width)}
-    >
-      {offers.map((o, i) => (
-        <View key={o.key} style={[styles.offer, o.key === "prepay" ? styles.prepay : styles.pay, sizeOf(i)]}>
-          <OfferContent offer={o} />
-        </View>
-      ))}
-      {offers.map((o) => (
-        <View
-          key={`measure-${o.key}`}
-          style={styles.measure}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          onLayout={(e) => {
-            const w = e.nativeEvent.layout.width;
-            setWidths((was) => (was[o.key] === w ? was : { ...was, [o.key]: w }));
-          }}
-        >
-          <OfferContent offer={o} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function OfferContent({ offer }: { offer: CardOffer }) {
-  const prepay = offer.key === "prepay";
-  return (
-    <View style={styles.offerInner}>
-      <Text numberOfLines={1} style={[styles.offerWords, prepay ? styles.onPrepay : styles.onPay]}>
-        {offer.word}
-      </Text>
-      <View style={styles.pct}>
-        <Text numberOfLines={1} style={styles.pctWords}>{`${offer.pct}%`}</Text>
-      </View>
     </View>
   );
 }
@@ -311,22 +259,8 @@ const styles = StyleSheet.create({
   bottomStack: { position: "absolute", left: STEP, right: STEP, bottom: STEP, gap: STEP },
   // Reserve's box (styles.reserve), black (MESITA-5144).
   balance: { backgroundColor: colors.percentBox, borderWidth: 1, borderColor: colors.border },
-  offerBox: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  // A 1 pt light-grey edge on every box on the photo, night or day
-  // (MESITA-5144).
-  offer: { flexGrow: 1, flexShrink: 1, flexBasis: 0, height: BUTTON, alignItems: "center", justifyContent: "center", paddingHorizontal: 3, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
-  // gap-1.5 from word to percent (MESITA-5144); the content row is measured, never squeezed.
-  offerInner: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 },
-  // Hidden, content-sized: an absolute child of a row is not bounded by it.
-  measure: { position: "absolute", top: 0, left: 0, opacity: 0, alignSelf: "flex-start", flexDirection: "row" },
-  // rounded, bg-neutral-950, px-[3px] py-0.5, leading-none, white.
-  pct: { paddingHorizontal: 3, paddingVertical: 2, borderRadius: radius.base, backgroundColor: colors.percentBox },
-  pctWords: { ...text.xs, lineHeight: text.xs.fontSize, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.onInk },
   prepay: { backgroundColor: colors.prepay },
-  pay: { backgroundColor: colors.pay },
-  offerWords: { ...text.xs, fontWeight: weight.semibold, fontVariant: ["tabular-nums"] },
   onPrepay: { color: colors.onPrepay },
-  onPay: { color: colors.onPay },
   info: {
     flex: 1,
     gap: STEP,

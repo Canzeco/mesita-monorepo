@@ -69,10 +69,10 @@ Deno.test("every switched-on voucher sells, Welcome in Small's place: Welcome, M
   assertEquals("pay_cards" in o.vouchers, false);
   // The package (MESITA-5134): Small MX$100 +10%, Medium MX$1,000 +15%,
   // Big MX$10,000 +50%, Welcome MX$100 +50%; all in 3 hours.
-  assertEquals(o.catalog.voucher_200, { price_cents: 10000, bonus_cents: 1000, credit_cents: 11000, available_after_sec: 10800 });
-  assertEquals(o.catalog.voucher_1000, { price_cents: 100000, bonus_cents: 15000, credit_cents: 115000, available_after_sec: 10800 });
-  assertEquals(o.catalog.voucher_5000, { price_cents: 1000000, bonus_cents: 500000, credit_cents: 1500000, available_after_sec: 10800 });
-  assertEquals(o.catalog.voucher_welcome, { price_cents: 10000, bonus_cents: 5000, credit_cents: 15000, available_after_sec: 10800 });
+  assertEquals(o.catalog.voucher_200, { price_cents: 10000, bonus_cents: 1000, credit_cents: 11000, available_after_sec: 0, bonus_after_sec: 10800 });
+  assertEquals(o.catalog.voucher_1000, { price_cents: 100000, bonus_cents: 15000, credit_cents: 115000, available_after_sec: 0, bonus_after_sec: 10800 });
+  assertEquals(o.catalog.voucher_5000, { price_cents: 1000000, bonus_cents: 500000, credit_cents: 1500000, available_after_sec: 0, bonus_after_sec: 10800 });
+  assertEquals(o.catalog.voucher_welcome, { price_cents: 10000, bonus_cents: 5000, credit_cents: 15000, available_after_sec: 0, bonus_after_sec: 10800 });
   // The live package row's numbers win over the fallback.
   assertEquals(offerFrom({ ...base, voucherBonus: { voucher_welcome: 3000 } }).catalog.voucher_welcome.credit_cents, 13000);
   assertEquals("voucher_story" in o.catalog, false);

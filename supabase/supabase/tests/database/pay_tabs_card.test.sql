@@ -27,8 +27,8 @@ values ('00000000-0000-4000-8000-0000000d3563', '00000000-0000-4000-8000-0000000
         '00000000-0000-4000-8000-000000013563', 20000, 'mxn', 'open', 'acct_test_3563',
         'voucher_200', 2000, 1000, 'cs_test_3563b');
 do $$ begin
-  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000d3563', 'pi_test_3563a', now() - interval '1 minute');
-  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000e3563', 'pi_test_3563b', now() - interval '1 minute');
+  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000d3563', 'pi_test_3563a', now() - interval '1 minute', now() - interval '1 minute');
+  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000e3563', 'pi_test_3563b', now() - interval '1 minute', now() - interval '1 minute');
 end $$;
 
 create function pg_temp.split(p_consumer uuid, p_tab uuid, p_version int, p_credit int, p_cash_bill int, p_cash_tip int,

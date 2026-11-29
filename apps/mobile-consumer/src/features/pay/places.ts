@@ -77,35 +77,20 @@ export function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
     .map(({ p }) => p);
 }
 
-function visitBps(p: PayPlace): number {
-  const o = p.offers;
-  if (!o) return 0;
-  const line = p.visit_line;
-  const pct =
-    line === "returning_vip" ? o.returning_vip_pct
-    : line === "returning" ? o.returning_pct
-    : line === "welcome_vip" ? (o.welcome_vip_pct !== undefined ? o.welcome_vip_pct : o.welcome_pct)
-    : o.welcome_pct;
-  return pct && pct > 0 ? Math.round(pct * 100) : 0;
-}
-
-export function cashbackBps(p: PayPlace): number {
-  return p.offers && p.offers_ok ? visitBps(p) : 0;
-}
-
+/** CASHBACK OFF IN THE MVP (MESITA-5145): a place accepts credits on its
+ *  server flag alone; the cashback column and filter went. */
 export function acceptsCredits(p: PayPlace): boolean {
-  return cashbackBps(p) > 0 || p.credits_ok === true;
+  return p.credits_ok === true;
 }
 
 export function sellsVoucher(p: PayPlace): boolean {
   return prepayBonuses(p).some((pct) => pct !== null);
 }
 
-export type PayShow = "all" | "one" | "cashback";
+export type PayShow = "all" | "one";
 
+/** Prepay's one filter; Pay Bill has none since its cashback filter went (MESITA-5145). */
 export function passesShow(p: PayPlace, kind: "prepay" | "pay", show: PayShow): boolean {
-  if (show === "all") return true;
-  if (kind === "prepay") return show === "one" && sellsVoucher(p);
-  if (show === "cashback") return cashbackBps(p) > 0;
-  return false;
+  if (show === "all" || kind === "pay") return true;
+  return sellsVoucher(p);
 }

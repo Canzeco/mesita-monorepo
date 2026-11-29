@@ -85,8 +85,8 @@ select throws_ok(
 
 -- Each row credits itself from the shared PaymentIntent.
 do $$ begin
-  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000d3841', 'pi_basket_3841', now() - interval '1 minute');
-  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000f3841', 'pi_basket_3841', now() - interval '1 minute');
+  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000d3841', 'pi_basket_3841', now() - interval '1 minute', now() - interval '1 minute');
+  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000f3841', 'pi_basket_3841', now() - interval '1 minute', now() - interval '1 minute');
 end $$;
 
 select is(

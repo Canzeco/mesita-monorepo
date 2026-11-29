@@ -238,7 +238,7 @@ Deno.test("the cron credits a succeeded express PI past ten minutes, never cance
     stripe_account_id: "acct_place",
     stripe_payment_intent_id: "pi_x",
     created_at: new Date(NOW).toISOString(),
-    available_at: null,
+    available_at: null, bonus_available_at: null,
   }, NOW + 30 * 60_000);
   assertEquals(out, "credited");
   assert(calls.every((c) => !c.path.endsWith("/cancel")));
@@ -256,7 +256,7 @@ Deno.test("an abandoned express PI is cancelled first, then released, by the sam
     stripe_account_id: "acct_place",
     stripe_payment_intent_id: "pi_x",
     created_at: new Date(NOW).toISOString(),
-    available_at: null,
+    available_at: null, bonus_available_at: null,
   }, NOW + 11 * 60_000);
   assertEquals(out, "expired");
   assertEquals(calls.map((c) => `${c.method} ${c.path}`), ["GET payment_intents/pi_x", "POST payment_intents/pi_x/cancel"]);
@@ -286,7 +286,7 @@ Deno.test("a card purchase settled by PI never reads or writes a wallet", async 
     stripe_account_id: "acct_place",
     stripe_payment_intent_id: "pi_c",
     created_at: new Date(NOW).toISOString(),
-    available_at: null,
+    available_at: null, bonus_available_at: null,
   }, NOW);
   assertEquals(calls.length, 1);
   assertEquals(s.log, ["credit:once"]);

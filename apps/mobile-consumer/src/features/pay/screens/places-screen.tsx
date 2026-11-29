@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, radius, space } from "@/theme";
 
-import { acceptsCredits, cashbackBps, orderPlaces, passesShow, prepayBonuses, prepayHeads, VOUCHERS, type PayPlace, type PayShow } from "../places";
+import { acceptsCredits, orderPlaces, passesShow, prepayBonuses, prepayHeads, VOUCHERS, type PayPlace, type PayShow } from "../places";
 import { PlacePhoto } from "./photo";
 
 type Kind = "prepay" | "pay";
@@ -44,7 +44,7 @@ export function PlacesSheet({
     <Modal visible={kind !== null} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.sheet, { paddingTop: insets.top }]}>
         <View style={styles.head}>
-          <Text role="title" style={styles.title}>{kind === "prepay" ? "Prepay Credits" : "Pay Bill"}</Text>
+          <Text role="title" style={styles.title}>{kind === "prepay" ? "Prepay" : "Pay Bill"}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
             <Icon strokeWidth={2.25} name="x" size={24} />
           </Pressable>
@@ -58,13 +58,14 @@ export function PlacesSheet({
             style={styles.search}
             autoCorrect={false}
           />
-          <Pressable accessibilityRole="button" accessibilityLabel="Filters" onPress={() => setFilters(true)} style={styles.filter}>
-            <Text role="strong">Filters</Text>
-          </Pressable>
+          {kind === "prepay" ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Filters" onPress={() => setFilters(true)} style={styles.filter}>
+              <Text role="strong">Filters</Text>
+            </Pressable>
+          ) : null}
         </View>
         <Filters
-          open={filters}
-          kind={kind ?? "pay"}
+          open={filters && kind === "prepay"}
           show={show}
           onShow={setShow}
           onClose={() => setFilters(false)}
@@ -105,25 +106,18 @@ const PREPAY_SHOWS: { id: PayShow; label: string }[] = [
   { id: "all", label: "All places" },
   { id: "one", label: "Sells a prepayment" },
 ];
-const PAY_SHOWS: { id: PayShow; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "cashback", label: "Cashback" },
-];
-
 function Filters({
   open,
-  kind,
   show,
   onShow,
   onClose,
 }: {
   open: boolean;
-  kind: Kind;
   show: PayShow;
   onShow: (id: PayShow) => void;
   onClose: () => void;
 }) {
-  const options = kind === "prepay" ? PREPAY_SHOWS : PAY_SHOWS;
+  const options = PREPAY_SHOWS;
   return (
     <Modal visible={open} animationType="slide" onRequestClose={onClose}>
       <View style={styles.sheet}>
@@ -166,9 +160,7 @@ function PayHeads() {
   return (
     <View style={styles.bar}>
       <Text role="caption" tone="onInk" style={styles.barName}>Place</Text>
-      {["Accepts Credits", "Cashback on Bill"].map((label) => (
-        <Text key={label} role="caption" tone="onInk" style={styles.payHead}>{label}</Text>
-      ))}
+      <Text role="caption" tone="onInk" style={styles.payHead}>Accepts Credits</Text>
     </View>
   );
 }
@@ -186,7 +178,7 @@ function PrepayRow({ place, onPick }: { place: PayPlace; onPick: (id: string) =>
         const on = pct > 0;
         return (
           <View key={key} style={[styles.bonus, { backgroundColor: on ? bonusColor(pct) : colors.fill }]}>
-            <Text role="caption" tone={on && pct >= 40 ? "onPrepay" : on ? "ink" : "muted"}>{on ? `+${pct}%` : "–"}</Text>
+            <Text role="caption" tone={on && pct >= 50 ? "onInk" : on ? "ink" : "muted"}>{on ? `+${pct}%` : "–"}</Text>
           </View>
         );
       })}
@@ -196,12 +188,11 @@ function PrepayRow({ place, onPick }: { place: PayPlace; onPick: (id: string) =>
 
 function PayRow({ place, onPick }: { place: PayPlace; onPick: (id: string) => void }) {
   const name = place.name ?? "A Mesita place";
-  const cashback = cashbackBps(place) / 100;
   const credits = acceptsCredits(place);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Select ${name}, Accepts Credits ${credits ? "Yes" : "No"}, Cashback ${cashback}%`}
+      accessibilityLabel={`Select ${name}, Accepts Credits ${credits ? "Yes" : "No"}`}
       onPress={() => onPick(place.place_id)}
       style={styles.payRow}
     >
@@ -211,7 +202,6 @@ function PayRow({ place, onPick }: { place: PayPlace; onPick: (id: string) => vo
       </View>
       <View style={styles.offers}>
         <Cell label={credits ? "Yes" : "No"} on={credits} />
-        <Cell label={`${cashback}%`} on={cashback > 0} />
       </View>
     </Pressable>
   );

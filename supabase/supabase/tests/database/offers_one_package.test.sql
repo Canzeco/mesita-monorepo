@@ -2,8 +2,8 @@
 -- The numbers live once, in cashback_defaults (cashback 5%, Welcome +50%,
 -- Small +10%, Medium +15%, Big +50%) under the credits agreement v2's
 -- ceilings and the ladder; every reader reads that row for every place; each
--- save is logged; Cashback (loyalty_cards) and each voucher need a charging
--- Stripe account and a signed agreement; a re-sign keeps the switches; the
+-- save is logged; each voucher needs a charging Stripe account and a signed
+-- agreement, and Cashback (loyalty_cards) is off in the MVP (MESITA-5145); a re-sign keeps the switches; the
 -- Credits Limit counts money in flight under one lock; ranking counts only
 -- what a place offers.
 
@@ -83,7 +83,7 @@ values ('00000000-0000-4000-8000-000000015134', '00000000-0000-4000-8000-0000000
 insert into public.place_payment_settings (place_id) values ('00000000-0000-4000-8000-000000015134');
 select throws_like(
   $$update public.place_payment_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000015134'$$,
-  'needs_stripe:%', 'Cashback without a charging Stripe account: the guard keeps the needs_stripe: prefix');
+  'cashback_off:%', 'Cashback is refused with cashback_off: first, before the Stripe and agreement checks (MESITA-5145)');
 select throws_like(
   $$update public.place_payment_settings set voucher_1000 = true, prepayments = true where place_id = '00000000-0000-4000-8000-000000015134'$$,
   'needs_stripe:%', 'a voucher without a charging Stripe account is refused the same way');
@@ -91,12 +91,12 @@ select throws_like(
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000015134', 'acct_test_5134', true, true);
 select lives_ok(
-  $$update public.place_payment_settings set loyalty_cards = true, voucher_1000 = true, prepayments = true
+  $$update public.place_payment_settings set voucher_1000 = true, prepayments = true
      where place_id = '00000000-0000-4000-8000-000000015134'$$,
-  'an account charging in either mode lets Cashback and a voucher on (the door asks for the server''s mode)');
+  'an account charging in either mode lets a voucher on (the door asks for the server''s mode)');
 select lives_ok(
   $$update public.place_payment_settings set loyalty_cards = false where place_id = '00000000-0000-4000-8000-000000015134'$$,
-  'each offer is its own switch: Cashback off leaves the voucher on');
+  'each offer is its own switch: writing Cashback off is allowed and leaves the voucher on');
 select is((select voucher_1000 from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000015134'), true,
   'the voucher is still on');
 
@@ -109,7 +109,6 @@ select throws_like(
 
 -- ━━━ The re-sign keeps the switches ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-update public.place_payment_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000015134';
 select ok(
   public.loyalty_cards_contract_resign('00000000-0000-4000-8000-000000015134', 'MXN', '00000000-0000-4000-8000-0000000f5134',
     null, 'owner', 'package-2026-11', repeat('1', 64), null, null) is not null,
@@ -120,7 +119,7 @@ select is(
   'draft-2026-11:false,package-2026-11:true', 'the old row ends, the new one is the live one');
 select is(
   (select (loyalty_cards, prepayments, voucher_1000)::text from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000015134'),
-  '(t,t,t)', 're-signing keeps the place''s offers on');
+  '(f,t,t)', 're-signing keeps the place''s offers on (Cashback stays off, MESITA-5145)');
 select ok(
   not has_function_privilege('authenticated', 'public.loyalty_cards_contract_resign(uuid, text, uuid, text, text, text, text, text, text)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.wallet_open_purchase(jsonb, jsonb, bigint)', 'EXECUTE')

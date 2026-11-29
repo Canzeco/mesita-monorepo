@@ -31,7 +31,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon; sub: 
   views: { label: "Views", icon: EyeIcon, sub: "Who saw your place online." },
   // A receipt, not footprints (Pato, MESITA-4682: "it should express it's
   // financial"): each bill and how it was paid.
-  visits: { label: "Visits", icon: ReceiptIcon, sub: "Every bill at your place, how it was paid, and the cashback it earned." },
+  visits: { label: "Visits", icon: ReceiptIcon, sub: "Every bill at your place and how it was paid." },
   vouchers: { label: "Vouchers", icon: TicketIcon, sub: "Prepayments guests bought here." },
   gifts: { label: "Gifts", icon: GiftIcon, sub: "Credit a guest sent a friend." },
   // Payments and Payouts are two pages (MESITA-4679, Pato: "Customers, Views,

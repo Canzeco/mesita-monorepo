@@ -107,6 +107,9 @@ export const MONEY_CODES = [
   "needs_stripe",
   "needs_loyalty_cards",
   "needs_place_code",
+  // MESITA-5145: Cashback is off in the MVP (the loyalty_cards guard's
+  // `cashback_off:`; the old business door during the deploy window)
+  "cashback_off",
 ] as const;
 
 export type MoneyCode = (typeof MONEY_CODES)[number];

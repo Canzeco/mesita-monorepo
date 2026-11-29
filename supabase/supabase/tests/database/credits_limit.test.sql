@@ -143,12 +143,13 @@ select is(
 
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000024732', '00000000-0000-4000-8000-0000000c4732', 'owner', 'draft-2026-11', repeat('0', 64));
--- MESITA-5134: Cashback needs a charging Stripe account in either mode (the
+-- MESITA-5134: an offer needs a charging Stripe account in either mode (the
 -- extended guard). A LIVE-mode one lets it on while the test universe, which
--- this probe reads, still has none: the Credits tier.
+-- this probe reads, still has none: the Credits tier. MESITA-5145: the offer
+-- is a voucher (Small); Cashback is off in the MVP.
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000024732', 'acct_test_4732', true, true);
-insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000024732', true);
+insert into public.place_payment_settings (place_id, voucher_200, prepayments) values ('00000000-0000-4000-8000-000000024732', true, true);
 
 select is(
   public.place_credit_limit_info('00000000-0000-4000-8000-000000024732', false),

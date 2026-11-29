@@ -7,9 +7,11 @@ import { Button } from "@/components/button";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
-import { colors, radius, space } from "@/theme";
+import { colors, disabledOpacity, radius, space } from "@/theme";
 
 import { answerBill, readPayCode, type PayCode, type PayCodeRead } from "../api";
+import { payLabel } from "../bill-offer";
+import { useBillOffer } from "./bill-box";
 import { clock, codePhase, connectionLine, hidePayable, needsGuest, type GuestBill } from "../visit";
 
 export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () => void }) {
@@ -122,6 +124,9 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
   const stale = hidePayable(misses);
   const left = bill ? clock(bill.expiresAt, now) : "0:00";
 
+  // PREPAY INSIDE PAY BILL (MESITA-5145): the box sits on the Payment step.
+  const offer = useBillOffer({ bill, active: phase === "sent" && !!bill?.quote && !stale, refresh });
+
   const answer = async (action: "accept" | "decline" | "not_mine" | "cancel") => {
     if (!bill || busy) return;
     setBusy(action === "not_mine" ? "decline" : action);
@@ -154,7 +159,7 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
   };
 
   return (
-    <Screen footer={<Footer phase={phase} bill={bill} busy={busy} stale={stale} armed={now < armedAt} onAnswer={(action) => void answer(action)} onQr={() => { setShowQr(true); void mint(); }} onHideQr={() => setShowQr(false)} onWriting={() => setHideWriting(true)} onAgain={again} onCancel={() => setCancelOpen(true)} onClose={onClose} />}>
+    <Screen footer={<Footer phase={phase} bill={bill} busy={busy} stale={stale} armed={now < armedAt} prepay={{ processing: offer.processing, bought: offer.bought }} onAnswer={(action) => void answer(action)} onQr={() => { setShowQr(true); void mint(); }} onHideQr={() => setShowQr(false)} onWriting={() => setHideWriting(true)} onAgain={again} onCancel={() => setCancelOpen(true)} onClose={onClose} />}>
       {stale ? <Text role="small" tone="muted">{connectionLine(bill)}</Text> : null}
       {phase === "closed" ? <Closed /> : null}
       {phase === "writing" && read?.typing ? <Writing typing={read.typing} currency={bill?.currency ?? "usd"} /> : null}
@@ -164,6 +169,7 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
       {(phase === "sent" || phase === "accepted" || phase === "paid") && bill?.quote && !stale ? (
         <Ticket bill={bill} openedId={placeId} onWhy={() => setWhy(true)} />
       ) : null}
+      {phase === "sent" ? offer.box : null}
       {phase === "sent" || phase === "accepted" ? <Handshake you={bill?.state === "accepted"} waiter={bill?.waiterReady === true} /> : null}
       {phase === "accepted" && !stale ? <Text role="small" tone="muted">Waiting for your waiter · {left}</Text> : null}
       {phase === "sent" && !stale ? (
@@ -187,6 +193,7 @@ function Footer({
   busy,
   stale,
   armed,
+  prepay,
   onAnswer,
   onQr,
   onHideQr,
@@ -200,6 +207,7 @@ function Footer({
   busy: string | null;
   stale: boolean;
   armed: boolean;
+  prepay: { processing: boolean; bought: boolean };
   onAnswer: (action: "accept" | "decline" | "not_mine") => void;
   onQr: () => void;
   onHideQr: () => void;
@@ -221,16 +229,21 @@ function Footer({
   }
   if (phase === "sent" && bill?.quote && !stale) {
     const owed = bill.quote.outsideCents;
-    const label = owed === 0 ? "Use my credits" : `I paid ${moneyLabel(owed, bill.currency)}`;
+    // While a Prepay processes card pay is locked; after one paid the bill,
+    // Pay reads what is left (the tip) or Confirm (MESITA-5145).
+    const label =
+      payLabel({ processing: prepay.processing, bought: prepay.bought, owedCents: owed, currency: bill.currency }) ??
+      (owed === 0 ? "Use my credits" : `I paid ${moneyLabel(owed, bill.currency)}`);
     return (
       <View style={styles.payRow}>
         <Button label={busy === "decline" ? "Declining" : "Decline"} kind="quiet" busy={busy === "decline"} disabled={busy !== null} onPress={() => onAnswer("decline")} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={owed === 0 ? `Use ${moneyLabel(bill.quote.creditCents, bill.currency)} of my credits` : `I paid ${moneyLabel(owed, bill.currency)} to my waiter`}
-          disabled={busy !== null || armed}
+          disabled={busy !== null || armed || prepay.processing}
           onPress={() => onAnswer("accept")}
-          style={styles.pay}
+          accessibilityState={{ disabled: busy !== null || armed || prepay.processing }}
+          style={[styles.pay, prepay.processing && styles.locked]}
         >
           <Text role="label" tone="onPay">{busy === "accept" ? "Confirming" : label}</Text>
         </Pressable>
@@ -335,12 +348,7 @@ function Why({ open, bill, onClose }: { open: boolean; bill: GuestBill | null; o
             <Line label="Bill" value={moneyLabel(bill.billCents ?? 0, bill.currency)} />
             {quote.creditCents > 0 ? <Line label="Your credits" value={`−${moneyLabel(quote.creditCents, bill.currency)}`} /> : null}
             {bill.tipCents > 0 ? <Line label={bill.billCents ? `Tip · ${Math.round((bill.tipCents * 100) / bill.billCents)}%` : "Tip"} value={moneyLabel(bill.tipCents, bill.currency)} /> : null}
-            {/* The cashback as an amount, the web's (MESITA-5134). */}
-            {quote.cashbackCents > 0 ? (
-              <Line label={quote.cashbackCapped ? "Cashback (maximum)" : `${quote.cashbackBps / 100}% Cashback`} value={`${moneyLabel(quote.cashbackCents, bill.currency)} back`} />
-            ) : quote.creditCents > 0 && quote.outsideCents === 0 ? (
-              <Line label="Cashback" value="No cashback: credits paid the whole bill" />
-            ) : null}
+            {/* No cashback line: cashback is off in the MVP (MESITA-5145). */}
           </View>
         ) : null}
         <Button label="Close" kind="secondary" onPress={onClose} />
@@ -382,6 +390,7 @@ const styles = StyleSheet.create({
   row: { gap: space.sm },
   payRow: { gap: space.sm },
   pay: { minHeight: 48, borderRadius: radius["2xl"], backgroundColor: colors.pay, alignItems: "center", justifyContent: "center" },
+  locked: { opacity: disabledOpacity },
   answer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
   sheet: { flex: 1, backgroundColor: colors.paper, padding: space.lg, gap: space.md },
   lines: { gap: space.sm },

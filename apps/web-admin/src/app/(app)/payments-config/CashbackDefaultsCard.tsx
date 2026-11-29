@@ -11,6 +11,9 @@
 // old → new for each number and the "I will update the landing" tick: the
 // landing prints these numbers (apps/web-landing/src/lib/offer-numbers.ts).
 // Vouchers already bought keep their bonus.
+// CASHBACK OFF IN THE MVP (MESITA-5145): the Cashback row reads "Off in the
+// MVP" and is not editable; its stored rate rides along unchanged on a save
+// (the row's 1–10% CHECK still holds), so bringing it back is one migration.
 
 import { useState, useTransition } from "react";
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
@@ -60,7 +63,7 @@ export function CashbackDefaultsCard({ initial }: { initial: CashbackDefaults | 
     <SectionCard
       icon={<ArrowsClockwiseIcon aria-hidden />}
       title="The package"
-      subtitle="The same rates at every place on Mesita; each place switches each offer on or off. Cashback earns credit on the part of a bill paid outside credits, never the tip, 1 hour later. A voucher's credit, what was paid and the bonus, is ready 3 hours after it sells."
+      subtitle="The same rates at every place on Mesita; each place switches each voucher on or off. Guests can spend what they paid right away; the bonus lands 3 hours later. Cashback is off in the MVP."
     >
       {!draft || !saved ? (
         <Notice className="mt-4">Couldn&apos;t load the package. Reload to edit it.</Notice>
@@ -87,15 +90,21 @@ export function CashbackDefaultsCard({ initial }: { initial: CashbackDefaults | 
                     ) : null}
                   </Td>
                   <Td numeric>
+                    {l.key === "returning_bps" ? (
+                      <span className="text-muted-foreground whitespace-nowrap" data-cashback-off>
+                        Off in the MVP
+                      </span>
+                    ) : (
                     <NumberCell
                       ariaLabel={`${l.name} percent`}
                       className="ml-auto"
                       value={draft[l.key] / 100}
-                      min={l.key === "returning_bps" ? 1 : 0}
-                      max={l.key === "returning_bps" ? 10 : 50}
+                      min={0}
+                      max={50}
                       disabled={pending}
                       onChange={(v) => setDraft({ ...draft, [l.key]: Math.round(v * 100) })}
                     />
+                    )}
                   </Td>
                 </Tr>
               ))}

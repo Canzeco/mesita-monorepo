@@ -28,6 +28,8 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-web-cancel-plan": "open",
   "consumer-web-cancel-reservation": "open",
   "consumer-web-cancel-tab": "open",
+  // MESITA-5145: the Pay Bill offer's Prepay; the test guest can buy none.
+  "consumer-web-cancel-voucher": "open",
   "consumer-web-claim-credit": "credit",
   "consumer-web-claim-instagram": "open",
   "consumer-web-confirm-reservation": "reserve",
@@ -48,6 +50,7 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-web-get-premier-refill": "open",
   "consumer-web-get-profile": "open",
   "consumer-web-get-tab": "open",
+  "consumer-web-get-voucher-purchase": "open",
   "consumer-web-get-wallet": "open",
   "consumer-web-join-tab": "pay",
   "consumer-web-list-activity": "open",

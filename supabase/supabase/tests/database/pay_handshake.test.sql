@@ -1,6 +1,6 @@
 -- MESITA-4889 — the pay handshake: the guest's Pay and the waiter's Receive, in
--- any order, close the same bill the same way, with or without cashback, credit
--- and tip; alone neither does; a changed bill clears the waiter's tap.
+-- any order, close the same bill the same way, with or without credit and tip
+-- (Cashback is off in the MVP, MESITA-5145: no bill earns any); alone neither does; a changed bill clears the waiter's tap.
 begin;
 create extension if not exists pgtap with schema public;
 select plan(71);
@@ -21,10 +21,10 @@ insert into public.place_cashback_settings (place_id, welcome_bps, returning_bps
   ('00000000-0000-4000-8000-000000024889', 0, 1000, 2000);
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000024889', '00000000-0000-4000-8000-0000000f4889', 'owner', 'draft-2026-11', repeat('0', 64));
--- MESITA-5134: Cashback needs a charging Stripe account (the extended guard).
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000024889', 'acct_test_24889', false, true);
-insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000024889', true);
+-- MESITA-5145: Cashback is off in the MVP (the guard refuses loyalty_cards),
+-- so the second place, signed and charging, earns nothing either.
 insert into public.place_waiters (id, place_id, name, lookup_hash)
 select ('00000000-0000-4000-8000-0000000' || n || '4890')::uuid, ('00000000-0000-4000-8000-0000000' || n || '4889')::uuid,
        'W' || n, repeat(md5('hand' || n), 2)
@@ -45,7 +45,7 @@ begin
     insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
                                          voucher, bonus_cents, application_fee_cents, stripe_checkout_session_id)
     values (g, g, p_place, 20000, 'mxn', 'open', 'acct_test_4889', 'voucher_200', 2000, 1000, 'cs_test_4889_' || p_n);
-    perform public.wallet_credit_purchase(g, 'pi_test_4889_' || p_n, now() - interval '1 minute');
+    perform public.wallet_credit_purchase(g, 'pi_test_4889_' || p_n, now() - interval '1 minute', now() - interval '1 minute');
   end if;
   perform public.pay_guest_code_set(g, h);
   o := public.pay_bill_open(h, null, p_place, 'mxn', false, repeat('d', 64));
@@ -74,7 +74,7 @@ create temp table m (n integer, place uuid, credit boolean, bill integer, tip in
 insert into m (n, place, credit, bill, tip, first, want)
 select (row_number() over ())::integer, p.id, c.credit, c.bill, t.tip, f.first,
        concat_ws('|', 'closed', d.cred, c.bill - d.cred, t.tip, -d.cred,
-         case when p.k = 2 then (c.bill - d.cred) / 20 else 0 end, 'W' || p.k)
+         0, 'W' || p.k)
   from (values (1, '00000000-0000-4000-8000-000000014889'::uuid), (2, '00000000-0000-4000-8000-000000024889'::uuid), (3, '00000000-0000-4000-8000-000000034889'::uuid)) p(k, id)
   cross join (values (false, 50000), (true, 50000), (true, 10000)) c(credit, bill)
   cross join (values (0), (1000)) t(tip)
@@ -124,10 +124,15 @@ select is((select public.pay_guest_claim_end(attempt_id, 'cancelled')->>'outcome
 select is((select pg_temp.take(b)->>'code' from s where k = 'undo'), 'already_final', 'a bill being cancelled is not received');
 
 insert into s select 'drift', pg_temp.sent(103, '00000000-0000-4000-8000-000000024889', false, 50000, 0);
-select is((select pg_temp.take(b)->>'outcome' from s where k = 'drift'), 'ready', 'tapped at 5% cashback');
--- MESITA-5134: the package changes for every place (an Admin save).
-update public.cashback_defaults set returning_bps = 400 where id;
-select is((select pg_temp.pay(b)->>'code' from s where k = 'drift'), 'quote_changed', 'the offer changed');
+select is((select pg_temp.take(b)->>'outcome' from s where k = 'drift'), 'ready', 'tapped with no credit');
+-- MESITA-5145: a Prepay bought at the table settles; what was paid is
+-- spendable at once, so the open bill re-quotes with it.
+insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
+                                     voucher, bonus_cents, application_fee_cents, origin)
+values ('00000000-0000-4000-8000-0000a1034889', '00000000-0000-4000-8000-000001034889', '00000000-0000-4000-8000-000000024889',
+        100000, 'mxn', 'open', 'acct_test_24889', 'voucher_1000', 15000, 5000, 'pay_bill');
+do $$ begin perform public.wallet_credit_purchase('00000000-0000-4000-8000-0000a1034889', 'pi_test_4889_drift', null); end $$;
+select is((select pg_temp.pay(b)->>'code' from s where k = 'drift'), 'quote_changed', 'a Prepay that landed changes the quote: the old version is refused');
 select is((select concat_ws('|', version, coalesce(received_version::text, 'none'), took_cents) from public.pay_bills where id = (select (b).id from s where k = 'drift')), '2|none|50000', 'both tap again; what was taken is remembered');
 
 insert into s select 'gone', pg_temp.sent(104, '00000000-0000-4000-8000-000000024889', false, 50000, 0);

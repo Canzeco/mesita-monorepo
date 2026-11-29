@@ -38,15 +38,18 @@ export function fitCells(mins: readonly number[], row: number): number[] {
   return widths.map((w) => w ?? 0);
 }
 
-type Cell = { key: string; tone: "premier" | "reserve" | "prepay" | "pay"; body: ReactNode; label: string; onPress?: () => void };
+type Cell = { key: string; tone: "premier" | "reserve" | "prepay"; body: ReactNode; label: string; onPress?: () => void };
 
-/** The band across the card's top: Premier, Reserve, Prepay, Pay, sharing
+/** The band across the card's top: Premier, Reserve, Prepay, sharing
  *  the row (the web's PlaceBannerRow with `premier`, `offers` and `mono`,
  *  MESITA-5094, 5129, 5131). ALL BLACK ON THE MAP (Pato, 2026-11-28,
  *  MESITA-5141: "keep all the colors of the banners black, to avoid
  *  confusions"): Reserve, Prepay and Pay are black with white type, a
  *  hairline between two black cells, each percent in a white box. Premier
- *  keeps its gold. */
+ *  keeps its gold. ONLY PREMIER, RESERVE, PREPAY (Pato, 2026-11-28,
+ *  MESITA-5145: "here only mention Premier, Reserve, Prepay. reserve and
+ *  prepay must be black in this view"): the Pay cell is gone. Black here is a
+ *  named exception to "the same mark everywhere"; don't fix it back. */
 function Band({ cells }: { cells: Cell[] }) {
   const [mins, setMins] = useState<Record<string, number>>({});
   const [row, setRow] = useState(0);
@@ -348,7 +351,6 @@ const styles = StyleSheet.create({
   premier: { backgroundColor: colors.vip },
   reserve: { backgroundColor: colors.percentBox },
   prepay: { backgroundColor: colors.percentBox },
-  pay: { backgroundColor: colors.percentBox },
   divided: { borderLeftWidth: 1, borderLeftColor: colors.onInkLine },
   cellWords: { ...text.xs, fontWeight: weight.semibold },
   onPremier: { color: colors.onPremier },

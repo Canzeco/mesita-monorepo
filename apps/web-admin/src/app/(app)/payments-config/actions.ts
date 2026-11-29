@@ -37,6 +37,48 @@ export async function getVoucherPrices(): Promise<ActionResult<VoucherPrices>> {
   return { ok: true, currencies: r.data.currencies ?? [], fee_bps: r.data.fee_bps ?? 0, vouchers: r.data.vouchers ?? [], currency_list: r.data.currency_list ?? [], unsupported: r.data.unsupported ?? [], cashback_defaults: readDefaults(r.data.cashback_defaults) };
 }
 
+/** MESITA-5145: the Pay Bill offer's last 30 days (admin-web-get-bill-offer-stats).
+ *  "Shown" counts distinct bills; "bought" counts paid purchases with
+ *  origin pay_bill; "dismissed" counts Not now taps. */
+export type BillOfferStats = {
+  window_days: number;
+  shown: number;
+  bought: number;
+  dismissed: number;
+  /** 0..1: bonus at menu price over the bill it paid, averaged per purchase. */
+  net_cost_share: number | null;
+  /** 0..1: leftover spent within 30 days, over leftover after the bill. */
+  leftover_share: number | null;
+  /** Fewer than half the leftovers came back: Pato reviews the box and tiers. */
+  review: boolean;
+  oldest_purchase_at: string | null;
+};
+
+export async function getBillOfferStats(): Promise<ActionResult<{ stats: BillOfferStats }>> {
+  // The door answers { ok, stats: { window_days, shown, not_now, bought,
+  // net_cost_bps, net_cost_n, follow_through_bps, follow_through_n, review,
+  // oldest_purchase_at } }: shares in basis points, never money.
+  const r = await efInvoke<{ stats?: Record<string, unknown> }>("admin-web-get-bill-offer-stats", {});
+  if (!r.ok) return { ok: false, error: r.error };
+  const d = r.data?.stats ?? {};
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const share = (v: unknown, n: unknown) =>
+    typeof v === "number" && Number.isFinite(v) && num(n) > 0 ? v / 10000 : null;
+  return {
+    ok: true,
+    stats: {
+      window_days: num(d.window_days) || 30,
+      shown: num(d.shown),
+      bought: num(d.bought),
+      dismissed: num(d.not_now),
+      net_cost_share: share(d.net_cost_bps, d.net_cost_n),
+      leftover_share: share(d.follow_through_bps, d.follow_through_n),
+      review: d.review === true,
+      oldest_purchase_at: typeof d.oldest_purchase_at === "string" ? d.oldest_purchase_at : null,
+    },
+  };
+}
+
 /** MESITA-5134: save the package every place runs, the five numbers at
  *  once. A broken rule answers 400 `invalid_package` with the sentence
  *  naming it, shown as is. */

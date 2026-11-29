@@ -1,5 +1,5 @@
 // Money (MESITA-5134): the rates are Mesita's, fixed for every place; each
-// offer (Cashback, Welcome, Small, Medium, Big) is its own switch, one key a
+// offer (Welcome, Small, Medium, Big; Cashback off since MESITA-5145) is its own switch, one key a
 // call, and no number on this page can be edited. The retired cashback door
 // has no caller. Under the MVP test rule: unwanted money writes.
 import { readFileSync } from "node:fs";
@@ -11,8 +11,9 @@ const PANEL = readFileSync(join(__dirname, "PaymentsPanel.tsx"), "utf8");
 const API = readFileSync(join(__dirname, "../../../../../lib/business-api.ts"), "utf8");
 
 describe("the offer switches", () => {
-  it("are the five offers, each its own key", () => {
-    expect([...OFFER_KEYS]).toEqual(["loyalty_cards", "voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]);
+  it("are the four vouchers, each its own key; cashback is no switch", () => {
+    expect([...OFFER_KEYS]).toEqual(["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]);
+    expect(PANEL).not.toContain('key: "loyalty_cards"');
     expect(PANEL).toContain("setPlacePayment(placeId, key as PaymentKey, enabled)");
     expect(API).not.toContain('key: "offers"');
   });

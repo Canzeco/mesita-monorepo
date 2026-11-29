@@ -24,26 +24,24 @@ describe("offerSlides", () => {
     expect(offerSlides({ sell: [] })).toEqual([]);
   });
 
-  it("orders Pay (cashback) then Prepay, each as a range (MESITA-4702, MESITA-5093)", () => {
+  it("shows Prepay only: cashback is off in the MVP (MESITA-5145)", () => {
     const slides = offerSlides({
       sell: ["voucher_200", "voucher_5000", "voucher_story", "voucher_welcome"],
       cashback_pct: 10,
       cashback_flat: false,
     });
-    expect(slides.map((s) => `${s.lead} ${s.pill}`)).toEqual(["Pay 10% Back", "Prepay +50% Bonus"]);
-    expect(slides.map((s) => s.section)).toEqual(["cashback", "prepayment"]);
+    expect(slides.map((s) => `${s.lead} ${s.pill}`)).toEqual(["Prepay +50% Bonus"]);
+    expect(slides.map((s) => s.section)).toEqual(["prepayment"]);
     // One voucher, the preview's: Welcome first (MESITA-5134).
-    expect(slides[1]?.voucher).toBe("voucher_welcome");
+    expect(slides[0]?.voucher).toBe("voucher_welcome");
+    // Prepay is the Pay Bill green, never purple.
+    expect(slides[0]?.tone).toContain("#00D66F");
     // The row's number wins over the default.
     expect(offerSlides({ sell: ["voucher_200", "voucher_5000"], voucher_pct: { voucher_200: 20, voucher_5000: 60 } })[0]?.pill).toBe("+20% Bonus");
-    // One rate reads alone; no cashback, no Pay slide.
-    expect(offerSlides({ sell: [], cashback_pct: 5, cashback_flat: true }).map((s) => s.pill)).toEqual(["5% Back"]);
-    expect(offerSlides({ sell: ["voucher_200"], cashback_pct: null }).map((s) => s.lead)).toEqual(["Prepay"]);
-    // The place screen's money carries the lines themselves.
-    expect(offerSlides({ sell: [], cashback: { welcome_bps: 1000, returning_bps: 500 } }).map((s) => s.pill)).toEqual(["5% to 10% Back"]);
-    // A list row's lines: the ones that are on.
-    expect(offerSlides({ sell: [], cashback_pct: 20, welcome_pct: 20, returning_pct: 10 }).map((s) => s.pill)).toEqual(["10% to 20% Back"]);
-    expect(offerSlides({ sell: [], cashback_pct: 10, welcome_pct: 10, returning_pct: null }).map((s) => s.pill)).toEqual(["10% Back"]);
+    // A cashback rate alone draws nothing.
+    expect(offerSlides({ sell: [], cashback_pct: 5, cashback_flat: true })).toEqual([]);
+    expect(offerSlides({ sell: [], cashback: { welcome_bps: 1000, returning_bps: 500 } })).toEqual([]);
+    expect(offerSlides({ sell: [], cashback_pct: 20, welcome_pct: 20, returning_pct: 10 })).toEqual([]);
   });
 });
 
@@ -69,7 +67,7 @@ describe("mesitaRowState", () => {
 // The place screen's Offers box (MESITA-5120): one offer a slide, what you
 // do over what you get, with the place's real prices and bonuses.
 describe("rowOfferSlides", () => {
-  it("reads Pay, then the preview's voucher", () => {
+  it("reads the preview's voucher only, never a cashback slide (MESITA-5145)", () => {
     const slides = mesitaRowState({
       money: {
         ...BASE,
@@ -81,11 +79,8 @@ describe("rowOfferSlides", () => {
         cashback: { welcome_bps: 1000, returning_bps: 500, returning_vip_bps: 0, welcome_vip_bps: 0, line: "returning" },
       },
     }).offers.slides;
-    expect(slides.map((s) => `${s.lead} / ${s.pillShort}`)).toEqual([
-      "Pay / 5% Cashback",
-      "Prepay $1,000MX / +40% Bonus",
-    ]);
-    expect(slides.map((s) => s.voucher ?? null)).toEqual([null, "voucher_1000"]);
+    expect(slides.map((s) => `${s.lead} / ${s.pillShort}`)).toEqual(["Prepay $1,000MX / +40% Bonus"]);
+    expect(slides.map((s) => s.voucher ?? null)).toEqual(["voucher_1000"]);
   });
 });
 
@@ -113,6 +108,14 @@ describe("the Prepay preview", () => {
     expect(prepayPreviewPct({ sell: ["voucher_200", "voucher_5000"] })).toBe(10);
     expect(prepayPreviewPct({ sell: ["voucher_1000", "voucher_5000"] })).toBe(15);
     expect(prepayPreviewPct({ sell: ["voucher_welcome", "voucher_5000"] })).toBe(50);
+  });
+
+  it("skips Welcome once this guest used it: the server drops it from sell (MESITA-5145)", () => {
+    // Per viewer: a used Welcome leaves `sell`, so Medium leads, then Small.
+    expect(previewVoucherOf({ sell: ["voucher_200", "voucher_1000", "voucher_5000"] })).toBe("voucher_1000");
+    expect(prepayPreviewPct({ sell: ["voucher_200", "voucher_1000", "voucher_5000"] })).toBe(15);
+    expect(prepayPreviewPct({ sell: ["voucher_welcome", "voucher_200", "voucher_1000"] })).toBe(50);
+    expect(prepayPreviewPct({ sell: ["voucher_200"] })).toBe(10);
   });
 
   it("shows the preview voucher at its catalog price, Big at MX$10,000", () => {

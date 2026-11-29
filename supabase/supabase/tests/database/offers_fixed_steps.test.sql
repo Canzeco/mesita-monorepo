@@ -31,13 +31,13 @@ insert into public.places (id, slug, state, content_state, currency)
 values ('00000000-0000-4000-8000-000000014717', 'mesita-4717-probe', 'active', 'generating', 'MXN');
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014717', '00000000-0000-4000-8000-0000000c4717', 'owner', 'draft-2026-11', repeat('0', 64));
--- MESITA-5134: Cashback needs a charging Stripe account (the extended guard).
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000014717', 'acct_test_4717', false, true);
-insert into public.place_payment_settings (place_id, loyalty_cards)
-values ('00000000-0000-4000-8000-000000014717', true);
+-- MESITA-5145: Cashback is off in the MVP (the guard refuses loyalty_cards);
+-- the bill below carries a frozen rate, as a tab accepted before the switch.
 
--- ━━━ Prepay: pay, wait 3 hours, receive it all ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ Prepay, a caller passing one 3-hour time: both lines land then ━━━━━━━━
+-- (MESITA-5145's paid-now split is prepay_only.test.sql.)
 
 insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
                                      voucher, bonus_cents, application_fee_cents, stripe_checkout_session_id)
@@ -73,7 +73,7 @@ values ('00000000-0000-4000-8000-0000000e4717', '00000000-0000-4000-8000-0000000
         '00000000-0000-4000-8000-000000014717', 10000, 'mxn', 'open', 'acct_test_4717',
         null, 0, 0, 'cs_test_4717b');
 do $$ begin
-  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000e4717', 'pi_test_4717b', now() - interval '1 minute');
+  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000e4717', 'pi_test_4717b', now() - interval '1 minute', now() - interval '1 minute');
 end $$;
 
 select is(
@@ -104,10 +104,10 @@ select is(
 -- ━━━ Pay: cashback 1 hour after the bill, cash and card only ━━━━━━━━━━━━━━━━
 
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, card_bill_cents, cash_bill_cents)
+                             origin, paid_at, card_bill_cents, cash_bill_cents, cashback_bps)
 values ('00000000-0000-4000-8000-0000000f4717', '00000000-0000-4000-8000-000000014717',
         '00000000-0000-4000-8000-0000000b4717', repeat('d', 64), 'mxn', now() + interval '1 day', 'paid', 30000, 0,
-        'waiter', now(), 10000, 0);
+        'waiter', now(), 10000, 0, 500);
 
 select is(
   (select available_at from public.wallet_entries where tab_id = '00000000-0000-4000-8000-0000000f4717' and kind = 'cashback'),

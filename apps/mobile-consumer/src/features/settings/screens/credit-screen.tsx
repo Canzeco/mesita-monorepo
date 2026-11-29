@@ -10,6 +10,8 @@ import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
+import { bonusLandsWords } from "@/generated/shared/lib/offers";
+
 import { getCredit, type Credit } from "../credit";
 import { readyIn } from "../gift";
 
@@ -76,10 +78,15 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
       <Text role="caption" tone="muted">{credit.when}</Text>
       {credit.note ? <Text role="small" tone="muted">{credit.note}</Text> : null}
       {step ? (
+        // PAID NOW, BONUS IN 3 HOURS (MESITA-5145): "$1,000 ready now.
+        // +$150 lands at 18:40.", the bonus time in the place's timezone.
         <Panel title="Bonus">
-          <Line label="Pay" value={step.pay} />
-          <Line label="Wait 3 hours" value={step.waiting ? "Now" : "Done"} sub={step.ready && Date.parse(step.ready) > now ? `in ${readyIn(step.ready, now)}` : null} />
-          <Line label="Get Bonus" value={step.bonus} />
+          <Line label="Ready now" value={step.pay} />
+          <Line
+            label={bonusLandsWords(step.bonusCents, step.currency, step.ready, { timeZone: step.timeZone, now: new Date(now) })}
+            value=""
+            sub={step.ready && Date.parse(step.ready) > now ? `in ${readyIn(step.ready, now)}` : null}
+          />
         </Panel>
       ) : null}
       {credit.bought ? (

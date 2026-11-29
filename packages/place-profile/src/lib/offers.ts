@@ -5,6 +5,7 @@
 import type { RewardsSection } from "../rewards-section";
 import { PREVIEW_ORDER, type MoneyVoucherKey } from "../money-state";
 import type { VoucherCatalogLine } from "../place-detail";
+import { moneyLabel } from "./money";
 
 /** One offer on the moving button (MESITA-3467). */
 export type OfferSlide = {
@@ -99,30 +100,6 @@ export function prepayPreviewPct(o: OfferInput | null | undefined): number {
   return k && o ? voucherPct(o, k) : 0;
 }
 
-/** THE RANGE (Pato, 2026-11-27, MESITA-5093: "mention the ranges because we
- *  have welcome and returning"): the lowest and highest line that is on, in
- *  whole percent. Welcome and Returning only; the VIP lines are retired
- *  (MESITA-5072). A row with only cashback_pct reads one rate. ONE RATE
- *  SINCE MESITA-5124 (Welcome is a voucher, its cashback line 0): the two
- *  ends meet, so every slide reads "5% Back"; the range stays for an older
- *  server. */
-function cashbackRange(o: OfferInput): [number, number] | null {
-  const c = o.cashback;
-  const lines = c
-    ? [c.welcome_bps / 100, c.returning_bps / 100]
-    : o.welcome_pct !== undefined || o.returning_pct !== undefined
-      ? [o.welcome_pct ?? 0, o.returning_pct ?? 0]
-      : o.cashback_pct != null ? [o.cashback_pct] : [];
-  const on = lines.filter((n) => n > 0);
-  return on.length ? [Math.min(...on), Math.max(...on)] : null;
-}
-
-/** "5% to 10%", or "10%" when the two ends meet; `plus` adds the bonus's "+". */
-function rangeWords([lo, hi]: [number, number], plus = false): string {
-  const p = plus ? "+" : "";
-  return lo === hi ? `${p}${hi}%` : `${p}${lo}% to ${p}${hi}%`;
-}
-
 // THE WORDS ARE PATO'S (MESITA-3475, MESITA-3791: "ONLY SHOW THE HIGHEST
 // STANDARD VOUCHER"). Pay reads "5% Back" with no "+" (MESITA-3871).
 // EVERY OFFER IS GREEN (MESITA-4181, Pato: "I WANT ALL OFFERS GREEN … JUST
@@ -160,15 +137,17 @@ const GREEN = "bg-[#00D66F] text-neutral-950";
 // PREPAY PURPLE, PAY GREEN, ALWAYS (Pato, 2026-11-24, MESITA-4840: "all prepay
 // buttons must be purple like stripe (since prepayments are done via stripe)
 // and all pay buttons must be green"; discount or cashback, it doesn't matter).
-const PURPLE = "bg-[#635BFF] text-white";
+// PREPAY AND PAY BILL BOTH GREEN (Pato, 2026-11-28, MESITA-5145: "green
+// buttons and clear labels"): the purple went; the words tell them apart.
 export const VOUCHER_TONE: Record<MoneyVoucherKey, string> = {
-  voucher_welcome: PURPLE,
-  voucher_200: PURPLE,
-  voucher_1000: PURPLE,
-  voucher_5000: PURPLE,
-  voucher_vip: PURPLE,
+  voucher_welcome: GREEN,
+  voucher_200: GREEN,
+  voucher_1000: GREEN,
+  voucher_5000: GREEN,
+  voucher_vip: GREEN,
 };
-/** Every cashback line, Pay's green (MESITA-4840; blue under MESITA-4777). */
+/** Pay Bill's green, the same as Prepay's (MESITA-5145). Cashback is off in
+ *  the MVP; old receipts still read this for their cashback line. */
 export const CASHBACK_TONE = GREEN;
 // THE WORDS (Pato, 2026-11-17, MESITA-4219): Classic, the best standard
 // voucher, leads; every pill reads "+N% Bonus" on every screen (the "+"
@@ -176,13 +155,14 @@ export const CASHBACK_TONE = GREEN;
 // PAY, THEN PREPAY (Pato, 2026-11-22, MESITA-4702: "blue for prepayments
 // and green for cashbacks · Pay (X% Cashback) · Prepay (Up to X% Bonus)"):
 // a green Pay slide where a bill earns cashback, then the blue Prepay slide.
+// CASHBACK OFF IN THE MVP (Pato, 2026-11-28, MESITA-5145: "keep cashback out
+// of the MVP; focus on prepayments"): no Pay slide on any live surface.
 const OFFER_SLIDES: OfferSlide[] = [
-  { key: "cashback", lead: "Pay", pill: "", pillShort: "", short: "Pay", spoken: "Pay", section: "cashback", tone: CASHBACK_TONE },
   // The best standard voucher on sale (offerSlides picks it).
   // "Prepay" on the previews since MESITA-4255 (Pato: "instead of classic use
   // the word prepay. its just clearer"); the Offers page keeps its "Classic
   // Offers" and "Special Offers" panels.
-  { key: "prepay", lead: "Prepay", pill: "", pillShort: "", short: "Prepay", spoken: "Prepay", section: "prepayment", tone: PURPLE },
+  { key: "prepay", lead: "Prepay", pill: "", pillShort: "", short: "Prepay", spoken: "Prepay", section: "prepayment", tone: GREEN },
   // No Welcome voucher slide since MESITA-4698: Welcome is a cashback line.
 ];
 
@@ -213,16 +193,6 @@ export function offerSlides(offers: OfferInput | null | undefined): OfferSlide[]
   const lead = previewVoucherOf(offers);
   const top: [string, number] | null = lead ? [lead, voucherPct(offers, lead)] : null;
   return OFFER_SLIDES.flatMap((s): OfferSlide[] => {
-    if (s.key === "cashback") {
-      const range = cashbackRange(offers);
-      if (!range) return [];
-      // "BACK", NOT "CASHBACK" (Pato, 2026-11-27, MESITA-5092: "don't
-      // mention cashback, mention back. its more honest"). The range of
-      // the lines that are on (MESITA-5093): "5% to 10% Back".
-      const word = "Back";
-      const words = `${rangeWords(range)} ${word}`;
-      return [{ ...s, tone: CASHBACK_TONE, pill: words, pillShort: words, stacked: { top: `Pay ${rangeWords(range)}`, under: word }, spoken: `Pay, ${words.toLowerCase()}` }];
-    }
     if (s.key === "prepay") {
       if (!top || top[1] <= 0) return [];
       // ONE BONUS, NOT A RANGE (MESITA-5134; the range of MESITA-5093 went):
@@ -262,14 +232,7 @@ export function rowOfferSlides(
 ): OfferSlide[] {
   if (!offers) return [];
   const out: OfferSlide[] = [];
-  const c = offers.cashback;
-  const lineBps = c?.line === "welcome" ? c.welcome_bps : c?.line === "returning" ? c.returning_bps : 0;
-  const range = lineBps > 0 ? ([lineBps / 100, lineBps / 100] as [number, number]) : cashbackRange(offers);
-  if (range) {
-    const rate = range[0] === range[1] ? `${range[1]}%` : `${range[0]}–${range[1]}%`;
-    const words = `${rate} Cashback`;
-    out.push({ key: "cashback", lead: "Pay", pill: words, pillShort: words, short: "Pay", spoken: `Pay, ${words.toLowerCase()}`, section: "cashback", tone: CASHBACK_TONE });
-  }
+  // No cashback slide (MESITA-5145): the Offers box shows the Prepay slide only.
   // ONE VOUCHER (MESITA-5134): the preview's (Welcome → Medium → Small →
   // Big). PRICES ARE THE SERVER'S: it shows only with its catalog line,
   // never a price worked out from its key name (voucher_200 sells MX$100,
@@ -286,7 +249,80 @@ export function rowOfferSlides(
   for (const v of vouchers) {
     const lead = `Prepay ${priceWords(v.price, offers.currency)}`;
     const words = `+${v.pct}% Bonus`;
-    out.push({ key: `prepay-${v.key}`, lead, pill: words, pillShort: words, short: "Prepay", spoken: `${lead}, ${words.toLowerCase()}`, section: "prepayment", tone: PURPLE, bonus: v.pct, voucher: v.key });
+    out.push({ key: `prepay-${v.key}`, lead, pill: words, pillShort: words, short: "Prepay", spoken: `${lead}, ${words.toLowerCase()}`, section: "prepayment", tone: GREEN, bonus: v.pct, voucher: v.key });
   }
   return out;
+}
+
+// ── PAID NOW, BONUS IN 3 HOURS (Pato, 2026-11-28, MESITA-5145) ─────────────
+// The paid part of a Prepay is credit at once; its bonus lands 3 hours later
+// (the catalog line's bonus_after_sec). Every screen that sells a Prepay says
+// both before the guest pays, and every receipt says when the bonus lands.
+
+/** The bonus wait when a catalog line is older than `bonus_after_sec`. */
+export const BONUS_WAIT_SEC_DEFAULT = 3 * 60 * 60;
+
+/** "in 3 hours", "in 90 minutes", "now". */
+export function bonusWaitWords(sec: number | null | undefined): string {
+  const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
+  if (s === 0) return "now";
+  if (s % 3600 === 0) return `in ${s / 3600} hour${s === 3600 ? "" : "s"}`;
+  const m = Math.round(s / 60);
+  return `in ${m} minute${m === 1 ? "" : "s"}`;
+}
+
+/** The catalog line's bonus wait: `bonus_after_sec`, else 3 hours. */
+export function bonusAfterSec(line: Pick<VoucherCatalogLine, "bonus_after_sec"> | null | undefined): number {
+  return line?.bonus_after_sec ?? BONUS_WAIT_SEC_DEFAULT;
+}
+
+/** "$1,000.00MX to use now · +$150.00MX bonus in 3 hours": every voucher
+ *  surface, before purchase. No bonus: just the use-now part. */
+export function prepaySplitWords(
+  line: Pick<VoucherCatalogLine, "price_cents" | "bonus_cents" | "bonus_after_sec">,
+  currency: string,
+): string {
+  const now = `${moneyLabel(line.price_cents, currency)} to use now`;
+  if (line.bonus_cents <= 0) return now;
+  return `${now} · +${moneyLabel(line.bonus_cents, currency)} bonus ${bonusWaitWords(bonusAfterSec(line))}`;
+}
+
+/** "18:40" in the place's timezone (the device's when unknown). */
+export function placeClock(iso: string, timeZone?: string | null): string {
+  const d = new Date(iso);
+  try {
+    return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, ...(timeZone ? { timeZone } : {}) }).format(d);
+  } catch {
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+}
+
+/** The receipt's bonus words: "+$150.00MX lands at 18:40", or "+$150.00MX
+ *  landed" once its time has passed. `more` adds "· more pending" when other
+ *  bonuses wait too. */
+export function bonusLandsWords(
+  bonusCents: number,
+  currency: string,
+  landsAt: string | null | undefined,
+  opts: { timeZone?: string | null; now?: Date; more?: boolean } = {},
+): string {
+  const amount = `+${moneyLabel(bonusCents, currency)}`;
+  const now = opts.now ?? new Date();
+  const base = !landsAt || new Date(landsAt).getTime() <= now.getTime()
+    ? `${amount} landed`
+    : `${amount} lands at ${placeClock(landsAt, opts.timeZone)}`;
+  return opts.more ? `${base} · more pending` : base;
+}
+
+/** The Prepay receipt: "$1,000.00MX ready now. +$150.00MX lands at 18:40." */
+export function prepayReceiptWords(
+  paidCents: number,
+  bonusCents: number,
+  currency: string,
+  bonusAt: string | null | undefined,
+  opts: { timeZone?: string | null; now?: Date } = {},
+): string {
+  const ready = `${moneyLabel(paidCents, currency)} ready now.`;
+  if (bonusCents <= 0) return ready;
+  return `${ready} ${bonusLandsWords(bonusCents, currency, bonusAt, opts)}.`;
 }

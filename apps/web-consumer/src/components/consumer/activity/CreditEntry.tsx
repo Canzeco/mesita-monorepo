@@ -49,6 +49,7 @@ import { useRouter } from "next/navigation";
 import { BadgeDollarSign, Clock3, Copy, Gift } from "lucide-react";
 import { readyIn, VoucherSteps } from "./VoucherSteps";
 import { clockTime } from "@mesita/place-profile/lib/money";
+import { placeClock } from "@mesita/place-profile/lib/offers";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { EmptyState } from "@/components/shared/EmptyState";
 import type { TicketRowKind } from "./ActivityRow";
@@ -305,27 +306,26 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           dim={e.kind === "reversal" || refund !== undefined}
         />
 
-        {/* THE VOUCHER'S STEPS (Pato, 2026-11-23, MESITA-4717: "1. Pay X
-            2. Wait 3 hours 3. Receive Y (all in one run)"): only when the
+        {/* THE PREPAY'S STEPS (MESITA-4717, MESITA-4747): only when the
             purchase came with a bonus; a refunded one has none to wait for.
-            Four steps (Pay · Credits · Wait · Bonus) were MESITA-4627.
-            MESITA-4747: Pato's titles, "Pay · Wait 3 hours · Get Bonus";
-            the last step shows the bonus itself, green once it lands. */}
+            PAID NOW, BONUS IN 3 HOURS (Pato, 2026-11-28, MESITA-5145): what
+            was paid is "Ready now"; the bonus "lands at 18:40", then
+            "landed". "Pay · Wait 3 hours · Get Bonus" before. */}
         {bought && bonus && !refund ? (
           <VoucherSteps
             steps={[
-              { key: "pay", Icon: BadgeDollarSign, title: "Pay", amount: m(amount), state: "done" },
+              { key: "pay", Icon: BadgeDollarSign, title: "Ready now", amount: m(amount), state: e.pending ? "current" : "done" },
               {
                 key: "wait",
                 Icon: Clock3,
-                title: "Wait 3 hours",
+                title: bonus.pending && bonus.available_at ? `Bonus lands at ${placeClock(bonus.available_at)}` : bonus.pending ? "Bonus in 3 hours" : "Bonus landed",
                 sub: bonus.pending && bonus.available_at ? readyIn(Date.parse(bonus.available_at), now) : null,
                 state: e.pending || bonus.pending ? "current" : "done",
               },
               {
                 key: "receive",
                 Icon: Gift,
-                title: "Get Bonus",
+                title: "Bonus",
                 amount: `+${m(bonus.amount_cents)}`,
                 amountTone: e.pending || bonus.pending ? undefined : "green",
                 state: e.pending || bonus.pending ? undefined : "done",

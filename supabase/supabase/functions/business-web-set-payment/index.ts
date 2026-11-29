@@ -26,10 +26,14 @@
 //   - Accept Stripe Payments (stripe_payments) Off is refused while any offer
 //     is on (409 offers_on: offers need card payments).
 //
-// Body: { place_id: uuid, key: loyalty_cards|voucher_welcome|voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards, enabled: boolean }
+// MESITA-5145, PREPAY-ONLY MVP: Cashback is off at every place and
+// `loyalty_cards` is refused as a key (400 unknown_switch); the SQL guard
+// raises cashback_off: on any attempt to turn it on.
+//
+// Body: { place_id: uuid, key: voucher_welcome|voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
 //   400 { code: unknown_switch | invalid }
-//   409 { code: needs_contract | needs_stripe | offers_on }
+//   409 { code: needs_contract | needs_stripe | offers_on | cashback_off }
 //   500 { code: internal, request_id } (the real error is logged under the id)
 // Every refusal is { ok: false, code, error } with `error` shown as is.
 
@@ -41,7 +45,7 @@ import { isUuid } from "../_shared/place-id.ts";
 import { isOfferSwitchKey, isPaymentKey, needsStripe, readAccount, readContract, readSettings, stripeStateOf } from "../_shared/payments.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
 import { errorMessage } from "../_shared/errors.ts";
-import { anyOfferOn, guardRefusal, NEEDS_STRIPE, offerGate, offerPatch } from "./offers.ts";
+import { anyOfferOn, guardRefusal, NEEDS_STRIPE, offerGate, offerPatch, retiredKey } from "./offers.ts";
 
 const UNKNOWN_SWITCH = { ok: false, code: "unknown_switch", error: "This page changed. Reload it." };
 const OFFERS_ON = { ok: false, code: "offers_on", error: "Turn the offers off first: they need card payments." };
@@ -67,9 +71,10 @@ serveJson("business-web-set-payment", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const { place_id: placeId, key, enabled } = bodyRes.body;
   if (!isUuid(placeId)) return json({ ok: false, code: "invalid", error: "place_id must be a Mesita place id" }, 400);
-  // prepayments is derived from the vouchers and voucher_vip stays off, so
-  // neither is a key any more; a setting that left is unknown_switch too.
-  if (!isPaymentKey(key) || key === "prepayments" || key === "voucher_vip") return json(UNKNOWN_SWITCH, 400);
+  // prepayments is derived from the vouchers, voucher_vip stays off and
+  // Cashback (loyalty_cards) is off in the MVP (MESITA-5145), so none is a
+  // key any more; a setting that left is unknown_switch too.
+  if (!isPaymentKey(key) || retiredKey(key)) return json(UNKNOWN_SWITCH, 400);
   if (typeof enabled !== "boolean") {
     return json({ ok: false, code: "invalid", error: "enabled must be true or false" }, 400);
   }

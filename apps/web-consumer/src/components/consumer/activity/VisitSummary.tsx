@@ -217,7 +217,9 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
       <TicketLine
         key="credit"
         icon={<WalletCards className="h-4 w-4" />}
-        label="Credits"
+        // "Paid with your credits" once paid (MESITA-5145): the tab's credits
+        // applied, whatever the credit's source.
+        label={paid ? "Paid with your credits" : "Credits"}
         sub={`Your credit at ${placeName} · bill only`}
         value={m(tab.credit_cents)}
         state={creditState[0]}

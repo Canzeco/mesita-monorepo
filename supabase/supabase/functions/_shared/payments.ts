@@ -17,7 +17,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { moneyState, type MoneyVoucherKey, previewVoucher } from "./money-state.ts";
 import { readMoneyConfig } from "./money-config.ts";
-import { type CashbackRates, maxCashbackBps, readCashbackRatesMany, voucherBonusFrom } from "./cashback.ts";
+import { type CashbackRates, readCashbackRatesMany, voucherBonusFrom } from "./cashback.ts";
 import { errorMessage } from "./errors.ts";
 import { voucherBonusBps, vouchersUpToPct } from "./money.ts";
 import { chunked, ID_CHUNK } from "./postgrest.ts";
@@ -235,22 +235,18 @@ export type ListRowOffers = {
   voucher_pct: Partial<Record<MoneyVoucherKey, number>>;
 };
 /** A row with nothing on offer. */
-export const NO_LIST_ROW_OFFERS: ListRowOffers = { sell: [], cashback_pct: null, cashback_flat: false, welcome_pct: null, returning_pct: null, returning_vip_pct: null, welcome_vip_pct: null, voucher_pct: {} };
+export const NO_LIST_ROW_OFFERS: ListRowOffers = { sell: [], cashback_pct: 0, cashback_flat: false, welcome_pct: null, returning_pct: null, returning_vip_pct: null, welcome_vip_pct: null, voucher_pct: {} };
 
-/** A place's visit lines as list rows read them (MESITA-4702, MESITA-4766):
- *  each line in whole percent (null = gives nothing), the highest, and
- *  whether all of them are the same rate. No rates (Loyalty Cards Off, or a
- *  failed read) = none. */
-export function cashbackOffer(r: CashbackRates | undefined | null): Pick<ListRowOffers, "cashback_pct" | "cashback_flat" | "welcome_pct" | "returning_pct" | "returning_vip_pct" | "welcome_vip_pct"> {
-  const pct = (bps: number | undefined) => (bps && bps > 0 ? bps / 100 : null);
-  const top = r ? maxCashbackBps(r) : 0;
+/** A place's visit lines as list rows read them (MESITA-4702, MESITA-4766).
+ *  MESITA-5145: Cashback is off in the MVP, so no row offers it: cashback_pct
+ *  is 0 and every line null whatever the rates (the fields stay for older
+ *  app builds; a later cleanup drops them). */
+export function cashbackOffer(_r?: CashbackRates | undefined | null): Pick<ListRowOffers, "cashback_pct" | "cashback_flat" | "welcome_pct" | "returning_pct" | "returning_vip_pct" | "welcome_vip_pct"> {
   return {
-    cashback_pct: top > 0 ? top / 100 : null,
-    cashback_flat: !!r,
-    // Retired (MESITA-5124): Welcome is a voucher, never a cashback line.
+    cashback_pct: 0,
+    cashback_flat: false,
     welcome_pct: null,
-    returning_pct: pct(r?.returning_bps),
-    // Retired (MESITA-5072): no VIP line earns; null keeps older guest apps reading.
+    returning_pct: null,
     returning_vip_pct: null,
     welcome_vip_pct: null,
   };

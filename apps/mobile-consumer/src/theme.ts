@@ -23,12 +23,14 @@ export const colors = {
   vip: "#e9c46a",
   onVip: "#141414",
 
-  prepay: "#635bff",
-  onPrepay: "#ffffff",
-  /** Prepay bonus circles, darker as the percent rises. */
-  bonus60: "#352cb8",
-  bonus20: "#bdb9ff",
-  bonusLow: "#e6e4ff",
+  /** Prepay and Pay Bill are one green (MESITA-5145): the words tell them
+   *  apart, not the colour. The purple went. */
+  prepay: "#00d66f",
+  onPrepay: "#0a0a0a",
+  /** Prepay bonus circles, darker as the percent rises (greens since MESITA-5145). */
+  bonus60: "#008236",
+  bonus20: "#85edb6",
+  bonusLow: "#d3f8e2",
   /** Pay percent boxes, darker as the percent rises. */
   pay10: "#85edb6",
   payLow: "#d3f8e2",

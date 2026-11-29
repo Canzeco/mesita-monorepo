@@ -45,7 +45,7 @@ select ok(
     and not has_table_privilege('authenticated', 'public.wallet_entries', 'INSERT')
     and not has_table_privilege('authenticated', 'public.place_charges', 'SELECT')
     and not has_table_privilege('authenticated', 'public.stripe_connect_events', 'SELECT')
-    and not has_function_privilege('authenticated', 'public.wallet_credit_purchase(uuid, text, timestamptz)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.wallet_credit_purchase(uuid, text, timestamptz, timestamptz)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.wallet_refund_purchase(uuid, integer, text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_refund_payment(uuid, integer, text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_balance(uuid, uuid, text, boolean, timestamptz)', 'EXECUTE')

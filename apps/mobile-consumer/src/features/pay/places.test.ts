@@ -1,4 +1,4 @@
-import { acceptsCredits, cashbackBps, type PayPlace } from "./places";
+import { acceptsCredits, passesShow, type PayPlace } from "./places";
 
 function place(patch: Partial<PayPlace>): PayPlace {
   return {
@@ -10,17 +10,16 @@ function place(patch: Partial<PayPlace>): PayPlace {
   };
 }
 
-test("cashback accepts credits", () => {
-  const p = place({
-    offers_ok: true,
-    credits_ok: false,
-    offers: { sell: [], welcome_pct: 5 },
-  });
-  expect(cashbackBps(p)).toBe(500);
+test("cashback is off: a percent alone no longer accepts credits", () => {
+  const p = place({ offers_ok: true, credits_ok: false, offers: { sell: [], welcome_pct: 5 } });
+  expect(acceptsCredits(p)).toBe(false);
+});
+
+test("a credits flag accepts credits", () => {
+  const p = place({ credits_ok: true, offers_ok: true, offers: { sell: [], welcome_pct: 0 } });
   expect(acceptsCredits(p)).toBe(true);
 });
 
-test("a credits flag accepts credits when the percent is off", () => {
-  const p = place({ credits_ok: true, offers_ok: true, offers: { sell: [], welcome_pct: 0 } });
-  expect(acceptsCredits(p)).toBe(true);
+test("Pay Bill has no cashback filter: every place shows", () => {
+  expect(passesShow(place({}), "pay", "one")).toBe(true);
 });

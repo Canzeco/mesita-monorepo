@@ -1,9 +1,10 @@
 import { OFFER_NUMBERS } from "@/lib/offer-numbers";
 
 // 🦚 Main § 7, Voucher Offers (MESITA-5126): what the app sells. ONE PACKAGE
-// FOR EVERY PLACE (MESITA-5134): the same four vouchers and the same
-// credit-back rate everywhere, read from OFFER_NUMBERS (the twin of the
-// `cashback_defaults` row). Welcome is a guest's first Small at each place.
+// FOR EVERY PLACE (MESITA-5134): the same four vouchers everywhere, read from
+// OFFER_NUMBERS (the twin of the
+// `cashback_defaults` row). No credit back on bills: cashback is off in the
+// MVP (MESITA-5145). Welcome is a guest's first Small at each place.
 // Every reward is credit: there are no discounts and no VIP lines. No Post
 // reward is named while Post is not built. Guest words: credit and bonus.
 const pct = (bps: number) => `${bps / 100}%`;
@@ -40,18 +41,10 @@ const VOUCHERS = [
   },
 ];
 
-const BACK = [
-  {
-    name: "Every bill",
-    who: "The first like every later one, on the part not paid with credit",
-    back: pct(N.cashbackBps),
-  },
-];
-
 const RULES = [
   {
-    title: "Everything lands in 3 hours.",
-    body: "What the guest pays and the bonus land together 3 hours after the voucher sells, nothing before. A meal is shorter than that, so a voucher always pays for a return visit.",
+    title: "Use it now, the bonus in 3 hours.",
+    body: "The guest can use what they paid right away; the bonus lands 3 hours later. A meal is shorter than that, so the bonus always pays for a return visit.",
   },
   {
     title: "All credit behaves the same.",
@@ -77,8 +70,8 @@ function Offers() {
             Pay {mx(1_000)}. Get {mx(credit(1_000, N.mediumBonusBps))}.
           </h2>
           <p className="text-muted-foreground text-base leading-relaxed md:text-lg">
-            Four vouchers, the same at every place on Mesita. What you pay and
-            the bonus land together, 3 hours later.
+            Four vouchers, the same at every place on Mesita. Use what you paid
+            right away; the bonus lands 3 hours later.
           </p>
         </div>
 
@@ -116,51 +109,6 @@ function Offers() {
               ))}
             </tbody>
           </table>
-        </div>
-
-        <div className="flex flex-col gap-4">
-          <h3 className="text-xl font-semibold tracking-tight">
-            Credit back on every bill
-          </h3>
-          <p className="text-muted-foreground max-w-3xl text-[15px] leading-relaxed">
-            Paying a bill also earns credit back, on the part not paid with
-            credit, at every place with offers on. It is paid in credit at that
-            place, never as a discount off the bill.
-          </p>
-          <div className="border-border bg-card shadow-elev overflow-hidden rounded-3xl border">
-            <table className="w-full text-left text-[15px]">
-              <thead>
-                <tr className="text-muted-foreground border-border border-b text-xs font-semibold tracking-wide uppercase">
-                  <th className={TH}>Bill</th>
-                  <th className={`${TH} hidden md:table-cell`}>When</th>
-                  <th className={`${TH} text-right`}>Credit back</th>
-                </tr>
-              </thead>
-              <tbody className="divide-border divide-y">
-                {BACK.map(({ name, who, back }) => (
-                  <tr key={name} className="align-top">
-                    <th scope="row" className={`${TH} font-semibold`}>
-                      {name}
-                      {/* On a phone When sits under the name (MESITA-4992). */}
-                      <span className="text-muted-foreground mt-1 block text-sm font-normal md:hidden">
-                        {who}
-                      </span>
-                    </th>
-                    <td
-                      className={`${TH} text-muted-foreground hidden md:table-cell`}
-                    >
-                      {who}
-                    </td>
-                    <td
-                      className={`${TH} text-primary text-right font-semibold whitespace-nowrap tabular-nums`}
-                    >
-                      {back}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </div>
 
         <ul className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">

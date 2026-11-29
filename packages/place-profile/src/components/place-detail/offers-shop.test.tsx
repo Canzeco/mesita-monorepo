@@ -166,6 +166,22 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     );
   });
 
+  // CASHBACK OFF (MESITA-5145): the Pay Bill tab is one block about paying
+  // with credits above the green Pay Bill bar; nothing says Cashback.
+  it("the Pay Bill tab shows one credits block and no cashback (MESITA-5145)", () => {
+    const onPay = vi.fn();
+    mount({ onPay, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }, { initialTab: "pay" });
+    const tabs = [...document.querySelectorAll("[data-offers-tab]")].map((t) => t.textContent);
+    expect(tabs).toEqual(["Prepay", "Pay Bill"]);
+    const panel = q('[data-offers-panel="pay"]')!;
+    expect(panel.querySelector("[data-pay-bill-block]")!.textContent).toBe(
+      "Pay your bill with your credits: your waiter sends the bill, you tap Pay, and credits go first; the tip is always by card.",
+    );
+    expect(document.body.textContent).not.toMatch(/cashback|% back/i);
+    act(() => q("[data-pay-bill]")!.click());
+    expect(onPay).toHaveBeenCalledTimes(1);
+  });
+
   it("the basket keeps the server's caps and drops what can't be bought", () => {
     expect(basketItems({ voucher_welcome: 2, voucher_200: 9, voucher_1000: 0, voucher_5000: 3, voucher_vip: 1 }, (k) => k !== "voucher_vip")).toEqual([
       { voucher: "voucher_welcome", qty: 1 },
@@ -210,7 +226,9 @@ describe("Welcome and Small (MESITA-5134)", () => {
     const welcome = document.querySelector('[data-voucher="voucher_welcome"]')!;
     expect(welcome.textContent).toContain("First time here · once");
     expect(welcome.textContent).toContain("Pay $100 · Get $150");
-    expect(welcome.textContent).toContain("Ready to spend 3 hours after you buy.");
+    // PAID NOW, BONUS IN 3 HOURS (MESITA-5145).
+    expect(welcome.textContent).toContain("$100.00MX to use now · +$50.00MX bonus in 3 hours");
+    expect(welcome.textContent).not.toContain("Ready to spend 3 hours");
   });
 
   it("shows Small with Welcome used once Welcome is bought", () => {

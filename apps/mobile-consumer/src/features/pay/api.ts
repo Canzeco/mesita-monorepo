@@ -231,3 +231,83 @@ export function getReceipt(id: string, signal?: AbortSignal): Promise<Receipt> {
     testMode: row.test_mode,
   }));
 }
+
+// ── Prepay inside Pay Bill (MESITA-5145) ─────────────────────────────────────
+
+/** The guest's first usable saved card (the only buy method live today). */
+export function firstSavedCard(signal?: AbortSignal): Promise<string | null> {
+  return callEdge(
+    "consumer-web-list-cards",
+    {},
+    z.object({
+      cards: z
+        .array(z.object({ id: z.string(), exp_month: z.number().catch(0), exp_year: z.number().catch(0), in_use: z.boolean().catch(false) }))
+        .catch([]),
+    }),
+    { signal },
+  ).then((answer) => {
+    const live = answer.cards.filter((card) => !(card.exp_month > 0 && card.exp_year > 0 && new Date(card.exp_year, card.exp_month, 0).getTime() < Date.now()));
+    return (live.find((card) => card.in_use) ?? live[0])?.id ?? null;
+  });
+}
+
+export type PrepayStatus = "processing" | "requires_action" | "paid" | "failed" | "expired" | "unknown";
+
+const cardStepSchema = z.object({
+  status: z.string().catch("processing"),
+  payment_intent_id: z.string().catch(""),
+  client_secret: z.string().nullish().catch(null),
+  stripe_account: z.string().nullish().catch(null),
+  publishable_key: z.string().nullish().catch(null),
+});
+export type PrepayCardStep = z.infer<typeof cardStepSchema>;
+
+/** Buys one voucher from the bill's Payment step. The same request id never
+ *  charges twice (consumer-web-buy-voucher). */
+export function buyBillPrepay(args: {
+  placeId: string;
+  requestId: string;
+  cardId: string;
+  voucher: string;
+  priceCents: number;
+  creditCents: number;
+}): Promise<{ purchaseId: string; card: PrepayCardStep }> {
+  return callEdge(
+    "consumer-web-buy-voucher",
+    {
+      place_id: args.placeId,
+      request_id: args.requestId,
+      card_pm_id: args.cardId,
+      items: [{ voucher: args.voucher, qty: 1, expected_cents: { price_cents: args.priceCents, credit_cents: args.creditCents } }],
+      origin: "pay_bill",
+    },
+    z.object({ purchase_id: z.string(), card: cardStepSchema }),
+    { mutation: true },
+  ).then((answer) => ({ purchaseId: answer.purchase_id, card: answer.card }));
+}
+
+/** Where a Prepay stands (consumer-web-get-voucher-purchase, read-only). */
+export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Promise<PrepayStatus> {
+  return callEdge(
+    "consumer-web-get-voucher-purchase",
+    { purchase_id: purchaseId },
+    z.object({ status: z.enum(["processing", "requires_action", "paid", "failed", "expired"]).catch("unknown" as never) }),
+    { signal },
+  ).then((answer) => answer.status as PrepayStatus);
+}
+
+/** Cancels a Prepay still processing; "credited" when it had just gone through. */
+export function cancelPrepay(purchaseId: string): Promise<"cancelled" | "credited"> {
+  return callEdge(
+    "consumer-web-cancel-voucher",
+    { purchase_id: purchaseId },
+    z.object({ result: z.enum(["cancelled", "credited"]) }),
+    { mutation: true },
+  ).then((answer) => answer.result);
+}
+
+/** The bill offer's two events (consumer-web-track-event's allowlist). Never
+ *  blocks the screen. */
+export function trackBillOffer(event: "pay_bill_offer_shown" | "pay_bill_offer_dismissed", payload: { place_id: string; voucher: string; bill_id: string }): void {
+  void callEdge("consumer-web-track-event", { event, payload }, z.object({}).passthrough(), {}).catch(() => undefined);
+}

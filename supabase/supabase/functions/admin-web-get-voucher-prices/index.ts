@@ -33,6 +33,8 @@ serveJson("admin-web-get-voucher-prices", async (req) => {
     kind: VOUCHER_CATALOG[key].kind,
     bonus_bps: voucherBonusBps(key, bonus),
     available_after_sec: VOUCHER_CATALOG[key].available_after_sec,
+    // MESITA-5145: the bonus's own wait (what was paid is spendable at once).
+    bonus_after_sec: VOUCHER_CATALOG[key].bonus_after_sec,
     on_sale: !NOT_YET_SELLABLE[key],
     prices: Object.fromEntries(
       Object.entries(VOUCHER_PRICE_CENTS).map(([cur, table]) => [

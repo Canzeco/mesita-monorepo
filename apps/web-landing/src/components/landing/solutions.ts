@@ -28,7 +28,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
   },
   {
     name: "Visit Discounts",
-    body: `Pay upfront and get more credit than you paid for: Small MX$100 (+${N.smallBonusBps / 100}%), Medium MX$1,000 (+${N.mediumBonusBps / 100}%) and Big MX$10,000 (+${N.bigBonusBps / 100}%), the same at every place. Your first Small at each place is the Welcome voucher, +${N.welcomeBonusBps / 100}%. What you pay and the bonus land together 3 hours later. The credit works only at the place that issued it and never expires. Paying a bill also earns credit back: ${N.cashbackBps / 100}% on the part not paid with credit. Every reward is credit at that place; there are no discounts off the bill.`,
+    body: `Pay upfront and get more credit than you paid for: Small MX$100 (+${N.smallBonusBps / 100}%), Medium MX$1,000 (+${N.mediumBonusBps / 100}%) and Big MX$10,000 (+${N.bigBonusBps / 100}%), the same at every place. Your first Small at each place is the Welcome voucher, +${N.welcomeBonusBps / 100}%. You can use what you paid right away; the bonus lands 3 hours later. The credit works only at the place that issued it and never expires. Every reward is credit at that place; there are no discounts off the bill.`,
   },
   {
     name: "Gift Credits",

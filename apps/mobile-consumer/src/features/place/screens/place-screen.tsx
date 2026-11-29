@@ -73,7 +73,8 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
   // The web's row beat (offer-slides.tsx): each box changes every 2s, Reserve
   // on the even ticks and Offers on the odd, a second apart.
   const time = times.length > 0 ? times[Math.floor(tick / 2) % times.length] : null;
-  const offer = offers.length > 0 ? offers[Math.floor((tick + 1) / 2) % offers.length] : null;
+  // ONE SLIDE (MESITA-5145: cashback off, Prepay only): it holds still.
+  const offer = offers.length > 1 ? offers[Math.floor((tick + 1) / 2) % offers.length] : (offers[0] ?? null);
   const credits = moneyLabel(place.money?.balance?.spendable_cents ?? 0, place.money?.currency || place.currency || DEFAULT_CURRENCY);
   const share = () => void Share.share({ message: `${place.name}\nhttps://mesita.ai/place/${place.id}` });
   const maps = () => {
@@ -149,8 +150,8 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
           word="Offers"
           label={offersOn ? `Offers${offer ? `: ${offer.spoken}` : ""}` : "Offers, off: this place has no offers"}
           onPress={() => (offersOn ? onOffers() : Alert.alert("Offers", "This place has no offers right now."))}
-          chip={offer ? (offer.section === "cashback" ? styles.payChip : styles.prepayChip) : styles.offChip}
-          tone={offer ? (offer.section === "cashback" ? "onPay" : "onPrepay") : "onInkSoft"}
+          chip={offer ? styles.prepayChip : styles.offChip}
+          tone={offer ? "onPrepay" : "onInkSoft"}
           value={offer ? offer.pillShort : offersOn ? "" : "Off"}
         />
       </View>
@@ -306,7 +307,6 @@ const styles = StyleSheet.create({
   chip: { flex: 1, minHeight: 24, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xs, paddingHorizontal: space.xs },
   reserveChip: { backgroundColor: colors.reserve },
   creditsChip: { backgroundColor: colors.paper },
-  payChip: { backgroundColor: colors.pay },
   prepayChip: { backgroundColor: colors.prepay },
   offChip: { backgroundColor: colors.onPhotoFill },
   lead: { flexShrink: 1, textTransform: "uppercase" },
