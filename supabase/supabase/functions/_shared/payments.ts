@@ -17,7 +17,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { moneyState, type MoneyVoucherKey, previewVoucher } from "./money-state.ts";
 import { readMoneyConfig } from "./money-config.ts";
-import { type CashbackRates, readCashbackRatesMany, voucherBonusFrom } from "./cashback.ts";
+import { type CashbackRates, type PreviewOrderKey, readCashbackRatesMany, readPreviewOrder, voucherBonusFrom } from "./cashback.ts";
 import { errorMessage } from "./errors.ts";
 import { voucherBonusBps, vouchersUpToPct } from "./money.ts";
 import { chunked, ID_CHUNK } from "./postgrest.ts";
@@ -233,6 +233,9 @@ export type ListRowOffers = {
   /** MESITA-4764: each voucher sold here and its bonus in whole percent (the
    *  package's since MESITA-5134: Welcome 50, Small 10, Medium 15, Big 50). */
   voucher_pct: Partial<Record<MoneyVoucherKey, number>>;
+  /** MESITA-5158: Admin › Offers' preview order, for the client's
+   *  previewVoucherOf (after Welcome takes Small's place). Absent: fixed. */
+  preview_order?: PreviewOrderKey[];
 };
 /** A row with nothing on offer. */
 export const NO_LIST_ROW_OFFERS: ListRowOffers = { sell: [], cashback_pct: 0, cashback_flat: false, welcome_pct: null, returning_pct: null, returning_vip_pct: null, welcome_vip_pct: null, voucher_pct: {} };
@@ -281,10 +284,12 @@ export async function withVouchersUpTo<T extends { id: string }>(
   // in-mode rule (MESITA-3394); a failed read reads as no Pay, as before.
   // BUYING PAUSED SELLS NOTHING (autoplan eng E3, MESITA-4207): the admin
   // console's kill switch empties every row's offers, as offerFrom does.
-  const [settingsRes, charging, config] = await Promise.all([
+  const [settingsRes, charging, config, previewOrder] = await Promise.all([
     admin.from("place_payment_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
     chargesEnabledByPlace(admin, ids, paymentsLivemode()),
     readMoneyConfig(admin),
+    // Never throws: a failed read is the fixed order (MESITA-5158).
+    readPreviewOrder(admin),
   ]);
   if (settingsRes.error) {
     console.error("[payments] settings_read_failed", JSON.stringify({ code: settingsRes.error.code, message: settingsRes.error.message, places: ids.length }));
@@ -320,7 +325,7 @@ export async function withVouchersUpTo<T extends { id: string }>(
       // place); the place page and the buy door do.
       vouchers_on_sale: !config.buying_paused && money.vouchers_on_sale,
       preview_voucher: config.buying_paused ? null : previewVoucher(sell),
-      offers: { sell, ...cashback, voucher_pct },
+      offers: { sell, ...cashback, voucher_pct, preview_order: previewOrder },
     };
   });
 }

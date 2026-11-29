@@ -66,6 +66,8 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   const sell = Array.isArray(m.sell) ? m.sell.filter(isKey) : [];
   // MESITA-5134: the server's Prepay flag; anything but a boolean is absent.
   const vouchersOnSale = typeof m.vouchers_on_sale === "boolean" ? m.vouchers_on_sale : undefined;
+  // MESITA-5158: the preview order, the known keys only; anything else is absent.
+  const previewOrder = Array.isArray(m.preview_order) ? m.preview_order.filter(isKey) : undefined;
   const unavailable: PlaceMoney["unavailable"] = {};
   const u = (m.unavailable && typeof m.unavailable === "object" ? m.unavailable : {}) as Record<string, unknown>;
   for (const k of VOUCHER_KEYS) if (typeof u[k] === "string") unavailable[k] = u[k] as VoucherReason;
@@ -126,6 +128,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
     currency: typeof m.currency === "string" ? m.currency : "mxn",
     sell,
     ...(vouchersOnSale !== undefined ? { vouchers_on_sale: vouchersOnSale } : {}),
+    ...(previewOrder && previewOrder.length > 0 ? { preview_order: previewOrder } : {}),
     unavailable,
     catalog,
     balance,

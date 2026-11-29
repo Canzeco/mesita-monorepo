@@ -11,7 +11,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(33);
+select plan(36);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5134'), ('00000000-0000-4000-8000-0000000a5134');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5134');
@@ -173,6 +173,23 @@ update public.wallet_purchases set created_at = now() - interval '31 minutes'
  where place_id = '00000000-0000-4000-8000-000000015134';
 select is(public.wallet_place_outstanding('00000000-0000-4000-8000-000000015134', 'MXN', false), 0,
   'a purchase abandoned over 30 minutes no longer counts (the settle cron closes it)');
+
+
+-- ━━━ The Prepay preview's order (MESITA-5158) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+select is(
+  (select preview_order from public.cashback_defaults where id),
+  '{voucher_welcome,voucher_1000,voucher_200,voucher_5000}'::text[],
+  'the preview order defaults to Welcome, Medium, Small, Big');
+
+select lives_ok(
+  $$update public.cashback_defaults set preview_order = '{voucher_5000,voucher_200,voucher_1000,voucher_welcome}' where id$$,
+  'any order of the four vouchers saves');
+
+select throws_ok(
+  $$update public.cashback_defaults set preview_order = '{voucher_welcome,voucher_welcome,voucher_200,voucher_5000}' where id$$,
+  '23514', null,
+  'an order that repeats or misses a voucher is refused');
 
 select * from finish();
 rollback;

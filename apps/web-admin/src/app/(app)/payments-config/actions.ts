@@ -29,12 +29,24 @@ export type VoucherPrices = {
   unsupported: { region: string; why: string }[];
   /** Null when the server couldn't read them. */
   cashback_defaults: CashbackDefaults | null;
+  /** MESITA-5158: the Prepay preview's order; null when the server sent
+   *  none (an older build), so the card stays read-only. */
+  preview_order: string[] | null;
 };
+
+/** The four voucher keys, the preview order's only members (MESITA-5158). */
+const PREVIEW_KEYS = ["voucher_welcome", "voucher_1000", "voucher_200", "voucher_5000"];
+/** A permutation of the four keys, else null. */
+function previewOrderOf(v: unknown): string[] | null {
+  if (!Array.isArray(v) || v.length !== PREVIEW_KEYS.length) return null;
+  if (!v.every((k) => typeof k === "string" && PREVIEW_KEYS.includes(k))) return null;
+  return new Set(v).size === PREVIEW_KEYS.length ? (v as string[]) : null;
+}
 
 export async function getVoucherPrices(): Promise<ActionResult<VoucherPrices>> {
   const r = await efInvoke<VoucherPrices>("admin-web-get-voucher-prices", {});
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, currencies: r.data.currencies ?? [], fee_bps: r.data.fee_bps ?? 0, vouchers: r.data.vouchers ?? [], currency_list: r.data.currency_list ?? [], unsupported: r.data.unsupported ?? [], cashback_defaults: readDefaults(r.data.cashback_defaults) };
+  return { ok: true, currencies: r.data.currencies ?? [], fee_bps: r.data.fee_bps ?? 0, vouchers: r.data.vouchers ?? [], currency_list: r.data.currency_list ?? [], unsupported: r.data.unsupported ?? [], cashback_defaults: readDefaults(r.data.cashback_defaults), preview_order: previewOrderOf(r.data.preview_order) };
 }
 
 /** MESITA-5145: the Pay Bill offer's last 30 days (admin-web-get-bill-offer-stats).
@@ -89,4 +101,18 @@ export async function saveCashbackDefaults(d: CashbackDefaults): Promise<ActionR
   const saved = readDefaults(r.data.cashback_defaults);
   if (!saved) return { ok: false, error: "Saved, but the answer had no package. Reload to see it." };
   return { ok: true, cashback_defaults: saved };
+}
+
+/** MESITA-5158: saves the Prepay preview's order alone (the rates stay as
+ *  saved). The answer must carry the order just sent: an Edge Function from
+ *  before MESITA-5158 ignores the key and answers ok, which would read
+ *  "Saved" with nothing stored. */
+export async function savePreviewOrder(order: string[]): Promise<ActionResult<{ preview_order: string[] }>> {
+  const r = await efInvoke<{ cashback_defaults: { preview_order?: unknown } }>("admin-web-save-cashback-defaults", { preview_order: order });
+  if (!r.ok) return { ok: false, error: r.error };
+  const saved = previewOrderOf(r.data.cashback_defaults?.preview_order);
+  if (!saved || saved.join() !== order.join()) {
+    return { ok: false, error: "Not saved: the server is still updating. Try again in a few minutes." };
+  }
+  return { ok: true, preview_order: saved };
 }

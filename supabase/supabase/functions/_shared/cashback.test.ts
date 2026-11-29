@@ -105,3 +105,53 @@ Deno.test("cashback: one bill earns MX$1,000 at most (MESITA-4831)", () => {
   assertEquals(cashbackCents(rates, "returning", 1_000_010), CASHBACK_CAP_CENTS);
   assertEquals(cashbackCents(rates, "returning", 10_000_000), CASHBACK_CAP_CENTS);
 });
+
+// ── MESITA-5158: the Prepay preview's order ──────────────────────────────
+import {
+  DEFAULT_PREVIEW_ORDER,
+  packageUpsertRow,
+  type PreviewOrderKey,
+  previewOrderFrom,
+  readPreviewOrder,
+  readPreviewOrderInput,
+} from "./cashback.ts";
+
+Deno.test("preview order: a permutation of the four keys saves; anything else is refused (MESITA-5158)", () => {
+  const custom: PreviewOrderKey[] = ["voucher_1000", "voucher_welcome", "voucher_5000", "voucher_200"];
+  assertEquals(readPreviewOrderInput({ preview_order: custom }), { ok: true, order: custom });
+  assertEquals(readPreviewOrderInput({}), { ok: true, order: null });
+  for (const bad of [
+    ["voucher_welcome", "voucher_welcome", "voucher_200", "voucher_5000"],
+    ["voucher_welcome", "voucher_1000", "voucher_200"],
+    ["voucher_welcome", "voucher_1000", "voucher_200", "voucher_vip"],
+    "voucher_welcome",
+    null,
+  ]) {
+    const r = readPreviewOrderInput({ preview_order: bad });
+    assertEquals(r.ok, false, JSON.stringify(bad));
+    if (!r.ok) assertEquals(r.code, "invalid_preview_order");
+  }
+  assertEquals(previewOrderFrom([...DEFAULT_PREVIEW_ORDER]), [...DEFAULT_PREVIEW_ORDER]);
+});
+
+Deno.test("preview order: a rates-only save never writes the order; an order save keeps the sent rates (MESITA-5158)", () => {
+  const rates = { returning_bps: 500, small_bonus_bps: 1000 };
+  const ratesOnly = packageUpsertRow(rates, null, "a@b", "t");
+  assertEquals("preview_order" in ratesOnly, false);
+  assertEquals(ratesOnly.small_bonus_bps, 1000);
+  const withOrder = packageUpsertRow(rates, ["voucher_5000", "voucher_200", "voucher_1000", "voucher_welcome"] as PreviewOrderKey[], "a@b", "t");
+  assertEquals(withOrder.preview_order, ["voucher_5000", "voucher_200", "voucher_1000", "voucher_welcome"]);
+  assertEquals(withOrder.returning_bps, 500);
+});
+
+Deno.test("preview order: a failed or bad read is the fixed order, never a throw (MESITA-5158)", async () => {
+  const client = (result: unknown) =>
+    ({
+      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve(result) }) }) }),
+    }) as unknown as Parameters<typeof readPreviewOrder>[0];
+  assertEquals(await readPreviewOrder(client({ data: null, error: { message: "column does not exist" } })), [...DEFAULT_PREVIEW_ORDER]);
+  assertEquals(await readPreviewOrder(client({ data: { preview_order: ["voucher_200"] }, error: null })), [...DEFAULT_PREVIEW_ORDER]);
+  assertEquals(await readPreviewOrder(client({ data: null, error: null })), [...DEFAULT_PREVIEW_ORDER]);
+  const custom = ["voucher_200", "voucher_welcome", "voucher_1000", "voucher_5000"];
+  assertEquals(await readPreviewOrder(client({ data: { preview_order: custom }, error: null })), custom);
+});

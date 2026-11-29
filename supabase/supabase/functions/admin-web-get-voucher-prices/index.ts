@@ -12,7 +12,7 @@ import { json, serveJson } from "../_shared/http.ts";
 import { requireAdminRequest } from "../_shared/request.ts";
 import { MESITA_FEE_BPS_VOUCHER, UNSUPPORTED_COUNTRIES, VOUCHER_CATALOG, VOUCHER_CURRENCY_LIST, VOUCHER_PRICE_CENTS, VOUCHER_SIZES, voucherBonusBps, voucherBonusCents } from "../_shared/money.ts";
 import { MONEY_VOUCHER_KEYS, NOT_YET_SELLABLE } from "../_shared/money-state.ts";
-import { readCashbackDefaults, voucherBonusFrom } from "../_shared/cashback.ts";
+import { readCashbackDefaults, readPreviewOrder, voucherBonusFrom } from "../_shared/cashback.ts";
 import { errorMessage } from "../_shared/errors.ts";
 
 serveJson("admin-web-get-voucher-prices", async (req) => {
@@ -25,6 +25,8 @@ serveJson("admin-web-get-voucher-prices", async (req) => {
     return null;
   });
   const bonus = voucherBonusFrom(cashback_defaults);
+  // MESITA-5158: the Prepay preview's order (Admin › Offers edits it).
+  const preview_order = await readPreviewOrder(ctx.admin);
   const currencies = Object.keys(VOUCHER_PRICE_CENTS).map((c) => c.toUpperCase());
   const vouchers = MONEY_VOUCHER_KEYS.map((key) => ({
     key,
@@ -52,5 +54,5 @@ serveJson("admin-web-get-voucher-prices", async (req) => {
     big: r.small * VOUCHER_SIZES.voucher_5000.multiplier,
     selling: r.code.toLowerCase() in VOUCHER_PRICE_CENTS,
   }));
-  return json({ ok: true, currencies, fee_bps: MESITA_FEE_BPS_VOUCHER, vouchers, currency_list, unsupported: UNSUPPORTED_COUNTRIES, cashback_defaults });
+  return json({ ok: true, currencies, fee_bps: MESITA_FEE_BPS_VOUCHER, vouchers, currency_list, unsupported: UNSUPPORTED_COUNTRIES, cashback_defaults, preview_order });
 });

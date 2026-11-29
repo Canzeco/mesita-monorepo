@@ -36,7 +36,7 @@ describe("Home card row (MESITA-5145)", () => {
     expect(grid.className).toContain("auto-cols-fr");
     expect(grid.className).toContain("gap-2");
     const cells = [...grid.children];
-    expect(cells.map((c) => c.textContent)).toEqual(["Reserve", "Prepay15%"]);
+    expect(cells.map((c) => c.textContent)).toEqual(["Reserve", "Prepay15% Bonus"]);
     // Reserve red with its calendar; Prepay green, its plus inside the percent box (MESITA-5153).
     expect(cells[0].className).toContain("bg-reserve");
     expect(cells[0].querySelector("svg")).not.toBeNull();
@@ -47,13 +47,13 @@ describe("Home card row (MESITA-5145)", () => {
 
   it("gives either one alone the full row, and draws nothing with neither", () => {
     expect([...(row({ halves: true, reservable: true }).firstElementChild as HTMLElement).children].map((c) => c.textContent)).toEqual(["Reserve"]);
-    expect([...(row({ halves: true, offers: SELLS }).firstElementChild as HTMLElement).children].map((c) => c.textContent)).toEqual(["Prepay15%"]);
+    expect([...(row({ halves: true, offers: SELLS }).firstElementChild as HTMLElement).children].map((c) => c.textContent)).toEqual(["Prepay15% Bonus"]);
     expect(row({ halves: true, offers: { sell: [], cashback_pct: 5 } }).innerHTML).toBe("");
   });
 
   it("reads the viewer's first buyable voucher: a used Welcome is not in sell", () => {
-    expect(cardOfferBoxes({ sell: ["voucher_welcome", "voucher_1000"] })[0]?.words).toBe("Prepay +50%");
-    expect(cardOfferBoxes({ sell: ["voucher_1000", "voucher_200"] })[0]?.words).toBe("Prepay +15%");
+    expect(cardOfferBoxes({ sell: ["voucher_welcome", "voucher_1000"] })[0]?.words).toBe("Prepay +50% Bonus");
+    expect(cardOfferBoxes({ sell: ["voucher_1000", "voucher_200"] })[0]?.words).toBe("Prepay +15% Bonus");
   });
 });
 
@@ -63,7 +63,7 @@ describe("Search map band (MESITA-5145)", () => {
     const grid = host.firstElementChild as HTMLElement;
     expect(grid.getAttribute("data-place-banner")).toBe("premier-reserve-prepay");
     const cells = [...grid.children] as HTMLElement[];
-    expect(cells.map((c) => c.textContent)).toEqual(["Premier", "Reserve", "Prepay15%"]);
+    expect(cells.map((c) => c.textContent)).toEqual(["Premier", "Reserve", "Prepay15% Bonus"]);
     expect(cells[0].className).toContain("bg-[#E9C46A]");
     expect(cells[1].className).toContain("bg-neutral-950");
     expect(cells[2].className).toContain("bg-neutral-950");

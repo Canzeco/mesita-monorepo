@@ -64,6 +64,9 @@ export type PlaceMoney = {
   /** MESITA-4698: the place's cashback lines; null where Loyalty Cards is Off
    *  (no cashback is earned there), absent on older reads. */
   cashback?: PlaceCashback | null;
+  /** MESITA-5158: Admin › Offers' preview order (the four voucher keys);
+   *  absent reads the fixed order (previewVoucherOf). */
+  preview_order?: string[];
 };
 
 /** MESITA-4698: a paid bill's cashback here. Rates in basis points (0 = Off).

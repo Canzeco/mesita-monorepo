@@ -68,7 +68,7 @@ export type WalletBalance = {
   spendable_cents: number;
   /** What this guest can buy here now (MESITA-4262): the vouchers Home's
    *  offer button switches through. Absent before MESITA-4262 reads as none. */
-  offers?: { sell: string[] };
+  offers?: { sell: string[]; /** MESITA-5158: Admin › Offers' preview order. */ preview_order?: string[] | null };
   last_at: string;
   entries: WalletEntry[];
   /** The guest added this card by hand (MESITA-3582). Absent reads as no. */
@@ -512,6 +512,8 @@ export type PayPlace = {
    *  (MESITA-4731). Absent from an older server reads as none. */
   offers?: {
     sell: string[];
+    /** MESITA-5158: Admin › Offers' preview order. */
+    preview_order?: string[] | null;
     cashback_pct?: number | null;
     cashback_flat?: boolean;
     /** MESITA-4748/4766: the three Back lines apart, for the Pay Bill
