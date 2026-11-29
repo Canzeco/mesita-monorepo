@@ -377,17 +377,23 @@ const INFO_BOX = "bg-muted flex h-14 min-w-0 items-center rounded-xl";
  *  subtle detail to suggest that is different from the others"): the only
  *  solid one, a little rounder (16px vs 12px), with a faint ink ring inside.
  *  It sits beside the name, so it pays THIS place. The QR for this place. */
-function PayBox({ name, onPay }: { name: string; onPay: () => void }) {
+function PayBox({ name, onPay, tall = false }: { name: string; onPay: () => void; tall?: boolean }) {
   return (
     <button
       type="button"
       onClick={onPay}
       aria-label={`Pay bill at ${name}`}
-      className={cn(BOX, PAY_FILL.pay, "w-16 shrink-0 rounded-2xl ring-[1.5px] ring-black/15 ring-inset")}
+      className={cn(
+        BOX,
+        PAY_FILL.pay,
+        "shrink-0 rounded-2xl ring-[1.5px] ring-black/15 ring-inset",
+        // Both rows tall and as wide, a square (MESITA-5228).
+        tall ? "h-auto w-28 gap-1 self-stretch" : "w-16",
+      )}
       data-pay-box="pay"
     >
-      <QrCode className="h-5 w-5" strokeWidth={2.25} aria-hidden />
-      <span className="text-xs font-semibold">Pay</span>
+      <QrCode className={tall ? "h-8 w-8" : "h-5 w-5"} strokeWidth={2.25} aria-hidden />
+      <span className={cn("font-semibold", tall ? "text-base" : "text-xs")}>Pay</span>
     </button>
   );
 }
@@ -412,7 +418,6 @@ function PlaceCard({
   const credits = wholeMoney(p.available_cents ?? 0, p.currency);
   const bonuses = placeBonuses(p);
   const sellsAny = bonuses.some((b) => b !== null);
-  const best = Math.max(0, ...bonuses.map((b) => b ?? 0));
   const placeBox = (
     <div className={cn(INFO_BOX, "flex-1 gap-2 pr-2.5 pl-1.5")}>
       <PlacePhoto place={p} className="h-10 w-10" />
@@ -432,29 +437,34 @@ function PlaceCard({
     <article className={CARD} aria-label={name} data-pay-pick-place>
       {door === "pay" ? (
         <>
-          {/* PAY BILL, TWO ROWS (Pato, 2026-11-29, MESITA-5225: "Place /
-              Offers Wallet Pay LIKE THIS"): the place alone, then one Offers
-              summary, the credits and Pay. */}
-          {placeBox}
+          {/* PAY BILL (Pato, 2026-11-29, MESITA-5228: "place place pay /
+              offers wallet pay … pay double height and square … Literally
+              button must just be called offers"): the place over Offers and
+              the credits, Pay one tall box down the right. Two rows with a
+              summary under MESITA-5225. */}
           <div className="flex gap-1.5">
-            {sellsAny ? (
-              <button
-                type="button"
-                onClick={() => onPick(p.place_id, null)}
-                aria-label={`Buy credits at ${name}, up to +${best}% bonus`}
-                className={cn(BOX, PREPAY_BOX, "flex-1")}
-                data-pay-box="offers"
-              >
-                <span className="text-base font-bold tabular-nums">Up to +{best}%</span>
-                <span className="text-xs">Buy credits</span>
-              </button>
-            ) : (
-              <span className={cn(BOX, "bg-muted text-muted-foreground flex-1 text-sm")} data-pay-box="no-offers">
-                No offers
-              </span>
-            )}
-            {creditsBox}
-            <PayBox name={name} onPay={() => onPay(p.place_id)} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              {placeBox}
+              <div className="flex gap-1.5">
+                {sellsAny ? (
+                  <button
+                    type="button"
+                    onClick={() => onPick(p.place_id, null)}
+                    aria-label={`Offers at ${name}`}
+                    className={cn(BOX, PREPAY_BOX, "flex-1 text-base font-semibold")}
+                    data-pay-box="offers"
+                  >
+                    Offers
+                  </button>
+                ) : (
+                  <span className={cn(BOX, "bg-muted text-muted-foreground flex-1 text-sm")} data-pay-box="no-offers">
+                    No offers
+                  </span>
+                )}
+                {creditsBox}
+              </div>
+            </div>
+            <PayBox name={name} onPay={() => onPay(p.place_id)} tall />
           </div>
         </>
       ) : (
