@@ -100,7 +100,7 @@ import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn, errMsg } from "@/lib/utils";
 import { EFError } from "@/lib/api/_invoke";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
-import { useMapFilters, useNearbyPicks } from "@/lib/use-map-filters";
+import { useMapFilters } from "@/lib/use-map-filters";
 import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
 import { readSavedPlacePreviews, useSavedPlaces } from "@/lib/saved-places";
 import { useActiveLocation } from "@/lib/active-location";
@@ -708,25 +708,6 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       void loadAt(location, boxAtSight(lastBoxRef.current, location));
     }
   }, [askCamera, clearPendingReload, loadAt, location, locate]);
-
-  // NEARBY MOVES THE MAP TO WHERE THE GUEST IS (MESITA-4592, MESITA-4847), on
-  // every tap, a repeat too, and loads there again (Pato: "redirect me to me
-  // and load nearby again"); a later fix never moves it again. With no fix it
-  // goes to the chosen location, or asks for one.
-  const nearbyPicks = useNearbyPicks();
-  const nearbyServed = useRef(nearbyPicks);
-  useEffect(() => {
-    if (nearbyServed.current === nearbyPicks) return;
-    nearbyServed.current = nearbyPicks;
-    const here = location ?? chosen;
-    if (!here) {
-      recentreOnGuest();
-      return;
-    }
-    askCamera({ kind: "center", lat: here.lat, lng: here.lng });
-    clearPendingReload();
-    void loadAt(here, boxAtSight(lastBoxRef.current, here));
-  }, [nearbyPicks, location, chosen, recentreOnGuest, askCamera, clearPendingReload, loadAt]);
 
   // End the current Places autocomplete session and mint the next one.
   const resetSearchSession = useCallback(() => {

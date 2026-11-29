@@ -43,9 +43,11 @@ export type Chip = {
 const SPECIAL: readonly ChipKey[] = ["saved", "near", "all"];
 export const isSpecial = (key: ChipKey) => SPECIAL.includes(key);
 
-/** Search's chips: Nearby, Popular, every family; Saved is a member's. */
-export function chipsFor(member: boolean): readonly Chip[] {
-  return CHIPS.filter((c) => member || c.key !== "saved");
+/** Search's chips: All, then every family, Home's row without Saved. No
+ *  Nearby or Popular on the map (Pato, 2026-11-29, MESITA-5199: "its just
+ *  all and then the places"). */
+export function chipsFor(): readonly Chip[] {
+  return homeChips(false);
 }
 
 /** Home's top bar, three equal segments (Pato, MESITA-5176): the lens the

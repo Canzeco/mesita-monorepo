@@ -5,7 +5,7 @@
 // Searchbar | Ask AI / Families Carousel as in the past"):
 //
 //   [ ⌖ │ ⚲ Search places…   │ ✨ AI ]      one 48px bar
-//   [▦ Menu] [⭐ Popular] (○ Coffee) …      32px chips, floating
+//   [▦ Menu] [All] (○ Coffee) …             32px chips, floating
 //
 // AI IS THE BAR'S RIGHT END (Pato, 2026-11-23, MESITA-4799: "put the askai
 // button joined to the searchbar"; a separate pill since MESITA-3009). LOCATE
@@ -15,8 +15,8 @@
 // place has its own sheet (MESITA-2902). Under the bar's row one chip row:
 // THE FILTERS DISC AT THE FAR LEFT (Pato, MESITA-2882: "keep the Filters
 // icon at the super left"), pinned outside the scroll: a white icon-only
-// disc (MESITA-3006; MESITA-2999's worded chip "looks like [bad]"; Menu since MESITA-4466), then Popular, then every
-// family, each with its emoji (Pato, MESITA-3760: "the emojis must exist
+// disc (MESITA-3006; MESITA-2999's worded chip "looks like [bad]"; Menu since MESITA-4466), then All (MESITA-5199;
+// Popular before), then every family, each with its emoji (Pato, MESITA-3760: "the emojis must exist
 // here too"; Home's column has worn them since MESITA-3683).
 // Popular, as on Home (Pato, MESITA-4466: "rename top to popular here and
 // follow rule and filters is menu"; Top since MESITA-2882). MENU, NOT
@@ -47,11 +47,11 @@ import {
   clearMapFamilies,
   selectMapFamily,
   setMapFamilies,
-  setMapSpecial,
   useMapFilters,
 } from "@/lib/use-map-filters";
 import { FamilyFilterSheet } from "./FamilyFilterSheet";
 import { FamilyMark } from "@/lib/family-icons";
+import { EVERY_CHIP, EVERY_LABEL } from "@/components/consumer/home/CatalogRails";
 import { cn } from "@/lib/utils";
 import {
   BAR_ACTION,
@@ -86,8 +86,7 @@ export function SearchHeader({
   children?: ReactNode;
 }) {
   const filters = useMapFilters();
-  const special = filters.special;
-  const everyFamily = special === null && filters.familyKeys.length === 0;
+  const everyFamily = filters.familyKeys.length === 0;
   const filtered = filters.familyKeys.length > 0;
   // Signed out, nothing is saved (MESITA-4325): no Saved chip.
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -151,21 +150,9 @@ export function SearchHeader({
             className="scrollbar-hide flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain py-2 pr-3"
             data-search-chips
           >
-            {/* Menu, Popular, then the families (Pato, MESITA-3198, undoing
-                MESITA-3195): Menu stays pinned, Popular scrolls with them. */}
-            {/* Nearby · Popular (MESITA-4592). */}
-            {/* NO SAVED ON SEARCH (Pato, 2026-11-23, MESITA-4786: "remove
-                saved from the search mode"): Home keeps its ❤️ Saved. */}
-            <button
-              type="button"
-              onClick={() => setMapSpecial("nearby")}
-              aria-pressed={special === "nearby"}
-              className={cn(CHIP, special === "nearby" ? CHIP_ON : CHIP_OFF)}
-              data-search-chip-nearby
-            >
-              <FamilyMark name="nearby" on={special === "nearby"} size={16} className={CHIP_MARK} />
-              <span>Nearby</span>
-            </button>
+            {/* Menu, All, then the families: Home's row (Pato, 2026-11-29,
+                MESITA-5199: "its just all and then the places there is no
+                nearby and popular"). No Saved since MESITA-4786. */}
             <button
               type="button"
               onClick={clearMapFamilies}
@@ -173,16 +160,16 @@ export function SearchHeader({
               className={cn(CHIP, everyFamily ? CHIP_ON : CHIP_OFF)}
               data-search-chip-top
             >
-              <FamilyMark name="all" on={everyFamily} size={16} className={CHIP_MARK} />
-              <span>Popular</span>
+              <FamilyMark name={EVERY_CHIP} on={everyFamily} size={16} className={CHIP_MARK} />
+              <span>{EVERY_LABEL}</span>
             </button>
             {FILTERABLE_PLACE_FAMILIES.map((family) => {
-              const on = special === null && filters.familyKeys.includes(family.key);
+              const on = filters.familyKeys.includes(family.key);
               return (
                 <button
                   key={family.key}
                   type="button"
-                  // Picking the lit family again goes back to Popular.
+                  // Picking the lit family again goes back to All.
                   onClick={() => selectMapFamily(family.key)}
                   aria-pressed={on}
                   className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}
@@ -210,8 +197,6 @@ export function SearchHeader({
         onClose={() => setSheetOpen(false)}
         applied={filters.familyKeys}
         onApply={setMapFamilies}
-        special={special}
-        onSpecial={setMapSpecial}
       />
       <AskAiModal open={askOpen} onClose={() => setAskOpen(false)} />
     </div>
