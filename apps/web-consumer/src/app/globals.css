@@ -212,6 +212,19 @@
   --fact-distance: oklch(0.546 0.245 262.881);
   --fact-star: oklch(0.828 0.189 84.429);
   --vip: #e9c46a; /* VIP gold, VIP only (MESITA-4877) */
+  /* PREMIER, the paid plans' colour (MESITA-5166, Pato: "upgrade the colors
+     of premier"). One red family around the seal's red (PREMIER_RED in
+     place-profile), never green (Prepay), purple (Pay) or black + gold (VIP).
+     `premier` is the seal and Max's face; `premier-strong` is Pro's Buy
+     (white 5.2:1); `premier-deep` is Max's Buy (white 9.8:1), so Max reads a
+     step above Pro; `premier-soft` is Pro's face and the status band, with
+     `premier-soft-foreground` words on it (6.9:1). */
+  --premier: #f4212e;
+  --premier-foreground: #ffffff;
+  --premier-strong: #d7141f;
+  --premier-deep: #8a0b13;
+  --premier-soft: #fdecee;
+  --premier-soft-foreground: #a50d17;
   /* The $$ on a card (MESITA-2673): green-700, ~5:1 on white at 14px. */
   --fact-price: oklch(0.527 0.154 150.069);
   /* The discount (MESITA-3249, Pato: "make it more suave, more light, less
@@ -271,6 +284,12 @@
   --color-fact-distance: var(--fact-distance);
   --color-fact-star: var(--fact-star);
   --color-vip: var(--vip);
+  --color-premier: var(--premier);
+  --color-premier-foreground: var(--premier-foreground);
+  --color-premier-strong: var(--premier-strong);
+  --color-premier-deep: var(--premier-deep);
+  --color-premier-soft: var(--premier-soft);
+  --color-premier-soft-foreground: var(--premier-soft-foreground);
   --color-fact-price: var(--fact-price);
   --color-border: var(--border);
   --color-input: var(--input);

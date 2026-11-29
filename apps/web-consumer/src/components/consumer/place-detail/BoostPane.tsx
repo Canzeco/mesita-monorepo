@@ -48,6 +48,13 @@ import { cn, errMsg } from "@/lib/utils";
 // left with the plan's level as a badge (grey rocket for Free, the red Premier
 // rosette on red for Pro and Max), the name, the perk line, and the price in
 // bold, since the price is what a guest decides on; the button at the right.
+//
+// PREMIER COLOURS (Pato, MESITA-5166: "upgrade the colors of premier"): the
+// page read grey and Pro and Max looked the same. The paid rows wear the
+// `premier` tokens (globals.css), a step apart: Pro is the red seal on a
+// soft red face with a red Buy; Max is a white seal on a solid red face with
+// a deep red Buy. The status band is the soft red. A plan that can't be
+// bought keeps the grey button, so "not now" never looks like a red action.
 
 /** A Premier level as visibility, in words a guest gets at once (Pato,
  *  MESITA-3906: "Free: organic visibility, Pro: High visibility boost, Max: Max
@@ -67,6 +74,12 @@ const FACE_CLASS =
   "relative flex h-14 w-14 shrink-0 items-center justify-center rounded-lg";
 /** One width for Buy and Now, so the column reads as one edge. */
 const SLOT_CLASS = "w-[76px] shrink-0";
+
+/** Each paid plan's Buy, by rank: Pro red, Max deep red (MESITA-5166). */
+const BUY_CLASS: Record<number, string> = {
+  1: "bg-premier-strong text-premier-foreground",
+  2: "bg-premier-deep text-premier-foreground",
+};
 
 /** What a guest should know before paying: the money, nothing else (Pato,
  *  MESITA-3915: "delete the it doesn't guarantee more views"). */
@@ -134,7 +147,14 @@ export function BoostPane({
         )}
         {startError ? <p className={cn(ERROR_BOX_CLASS, "text-sm")}>{startError}</p> : null}
         {messages.map((line) => (
-          <p key={line} className={cn(INFO_BOX_CLASS, "text-foreground text-sm")}>
+          <p
+            key={line}
+            className={cn(
+              INFO_BOX_CLASS,
+              "bg-premier-soft text-premier-soft-foreground flex items-center gap-2 text-sm",
+            )}
+          >
+            <PremierRosette className="h-4 w-4" decorative />
             {line}
           </p>
         ))}
@@ -190,7 +210,7 @@ export function BoostPane({
                   PRIMARY_BUTTON_CLASS,
                   SLOT_CLASS,
                   "h-11",
-                  off && "bg-muted text-muted-foreground",
+                  off ? "bg-muted text-muted-foreground" : BUY_CLASS[t.rank],
                 )}
               >
                 {starting === t.rank ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : "Buy"}
@@ -207,19 +227,31 @@ export function BoostPane({
   );
 }
 
-/** A plan's face: the Premier rosette on red for a paid plan, a grey rocket
- *  for Free. Decorative: the row's text says the level. */
+/** A plan's face: a grey rocket for Free, the red seal on soft red for Pro,
+ *  a white seal on solid red for Max (MESITA-5166). Decorative: the row's
+ *  text says the level. */
 function PlanFace({ rank }: { rank: number }) {
-  const premier = rank > 0;
   return (
     <span
-      className={cn(FACE_CLASS, premier ? "bg-red-100" : "bg-muted text-muted-foreground")}
+      className={cn(
+        FACE_CLASS,
+        rank === 0 && "bg-muted text-muted-foreground",
+        rank === 1 && "bg-premier-soft",
+        rank >= 2 && "bg-premier text-premier-foreground",
+      )}
       aria-hidden
     >
-      {premier ? (
-        <PremierRosette className="h-7 w-7" />
-      ) : (
+      {rank === 0 ? (
         <Rocket className="h-6 w-6" strokeWidth={1.75} />
+      ) : rank === 1 ? (
+        <PremierRosette className="h-7 w-7" decorative />
+      ) : (
+        <PremierRosette
+          className="h-7 w-7"
+          fill="currentColor"
+          check="var(--premier)"
+          decorative
+        />
       )}
     </span>
   );
