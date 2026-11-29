@@ -226,9 +226,9 @@ function fakePlaces(script: Array<CreatePlaceOutcome | Error> = []) {
         enrichment: { photoCount: 0, enrichmentTriggered: false, enrichmentError: null },
       };
     },
-    async placeSlug(id) {
-      for (const p of catalog.values()) if (p.id === id) return p.slug;
-      return null;
+    placeSlug(id) {
+      for (const p of catalog.values()) if (p.id === id) return Promise.resolve(p.slug);
+      return Promise.resolve(null);
     },
   };
   return { places, catalog, creates: () => creates };
