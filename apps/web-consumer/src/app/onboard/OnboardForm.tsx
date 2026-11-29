@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
-import { apiUpdateConsumerProfile } from "@/lib/api/profile";
+import { apiSetInstagram, apiUpdateConsumerProfile } from "@/lib/api/profile";
+import { InstagramHandleField } from "@/components/consumer/me/InstagramHandleField";
+import { Switch } from "@/components/consumer/me/settings-rows";
+import { normalizeInstagramHandle } from "@/lib/instagram-handle";
 import { cn, errMsg, MIN_SIGNUP_AGE } from "@/lib/utils";
 import {
   birthYearOldEnough,
@@ -42,8 +45,14 @@ import {
 // returning half-finished profile prefills what is already stored; one
 // Continue writes whatever is still missing (usually all three at once).
 //
-// NO INSTAGRAM (Pato, 2026-11-24, MESITA-4863): it only unlocks VIP, from a
-// place's locked VIP offer.
+// INSTAGRAM, ITS OWN SECTION, BACK FOR SOCIAL (Pato, 2026-11-29, MESITA-5222:
+// "When new users signs, ask for instagram … Is great for social discovery";
+// MESITA-4863 had removed it): after the profile saves, the same screen asks
+// for an optional username, with Skip and a "Show my Instagram in Social"
+// switch, ON by default for an adult (they just typed it to be found). On, the
+// guest is Public + Instagram: photo, first name and @handle in Social. The
+// handle is saved Unverified and nothing is looked up; the DM proof stays in
+// Me › Instagram.
 //
 // PRESERVED FROM EARLIER VERSIONS, all still load-bearing: the FormData-over-
 // state read of the name (autofill populates the input without firing
@@ -94,7 +103,11 @@ export function OnboardForm({
   const [sex, setSex] = useState<ConsumerSex | "">(() =>
     isConsumerSex(initial?.sex) ? initial.sex : "",
   );
+  const [instagram, setInstagram] = useState("");
   const [loading, setLoading] = useState(false);
+  const [show, setShow] = useState(true);
+  // The profile is saved: the Instagram section shows.
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const yearField = ONBOARD_FIELDS.find((f) => f.key === "birth_year");
@@ -162,10 +175,91 @@ export function OnboardForm({
         setLoading(false);
         return;
       }
-      router.push(safeNextPath(next) ?? CONSUMER_ROUTES.home);
-      router.refresh();
+      setLoading(false);
+      setSaved(true);
     })();
   };
+
+  function finish() {
+    router.push(safeNextPath(next) ?? CONSUMER_ROUTES.home);
+    router.refresh();
+  }
+
+  const handle = normalizeInstagramHandle(instagram);
+  // Surely an adult by the year alone, the server's own line (social-level):
+  // a younger guest's profile is always private, so there is no choice.
+  const adult = birthYear !== null && new Date().getUTCFullYear() - birthYear >= 19;
+
+  function saveInstagram(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!handle || loading) return;
+    setError(null);
+    setLoading(true);
+    apiSetInstagram(getSupabase(), handle, adult && show)
+      .then(finish)
+      .catch((err) => {
+        setError(`${errMsg(err, "Couldn't save your Instagram.")} You can skip and add it later in Me.`);
+        setLoading(false);
+      });
+  }
+
+  if (saved) {
+    return (
+      <form onSubmit={saveInstagram} className="flex flex-1 flex-col" noValidate data-onboard-instagram>
+        <h1 className="text-3xl leading-tight font-semibold tracking-tight">Add your Instagram</h1>
+        <p className="text-muted-foreground mt-2 text-sm">
+          Optional. Guests near you find you in Social by it.
+        </p>
+        <div className="mt-8 flex flex-col gap-4">
+          <InstagramHandleField
+            id="onboard-instagram"
+            value={instagram}
+            onChange={(v) => {
+              setInstagram(v);
+              setError(null);
+            }}
+          />
+          {adult ? (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={show}
+              onClick={() => setShow(!show)}
+              className="border-border bg-card flex w-full items-center gap-3 rounded-xl border p-4 text-left"
+              data-onboard-instagram-show={show ? "on" : "off"}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">Show my Instagram in Social</span>
+                <span className="text-muted-foreground type-label block">
+                  Guests see your photo, first name and a link to your Instagram.
+                </span>
+              </span>
+              <Switch on={show} />
+            </button>
+          ) : (
+            <p className="text-muted-foreground type-label">
+              Profiles of guests under 18 are always private, so your Instagram won&apos;t show.
+            </p>
+          )}
+        </div>
+        {error && <p className={cn(ERROR_BOX_CLASS, "mt-5")}>{error}</p>}
+        <div className="mt-auto flex flex-col gap-2 pt-8">
+          <button type="submit" disabled={loading || !handle} className={PRIMARY_BUTTON_CLASS}>
+            {loading ? <Spinner size="sm" className="border-white/40 border-t-white" /> : "Continue"}
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={finish}
+            className="text-muted-foreground hover:text-foreground min-h-11 text-sm font-semibold transition disabled:opacity-60"
+            data-onboard-instagram-skip
+          >
+            Skip
+          </button>
+        </div>
+      </form>
+    );
+  }
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col">

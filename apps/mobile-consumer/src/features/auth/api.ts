@@ -32,7 +32,7 @@ export const consumerSchema = z
       lastName: c.last_name ?? null,
       fullName: c.full_name ?? null,
       avatarUrl: c.avatar_url ?? null,
-      socialLevel: c.social_level === "private" || c.social_level === "public" ? c.social_level : null,
+      socialLevel: c.social_level === "private" || c.social_level === "public" || c.social_level === "instagram" ? c.social_level : null,
       socialLock: c.social_lock === "minor" || c.social_lock === "no_birth_year" ? c.social_lock : null,
       sex: c.sex ?? null,
       birthYear: c.birth_year ?? null,

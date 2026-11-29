@@ -100,6 +100,7 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
             <Text role="label" style={styles.link}>{item.placeName}</Text>
           </Text>
           <View style={styles.quiet}>
+            {item.handle ? <Text role="caption" tone="muted" numberOfLines={1} style={styles.handle}>@{item.handle} ·</Text> : null}
             <Icon strokeWidth={2.25} name="clock" size={12} color={colors.muted} />
             <Text role="caption" tone="muted">{ago(item.at)}</Text>
             {item.distanceKm != null ? <Text role="caption" tone="muted">· {km(item.distanceKm)}</Text> : null}
@@ -215,6 +216,7 @@ export function Switch({ onPlaces, social }: { onPlaces: () => void; social: boo
 }
 
 const styles = StyleSheet.create({
+  handle: { flexShrink: 1 },
   page: { flex: 1, backgroundColor: colors.paper },
   fill: { flex: 1 },
   pad: { padding: space.lg, gap: space.sm },

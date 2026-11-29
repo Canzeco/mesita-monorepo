@@ -8,7 +8,7 @@ export type Profile = {
   lastName: string | null;
   fullName: string | null;
   avatarUrl: string | null;
-  socialLevel: "private" | "public" | null;
+  socialLevel: "private" | "public" | "instagram" | null;
   socialLock: "minor" | "no_birth_year" | null;
   sex: string | null;
   birthYear: number | null;

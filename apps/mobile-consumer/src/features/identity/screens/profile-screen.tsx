@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Host, Picker } from "@expo/ui";
+import { router } from "expo-router";
 
 import { Button } from "@/components/button";
 import { Field, FieldError } from "@/components/field";
@@ -18,7 +19,8 @@ import { useSaveDetails } from "../queries";
 
 const LEVELS = [
   { level: "private" as const, title: "Private", sub: "Other guests never see you or your activity, and you don't see theirs." },
-  { level: "public" as const, title: "Public", sub: "Your activity shows with your first name, age and sex. You see everyone's activity." },
+  { level: "public" as const, title: "Public", sub: "Your activity shows with your first name, age and sex. No photo, no Instagram." },
+  { level: "instagram" as const, title: "Public + Instagram", sub: "Your photo shows too, and a link to your Instagram. Your Instagram may show your full name." },
 ];
 
 /** First name, last name, sex, and year of birth. The same fields as the web. */
@@ -100,11 +102,13 @@ export function ProfileScreen() {
               accessibilityState={{ checked: profile?.socialLevel === row.level }}
               onPress={() => {
                 setPrivacyOpen(false);
-                if (row.level !== profile?.socialLevel) privacy.mutate(row.level);
+                // No handle yet: add it first, on Me › Instagram (the web's rule).
+                if (row.level === "instagram" && !profile?.instagramHandle) router.push("/me/vip-instagram");
+                else if (row.level !== profile?.socialLevel) privacy.mutate(row.level);
               }}
             >
               <Text role="label">{row.title}</Text>
-              <Text role="small" tone="muted">{row.sub}</Text>
+              <Text role="small" tone="muted">{row.level === "instagram" && !profile?.instagramHandle ? `Add your Instagram first. ${row.sub}` : row.sub}</Text>
             </Pressable>
           ))}
           <Button label="Close" kind="secondary" onPress={() => setPrivacyOpen(false)} />
