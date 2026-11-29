@@ -23,8 +23,6 @@ type Props = {
   showScores?: boolean;
   ad?: boolean;
   rank?: Rank | null;
-  /** The guest's credit here, "$250.00MX" (MESITA-5136); null shows nothing. */
-  balance?: string | null;
 };
 
 /** The web's card buttons: 32 tall, corner 8 (CARD_BUTTON_BOX). */
@@ -39,7 +37,7 @@ const STEP = 8;
  * (MESITA-5024). The whole info box opens the place; Reserve, Save and Share
  * catch their own taps.
  */
-export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, showScores = false, ad = false, rank = null, balance = null }: Props) {
+export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, showScores = false, ad = false, rank = null }: Props) {
   const facts = factsOf(place);
   const prepay = cardOffers(place)[0] ?? null;
   const google = place.googleOnly === true;
@@ -84,39 +82,6 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               <Text style={styles.premierWord}>Premier</Text>
             </View>
             <View style={styles.flex} />
-          </View>
-        ) : null}
-        {/* THE PHOTO'S BOTTOM (Pato, 2026-11-28, MESITA-5153: "make reserve
-            full length and move prepay where credits is"): green Prepay at
-            the bottom, Credits stacked above it, each Reserve's size. */}
-        {balance || prepay ? (
-          <View style={styles.bottomStack} pointerEvents="box-none">
-            {balance ? (
-              <View style={[styles.reserve, styles.balance]} pointerEvents="none" accessibilityLabel={`Credits ${balance}`}>
-                <Icon strokeWidth={2} name="wallet" size={16} color={colors.onInk} />
-                <Text numberOfLines={1} style={[styles.reserveWord, styles.shrink]}>
-                  {`Credits ${balance}`}
-                </Text>
-              </View>
-            ) : null}
-            {prepay ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${prepay.words} at ${place.name}`}
-                onPress={onPrepay ?? onOpen}
-                style={[styles.reserve, styles.prepay, styles.tight]}
-              >
-                {/* The word, 2 pt, then the black box with a plus and N%
-                    (MESITA-5153: "add + icon before bonus"). */}
-                <Text numberOfLines={1} style={[styles.reserveWord, styles.onPrepay]}>
-                  {prepay.word}
-                </Text>
-                <View style={styles.pctBox}>
-                  <Icon strokeWidth={3.5} name="plus" size={10} color={colors.onInk} />
-                  <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}% Bonus`}</Text>
-                </View>
-              </Pressable>
-            ) : null}
           </View>
         ) : null}
       </Pressable>
@@ -174,9 +139,31 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
 
         {/* What you can do, pinned to the box's bottom. RESERVE ALONE, THE
             FULL ROW (Pato, 2026-11-28, MESITA-5153: "make reserve full
-            length"); Prepay is on the photo. No Reserve, no row. Then
+            length"); Prepay over it (MESITA-5164). No Reserve, no row. Then
             Save · Share on one 8 pt grid. */}
         <View style={styles.buttons}>
+          {/* PREPAY OVER RESERVE (Pato, 2026-11-29, MESITA-5164: "on top of
+              reserve put the prepay green button"); no Credits on the card. */}
+          {prepay ? (
+            <View style={styles.actions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${prepay.words} at ${place.name}`}
+                onPress={onPrepay ?? onOpen}
+                style={[styles.reserve, styles.prepay, styles.tight, styles.flex]}
+              >
+                {/* The word, 2 pt, then the black box with a plus and N%
+                    (MESITA-5153: "add + icon before bonus"). */}
+                <Text numberOfLines={1} style={[styles.reserveWord, styles.onPrepay]}>
+                  {prepay.word}
+                </Text>
+                <View style={styles.pctBox}>
+                  <Icon strokeWidth={3.5} name="plus" size={10} color={colors.onInk} />
+                  <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}% Bonus`}</Text>
+                </View>
+              </Pressable>
+            </View>
+          ) : null}
           {reservable ? (
             <View style={styles.actions} testID="reserve-row">
               <Pressable
@@ -262,9 +249,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.vip,
   },
   premierWord: { ...text.sm, fontWeight: weight.semibold, color: colors.onPremier },
-  bottomStack: { position: "absolute", left: STEP, right: STEP, bottom: STEP, gap: STEP },
   // Reserve's box (styles.reserve), black (MESITA-5144).
-  balance: { backgroundColor: colors.percentBox, borderWidth: 1, borderColor: colors.border },
   prepay: { backgroundColor: colors.prepay },
   onPrepay: { color: colors.onPrepay },
   tight: { gap: 2 },
