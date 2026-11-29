@@ -15,7 +15,7 @@ export function statusOf(row: Reservation, nowMs: number): string {
   if (row.state === "booking") return "Booking…";
   if (row.state === "confirmed") return "Confirmed";
   if (row.state === "cancelled") return "Cancelled";
-  if (row.state === "declined" || row.state === "failed") return "Not booked";
+  if (row.state === "declined" || row.state === "failed") return "Not confirmed";
   if (row.state === "created") return "Created";
   return row.state ? row.state[0].toUpperCase() + row.state.slice(1) : "Reservation";
 }

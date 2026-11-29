@@ -22,7 +22,7 @@
 // (GiftFaces); a receiver's credit still on hold reads "Taken · ready in
 // 1 hr" (lib/gift-ticket.ts).
 
-import { Gift, Undo2 } from "lucide-react";
+import { ChevronRight, Gift, Undo2 } from "lucide-react";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { money, type GiftPerson, type GiftTicket } from "@/lib/api/wallet";
@@ -139,6 +139,14 @@ function whoLine(g: GiftTicket): string {
   return g.recipient && g.status === "claimed" ? `To ${g.recipient.name}` : "Sent";
 }
 
+/** On a place's own card the title says it is a gift (MESITA-5215): "Gift to
+ *  Ana", "Gift from Ana", "Gift sent"; "Waiting for a friend" says itself. */
+function giftTitle(g: GiftTicket, who: string): string {
+  if (g.status === "open" && g.sender.you) return who;
+  if (who === "Sent") return "Gift sent";
+  return `Gift ${who.charAt(0).toLowerCase()}${who.slice(1)}`;
+}
+
 const MARK = "bg-muted text-foreground flex h-12 w-12 items-center justify-center rounded-full object-cover";
 
 /** The row's one 48px mark: the place under the person's badge, or on the
@@ -219,7 +227,7 @@ export function GiftTicketRow({
         {/* Lines wrap and the row grows; nothing truncates (MESITA-4343). */}
         <span className="min-w-0 flex-1">
           <span className={cn("block text-base font-semibold break-words", back && "text-muted-foreground")}>
-            {showPlace ? place : who}
+            {showPlace ? place : giftTitle(g, who)}
           </span>
           <span className="text-muted-foreground mt-1 block text-sm break-words tabular-nums">
             {facts.filter(Boolean).join(" · ")}
@@ -243,6 +251,8 @@ export function GiftTicketRow({
             <span className={cn("text-sm font-semibold", GIFT_TONE[state.tone])}>{state.label}</span>
           )}
         </div>
+        {/* The arrow every ticket row wears (MESITA-5215). */}
+        <ChevronRight className="text-muted-foreground/60 h-4 w-4 shrink-0 self-center" aria-hidden />
       </div>
     </li>
   );

@@ -73,6 +73,7 @@ import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useCachedQuery } from "@/lib/use-cached-query";
 import {
   join,
+  SCOPED_TITLE,
   visitRows,
   walletRows,
   type ListType,
@@ -125,11 +126,11 @@ function reservationRows(rows: EFReservationRow[], nowMs: number): Row[] {
       place: item.placeName,
       photo: item.placePhoto,
       status: { label, tone },
-      big: item.when,
-      line: join(
-        `${item.partySize} ${item.partySize === 1 ? "person" : "people"}`,
-        item.referenceCode && `#${item.referenceCode}`,
-      ),
+      // ONE LINE OF FACTS (MESITA-5215, Pato 2026-11-29: "a bit better design
+      // here too. more modular"): when and how many, under the place; the
+      // reference number lives on the reservation's own page.
+      big: "",
+      line: join(item.when, `${item.partySize} ${item.partySize === 1 ? "person" : "people"}`),
       dim: passed || item.state === "cancelled" || item.state === "failed",
       href: reservationPath(row.id),
     };
@@ -682,6 +683,7 @@ export function TicketsBoard({
           retry={retry}
           note={note}
           edge={edge}
+          scoped={!!placeId}
           more={
             kind === "visits" && moreVisits
               ? { busy: fetchingOlder, fetch: fetchOlder }
@@ -701,6 +703,7 @@ function TicketList({
   retry,
   note,
   edge = false,
+  scoped = false,
   more = null,
   empty,
 }: {
@@ -713,6 +716,9 @@ function TicketList({
   /** Full width under a pinned strip (Me › Tickets, MESITA-4595): the
    *  words and buttons keep the page's 20px, the rows run edge to edge. */
   edge?: boolean;
+  /** One place's Loyalty Card (MESITA-5215): rows lead with what they are,
+   *  not the place every row shares. */
+  scoped?: boolean;
   /** Older rows the server still holds (Visits): Load more fetches them. */
   more?: { busy: boolean; fetch: () => void } | null;
   /** Words for an empty list other than the type's own (Reservations'
@@ -776,7 +782,9 @@ function TicketList({
                     : r
                   : // A ticket ends its line with how long ago it happened
                     // (MESITA-4000), in place of the day heading it sat under.
-                    { ...r, when: r.at }
+                    scoped && r.kind
+                    ? { ...r, when: r.at, scoped: true, title: SCOPED_TITLE[r.kind] }
+                    : { ...r, when: r.at }
               }
             />
           ))}

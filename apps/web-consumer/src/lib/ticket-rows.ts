@@ -68,6 +68,23 @@ export const KIND_WORD: Record<TicketRowKind, string> = {
   story: "Instagram Story credit",
 };
 
+/** A row's title on ONE place's Loyalty Card (MESITA-5215), where the place's
+ *  name stands on Me › Tickets: what the row is, in one word or two. */
+export const SCOPED_TITLE: Record<TicketRowKind, string> = {
+  visit: "Visit",
+  payment: "Payment",
+  voucher: "Voucher",
+  bonus: "Bonus",
+  gift_in: "Gift received",
+  gift_out: "Gift sent",
+  gift_back: "Gift taken back",
+  gift_link: "Gift link",
+  refund: "Refund",
+  reversal: "Refund",
+  reservation: "Reservation",
+  story: "Instagram Story credit",
+};
+
 export const join = (...parts: Array<string | null | false | undefined>) =>
   parts.filter(Boolean).join(" · ");
 
@@ -265,11 +282,13 @@ export function walletRows(w: Wallet): Row[] {
           upcoming: false,
           place,
           photo,
+          // ONE GREEN PER ROW (MESITA-5215): the "+$X" that came in is green,
+          // so its state under it is quiet grey; two greens stacked before.
           status: refunded
             ? { label: "Refunded", tone: "grey" }
             : pending
               ? { label: "Pending", tone: "ink" }
-              : { label: "Available", tone: "green" },
+              : { label: "Available", tone: "grey" },
           // STILL LANDING IS BLUE (Pato, 2026-11-21, MESITA-4625).
           landing: pending,
           big: money(e.amount_cents, cur),
@@ -278,6 +297,8 @@ export function walletRows(w: Wallet): Row[] {
             ENTRY_LABEL[e.kind] ?? e.kind,
             bonus && `+${money(bonus.amount_cents, cur)} bonus`,
           ),
+          // On the place's own card the title already says Voucher.
+          sub: join(bonus && `+${money(bonus.amount_cents, cur)} bonus`),
           href: creditEntryPath(b.place_id, e),
         });
         return;
@@ -327,11 +348,12 @@ export function walletRows(w: Wallet): Row[] {
         photo,
         status: e.pending
           ? { label: "Pending", tone: "ink" }
-          : { label: "Available", tone: "green" },
+          : { label: "Available", tone: "grey" },
         landing: e.pending,
         big: money(e.amount_cents, cur),
         money: true,
         line: "Bonus",
+        sub: "",
         href: creditEntryPath(b.place_id, e),
       });
     }

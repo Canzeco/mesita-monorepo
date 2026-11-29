@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Instagram } from "@/components/shared/instagram-icon";
+import { cn } from "@/lib/utils";
 import type { TicketRowKind } from "./ActivityRow";
 
 const ICON: Record<TicketRowKind, LucideIcon> = {
@@ -34,6 +35,28 @@ const ICON: Record<TicketRowKind, LucideIcon> = {
   // A paid Instagram story credit from before Stories left (MESITA-4766).
   story: Instagram,
 };
+
+/** THE KIND MARK (MESITA-5215, Pato 2026-11-29: "better design those ugly ass
+ *  tickets"): on one place's Loyalty Card every row is that place, so a row
+ *  leads with what it is: the kind's icon in a 48px soft disc, where the
+ *  place's photo stood. */
+export function KindMark({ kind, dim = false }: { kind: TicketRowKind; dim?: boolean }) {
+  const Icon = ICON[kind];
+  return (
+    <span
+      aria-hidden
+      // Grey, never a colour (Pato rejects colour icons on Me): the money's
+      // sign and colour say in or out, the mark only says what.
+      className={cn(
+        "bg-muted flex h-12 w-12 shrink-0 items-center justify-center rounded-full",
+        dim ? "text-muted-foreground" : "text-foreground",
+      )}
+      data-kind-mark={kind}
+    >
+      <Icon className="h-5 w-5" strokeWidth={2} />
+    </span>
+  );
+}
 
 /** The kind's icon in an 18px white disc, for the bottom-right corner of a
  *  `relative` photo box. */
