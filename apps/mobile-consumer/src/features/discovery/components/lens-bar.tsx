@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 import { Text } from "@/components/text";
 import { colors, radius } from "@/theme";
 
@@ -37,10 +38,21 @@ export function LensBar({ chosen, onSelect }: Props) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: "row", gap: 4, paddingHorizontal: 8, paddingTop: 8, backgroundColor: colors.paper },
+  // 1 : 1 : 1.5 (Pato, 2026-11-29, MESITA-5216, the web's): the header's 56,
+  // the boxes the location box's 40, a hairline under; the families 84.
+  bar: {
+    height: HEADER_HEIGHT,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    backgroundColor: colors.paper,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+  },
   segment: {
     flex: 1,
-    height: 36,
+    height: HEADER_CONTROL,
     flexDirection: "row",
     gap: 6,
     paddingHorizontal: 8,

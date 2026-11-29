@@ -767,7 +767,10 @@ export function CatalogRails() {
   const lensBar = (
     <nav
       aria-label="Feeds"
-      className="bg-card border-border flex shrink-0 gap-2 border-b px-2 py-2"
+      // 1 : 1 : 1.5 (Pato, 2026-11-29, MESITA-5216: "make both header and
+      // sections same height, and then categories 1.5"): this band is the
+      // header's 56px, its boxes the location box's 40; the families 84.
+      className="bg-card border-border flex h-14 shrink-0 items-center gap-2 border-b px-2"
       data-home-lenses
     >
       {LENSES.map((l) => {
@@ -779,7 +782,7 @@ export function CatalogRails() {
             onClick={() => selectLens(l.key)}
             aria-pressed={on}
             className={cn(
-              "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold transition active:scale-[0.98]",
+              "flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold transition active:scale-[0.98]",
               // WHITE, LIKE THE CATEGORY CIRCLES (Pato, 2026-11-29, MESITA-5177:
               // "must have white background same as the categories boxes"):
               // card fill and the hairline ring; the chosen one ink. MENU'S
@@ -803,7 +806,7 @@ export function CatalogRails() {
     // dirty"): MESITA-4415's "Categories" eyebrow is gone; the circles say it.
     // WHITE AGAIN (Pato, MESITA-4439: "make background white again of the
     // carousel"): MESITA-4436's grey band is undone.
-    <div className="bg-card border-border flex shrink-0 items-start border-b pt-2.5 pb-1.5" data-places-strip>
+    <div className="bg-card border-border flex h-21 shrink-0 items-center border-b" data-places-strip>
       {/* THE MENU STAYS PUT (Pato, MESITA-4423: "menu must be fixed"): its
           tile sits outside the scroller, pinned at the left, so it is always one tap away while the categories slide
           under nothing. It was the row's first tile (MESITA-4410). */}

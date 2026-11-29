@@ -91,10 +91,11 @@ export function FamilyStrip({ chips, chosen, onSelect, onMenu, menuOpen = false,
 }
 
 const styles = StyleSheet.create({
+  // 84 high, 1.5 headers (MESITA-5216), the circles and names centred.
   strip: {
+    height: 84,
     flexDirection: "row",
-    paddingTop: 10,
-    paddingBottom: 6,
+    alignItems: "center",
     backgroundColor: colors.paper,
     borderBottomWidth: 1,
     borderColor: colors.border,
