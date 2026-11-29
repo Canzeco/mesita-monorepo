@@ -23,6 +23,8 @@ export type GuestBill = {
   waiter_ready?: boolean;
   /** What the waiter said they took, even if the bill changed since. */
   took_cents?: number | null;
+  /** MESITA-5230: the side that left mid-handshake, so the bill ended. */
+  left_by?: "guest" | "waiter" | null;
   place: { id: string; name: string | null; photo_url: string | null };
   quote: {
     credit_cents: number;

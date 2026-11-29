@@ -22,7 +22,9 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { MAX_PAYMENT_INPUT_CENTS } from "./money.ts";
 import { isUuid } from "./place-id.ts";
 import { isProofToken, mintProofToken, payCodeUrl } from "./proof.ts";
-import { type AttemptRow, readAttemptById } from "./guest-attempt.ts";
+import { type AttemptRow, endAttempt, readAttemptById } from "./guest-attempt.ts";
+import { callTabRpc } from "./tab.ts";
+import { readWalletPlaces } from "./wallet.ts";
 import { staffDeviceHash } from "./staff.ts";
 import { checkWaiterToken, readWaiter, WAITER_TOKEN_MAX, waiterOfToken } from "./waiter-code.ts";
 
@@ -64,10 +66,12 @@ export type BillRow = {
   received_version: number | null;
   /** What they said they took with it; outlives a change (MESITA-4889). */
   took_cents: number | null;
+  /** MESITA-5230: the side that went silent mid-handshake, so it ended. */
+  left_by: "guest" | "waiter" | null;
 };
 
 const BILL_COLUMNS =
-  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, attempt_id, expires_at, updated_at, received_version, took_cents";
+  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, attempt_id, expires_at, updated_at, received_version, took_cents, left_by";
 
 type AttemptFacts = Pick<AttemptRow, "status" | "charging_at" | "end_reason" | "expires_at" | "tab_id"> & { ending_at?: string | null };
 
@@ -97,6 +101,7 @@ const view = (b: BillRow, a: AttemptFacts | null, nowMs: number) => ({
   test_mode: !b.livemode,
   waiter_ready: b.status === "sent" && b.received_version === b.version,
   took_cents: b.took_cents,
+  left_by: b.left_by ?? null,
 });
 
 /** The guest's read: every number they accept. Pure. */
@@ -222,6 +227,64 @@ export async function readGuestActiveBill(
     if (s === "open") typing ??= { bill, attempt };
   }
   return typing;
+}
+
+// ── A dropped handshake (MESITA-5230) ───────────────────────────────────────
+// Pato, 2026-11-29: "if someone disconnects during handshake, then terminate
+// ticket, send notification, is okay". Each poll stamps its side; a bill sent
+// or accepted whose other side has been silent this long ends. A hidden page
+// stops polling, so this is also a locked phone: a minute is the slack.
+export const GONE_SECONDS = 60;
+
+/** Stamps `side` on the bill and, when the other side is gone, ends the
+ *  ticket through the doors a tap uses, records who left and tells the guest
+ *  (Me › Notifications). Returns the bill as it now stands. Never throws on
+ *  the ending: a failed end leaves the bill as it was for the next poll. */
+export async function seeBill(admin: SupabaseClient, b: BillRow, side: "guest" | "waiter"): Promise<BillRow> {
+  if (!["open", "sent", "accepted"].includes(b.status)) return b;
+  const r = await callTabRpc(admin, "pay_bill_seen", { p_bill_id: b.id, p_side: side, p_gone_seconds: GONE_SECONDS });
+  const left = r.ok === true && (r.left === "guest" || r.left === "waiter") ? r.left : null;
+  if (!left) return b;
+  try {
+    let ended = false;
+    if (r.status === "sent") {
+      const c = await callTabRpc(admin, "pay_bill_cancel", { p_bill_id: b.id, p_place_id: b.place_id });
+      if (c.ok === true) ended = true;
+      else if (c.code === "accepted" && typeof c.attempt_id === "string") {
+        ended = (await endAttempt(admin, null, c.attempt_id, "cancelled", { placeId: b.place_id, source: `left:${left}` })).ok;
+      }
+    } else if (typeof r.attempt_id === "string") {
+      ended = (await endAttempt(admin, null, r.attempt_id, "cancelled", { placeId: b.place_id, source: `left:${left}` })).ok;
+    }
+    console.log("[pay-bill]", JSON.stringify({ bill_id: b.id, left, ended }));
+    if (!ended) return (await readBill(admin, b.id)) ?? b;
+    const { data: marked } = await admin.from("pay_bills").update({ left_by: left }).eq("id", b.id).is("left_by", null).select("id");
+    if (marked && marked.length > 0) await tellGuest(admin, b, left);
+  } catch (err) {
+    console.error(`[pay-bill] left ${b.id}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  return (await readBill(admin, b.id)) ?? b;
+}
+
+/** The guest's Me › Notifications row for a ticket one side left. Words: a
+ *  failed write is logged, never fails the poll. */
+async function tellGuest(admin: SupabaseClient, b: BillRow, left: "guest" | "waiter") {
+  const places = await readWalletPlaces(admin, [b.place_id]);
+  const place = places.ok ? places.places.get(b.place_id) : undefined;
+  const { error } = await admin.from("consumer_notifications").insert({
+    consumer_id: b.consumer_id,
+    kind: "ticket_ended",
+    payload: {
+      key: b.id,
+      place_id: b.place_id,
+      place_name: place?.name ?? null,
+      place_photo_url: place?.photo ?? null,
+      left,
+      amount_cents: b.bill_cents === null ? null : b.bill_cents + b.tip_cents,
+      currency: b.currency,
+    },
+  });
+  if (error && error.code !== "23505") console.error(`[pay-bill] ticket_ended ${b.id}: ${error.message}`);
 }
 
 const REFUSALS: Record<string, [number, string]> = {

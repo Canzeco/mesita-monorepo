@@ -24,6 +24,8 @@ export type Bill = {
   waiter_ready?: boolean;
   /** What that tap said was taken, even if the bill changed since. */
   took_cents?: number | null;
+  /** MESITA-5230: the side that left mid-handshake, so the bill ended. */
+  left_by?: "guest" | "waiter" | null;
 };
 export type BillRead = { bill: Bill; place: { id: string; name: string | null }; guest_photo: string | null; guest_name?: string | null; guest_age?: number | null; guest_sex?: "female" | "male" | null };
 

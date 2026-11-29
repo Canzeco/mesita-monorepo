@@ -25,9 +25,11 @@ import { UserIcon, XIcon } from "@/app/tab/[token]/icons";
 // waiter never reads the guest's name or balance. Every peso is the server's.
 
 const DONE: BillState[] = ["paid", "cancelled", "expired"];
-/** Every second while it moves, 5 s after 30 s still, 10 s after 3 min. */
+/** 200 ms after each answer while it moves (MESITA-5230, Pato: "every
+ *  200ms"; one call at a time, so the read's own time sets the real pace),
+ *  5 s after 30 s still, 10 s after 3 min. */
 function nextDelay(stillMs: number): number {
-  if (stillMs < 30_000) return 1000;
+  if (stillMs < 30_000) return 200;
   return stillMs < 180_000 ? 5000 : 10_000;
 }
 
@@ -308,7 +310,12 @@ export function BillScreen({ billId }: { billId: string }) {
     return (
       <main className="proof pay-end" data-bill={bill.state}>
         {band}
-        <h1>{bill.state === "expired" ? "This bill expired" : "This bill was cancelled"}</h1>
+        <h1>
+          {bill.state === "expired" ? "This bill expired"
+            : bill.left_by === "guest" ? "The guest left, so this bill ended"
+            : bill.left_by === "waiter" ? "You left this screen, so this bill ended"
+            : "This bill was cancelled"}
+        </h1>
         {/* Cash may already have changed hands: never "nothing was paid". */}
         <p className="proof-line">
           {took !== null && took > 0

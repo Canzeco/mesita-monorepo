@@ -86,21 +86,26 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
     return () => clearTimeout(id);
   }, [read?.code, read?.closed, kept, mint]);
 
+  // The poll restarts only when what it waits on changes, not on every answer.
+  const typingNow = !!read?.typing;
+  const handshake = needsGuest(read?.bill ?? null);
+  const billKey = read?.bill ? `${read.bill.id}:${read.bill.state}:${read.bill.version}:${read.bill.waiterReady}` : "";
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
-    const wait = read?.typing ? 250 : needsGuest(read?.bill ?? null) ? 1000 : 3000;
-    const tick = () => {
-      timer = setTimeout(() => {
+    const since = Date.now();
+    // MESITA-5230: 200 ms after each answer while a bill waits on the
+    // handshake, for 30 s after it last changed, then 1 s; as the web. One
+    // call at a time, so the read's own time sets the real pace.
+    const wait = () => (typingNow ? 250 : handshake ? (Date.now() - since < 30_000 ? 200 : 1000) : 3000);
+    const tick = (ms: number) => {
+      timer = setTimeout(async () => {
         if (stopped) return;
-        if (AppState.currentState === "active") void refresh();
-        tick();
-      }, wait);
+        if (AppState.currentState === "active") await refresh();
+        if (!stopped) tick(wait());
+      }, ms);
     };
-    timer = setTimeout(() => {
-      if (!stopped && AppState.currentState === "active") void refresh();
-      tick();
-    }, 1000);
+    tick(handshake ? 200 : 1000);
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") void refresh();
     });
@@ -109,7 +114,7 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
       if (timer) clearTimeout(timer);
       sub.remove();
     };
-  }, [read?.typing, read?.bill, refresh]);
+  }, [typingNow, handshake, billKey, refresh]);
 
   useEffect(() => {
     if (!needsGuest(read?.bill ?? null)) return;
@@ -323,7 +328,10 @@ function YourCredits({ places }: { places: PayPlace[] }) {
 }
 
 function Over({ bill }: { bill: GuestBill }) {
-  const words = bill.state === "declined" ? "You declined this bill." : bill.state === "expired" ? "Time ran out on this bill." : "This bill was cancelled.";
+  const words = bill.state === "declined" ? "You declined this bill." : bill.state === "expired" ? "Time ran out on this bill."
+    // MESITA-5230: a side that went quiet a minute mid-handshake ended it.
+    : bill.leftBy === "waiter" ? "Your waiter left, so this bill ended." : bill.leftBy === "guest" ? "You left this screen, so this bill ended."
+    : "This bill was cancelled.";
   const took = bill.tookCents;
   const note = bill.state === "declined"
     ? `Your waiter can fix it and send it again. It shows up here.${took !== null && took > 0 ? ` If you paid ${moneyLabel(took, bill.currency)}, ask for it back.` : ""}`

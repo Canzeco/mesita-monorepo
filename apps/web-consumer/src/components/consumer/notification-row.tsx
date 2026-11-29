@@ -20,11 +20,23 @@ export const RESERVATION_KINDS: ReadonlySet<string> = new Set([
 // wallet_notify_ready_credit writes one per guest, place and ready time.
 export const CREDIT_READY_KIND = "credit_ready";
 
+// A pay handshake one side left (MESITA-5230): _shared/pay-bill.ts ends the
+// ticket and writes one per bill.
+export const TICKET_ENDED_KIND = "ticket_ended";
+
+/** A ticket_ended row's line. Nothing was charged: ending it released the credits. */
+export function ticketEndedLabel(payload: unknown): string {
+  return payloadString(payload, "left") === "guest"
+    ? "Your ticket ended because you left before paying. Nothing was charged"
+    : "Your ticket ended because the waiter left before it was paid. Nothing was charged";
+}
+
 // Every kind Me › Notifications renders (NotificationsClient filters on this
 // set); a kind outside it never reaches the list.
 export const NOTIFICATION_KINDS: ReadonlySet<string> = new Set([
   ...RESERVATION_KINDS,
   CREDIT_READY_KIND,
+  TICKET_ENDED_KIND,
 ]);
 
 // `payload` is free-form JSON on the row. The two strings a booking row can
@@ -89,7 +101,9 @@ export function NotificationRow({ n }: { n: ConsumerNotification }) {
   const photo = payloadString(n.payload, "place_photo_url");
   const sentence = credit
     ? `· ${creditReadyLabel(n.payload)}.`
-    : outcomeSentence(payloadString(n.payload, "outcome"));
+    : n.kind === TICKET_ENDED_KIND
+      ? `· ${ticketEndedLabel(n.payload)}.`
+      : outcomeSentence(payloadString(n.payload, "outcome"));
   // A booking row opens its reservation (MESITA-4053, decision 2B: the
   // "Next up" card left Notifications, so "confirmed your table" carries
   // View, as the ready-to-spend rows do).

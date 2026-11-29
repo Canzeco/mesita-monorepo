@@ -70,7 +70,7 @@ Deno.test("a guest lists only their own tabs, in the wallet's money mode", async
   const { client, calls } = stub({ tabs: [tab(1)] });
   await listVisits(client, ME, true, Date.now());
   const tabs = calls.find((c) => c.table === "pay_tabs")!;
-  assertEquals(tabs.filters.filter((f) => f[0] === "eq"), [["eq", "consumer_id", ME], ["eq", "livemode", true]]);
+  assertEquals(tabs.filters.filter((f) => f[0] === "eq"), [["eq", "consumer_id", ME], ["eq", "livemode", true], ["eq", "status", "paid"]]);
   // MESITA-3695: a split table is listed as the guest's own share, never twice.
   assertEquals(tabs.filters.filter((f) => f[0] === "is"), [["is", "split_at", null]]);
 });
@@ -114,34 +114,19 @@ Deno.test("MESITA-3772: a guest's open payment is findable from any device (orig
   assertEquals(res.visits.map((v) => [v.origin, v.verified_at, v.expires_at]), [["guest", null, FUTURE], ["waiter", null, FUTURE]]);
 });
 
-Deno.test("MESITA-4524: a live ticket is the guest's open payment; one ended by the waiter or the clock is Not paid", async () => {
-  const later = new Date(Date.now() + 7_200_000).toISOString();
-  const attempt = (id: string, extra: Record<string, unknown>) => ({
-    id, place_id: PLACE, currency: "mxn", livemode: false, bill_cents: 10000, tip_cents: 0,
-    expires_at: FUTURE, created_at: later, end_reason: null, held_at: later, payment_id: null, ...extra,
-  });
-  const { client, calls } = stub({
-    tabs: [tab(1)],
-    parts: [],
-    attempts: [attempt("att-live", { status: "opening" }), attempt("att-rej", { status: "released", end_reason: "rejected" })],
-  });
+Deno.test("MESITA-5230: only a paid ticket is a visit; an unfinished bill or attempt is never read", async () => {
+  const { client, calls } = stub({ tabs: [tab(1)], parts: [] });
   const res = await listVisits(client, ME, false, Date.now());
   assert(res.ok);
-  assertEquals(res.visits.slice(0, 2).map((v) => [v.tab_id, v.status, v.origin, v.verified_at]), [
-    ["att-live", "paying", "guest", null],
-    ["att-rej", "cancelled", "guest", null],
-  ]);
-  const q = calls.find((c) => c.table === "guest_pay_attempts")!;
-  assert(q.filters.some(([op, , v]) => op === "eq" && v === ME), "only this guest's tickets");
+  assertEquals(calls.find((c) => c.table === "pay_tabs")!.filters.filter((f) => f[0] === "eq" && f[1] === "status"), [["eq", "status", "paid"]]);
+  assertEquals(calls.filter((c) => c.table === "guest_pay_attempts" || c.table === "pay_bills"), []);
 });
 
-Deno.test("MESITA-4595: `before` pages both reads back from that instant", async () => {
+Deno.test("MESITA-4595: `before` pages the visits back from that instant", async () => {
   const at = "2026-11-14T12:00:00.000Z";
   const { client, calls } = stub({ tabs: [tab(1)] });
   await listVisits(client, ME, false, Date.now(), at);
-  for (const table of ["pay_tabs", "guest_pay_attempts"]) {
-    assertEquals(calls.find((c) => c.table === table)!.filters.filter((f) => f[0] === "lt"), [["lt", "created_at", at]], table);
-  }
+  assertEquals(calls.find((c) => c.table === "pay_tabs")!.filters.filter((f) => f[0] === "lt"), [["lt", "created_at", at]]);
   const first = stub({ tabs: [tab(1)] });
   await listVisits(first.client, ME, false, Date.now());
   assertEquals(first.calls.flatMap((c) => c.filters).filter((f) => f[0] === "lt"), []);
