@@ -137,6 +137,26 @@ export function cardOfferBoxes(offers: OfferInput | null | undefined): CardOffer
   return lead && prepay > 0 ? [{ key: "prepay", words: `Prepay +${prepay}%`, word: "Prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }] : [];
 }
 
+/** HOME'S PREPAY ON THE PHOTO (Pato, 2026-11-28, MESITA-5153: "make reserve
+ *  full length and move prepay where credits is"): the green Prepay box at
+ *  the photo's bottom, Reserve's size, Credits stacked above it when the
+ *  guest holds any. A label, not a link, like Credits: the photo is already
+ *  the link to the same place screen, and a link cannot sit inside a link. */
+export function CardPrepayBox({ offers, className }: { offers: OfferInput | null | undefined; className?: string }) {
+  const b = cardOfferBoxes(offers)[0];
+  if (!b) return null;
+  return (
+    <span
+      className={cn(CARD_BUTTON_BOX, BANNER_CELL, "pointer-events-none gap-0.5", b.tone, className)}
+      aria-label={b.words}
+      data-card-offer={b.key}
+    >
+      {b.word}
+      <PercentBox pct={b.pct} />
+    </span>
+  );
+}
+
 /** A list card may show Reserve (MESITA-5021). The switch has to be on and
  *  the row has to carry a phone: with neither, the call cannot be placed, and
  *  a missing flag is not a yes. The Reservations phone stays off this payload;

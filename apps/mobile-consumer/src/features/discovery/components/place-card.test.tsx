@@ -18,19 +18,19 @@ test("the Home Prepay percent skips Welcome once it's used, and there is no Pay 
   expect(cardOffers({ ...PLACE, offers: { sell: [], cashback_pct: 5 } })).toEqual([]);
 });
 
-test("the Home card puts Reserve and Prepay in one row; either alone takes it; neither, no row", async () => {
+test("the Home card gives Reserve the full row and puts Prepay on the photo (MESITA-5153)", async () => {
   const both = await render(<PlaceCard place={{ ...PLACE, reservable: true, offers }} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
   expect(both.getByLabelText("Reserve at Pinto")).toBeTruthy();
   expect(both.getByLabelText("Prepay +50% at Pinto")).toBeTruthy();
-  expect(both.getByTestId("reserve-prepay-row")).toBeTruthy();
+  expect(both.getByTestId("reserve-row")).toBeTruthy();
   expect(both.queryByText(/Pay \d+%|Cashback/)).toBeNull();
 
-  const reserve = await render(<PlaceCard place={{ ...PLACE, reservable: true }} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
-  expect(reserve.getByLabelText("Reserve at Pinto")).toBeTruthy();
-  expect(reserve.queryByText(/Prepay/)).toBeNull();
+  const prepayOnly = await render(<PlaceCard place={{ ...PLACE, offers }} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
+  expect(prepayOnly.getByLabelText("Prepay +50% at Pinto")).toBeTruthy();
+  expect(prepayOnly.queryByTestId("reserve-row")).toBeNull();
 
   const none = await render(<PlaceCard place={PLACE} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
-  expect(none.queryByTestId("reserve-prepay-row")).toBeNull();
+  expect(none.queryByText(/Prepay/)).toBeNull();
 });
 
 test("the Search band shows only Premier, Reserve and Prepay", async () => {
