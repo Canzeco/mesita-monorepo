@@ -94,6 +94,8 @@ function Band({ cells }: { cells: Cell[] }) {
 function Percent({ pct }: { pct: number }) {
   return (
     <View style={styles.pct}>
+      {/* A plus before the bonus (MESITA-5153). */}
+      <Icon strokeWidth={3.5} name="plus" size={10} color={colors.percentBox} />
       <Text numberOfLines={1} style={styles.pctWords}>{`${pct}%`}</Text>
     </View>
   );
@@ -346,7 +348,7 @@ const styles = StyleSheet.create({
   },
   cellInner: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
   // gap-1.5 from word to percent (MESITA-5144).
-  offerInner: { flexDirection: "row", alignItems: "center", gap: 6 },
+  offerInner: { flexDirection: "row", alignItems: "center", gap: 2 },
   measure: { position: "absolute", top: 0, left: 0, opacity: 0, flexDirection: "row" },
   premier: { backgroundColor: colors.vip },
   reserve: { backgroundColor: colors.percentBox },
@@ -355,7 +357,7 @@ const styles = StyleSheet.create({
   cellWords: { ...text.xs, fontWeight: weight.semibold },
   onPremier: { color: colors.onPremier },
   onReserve: { color: colors.onInk },
-  pct: { paddingHorizontal: 3, paddingVertical: 2, borderRadius: radius.base, backgroundColor: colors.paper },
+  pct: { flexDirection: "row", alignItems: "center", gap: 1, paddingHorizontal: 3, paddingVertical: 2, borderRadius: radius.base, backgroundColor: colors.paper },
   pctWords: { ...text.xs, lineHeight: text.xs.fontSize, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.percentBox },
   row: { height: ROW, flexDirection: "row" },
   photo: { height: ROW, overflow: "hidden", backgroundColor: colors.fill },

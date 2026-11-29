@@ -2,7 +2,7 @@
 
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { useState } from "react";
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, Plus } from "lucide-react";
 
 import {
   OfferTrack,
@@ -104,10 +104,17 @@ export function OfferButton({
 
 /** A card offer's percent: a small black box, white type, 3px inside
  *  (MESITA-5128). Home's photo and Search's band draw the same one
- *  (MESITA-5131). */
+ *  (MESITA-5131). A PLUS ICON BEFORE THE BONUS (Pato, 2026-11-28,
+ *  MESITA-5153: "add + icon before bonus, if not enough space, make letter a
+ *  bit smaller and remove space between word prepay and bonus"): the plus
+ *  sits inside the box, 1px before the number; the word is not iconed. */
 function PercentBox({ pct, invert = false }: { pct: number; invert?: boolean }) {
   return (
-    <span className={cn("rounded px-[3px] py-0.5 leading-none tabular-nums", invert ? "bg-white text-neutral-950" : "bg-neutral-950 text-white")}>
+    <span
+      className={cn("inline-flex items-center gap-px rounded px-[3px] py-0.5 leading-none tabular-nums", invert ? "bg-white text-neutral-950" : "bg-neutral-950 text-white")}
+      data-card-percent
+    >
+      <Plus className="h-2.5 w-2.5 shrink-0" strokeWidth={3.5} aria-hidden />
       {pct}%
     </span>
   );
@@ -127,7 +134,27 @@ export function cardOfferBoxes(offers: OfferInput | null | undefined): CardOffer
   if (!offers) return [];
   const lead = previewVoucherOf(offers);
   const prepay = prepayPreviewPct(offers);
-  return lead && prepay > 0 ? [{ key: "prepay", words: `Prepay ${prepay}%`, word: "Prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }] : [];
+  return lead && prepay > 0 ? [{ key: "prepay", words: `Prepay +${prepay}%`, word: "Prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }] : [];
+}
+
+/** HOME'S PREPAY ON THE PHOTO (Pato, 2026-11-28, MESITA-5153: "make reserve
+ *  full length and move prepay where credits is"): the green Prepay box at
+ *  the photo's bottom, Reserve's size, Credits stacked above it when the
+ *  guest holds any. A label, not a link, like Credits: the photo is already
+ *  the link to the same place screen, and a link cannot sit inside a link. */
+export function CardPrepayBox({ offers, className }: { offers: OfferInput | null | undefined; className?: string }) {
+  const b = cardOfferBoxes(offers)[0];
+  if (!b) return null;
+  return (
+    <span
+      className={cn(CARD_BUTTON_BOX, BANNER_CELL, "pointer-events-none gap-0.5", b.tone, className)}
+      aria-label={b.words}
+      data-card-offer={b.key}
+    >
+      {b.word}
+      <PercentBox pct={b.pct} />
+    </span>
+  );
 }
 
 /** A list card may show Reserve (MESITA-5021). The switch has to be on and
@@ -174,7 +201,9 @@ export function listCardReservable(place: {
 // (MESITA-5091). SEARCH'S BAND (MESITA-5145: "only mention Premier, Reserve,
 // Prepay. reserve and prepay must be black in this view"): Premier gold,
 // Reserve and Prepay black (`mono`), no Pay cell. A named exception to
-// "the same mark everywhere".
+// "the same mark everywhere". PREPAY'S PLUS (Pato, 2026-11-28, MESITA-5153:
+// "add + icon before bonus"): a plus icon inside the percent box, the word
+// 2px from the box; Home and Search alike.
 export function PlaceBannerRow({
   name,
   placeId,
@@ -257,7 +286,7 @@ export function PlaceBannerRow({
           onClick={() => {
             if (placeId) trackEvent(getSupabase(), "offer_chip_tap", { place_id: placeId, voucher: b.voucher });
           }}
-          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "gap-1.5", mono ? ink : b.tone, cellClassName)}
+          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "gap-0.5", mono ? ink : b.tone, cellClassName)}
           data-tile-bonus
           data-card-offer={b.key}
         >

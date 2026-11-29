@@ -37,11 +37,12 @@ describe("Home card row (MESITA-5145)", () => {
     expect(grid.className).toContain("gap-2");
     const cells = [...grid.children];
     expect(cells.map((c) => c.textContent)).toEqual(["Reserve", "Prepay15%"]);
-    // Reserve red with its calendar; Prepay green, no icon.
+    // Reserve red with its calendar; Prepay green, its plus inside the percent box (MESITA-5153).
     expect(cells[0].className).toContain("bg-reserve");
     expect(cells[0].querySelector("svg")).not.toBeNull();
     expect(cells[1].className).toContain("bg-[#00D66F]");
-    expect(cells[1].querySelector("svg")).toBeNull();
+    expect(cells[1].querySelector("[data-card-percent] svg")).not.toBeNull();
+    expect(cells[1].querySelectorAll("svg")).toHaveLength(1);
   });
 
   it("gives either one alone the full row, and draws nothing with neither", () => {
@@ -51,8 +52,8 @@ describe("Home card row (MESITA-5145)", () => {
   });
 
   it("reads the viewer's first buyable voucher: a used Welcome is not in sell", () => {
-    expect(cardOfferBoxes({ sell: ["voucher_welcome", "voucher_1000"] })[0]?.words).toBe("Prepay 50%");
-    expect(cardOfferBoxes({ sell: ["voucher_1000", "voucher_200"] })[0]?.words).toBe("Prepay 15%");
+    expect(cardOfferBoxes({ sell: ["voucher_welcome", "voucher_1000"] })[0]?.words).toBe("Prepay +50%");
+    expect(cardOfferBoxes({ sell: ["voucher_1000", "voucher_200"] })[0]?.words).toBe("Prepay +15%");
   });
 });
 

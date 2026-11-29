@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { placeReservePath } from "@/lib/consumer-route-contract";
 import type { LiveTable } from "@/lib/use-live-reservations";
 import { CardActions } from "@/components/consumer/place-card";
-import { PlaceBannerRow, PremierPill, listCardReservable } from "@/components/consumer/offer-button";
+import { CardPrepayBox, PlaceBannerRow, PremierPill, listCardReservable } from "@/components/consumer/offer-button";
 import { ROW_INFO, ROW_PAIR, ROW_PHOTO } from "./place-grid-classes";
 import { PlaceFactsLines } from "./place-facts";
 import { ordinal } from "@/lib/catalog-modes";
@@ -174,6 +174,7 @@ export function PlaceRowCard({
   const placeholder = placePlaceholder(place);
   const google = isGoogleOnlyPlace(place);
   const reservable = !google && listCardReservable(place);
+  const offersOf = google || !place.offers ? null : ({ ...place.offers, vouchers_on_sale: place.vouchers_on_sale } as OfferInput);
 
   const openCard = () => {
     if (ad) notePremierAd(place.id, "tap");
@@ -244,12 +245,13 @@ export function PlaceRowCard({
             </div>
           )}
           {isPremierPlace(place) ? <PremierPill placement="top" /> : null}
-          {/* CREDITS AT THE PHOTO'S BOTTOM (Pato, 2026-11-28, MESITA-5140,
-              kept by MESITA-5145, taste d3): the guest's credit here, one
-              black box Reserve's height. The Prepay and Pay boxes left the
-              photo (MESITA-5145): Prepay sits beside Reserve below. */}
+          {/* THE PHOTO'S BOTTOM (Pato, 2026-11-28, MESITA-5153: "make
+              reserve full length and move prepay where credits is"): green
+              Prepay at the bottom, the guest's Credits here (MESITA-5140)
+              stacked above it, each Reserve's height, 8px apart. */}
           <span className="pointer-events-none absolute right-2 bottom-2 left-2 z-10 flex flex-col gap-2" data-card-bottom>
             {google ? null : <PlaceBalanceBox placeId={place.id} />}
+            {google ? null : <CardPrepayBox offers={offersOf} />}
           </span>
           {showScores ? (
             <ScoreLabel area={place.area} ad={ad} lane={place.lane} rank={rank} />
@@ -286,15 +288,15 @@ export function PlaceRowCard({
             taps between chips through to the name's stretched link (the dead
             spot MESITA-3797 removed); only the chips and Save · Share catch them. */}
         <div className="pointer-events-none relative z-10 mt-auto flex shrink-0 flex-col gap-2">
-          {/* RESERVE · PREPAY IN ONE ROW (Pato, 2026-11-28, MESITA-5145):
-              equal halves 8px apart at Reserve's height; either alone takes
-              the row; with neither the row is absent and Save · Share moves
-              up. Premier is on the photo (MESITA-5059). */}
+          {/* RESERVE ALONE, THE FULL ROW (Pato, 2026-11-28, MESITA-5153:
+              "make reserve full length"); Prepay moved to the photo. Without
+              Reserve the row is absent and Save · Share moves up. Premier is
+              on the photo (MESITA-5059). */}
           <PlaceBannerRow
             name={place.name}
             placeId={place.id}
             halves
-            offers={google || !place.offers ? null : ({ ...place.offers, vouchers_on_sale: place.vouchers_on_sale } as OfferInput)}
+            offers={null}
             hours={place.hours}
             timezone={place.timezone}
             reservable={reservable}
