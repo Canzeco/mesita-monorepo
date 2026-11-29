@@ -40,8 +40,12 @@ export const colors = {
   creditsYes: "#bfdbfe",
   pay: "#00d66f",
   onPay: "#0a0a0a",
-  payBill: "#2563eb",
-  onPayBill: "#ffffff",
+  /** Sky blue with ink type (MESITA-5177: "make pay bill like ceil blue, not
+   *  dark blue"): the Pay Bill tile and the Welcome voucher. #2563EB before. */
+  sky: "#38bdf8",
+  onSky: "#0a0a0a",
+  payBill: "#38bdf8",
+  onPayBill: "#0a0a0a",
   /** Home's photo: the black box Prepay and Pay sit in (MESITA-5125), and
    *  the Premier pill's edge and seal. */
   offerBox: "#141414",
@@ -129,6 +133,17 @@ export const colors = {
   mapLabelOn: "#1a1a1a",
   mapLabelOff: "#3f3f3f",
 } as const;
+
+/** The generated VOUCHER_TONE's web classes as fills: a voucher's colour is
+ *  read from there, never re-typed (Welcome sky, the rest green, MESITA-5177).
+ *  An unknown class falls back to Prepay's green. */
+const TONE_FILL: Record<string, { bg: string; ink: string }> = {
+  "bg-[#00D66F] text-neutral-950": { bg: colors.prepay, ink: colors.onPrepay },
+  "bg-[#38BDF8] text-neutral-950": { bg: colors.sky, ink: colors.onSky },
+};
+export function toneFill(tone: string): { bg: string; ink: string } {
+  return TONE_FILL[tone] ?? { bg: colors.prepay, ink: colors.onPrepay };
+}
 
 /** The web Search basemap: light land, mint parks, roads, fewer names. */
 export const searchMapStyle = [

@@ -34,7 +34,13 @@ export const CHIPS = [
 ] as const;
 
 export type ChipKey = (typeof CHIPS)[number]["key"];
-export type Chip = { key: ChipKey; label: string; picture: number };
+export type Chip = {
+  key: ChipKey;
+  label: string;
+  picture: number;
+  /** A drawn icon in place of the picture: Home's All (MESITA-5177). */
+  icon?: "utensils";
+};
 
 const SPECIAL: readonly ChipKey[] = ["saved", "near", "all"];
 export const isSpecial = (key: ChipKey) => SPECIAL.includes(key);
@@ -47,9 +53,11 @@ export function chipsFor(member: boolean): readonly Chip[] {
 /** Home's top bar, three equal segments (Pato, MESITA-5176): the lens the
  *  family row is read through, or the Social feed. */
 export const LENSES = [
-  { key: "nearby", label: "Nearby" },
-  { key: "popular", label: "Popular" },
-  { key: "social", label: "Social" },
+  // AN ICON BEFORE EACH WORD (Pato, 2026-11-29, MESITA-5177): the pin, the
+  // star and the face the chips wore.
+  { key: "nearby", label: "Nearby", picture: require("../../../assets/families/near.svg") as number },
+  { key: "popular", label: "Popular", picture: require("../../../assets/families/all.svg") as number },
+  { key: "social", label: "Social", picture: require("../../../assets/families/social.svg") as number },
 ] as const;
 export type Lens = (typeof LENSES)[number]["key"];
 export type RankLens = Exclude<Lens, "social">;
@@ -60,7 +68,9 @@ export type RankLens = Exclude<Lens, "social">;
 export function homeChips(member: boolean): readonly Chip[] {
   return CHIPS.flatMap((c): Chip[] => {
     if (c.key === "near" || (c.key === "saved" && !member)) return [];
-    return [c.key === "all" ? { ...c, label: "All" } : c];
+    // All is a plain fork and knife: the ⭐ is Popular's again, on the top
+    // bar (MESITA-5177).
+    return [c.key === "all" ? { ...c, label: "All", icon: "utensils" } : c];
   });
 }
 

@@ -51,7 +51,9 @@ export function payModalPath(t: PayModal): string {
  *  bill button blue, not green"), the app's guest-location blue. */
 export const PAY_FILL: Record<PayModal, string> = {
   prepay: "bg-[#00D66F] text-neutral-950",
-  pay: "bg-[#2563EB] text-white",
+  // CELESTE, NOT DARK BLUE (Pato, 2026-11-29, MESITA-5177: "make pay bill
+  // like ceil blue, not dark blue"): sky blue with ink type; #2563EB before.
+  pay: "bg-[#38BDF8] text-neutral-950",
 };
 /** A tile: half the row, 3:2 (Pato, MESITA-4855: "a bit taller"; 8:5 before). */
 export const PAY_TILE = "flex aspect-[3/2] min-w-0 flex-col items-center justify-center gap-3 rounded-2xl p-1 max-[374px]:gap-2 text-center";

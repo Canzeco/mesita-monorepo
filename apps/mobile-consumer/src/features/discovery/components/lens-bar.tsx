@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
@@ -24,7 +25,8 @@ export function LensBar({ chosen, onSelect }: Props) {
             testID={`lens-${lens.key}`}
             style={({ pressed }) => [styles.segment, on ? styles.on : styles.off, pressed && styles.pressed]}
           >
-            <Text role="label" tone={on ? "onInk" : "ink"} numberOfLines={1}>
+            <Image source={lens.picture} style={styles.picture} contentFit="contain" accessible={false} />
+            <Text role="label" tone={on ? "onInk" : "muted"} numberOfLines={1} style={styles.word}>
               {lens.label}
             </Text>
           </Pressable>
@@ -39,6 +41,9 @@ const styles = StyleSheet.create({
   segment: {
     flex: 1,
     height: 36,
+    flexDirection: "row",
+    gap: 6,
+    paddingHorizontal: 8,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -46,6 +51,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   on: { backgroundColor: colors.ink, borderColor: colors.ink },
-  off: { backgroundColor: colors.fill, borderColor: colors.fill },
+  // White with the hairline ring, like the category circles (Pato,
+  // MESITA-5177: "must have white background same as the categories boxes").
+  off: { backgroundColor: colors.paper, borderColor: colors.border },
+  picture: { width: 18, height: 18 },
+  word: { flexShrink: 1 },
   pressed: { transform: [{ scale: 0.97 }] },
 });

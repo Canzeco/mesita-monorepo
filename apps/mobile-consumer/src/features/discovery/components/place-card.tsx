@@ -49,7 +49,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   const reservable = !google && place.reservable === true;
   const placeholder = placeholderOf(place);
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, map && styles.flex]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Open ${place.name}`}
@@ -178,7 +178,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
                 </Text>
                 <View style={styles.pctBox}>
                   <Icon strokeWidth={3.5} name="plus" size={10} color={colors.onInk} />
-                  <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}% Bonus`}</Text>
+                  <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}%`}</Text>
                 </View>
               </Pressable>
             </View>
@@ -234,7 +234,7 @@ function prepayButton(name: string, prepay: { words: string; word: string; pct: 
       </Text>
       <View style={styles.pctBox}>
         <Icon strokeWidth={3.5} name="plus" size={10} color={colors.onInk} />
-        <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}% Bonus`}</Text>
+        <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}%`}</Text>
       </View>
     </Pressable>
   );

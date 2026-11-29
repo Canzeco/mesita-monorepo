@@ -583,7 +583,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
             >
               {/* Page 0: the Add card, off-screen left while the rail rests on place one. */}
               <View style={[styles.pageBox, { width: page }]}>
-                <AddCard width={card} empty={false} filterLabel={null} onAdd={() => (onAdd ? onAdd(loadAt?.point ?? null) : onSignIn())} />
+                <AddCard fill width={card} empty={false} filterLabel={null} onAdd={() => (onAdd ? onAdd(loadAt?.point ?? null) : onSignIn())} />
               </View>
               {places.map((place) => (
                 <View key={place.id} style={[styles.pageBox, { width: page }, map.isFetching && styles.dimmed]}>
@@ -763,7 +763,8 @@ const styles = StyleSheet.create({
   failed: { alignItems: "center", gap: 8 },
   errorBox: { alignSelf: "stretch", paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.xl, backgroundColor: colors.dangerSoft },
   rail: { position: "absolute", left: 0, right: 0, bottom: RAIL_BOTTOM },
-  railContent: { paddingHorizontal: PAGE_INSET / 2, alignItems: "flex-end" },
+  // The pages stretch to the row's tallest card (the web's items-stretch, MESITA-5177).
+  railContent: { paddingHorizontal: PAGE_INSET / 2, alignItems: "stretch" },
   pages: { flexDirection: "row", paddingLeft: PAGE_INSET / 2, alignItems: "flex-end", overflow: "hidden" },
   pagesCentred: { flexDirection: "row", justifyContent: "center" },
   pageBox: { paddingHorizontal: 3 },

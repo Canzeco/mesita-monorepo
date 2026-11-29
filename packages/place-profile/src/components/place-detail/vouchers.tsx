@@ -7,7 +7,7 @@ import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { cn } from "../../lib/cn";
-import { bonusAfterSec, bonusLandsWords, bonusWaitWords, prepaySplitWords, VOUCHER_TONE, welcomeHidesSmall } from "../../lib/offers";
+import { bonusAfterSec, bonusLandsWords, bonusWaitWords, VOUCHER_TONE, welcomeHidesSmall } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
@@ -171,10 +171,6 @@ function priceValue(line: VoucherCatalogLine | undefined, currency: string): str
  *  says it in numbers (prepaySplitWords). */
 export const READY_LINE = "Use it right away · bonus in 3 hours";
 
-/** "$1,000.00MX to use now · +$150.00MX bonus in 3 hours", or READY_LINE. */
-function splitLine(line: VoucherCatalogLine | undefined, currency: string): string {
-  return line ? prepaySplitWords(line, currency) : READY_LINE;
-}
 /** Under Small once this guest's Welcome here is bought. */
 export const WELCOME_USED = "Welcome used";
 
@@ -392,26 +388,8 @@ export type VoucherOffer = {
  *  Instant / Prepayment Vouchers in MESITA-4198. One "Prepaid Vouchers" group from MESITA-4173,
  *  Special and Bonus Vouchers in MESITA-4154. The host still opens it by
  *  `?rewards=prepayment` or `?rewards=special`. */
-// SPECIAL OFFERS · CLASSIC OFFERS (Pato, 2026-11-22, MESITA-4645: "classic
-// offers and special offers"; "WELCOME AND THEN THE OTHER BONUSES"): Special
-// first, Welcome then VIP; Classic under it, Small, Medium, Big. Replaces
-// MESITA-4640's Regular Offers · VIP Offers. A section with no row to show
-// (the place offers none of it) is not drawn.
-// SPECIAL · CLASSIC (Pato, 2026-11-28, MESITA-5134): Special is Welcome (VIP
-// stays off sale), Classic the three sizes, Small · Medium · Big. One list of
-// four under MESITA-5124 before.
-const GROUPS: { id: "special" | "prepayment"; title: string; keys: ReadonlySet<MoneyVoucherKey> }[] = [
-  {
-    id: "special",
-    title: "Special",
-    keys: new Set(["voucher_welcome", "voucher_vip"]),
-  },
-  {
-    id: "prepayment",
-    title: "Classic",
-    keys: new Set(["voucher_200", "voucher_1000", "voucher_5000"]),
-  },
-];
+// SPECIAL · CLASSIC NOW LIVE IN HOW IT WORKS (MESITA-5177): the page is one
+// list; MESITA-4645 / MESITA-5134's two panels are gone.
 
 /** The vouchers a guest is shown: EVERY ONE, LOCKED OR NOT (Pato,
  *  2026-11-17, MESITA-4220: "DISPLAY VIP EVEN IF BLOCKED"). A voucher not on
@@ -585,7 +563,8 @@ function ReceiptRow({ label, value, green }: { label: string; value: ReactNode; 
 function Stepper({ name, n, max, disabled, onChange }: { name: string; n: number; max: number; disabled: boolean; onChange: (n: number) => void }) {
   const btn =
     // Solid black (Pato, 2026-11-24, MESITA-4923: "make the - and + buttons black").
-    "bg-foreground text-paper flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition hover:opacity-85 disabled:opacity-25";
+    // 36px circles in a 44px tap area (MESITA-5177, D5): 32px before.
+    "bg-foreground text-paper relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition after:absolute after:-inset-1 hover:opacity-85 disabled:opacity-25";
   return (
     <div className="flex shrink-0 items-center gap-0.5" data-offer-stepper>
       <button type="button" aria-label={`Remove one ${name}`} disabled={disabled || n <= 0} onClick={() => onChange(n - 1)} className={btn} data-offer-minus>
@@ -799,7 +778,8 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
   const get = whole(creditValue(line, currency));
   return (
     <HowItWorks tab="prepay" title="How Prepay works" lead="Prepay now and get a bonus to spend here on your next visits.">
-      <Scenes note="Your credit pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.">
+      {/* Special · Classic and the timing, said once (MESITA-5177). */}
+      <Scenes note="Welcome is once per place, your first time here. Small, Medium and Big you can buy as often as you like, one Big per purchase. What you pay is ready at once; the bonus lands 3 hours later. Your credit pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.">
         <Scene
           n={1}
           tint="prepay"
@@ -807,7 +787,6 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
             <>
               <span className="flex h-[5.5rem] w-[5.5rem] flex-col items-center justify-center gap-1 rounded-2xl bg-[#00D66F] text-2xl font-bold text-neutral-950 tabular-nums shadow-sm">
                 <span className="leading-none">{bonusValue(line)}</span>
-                <span className="text-sm leading-none font-semibold">Bonus</span>
               </span>
               <span className="text-foreground flex flex-col text-left">
                 <span className="text-base font-semibold">{p.short}</span>
@@ -920,16 +899,14 @@ function PrepaySection({
           {notice}
         </p>
       ) : null}
-      {GROUPS.map((g) => {
-        const list = products.filter((p) => g.keys.has(p.key));
-        if (list.length === 0) return null;
-        return (
-          <section key={g.id} className={cn(CARD, "shrink-0 overflow-hidden")} aria-label={g.title} data-promos={g.id}>
-            <h3 className={cn(OFFERS_TITLE_CLASS, "border-border border-b px-3 py-2.5")} data-promos-title>
-              {g.title}
-            </h3>
+      {/* ONE PLAIN LIST (Pato, 2026-11-29, MESITA-5177: "don't divide into
+          sections of special and classical, that can go inside how it works.
+          there just make the list of items"): every voucher in one card, in
+          the products' order (Welcome, then Small · Medium · Big). The
+          Special · Classic panels (MESITA-5134) are gone. */}
+      <section className={cn(CARD, "shrink-0 overflow-hidden")} aria-label="Offers" data-promos="all">
             <ul className="divide-border divide-y" data-voucher-catalog>
-              {list.map((p) => {
+              {products.map((p) => {
                 const line = catalog[p.key];
                 const pay = priceValue(line, currency);
                 const get = creditValue(line, currency);
@@ -954,11 +931,10 @@ function PrepaySection({
                       aria-hidden
                       data-offer-bonus
                     >
-                      {/* "+10%" over "Bonus" (MESITA-5133): the badge says
-                          Bonus, the row's name is the size alone. Just "+10%"
-                          under MESITA-4875; "+10%" over "BONUS" in MESITA-4647. */}
-                      <span className="text-lg leading-none font-bold tracking-tight">{bonus}</span>
-                      <span className="mt-1 text-xs leading-none font-semibold">Bonus</span>
+                      {/* THE PERCENT ALONE, BIGGER (Pato, 2026-11-29,
+                          MESITA-5177, D4): the same "+50%" the map card reads.
+                          "+10%" over "Bonus" under MESITA-5133 before. */}
+                      <span className="text-xl leading-none font-bold tracking-tight">{bonus}</span>
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex min-w-0 items-center gap-1">
@@ -969,12 +945,15 @@ function PrepaySection({
                       </span>
                       {/* Welcome's "First time here · once", Big's "One Big per
                           purchase", Small's "Welcome used" (MESITA-5134). */}
-                      {p.key === "voucher_welcome" || p.key === "voucher_5000" ? (
+                      {/* NAME · DEAL · ONE RULE (MESITA-5177, D3): the timing
+                          line ("$X to use now · +$Y bonus in 3 hours") is said
+                          once in How it works; a blocked row's why takes the
+                          rule's place. */}
+                      {blocked ? null : p.key === "voucher_welcome" || p.key === "voucher_5000" ? (
                         <span className="text-muted-foreground text-sm" data-voucher-limit>{p.brief}</span>
                       ) : p.key === "voucher_200" && co.welcomeUsed ? (
                         <span className="text-muted-foreground text-sm" data-voucher-welcome-used>{WELCOME_USED}</span>
                       ) : null}
-                      <span className="text-muted-foreground text-sm" data-voucher-ready>{splitLine(line, currency)}</span>
                       {blocked ? (
                         <span className="text-foreground mt-0.5 flex min-w-0 items-center gap-1 text-sm font-semibold" data-voucher-why>
                           <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
@@ -989,9 +968,7 @@ function PrepaySection({
                 );
               })}
             </ul>
-          </section>
-        );
-      })}
+      </section>
       <PrepayHowItWorks products={products} co={co} />
       {/* THE PAY BAR (MESITA-4647), SHOWN ONCE A VOUCHER IS PICKED (MESITA-4763; always there under (Pato,
           2026-11-22, MESITA-4659; MESITA-4710, d2a): sticky at the bottom,

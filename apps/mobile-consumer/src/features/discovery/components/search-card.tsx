@@ -32,7 +32,7 @@ type Props = {
  *  (MESITA-5094 to MESITA-5145) with the credit chip on the photo. */
 export function SearchCard({ place, width, selected, saved, onOpen, onReserve, onPrepay, onSave, onShare }: Props) {
   return (
-    <View style={[styles.frame, { width }]}>
+    <View style={[styles.frame, styles.fill, { width }]}>
       <PlaceCard
         map
         place={place}
@@ -71,8 +71,11 @@ export function SearchCardSkeleton({ width }: { width: number }) {
   );
 }
 
-/** The rail's first page, and the empty area's only card (the web's AddPlaceButton). */
-export function AddCard({ width, empty, filterLabel, onAdd }: { width: number; empty: boolean; filterLabel: string | null; onAdd: () => void }) {
+/** The rail's first page, and the empty area's only card (the web's AddPlaceButton).
+ *  `fill`: beside place cards it takes their height, not its own (MESITA-5177:
+ *  "all places must be same size. also the add place black box"); alone in an
+ *  empty area it keeps its 13 to 6. */
+export function AddCard({ width, empty, filterLabel, onAdd, fill = false }: { width: number; empty: boolean; filterLabel: string | null; onAdd: () => void; fill?: boolean }) {
   const line =
     empty && filterLabel
       ? `Nothing here for ${filterLabel} yet. Takes under 10 seconds.`
@@ -80,7 +83,7 @@ export function AddCard({ width, empty, filterLabel, onAdd }: { width: number; e
         ? "Nothing here yet. Takes under 10 seconds."
         : "Not on Mesita yet? Takes under 10 seconds.";
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Add a place" onPress={onAdd} style={[styles.add, { width }]} testID="search-add">
+    <Pressable accessibilityRole="button" accessibilityLabel="Add a place" onPress={onAdd} style={[styles.add, fill ? styles.addFill : styles.addOwn, { width }]} testID="search-add">
       {({ pressed }) => (
         <>
           <Text style={styles.addHead}>Add a new place to Mesita</Text>
@@ -97,6 +100,8 @@ export function AddCard({ width, empty, filterLabel, onAdd }: { width: number; e
 
 const styles = StyleSheet.create({
   frame: { borderRadius: radius["2xl"], boxShadow: shadow.elev },
+  // Every card on the rail one height: the page stretches to the tallest (MESITA-5177).
+  fill: { flex: 1 },
   // The pin the rail is on: a 2 pt ink ring over the card.
   ring: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderWidth: 2, borderColor: colors.inkRing, borderRadius: radius["2xl"] },
   skeleton: { flexDirection: "row", overflow: "hidden", backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
@@ -107,7 +112,6 @@ const styles = StyleSheet.create({
   skeletonButton: { flex: 1, height: BUTTON },
   // The Add card: about a card's height, 13 wide to 6 tall (MESITA-5175).
   add: {
-    aspectRatio: 13 / 6,
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
@@ -116,6 +120,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
     boxShadow: shadow.elev,
   },
+  addOwn: { aspectRatio: 13 / 6 },
+  // The web's h-full min-h-0 py-3.
+  addFill: { flex: 1, paddingVertical: 12 },
   addHead: { ...text.base, lineHeight: text.sm.lineHeight, fontWeight: weight.semibold, letterSpacing: text.base.fontSize * tracking.tight, color: colors.paper, textAlign: "center" },
   addLine: { ...text.sm, color: colors.onInkSoft, textAlign: "center" },
   addCta: {
