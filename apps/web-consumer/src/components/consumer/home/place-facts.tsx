@@ -117,7 +117,7 @@ function hoursTail(open: boolean, when: string | null | undefined): string | nul
  * THREE BLACK LINES under the name (Pato, 2026-11-27, MESITA-5041):
  *
  *   $ · Taco Restaurant
- *   ★ 4.4 (3.9K) · ➤ 0.3 km
+ *   ➤ 0.3 km · ★ 4.4 (3.9K)
  *   Open · until 05:00
  *   Closed · Open tomorrow
  *
@@ -146,18 +146,20 @@ export function PlaceFactsLines({ place }: { place: Place }) {
       ) : null}
       {facts.rating || facts.distance ? (
         <p className={line} data-row-stars>
-          {facts.rating ? (
-            <span className="flex shrink-0 items-center gap-0.5">
-              <Star className={cn(icon, "fill-foreground")} aria-hidden />
-              {facts.rating}
-              {facts.reviews ? <span>({facts.reviews})</span> : null}
+          {/* DISTANCE FIRST (Pato, 2026-11-29, MESITA-5164: "put distance
+              before stars"). */}
+          {facts.distance ? (
+            <span className="inline-flex shrink-0 items-center gap-0.5">
+              <Navigation className={cn(icon, "fill-foreground")} aria-hidden />
+              {facts.distance}
             </span>
           ) : null}
           {facts.rating && facts.distance ? <span>·</span> : null}
-          {facts.distance ? (
-            <span className="inline-flex min-w-0 items-center gap-0.5 truncate">
-              <Navigation className={cn(icon, "fill-foreground")} aria-hidden />
-              {facts.distance}
+          {facts.rating ? (
+            <span className="flex min-w-0 items-center gap-0.5 truncate">
+              <Star className={cn(icon, "fill-foreground")} aria-hidden />
+              {facts.rating}
+              {facts.reviews ? <span>({facts.reviews})</span> : null}
             </span>
           ) : null}
         </p>

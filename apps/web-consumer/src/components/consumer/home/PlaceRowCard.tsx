@@ -20,7 +20,6 @@ import { PlaceFactsLines } from "./place-facts";
 import { ordinal } from "@/lib/catalog-modes";
 import { notePremierAd } from "@/lib/premier-ads";
 import { PremierAdBeacon } from "@/components/consumer/PremierAdBeacon";
-import { PlaceBalanceBox } from "@/components/consumer/place-balance";
 
 /** Four significant digits (MESITA-4450: Popularity runs into the tens,
  *  Proximity can sit under 0.01); under 0.0001 in scientific form so a
@@ -245,14 +244,9 @@ export function PlaceRowCard({
             </div>
           )}
           {isPremierPlace(place) ? <PremierPill placement="top" /> : null}
-          {/* THE PHOTO'S BOTTOM (Pato, 2026-11-28, MESITA-5153: "make
-              reserve full length and move prepay where credits is"): green
-              Prepay at the bottom, the guest's Credits here (MESITA-5140)
-              stacked above it, each Reserve's height, 8px apart. */}
-          <span className="pointer-events-none absolute right-2 bottom-2 left-2 z-10 flex flex-col gap-2" data-card-bottom>
-            {google ? null : <PlaceBalanceBox placeId={place.id} />}
-            {google ? null : <CardPrepayBox offers={offersOf} />}
-          </span>
+          {/* THE PHOTO KEEPS PREMIER ONLY (Pato, 2026-11-29, MESITA-5164:
+              "don't display current balance … leave premier on image"): no
+              Credits box, and Prepay moved to the info side over Reserve. */}
           {showScores ? (
             <ScoreLabel area={place.area} ad={ad} lane={place.lane} rank={rank} />
           ) : null}
@@ -288,10 +282,13 @@ export function PlaceRowCard({
             taps between chips through to the name's stretched link (the dead
             spot MESITA-3797 removed); only the chips and Save · Share catch them. */}
         <div className="pointer-events-none relative z-10 mt-auto flex shrink-0 flex-col gap-2">
-          {/* RESERVE ALONE, THE FULL ROW (Pato, 2026-11-28, MESITA-5153:
-              "make reserve full length"); Prepay moved to the photo. Without
-              Reserve the row is absent and Save · Share moves up. Premier is
-              on the photo (MESITA-5059). */}
+          {/* PREPAY OVER RESERVE (Pato, 2026-11-29, MESITA-5164: "on top of
+              reserve put the prepay green button"): the green box, Reserve's
+              width and height, then Reserve the full row (MESITA-5153).
+              Prepay is a label: a tap falls through to the name's link and
+              opens the place. Without either, Save · Share moves up. Premier
+              is on the photo (MESITA-5059). */}
+          {google ? null : <CardPrepayBox offers={offersOf} />}
           <PlaceBannerRow
             name={place.name}
             placeId={place.id}

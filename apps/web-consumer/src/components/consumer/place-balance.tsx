@@ -14,9 +14,6 @@
 // anonymous on purpose (MESITA-4208). A visitor who is not a member never
 // asks; signed out or $0 shows nothing.
 
-import { Wallet as WalletIcon } from "lucide-react";
-import { BANNER_CELL } from "@/components/consumer/offer-button";
-import { CARD_BUTTON_BOX } from "@/components/consumer/place-card";
 import { apiGetWallet, money, WALLET_CACHE_KEY, type Wallet } from "@/lib/api/wallet";
 import { useViewer } from "@/lib/identity-context";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
@@ -73,30 +70,6 @@ export function PlaceBalanceChip({
   );
 }
 
-/** CREDITS OVER PREPAY · PAY (Pato, 2026-11-28, MESITA-5140: "put credits
- *  on top of prepay and pay. one black thing symmetrical to reserve button.
- *  just a black box credits"). Home's photo: one black box the width of the
- *  offer row and Reserve's height (CARD_BUTTON_BOX), "Credits" left, the
- *  whole amount right, never cut. It replaces the top-right chip
- *  (MESITA-5136) on Home; Search's thumb keeps the chip. In the flow: the
- *  caller stacks it over the offers. Nothing when the guest has no credit. */
-export function PlaceBalanceBox({ placeId, className }: { placeId: string; className?: string }) {
-  const balances = usePlaceBalances();
-  const here = balances?.get(placeId);
-  if (!here) return null;
-  const amount = money(here.cents, here.currency);
-  // THE RESERVE BOX'S SIZE AND TYPE (Pato, 2026-11-28, MESITA-5144: "same
-  // change and font size credits box than reserve box"): Reserve's own
-  // classes (CARD_BUTTON_BOX, BANNER_CELL) and its icon-then-words layout,
-  // black instead of red. A label, not a link: the photo opens the place.
-  return (
-    <span
-      className={cn(CARD_BUTTON_BOX, BANNER_CELL, "pointer-events-none border border-neutral-300 bg-neutral-950 text-white tabular-nums", className)}
-      aria-label={`Credits ${amount}`}
-      data-card-balance
-    >
-      <WalletIcon className="h-4 w-4 shrink-0" aria-hidden />
-      Credits {amount}
-    </span>
-  );
-}
+// CREDITS LEFT HOME'S CARD (Pato, 2026-11-29, MESITA-5164: "for this card
+// don't display current balance. it looks ugly there"): the black Credits
+// box over Prepay (MESITA-5140) is gone; Search's thumb keeps the chip.

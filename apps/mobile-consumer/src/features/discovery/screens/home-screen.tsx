@@ -13,7 +13,6 @@ import { colors, radius } from "@/theme";
 import { FamilyStrip } from "../components/family-strip";
 import { GenerateSheet, type GenerateTarget } from "../components/generate-sheet";
 import { HomeHeader } from "../components/home-header";
-import { usePlaceBalances } from "../balances";
 import { PlaceCard } from "../components/place-card";
 import { chipsFor, CHIPS, type Chip, type ChipKey } from "../families";
 import { useActiveLocation } from "../location-context";
@@ -51,7 +50,6 @@ export function HomeScreen(nav: Nav) {
   const member = useSession().guestId !== null;
   const shown: ChipKey = chip === "saved" && !member ? "near" : chip;
   const catalog = useCatalog(location ?? null, shown);
-  const balanceOf = usePlaceBalances();
   const pooled = useCachedRank(location ?? null, poolChip);
   const saved = useSaved();
   const toggle = useToggleSaved();
@@ -104,7 +102,6 @@ export function HomeScreen(nav: Nav) {
       <HomeView
         {...nav}
         state={state()}
-        balanceOf={balanceOf}
         location={location === undefined ? null : (location?.name ?? null)}
         chips={chipsFor(member, true)}
         chip={shown}
@@ -134,8 +131,6 @@ export function HomeScreen(nav: Nav) {
 
 type ViewProps = Nav & {
   state: HomeState;
-  /** The guest's credit at a place (MESITA-5136); absent shows none. */
-  balanceOf?: (placeId: string) => string | null;
   /** Null while the device's storage answers. */
   location: string | null;
   chips: readonly Chip[];
@@ -213,7 +208,7 @@ function Body(props: ViewProps) {
       key={props.chip}
       testID="catalog"
       data={state.places}
-      extraData={[props.isSaved, rank, props.balanceOf]}
+      extraData={[props.isSaved, rank]}
       keyExtractor={(place) => place.id}
       refreshControl={<RefreshControl refreshing={props.refreshing} onRefresh={props.onRefresh} />}
       onEndReached={props.onEnd}
@@ -228,7 +223,6 @@ function Body(props: ViewProps) {
           showScores={showScores}
           ad={rank ? rank.adIds.includes(item.id) : false}
           rank={rank ? { pre: rank.preShuffle[item.id] ?? null, shown: index + 1 } : null}
-          balance={props.balanceOf?.(item.id) ?? null}
           onOpen={() => props.onOpenPlace(item.id)}
           onReserve={() => props.onReserve(item.id)}
           onSave={() => props.onSave(item)}
