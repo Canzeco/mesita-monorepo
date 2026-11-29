@@ -7,7 +7,7 @@ import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { cn } from "../../lib/cn";
-import { bonusAfterSec, bonusLandsWords, bonusWaitWords, VOUCHER_TONE, welcomeHidesSmall } from "../../lib/offers";
+import { bonusAfterSec, bonusLandsWords, bonusWaitWords, prepayRowWords, VOUCHER_TONE, welcomeHidesSmall } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
@@ -912,6 +912,7 @@ function PrepaySection({
                 const get = creditValue(line, currency);
                 const can = !loading && buyable(p.key);
                 const bonus = bonusValue(line);
+                const words = line ? prepayRowWords(line, currency) : null;
                 const blocked = !loading && !can;
                 const why = blocked ? offerStatus(p.key, false, guestLock(p.key), unavailable[p.key]).text : "";
                 const n = basket[p.key] ?? 0;
@@ -931,29 +932,34 @@ function PrepaySection({
                       aria-hidden
                       data-offer-bonus
                     >
-                      {/* THE PERCENT ALONE, BIGGER (Pato, 2026-11-29,
-                          MESITA-5177, D4): the same "+50%" the map card reads.
-                          "+10%" over "Bonus" under MESITA-5133 before. */}
+                      {/* "+50%" OVER "BONUS" (Pato, 2026-11-29, MESITA-5206:
+                          "mention the bonus is important, not only the
+                          number"); the percent alone under MESITA-5177 D4. */}
                       <span className="text-xl leading-none font-bold tracking-tight">{bonus}</span>
+                      <span className="mt-0.5 text-xs leading-none font-semibold">Bonus</span>
                     </span>
+                    {/* THE ROW EXPLAINS ITSELF (MESITA-5206): the deal as the
+                        title, what is usable at once, the bonus and when it
+                        lands (the catalog line's bonus_after_sec, MESITA-5145),
+                        then the name and its rule small and grey. The halves
+                        of the title never break mid-amount. A blocked row
+                        keeps the title and says why. */}
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="flex min-w-0 items-center gap-1">
-                        <span className={cn("truncate text-lg leading-tight font-semibold", blocked ? "text-muted-foreground" : "text-foreground")}>{p.short}</span>
+                      <span className={cn("text-base leading-tight font-semibold tabular-nums", blocked ? "text-muted-foreground" : "text-foreground")} data-voucher-deal>
+                        <span className="whitespace-nowrap">Pay {whole(pay)} ·</span> <span className="whitespace-nowrap">Get {whole(get)}</span>
                       </span>
-                      <span className={cn("text-sm font-semibold tabular-nums", blocked ? "text-muted-foreground" : "text-foreground")}>
-                        Pay {whole(pay)} <span className="text-muted-foreground">·</span> Get {whole(get)}
-                      </span>
-                      {/* Welcome's "First time here · once", Big's "One Big per
-                          purchase", Small's "Welcome used" (MESITA-5134). */}
-                      {/* NAME · DEAL · ONE RULE (MESITA-5177, D3): the timing
-                          line ("$X to use now · +$Y bonus in 3 hours") is said
-                          once in How it works; a blocked row's why takes the
-                          rule's place. */}
-                      {blocked ? null : p.key === "voucher_welcome" || p.key === "voucher_5000" ? (
-                        <span className="text-muted-foreground text-sm" data-voucher-limit>{p.brief}</span>
-                      ) : p.key === "voucher_200" && co.welcomeUsed ? (
-                        <span className="text-muted-foreground text-sm" data-voucher-welcome-used>{WELCOME_USED}</span>
+                      {!blocked && words ? (
+                        <>
+                          <span className="text-foreground mt-0.5 text-sm tabular-nums" data-voucher-now>{words.now}</span>
+                          {words.later ? <span className="text-foreground text-sm tabular-nums" data-voucher-later>{words.later}</span> : null}
+                        </>
                       ) : null}
+                      {blocked ? null : (
+                        <span className="text-muted-foreground text-sm" data-voucher-limit>
+                          {p.short}
+                          {p.key === "voucher_welcome" || p.key === "voucher_5000" ? ` · ${p.brief}` : p.key === "voucher_200" && co.welcomeUsed ? ` · ${WELCOME_USED}` : ""}
+                        </span>
+                      )}
                       {blocked ? (
                         <span className="text-foreground mt-0.5 flex min-w-0 items-center gap-1 text-sm font-semibold" data-voucher-why>
                           <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
