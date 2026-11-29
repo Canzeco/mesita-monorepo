@@ -1,6 +1,5 @@
 /** The numbers the Pay list prints. The server decides them; these only read the fields. */
 
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { prepayOnSale, voucherPct } from "@/generated/shared/lib/offers";
 
 export type VisitLine = "welcome" | "welcome_vip" | "returning" | "returning_vip";
@@ -33,7 +32,7 @@ export type PayPlace = {
   visit_line?: VisitLine;
 };
 
-/** Prepay's four columns, Welcome first (MESITA-5178; three sizes until then). */
+/** The vouchers a place may sell, Welcome first (MESITA-5178). */
 export const VOUCHERS = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
 
 /** A voucher's bonus here: the row's number, else the package default
@@ -56,38 +55,46 @@ export function prepayBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">):
   });
 }
 
-/** The Prepay columns' names (the web's PREPAY_HEADS): the four vouchers,
- *  not their amounts (MESITA-5178). */
-export const PREPAY_HEADS = ["Welcome", "Small", "Medium", "Big"] as const;
 
 /** The guest holds credits here: the server's spendable amount, above 0. */
 export function hasCredits(p: PayPlace): boolean {
   return (p.available_cents ?? 0) > 0;
 }
 
-/** "$34,756" for "$34,756.00MX": the Offers rows' whole amount (the offers
- *  screen's `whole`): no MX, no .00; an amount with cents keeps them. */
-export function wholeMoney(cents: number, currency: string): string {
-  return moneyLabel(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
-}
-
 /** Nearest first; without a location, by name (MESITA-5134: no "Best
- *  offers", every place gives the same package). PAY BILL PUTS YOUR CREDITS
- *  FIRST (Pato, 2026-11-29, MESITA-5179, the web's orderPlaces): on the pay
- *  list the places the guest holds credits at lead, in that same order, then
- *  the rest; it was one distance order for every place. Prepay unchanged. */
-export function orderPlaces(list: PayPlace[], located: boolean, kind: "prepay" | "pay" = "prepay"): PayPlace[] {
-  const credits = (p: PayPlace) => (kind === "pay" && hasCredits(p) ? 0 : 1);
+ *  offers", every place gives the same package). Prepay is the one list
+ *  since MESITA-5194 (Pay Bill opens the QR), so credits no longer lead. */
+export function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
   return list
     .map((p, i) => ({ p, i }))
     .sort(
       (a, b) =>
-        credits(a.p) - credits(b.p) ||
         (located ? (a.p.distance_m ?? Number.POSITIVE_INFINITY) - (b.p.distance_m ?? Number.POSITIVE_INFINITY) : 0) ||
         (a.p.name ?? "").localeCompare(b.p.name ?? "", undefined, { sensitivity: "base" }) ||
         a.i - b.i,
     )
     .map(({ p }) => p);
+}
+
+/** THE OFFER, ONCE (MESITA-5194, the web's packageBonuses): each voucher's
+ *  bonus from a place that sells (every place sells the same package), else
+ *  the package default. */
+export function packageBonuses(places: PayPlace[]): number[] {
+  const source = places.find(sellsVoucher)?.offers ?? null;
+  return PREPAY_TILES.map((k) => (source ? bonusPct(source, k) : voucherPct(null, k)));
+}
+
+/** THREE TILES, NO WELCOME (Pato, 2026-11-29, MESITA-5194: "for prepay just
+ *  keep the three offers, don't include welcome"). */
+export const PREPAY_TILES = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
+export const PREPAY_TILE_NAMES = ["Small", "Medium", "Big"] as const;
+
+/** "350 m", "1.4 km" (the web's distanceWords). */
+export function distanceWords(m: number | null): string | null {
+  if (m === null) return null;
+  if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
+  const km = m / 1000;
+  return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
 }
 
 /** CASHBACK OFF IN THE MVP (MESITA-5145): a place accepts credits on its
@@ -102,8 +109,7 @@ export function sellsVoucher(p: PayPlace): boolean {
 
 export type PayShow = "all" | "one";
 
-/** Prepay's one filter; Pay Bill has none since its cashback filter went (MESITA-5145). */
-export function passesShow(p: PayPlace, kind: "prepay" | "pay", show: PayShow): boolean {
-  if (show === "all" || kind === "pay") return true;
-  return sellsVoucher(p);
+/** Prepay's one filter: every place, or the ones selling. */
+export function passesShow(p: PayPlace, show: PayShow): boolean {
+  return show === "all" || sellsVoucher(p);
 }

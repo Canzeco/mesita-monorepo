@@ -6,15 +6,15 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, radius, space } from "@/theme";
 
-import { DEFAULT_CURRENCY } from "@/generated/shared/lib/money";
-
-import { hasCredits, orderPlaces, passesShow, prepayBonuses, PREPAY_HEADS, VOUCHERS, wholeMoney, type PayPlace, type PayShow } from "../places";
+import { distanceWords, orderPlaces, packageBonuses, passesShow, PREPAY_TILE_NAMES, PREPAY_TILES, sellsVoucher, type PayPlace, type PayShow } from "../places";
 import { PlacePhoto } from "./photo";
 
-type Kind = "prepay" | "pay";
-
+/** PREPAY CREDITS, OFFER FIRST (Pato, 2026-11-29, MESITA-5194, the web's
+ *  PlaceList): Small · Medium · Big once, as tiles (no Welcome), then the search and a plain
+ *  list of places. Pay Bill has no list: its tile opens the QR. Buying stays
+ *  on the web, so the tiles here show the offer and a row opens the place. */
 export function PlacesSheet({
-  kind,
+  open,
   places,
   loading,
   failed,
@@ -22,7 +22,7 @@ export function PlacesSheet({
   onPick,
   onRetry,
 }: {
-  kind: Kind | null;
+  open: boolean;
   places: PayPlace[];
   loading: boolean;
   failed: boolean;
@@ -35,22 +35,23 @@ export function PlacesSheet({
   const [show, setShow] = useState<PayShow>("all");
   const [filters, setFilters] = useState(false);
   const rows = useMemo(() => {
-    if (!kind) return [];
     const q = query.trim().toLowerCase();
-    const list = places.filter((p) => passesShow(p, kind, show) && (!q || (p.name ?? "").toLowerCase().includes(q)));
+    const list = places.filter((p) => passesShow(p, show) && (!q || (p.name ?? "").toLowerCase().includes(q)));
     // Nearest first; by name when no row has a distance (no location).
-    return orderPlaces(list, list.some((p) => p.distance_m !== null), kind);
-  }, [kind, places, query, show]);
+    return orderPlaces(list, list.some((p) => p.distance_m !== null));
+  }, [places, query, show]);
+  const bonuses = useMemo(() => packageBonuses(places), [places]);
 
   return (
-    <Modal visible={kind !== null} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={open} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.sheet, { paddingTop: insets.top }]}>
         <View style={styles.head}>
-          <Text role="title" style={styles.title}>{kind === "prepay" ? "Prepay" : "Pay Bill"}</Text>
+          <Text role="title" style={styles.title}>Prepay Credits</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
             <Icon strokeWidth={2.25} name="x" size={24} />
           </Pressable>
         </View>
+        <OfferTiles bonuses={bonuses} />
         <View style={styles.tools}>
           <TextInput
             value={query}
@@ -60,22 +61,14 @@ export function PlacesSheet({
             style={styles.search}
             autoCorrect={false}
           />
-          {kind === "prepay" ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Filters" onPress={() => setFilters(true)} style={styles.filter}>
-              <Text role="strong">Filters</Text>
-            </Pressable>
-          ) : null}
+          <Pressable accessibilityRole="button" accessibilityLabel="Filters" onPress={() => setFilters(true)} style={styles.filter}>
+            <Text role="strong">Filters</Text>
+          </Pressable>
         </View>
-        <Filters
-          open={filters && kind === "prepay"}
-          show={show}
-          onShow={setShow}
-          onClose={() => setFilters(false)}
-        />
+        <Filters open={filters} show={show} onShow={setShow} onClose={() => setFilters(false)} />
         <View style={styles.banner}>
           <Text role="small" style={{ color: colors.testBannerInk }}>Test mode. No real money is moving, and the offers are fake.</Text>
         </View>
-        {kind === "pay" ? <PayHeads /> : <PrepayHeads />}
         {failed ? (
           <View style={styles.note}>
             <Text role="label">{"Couldn't load the places"}</Text>
@@ -91,13 +84,8 @@ export function PlacesSheet({
         <FlatList
           data={rows}
           keyExtractor={(p) => p.place_id}
-          renderItem={({ item }) =>
-            kind === "prepay" ? (
-              <PrepayRow place={item} onPick={onPick} />
-            ) : (
-              <PayRow place={item} onPick={onPick} />
-            )
-          }
+          ItemSeparatorComponent={Separator}
+          renderItem={({ item }) => <PrepayRow place={item} onPick={onPick} />}
         />
       </View>
     </Modal>
@@ -147,95 +135,48 @@ function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: (
   );
 }
 
-/** Welcome · Small · Medium · Big over the row's four circles, on the row's
- *  own insets (MESITA-5178). */
-function PrepayHeads() {
+/** THE OFFER, ONCE (MESITA-5194): Small · Medium · Big in one row, each its
+ *  name and bonus. */
+function OfferTiles({ bonuses }: { bonuses: number[] }) {
   return (
-    <View style={[styles.bar, styles.prepayBar]}>
-      <Text role="caption" tone="onInk" style={styles.barName}>Place</Text>
-      {PREPAY_HEADS.map((label) => (
-        <Text key={label} role="caption" tone="onInk" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.barCell}>{label}</Text>
-      ))}
-    </View>
-  );
-}
-
-/** Place, then Your Credits (MESITA-5179; Accepts Credits before). */
-function PayHeads() {
-  return (
-    <View style={styles.bar}>
-      <Text role="caption" tone="onInk" style={styles.barName}>Place</Text>
-      <Text role="caption" tone="onInk" style={styles.payHead}>Your Credits</Text>
-    </View>
-  );
-}
-
-function PrepayRow({ place, onPick }: { place: PayPlace; onPick: (id: string) => void }) {
-  const name = place.name ?? "A Mesita place";
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={() => onPick(place.place_id)} style={styles.row}>
-      <View style={styles.name}>
-        <PlacePhoto place={place} />
-        <Text role="label" numberOfLines={2} style={styles.nameText}>{name}</Text>
-      </View>
-      {VOUCHERS.map((key, i) => {
-        const pct = prepayBonuses(place)[i] ?? 0;
-        const on = pct > 0;
+    <View style={styles.tiles} accessibilityLabel="The offer at every place">
+      {PREPAY_TILES.map((key, i) => {
+        const pct = bonuses[i] ?? 0;
         return (
-          <View key={key} style={[styles.bonus, { backgroundColor: on ? bonusColor(pct) : colors.fill }]}>
-            <Text role="caption" tone={on && pct >= 50 ? "onInk" : on ? "ink" : "muted"}>{on ? `+${pct}%` : "–"}</Text>
+          <View key={key} style={styles.tile}>
+            <Text role="label">{PREPAY_TILE_NAMES[i]}</Text>
+            <Text role="strong" numberOfLines={1}>{pct > 0 ? `+${pct}% Bonus` : "No bonus"}</Text>
           </View>
         );
       })}
-    </Pressable>
+    </View>
   );
 }
 
-/** YOUR CREDITS (Pato, 2026-11-29, MESITA-5179, the web's PayRow): "Pay"
- *  over what the guest holds here, blue; no credits is a gray "Pay". It was
- *  Accepts Credits Yes or No. The row is still the one button. */
-function PayRow({ place, onPick }: { place: PayPlace; onPick: (id: string) => void }) {
+function Separator() {
+  return <View style={styles.separator} />;
+}
+
+/** A place, one row, the one button: photo, name, distance, ›. A place that
+ *  sells nothing says so instead of a distance. */
+function PrepayRow({ place, onPick }: { place: PayPlace; onPick: (id: string) => void }) {
   const name = place.name ?? "A Mesita place";
-  const amount = hasCredits(place) ? wholeMoney(place.available_cents ?? 0, place.currency ?? DEFAULT_CURRENCY) : null;
+  const sells = sellsVoucher(place);
+  const meta = sells ? distanceWords(place.distance_m) : "No offers";
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={amount ? `Pay at ${name}, ${amount} in credits` : `Pay at ${name}, no credits`}
+      accessibilityLabel={meta ? `${name}, ${meta}` : name}
       onPress={() => onPick(place.place_id)}
-      style={styles.payRow}
+      style={[styles.row, !sells && styles.rowOff]}
     >
-      <View style={styles.name}>
-        <PlacePhoto place={place} />
-        <Text role="label" numberOfLines={2} style={styles.nameText}>{name}</Text>
+      <PlacePhoto place={place} />
+      <View style={styles.nameText}>
+        <Text role="strong" numberOfLines={1}>{name}</Text>
+        {meta ? <Text role="small" tone="muted" numberOfLines={1}>{meta}</Text> : null}
       </View>
-      <View style={styles.offers}>
-        <Cell amount={amount} />
-      </View>
+      <Icon strokeWidth={2.25} name="chevron-right" size={20} color={colors.muted} />
     </Pressable>
-  );
-}
-
-function bonusColor(pct: number): string {
-  if (pct >= 50) return colors.bonus60;
-  if (pct >= 40) return colors.prepay;
-  if (pct >= 20) return colors.bonus20;
-  return colors.bonusLow;
-}
-
-/** "Pay" over the amount; 44 tall, at least 64 wide, wider for a long
- *  amount so it is never clipped (the web's PayCell). */
-function Cell({ amount }: { amount: string | null }) {
-  return (
-    <View style={[styles.cell, { backgroundColor: amount ? colors.creditsYes : colors.fill }]}>
-      {amount ? (
-        <>
-          <Text role="button" tone="onCredits">Pay</Text>
-          <Text role="label" tone="onCredits" numberOfLines={1} style={styles.amount}>{amount}</Text>
-        </>
-      ) : (
-        <Text role="label" tone="muted">Pay</Text>
-      )}
-    </View>
   );
 }
 
@@ -244,6 +185,8 @@ const styles = StyleSheet.create({
   head: { height: 56, flexDirection: "row", alignItems: "center", paddingLeft: space.lg },
   title: { flex: 1 },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  tiles: { flexDirection: "row", gap: space.sm, marginHorizontal: space.lg, marginBottom: space.sm },
+  tile: { flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: space.xs, borderRadius: radius.xl, backgroundColor: colors.bonusLow },
   tools: { flexDirection: "row", alignItems: "center", gap: space.sm, marginHorizontal: space.lg, marginBottom: space.sm },
   search: { flex: 1, minHeight: 44, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md, color: colors.ink },
   filter: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.sm },
@@ -253,18 +196,9 @@ const styles = StyleSheet.create({
   choiceOn: { backgroundColor: colors.fill },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: colors.border },
   dotOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  bar: { flexDirection: "row", alignItems: "center", backgroundColor: colors.ink, paddingVertical: space.sm, paddingHorizontal: space.lg, gap: space.sm },
-  barName: { flex: 1 },
-  prepayBar: { paddingHorizontal: space.sm, gap: space.xs },
-  barCell: { width: 44, textAlign: "center" },
-  payHead: { width: 64, textAlign: "center" },
-  row: { minHeight: 56, flexDirection: "row", alignItems: "center", paddingHorizontal: space.sm, gap: space.xs },
-  payRow: { minHeight: 72, flexDirection: "row", alignItems: "center", paddingHorizontal: space.lg, gap: space.lg },
-  name: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.sm },
-  nameText: { flex: 1 },
-  bonus: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  offers: { flexDirection: "row", gap: space.lg },
-  cell: { minWidth: 64, height: 44, paddingHorizontal: space.sm, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
-  amount: { fontVariant: ["tabular-nums"] },
+  row: { minHeight: 64, flexDirection: "row", alignItems: "center", paddingHorizontal: space.lg, gap: space.md },
+  rowOff: { opacity: 0.6 },
+  nameText: { flex: 1, gap: 2 },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   note: { padding: space.lg },
 });
