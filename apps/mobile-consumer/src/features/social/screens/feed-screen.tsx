@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useRef } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
@@ -65,6 +66,27 @@ function Face({ item }: { item: FeedItem }) {
   );
 }
 
+/** The web's live re-read (SocialFeed's LIVE_MS). */
+const LIVE_MS = 30_000;
+
+/** The web's SocialStrip (MESITA-5204): one thin grey line between Home's top
+ *  bar and the first event, "Checking for new events" with a spinner while a
+ *  read runs, else "Up to date". A tap reads again. */
+function Strip({ busy, onPress }: { busy: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Check for new events" onPress={onPress} style={styles.strip}>
+      {busy ? (
+        <ActivityIndicator size="small" color={colors.muted} style={styles.stripMark} />
+      ) : (
+        <Icon strokeWidth={2} name="rotate-cw" size={12} color={colors.muted} />
+      )}
+      <Text role="caption" tone="muted">
+        {busy ? "Checking for new events" : "Up to date"}
+      </Text>
+    </Pressable>
+  );
+}
+
 function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void; onPlace: () => void }) {
   const verb = item.kind === "saved" ? "liked" : "viewed";
   return (
@@ -117,7 +139,15 @@ export function FeedScreen({
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next ?? undefined,
     enabled: location !== undefined,
+    // Live, as the web (MESITA-2532): new events land at the top.
+    refetchInterval: LIVE_MS,
   });
+  // Coming back to the top reads again (MESITA-5204); never while resting there.
+  const away = useRef(false);
+  const busy = query.isRefetching && !query.isFetchingNextPage;
+  const reread = () => {
+    if (!busy) void query.refetch();
+  };
   const copy = useErrorCopy(query.error);
   const blocked = query.data?.pages[0]?.blocked ?? null;
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -135,7 +165,21 @@ export function FeedScreen({
         </View>
       ) : null}
       {query.data && !blocked ? (
-        <ScrollView contentContainerStyle={styles.list}>
+        <ScrollView
+          contentContainerStyle={styles.list}
+          scrollEventThrottle={100}
+          onScroll={(e) => {
+            const y = e.nativeEvent.contentOffset.y;
+            if (y > 0) {
+              away.current = true;
+            } else if (away.current) {
+              away.current = false;
+              reread();
+            }
+          }}
+          refreshControl={<RefreshControl refreshing={false} onRefresh={reread} tintColor={colors.muted} />}
+        >
+          <Strip busy={busy} onPress={reread} />
           {items.length === 0 ? (
             <View style={styles.pad}>
               <Text role="heading">No activity yet</Text>
@@ -175,6 +219,17 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   pad: { padding: space.lg, gap: space.sm },
   list: { paddingBottom: space.lg },
+  strip: {
+    height: 28,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: colors.fill,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  stripMark: { transform: [{ scale: 0.6 }], width: 12, height: 12 },
   row: {
     flexDirection: "row",
     alignItems: "center",

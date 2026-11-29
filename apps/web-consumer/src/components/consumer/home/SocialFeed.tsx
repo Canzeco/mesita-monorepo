@@ -69,7 +69,8 @@
 // to the top, so rows never jump under a reading thumb. Opening Social, a
 // moved location and pulling the list down from the top (touch) read again.
 // The "N new events · Reload" bar (MESITA-4083, MESITA-4715, MESITA-4786) is
-// gone. The "Updated just now · Refresh" line stays gone. (The Social tab's "new" dot went with
+// gone; a quiet grey strip says the same since MESITA-5204 (SocialStrip), and
+// coming back to the top reads again with its mark spinning. The "Updated just now · Refresh" line stays gone. (The Social tab's "new" dot went with
 // MESITA-4044.)
 //
 // ONE WHITE BAND (Pato, MESITA-2540: "make a fucking normal box. maybe the
@@ -1083,6 +1084,49 @@ function FeedSkeleton() {
 }
 
 /** Social reads its address (the open card), so it waits under Suspense. */
+/** THE STRIP (Pato, 2026-11-29, MESITA-5204: "between sections menu and
+ *  events, add gray bar or something like listing if new events and the
+ *  reload, but really subtle"): one thin grey line between Home's top bar
+ *  and the first event. "N new events" while the live re-read holds some,
+ *  "Checking for new events" with the reload mark spinning while a read
+ *  runs, else "Up to date". A tap lays the held events in, or reads again.
+ *  Quiet on purpose: MESITA-5183 took away the black reload header. */
+export function SocialStrip({
+  held,
+  busy,
+  onTap,
+}: {
+  held: number;
+  busy: boolean;
+  onTap: () => void;
+}) {
+  const words =
+    held > 0
+      ? `${held} new ${held === 1 ? "event" : "events"}`
+      : busy
+        ? "Checking for new events"
+        : "Up to date";
+  return (
+    <button
+      type="button"
+      onClick={onTap}
+      aria-live="polite"
+      className={cn(
+        "bg-muted/60 type-meta flex h-7 w-full items-center justify-center gap-1.5 transition-colors",
+        held > 0 ? "text-foreground" : "text-muted-foreground",
+      )}
+      data-social-strip
+    >
+      <RotateCw
+        aria-hidden
+        className={cn("h-3 w-3 shrink-0", busy && "animate-spin")}
+        strokeWidth={2}
+      />
+      <span>{words}</span>
+    </button>
+  );
+}
+
 export function SocialFeed() {
   return (
     <Suspense fallback={<FeedSkeleton />}>
@@ -1127,6 +1171,10 @@ function SocialFeedBody() {
   // down: it lands when the list is back at the top (MESITA-5183).
   const rootRef = useRef<HTMLDivElement>(null);
   const heldRef = useRef<ActivityFeedPage | null>(null);
+  // The strip's words (MESITA-5204): how many the held read would add, and
+  // whether the live re-read is out asking.
+  const [heldCount, setHeldCount] = useState(0);
+  const [checking, setChecking] = useState(false);
   // The person card is the address (MESITA-3026).
   const router = useRouter();
   const params = useSearchParams();
@@ -1152,6 +1200,11 @@ function SocialFeedBody() {
     setGaveUp(false);
     setAttempt((n) => n + 1);
   };
+  // The scroll listener outlives renders; it calls the latest refresh.
+  const refreshRef = useRef(refresh);
+  useEffect(() => {
+    refreshRef.current = refresh;
+  });
   /** Lays a read in: its events are shown, the new ones glow. */
   const show = (page: ActivityFeedPage) => {
     const keys = page.items.map(eventKey);
@@ -1159,6 +1212,7 @@ function SocialFeedBody() {
     const arrived = seen ? keys.filter((k) => !seen.has(k)) : [];
     seenRef.current = new Set([...(seen ?? []), ...keys]);
     heldRef.current = null;
+    setHeldCount(0);
     if (arrived.length > 0) {
       setFresh(new Set(arrived));
       window.clearTimeout(freshTimer.current);
@@ -1181,8 +1235,11 @@ function SocialFeedBody() {
     let cancelled = false;
     // live: the 30-second re-read, which holds new events behind the banner
     // (MESITA-4083); the first read of the effect lays its page in.
-    const load = (live: boolean) =>
-      apiListActivityFeed(
+    const load = (live: boolean) => {
+      // The live re-read spins the strip's icon (MESITA-5204); the first read
+      // of the effect is a refresh, which spins it already.
+      if (live) setChecking(true);
+      return apiListActivityFeed(
         supabase,
         from ? { lat: from.lat, lng: from.lng } : null,
       )
@@ -1206,14 +1263,17 @@ function SocialFeedBody() {
           const atTop = (scroller()?.scrollTop ?? 0) <= 0;
           if (live && arrived > 0 && !atTop) {
             heldRef.current = page;
+            setHeldCount(arrived);
           } else if (!live || arrived > 0 || heldRef.current == null) {
             show(page);
           }
           setRefreshing(false);
+          setChecking(false);
         })
         .catch((err) => {
           if (cancelled) return;
           setRefreshing(false);
+          setChecking(false);
           // A failed refresh keeps the list on screen; only a first load
           // that fails shows the error.
           setState((prev) =>
@@ -1225,6 +1285,7 @@ function SocialFeedBody() {
                 },
           );
         });
+    };
     load(false);
     // Live: ask again while the tab is in view (MESITA-2532).
     const timer = window.setInterval(() => {
@@ -1245,8 +1306,21 @@ function SocialFeedBody() {
   useEffect(() => {
     const el = scroller();
     if (!el || !ready) return;
+    // COMING BACK TO THE TOP READS AGAIN (Pato, 2026-11-29, MESITA-5204:
+    // "when scrolling to the top, make the animation to reload new
+    // notifications"): the held events land at once, then a fresh read
+    // spins the strip's icon. Only on arriving, never while resting there.
+    let away = el.scrollTop > 0;
     const onScroll = () => {
-      if (el.scrollTop <= 0 && heldRef.current) show(heldRef.current);
+      if (el.scrollTop > 0) {
+        away = true;
+        return;
+      }
+      if (heldRef.current) show(heldRef.current);
+      if (away) {
+        away = false;
+        refreshRef.current();
+      }
     };
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
@@ -1435,6 +1509,14 @@ function SocialFeedBody() {
           }}
         />
       </div>
+      <SocialStrip
+        held={heldCount}
+        busy={refreshing || checking}
+        onTap={() => {
+          if (heldRef.current) show(heldRef.current);
+          else if (!refreshing) refresh();
+        }}
+      />
       <ul
         role="list"
         aria-label="Social"
