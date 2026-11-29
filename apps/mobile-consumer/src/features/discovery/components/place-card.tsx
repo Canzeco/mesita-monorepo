@@ -6,6 +6,7 @@ import { Text } from "@/components/text";
 import { colors, leading, motion, radius, text, tracking, weight } from "@/theme";
 
 import { cardOffers, factsOf, placeholderOf, type CatalogPlace } from "../model";
+import { LikesBar } from "./likes-bar";
 import { ScoreLabel, type Rank } from "./score-label";
 
 type Props = {
@@ -28,6 +29,9 @@ type Props = {
    *  INFO 8 and shorter (MESITA-5175): no square, a one-line name, two fact
    *  lines (kind; distance · stars · Open or Closed). */
   map?: boolean;
+  /** Home's ranked rows only (MESITA-5226): the white like bar when the
+   *  card has no Prepay and no Reserve. */
+  likesBar?: boolean;
 };
 
 /** The web's card buttons: 32 tall, corner 8 (CARD_BUTTON_BOX). */
@@ -42,12 +46,15 @@ const STEP = 8;
  * (MESITA-5024). The whole info box opens the place; Reserve, Save and Share
  * catch their own taps.
  */
-export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, showScores = false, ad = false, rank = null, map = false }: Props) {
+export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, showScores = false, ad = false, rank = null, map = false, likesBar = false }: Props) {
   const facts = factsOf(place);
   const prepay = cardOffers(place)[0] ?? null;
   const google = place.googleOnly === true;
   const reservable = !google && place.reservable === true;
   const placeholder = placeholderOf(place);
+  // THE WHITE BAR (Pato, 2026-11-29, MESITA-5226): no Prepay (green), no
+  // Reserve (red), and someone liked it.
+  const likes = likesBar && !map && !google && !prepay && !reservable ? (place.likes ?? null) : null;
   return (
     <View style={[styles.card, map && styles.flex]}>
       <Pressable
@@ -163,6 +170,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen) : null}
             </View>
           ) : null}
+          {likes ? <LikesBar likes={likes} /> : null}
           {!map && prepay ? (
             <View style={styles.actions}>
               <Pressable

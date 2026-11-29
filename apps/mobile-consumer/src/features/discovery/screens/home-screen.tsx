@@ -296,6 +296,7 @@ function Body({ listRef, ...props }: ViewProps & { strip: ReactNode; listRef: Re
           showScores={showScores}
           ad={rank ? rank.adIds.includes(item.id) : false}
           rank={rank ? { pre: rank.preShuffle[item.id] ?? null, shown: index + 1 } : null}
+          likesBar={rank !== null}
           onOpen={() => props.onOpenPlace(item.id)}
           onReserve={() => props.onReserve(item.id)}
           onPrepay={() => props.onOffers(item.id)}
