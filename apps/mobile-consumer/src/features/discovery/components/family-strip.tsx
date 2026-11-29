@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type ComponentRef } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, View, type LayoutRectangle } from "react-native";
 
 import { Icon } from "@/components/icon";
@@ -15,15 +15,21 @@ type Props = {
   onMenu: () => void;
   /** The Categories window is up: Menu turns ink with an X (the web's open state). */
   menuOpen?: boolean;
+  /** Where the row was left: Home's strip is remounted as the list's header
+   *  (MESITA-5182) and opens where it was, not at the start. */
+  startX?: number;
+  onScrollX?: (x: number) => void;
 };
 
 /** Menu pinned at the left, the chips sliding beside it. The chosen chip
  *  scrolls into view with an 8 pt margin, as the web's does. */
-export function FamilyStrip({ chips, chosen, onSelect, onMenu, menuOpen = false }: Props) {
+export function FamilyStrip({ chips, chosen, onSelect, onMenu, menuOpen = false, startX = 0, onScrollX }: Props) {
   const filtered = !isSpecial(chosen);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const boxes = useRef(new Map<ChipKey, LayoutRectangle>());
-  const view = useRef({ x: 0, width: 0 });
+  // The first value only: later ones are this row's own scrolling.
+  const [start] = useState(startX);
+  const view = useRef({ x: start, width: 0 });
   // Reads only refs, so one function for the strip's life.
   const reveal = useCallback((key: ChipKey) => {
     const box = boxes.current.get(key);
@@ -60,7 +66,11 @@ export function FamilyStrip({ chips, chosen, onSelect, onMenu, menuOpen = false 
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
         onLayout={(e) => (view.current.width = e.nativeEvent.layout.width)}
-        onScroll={(e) => (view.current.x = e.nativeEvent.contentOffset.x)}
+        contentOffset={{ x: start, y: 0 }}
+        onScroll={(e) => {
+          view.current.x = e.nativeEvent.contentOffset.x;
+          onScrollX?.(view.current.x);
+        }}
         scrollEventThrottle={64}
       >
         {chips.map((chip) => (
