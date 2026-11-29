@@ -47,9 +47,6 @@ export const colors = {
    *  dark blue"): the Pay Bill tile and the Welcome voucher. #2563EB before. */
   sky: "#38bdf8",
   onSky: "#0a0a0a",
-  /** The Welcome box on Prepay or Pay: sky at 15% on white, the web's
-   *  bg-[#38BDF8]/15 (MESITA-5198). */
-  skyLow: "#e1f5fe",
   /** Pay's faint ink ring inside, the web's ring-black/15 (MESITA-5200). */
   payRing: "rgba(0, 0, 0, 0.15)",
   payBill: "#38bdf8",

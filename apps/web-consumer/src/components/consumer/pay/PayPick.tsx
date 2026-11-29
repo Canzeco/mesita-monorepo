@@ -364,10 +364,7 @@ const CARD = "border-border flex flex-col gap-1.5 rounded-2xl border p-2";
 /** Every box in a card: 56px tall, a full touch target. */
 const BOX = "flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-center leading-tight transition active:opacity-80";
 const PREPAY_BOX = "bg-[#00D66F]/15 text-foreground hover:bg-[#00D66F]/25";
-/** WELCOME, A FIFTH BOX (Pato, 2026-11-29, MESITA-5198: "add a fifth one.
- *  welcome"): first, as on Offers (MESITA-5178), in Welcome's own sky tint
- *  (VOUCHER_TONE), so it reads apart from the green three and the solid Pay. */
-const WELCOME_BOX = "bg-[#38BDF8]/15 text-foreground hover:bg-[#38BDF8]/25";
+// Welcome is the same green as the rest (MESITA-5234; sky under MESITA-5198).
 
 /** The name and the credits: grey boxes, not buttons (MESITA-5200: "put
  *  credits in a box and name in a box"). */
@@ -489,7 +486,7 @@ function PlaceCard({
               type="button"
               onClick={() => onPick(p.place_id, k)}
               aria-label={`Prepay ${TILE_NAMES[i]} at ${name}, +${pct}% bonus`}
-              className={cn(BOX, k === "voucher_welcome" ? WELCOME_BOX : PREPAY_BOX)}
+              className={cn(BOX, PREPAY_BOX)}
               data-pay-box={k}
             >
               <span className="text-xs">{TILE_NAMES[i]}</span>

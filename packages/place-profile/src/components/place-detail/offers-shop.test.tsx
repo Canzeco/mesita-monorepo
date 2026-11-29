@@ -203,10 +203,10 @@ describe("Welcome and Small (MESITA-5134)", () => {
     expect(welcome.textContent).toContain("First time here · once");
     expect(welcome.textContent).toContain("Pay $100 · Get $150");
     // The row explains itself (MESITA-5206): what is usable now and when the
-    // bonus lands, the box reads "+50%" over "Bonus".
+    // bonus lands; the box reads the name over the bonus (MESITA-5234).
     expect(welcome.querySelector("[data-voucher-now]")!.textContent).toBe("$100 to use now");
     expect(welcome.querySelector("[data-voucher-later]")!.textContent).toBe("+$50 bonus in 3 hours");
-    expect(welcome.querySelector("[data-offer-bonus]")!.textContent).toBe("+50%Bonus");
+    expect(welcome.querySelector("[data-offer-bonus]")!.textContent).toBe("Welcome+50%");
   });
 
   it("shows Small with Welcome used once Welcome is bought", () => {
