@@ -20,7 +20,6 @@ import { SearchHeader, type Locate } from "../components/search-header";
 import { chipsFor, type ChipKey } from "../families";
 import { useActiveLocation } from "../location-context";
 import { shareUrl, type CatalogPlace, type Point } from "../model";
-import { usePlaceBalances } from "../balances";
 import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved, useShareCode, useToggleSaved } from "../queries";
 import {
   ANCHOR_DROP_KM,
@@ -54,6 +53,8 @@ type Nav = {
   onMenu: () => void;
   onOpen: (placeId: string) => void;
   onReserve?: (placeId: string) => void;
+  /** A card's Prepay: the place's Offers page (MESITA-5171). */
+  onOffers?: (placeId: string) => void;
   /** Add a place, leaning to the map's point. */
   onAdd?: (at: Point | null) => void;
   onSignIn: () => void;
@@ -70,13 +71,12 @@ const SEARCH_FAILED = "Search failed — try again.";
 const SEARCH_UNAVAILABLE = "Search is unavailable right now. Try again.";
 
 /** The web's Search: the map is the page; the bar, chips, ring and cards float on it. */
-export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onAdd, onSignIn }: Nav) {
+export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOffers, onAdd, onSignIn }: Nav) {
   const { location, mapChip, selectMapChip } = useActiveLocation();
   const member = useSession().guestId !== null;
   const saved = useSaved();
   const toggle = useToggleSaved();
   const shareCode = useShareCode();
-  const balanceOf = usePlaceBalances();
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const shown: ChipKey = mapChip === "saved" || mapChip === "social" ? "all" : mapChip;
@@ -592,11 +592,11 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onAd
                     width={card}
                     selected={place.id === picked.id}
                     saved={savedIds.includes(place.id)}
-                    balance={place.googleOnly ? null : balanceOf(place.id)}
                     onOpen={() =>
                       place.googleOnly && place.googleId ? setGenerate({ gid: place.googleId, name: place.name, address: null }) : onOpen(place.id)
                     }
                     onReserve={() => (onReserve ? onReserve(place.id) : onOpen(place.id))}
+                    onPrepay={() => (onOffers ? onOffers(place.id) : onOpen(place.id))}
                     onSave={() => onSave(place)}
                     onShare={() => void Share.share({ message: `${place.name}\n${shareUrl(place, shareCode)}` })}
                   />

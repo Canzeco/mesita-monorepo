@@ -33,12 +33,14 @@ test("the Home card gives Reserve the full row and puts Prepay on the photo (MES
   expect(none.queryByText(/Prepay/)).toBeNull();
 });
 
-test("the Search band shows only Premier, Reserve and Prepay", async () => {
+test("the Search map card is the Home card: Premier on the photo, Reserve | Prepay on one row (MESITA-5171)", async () => {
   const view = await render(
     <SearchCard place={{ ...PLACE, reservable: true, offers }} width={360} selected={false} saved={false} onOpen={nothing} onReserve={nothing} onSave={nothing} onShare={nothing} />,
   );
-  expect(view.getByLabelText("Premier")).toBeTruthy();
+  expect(view.getByText("Premier")).toBeTruthy();
+  expect(view.getByTestId("map-offer-row")).toBeTruthy();
   expect(view.getByLabelText("Reserve at Pinto")).toBeTruthy();
   expect(view.getByLabelText("Prepay +50% Bonus at Pinto")).toBeTruthy();
+  expect(view.queryByTestId("reserve-row")).toBeNull();
   expect(view.queryByLabelText(/^Pay /)).toBeNull();
 });
