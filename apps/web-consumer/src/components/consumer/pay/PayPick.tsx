@@ -456,11 +456,10 @@ function PlaceCard({
                   >
                     Offers
                   </button>
-                ) : (
-                  <span className={cn(BOX, "bg-muted text-muted-foreground flex-1 text-sm")} data-pay-box="no-offers">
-                    No offers
-                  </span>
-                )}
+                ) : null}
+                {/* No "No offers" box (Pato, 2026-11-29, MESITA-5231: "no
+                    offers try to standardize"): a place that sells nothing
+                    shows its credits across the row (MESITA-5207). */}
                 {creditsBox}
               </div>
             </div>

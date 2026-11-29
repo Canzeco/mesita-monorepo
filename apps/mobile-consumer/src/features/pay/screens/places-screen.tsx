@@ -143,11 +143,8 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
                   >
                     <Text role="strong">Offers</Text>
                   </Pressable>
-                ) : (
-                  <View style={[styles.box, styles.boxOff]}>
-                    <Text role="small" tone="muted">No offers</Text>
-                  </View>
-                )}
+                ) : null}
+                {/* No "No offers" box (MESITA-5231, the web's): the credits take the row. */}
                 {creditsBox}
               </View>
             </View>
