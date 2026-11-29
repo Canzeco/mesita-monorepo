@@ -7,7 +7,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
-import { colors, radius, space } from "@/theme";
+import { colors, radius, space, text } from "@/theme";
 
 import { listCredits, listPayPlaces, readPayCode } from "../api";
 import { pendingLine } from "../open-bill";
@@ -165,7 +165,7 @@ function Tile({ label, line, mark, color, ink, bubble, bubbleInk, onPress }: { l
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.tile, { backgroundColor: color }]}>
       <View style={[styles.bubble, { backgroundColor: bubble }]}>
-        {mark === "QR" ? <Icon strokeWidth={2.25} name="qr" size={22} color={bubbleInk} /> : <Text role="heading" style={{ color: bubbleInk }}>%</Text>}
+        {mark === "QR" ? <Icon strokeWidth={2.25} name="qr" size={40} color={bubbleInk} /> : <Text role="heading" style={[text["4xl"], { color: bubbleInk }]}>%</Text>}
       </View>
       <Text role="strong" style={{ color: ink }}>{label}</Text>
       <Text role="caption" style={{ color: ink }}>{line}</Text>
@@ -180,8 +180,9 @@ const styles = StyleSheet.create({
   tickets: { flexDirection: "row", alignItems: "center", gap: space.xs, backgroundColor: colors.fill, borderRadius: radius.lg, paddingHorizontal: space.md, minHeight: 40 },
   pending: { backgroundColor: colors.paper, borderRadius: radius.xl, padding: space.md, gap: 2, marginTop: space.sm },
   tiles: { flexDirection: "row", gap: space.sm },
-  tile: { flex: 1, aspectRatio: 3 / 2, borderRadius: radius["2xl"], alignItems: "center", justifyContent: "center", gap: 4 },
-  bubble: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  tile: { flex: 1, aspectRatio: 1, borderRadius: radius["2xl"], alignItems: "center", justifyContent: "center", gap: 8 },
+  // Squares, the mark way bigger: 80/40, 48/22 before (Pato, 2026-11-29, MESITA-5188).
+  bubble: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" },
   credits: { flex: 1, marginVertical: space.sm, backgroundColor: colors.ink, borderRadius: radius["2xl"], padding: 6 },
   creditsTitle: { textAlign: "center", paddingVertical: space.md },
   creditList: { flex: 1, backgroundColor: colors.paper, borderRadius: radius.xl },
