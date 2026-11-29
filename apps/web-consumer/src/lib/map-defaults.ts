@@ -211,7 +211,10 @@ export function mapPinIcon(
 // be black dots. the selected place must be purple. the premier are the red
 // dots. location is blue"): every place that is not Premier is black (it
 // was a neutral grey, MESITA-2469), pins and dots alike.
-export const MAP_PREMIER_PIN_COLOR = "#ff2357";
+// PREMIER YELLOW, SELECTED RED (Pato, 2026-11-28, MESITA-5154: "premier
+// places in the map must be yellow, not red … select place must be red, not
+// purple"): Premier takes the Premier gold of its pill and band.
+export const MAP_PREMIER_PIN_COLOR = "#E9C46A";
 export const MAP_GOOGLE_PIN_COLOR = "#111111";
 // iOS systemBlue: the one blue on the screen, and it means "you"
 // (MESITA-2469; was Tailwind #2563eb).
@@ -219,10 +222,10 @@ export const MAP_USER_LOCATION_PIN_COLOR = "#007aff";
 
 // Every place pin rings WHITE, so a black disk reads on the map (it rang
 // dark on grey, MESITA-2482). A SELECTED pin changes colour (Pato,
-// MESITA-2488; purple since MESITA-3992): purple fill, same size, the same
-// white ring, so it reads against both the red and the black. The blue you-are-here dot
-// keeps a white ring (iOS).
-export const MAP_SELECTED_PIN_COLOR = "#7c3aed";
+// MESITA-2488; red since MESITA-5154, purple before): red fill, same size,
+// the same white ring, so it reads against both the gold and the black. The
+// blue you-are-here dot keeps a white ring (iOS).
+export const MAP_SELECTED_PIN_COLOR = "#ff2357";
 export const MAP_SELECTED_PIN_STROKE_COLOR = "#ffffff";
 export const MAP_PIN_STROKE_COLOR = "#ffffff";
 export const MAP_USER_LOCATION_STROKE_COLOR = "#ffffff";
