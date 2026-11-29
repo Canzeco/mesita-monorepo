@@ -238,7 +238,7 @@ Deno.test("catalog_rank_lanes' arguments are the mode's two recipe rows, the gat
   assertEquals((near.p_known_families as string[]).includes("undefined"), false);
   assertEquals(near.p_require_active, cfg.general.requireActive);
   const o = cfg.params.recipes.nearby;
-  const i = cfg.params.recipes.premier;
+  const i = cfg.params.recipes.nearbyPremier;
   assertEquals(
     [near.p_organic_half_km, near.p_organic_distance_exp, near.p_organic_google_exp, near.p_organic_premier_exp],
     [o.halfKm, o.distanceExp, o.googleExp, 0],
@@ -260,7 +260,7 @@ Deno.test("catalog_rank_lanes' arguments are the mode's two recipe rows, the gat
   assertEquals([popular.p_lat, popular.p_lng], [null, null]);
   assert(!("p_repeat" in popular));
   assertEquals(popular.p_organic_half_km, cfg.params.recipes.popular.halfKm);
-  assertEquals(popular.p_ad_half_km, cfg.params.recipes.premier.halfKm);
+  assertEquals(popular.p_ad_half_km, cfg.params.recipes.popularPremier.halfKm);
   // Home Family ranks each organic lane with its own row (MESITA-5162).
   assertEquals(
     catalogRankLanesArgs(cfg, resolveAreaLocation(CENTER, null), ["tacos"], "family", "popular")
@@ -319,7 +319,7 @@ Deno.test("the lanes merge: ad slots carry adIds over the whole order, the ad ca
     premier: 2,
     inorganicTotal: 4,
     adsFirstPage: 2,
-    byLane: { popular: 28, premier: 2 },
+    byLane: { popular: 28, popularPremier: 2 },
   });
   // adEvery 0: no ad slots at all.
   const off = await pool(rows, organic, { premier, adEvery: 0 }).run;

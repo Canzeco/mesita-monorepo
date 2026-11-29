@@ -49,10 +49,13 @@ function scoreNumber(n: number | null | undefined): string {
  * `general.showScores`) turns it off without a deploy.
  * TO REMOVE: delete this, its one use and the `showScores` prop.
  */
-/** A lane key's name on the tag (MESITA-4517). */
+/** A lane key's name on the tag (MESITA-4517; four lanes since
+ *  MESITA-5176). */
 const LANE_NAMES: Record<string, string> = {
   nearby: "Nearby",
   popular: "Popular",
+  nearbyPremier: "Near Premier",
+  popularPremier: "Pop Premier",
   premier: "Premier",
 };
 

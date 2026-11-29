@@ -21,14 +21,15 @@ import {
   type MapBounds,
   type SavedPlaces,
 } from "./api";
-import { questionOf, type ChipKey } from "./families";
+import { familiesOf, questionKey, type ChipKey, type Question } from "./families";
 import { dropAll, entryFor, isStale, noteShown } from "./reload";
 import { pageIds, uniquePlaces, type ActiveLocation, type CatalogPlace, type Point } from "./model";
 
 export const discoveryKeys = {
   all: ["discovery"] as const,
-  catalog: (point: Point | null, chip: ChipKey) =>
-    ["discovery", "catalog", point?.lat ?? null, point?.lng ?? null, chip] as const,
+  /** One list per question: lens and family (MESITA-5176). */
+  catalog: (point: Point | null, question: Question) =>
+    ["discovery", "catalog", point?.lat ?? null, point?.lng ?? null, questionKey(question)] as const,
   map: (point: Point | null, chip: ChipKey, n = 0) =>
     ["discovery", "map", point?.lat ?? null, point?.lng ?? null, chip, n] as const,
   saved: (guestId: string | null) => ["discovery", "saved", guestId] as const,
@@ -42,11 +43,12 @@ const FIRST: PageParam = { page: 0, rank: null };
 /** The pull spinner shows at least this long, so a fast answer still reads. */
 const PULL_MIN_MS = 400;
 
-export function useCatalog(location: ActiveLocation | null, chip: ChipKey) {
-  const question = questionOf(chip);
+/** `on` is false on Saved and Social, which ask no rank. */
+export function useCatalog(location: ActiveLocation | null, question: Question, on: boolean) {
+  const chip = questionKey(question);
   const client = useQueryClient();
-  const key = discoveryKeys.catalog(location, chip);
-  const enabled = location !== null && chip !== "saved" && chip !== "social";
+  const key = discoveryKeys.catalog(location, question);
+  const enabled = location !== null && on;
   const [reloading, setReloading] = useState(false);
   const [reloadFailed, setReloadFailed] = useState(false);
   const [generation, setGeneration] = useState(0);
@@ -127,17 +129,17 @@ export function useCatalog(location: ActiveLocation | null, chip: ChipKey) {
   };
 }
 
-/** The last rank a chip got, read from the cache only: never a fetch. */
-export function useCachedRank(location: ActiveLocation | null, chip: ChipKey): CatalogRank | null {
+/** The last rank a question got, read from the cache only: never a fetch. */
+export function useCachedRank(location: ActiveLocation | null, question: Question): CatalogRank | null {
   const client = useQueryClient();
-  return client.getQueryData<{ pages: Page[] }>(discoveryKeys.catalog(location, chip))?.pages[0]?.rank ?? null;
+  return client.getQueryData<{ pages: Page[] }>(discoveryKeys.catalog(location, question))?.pages[0]?.rank ?? null;
 }
 
 /** The map's places and its extra pins, for the families that are on, read
  *  at the sight (`at`, with the visible map). The last answer stays while a
  *  reload is in flight: the web dims the old cards, it never blanks them. */
 export function useMapPlaces(at: { point: Point; bounds: MapBounds | null; n: number } | null, chip: ChipKey) {
-  const familyKeys = questionOf(chip).familyKeys;
+  const familyKeys = familiesOf(chip);
   return useQuery({
     queryKey: discoveryKeys.map(at?.point ?? null, chip, at?.n ?? 0),
     queryFn: ({ signal }) => listPlaces(at?.point as Point, familyKeys, at?.bounds ?? null, signal),

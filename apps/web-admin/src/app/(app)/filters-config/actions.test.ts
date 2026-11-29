@@ -83,7 +83,7 @@ function server(initial: Blob, opts: { olderBuild?: boolean; oldLanes?: boolean 
     if (opts.oldLanes) {
       // The Edge Function before MESITA-5162 knew only the twelve old rows.
       const recipes = { ...rec(rec(merged.params).recipes) };
-      for (const row of ["nearby", "popular", "premier"]) delete recipes[row];
+      for (const row of ["nearby", "nearbyPremier", "popular", "popularPremier"]) delete recipes[row];
       merged.params = { ...rec(merged.params), recipes };
     }
     state.stored = merged;
@@ -105,7 +105,7 @@ function editedEverywhere(live: DiscoveryConfig): DiscoveryConfig {
       recipes: {
         ...live.params.recipes,
         nearby: { ...live.params.recipes.nearby, halfKm: 0.3, batch: 12 },
-        premier: { ...live.params.recipes.premier, googleExp: 0.5, batch: 7 },
+        popularPremier: { ...live.params.recipes.popularPremier, googleExp: 0.5, batch: 7 },
       },
       mix: { temperature: { nearby: 2, family: 2, popular: 2 }, adEvery: 3, growthWeightCap: 0.5 },
     },
@@ -193,7 +193,7 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
       expect(after.params.recipes[row].batch).toEqual(edited.params.recipes[row].batch);
       for (const k of LANE_KEYS) expect(after.params.recipes[row][k]).toEqual(before.params.recipes[row][k]);
     }
-    expect(after.params.recipes.premier.batch).toBe(7);
+    expect(after.params.recipes.popularPremier.batch).toBe(7);
     expect(after.params.mix).toEqual(edited.params.mix);
     expect({ ...after, params: { ...after.params, recipes: before.params.recipes, mix: before.params.mix } }).toEqual(before);
   });

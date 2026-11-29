@@ -14,8 +14,9 @@ import { colors, radius, text } from "@/theme";
 import { FamilyStrip } from "../components/family-strip";
 import { GenerateSheet, type GenerateTarget } from "../components/generate-sheet";
 import { HomeHeader } from "../components/home-header";
+import { LensBar } from "../components/lens-bar";
 import { PlaceCard } from "../components/place-card";
-import { chipsFor, CHIPS, type Chip, type ChipKey } from "../families";
+import { homeChips, questionKey, questionOf, type Chip, type ChipKey, type Lens } from "../families";
 import { useActiveLocation } from "../location-context";
 import { shareUrl, type CatalogPlace } from "../model";
 import type { CatalogRank } from "../api";
@@ -31,7 +32,7 @@ type Nav = {
   onWelcome: () => void;
   /** The Categories window is up (Menu wears its open state). */
   menuOpen?: boolean;
-  /** The Social chip's body: the feed, in Home's own scroller (MESITA-4758). */
+  /** The Social segment's body: the feed, in Home's own scroller (MESITA-4758). */
   social?: ReactNode;
 };
 
@@ -49,11 +50,14 @@ export type HomeState =
 let welcomed = false;
 
 export function HomeScreen(nav: Nav) {
-  const { location, chip, selectChip, poolChip } = useActiveLocation();
+  const { location, lens, selectLens, rankLens, chip, selectChip, pool } = useActiveLocation();
   const member = useSession().guestId !== null;
-  const shown: ChipKey = chip === "saved" && !member ? "near" : chip;
-  const catalog = useCatalog(location ?? null, shown);
-  const pooled = useCachedRank(location ?? null, poolChip);
+  const shown: ChipKey = chip === "saved" && !member ? "all" : chip;
+  const onSocial = lens === "social";
+  // The lens times the family (MESITA-5176); Social and Saved ask nothing.
+  const question = questionOf(rankLens, shown);
+  const catalog = useCatalog(location ?? null, question, !onSocial && shown !== "saved");
+  const pooled = useCachedRank(location ?? null, pool);
   const saved = useSaved();
   const toggle = useToggleSaved();
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
@@ -61,7 +65,7 @@ export function HomeScreen(nav: Nav) {
   const recordShare = useRecordShare();
   const shareCode = useShareCode();
   const requireAccount = useRequireAccount();
-  const onSaved = shown === "saved";
+  const onSaved = !onSocial && shown === "saved";
   const read = onSaved ? saved : catalog;
   const { onWelcome } = nav;
 
@@ -74,7 +78,7 @@ export function HomeScreen(nav: Nav) {
   const state = (): HomeState => {
     if (location === undefined) return { kind: "loading" };
     if (location === null) return { kind: "no-location" };
-    if (shown === "social") return { kind: "social" };
+    if (onSocial) return { kind: "social" };
     const places = onSaved ? (saved.data?.places ?? []) : catalog.places;
     if (places.length > 0) return { kind: "places", places };
     if (read.fetchStatus === "paused") return { kind: "error", offline: true };
@@ -106,9 +110,12 @@ export function HomeScreen(nav: Nav) {
         {...nav}
         state={state()}
         location={location === undefined ? null : (location?.name ?? null)}
-        chips={chipsFor(member, true)}
+        chips={homeChips(member)}
         chip={shown}
         onChip={selectChip}
+        lens={lens}
+        onLens={selectLens}
+        listKey={onSaved ? "saved" : questionKey(question)}
         isSaved={isSaved}
         // Saved rows have no rank (never an ad, no score position) but follow
         // the last rank's score switch, as on the web.
@@ -144,6 +151,11 @@ type ViewProps = Nav & {
   chips: readonly Chip[];
   chip: ChipKey;
   onChip: (key: ChipKey) => void;
+  /** The top bar's segment (MESITA-5176). */
+  lens: Lens;
+  onLens: (lens: Lens) => void;
+  /** The list's identity (the question, or Saved): a change remounts it at the top. */
+  listKey: string;
   isSaved: (id: string) => boolean;
   rank: CatalogRank | null;
   showScores: boolean;
@@ -181,10 +193,19 @@ export function HomeView(props: ViewProps) {
     <View style={styles.page}>
       <HomeHeader location={props.location} onPress={props.onChooseLocation} />
       {point ? (
-        // Saved is not in the row (MESITA-5161): the Categories window and Me hold it.
-        <FamilyStrip chips={props.chips.filter((c) => c.key !== "saved")} chosen={props.chip} onSelect={props.onChip} onMenu={props.onMenu} menuOpen={props.menuOpen} />
+        <>
+          {/* Nearby · Popular · Social over the family row (Pato, MESITA-5176). */}
+          <LensBar chosen={props.lens} onSelect={props.onLens} />
+          {/* Saved is not in the row (MESITA-5161): the Categories window and Me hold it. */}
+          <FamilyStrip chips={props.chips.filter((c) => c.key !== "saved")} chosen={props.chip} onSelect={props.onChip} onMenu={props.onMenu} menuOpen={props.menuOpen} />
+        </>
       ) : (
-        <StripSkeleton />
+        <>
+          <View style={styles.lensSkeleton}>
+            <Skeleton style={styles.lensBar} />
+          </View>
+          <StripSkeleton />
+        </>
       )}
       <Body {...props} />
     </View>
@@ -209,8 +230,8 @@ function Body(props: ViewProps) {
     return <EmptyState icon="heart" title="Nothing saved yet" message="Tap the heart on a place and it lands here." />;
   }
   if (state.kind !== "places") {
-    const label = CHIPS.find((c) => c.key === props.chip)?.label ?? "Places";
-    return props.chip === "near" || props.chip === "all" ? (
+    const label = props.chips.find((c) => c.key === props.chip)?.label ?? "Places";
+    return props.chip === "all" ? (
       <EmptyState title="No places yet" message="Check back soon." />
     ) : (
       <EmptyState title={`Nothing in ${label} here yet`} message="Try another family, or another location." />
@@ -219,7 +240,7 @@ function Body(props: ViewProps) {
   const { rank, showScores } = props;
   return (
     <FlashList
-      key={`${props.chip}:${props.generation}`}
+      key={`${props.listKey}:${props.generation}`}
       testID="catalog"
       data={state.places}
       extraData={[props.isSaved, rank]}
@@ -322,6 +343,9 @@ const styles = StyleSheet.create({
   gap: { height: 8 },
   refreshFailed: { ...text.body, color: colors.muted, textAlign: "center", paddingBottom: 8 },
   sentinel: { height: 9 },
+  // The top bar's silhouette: one 36-high band, 8 in, 8 above.
+  lensSkeleton: { paddingHorizontal: 8, paddingTop: 8, backgroundColor: colors.paper },
+  lensBar: { height: 36, borderRadius: radius.xl },
   strip: {
     flexDirection: "row",
     gap: 2,

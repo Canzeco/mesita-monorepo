@@ -60,6 +60,7 @@ import { cutAtWeave, POOL_WEAVES, type RankMode, shuffleWeaves, weaveLanes } fro
 import { FEEDS, splitBatch } from "./discovery-feeds.ts";
 import {
   type DiscoveryConfig,
+  isPremierRow,
   laneBatch,
   mixFor,
   NO_SCREEN_RADIUS_KM,
@@ -327,7 +328,7 @@ export function selectAreaPool<T extends PoolRow>(
     // MESITA-5162), else the mode's inorganic row (Premier too).
     const adRowOf = (id: string): RecipeRow | null => {
       const row = deps.laneOf?.[id];
-      return row === "premier" ? row : null;
+      return row !== undefined && isPremierRow(row) ? row : null;
     };
     const adArea = new Map<string, Lane<T>["area"]>();
     const adGroups = new Map<RecipeRow | null, typeof items>();
@@ -347,7 +348,7 @@ export function selectAreaPool<T extends PoolRow>(
     // A named organic lane scores its own cards (MESITA-4517).
     const laneOf = deps.laneOf ?? {};
     const laneArea = new Map<string, { area: Lane<T>["area"]; row: RecipeRow }>();
-    const rows = new Set(Object.values(laneOf).filter((row) => row !== "premier"));
+    const rows = new Set(Object.values(laneOf).filter((row) => !isPremierRow(row)));
     for (const row of rows) {
       const members = items.filter((i) => laneOf[i.candidate.id] === row && !slot(i.candidate.id));
       if (members.length === 0) continue;
@@ -911,7 +912,7 @@ export async function selectCatalogPool<T extends PoolRow>(
   const page = weaves[0] ?? 0;
   // A new feed on every reload (MESITA-5170): every weave reshuffled, ad
   // slots fixed, places this guest has not been shown first.
-  const adSlot = new Set(Object.entries(laneOf).filter(([, row]) => row === "premier").map(([id]) => id));
+  const adSlot = new Set(Object.entries(laneOf).filter(([, row]) => isPremierRow(row)).map(([id]) => id));
   const order = shuffleWeaves({
     order: cut.order,
     weaves,

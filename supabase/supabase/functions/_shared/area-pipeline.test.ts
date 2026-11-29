@@ -292,13 +292,13 @@ Deno.test("a place with no plan in an ad slot scores with the Inorganic row and 
       radiusKm: null,
       mode: "popular",
       adIds: ["paid"],
-      laneOf: { plain: "premier", paid: "premier" },
+      laneOf: { plain: "popularPremier", paid: "popularPremier" },
       mesitaRows: [plain, paid],
     }).d,
   );
   const byId = Object.fromEntries(out.places.map((p) => [p.id, p]));
   assertEquals("ad" in byId["plain"], false);
-  assertEquals(byId["plain"].lane, "premier");
+  assertEquals(byId["plain"].lane, "popularPremier");
   assertEquals(byId["plain"].area.premierBoost, 1);
   assertEquals(byId["paid"].ad, true);
   assertEquals(byId["paid"].area.premierBoost, 4);
@@ -312,7 +312,7 @@ Deno.test("the Map's Inorganic lane takes every place; only Pro and Max wear Ad 
   // Small batches so the Inorganic lane gets slots (MESITA-5151 weaves by batch).
   const small = (d: ReturnType<typeof deps>["d"]) => {
     const r = d.cfg.params.recipes;
-    d.cfg = { ...d.cfg, params: { ...d.cfg.params, recipes: { ...r, popular: { ...r.popular, batch: 1 }, premier: { ...r.premier, batch: 1 } } } };
+    d.cfg = { ...d.cfg, params: { ...d.cfg.params, recipes: { ...r, popular: { ...r.popular, batch: 1 }, popularPremier: { ...r.popularPremier, batch: 1 } } } };
     return d;
   };
   const out = await selectAreaPool(small(deps({ surface: "map", radiusKm: 50, mesitaRows: rows }).d));
@@ -541,7 +541,7 @@ Deno.test("the Map weaves its lanes by batch: the organic batch first, then one 
         recipes: {
           ...r,
           popular: { ...r.popular, batch: organicBatch },
-          premier: { ...r.premier, batch: inorganicBatch },
+          popularPremier: { ...r.popularPremier, batch: inorganicBatch },
         },
       },
     };
@@ -578,7 +578,7 @@ Deno.test("the Map's woven order: a paid organic winner is placed without Ad; do
     params: {
       ...d.cfg.params,
       mix: { ...d.cfg.params.mix, adEvery: 1 },
-      recipes: { ...r, popular: { ...r.popular, batch: 2 }, premier: { ...r.premier, batch: 1 } },
+      recipes: { ...r, popular: { ...r.popular, batch: 2 }, popularPremier: { ...r.popularPremier, batch: 1 } },
     },
   };
   const out = await selectAreaPool(d);
@@ -601,7 +601,7 @@ Deno.test("under a family chip the Map is the same feed, Popular + Premier, with
       recipes: {
         ...r,
         popular: { ...r.popular, batch: 5 },
-        premier: { ...r.premier, batch: 3 },
+        popularPremier: { ...r.popularPremier, batch: 3 },
       },
     },
   };

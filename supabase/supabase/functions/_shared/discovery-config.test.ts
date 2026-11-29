@@ -444,27 +444,34 @@ Deno.test("Premier prices: the admin twin mirrors the bounds and the defaults", 
 
 // ── Discovery ranking v2 (MESITA-4454): recipes, mix, unknown keys ──────────
 
-Deno.test("recipes: the three lanes by default; organic Premier exponent forced 0; bounds clamp and report (MESITA-5162)", () => {
+Deno.test("recipes: the four lanes by default; organic Premier exponent forced 0; bounds clamp and report (MESITA-5162)", () => {
   assertEquals(normalizeDiscoveryConfig({}).params.recipes, DEFAULT_RECIPES);
   assertEquals(normalizeDiscoveryConfig({}).params.mix, DEFAULT_MIX);
-  assertEquals(Object.keys(DEFAULT_RECIPES), ["nearby", "popular", "premier", "pay"]);
+  assertEquals(Object.keys(DEFAULT_RECIPES), ["nearby", "nearbyPremier", "popular", "popularPremier", "pay"]);
   assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
   assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.premier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.nearbyPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.popularPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 });
   assertEquals(DEFAULT_RECIPES.pay.offersExp, 1);
   const clamps: Array<[string, unknown]> = [];
   const r = normalizeRecipes({
     popular: { halfKm: 500, distanceExp: -1, googleExp: -0.5, premierExp: 2, offersExp: 2 },
-    premier: { premierExp: 3, googleExp: "0.5" },
+    popularPremier: { premierExp: 3, googleExp: "0.5" },
     nearby: { halfKm: null, distanceExp: "x", batch: 99, premierExp: 2 },
     catalogNearbyOrganic: { halfKm: 3 },
     pay: { offersExp: 9, premierExp: 0.24 },
   }, (key, raw) => clamps.push([key, raw]));
   // C1: an organic row never carries a plan, and Home Offers stays 0.
   assertEquals(r.popular, { halfKm: 100, distanceExp: 0, googleExp: 0, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-  assertEquals(r.premier.premierExp, 2);
-  assertEquals(r.premier.googleExp, 0.5);
-  assertEquals(r.premier.offersExp, 0);
+  assertEquals(r.popularPremier.premierExp, 2);
+  assertEquals(r.popularPremier.googleExp, 0.5);
+  assertEquals(r.popularPremier.offersExp, 0);
+  // A config from before MESITA-5176: its one `premier` row seeds both
+  // Premier lanes, and is never kept itself.
+  const old = normalizeRecipes({ premier: { halfKm: 7, batch: 4 } });
+  assertEquals([old.nearbyPremier.halfKm, old.popularPremier.halfKm], [7, 7]);
+  assertEquals([old.nearbyPremier.batch, old.popularPremier.batch], [4, 4]);
+  assertEquals("premier" in old, false);
   // L-1: a null distance number reads the default and is reported.
   assertEquals([r.nearby.halfKm, r.nearby.distanceExp], [0.5, 4]);
   assertEquals(r.nearby.batch, 25);
@@ -489,7 +496,7 @@ Deno.test("recipes: the three lanes by default; organic Premier exponent forced 
     "params.recipes.popular.distanceExp",
     "params.recipes.popular.googleExp",
     "params.recipes.popular.halfKm",
-    "params.recipes.premier.premierExp",
+    "params.recipes.popularPremier.premierExp",
   ]);
   // An absent key is not a clamp.
   const quiet: string[] = [];
@@ -498,16 +505,18 @@ Deno.test("recipes: the three lanes by default; organic Premier exponent forced 
   assertEquals(quiet, []);
 });
 
-Deno.test("recipeFor: every inorganic lane is Premier; the Map drops distance (MESITA-5162)", () => {
+Deno.test("recipeFor: Nearby and Family read Nearby Premier, Popular and the Map Popular Premier; the Map drops distance (MESITA-5176)", () => {
   const cfg = normalizeDiscoveryConfig({});
   const R = cfg.params.recipes;
   assertEquals(recipeFor("nearby", "organic", cfg), R.nearby);
   assertEquals(recipeFor("family", "organic", cfg), R.nearby);
   assertEquals(recipeFor("popular", "organic", cfg), R.popular);
   assertEquals(recipeFor(undefined, "organic", cfg), R.popular);
-  for (const mode of ["nearby", "popular", "family"] as const) assertEquals(recipeFor(mode, "inorganic", cfg), R.premier);
+  assertEquals(recipeFor("nearby", "inorganic", cfg), R.nearbyPremier);
+  assertEquals(recipeFor("family", "inorganic", cfg), R.nearbyPremier);
+  assertEquals(recipeFor("popular", "inorganic", cfg), R.popularPremier);
   assertEquals(recipeFor("map", "organic", cfg), { ...R.popular, halfKm: null, distanceExp: null });
-  assertEquals(recipeFor("map", "inorganic", cfg), { ...R.premier, halfKm: null, distanceExp: null });
+  assertEquals(recipeFor("map", "inorganic", cfg), { ...R.popularPremier, halfKm: null, distanceExp: null });
 });
 
 Deno.test("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 whole", () => {
@@ -534,7 +543,7 @@ Deno.test("the plan factors are fixed at 1 · 2 · 3; a saved Pro / Max knob is 
   const m = normalizeMix({ proFactor: 7, maxFactor: 9 });
   assertEquals("proFactor" in m || "maxFactor" in m, false);
   assertEquals(PREMIER_FACTOR, { 0: 1, 1: 2, 2: 3 });
-  assertEquals(DEFAULT_RECIPES.premier.premierExp, 2);
+  assertEquals(DEFAULT_RECIPES.popularPremier.premierExp, 2);
 });
 
 Deno.test("unknown keys under params and map survive a normalize and a round trip (H-2)", () => {

@@ -18,7 +18,7 @@ import { applyUpdate, UpdateView } from "@/features/auth/screens/update-screen";
 import { LocationProvider } from "@/features/discovery/location-context";
 import { SearchScreen } from "@/features/discovery/screens/search-screen";
 import { HomeView, type HomeState } from "@/features/discovery/screens/home-screen";
-import { chipsFor } from "@/features/discovery/families";
+import { homeChips } from "@/features/discovery/families";
 import { MeView, type MeState } from "@/features/settings/screens/me-screen";
 
 jest.mock("react-native-maps", () => {
@@ -48,7 +48,7 @@ const home: HomeState[] = [
 ];
 test.each(home)("Home: $kind", async (state) => {
   const view = await render(
-    <HomeView state={state} location="Roma" chips={chipsFor(true, true)} chip="near" onChip={nothing}
+    <HomeView state={state} location="Roma" chips={homeChips(true)} chip="all" onChip={nothing} lens="nearby" onLens={nothing} listKey="nearby:"
       isSaved={() => true} onSave={nothing} onShare={nothing} onGenerate={nothing} rank={null} showScores more={false} refreshing={false} onRefresh={nothing} onRetry={nothing} refreshFailed={false} generation={0} onEnd={nothing}
       onOpenPlace={nothing} onReserve={nothing} onOffers={nothing} onChooseLocation={nothing} onMenu={nothing} onWelcome={nothing} />,
   );

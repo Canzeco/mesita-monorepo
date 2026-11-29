@@ -157,11 +157,12 @@ type Body = {
   laneOf?: unknown;
 };
 
-/** The rows a Home card can be woven from (MESITA-5162). */
-const FEED_ROWS: readonly RecipeRow[] = ["nearby", "popular", "premier"];
+/** The rows a Home card can be woven from (MESITA-5162, four since
+ *  MESITA-5176). */
+const FEED_ROWS: readonly RecipeRow[] = ["nearby", "popular", "nearbyPremier", "popularPremier"];
 
 /** A fill's `laneOf`: absent is none; an object of uuid → a feed lane,
- *  else null. A lane name from before MESITA-5162 (an order a guest held
+ *  else null. A lane name from before MESITA-5176 (an order a guest held
  *  across the deploy) is skipped, so that card scores with the mode's row. */
 function readLaneOf(v: unknown): Record<string, RecipeRow> | null {
   if (v === undefined || v === null) return {};
