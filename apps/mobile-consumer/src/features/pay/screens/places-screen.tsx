@@ -7,7 +7,7 @@ import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { colors, radius, space } from "@/theme";
 
-import { hasCredits, orderPlaces, placeBonuses, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
+import { orderPlaces, placeBonuses, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 
 /** PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197, the web's
@@ -102,7 +102,7 @@ function wholeMoney(cents: number, currency: string): string {
  *  takes Pay (MESITA-5207). */
 function PlaceCard({ place, onPick, onPay }: { place: PayPlace; onPick: (id: string) => void; onPay: (id: string) => void }) {
   const name = place.name ?? "A Mesita place";
-  const credits = hasCredits(place) ? wholeMoney(place.available_cents ?? 0, place.currency ?? "mxn") : null;
+  const credits = wholeMoney(place.available_cents ?? 0, place.currency ?? "mxn");
   const bonuses = placeBonuses(place);
   const sellsAny = bonuses.some((b) => b !== null);
   return (
@@ -112,13 +112,11 @@ function PlaceCard({ place, onPick, onPay }: { place: PayPlace; onPick: (id: str
           <PlacePhoto place={place} size={40} />
           <Text role="strong" numberOfLines={2} style={styles.name}>{name}</Text>
         </View>
-        {/* Only with credits; the name box widens (MESITA-5207). */}
-        {credits ? (
-          <View style={[styles.info, styles.credits]}>
-            <Text role="numeric">{credits}</Text>
-            <Text role="caption" tone="muted">credits</Text>
-          </View>
-        ) : null}
+        {/* Credits on every row, $0 too (MESITA-5221; only with credits under MESITA-5207). */}
+        <View style={[styles.info, styles.credits]}>
+          <Text role="numeric">{credits}</Text>
+          <Text role="caption" tone="muted">credits</Text>
+        </View>
         <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.box, styles.boxPay]}>
           <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
           <Text role="caption" style={{ color: colors.onPayBill }}>Pay</Text>

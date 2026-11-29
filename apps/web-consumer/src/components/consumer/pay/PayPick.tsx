@@ -389,7 +389,7 @@ function PlaceCard({
   onPay: (placeId: string) => void;
 }) {
   const name = p.name ?? "A Mesita place";
-  const credits = hasCredits(p) ? wholeMoney(p.available_cents, p.currency) : null;
+  const credits = wholeMoney(p.available_cents ?? 0, p.currency);
   const bonuses = placeBonuses(p);
   const sellsAny = bonuses.some((b) => b !== null);
   return (
@@ -400,15 +400,13 @@ function PlaceCard({
           {/* Two lines, then the ellipsis (MESITA-5214: "IS OKAY IF YOU JUST TWO LINES FOR THE NAME"). */}
           <h3 className="line-clamp-2 min-w-0 flex-1 text-base leading-tight font-semibold">{name}</h3>
         </div>
-        {/* Only with credits; the name box widens (MESITA-5207; "$0" before).
-            Shown, it is the name box's width (Pato, 2026-11-29, MESITA-5213:
-            "make place and credits the same size if shown"). */}
-        {credits ? (
-          <div className={cn(INFO_BOX, "flex-1 flex-col justify-center leading-tight")} data-pay-credits-here>
-            <span className="text-base font-bold tabular-nums">{credits}</span>
-            <span className="text-muted-foreground text-xs">credits</span>
-          </div>
-        ) : null}
+        {/* CREDITS ON EVERY ROW, $0 too (Pato, 2026-11-29, MESITA-5221:
+            "credits per place"; only with credits under MESITA-5207), the
+            name box's width (MESITA-5213). */}
+        <div className={cn(INFO_BOX, "flex-1 flex-col justify-center leading-tight")} data-pay-credits-here>
+          <span className="text-base font-bold tabular-nums">{credits}</span>
+          <span className="text-muted-foreground text-xs">credits</span>
+        </div>
         <PayBox name={name} onPay={() => onPay(p.place_id)} />
       </div>
       {/* A place that sells nothing has no offer row (MESITA-5207). */}
