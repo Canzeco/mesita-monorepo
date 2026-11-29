@@ -165,7 +165,7 @@ function Tile({ label, line, mark, color, ink, bubble, bubbleInk, onPress }: { l
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.tile, { backgroundColor: color }]}>
       <View style={[styles.bubble, { backgroundColor: bubble }]}>
-        {mark === "QR" ? <Icon strokeWidth={2.25} name="qr" size={56} color={bubbleInk} /> : <Text role="heading" style={[text["5xl"], { color: bubbleInk }]}>%</Text>}
+        {mark === "QR" ? <Icon strokeWidth={2.25} name="qr" size={72} color={bubbleInk} /> : <Text role="heading" style={[text["5xl"], { color: bubbleInk }]}>%</Text>}
       </View>
       <Text role="strong" style={{ color: ink }}>{label}</Text>
       <Text role="caption" style={{ color: ink }}>{line}</Text>
@@ -180,10 +180,10 @@ const styles = StyleSheet.create({
   tickets: { flexDirection: "row", alignItems: "center", gap: space.xs, backgroundColor: colors.fill, borderRadius: radius.lg, paddingHorizontal: space.md, minHeight: 40 },
   pending: { backgroundColor: colors.paper, borderRadius: radius.xl, padding: space.md, gap: 2, marginTop: space.sm },
   tiles: { flexDirection: "row", gap: space.sm },
-  tile: { flex: 1, aspectRatio: 1, borderRadius: radius["2xl"], alignItems: "center", justifyContent: "center", gap: 8 },
-  // Squares, the mark even bigger: 112/56 (Pato, 2026-11-29, MESITA-5190);
-  // 80/40 under MESITA-5188, 48/22 before.
-  bubble: { width: 112, height: 112, borderRadius: 56, alignItems: "center", justifyContent: "center" },
+  tile: { flex: 1, aspectRatio: 5 / 8, borderRadius: radius["2xl"], alignItems: "center", justifyContent: "center", gap: 8 },
+  // 5 wide by 8 tall ("not 1:1 but 8:5 fibonacci"), the mark even bigger:
+  // 144/72 (Pato, 2026-11-29, MESITA-5190); 80/40 under MESITA-5188.
+  bubble: { width: 144, height: 144, borderRadius: 72, alignItems: "center", justifyContent: "center" },
   credits: { flex: 1, marginVertical: space.sm, backgroundColor: colors.ink, borderRadius: radius["2xl"], padding: 6 },
   creditsTitle: { textAlign: "center", paddingVertical: space.md },
   creditList: { flex: 1, backgroundColor: colors.paper, borderRadius: radius.xl },
