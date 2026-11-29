@@ -25,7 +25,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { settlePaidPayment } from "./settle-payment.ts";
 import { type StripeCall, StripeError } from "./stripe.ts";
-import { hashTabToken, type TabPartRow, type TabRow } from "./tab.ts";
+import type { TabPartRow, TabRow } from "./tab.ts";
 
 /** Thresholds, once (MESITA-4524 §5c). The window is money config. */
 export const GUEST_PAY = {
@@ -92,20 +92,6 @@ export async function readAttemptById(admin: SupabaseClient, id: string): Promis
   const { data, error } = await admin.from("guest_pay_attempts").select(ATTEMPT_COLUMNS).eq("id", id).maybeSingle();
   if (error) throw new Error(`guest_pay_attempts_read: ${error.message}`);
   return (data as AttemptRow | null) ?? null;
-}
-
-/** The waiter's scan: the current token, or the previous one within its
- *  60-second grace after a reissue. */
-export async function readAttemptByToken(admin: SupabaseClient, token: string, nowMs = Date.now()): Promise<AttemptRow | null> {
-  const hash = await hashTabToken(token);
-  const { data, error } = await admin.from("guest_pay_attempts").select(ATTEMPT_COLUMNS).eq("token_hash", hash).maybeSingle();
-  if (error) throw new Error(`guest_pay_attempts_read: ${error.message}`);
-  if (data) return data as AttemptRow;
-  const prev = await admin.from("guest_pay_attempts").select(ATTEMPT_COLUMNS).eq("prev_token_hash", hash).maybeSingle();
-  if (prev.error) throw new Error(`guest_pay_attempts_read: ${prev.error.message}`);
-  const row = (prev.data as AttemptRow | null) ?? null;
-  if (row && row.prev_token_until && Date.parse(row.prev_token_until) > nowMs) return row;
-  return null;
 }
 
 type PaymentRow = {

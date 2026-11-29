@@ -1,34 +1,21 @@
 // Supabase Edge Function — consumer-web-cancel-tab
 //
-// MESITA-3562 (Pay at the table, _shared/tab.ts): the guest cancels a tab
-// before paying (mode "cancel"), or changes how to pay after choosing cash
-// and before the waiter's Received (mode "change": the cash part is
-// cancelled, the credit it held is free again, the tab is billed again with
-// the same bill version).
-//
-// MESITA-3772: mode "close" ends the guest's own guest payment: cancelled
-// when nothing moved yet, else closed now (the cash part expires, the credit
-// declared with it is spent; the window-end rule, run early).
-// A signed payment answers 409 verified; a card still going through answers
-// 409 card_pending. "cancel" on a guest payment where money moved answers
-// 409 paid_part.
-//
-// MESITA-4524: `tab_id` may be a guest pay attempt (a ticket not yet
-// closed): "cancel" and "close" end it cancelled (its hold let go first);
-// once the waiter confirmed it answers 409 charging.
+// The guest's Cancel on a bill not yet closed (GuestTabView). MESITA-4524:
+// `tab_id` is a guest pay attempt (the waiter-led flow): "cancel" and
+// "close" end it cancelled (its hold let go first); once the waiter
+// confirmed it answers 409 charging. MESITA-5239: the guest-led tab's modes
+// (cancel a tab, change how to pay, close a guest payment; pay_tab_change)
+// are gone, so a tab id answers 409 verified (every tab left is paid).
 //
 // Body: { tab_id: uuid, mode: "cancel" | "change" | "close" }
-// Response: { ok: true, outcome: cancelled | billed | closed, bill_version? }
+// Response: { ok: true, outcome: cancelled, bill_version: null }
 //   400 (a malformed call) · 401 sign_in · 404 not_found ·
-//   409 paying | paid | paid_part | expired | waiting_bill | billed |
-//   verified | card_pending | guest_tab | not_guest
+//   409 charging | verified | card_pending
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
-import { callTabRpc, rpcRefusal } from "../_shared/tab.ts";
-import { cancelReleasedHolds } from "../_shared/settle-payment.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
 import { endAttempt, readAttemptById } from "../_shared/guest-attempt.ts";
 
@@ -55,24 +42,13 @@ serveJson("consumer-web-cancel-tab", async (req) => {
       if (ended.code === "pending") return json({ ok: false, code: "card_pending", error: "Your bank is still answering. Try again in a moment." }, 409);
       return json({ ok: false, code: "not_found", error: "This bill is gone" }, 404);
     }
-    const r = await callTabRpc(admin, "pay_tab_change", {
-      p_tab_id: tabId,
-      p_consumer_id: user.id,
-      p_mode: mode,
-    });
-    if (r.ok !== true) {
-      const refusal = rpcRefusal(r);
-      return json({ ok: false, code: refusal.code, error: refusal.error, ...refusal.detail }, refusal.status);
-    }
-    console.log("[consumer-web-cancel-tab]", JSON.stringify({ outcome: r.outcome, tab_id: tabId }));
-    // MESITA-3856: a held card lets go now (the cron is the backstop).
-    const key = paymentsStripeKey();
-    if (key) {
-      await cancelReleasedHolds(admin, stripeClient(key), tabId).catch((err) =>
-        console.error("[consumer-web-cancel-tab] hold_cancel", String(err))
-      );
-    }
-    return json({ ok: true, outcome: r.outcome, bill_version: r.bill_version ?? null });
+    // MESITA-5239: the guest-led tab (cancel, change how to pay, close an
+    // unsigned guest payment) left with pay_tab_change. Every tab left is
+    // paid, so one of this guest's tabs reads as paid; anything else is gone.
+    const { data: tab, error } = await admin.from("pay_tabs").select("id").eq("id", tabId).eq("consumer_id", user.id).maybeSingle();
+    if (error) throw new Error(`pay_tabs: ${error.message}`);
+    if (tab) return json({ ok: false, code: "verified", error: "This bill is already paid." }, 409);
+    return json({ ok: false, code: "not_found", error: "This bill is gone" }, 404);
   } catch (err) {
     return failWithRequestId("consumer-web-cancel-tab", "Couldn't cancel. Try again.", err);
   }

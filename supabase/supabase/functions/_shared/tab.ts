@@ -1,47 +1,10 @@
-// Pay at the table (MESITA-3559; T1a MESITA-3567 is the ledger, T1b
-// MESITA-3562 these doors).
-//
-// The guest opens a tab at a place and shows its QR; the waiter scans it on
-// service.mesita.ai/tab/<token>, types the place code once (MESITA-3462's
-// 12-hour staff token after that), the bill and a tip suggestion; the guest's
-// screen reads the bill by polling and chooses how to pay the bill (credits
-// first, the rest in cash) and the tip (cash; never credits); the waiter
-// types the cash received (or nothing: exactly what is owed); credits never
-// pay a tip. MESITA-4708: no card part any more (T2b, MESITA-3563, is gone):
-// a bill is credit and the rest outside; a card part is refused cards_off.
-//
-//   consumer-web-open-tab    pay_tab_open        the guest's QR
-//   consumer-web-get-tab     reads               the guest's poll
-//   consumer-web-pay-tab     pay_tab_open_parts  the guest's split
-//   consumer-web-cancel-tab  pay_tab_change      cancel, or change how to pay
-//   visit-web-get-tab        reads               the waiter's poll
-//   visit-web-bill-tab       pay_tab_bill        the waiter's bill
-//   visit-web-cash-tab       pay_tab_cash        the waiter's Received
-//   consumer-web-split-tab   pay_tab_split       split among friends, or
-//                            pay_tab_set_share   change one's own share
-//   consumer-web-join-tab    pay_tab_join        a friend takes a share
-//
-// Friends split one bill (MESITA-3695): the guest's billed tab becomes the
-// TABLE and every payer holds a SHARE, an ordinary tab under it
-// (parent_tab_id) billed with the share; a share pays exactly as a whole tab
-// does. The table is paid when its paid shares cover the bill (a trigger);
-// a share starts paying only if it fits in what is left (a trigger, under the
-// table's row lock). Friends join with the table's join token, never the
-// waiter's token; the waiter's screen lists the shares (never who holds them)
-// and confirms each cash share by its id under the table's token.
-//
-// Keys: the QR token (128 bits, 22 base64url characters) is stored only as
-// a hash and never logged; anyone holding it reads the bill state, never who
-// the guest is. Billing and Received need staff (a place code or a staff
-// token of the tab's place): the guest's token alone never confirms cash.
+// The pay_tabs row as the live pay doors read it (MESITA-3559, MESITA-3695).
+// MESITA-5239: the guest-led tab flow is gone; what is left is the guest's
+// read of a tab (consumer-web-get-tab), its tokens, callTabRpc and the
+// refusals that the bill and visit-web-* doors answer with.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { MAX_PAYMENT_INPUT_CENTS, OUTSIDE_MAX_PER_DAY } from "./money.ts";
-import { isUuid } from "./place-id.ts";
-import { readPlaceCode } from "./place-code.ts";
-import { isProofToken, mintProofToken, tabUrl } from "./proof.ts";
-import { clientAddress, readTicket, staffTryKey } from "./charge.ts";
-import { staffAccess, supabaseStaffStore } from "./staff.ts";
+import { mintProofToken, tabUrl } from "./proof.ts";
 
 export const WAITER_NAME_MAX = 40;
 
@@ -53,7 +16,6 @@ export function refuse(status: number, code: string, error: string, detail?: Rec
 
 // ── Keys ────────────────────────────────────────────────────────────────────
 
-export const isTabToken = isProofToken;
 export const mintTabToken = mintProofToken;
 export { tabUrl };
 
@@ -64,150 +26,6 @@ async function sha256Hex(text: string): Promise<string> {
 
 export function hashTabToken(token: string): Promise<string> {
   return sha256Hex(`tab-token:${token}`);
-}
-
-/** The hash of the staff token that billed the tab (pay_tabs.staff_key_hash). */
-export function hashTabStaffKey(staffToken: string): Promise<string> {
-  return sha256Hex(`tab-staff:${staffToken}`);
-}
-
-// ── Reading what arrives ────────────────────────────────────────────────────
-
-function cents(v: unknown, { min }: { min: number }): number | null {
-  if (v === undefined || v === null) return min === 0 ? 0 : null;
-  if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > MAX_PAYMENT_INPUT_CENTS) return null;
-  return v;
-}
-
-export type StaffKeyInput = { placeCode: string | null; staffToken: string | null };
-
-function readStaffKey(b: Record<string, unknown>): StaffKeyInput {
-  const staffToken = typeof b.staff_token === "string" && b.staff_token.length <= 128 ? b.staff_token : null;
-  return { staffToken, placeCode: staffToken ? null : readPlaceCode(b.place_code) };
-}
-
-export type BillInput = StaffKeyInput & {
-  token: string;
-  billCents: number;
-  tipCents: number;
-  ticket: string | null;
-  waiterName: string | null;
-  billVersion: number;
-};
-
-export function readBillBody(b: Record<string, unknown>): { ok: true; input: BillInput } | TabRefusal {
-  if (!isTabToken(b.token)) return refuse(400, "bad_request", "That is not a tab");
-  const bill = cents(b.bill_cents, { min: 1 });
-  if (bill === null) return refuse(400, "amount_required", "Type the bill", { cap_cents: MAX_PAYMENT_INPUT_CENTS });
-  const tip = cents(b.tip_cents, { min: 0 });
-  if (tip === null) return refuse(400, "tip_invalid", "Type a tip like 30 or 30.50", { cap_cents: MAX_PAYMENT_INPUT_CENTS });
-  const t = readTicket(b.ticket);
-  if (!t.ok) return refuse(t.status, t.code ?? "bad_request", t.error);
-  let waiterName: string | null = null;
-  if (b.waiter_name !== undefined && b.waiter_name !== null) {
-    if (typeof b.waiter_name !== "string") return refuse(400, "bad_request", "waiter_name must be text");
-    // deno-lint-ignore no-control-regex
-    const n = b.waiter_name.trim().replace(/[\u0000-\u001f\u007f]/g, "");
-    if (n.length > WAITER_NAME_MAX) return refuse(400, "bad_request", `A name is at most ${WAITER_NAME_MAX} characters`);
-    waiterName = n === "" ? null : n;
-  }
-  const v = b.bill_version;
-  if (typeof v !== "number" || !Number.isInteger(v) || v < 0) return refuse(400, "bad_request", "bill_version must be the version you read");
-  const key = readStaffKey(b);
-  if (!key.placeCode && !key.staffToken) return refuse(403, "staff_only", "Type the place code");
-  return { ok: true, input: { token: b.token, billCents: bill, tipCents: tip, ticket: t.ticket, waiterName, billVersion: v, ...key } };
-}
-
-export type CashInput = StaffKeyInput & { token: string; receivedCents: number | null };
-
-export function readCashBody(b: Record<string, unknown>): { ok: true; input: CashInput } | TabRefusal {
-  if (!isTabToken(b.token)) return refuse(400, "bad_request", "That is not a tab");
-  let received: number | null = null;
-  if (b.cash_received_cents !== undefined && b.cash_received_cents !== null) {
-    received = cents(b.cash_received_cents, { min: 0 });
-    if (received === null) return refuse(400, "amount_required", "Type the cash you received");
-  }
-  const key = readStaffKey(b);
-  if (!key.placeCode && !key.staffToken) return refuse(403, "staff_only", "Type the place code");
-  return { ok: true, input: { token: b.token, receivedCents: received, ...key } };
-}
-
-export type SplitInput = {
-  tabId: string;
-  billVersion: number;
-  creditCents: number;
-  cashBillCents: number;
-  cashTipCents: number;
-  requestId: string;
-};
-
-/** MESITA-4708: a card part of a bill (card, Apple Pay, Google Pay) is
- *  gone; cards buy vouchers only. */
-const CARDS_OFF: [number, string, string] = [409, "cards_off", "Pay the rest to the place, in cash or on its own terminal"];
-
-/** The guest's split. Every part is a whole number of centavos, 0 to the cap;
- *  the sums and the credit are the SQL's to check, under the pair lock. */
-export function readSplitBody(b: Record<string, unknown>): { ok: true; input: SplitInput } | TabRefusal {
-  if (!isUuid(b.tab_id)) return refuse(400, "bad_request", "tab_id must be a tab id");
-  if (!isUuid(b.request_id)) return refuse(400, "bad_request", "request_id must be a uuid");
-  const v = b.bill_version;
-  if (typeof v !== "number" || !Number.isInteger(v) || v < 1) return refuse(400, "bad_request", "bill_version must be the version you read");
-  if (b.credit_tip_cents !== undefined && b.credit_tip_cents !== 0) {
-    return refuse(400, "tip_by_credit", "Credits never pay a tip");
-  }
-  const parts = ["credit_cents", "cash_bill_cents", "cash_tip_cents", "card_bill_cents", "card_tip_cents"].map((k) => cents(b[k], { min: 0 }));
-  if (parts.some((p) => p === null)) return refuse(400, "parts", "Each part is a whole number of centavos");
-  const [credit, cashBill, cashTip, cardBill, cardTip] = parts as number[];
-  // MESITA-4708: a card part, a saved card or Apple Pay / Google Pay.
-  if (cardBill > 0 || cardTip > 0 || b.express === true || (b.card_pm_id !== undefined && b.card_pm_id !== null)) {
-    return refuse(...CARDS_OFF);
-  }
-  return {
-    ok: true,
-    input: {
-      tabId: b.tab_id,
-      billVersion: v,
-      creditCents: credit,
-      cashBillCents: cashBill,
-      cashTipCents: cashTip,
-      requestId: b.request_id,
-    },
-  };
-}
-
-/** The guest's own payment (MESITA-3707): the bill they typed and how they
- *  pay it. Parts are checked by the SQL (they must sum to the bill). */
-export type GuestPayInput = Omit<SplitInput, "tabId" | "billVersion"> & {
-  placeId: string;
-  billCents: number;
-  /** MESITA-3776: the ticket number as typed, trimmed; null = none given. */
-  ticket: string | null;
-  /** MESITA-3776: "Yes, my share": pay a ticket another guest already paid. */
-  repeatOk: boolean;
-};
-
-/** The guest's ticket number: 1 to 16 letters, digits, spaces, dashes or
- *  slashes (pay_tab_guest_pay checks the same). */
-const GUEST_TICKET = /^[A-Za-z0-9 /-]{1,16}$/;
-
-export function readGuestPayBody(b: Record<string, unknown>): { ok: true; input: GuestPayInput } | TabRefusal {
-  if (!isUuid(b.place_id)) return refuse(400, "bad_request", "place_id must be a Mesita place id");
-  const bill = cents(b.bill_cents, { min: 1 });
-  if (bill === null) return refuse(400, "amount_required", "Type the amount you're paying");
-  let ticket: string | null = null;
-  if (b.ticket !== undefined && b.ticket !== null) {
-    if (typeof b.ticket !== "string") return refuse(400, "ticket_invalid", REFUSALS.ticket_invalid[1]);
-    const t = b.ticket.trim();
-    if (t !== "" && !GUEST_TICKET.test(t)) return refuse(400, "ticket_invalid", REFUSALS.ticket_invalid[1]);
-    ticket = t === "" ? null : t;
-  }
-  if (b.repeat_ok !== undefined && b.repeat_ok !== null && typeof b.repeat_ok !== "boolean") {
-    return refuse(400, "bad_request", "repeat_ok must be true or false");
-  }
-  const parsed = readSplitBody({ ...b, tab_id: b.place_id, bill_version: 1 });
-  if (!parsed.ok) return parsed;
-  const { tabId: _t, billVersion: _v, ...parts } = parsed.input;
-  return { ok: true, input: { ...parts, placeId: b.place_id, billCents: bill, ticket, repeatOk: b.repeat_ok === true } };
 }
 
 /** pay_tab_guest_pay raises `guest_refused:<json>` on any refusal (so the
@@ -433,38 +251,6 @@ export async function readShares(admin: SupabaseClient, tableId: string): Promis
   return (data ?? []) as TabRow[];
 }
 
-/** A share's id under its table, for the waiter's Received. Its token hash
- *  never leaves the server. */
-export async function readShareTokenHash(admin: SupabaseClient, tableId: string, shareId: string): Promise<string | null> {
-  const { data, error } = await admin.from("pay_tabs").select("token_hash").eq("id", shareId).eq("parent_tab_id", tableId).maybeSingle();
-  if (error) throw new Error(`pay_tab_share_read: ${error.message}`);
-  return (data as { token_hash: string } | null)?.token_hash ?? null;
-}
-
-export type SplitTabInput =
-  | { kind: "split"; tabId: string; ways: number; shareCents: number }
-  | { kind: "whole"; tabId: string }
-  | { kind: "share"; tabId: string; shareCents: number };
-
-/** consumer-web-split-tab's body: split (ways and the guest's share), stop
- *  splitting (`whole: true`), or a share's new amount (`share_cents` alone,
- *  on a share). Which one fits the tab is the SQL's to say. */
-export function readSplitTabBody(b: Record<string, unknown>): { ok: true; input: SplitTabInput } | TabRefusal {
-  if (!isUuid(b.tab_id)) return refuse(400, "bad_request", "tab_id must be a tab id");
-  if (b.whole === true) return { ok: true, input: { kind: "whole", tabId: b.tab_id } };
-  const share = cents(b.share_cents, { min: 1 });
-  if (share === null) return refuse(400, "share_invalid", "Choose a share of the bill");
-  if (b.ways === undefined || b.ways === null) return { ok: true, input: { kind: "share", tabId: b.tab_id, shareCents: share } };
-  const ways = b.ways;
-  if (typeof ways !== "number" || !Number.isInteger(ways) || ways < 2 || ways > 20) {
-    return refuse(400, "share_invalid", "Split between 2 and 20 people");
-  }
-  return { ok: true, input: { kind: "split", tabId: b.tab_id, ways, shareCents: share } };
-}
-
-export function hashJoinToken(token: string): Promise<string> {
-  return sha256Hex(`tab-join:${token}`);
-}
 
 export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
   placeName: string | null;
@@ -529,44 +315,6 @@ export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
   };
 }
 
-/** What the waiter's screen reads: never who the guest is. */
-export function staffTabView(
-  t: TabRow,
-  parts: TabPartRow[],
-  extra: { placeName: string | null; nowMs: number; table?: TableView | null; guestPhoto?: string | null },
-) {
-  return {
-    place: { id: t.place_id, name: extra.placeName },
-    status: effectiveStatus(t, parts, extra.nowMs),
-    currency: t.currency,
-    bill_cents: t.bill_cents,
-    tip_suggested_cents: t.tip_cents,
-    bill_version: t.bill_version,
-    ticket: t.ticket,
-    waiter_name: t.waiter_name,
-    billed: t.staff_key_hash !== null && t.bill_cents !== null,
-    ...tabMoney(t),
-    paid_at: t.paid_at,
-    expires_at: t.expires_at,
-    updated_at: t.updated_at,
-    test_mode: !t.livemode,
-    // MESITA-3695: a split table's shares, by id (never who holds them).
-    table: extra.table ?? null,
-    // MESITA-3707: a guest tab is verified, not billed; which phone did it
-    // is compared by the caller (never the hash itself).
-    origin: t.origin ?? "waiter",
-    verified_at: t.verified_at ?? null,
-    // MESITA-3708: Verify waits for a card still going through; a card held
-    // for the waiter (MESITA-3856) is ready to sign.
-    card_pending: parts.some((p) => p.part === "card" && (p.status === "opening" || p.status === "open") && !p.held_at),
-    // MESITA-3857: why a guest bill ended (Not charged / no longer open), the
-    // card being charged at the signature (Confirming), and the guest's
-    // profile photo on a guest bill — a face to match, never a name.
-    end_reason: t.end_reason ?? null,
-    signing: !!t.signing_at,
-    guest_photo: extra.guestPhoto ?? null,
-  };
-}
 
 // ── The database ────────────────────────────────────────────────────────────
 
@@ -576,11 +324,6 @@ export async function readTabById(admin: SupabaseClient, tabId: string): Promise
   return (data as TabRow | null) ?? null;
 }
 
-export async function readTabByToken(admin: SupabaseClient, token: string): Promise<TabRow | null> {
-  const { data, error } = await admin.from("pay_tabs").select(TAB_COLUMNS).eq("token_hash", await hashTabToken(token)).maybeSingle();
-  if (error) throw new Error(`pay_tabs_read: ${error.message}`);
-  return (data as TabRow | null) ?? null;
-}
 
 export async function readTabParts(admin: SupabaseClient, tabId: string): Promise<TabPartRow[]> {
   const { data, error } = await admin.from("wallet_payments").select(PART_COLUMNS).eq("tab_id", tabId).order("created_at", { ascending: true });
@@ -607,41 +350,3 @@ export async function callTabRpc(admin: Rpc, fn: string, args: Record<string, un
   return r;
 }
 
-/** The split as pay_tab_open_parts takes it. MESITA-4708: the card parts
- *  are always 0 (the SQL keeps its card columns; they read 0). */
-export function splitArgs(consumerId: string, s: SplitInput) {
-  return {
-    p_tab_id: s.tabId,
-    p_consumer_id: consumerId,
-    p_bill_version: s.billVersion,
-    p_credit_cents: s.creditCents,
-    p_cash_bill_cents: s.cashBillCents,
-    p_cash_tip_cents: s.cashTipCents,
-    p_card_bill_cents: 0,
-    p_card_tip_cents: 0,
-    p_request_id: s.requestId,
-    p_proof_token: mintProofToken(),
-    p_max_outside_per_day: OUTSIDE_MAX_PER_DAY,
-  };
-}
-
-// ── Staff (MESITA-3462's identity) ──────────────────────────────────────────
-
-/** The waiter is staff of the tab's place: a place code (one staff try when
- *  wrong; it mints a 12-hour staff token) or a staff token minted for this
- *  place. Answers the token the waiter's screen keeps from now on. */
-export async function tabStaffAccess(
-  admin: SupabaseClient,
-  args: { serviceKey: string; headers: Headers; placeId: string; key: StaffKeyInput; nowMs: number },
-): Promise<{ ok: true; staffToken: string; minted: { token: string; expiresAt: string } | null } | TabRefusal> {
-  const res = await staffAccess(supabaseStaffStore(admin), {
-    input: { placeId: args.placeId, placeCode: args.key.placeCode, staffToken: args.key.staffToken },
-    serviceKey: args.serviceKey,
-    staffKey: await staffTryKey(args.serviceKey, clientAddress(args.headers)),
-    nowMs: args.nowMs,
-  });
-  if (!res.ok) return refuse(res.status, res.code, res.error, res.detail);
-  const staffToken = res.minted?.token ?? args.key.staffToken;
-  if (!staffToken) return refuse(403, "staff_only", "Type the place code");
-  return { ok: true, staffToken, minted: res.minted };
-}
