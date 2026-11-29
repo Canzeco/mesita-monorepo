@@ -5,14 +5,14 @@ import {
   FILTERABLE_PLACE_FAMILIES,
   type FamilyKey,
 } from "@/lib/place-families";
-import type { MapSpecial } from "@/lib/map-filters-engine";
+import { EVERY_CHIP, EVERY_LABEL } from "@/components/consumer/home/CatalogRails";
 import { FamilyMark } from "@/lib/family-icons";
 import { cn } from "@/lib/utils";
 
 // SEARCH'S MENU (Pato, MESITA-4469: "modal in search must be similar as
 // modal in home" and "not multiselector"). Home's Categories modal: the
 // same floating card, the same circles, one pick. A tap chooses that one
-// family, or Popular, and closes. There is no draft and no Show places.
+// family, or All, and closes. There is no draft and no Show places.
 // The circles are Home's (CatalogRails): 44px, the name under the icon,
 // the chosen circle ink.
 
@@ -63,8 +63,6 @@ export function FamilyFilterSheet({
   onClose,
   applied,
   onApply,
-  special,
-  onSpecial,
 }: {
   open: boolean;
   onClose: () => void;
@@ -72,11 +70,8 @@ export function FamilyFilterSheet({
    *  replaces it with one. */
   applied: readonly FamilyKey[];
   onApply: (families: FamilyKey[]) => void;
-  /** Nearby, lit (MESITA-4592). */
-  special: MapSpecial | null;
-  onSpecial: (special: MapSpecial) => void;
 }) {
-  const selected = special === null && applied.length === 1 ? applied[0] : null;
+  const selected = applied.length === 1 ? applied[0] : null;
   const pick = (families: FamilyKey[]) => {
     onApply(families);
     onClose();
@@ -86,27 +81,15 @@ export function FamilyFilterSheet({
     <CategoriesModal
       open={open}
       onClose={onClose}
-      // SAVED · NEARBY · POPULAR, AS ON HOME (Pato, 2026-11-21, MESITA-4592:
-      // "WHERE THE FUCK IS NEARBY AND SAVED????").
+      // ALL, THEN THE FAMILIES (Pato, 2026-11-29, MESITA-5199: "there is no
+      // nearby and popular"); no Saved since MESITA-4786.
       specials={
-        <>
-          {/* No Saved on Search since MESITA-4786. */}
-          <Circle
-            mark="nearby"
-            label="Nearby"
-            on={special === "nearby"}
-            onPick={() => {
-              onSpecial("nearby");
-              onClose();
-            }}
-          />
-          <Circle
-            mark="all"
-            label="Popular"
-            on={special === null && applied.length === 0}
-            onPick={() => pick([])}
-          />
-        </>
+        <Circle
+          mark={EVERY_CHIP}
+          label={EVERY_LABEL}
+          on={applied.length === 0}
+          onPick={() => pick([])}
+        />
       }
     >
       {FILTERABLE_PLACE_FAMILIES.map((family) => (

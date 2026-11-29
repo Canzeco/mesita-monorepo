@@ -82,7 +82,8 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const shareCode = useShareCode();
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const shown: ChipKey = mapChip === "saved" ? "all" : mapChip;
+  // No Saved (MESITA-4786), Nearby or Popular (MESITA-5199) on the map: All.
+  const shown: ChipKey = mapChip === "saved" || mapChip === "near" ? "all" : mapChip;
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
   const [term, setTerm] = useState("");
   const [focused, setFocused] = useState(false);
@@ -99,7 +100,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const [size, setSize] = useState({ width: screenWidth, height: screenHeight });
   const [sight, setSight] = useState({ top: 0, bottom: 0 });
   const [region, setRegion] = useState<Region | null>(null);
-  // `n` counts loads, so a repeat (Nearby tapped twice) is a fresh read.
+  // `n` counts loads, so a repeat is a fresh read.
   const [loadAt, setLoadAt] = useState<{ point: Point; bounds: MapBounds | null; n: number } | null>(null);
   // The last set that landed: a failed reload keeps it on screen, as the web does.
   const [kept, setKept] = useState<MapAnswer | null>(null);
@@ -306,7 +307,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const card = page - 6;
   const railShown = !querying && !focused;
   const failed = map.isError;
-  const filterLabel = shown === "near" || shown === "all" ? null : (chipsFor(false).find((row) => row.key === shown)?.label ?? null);
+  const filterLabel = shown === "all" ? null : (chipsFor().find((row) => row.key === shown)?.label ?? null);
 
   // The card the rail came to rest on is the selected pin.
   const settle = (x: number) => {
@@ -506,15 +507,9 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
           onFocus={setFocused}
           locate={locate}
           onLocate={() => void findMe(true)}
-          chips={chipsFor(false)}
+          chips={chipsFor()}
           chosen={shown}
-          onChip={(key) => {
-            selectMapChip(key);
-            // Nearby is Popular at the guest's own point (the chosen one without a fix).
-            if (key === "near") {
-              moveTo(you ?? location, region);
-            }
-          }}
+          onChip={selectMapChip}
           onMenu={onMenu}
           chipsHidden={querying}
         >
@@ -628,7 +623,7 @@ function SearchLoading({ width, insetTop }: { width: number; insetTop: number })
       <View style={[styles.chrome, styles.loadingChrome, { paddingTop: insetTop + 12 }]}>
         <View style={styles.barBlock} />
         <View style={styles.chipsBlock}>
-          {["Menu", "Popular", "Coffee", "Breakfast", "Brunch", "Bakery"].map((w) => (
+          {["Menu", "All", "Coffee", "Breakfast", "Brunch", "Bakery"].map((w) => (
             // The real chip's own width: an invisible copy over a white pulse.
             <View key={w} style={styles.chipBlock}>
               <Skeleton style={styles.chipPulse} />

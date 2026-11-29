@@ -6,7 +6,7 @@
 // operator's now) are ignored.
 
 import { useSyncExternalStore } from "react";
-import { MAP_FILTER_DEFAULTS, type MapFilters, type MapSpecial } from "@/lib/map-filters-engine";
+import { MAP_FILTER_DEFAULTS, type MapFilters } from "@/lib/map-filters-engine";
 import { FILTERABLE_PLACE_FAMILIES, type FamilyKey } from "@/lib/place-families";
 
 // v6: v5 held `resultLimit` (How many). That stop is operator
@@ -37,8 +37,9 @@ function readPersisted(): MapFilters {
               typeof k === "string" && KNOWN_FAMILY_KEYS.has(k),
           )
         : [],
-      // No Saved on Search since MESITA-4786: a stored "saved" reads as none.
-      special: parsed.special === "nearby" ? parsed.special : null,
+      // No Saved (MESITA-4786) and no Nearby (MESITA-5199) on Search: a
+      // stored special reads as none.
+      special: null,
     };
   } catch {
     return MAP_FILTER_DEFAULTS;
@@ -75,8 +76,8 @@ function patchMapFilters(partial: Partial<MapFilters>) {
 }
 
 /** The chip row's one-tap pick: that family ALONE (MESITA-2412). Picking
- *  it again when it is the only one goes back to Popular. The Menu does
- *  the same (`setMapFamilies` with one key, or none for Popular;
+ *  it again when it is the only one goes back to All. The Menu does
+ *  the same (`setMapFamilies` with one key, or none for All;
  *  MESITA-4469). */
 export function selectMapFamily(key: FamilyKey) {
   patchMapFilters({
@@ -85,27 +86,7 @@ export function selectMapFamily(key: FamilyKey) {
   });
 }
 
-/** Saved or Nearby (MESITA-4592): every family; a family pick or Popular
- *  clears it. Each Nearby tap, a repeat too, counts as a pick (MESITA-4847). */
-export function setMapSpecial(special: MapSpecial) {
-  if (special === "nearby") nearbyPicks += 1;
-  // The same empty list, so the tap itself never reloads where the map was.
-  patchMapFilters({ familyKeys: state.familyKeys.length ? [] : state.familyKeys, special });
-}
-
-let nearbyPicks = 0;
-
-/** How many times Nearby was tapped in this document: Search moves the map to
- *  the guest on each one. */
-export function useNearbyPicks(): number {
-  return useSyncExternalStore(
-    subscribe,
-    () => nearbyPicks,
-    () => 0,
-  );
-}
-
-/** The Menu's pick (MESITA-4469): one family, or none for Popular.
+/** The Menu's pick (MESITA-4469): one family, or none for All.
  *  Unknown keys are dropped. An old session may still hold several; the
  *  next pick replaces them. */
 export function setMapFamilies(keys: readonly FamilyKey[]) {

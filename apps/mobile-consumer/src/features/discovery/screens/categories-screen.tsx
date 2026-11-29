@@ -17,8 +17,9 @@ export function CategoriesScreen({ onClose, home = true }: { onClose: () => void
   const chip = home ? context.chip : context.mapChip;
   const selectChip = home ? context.selectChip : context.selectMapChip;
   // Home's window: Saved | All, then the families; Nearby, Popular and
-  // Social live in Home's top bar (MESITA-5176). Search's: Nearby Popular.
-  const chips = home ? homeChips(member) : chipsFor(false);
+  // Social live in Home's top bar (MESITA-5176). Search's: All, then the
+  // families (MESITA-5199).
+  const chips = home ? homeChips(member) : chipsFor();
   const saved = chips.filter((c) => c.key === "saved");
   const families = chips.filter((c) => !isSpecial(c.key));
   // Rows of five equal columns, 2 apart: the web's grid-cols-5 gap-x-0.5.
