@@ -40,6 +40,8 @@
 import type { SocialFacts } from "./social-level.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isNullableString } from "./doc-schema.ts";
+import { AVATAR_BUCKET, avatarObjectPath, isInstagramCopy } from "./instagram-photo.ts";
+import { PHOTO_WIDTHS, sizePath } from "./photo-sizes.ts";
 
 // ── ConsumerDoc — the full row shape ────────────────────────────────────────
 
@@ -62,7 +64,8 @@ export type ConsumerDoc = {
   // A Sync (MESITA-3060) writes the follower count through
   // consumer_instagram_sync and stamps instagram_synced_at, never this.
   instagram_verified_at: string | null;
-  // MESITA-2585: may verifying Instagram set the picture? Default true.
+  // MESITA-5233: the guest's yes to copy the Instagram picture at the DM
+  // check. Default false; reset when the handle changes.
   use_instagram_photo: boolean;
   // No appear_anonymous: "Public profile" was removed (Pato, MESITA-4690: "all
   // profiles are public in Mesita"). The column stays, forced false by
@@ -321,12 +324,20 @@ export function validateConsumerPatch(
 // ── writeConsumer — THE write door ─────────────────────────────────────────
 
 export type ConsumerWriteResult =
-  | { ok: true; row: Record<string, unknown> | null }
+  | { ok: true; row: Record<string, unknown> | null; count?: number }
   | { ok: false; error: string; code?: string };
 
 export type ConsumerWriteArgs =
   | { mode: "insert"; id: string; patch: ConsumerPatch; select?: string }
-  | { mode: "update"; id: string; patch: ConsumerPatch; select?: string };
+  | {
+    mode: "update";
+    id: string;
+    patch: ConsumerPatch;
+    select?: string;
+    /** MESITA-5233: write only while these columns still hold these values
+     *  (null = is null). The result's `count` says whether the row matched. */
+    match?: Record<string, string | boolean | null>;
+  };
 
 /**
  * THE consumer write door. Every insert/update against public.consumers in
@@ -361,6 +372,13 @@ export async function writeConsumer(
     return { ok: true, row: null };
   }
 
+  if (args.match) {
+    let q = admin.from("consumers").update(validated.patch).eq("id", args.id);
+    for (const [col, v] of Object.entries(args.match)) q = v === null ? q.is(col, null) : q.eq(col, v);
+    const { data, error } = await q.select("id");
+    if (error) return { ok: false, error: error.message, code: error.code };
+    return { ok: true, row: null, count: (data ?? []).length };
+  }
   if (args.select) {
     const { data, error } = await admin
       .from("consumers")
@@ -403,15 +421,42 @@ export async function readInstagramStatus(
   };
 }
 
+// ── readInstagramPhotoFacts — the DM check's photo inputs (MESITA-5233) ────
+
+/** The photo yes, the current picture and the birth year the webhook needs
+ *  to decide a copy. A failed read is reported, never read as "no". */
+export async function readInstagramPhotoFacts(
+  admin: SupabaseClient,
+  consumerId: string,
+): Promise<
+  | { ok: true; usePhoto: boolean; avatarUrl: string | null; birthYear: number | null }
+  | { ok: false; error: string }
+> {
+  const { data, error } = await admin
+    .from("consumers")
+    .select("use_instagram_photo, avatar_url, birth_year")
+    .eq("id", consumerId)
+    .maybeSingle();
+  if (error) return { ok: false, error: error.message };
+  return {
+    ok: true,
+    usePhoto: data?.use_instagram_photo === true,
+    avatarUrl: (data?.avatar_url as string | null) ?? null,
+    birthYear: (data?.birth_year as number | null) ?? null,
+  };
+}
+
 // ── disconnectInstagram — Me › Instagram's Disconnect (MESITA-3052) ────────
 
 /** Takes the Instagram off the account: handle, follower count, verified
- *  time, and the picture when it is an Instagram copy (`{id}/instagram-…`,
- *  from before MESITA-4858; an upload stays). The
- *  proof, the VIP check and a pending code go with the handle (DB trigger). */
+ *  time, the photo yes (MESITA-5233: a yes belongs to one account), and the
+ *  picture when it is an Instagram copy (`{id}/instagram-…`; an upload stays).
+ *  With `supabaseUrl`, the copy's stored files are deleted too, best-effort.
+ *  The proof, the VIP check and a pending code go with the handle (DB trigger). */
 export async function disconnectInstagram(
   admin: SupabaseClient,
   consumerId: string,
+  supabaseUrl?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { data, error } = await admin
     .from("consumers")
@@ -420,7 +465,9 @@ export async function disconnectInstagram(
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
   const avatar = (data?.avatar_url as string | null) ?? null;
-  const fromInstagram = !!avatar && avatar.includes(`${consumerId}/instagram-`);
+  const fromInstagram = supabaseUrl
+    ? isInstagramCopy(avatar, consumerId, supabaseUrl)
+    : !!avatar && avatar.toLowerCase().includes(`${consumerId}/instagram-`);
   const written = await writeConsumer(admin, {
     mode: "update",
     id: consumerId,
@@ -430,10 +477,19 @@ export async function disconnectInstagram(
       instagram_verified_at: null,
       // MESITA-4659: a choice was about that handle; the next one starts hidden.
       instagram_handle_shown: null,
+      use_instagram_photo: false,
       ...(fromInstagram ? { avatar_url: null } : {}),
     },
   });
-  return written.ok ? { ok: true } : { ok: false, error: written.error };
+  if (!written.ok) return { ok: false, error: written.error };
+  const path = fromInstagram && avatar && supabaseUrl ? avatarObjectPath(avatar, supabaseUrl) : null;
+  if (path) {
+    const { error: rmErr } = await admin.storage
+      .from(AVATAR_BUCKET)
+      .remove([path, ...PHOTO_WIDTHS.map((w) => sizePath(path, w))]);
+    if (rmErr) console.error("ig_photo_remove_failed", JSON.stringify({ consumer_id: consumerId, orphan_path: path }));
+  }
+  return { ok: true };
 }
 
 // ── readSocialStanding — what Social masks by (MESITA-2594) ───────────────

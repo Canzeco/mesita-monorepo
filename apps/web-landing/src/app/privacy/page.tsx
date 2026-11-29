@@ -57,8 +57,14 @@ export default function PrivacyPage() {
         <p>
           When you connect Instagram by sending Mesita&apos;s Instagram account a
           one-time code, Instagram tells us your username and, if you allow it,
-          your follower count. We don&apos;t take your photo or your follower
-          list. Mesita never messages anyone first.
+          your follower count. We never take your follower list, and Mesita
+          never messages anyone first.
+        </p>
+        <p>
+          Your Instagram profile picture is copied to Mesita only if you turn
+          that on, and only when you verify your Instagram account by message.
+          Turning it off stops future copies; your current picture stays until
+          you change it.
         </p>
       </LegalSection>
 

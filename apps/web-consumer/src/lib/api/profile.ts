@@ -55,6 +55,8 @@ export type ConsumerProfile = {
   // MESITA-2585: may verifying Instagram set the picture? Absent on an older
   // EF reads as on (the column defaults true).
   use_instagram_photo?: boolean;
+  // MESITA-5233: what the photo switch says; the server decides.
+  instagram_photo_state?: import("@/lib/instagram-photo-copy").InstagramPhotoState;
   // Consumer avatar public URL (consumer-avatars bucket). Optional — missing
   // falls back to DefaultAvatar on Me / Profile (MESITA-880/953).
   avatar_url?: string | null;
@@ -97,6 +99,11 @@ type ConsumerHandleShownPatch = {
   instagram_handle_shown: boolean;
 };
 
+// The Instagram photo yes on Me › Instagram (MESITA-5233).
+type ConsumerUsePhotoPatch = {
+  use_instagram_photo: boolean;
+};
+
 // The privacy level on Me › Profile (MESITA-4850).
 type ConsumerSocialLevelPatch = {
   social_level: SocialLevel;
@@ -108,6 +115,7 @@ export async function apiUpdateConsumerProfile(
     | ConsumerOnboardingInput
     | ConsumerAvatarPatch
     | ConsumerHandleShownPatch
+    | ConsumerUsePhotoPatch
     | ConsumerSocialLevelPatch,
 ): Promise<ConsumerProfile> {
   const { consumer } = await invokeEF<{ consumer: ConsumerProfile }>(
@@ -138,7 +146,9 @@ export async function apiFetchConsumerProfile(
 
 // MESITA-4858: the handle is saved unverified and never looked up; a DM proves
 // it. `channel` says whether the bot is switched on.
-export type InstagramChannel = { channel: "dm"; account: string; link: string } | { channel: "off" };
+export type InstagramChannel =
+  | { channel: "dm"; account: string; link: string; photoCopyLive?: boolean }
+  | { channel: "off"; photoCopyLive?: boolean };
 
 const CLAIM_EF = "consumer-web-claim-instagram";
 
@@ -146,13 +156,21 @@ export async function apiInstagramChannel(client: SupabaseClient): Promise<Insta
   return await invokeEF<InstagramChannel>(client, CLAIM_EF, { action: "channel" });
 }
 
-/** Saves the handle, unverified. `show` absent keeps the choice, or starts hidden. */
+/** Saves the handle, unverified. `show` absent keeps the choice, or starts
+ *  hidden. `usePhoto` is the photo yes (MESITA-5233); `photo_saved: false`
+ *  means the handle saved but the yes did not. */
 export async function apiSetInstagram(
   client: SupabaseClient,
   handle: string,
   show?: boolean,
-): Promise<{ handle: string; shown: boolean }> {
-  return await invokeEF(client, CLAIM_EF, { action: "set", handle, ...(show === undefined ? {} : { show }) });
+  usePhoto?: boolean,
+): Promise<{ handle: string; shown: boolean; photo_saved?: boolean }> {
+  return await invokeEF(client, CLAIM_EF, {
+    action: "set",
+    handle,
+    ...(show === undefined ? {} : { show }),
+    ...(usePhoto === undefined ? {} : { usePhoto }),
+  });
 }
 
 /** Takes the Instagram off the account. The page confirms first. */

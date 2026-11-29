@@ -37,3 +37,10 @@ export function claimIsLive(createdAt: string, now: number): boolean {
   const t = Date.parse(createdAt);
   return Number.isFinite(t) && now - t < CLAIM_CODE_TTL_MS;
 }
+
+/** MESITA-5233: the photo yes sent with a handle. Absent is no choice;
+ *  anything but a boolean is refused. */
+export function parseUsePhoto(raw: unknown): { ok: true; value: boolean | undefined } | { ok: false } {
+  if (raw === undefined) return { ok: true, value: undefined };
+  return typeof raw === "boolean" ? { ok: true, value: raw } : { ok: false };
+}

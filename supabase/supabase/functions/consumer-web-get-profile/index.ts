@@ -14,6 +14,19 @@ import { requireConsumerRequest } from "../_shared/request.ts";
 import { isCanonicalConsumerCode, writeConsumer } from "../_shared/consumer-doc.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
 import { vipReason } from "../_shared/vip-codes.ts";
+import { readInstagramDmConfig } from "../_shared/instagram-dm.ts";
+import { isInstagramCopy, photoCopyEnabled, photoState } from "../_shared/instagram-photo.ts";
+
+function instagramPhotoState(c: Record<string, unknown>, uid: string, supabaseUrl: string) {
+  const avatar = (c.avatar_url as string | null) ?? null;
+  return photoState({
+    live: readInstagramDmConfig() !== null && photoCopyEnabled(),
+    usePhoto: c.use_instagram_photo === true,
+    avatar: !avatar ? "none" : isInstagramCopy(avatar, uid, supabaseUrl) ? "instagram" : "upload",
+    provedAt: (c.instagram_proved_at as string | null) ?? null,
+    isVip: c.guest_class === "vip",
+  });
+}
 import {
   accountDeletedResponse,
   isDeletedConsumer,
@@ -22,7 +35,7 @@ import {
 serveJson("consumer-web-get-profile", async (req) => {
   const ctx = await requireConsumerRequest(req, { methods: ["GET", "POST"], suspendedOk: true });
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
+  const { admin, user, env } = ctx;
   const userId = user.id;
 
   const CONSUMER_PROFILE_SELECT =
@@ -122,6 +135,8 @@ serveJson("consumer-web-get-profile", async (req) => {
       // (MESITA-4849); null for a Regular.
       vip_reason: vipReason(rest as { guest_class?: string | null; vip_invited_at?: string | null }),
       emulator_available: !livemode,
+      // MESITA-5233: what the photo switch says (one table, web and phone).
+      instagram_photo_state: instagramPhotoState(rest as Record<string, unknown>, user.id, env.url),
     },
   });
 });

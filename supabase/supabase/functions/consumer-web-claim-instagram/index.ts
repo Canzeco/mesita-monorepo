@@ -2,12 +2,17 @@
 //
 // Authenticated. The guest's own Instagram (MESITA-4858, Pato, 2026-11-24): add
 // a handle now, unverified; prove it later with one DM. Nothing here looks the
-// handle up, reads a photo or a follower count, or sends a message.
+// handle up, reads a photo or a follower count, or sends a message. The photo
+// is a permission (MESITA-5233): `usePhoto` records the yes; the picture is
+// copied only at the DM check (_shared/instagram-photo.ts).
 //
 // Body:
-//   { action: "channel" } → { ok, channel: "dm", account, link } | { ok, channel: "off" }
-//     Whether verifying works: the Meta secrets are set (readInstagramDmConfig).
-//   { action: "set", handle, show? } → { ok, handle, shown }
+//   { action: "channel" } → { ok, channel: "dm", account, link, photoCopyLive } | { ok, channel: "off", photoCopyLive: false }
+//     Whether verifying works: the Meta secrets are set (readInstagramDmConfig);
+//     photoCopyLive: the DM is on and INSTAGRAM_PHOTO_COPY=on.
+//   { action: "set", handle, show?, usePhoto? } → { ok, handle, shown, photo_saved? }
+//     usePhoto (boolean) is the photo yes; a minor's is saved false. If the
+//     handle saves but the yes does not: 200 photo_saved:false, code photo_pref_not_saved.
 //     Saves the handle (a username, @username or profile URL) unverified. A
 //     changed handle loses its badge, VIP check and code (DB trigger). `show`
 //     shares it; a guest under 18 or with no birth year, a guest who chose
@@ -23,17 +28,18 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, jsonError, readJson, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
-import { CLAIM_CODE_TTL_MS, claimIsLive, makeClaimCode, normalizeHandle } from "../_shared/instagram-claim.ts";
+import { CLAIM_CODE_TTL_MS, claimIsLive, makeClaimCode, normalizeHandle, parseUsePhoto } from "../_shared/instagram-claim.ts";
+import { photoCopyEnabled, photoYesAllowed } from "../_shared/instagram-photo.ts";
 import { dmLink, readInstagramDmConfig } from "../_shared/instagram-dm.ts";
-import { disconnectInstagram, readInstagramStatus, readSocialStanding } from "../_shared/consumer-doc.ts";
+import { disconnectInstagram, readInstagramStatus, readSocialStanding, writeConsumer } from "../_shared/consumer-doc.ts";
 import { socialLock } from "../_shared/social-level.ts";
 
-type Body = { action?: string; handle?: unknown; show?: unknown; vipCheck?: unknown };
+type Body = { action?: string; handle?: unknown; show?: unknown; usePhoto?: unknown; vipCheck?: unknown };
 
 serveJson("consumer-web-claim-instagram", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
+  const { admin, user, env } = ctx;
   const consumerId = user.id;
 
   const bodyRes = await readJson<Body>(req);
@@ -44,7 +50,9 @@ serveJson("consumer-web-claim-instagram", async (req) => {
   if (body.action === "channel") {
     const dm = readInstagramDmConfig();
     return json(
-      dm ? { ok: true, channel: "dm", account: dm.username, link: dmLink(dm.username) } : { ok: true, channel: "off" },
+      dm
+        ? { ok: true, channel: "dm", account: dm.username, link: dmLink(dm.username), photoCopyLive: photoCopyEnabled() }
+        : { ok: true, channel: "off", photoCopyLive: false },
     );
   }
 
@@ -53,11 +61,19 @@ serveJson("consumer-web-claim-instagram", async (req) => {
     if (!handle) {
       return json({ ok: false, error: "That isn’t an Instagram username.", code: "invalid_username" }, 400);
     }
+    const usePhotoRes = parseUsePhoto(body.usePhoto);
+    if (!usePhotoRes.ok) {
+      return json({ ok: false, error: "usePhoto must be true or false.", code: "invalid_use_photo" }, 400);
+    }
+    let usePhoto = usePhotoRes.value;
     let show: boolean | null = typeof body.show === "boolean" ? body.show : null;
-    if (show) {
+    if (show || usePhoto) {
       const standing = await readSocialStanding(admin, consumerId);
       if (!standing.ok) return jsonError(standing.error, 500);
-      if (!standing.row || socialLock(standing.row.birth_year) || standing.row.social_private) show = false;
+      const locked = !standing.row || socialLock(standing.row.birth_year) !== null;
+      if (show && (locked || standing.row?.social_private)) show = false;
+      // A minor's (or unknown-age guest's) photo yes is never saved (MESITA-5233).
+      if (usePhoto && !photoYesAllowed(standing.row?.birth_year)) usePhoto = false;
     }
     const { data, error } = await admin.rpc("consumer_instagram_set_handle", {
       p_consumer_id: consumerId,
@@ -68,11 +84,19 @@ serveJson("consumer-web-claim-instagram", async (req) => {
       console.error("instagram_set_failed", error.message);
       return jsonError("Couldn’t save your Instagram.", 500);
     }
-    return json({ ok: true, handle, shown: data === true });
+    // After the RPC: a new handle resets the yes (trigger), then this sets it.
+    if (usePhoto !== undefined) {
+      const w = await writeConsumer(admin, { mode: "update", id: consumerId, patch: { use_instagram_photo: usePhoto } });
+      if (!w.ok) {
+        console.error("instagram_photo_pref_failed", JSON.stringify({ consumer_id: consumerId, code: w.code ?? null }));
+        return json({ ok: true, handle, shown: data === true, photo_saved: false, code: "photo_pref_not_saved" });
+      }
+    }
+    return json({ ok: true, handle, shown: data === true, ...(usePhoto !== undefined ? { photo_saved: true } : {}) });
   }
 
   if (body.action === "disconnect") {
-    const res = await disconnectInstagram(admin, consumerId);
+    const res = await disconnectInstagram(admin, consumerId, env.url);
     if (!res.ok) return jsonError(res.error, 500);
     return json({ ok: true });
   }

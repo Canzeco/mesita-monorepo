@@ -813,8 +813,8 @@ select ok(
 );
 
 select col_default_is(
-  'public', 'consumers', 'use_instagram_photo', 'true',
-  'the Instagram photo is opt-out: on by default (MESITA-2585)'
+  'public', 'consumers', 'use_instagram_photo', 'false',
+  'the Instagram photo is a permission: off by default (MESITA-5233)'
 );
 
 select hasnt_column(

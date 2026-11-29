@@ -4,8 +4,10 @@
 // their Instagram account by sending Mesita's account the one-time code from
 // Me › Instagram; this function finds the pending claim by that code, asks
 // Meta's User Profile API who sent it (the username; the follower count only
-// when the guest allowed the VIP check; never a photo) and hands it to
+// when the guest allowed the VIP check; the profile picture only with the
+// guest's photo yes and INSTAGRAM_PHOTO_COPY=on, MESITA-5233) and hands it to
 // consumer_instagram_prove, which decides. Mesita never messages anyone first.
+// The path itself lives in handle.ts.
 //
 //   GET   Meta's subscribe handshake: hub.verify_token must match
 //         META_IG_VERIFY_TOKEN; answers hub.challenge.
@@ -24,92 +26,21 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { adminClient, readEFEnv } from "../_shared/auth.ts";
-import { claimIsLive } from "../_shared/instagram-claim.ts";
 import {
   codeInMessage,
-  DM_REPLY,
-  type DmProfile,
   inboundMessages,
-  type InstagramDmConfig,
-  META_GRAPH_VERSION,
   pickAccessToken,
-  profileFields,
-  readDmProfile,
   readInstagramDmConfig,
   signatureIsValid,
   verifyHandshake,
 } from "../_shared/instagram-dm.ts";
-import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { photoCopyEnabled } from "../_shared/instagram-photo.ts";
+import { runInBackground } from "../_shared/background.ts";
 import { serveJson } from "../_shared/http.ts";
-
-const GRAPH = `https://graph.instagram.com/${META_GRAPH_VERSION}`;
+import { handleDm } from "./handle.ts";
 
 function text(body: string, status: number): Response {
   return new Response(body, { status, headers: { "Content-Type": "text/plain" } });
-}
-
-async function profileOf(cfg: InstagramDmConfig, igsid: string, vipCheck: boolean): Promise<DmProfile | null> {
-  const url = `${GRAPH}/${encodeURIComponent(igsid)}?fields=${profileFields(vipCheck)}&access_token=${
-    encodeURIComponent(cfg.accessToken)
-  }`;
-  const res = await fetch(url);
-  if (!res.ok) {
-    console.error("ig_profile_failed", res.status, (await res.text()).slice(0, 300));
-    return null;
-  }
-  return readDmProfile(await res.json(), vipCheck);
-}
-
-async function reply(cfg: InstagramDmConfig, igsid: string, message: string): Promise<void> {
-  const res = await fetch(`${GRAPH}/me/messages`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${cfg.accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ recipient: { id: igsid }, message: { text: message } }),
-  });
-  if (!res.ok) console.error("ig_reply_failed", res.status, (await res.text()).slice(0, 300));
-}
-
-async function handle(
-  admin: SupabaseClient,
-  cfg: InstagramDmConfig,
-  senderId: string,
-  code: string,
-): Promise<void> {
-  const { data: claim, error } = await admin
-    .from("consumer_instagram_claims")
-    .select("vip_check, created_at")
-    .eq("code", code)
-    .maybeSingle();
-  if (error) {
-    console.error("ig_claim_read_failed", error.message);
-    return reply(cfg, senderId, DM_REPLY.failed);
-  }
-  if (!claim || !claimIsLive(claim.created_at, Date.now())) {
-    return reply(cfg, senderId, DM_REPLY.unknownCode);
-  }
-
-  const profile = await profileOf(cfg, senderId, claim.vip_check === true) ??
-    // The count can be what Meta refused: ownership still stands alone.
-    (claim.vip_check === true ? await profileOf(cfg, senderId, false) : null);
-  if (!profile) return reply(cfg, senderId, DM_REPLY.failed);
-
-  const { data: outcome, error: proveErr } = await admin.rpc("consumer_instagram_prove", {
-    p_code: code,
-    p_handle: profile.handle,
-    p_followers: profile.followers,
-    p_private: profile.isPrivate,
-  });
-  if (proveErr) {
-    console.error("ig_prove_failed", proveErr.message);
-    return reply(cfg, senderId, DM_REPLY.failed);
-  }
-  console.log("instagram_dm", JSON.stringify({ outcome }));
-  if (outcome === "verified") return reply(cfg, senderId, DM_REPLY.verified(profile.handle));
-  if (outcome === "wrong_account") return reply(cfg, senderId, DM_REPLY.wrongAccount);
-  await reply(cfg, senderId, DM_REPLY.unknownCode);
 }
 
 serveJson("meta-instagram-receive-message", async (req) => {
@@ -148,9 +79,16 @@ serveJson("meta-instagram-receive-message", async (req) => {
     // A message without a code is a normal DM to Mesita: no auto-reply.
     if (!code) continue;
     try {
-      await handle(admin, live, m.senderId, code);
+      await handleDm({
+        admin,
+        cfg: live,
+        supabaseUrl: envRes.env.url,
+        copyEnabled: photoCopyEnabled(),
+        background: runInBackground,
+      }, m.senderId, code);
     } catch (e) {
-      console.error("ig_dm_failed", e instanceof Error ? e.message : e);
+      // Never e.message: a fetch error can carry a URL.
+      console.error("ig_dm_failed", JSON.stringify({ name: e instanceof Error ? e.name : typeof e }));
     }
   }
   return text("ok", 200);

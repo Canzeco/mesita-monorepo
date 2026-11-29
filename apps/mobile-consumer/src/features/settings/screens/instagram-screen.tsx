@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Field } from "@/components/field";
 import { Text } from "@/components/text";
-import { rereadMyProfile, useMyProfile, useSession } from "@/features/auth";
+import { rereadMyProfile, setMyProfile, useMyProfile, useSession, type Profile } from "@/features/auth";
+import { INSTAGRAM_PHOTO_LABEL, INSTAGRAM_PHOTO_LINE, saveUsePhoto } from "@/features/identity";
 import { EdgeError } from "@/lib/edge";
 import { colors, radius, space } from "@/theme";
 
@@ -203,12 +204,43 @@ export function InstagramScreen() {
       ) : null}
       {problemLine ? <Text role="small" tone="danger">{problemLine}</Text> : null}
       {said ? <Text role="small">{said}</Text> : null}
+      {profile && !profile.socialLock ? <PhotoSwitch on={profile.usePhoto} state={profile.instagramPhotoState} /> : null}
     </ScrollView>
+  );
+}
+
+/** The photo yes (MESITA-5233), the web's PhotoSwitch: flips at once, back on failure. */
+function PhotoSwitch({ on, state }: { on: boolean; state: Profile["instagramPhotoState"] }) {
+  const [value, setValue] = useState(on);
+  const [busy, setBusy] = useState(false);
+  const line = INSTAGRAM_PHOTO_LINE[state ?? "not_live"];
+  const flip = (next: boolean) => {
+    if (busy) return;
+    setValue(next);
+    setBusy(true);
+    saveUsePhoto(next)
+      .then((p) => setMyProfile(p))
+      .catch(() => {
+        setValue(!next);
+        Alert.alert("Couldn't save. Try again.");
+      })
+      .finally(() => setBusy(false));
+  };
+  return (
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: value }} onPress={() => flip(!value)} style={styles.photo} testID="instagram-photo">
+      <View style={styles.photoText}>
+        <Text role="label">{INSTAGRAM_PHOTO_LABEL}</Text>
+        {line ? <Text role="note" tone="muted">{line}</Text> : null}
+      </View>
+      <Switch value={value} onValueChange={flip} trackColor={{ true: colors.ink, false: colors.fill }} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
+  photo: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm },
+  photoText: { flex: 1, gap: 2 },
   content: { padding: space.lg, gap: space.md },
   handleRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   handle: { flex: 1 },

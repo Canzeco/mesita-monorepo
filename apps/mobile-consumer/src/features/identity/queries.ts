@@ -22,8 +22,8 @@ export function useSaveDetails() {
 export function useFinishSignUp() {
   const { guestId } = useSession();
   return useMutation({
-    mutationFn: ({ details, instagram }: { details: Details; instagram: { handle: string; show: boolean } | null }) =>
-      saveDetails(guestId, details, undefined, instagram ? () => saveInstagram(instagram.handle, instagram.show) : undefined),
+    mutationFn: ({ details, instagram }: { details: Details; instagram: { handle: string; show: boolean; usePhoto?: boolean } | null }) =>
+      saveDetails(guestId, details, undefined, instagram ? () => saveInstagram(instagram.handle, instagram.show, instagram.usePhoto) : undefined),
     onSuccess: () => setSession({ onboarded: true }),
   });
 }
