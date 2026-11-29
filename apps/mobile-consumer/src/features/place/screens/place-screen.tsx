@@ -73,7 +73,7 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
   // The web's row beat (offer-slides.tsx): each box changes every 2s, Reserve
   // on the even ticks and Offers on the odd, a second apart.
   const time = times.length > 0 ? times[Math.floor(tick / 2) % times.length] : null;
-  // ONE SLIDE (MESITA-5145: cashback off, Prepay only): it holds still.
+  // EVERY VOUCHER TURNS (MESITA-5163); one alone holds still.
   const offer = offers.length > 1 ? offers[Math.floor((tick + 1) / 2) % offers.length] : (offers[0] ?? null);
   const creditCents = place.money?.balance?.spendable_cents ?? 0;
   const credits = moneyLabel(creditCents, place.money?.currency || place.currency || DEFAULT_CURRENCY);
