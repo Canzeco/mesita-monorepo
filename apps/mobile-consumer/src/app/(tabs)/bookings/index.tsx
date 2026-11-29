@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
 import { useGate } from "@/features/auth";
+import { CalendarScreen } from "@/features/settings/screens/calendar-screen";
 import { ReservationsScreen, type BookingsTab } from "@/features/reservations/screens/list-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -24,6 +25,7 @@ export default function Route() {
     <ReservationsScreen
       half={half}
       onHalf={setHalf}
+      calendar={<CalendarScreen />}
       onFind={() => router.navigate("/")}
       onOpen={(id) => router.push({ pathname: "/reservations/[id]", params: { id } })}
     />

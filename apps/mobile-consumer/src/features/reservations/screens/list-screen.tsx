@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -6,7 +7,6 @@ import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { CalendarScreen } from "@/features/settings/screens/calendar-screen";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, text } from "@/theme";
 
@@ -15,10 +15,11 @@ import { halvesOf, ReservationRows, useNow, type ReservationHalf } from "./halve
 
 /** Bookings' three tabs. Calendar is a tab like Upcoming and Past (Pato,
  *  2026-11-29, MESITA-5201: "for calendar don't create an extra page"):
- *  its rows show in Bookings' body, under the same band and bar. */
+ *  its rows show in Bookings' body, under the same band and bar. The route
+ *  hands them in as `calendar` (settings comes later in FEATURES). */
 export type BookingsTab = ReservationHalf | "calendar";
 
-export function ReservationsScreen({ onOpen, onFind, half, onHalf }: { onOpen: (id: string) => void; onFind?: () => void; half: BookingsTab; onHalf: (half: BookingsTab) => void }) {
+export function ReservationsScreen({ onOpen, onFind, half, onHalf, calendar }: { onOpen: (id: string) => void; onFind?: () => void; half: BookingsTab; onHalf: (half: BookingsTab) => void; calendar: ReactNode }) {
   const query = useQuery({ queryKey: ["reservations"], queryFn: ({ signal }) => listReservations(signal) });
   const copy = useErrorCopy(query.error);
   const now = useNow();
@@ -27,7 +28,7 @@ export function ReservationsScreen({ onOpen, onFind, half, onHalf }: { onOpen: (
       <BookingsHeader />
       <BookingsBar half={half === "calendar" || !query.isPending ? half : null} onPick={onHalf} />
       {half === "calendar" ? (
-        <CalendarScreen />
+        calendar
       ) : query.isPending ? (
         <Skeleton style={styles.fill} />
       ) : query.isError ? (
