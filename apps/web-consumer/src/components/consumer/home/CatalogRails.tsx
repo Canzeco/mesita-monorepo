@@ -877,7 +877,9 @@ export function CatalogRails() {
           location, don't even show the families carousel"). */}
       {/* The top bar always: Social needs no location (MESITA-5176). */}
       {lensBar}
-      {here !== null ? strip : null}
+      {/* NO FAMILIES ON SOCIAL (Pato, 2026-11-29, MESITA-5177: "in social
+          remove the categories"): the feed has none to pick. */}
+      {here !== null && tab !== "social" ? strip : null}
       <div className="relative flex min-h-0 flex-1">
         {here !== null ? menu : null}
         {/* ISOLATE: the rows' own z-10 (the offer and Save · Share over the
