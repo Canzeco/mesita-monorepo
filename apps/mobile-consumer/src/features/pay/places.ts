@@ -1,6 +1,6 @@
 /** The numbers the Pay list prints. The server decides them; these only read the fields. */
 
-import { prepayOnSale, voucherPct, welcomeHidesSmall } from "@/generated/shared/lib/offers";
+import { prepayOnSale, voucherPct } from "@/generated/shared/lib/offers";
 
 export type VisitLine = "welcome" | "welcome_vip" | "returning" | "returning_vip";
 
@@ -30,7 +30,8 @@ export type PayPlace = {
   visit_line?: VisitLine;
 };
 
-export const VOUCHERS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
+/** Prepay's four columns, Welcome first (MESITA-5178; three sizes until then). */
+export const VOUCHERS = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
 
 /** A voucher's bonus here: the row's number, else the package default
  *  (the shared offers rule). */
@@ -38,32 +39,23 @@ export function bonusPct(offers: PayOffers | null | undefined, key: string): num
   return offers ? voucherPct(offers, key) : 0;
 }
 
-/** The bonus in each Prepay column for this guest (the web's prepayBonuses,
- *  MESITA-5134): the $100 cell is Welcome's while it sells to this guest
- *  here, else Small's; null where nothing is on sale (a dash). */
+/** The bonus in each Prepay column for this guest (the web's
+ *  prepayBonuses): each voucher's own where the place sells it to this
+ *  guest; null where nothing is on sale (a dash). Welcome took Small's cell
+ *  until MESITA-5178. */
 export function prepayBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">): (number | null)[] {
   const o = p.offers;
   if (!o || !prepayOnSale({ sell: o.sell, vouchers_on_sale: p.vouchers_on_sale })) return VOUCHERS.map(() => null);
   return VOUCHERS.map((k) => {
-    const key = k === "voucher_200" && welcomeHidesSmall(o.sell) ? "voucher_welcome" : k;
-    if (!o.sell.includes(key)) return null;
-    const pct = bonusPct(o, key);
+    if (!o.sell.includes(k)) return null;
+    const pct = bonusPct(o, k);
     return pct > 0 ? pct : null;
   });
 }
 
-/** The Prepay columns' names in the place's currency (the web's
- *  prepayHeads): the package's sizes, MX$100 · 1,000 · 10,000, US$ and CA$
- *  5 · 50 · 500. Names only; every amount paid is the server's line. */
-const PREPAY_SIZES: Record<string, readonly [number, number, number]> = {
-  MXN: [100, 1_000, 10_000],
-  USD: [5, 50, 500],
-  CAD: [5, 50, 500],
-};
-export function prepayHeads(currency: string | null | undefined): string[] {
-  const sizes = PREPAY_SIZES[(currency ?? "MXN").toUpperCase()] ?? PREPAY_SIZES.MXN;
-  return sizes.map((n) => `$${n.toLocaleString("en-US")}`);
-}
+/** The Prepay columns' names (the web's PREPAY_HEADS): the four vouchers,
+ *  not their amounts (MESITA-5178). */
+export const PREPAY_HEADS = ["Welcome", "Small", "Medium", "Big"] as const;
 
 /** Nearest first; without a location, by name (MESITA-5134: no "Best
  *  offers", every place gives the same package). */
