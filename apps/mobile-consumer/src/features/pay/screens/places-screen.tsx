@@ -12,8 +12,8 @@ import { PlacePhoto } from "./photo";
 
 /** PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197, the web's
  *  PlaceList, design BC1): the search, then a box per place: photo, name,
- *  the guest's credits there, and one row of four boxes: Small · Medium · Big
- *  in green and Pay in blue. Buying stays on the web, so a green box opens
+ *  the guest's credits there, and one row of five boxes: Welcome in sky tint
+ *  (MESITA-5198), Small · Medium · Big in green and Pay in blue. Buying stays on the web, so a green box opens
  *  the place; the blue one opens the QR for it. No tiles over the list and
  *  no Filters (MESITA-5194's before). */
 export function PlacesSheet({
@@ -94,7 +94,7 @@ function wholeMoney(cents: number, currency: string): string {
 }
 
 /** A PLACE, ONE BOX (MESITA-5197): the box is not a button, each of the
- *  four is. A place that sells nothing shows three grey dashes and still
+ *  five is. A place that sells nothing shows grey dashes and still
  *  takes Pay. */
 function PlaceCard({ place, onPick, onPay }: { place: PayPlace; onPick: (id: string) => void; onPay: (id: string) => void }) {
   const name = place.name ?? "A Mesita place";
@@ -125,7 +125,7 @@ function PlaceCard({ place, onPick, onPay }: { place: PayPlace; onPick: (id: str
               accessibilityRole="button"
               accessibilityLabel={`Prepay ${PREPAY_TILE_NAMES[i]} at ${name}, +${pct}% bonus`}
               onPress={() => onPick(place.place_id)}
-              style={[styles.box, styles.boxPrepay]}
+              style={[styles.box, key === "voucher_welcome" ? styles.boxWelcome : styles.boxPrepay]}
             >
               <Text role="caption">{PREPAY_TILE_NAMES[i]}</Text>
               <Text role="numeric" numberOfLines={1}>{`+${pct}%`}</Text>
@@ -156,6 +156,7 @@ const styles = StyleSheet.create({
   boxes: { flexDirection: "row", gap: 6 },
   box: { flex: 1, height: 56, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", gap: 2 },
   boxPrepay: { backgroundColor: colors.bonusLow },
+  boxWelcome: { backgroundColor: colors.skyLow },
   boxPay: { backgroundColor: colors.payBill },
   boxOff: { backgroundColor: colors.fill },
   note: { padding: space.lg },

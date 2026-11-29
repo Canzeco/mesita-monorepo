@@ -24,9 +24,9 @@ import type { Loc } from "./pay-location";
 // must be the same page, entered from two different buttons ... searchbar
 // and list of places ... filters is not necessary"; design BC1 of five): the
 // search, then a box per place: photo, name, the guest's credits there, and
-// one row of four boxes: Small · Medium · Big in green (each opens the
+// one row of five boxes: Welcome in sky tint (MESITA-5198), Small · Medium · Big in green (each opens the
 // place's Offers with that amount picked) and Pay in blue (the QR for that
-// place). A place that sells nothing shows three grey dashes and still takes
+// place). A place that sells nothing shows grey dashes and still takes
 // Pay. Places the guest holds credits at come first, then nearest. This was
 // tiles over a plain list with Pay Bill straight to the QR (MESITA-5194),
 // two lists (MESITA-4838), a sheet (MESITA-4232), /wallet/buy (MESITA-4597),
@@ -38,8 +38,8 @@ const VOUCHERS_SHOWN = ["voucher_welcome", "voucher_200", "voucher_1000", "vouch
 /** THREE BOXES, NO WELCOME (Pato, 2026-11-29, MESITA-5194: "for prepay just
  *  keep the three offers, don't include welcome"): Small · Medium · Big, by
  *  name, not amount; the price is the server's catalog line on Offers. */
-const TILES = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
-const TILE_NAMES = ["Small", "Medium", "Big"] as const;
+const TILES = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
+const TILE_NAMES = ["Welcome", "Small", "Medium", "Big"] as const;
 
 /** Prepay is on sale here (the server's flag, MESITA-5134) and it sells at
  *  least one of the four. */
@@ -325,8 +325,8 @@ function SearchHit({
         )}
       </div>
       {id ? (
-        <div className="grid grid-cols-4 gap-1.5">
-          <button type="button" onClick={() => onPick(id, null)} className={cn(BOX, PREPAY_BOX, "col-span-3 text-base font-semibold")} data-pay-box="offers">
+        <div className="grid grid-cols-5 gap-1.5">
+          <button type="button" onClick={() => onPick(id, null)} className={cn(BOX, PREPAY_BOX, "col-span-4 text-base font-semibold")} data-pay-box="offers">
             See Offers
           </button>
           <PayBox name={hit.mainText} onPay={() => onPay(id)} />
@@ -342,6 +342,10 @@ const CARD = "border-border flex flex-col gap-2.5 rounded-2xl border p-3";
 /** One of the four boxes: 56px tall, a full touch target. */
 const BOX = "flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-center leading-tight transition active:opacity-80";
 const PREPAY_BOX = "bg-[#00D66F]/15 text-foreground hover:bg-[#00D66F]/25";
+/** WELCOME, A FIFTH BOX (Pato, 2026-11-29, MESITA-5198: "add a fifth one.
+ *  welcome"): first, as on Offers (MESITA-5178), in Welcome's own sky tint
+ *  (VOUCHER_TONE), so it reads apart from the green three and the solid Pay. */
+const WELCOME_BOX = "bg-[#38BDF8]/15 text-foreground hover:bg-[#38BDF8]/25";
 
 /** Pay, the blue box: the QR for this place. */
 function PayBox({ name, onPay }: { name: string; onPay: () => void }) {
@@ -354,8 +358,8 @@ function PayBox({ name, onPay }: { name: string; onPay: () => void }) {
 }
 
 /** A PLACE, ONE BOX (MESITA-5197, design BC1): photo, name and the guest's
- *  credits; then Small · Medium · Big and Pay. The box itself is not a
- *  button: each of the four is. */
+ *  credits; then Welcome · Small · Medium · Big and Pay. The box itself is not a
+ *  button: each of the five is. */
 function PlaceCard({
   p,
   onPick,
@@ -381,7 +385,7 @@ function PlaceCard({
           </span>
         ) : null}
       </div>
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-5 gap-1.5">
         {sellsAny ? null : <span className="sr-only">No offers</span>}
         {TILES.map((k, i) => {
           const pct = bonuses[i];
@@ -395,7 +399,7 @@ function PlaceCard({
               type="button"
               onClick={() => onPick(p.place_id, k)}
               aria-label={`Prepay ${TILE_NAMES[i]} at ${name}, +${pct}% bonus`}
-              className={cn(BOX, PREPAY_BOX)}
+              className={cn(BOX, k === "voucher_welcome" ? WELCOME_BOX : PREPAY_BOX)}
               data-pay-box={k}
             >
               <span className="text-xs">{TILE_NAMES[i]}</span>
