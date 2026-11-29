@@ -384,14 +384,14 @@ const styles = StyleSheet.create({
   refreshFailed: { ...text.body, color: colors.muted, textAlign: "center", paddingBottom: 8 },
   sentinel: { height: 9 },
   // The top bar's silhouette: one 36-high band, 8 in, 8 above.
-  lensSkeleton: { paddingHorizontal: 8, paddingTop: 8, backgroundColor: colors.paper },
-  lensBar: { height: 36, borderRadius: radius.xl },
+  lensSkeleton: { height: 56, justifyContent: "center", paddingHorizontal: 8, backgroundColor: colors.paper },
+  lensBar: { height: 40, borderRadius: radius.xl },
   strip: {
     flexDirection: "row",
     gap: 2,
+    height: 84,
+    alignItems: "center",
     paddingHorizontal: 8,
-    paddingTop: 10,
-    paddingBottom: 6,
     overflow: "hidden",
     backgroundColor: colors.paper,
     borderBottomWidth: 1,
