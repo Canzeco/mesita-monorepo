@@ -30,6 +30,13 @@ export type Area = {
   selectedFactor: number | null;
 };
 
+/** Home's like bar (MESITA-5226): newest likers first; a face is the photo,
+ *  else age and sex. No id, no name. */
+export type PlaceLikes = {
+  total: number;
+  faces: { avatarUrl: string | null; sex: "female" | "male" | "other" | null; age: number | null; guestClass: "regular" | "vip" }[];
+};
+
 export type CatalogPlace = {
   id: string;
   slug: string | null;
@@ -61,6 +68,7 @@ export type CatalogPlace = {
   offers?: OfferInput | null;
   area?: Area | null;
   lane?: string | null;
+  likes?: PlaceLikes | null;
 };
 
 export const PAGE = 20;

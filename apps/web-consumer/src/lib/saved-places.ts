@@ -160,7 +160,13 @@ function readPreviewStorage<T extends { id: string }>(): Map<string, T> {
 function writePreviewStorage<T extends { id: string }>(map: Map<string, T>) {
   if (typeof window === "undefined") return;
   try {
-    const obj = Object.fromEntries(map.entries());
+    // Likes are Home's live faces (MESITA-5226): never cached on the device.
+    const obj = Object.fromEntries(
+      [...map.entries()].map(([id, v]) => {
+        const { likes: _likes, ...rest } = v as T & { likes?: unknown };
+        return [id, rest];
+      }),
+    );
     window.localStorage.setItem(PREVIEW_STORAGE_KEY, JSON.stringify(obj));
   } catch {
     /* quota / private mode — degrade silently */

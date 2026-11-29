@@ -13,7 +13,19 @@ import type { ResolvedTag } from "@/lib/adapters/place-to-detail";
 import type { PlaceDetail } from "@/lib/place-detail";
 import { readRankAdIds, type RankMode } from "@/lib/catalog-modes";
 
+/** Home's like bar (MESITA-5226): the newest likers, newest first, and the
+ *  total. A face is the photo, else age and sex. No id, no name. */
+export type PlaceLikeFace = {
+  avatarUrl: string | null;
+  sex: "female" | "male" | "other" | null;
+  age: number | null;
+  guestClass: "regular" | "vip";
+};
+export type PlaceLikes = { total: number; faces: PlaceLikeFace[] };
+
 export type Place = {
+  /** Home's like bar (MESITA-5226); null or absent = no likes to show. */
+  likes?: PlaceLikes | null;
   /** Server's answer: did an Enrich run complete (`enriched_at` set,
    *  MESITA-2154)? Absent on an older payload, where `enriched_at` alone
    *  answers, never `content_state`. */

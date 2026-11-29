@@ -98,6 +98,21 @@ export const placeSchema = z
     vouchers_on_sale: z.boolean().optional().catch(undefined),
     area: areaSchema,
     lane: text,
+    // MESITA-5226: Home's like bar; anything malformed reads as none.
+    likes: z
+      .object({
+        total: z.number(),
+        faces: z.array(
+          z.object({
+            avatarUrl: z.string().nullable().catch(null),
+            sex: z.enum(["female", "male", "other"]).nullable().catch(null),
+            age: z.number().nullable().catch(null),
+            guestClass: z.enum(["regular", "vip"]).catch("regular"),
+          }),
+        ),
+      })
+      .nullish()
+      .catch(null),
   })
   .transform(
     (p): CatalogPlace => ({
@@ -132,6 +147,7 @@ export const placeSchema = z
       offers: p.offers && typeof p.vouchers_on_sale === "boolean" ? { ...p.offers, vouchers_on_sale: p.vouchers_on_sale } : p.offers,
       area: p.area,
       lane: orNull(p.lane),
+      likes: p.likes && p.likes.total > 0 && p.likes.faces.length > 0 ? p.likes : null,
     }),
   );
 

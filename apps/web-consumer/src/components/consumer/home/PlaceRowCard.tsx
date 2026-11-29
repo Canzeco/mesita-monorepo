@@ -20,6 +20,7 @@ import { PlaceFactsLines } from "./place-facts";
 import { ordinal } from "@/lib/catalog-modes";
 import { notePremierAd } from "@/lib/premier-ads";
 import { PremierAdBeacon } from "@/components/consumer/PremierAdBeacon";
+import { HomeLikesBar } from "./HomeLikesBar";
 
 /** Four significant digits (MESITA-4450: Popularity runs into the tens,
  *  Proximity can sit under 0.01); under 0.0001 in scientific form so a
@@ -149,7 +150,11 @@ export function PlaceRowCard({
   ad = false,
   rank = null,
   showScores = true,
+  likesBar = false,
 }: {
+  /** Home's ranked rows only (MESITA-5226): the white like bar when the
+   *  card has no Prepay and no Reserve. Saved rows pass false. */
+  likesBar?: boolean;
   place: Place;
   /** The row sits in an ad slot (MESITA-4454, H4): its id is in the rank's
    *  `adIds`. A Premier place in an organic slot passes false and wears its
@@ -176,6 +181,14 @@ export function PlaceRowCard({
   const google = isGoogleOnlyPlace(place);
   const reservable = !google && listCardReservable(place);
   const offersOf = google || !place.offers ? null : ({ ...place.offers, vouchers_on_sale: place.vouchers_on_sale } as OfferInput);
+  const prepay = !google && cardOfferBoxes(offersOf).length > 0;
+  // THE WHITE BAR (Pato, 2026-11-29, MESITA-5226: "only display that in home
+  // if there is no red or green box"): no Prepay (green), no Reserve and no
+  // Booked/Booking (red), and someone liked it.
+  const likes =
+    likesBar && !google && !prepay && !reservable && !table && place.likes && place.likes.total > 0 && place.likes.faces.length > 0
+      ? place.likes
+      : null;
 
   const openCard = () => {
     if (ad) notePremierAd(place.id, "tap");
@@ -290,7 +303,8 @@ export function PlaceRowCard({
               A TAP OPENS OFFERS at Prepay (Pato, 2026-11-29, MESITA-5165:
               "match phone"). Without either, Save · Share moves up. Premier
               is on the photo (MESITA-5059). */}
-          {google || cardOfferBoxes(offersOf).length === 0 ? null : (
+          {likes ? <HomeLikesBar likes={likes} /> : null}
+          {!prepay ? null : (
             <Link
               href={placeOffersPath(place.slug || place.id, "prepayment")}
               onClick={openCard}
