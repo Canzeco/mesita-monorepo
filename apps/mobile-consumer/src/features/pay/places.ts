@@ -78,17 +78,17 @@ export function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
     .map(({ p }) => p);
 }
 
-/** The place's bonus per box, Small · Medium · Big (the web's
+/** The place's bonus per box, Welcome · Small · Medium · Big (the web's
  *  placeBonuses); null where it sells nothing for it. */
 export function placeBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">): (number | null)[] {
   const all = prepayBonuses(p);
   return PREPAY_TILES.map((k) => all[VOUCHERS.indexOf(k)] ?? null);
 }
 
-/** THREE BOXES, NO WELCOME (Pato, 2026-11-29, MESITA-5194: "for prepay just
- *  keep the three offers, don't include welcome"). */
-export const PREPAY_TILES = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
-export const PREPAY_TILE_NAMES = ["Small", "Medium", "Big"] as const;
+/** FOUR BOXES, WELCOME FIRST (Pato, 2026-11-29, MESITA-5198: "add a fifth
+ *  one. welcome"; the three without Welcome under MESITA-5194). */
+export const PREPAY_TILES = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
+export const PREPAY_TILE_NAMES = ["Welcome", "Small", "Medium", "Big"] as const;
 
 /** CASHBACK OFF IN THE MVP (MESITA-5145): a place accepts credits on its
  *  server flag alone; the cashback column and filter went. */
