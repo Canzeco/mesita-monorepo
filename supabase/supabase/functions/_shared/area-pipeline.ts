@@ -4,14 +4,16 @@
 //
 //   Map (the Search tab)   (point, screen radius)
 //     every ready Mesita row in the circle's box (scoring columns, walked by
-//     id) → gates → the Map Organic lane and the Map Inorganic lane (Premier
-//     places), merged one ad after every `params.mix.adEvery` organic
-//     places → the top `map.placesShown` (ad pins count), then their cards
+//     id) → gates → the Map feed's Organic and Inorganic lanes (every place
+//     in both, MESITA-5150), woven by their batches like Home's
+//     (`weaveLanes`, `FEEDS.mapPopular` or under a family chip
+//     `FEEDS.mapFamily`, MESITA-5151) → the top `map.placesShown` (ad pins
+//     count), then their cards
 //     (MESITA-2950); the places after them up to `map.dotsShown` in all come
 //     back as bare dots (MESITA-3980)
 //   Catalog (Home)         (point or nothing, NO radius)
 //     `catalog_rank_lanes` ranks both lanes in SQL for the guest's mode
-//     (Nearby · Popular · Family); `mergeLanes` merges them, the first page
+//     (Nearby · Popular · Family); `weaveLanes` weaves them, the first page
 //     is shuffled by the mode's Temperature (`cutAndShuffle`), and only that
 //     page's cards are read; the client pages the rest by id
 //
@@ -51,7 +53,8 @@ import {
   type LatLng,
   rankArea,
 } from "./area-score.ts";
-import { cutAndShuffle, mergeLanes, type RankMode, weaveLanes } from "./pipeline-signals.ts";
+import { cutAndShuffle, type RankMode, weaveLanes } from "./pipeline-signals.ts";
+import { FEEDS } from "./discovery-feeds.ts";
 import {
   type DiscoveryConfig,
   laneBatch,
@@ -285,9 +288,10 @@ type Lane<T> = {
 
 /**
  * The Map or Catalog pool: the caller's Mesita read gated, scored and ranked,
- * every place carrying its `area` breakdown. The Map ranks its Organic and
- * Inorganic (Premier) lanes, merges them (`mergeLanes`, `params.mix.adEvery`)
- * and keeps the top `map.placesShown`, ad pins included; ties by id. The
+ * every place carrying its `area` breakdown. The Map ranks its feed's Organic
+ * and Inorganic lanes, weaves them by their batches and `params.mix.adEvery`
+ * (`weaveLanes`, MESITA-5151) and keeps the top `map.placesShown`, ad pins
+ * included; ties by id. The
  * Catalog (a fill, and tests) scores every place with the mode's Organic row,
  * and `adIds` with its Inorganic row, best first.
  */
@@ -361,11 +365,15 @@ export function selectAreaPool<T extends PoolRow>(
     });
   } else {
     // The Map's Inorganic lane: every place (MESITA-5150), a plan winning by
-    // its factor ^ Premier exponent; the screen is its cut.
+    // its factor ^ Premier exponent; the screen is its cut. The two lanes are
+    // woven by their batches like Home's (MESITA-5151): the organic batch is
+    // claimed first, then one inorganic place after every cadence organic
+    // places, at most the inorganic batch per weave.
+    const feed = mapFamily ? FEEDS.mapFamily : FEEDS.mapPopular;
     const inorganic = rankArea(items, (item) => item.candidate, ctx(adRecipe));
-    const merged = mergeLanes(
-      organic.map((r) => r.item.candidate.id),
-      inorganic.map((r) => r.item.candidate.id),
+    const merged = weaveLanes(
+      [{ key: feed.organic, ids: organic.map((r) => r.item.candidate.id), batch: laneBatch(organicRecipe) }],
+      { key: feed.inorganic, ids: inorganic.map((r) => r.item.candidate.id), batch: laneBatch(adRecipe) },
       mixFor(deps.cfg).adEvery,
     );
     const adIds = new Set(merged.adIds);
@@ -792,12 +800,12 @@ export const CATALOG_ORDER_CAP = 1000;
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 const count = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
-/** One lane per Home chip (MESITA-5030): organic plus inorganic. Local
- *  Favorites and the extra Family lanes are gone. */
-const FEEDS: Record<RankMode, Array<{ organic: RecipeRow; inorganic: RecipeRow }>> = {
-  nearby: [{ organic: "catalogNearbyOrganic", inorganic: "catalogNearbyInorganic" }],
-  popular: [{ organic: "catalogPopularOrganic", inorganic: "catalogPopularInorganic" }],
-  family: [{ organic: "catalogFamilyClose", inorganic: "catalogFamilyCloseInorganic" }],
+/** One feed per Home chip (MESITA-5030): organic plus inorganic, from the
+ *  one feed definition the admin's Feeds box mirrors (discovery-feeds.ts,
+ *  MESITA-5151). */
+const homeFeed = (mode: RankMode) => {
+  const f = FEEDS[mode];
+  return [{ organic: f.organic as RecipeRow, inorganic: f.inorganic as RecipeRow }];
 };
 
 /** A feed's one lane, ranked and woven (MESITA-5030): Home's rank. The
@@ -816,7 +824,7 @@ export async function weaveCatalog(
   premier: string[];
   woven: ReturnType<typeof weaveLanes>;
 }> {
-  const lanes = FEEDS[mode];
+  const lanes = homeFeed(mode);
   const rankWith = async (organicRow: RecipeRow, adRow: RecipeRow) => {
     const { data, error } = await rankLanes(catalogRankLanesArgs(cfg, location, families, mode, organicRow, adRow));
     if (error) throw new CatalogReadError(1, 0, error.code ?? null, error.message);
@@ -839,8 +847,8 @@ export async function weaveCatalog(
 /**
  * The Catalog pool (MESITA-2921, MESITA-3059, MESITA-4454): one SQL rank
  * per request, no row cap. For a mode, `catalog_rank_lanes` answers both
- * lane orders; `mergeLanes` puts one ad after every `params.mix.adEvery`
- * organic places; `cutAndShuffle` redraws the first page by the mode's
+ * lane orders; `weaveLanes` weaves them by batch, one ad after every
+ * `params.mix.adEvery` organic places; `cutAndShuffle` redraws the first page by the mode's
  * Temperature with the guest's `seed` (the tail keeps its exact order). Only
  * the first weave's cards are read, scored here from the same point with
  * the mode's rows (ad slots with the Inorganic row). Home fills the rest

@@ -45,6 +45,9 @@ import { getDiscoveryConfig, updateDiscoveryConfig, type DiscoverySlice } from "
 import {
   isMapRow,
   isOrganicRow,
+  LANE_KEYS,
+  RECIPE_ROWS,
+  type Recipes,
   offersOpen,
   MAP_DOTS_SHOWN_MAX,
   SOCIAL_LATEST_EVENTS_MAX,
@@ -70,6 +73,7 @@ import {
   type RecipeRow,
 } from "./catalog";
 import { HowItWorks } from "./PipelineBox";
+import { FEED_KEYS, FEEDS, type FeedKey, perWeave } from "./discovery-feeds";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -77,8 +81,8 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  *  actions.test.ts proves exactly these sets cannot reach each other. */
 export const BOX_SLICES = {
   searchbars: ["nameDeep", "nameLocations", "nameIdle", "nameFloor", "nameAdmin"],
-  ranking: ["ranking"],
-  mixing: ["mixing"],
+  lanes: ["lanes"],
+  feeds: ["feeds"],
   mapDisplay: ["mapDisplay"],
   social: ["social"],
   scoreOverlay: ["scoreOverlay"],
@@ -226,7 +230,7 @@ function proximityAt(d: number, halfKm: number, exp: number): number {
 
 const fmtProx = (p: number) => (p >= 0.01 ? p.toFixed(2) : p.toPrecision(1));
 
-/** The Ranking table (MESITA-5030). The first column is the lane. Names do
+/** The Lanes table (MESITA-5030, MESITA-5151). The first column is the lane. Names do
  *  not repeat "Lane". Map Nearby is Map Popular. Pay and Prepay are one
  *  lane each. Stored keys stay the old names where the lane is the same. */
 const LANE_ROWS: readonly { row: RecipeRow; name: string; group: string }[] = [
@@ -295,13 +299,17 @@ export function HowRankedCard() {
             Home has three chips. Each chip is one organic lane and one inorganic lane. Family is one
             list, not three. Local Favorites is gone. On the map, Nearby is a shortcut to Popular. A family
             chip on the map reads Map Family. Pay and Prepay are one lane each, with no organic split.
-            Organic lanes keep Premier exponent 0, so a plan never moves them. Inorganic lanes rank Premier
-            places only; guests see them marked &ldquo;Ad&rdquo;.
+            Organic lanes keep Premier exponent 0, so a plan never moves them. Inorganic lanes rank every
+            place, Premier first; guests see &ldquo;Ad&rdquo; only on a Pro or Max place there.
           </p>
           <p>
-            Each Home lane gives its <strong>batch</strong> per weave. A weave takes that batch, then one
-            inorganic place after every N organic places (Organic places between inorganic ones), up to the inorganic batch. A place appears
-            once. The first weave is Home&apos;s first screen. The Map has no batch: Most pins shown cuts it.
+            Two boxes: <strong>Lanes</strong> holds each lane&apos;s score numbers; <strong>Feeds</strong> holds
+            how two lanes are woven into what a guest sees. Each lane gives its <strong>batch</strong> per
+            weave. A weave takes the organic batch, then one inorganic place after every N organic places (N =
+            Organic places between inorganic ones)
+            places, up to the inorganic batch. A place appears once. Home and the Map weave the same way;
+            the first weave is Home&apos;s first screen, and on the Map, Most pins shown and Most marks shown
+            cut the woven feed into pins and dots.
           </p>
           <p>
             w is the growth share. It is 0 until Fast Update has two snapshots at least 7 days apart in the
@@ -339,7 +347,7 @@ export function HowRankedCard() {
         summary="How Home and Chat rank, in full"
         explanation={
           <p>
-            Home ranks every Mesita place for the guest&apos;s location in two lanes, merges them, then
+            Home ranks every Mesita place for the guest&apos;s location in two lanes, weaves them, then
             shuffles the first page a little. There is no radius: a far place is never cut, only lowered.
           </p>
         }
@@ -359,23 +367,19 @@ export function HowRankedCard() {
   );
 }
 
-// 2 ─ Ranking ──────────────────────────────────────────────────────────────
+// 2 ─ Lanes ────────────────────────────────────────────────────────────────
 //
 // One table (MESITA-4463, Pato: "make ranking view a table"; design review
 // 2026-11-19: 1A Effect column, 2A mode group rows, 3A kit NumberCell, 4A the
 // Row column pinned and the rest scrolling inside the card on a phone).
+// Split from the batches by MESITA-5151 (Pato: "Lanes (this is each
+// independent lane how it works) · Feeds (lanes are built of lanes, then
+// they mix)"): this box holds the numbers in each lane's score; the Feeds
+// box holds how lanes are woven.
 
-type RecipeKey =
-  | "halfKm"
-  | "distanceExp"
-  | "googleExp"
-  | "foursquareExponent"
-  | "premierExp"
-  | "offersExp"
-  | "batch";
+type LaneKey = "halfKm" | "distanceExp" | "googleExp" | "foursquareExponent" | "premierExp" | "offersExp";
 
-const RECIPE_COLUMNS: readonly { key: RecipeKey; label: string }[] = [
-  { key: "batch", label: "Batch" },
+const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
   { key: "halfKm", label: "Half distance (km)" },
   { key: "distanceExp", label: "Distance exponent" },
   { key: "googleExp", label: "Google exponent" },
@@ -399,7 +403,11 @@ const Fixed = ({ children }: { children: React.ReactNode }) => (
   <span className="text-muted-foreground">{children}</span>
 );
 
-export function RankingBox(seed: ConfigSeed<DiscoveryConfig>) {
+/** Lanes is unsaved only when a score key differs (MESITA-5151). */
+const lanesDirty = (a: Recipes, b: Recipes) =>
+  RECIPE_ROWS.some((row) => LANE_KEYS.some((k) => a[row][k] !== b[row][k]));
+
+export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
   const off = pending || loadBlocked;
@@ -410,10 +418,10 @@ export function RankingBox(seed: ConfigSeed<DiscoveryConfig>) {
       params: { ...c.params, recipes: { ...c.params.recipes, [row]: { ...c.params.recipes[row], ...p } } },
     }));
   };
-  const dirty = !same(cfg.params.recipes, saved.params.recipes);
-  const cell = (row: RecipeRow, rowName: string, key: RecipeKey, label: string) => {
+  const dirty = lanesDirty(cfg.params.recipes, saved.params.recipes);
+  const cell = (row: RecipeRow, rowName: string, key: LaneKey, label: string) => {
     const recipe = cfg.params.recipes[row];
-    if (isMapRow(row) && (key === "halfKm" || key === "distanceExp" || key === "batch")) return <Fixed>—</Fixed>;
+    if (isMapRow(row) && (key === "halfKm" || key === "distanceExp")) return <Fixed>—</Fixed>;
     if (isOrganicRow(row) && key === "premierExp") return <Fixed>0</Fixed>;
     if (!offersOpen(row) && key === "offersExp") return <Fixed>0</Fixed>;
     return (
@@ -431,10 +439,10 @@ export function RankingBox(seed: ConfigSeed<DiscoveryConfig>) {
   };
   return (
     <SectionCard
-      id="s-ranking"
+      id="s-lanes"
       icon={<LayoutGrid />}
-      title="Ranking"
-      subtitle="One lane, and the numbers in its score."
+      title="Lanes"
+      subtitle="Each lane on its own: the numbers in its score."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
@@ -446,7 +454,7 @@ export function RankingBox(seed: ConfigSeed<DiscoveryConfig>) {
           <THead>
             <Tr>
               <Th sticky>Lane</Th>
-              {RECIPE_COLUMNS.map(({ key, label }) => (
+              {LANE_COLUMNS.map(({ key, label }) => (
                 <Th key={key} numeric className="align-bottom whitespace-normal">
                   <span className="block">{label}</span>
                   <span className="text-muted-foreground type-meta block font-normal tabular-nums">
@@ -466,7 +474,7 @@ export function RankingBox(seed: ConfigSeed<DiscoveryConfig>) {
                     {laneNote(row, group, cfg.params.recipes[row])}
                   </span>
                 </Td>
-                {RECIPE_COLUMNS.map(({ key, label }) => (
+                {LANE_COLUMNS.map(({ key, label }) => (
                   <Td key={key} numeric>
                     {cell(row, name, key, label)}
                   </Td>
@@ -479,14 +487,15 @@ export function RankingBox(seed: ConfigSeed<DiscoveryConfig>) {
           </TBody>
         </Table>
       </div>
-      <Save editor={editor} dirty={dirty} slices={BOX_SLICES.ranking} />
+      <Save editor={editor} dirty={dirty} slices={BOX_SLICES.lanes} />
       <Collapsible summary="How it works">
         <div className="flex flex-col gap-3">
         <Meta>
-          Batch {RECIPE_BOUNDS.batch.min}–{RECIPE_BOUNDS.batch.max}: how many places the lane gives each
-          weave. The Map leaves it blank: Most pins shown already cuts the map. Half distance{" "}
-          {RECIPE_BOUNDS.halfKm.min}–{RECIPE_BOUNDS.halfKm.max} km, blank on the Map. Distance exponent{" "}
-          {RECIPE_BOUNDS.distanceExp.min}–{RECIPE_BOUNDS.distanceExp.max}, blank on the Map. Google exponent{" "}
+          A lane is one ranked list: the numbers below decide each place&apos;s score in it. How lanes
+          are woven into what a guest sees is the Feeds box. Half distance{" "}
+          {RECIPE_BOUNDS.halfKm.min}–{RECIPE_BOUNDS.halfKm.max} km and Distance exponent{" "}
+          {RECIPE_BOUNDS.distanceExp.min}–{RECIPE_BOUNDS.distanceExp.max} are blank on the Map: the visible
+          circle decides who is on it, never the order. Google exponent{" "}
           {RECIPE_BOUNDS.googleExp.min}–{RECIPE_BOUNDS.googleExp.max}. Foursquare exponent{" "}
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}; the factor is always 1.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
@@ -499,84 +508,194 @@ export function RankingBox(seed: ConfigSeed<DiscoveryConfig>) {
   );
 }
 
-// 3 ─ Mixing ───────────────────────────────────────────────────────────────
-export function MixingBox(seed: ConfigSeed<DiscoveryConfig>) {
+// 3 ─ Feeds ────────────────────────────────────────────────────────────────
+//
+// What a guest sees (MESITA-5151): each feed is one organic lane and one
+// inorganic lane, woven by their batches. The rows come from the one feed
+// definition the Edge Functions weave from (discovery-feeds.ts, pinned by
+// discovery-surface.contract.test.ts). Pay and Prepay are not feeds yet.
+
+const laneName = (row: string) => LANE_ROWS.find((l) => l.row === row)?.name ?? row;
+const NO_ADS = "no inorganic places: Organic places between inorganic ones is larger than the organic batch";
+
+/** Feeds is unsaved only when a batch or `params.mix` differs (MESITA-5151). */
+const feedsDirty = (a: DiscoveryConfig, b: DiscoveryConfig) =>
+  RECIPE_ROWS.some((row) => a.params.recipes[row].batch !== b.params.recipes[row].batch) ||
+  !same(a.params.mix, b.params.mix);
+
+/** One feed's full weave from a config: organic, inorganic and total. */
+function feedWeave(cfg: DiscoveryConfig, key: FeedKey) {
+  const f = FEEDS[key];
+  const batch = (row: string) => cfg.params.recipes[row as RecipeRow]?.batch ?? Number.NaN;
+  return perWeave(batch(f.organic), batch(f.inorganic), cfg.params.mix.adEvery);
+}
+
+/** The feeds whose weave would hold no inorganic place while the cadence
+ *  is on: Premier's ad slots silently gone (cadence is shared). */
+function feedsWithoutAds(cfg: DiscoveryConfig): string[] {
+  if (cfg.params.mix.adEvery <= 0) return [];
+  return FEED_KEYS.filter((k) => feedWeave(cfg, k)?.inorganic === 0).map((k) => FEEDS[k].name);
+}
+
+const isHomeFeed = (k: FeedKey): k is RankMode => k === "nearby" || k === "popular" || k === "family";
+
+export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
   const off = pending || loadBlocked;
   const mix = cfg.params.mix;
+  const patchBatch = (row: RecipeRow, batch: number) => {
+    setOk(false);
+    setCfg((c) => ({
+      ...c,
+      params: { ...c.params, recipes: { ...c.params.recipes, [row]: { ...c.params.recipes[row], batch } } },
+    }));
+  };
   const patchMix = (p: Partial<DiscoveryConfig["params"]["mix"]>) => {
     setOk(false);
     setCfg((c) => ({ ...c, params: { ...c.params, mix: { ...c.params.mix, ...p } } }));
   };
-  const temperature = (mode: RankMode, v: number) =>
-    patchMix({ temperature: { ...mix.temperature, [mode]: v } });
-  const dirty = !same(mix, saved.params.mix);
+  const dirty = feedsDirty(cfg, saved);
+  const noAds = feedsWithoutAds(cfg);
   const T = MIX_BOUNDS.temperature;
+  const B = RECIPE_BOUNDS.batch;
+  const batchCell = (row: string) => {
+    const r = row as RecipeRow;
+    return (
+      <NumberCell
+        ariaLabel={`${laneName(row)}, Batch`}
+        value={cfg.params.recipes[r].batch ?? 10}
+        min={B.min}
+        max={B.max}
+        disabled={off}
+        onChange={(v) => patchBatch(r, v)}
+        className="ml-auto"
+      />
+    );
+  };
   return (
     <SectionCard
-      id="s-mixing"
+      id="s-feeds"
       icon={<Shuffle />}
-      title="Mixing"
-      subtitle="How Home weaves the lanes and shuffles the first screen."
+      title="Feeds"
+      subtitle="Feeds are built of lanes, then they mix."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
       <div className="mt-4 flex flex-col gap-6">
-        <Group title="Temperature">
-          <Meta>0 keeps the order; 1 is loose; 3 or more is near random.</Meta>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {(["nearby", "family", "popular"] as const).map((mode) => (
-              <NumberField
-                key={mode}
-                label={mode === "nearby" ? "Nearby" : mode === "family" ? "Family" : "Popular"}
-                value={mix.temperature[mode]}
-                min={T.min}
-                max={T.max}
-                decimals
-                disabled={off}
-                onChange={(v) => temperature(mode, v)}
-              />
-            ))}
-          </div>
-        </Group>
-        <Group title="Inorganic lane">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <NumberField
-              label="Organic places between inorganic ones"
-              value={mix.adEvery}
-              min={MIX_BOUNDS.adEvery.min}
-              max={MIX_BOUNDS.adEvery.max}
-              disabled={off}
-              hint={
-                mix.adEvery === 0
-                  ? "No inorganic places."
-                  : `${mix.adEvery === 1 ? "One organic place" : `${mix.adEvery} organic places`}, then one inorganic place, again and again.`
-              }
-              onChange={(adEvery) => patchMix({ adEvery })}
-            />
-          </div>
-        </Group>
+        <Table>
+          <THead>
+            <Tr>
+              <Th sticky>Feed</Th>
+              <Th className="align-bottom">Organic lane</Th>
+              <Th numeric className="align-bottom whitespace-normal">
+                <span className="block">Organic batch</span>
+                <span className="text-muted-foreground type-meta block font-normal tabular-nums">
+                  {B.min}–{B.max}
+                </span>
+              </Th>
+              <Th className="align-bottom">Inorganic lane</Th>
+              <Th numeric className="align-bottom whitespace-normal">
+                <span className="block">Inorganic batch</span>
+                <span className="text-muted-foreground type-meta block font-normal tabular-nums">
+                  {B.min}–{B.max}
+                </span>
+              </Th>
+              <Th className="align-bottom">Per weave</Th>
+              <Th numeric className="align-bottom whitespace-normal">
+                <span className="block">Temperature</span>
+                <span className="text-muted-foreground type-meta block font-normal tabular-nums">
+                  {T.min}–{T.max}
+                </span>
+              </Th>
+            </Tr>
+          </THead>
+          <TBody>
+            {FEED_KEYS.map((key) => {
+              const f = FEEDS[key];
+              const w = feedWeave(cfg, key);
+              return (
+                <Tr key={key}>
+                  <Td sticky className="font-medium">
+                    {f.name}
+                  </Td>
+                  <Td className="text-muted-foreground type-meta">{laneName(f.organic)}</Td>
+                  <Td numeric>{batchCell(f.organic)}</Td>
+                  <Td className="text-muted-foreground type-meta">{laneName(f.inorganic)}</Td>
+                  <Td numeric>{batchCell(f.inorganic)}</Td>
+                  <Td className="type-meta min-w-40 whitespace-normal">
+                    {w === null ? (
+                      <Fixed>—</Fixed>
+                    ) : (
+                      <>
+                        {w.total} places ({w.organic} organic + {w.inorganic} inorganic)
+                        {mix.adEvery > 0 && w.inorganic === 0 ? (
+                          <span className="text-destructive block">{NO_ADS}</span>
+                        ) : null}
+                      </>
+                    )}
+                  </Td>
+                  <Td numeric>
+                    {isHomeFeed(key) ? (
+                      <NumberCell
+                        ariaLabel={`${f.name}, Temperature`}
+                        value={mix.temperature[key]}
+                        min={T.min}
+                        max={T.max}
+                        decimals
+                        disabled={off}
+                        onChange={(v) => patchMix({ temperature: { ...mix.temperature, [key]: v } })}
+                        className="ml-auto"
+                      />
+                    ) : (
+                      <Fixed>—</Fixed>
+                    )}
+                  </Td>
+                </Tr>
+              );
+            })}
+          </TBody>
+        </Table>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <NumberField
+            label="Organic places between inorganic ones"
+            value={mix.adEvery}
+            min={MIX_BOUNDS.adEvery.min}
+            max={MIX_BOUNDS.adEvery.max}
+            disabled={off}
+            hint={
+              mix.adEvery === 0
+                ? "No inorganic places in any feed."
+                : noAds.length > 0
+                ? `${noAds.join(", ")}: ${NO_ADS}.`
+                : `${mix.adEvery === 1 ? "One organic place" : `${mix.adEvery} organic places`}, then one inorganic place, up to the inorganic batch per weave. Every feed shares it.`
+            }
+            onChange={(adEvery) => patchMix({ adEvery })}
+          />
+        </div>
       </div>
-      <Save editor={editor} dirty={dirty} slices={BOX_SLICES.mixing} />
+      {noAds.length > 0 ? (
+        <Notice tone="warning" className="mt-4">
+          {noAds.join(", ")} would show no Premier ad slots: {NO_ADS}.
+        </Notice>
+      ) : null}
+      <Save editor={editor} dirty={dirty} slices={BOX_SLICES.feeds} />
       <Collapsible summary="How it works">
         <div className="flex flex-col gap-3">
           <Meta>
-            Only the first weave is shuffled; everything after it keeps its exact order. 0.3 swaps
-            neighbours. Both lanes shuffle together. Every page load shuffles again (a reload draws a new
-            feed), and so does moving more than 300 m; going back to a mode within one load keeps its order.
-            No page or feed size: each lane&apos;s batch sizes it. Home only: the Map and Chat are never
-            shuffled.
+            A feed is what a guest sees: one organic lane and one inorganic lane from the Lanes box. Each
+            weave takes the organic batch, then one inorganic place after every N organic places (N = Organic
+            places between inorganic ones), at
+            most the inorganic batch. Weaves repeat until the lanes run out; the last one can be shorter. A
+            place appears once. Guests see &ldquo;Ad&rdquo; only on a Pro or Max place in an inorganic slot.
+            At 0 a feed is its organic lane alone.
           </Meta>
           <Meta>
-            At 0 organic places between inorganic ones
-            the list is the Organic lane alone, on Home and on the Map. A place already shown is skipped and
-            its slot takes the next place of its lane. An inorganic slot with no place left is
-            dropped and the organic list continues. A place appears once. Every place can take an inorganic
-            slot: the Premier exponent makes a Pro or Max place more likely, and the nearest and most popular
-            come first. Guests see &ldquo;Ad&rdquo; only on a Pro or Max place in an inorganic slot; a place
-            with no plan there looks like any other card. On the Map the screen is the cut, and inorganic pins count
-            against Most pins shown.
+            Home: the first weave is the first screen, shuffled by the feed&apos;s Temperature (0 keeps the
+            order; 1 is loose; 3 or more is near random). Every page load shuffles again, and so does
+            moving more than 300 m. The Map: the same weave, never shuffled; Most pins shown and Most marks
+            shown in the Map box cut it into pins and dots. Pay and Prepay are not feeds yet: nothing weaves
+            them, so they have no row here.
           </Meta>
         </div>
       </Collapsible>
@@ -668,6 +787,34 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
     setCfg((c) => ({ ...c, map: { ...c.map, ...p } }));
   };
   const dirty = MAP_DISPLAY.some((k) => cfg.map[k] !== saved.map[k]);
+  // The Map feed's weave, from the config as last loaded or saved here
+  // (MESITA-5151, Pato: "that all depends on the sum of the two batches").
+  const pins = cfg.map.placesShown;
+  const marks = cfg.map.dotsShown;
+  const popular = feedWeave(saved, "mapPopular");
+  const family = feedWeave(saved, "mapFamily");
+  const weaveText = (w: NonNullable<typeof popular>) =>
+    w.inorganic > 0
+      ? `one weave is ${w.total} places (${w.organic} organic + ${w.inorganic} inorganic)`
+      : `one weave is ${w.total} places (organic only)`;
+  const weaves = (n: number, w: NonNullable<typeof popular>) => {
+    const x = n / w.total;
+    return Number.isInteger(x) ? String(x) : x.toFixed(1);
+  };
+  const pinsHint =
+    popular === null
+      ? "Full pins, each with a card."
+      : `Cut from the Map feed: ${weaveText(popular)}, so ${pins} pins = ${weaves(pins, popular)} ${
+          weaves(pins, popular) === "1" ? "weave" : "weaves"
+        }.${
+          family !== null && family.total !== popular.total
+            ? ` Under a family chip: ${weaveText(family)}.`
+            : ""
+        }`;
+  const marksHint =
+    marks <= pins
+      ? "No dots: marks do not exceed pins."
+      : `Counts the pins too: ${pins} pins + ${marks - pins} dots; past the pins the same Map feed continues as small dots with no card.`;
   return (
     <SectionCard
       id="s-map"
@@ -686,7 +833,7 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
               min={MAP_PLACES_SHOWN_MIN}
               max={MAP_PLACES_SHOWN_MAX}
               disabled={off}
-              hint="Full pins, each with a card."
+              hint={pinsHint}
               onChange={(placesShown) => map({ placesShown })}
             />
             <NumberField
@@ -695,7 +842,7 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
               min={MAP_DOTS_SHOWN_MIN}
               max={MAP_DOTS_SHOWN_MAX}
               disabled={off}
-              hint="Past the pins, places show as small dots with no card."
+              hint={marksHint}
               onChange={(dotsShown) => map({ dotsShown })}
             />
           </div>

@@ -6,7 +6,6 @@ import {
   foursquareBoost,
   googlePopularity,
   offersMultiplier,
-  mergeLanes,
   premierBoost,
   rankModeForChip,
   recipeScore,
@@ -271,31 +270,6 @@ Deno.test("v2 score: 0 reviews or no stars scores 0; Premier exponent 0 ignores 
     recipeScore({ rating: 4, reviewCount: 100 }, 1, true, 1, ORG).final,
   );
   assertAlmostEquals(googlePopularity({ rating: 3, reviewCount: 100 }, 1), 300, 1e-12);
-});
-
-Deno.test("mergeLanes: one ad after every adEvery organic places; dupes skipped; empty slots dropped; 0 = no ads", () => {
-  const organic = ["o1", "o2", "o3", "o4", "o5", "o6"];
-  assertEquals(mergeLanes(organic, ["a1", "a2"], 1), {
-    order: ["o1", "a1", "o2", "a2", "o3", "o4", "o5", "o6"],
-    adIds: ["a1", "a2"],
-  });
-  assertEquals(mergeLanes(organic, ["a1", "a2", "a3"], 3), {
-    order: ["o1", "o2", "o3", "a1", "o4", "o5", "o6", "a2"],
-    adIds: ["a1", "a2"],
-  });
-  assertEquals(mergeLanes(organic, ["a1"], 0), { order: organic, adIds: [] });
-  // A Premier place is in both lanes: shown once, and only in an ad slot it wears "Ad".
-  const both = mergeLanes(["o1", "p1", "o2", "p2"], ["p2", "p1"], 1);
-  assertEquals(both.order, ["o1", "p2", "p1", "o2"]);
-  assertEquals(both.adIds, ["p2"]);
-  assertEquals(new Set(both.order).size, both.order.length);
-  // An ad already shown organically is skipped; the slot takes the next.
-  assertEquals(mergeLanes(["o1", "o2", "o3"], ["o1", "a1"], 1).adIds, ["a1"]);
-  // Empty lanes.
-  assertEquals(mergeLanes(organic, [], 1), { order: organic, adIds: [] });
-  assertEquals(mergeLanes([], ["a1"], 1), { order: [], adIds: [] });
-  // Duplicates inside the organic lane collapse.
-  assertEquals(mergeLanes(["o1", "o1", "o2"], [], 1).order, ["o1", "o2"]);
 });
 
 Deno.test("cutAndShuffle: keyed by (seed, id); T 0 is the identity; seed 0 valid; the tail is exact", () => {

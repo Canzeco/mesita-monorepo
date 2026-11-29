@@ -226,7 +226,7 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     expect(coerceConfig({}).params.recipes).toEqual(DEFAULT_RECIPES);
     expect(coerceConfig({}).params.mix).toEqual(DEFAULT_MIX);
     expect(DEFAULT_RECIPES.catalogNearbyOrganic).toEqual({ halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-    expect(DEFAULT_RECIPES.mapInorganic).toEqual({ halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: null });
+    expect(DEFAULT_RECIPES.mapInorganic).toEqual({ halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 });
     expect(DEFAULT_RECIPES.prepay.offersExp).toBe(1);
   });
 
@@ -246,7 +246,10 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     expect(r.catalogFamilyClose.batch).toBe(1);
     expect(coerceRecipes({ catalogFamilyInorganic: { halfKm: 3 } }).catalogFamilyCloseInorganic.halfKm).toBe(3);
     expect(r.catalogNearbyOrganic.halfKm).toBe(0.12);
-    expect(r.mapOrganic).toEqual({ halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: null });
+    expect(r.mapOrganic).toEqual({ halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
+    // MESITA-5151: a Map row stored with a null batch reads 10; an out-of-range one clamps.
+    expect(coerceRecipes({ mapInorganic: { batch: null } }).mapInorganic.batch).toBe(10);
+    expect(coerceRecipes({ mapFamilyOrganic: { batch: 30 } }).mapFamilyOrganic.batch).toBe(25);
     expect(coerceRecipes({ catalogNearbyOrganic: { foursquareFactor: 0 } }).catalogNearbyOrganic.foursquareFactor).toBe(1);
     expect(coerceRecipes({}).catalogNearbyOrganic.foursquareExponent).toBe(20);
     // A fraction is kept, never rounded to a whole number (MESITA-5132).
@@ -299,7 +302,7 @@ describe("Discovery page box order", () => {
       join(__dirname, "../../../../next.config.ts"),
       "utf8",
     );
-    const order = ["<RankingBox", "<MixingBox", "<SocialDiscoveryBox", "<MapDisplayBox", "<SearchbarsBox", "<HowRankedCard"].map((tag) =>
+    const order = ["<LanesBox", "<FeedsBox", "<SocialDiscoveryBox", "<MapDisplayBox", "<SearchbarsBox", "<HowRankedCard"].map((tag) =>
       page.indexOf(tag),
     );
     expect(order.every((at) => at > -1)).toBe(true);

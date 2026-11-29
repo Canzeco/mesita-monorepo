@@ -447,7 +447,7 @@ Deno.test("recipes: the table by default; organic Premier exponent forced 0; map
   assertEquals(normalizeDiscoveryConfig({}).params.recipes, DEFAULT_RECIPES);
   assertEquals(normalizeDiscoveryConfig({}).params.mix, DEFAULT_MIX);
   assertEquals(DEFAULT_RECIPES.catalogNearbyOrganic, { halfKm: 0.1, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.mapInorganic, { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: null });
+  assertEquals(DEFAULT_RECIPES.mapInorganic, { halfKm: null, distanceExp: null, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 20, premierExp: 2, offersExp: 0, batch: 10 });
   assertEquals(DEFAULT_RECIPES.pay.offersExp, 1);
   const clamps: Array<[string, unknown]> = [];
   const r = normalizeRecipes({
@@ -467,7 +467,22 @@ Deno.test("recipes: the table by default; organic Premier exponent forced 0; map
   assertEquals(r.catalogFamilyClose.batch, 25);
   assertEquals(r.catalogFamilyClose.premierExp, 0);
   // A Map row has no Proximity: its distance numbers are always null.
-  assertEquals(r.mapOrganic, { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: null });
+  assertEquals(r.mapOrganic, { halfKm: null, distanceExp: null, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
+  // MESITA-5151: a Map row stored with a null batch reads 10 silently; an
+  // out-of-range batch clamps and is reported.
+  const seen: string[] = [];
+  const m = normalizeRecipes(
+    { mapOrganic: { batch: null }, mapInorganic: { batch: 30 }, mapFamilyOrganic: { batch: 0 } },
+    (key) => seen.push(key),
+  );
+  assertEquals([m.mapOrganic.batch, m.mapInorganic.batch, m.mapFamilyOrganic.batch], [10, 25, 1]);
+  // A missing Map Family Inorganic row copies Map Popular Inorganic, so its 30 is reported too.
+  assertEquals(seen.filter((k) => k.endsWith(".batch")).sort(), [
+    "params.recipes.mapFamilyInorganic.batch",
+    "params.recipes.mapFamilyOrganic.batch",
+    "params.recipes.mapInorganic.batch",
+  ]);
+  assertEquals(seen.includes("params.recipes.mapOrganic.batch"), false);
   // The Foursquare factor is always 1, and an old 0.5 is not reported.
   assertEquals(r.catalogFamilyClose.foursquareFactor, 1);
   const kept = normalizeRecipes({ catalogNearbyOrganic: { foursquareFactor: 0.5, foursquareExponent: 20 } });

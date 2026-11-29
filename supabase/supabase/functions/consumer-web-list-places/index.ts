@@ -28,8 +28,9 @@
 // (((1 − w) × stars × reviews + w × growth)^GoogleExp; w is 0 with no usable
 // review history; its Premier exponent is 0) and the
 // Map Inorganic row over every place (× premierFactor^PremierExp, 1 · 2 · 3;
-// MESITA-5150), merged one ad after every `params.mix.adEvery` organic places
-// (0 = no ads; a place shows once). A Pro or Max pin in an ad slot carries
+// MESITA-5150), woven by their batches like Home's (MESITA-5151: the organic
+// batch, then one ad after every `params.mix.adEvery` organic places, at most
+// the inorganic batch per weave; 0 = no ads; a place shows once). A Pro or Max pin in an ad slot carries
 // `ad: true`; every pin in an ad slot counts
 // against `map.placesShown`; ties break by id. EVERY ready place in the box is
 // ranked (MESITA-2950): the read walks the scoring columns by id, page after

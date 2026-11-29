@@ -22,7 +22,7 @@
 // The numbers are the mode's recipe rows (`params.recipes`). SQL
 // (`catalog_rank_lanes`) ranks the Organic lane (every place; the n-th of a
 // kind × `params.variety.repeat`^(n − 1), off on Nearby) and the Inorganic
-// lane (every Premier place; no ad floor since MESITA-5029). FEEDS AND LANES (MESITA-4517, MESITA-4548): Nearby
+// lane (every place since MESITA-5150; no ad floor since MESITA-5029). FEEDS AND LANES (MESITA-4517, MESITA-4548): Nearby
 // is close + both, Popular is popular + both, Family is close + well known
 // + both of one family; both = strong on close and on well known, ordered
 // nearest first (MESITA-4674). Every lane has an Organic and an Inorganic row; one SQL

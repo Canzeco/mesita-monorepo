@@ -13,8 +13,8 @@ vi.mock("./actions", () => ({
 import {
   HowRankedCard,
   MapDisplayBox,
-  MixingBox,
-  RankingBox,
+  FeedsBox,
+  LanesBox,
   SearchbarsBox,
 } from "./PipelineBoxes";
 
@@ -42,8 +42,8 @@ describe("the How places are ranked card draws the runtime model (MESITA-2338)",
   it("nothing on the page shows Not wired: the only unwired source was Deep's, off the page (MESITA-3828)", () => {
     const page = [
       how(),
-      render(<RankingBox {...seed} />),
-      render(<MixingBox {...seed} />),
+      render(<LanesBox {...seed} />),
+      render(<FeedsBox {...seed} />),
       render(<MapDisplayBox {...seed} />),
       render(<SearchbarsBox {...seed} />),
     ].join("");
@@ -51,17 +51,28 @@ describe("the How places are ranked card draws the runtime model (MESITA-2338)",
   });
 });
 
-describe("Ranking shows every lane row (MESITA-4454, MESITA-4517)", () => {
-  it("renders without a page stamp and offers no field the server forces (C1, L-1)", () => {
-    const html = render(<RankingBox {...seed} />);
-    // MESITA-5030: 3 Home organic × 5, 3 Home inorganic × 6, 2 Map organic × 2,
-    // 2 Map inorganic × 3, Pay and Prepay × 7. Premier is fixed on organic.
-    // Offers is fixed except on Pay and Prepay. Map has no batch or distance.
-    expect(html.match(/<input/g)?.length).toBe(3 * 5 + 3 * 6 + 2 * 2 + 2 * 3 + 2 * 7);
+describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-5151)", () => {
+  it("Lanes offers no field the server forces and no batch (C1, L-1)", () => {
+    const html = render(<LanesBox {...seed} />);
+    // 3 Home organic × 4 (half, distance, Google, Foursquare), 3 Home
+    // inorganic × 5 (+ Premier), 2 Map organic × 2 (no distance), 2 Map
+    // inorganic × 3, Pay and Prepay × 6 (+ Offers). Batches are in Feeds.
+    expect(html.match(/<input/g)?.length).toBe(3 * 4 + 3 * 5 + 2 * 2 + 2 * 3 + 2 * 6);
     for (const name of ["Home Nearby Organic", "Map Popular Inorganic", "Pay", "Prepay", "½ at 0.1 km", ">Lane<"]) {
       expect(html).toContain(name);
     }
+    expect(html).not.toContain(">Batch<");
     expect(html).not.toContain("Local Favorites");
     expect(html).not.toContain("Foursquare factor");
+  });
+
+  it("Feeds has the five feeds with two batches each and Home's temperatures, no Pay or Prepay row", () => {
+    const html = render(<FeedsBox {...seed} />);
+    // 5 feeds × 2 batches + 3 Home temperatures + the cadence field.
+    expect(html.match(/<input/g)?.length).toBe(5 * 2 + 3 + 1);
+    for (const name of ["Home Nearby", "Home Popular", "Home Family", "Map Popular", "Map Family", "Map Family Inorganic", "20 places (10 organic + 10 inorganic)"]) {
+      expect(html).toContain(name);
+    }
+    expect(html).not.toContain(">Prepay<");
   });
 });

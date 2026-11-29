@@ -7,8 +7,8 @@ import {
   DiscoverySaveScope,
   HowRankedCard,
   MapDisplayBox,
-  MixingBox,
-  RankingBox,
+  FeedsBox,
+  LanesBox,
   ScoreOverlayBox,
   SearchbarsBox,
   SocialDiscoveryBox,
@@ -16,7 +16,7 @@ import {
 
 // Discovery: ONE page, no subpages (MESITA-2327). Numbers first since
 // MESITA-4694 (Pato: "make it cleaner … simpler"): a pinned jump row, then
-// the sections in the order the guest meets them: Home (Ranking, Mixing,
+// the sections in the order the guest meets them: Home (Lanes, Feeds,
 // Social, Score overlay), then Search (Map, Search bars), and last the explanation, closed.
 // Consumer Deep (Soon) and Premier Prices left the page (MESITA-3828); their
 // stored settings stay on the config blob.
@@ -36,8 +36,8 @@ export default async function DiscoveryPage() {
       <DiscoverySaveScope initialUpdatedAt={seed.initialUpdatedAt}>
         <div className="flex flex-col gap-6">
           <ScoreOverlayBox {...seed} />
-          <RankingBox {...seed} />
-          <MixingBox {...seed} />
+          <LanesBox {...seed} />
+          <FeedsBox {...seed} />
           <SocialDiscoveryBox {...seed} />
           <MapDisplayBox {...seed} />
           <SearchbarsBox {...seed} />
