@@ -26,6 +26,8 @@
 
 import type { ReactNode } from "react";
 import { HOME_WORDMARK_CLASS } from "@/components/brand/home-wordmark";
+import { HEADER_BAND_HEIGHT } from "@/components/consumer/nav/header-size";
+import { cn } from "@/lib/utils";
 import { LocationPicker } from "@/components/consumer/home/LocationPicker";
 import { useSavedLocationBackfill } from "@/lib/use-saved-location-backfill";
 
@@ -42,7 +44,7 @@ export function BrandHeader({ children }: { children?: ReactNode }) {
     <div className={BRAND_HEADER_CLASS}>
       {/* The location box's right margin is its 8px top and bottom (Pato,
           2026-11-24, MESITA-4847); 16px before. */}
-      <div className="flex h-14 items-center gap-3 pr-2 pl-4" data-home-header>
+      <div className={cn(HEADER_BAND_HEIGHT, "flex items-center gap-3 pr-2 pl-4")} data-home-header>
         <span
           className={HOME_WORDMARK_CLASS}
           data-home-wordmark

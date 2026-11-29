@@ -6,6 +6,7 @@ import { ChevronLeft } from "lucide-react";
 import { goBack } from "@/lib/navigate";
 import { useKeptScroll } from "@/lib/use-kept-scroll";
 import { cn } from "@/lib/utils";
+import { HEADER_BAND_HEIGHT } from "./header-size";
 
 // THE FRAME EVERY PUSHED PAGE WEARS (MESITA-3647): back, a centred title, an
 // optional action, and the one scroller under them. Every Me page, Settings'
@@ -131,13 +132,14 @@ export function Screen({
 /** The square every header button wears: Back, and a right-hand action
  *  such as Share (MESITA-4097). */
 export const HEADER_BUTTON_CLASS =
-  "bg-card text-foreground border-border hover:bg-muted flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition active:scale-[0.98] disabled:opacity-50";
+  "bg-card text-foreground border-border hover:bg-muted flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition active:scale-[0.98] disabled:opacity-50";
 
 /** THE ONE PAGE HEADER (MESITA-4097, Pato: "use the same header ...
  *  standardize design across app"). Screen draws it, and so does the
  *  slide-over panel a reservation opens in, so a pushed page and a panel
  *  read the same: square Back, the title in the display face, the action
- *  square, a hairline under it. */
+ *  square, a hairline under it. 56px with 40px squares since MESITA-5210
+ *  (one header height app-wide, header-size.ts); 60px with 44px before. */
 export function ScreenHeader({
   title,
   onBack,
@@ -156,11 +158,11 @@ export function ScreenHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <header className={cn("border-border sticky top-0 z-20 grid shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 px-3 py-2 backdrop-blur-xl bg-card", !bare && "border-b")}>
+    <header className={cn("border-border sticky top-0 z-20 grid shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 px-3 backdrop-blur-xl bg-card", HEADER_BAND_HEIGHT, "box-content", !bare && "border-b")}>
       {lead ? (
         <span className="flex">{lead}</span>
       ) : noBack ? (
-        <span className="h-11 w-11" aria-hidden />
+        <span className="h-10 w-10" aria-hidden />
       ) : (
         <button type="button" onClick={onBack} aria-label="Back" className={HEADER_BUTTON_CLASS}>
           <ChevronLeft className="h-5 w-5" strokeWidth={2.25} aria-hidden />
@@ -176,7 +178,7 @@ export function ScreenHeader({
           {title}
         </h1>
       )}
-      <div className="flex min-h-11 justify-end">{action}</div>
+      <div className="flex min-h-10 justify-end">{action}</div>
     </header>
   );
 }

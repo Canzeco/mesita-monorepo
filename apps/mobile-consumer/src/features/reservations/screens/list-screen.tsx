@@ -12,6 +12,7 @@ import { colors, radius, text } from "@/theme";
 
 import { listReservations } from "../api";
 import { halvesOf, ReservationRows, useNow, type ReservationHalf } from "./halves";
+import { HEADER_HEIGHT } from "@/components/header";
 
 /** Bookings' three tabs. Calendar is a tab like Upcoming and Past (Pato,
  *  2026-11-29, MESITA-5201: "for calendar don't create an extra page"):
@@ -102,7 +103,7 @@ function BookingsBar({ half, onPick }: { half: BookingsTab | null; onPick: (half
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.page },
   band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },
-  row: { height: 56, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 16 },
+  row: { height: HEADER_HEIGHT, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 16 },
   // The web's text-xl semibold.
   word: { marginLeft: "auto", ...text.xl },
   bar: { flexDirection: "row", gap: 8, padding: 8, backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },

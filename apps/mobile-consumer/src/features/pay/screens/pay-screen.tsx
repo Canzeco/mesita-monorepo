@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
@@ -77,7 +78,7 @@ export function PayScreen({
   return (
     <View style={styles.page}>
       <View style={styles.head}>
-        <Text role="wordmark" style={styles.word}>Mesita</Text>
+        <Text role="wordmark">Mesita</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Tickets" onPress={onTickets} style={styles.tickets}>
           <Icon strokeWidth={2.25} name="ticket" size={18} />
           <Text role="label">Tickets</Text>
@@ -183,10 +184,12 @@ function Tile({ label, line, mark, color, ink, bubble, bubbleInk, onPress }: { l
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.paper, paddingHorizontal: space.sm, paddingTop: space.sm },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.sm },
-  word: { paddingVertical: space.sm },
-  tickets: { flexDirection: "row", alignItems: "center", gap: space.xs, backgroundColor: colors.fill, borderRadius: radius.lg, paddingHorizontal: space.md, minHeight: 40 },
+  page: { flex: 1, backgroundColor: colors.paper, paddingHorizontal: space.sm },
+  // Home's band (MESITA-5210, HEADER_HEIGHT), as the web's PayHeader: full
+  // width, 56 tall, the wordmark 16 in, the Tickets pill 40, a hairline under
+  // it. It was as tall as its content, inside the page's 8pt padding.
+  head: { height: HEADER_HEIGHT, marginHorizontal: -space.sm, marginBottom: space.sm, paddingLeft: space.lg, paddingRight: space.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: colors.border },
+  tickets: { flexDirection: "row", alignItems: "center", gap: space.xs, backgroundColor: colors.fill, borderRadius: radius.lg, paddingHorizontal: space.md, height: HEADER_CONTROL },
   pending: { backgroundColor: colors.paper, borderRadius: radius.xl, padding: space.md, gap: 2, marginTop: space.sm },
   tiles: { flexDirection: "row", gap: space.sm },
   tile: { flex: 1, aspectRatio: 1, borderRadius: radius["2xl"], alignItems: "center", justifyContent: "center", gap: 8 },
