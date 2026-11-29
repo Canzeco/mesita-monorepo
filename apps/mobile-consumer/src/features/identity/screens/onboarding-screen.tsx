@@ -1,6 +1,6 @@
 import { Host, Picker } from "@expo/ui";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Field, FieldError } from "@/components/field";
@@ -13,21 +13,96 @@ import { isOutcomeUnknown } from "@/lib/reconcile";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { birthYears, checkDraft, draftOf, SEXES, type Draft } from "../model";
-import { useSaveDetails } from "../queries";
+import { useFinishSignUp } from "../queries";
 
+/** Surely an adult by the year alone, the server's own line (social-level). */
+function adultBy(year: string): boolean {
+  const n = Number(year);
+  return Number.isFinite(n) && n > 0 && new Date().getUTCFullYear() - n >= 19;
+}
+
+// INSTAGRAM, ITS OWN SECTION (Pato, 2026-11-29, MESITA-5222: "When new users
+// signs, ask for instagram"), the web's OnboardForm: after the details, an
+// optional username with Skip and "Show my Instagram in Social", on for an
+// adult. Nothing is saved until Continue or Skip there, so the profile gate
+// holds this screen until both steps are done.
 export function OnboardingScreen() {
   const profile = useMyProfile().data;
   // Typing wins over a profile that arrives late; a failed save keeps it all.
   const [typed, setTyped] = useState<Partial<Draft>>({});
-  const save = useSaveDetails();
+  const save = useFinishSignUp();
+  const [step, setStep] = useState<"details" | "instagram">("details");
+  const [instagram, setInstagram] = useState("");
+  const [show, setShow] = useState(true);
   const copy = useErrorCopy(save.error);
   const draft: Draft = { ...draftOf(profile), ...typed };
   const set = (key: keyof Draft) => (value: string) => setTyped((t) => ({ ...t, [key]: value }));
   const { details } = checkDraft(draft);
 
   const submit = () => {
-    if (details) save.mutate(details);
+    if (details) setStep("instagram");
   };
+  const adult = adultBy(draft.birthYear);
+  const handle = instagram.trim().replace(/^@+/, "");
+  const finish = (withInstagram: boolean) => {
+    if (!details) return setStep("details");
+    save.mutate({ details, instagram: withInstagram && handle ? { handle, show: adult && show } : null });
+  };
+  const failed = save.error ? (
+    <FieldError>
+      {isOutcomeUnknown(save.error)
+        ? "We could not confirm this was saved. Try again."
+        : copy.offline
+          ? "No connection."
+          : `${copy.message} You can skip and add it later in Me.`}
+    </FieldError>
+  ) : null;
+
+  if (step === "instagram") {
+    return (
+      <Screen
+        footer={
+          <View style={styles.footer}>
+            <Button label="Continue" onPress={() => finish(true)} busy={save.isPending} disabled={!handle} testID="save-instagram" />
+            <Button kind="quiet" label="Skip" onPress={() => finish(false)} disabled={save.isPending} testID="skip-instagram" />
+          </View>
+        }
+      >
+        <View>
+          <Text role="title">Add your Instagram</Text>
+          <Text role="small" tone="muted" style={styles.dek}>
+            Optional. Guests near you find you in Social by it.
+          </Text>
+        </View>
+        <View style={styles.fields}>
+          <Field
+            label="Instagram"
+            value={instagram}
+            onChangeText={setInstagram}
+            placeholder="username"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="username"
+            testID="instagram"
+          />
+          {adult ? (
+            <Pressable accessibilityRole="switch" accessibilityState={{ checked: show }} onPress={() => setShow(!show)} style={styles.show}>
+              <View style={styles.showText}>
+                <Text role="label">Show my Instagram in Social</Text>
+                <Text role="note" tone="muted">Guests see your photo, first name and a link to your Instagram.</Text>
+              </View>
+              <Switch value={show} onValueChange={setShow} trackColor={{ true: colors.ink, false: colors.fill }} />
+            </Pressable>
+          ) : (
+            <Text role="note" tone="muted">
+              {"Profiles of guests under 18 are always private, so your Instagram won't show."}
+            </Text>
+          )}
+        </View>
+        {failed}
+      </Screen>
+    );
+  }
 
   return (
     <Screen
@@ -114,15 +189,6 @@ export function OnboardingScreen() {
           </Text>
         </View>
       </View>
-      {save.error ? (
-        <FieldError>
-          {isOutcomeUnknown(save.error)
-            ? "We could not confirm this was saved. Try again."
-            : copy.offline
-              ? "No connection."
-              : copy.message}
-        </FieldError>
-      ) : null}
       <Button kind="quiet" label="Sign out" onPress={() => void signOut()} />
     </Screen>
   );
@@ -158,4 +224,16 @@ const styles = StyleSheet.create({
   picker: { ...StyleSheet.absoluteFill, overflow: "hidden", opacity: 0.02 },
   host: { flex: 1 },
   hint: { marginTop: 8 },
+  footer: { gap: 8 },
+  show: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 16,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.paper,
+  },
+  showText: { flex: 1, gap: 2 },
 });

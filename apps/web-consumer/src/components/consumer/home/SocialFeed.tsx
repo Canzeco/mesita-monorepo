@@ -53,8 +53,9 @@
 // WHAT A ROW SAYS OF A PERSON IS THEIR PRIVACY LEVEL (MESITA-4850, over the
 // first name and photo on every row of MESITA-2612/2608/4690): a Public member
 // is their sex's colour with their age in it and "Sofia" (MESITA-4857); a member
-// sharing their Instagram is their photo, first name and @handle, masked for
-// a viewer who does not share theirs. Private members and minors never come.
+// sharing their Instagram is their photo, first name and @handle (back for
+// Social since MESITA-5222; MESITA-4863 had hidden it). Private members and
+// minors never come.
 //
 // A NOTIFICATION STREAM (Pato, MESITA-2535: "feel like a notificartions
 // stream but it might also be readable"): the list stays on screen while it
@@ -132,11 +133,13 @@ import { EmptyState, Skeleton } from "@/components/shared";
 import { goBack } from "@/lib/navigate";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import {
+  PersonInstagramPill,
   PersonModules,
 } from "@/components/consumer/IdentityCard";
 import { cn, errMsg, formatKm } from "@/lib/utils";
 import { approxFollowers } from "@/lib/consumer-identity";
 import { useServerProfile, useViewer } from "@/lib/identity-context";
+import { trackEvent } from "@/lib/analytics/track";
 import { openSignGate } from "@/lib/anonymous";
 import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
 
@@ -336,6 +339,14 @@ function FeedRow({
           className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1 text-xs"
           data-social-quiet
         >
+          {item.person.handle && (
+            <>
+              <span className="min-w-0 truncate" data-social-handle>
+                @{item.person.handle}
+              </span>
+              <span aria-hidden>·</span>
+            </>
+          )}
           <span className="flex shrink-0 items-center gap-0.5" data-social-ago>
             <Clock className="h-3 w-3" strokeWidth={2.25} aria-hidden />
             {ago}
@@ -545,6 +556,7 @@ function PersonCard({
   onTab: (tab: HistoryTab) => void;
   onClose: () => void;
 }) {
+  const supabase = useBrowserSupabase();
   const [attempt, setAttempt] = useState(0);
   const history = useMemberHistory(event, attempt);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -621,12 +633,24 @@ function PersonCard({
             the gap. Each block carries its own inset instead. */}
         <div className="px-5 pt-5">
           {person ? (
-            // The Mesita profile alone: no Instagram (MESITA-4863).
+            // THE ME CARD'S FORMAT (Pato, 2026-11-22, MESITA-4695): name,
+            // then Instagram (no Class or Plan since MESITA-4709): a link to
+            // whoever shows it (MESITA-4858); hidden and none read alike.
             <PersonModules
               name={who}
               avatarUrl={person.avatarUrl}
               sex={person.sex}
               age={person.age}
+              instagram={
+                person.handle && !person.handleLocked ? (
+                  <PersonInstagramPill
+                    handle={person.handle}
+                    onOpen={() =>
+                      trackEvent(supabase, "social_open_instagram", {})
+                    }
+                  />
+                ) : null
+              }
             />
           ) : history?.failed ? (
             <div

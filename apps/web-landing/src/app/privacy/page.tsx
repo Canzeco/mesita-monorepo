@@ -48,10 +48,11 @@ export default function PrivacyPage() {
           age of 14.
         </p>
         <p>
-          A profile photo and an Instagram handle are optional. Instagram is not
-          part of signing up: we use it only to check whether you qualify for
-          VIP, which you can also get with an invitation code. Other guests
-          never see your Instagram.
+          A profile photo and an Instagram handle are optional. Sign-up asks
+          for your Instagram and you can skip it. If you choose to show it,
+          guests who see you in Social see your photo, first name and handle;
+          we also use it to check whether you qualify for VIP, which you can
+          also get with an invitation code.
         </p>
         <p>
           When you connect Instagram by sending Mesita&apos;s Instagram account a

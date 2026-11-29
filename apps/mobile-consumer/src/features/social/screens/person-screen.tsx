@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
@@ -77,7 +77,16 @@ export function PersonScreen({
         <View style={styles.names}>
           <Text role="title">{person.name}</Text>
           {person.vip ? <Text role="small" tone="muted">VIP</Text> : null}
-          {person.handle ? <Text role="small" tone="muted">@{person.handle}</Text> : null}
+          {/* Instagram is back for Social (MESITA-5222): the handle opens it. */}
+          {person.handle ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={`Instagram: @${person.handle}`}
+              onPress={() => void Linking.openURL(`https://www.instagram.com/${encodeURIComponent(person.handle ?? "")}/`)}
+            >
+              <Text role="small" tone="muted">@{person.handle}</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
       <View style={styles.tabs}>

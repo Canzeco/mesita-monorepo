@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { SexFace } from "./SexFace";
+import type { ReactNode } from "react";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { Camera, Crown, Loader2, User } from "lucide-react";
 import { isBlankPersonIcon } from "@/lib/blank-avatar";
@@ -368,12 +369,15 @@ export function PersonModules({
   avatarUrl,
   sex,
   age,
+  instagram,
 }: {
   name: string;
   avatarUrl: string | null;
   /** A Public member's face (MESITA-4854). */
   sex?: string | null;
   age?: number | null;
+  /** The Instagram pill for a member who shows theirs (MESITA-5222). */
+  instagram?: ReactNode;
 }) {
   const still = "hover:bg-card";
   return (
@@ -403,7 +407,36 @@ export function PersonModules({
           <User className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
           <span className="truncate">{name}</span>
         </span>
+        {instagram ? <span className="min-w-0">{instagram}</span> : null}
       </span>
     </div>
+  );
+}
+
+/** INSTAGRAM IS BACK FOR SOCIAL (Pato, 2026-11-29, MESITA-5222: "Include
+ *  Instagram again. just for the social discovery"): the person card's pill,
+ *  the handle as a link to the member's Instagram. Only for a member who
+ *  chose Public + Instagram; nothing for anyone else. */
+export function PersonInstagramPill({
+  handle,
+  onOpen,
+}: {
+  handle: string;
+  /** Counts the tap (social_open_instagram). */
+  onOpen?: () => void;
+}) {
+  return (
+    <a
+      href={`https://www.instagram.com/${encodeURIComponent(handle)}/`}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onOpen}
+      className={IDENTITY_PILL_CLASS}
+      aria-label={`Instagram: @${handle}`}
+      data-identity-instagram
+    >
+      <InstagramBadge connected />
+      <span className="truncate">@{handle}</span>
+    </a>
   );
 }

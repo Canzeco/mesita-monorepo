@@ -13,6 +13,8 @@ export type FeedItem = {
   age: number | null;
   sex: "female" | "male" | "other" | null;
   vip: boolean;
+  /** Public + Instagram only (MESITA-5222); masked handles are dropped. */
+  handle: string | null;
   placeName: string;
   photo: string | null;
   distanceKm: number | null;
@@ -30,6 +32,8 @@ const itemSchema = z
       .object({
         name: text,
         avatarUrl: text,
+        handle: text,
+        handleLocked: z.boolean().nullish().catch(null),
         age: z.number().nullish().catch(null),
         sex,
         guestClass: z.enum(["regular", "vip"]).nullish().catch(null),
@@ -57,6 +61,7 @@ const itemSchema = z
       age: row.person?.age ?? null,
       sex: row.person?.sex ?? null,
       vip: row.person?.guestClass === "vip",
+      handle: row.person?.handle && !row.person.handleLocked ? row.person.handle : null,
       placeName: row.place?.name ?? "A place",
       photo: google ? null : (row.place?.photos[0] ?? null),
       distanceKm: row.distanceKm ?? null,
