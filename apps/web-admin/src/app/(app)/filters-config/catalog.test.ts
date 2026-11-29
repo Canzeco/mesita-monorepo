@@ -228,18 +228,19 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     expect(DEFAULT_RECIPES.nearby).toEqual({ halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
     expect(DEFAULT_RECIPES.popular).toEqual({ halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
     expect(DEFAULT_RECIPES.premier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 });
-    expect(DEFAULT_RECIPES.prepay.offersExp).toBe(1);
+    expect(Object.keys(DEFAULT_RECIPES)).toEqual(["nearby", "popular", "premier", "pay"]);
+    expect(DEFAULT_RECIPES.pay.offersExp).toBe(1);
   });
 
   it("clamp each field; an organic row's Premier exponent is 0; a retired row is dropped (C1, L-1, MESITA-5162)", () => {
     const r = coerceRecipes({
-      popular: { halfKm: 500, distanceExp: 0.1, googleExp: 0.01, premierExp: 2 },
+      popular: { halfKm: 500, distanceExp: -1, googleExp: -0.5, premierExp: 2 },
       premier: { premierExp: 3, googleExp: "0.5" },
       nearby: { halfKm: null, distanceExp: "x", batch: 0 },
       pay: { offersExp: 1.24 },
       catalogNearbyOrganic: { halfKm: 3 },
     });
-    expect(r.popular).toEqual({ halfKm: 100, distanceExp: 0.5, googleExp: 0.1, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
+    expect(r.popular).toEqual({ halfKm: 100, distanceExp: 0, googleExp: 0, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 });
     expect(r.premier.premierExp).toBe(2);
     expect(r.premier.googleExp).toBe(0.5);
     expect([r.nearby.halfKm, r.nearby.distanceExp]).toEqual([0.5, 4]);

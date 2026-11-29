@@ -39,6 +39,7 @@ import {
   Tr,
 } from "@/components/admin-ui";
 import { SaveRow } from "@/components/admin-ui/config";
+import { cn } from "@/components/admin-ui/cn";
 import { useConfigEditor, type ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import { formatShortDate } from "@/lib/format";
 import { getDiscoveryConfig, updateDiscoveryConfig, type DiscoverySlice } from "./actions";
@@ -230,13 +231,13 @@ function proximityAt(d: number, halfKm: number, exp: number): number {
 const fmtProx = (p: number) => (p >= 0.01 ? p.toFixed(2) : p.toPrecision(1));
 
 /** The Lanes table (MESITA-5162, Pato 2026-11-29): three lanes every feed
- *  is built from, then Pay and Prepay. The first column is the lane. */
+ *  is built from, then Pay: Prepay and Pay Bill, one list (MESITA-5172).
+ *  The first column is the lane. */
 const LANE_ROWS: readonly { row: RecipeRow; name: string; group: string }[] = [
   { row: "nearby", name: "Nearby", group: "Organic" },
   { row: "popular", name: "Popular", group: "Organic" },
   { row: "premier", name: "Premier", group: "Inorganic" },
-  { row: "pay", name: "Pay", group: "Pay" },
-  { row: "prepay", name: "Prepay", group: "Prepay" },
+  { row: "pay", name: "Pay", group: "Prepay and Pay Bill" },
 ];
 
 /** The feeds that read a lane, for the note under its name. */
@@ -505,13 +506,16 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
 
 // 3 ─ Feeds ────────────────────────────────────────────────────────────────
 //
-// What a guest sees (MESITA-5151, MESITA-5162): each feed is its organic
-// lanes and Premier, woven by their batches. The rows come from the one feed
-// definition the Edge Functions weave from (discovery-feeds.ts, pinned by
-// discovery-surface.contract.test.ts). Pay and Prepay are not feeds yet.
+// What a guest sees (MESITA-5151, MESITA-5162). One card since MESITA-5172
+// (Pato: "make a better design for this stupid feed"): one line of shared
+// numbers (each lane's places per round, the places between ads), then a row
+// per feed with a strip of its first screen, lane by lane, ads in red. The
+// rows come from the one feed definition the Edge Functions weave from
+// (discovery-feeds.ts, pinned by discovery-surface.contract.test.ts). Pay and
+// Prepay are not feeds: nothing weaves them.
 
 const laneName = (row: string) => LANE_ROWS.find((l) => l.row === row)?.name ?? row;
-const NO_ADS = "no inorganic places: Organic places between inorganic ones is larger than the organic batch";
+const NO_ADS = "no ads: the gap between ads is bigger than a round's places";
 
 /** Feeds is unsaved only when a batch or `params.mix` differs (MESITA-5151). */
 const feedsDirty = (a: DiscoveryConfig, b: DiscoveryConfig) =>
@@ -528,17 +532,76 @@ function feedWeave(cfg: DiscoveryConfig, key: FeedKey) {
   return perWeave(organic, batch(f.inorganic), cfg.params.mix.adEvery);
 }
 
-/** The lanes a feed weaves, in the Feeds box's batch table. */
+type Slot = "nearby" | "popular" | "ad";
+
+/** The first screen's slots in order (MESITA-5172): the organic lanes'
+ *  places interleaved one from each (Home Family: Nearby, Popular, …), one
+ *  ad after every `adEvery` organic places, at most Premier's round — the
+ *  shape `weaveLanes` gives the first weave. Which places fill them is the
+ *  reload's shuffle; the shape is fixed. */
+export function firstScreenSlots(cfg: DiscoveryConfig, key: FeedKey): Slot[] {
+  const f = FEEDS[key];
+  const batch = (row: string) => cfg.params.recipes[row as RecipeRow]?.batch ?? 0;
+  const counts = f.organic.map((row) => splitBatch(batch(row), f.organic.length));
+  const organic: Slot[] = [];
+  for (let i = 0; counts.some((n) => i < n); i++) {
+    f.organic.forEach((row, li) => {
+      if (i < counts[li]) organic.push(row as Slot);
+    });
+  }
+  const every = Math.floor(cfg.params.mix.adEvery);
+  let ads = Math.max(0, Math.floor(batch(f.inorganic)));
+  const out: Slot[] = [];
+  let since = 0;
+  for (const slot of organic) {
+    out.push(slot);
+    since++;
+    if (every > 0 && since >= every && ads > 0) {
+      out.push("ad");
+      ads--;
+      since = 0;
+    }
+  }
+  return out;
+}
+
+const SLOT_CLASS: Record<Slot, string> = {
+  nearby: "bg-foreground",
+  popular: "bg-muted-foreground/40",
+  ad: "bg-destructive",
+};
+
+/** The first screen as squares, lane by lane, ads in red. */
+function FirstScreen({ slots }: { slots: Slot[] }) {
+  const n = (s: Slot) => slots.filter((x) => x === s).length;
+  const parts = [
+    n("nearby") ? `${n("nearby")} Nearby` : null,
+    n("popular") ? `${n("popular")} Popular` : null,
+    `${n("ad")} ads`,
+  ].filter(Boolean);
+  return (
+    <span role="img" aria-label={`First screen: ${parts.join(", ")}`} className="flex flex-wrap gap-0.5">
+      {slots.map((slot, i) => (
+        <span key={i} className={cn("size-2.5 rounded-[2px]", SLOT_CLASS[slot])} />
+      ))}
+    </span>
+  );
+}
+
+/** The lanes each round takes from, in the Feeds box's first line. */
 const WOVEN_LANES: readonly RecipeRow[] = ["nearby", "popular", "premier"];
 
-/** The feeds whose weave would hold no inorganic place while the cadence
- *  is on: Premier's ad slots silently gone (cadence is shared). */
+/** The feeds whose first screen would hold no ad while ads are on: Premier's
+ *  ad slots silently gone (the gap is shared). */
 function feedsWithoutAds(cfg: DiscoveryConfig): string[] {
   if (cfg.params.mix.adEvery <= 0) return [];
   return FEED_KEYS.filter((k) => feedWeave(cfg, k)?.inorganic === 0).map((k) => FEEDS[k].name);
 }
 
 const isHomeFeed = (k: FeedKey): k is RankMode => k === "nearby" || k === "popular" || k === "family";
+
+/** A feed's lanes in plain words: "Nearby + Popular + Premier". */
+const lanesOf = (key: FeedKey) => [...FEEDS[key].organic, FEEDS[key].inorganic].map(laneName).join(" + ");
 
 export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed);
@@ -560,64 +623,51 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
   const noAds = feedsWithoutAds(cfg);
   const T = MIX_BOUNDS.temperature;
   const B = RECIPE_BOUNDS.batch;
-  const batchCell = (row: string) => {
-    const r = row as RecipeRow;
-    return (
-      <NumberCell
-        ariaLabel={`${laneName(row)}, Batch`}
-        value={cfg.params.recipes[r].batch ?? 10}
-        min={B.min}
-        max={B.max}
-        disabled={off}
-        onChange={(v) => patchBatch(r, v)}
-        className="ml-auto"
-      />
-    );
-  };
+  const A = MIX_BOUNDS.adEvery;
   return (
     <SectionCard
       id="s-feeds"
       icon={<Shuffle />}
       title="Feeds"
-      subtitle="Feeds are built of lanes, then they mix."
+      subtitle="What a guest sees on Home and the Map, built from the three lanes."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
-      <div className="mt-4 flex flex-col gap-6">
-        <Table>
-          <THead>
-            <Tr>
-              <Th sticky>Lane</Th>
-              <Th numeric className="align-bottom whitespace-normal">
-                <span className="block">Batch</span>
-                <span className="text-muted-foreground type-meta block font-normal tabular-nums">
-                  {B.min}–{B.max}
-                </span>
-              </Th>
-              <Th className="align-bottom">Read by</Th>
-            </Tr>
-          </THead>
-          <TBody>
-            {WOVEN_LANES.map((row) => (
-              <Tr key={row}>
-                <Td sticky className="font-medium">
-                  {laneName(row)}
-                </Td>
-                <Td numeric>{batchCell(row)}</Td>
-                <Td className="text-muted-foreground type-meta whitespace-normal">
-                  {feedsReading(row).join(", ")}
-                </Td>
-              </Tr>
-            ))}
-          </TBody>
-        </Table>
+      <div className="mt-4 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 type-body">
+          <span className="text-muted-foreground">Each round</span>
+          {WOVEN_LANES.map((row) => (
+            <label key={row} className="flex items-center gap-2">
+              <span>{laneName(row)}</span>
+              <NumberCell
+                ariaLabel={`${laneName(row)}, places each round (${B.min}–${B.max})`}
+                value={cfg.params.recipes[row].batch ?? 10}
+                min={B.min}
+                max={B.max}
+                disabled={off}
+                onChange={(v) => patchBatch(row, v)}
+              />
+            </label>
+          ))}
+          <span aria-hidden className="bg-border h-5 w-px" />
+          <label className="flex items-center gap-2">
+            <NumberCell
+              ariaLabel={`Places between ads (${A.min}–${A.max}, 0 = no ads)`}
+              value={mix.adEvery}
+              min={A.min}
+              max={A.max}
+              disabled={off}
+              onChange={(adEvery) => patchMix({ adEvery })}
+            />
+            <span>{mix.adEvery === 0 ? "no ads" : mix.adEvery === 1 ? "place between ads" : "places between ads"}</span>
+          </label>
+        </div>
         <Table>
           <THead>
             <Tr>
               <Th sticky>Feed</Th>
-              <Th className="align-bottom">Organic lanes</Th>
-              <Th className="align-bottom">Inorganic lane</Th>
-              <Th className="align-bottom">Per weave</Th>
+              <Th className="align-bottom">First screen</Th>
+              <Th numeric className="align-bottom">Per screen</Th>
               <Th numeric className="align-bottom whitespace-normal">
                 <span className="block">Temperature</span>
                 <span className="text-muted-foreground type-meta block font-normal tabular-nums">
@@ -630,30 +680,20 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
             {FEED_KEYS.map((key) => {
               const f = FEEDS[key];
               const w = feedWeave(cfg, key);
-              const split = f.organic.length > 1
-                ? ` (${f.organic.map((row) => `${splitBatch(cfg.params.recipes[row as RecipeRow].batch ?? 10, f.organic.length)} ${laneName(row)}`).join(" + ")})`
-                : "";
               return (
                 <Tr key={key}>
                   <Td sticky className="font-medium">
                     {f.name}
-                    {f.distance ? null : (
-                      <span className="text-muted-foreground type-meta block font-normal">no distance in the score</span>
-                    )}
+                    <span className="text-muted-foreground type-meta block font-normal">
+                      {lanesOf(key)}
+                      {f.distance ? "" : " · no distance"}
+                    </span>
                   </Td>
-                  <Td className="text-muted-foreground type-meta">{f.organic.map(laneName).join(" + ")}</Td>
-                  <Td className="text-muted-foreground type-meta">{laneName(f.inorganic)}</Td>
-                  <Td className="type-meta min-w-40 whitespace-normal">
-                    {w === null ? (
-                      <Fixed>—</Fixed>
-                    ) : (
-                      <>
-                        {w.total} places ({w.organic} organic{split} + {w.inorganic} inorganic)
-                        {mix.adEvery > 0 && w.inorganic === 0 ? (
-                          <span className="text-destructive block">{NO_ADS}</span>
-                        ) : null}
-                      </>
-                    )}
+                  <Td className="min-w-56">
+                    <FirstScreen slots={firstScreenSlots(cfg, key)} />
+                  </Td>
+                  <Td numeric className="type-meta text-muted-foreground whitespace-nowrap">
+                    {w === null ? <Fixed>—</Fixed> : `${w.total} · ${w.inorganic} ads`}
                   </Td>
                   <Td numeric>
                     {isHomeFeed(key) ? (
@@ -676,50 +716,38 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
             })}
           </TBody>
         </Table>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <NumberField
-            label="Organic places between inorganic ones"
-            value={mix.adEvery}
-            min={MIX_BOUNDS.adEvery.min}
-            max={MIX_BOUNDS.adEvery.max}
-            disabled={off}
-            hint={
-              mix.adEvery === 0
-                ? "No inorganic places in any feed."
-                : noAds.length > 0
-                ? `${noAds.join(", ")}: ${NO_ADS}.`
-                : `${mix.adEvery === 1 ? "One organic place" : `${mix.adEvery} organic places`}, then one inorganic place, up to the inorganic batch per weave. Every feed shares it.`
-            }
-            onChange={(adEvery) => patchMix({ adEvery })}
-          />
+        <div className="text-muted-foreground type-meta flex flex-wrap items-center gap-x-4 gap-y-1">
+          {(["nearby", "popular", "ad"] as const).map((slot) => (
+            <span key={slot} className="flex items-center gap-1.5">
+              <span className={cn("size-2.5 rounded-[2px]", SLOT_CLASS[slot])} />
+              {slot === "ad" ? "Ad (Premier)" : laneName(slot)}
+            </span>
+          ))}
         </div>
       </div>
       {noAds.length > 0 ? (
         <Notice tone="warning" className="mt-4">
-          {noAds.join(", ")} would show no Premier ad slots: {NO_ADS}.
+          {noAds.join(", ")}: {NO_ADS}.
         </Notice>
       ) : null}
       <Save editor={editor} dirty={dirty} slices={BOX_SLICES.feeds} />
       <Collapsible summary="How it works">
         <div className="flex flex-col gap-3">
           <Meta>
-            A feed is what a guest sees: its organic lanes and Premier from the Lanes box. A lane&apos;s
-            batch is how many places it gives each weave; Home Family splits each organic batch in two,
-            one Nearby place then one Popular place. Each weave takes the organic places, then one inorganic place after every N organic places (N = Organic
-            places between inorganic ones), at
-            most the inorganic batch. Weaves repeat until the lanes run out; the last one can be shorter. A
-            place appears once. Guests see &ldquo;Ad&rdquo; only on a Pro or Max place in an inorganic slot.
-            At 0 a feed is its organic lanes alone.
+            A feed is what a guest sees, built from the Lanes box. Each round takes that many places from
+            each lane; Home Family takes half from Nearby and half from Popular, one of each in turn. An ad
+            follows every N places (N = places between ads), up to Premier&apos;s places for the round. Rounds
+            repeat until the lanes run out, and a place appears once. Guests see &ldquo;Ad&rdquo; only on a Pro
+            or Max place in an ad slot. At 0 there are no ads.
           </Meta>
           <Meta>
-            Home: every weave is reshuffled by the feed&apos;s Temperature on every reload, ad slots fixed.
-            0 = the same order · 0.1 keeps ranking order among places the guest hasn&apos;t seen · 0.5
-            mixes the top · 3+ ≈ random. Places this guest has already been shown move down either way;
-            the first screen draws from Nearby&apos;s first batch, Family&apos;s first two, Popular&apos;s
-            first three. A reload (a new page load on the web; a pull, a cold start or 30 minutes away on
-            the phone) and a move of more than 300 m make a new seed; the server keeps no feed. The Map: the same weave, never shuffled; Most pins shown and Most marks
-            shown in the Map box cut it into pins and dots. Pay and Prepay are not feeds yet: nothing weaves
-            them, so they have no row here.
+            Home: every round is reshuffled by the feed&apos;s Temperature on every reload, ads fixed in
+            place. 0 = the same order · 0.1 keeps ranking order among places the guest hasn&apos;t seen · 0.5
+            mixes the top · 3+ ≈ random. Places this guest has already been shown move down either way; the
+            first screen draws from Nearby&apos;s first round, Family&apos;s first two, Popular&apos;s first
+            three. A reload (a new page load on the web; a pull, a cold start or 30 minutes away on the phone)
+            and a move of more than 300 m make a new feed; the server keeps none. The Map: the same rounds,
+            never shuffled; Most pins shown and Most marks shown in the Map box cut it into pins and dots.
           </Meta>
         </div>
       </Collapsible>

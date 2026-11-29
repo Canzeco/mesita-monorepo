@@ -63,7 +63,7 @@ export const LANE_KEYS = RECIPE_KEYS.filter((k) => k !== "batch");
 export const FEED_RECIPE_KEYS = ["batch"] as const;
 
 /** The lanes (MESITA-5162). Mirrors RECIPE_ROWS in _shared/discovery-config.ts. */
-export const RECIPE_ROWS = ["nearby", "popular", "premier", "pay", "prepay"] as const;
+export const RECIPE_ROWS = ["nearby", "popular", "premier", "pay"] as const;
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
@@ -79,7 +79,7 @@ export type MixParams = {
  *  are not organic. */
 export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "popular";
 /** Home and Map keep Offers exponent at 0. Pay and Prepay edit it. */
-export const offersOpen = (row: RecipeRow) => row === "pay" || row === "prepay";
+export const offersOpen = (row: RecipeRow) => row === "pay";
 
 /**
  * The stored signal numbers (MESITA-3083): Proximity's half distance (km)
@@ -190,7 +190,7 @@ export const DEFAULT_DEEP: DeepConfig = { limit: 5, minSimilarity: 0 };
 /** Mirrors the Proximity bounds in _shared/pipeline-signals.ts (MESITA-3015, MESITA-3083). */
 export const HALF_KM_MIN = 0.1;
 export const HALF_KM_MAX = 100;
-export const EXPONENT_MIN = 0.5;
+export const EXPONENT_MIN = 0;
 export const EXPONENT_MAX = 5;
 /** Mirrors the Popularity root bounds in _shared/pipeline-signals.ts (MESITA-3083). */
 export const POPULARITY_ROOT_MIN = 0.1;
@@ -204,7 +204,7 @@ export const SHUFFLE_TEMPERATURE_MAX = 5;
 /** Mirrors the recipe and mix bounds in _shared/pipeline-signals.ts
  *  (MESITA-4454). Half distance and Distance exponent are HALF_KM_* and
  *  EXPONENT_*. */
-export const GOOGLE_EXP_MIN = 0.1;
+export const GOOGLE_EXP_MIN = 0;
 export const GOOGLE_EXP_MAX = 1;
 export const PREMIER_EXP_MIN = 0;
 export const PREMIER_EXP_MAX = 2;
@@ -247,7 +247,6 @@ export const DEFAULT_RECIPES: Recipes = {
   popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
   premier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
-  prepay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
 };
 
 /** Mirrors DEFAULT_MIX. */

@@ -144,10 +144,12 @@ export type SignalParams = {
 
 /** The lanes (MESITA-5162, Pato 2026-11-29): Nearby and Popular are the
  *  organic lanes, Premier the one inorganic lane every feed draws its ad
- *  slots from. Pay and Prepay are one lane each. The twelve rows before
+ *  slots from. Pay is one lane: Prepay and Pay Bill are one list since
+ *  MESITA-5172 (Pato: "prepay and pay must be same list"); a saved
+ *  `prepay` row is dropped by the next save. The twelve rows before
  *  them (`catalogNearbyOrganic` … `mapFamilyInorganic`) are dropped by
  *  migration 20261129080000 and by the next save. */
-export const RECIPE_ROWS = ["nearby", "popular", "premier", "pay", "prepay"] as const;
+export const RECIPE_ROWS = ["nearby", "popular", "premier", "pay"] as const;
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
@@ -164,23 +166,21 @@ export type MixParams = {
   growthWeightCap: number;
 };
 
-/** An organic lane locks Premier exponent at 0. Premier, Pay and Prepay
- *  are not organic. */
+/** An organic lane locks Premier exponent at 0. Premier and Pay are not
+ *  organic. */
 export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "popular";
-/** Home and Map keep Offers exponent at 0. Pay and Prepay edit it. */
-export const offersOpen = (row: RecipeRow) => row === "pay" || row === "prepay";
+/** Home and Map keep Offers exponent at 0. Pay edits it. */
+export const offersOpen = (row: RecipeRow) => row === "pay";
 
 /** The recipe table (Pato, 2026-11-29). Foursquare factor is always 1.
  *  Nearby is short (half at 500 m, exponent 4), Popular long (half at 5 km,
  *  exponent 2), Premier long and steep with the plan factor squared
- *  (1 · 4 · 9) and Google and Foursquare softened. Pay and Prepay are
- *  unchanged. */
+ *  (1 · 4 · 9) and Google and Foursquare softened. Pay is unchanged. */
 export const DEFAULT_RECIPES: Recipes = {
   nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
   popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
   premier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
-  prepay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
 };
 
 /** A lane's batch when a caller's row has none (MESITA-4517). */
