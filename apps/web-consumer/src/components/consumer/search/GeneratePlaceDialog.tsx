@@ -129,7 +129,7 @@ export function useGenerateModal(): { openGenerate: (t: GenerateTarget) => void;
     setOpenedAt(null);
   };
   const modal = (
-    <LocalDialog open={target !== null} onClose={close} ariaLabel="Generate a profile" fit>
+    <LocalDialog open={target !== null} onClose={close} ariaLabel="Add a place" fit>
       {target ? (
         <div className="scrollbar-thin-dark min-h-0 flex-1 overflow-y-auto">
           <GenerateBody
@@ -166,7 +166,7 @@ export function GeneratePlaceScreen({
   const [busy, setBusy] = useState(false);
   return (
     <Screen
-      title="Generate"
+      title="Add"
       scrolls
       onBack={() => {
         if (!busy) onClose();
@@ -263,7 +263,7 @@ function GenerateBody({
         onBusy(false);
         return;
       }
-      setError(errMsg(err, "Couldn't generate that profile right now."));
+      setError(errMsg(err, "Couldn't add that place right now."));
       setPhase("error");
       onBusy(false);
     }
@@ -343,12 +343,13 @@ function GenerateBody({
             ? "Can't add this place"
             : `Add ${placeName} to Mesita`
     : running
-      ? "Generating profile…"
+      ? "Adding…"
       : failed
-        ? "Couldn't generate this profile"
+        ? "Couldn't add this place"
         : refused
           ? "Can't add this place"
-          : "Generate a profile?";
+          : // ADD, NOT GENERATE (Pato, 2026-11-29, MESITA-5189).
+            "Add this place?";
   const line = failed
     ? error
     : refused
@@ -459,7 +460,7 @@ function GenerateBody({
               ) : (
                 <Sparkles className="h-4 w-4" aria-hidden />
               )}
-              {failed ? "Try again" : price ? `Pay ${price}` : "Generate"}
+              {failed ? "Try again" : price ? `Pay ${price}` : "Add"}
             </button>
           </div>
           <div

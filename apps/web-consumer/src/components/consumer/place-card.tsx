@@ -186,7 +186,7 @@ export function CardActions({
         <button
           type="button"
           onClick={onGenerate}
-          aria-label={`Generate ${name}'s profile`}
+          aria-label={`Add ${name} to Mesita`}
           className={cn(CARD_BUTTON, "col-span-2", buttonClassName)}
           data-tile-generate
         >
@@ -195,7 +195,8 @@ export function CardActions({
             strokeWidth={2}
             aria-hidden
           />
-          Generate Profile
+          {/* "Add", not "Generate Profile" (Pato, MESITA-5189). */}
+          Add
         </button>
       </div>
     );
