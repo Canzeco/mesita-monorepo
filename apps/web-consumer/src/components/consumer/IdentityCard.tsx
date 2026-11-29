@@ -311,6 +311,11 @@ export function IdentityModules({
                 src={avatarUrl}
                 size="thumb"
                 alt=""
+                // CORS, SO THE BLANK CHECK CAN READ THE PIXELS (MESITA-5235):
+                // without it the canvas is tainted, getImageData throws, and a
+                // stored grey person counted as a real photo, so the camera
+                // never showed. Avatars live in our bucket, which allows *.
+                crossOrigin="anonymous"
                 className="h-full w-full object-cover"
                 onLoad={(e) => {
                   if (isBlankPersonIcon(e.currentTarget))
@@ -360,7 +365,22 @@ export function IdentityModules({
             </span>
           ) : null}
         </PushLink>
-        {instagram ? <InstagramLine instagram={instagram} /> : null}
+        {/* INSTAGRAM IN A BOX LIKE THE NAME (Pato, 2026-11-29, MESITA-5235:
+            "instagram must be in a box similar to name … same size"): the
+            name pill's own class, the badge then the handle. */}
+        {instagram && instagram.href ? (
+          <PushLink
+            href={instagram.href}
+            aria-label={instagram.label.startsWith("@") ? `Instagram: ${instagram.label}` : instagram.label}
+            className={IDENTITY_PILL_CLASS}
+            data-identity-instagram
+          >
+            <InstagramBadge connected={instagram.connected} />
+            <span className="truncate">{instagram.label}</span>
+          </PushLink>
+        ) : instagram ? (
+          <InstagramLine instagram={instagram} />
+        ) : null}
       </span>
     </div>
   );
