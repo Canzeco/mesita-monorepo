@@ -74,7 +74,6 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   payCode: () => <PayCodeLoading />,
   payPlace: () => <PayPlaceLoading />,
   payBill: () => <PayTabLoading />,
-  payJoin: () => <PayTabLoading />,
   payReceipt: () => <PayReceiptLoading />,
   // The Wallet, pushed from Pay (MESITA-3726).
   wallet: () => <WalletLoading />,

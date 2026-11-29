@@ -421,16 +421,10 @@ verify_jwt = true
 [functions.consumer-web-remove-loyalty-card]
 verify_jwt = true
 
-# MESITA-3304 (W2a): pay from credit and read a payment back (signed in);
-# the staff page reads and stamps a payment proof by its token (no sign-in
-# on service.mesita.ai: the 128-bit token is the key).
-[functions.consumer-web-start-payment]
-verify_jwt = true
-
+# MESITA-3304 (W2a): read a payment back (signed in); the staff page reads
+# and stamps a payment proof by its token (no sign-in on service.mesita.ai:
+# the 128-bit token is the key).
 [functions.consumer-web-get-payment]
-verify_jwt = true
-
-[functions.consumer-web-release-payment]
 verify_jwt = true
 
 # MESITA-3292: sending credit to a friend at the same place, as a one-time link.
@@ -454,66 +448,14 @@ verify_jwt = false
 [functions.visit-web-mark-proof-seen]
 verify_jwt = false
 
-# MESITA-3306 (W2c): the waiter's charge. No sign-in on service.mesita.ai: the
-# place code opens a charge, the 128-bit charge token reads it.
-[functions.visit-web-open-charge]
-verify_jwt = false
-
-[functions.visit-web-get-charge]
-verify_jwt = false
-
-# MESITA-3545: the waiter's Received on a bill the guest pays outside Mesita.
-# No sign-in on service.mesita.ai: the charge token is the key, as for the poll.
-[functions.visit-web-confirm-charge]
-verify_jwt = false
-
-# MESITA-3562 (Pay at the table): the guest's tab. Signed-in guest only.
-[functions.consumer-web-open-tab]
-verify_jwt = true
-
-# MESITA-3707: guest pays, waiter verifies. The guest's own tap (signed in).
-[functions.consumer-web-pay-guest]
-verify_jwt = true
-
 [functions.consumer-web-get-tab]
 verify_jwt = true
 
 [functions.consumer-web-list-visits]
 verify_jwt = true
 
-[functions.consumer-web-pay-tab]
-verify_jwt = true
-
 [functions.consumer-web-cancel-tab]
 verify_jwt = true
-
-# MESITA-3695: friends split one bill. The guest splits (or changes their
-# share); a friend joins by the table's join QR.
-[functions.consumer-web-split-tab]
-verify_jwt = true
-
-[functions.consumer-web-join-tab]
-verify_jwt = true
-
-# MESITA-3562: the waiter's side of a tab. No sign-in on service.mesita.ai: the
-# QR token reads the bill state; billing and Received also need staff (the
-# place code once, then MESITA-3462's 12-hour staff token).
-[functions.visit-web-get-tab]
-verify_jwt = false
-
-[functions.visit-web-bill-tab]
-verify_jwt = false
-
-[functions.visit-web-cash-tab]
-verify_jwt = false
-
-# MESITA-3707: the waiter's Verify; no sign-in, a Staff QR staff token.
-[functions.visit-web-verify-tab]
-verify_jwt = false
-
-# MESITA-3843: the waiter's Reject of a guest's bill; the staff token is the gate.
-[functions.visit-web-reject-tab]
-verify_jwt = false
 
 # MESITA-4823 (waiter-led pay): the guest's QR and answer (signed in); the
 # waiter's side has no sign-in: the staff token (the waiter code) is the gate.
@@ -540,12 +482,6 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.visit-web-close-bill]
-verify_jwt = false
-
-# MESITA-3462: the staff list of a place's Mesita Payments. No sign-in on
-# service.mesita.ai: the place code answers a 12-hour staff token (HMAC over
-# the place's current code hash), and the 15 s reads carry the token.
-[functions.visit-web-list-payments]
 verify_jwt = false
 
 # MESITA-3305 (W2b): Stripe's Connect webhook. verify_jwt = false: Stripe

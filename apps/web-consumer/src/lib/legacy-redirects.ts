@@ -45,6 +45,9 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   // MESITA-4016) all arrive on the old shapes; Next carries
   // the query across.
   { source: "/pay/tab/:id", destination: "/pay/bill/:id", permanent: true },
+  // A friend's share of a split bill (MESITA-3695); splitting left with the
+  // guest-led tab flow (MESITA-5238).
+  { source: "/pay/join/:token", destination: "/pay", permanent: true },
   // OFFERS LEFT THE PROFILE (MESITA-4379): it was a sheet over the place at
   // /place/<id>?rewards=prepayment|special. Sent links, the sign-in return
   // and an open tab on an old build land on the page; Next carries the

@@ -96,27 +96,6 @@ export type TabTable = {
   mine: boolean;
 };
 
-export type OpenedTab = {
-  tab_id: string;
-  outcome: "opened" | "reused";
-  status: TabStatus;
-  /** The waiter's link; null once the tab is billed (no QR needed). */
-  qr_url: string | null;
-  expires_at: string;
-  test_mode: boolean;
-};
-
-/** Opens a tab at a place, or reuses this guest's open one there. While it
- *  waits for the bill, every open mints a new QR (only the newest works). */
-export async function apiOpenTab(
-  client: SupabaseClient,
-  placeId: string,
-): Promise<OpenedTab> {
-  return await invokeEF<OpenedTab>(client, "consumer-web-open-tab", {
-    place_id: placeId,
-  });
-}
-
 /** What Stripe.js needs to finish a card payment: a bank check (3-D Secure)
  *  runs `handleNextAction` on the place's account. MESITA-4708: a voucher
  *  bought with a saved card (member-place-actions); never a bill. */
@@ -151,26 +130,6 @@ export async function apiGetTab(
     tab_id: tabId,
     ...(opts.remint ? { remint: true } : {}),
   });
-}
-
-export type TabSplit = {
-  credit_cents: number;
-  cash_bill_cents: number;
-  cash_tip_cents: number;
-};
-
-/** One tap. `request_id` is one per tap; a retry after a lost answer sends
- *  the same, so it never pays twice. Refusals arrive as EFError codes:
- *  stale, insufficient, outside_limit, cash_off, … */
-export async function apiPayTab(
-  client: SupabaseClient,
-  args: {
-    tab_id: string;
-    bill_version: number;
-    request_id: string;
-  } & TabSplit,
-): Promise<{ status: "paying" | "paid" }> {
-  return await invokeEF<{ status: "paying" | "paid" }>(client, "consumer-web-pay-tab", args);
 }
 
 /** A card's bank check (3-D Secure), in Stripe.js on the place's account
@@ -208,73 +167,6 @@ export async function apiCancelTab(
   mode: "cancel" | "change" | "close",
 ): Promise<{ outcome?: "cancelled" | "closed" }> {
   return await invokeEF<{ outcome?: "cancelled" | "closed" }>(client, "consumer-web-cancel-tab", { tab_id: tabId, mode });
-}
-
-/** Split the bill (MESITA-3695): `ways` and the guest's own share. The
- *  answer names the guest's share and a fresh join token for the friends'
- *  QR (each call rotates it; earlier QRs stop working, shares stay). */
-export async function apiSplitTab(
-  client: SupabaseClient,
-  args: { tab_id: string; ways: number; share_cents: number },
-): Promise<{ share_tab_id: string; join_token: string; left_cents: number | null }> {
-  return await invokeEF(client, "consumer-web-split-tab", args);
-}
-
-/** Pay the whole bill again: only while no share is paying or paid. */
-export async function apiUnsplitTab(client: SupabaseClient, tableId: string): Promise<void> {
-  await invokeEF(client, "consumer-web-split-tab", { tab_id: tableId, whole: true });
-}
-
-/** A share's new amount, before paying; refused (share_too_big) past what
- *  is left. */
-export async function apiSetShare(client: SupabaseClient, shareTabId: string, shareCents: number): Promise<void> {
-  await invokeEF(client, "consumer-web-split-tab", { tab_id: shareTabId, share_cents: shareCents });
-}
-
-/** A friend scanned the table's QR: takes a share (or gets theirs back). */
-export async function apiJoinTab(client: SupabaseClient, joinToken: string): Promise<{ share_tab_id: string; share_cents: number | null }> {
-  return await invokeEF(client, "consumer-web-join-tab", { join_token: joinToken });
-}
-
-/** The friends' QR's address: the app's own join door. */
-export function joinUrl(origin: string, joinToken: string): string {
-  return `${origin}/pay/join/${encodeURIComponent(joinToken)}`;
-}
-
-/** The equal part of a bill split `ways` ways, rounded up to the peso. */
-export function equalShare(billCents: number, ways: number): number {
-  return Math.min(billCents, Math.ceil(billCents / ways / 100) * 100);
-}
-
-/** How the rest of a bill is paid: outside the app, in cash or on the
- *  place's own terminal (MESITA-4708: the card way is gone). */
-export type PayWith = "cash";
-
-/** How the screen splits a bill: the guest's credit first (up to the bill)
- *  when they use it, the rest of the bill and the whole tip in cash (credits
- *  never pay a tip). */
-export function tabSplit(args: {
-  billCents: number;
-  tipCents: number;
-  spendableCents: number;
-  useCredit: boolean;
-}): TabSplit & {
-  total_cents: number;
-  cash_due_cents: number;
-} {
-  const bill = Math.max(0, Math.round(args.billCents));
-  const tip = Math.max(0, Math.round(args.tipCents));
-  const credit = args.useCredit
-    ? Math.min(Math.max(0, args.spendableCents), bill)
-    : 0;
-  const cashBill = bill - credit;
-  return {
-    credit_cents: credit,
-    cash_bill_cents: cashBill,
-    cash_tip_cents: tip,
-    total_cents: bill + tip,
-    cash_due_cents: cashBill + tip,
-  };
 }
 
 /** What the guest reads when a tap is refused, by the server's code. */
