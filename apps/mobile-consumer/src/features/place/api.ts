@@ -131,6 +131,7 @@ export async function reportPlace(placeId: string, reason: ReportReason, note: s
 const suggestionSchema = z.object({
   placeId: z.string(),
   mainText: z.string(),
+  secondaryText: z.string().nullish().catch(null),
   kind: z.string().nullish().catch(null),
 });
 
@@ -139,7 +140,7 @@ export async function suggestPlaces(
   input: string,
   sessionToken: string,
   near: { lat: number; lng: number } | null = null,
-): Promise<{ placeId: string; mainText: string }[]> {
+): Promise<{ placeId: string; mainText: string; secondaryText?: string | null }[]> {
   const answer = await callEdge(
     "consumer-web-suggest-places",
     // Biased to the map's point Search opened Add from (the web's /search/add?lat&lng).

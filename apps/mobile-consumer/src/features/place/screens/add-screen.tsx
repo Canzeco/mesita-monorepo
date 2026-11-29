@@ -2,9 +2,11 @@ import * as Crypto from "expo-crypto";
 import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
+import { EmptyState } from "@/components/empty-state";
+import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
-import { colors, maxFontSizeMultiplier, space, type } from "@/theme";
+import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
 import { createPlace, openWebAdd, suggestPlaces, WEB_ADD_LABEL } from "../api";
 import { useAddOnWeb } from "../queries";
@@ -23,7 +25,7 @@ export function AddPlaceScreen({
   const member = useSession().guestId !== null;
   const [term, setTerm] = useState("");
   const [token] = useState(() => Crypto.randomUUID());
-  const [rows, setRows] = useState<{ placeId: string; mainText: string }[]>([]);
+  const [rows, setRows] = useState<{ placeId: string; mainText: string; secondaryText?: string | null }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const paid = useAddOnWeb();
   // A 402 from the create: charging turned on after the pricing was read.
@@ -50,12 +52,12 @@ export function AddPlaceScreen({
   }
   const look = async (value: string) => {
     setTerm(value);
-    if (value.trim().length < 3) {
+    if (value.trim().length < 2) {
       setRows([]);
       return;
     }
     const found = await suggestPlaces(value.trim(), token, near).catch(() => []);
-    setRows(found.map((row) => ({ placeId: row.placeId, mainText: row.mainText })));
+    setRows(found);
   };
   const add = async (placeId: string) => {
     setError(null);
@@ -71,35 +73,64 @@ export function AddPlaceScreen({
       setError("Could not add that place.");
     }
   };
+  // The web's Add a place (MESITA-5203): Pay's grey 48px field, an empty
+  // state until two letters, then rows whose whole width is the tap.
   return (
     <View style={styles.page}>
       <TextInput
         value={term}
         onChangeText={(value) => void look(value)}
-        placeholder="Search Google"
+        placeholder="Search a restaurant, café, bar…"
         placeholderTextColor={colors.muted}
+        accessibilityLabel="Search a place to add"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoFocus
+        returnKeyType="search"
         maxFontSizeMultiplier={maxFontSizeMultiplier}
         style={styles.field}
       />
-      {rows.map((row) => (
-        <Pressable key={row.placeId} onPress={() => void add(row.placeId)} style={styles.row}>
-          <Text role="body">{row.mainText}</Text>
-        </Pressable>
-      ))}
       {error ? <Text role="small" tone="danger">{error}</Text> : null}
+      {term.trim().length < 2 ? (
+        <EmptyState icon="map-pin" title="Find any place on Google" message="Not on Mesita yet? Add it." />
+      ) : (
+        <View>
+          {rows.map((row, i) => (
+            <Pressable
+              key={row.placeId}
+              accessibilityRole="button"
+              accessibilityLabel={`Add ${row.mainText} to Mesita`}
+              onPress={() => void add(row.placeId)}
+              style={({ pressed }) => [styles.row, i > 0 && styles.rowRule, pressed && styles.rowPressed]}
+            >
+              <Icon name="map-pin" size={20} color={colors.danger} strokeWidth={2.25} />
+              <View style={styles.rowText}>
+                <Text role="label" numberOfLines={1}>{row.mainText}</Text>
+                {row.secondaryText ? (
+                  <Text role="small" tone="muted" numberOfLines={1}>{row.secondaryText}</Text>
+                ) : null}
+              </View>
+              <Icon name="chevron-right" size={16} color={colors.muted} />
+            </Pressable>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, padding: space.lg, gap: space.md },
+  page: { flex: 1, padding: space.lg, gap: space.md, backgroundColor: colors.paper },
   field: {
-    height: 44,
+    minHeight: 48,
     paddingHorizontal: space.md,
-    borderRadius: 12,
-    backgroundColor: colors.paper,
+    borderRadius: radius.xl,
+    backgroundColor: colors.fill,
     color: colors.ink,
     ...type.body,
   },
-  row: { paddingVertical: space.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  rowPressed: { opacity: 0.6 },
+  rowText: { flex: 1, minWidth: 0 },
 });
