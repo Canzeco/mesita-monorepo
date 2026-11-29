@@ -108,7 +108,7 @@ export function OfferButton({
  *  MESITA-5153: "add + icon before bonus, if not enough space, make letter a
  *  bit smaller and remove space between word prepay and bonus"): the plus
  *  sits inside the box, 1px before the number; the word is not iconed. */
-function PercentBox({ pct, invert = false, bonus = false }: { pct: number; invert?: boolean; bonus?: boolean }) {
+function PercentBox({ pct, invert = false }: { pct: number; invert?: boolean }) {
   return (
     <span
       className={cn("inline-flex items-center gap-px rounded px-[3px] py-0.5 leading-none tabular-nums", invert ? "bg-white text-neutral-950" : "bg-neutral-950 text-white")}
@@ -119,11 +119,6 @@ function PercentBox({ pct, invert = false, bonus = false }: { pct: number; inver
           prepay and the percentage +x% without the word bonus"); "N% Bonus"
           from MESITA-5158 before. */}
       {pct}%
-      {/* BONUS WHERE IT FITS (Pato, 2026-11-29, MESITA-5185: "mention word
-          bonus if enough space, else just mention +x%"): the word shows once
-          the button (its @container) is 160px wide; "Prepay +100% Bonus"
-          measures 142px at this size. Home's full-row button only. */}
-      {bonus ? <span className="hidden @[10rem]:inline" data-card-bonus-word>&nbsp;Bonus</span> : null}
     </span>
   );
 }
@@ -155,12 +150,12 @@ export function CardPrepayBox({ offers, className }: { offers: OfferInput | null
   if (!b) return null;
   return (
     <span
-      className={cn(CARD_BUTTON_BOX, BANNER_CELL, "@container pointer-events-none gap-0.5", b.tone, className)}
+      className={cn(CARD_BUTTON_BOX, BANNER_CELL, "pointer-events-none gap-0.5", b.tone, className)}
       aria-label={b.words}
       data-card-offer={b.key}
     >
       {b.word}
-      <PercentBox pct={b.pct} bonus />
+      <PercentBox pct={b.pct} />
     </span>
   );
 }

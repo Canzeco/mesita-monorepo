@@ -1,5 +1,4 @@
 import { Image } from "expo-image";
-import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon, PremierSeal, type IconName } from "@/components/icon";
@@ -36,9 +35,6 @@ const BUTTON = 32;
 /** The web's one 8 pt step: list, row, inside the info box (ROW_INFO p-2 gap-2). */
 const STEP = 8;
 
-/** The Prepay button's width from which "+N% Bonus" fits (the web's @[10rem]). */
-const BONUS_FITS = 160;
-
 /**
  * One place, the web's PlaceRowCard: the photo square on the left, the info
  * box on the right, touching. The square is the row's minimum; the info side
@@ -52,9 +48,6 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   const google = place.googleOnly === true;
   const reservable = !google && place.reservable === true;
   const placeholder = placeholderOf(place);
-  // BONUS WHERE IT FITS (Pato, 2026-11-29, MESITA-5185: "mention word bonus
-  // if enough space, else just mention +x%"): the web's 160 px container.
-  const [roomy, setRoomy] = useState(false);
   return (
     <View style={[styles.card, map && styles.flex]}>
       <Pressable
@@ -176,7 +169,6 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
                 accessibilityRole="button"
                 accessibilityLabel={`${prepay.words} at ${place.name}`}
                 onPress={onPrepay ?? onOpen}
-                onLayout={(e) => setRoomy(e.nativeEvent.layout.width >= BONUS_FITS)}
                 style={[styles.reserve, styles.prepay, styles.tight, styles.flex]}
               >
                 {/* The word, 2 pt, then the black box with a plus and N%
@@ -186,7 +178,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
                 </Text>
                 <View style={styles.pctBox}>
                   <Icon strokeWidth={3.5} name="plus" size={10} color={colors.onInk} />
-                  <Text numberOfLines={1} style={styles.pctWords}>{roomy ? `${prepay.pct}% Bonus` : `${prepay.pct}%`}</Text>
+                  <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}%`}</Text>
                 </View>
               </Pressable>
             </View>
