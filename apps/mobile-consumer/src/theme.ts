@@ -104,11 +104,11 @@ export const colors = {
   testBanner: "#fde68a",
   testBannerInk: "#451a03",
 
-  /** Search map. Black places, red Premier, purple selected, blue for you. */
+  /** Search map. Black places, gold Premier, red selected, blue for you (MESITA-5154). */
   mapPin: "#111111",
-  mapSelected: "#7c3aed",
+  mapSelected: "#ff2357",
   mapYou: "#007aff",
-  mapPremier: "#ff2357",
+  mapPremier: "#E9C46A",
   mapWait: "#cdeec4",
   mapLand: "#f8f8f7",
   mapWater: "#b9dcf5",

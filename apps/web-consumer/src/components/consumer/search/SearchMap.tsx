@@ -87,7 +87,7 @@ function mapsPinIcon(
   };
 }
 
-/** `held` is the tapped pin (purple). Premier is red. Every disk is the
+/** `held` is the tapped pin (red). Premier is gold (MESITA-5154). Every disk is the
  *  same size (MESITA-5001, Pato: the red dot matches black, purple, blue). */
 function placeIcon(tone: PinTone, held: boolean) {
   return mapsPinIcon(

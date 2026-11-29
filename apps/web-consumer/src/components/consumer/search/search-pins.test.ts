@@ -115,12 +115,12 @@ describe("pin tones — premier > mesita > google", () => {
     ).toBe("mesita");
   });
 
-  it("uses red for Mesita Premier and black for everything else (MESITA-2316, MESITA-3992)", () => {
+  it("uses gold for Mesita Premier and black for everything else (MESITA-2316, MESITA-5154)", () => {
     expect(pinToneColor("premier")).toBe(MAP_PREMIER_PIN_COLOR);
     // A Mesita place that is not Premier is black like a Google row.
     expect(pinToneColor("mesita")).toBe(MAP_GOOGLE_PIN_COLOR);
     expect(pinToneColor("google")).toBe(MAP_GOOGLE_PIN_COLOR);
-    expect(MAP_PREMIER_PIN_COLOR).toBe("#ff2357");
+    expect(MAP_PREMIER_PIN_COLOR).toBe("#E9C46A");
     expect(MAP_GOOGLE_PIN_COLOR).toBe("#111111");
     expect(MAP_PREMIER_PIN_COLOR).not.toBe(MAP_GOOGLE_PIN_COLOR);
   });
@@ -129,7 +129,8 @@ describe("pin tones — premier > mesita > google", () => {
     expect(pinFillColor("premier")).toBe(MAP_PREMIER_PIN_COLOR);
     expect(pinFillColor("mesita")).toBe(MAP_GOOGLE_PIN_COLOR);
     expect(pinFillColor("google")).toBe(MAP_GOOGLE_PIN_COLOR);
-    // Held (tapped): purple fill, the same white ring, whatever the tone was.
+    // Held (tapped): red fill (MESITA-5154), the same white ring, whatever the tone was.
+    expect(MAP_SELECTED_PIN_COLOR).toBe("#ff2357");
     expect(pinFillColor("premier", true)).toBe(MAP_SELECTED_PIN_COLOR);
     expect(pinFillColor("google", true)).toBe(MAP_SELECTED_PIN_COLOR);
     expect(MAP_SELECTED_PIN_COLOR).not.toBe(MAP_PREMIER_PIN_COLOR);
