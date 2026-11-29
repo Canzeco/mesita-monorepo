@@ -11,10 +11,10 @@ import {
   placePlaceholder,
 } from "@/lib/place-placeholder";
 import { cn } from "@/lib/utils";
-import { placeReservePath } from "@/lib/consumer-route-contract";
+import { placeOffersPath, placeReservePath } from "@/lib/consumer-route-contract";
 import type { LiveTable } from "@/lib/use-live-reservations";
 import { CardActions } from "@/components/consumer/place-card";
-import { CardPrepayBox, PlaceBannerRow, PremierPill, listCardReservable } from "@/components/consumer/offer-button";
+import { CardPrepayBox, cardOfferBoxes, PlaceBannerRow, PremierPill, listCardReservable } from "@/components/consumer/offer-button";
 import { ROW_INFO, ROW_PAIR, ROW_PHOTO } from "./place-grid-classes";
 import { PlaceFactsLines } from "./place-facts";
 import { ordinal } from "@/lib/catalog-modes";
@@ -285,10 +285,18 @@ export function PlaceRowCard({
           {/* PREPAY OVER RESERVE (Pato, 2026-11-29, MESITA-5164: "on top of
               reserve put the prepay green button"): the green box, Reserve's
               width and height, then Reserve the full row (MESITA-5153).
-              Prepay is a label: a tap falls through to the name's link and
-              opens the place. Without either, Save · Share moves up. Premier
+              A TAP OPENS OFFERS at Prepay (Pato, 2026-11-29, MESITA-5165:
+              "match phone"). Without either, Save · Share moves up. Premier
               is on the photo (MESITA-5059). */}
-          {google ? null : <CardPrepayBox offers={offersOf} />}
+          {google || cardOfferBoxes(offersOf).length === 0 ? null : (
+            <Link
+              href={placeOffersPath(place.slug || place.id, "prepayment")}
+              onClick={openCard}
+              className="focus-visible:ring-primary pointer-events-auto block rounded-lg outline-none focus-visible:ring-2"
+            >
+              <CardPrepayBox offers={offersOf} />
+            </Link>
+          )}
           <PlaceBannerRow
             name={place.name}
             placeId={place.id}

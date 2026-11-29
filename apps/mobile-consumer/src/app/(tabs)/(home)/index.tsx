@@ -16,6 +16,7 @@ export default function Route() {
     <HomeScreen
       onOpenPlace={(placeId) => router.push({ pathname: "/place/[id]", params: { id: placeId } })}
       onReserve={(placeId) => router.push({ pathname: "/reserve/[placeId]", params: { placeId } })}
+      onOffers={(placeId) => router.push({ pathname: "/place/[id]/offers", params: { id: placeId } })}
       onChooseLocation={() => router.push("/location")}
       onMenu={() => {
         setMenuOpen(true);

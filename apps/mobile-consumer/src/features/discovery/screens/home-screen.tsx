@@ -23,6 +23,8 @@ import { useCachedRank, useCatalog, useRecordShare, useSaved, useShareCode, useT
 type Nav = {
   onOpenPlace: (placeId: string) => void;
   onReserve: (placeId: string) => void;
+  /** The card's green Prepay: the place's Offers page (MESITA-5165). */
+  onOffers: (placeId: string) => void;
   onChooseLocation: () => void;
   onMenu: () => void;
   onWelcome: () => void;
@@ -225,6 +227,7 @@ function Body(props: ViewProps) {
           rank={rank ? { pre: rank.preShuffle[item.id] ?? null, shown: index + 1 } : null}
           onOpen={() => props.onOpenPlace(item.id)}
           onReserve={() => props.onReserve(item.id)}
+          onPrepay={() => props.onOffers(item.id)}
           onSave={() => props.onSave(item)}
           onShare={() => props.onShare(item)}
           onGenerate={item.googleOnly ? () => props.onGenerate(item) : undefined}
