@@ -67,7 +67,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { Compass, Heart, LayoutGrid, Store, Users, Utensils, X } from "lucide-react";
+import { Compass, Heart, LayoutGrid, Store, Users, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   apiFillAreaPool,
@@ -653,21 +653,32 @@ export function CatalogRails() {
   };
   // THE TOP BAR (MESITA-5176): Nearby or Popular keeps the family; Social
   // is its own address, as the Social chip was (MESITA-4758).
+  // A TAP GOES TO THE TOP (Pato, 2026-11-29, MESITA-5183: "if i am in nearby
+  // and i click nearby, scroll to the top. its a quick button to scroll"):
+  // the lit segment scrolls its list up; another segment opens at its top,
+  // not at the offset it was left at. Families still keep their place.
+  const toTop = () => scrollerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   const selectLens = (key: string) => {
     if (key === SOCIAL_CHIP) {
       if (tab !== "social") {
         trackEvent(supabase, "home_mode_view", { mode: SOCIAL_LABEL });
         router.replace(CONSUMER_ROUTES.homeSocial, { scroll: false });
-      }
+      } else toTop();
       return;
     }
     if (key !== NEAR_CHIP && key !== ALL_CHIP) return;
     if (tab === "social") {
       router.replace(`${CONSUMER_ROUTES.home}?row=${key}`, { scroll: false });
     }
-    if (lens === key && tab !== "social") return;
+    if (lens === key && tab !== "social") {
+      chipScroll.delete(slot);
+      toTop();
+      return;
+    }
     trackEvent(supabase, "home_mode_view", { mode: key === NEAR_CHIP ? NEAR_LABEL : TOP_LABEL });
     keepScroll();
+    // The segment's list opens at its top.
+    chipScroll.delete(chip === SAVED_CHIP ? `${key}|${poolChip}` : `${key}|${chip}`);
     setLens(key);
     // Saved is not a feed: a lens tapped over it shows that feed's rows.
     if (chip === SAVED_CHIP) setChip(poolChip);
@@ -720,9 +731,11 @@ export function CatalogRails() {
               Flat"): each chip wears its family's picture from our files.
               Social stays a happy face (MESITA-4768). */}
           {c.key === EVERY_CHIP ? (
-            // All is a plain fork and knife: the ⭐ is Popular's again, on
-            // the top bar (MESITA-5177).
-            <Utensils
+            // All is the Places icon, the store (Pato, 2026-11-29,
+            // MESITA-5183: "change the icon for all, maybe use the places
+            // icon"). A fork and knife before it (MESITA-5177); the ⭐ is
+            // Popular's, on the top bar.
+            <Store
               aria-hidden
               className={cn("h-[18px] w-[18px]", on ? "text-card" : "text-foreground")}
               strokeWidth={2.25}

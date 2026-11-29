@@ -62,13 +62,14 @@
 // glows in a light grey that fades out (FRESH_MS), the way a new
 // notification lands.
 //
-// NEW EVENTS WAIT BEHIND THE BANNER (MESITA-4083; the blue banner replaced
-// its ink "↑ N new" pill with MESITA-4715): the 30-second re-read never lays
-// rows in by itself; what it found waits behind the blue "N new events"
-// banner, sticky under the tabs, and its Reload lays them in and goes to the
-// top (with nothing held, Reload reads again). Opening Social, a moved
-// location and pulling the list down from the top (touch) lay a read
-// straight in. The "Updated just now · Refresh" line stays gone. (The Social tab's "new" dot went with
+// NO RELOAD BAR (Pato, 2026-11-29, MESITA-5183: "remove the reload black
+// header … if you want to reload, you just scroll to the top"): the
+// 30-second re-read lays its new events in at once while the list is at the
+// top; scrolled down, it holds them and lays them in when the list comes back
+// to the top, so rows never jump under a reading thumb. Opening Social, a
+// moved location and pulling the list down from the top (touch) read again.
+// The "N new events · Reload" bar (MESITA-4083, MESITA-4715, MESITA-4786) is
+// gone. The "Updated just now · Refresh" line stays gone. (The Social tab's "new" dot went with
 // MESITA-4044.)
 //
 // ONE WHITE BAND (Pato, MESITA-2540: "make a fucking normal box. maybe the
@@ -1122,11 +1123,10 @@ function SocialFeedBody() {
   );
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const freshTimer = useRef<number | undefined>(undefined);
-  // The pane, and what the live re-read found and holds behind the banner
-  // (MESITA-4083): the page and how many of its events are new.
+  // The pane, and what the live re-read found while the list was scrolled
+  // down: it lands when the list is back at the top (MESITA-5183).
   const rootRef = useRef<HTMLDivElement>(null);
   const heldRef = useRef<ActivityFeedPage | null>(null);
-  const [pendingNew, setPendingNew] = useState(0);
   // The person card is the address (MESITA-3026).
   const router = useRouter();
   const params = useSearchParams();
@@ -1159,7 +1159,6 @@ function SocialFeedBody() {
     const arrived = seen ? keys.filter((k) => !seen.has(k)) : [];
     seenRef.current = new Set([...(seen ?? []), ...keys]);
     heldRef.current = null;
-    setPendingNew(0);
     if (arrived.length > 0) {
       setFresh(new Set(arrived));
       window.clearTimeout(freshTimer.current);
@@ -1194,7 +1193,6 @@ function SocialFeedBody() {
             lastFeed = null;
             seenRef.current = null;
             heldRef.current = null;
-            setPendingNew(0);
             setRefreshing(false);
             setState({ status: "blocked", why: page.blocked });
             return;
@@ -1203,10 +1201,12 @@ function SocialFeedBody() {
           const arrived = seen
             ? page.items.filter((it) => !seen.has(eventKey(it))).length
             : 0;
-          if (live && arrived > 0) {
+          // At the top, new events land at once; scrolled down, they wait
+          // for the top (MESITA-5183).
+          const atTop = (scroller()?.scrollTop ?? 0) <= 0;
+          if (live && arrived > 0 && !atTop) {
             heldRef.current = page;
-            setPendingNew(arrived);
-          } else if (!live || heldRef.current == null) {
+          } else if (!live || arrived > 0 || heldRef.current == null) {
             show(page);
           }
           setRefreshing(false);
@@ -1238,6 +1238,20 @@ function SocialFeedBody() {
   }, [supabase, fromKey, attempt]);
 
   useEffect(() => () => window.clearTimeout(freshTimer.current), []);
+
+  // BACK AT THE TOP, THE HELD EVENTS LAND (MESITA-5183): scrolling up is the
+  // reload. Tapping Social on the top bar scrolls there too.
+  const ready = state.status === "ready";
+  useEffect(() => {
+    const el = scroller();
+    if (!el || !ready) return;
+    const onScroll = () => {
+      if (el.scrollTop <= 0 && heldRef.current) show(heldRef.current);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, fromKey]);
 
   const next = state.status === "ready" ? state.next : null;
   useEffect(() => {
@@ -1406,48 +1420,6 @@ function SocialFeedBody() {
       }}
     >
       {personModal}
-      {/* THE NEW-EVENTS BANNER (Pato, MESITA-4715: "below social maybe a
-          blue banner that says 0 new events … and button to reload"): always
-          drawn between the tabs and the rows, sticky. Reload lays the held
-          events in and goes to the top; with none held it reads again.
-          NEUTRAL, NOT BLUE (Pato, 2026-11-23, MESITA-4761: "that blue to
-          reload is repulsive"): white with a hairline, muted words and a grey
-          pill; new events waiting turn the words ink and the pill black.
-          DARK (Pato, 2026-11-23, MESITA-4786: "the reload bar must be kind
-          dark"): an ink bar, soft white words, a translucent white pill; new
-          events waiting turn the words white and the pill solid white. */}
-      <div
-        className="bg-foreground sticky top-0 z-10 flex h-11 items-center gap-3 pr-2 pl-5"
-        data-social-new-banner
-      >
-        <p
-          className={cn("min-w-0 flex-1 truncate text-sm font-semibold", pendingNew === 0 ? "text-background/70" : "text-background")}
-          aria-live="polite"
-        >
-          {pendingNew === 0
-            ? "No new events"
-            : `${pendingNew} new ${pendingNew === 1 ? "event" : "events"}`}
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            if (heldRef.current) show(heldRef.current);
-            else if (!refreshing) refresh();
-            scroller()?.scrollTo({ top: 0 });
-          }}
-          className={cn(
-            "focus-visible:ring-ring flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold outline-none focus-visible:ring-2",
-            pendingNew === 0 ? "bg-background/15 text-background hover:bg-background/25" : "bg-background text-foreground",
-          )}
-        >
-          <RotateCw
-            className={cn("h-4 w-4", refreshing && "animate-spin")}
-            strokeWidth={2.25}
-            aria-hidden
-          />
-          Reload
-        </button>
-      </div>
       <div
         aria-hidden
         className="flex items-end justify-center overflow-hidden transition-[height] duration-150"
