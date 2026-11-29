@@ -6,7 +6,6 @@ import { ChevronLeft } from "lucide-react";
 import {
   readyClock,
   VouchersPane,
-  type OffersTab,
   type PlaceActions,
 } from "@mesita/place-profile";
 import { useHydrated } from "@/components/consumer/console-layout";
@@ -17,7 +16,7 @@ import {
   payCodePath,
   walletPlacePath,
 } from "@/lib/consumer-route-contract";
-import { goBack, navigateTo, replaceAddress } from "@/lib/navigate";
+import { goBack, navigateTo } from "@/lib/navigate";
 import { useKeptScroll } from "@/lib/use-kept-scroll";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
 import { instagramVipLine } from "@/lib/vip";
@@ -61,20 +60,6 @@ function readFromPay(): boolean {
   return new URLSearchParams(window.location.search).get("from") === "pay";
 }
 
-/** THE TAB IS IN THE ADDRESS (MESITA-4710): `?rewards=` names it, so a
- *  reload or Back from Pay Bill returns to the same tab. `prepayment` and
- *  `special` (the carousel's and the Wallet's links) open Prepay, `cashback`
- *  Pay; anything else (an old `post` or `earned` link: Post is gone,
- *  MESITA-5134), or none, Prepay. An asked voucher opens Prepay
- *  whatever this says (the pane decides that). */
-function tabOf(rewards: string | null): OffersTab {
-  if (rewards === "cashback") return "pay";
-  return "prepay";
-}
-
-/** The `?rewards=` value a tab writes back. */
-const REWARDS_PARAM: Record<OffersTab, string> = { prepay: "prepayment", pay: "cashback" };
-
 // THE OFFERS PAGE (MESITA-4379, Pato: "when i click to see a profile, why the
 // fuck are you showing me that … why it needs to pass across that page"):
 // Offers was a full-screen sheet over the place profile at
@@ -89,22 +74,12 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
   const profile = profileRead.data;
   const fromWallet = useSyncExternalStore(noopSubscribe, readFromWallet, () => false);
   const fromPay = useSyncExternalStore(noopSubscribe, readFromPay, () => false);
-  // READ ONCE, AT MOUNT (MESITA-4710): the tab and the asked voucher
+  // READ ONCE, AT MOUNT (MESITA-4710): the asked voucher
   // (`?pick=`, an old ticket link, MESITA-4647; `?voucher=`, the Add a card
   // round trip, MESITA-4230). `pick` stays a constant, so dropping it from
   // the address never empties an untouched basket.
   const params = useSearchParams();
-  const [initialTab] = useState<OffersTab>(() => tabOf(params?.get("rewards") ?? null));
   const [pick] = useState<string | null>(() => params?.get("pick") ?? params?.get("voucher") ?? null);
-  // A switch rewrites `?rewards=` in place (no push, no server round trip),
-  // keeps `from=` and drops `pick=`/`voucher=`.
-  const onTabChange = useCallback((t: OffersTab) => {
-    const q = new URLSearchParams(window.location.search);
-    q.set("rewards", REWARDS_PARAM[t]);
-    q.delete("pick");
-    q.delete("voucher");
-    replaceAddress(`${window.location.pathname}?${q.toString()}`);
-  }, []);
   const keep = useKeptScroll<HTMLDivElement>();
 
   // A PAID VOUCHER ENDS ON THE LOYALTY CARD (Pato, MESITA-4055: "don't
@@ -183,11 +158,13 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
           name bar (MESITA-4224, 4881) and the black Credits card under it
           (MESITA-4725, 4727, 4895). Signed out there is no balance (D6): the
           name alone, centred in the box. The amount only, no link
-          (MESITA-4633): Offers never opens the Loyalty Card. 16px in, 12px
-          to the tabs, as between the tabs and the list. */}
-      <header className="bg-card z-20 flex shrink-0 flex-col px-4 pt-3">
+          (MESITA-4633): Offers never opens the Loyalty Card.
+          A REAL HEADER, THE FULL WIDTH (Pato, 2026-11-29, MESITA-5169: "the
+          header must actually be a header, 100% wide"): no inset, no
+          corners; the list starts 12px under it. */}
+      <header className="z-20 flex shrink-0 flex-col">
         <div
-          className="bg-foreground text-paper flex min-h-16 shrink-0 items-center gap-2 rounded-2xl py-2 pr-4 pl-1"
+          className="bg-foreground text-paper flex min-h-16 shrink-0 items-center gap-2 py-2 pr-4 pl-1"
           data-offers-header
         >
           <button
@@ -240,8 +217,6 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
             place={place}
             actions={actions}
             pick={pick}
-            initialTab={initialTab}
-            onTabChange={onTabChange}
           />
         </div>
       </div>

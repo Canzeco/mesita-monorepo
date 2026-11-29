@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PlaceActions, VoucherBasketItem, VoucherBuyOutcome } from "../../actions";
 import type { PlaceDetail, PlaceMoney } from "../../place-detail";
-import { basketItems, type OffersTab, VouchersPane } from "./vouchers";
+import { basketItems, VouchersPane } from "./vouchers";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -45,12 +45,12 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function mount(actions: PlaceActions, opts: { pick?: string; initialTab?: OffersTab } = {}) {
+function mount(actions: PlaceActions, opts: { pick?: string } = {}) {
   document.body.innerHTML = `<div id="host"></div>`;
   root = createRoot(document.getElementById("host")!);
   const place = { name: "Probe", photos: [], money: MONEY } as unknown as PlaceDetail;
   act(() => {
-    root!.render(<VouchersPane place={place} actions={actions} pick={opts.pick} initialTab={opts.initialTab} />);
+    root!.render(<VouchersPane place={place} actions={actions} pick={opts.pick} />);
   });
 }
 
@@ -131,30 +131,22 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     expect(q('[data-voucher="voucher_5000"] [data-offer-qty]')!.textContent).toBe("1");
   });
 
-  // MESITA-4710: the tabs never touch the basket. A basket picked on Prepay
-  // survives a trip to Pay and back, no tab switches while the charge
-  // is out, and Pay charges exactly the steppers' items, once.
-  it("a basket survives a switch to Pay and back, no switch while the charge is out, one charge (MESITA-4710)", async () => {
+  // MESITA-4710, one list since MESITA-5169: an asked voucher opens in the
+  // basket, a second pick joins it, and Pay charges exactly the steppers'
+  // items, once, even when tapped again while the charge is out.
+  it("an asked voucher opens in the basket and Pay charges the steppers' items once (MESITA-4710)", async () => {
     let answer: (v: VoucherBuyOutcome) => void = () => {};
     const buy = vi.fn((_items: VoucherBasketItem[], _card: string | null) => new Promise<VoucherBuyOutcome>((r) => (answer = r)));
-    mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }, { pick: "voucher_200", initialTab: "pay" });
-    const tab = (id: OffersTab) => q(`[data-offers-tab="${id}"]`)!;
-    // An asked voucher opens Prepay whatever the link's tab says.
-    expect(tab("prepay").getAttribute("aria-selected")).toBe("true");
-    expect(q('[data-voucher="voucher_200"] [data-offer-qty]')!.textContent).toBe("1");
-    act(() => tab("pay").click());
-    expect(tab("pay").getAttribute("aria-selected")).toBe("true");
-    expect(q("[data-offer-pay]")).toBeNull();
-    act(() => tab("prepay").click());
+    mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }, { pick: "voucher_200" });
+    expect(document.querySelector("[data-offers-tab]")).toBeNull();
     expect(q('[data-voucher="voucher_200"] [data-offer-qty]')!.textContent).toBe("1");
     plus("voucher_1000");
     act(() => {
       q("[data-offer-pay]")!.click();
     });
-    // The charge is out: the switch is refused and Prepay stays open.
-    act(() => tab("pay").click());
-    expect(tab("prepay").getAttribute("aria-selected")).toBe("true");
-    expect(q("[data-offer-pay]")).not.toBeNull();
+    act(() => {
+      q("[data-offer-pay]")!.click();
+    });
     await act(async () => answer("paid"));
     expect(buy).toHaveBeenCalledTimes(1);
     expect(buy).toHaveBeenCalledWith(
@@ -164,22 +156,6 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
       ],
       "pm_pick",
     );
-  });
-
-  // CASHBACK OFF (MESITA-5145): the Pay Bill tab is one block about paying
-  // with credits above the green Pay Bill bar; nothing says Cashback.
-  it("the Pay Bill tab shows one credits block and no cashback (MESITA-5145)", () => {
-    const onPay = vi.fn();
-    mount({ onPay, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }, { initialTab: "pay" });
-    const tabs = [...document.querySelectorAll("[data-offers-tab]")].map((t) => t.textContent);
-    expect(tabs).toEqual(["Prepay", "Pay Bill"]);
-    const panel = q('[data-offers-panel="pay"]')!;
-    expect(panel.querySelector("[data-pay-bill-block]")!.textContent).toBe(
-      "Pay your bill with your credits: your waiter sends the bill, you tap Pay, and credits go first; the tip is always by card.",
-    );
-    expect(document.body.textContent).not.toMatch(/cashback|% back/i);
-    act(() => q("[data-pay-bill]")!.click());
-    expect(onPay).toHaveBeenCalledTimes(1);
   });
 
   it("the basket keeps the server's caps and drops what can't be bought", () => {
