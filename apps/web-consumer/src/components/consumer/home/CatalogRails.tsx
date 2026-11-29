@@ -867,6 +867,7 @@ export function CatalogRails() {
       // has no Saved, so no group and no line.
       saved={chips.some((c) => c.key === SAVED_CHIP) ? chips.filter((c) => c.key === SAVED_CHIP).map((c) => pill(c, true)) : undefined}
       specials={chips.filter((c) => c.key === EVERY_CHIP).map((c) => pill(c, true))}
+      addPlaceAt={here}
     >
       {chips.filter((c) => !isSpecial(c.key)).map((c) => pill(c, true))}
     </CategoriesModal>

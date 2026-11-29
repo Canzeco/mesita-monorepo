@@ -8,5 +8,11 @@ export default function Route() {
   const router = useRouter();
   // Home's window leads with Social; Search's has no Social (the web's CategoriesModal `lead`).
   const { from } = useLocalSearchParams<{ from?: string }>();
-  return <CategoriesScreen home={from !== "search"} onClose={() => router.back()} />;
+  return (
+    <CategoriesScreen
+      home={from !== "search"}
+      onClose={() => router.back()}
+      onAdd={(at) => router.push(at ? { pathname: "/place/add", params: { lat: String(at.lat), lng: String(at.lng) } } : "/place/add")}
+    />
+  );
 }

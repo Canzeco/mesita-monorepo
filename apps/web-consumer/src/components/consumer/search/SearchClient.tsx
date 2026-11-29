@@ -1169,6 +1169,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
             />
           }
           chipsHidden={querying}
+          addPlaceAt={searchOrigin}
           bar={
             <SearchBar
               query={query}
