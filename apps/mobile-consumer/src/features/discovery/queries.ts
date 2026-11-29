@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
+import { AppState } from "react-native";
 
 import { useSession } from "@/features/auth";
 
@@ -21,6 +22,7 @@ import {
   type SavedPlaces,
 } from "./api";
 import { questionOf, type ChipKey } from "./families";
+import { dropAll, entryFor, isStale, noteShown } from "./reload";
 import { pageIds, uniquePlaces, type ActiveLocation, type CatalogPlace, type Point } from "./model";
 
 export const discoveryKeys = {
@@ -36,16 +38,30 @@ export const discoveryKeys = {
 type Page = { rank: CatalogRank; places: CatalogPlace[] };
 type PageParam = { page: number; rank: CatalogRank | null };
 
+const FIRST: PageParam = { page: 0, rank: null };
+/** The pull spinner shows at least this long, so a fast answer still reads. */
+const PULL_MIN_MS = 400;
+
 export function useCatalog(location: ActiveLocation | null, chip: ChipKey) {
   const question = questionOf(chip);
+  const client = useQueryClient();
+  const key = discoveryKeys.catalog(location, chip);
+  const enabled = location !== null && chip !== "saved" && chip !== "social";
+  const [reloading, setReloading] = useState(false);
+  const [reloadFailed, setReloadFailed] = useState(false);
+  const [generation, setGeneration] = useState(0);
   const query = useInfiniteQuery({
-    queryKey: discoveryKeys.catalog(location, chip),
-    enabled: location !== null && chip !== "saved" && chip !== "social",
-    initialPageParam: { page: 0, rank: null } as PageParam,
+    queryKey: key,
+    enabled,
+    initialPageParam: FIRST,
     queryFn: async ({ pageParam, signal }): Promise<Page> => {
       const point = location as Point;
       if (!pageParam.rank) {
-        const rank = await rankCatalog(point, question, signal);
+        // One seed and seen list per chip per reload (MESITA-5170): a
+        // remount or a reconnect re-reads the same order.
+        const entry = await entryFor(chip, point);
+        const rank = await rankCatalog(point, question, entry, signal);
+        noteShown(entry, rank.order);
         return { rank, places: rank.places };
       }
       const { rank, page } = pageParam;
@@ -57,11 +73,57 @@ export function useCatalog(location: ActiveLocation | null, chip: ChipKey) {
         ? { page: page + 1, rank: last.rank }
         : undefined,
   });
+  /** A reload (pull-to-refresh, or back after 30 minutes): every chip gets
+   *  a new seed and seen list; the current list stays on screen until the
+   *  new first page arrives, then swaps in one write. A failure keeps the
+   *  old list. Never `refetch()` (TanStack v5 re-fetches every loaded page)
+   *  nor `resetQueries` (it flashes the skeleton). */
+  const reload = async () => {
+    if (!enabled || location === null) return;
+    const point = location as Point;
+    setReloading(true);
+    setReloadFailed(false);
+    dropAll();
+    await client.cancelQueries({ queryKey: key });
+    try {
+      const [rank] = await Promise.all([
+        entryFor(chip, point).then(async (entry) => {
+          const r = await rankCatalog(point, question, entry);
+          noteShown(entry, r.order);
+          return r;
+        }),
+        new Promise((done) => setTimeout(done, PULL_MIN_MS)),
+      ]);
+      client.setQueryData<{ pages: Page[]; pageParams: PageParam[] }>(key, {
+        pages: [{ rank, places: rank.places }],
+        pageParams: [FIRST],
+      });
+      setGeneration((g) => g + 1);
+    } catch {
+      setReloadFailed(true);
+    } finally {
+      setReloading(false);
+    }
+  };
+  const onActive = useEffectEvent(() => {
+    if (enabled && isStale(chip)) void reload();
+  });
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") onActive();
+    });
+    return () => sub.remove();
+  }, []);
   return {
     ...query,
     places: uniquePlaces(query.data?.pages.map((p) => p.places) ?? []),
     /** The first page's rank: ad slots, lanes, the pre-shuffle order, the score switch. */
     rank: query.data?.pages[0]?.rank ?? null,
+    reload,
+    reloading,
+    reloadFailed,
+    /** Bumps on each successful reload, so the list remounts at the top. */
+    generation,
   };
 }
 

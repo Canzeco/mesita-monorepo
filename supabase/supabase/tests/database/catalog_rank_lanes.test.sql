@@ -172,8 +172,8 @@ select is(
 
 select is(
   (select c.discovery_config #> '{params,mix}' from public.app_config c where c.id = 1),
-  '{"temperature": {"nearby": 0.33, "family": 0.5, "popular": 1}, "adEvery": 1}'::jsonb,
-  'params.mix is seeded, and its adFloor is gone (MESITA-5029)');
+  '{"temperature": {"nearby": 0.25, "family": 0.5, "popular": 1}, "adEvery": 1}'::jsonb,
+  'params.mix is seeded, its adFloor is gone (MESITA-5029); Nearby 0.25, Family 0.5 (MESITA-5170)');
 
 select ok(
   (select public.jsonb_fill_absent(c.discovery_config, c.discovery_config) = c.discovery_config

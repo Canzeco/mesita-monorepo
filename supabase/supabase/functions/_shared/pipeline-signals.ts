@@ -477,12 +477,12 @@ export function keyedUniform(seed: number, id: string): number {
 }
 
 /**
- * THE FIRST-PAGE SHUFFLE (MESITA-4454): the first `pageSize` ids are drawn
- * again with weight 1 ÷ rank^(1/T) (Plackett–Luce by the Gumbel trick, as
+ * THE SHUFFLE (MESITA-4454): the first `pageSize` ids are drawn again with
+ * weight 1 ÷ rank^(1/T) (Plackett–Luce by the Gumbel trick, as
  * `shuffleByRank`), the noise keyed by hash(seed, id) so a place keeps its
- * draw when another enters the page (M-b). Everything after the first page
- * keeps its exact order. T ≤ 0 is the identity. Every seed is valid, 0
- * included.
+ * draw when another enters the page (M-b); the ids after `pageSize` keep
+ * their order. Home calls it once per weave group (`shuffleWeaves`,
+ * MESITA-5170). T ≤ 0 is the identity. Every seed is valid, 0 included.
  */
 export function cutAndShuffle(
   order: readonly string[],
@@ -502,6 +502,102 @@ export function cutAndShuffle(
     .sort((a, b) => b.key - a.key || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .map((x) => x.id);
   return [...shuffled, ...tail];
+}
+
+/** How many leading weaves form the first-screen pool per feed (MESITA-5170):
+ *  Nearby stays near (its own first weave), Family and Popular reach deeper. */
+export const POOL_WEAVES = { nearby: 1, family: 2, popular: 3 } as const;
+
+/** Salt for the Premier rotation, so it is not tied to the organic draw. */
+const AD_SALT = 0x9e3779b9;
+
+/**
+ * A NEW FEED ON EVERY RELOAD (MESITA-5170, Pato: "after each new RELOAD, a
+ * new feed must be generated"). The woven order is cut into its weaves; ad
+ * slots (ids in `adSlot`) never move, so the "one ad after every N organic
+ * places" spacing holds on every page.
+ *
+ *  - The POOL (the first `poolWeaves` weaves): its organic ids are split into
+ *    places this guest has not been shown, then those in `seen`; each group is
+ *    shuffled by the feed's Temperature, keyed by its rank inside the group;
+ *    the result fills the pool's organic positions in order. So a reload
+ *    brings places new to this guest onto the first screen. The Premier ids
+ *    in the pool's ad slots are permuted uniformly (salted seed), so the same
+ *    ad does not sit in the same slot on every reload.
+ *  - Every weave after the pool: its organic ids are shuffled in place.
+ *
+ * T ≤ 0: no shuffle and no ad rotation; seen places still go last. Ids and
+ * weave lengths are preserved exactly.
+ */
+export function shuffleWeaves(args: {
+  order: readonly string[];
+  weaves: readonly number[];
+  adSlot: ReadonlySet<string>;
+  seen: ReadonlySet<string>;
+  poolWeaves: number;
+  temperature: number;
+  seed: number;
+}): string[] {
+  const { order, adSlot, seen, temperature, seed } = args;
+  const out = [...order];
+  const hot = Number.isFinite(temperature) && temperature > 0;
+  // Weave boundaries; a remainder past the listed weaves is its own weave.
+  const bounds: Array<[number, number]> = [];
+  let at = 0;
+  for (const len of args.weaves) {
+    const end = Math.min(order.length, at + Math.max(0, Math.floor(len)));
+    if (end > at) bounds.push([at, end]);
+    at = end;
+  }
+  if (at < order.length) bounds.push([at, order.length]);
+  const fill = (positions: number[], ids: string[]) => positions.forEach((p, i) => (out[p] = ids[i]));
+  const shuffled = (ids: string[]) => (hot ? cutAndShuffle(ids, ids.length, temperature, seed) : ids);
+  const poolCount = Math.max(1, Math.floor(args.poolWeaves));
+  const poolEnd = bounds[Math.min(poolCount, bounds.length) - 1]?.[1] ?? 0;
+  // The pool.
+  const organicPos: number[] = [];
+  const adPos: number[] = [];
+  for (let p = 0; p < poolEnd; p++) (adSlot.has(order[p]) ? adPos : organicPos).push(p);
+  const organic = organicPos.map((p) => order[p]);
+  fill(organicPos, [
+    ...shuffled(organic.filter((id) => !seen.has(id))),
+    ...shuffled(organic.filter((id) => seen.has(id))),
+  ]);
+  if (hot && adPos.length > 1) {
+    const salt = (seed ^ AD_SALT) >>> 0;
+    const ads = adPos
+      .map((p) => order[p])
+      .sort((a, b) => keyedUniform(salt, a) - keyedUniform(salt, b) || (a < b ? -1 : a > b ? 1 : 0));
+    fill(adPos, ads);
+  }
+  // Every weave after the pool.
+  for (const [start, end] of bounds) {
+    if (start < poolEnd) continue;
+    const pos: number[] = [];
+    for (let p = start; p < end; p++) if (!adSlot.has(order[p])) pos.push(p);
+    fill(pos, shuffled(pos.map((p) => order[p])));
+  }
+  return out;
+}
+
+/** Cut a woven order at `cap` on a weave boundary (MESITA-5170): whole weaves
+ *  only, except weave 0, which is always kept (cut inside it only when it
+ *  alone is longer than `cap`). Returns the kept order and weave lengths. */
+export function cutAtWeave(
+  order: readonly string[],
+  weaves: readonly number[],
+  cap: number,
+): { order: string[]; weaves: number[] } {
+  if (order.length <= cap) return { order: [...order], weaves: [...weaves] };
+  const kept: number[] = [];
+  let total = 0;
+  for (const len of weaves) {
+    if (kept.length > 0 && total + len > cap) break;
+    const take = kept.length === 0 ? Math.min(len, cap) : len;
+    kept.push(take);
+    total += take;
+  }
+  return { order: order.slice(0, total), weaves: kept };
 }
 
 /** The three questions Home asks (Names: Nearby · Popular · Family). */

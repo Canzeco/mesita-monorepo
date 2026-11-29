@@ -7,8 +7,9 @@ import { EmptyState } from "@/components/empty-state";
 import { RemoveSaved } from "@/components/remove-saved";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
+import { Text } from "@/components/text";
 import { useRequireAccount, useSession } from "@/features/auth";
-import { colors, radius } from "@/theme";
+import { colors, radius, text } from "@/theme";
 
 import { FamilyStrip } from "../components/family-strip";
 import { GenerateSheet, type GenerateTarget } from "../components/generate-sheet";
@@ -121,8 +122,13 @@ export function HomeScreen(nav: Nav) {
         }}
         onShare={(place) => void share(place)}
         onGenerate={(place) => (place.googleId ? setGenerate({ gid: place.googleId, name: place.name, address: null }) : undefined)}
-        refreshing={read.isRefetching && !catalog.isFetchingNextPage}
-        onRefresh={() => void read.refetch()}
+        refreshing={onSaved ? saved.isRefetching : catalog.reloading}
+        // A pull is a reload (MESITA-5170): a new seed and new places first.
+        onRefresh={() => void (onSaved ? saved.refetch() : catalog.reload())}
+        // The error state's Try again is not a reload: same seed, same order.
+        onRetry={() => void read.refetch()}
+        refreshFailed={!onSaved && catalog.reloadFailed}
+        generation={catalog.generation}
         onEnd={() => {
           if (!onSaved && catalog.hasNextPage && !catalog.isFetching) void catalog.fetchNextPage();
         }}
@@ -148,6 +154,12 @@ type ViewProps = Nav & {
   onGenerate: (place: CatalogPlace) => void;
   refreshing: boolean;
   onRefresh: () => void;
+  /** The error state's Try again: the same rank again, not a reload. */
+  onRetry: () => void;
+  /** The last pull failed: the old list stays, with a line above it. */
+  refreshFailed: boolean;
+  /** Bumps on each reload so the list remounts at the top. */
+  generation: number;
   onEnd: () => void;
 };
 
@@ -189,7 +201,7 @@ function Body(props: ViewProps) {
         title="Couldn't load the catalog"
         message="Tonight's places didn't come back. Try again in a moment."
         offline={state.offline}
-        onRetry={props.onRefresh}
+        onRetry={props.onRetry}
       />
     );
   }
@@ -207,7 +219,7 @@ function Body(props: ViewProps) {
   const { rank, showScores } = props;
   return (
     <FlashList
-      key={props.chip}
+      key={`${props.chip}:${props.generation}`}
       testID="catalog"
       data={state.places}
       extraData={[props.isSaved, rank]}
@@ -217,6 +229,7 @@ function Body(props: ViewProps) {
       contentContainerStyle={styles.list}
       contentInsetAdjustmentBehavior="automatic"
       ItemSeparatorComponent={Gap}
+      ListHeaderComponent={props.refreshFailed ? RefreshFailed : null}
       ListFooterComponent={props.more ? Sentinel : null}
       renderItem={({ item, index }) => (
         <PlaceCard
@@ -234,6 +247,15 @@ function Body(props: ViewProps) {
         />
       )}
     />
+  );
+}
+
+/** A failed pull keeps the old list; this line says so (MESITA-5170). */
+function RefreshFailed() {
+  return (
+    <Text style={styles.refreshFailed} testID="refresh-failed">
+      {"Couldn't refresh. Pull to try again."}
+    </Text>
   );
 }
 
@@ -298,6 +320,7 @@ const styles = StyleSheet.create({
   gate: { width: "100%", maxWidth: 320 },
   list: { padding: 8 },
   gap: { height: 8 },
+  refreshFailed: { ...text.body, color: colors.muted, textAlign: "center", paddingBottom: 8 },
   sentinel: { height: 9 },
   strip: {
     flexDirection: "row",

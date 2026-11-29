@@ -2,7 +2,7 @@
 // columns by id, rank them all, keep the top, then read only those cards.
 // The Catalog ranks in SQL (`catalog_rank_lanes`, MESITA-3059, MESITA-4454)
 // and reads only its first page's cards; `order` carries every ranked id
-// (MESITA-3057), the two lanes merged and the first page shuffled. A fake
+// (MESITA-3057), the lanes merged and every weave shuffled (MESITA-5170). A fake
 // PostgREST builder and a fake rank stand in for the database.
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import {
@@ -22,6 +22,7 @@ import {
 import { DISCOVERY_DEFAULTS } from "./discovery-config.ts";
 import { PREMIER_FACTOR } from "./boost.ts";
 import { readRankMode, readSeedPoint, readShuffleSeed } from "./catalog-request.ts";
+import { shuffleWeaves } from "./pipeline-signals.ts";
 
 const CENTER = { lat: 25.67, lng: -100.3 };
 const CARDS = "id,name,lat,lng";
@@ -276,12 +277,23 @@ Deno.test("the shuffle after the merge: same ids, a new first page", async () =>
   assert(hot.order.join() !== order.join(), "a temperature of 5 kept the sort exactly");
   const cold = await pool(rows, order, { temperature: 0 }).run;
   assertEquals(cold.order, order);
-  // Same seed, same order; only the first page moves.
+  // Same seed, same order; every weave is a permutation of itself (MESITA-5170).
   const again = await pool(rows, order, { temperature: 5 }).run;
   assertEquals(again.order, hot.order);
   const paged = await pool(rows, order, { temperature: 5, pageSize: 20 }).run;
-  assertEquals(paged.order.slice(20), order.slice(20));
-  assertEquals([...paged.order.slice(0, 20)].sort(), order.slice(0, 20));
+  // Temperature 0 is the woven order unshuffled: the reference per weave.
+  const woven = (await pool(rows, order, { temperature: 0, pageSize: 20 }).run).order;
+  assertEquals(paged.weaves, (await pool(rows, order, { temperature: 0, pageSize: 20 }).run).weaves);
+  // Popular's first-screen pool is its first 3 weaves, one group; every weave
+  // after it is a permutation of itself.
+  const groups = [paged.weaves.slice(0, 3).reduce((a, b) => a + b, 0), ...paged.weaves.slice(3)];
+  let at = 0;
+  for (const len of groups) {
+    assertEquals([...paged.order.slice(at, at + len)].sort(), [...woven.slice(at, at + len)].sort(), `group at ${at}`);
+    at += len;
+  }
+  const first = paged.weaves[0];
+  assert(paged.order.slice(first).join() !== woven.slice(first).join(), "the weaves after the first were not shuffled");
   // preShuffle: each first-page id's merged rank before the shuffle.
   assertEquals(Object.keys(paged.preShuffle).length, 20);
   for (const [id, rank] of Object.entries(paged.preShuffle)) assertEquals(order[rank - 1], id);
@@ -446,4 +458,29 @@ Deno.test("list-places: a failed read is a 502 with the code and no PostgREST te
   assertEquals(/json\(\{[^}]*err\.message/s.test(src), false);
   // No capped single read is left to rank a slice.
   assertEquals(src.includes(".limit("), false);
+});
+
+// Ad slots are money (Premier is the revenue stream, MESITA-5170): a reload
+// reshuffles the organic places and rotates the Premier places among the
+// slots, but no slot moves and no ad is lost or doubled.
+Deno.test("a reload: ad slots never move, unseen places lead the pool, the same seed repeats (MESITA-5170)", () => {
+  // One weave, adEvery 1: organic A..E ranked, Premier P..T in the slots.
+  const order = ["A", "P", "B", "Q", "C", "R", "D", "S", "E", "T"];
+  const adSlot = new Set(["P", "Q", "R", "S", "T"]);
+  const run = (seed: number, temperature = 1) =>
+    shuffleWeaves({ order, weaves: [10], adSlot, seen: new Set(["A", "B"]), poolWeaves: 1, temperature, seed });
+  const out = run(42);
+  const odd = out.filter((_, i) => i % 2 === 1);
+  const even = out.filter((_, i) => i % 2 === 0);
+  // Every slot still holds a Premier place, each exactly once.
+  assertEquals([...odd].sort(), ["P", "Q", "R", "S", "T"]);
+  // Places this guest has not been shown come first; seen ones last.
+  assertEquals([...even.slice(0, 3)].sort(), ["C", "D", "E"]);
+  assertEquals([...even.slice(3)].sort(), ["A", "B"]);
+  // Deterministic per seed; Temperature 0 keeps ranked order and the ads.
+  assertEquals(run(42), out);
+  assertEquals(run(42, 0), ["C", "P", "D", "Q", "E", "R", "A", "S", "B", "T"]);
+  // Across seeds the ads rotate.
+  const slots = new Set(Array.from({ length: 20 }, (_, s) => run(s).filter((_, i) => i % 2 === 1).join("")));
+  assert(slots.size > 1, "the Premier places never rotated");
 });
