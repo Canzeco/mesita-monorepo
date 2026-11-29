@@ -55,6 +55,7 @@ export const PAY_FILL: Record<PayModal, string> = {
   // like ceil blue, not dark blue"): sky blue with ink type; #2563EB before.
   pay: "bg-[#38BDF8] text-neutral-950",
 };
-/** A tile: half the row, a square (Pato, 2026-11-29, MESITA-5188: "must be
- *  squares, not rectangs"; 3:2 under MESITA-4855, 8:5 before). */
-export const PAY_TILE = "flex aspect-square min-w-0 flex-col items-center justify-center gap-3 rounded-2xl p-1 max-[374px]:gap-2 text-center";
+/** A tile: half the row, 5 wide by 8 tall (Pato, 2026-11-29, MESITA-5190:
+ *  "not 1:1 but 8:5 fibonacci"; a square under MESITA-5188, 3:2 under
+ *  MESITA-4855). */
+export const PAY_TILE = "flex aspect-[5/8] min-w-0 flex-col items-center justify-center gap-3 rounded-2xl p-1 max-[374px]:gap-2 text-center";

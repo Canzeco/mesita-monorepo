@@ -242,10 +242,12 @@ function Tile({ id, line: own, onClick }: { id: PayModal; line?: string; onClick
   const { word, line, icon: Icon, ink } = TILES[id];
   return (
     <button type="button" onClick={onClick} className={cn(PAY_TILE, PAY_FILL[id])} data-pay-tile={id}>
-      {/* THE MARK, WAY BIGGER (Pato, 2026-11-29, MESITA-5188): 80px, its
-          glyph 40px; 48/24 before. */}
-      <span className={cn("flex h-20 w-20 shrink-0 items-center justify-center rounded-full max-[374px]:h-16 max-[374px]:w-16", ink)} aria-hidden>
-        <Icon className="h-10 w-10 max-[374px]:h-8 max-[374px]:w-8" strokeWidth={2.25} />
+      {/* THE MARK, EVEN BIGGER (Pato, 2026-11-29, MESITA-5190: "black
+          buttons must be even bigger", "bigger buttons even"): 144px, its glyph
+          72px; 80/40 under MESITA-5188, 48/24 before. Under 375px wide 112/56,
+          so it fits the narrower tile. */}
+      <span className={cn("flex h-36 w-36 shrink-0 items-center justify-center rounded-full max-[374px]:h-28 max-[374px]:w-28", ink)} aria-hidden>
+        <Icon className="h-[72px] w-[72px] max-[374px]:h-14 max-[374px]:w-14" strokeWidth={2.25} />
       </span>
       <span className="flex flex-col items-center gap-0.5 text-center">
         <span className={MARK_WORD}>{word}</span>
