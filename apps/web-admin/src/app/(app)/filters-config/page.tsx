@@ -1,4 +1,5 @@
-import { ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout, FaqCard } from "@/components/admin-ui";
+import { DISCOVERY_FAQS } from "./faqs";
 import type { ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import { getDiscoveryConfig } from "./actions";
 import { JumpRow } from "./JumpRow";
@@ -42,6 +43,7 @@ export default async function DiscoveryPage() {
           <MapDisplayBox {...seed} />
           <SearchbarsBox {...seed} />
           <HowRankedCard />
+          <FaqCard items={DISCOVERY_FAQS} />
         </div>
       </DiscoverySaveScope>
     </ConfigPageLayout>

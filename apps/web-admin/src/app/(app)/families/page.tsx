@@ -1,4 +1,5 @@
-import { ConfigPageLayout, Notice } from "@/components/admin-ui";
+import { ConfigPageLayout, FaqCard, Notice } from "@/components/admin-ui";
+import { ATLAS_FAQS } from "./faqs";
 import { getFamiliesMap } from "./actions";
 import { FamiliesExplorer } from "./FamiliesExplorer";
 import { FieldLimitsCard } from "./FieldLimitsCard";
@@ -16,6 +17,7 @@ export default async function FamiliesPage() {
         <div className="flex flex-col gap-4">
           {map.limits && <FieldLimitsCard limits={map.limits} />}
           <FamiliesExplorer map={map} />
+          <FaqCard items={ATLAS_FAQS} />
         </div>
       ) : (
         <Notice>{map.error}</Notice>
