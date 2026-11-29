@@ -196,10 +196,13 @@ export function IdentityModules({
   nameHref,
   guestClass,
   addPhoto,
+  instagram,
 }: {
   name: string;
   avatarUrl: string | null;
   nameHref: string;
+  /** The guest's own Instagram under the name (MESITA-5223). Absent: none. */
+  instagram?: IdentityInstagram;
   /** The Class badge beside the name. Absent: the name alone. */
   guestClass?: "vip" | "regular";
   /** No photo yet: the circle is the picker (MESITA-4888). `previewUrl` is the
@@ -218,7 +221,8 @@ export function IdentityModules({
   const blank = !!avatarUrl && blankUrl === avatarUrl;
   const adding =
     addPhoto && (!avatarUrl || blank || addPhoto.uploading) ? addPhoto : null;
-  // The photo, then the name with its Class. No Instagram (MESITA-4863).
+  // The photo, then the name with its Class, then Instagram (MESITA-5223:
+  // "instagram in the header too, below name"; none under MESITA-4863).
   return (
     <div
       className="flex w-full min-w-0 flex-col items-center gap-3 text-center"
@@ -355,6 +359,7 @@ export function IdentityModules({
             </span>
           ) : null}
         </PushLink>
+        {instagram ? <InstagramLine instagram={instagram} /> : null}
       </span>
     </div>
   );

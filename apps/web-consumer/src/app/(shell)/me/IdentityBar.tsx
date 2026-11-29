@@ -4,6 +4,7 @@ import type { ConsumerProfile } from "@/lib/api/profile";
 import { IdentityModules } from "@/components/consumer/IdentityCard";
 import { useAvatarUpload } from "@/lib/use-avatar-upload";
 import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { INSTAGRAM_CONNECT_LABEL } from "@/lib/consumer-identity";
 import {
   IDENTITY_BAR_BODY_CLASS,
   IDENTITY_BAR_CLASS,
@@ -75,6 +76,13 @@ export function IdentityBar({
     profile?.full_name ||
     "Mesita member";
   const avatarUrl = profile?.avatar_url ?? null;
+  // INSTAGRAM UNDER THE NAME (Pato, 2026-11-29, MESITA-5223): the guest's own
+  // handle, or Connect Instagram; it opens Me › Instagram. Their own only:
+  // no guest sees another's (MESITA-4863).
+  const handle = profile?.instagram_handle?.trim() || null;
+  const instagram = profile
+    ? { label: handle ? `@${handle}` : INSTAGRAM_CONNECT_LABEL, connected: !!handle, href: CONSUMER_ROUTES.mePages.instagram }
+    : undefined;
 
   return (
     <header
@@ -108,6 +116,7 @@ export function IdentityBar({
             // the profile is read.
             // No badge since MESITA-5083 (Class hidden for now).
             guestClass={undefined}
+            instagram={instagram}
           />
         )}
       </div>
