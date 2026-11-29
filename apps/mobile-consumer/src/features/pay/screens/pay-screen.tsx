@@ -86,7 +86,7 @@ export function PayScreen({
       ) : null}
       <View style={styles.tiles}>
         <Tile label="Prepay Credits" line="Get Bonus" mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.paper} bubbleInk={colors.prepay} onPress={() => setOpen(true)} />
-        <Tile label="Pay Bill" line={bill ? "See your bill" : "Cash, Card, or Credits"} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => onCode(bill?.place.id ?? "")} />
+        <Tile label="Pay Bill" line={bill ? "See your bill" : "Cash, Card, or Credits"} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : setOpen(true))} />
       </View>
       <View style={styles.credits}>
         <Text role="strong" tone="onInk" style={styles.creditsTitle}>Credits</Text>
@@ -129,6 +129,10 @@ export function PayScreen({
         onPick={(id) => {
           setOpen(false);
           onPlace(id);
+        }}
+        onPay={(id) => {
+          setOpen(false);
+          onCode(id);
         }}
       />
     </View>

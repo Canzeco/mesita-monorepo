@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, MapPin, QrCode, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
-import { LocationPicker } from "@/components/consumer/home/LocationPicker";
+import { MapPin, QrCode, TriangleAlert } from "lucide-react";
 import { KeptScroll } from "@/components/consumer/nav/KeptScroll";
-import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { BAR } from "@/components/consumer/search/header-classes";
 import { SearchBar } from "@/components/consumer/search/SearchBar";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -14,42 +12,34 @@ import { newSessionToken } from "@/components/consumer/search/search-utils";
 import { prepayOnSale, voucherPct } from "@mesita/place-profile/lib/offers";
 import { EFError } from "@/lib/api/_invoke";
 import { apiSuggestPlacesWithIdle, type PlacePrediction } from "@/lib/api/places";
-import type { PayPlace } from "@/lib/api/wallet";
+import { money, type PayPlace } from "@/lib/api/wallet";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
-import { cn, formatKm } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { placeOffersPath } from "@/lib/consumer-route-contract";
 import { PlacePhoto } from "./pay-common";
+import { PAY_FILL } from "./pay-sections";
 import type { Loc } from "./pay-location";
 
-// PREPAY CREDITS, OFFER FIRST (Pato, 2026-11-29, MESITA-5194: "A Prepay +
-// B Pay"): every place sells the same package (MESITA-5134), so Small ·
-// Medium · Big show ONCE, as tiles over the list (no Welcome tile), not as
-// four columns on every
-// row. A picked tile rides to the place's Offers as `?pick=`. Then the search
-// and the places, nearest first: photo, name, distance, ›. A place that
-// sells nothing reads "No offers". A row opens its Offers. Pay Bill has no
-// list since MESITA-5194: its tile opens the QR (the waiter's code names the
-// place). This was the Wallet's two lists (MESITA-4838), a sheet
-// (MESITA-4232), /wallet/buy (MESITA-4597), Nearby Offers (MESITA-4765) and
-// /pay/pick (MESITA-4837).
-
-/** Prepay is binary: every place, or the ones selling. */
-type ShowId = "all" | "one";
+// PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197: "Prepay and Pay
+// must be the same page, entered from two different buttons ... searchbar
+// and list of places ... filters is not necessary"; design BC1 of five): the
+// search, then a box per place: photo, name, the guest's credits there, and
+// one row of four boxes: Small · Medium · Big in green (each opens the
+// place's Offers with that amount picked) and Pay in blue (the QR for that
+// place). A place that sells nothing shows three grey dashes and still takes
+// Pay. Places the guest holds credits at come first, then nearest. This was
+// tiles over a plain list with Pay Bill straight to the QR (MESITA-5194),
+// two lists (MESITA-4838), a sheet (MESITA-4232), /wallet/buy (MESITA-4597),
+// Nearby Offers (MESITA-4765) and /pay/pick (MESITA-4837).
 
 /** The vouchers a place may sell, Welcome first (MESITA-5178). */
 const VOUCHERS_SHOWN = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
 
-/** THREE TILES, NO WELCOME (Pato, 2026-11-29, MESITA-5194: "for prepay just
+/** THREE BOXES, NO WELCOME (Pato, 2026-11-29, MESITA-5194: "for prepay just
  *  keep the three offers, don't include welcome"): Small · Medium · Big, by
  *  name, not amount; the price is the server's catalog line on Offers. */
 const TILES = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
-type VoucherKey = (typeof TILES)[number];
 const TILE_NAMES = ["Small", "Medium", "Big"] as const;
-
-const PREPAY_SHOWS: { id: ShowId; label: string }[] = [
-  { id: "all", label: "All places" },
-  { id: "one", label: "Sells a prepayment" },
-];
 
 /** Prepay is on sale here (the server's flag, MESITA-5134) and it sells at
  *  least one of the four. */
@@ -66,81 +56,40 @@ function byName(a: PayPlace, b: PayPlace): number {
   return (a.name ?? "").localeCompare(b.name ?? "", undefined, { sensitivity: "base" });
 }
 
-/** Nearest first; without a location, by name. */
-function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
+/** The guest holds credits here: the server's spendable amount, above 0. */
+function hasCredits(p: PayPlace): boolean {
+  return (p.available_cents ?? 0) > 0;
+}
+
+/** YOUR CREDITS FIRST (MESITA-5179's Pay order, now the one list's), then
+ *  nearest; without a location, by name. */
+export function orderPlaces(list: PayPlace[], located: boolean): PayPlace[] {
+  const credits = (p: PayPlace) => (hasCredits(p) ? 0 : 1);
   return list
     .map((p, i) => ({ p, i }))
-    .sort((a, b) => (located ? byDistance(a.p, b.p) : 0) || byName(a.p, b.p) || a.i - b.i)
+    .sort((a, b) => credits(a.p) - credits(b.p) || (located ? byDistance(a.p, b.p) : 0) || byName(a.p, b.p) || a.i - b.i)
     .map(({ p }) => p);
 }
 
-/** "350 m", "1.4 km". */
-function distanceWords(m: number | null): string | null {
-  if (m === null) return null;
-  return m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : formatKm(m / 1000);
+/** "$34,756": whole pesos, no cents, no currency word. */
+function wholeMoney(cents: number, currency: string): string {
+  return money(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
 }
 
-/** The package's bonus per voucher: the live numbers of a place that sells
- *  (every place sells the same, MESITA-5134), else the package default. */
-function packageBonuses(places: PayPlace[] | null): number[] {
-  const source = places?.find(sellsOneVoucher)?.offers ?? null;
-  return TILES.map((k) => voucherPct(source, k));
+/** The place's bonus per box; null where it sells nothing for it. */
+export function placeBonuses(p: PayPlace): (number | null)[] {
+  const sells = sellsOneVoucher(p);
+  return TILES.map((k) => {
+    if (!sells || p.offers?.sell.includes(k) !== true) return null;
+    const pct = voucherPct(p.offers, k);
+    return pct > 0 ? pct : null;
+  });
 }
 
 /** The place's Offers, the picked voucher chosen there when the guest can buy it. */
 export function prepayPath(placeId: string, pick: string | null): string {
   const base = placeOffersPath(placeId, "prepayment");
   return pick ? `${base}${base.includes("?") ? "&" : "?"}pick=${encodeURIComponent(pick)}` : base;
-}
-
-function FilterChoice({ on, label, onPick }: { on: boolean; label: string; onPick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onPick}
-      aria-pressed={on}
-      className={cn("flex h-12 w-full items-center justify-between rounded-xl px-3 text-left text-base font-semibold", on && "bg-muted")}
-    >
-      {label}
-      <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", on ? "bg-foreground" : "border-border border")} aria-hidden />
-    </button>
-  );
-}
-
-/** Location, then what to show. */
-function ListFilters({
-  open,
-  show,
-  onShow,
-  onClose,
-}: {
-  open: boolean;
-  show: ShowId;
-  onShow: (id: ShowId) => void;
-  onClose: () => void;
-}) {
-  return (
-    <LocalDialog open={open} onClose={onClose} ariaLabel="Filters" fit>
-      <div className="border-border flex h-14 shrink-0 items-center border-b pr-1.5 pl-5">
-        <h2 className="flex-1 text-base font-semibold">Filters</h2>
-        <button type="button" onClick={onClose} aria-label="Close" className="hover:bg-muted flex h-11 w-11 items-center justify-center rounded-xl">
-          <X className="h-6 w-6" strokeWidth={2.25} aria-hidden />
-        </button>
-      </div>
-      <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 py-4">
-        <section className="flex flex-col gap-2">
-          <h3 className="text-muted-foreground text-sm font-semibold">Location</h3>
-          <LocationPicker wide />
-        </section>
-        <section className="flex flex-col gap-1">
-          <h3 className="text-muted-foreground px-1 text-sm font-semibold">Show</h3>
-          {PREPAY_SHOWS.map((o) => (
-            <FilterChoice key={o.id} on={show === o.id} label={o.label} onPick={() => onShow(o.id)} />
-          ))}
-        </section>
-      </div>
-    </LocalDialog>
-  );
 }
 
 export function PlaceList({
@@ -151,6 +100,7 @@ export function PlaceList({
   onNotNow,
   onRefresh,
   onPick,
+  onPay,
 }: {
   /** Nearest first; null while they load. */
   places: PayPlace[] | null;
@@ -159,15 +109,13 @@ export function PlaceList({
   onUseLocation: () => void;
   onNotNow: () => void;
   onRefresh: () => void;
-  /** The place, and the voucher picked above the list (null: none). */
+  /** Prepay: the place and the box tapped (null: its Offers, nothing picked). */
   onPick: (placeId: string, pick: string | null) => void;
+  /** Pay Bill: the QR for this place. */
+  onPay: (placeId: string) => void;
 }) {
   const supabase = useBrowserSupabase();
   const [query, setQuery] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [show, setShow] = useState<ShowId>("all");
-  const [pick, setPick] = useState<VoucherKey | null>(null);
-  const choose = (placeId: string) => onPick(placeId, pick);
   const [hits, setHits] = useState<PlacePrediction[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -178,9 +126,7 @@ export function PlaceList({
   const lat = loc.state === "on" ? loc.at.lat : null;
   const lng = loc.state === "on" ? loc.at.lng : null;
   const places = all;
-  const matches = (places ?? []).filter((p) => show === "all" || sellsOneVoucher(p));
-  const shown = orderPlaces(matches, loc.state === "on");
-  const filtersOn = show !== "all";
+  const shown = orderPlaces(places ?? [], loc.state === "on");
 
   function changeQuery(next: string) {
     setQuery(next);
@@ -223,48 +169,21 @@ export function PlaceList({
     };
   }, [querying, trimmed, supabase, lat, lng]);
   return (
-    <div className="flex min-h-0 flex-1 flex-col" data-pay-list="prepay">
-      {/* THE TILES, THEN SEARCH AND FILTERS, THEN THE LIST (MESITA-5194;
-          search, filters, list since Pato, 2026-11-25, MESITA-4973).
-          An empty bar is the nearby table. Typing searches every place
-          (MESITA-4975). Filters hold the location and what the table
-          shows (no sort since MESITA-5134: nearest first, by name without a
-          location). The controls share the title's 16px inset
-          (MESITA-4978). The column bar stays full width. */}
-      <div className="border-border bg-card flex shrink-0 flex-col gap-2 border-b px-4 pt-3 pb-3">
-        <OfferTiles bonuses={packageBonuses(places)} pick={pick} onPick={setPick} />
-        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,1fr)] gap-2">
-          <div className={cn(BAR, "h-12 w-full")} data-pay-pick-search>
-            <SearchBar
-              query={query}
-              showClear={query.length > 0}
-              onQueryChange={changeQuery}
-              onClear={() => changeQuery("")}
-              placeholder="Search a place"
-              label="Search a place"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => setFiltersOpen(true)}
-            aria-haspopup="dialog"
-            aria-expanded={filtersOpen}
-            className={cn(
-              "flex h-12 min-w-0 items-center justify-center gap-1.5 rounded-2xl px-2 text-sm font-semibold transition",
-              filtersOn ? "bg-foreground text-background" : "bg-muted text-foreground hover:bg-border",
-            )}
-            data-pay-filters
-          >
-            <SlidersHorizontal className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
-            Filters
-          </button>
+    <div className="flex min-h-0 flex-1 flex-col" data-pay-list>
+      {/* THE SEARCH, THEN THE PLACES (MESITA-5197; tiles and Filters before).
+          An empty bar is the nearby list. Typing searches every place
+          (MESITA-4975). The bar shares the title's 16px inset (MESITA-4978). */}
+      <div className="border-border bg-card shrink-0 border-b px-4 pt-3 pb-3">
+        <div className={cn(BAR, "h-12 w-full")} data-pay-pick-search>
+          <SearchBar
+            query={query}
+            showClear={query.length > 0}
+            onQueryChange={changeQuery}
+            onClear={() => changeQuery("")}
+            placeholder="Search a place"
+            label="Search a place"
+          />
         </div>
-        <ListFilters
-          open={filtersOpen}
-          show={show}
-          onShow={setShow}
-          onClose={() => setFiltersOpen(false)}
-        />
       </div>
       {/* FOR THE MOMENT (Pato, 2026-11-26, MESITA-5005): a yellow warning over the places. */}
       <p className="flex shrink-0 items-start gap-2 border-b border-amber-400 bg-amber-200 px-4 py-3 text-sm font-semibold text-amber-950" data-pay-test-banner>
@@ -299,7 +218,7 @@ export function PlaceList({
         </p>
       ) : null}
       {querying ? (
-        <SearchHits hits={hits} searching={searching} error={searchError} query={trimmed} onPick={choose} />
+        <SearchHits hits={hits} places={places ?? []} searching={searching} error={searchError} query={trimmed} onPick={onPick} onPay={onPay} />
       ) : places === null && failed ? (
         <div className="px-3.5 py-4">
           <EmptyState
@@ -316,16 +235,10 @@ export function PlaceList({
         <p className="text-muted-foreground px-3.5 py-4 text-sm">
           {loc.state !== "on" ? "Turn on location to see places near you" : "No Mesita place near you"}
         </p>
-      ) : shown.length === 0 ? (
-        <p className="text-muted-foreground px-3.5 py-4 text-sm">
-          No place matches this filter
-        </p>
       ) : (
-        // ONE PLAIN LIST (MESITA-5194): a row per place, the one button; the
-        // offer is the tiles above, not columns (MESITA-4844's table before).
-        <div className="divide-border border-border divide-y border-b" data-pay-places>
+        <div className={CARDS} data-pay-places>
           {shown.map((p) => (
-            <PrepayRow key={p.place_id} p={p} onPick={choose} />
+            <PlaceCard key={p.place_id} p={p} onPick={onPick} onPay={onPay} />
           ))}
         </div>
       )}
@@ -336,20 +249,26 @@ export function PlaceList({
   );
 }
 
-/** The typed bar (MESITA-4975): every place, not the nearby table. A Mesita
- *  row opens. A Google-only row stays, with a mark and no way to add it. */
+/** The typed bar (MESITA-4975): every place, not the nearby list. A Mesita
+ *  place the list already holds is its box, the same one; another Mesita
+ *  place is a box with See Offers and Pay (its numbers are not read here). A
+ *  Google-only row stays, with a mark and no way to add it. */
 function SearchHits({
   hits,
+  places,
   searching,
   error,
   query,
   onPick,
+  onPay,
 }: {
   hits: PlacePrediction[];
+  places: PayPlace[];
   searching: boolean;
   error: string | null;
   query: string;
-  onPick: (placeId: string) => void;
+  onPick: (placeId: string, pick: string | null) => void;
+  onPay: (placeId: string) => void;
 }) {
   if (searching && hits.length === 0) return <RowsSkeleton />;
   if (error && hits.length === 0) return <p className="text-muted-foreground px-3.5 py-4 text-sm">{error}</p>;
@@ -357,10 +276,15 @@ function SearchHits({
     return <p className="text-muted-foreground px-3.5 py-4 text-sm">No place matches &ldquo;{query}&rdquo;</p>;
   }
   return (
-    <div className="divide-border border-border divide-y border-b" data-pay-search-hits>
-      {hits.map((hit) => (
-        <SearchHit key={hit.placeId || hit.mesitaId} hit={hit} onPick={onPick} />
-      ))}
+    <div className={CARDS} data-pay-search-hits>
+      {hits.map((hit) => {
+        const known = hit.mesitaId ? places.find((p) => p.place_id === hit.mesitaId) : undefined;
+        return known ? (
+          <PlaceCard key={known.place_id} p={known} onPick={onPick} onPay={onPay} />
+        ) : (
+          <SearchHit key={hit.placeId || hit.mesitaId} hit={hit} onPick={onPick} onPay={onPay} />
+        );
+      })}
     </div>
   );
 }
@@ -374,98 +298,127 @@ function hitPhoto(hit: PlacePrediction): string | null {
   return null;
 }
 
-function SearchHit({ hit, onPick }: { hit: PlacePrediction; onPick: (placeId: string) => void }) {
-  const onMesita = Boolean(hit.mesitaId);
-  const row = (
-    <>
-      <PlacePhoto place={{ photo: hitPhoto(hit), name: hit.mainText }} className="h-12 w-12" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-base font-semibold">{hit.mainText}</span>
-        {hit.secondaryText ? <span className="text-muted-foreground block truncate text-sm">{hit.secondaryText}</span> : null}
-      </span>
-      {onMesita ? null : (
-        <span className="type-label bg-muted text-muted-foreground shrink-0 rounded-xl px-2 py-1.5 text-center leading-tight font-semibold" data-pay-not-on-mesita>
-          Not on
-          <br />
-          Mesita
+function SearchHit({
+  hit,
+  onPick,
+  onPay,
+}: {
+  hit: PlacePrediction;
+  onPick: (placeId: string, pick: string | null) => void;
+  onPay: (placeId: string) => void;
+}) {
+  const id = hit.mesitaId;
+  return (
+    <article className={CARD} data-pay-search-hit>
+      <div className="flex items-center gap-2.5">
+        <PlacePhoto place={{ photo: hitPhoto(hit), name: hit.mainText }} className="h-11 w-11" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-base font-semibold">{hit.mainText}</span>
+          {hit.secondaryText ? <span className="text-muted-foreground block truncate text-sm">{hit.secondaryText}</span> : null}
         </span>
-      )}
-    </>
-  );
-  if (onMesita && hit.mesitaId) {
-    return (
-      <button type="button" onClick={() => onPick(hit.mesitaId!)} className="hover:bg-muted/60 flex w-full items-center gap-3 px-2.5 py-2.5 text-left" data-pay-search-hit>
-        {row}
-      </button>
-    );
-  }
-  return (
-    <div className="flex w-full items-center gap-3 px-2.5 py-2.5" data-pay-search-hit>
-      {row}
-    </div>
-  );
-}
-
-/** THE OFFER, ONCE (MESITA-5194): Small · Medium · Big in one row, each its
- *  name and its bonus. Tap picks it (green, ringed); tap again lets go. */
-function OfferTiles({ bonuses, pick, onPick }: { bonuses: number[]; pick: VoucherKey | null; onPick: (k: VoucherKey | null) => void }) {
-  return (
-    <div className="grid grid-cols-3 gap-2" role="group" aria-label="Pick an amount" data-pay-offer-tiles>
-      {TILES.map((k, i) => {
-        const on = pick === k;
-        const pct = bonuses[i] ?? 0;
-        return (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onPick(on ? null : k)}
-            className={cn(
-              "flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1.5 py-2 text-center transition",
-              on ? "border-foreground bg-[#00D66F] text-neutral-950" : "border-transparent bg-[#00D66F]/15 text-foreground",
-            )}
-            data-pay-offer-tile={k}
-          >
-            <span className="text-sm font-semibold">{TILE_NAMES[i]}</span>
-            <span className="text-base font-semibold whitespace-nowrap tabular-nums max-[374px]:text-sm">{pct > 0 ? `+${pct}% Bonus` : "No bonus"}</span>
+        {id ? null : (
+          <span className="type-label bg-muted text-muted-foreground shrink-0 rounded-xl px-2 py-1.5 text-center leading-tight font-semibold" data-pay-not-on-mesita>
+            Not on
+            <br />
+            Mesita
+          </span>
+        )}
+      </div>
+      {id ? (
+        <div className="grid grid-cols-4 gap-1.5">
+          <button type="button" onClick={() => onPick(id, null)} className={cn(BOX, PREPAY_BOX, "col-span-3 text-base font-semibold")} data-pay-box="offers">
+            See Offers
           </button>
-        );
-      })}
-    </div>
+          <PayBox name={hit.mainText} onPay={() => onPay(id)} />
+        </div>
+      ) : null}
+    </article>
   );
 }
 
-/** A place, one row, the one button: photo, name, distance, ›. A place that
- *  sells nothing says so instead of a distance. */
-function PrepayRow({ p, onPick }: { p: PayPlace; onPick: (placeId: string) => void }) {
-  const name = p.name ?? "A Mesita place";
-  const sells = sellsOneVoucher(p);
-  const meta = sells ? distanceWords(p.distance_m) : "No offers";
+/** The list's column of boxes: 8px off the sides and between. */
+const CARDS = "flex flex-col gap-2 px-2 py-2";
+const CARD = "border-border flex flex-col gap-2.5 rounded-2xl border p-3";
+/** One of the four boxes: 56px tall, a full touch target. */
+const BOX = "flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-center leading-tight transition active:opacity-80";
+const PREPAY_BOX = "bg-[#00D66F]/15 text-foreground hover:bg-[#00D66F]/25";
+
+/** Pay, the blue box: the QR for this place. */
+function PayBox({ name, onPay }: { name: string; onPay: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={() => onPick(p.place_id)}
-      aria-label={meta ? `${name}, ${meta}` : name}
-      className={cn("hover:bg-muted/60 flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left transition-colors", !sells && "opacity-60")}
-      data-pay-pick-place
-    >
-      <PlacePhoto place={p} className="h-11 w-11" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-base font-semibold">{name}</span>
-        {meta ? <span className="text-muted-foreground block truncate text-sm">{meta}</span> : null}
-      </span>
-      <ChevronRight className="text-muted-foreground h-5 w-5 shrink-0" strokeWidth={2.25} aria-hidden />
+    <button type="button" onClick={onPay} aria-label={`Pay bill at ${name}`} className={cn(BOX, PAY_FILL.pay)} data-pay-box="pay">
+      <QrCode className="h-5 w-5" strokeWidth={2.25} aria-hidden />
+      <span className="text-xs font-semibold">Pay</span>
     </button>
+  );
+}
+
+/** A PLACE, ONE BOX (MESITA-5197, design BC1): photo, name and the guest's
+ *  credits; then Small · Medium · Big and Pay. The box itself is not a
+ *  button: each of the four is. */
+function PlaceCard({
+  p,
+  onPick,
+  onPay,
+}: {
+  p: PayPlace;
+  onPick: (placeId: string, pick: string | null) => void;
+  onPay: (placeId: string) => void;
+}) {
+  const name = p.name ?? "A Mesita place";
+  const credits = hasCredits(p) ? wholeMoney(p.available_cents, p.currency) : null;
+  const bonuses = placeBonuses(p);
+  const sellsAny = bonuses.some((b) => b !== null);
+  return (
+    <article className={CARD} aria-label={name} data-pay-pick-place>
+      <div className="flex items-center gap-2.5">
+        <PlacePhoto place={p} className="h-11 w-11" />
+        <h3 className="min-w-0 flex-1 truncate text-base font-semibold">{name}</h3>
+        {credits ? (
+          <span className="shrink-0 text-right leading-tight" data-pay-credits-here>
+            <span className="block text-base font-bold tabular-nums">{credits}</span>
+            <span className="text-muted-foreground block text-xs">credits</span>
+          </span>
+        ) : null}
+      </div>
+      <div className="grid grid-cols-4 gap-1.5">
+        {sellsAny ? null : <span className="sr-only">No offers</span>}
+        {TILES.map((k, i) => {
+          const pct = bonuses[i];
+          return pct === null ? (
+            <span key={k} className={cn(BOX, "bg-muted text-muted-foreground")} aria-hidden data-pay-box="none">
+              –
+            </span>
+          ) : (
+            <button
+              key={k}
+              type="button"
+              onClick={() => onPick(p.place_id, k)}
+              aria-label={`Prepay ${TILE_NAMES[i]} at ${name}, +${pct}% bonus`}
+              className={cn(BOX, PREPAY_BOX)}
+              data-pay-box={k}
+            >
+              <span className="text-xs">{TILE_NAMES[i]}</span>
+              <span className="text-base font-bold tabular-nums max-[374px]:text-sm">+{pct}%</span>
+            </button>
+          );
+        })}
+        <PayBox name={name} onPay={() => onPay(p.place_id)} />
+      </div>
+    </article>
   );
 }
 
 function RowsSkeleton() {
   return (
-    <div className="border-border divide-border divide-y border-b" aria-busy>
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="flex h-16 items-center gap-3 px-4">
-          <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
-          <Skeleton className="h-4 w-40" />
+    <div className={CARDS} aria-busy>
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className={CARD}>
+          <div className="flex items-center gap-2.5">
+            <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
+            <Skeleton className="h-4 w-40" />
+          </div>
+          <Skeleton className="h-14 w-full rounded-xl" />
         </div>
       ))}
     </div>

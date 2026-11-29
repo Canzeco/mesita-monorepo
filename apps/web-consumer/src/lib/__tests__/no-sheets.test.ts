@@ -95,7 +95,6 @@ const DIALOG_ALLOWLIST = [
   "components/consumer/me/PrivacyLevels.tsx",
   // Prepay and Pay filters (MESITA-4971, decision: Pato asked for a modal
   // over the place list, not a route): location and what to show.
-  "components/consumer/pay/PayPick.tsx",
 ];
 
 export type OverlayImport = { name: string; line: number; reexport: boolean };
