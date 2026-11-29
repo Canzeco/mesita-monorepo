@@ -10,7 +10,7 @@ import { colors, pressedStyle, radius, space, text, tracking, weight } from "@/t
 // THE WEB'S PAGE HEADER, DRAWN (Pato, 2026-11-28, MESITA-5102: "Use Mesita
 // own components for both bottom menu and headers"). Copied from
 // apps/web-consumer/src/components/consumer/nav/Screen.tsx (ScreenHeader):
-// white, a hairline under it, a 44pt bordered square with ChevronLeft, the
+// white, a hairline under it, a 40pt bordered square with ChevronLeft, the
 // title centred in text-xl semibold tight, the right slot in the same square.
 // Every stack draws it through `headerOptions.header`, so a screen only
 // names its title; no screen imports this file to get a header.
@@ -95,8 +95,15 @@ export const headerOptions = {
   header: (props: NativeStackHeaderProps) => <StackHeader {...props} />,
 } as const;
 
+/** ONE HEADER HEIGHT (Pato, 2026-11-29, MESITA-5210: "standardize headers
+ *  at 56px"), the web's header-size.ts: every top band is 56pt under the
+ *  status bar, 8 over and under a 40pt control. Home, Reservations, Pay and
+ *  this stack header all wear it; pushed pages were 60 with 44pt squares. */
+export const HEADER_HEIGHT = 56;
+export const HEADER_CONTROL = 40;
+
 const styles = StyleSheet.create({
-  // grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 bg-card
+  // grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 h-14 bg-card: 8 + 40 + 8
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -106,9 +113,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   rule: { borderBottomWidth: 1, borderBottomColor: colors.border },
-  side: { flex: 1, minWidth: 44, flexDirection: "row" },
-  end: { justifyContent: "flex-end", minHeight: 44 },
-  spacer: { width: 44, height: 44 },
+  side: { flex: 1, minWidth: HEADER_CONTROL, flexDirection: "row" },
+  end: { justifyContent: "flex-end", minHeight: HEADER_CONTROL },
+  spacer: { width: HEADER_CONTROL, height: HEADER_CONTROL },
   off: { opacity: 0.5 },
   // text-xl font-semibold tracking-tight, centred, one line
   title: {
@@ -118,10 +125,10 @@ const styles = StyleSheet.create({
     textAlign: "center",
     flexShrink: 1,
   },
-  // h-11 w-11 rounded-xl border bg-card
+  // h-10 w-10 rounded-xl border bg-card
   square: {
-    width: 44,
-    height: 44,
+    width: HEADER_CONTROL,
+    height: HEADER_CONTROL,
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,

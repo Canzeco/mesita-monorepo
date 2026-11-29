@@ -5,6 +5,7 @@ import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { colors, pressedStyle, radius } from "@/theme";
+import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 
 type Props = {
   /** The chosen place's name; null while the device's storage answers (the web's loading frame). */
@@ -48,9 +49,9 @@ export function HomeHeader({ location, missing = false, onPress }: Props) {
 
 const styles = StyleSheet.create({
   band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },
-  row: { height: 56, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 8 },
+  row: { height: HEADER_HEIGHT, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 8 },
   location: {
-    height: 40,
+    height: HEADER_CONTROL,
     maxWidth: "65%",
     flexDirection: "row",
     alignItems: "center",

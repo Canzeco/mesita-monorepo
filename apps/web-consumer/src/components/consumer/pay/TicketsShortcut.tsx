@@ -42,7 +42,7 @@ export function TicketsShortcut({
     return (
       <PushLink
         href={CONSUMER_ROUTES.mePages.tickets}
-        className="bg-muted text-foreground hover:bg-foreground/15 flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1 text-base font-semibold"
+        className="bg-muted text-foreground hover:bg-foreground/15 flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1 text-base font-semibold"
         data-tickets-shortcut
       >
         {/* THE WORD, ANOTHER GLYPH, NO › (Pato, 2026-11-21, MESITA-4598: "in
