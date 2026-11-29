@@ -9,7 +9,6 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useMyProfile, useSession, type Profile } from "@/features/auth";
 import { listNotices } from "@/features/notifications";
-import { listReservations } from "@/features/reservations";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
@@ -22,7 +21,6 @@ export type MeState =
 export type MeNav = {
   onProfile: () => void;
   onClass: () => void;
-  onReservations: () => void;
   onNotifications: () => void;
   onTickets: () => void;
   onCard: () => void;
@@ -34,7 +32,6 @@ export type MeNav = {
 
 const TILES: { key: keyof MeNav; label: string; icon: IconName }[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
-  { key: "onReservations", label: "Bookings", icon: "calendar" },
   { key: "onNotifications", label: "Notifications", icon: "bell" },
   { key: "onTickets", label: "Tickets", icon: "ticket" },
   { key: "onCard", label: "Card", icon: "card" },
@@ -50,11 +47,6 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
   const notices = useQuery({ queryKey: ["notices"], queryFn: ({ signal }) => listNotices(signal), enabled: member });
-  const reservations = useQuery({
-    queryKey: ["reservations"],
-    queryFn: ({ signal }) => listReservations(signal),
-    enabled: member,
-  });
 
   const state = (): MeState => {
     if (!member) return { kind: "anonymous" };
@@ -63,10 +55,8 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
     return profile.isError ? { kind: "error", ...copy } : { kind: "loading" };
   };
 
-  const upcoming = (reservations.data ?? []).filter((row) => row.state !== "cancelled" && row.state !== "completed").length;
   const badges: Partial<Record<keyof MeNav, number>> = {
     onNotifications: notices.data?.length ?? 0,
-    onReservations: upcoming,
   };
 
   return <MeView state={state()} signIn={signIn} nav={nav} badges={badges} onRetry={() => void profile.refetch()} />;

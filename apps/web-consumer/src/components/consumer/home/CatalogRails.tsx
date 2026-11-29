@@ -178,7 +178,9 @@ const CAT_EMOJI =
 // between them (MESITA-4427) are gone. The shape is the separation.
 // ONLY MENU IS SQUARE (Pato, MESITA-4570: "make all circles except for the
 // menu"): Saved, Nearby and Popular are circles like the families again.
-const CAT_SQUARE = "rounded-xl";
+// A CIRCLE TOO (Pato, 2026-11-29, MESITA-5220: "make menu rounded not
+// squared"): the Menu tile is round like the families.
+const CAT_SQUARE = "rounded-full";
 const CAT_EMOJI_OFF = "bg-card border-border border";
 // A FAINT TINT TELLS THEM APART (Pato, 2026-11-18, MESITA-4421: "special
 // families slightly purple background, normal families slightly blue, but

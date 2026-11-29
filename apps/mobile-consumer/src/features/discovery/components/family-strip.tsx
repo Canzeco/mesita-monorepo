@@ -107,7 +107,8 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.xl,
+    // A circle like the families (MESITA-5220: "make menu rounded not squared").
+    borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.paper,
