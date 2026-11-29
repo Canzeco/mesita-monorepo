@@ -172,7 +172,8 @@ export function HomeView(props: ViewProps) {
     <View style={styles.page}>
       <HomeHeader location={props.location} onPress={props.onChooseLocation} />
       {point ? (
-        <FamilyStrip chips={props.chips} chosen={props.chip} onSelect={props.onChip} onMenu={props.onMenu} menuOpen={props.menuOpen} />
+        // Saved is not in the row (MESITA-5161): the Categories window and Me hold it.
+        <FamilyStrip chips={props.chips.filter((c) => c.key !== "saved")} chosen={props.chip} onSelect={props.onChip} onMenu={props.onMenu} menuOpen={props.menuOpen} />
       ) : (
         <StripSkeleton />
       )}

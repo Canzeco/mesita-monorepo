@@ -736,8 +736,10 @@ export function CatalogRails() {
         aria-label="Families"
         className="scrollbar-hide relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto overscroll-x-contain px-1"
       >
-        {/* Social leads, right of Menu, before Saved (Pato, MESITA-4803). */}
-        {chips.map((c) => pill(c, false))}
+        {/* Social leads, right of Menu (Pato, MESITA-4803). SAVED IS NOT IN
+            THE ROW (Pato, 2026-11-29, MESITA-5161: "not direct access in
+            home"): it lives in the Menu window and on Me. */}
+        {chips.filter((c) => c.key !== SAVED_CHIP).map((c) => pill(c, false))}
       </nav>
     </div>
   );
