@@ -7,7 +7,7 @@ import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { prepaySplitWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
+import { prepayRowWords, prepaySplitWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
 import type { PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, leading, pressedStyle, radius, space, text, toneFill, tracking, weight } from "@/theme";
@@ -47,11 +47,6 @@ const UNREAD = "…";
 /** The badge, "+15%": the server's catalog line only. */
 function bonusTag(line: VoucherCatalogLine): string {
   return line.price_cents > 0 ? `+${Math.round((line.bonus_cents * 100) / line.price_cents)}%` : UNREAD;
-}
-
-/** "$100" for "$100.00MX": the rows' whole amounts drop the cents and the MX. */
-function whole(v: string): string {
-  return v.replace(/MX$/, "").replace(/\.00$/, "");
 }
 
 const LIMIT: Record<VoucherKey, string> = {
@@ -136,14 +131,16 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       {moneyBox && balanceLine(moneyBox) ? <Text role="strong">{balanceLine(moneyBox)}</Text> : null}
       {sell.length === 0 ? <Text role="body">This place has no offers right now.</Text> : (
         // ONE PLAIN LIST (Pato, 2026-11-29, MESITA-5177): every voucher in one
-        // card, in the server's order; no Special · Classic sections. A row is
-        // the "+N%" badge, the name, "Pay $X · Get $Y", and one rule for
-        // Welcome and Big. The timing is said once, in the note below.
+        // card, in the server's order. THE ROW EXPLAINS ITSELF (MESITA-5206,
+        // the web's PrepaySection): "+N%" over "Bonus" in the box; "Pay $X ·
+        // Get $Y"; "$X to use now"; "+$Z bonus in 3 hours"; the name and its
+        // rule small and grey.
         <View style={styles.card} testID="offers-list">
           {sell.map((key, i) => {
             const line = moneyBox?.catalog[key];
             const currency = moneyBox?.currency ?? "mxn";
             const fill = toneFill(VOUCHER_TONE[key]);
+            const words = line ? prepayRowWords(line, currency) : null;
             return (
               <Pressable
                 key={key}
@@ -155,11 +152,13 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
               >
                 <View style={[styles.badge, { backgroundColor: fill.bg }]}>
                   <Text style={[styles.badgeWords, { color: fill.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
+                  <Text style={[styles.badgeBonus, { color: fill.ink }]}>Bonus</Text>
                 </View>
                 <View style={styles.copy}>
-                  <Text numberOfLines={1} style={styles.name}>{SHORT[key]}</Text>
-                  <Text role="label">{line ? `Pay ${whole(moneyLabel(line.price_cents, currency))} · Get ${whole(moneyLabel(line.credit_cents, currency))}` : UNREAD}</Text>
-                  {RULE[key] ? <Text role="small" tone="muted">{RULE[key]}</Text> : null}
+                  <Text style={styles.deal}>{words ? `${words.pay} · ${words.get}` : UNREAD}</Text>
+                  {words ? <Text role="small">{words.now}</Text> : null}
+                  {words?.later ? <Text role="small">{words.later}</Text> : null}
+                  <Text role="small" tone="muted">{RULE[key] ? `${SHORT[key]} · ${RULE[key]}` : SHORT[key]}</Text>
                 </View>
               </Pressable>
             );
@@ -182,5 +181,6 @@ const styles = StyleSheet.create({
   badge: { width: 64, height: 64, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
   badgeWords: { ...text.xl, lineHeight: text.xl.fontSize, fontWeight: weight.bold, letterSpacing: text.xl.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
   copy: { flex: 1, minWidth: 0 },
-  name: { ...text.lg, lineHeight: text.lg.fontSize * leading.tight, fontWeight: weight.semibold, color: colors.ink },
+  badgeBonus: { ...text.xs, lineHeight: text.xs.fontSize, marginTop: 2, fontWeight: weight.semibold },
+  deal: { ...text.base, lineHeight: text.base.fontSize * leading.tight, fontWeight: weight.semibold, color: colors.ink, fontVariant: ["tabular-nums"] },
 });

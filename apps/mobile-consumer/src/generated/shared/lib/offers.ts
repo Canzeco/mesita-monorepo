@@ -323,6 +323,23 @@ export function prepaySplitWords(
   return `${now} · +${moneyLabel(line.bonus_cents, currency)} bonus ${bonusWaitWords(bonusAfterSec(line))}`;
 }
 
+/** A Prepay row in words (Pato, 2026-11-29, MESITA-5206: "make the voucher
+ *  pages more explanatory ... mention the bonus"): the deal, what is usable
+ *  at once, and the bonus with its wait. Whole amounts, no cents, no MX.
+ *  `later` is null with no bonus. Web and phone read the same words. */
+export function prepayRowWords(
+  line: Pick<VoucherCatalogLine, "price_cents" | "bonus_cents" | "credit_cents" | "bonus_after_sec">,
+  currency: string,
+): { pay: string; get: string; now: string; later: string | null } {
+  const whole = (cents: number) => moneyLabel(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
+  return {
+    pay: `Pay ${whole(line.price_cents)}`,
+    get: `Get ${whole(line.credit_cents)}`,
+    now: `${whole(line.price_cents)} to use now`,
+    later: line.bonus_cents > 0 ? `+${whole(line.bonus_cents)} bonus ${bonusWaitWords(bonusAfterSec(line))}` : null,
+  };
+}
+
 /** "18:40" in the place's timezone (the device's when unknown). */
 export function placeClock(iso: string, timeZone?: string | null): string {
   const d = new Date(iso);
