@@ -41,12 +41,13 @@ import {
   CalendarDays,
   Gift,
   HandCoins,
+  History,
   Ticket,
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
-import { HEADER_BUTTON_CLASS } from "@/components/consumer/nav/Screen";
+import { BrandHeader } from "@/components/consumer/ModeTabs";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { NotificationsList } from "@/components/consumer/NotificationsClient";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -290,9 +291,10 @@ type ReservationHalf = "upcoming" | "past";
 const RESERVATION_TABS: ReadonlyArray<{
   kind: ReservationHalf;
   label: string;
+  icon: LucideIcon;
 }> = [
-  { kind: "upcoming", label: "Upcoming" },
-  { kind: "past", label: "Past" },
+  { kind: "upcoming", label: "Upcoming", icon: CalendarCheck },
+  { kind: "past", label: "Past", icon: History },
 ];
 
 /** Each half's empty words: an empty Past is a fact, not an invitation to
@@ -330,44 +332,13 @@ export function ReservationsPage() {
         ? `${CONSUMER_ROUTES.mePages.reservations}/past`
         : CONSUMER_ROUTES.mePages.reservations,
     );
-  // HOME'S STRIP (MESITA-3889, Pato: "the upcoming and past must have the
-  // same format as the places and social menu from catalog, blue underline
-  // btw"): two equal tabs edge to edge under the header, white with a
-  // hairline, the chosen one bold over a full-width BLUE bar (the family
-  // column's blue-600; Home's own bar stays ink, MESITA-3687). No intro card
-  // ("don't mention that stupid description").
   return (
     // FLUSH (Pato, 2026-11-21, MESITA-4608: "i don't want a reservations
     // tickets inside a box. just a line dividing"): no page margin, no box.
-    <MeScreen
-      // Named as its bar tab (MESITA-5055).
-      title="Bookings"
-      flush
-      bare
-      // A BAR TAB'S ROOT (MESITA-5055): no Back, as Pay and Me have none.
-      noBack
-      // A CALENDAR SHORTCUT, TOP RIGHT (MESITA-4330, Pato: "top right, add
-      // shortcut to go to calendar"): Back's white square with one plain
-      // ink calendar icon, opening Me › Integrations › Calendar. Never the
-      // three colour calendar marks (MESITA-4042, Pato: "remove the ugly
-      // ass icons of those calendars at the top right").
-      action={
-        <PushLink
-          href={CONSUMER_ROUTES.mePages.integrationsCalendar}
-          aria-label="Calendar"
-          className={HEADER_BUTTON_CLASS}
-        >
-          <CalendarDays className="h-5 w-5" strokeWidth={2} aria-hidden />
-        </PushLink>
-      }
-    >
+    // A BAR TAB'S ROOT (MESITA-5055): no Back, as Pay and Me have none.
+    <MeScreen title="Bookings" flush noBack header={<BookingsHeader />}>
       <div className={cn("flex min-h-0 flex-1 flex-col", FLUSH_ROWS)}>
-        <TopMenu
-          label="Upcoming or past reservations"
-          tabs={RESERVATION_TABS}
-          on={half}
-          onPick={pick}
-        />
+        <BookingsBar on={half} onPick={pick} />
         <TicketList
           type="reservations"
           rows={halves ? halves[half] : null}
@@ -380,6 +351,74 @@ export function ReservationsPage() {
         />
       </div>
     </MeScreen>
+  );
+}
+
+/** HOME'S BAND (Pato, 2026-11-29, MESITA-5195: "mesita logo at the left.
+ *  reservations word at the right in the header"): Home's white band with
+ *  the wordmark, the page's word where Home's location box sits. It was
+ *  the centred "Bookings" title with a calendar square at its right. */
+function BookingsHeader() {
+  return (
+    <BrandHeader>
+      <h1 className="ml-auto pr-2 text-xl font-semibold tracking-tight">
+        Reservations
+      </h1>
+    </BrandHeader>
+  );
+}
+
+/** HOME'S SMALL BAR (Pato, 2026-11-29, MESITA-5195: "bookings sections
+ *  buttons are tooo big · make buttons smaller as in home · Upcoming, Past,
+ *  Calendar"): Home's Nearby · Popular · Social segments, 36px rounded
+ *  boxes, white with the hairline ring, the chosen one ink, an icon before
+ *  each word. Calendar is the shortcut that sat top right (MESITA-4330),
+ *  opening Me › Integrations › Calendar. It was MESITA-3889's 44px grey
+ *  track with two tabs. `on` null: the loading frame, nothing chosen. */
+function BookingsBar({
+  on,
+  onPick,
+}: {
+  on: ReservationHalf | null;
+  onPick?: (k: ReservationHalf) => void;
+}) {
+  const segment = (chosen: boolean) =>
+    cn(
+      "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-semibold transition active:scale-[0.98]",
+      chosen
+        ? "bg-foreground text-card border-transparent"
+        : "bg-card border-border text-muted-foreground",
+    );
+  return (
+    <nav
+      aria-label="Upcoming or past reservations"
+      className="bg-card border-border flex shrink-0 gap-2 border-b px-2 py-2"
+      data-top-menu
+    >
+      {RESERVATION_TABS.map((t) => {
+        const chosen = on === t.kind;
+        return (
+          <button
+            key={t.kind}
+            type="button"
+            aria-current={chosen ? "page" : undefined}
+            onClick={onPick ? () => onPick(t.kind) : undefined}
+            disabled={!onPick}
+            className={segment(chosen)}
+          >
+            <t.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
+            <span className="truncate">{t.label}</span>
+          </button>
+        );
+      })}
+      <PushLink
+        href={CONSUMER_ROUTES.mePages.integrationsCalendar}
+        className={segment(false)}
+      >
+        <CalendarDays className="h-[18px] w-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
+        <span className="truncate">Calendar</span>
+      </PushLink>
+    </nav>
   );
 }
 
@@ -861,12 +900,18 @@ export function MeListSkeleton({
   return (
     // Tickets (MESITA-4595) and Reservations (MESITA-4608) draw edge to
     // edge, their frames too: rows full width, a hairline between them.
-    <MeScreen title={title} flush={!!tabs} bare={!!tabs}>
+    <MeScreen
+      title={title}
+      flush={!!tabs}
+      bare={!!tabs}
+      header={tabs === "reservations" ? <BookingsHeader /> : undefined}
+      noBack={tabs === "reservations"}
+    >
       <div className={cn("flex flex-col", tabs ? FLUSH_ROWS : "gap-4")}>
         {tabs === "tickets" ? (
           <TopMenu label="Kinds of ticket" tabs={TICKET_TABS} on={null} />
         ) : tabs ? (
-          <TopMenu label={title} tabs={RESERVATION_TABS} on={null} />
+          <BookingsBar on={null} />
         ) : null}
         <ActivityRowsSkeleton />
         <p role="status" className="sr-only">

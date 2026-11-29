@@ -42,19 +42,6 @@ export function halvesOf(rows: Reservation[], nowMs: number): Record<Reservation
   return { upcoming, past };
 }
 
-export function ReservationTabs({ half, onPick }: { half: ReservationHalf; onPick: (half: ReservationHalf) => void }) {
-  return (
-    <View style={styles.tabs} accessibilityRole="tablist">
-      {(["upcoming", "past"] as const).map((name) => (
-        <Pressable key={name} accessibilityRole="tab" accessibilityState={{ selected: half === name }} onPress={() => onPick(name)} style={styles.tab}>
-          <Text role="label" tone={half === name ? "ink" : "muted"}>{name === "upcoming" ? "Upcoming" : "Past"}</Text>
-          {half === name ? <View style={styles.line} /> : null}
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 export function ReservationRows({ rows, empty, action, onOpen }: { rows: Reservation[]; empty: string; action?: { label: string; onPress: () => void }; onOpen: (id: string) => void }) {
   const nowMs = useNow();
   if (rows.length === 0) {
@@ -96,9 +83,6 @@ export function useNow(): number {
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: "row", backgroundColor: colors.paper },
-  tab: { flex: 1, alignItems: "center", paddingVertical: space.md, gap: space.xs },
-  line: { height: 2, alignSelf: "stretch", backgroundColor: colors.ad },
   page: { padding: space.lg, gap: space.md },
   row: { flexDirection: "row", gap: space.md, paddingVertical: space.sm, alignItems: "center" },
   photo: { width: 48, height: 48, borderRadius: radius.xl, backgroundColor: colors.fill },
