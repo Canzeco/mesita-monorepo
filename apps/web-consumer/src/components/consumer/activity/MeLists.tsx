@@ -39,6 +39,7 @@ import {
   BadgeDollarSign,
   CalendarCheck,
   CalendarDays,
+  Clock,
   Gift,
   HandCoins,
   History,
@@ -293,7 +294,7 @@ const RESERVATION_TABS: ReadonlyArray<{
   label: string;
   icon: LucideIcon;
 }> = [
-  { kind: "upcoming", label: "Upcoming", icon: CalendarCheck },
+  { kind: "upcoming", label: "Upcoming", icon: Clock },
   { kind: "past", label: "Past", icon: History },
 ];
 
@@ -374,7 +375,9 @@ function BookingsHeader() {
  *  boxes, white with the hairline ring, the chosen one ink, an icon before
  *  each word. Calendar is the shortcut that sat top right (MESITA-4330),
  *  opening Me › Integrations › Calendar. It was MESITA-3889's 44px grey
- *  track with two tabs. `on` null: the loading frame, nothing chosen. */
+ *  track with two tabs. Calendar first, Upcoming a clock (Pato, MESITA-5196:
+ *  "calendar, upcoming, past … don't use same icon for upcoming and for
+ *  calendar"). `on` null: the loading frame, nothing chosen. */
 function BookingsBar({
   on,
   onPick,
@@ -395,6 +398,13 @@ function BookingsBar({
       className="bg-card border-border flex shrink-0 gap-2 border-b px-2 py-2"
       data-top-menu
     >
+      <PushLink
+        href={CONSUMER_ROUTES.mePages.integrationsCalendar}
+        className={segment(false)}
+      >
+        <CalendarDays className="h-[18px] w-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
+        <span className="truncate">Calendar</span>
+      </PushLink>
       {RESERVATION_TABS.map((t) => {
         const chosen = on === t.kind;
         return (
@@ -411,13 +421,6 @@ function BookingsBar({
           </button>
         );
       })}
-      <PushLink
-        href={CONSUMER_ROUTES.mePages.integrationsCalendar}
-        className={segment(false)}
-      >
-        <CalendarDays className="h-[18px] w-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
-        <span className="truncate">Calendar</span>
-      </PushLink>
     </nav>
   );
 }
