@@ -934,6 +934,7 @@ export function CatalogRails() {
             ad={ranked ? ranked.adIds.includes(place.id) : false}
             rank={ranked ? { pre: ranked.preShuffle[place.id] ?? null, shown: i + 1 } : null}
             showScores={showScores}
+            likesBar={ranked !== null}
             saved={cards.isSaved(place)}
             table={tables.get(place.id) ?? null}
             onToggle={() => cards.toggle(place, i + 1)}
