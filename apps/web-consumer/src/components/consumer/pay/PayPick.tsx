@@ -441,7 +441,11 @@ function PlaceCard({
               summary under MESITA-5225. */}
           <div className="flex gap-1.5">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              {placeBox}
+              {/* In a row, as on the phone: the place box's flex-1 is its
+                  width there; in the column it was a 0 height basis, so it
+                  shrank to the photo (MESITA-5237: "same height place and
+                  credits"). */}
+              <div className="flex">{placeBox}</div>
               <div className="flex gap-1.5">
                 {sellsAny ? (
                   <button
