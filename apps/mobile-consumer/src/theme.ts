@@ -51,6 +51,9 @@ export const colors = {
    *  dark blue"): the Pay Bill tile and the Welcome voucher. #2563EB before. */
   sky: "#38bdf8",
   onSky: "#0a0a0a",
+  /** Welcome's box on the Offers page only (MESITA-5291). */
+  turquoise: "#2dd4bf",
+  onTurquoise: "#0a0a0a",
   payBill: "#38bdf8",
   onPayBill: "#0a0a0a",
   /** Home's photo: the black box Prepay and Pay sit in (MESITA-5125), and
@@ -161,6 +164,7 @@ export const colors = {
 const TONE_FILL: Record<string, { bg: string; ink: string }> = {
   "bg-[#00D66F] text-neutral-950": { bg: colors.prepay, ink: colors.onPrepay },
   "bg-[#38BDF8] text-neutral-950": { bg: colors.sky, ink: colors.onSky },
+  "bg-[#2DD4BF] text-neutral-950": { bg: colors.turquoise, ink: colors.onTurquoise },
 };
 export function toneFill(tone: string): { bg: string; ink: string } {
   return TONE_FILL[tone] ?? { bg: colors.prepay, ink: colors.onPrepay };

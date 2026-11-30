@@ -7,7 +7,7 @@ import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { prepayRowWords, prepaySplitWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
+import { OFFERS_PAGE_TONE, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
 import type { PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, leading, pressedStyle, radius, space, text, toneFill, tracking, weight } from "@/theme";
@@ -31,13 +31,13 @@ const SHORT: Record<VoucherKey, string> = {
   voucher_5000: "Big",
 };
 
-/** The row's grey rule, on every row (the web's Product.brief, MESITA-5254:
- *  "Only one. Unlimited. Unlimited. Unlimited."); Welcome and Big only before. */
+/** The row's grey stock line, on every row (the web's Product.brief,
+ *  MESITA-5291: "Unlimited items or stock for it to be clearer"). */
 const RULE: Partial<Record<VoucherKey, string>> = {
-  voucher_welcome: "Only one",
-  voucher_200: "Unlimited",
-  voucher_1000: "Unlimited",
-  voucher_5000: "Unlimited",
+  voucher_welcome: "Only one per guest",
+  voucher_200: "Unlimited stock",
+  voucher_1000: "Unlimited stock",
+  voucher_5000: "Unlimited stock",
 };
 
 /** How it works, said once: the web's four steps and its closing line (MESITA-5254). */
@@ -143,7 +143,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           {sell.map((key) => {
             const line = moneyBox?.catalog[key];
             const currency = moneyBox?.currency ?? "mxn";
-            const fill = toneFill(VOUCHER_TONE[key]);
+            const fill = toneFill(OFFERS_PAGE_TONE[key]);
             const words = line ? prepayRowWords(line, currency) : null;
             return (
               <Pressable
@@ -155,14 +155,15 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                 testID={`voucher-${key}`}
               >
                 <View style={[styles.badge, { backgroundColor: fill.bg }]}>
+                  {/* The web's box (MESITA-5234, MESITA-5291): the name over the bonus, black. */}
+                  <Text style={[styles.badgeName, { color: fill.ink }]}>{SHORT[key]}</Text>
                   <Text style={[styles.badgeWords, { color: fill.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
-                  <Text style={[styles.badgeBonus, { color: fill.ink }]}>Bonus</Text>
                 </View>
                 <View style={styles.copy}>
                   <Text style={styles.deal}>{words ? `${words.pay} · ${words.get}` : UNREAD}</Text>
                   {words ? <Text role="small">{words.now}</Text> : null}
                   {words?.later ? <Text role="small">{words.later}</Text> : null}
-                  <Text role="small" tone="muted">{RULE[key] ? `${SHORT[key]} · ${RULE[key]}` : SHORT[key]}</Text>
+                  {RULE[key] ? <Text role="small" tone="muted">{RULE[key]}</Text> : null}
                 </View>
               </Pressable>
             );
@@ -185,6 +186,6 @@ const styles = StyleSheet.create({
   badge: { width: 64, height: 64, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
   badgeWords: { ...text.xl, lineHeight: text.xl.fontSize, fontWeight: weight.bold, letterSpacing: text.xl.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
   copy: { flex: 1, minWidth: 0 },
-  badgeBonus: { ...text.xs, lineHeight: text.xs.fontSize, marginTop: 2, fontWeight: weight.semibold },
+  badgeName: { ...text.sm, lineHeight: text.sm.fontSize, marginBottom: 2, fontWeight: weight.bold },
   deal: { ...text.base, lineHeight: text.base.fontSize * leading.tight, fontWeight: weight.semibold, color: colors.ink, fontVariant: ["tabular-nums"] },
 });
