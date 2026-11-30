@@ -74,11 +74,6 @@ export function orderPlaces(list: PayPlace[], located: boolean, door: PayModal =
     .map(({ p }) => p);
 }
 
-/** The place sells at least one of the four now. */
-function sells(p: PayPlace): boolean {
-  return placeBonuses(p).some((b) => b !== null);
-}
-
 /** "$34,756": whole pesos, no cents, no currency word. */
 function wholeMoney(cents: number, currency: string): string {
   return money(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
@@ -137,9 +132,10 @@ export function PlaceList({
   const lat = loc.state === "on" ? loc.at.lat : null;
   const lng = loc.state === "on" ? loc.at.lng : null;
   const places = all;
-  // TWO PAGES (Pato, 2026-11-29, MESITA-5224: "better two different pages in
-  // prepay and pay"): Buy Credits lists only the places that sell.
-  const shown = orderPlaces((places ?? []).filter((p) => door === "pay" || sells(p)), loc.state === "on", door);
+  // EVERY PLACE ON BOTH PAGES (Pato, 2026-11-30, MESITA-5243: "list all
+  // places in buy credits"); MESITA-5224 listed only the sellers. Sellers
+  // still lead on Buy Credits (orderPlaces).
+  const shown = orderPlaces(places ?? [], loc.state === "on", door);
 
   function changeQuery(next: string) {
     setQuery(next);
@@ -249,10 +245,6 @@ export function PlaceList({
       ) : places.length === 0 ? (
         <p className="text-muted-foreground px-3.5 py-4 text-sm">
           {loc.state !== "on" ? "Turn on location to see places near you" : "No Mesita place near you"}
-        </p>
-      ) : shown.length === 0 ? (
-        <p className="text-muted-foreground px-3.5 py-4 text-sm" data-pay-none-sell>
-          No place sells credits near you yet.
         </p>
       ) : (
         <div className={CARDS} data-pay-places>
@@ -423,9 +415,10 @@ function PlaceCard({
     </div>
   );
   // CREDITS ON EVERY ROW, $0 too (Pato, 2026-11-29, MESITA-5221: "credits
-  // per place"), the name box's width on Buy Credits (MESITA-5213).
+  // per place"), the name box's width on Buy Credits (MESITA-5213), at the
+  // left (Pato, 2026-11-30, MESITA-5243: "at the left, not the center").
   const creditsBox = (
-    <div className={cn(INFO_BOX, "flex-1 flex-col justify-center leading-tight")} data-pay-credits-here>
+    <div className={cn(INFO_BOX, "flex-1 flex-col items-start justify-center px-3 leading-tight")} data-pay-credits-here>
       <span className="text-base font-bold tabular-nums">{credits}</span>
       <span className="text-muted-foreground text-xs">credits</span>
     </div>
@@ -474,8 +467,8 @@ function PlaceCard({
         </div>
       )}
       {/* The offers on Buy Credits only (MESITA-5224); a place that sells
-          nothing is not on that page. */}
-      {door === "prepay" && sellsAny ? (
+          nothing shows four grey dashes (MESITA-5243). */}
+      {door === "prepay" ? (
       <div className="grid grid-cols-4 gap-1.5">
         {TILES.map((k, i) => {
           const pct = bonuses[i];
