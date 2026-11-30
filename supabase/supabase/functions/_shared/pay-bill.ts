@@ -100,7 +100,7 @@ export type EndBy = EndedBy | "left:guest" | "left:waiter";
 const BILL_COLUMNS =
   "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, attempt_id, expires_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at";
 
-type AttemptFacts = Pick<AttemptRow, "status" | "charging_at" | "end_reason" | "expires_at" | "tab_id"> & { ending_at?: string | null };
+type AttemptFacts = Pick<AttemptRow, "status" | "charging_at" | "end_reason" | "expires_at" | "tab_id"> & { ending_at?: string | null; needs_review_at?: string | null };
 
 type StateFacts = Pick<BillRow, "status" | "deadline_at"> & Partial<Pick<BillRow, "ended_by" | "left_by" | "not_mine">>;
 
@@ -147,6 +147,9 @@ const view = (b: BillRow, a: AttemptFacts | null, nowMs: number) => ({
   left_by: b.left_by ?? null,
   ended_by: b.ended_by ?? null,
   not_mine: b.not_mine ?? false,
+  // A PAYMENT STUCK IN CONFIRMING (MESITA-5274): past the review cap Mesita
+  // settles it by hand; both phones say so instead of a spinner forever.
+  checking: billState(b, a, nowMs) === "confirming" && !!a?.needs_review_at,
 });
 
 /** Quiet this long and the other phone gets a line (MESITA-5271). */
@@ -408,7 +411,14 @@ export async function endTicket(
       if (out.code === "charging") return { ok: false, code: "confirming" };
       if (out.code !== "already_final") return { ok: false, code: "try_again" };
     }
-    r = await call();
+    // THE REASON IS KEPT (MESITA-5274): the hold is already released, so the
+    // write of who ended it is tried twice; a failure left for the cron's
+    // orphan sweep, never recorded as "time ran out".
+    try {
+      r = await call();
+    } catch {
+      r = await call();
+    }
   }
   if (r.ok !== true) {
     const code = String(r.code ?? "gone");
@@ -497,6 +507,43 @@ export async function sweepSilentBills(admin: SupabaseClient, livemode: boolean,
     } catch (err) {
       failed++;
       console.error(`[pay-bill] silent sweep ${b.id}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  return { ended, failed };
+}
+
+/** Who ended a ticket whose hold was released but whose bill was never told
+ *  (MESITA-5274), from the attempt's own reason. Pure. */
+export function orphanEnder(endReason: string | null | undefined): EndBy | null {
+  if (endReason === "rejected") return "waiter";
+  if (endReason === "expired") return "timer";
+  if (endReason === "cancelled") return "guest";
+  return null;
+}
+
+/** THE ORPHAN SWEEP (MESITA-5274): an accepted ticket whose attempt is
+ *  released but which never recorded who ended it (the second write failed)
+ *  is finished from the attempt's reason, so both phones say why and the guest
+ *  is told. */
+export async function sweepOrphanBills(admin: SupabaseClient, livemode: boolean, nowMs = Date.now()): Promise<{ ended: number; failed: number }> {
+  const { data, error } = await admin.from("pay_bills").select(BILL_COLUMNS)
+    .eq("livemode", livemode).eq("status", "accepted")
+    .is("ended_by", null).is("left_by", null)
+    .lte("updated_at", new Date(nowMs - GONE_SECONDS * 1000).toISOString())
+    .order("updated_at", { ascending: true }).limit(200);
+  if (error) throw new Error(`pay_bills_orphan_sweep: ${error.message}`);
+  let ended = 0, failed = 0;
+  for (const b of (data ?? []) as BillRow[]) {
+    try {
+      const a = await readBillAttempt(admin, b);
+      if (a?.status !== "released") continue;
+      const by = orphanEnder(a.end_reason) ?? "timer";
+      const r = await endTicket(admin, null, b, by);
+      if (r.ok && r.outcome === "ended") ended++;
+      else if (!r.ok && r.code === "try_again") failed++;
+    } catch (err) {
+      failed++;
+      console.error(`[pay-bill] orphan sweep ${b.id}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
   return { ended, failed };

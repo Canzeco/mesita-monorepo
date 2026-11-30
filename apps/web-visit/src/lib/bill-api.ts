@@ -22,6 +22,8 @@ export type Bill = {
   test_mode: boolean;
   /** The waiter tapped Receive on this version. */
   waiter_ready?: boolean;
+  /** MESITA-5274: a payment past the review cap; Mesita settles it by hand. */
+  checking?: boolean;
   /** What that tap said was taken, even if the bill changed since. */
   took_cents?: number | null;
   /** MESITA-5271: the other phone is quiet on its turn; the poll ends the ticket at closes_in_s (about). */

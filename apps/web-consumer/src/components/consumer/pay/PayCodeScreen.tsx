@@ -89,6 +89,8 @@ const CODE_KEY = "mesita.pay.code";
 const CANCEL_WAIT_MS = 5000;
 const CANCEL_FAILED = "Couldn't cancel. Try again.";
 const CONFIRMING_LINE = "Payment in progress. This can take a few seconds.";
+/** A payment stuck past the review cap (MESITA-5274): never a spinner forever. */
+const CHECKING_LINE = "Mesita is checking this payment. Don't pay again: you'll see the result here.";
 
 /** One side of the handshake: a word and an icon, never colour alone. */
 function HandshakeSide({ who, ready }: { who: string; ready: boolean }) {
@@ -789,7 +791,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         <h2 className="mt-2 text-xl font-semibold" role="status">
           {bill.state === "paid" ? "Paid. Opening your receipt…" : "Confirming…"}
         </h2>
-        {bill.state === "confirming" ? <p className="text-muted-foreground mt-1 text-sm">{CONFIRMING_LINE}</p> : null}
+        {bill.state === "confirming" ? <p className="text-muted-foreground mt-1 text-sm">{bill.checking ? CHECKING_LINE : CONFIRMING_LINE}</p> : null}
       </PaySection>,
       bill.state === "paid" && bill.attempt_id ? (
         <button type="button" className={QUIET_BUTTON_CLASS} onClick={() => navigateTo(router, payBillPath(bill.attempt_id ?? ""), { replace: true })}>

@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { billState, type BillRow, endedOf, goneSeconds, guestBillView, isLive, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView } from "./pay-bill.ts";
+import { billState, type BillRow, endedOf, goneSeconds, guestBillView, isLive, orphanEnder, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView } from "./pay-bill.ts";
 
 const NOW = Date.parse("2026-11-24T12:00:00Z");
 const later = "2026-11-24T12:10:00Z";
@@ -140,4 +140,19 @@ Deno.test("the silent sweep ends the side whose turn it is, past its limit", () 
   assertEquals(silentSide({ ...sent, status: "open" as const, waiter_seen_at: at(30), updated_at: at(30) }, null, NOW), null);
   // Past its clock it is the timer's.
   assertEquals(silentSide({ ...sent, deadline_at: at(1) }, null, NOW), null);
+});
+
+// MESITA-5274.
+Deno.test("an orphaned ending takes its reason from the attempt", () => {
+  assertEquals(orphanEnder("rejected"), "waiter");
+  assertEquals(orphanEnder("expired"), "timer");
+  assertEquals(orphanEnder("cancelled"), "guest");
+  assertEquals(orphanEnder(null), null);
+});
+
+Deno.test("a payment past the review cap reads checking", () => {
+  const acc = { ...bill, status: "accepted" as const };
+  const charging = { ...att, charging_at: before };
+  assertEquals(guestBillView(acc, charging, NOW).checking, false);
+  assertEquals(guestBillView(acc, { ...charging, needs_review_at: before }, NOW).checking, true);
 });

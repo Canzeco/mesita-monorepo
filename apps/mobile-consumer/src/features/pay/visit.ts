@@ -26,6 +26,8 @@ export type GuestBill = {
   expiresAt: string;
   attemptId: string | null;
   waiterReady: boolean;
+  /** MESITA-5274: a payment past the review cap; Mesita settles it by hand. */
+  checking: boolean;
   tookCents: number | null;
   /** MESITA-5271: seconds until a quiet waiter's phone ends the ticket (about); null while it answers. */
   otherQuietS: number | null;
