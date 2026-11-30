@@ -88,6 +88,17 @@ export function placeBonuses(p: PayPlace): (number | null)[] {
   });
 }
 
+/** WHERE IT IS, ONE LINE (Pato, 2026-11-30, MESITA-5256: "add the location
+ *  too below the place name ... imagine a franchise"): "350 m · Av. Garza
+ *  Sada 2501", so two branches of one name can be told apart. The distance
+ *  alone, the address alone, or null with neither. */
+export function placeWhere(p: Pick<PayPlace, "distance_m" | "address">): string | null {
+  const m = p.distance_m;
+  const far = m === null || m === undefined ? null : m < 1000 ? `${Math.round(m)} m` : `${m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)} km`;
+  const address = p.address?.trim() || null;
+  return far && address ? `${far} · ${address}` : (far ?? address);
+}
+
 /** The place's Offers, the picked voucher chosen there when the guest can buy it. */
 export function prepayPath(placeId: string, pick: string | null): string {
   const base = placeOffersPath(placeId, "prepayment");
@@ -406,12 +417,15 @@ function BuyCredits({ name, onBuy, side = false }: { name: string; onBuy: () => 
  *  above $0 in semibold ink, $0 in plain muted type, never a box. */
 function Who({ p, name, note = null }: { p: PayPlace; name: string; note?: string | null }) {
   const cents = p.available_cents ?? 0;
+  const where = placeWhere(p);
   return (
     <div className="flex min-h-12 items-center gap-3">
       <PlacePhoto place={p} className="h-12 w-12" />
       <div className="min-w-0 flex-1">
         {/* Two lines, then the ellipsis (MESITA-5214). */}
         <h3 className="line-clamp-2 text-base leading-tight font-semibold">{name}</h3>
+        {/* Where it is, on both lists (MESITA-5256); one line, then the ellipsis. */}
+        {where ? <p className="text-muted-foreground truncate text-sm leading-tight" data-pay-where>{where}</p> : null}
         {note ? <p className="text-muted-foreground text-sm leading-tight" data-pay-no-offers>{note}</p> : null}
       </div>
       <div className="shrink-0 text-right leading-tight" data-pay-credits-here>

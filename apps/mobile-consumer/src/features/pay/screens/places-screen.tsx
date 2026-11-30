@@ -7,7 +7,7 @@ import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { colors, radius, space } from "@/theme";
 
-import { orderPlaces, placeBonuses, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
+import { orderPlaces, placeBonuses, placeWhere, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 
 /** PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197, the web's
@@ -104,11 +104,14 @@ function wholeMoney(cents: number, currency: string): string {
  *  right. $0 is plain muted type, never a box (MESITA-5249). */
 function Who({ place, name, note }: { place: PayPlace; name: string; note?: string | null }) {
   const cents = place.available_cents ?? 0;
+  const where = placeWhere(place);
   return (
     <View style={styles.who}>
       <PlacePhoto place={place} size={48} />
       <View style={styles.name}>
         <Text role="strong" numberOfLines={2}>{name}</Text>
+        {/* Where it is, on both lists (MESITA-5256, the web's). */}
+        {where ? <Text role="small" tone="muted" numberOfLines={1}>{where}</Text> : null}
         {note ? <Text role="small" tone="muted">{note}</Text> : null}
       </View>
       <View style={styles.credits}>
