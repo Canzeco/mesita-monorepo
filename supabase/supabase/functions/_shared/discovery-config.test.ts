@@ -461,7 +461,7 @@ Deno.test("recipes: the seven lanes by default; organic Premier exponent forced 
   const r = normalizeRecipes({
     popular: { halfKm: 500, distanceExp: -1, googleExp: -0.5, premierExp: 2, offersExp: 2 },
     popularPremier: { premierExp: 3, googleExp: "0.5" },
-    nearby: { halfKm: null, distanceExp: "x", batch: 99, premierExp: 2 },
+    nearby: { halfKm: null, distanceExp: "x", batch: 999, premierExp: 2 },
     catalogNearbyOrganic: { halfKm: 3 },
     pay: { offersExp: 9, premierExp: 0.24 },
   }, (key, raw) => clamps.push([key, raw]));
@@ -485,7 +485,7 @@ Deno.test("recipes: the seven lanes by default; organic Premier exponent forced 
   assertEquals(own.map.googleExp, 0.1);
   // L-1: a null distance number reads the default and is reported.
   assertEquals([r.nearby.halfKm, r.nearby.distanceExp], [0.5, 4]);
-  assertEquals(r.nearby.batch, 25);
+  assertEquals(r.nearby.batch, 100); // 1–100 since MESITA-5268
   assertEquals(r.nearby.premierExp, 0);
   // A retired row is dropped, never read (MESITA-5162).
   assertEquals("catalogNearbyOrganic" in r, false);

@@ -203,7 +203,7 @@ export const DEFAULT_RECIPES: Recipes = {
 export const LANE_BATCH_DEFAULT = 10;
 export const LANE_BATCH_MIN = 1;
 /** 25: a weave (a lane plus Premier) stays within one 100-id fill. */
-export const LANE_BATCH_MAX = 25;
+export const LANE_BATCH_MAX = 100;
 
 export const DEFAULT_MIX: MixParams = {
   temperature: { nearby: 0.33, popular: 1 },
