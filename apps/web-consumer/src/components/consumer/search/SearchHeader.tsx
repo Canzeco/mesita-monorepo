@@ -73,7 +73,6 @@ export function SearchHeader({
   locate,
   bar,
   chipsHidden = false,
-  addPlaceAt,
   children,
 }: {
   /** Locate, the bar's left end. */
@@ -83,8 +82,6 @@ export function SearchHeader({
   /** While the bar is querying the chip row is not drawn (MESITA-2487);
    *  the results then hang just under the bar's row. */
   chipsHidden?: boolean;
-  /** The map's centre, for the Categories window's Add a place. */
-  addPlaceAt: { lat: number; lng: number } | null;
   /** Over the chips: the bar's results, the load error. */
   children?: ReactNode;
 }) {
@@ -200,7 +197,6 @@ export function SearchHeader({
         onClose={() => setSheetOpen(false)}
         applied={filters.familyKeys}
         onApply={setMapFamilies}
-        addPlaceAt={addPlaceAt}
       />
       <AskAiModal open={askOpen} onClose={() => setAskOpen(false)} />
     </div>

@@ -63,7 +63,6 @@ export function FamilyFilterSheet({
   onClose,
   applied,
   onApply,
-  addPlaceAt,
 }: {
   open: boolean;
   onClose: () => void;
@@ -71,8 +70,6 @@ export function FamilyFilterSheet({
    *  replaces it with one. */
   applied: readonly FamilyKey[];
   onApply: (families: FamilyKey[]) => void;
-  /** The map's centre, where Add a place biases Google (MESITA-5240). */
-  addPlaceAt: { lat: number; lng: number } | null;
 }) {
   const selected = applied.length === 1 ? applied[0] : null;
   const pick = (families: FamilyKey[]) => {
@@ -84,7 +81,6 @@ export function FamilyFilterSheet({
     <CategoriesModal
       open={open}
       onClose={onClose}
-      addPlaceAt={addPlaceAt}
       // ALL, THEN THE FAMILIES (Pato, 2026-11-29, MESITA-5199: "there is no
       // nearby and popular"); no Saved since MESITA-4786.
       specials={
