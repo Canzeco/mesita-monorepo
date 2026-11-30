@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { billState, type BillRow, endedOf, guestBillView, isLive, readCents, readOpenBy, readSignInBy, staffBillView } from "./pay-bill.ts";
+import { billState, type BillRow, endedOf, goneSeconds, guestBillView, isLive, otherQuiet, readCents, readOpenBy, readSignInBy, staffBillView } from "./pay-bill.ts";
 
 const NOW = Date.parse("2026-11-24T12:00:00Z");
 const later = "2026-11-24T12:10:00Z";
@@ -93,4 +93,36 @@ Deno.test("the guest's notification names what ended it", () => {
   assertEquals(endedOf("timer"), { ended: "timer", left: null });
   assertEquals(endedOf("left:waiter"), { ended: "left", left: "waiter" });
   assertEquals(endedOf("left:guest"), { ended: "left", left: "guest" });
+});
+
+// MESITA-5271: whose turn it is, and the guest's extra slack.
+Deno.test("a silent guest gets three minutes, a silent waiter one", () => {
+  assertEquals(goneSeconds("waiter"), 180); // the waiter's poll judges the guest
+  assertEquals(goneSeconds("guest"), 60); // the guest's poll judges the waiter
+});
+
+Deno.test("the other phone is quiet only on its turn, counted from Send", () => {
+  const at = (s: number) => new Date(NOW - s * 1000).toISOString();
+  // Sent 40 s ago; the guest last polled 5 minutes ago (phone locked while the waiter typed).
+  const sent = { ...bill, status: "sent" as const, updated_at: at(40), guest_seen_at: at(300), waiter_seen_at: at(1) };
+  assertEquals(otherQuiet(sent, null, "waiter", NOW), { quiet_s: 40, closes_in_s: 140 });
+  // The guest polled 3 s ago: nothing to say.
+  assertEquals(otherQuiet({ ...sent, guest_seen_at: at(3) }, null, "waiter", NOW), null);
+  // Before Send the guest is never watched; the waiter is.
+  const open = { ...sent, status: "open" as const, updated_at: at(200), waiter_seen_at: at(30) };
+  assertEquals(otherQuiet(open, null, "waiter", NOW), null);
+  assertEquals(otherQuiet(open, null, "guest", NOW), { quiet_s: 30, closes_in_s: 30 });
+  // The waiter tapped Receive: they may walk away.
+  assertEquals(otherQuiet({ ...sent, received_version: 1 }, null, "guest", NOW), null);
+  // The guest tapped Pay: the guest may pocket the phone, the waiter is watched.
+  const paid = { ...sent, status: "accepted" as const, waiter_seen_at: at(70) };
+  assertEquals(otherQuiet(paid, att, "waiter", NOW), null);
+  assertEquals(otherQuiet(paid, att, "guest", NOW), { quiet_s: 40, closes_in_s: 20 });
+  // Confirming and ended tickets are never "quiet".
+  assertEquals(otherQuiet(paid, { ...att, charging_at: at(2) }, "guest", NOW), null);
+  assertEquals(otherQuiet({ ...sent, ended_by: "waiter" }, null, "waiter", NOW), null);
+  // A 15 s gap is a slow poll, not a silent phone.
+  assertEquals(otherQuiet({ ...sent, guest_seen_at: at(15) }, null, "waiter", NOW), null);
+  // The 10:00 runs out before the silence would: say nothing, the clock is on screen.
+  assertEquals(otherQuiet({ ...sent, deadline_at: new Date(NOW + 30_000).toISOString() }, null, "waiter", NOW), null);
 });

@@ -10,6 +10,8 @@
 //             expires_at, deadline_at, test_mode, waiter_ready, took_cents, left_by, ended_by },
 //             place: { id, name }, guest_photo, guest_name, guest_age, guest_sex, server_time }
 //   deadline_at / ended_by (MESITA-5236): the ticket's 10-minute clock and who ended it.
+//   guest_check (MESITA-5271): the place asks "Is this your guest?" before the
+//   bill (Business › Visit Checkout); Off by default.
 //   403 staff_code_needed · 404 gone
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -18,6 +20,7 @@ import { openRequest } from "../_shared/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { billStaff, readBill, readBillAttempt, seeBill, staffBillView } from "../_shared/pay-bill.ts";
+import { readSettings } from "../_shared/payments.ts";
 
 serveJson("visit-web-get-bill", async (req) => {
   const ctx = openRequest(req);
@@ -36,10 +39,11 @@ serveJson("visit-web-get-bill", async (req) => {
     // MESITA-5230: this poll is the waiter being here; a guest gone a minute ends it.
     // MESITA-5236: and a ticket past its clock ends here too.
     if (!bill.ended_by && !bill.left_by && ["open", "sent", "declined", "accepted"].includes(bill.status)) bill = await seeBill(admin, bill, "waiter");
-    const [attempt, placeRes, guest] = await Promise.all([
+    const [attempt, placeRes, guest, settings] = await Promise.all([
       readBillAttempt(admin, bill),
       readVoucherPlace(admin, bill.place_id),
       admin.from("consumers").select("avatar_url, first_name, birth_year, sex").eq("id", bill.consumer_id).maybeSingle(),
+      readSettings(admin, bill.place_id),
     ]);
     if (!placeRes.ok) throw new Error(placeRes.error);
     const g = guest.data as { avatar_url: string | null; first_name: string | null; birth_year: number | null; sex: string | null } | null;
@@ -54,6 +58,7 @@ serveJson("visit-web-get-bill", async (req) => {
       // MESITA-4890: "Is this your guest?" reads them; the year stays here.
       guest_age: g?.birth_year ? new Date().getUTCFullYear() - g.birth_year : null,
       guest_sex: g?.sex === "female" || g?.sex === "male" ? g.sex : null,
+      guest_check: settings.guest_check,
     });
   } catch (err) {
     return failWithRequestId("visit-web-get-bill", "Couldn't read the bill. Try again.", err);

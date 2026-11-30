@@ -22,6 +22,9 @@ import {
   type PayCode,
   ticketClock,
   ticketEndedLine,
+  ticketEndedWhy,
+  quietLine,
+  TICKET_MINUTES,
 } from "@/lib/api/pay-bill";
 import { apiListVisits } from "@/lib/api/tab";
 import { money, type PayPlace, WALLET_CACHE_KEY } from "@/lib/api/wallet";
@@ -421,7 +424,13 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // replaces the consumer page under this screen, so Back can miss it.
   const leave = () => navigateTo(router, CONSUMER_ROUTES.pay, { replace: true, motion: "pop" });
   // The ticket's line under the step's action: the clock, or "Cancelling…".
-  const clockLine = !canCancel ? null : cancelling ? (
+  const clockLine = !bill ? (
+    // ALWAYS THE TIMER (Pato, MESITA-5271): before the waiter's code starts
+    // the ticket, the 10 minutes it will have.
+    <p className="text-muted-foreground text-center text-sm tabular-nums" data-ticket-clock="ready">
+      {TICKET_MINUTES}:00 to check out
+    </p>
+  ) : !canCancel ? null : cancelling ? (
     <p className="text-muted-foreground text-center text-sm" role="status" data-ticket-clock="cancelling">
       Cancelling…
     </p>
@@ -458,6 +467,11 @@ export function PayCodeScreen({ from }: { from: string | null }) {
           <StepStrip at={step} className="[@media(max-height:620px)]:hidden" />
           {footer}
           {ticket ? clockLine : null}
+          {ticket && quietLine(bill?.other_quiet) ? (
+            <p className={cn("text-center text-sm font-semibold", WAIT)} role="status" data-other-quiet>
+              {quietLine(bill?.other_quiet)}
+            </p>
+          ) : null}
         </div>
       </div>
       {ticket && canCancel ? (
@@ -642,18 +656,35 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         <h2 ref={endedHeading} tabIndex={-1} className="mt-2 text-base font-semibold outline-none" role="status">
           {ticketEndedLine(bill)}
         </h2>
-        {back ? <p className="mt-1 text-base font-semibold text-green-700">Your credits are back</p> : null}
-        <p className="text-muted-foreground mt-1 max-w-xs text-sm">
-          {took !== null && took > 0
-            ? `${back ? "" : "No credits were used. "}Your waiter said they took ${m(took)}. Show them this screen.`
-            : back ? "If you already paid, show this screen to the staff." : "No credits were used. If you already paid, show this screen to the staff."}
+        <p className="text-muted-foreground mt-1 max-w-xs text-sm">{ticketEndedWhy(bill)}</p>
+        {/* A FAILED CHECKOUT, IN FULL (Pato, MESITA-5271): what the bill was,
+            where the credits are, the cash or card already handed over, and
+            that paying means a new one. */}
+        <dl className="border-border mt-4 w-full divide-border divide-y border-t text-left text-sm" data-pay-ended-facts>
+          {bill.bill_cents ? (
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <dt className="text-muted-foreground">Bill</dt>
+              <dd className="font-semibold tabular-nums">{m(bill.bill_cents + bill.tip_cents)}</dd>
+            </div>
+          ) : null}
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <dt className="text-muted-foreground">Your credits</dt>
+            <dd className={cn("font-semibold", back && "text-green-700")}>{back ? "Back in your Wallet" : "Not used"}</dd>
+          </div>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <dt className="text-muted-foreground">Cash or card</dt>
+            <dd className="text-right font-semibold">{took !== null && took > 0 ? `Waiter took ${m(took)}` : "Nothing recorded"}</dd>
+          </div>
+        </dl>
+        <p className="text-muted-foreground mt-3 max-w-xs text-sm">
+          {took !== null && took > 0 ? "Show your waiter this screen and ask for it back, or pay again with a new checkout." : "If you already paid, show this screen to the staff. To pay with Mesita, start a new checkout."}
         </p>
       </PaySection>,
       <>
         {/* A Prepay still running when the bill window ended: it stays safe. */}
         {offerBox.locked ? offerBox.box : null}
         <Button size="lg" className="min-h-12 w-full text-base font-semibold" onClick={again}>
-          Show my QR
+          Start a new checkout
         </Button>
       </>,
       1,

@@ -17,7 +17,7 @@ import { hasCredits, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 import { payLabel } from "../bill-offer";
 import { useBillOffer } from "./bill-box";
-import { canCancel, clockSkew, codePhase, connectionLine, endedLine, hidePayable, isEnded, isLive, needsGuest, ticketClock, type GuestBill } from "../visit";
+import { canCancel, clockSkew, codePhase, connectionLine, endedLine, endedWhy, hidePayable, quietLine, isEnded, isLive, needsGuest, ticketClock, TICKET_MINUTES, type GuestBill } from "../visit";
 
 // TEN MINUTES (MESITA-5236), the web's PayCodeScreen: every ticket step (open,
 // sent, declined, accepted) shows "9:41 left" from the server's deadline and
@@ -268,13 +268,19 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
   ) : ticket ? (
     <Text role="small" tone={ticket.warn ? "wait" : "muted"} style={styles.clock}>{ticket.text}</Text>
   ) : null;
+  // ALWAYS THE TIMER (Pato, MESITA-5271): before the waiter's code starts the
+  // ticket, the 10 minutes it will have.
+  const readyLine = (phase === "qr" || phase === "writing") && !bill ? (
+    <Text role="small" tone="muted" style={styles.clock}>{TICKET_MINUTES}:00 to check out</Text>
+  ) : null;
 
   return (
     <Screen
       footer={
         <>
           <Footer phase={phase} bill={bill} busy={busy} stale={stale} armed={now < armedAt} prepay={{ processing: offer.processing, bought: offer.bought }} onAnswer={(action) => void answer(action)} onQr={() => { setShowQr(true); void mint(); }} onHideQr={() => setShowQr(false)} onWriting={() => setHideWriting(true)} onAgain={again} onClose={onClose} />
-          {clockLine}
+          {clockLine ?? readyLine}
+          {bill && quietLine(bill.otherQuietS) ? <Text role="small" tone="wait" accessibilityLiveRegion="polite" style={styles.clock}>{quietLine(bill.otherQuietS)}</Text> : null}
         </>
       }
     >
@@ -337,7 +343,7 @@ function Footer({
 }) {
   if (phase === "writing") return <Button label="Show my QR" kind="quiet" onPress={onWriting} />;
   if (phase === "qr" && bill?.state === "accepted") return <Button label="Back to the bill" kind="quiet" onPress={onHideQr} />;
-  if (phase === "closed" || phase === "over") return <Button label="Show my QR" onPress={onAgain} />;
+  if (phase === "closed" || phase === "over") return <Button label={phase === "over" ? "Start a new checkout" : "Show my QR"} onPress={onAgain} />;
   if (phase === "accepted" && !stale) return <Button label="Show my QR" kind="quiet" onPress={onQr} />;
   // Declined waits for the waiter: the ✕ and the clock are the screen's.
   if (phase === "declined") return null;
@@ -445,18 +451,32 @@ function Declined({ bill }: { bill: GuestBill }) {
 
 /** Over unpaid: who ended it, the credits a hold gave back, the QR again. */
 function Over({ bill, back, heading }: { bill: GuestBill; back: boolean; heading: RefObject<ComponentRef<typeof View> | null> }) {
+  // A FAILED CHECKOUT, IN FULL (Pato, MESITA-5271), the web's: what the bill
+  // was, where the credits are, the cash or card handed over, and that paying
+  // means a new one.
   const took = bill.tookCents;
-  const note = took !== null && took > 0
-    ? `${back ? "" : "No credits were used. "}Your waiter said they took ${moneyLabel(took, bill.currency)}. Show them this screen.`
-    : back ? "If you already paid, show this screen to the staff." : "No credits were used. If you already paid, show this screen to the staff.";
+  const taken = took !== null && took > 0;
+  const fact = (label: string, value: string, good = false) => (
+    <View style={styles.fact}>
+      <Text role="small" tone="muted">{label}</Text>
+      <Text role="strong" tone={good ? "good" : undefined}>{value}</Text>
+    </View>
+  );
   return (
     <View style={styles.center}>
       <Text role="title">Not paid</Text>
       <View ref={heading} accessible accessibilityRole="header">
         <Text role="strong">{endedLine(bill)}</Text>
       </View>
-      {back ? <Text role="strong" tone="good">Your credits are back</Text> : null}
-      <Text role="small" tone="muted">{note}</Text>
+      <Text role="small" tone="muted">{endedWhy(bill)}</Text>
+      <View style={styles.facts}>
+        {bill.billCents ? fact("Bill", moneyLabel(bill.billCents + bill.tipCents, bill.currency)) : null}
+        {fact("Your credits", back ? "Back in your Wallet" : "Not used", back)}
+        {fact("Cash or card", taken ? `Waiter took ${moneyLabel(took, bill.currency)}` : "Nothing recorded")}
+      </View>
+      <Text role="small" tone="muted">
+        {taken ? "Show your waiter this screen and ask for it back, or pay again with a new checkout." : "If you already paid, show this screen to the staff. To pay with Mesita, start a new checkout."}
+      </Text>
     </View>
   );
 }
@@ -543,6 +563,8 @@ const styles = StyleSheet.create({
   amount: { marginVertical: space.md, borderRadius: radius["2xl"], backgroundColor: colors.pay, padding: space.lg, alignItems: "center" },
   handshake: { flexDirection: "row", justifyContent: "space-between", borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], padding: space.md },
   row: { gap: space.sm },
+  facts: { alignSelf: "stretch", gap: space.sm },
+  fact: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm },
   payRow: { gap: space.sm },
   pay: { minHeight: 48, borderRadius: radius["2xl"], backgroundColor: colors.pay, alignItems: "center", justifyContent: "center" },
   locked: { opacity: disabledOpacity },

@@ -24,6 +24,8 @@ export type Bill = {
   waiter_ready?: boolean;
   /** What that tap said was taken, even if the bill changed since. */
   took_cents?: number | null;
+  /** MESITA-5271: the other phone is quiet on its turn; the poll ends the ticket at closes_in_s (about). */
+  other_quiet?: { quiet_s: number; closes_in_s: number } | null;
   /** MESITA-5230: the side that left mid-handshake, so the bill ended. */
   left_by?: "guest" | "waiter" | null;
   /** MESITA-5236: the ticket's one clock (== expires_at): the waiter's code
@@ -35,7 +37,9 @@ export type Bill = {
   not_mine?: boolean;
 };
 /** `server_time`: the server's clock at the read, for the ticket's timer. */
-export type BillRead = { bill: Bill; place: { id: string; name: string | null }; guest_photo: string | null; guest_name?: string | null; guest_age?: number | null; guest_sex?: "female" | "male" | null; server_time?: string };
+export type BillRead = { bill: Bill; place: { id: string; name: string | null }; guest_photo: string | null; guest_name?: string | null; guest_age?: number | null; guest_sex?: "female" | "male" | null; server_time?: string;
+  /** MESITA-5271: the place asks "Is this your guest?" before the bill; older servers lack it (Off). */
+  guest_check?: boolean };
 
 export type Refused = { refused: true; code: string; error: string };
 const refused = (data: Record<string, unknown>, fallback: string): Refused => ({

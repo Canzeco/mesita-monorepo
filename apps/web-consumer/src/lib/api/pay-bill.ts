@@ -23,6 +23,8 @@ export type GuestBill = {
   waiter_ready?: boolean;
   /** What the waiter said they took, even if the bill changed since. */
   took_cents?: number | null;
+  /** MESITA-5271: the other phone is quiet on its turn; the poll ends the ticket at closes_in_s (about). */
+  other_quiet?: { quiet_s: number; closes_in_s: number } | null;
   /** MESITA-5230: the side that left mid-handshake, so the bill ended. */
   left_by?: "guest" | "waiter" | null;
   /** MESITA-5236: the ticket's one clock, created + 10 minutes; never moves. */
@@ -100,6 +102,27 @@ export function ticketEndedLine(b: Pick<GuestBill, "state" | "ended_by" | "left_
   if (b.left_by === "guest") return "You left this screen";
   if (b.not_mine) return "Not your bill";
   return "This ticket was closed";
+}
+
+/** "Your waiter's phone isn't answering · closes in about 0:42" (MESITA-5271). */
+export function quietLine(q: { closes_in_s: number } | null | undefined): string | null {
+  if (!q) return null;
+  const s = Math.max(q.closes_in_s, 0);
+  return s === 0 ? "Your waiter's phone isn't answering · closing now" : `Your waiter's phone isn't answering · closes in about ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** Every ticket's whole life, the server's TICKET_MIN (MESITA-5236). */
+export const TICKET_MINUTES = 10;
+
+/** One sentence on why a ticket ended unpaid (MESITA-5271), under the line. */
+export function ticketEndedWhy(b: Pick<GuestBill, "state" | "ended_by" | "left_by" | "not_mine">): string {
+  if (b.ended_by === "guest") return "You ended this checkout.";
+  if (b.ended_by === "waiter") return "Your waiter ended this checkout.";
+  if (b.ended_by === "timer" || b.state === "expired") return `A checkout has ${TICKET_MINUTES} minutes. This one ran out.`;
+  if (b.left_by === "waiter") return "Your waiter's phone stopped answering, so the checkout closed.";
+  if (b.left_by === "guest") return "Your phone stopped answering, so the checkout closed.";
+  if (b.not_mine) return "You said this bill wasn't yours.";
+  return "This checkout was closed.";
 }
 
 /** What the server's clock reads now: `skewMs` is server_time minus the
