@@ -11,6 +11,7 @@
 //                 · Taken back.
 
 import type { GiftTicket, Wallet, WalletEntry } from "./api/wallet";
+import type { TicketStatus } from "./ticket-status";
 
 export const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
 
@@ -55,6 +56,16 @@ export function readyIn(iso: string, nowMs: number = Date.now()): string {
 export function giftHoldUntil(g: GiftTicket, nowMs: number = Date.now()): string | null {
   const at = g.entry?.kind === "gift_in" ? g.entry.available_at : null;
   return at && Date.parse(at) > nowMs ? at : null;
+}
+
+/** THE ROW'S ONE STATUS BOX (MESITA-5279), short enough for the right
+ *  column: Waiting (amber) · On hold (blue: taken, the receiver's credit
+ *  still landing) · Taken (green) · Taken back (grey). giftState keeps the
+ *  long words for the gift's own page. */
+export function giftStatus(g: GiftTicket, nowMs: number = Date.now()): TicketStatus {
+  if (g.status === "open") return { label: "Waiting", tone: "amber" };
+  if (g.status === "taken_back") return { label: "Taken back", tone: "grey" };
+  return giftHoldUntil(g, nowMs) ? { label: "On hold", tone: "blue" } : { label: "Taken", tone: "green" };
 }
 
 export function giftState(g: GiftTicket, nowMs: number = Date.now()): { label: string; tone: GiftTone } {

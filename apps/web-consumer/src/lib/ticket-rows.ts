@@ -91,9 +91,9 @@ export const join = (...parts: Array<string | null | false | undefined>) =>
 // ─── Visits ─────────────────────────────────────────────────────────────────
 
 const VISIT_PILL: Record<string, [string, StatusTone]> = {
-  waiting_bill: ["Open", "ink"],
-  billed: ["Billed", "ink"],
-  paying: ["Paying", "ink"],
+  waiting_bill: ["Open", "amber"],
+  billed: ["Billed", "amber"],
+  paying: ["Paying", "amber"],
   paid: ["Paid", "green"],
 };
 
@@ -180,23 +180,22 @@ export function visitRows(
       pending: open,
       place: v.place.name ?? "A Mesita place",
       photo: v.place.photo_url,
-      // WHAT IT GAVE, NOT "PAID" (Pato, MESITA-4893): a paid row says what the
-      // guest earned, or nothing; any other state says itself. Cashback is off
-      // in the MVP (MESITA-5145); an old visit that earned some keeps its line.
+      // ONE STATUS ON EVERY TICKET (Pato, MESITA-5279): a paid visit says
+      // Paid, in green (it said what it earned, or nothing, under
+      // MESITA-4893); an old visit's cashback moved to its line.
       status:
         v.status !== "paid"
           ? { label, tone }
           : f && f.takenBack > 0
             ? { label: "Refunded", tone: "grey" }
-            : back > 0
-              ? { label: `+${money(back, v.currency)} cashback`, tone: "green" }
-              : { label: "", tone: "grey" },
+            : { label: "Paid", tone: "green" },
       plain: true,
       big: total ?? "Waiting for the bill",
       money: total != null,
       line: join(
         open && "Started",
         at && visitMoment(at),
+        v.status === "paid" && back > 0 && `+${money(back, v.currency)} cashback`,
         ...foldedNotes(f),
       ),
       href,
@@ -300,18 +299,18 @@ export function walletRows(w: Wallet): Row[] {
           upcoming: false,
           place,
           photo,
-          // ONE GREEN PER ROW (MESITA-5215): the "+$X" that came in is green,
-          // so its state under it is quiet grey; two greens stacked before.
+          // ONE GREEN PER ROW (MESITA-5215) gave way to the status box
+          // (MESITA-5279): credit you can spend reads Available in green.
           // A BONUS YOU WAIT FOR SAYS SO (MESITA-5229): the voucher is
           // spendable, only its bonus is on hold, so the state names the
           // bonus, in the landing blue, and the line says when it lands.
           status: refunded
             ? { label: "Refunded", tone: "grey" }
             : e.pending
-              ? { label: "Pending", tone: "ink" }
+              ? { label: "Pending", tone: "amber" }
               : bonus?.pending
                 ? { label: "Bonus pending", tone: "blue" }
-                : { label: "Available", tone: "grey" },
+                : { label: "Available", tone: "green" },
           // STILL LANDING IS BLUE (Pato, 2026-11-21, MESITA-4625).
           landing: pending,
           big: money(e.amount_cents, cur),
@@ -367,8 +366,8 @@ export function walletRows(w: Wallet): Row[] {
         place,
         photo,
         status: e.pending
-          ? { label: "Pending", tone: "blue" }
-          : { label: "Available", tone: "grey" },
+          ? { label: "Bonus pending", tone: "blue" }
+          : { label: "Available", tone: "green" },
         landing: e.pending,
         big: money(e.amount_cents, cur),
         money: true,

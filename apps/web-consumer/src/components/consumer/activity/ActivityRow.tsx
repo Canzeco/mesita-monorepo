@@ -14,7 +14,8 @@
 //
 // A money row puts its amount on the right over its state; any other row
 // puts its time under the place and only the state on the right. The state
-// is coloured text, never a pill. No red: red is the Premier seal's.
+// is ONE coloured box (MESITA-5279, lib/ticket-status.ts; coloured text
+// before). No red: red is the Premier seal's.
 //
 // A QUIET ROW (MESITA-3865): a ticket nothing was paid on, or a table that
 // never happened, writes its place in grey and fades its photo. The words
@@ -29,8 +30,9 @@ import { KIND_WORD } from "@/lib/ticket-rows";
 import { timeAgo } from "@/lib/time-ago";
 import { KindBadge, KindMark } from "./KindBadge";
 import { cn } from "@/lib/utils";
+import { STATUS_BOX_CLASS, STATUS_TONE_CLASS, type StatusTone } from "@/lib/ticket-status";
 
-export type StatusTone = "green" | "ink" | "grey" | "blue";
+export type { StatusTone };
 
 /** What a row is (MESITA-4001): its badge and the first word its name says. */
 export type TicketRowKind =
@@ -88,14 +90,6 @@ export type ActivityItem = {
   href?: string;
   /** The one thing to do about it, a filled button under the row. */
   action?: { label: string; href: string };
-};
-
-const TONE: Record<StatusTone, string> = {
-  green: "text-green-700",
-  ink: "text-foreground",
-  grey: "text-muted-foreground",
-  // Still landing (MESITA-4625, MESITA-5229): the row's blue.
-  blue: "text-blue-700",
 };
 
 /** The box every Me list sits in: the app's one Panel (components/shared,
@@ -203,7 +197,7 @@ export function ActivityRow({ t }: { t: ActivityItem }) {
           </span>
         ) : null}
         {t.status.label ? (
-          <span className={cn("text-sm font-semibold", TONE[t.status.tone])}>
+          <span className={cn(STATUS_BOX_CLASS, STATUS_TONE_CLASS[t.status.tone])} data-ticket-status={t.status.tone}>
             {t.status.label}
           </span>
         ) : null}

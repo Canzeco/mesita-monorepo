@@ -120,6 +120,15 @@ export const colors = {
   /** Credits a released hold gave back (the web's text-green-700). */
   good: "#008236",
 
+  /** A ticket's ONE status box (MESITA-5279), the web's lib/ticket-status.ts:
+   *  green done, amber waiting, blue on its way, grey over (fill + muted). */
+  statusGreen: "#dcfce7",
+  statusGreenInk: "#016630",
+  statusAmber: "#fef3c6",
+  statusAmberInk: "#7b3306",
+  statusBlue: "#dbeafe",
+  statusBlueInk: "#193cb8",
+
   /** Pay's test-mode strip (the web's amber banner). */
   testBanner: "#fde68a",
   testBannerInk: "#451a03",
@@ -238,6 +247,8 @@ export const type = {
   code: { ...text.lg, fontWeight: weight.normal, letterSpacing: 9 },
   /** A Buy Credits tier box's two lines, tight to fit its 44px row (MESITA-5263; the web's text-sm / text-lg leading-none). */
   // The Buy Credits tier boxes, the web's text-xs over text-base (MESITA-5278).
+  /** A ticket's status box: the web's text-xs semibold. */
+  status: { ...text.xs, fontWeight: weight.semibold },
   tileLabel: { fontFamily, fontSize: 12, lineHeight: 14, fontWeight: weight.semibold },
   tileValue: { fontFamily, fontSize: 16, lineHeight: 18, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   /** The word Mesita. */

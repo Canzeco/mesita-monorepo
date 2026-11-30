@@ -115,7 +115,7 @@ function reservationRows(rows: EFReservationRow[], nowMs: number): Row[] {
       : item.state === "confirmed"
         ? "green"
         : live
-          ? "ink"
+          ? "amber"
           : "grey";
     return {
       key: `r-${row.id}`,
