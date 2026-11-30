@@ -31,6 +31,9 @@ export type Area = {
   /** Timing's multiplier and x (MESITA-5253); undefined from an older EF. */
   timing?: number | null;
   timingX?: number | null;
+  /** Peak's multiplier and x (MESITA-5287); undefined from an older EF. */
+  peak?: number | null;
+  peakX?: number | null;
 };
 
 /** Home's like bar (MESITA-5226): newest likers first; a face is the photo,

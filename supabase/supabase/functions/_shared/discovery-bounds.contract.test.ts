@@ -81,6 +81,7 @@ Deno.test("Ranking and Mixing bounds, the recipe table and the mix defaults matc
     ["PREMIER_EXP", RECIPE_BOUNDS.premierExp],
     ["OFFERS_EXP", RECIPE_BOUNDS.offersExp],
     ["TIMING_EXP", RECIPE_BOUNDS.timingExp],
+    ["PEAK_EXP", RECIPE_BOUNDS.peakExp],
     ["LANE_BATCH", RECIPE_BOUNDS.batch],
     ["MIX_TEMPERATURE", MIX_BOUNDS.temperature],
     ["AD_EVERY", MIX_BOUNDS.adEvery],
@@ -104,7 +105,7 @@ Deno.test("Ranking and Mixing bounds, the recipe table and the mix defaults matc
   for (const row of RECIPE_ROWS) {
     const m = admin.match(
       new RegExp(
-        `  ${row}: \\{ halfKm: (null|[0-9.]+), distanceExp: (null|[0-9.]+), googleExp: ([0-9.]+), foursquareFactor: ([0-9.]+), foursquareExponent: ([0-9.]+), premierExp: ([0-9.]+), offersExp: ([0-9.]+), timingExp: ([0-9.]+), batch: (null|[0-9]+) \\},`,
+        `  ${row}: \\{ halfKm: (null|[0-9.]+), distanceExp: (null|[0-9.]+), googleExp: ([0-9.]+), foursquareFactor: ([0-9.]+), foursquareExponent: ([0-9.]+), premierExp: ([0-9.]+), offersExp: ([0-9.]+), timingExp: ([0-9.]+), peakExp: ([0-9.]+), batch: (null|[0-9]+) \\},`,
       ),
     );
     assertEquals(
@@ -117,9 +118,10 @@ Deno.test("Ranking and Mixing bounds, the recipe table and the mix defaults matc
         premierExp: num(m[6]),
         offersExp: num(m[7]),
         timingExp: num(m[8]),
-        batch: num(m[9]),
+        peakExp: num(m[9]),
+        batch: num(m[10]),
       } : null,
-      { ...DEFAULT_RECIPES[row], timingExp: DEFAULT_RECIPES[row].timingExp ?? null, batch: DEFAULT_RECIPES[row].batch ?? null },
+      { ...DEFAULT_RECIPES[row], timingExp: DEFAULT_RECIPES[row].timingExp ?? null, peakExp: DEFAULT_RECIPES[row].peakExp ?? null, batch: DEFAULT_RECIPES[row].batch ?? null },
       row,
     );
   }

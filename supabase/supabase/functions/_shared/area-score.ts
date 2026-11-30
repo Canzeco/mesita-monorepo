@@ -87,6 +87,9 @@ export type AreaCandidate = {
   /** Availability over the next 10 hours, 0–1, in the place's own zone
    *  (MESITA-5250 Timing); null or absent = no hours, read as 0.5. */
   timingX?: number | null;
+  /** Peak's x (MESITA-5287): how close this hour, on the place's own clock,
+   *  is to its busiest hours, 0–1; null or absent = unknown, read as 0.5. */
+  peakX?: number | null;
 };
 
 /**
@@ -198,7 +201,12 @@ export type AreaDiagnostics = {
   /** Timing's x, availability over the next 10 hours, 0–1; null when the
    *  place has no hours (MESITA-5253, the score tags). */
   timingX: number | null;
-  /** Proximity (1 when n/a) × Popularity × premierBoost × timing. */
+  /** (0.5 + 0.5·x)^Peak exponent (MESITA-5287): 1 when the exponent is 0. */
+  peak: number;
+  /** Peak's x, 0–1; null when the place has no busiest hours and no
+   *  time-bound family. */
+  peakX: number | null;
+  /** Proximity (1 when n/a) × Popularity × premierBoost × timing × peak. */
   final: number;
   formula: "point" | "none";
 };
@@ -225,7 +233,7 @@ export function areaScore(c: AreaCandidate, ctx: AreaContext): AreaScore {
     term: ctx.growth?.get(c.id),
     cap: ctx.growthWeightCap ?? GROWTH_CAP_DEFAULT,
   });
-  const final = factor(score.proximity ?? 1) * factor(score.popularity) * score.premierBoost * score.timing;
+  const final = factor(score.proximity ?? 1) * factor(score.popularity) * score.premierBoost * score.timing * score.peak;
   const open = family === 1 && radius !== 0;
   return {
     familyKeys: knownFamilies(c.familyKeys),
@@ -249,6 +257,8 @@ export function areaScore(c: AreaCandidate, ctx: AreaContext): AreaScore {
     premierBoost: score.premierBoost,
     timing: score.timing,
     timingX: typeof c.timingX === "number" && Number.isFinite(c.timingX) ? c.timingX : null,
+    peak: score.peak,
+    peakX: typeof c.peakX === "number" && Number.isFinite(c.peakX) ? c.peakX : null,
     final: open && Number.isFinite(final) ? final : 0,
     formula: loc.kind,
     distanceKm: km,

@@ -98,6 +98,10 @@ export type PlaceScore = {
    *  10 hours (MESITA-5253). Absent from an older EF; x null = no hours. */
   timing?: number;
   timing_x?: number | null;
+  /** Peak's multiplier and its x, how close this hour is to the place's busy
+   *  hours (MESITA-5287). Absent from an older EF; x null = unknown. */
+  peak?: number;
+  peak_x?: number | null;
   final: number;
 };
 

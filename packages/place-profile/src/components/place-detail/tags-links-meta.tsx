@@ -135,6 +135,12 @@ export function ScoreBox({ place }: { place: PlaceDetail }) {
           { key: "timing", label: "Timing", value: `×${scoreNumber(score.timing)}` },
         ]
       : []),
+    ...(score.peak !== undefined
+      ? [
+          { key: "busy", label: "Busy", value: scoreNumber(score.peak_x) },
+          { key: "peak", label: "Peak", value: `×${scoreNumber(score.peak)}` },
+        ]
+      : []),
     { key: "final", label: "Final", value: scoreNumber(score.final), strong: true },
   ];
   return (

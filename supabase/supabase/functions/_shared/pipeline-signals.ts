@@ -220,6 +220,14 @@ export const TIMING_EXP_MAX = 8;
 export const TIMING_EXP_DEFAULT = 0;
 /** x when a place has no hours: a coin flip. */
 export const TIMING_UNKNOWN_X = 0.5;
+/** Peak exponent (MESITA-5287): Peak = (0.5 + 0.5·x)^exp, x how close
+ *  this hour is to the place's busiest hours (peak-hours.ts: Foursquare's,
+ *  else its family's). 0 = off. */
+export const PEAK_EXP_MIN = 0;
+export const PEAK_EXP_MAX = 8;
+export const PEAK_EXP_DEFAULT = 0;
+/** x when the place has neither busiest hours nor a time-bound family. */
+export const PEAK_UNKNOWN_X = 0.5;
 /** Foursquare boost: 1 + factor × raw^exponent. Factor 0 turns the boost off.
  *  Exponent 0 is raw^0, so any present score is 1 + factor. */
 export const FOURSQUARE_FACTOR_MIN = 0;
@@ -254,6 +262,9 @@ export type Recipe = {
   /** Timing exponent (MESITA-5250): score × (0.5 + 0.5·x)^this. 0 = off.
    *  Absent on an old literal = 0. */
   timingExp?: number;
+  /** Peak exponent (MESITA-5287): score × (0.5 + 0.5·x)^this. 0 = off.
+   *  Absent on an old literal = 0. */
+  peakExp?: number;
   /** A Catalog lane's batch (MESITA-4517): how many places it gives each
    *  weave. Null on the Map's rows; absent on a caller's literal = 10. */
   batch?: number | null;
@@ -324,6 +335,16 @@ export function timingMultiplier(x: number | null | undefined, timingExp: number
   return Math.pow(0.5 + 0.5 * v, e);
 }
 
+/** Peak (MESITA-5287): (0.5 + 0.5·x)^exp, x = how close this hour is to
+ *  the place's busiest hours (peak-hours.ts). Exponent 0 is 1 for every
+ *  place. Unknown (null x) reads x = 0.5, like Timing. */
+export function peakMultiplier(x: number | null | undefined, peakExp: number | null | undefined): number {
+  const e = typeof peakExp === "number" && Number.isFinite(peakExp) && peakExp > 0 ? peakExp : 0;
+  if (e === 0) return 1;
+  const v = typeof x === "number" && Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : PEAK_UNKNOWN_X;
+  return Math.pow(0.5 + 0.5 * v, e);
+}
+
 /** One place's v2 score and its parts. `proximity` is null when the recipe
  *  has no Proximity (a Map row) or there is no anchor to measure from — it
  *  then counts as 1 (abstains). */
@@ -334,6 +355,8 @@ export type RecipeScore = {
   premierBoost: number;
   /** The Timing multiplier (MESITA-5250): (0.5 + 0.5·x)^exp, 0.5^exp … 1. */
   timing: number;
+  /** The Peak multiplier (MESITA-5287): (0.5 + 0.5·x)^exp, 0.5^exp … 1. */
+  peak: number;
   final: number;
 };
 
@@ -353,6 +376,8 @@ export function recipeScore(
     /** Availability over the next 10 hours, 0–1 (MESITA-5250); null or
      *  absent = no hours, read as 0.5. */
     timingX?: number | null;
+    /** Peak's x, 0–1 (MESITA-5287); null or absent = unknown, read as 0.5. */
+    peakX?: number | null;
   },
   distanceKm: number | null,
   hasAnchor: boolean,
@@ -369,6 +394,7 @@ export function recipeScore(
   const boost = premierBoost(premierFactor, recipe.premierExp);
   const offers = offersMultiplier(candidate.offerPoints, recipe.offersExp ?? 0);
   const timing = timingMultiplier(candidate.timingX, recipe.timingExp);
+  const peak = peakMultiplier(candidate.peakX, recipe.peakExp);
   let prox: number | null = null;
   if (recipe.halfKm !== null && hasAnchor) {
     prox = distanceKm === null
@@ -381,7 +407,8 @@ export function recipeScore(
     premierFactor,
     premierBoost: boost,
     timing,
-    final: (prox ?? 1) * popularity * boost * offers * timing,
+    peak,
+    final: (prox ?? 1) * popularity * boost * offers * timing * peak,
   };
 }
 

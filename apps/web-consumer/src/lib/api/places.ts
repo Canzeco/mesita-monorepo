@@ -184,6 +184,11 @@ export type MapScore = {
    *  older EF. */
   timing?: number;
   timingX?: number | null;
+  /** The Peak multiplier, (0.5 + 0.5·x)^exp, and its x (how close this hour
+   *  is to the busy hours; null = unknown). MESITA-5287; absent from an
+   *  older EF. */
+  peak?: number;
+  peakX?: number | null;
 };
 
 /** A Map dot (MESITA-3980): a ranked place past the pins, where it is and
@@ -372,6 +377,11 @@ export type AreaDiagnostics = {
    *  older EF. */
   timing?: number;
   timingX?: number | null;
+  /** The Peak multiplier, (0.5 + 0.5·x)^exp, and its x (how close this hour
+   *  is to the busy hours; null = unknown). MESITA-5287; absent from an
+   *  older EF. */
+  peak?: number;
+  peakX?: number | null;
   /** The half distance Proximity read (km); absent from an older EF. */
   halfKm?: number | null;
   /** Popularity's halves (MESITA-4517, the dev score tag): Google before
