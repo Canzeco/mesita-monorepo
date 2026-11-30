@@ -23,7 +23,6 @@ import {
   DEFAULT_CONFIG,
   DEFAULT_RECIPES,
   type DiscoveryConfig,
-  FEED_RECIPE_KEYS,
   LANE_KEYS,
   RECIPE_KEYS,
   RECIPE_ROWS,
@@ -163,7 +162,7 @@ describe("no Save sends a retired top-level key (MESITA-2328, MESITA-2337, MESIT
 });
 
 describe("each card writes its own slice and nothing else (MESITA-4454)", () => {
-  it("Lanes writes every recipe's score keys and never a batch or the mix (MESITA-5151)", async () => {
+  it("Lanes writes every recipe key, the batch too, and never the mix (MESITA-5151, MESITA-5262)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
     const edited = editedEverywhere(before);
@@ -172,7 +171,6 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     const after = coerceConfig(srv.stored);
     for (const row of RECIPE_ROWS) {
       for (const k of LANE_KEYS) expect(after.params.recipes[row][k]).toEqual(edited.params.recipes[row][k]);
-      expect(after.params.recipes[row].batch).toEqual(before.params.recipes[row].batch);
     }
     expect(after.params.recipes.nearby.halfKm).toBe(0.3);
     expect(after.params.mix).toEqual(before.params.mix);
@@ -182,7 +180,7 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     });
   });
 
-  it("Feeds writes every recipe's batch and the mix, never a score key (MESITA-5151)", async () => {
+  it("Feeds writes the mix, never a recipe key (MESITA-5151, MESITA-5262)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
     const edited = editedEverywhere(before);
@@ -190,17 +188,15 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     expect(r.ok).toBe(true);
     const after = coerceConfig(srv.stored);
     for (const row of RECIPE_ROWS) {
-      expect(after.params.recipes[row].batch).toEqual(edited.params.recipes[row].batch);
       for (const k of LANE_KEYS) expect(after.params.recipes[row][k]).toEqual(before.params.recipes[row][k]);
     }
-    expect(after.params.recipes.popularPremier.batch).toBe(7);
+    expect(after.params.recipes.popularPremier.batch).toBe(before.params.recipes.popularPremier.batch);
     expect(after.params.mix).toEqual(edited.params.mix);
     expect({ ...after, params: { ...after.params, recipes: before.params.recipes, mix: before.params.mix } }).toEqual(before);
   });
 
-  it("the Lanes keys and the Feeds keys cover every Recipe key once (MESITA-5151)", () => {
-    expect([...LANE_KEYS, ...FEED_RECIPE_KEYS].sort()).toEqual([...RECIPE_KEYS].sort());
-    expect(LANE_KEYS.some((k) => (FEED_RECIPE_KEYS as readonly string[]).includes(k))).toBe(false);
+  it("the Lanes keys cover every Recipe key once (MESITA-5151, MESITA-5262)", () => {
+    expect([...LANE_KEYS].sort()).toEqual([...RECIPE_KEYS].sort());
     expect(Object.keys(DEFAULT_RECIPES.popular).sort()).toEqual([...RECIPE_KEYS].sort());
   });
 

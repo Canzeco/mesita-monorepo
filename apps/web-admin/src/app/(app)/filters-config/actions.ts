@@ -22,7 +22,6 @@ import { efInvoke } from "@/lib/supabase-ef";
 import {
   coerceConfig,
   type DiscoveryConfig,
-  FEED_RECIPE_KEYS,
   LANE_KEYS,
   type Recipe,
   type Recipes,
@@ -182,7 +181,6 @@ export async function updateDiscoveryConfig(
       recipes: (() => {
         let recipes = live.config.params.recipes;
         if (keys.has("lanes")) recipes = layRecipes(recipes, config.params.recipes, LANE_KEYS);
-        if (keys.has("feeds")) recipes = layRecipes(recipes, config.params.recipes, FEED_RECIPE_KEYS);
         return recipes;
       })(),
       ...(keys.has("feeds") ? { mix: config.params.mix } : null),
