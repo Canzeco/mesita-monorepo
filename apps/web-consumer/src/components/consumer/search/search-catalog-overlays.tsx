@@ -295,11 +295,18 @@ export function SearchRailOverlay({
           <CatalogRailSkeleton />
         ) : places.length === 0 ? (
           // An empty area is the Add card alone, centred, and it says so:
-          // nothing here is exactly when a guest adds one.
+          // nothing here is exactly when a guest adds one. A hidden place
+          // card skeleton sizes it, so it is the carousel's Add card to the
+          // pixel (MESITA-5292).
           <div className={RAIL_ROW} data-search-rail-empty>
             <div className={RAIL_SCROLLER}>
               <div className={RAIL_PAGE}>
-                <AddPlaceButton onAdd={onAdd} empty={!failed} filterLabel={filterLabel} />
+                <div className="grid [&>*]:[grid-area:1/1]">
+                  <div className="invisible">
+                    <RailCardSkeleton />
+                  </div>
+                  <AddPlaceButton onAdd={onAdd} empty={!failed} filterLabel={filterLabel} />
+                </div>
               </div>
             </div>
           </div>
@@ -313,7 +320,7 @@ export function SearchRailOverlay({
             >
               {/* Page 0: off-screen left while the rail rests on place #1. */}
               <div className={RAIL_PAGE}>
-                <AddPlaceButton onAdd={onAdd} fill />
+                <AddPlaceButton onAdd={onAdd} />
               </div>
               {railPages(places).map((page) => (
                 <div
