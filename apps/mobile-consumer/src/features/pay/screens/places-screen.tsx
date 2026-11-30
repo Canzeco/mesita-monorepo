@@ -150,7 +150,7 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
       <Who place={place} name={name} note={sellsAny ? null : "No offers"} />
       {/* THE TIERS, SUPER VISIBLE (MESITA-5251, the web's): each one it
           sells is a solid green box with the percent big and bold; one it
-          does not sell is a grey dash on no box. The button is black. */}
+          does not sell is a grey box with a dash (MESITA-5255). The button is black. */}
       {sellsAny ? (
         <>
           <View style={styles.rates} accessibilityLabel={`Bonus at ${name}`}>
@@ -158,7 +158,7 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
               const pct = bonuses[i];
               const off = pct === null || pct === undefined;
               return (
-                <View key={key} style={[styles.rate, off ? null : styles.rateOn]}>
+                <View key={key} style={[styles.rate, off ? styles.rateOff : styles.rateOn]}>
                   <Text role={off ? "small" : "label"} tone={off ? "muted" : undefined} style={off ? undefined : styles.rateInk}>{PREPAY_TILE_NAMES[i]}</Text>
                   <Text role={off ? "body" : "heading"} tone={off ? "muted" : undefined} style={off ? undefined : styles.rateInk}>{off ? "–" : `+${pct}%`}</Text>
                 </View>
@@ -192,6 +192,8 @@ const styles = StyleSheet.create({
   rates: { flexDirection: "row", gap: space.sm },
   rate: { flex: 1, height: 56, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
   rateOn: { backgroundColor: colors.prepay },
+  // Not sold here: a grey box (MESITA-5255, the web's).
+  rateOff: { backgroundColor: colors.fill },
   rateInk: { color: colors.onPrepay },
   acts: { flexDirection: "row", gap: space.sm },
   // A card's button: 52px, a full touch target.
