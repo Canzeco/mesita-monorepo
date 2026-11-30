@@ -84,7 +84,7 @@ export type AreaCandidate = {
   premierTier?: number;
   /** Raw Foursquare popularity, 0–1. Null is a missing score, a 1× boost. */
   foursquarePopularity?: number | null;
-  /** Availability over the next 3 hours, 0–1, in the place's own zone
+  /** Availability over the next 10 hours, 0–1, in the place's own zone
    *  (MESITA-5250 Timing); null or absent = no hours, read as 0.5. */
   timingX?: number | null;
 };
