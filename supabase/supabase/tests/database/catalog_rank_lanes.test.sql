@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(28);
+select plan(30);
 
 insert into public.place_profiles
   (id, google_name, family_keys, enrichment_sources, lat, lng, google_stars_overall, google_review_count, business_state) values
@@ -59,20 +59,22 @@ $$;
 -- them still resolve. MESITA-5036 drops p_repeat and p_ad_floor: 23.
 -- MESITA-5242 appends two defaulted Timing factors: 25. MESITA-5250 appends
 -- two defaulted Timing exponents and keeps the factors, ignored: 27.
--- MESITA-5252 drops the ignored factors: 25.
+-- MESITA-5252 drops the ignored factors: 25. MESITA-5287 appends the two
+-- defaulted Peak knobs: 27.
 select has_function('public', 'catalog_rank_lanes',
   array['double precision', 'double precision', 'double precision', 'double precision', 'double precision',
         'double precision', 'double precision', 'double precision', 'double precision', 'double precision',
         'double precision', 'double precision', 'double precision', 'double precision',
         'text[]', 'text[]', 'boolean',
         'double precision', 'double precision', 'double precision', 'double precision',
-        'double precision', 'double precision', 'double precision', 'double precision'],
+        'double precision', 'double precision', 'double precision', 'double precision',
+        'double precision', 'double precision'],
   'catalog_rank_lanes exists with its one signature');
 
 select ok(
-  has_function_privilege('service_role', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
-  and not has_function_privilege('anon', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
-  and not has_function_privilege('authenticated', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute'),
+  has_function_privilege('service_role', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
+  and not has_function_privilege('anon', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
+  and not has_function_privilege('authenticated', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute'),
   'service role only');
 
 -- ━━━ Both lanes from a point ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -143,6 +145,35 @@ select ok(
   and not has_function_privilege('authenticated', 'public.discovery_availability(jsonb, text, double precision, timestamptz)', 'execute')
   and to_regprocedure('public.discovery_open_now(jsonb, text, double precision, timestamptz)') is null,
   'no client role can call discovery_availability; discovery_open_now is gone');
+
+-- Peak (MESITA-5287): the SQL half of the TS/SQL parity, the rows of
+-- functions/_shared/peak-hours.fixtures.ts in order (a change there is a
+-- change here).
+select is(
+  (select jsonb_agg(round(public.discovery_peak(h::jsonb, f::text[], z, null, t::timestamptz)::numeric, 4) order by n)
+     from (values
+       (1, '[{"day":3,"open":"1800","close":"+0000"}]', '{}', 'America/Mexico_City', '2026-12-03T03:00:00Z'),
+       (2, '[{"day":3,"open":"1800","close":"+0000"}]', '{}', 'America/Mexico_City', '2026-12-02T23:30:00Z'),
+       (3, '[{"day":3,"open":"1100","close":"1500"}]', '{tacos}', 'America/Mexico_City', '2026-12-02T18:00:00Z'),
+       (4, '[{"day":3,"open":"1800","close":"+0000"}]', '{tacos}', 'America/Mexico_City', '2026-12-02T16:00:00Z'),
+       (5, '[{"day":2,"open":"2200","close":"+0200"}]', '{}', 'America/Mexico_City', '2026-12-02T07:00:00Z'),
+       (6, '[{"day":7,"open":"2200","close":"+0100"}]', '{}', 'America/Mexico_City', '2026-11-30T06:30:00Z'),
+       (7, '[]', '{tacos}', 'America/Mexico_City', '2026-12-02T18:00:00Z'),
+       (8, null, '{tacos}', 'America/Mexico_City', '2026-12-03T03:00:00Z'),
+       (9, null, '{tacos}', 'America/Mexico_City', '2026-12-02T14:00:00Z'),
+       (10, null, '{restaurants,tacos}', 'America/Mexico_City', '2026-12-02T18:00:00Z'),
+       (11, null, '{breakfast,dinner}', 'America/Mexico_City', '2026-12-03T02:00:00Z'),
+       (12, null, '{night_out}', 'America/Mexico_City', '2026-12-02T07:00:00Z'),
+       (13, null, '{coffee}', 'America/Cancun', '2026-12-02T12:00:00Z'),
+       (14, null, '{pizza,restaurants}', 'America/Mexico_City', '2026-12-02T18:00:00Z')
+     ) v(n, h, f, z, t)),
+  '[1, 0.5, 1, 0, 1, 1, 0, 1, 0.5, 0, 1, 1, 1, null]'::jsonb,
+  'discovery_peak matches the shared fixtures: inside, ramp, Foursquare over family, overnight, week wrap, family fallback, unknown');
+
+select ok(
+  not has_function_privilege('anon', 'public.discovery_peak(jsonb, text[], text, double precision, timestamptz)', 'execute')
+  and not has_function_privilege('authenticated', 'public.discovery_peak(jsonb, text[], text, double precision, timestamptz)', 'execute'),
+  'no client role can call discovery_peak');
 
 select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'inorganic'), 'AEDFBC',
   'Inorganic ranks every place (MESITA-5150): no-plan A next door beats Max E 2 km out at exponent 1');

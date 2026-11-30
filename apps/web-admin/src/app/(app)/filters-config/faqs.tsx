@@ -23,6 +23,18 @@ const TIMING_X: readonly [string, string][] = [
   ["Closed, or closes within 45 min", "0"],
 ];
 
+// Peak's family fallback (MESITA-5287, peak-hours.ts PEAK_FAMILY_PROFILES):
+// x = 1 in the right hours, ½ at the edges, 0 otherwise.
+const PEAK_FAMILY_HOURS: readonly [string, string, string][] = [
+  ["Breakfast", "07–12", "06, 12"],
+  ["Brunch", "09–14", "08, 14"],
+  ["Coffee", "07–19", "06, 19–21"],
+  ["Dinner", "19–23", "18, 23"],
+  ["Tacos", "19–02", "07–11, 18, 02"],
+  ["Bar", "18–02", "13–18, 02"],
+  ["Club", "22–04", "21, 04"],
+];
+
 // Which screen reads which lane (the How ranking works card's list until
 // MESITA-5280).
 const USES: readonly [string, string][] = [
@@ -44,7 +56,7 @@ export const RANKING_FAQS: readonly Faq[] = [
     a: (
       <>
         <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Score = Premier × Google × Foursquare × Offers × Timing × Proximity
+          Score = Premier × Google × Foursquare × Offers × Timing × Peak × Proximity
         </code>
         <p>
           Each lane multiplies these, with its own numbers from the Lanes box. A place with no reviews or no
@@ -308,6 +320,52 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           Nearby is 3: a closed place next door ranks like an open one about 800 m away. Popular and the Map are
           1, so a great dinner place still shows at lunch. Paypage is 0: guests often pay right before closing,
           and Timing would push the place they are sitting in down.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "How does Peak work?",
+    a: (
+      <>
+        <p>
+          Peak asks whether this is the place&apos;s <strong>busy time</strong>, even when it is open: tacos at noon
+          are weird. It reads x on the place&apos;s own clock, from the first source the place has:
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            <strong>Foursquare&apos;s busiest hours</strong>, per weekday (about half our places). Inside a busy
+            window x = 1; it slides to 0 over the hour before it starts and the hour after it ends.
+          </li>
+          <li>
+            <strong>Else its family</strong>: the fixed hours below. A place with several takes the best one.
+          </li>
+          <li>Else x = ½ (Restaurants, Pizza, Sushi… with no Foursquare hours).</li>
+        </ul>
+        <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
+          Peak = (0.5 + 0.5 × x) ^ Peak exponent
+        </code>
+        <table className="w-fit text-xs tabular-nums">
+          <thead>
+            <tr className="text-foreground">
+              <th className="pr-6 text-left font-medium">Family</th>
+              <th className="pr-6 text-left font-medium">x = 1</th>
+              <th className="text-left font-medium">x = ½</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PEAK_FAMILY_HOURS.map(([family, full, half]) => (
+              <tr key={family}>
+                <td className="pr-6">{family}</td>
+                <td className="pr-6">{full}</td>
+                <td>{half}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          The exponent sets how hard it hits: at 2, a taquería at noon keeps ¼ of its score. Nearby is 2, Popular
+          and the Map 1, Paypage 0. 0 turns Peak off.
         </p>
       </>
     ),

@@ -274,7 +274,7 @@ Deno.test("the Catalog: every place, no radius; the Organic row ignores the plan
   for (const p of out.places) {
     const a = p.area;
     assertEquals(a.halfKm, 5);
-    const want = (a.signals.proximity ?? 0) * (a.signals.popularity ?? 0) * a.premierBoost * a.timing;
+    const want = (a.signals.proximity ?? 0) * (a.signals.popularity ?? 0) * a.premierBoost * a.timing * a.peak;
     assertEquals(Math.abs(a.final - want) < 1e-9, true);
   }
   // A fill's ad id is scored with the Popular Inorganic row (Max 3 ^ 2) and wears `ad`.
@@ -455,8 +455,8 @@ Deno.test("screen radius: the circle gates the Map's pool and never scores (MESI
   assertEquals(ids(out.places), ["inside"]);
   const a = out.places[0].area;
   assertEquals(a.signals.proximity, null);
-  // final = popularity × the Premier factor × Timing.
-  assert(Math.abs(a.final - (a.signals.popularity ?? 0) * a.selectedFactor * a.timing) < 1e-9);
+  // final = popularity × the Premier factor × Timing × Peak.
+  assert(Math.abs(a.final - (a.signals.popularity ?? 0) * a.selectedFactor * a.timing * a.peak) < 1e-9);
 });
 
 

@@ -48,6 +48,8 @@ export function usePlaceScore<T extends Pick<PlaceDetail, "id">>(place: T): T & 
                 premier: a.premierBoost ?? a.selectedFactor ?? 1,
                 timing: a.timing,
                 timing_x: a.timingX,
+                peak: a.peak,
+                peak_x: a.peakX,
                 final: a.final,
               }
             : null,
