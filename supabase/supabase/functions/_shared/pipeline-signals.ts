@@ -212,6 +212,10 @@ export const PREMIER_EXP_MAX = 2;
 /** Offers exponent (MESITA-5030). 0 means the multiplier is 1. */
 export const OFFERS_EXP_MIN = 0;
 export const OFFERS_EXP_MAX = 2;
+/** Timing factor (MESITA-5242): an open place's score × this. 1 = off. */
+export const TIMING_FACTOR_MIN = 1;
+export const TIMING_FACTOR_MAX = 20;
+export const TIMING_FACTOR_DEFAULT = 1;
 /** Foursquare boost: 1 + factor × raw^exponent. Factor 0 turns the boost off.
  *  Exponent 0 is raw^0, so any present score is 1 + factor. */
 export const FOURSQUARE_FACTOR_MIN = 0;
@@ -243,6 +247,9 @@ export type Recipe = {
   premierExp: number;
   /** 0 means Offers is 1. Above 0, offer points raised to this. */
   offersExp: number;
+  /** Timing (MESITA-5242): an open place's score × this; a closed one, or
+   *  one with no hours, × 1. 1 = off. Absent on an old literal = 1. */
+  timingFactor?: number;
   /** A Catalog lane's batch (MESITA-4517): how many places it gives each
    *  weave. Null on the Map's rows; absent on a caller's literal = 10. */
   batch?: number | null;
@@ -303,6 +310,13 @@ export function offersMultiplier(points: number | null | undefined, offersExp: n
   return p > 0 ? Math.pow(p, e) : 0;
 }
 
+/** Timing (MESITA-5242): the lane's Timing factor when the place is open
+ *  now, else 1. Unknown hours (null) count as not open: never lowered. */
+export function timingMultiplier(openNow: boolean | null | undefined, timingFactor: number | null | undefined): number {
+  const f = typeof timingFactor === "number" && Number.isFinite(timingFactor) && timingFactor > 1 ? timingFactor : 1;
+  return openNow === true ? f : 1;
+}
+
 /** One place's v2 score and its parts. `proximity` is null when the recipe
  *  has no Proximity (a Map row) or there is no anchor to measure from — it
  *  then counts as 1 (abstains). */
@@ -311,6 +325,8 @@ export type RecipeScore = {
   popularity: number;
   premierFactor: number;
   premierBoost: number;
+  /** The Timing multiplier (MESITA-5242): 1, or the factor when open. */
+  timing: number;
   final: number;
 };
 
@@ -327,6 +343,8 @@ export function recipeScore(
     foursquarePopularity?: number | null;
     /** Sum of the percents the place has on. Absent counts as 0. */
     offerPoints?: number | null;
+    /** Open now (MESITA-5242); null or absent = unknown, Timing 1. */
+    openNow?: boolean | null;
   },
   distanceKm: number | null,
   hasAnchor: boolean,
@@ -342,6 +360,7 @@ export function recipeScore(
   );
   const boost = premierBoost(premierFactor, recipe.premierExp);
   const offers = offersMultiplier(candidate.offerPoints, recipe.offersExp ?? 0);
+  const timing = timingMultiplier(candidate.openNow, recipe.timingFactor);
   let prox: number | null = null;
   if (recipe.halfKm !== null && hasAnchor) {
     prox = distanceKm === null
@@ -353,7 +372,8 @@ export function recipeScore(
     popularity,
     premierFactor,
     premierBoost: boost,
-    final: (prox ?? 1) * popularity * boost * offers,
+    timing,
+    final: (prox ?? 1) * popularity * boost * offers * timing,
   };
 }
 

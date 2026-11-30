@@ -94,6 +94,9 @@ import {
   MIX_TEMPERATURE_MIN,
   OFFERS_EXP_MAX,
   OFFERS_EXP_MIN,
+  TIMING_FACTOR_DEFAULT,
+  TIMING_FACTOR_MAX,
+  TIMING_FACTOR_MIN,
   PREMIER_EXP_MAX,
   PREMIER_EXP_MIN,
   type RankMode,
@@ -187,13 +190,13 @@ export const offersOpen = (row: RecipeRow) => row === "pay";
  *  exponent 2), Premier long and steep with the plan factor squared
  *  (1 · 4 · 9) and Google and Foursquare softened. Pay is unchanged. */
 export const DEFAULT_RECIPES: Recipes = {
-  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
-  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
-  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, batch: 10 },
-  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, batch: 10 },
-  pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, batch: 20 },
+  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingFactor: 1, batch: 10 },
+  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingFactor: 1, batch: 10 },
+  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingFactor: 1, batch: 10 },
+  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingFactor: 1, batch: 10 },
+  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingFactor: 1, batch: 10 },
+  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingFactor: 1, batch: 10 },
+  pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingFactor: 1, batch: 20 },
 };
 
 /** A lane's batch when a caller's row has none (MESITA-4517). */
@@ -217,6 +220,7 @@ export const RECIPE_BOUNDS = {
   foursquareExponent: { min: FOURSQUARE_EXPONENT_MIN, max: FOURSQUARE_EXPONENT_MAX, decimals: 2 },
   premierExp: { min: PREMIER_EXP_MIN, max: PREMIER_EXP_MAX, decimals: 1 },
   offersExp: { min: OFFERS_EXP_MIN, max: OFFERS_EXP_MAX, decimals: 1 },
+  timingFactor: { min: TIMING_FACTOR_MIN, max: TIMING_FACTOR_MAX, decimals: 1 },
   batch: { min: LANE_BATCH_MIN, max: LANE_BATCH_MAX, decimals: 0 },
 } as const;
 
@@ -822,6 +826,10 @@ export function normalizeRecipes(raw: unknown, onClamp?: OnClamp): Recipes {
       offersExp: offersOpen(row)
         ? reportedParam(v.offersExp, d.offersExp, RECIPE_BOUNDS.offersExp, key("offersExp"), onClamp)
         : 0,
+      // Every lane (MESITA-5242). A row saved before Timing has none: 1, off.
+      timingFactor: v.timingFactor === undefined
+        ? TIMING_FACTOR_DEFAULT
+        : reportedParam(v.timingFactor, d.timingFactor ?? TIMING_FACTOR_DEFAULT, RECIPE_BOUNDS.timingFactor, key("timingFactor"), onClamp),
       batch: reportedParam(v.batch, d.batch as number, RECIPE_BOUNDS.batch, key("batch"), onClamp),
     };
   }

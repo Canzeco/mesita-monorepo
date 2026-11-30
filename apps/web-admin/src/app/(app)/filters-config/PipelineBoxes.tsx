@@ -283,7 +283,7 @@ export function HowRankedCard() {
       <Collapsible summary="Read it">
       <div className="flex flex-col gap-4">
         <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Score = Premier × Google × Foursquare × Offers × Proximity
+          Score = Premier × Google × Foursquare × Offers × Timing × Proximity
         </code>
         <div className="text-foreground flex max-w-3xl flex-col gap-2 text-sm leading-relaxed">
           <p>
@@ -382,11 +382,12 @@ export function HowRankedCard() {
 // they mix)"): this box holds the numbers in each lane's score; the Feeds
 // box holds how lanes are woven.
 
-type LaneKey = "halfKm" | "distanceExp" | "googleExp" | "foursquareExponent" | "premierExp" | "offersExp";
+type LaneKey = "halfKm" | "distanceExp" | "timingFactor" | "googleExp" | "foursquareExponent" | "premierExp" | "offersExp";
 
 const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
   { key: "halfKm", label: "Half distance (km)" },
   { key: "distanceExp", label: "Distance exponent" },
+  { key: "timingFactor", label: "Timing factor" },
   { key: "googleExp", label: "Google exponent" },
   { key: "foursquareExponent", label: "Foursquare exponent" },
   { key: "premierExp", label: "Premier exponent" },
@@ -457,7 +458,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
     >
       <div className="mt-4 flex flex-col gap-3">
         <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Score = Premier × Google × Foursquare × Offers × Proximity
+          Score = Premier × Google × Foursquare × Offers × Timing × Proximity
         </code>
         <Table>
           <THead>
@@ -509,7 +510,9 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}; the factor is always 1.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
-          Home and Map stay at 0. Paypage Inorganic edits it. Effect: where Proximity is ½, and its value at 2 km.
+          Home and Map stay at 0. Paypage Inorganic edits it. Timing factor{" "}
+          {RECIPE_BOUNDS.timingFactor.min}–{RECIPE_BOUNDS.timingFactor.max}: a place open now (its hours, its own
+          clock) has its score × this; closed or no hours × 1. 1 is off; 3 lifts every open place 3×. Effect: where Proximity is ½, and its value at 2 km.
         </Meta>
         </div>
       </Collapsible>
