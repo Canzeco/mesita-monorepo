@@ -41,10 +41,6 @@ import { ROW_INFO, ROW_PHOTO } from "@/components/consumer/home/place-grid-class
 // Premier · Reserve · Prepay strip over a 134px card (MESITA-3327 to
 // MESITA-5141).
 
-/** The Add card's height (AddPlaceButton): about a card's height, 13 wide
- *  to 6 tall. */
-export const RAIL_CARD_HEIGHT_CLASS = "aspect-[13/6]";
-
 /** Photo 5, info 8. */
 const RAIL_PAIR = "grid grid-cols-[5fr_8fr]";
 
@@ -59,9 +55,20 @@ export function RailCardSkeleton() {
     <div aria-hidden className={RAIL_CARD}>
       <Skeleton className="h-full w-full rounded-none rounded-l-2xl" />
       <div className={ROW_INFO}>
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-3.5 w-1/2" />
-        <Skeleton className="h-3.5 w-3/5" />
+        {/* The bars sit in the real lines' boxes (the name's leading-snug,
+            the facts' leading-5), so the skeleton is a card's height to the
+            pixel: the empty area's Add card takes its size (MESITA-5292). */}
+        <div className="flex flex-col gap-0.5">
+          <div className="flex h-[1.375rem] items-center">
+            <Skeleton className="h-4 w-3/4" />
+          </div>
+          <div className="flex h-5 items-center">
+            <Skeleton className="h-3.5 w-1/2" />
+          </div>
+          <div className="flex h-5 items-center">
+            <Skeleton className="h-3.5 w-3/5" />
+          </div>
+        </div>
         <div className={cn(CARD_ACTIONS_ROW, "mt-auto")}>
           <Skeleton className={CARD_BUTTON_BOX} />
           <Skeleton className={CARD_BUTTON_BOX} />

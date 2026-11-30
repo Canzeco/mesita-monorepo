@@ -4,8 +4,6 @@ import { Zap } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import { RAIL_CARD_HEIGHT_CLASS } from "./SearchRailCard";
-
 // ADD A PLACE IS THE CAROUSEL'S FIRST CARD (Pato, MESITA-2886: "the normal
 // horizontal carousel but if you scroll to the left, you see a box to add a
 // new place"). Page 0; the carousel rests on place #1, so it waits off-screen
@@ -18,12 +16,17 @@ import { RAIL_CARD_HEIGHT_CLASS } from "./SearchRailCard";
 // something that looks as a button and must be centered"). RailCard's
 // height and the page's width, an ink fill; a centred headline, a line, and
 // a white pill button with a bolt. The whole card is the tap target.
+//
+// ALWAYS A PLACE CARD'S SIZE (Pato, MESITA-5292: "the add new place must
+// always be same size, even when no places"). It fills its box: beside
+// place cards that is their height (MESITA-5177); in an empty area
+// SearchRailOverlay sizes the box with a hidden RailCardSkeleton. It had its
+// own 13:6 there and stood ~50px taller.
 
 export function AddPlaceButton({
   onAdd,
   empty = false,
   filterLabel = null,
-  fill = false,
 }: {
   onAdd: () => void;
   /** No places in this area: the line says so. */
@@ -32,17 +35,13 @@ export function AddPlaceButton({
    *  MESITA-4685: "maybe they wrongly selected a filter and that's why there
    *  is nothing"). */
   filterLabel?: string | null;
-  /** Beside place cards: their height, not its own (MESITA-5177). Alone (an
-   *  empty area) it keeps RAIL_CARD_HEIGHT_CLASS. */
-  fill?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onAdd}
       className={cn(
-        fill ? "h-full min-h-0 py-3" : RAIL_CARD_HEIGHT_CLASS,
-        "group bg-foreground text-paper shadow-elev focus-visible:ring-primary flex w-full flex-col items-center justify-center gap-1 rounded-2xl px-5 text-center transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+        "group h-full min-h-0 py-3 bg-foreground text-paper shadow-elev focus-visible:ring-primary flex w-full flex-col items-center justify-center gap-1 rounded-2xl px-5 text-center transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
       )}
       data-search-add-button
     >

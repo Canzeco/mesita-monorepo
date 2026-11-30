@@ -16,7 +16,7 @@ import { colors, radius, searchMapStyle, shadow, text, weight } from "@/theme";
 import type { MapAnswer, MapBounds, Suggestion } from "../api";
 import { GenerateSheet, type GenerateTarget } from "../components/generate-sheet";
 import { ResultsPanel, SmallButton } from "../components/results-panel";
-import { AddCard, SearchCard, SearchCardSkeleton } from "../components/search-card";
+import { AddCard, EmptyAddCard, SearchCard, SearchCardSkeleton } from "../components/search-card";
 import { SearchHeader, type Locate } from "../components/search-header";
 import { chipsFor, type ChipKey } from "../families";
 import { useActiveLocation } from "../location-context";
@@ -577,7 +577,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
           ) : places.length === 0 ? (
             <View style={styles.pagesCentred}>
               <View style={[styles.pageBox, { width: page }]}>
-                <AddCard width={card} empty={!failed} filterLabel={filterLabel} web={addOnWeb} onAdd={add} />
+                <EmptyAddCard width={card} empty={!failed} filterLabel={filterLabel} web={addOnWeb} onAdd={add} />
               </View>
             </View>
           ) : (
@@ -595,7 +595,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
             >
               {/* Page 0: the Add card, off-screen left while the rail rests on place one. */}
               <View style={[styles.pageBox, { width: page }]}>
-                <AddCard fill width={card} empty={false} filterLabel={null} web={addOnWeb} onAdd={add} />
+                <AddCard width={card} empty={false} filterLabel={null} web={addOnWeb} onAdd={add} />
               </View>
               {places.map((place) => (
                 <View key={place.id} style={[styles.pageBox, { width: page }, map.isFetching && styles.dimmed]}>
