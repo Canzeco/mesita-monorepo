@@ -206,11 +206,13 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
           <span className="type-eyebrow bg-paper text-foreground shrink-0 rounded-full px-2.5 py-1">Offers</span>
         </div>
       </header>
-      {/* ALL WHITE (Pato, 2026-11-23, MESITA-4727: "I DON'T WANT GRAY
-          BACKGROUNDS"): the grey page of MESITA-4196 is gone. */}
+      {/* A GREY GROUND UNDER WHITE OFFER CARDS (Pato, 2026-11-30, MESITA-5254:
+          "better design ... don't just divide by lines"), the Buy Credits
+          and Pay Bill lists' ground (MESITA-5249). All white under
+          MESITA-4727 ("I DON'T WANT GRAY BACKGROUNDS"), grey under MESITA-4196. */}
       <div
         ref={keep}
-        className="scrollbar-thin-dark bg-card flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-3"
+        className="scrollbar-thin-dark bg-muted flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-3"
       >
         <div className="flex flex-1 shrink-0 flex-col">
           <VouchersPane

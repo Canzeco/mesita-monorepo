@@ -31,15 +31,18 @@ const SHORT: Record<VoucherKey, string> = {
   voucher_5000: "Big",
 };
 
-/** The row's one grey rule, Welcome and Big only (the web's Product.brief, MESITA-5177). */
+/** The row's grey rule, on every row (the web's Product.brief, MESITA-5254:
+ *  "Only one. Unlimited. Unlimited. Unlimited."); Welcome and Big only before. */
 const RULE: Partial<Record<VoucherKey, string>> = {
-  voucher_welcome: "First time here · once",
-  voucher_5000: "One Big per purchase",
+  voucher_welcome: "Only one",
+  voucher_200: "Unlimited",
+  voucher_1000: "Unlimited",
+  voucher_5000: "Unlimited",
 };
 
-/** How it works, said once (the web's PrepayHowItWorks note, MESITA-5177). */
+/** How it works, said once: the web's four steps and its closing line (MESITA-5254). */
 const HOW_IT_WORKS =
-  "Welcome is once per place, your first time here. Small, Medium and Big you can buy as often as you like, one Big per purchase. What you pay is ready at once; the bonus lands 3 hours later. Your credit pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.";
+  "1. Pay. 2. Get what you paid as credits, right away. 3. Wait 3 hours. 4. Get your bonus. Welcome is only one per place, your first time here. Small, Medium and Big are unlimited. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.";
 
 /** "Not read yet": a number before its catalog line arrives. */
 const UNREAD = "…";
@@ -50,11 +53,11 @@ function bonusTag(line: VoucherCatalogLine): string {
 }
 
 const LIMIT: Record<VoucherKey, string> = {
-  voucher_welcome: "One per place.",
+  voucher_welcome: "Only one.",
   voucher_vip: "One per visit.",
-  voucher_200: "As many as you like.",
-  voucher_1000: "As many as you like.",
-  voucher_5000: "As many as you like.",
+  voucher_200: "Unlimited.",
+  voucher_1000: "Unlimited.",
+  voucher_5000: "Unlimited.",
 };
 
 /** PAID NOW, BONUS IN 3 HOURS (MESITA-5145): before the guest pays, both
@@ -130,13 +133,14 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       {moneyBox?.test_mode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
       {moneyBox && balanceLine(moneyBox) ? <Text role="strong">{balanceLine(moneyBox)}</Text> : null}
       {sell.length === 0 ? <Text role="body">This place has no offers right now.</Text> : (
-        // ONE PLAIN LIST (Pato, 2026-11-29, MESITA-5177): every voucher in one
-        // card, in the server's order. THE ROW EXPLAINS ITSELF (MESITA-5206,
+        // ONE PLAIN LIST (Pato, 2026-11-29, MESITA-5177), in the server's
+        // order; A CARD PER OFFER on the grey ground (MESITA-5254, the web's:
+        // "don't just divide by lines"). THE ROW EXPLAINS ITSELF (MESITA-5206,
         // the web's PrepaySection): "+N%" over "Bonus" in the box; "Pay $X ·
         // Get $Y"; "$X to use now"; "+$Z bonus in 3 hours"; the name and its
         // rule small and grey.
         <View style={styles.card} testID="offers-list">
-          {sell.map((key, i) => {
+          {sell.map((key) => {
             const line = moneyBox?.catalog[key];
             const currency = moneyBox?.currency ?? "mxn";
             const fill = toneFill(VOUCHER_TONE[key]);
@@ -147,7 +151,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                 accessibilityRole="button"
                 accessibilityLabel={SHORT[key]}
                 onPress={() => router.setParams({ key })}
-                style={({ pressed }) => [styles.row, i > 0 && styles.rule, pressed && pressedStyle]}
+                style={({ pressed }) => [styles.row, pressed && pressedStyle]}
                 testID={`voucher-${key}`}
               >
                 <View style={[styles.badge, { backgroundColor: fill.bg }]}>
@@ -172,12 +176,12 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.page },
+  fill: { flex: 1, backgroundColor: colors.fill },
   page: { padding: space.lg, gap: space.md },
   facts: { gap: space.xs },
-  card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 64, paddingHorizontal: space.md, paddingVertical: space.sm },
-  rule: { borderTopWidth: 1, borderTopColor: colors.border },
+  card: { gap: space.md },
+  // One white card per offer, no hairlines (MESITA-5254).
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 64, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
   badge: { width: 64, height: 64, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
   badgeWords: { ...text.xl, lineHeight: text.xl.fontSize, fontWeight: weight.bold, letterSpacing: text.xl.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
   copy: { flex: 1, minWidth: 0 },
