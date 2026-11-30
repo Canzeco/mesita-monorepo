@@ -18,6 +18,7 @@ import {
   EMPTY,
   money,
   NOUN,
+  notPaidReason,
   rowStatus,
   shortId,
   when,
@@ -41,6 +42,8 @@ const isSplit = (row: MonitorRow) => row.payload.split === true;
  *  split bill; nothing yet while the bill is not in. */
 function total(row: MonitorRow): string {
   if (isSplit(row)) return money(n(row, "shares_total_cents"));
+  // Not paid (MESITA-5275): the bill it was for, said as nothing collected.
+  if (notPaidReason(row)) return row.payload.bill_cents == null ? "No bill" : money(collectedCents(row));
   return row.payload.bill_cents == null ? "No bill yet" : money(collectedCents(row));
 }
 
@@ -72,6 +75,17 @@ function Breakdown({ row }: { row: MonitorRow }) {
     );
   }
   const billed = row.payload.bill_cents != null;
+  const why = notPaidReason(row);
+  if (why) {
+    return (
+      <dl className="flex flex-col">
+        <Line label="Why" value={why} />
+        <Line label="Bill" value={billed ? money(n(row, "bill_cents")) : "—"} />
+        <Line label="Tip" value={part("tip_cents")} />
+        <Line label="Collected" value="Nothing" strong />
+      </dl>
+    );
+  }
   return (
     <dl className="flex flex-col">
       <Line label="Bill" value={billed ? money(n(row, "bill_cents")) : "—"} />
@@ -92,6 +106,7 @@ function VisitRow({ placeId, row, timezone, initiallyOpen }: { placeId: string; 
   const panel = `visit-${row.id}`;
   const ticket = row.payload.ticket ? String(row.payload.ticket) : null;
   const waiter = row.payload.waiter_name ? String(row.payload.waiter_name) : null;
+  const why = notPaidReason(row);
   return (
     <li id={row.id}>
       <button
@@ -105,12 +120,12 @@ function VisitRow({ placeId, row, timezone, initiallyOpen }: { placeId: string; 
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className={cn("truncate font-medium", !row.customer && "text-muted-foreground")}>{name}</span>
-            <VisitBadge status={status(row)} />
+            <VisitBadge status={status(row)} quiet={why !== null} />
           </span>
-          <span className="text-muted-foreground text-sm">{when(row.at, timezone)}</span>
+          <span className="text-muted-foreground text-sm">{why ? `${when(row.at, timezone)} · ${why}` : when(row.at, timezone)}</span>
         </span>
         <span className="flex flex-col items-end">
-          <span className="font-semibold whitespace-nowrap tabular-nums">{total(row)}</span>
+          <span className={cn("font-semibold whitespace-nowrap tabular-nums", why && "text-muted-foreground line-through")}>{total(row)}</span>
           {credit > 0 ? <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">{money(credit)} in credit</span> : null}
         </span>
         <CaretDownIcon size={16} weight="bold" aria-hidden className={cn("text-muted-foreground transition-transform", open && "rotate-180")} />

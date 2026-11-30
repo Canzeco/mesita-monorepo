@@ -152,7 +152,23 @@ const VISIT: Record<string, string> = {
   paid: "Paid",
   expired: "Expired",
   cancelled: "Cancelled",
+  // MESITA-5275: a checkout that ended without being paid.
+  not_paid: "Not paid",
 };
+
+/** Why a checkout ended Not paid (MESITA-5275), from the bill's own record;
+ *  null on any other visit. */
+export function notPaidReason(row: MonitorRow): string | null {
+  const p = row.payload;
+  if (p.status !== "not_paid") return null;
+  if (p.not_mine === true) return "The guest said it wasn't their bill";
+  if (p.ended_by === "guest") return "The guest cancelled";
+  if (p.ended_by === "waiter") return "The waiter cancelled";
+  if (p.ended_by === "timer") return "Time ran out";
+  if (p.left_by === "guest") return "The guest's phone stopped answering";
+  if (p.left_by === "waiter") return "The waiter's phone stopped answering";
+  return "Closed before it was paid";
+}
 const PURCHASE: Record<string, string> = {
   paid: "Paid",
   refunded: "Refunded",
