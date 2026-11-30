@@ -12,8 +12,8 @@ export const colors = {
   fill: "#efefef",
   /** Save and Share on Home's and the map's cards: the web's bg-border/60 over white (MESITA-5259). */
   cardButton: "#e9e9e9",
-  /** The place screen's Credits amount box: a step greyer than fill (MESITA-5260, the web's bg-neutral-200). */
-  creditBox: "#e5e5e5",
+  /** The place screen's Credits amount box: fully white (MESITA-5284, the web's bg-white). */
+  creditBox: "#ffffff",
 
   ink: "#171717",
   /** The place screen's action tiles: dark grey, not black (MESITA-5157). */

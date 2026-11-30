@@ -134,10 +134,10 @@ const OFF_CHIP = "bg-paper/15 text-paper/70 flex items-center justify-center";
 
 // Credits' amount is still and may wrap to two lines; it is never truncated.
 const CREDITS_CHIP =
-  // Grey, not white (Pato, 2026-11-30, MESITA-5247: "do the credits amount box a bit gray, too white looks bad").
-  // A BIT GREYER (Pato, 2026-11-30, MESITA-5260: "this white box must be a
-  // bit more gray, just a bit"): #e5e5e5, one step under bg-muted's #efefef.
-  "bg-neutral-200 text-foreground flex items-center justify-center px-1 py-0.5 text-center [overflow-wrap:anywhere]";
+  // FULLY WHITE (Pato, 2026-11-30, MESITA-5284: "make the background of the
+  // current balance as white as the other background. fully white"); it was
+  // grey (#e5e5e5) from MESITA-5247 and MESITA-5260.
+  "bg-white text-foreground flex items-center justify-center px-1 py-0.5 text-center [overflow-wrap:anywhere]";
 
 /** A half's lead: the glyph over the word, as in the tiles above. */
 function RowLead({ Icon, word }: { Icon: LucideIcon; word: string }) {
