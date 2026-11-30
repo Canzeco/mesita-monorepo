@@ -44,10 +44,8 @@ export function PlacesSheet({
   const [query, setQuery] = useState("");
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    // TWO PAGES (MESITA-5224, the web's): Buy Credits lists only the places that sell.
-    const list = places.filter(
-      (p) => (door === "pay" || placeBonuses(p).some((b) => b !== null)) && (!q || (p.name ?? "").toLowerCase().includes(q)),
-    );
+    // Every place on both pages (MESITA-5243, the web's); sellers lead on Buy Credits.
+    const list = places.filter((p) => !q || (p.name ?? "").toLowerCase().includes(q));
     // Credits first, then nearest; by name when no row has a distance.
     return orderPlaces(list, list.some((p) => p.distance_m !== null), door);
   }, [places, query, door]);
@@ -84,9 +82,6 @@ export function PlacesSheet({
           </View>
         ) : null}
         {loading ? <Text role="body" tone="muted" style={styles.note}>Loading places.</Text> : null}
-        {!loading && !failed && door === "prepay" && places.length > 0 && rows.length === 0 && !query.trim() ? (
-          <Text role="body" tone="muted" style={styles.note}>No place sells credits near you yet.</Text>
-        ) : null}
         <FlatList
           data={rows}
           keyExtractor={(p) => p.place_id}
@@ -160,7 +155,7 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
           {creditsBox}
         </View>
       )}
-      {door === "prepay" && sellsAny ? (
+      {door === "prepay" ? (
       <View style={styles.boxes}>
         {PREPAY_TILES.map((key, i) => {
           const pct = bonuses[i];
@@ -205,7 +200,8 @@ const styles = StyleSheet.create({
   nameBox: { flex: 1, flexDirection: "row", gap: space.sm, paddingLeft: 6, paddingRight: 10 },
   name: { flex: 1 },
   // The name box's width when shown (MESITA-5213: "make place and credits the same size if shown").
-  credits: { flex: 1, justifyContent: "center" },
+  // At the left, not the center (MESITA-5243).
+  credits: { flex: 1, justifyContent: "center", alignItems: "flex-start", paddingHorizontal: space.md },
   boxes: { flexDirection: "row", gap: 6 },
   box: { flex: 1, height: 56, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", gap: 2 },
   boxPrepay: { backgroundColor: colors.bonusLow },
