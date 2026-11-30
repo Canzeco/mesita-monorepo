@@ -189,13 +189,14 @@ export async function createPlace(googlePlaceId: string): Promise<CreatePlaceRes
 }
 
 /** mesita.ai's Add flow (the web's /search/add), leaning to the map's point. */
-export function webAddUrl(near: { lat: number; lng: number } | null = null): string {
-  return near ? `https://mesita.ai/search/add?lat=${near.lat}&lng=${near.lng}` : "https://mesita.ai/search/add";
+export function webAddUrl(near: { lat: number; lng: number } | null = null, q = ""): string {
+  const params = [near ? `lat=${near.lat}&lng=${near.lng}` : "", q.trim() ? `q=${encodeURIComponent(q.trim())}` : ""].filter(Boolean).join("&");
+  return params ? `https://mesita.ai/search/add?${params}` : "https://mesita.ai/search/add";
 }
 
 /** The in-app browser, as the app opens every mesita.ai page it has no screen for. */
-export function openWebAdd(near: { lat: number; lng: number } | null = null): void {
-  WebBrowser.openBrowserAsync(webAddUrl(near)).catch(() => undefined);
+export function openWebAdd(near: { lat: number; lng: number } | null = null, q = ""): void {
+  WebBrowser.openBrowserAsync(webAddUrl(near, q)).catch(() => undefined);
 }
 
 export const WEB_ADD_LABEL = "Add places on mesita.ai";

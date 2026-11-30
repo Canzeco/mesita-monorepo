@@ -13,7 +13,7 @@ export default function Route() {
       onOpen={(id) => router.push({ pathname: "/place/[id]", params: { id } })}
       onReserve={(id) => router.push({ pathname: "/reserve/[placeId]", params: { placeId: id } })}
       onOffers={(id) => router.push({ pathname: "/place/[id]/offers", params: { id } })}
-      onAdd={(at) => router.push(at ? { pathname: "/place/add", params: { lat: String(at.lat), lng: String(at.lng) } } : "/place/add")}
+      onAdd={(at, q) => router.push({ pathname: "/place/add", params: { ...(at ? { lat: String(at.lat), lng: String(at.lng) } : {}), ...(q ? { q } : {}) } })}
       onSignIn={() => router.push("/me")}
     />
   );

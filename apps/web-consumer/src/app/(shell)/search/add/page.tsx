@@ -55,6 +55,7 @@ function AddPlaceBody() {
     <Screen title="Add a place" scrolls onBack={() => goBack(router)}>
       <AddPlaceSheet
         origin={origin}
+        initialQuery={params.get("q") ?? ""}
         price={paidCents !== null ? placeCreatePrice(paidCents) : null}
         onPick={(row) => {
           if (predictionOnMesita(row)) {

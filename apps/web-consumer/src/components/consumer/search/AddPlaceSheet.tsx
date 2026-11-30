@@ -32,6 +32,7 @@ export function AddPlaceSheet({
   origin,
   onPick,
   price = null,
+  initialQuery = "",
 }: {
   /** Biases Google to where the guest is looking (the map's camera). */
   origin: { lat: number; lng: number };
@@ -40,9 +41,11 @@ export function AddPlaceSheet({
   /** What adding a new place costs ("US$1", MESITA-5180), or null while
    *  adding is free: then every row reads Generate, as before. */
   price?: string | null;
+  /** What the guest typed in Search before tapping Add (MESITA-5258). */
+  initialQuery?: string;
 }) {
   const supabase = useBrowserSupabase();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<PlacePrediction[]>([]);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);

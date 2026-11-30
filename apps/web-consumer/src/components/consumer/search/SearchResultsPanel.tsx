@@ -15,6 +15,7 @@ import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/shared";
 import type { PlacePrediction } from "@/lib/api/place-search";
+import { AddPlaceBar } from "@/components/consumer/home/HomeAddPlaceRow";
 import { PlaceActionRow } from "./PlaceActionRow";
 import {
   locationTypeLabel,
@@ -32,6 +33,7 @@ export function SearchResultsPanel({
   onClearSearch,
   onRetry,
   onSignIn,
+  onAddPlace,
 }: {
   query: string;
   searching: boolean;
@@ -48,6 +50,9 @@ export function SearchResultsPanel({
   /** Set for a signed-out visitor, whose name search never leaves (the
    *  anonymous gate): the panel asks them to sign in instead of "no match". */
   onSignIn?: () => void;
+  /** The black Add a place bar, always the last row once a search settles
+   *  (MESITA-5258); it carries the typed text into Add. */
+  onAddPlace?: () => void;
 }) {
   const settled = !searching && query.trim().length >= 2;
 
@@ -144,6 +149,14 @@ export function SearchResultsPanel({
             ))}
           </div>
         )}
+
+        {/* ADD A PLACE, ALWAYS LAST (Pato, 2026-11-30, MESITA-5258: "the
+            result of the bottom must always be a black box add to mesita"):
+            under the results and under No matches; never while the first
+            answer loads, on an error, or for a signed-out visitor. */}
+        {onAddPlace && !searchError && !onSignIn && (predictions.length > 0 || settled) ? (
+          <AddPlaceBar onAdd={onAddPlace} className="mt-3" />
+        ) : null}
       </div>
     </div>
   );
