@@ -47,11 +47,6 @@ export const colors = {
    *  dark blue"): the Pay Bill tile and the Welcome voucher. #2563EB before. */
   sky: "#38bdf8",
   onSky: "#0a0a0a",
-  /** Pay's faint ink ring inside, the web's ring-black/15 (MESITA-5200). */
-  payRing: "rgba(0, 0, 0, 0.15)",
-  /** Buy Credits, darker (the web's bg-green-700 + white, MESITA-5247: "make the buttons darker"). */
-  buyDeep: "#15803d",
-  onBuyDeep: "#ffffff",
   payBill: "#38bdf8",
   onPayBill: "#0a0a0a",
   /** Home's photo: the black box Prepay and Pay sit in (MESITA-5125), and

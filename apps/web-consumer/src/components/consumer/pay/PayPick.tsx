@@ -360,20 +360,17 @@ const CARDS = "flex flex-col gap-3 p-3";
 const CARD = "bg-card flex flex-col gap-3 rounded-2xl p-3";
 /** A card's button: 52px, a full touch target. */
 const BTN = "flex h-13 min-w-0 items-center justify-center gap-2 rounded-3xl text-base font-semibold transition active:opacity-80";
-/** BUY CREDITS, DARKER (Pato, 2026-11-30, MESITA-5247: "make the buttons
- *  darker"): a deep green with white type, on both lists. */
-const BUY_FILL = "bg-green-700 text-white hover:bg-green-800";
-
-/** PAY, THE BIG ONE (MESITA-5249): sky with ink type and a faint ink ring
- *  inside (MESITA-5200), the QR for this place. It takes the row's spare
- *  width. A tall square box at the right before (MESITA-5228). */
+/** PAY, THE BIG ONE (MESITA-5249): the Pay page's Pay Bill tile, the same
+ *  sky and ink (Pato, 2026-11-30, MESITA-5251: "same blue too"), so no ring
+ *  inside (MESITA-5200's): it darkened the edge into another blue. The QR
+ *  for this place; it takes the row's spare width. */
 function PayBox({ name, onPay }: { name: string; onPay: () => void }) {
   return (
     <button
       type="button"
       onClick={onPay}
       aria-label={`Pay bill at ${name}`}
-      className={cn(BTN, PAY_FILL.pay, "flex-1 ring-[1.5px] ring-black/15 ring-inset")}
+      className={cn(BTN, PAY_FILL.pay, "flex-1")}
       data-pay-box="pay"
     >
       <QrCode className="h-5 w-5" strokeWidth={2.25} aria-hidden />
@@ -385,14 +382,18 @@ function PayBox({ name, onPay }: { name: string; onPay: () => void }) {
 /** BUY CREDITS, ONE SOLID BUTTON (Pato, 2026-11-30, MESITA-5246: "offers must
  *  say Buy Credits"), into the place's Offers. Full width on Buy Credits; on
  *  Pay Bill the smaller one at Pay's LEFT (MESITA-5249: "buy credits must be
- *  at the left in pay bill"). */
+ *  at the left in pay bill"). The Pay page's Buy Credits tile, the same green
+ *  and ink (MESITA-5251: "must be same green than buy credits in pay page");
+ *  a deep green with white type under MESITA-5247. On Buy Credits the
+ *  full-width one is black, so the green belongs to the tiers (MESITA-5251:
+ *  "maybe make the buy credits button black here"). */
 function BuyCredits({ name, onBuy, side = false }: { name: string; onBuy: () => void; side?: boolean }) {
   return (
     <button
       type="button"
       onClick={onBuy}
       aria-label={`Buy credits at ${name}`}
-      className={cn(BTN, BUY_FILL, side ? "shrink-0 px-4" : "w-full")}
+      className={cn(BTN, side ? cn(PAY_FILL.prepay, "shrink-0 px-4") : "bg-foreground text-background w-full")}
       data-pay-box="offers"
     >
       Buy Credits
@@ -456,19 +457,25 @@ function PlaceCard({
       {/* "IF NO OFFERS JUST MENTION NO OFFERS" (Pato, 2026-11-30, MESITA-5249):
           two small words under the name, no line of its own and no button. */}
       <Who p={p} name={name} note={sellsAny ? null : "No offers"} />
-      {/* The rates as a plain table you read, not buttons (MESITA-5246), a
-          dash for one it does not sell, then one Buy Credits button. */}
+      {/* THE TIERS, SUPER VISIBLE (Pato, 2026-11-30, MESITA-5251: "the tiers
+          must be more visible, use colors"): each one it sells is a solid
+          green box, the tile's green, with the percent big and bold; one it
+          does not sell is a grey dash on no box. Read, not tapped
+          (MESITA-5246). One green for the four (MESITA-5234). The button
+          under them is black, so green means a tier here. */}
       {sellsAny ? (
         <>
-          <dl className="divide-border border-border grid grid-cols-4 divide-x border-t pt-3" aria-label={`Bonus at ${name}`}>
+          <dl className="grid grid-cols-4 gap-2" aria-label={`Bonus at ${name}`}>
             {TILES.map((k, i) => {
               const pct = bonuses[i];
               return (
-                <div key={k} className="flex flex-col items-center" data-pay-rate={k}>
-                  <dt className="text-muted-foreground text-sm">{TILE_NAMES[i]}</dt>
-                  <dd className={cn("text-base tabular-nums", pct === null ? "text-muted-foreground/60" : "font-semibold text-emerald-700")}>
-                    {pct === null ? "–" : `+${pct}%`}
-                  </dd>
+                <div
+                  key={k}
+                  className={cn("flex h-14 flex-col items-center justify-center rounded-xl leading-tight", pct === null ? "text-muted-foreground/70" : PAY_FILL.prepay)}
+                  data-pay-rate={k}
+                >
+                  <dt className={cn("text-sm", pct === null ? null : "font-semibold")}>{TILE_NAMES[i]}</dt>
+                  <dd className={cn("tabular-nums", pct === null ? "text-base" : "text-lg font-bold")}>{pct === null ? "–" : `+${pct}%`}</dd>
                 </div>
               );
             })}

@@ -134,7 +134,7 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
         <View style={styles.acts}>
           {sellsAny ? (
             <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buySide]}>
-              <Text role="strong" style={{ color: colors.onBuyDeep }}>Buy Credits</Text>
+              <Text role="strong" style={{ color: colors.onPrepay }}>Buy Credits</Text>
             </Pressable>
           ) : null}
           <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.btn, styles.pay]}>
@@ -148,8 +148,9 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
   return (
     <View style={styles.card} accessibilityLabel={name}>
       <Who place={place} name={name} note={sellsAny ? null : "No offers"} />
-      {/* The rates as a plain table (MESITA-5246), a dash for one it does
-          not sell, then one Buy Credits button. */}
+      {/* THE TIERS, SUPER VISIBLE (MESITA-5251, the web's): each one it
+          sells is a solid green box with the percent big and bold; one it
+          does not sell is a grey dash on no box. The button is black. */}
       {sellsAny ? (
         <>
           <View style={styles.rates} accessibilityLabel={`Bonus at ${name}`}>
@@ -157,15 +158,15 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
               const pct = bonuses[i];
               const off = pct === null || pct === undefined;
               return (
-                <View key={key} style={[styles.rate, i > 0 ? styles.rateSplit : null]}>
-                  <Text role="small" tone="muted">{PREPAY_TILE_NAMES[i]}</Text>
-                  <Text role={off ? "body" : "numeric"} tone={off ? "muted" : undefined} style={off ? undefined : styles.rateOn}>{off ? "–" : `+${pct}%`}</Text>
+                <View key={key} style={[styles.rate, off ? null : styles.rateOn]}>
+                  <Text role={off ? "small" : "label"} tone={off ? "muted" : undefined} style={off ? undefined : styles.rateInk}>{PREPAY_TILE_NAMES[i]}</Text>
+                  <Text role={off ? "body" : "heading"} tone={off ? "muted" : undefined} style={off ? undefined : styles.rateInk}>{off ? "–" : `+${pct}%`}</Text>
                 </View>
               );
             })}
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buy]}>
-            <Text role="strong" style={{ color: colors.onBuyDeep }}>Buy Credits</Text>
+            <Text role="strong" style={{ color: colors.onInk }}>Buy Credits</Text>
           </Pressable>
         </>
       ) : null}
@@ -188,17 +189,19 @@ const styles = StyleSheet.create({
   who: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md },
   name: { flex: 1 },
   credits: { alignItems: "flex-end" },
-  rates: { flexDirection: "row", borderTopWidth: 1, borderColor: colors.border, paddingTop: space.md },
-  rate: { flex: 1, alignItems: "center" },
-  rateSplit: { borderLeftWidth: 1, borderColor: colors.border },
-  rateOn: { color: colors.good },
+  rates: { flexDirection: "row", gap: space.sm },
+  rate: { flex: 1, height: 56, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
+  rateOn: { backgroundColor: colors.prepay },
+  rateInk: { color: colors.onPrepay },
   acts: { flexDirection: "row", gap: space.sm },
   // A card's button: 52px, a full touch target.
   btn: { height: 52, borderRadius: radius["3xl"], flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
-  buy: { backgroundColor: colors.buyDeep },
+  // Black on Buy Credits, so green means a tier (MESITA-5251).
+  buy: { backgroundColor: colors.ink },
   // The smaller one, at Pay's left (MESITA-5249).
-  buySide: { backgroundColor: colors.buyDeep, paddingHorizontal: space.lg },
-  // Pay, the big one: sky with a faint ink ring (MESITA-5200).
-  pay: { flex: 1, backgroundColor: colors.payBill, borderWidth: 1.5, borderColor: colors.payRing },
+  // The Pay page's Buy Credits tile, the same green (MESITA-5251).
+  buySide: { backgroundColor: colors.prepay, paddingHorizontal: space.lg },
+  // Pay, the big one: the Pay Bill tile's sky, no ring (MESITA-5251, the web's).
+  pay: { flex: 1, backgroundColor: colors.payBill },
   note: { padding: space.lg },
 });
