@@ -176,6 +176,16 @@ export const VOUCHER_TONE: Record<MoneyVoucherKey, string> = {
   voucher_5000: GREEN,
   voucher_vip: GREEN,
 };
+/** THE OFFERS PAGE'S BOXES (Pato, 2026-11-30, MESITA-5291: "make welcome …
+ *  green but like green turquesa, a bit different color, but keep the greens
+ *  for classic vouchers and the pay button … even in the welcome offer
+ *  preview in the home and map and profile page, keep the green, that colour
+ *  is only for that offers page"): Welcome turquoise on the Offers page rows
+ *  only; every other surface reads VOUCHER_TONE. */
+export const OFFERS_PAGE_TONE: Record<MoneyVoucherKey, string> = {
+  ...VOUCHER_TONE,
+  voucher_welcome: "bg-[#2DD4BF] text-neutral-950",
+};
 /** Pay Bill's green, the same as Prepay's (MESITA-5145). Cashback is off in
  *  the MVP; old receipts still read this for their cashback line. */
 export const CASHBACK_TONE = GREEN;
@@ -321,20 +331,30 @@ export function prepaySplitWords(
   return `${now} · +${moneyLabel(line.bonus_cents, currency)} bonus ${bonusWaitWords(bonusAfterSec(line))}`;
 }
 
-/** A Prepay row in words (Pato, 2026-11-29, MESITA-5206: "make the voucher
- *  pages more explanatory ... mention the bonus"): the deal, what is usable
- *  at once, and the bonus with its wait. Whole amounts, no cents, no MX.
- *  `later` is null with no bonus. Web and phone read the same words. */
+/** "in 3h", "in 30m", "now": the Offers row's short bonus wait. */
+export function bonusWaitShort(sec: number | null | undefined): string {
+  const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
+  if (s === 0) return "now";
+  if (s % 3600 === 0) return `in ${s / 3600}h`;
+  return `in ${Math.round(s / 60)}m`;
+}
+
+/** A Prepay row in words. MESITA-5206 made the row explain itself; Pato,
+ *  2026-11-30, MESITA-5291: "Pay X, Get Y+Z (title) · Get Y like rn · Get Z
+ *  in 3h". The title splits what is got into the paid part and the bonus;
+ *  the two lines under it say when each arrives. Whole amounts, no cents, no
+ *  MX. `later` is null with no bonus. Web and phone read the same words. */
 export function prepayRowWords(
   line: Pick<VoucherCatalogLine, "price_cents" | "bonus_cents" | "credit_cents" | "bonus_after_sec">,
   currency: string,
 ): { pay: string; get: string; now: string; later: string | null } {
   const whole = (cents: number) => moneyLabel(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
+  const bonus = line.bonus_cents > 0;
   return {
     pay: `Pay ${whole(line.price_cents)}`,
-    get: `Get ${whole(line.credit_cents)}`,
-    now: `${whole(line.price_cents)} to use now`,
-    later: line.bonus_cents > 0 ? `+${whole(line.bonus_cents)} bonus ${bonusWaitWords(bonusAfterSec(line))}` : null,
+    get: bonus ? `Get ${whole(line.price_cents)} + ${whole(line.bonus_cents)}` : `Get ${whole(line.credit_cents)}`,
+    now: `Get ${whole(line.price_cents)} now`,
+    later: bonus ? `Get ${whole(line.bonus_cents)} ${bonusWaitShort(bonusAfterSec(line))}` : null,
   };
 }
 

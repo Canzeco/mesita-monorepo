@@ -7,7 +7,7 @@ import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { cn } from "../../lib/cn";
-import { bonusAfterSec, bonusLandsWords, bonusWaitWords, prepayRowWords, VOUCHER_TONE, welcomeHidesSmall } from "../../lib/offers";
+import { bonusAfterSec, bonusLandsWords, bonusWaitWords, OFFERS_PAGE_TONE, prepayRowWords, VOUCHER_TONE, welcomeHidesSmall } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
@@ -116,9 +116,11 @@ const STANDARD: Product[] = [
   // express that small medium and big are unlimited"): a guest can buy these
   // again and again. The basket's caps (BASKET_MAX) are the server's and
   // stay; "As many as you like" and "One Big per purchase" before.
-  { key: "voucher_200", name: "Small Bonus", limit: "Unlimited.", short: "Small", brief: "Unlimited" },
-  { key: "voucher_1000", name: "Medium Bonus", limit: "Unlimited.", short: "Medium", brief: "Unlimited" },
-  { key: "voucher_5000", name: "Big Bonus", limit: "Unlimited.", short: "Big", brief: "Unlimited" },
+  // STOCK, SAID AS STOCK (Pato, 2026-11-30, MESITA-5291: "Unlimited items or
+  // stock for it to be clearer"): "Unlimited stock"; "Unlimited" before.
+  { key: "voucher_200", name: "Small Bonus", limit: "Unlimited.", short: "Small", brief: "Unlimited stock" },
+  { key: "voucher_1000", name: "Medium Bonus", limit: "Unlimited.", short: "Medium", brief: "Unlimited stock" },
+  { key: "voucher_5000", name: "Big Bonus", limit: "Unlimited.", short: "Big", brief: "Unlimited stock" },
 ];
 
 // SPECIAL OFFERS: WELCOME, THEN VIP (Pato, 2026-11-22, MESITA-4645: "RETURN
@@ -132,8 +134,9 @@ const STANDARD: Product[] = [
 // at +50%, once; while it sells, Small is hidden (welcomeHidesSmall). The
 // numbers are the server's catalog line.
 const SPECIAL: Product[] = [
-  // "Only one" (MESITA-5254); "First time here · once" before.
-  { key: "voucher_welcome", name: "Welcome Bonus", limit: "Only one.", short: "Welcome", brief: "Only one" },
+  // "Only one per guest" (MESITA-5291); "Only one" (MESITA-5254) and
+  // "First time here · once" before.
+  { key: "voucher_welcome", name: "Welcome Bonus", limit: "Only one.", short: "Welcome", brief: "Only one per guest" },
   { key: "voucher_vip", name: "VIP", limit: "One per visit.", short: "VIP", brief: "VIP only · One per visit" },
 ];
 
@@ -918,9 +921,9 @@ function PrepaySection({
                     <span
                       className={cn(
                         BADGE,
-                        // Each voucher's own colour: VIP yellow, the rest green
-                        // (MESITA-4688); VIP keeps it while locked, the row dims.
-                        blocked ? "bg-muted text-muted-foreground" : VOUCHER_TONE[p.key],
+                        // Each voucher's own colour (MESITA-4688): Welcome
+                        // turquoise here only, the rest green (MESITA-5291).
+                        blocked ? "bg-muted text-muted-foreground" : OFFERS_PAGE_TONE[p.key],
                       )}
                       aria-hidden
                       data-offer-bonus
@@ -928,8 +931,9 @@ function PrepaySection({
                       {/* THE NAME OVER THE BONUS (Pato, 2026-11-29, MESITA-5234:
                           "use the names … Welcome, Small, Medium, Big"):
                           "+50%" over "Bonus" under MESITA-5206. */}
-                      <span className="text-sm leading-none font-semibold">{p.short}</span>
-                      <span className="text-lg leading-none font-bold tracking-tight">{bonus}</span>
+                      {/* BLACK, AS BOLD AS THE PLACE'S NAME (MESITA-5291). */}
+                      <span className="text-sm leading-none font-bold text-neutral-950">{p.short}</span>
+                      <span className="text-lg leading-none font-bold tracking-tight text-neutral-950">{bonus}</span>
                     </span>
                     {/* THE ROW EXPLAINS ITSELF (MESITA-5206): the deal as the
                         title, what is usable at once, the bonus and when it
@@ -939,7 +943,10 @@ function PrepaySection({
                         keeps the title and says why. */}
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className={cn("text-base leading-tight font-semibold tabular-nums", blocked ? "text-muted-foreground" : "text-foreground")} data-voucher-deal>
-                        <span className="whitespace-nowrap">Pay {whole(pay)} ·</span> <span className="whitespace-nowrap">Get {whole(get)}</span>
+                        {/* "Pay $100 · Get $100 + $50" (MESITA-5291): the
+                            paid part and the bonus apart. */}
+                        <span className="whitespace-nowrap">{words ? words.pay : `Pay ${whole(pay)}`} ·</span>{" "}
+                        <span className="whitespace-nowrap">{words ? words.get : `Get ${whole(get)}`}</span>
                       </span>
                       {!blocked && words ? (
                         <>
