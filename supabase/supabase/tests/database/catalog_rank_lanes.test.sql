@@ -146,8 +146,8 @@ select is(
        (12, '{}', 'America/Mexico_City', '2026-12-03T00:00:00Z'),
        (13, '{"saturday":[{"open":"20:00","close":"03:00"}]}', 'America/Tijuana', '2026-11-01T07:30:00Z')
      ) v(n, h, z, t)),
-  '[0, 0.2612, 0.4633, 0.6623, 0.6653, 1, 0, 1, 0.9026, 1, 0.6062, null, 0.973]'::jsonb,
-  'discovery_availability matches the shared fixtures: open/opening/closing, 45-min last seating, 24/7, midnight join, overnight, split shift, no hours, Tijuana DST');
+  '[0, 0.3013, 0.4058, 0.5801, 0.6552, 0.8958, 0, 1, 0.7905, 0.8958, 0.6527, null, 0.8522]'::jsonb,
+  'discovery_availability matches the shared fixtures over the 10-hour window: open/opening/closing, 45-min last seating, 24/7, midnight join, overnight, split shift, no hours, Tijuana DST');
 
 select ok(
   not has_function_privilege('anon', 'public.discovery_availability(jsonb, text, double precision, timestamptz)', 'execute')

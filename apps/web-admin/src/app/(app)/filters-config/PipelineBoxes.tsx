@@ -515,10 +515,10 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
           Home and Map stay at 0. Paypage Inorganic edits it. Timing exponent{" "}
           {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = (0.5 + 0.5 × x) ^ this, where x is how usable
-          the place is over the next 3 hours (its hours, its own clock): a place counts as open until 45 min before it
+          the place is over the next 10 hours (its hours, its own clock): a place counts as open until 45 min before it
           closes, and each hour counts half the one before. Open the whole window is × 1; closed the whole window is × ½
           per step, so 4 is × 1/16. No hours reads x = ½. 0 is off. Effect: where Proximity is ½, its value at 2 km, and
-          what a place closed for 3 hours keeps.
+          what a place closed for 10 hours keeps.
         </Meta>
         </div>
       </Collapsible>
