@@ -1,6 +1,12 @@
 /** Which Pay code screen is on, from the server's bill. The screen never works a total out. */
 
-export type BillTyping = { billCents: number; tipCents: number; step: "bill" | "tip" | "code" };
+export type BillTyping = {
+  billCents: number;
+  tipCents: number;
+  step: "bill" | "tip" | "code";
+  /** MESITA-5290: scan + 10 min, the counter before the code opens the ticket. */
+  deadlineAt: string | null;
+};
 
 export type BillQuote = {
   outsideCents: number;

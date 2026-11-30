@@ -8,6 +8,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
+import { StatusBox, type TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { colors, disabledOpacity, radius, space } from "@/theme";
@@ -148,15 +149,20 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
   const bill = read?.bill ?? null;
   const live = isLive(bill);
   const cancellable = canCancel(bill);
-  const ticket = cancellable && skew !== null ? ticketClock(bill.deadlineAt, skew, now, bill.state) : null;
+  // THE CLOCK STARTS AT THE SCAN (Pato, MESITA-5290): before the code, the
+  // scan's clock while a waiter is typing.
+  const scanDeadline = !bill && read?.typing?.deadlineAt ? read.typing.deadlineAt : null;
+  const ticket = cancellable && skew !== null
+    ? ticketClock(bill.deadlineAt, skew, now, bill.state)
+    : scanDeadline && skew !== null ? ticketClock(scanDeadline, skew, now, "open") : null;
   const ending = ticket?.ending === true;
   const endedId = isEnded(bill) ? bill.id : null;
 
   useEffect(() => {
-    if (!live) return;
+    if (!live && !scanDeadline) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [live]);
+  }, [live, scanDeadline]);
   // At 0 the server decides: read every second until it answers.
   useEffect(() => {
     if (!ending) return;
@@ -262,28 +268,38 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
     void mint();
   };
 
-  // The ticket's line under the step's action: the clock, or "Cancelling…".
-  const clockLine = phase === "closed" || !cancellable ? null : cancelling ? (
+  // THE COUNTER, ON TOP OF THE STEP BAR (Pato, MESITA-5290), the web's: a grey
+  // label before a scan, the live count from it, the outcome once it's over.
+  const outcome: TicketStatus | null =
+    phase === "confirming" ? { label: "Confirming…", tone: "amber" }
+      : phase === "paid" ? { label: "Paid", tone: "green" }
+      : phase === "over" ? { label: "Not paid", tone: "grey" }
+      : null;
+  const counter = phase === "closed" ? null : outcome ? (
+    <StatusBox status={outcome} />
+  ) : cancelling ? (
     <Text role="small" tone="muted" accessibilityLiveRegion="polite" style={styles.clock}>Cancelling…</Text>
   ) : ticket ? (
-    <Text role="small" tone={ticket.warn ? "wait" : "muted"} style={styles.clock}>{ticket.text}</Text>
+    <Text role="strong" tone={ticket.warn ? "wait" : "ink"} style={styles.clock}>{ticket.text}</Text>
+  ) : !bill ? (
+    <Text role="small" tone="muted" style={styles.clock}>{TICKET_MINUTES} min to check out</Text>
   ) : null;
-  // ALWAYS THE TIMER (Pato, MESITA-5271): before the waiter's code starts the
-  // ticket, the 10 minutes it will have.
-  const readyLine = (phase === "qr" || phase === "writing") && !bill ? (
-    <Text role="small" tone="muted" style={styles.clock}>{TICKET_MINUTES}:00 to check out</Text>
-  ) : null;
+  const stepAt = phase === "paid" ? 4 : phase === "sent" || phase === "accepted" || phase === "confirming" ? 3 : phase === "writing" || phase === "declined" ? 2 : 1;
 
   return (
     <Screen
       footer={
         <>
           <Footer phase={phase} bill={bill} busy={busy} stale={stale} armed={now < armedAt} prepay={{ processing: offer.processing, bought: offer.bought }} onAnswer={(action) => void answer(action)} onQr={() => { setShowQr(true); void mint(); }} onHideQr={() => setShowQr(false)} onWriting={() => setHideWriting(true)} onAgain={again} onClose={onClose} />
-          {clockLine ?? readyLine}
           {bill && quietLine(bill.otherQuietS) ? <Text role="small" tone="wait" accessibilityLiveRegion="polite" style={styles.clock}>{quietLine(bill.otherQuietS)}</Text> : null}
         </>
       }
     >
+      {/* ONE STRIP AT THE TOP (MESITA-5290): the counter, then the step bar. */}
+      <View style={styles.top}>
+        {counter}
+        <Steps at={stepAt} />
+      </View>
       {stale ? <Text role="small" tone="muted">{connectionLine(bill)}</Text> : null}
       {phase === "closed" ? <Closed /> : null}
       {phase === "writing" && read?.typing ? <Writing typing={read.typing} currency={bill?.currency ?? "usd"} /> : null}
@@ -550,7 +566,27 @@ function Cancel({ open, accepted, busy, onKeep, onCancel }: { open: boolean; acc
   );
 }
 
+/** The four steps (the web's StepStrip): QR · Bill · Payment · Receipt. */
+const STEPS = ["QR", "Bill", "Payment", "Receipt"] as const;
+function Steps({ at }: { at: number }) {
+  return (
+    <View style={styles.steps} accessibilityLabel={`Step ${at} of ${STEPS.length}: ${STEPS[at - 1]}`}>
+      {STEPS.map((name, i) => (
+        <View key={name} style={styles.step}>
+          <View style={[styles.stepBar, i < at ? styles.stepOn : null]} />
+          <Text role="caption" tone={i + 1 === at ? "ink" : "muted"} numberOfLines={1}>{`${i + 1} ${name}`}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  top: { alignItems: "center", gap: space.sm, paddingBottom: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  steps: { flexDirection: "row", gap: 6, alignSelf: "stretch" },
+  step: { flex: 1, gap: 6 },
+  stepBar: { height: 4, borderRadius: 2, backgroundColor: colors.border },
+  stepOn: { backgroundColor: colors.ink },
   credits: { backgroundColor: colors.ink, borderRadius: radius.xl, padding: space.xs },
   creditsTitle: { paddingHorizontal: space.sm, paddingVertical: space.sm },
   creditsBox: { backgroundColor: colors.paper, borderRadius: radius.lg },

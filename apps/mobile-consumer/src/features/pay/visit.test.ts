@@ -29,7 +29,7 @@ function bill(patch: Partial<GuestBill>): GuestBill {
 }
 
 test("an open bill with typing is the live bill, not a total to pay", () => {
-  expect(codePhase({ closed: false, bill: bill({ state: "open", quote: null }), typing: { billCents: 500, tipCents: 0, step: "bill" }, showQr: false, hideWriting: false })).toBe("writing");
+  expect(codePhase({ closed: false, bill: bill({ state: "open", quote: null }), typing: { billCents: 500, tipCents: 0, step: "bill", deadlineAt: null }, showQr: false, hideWriting: false })).toBe("writing");
 });
 
 test("a sent bill with no quote is not payable", () => {

@@ -104,7 +104,16 @@ export function keepBillDraft(billId: string, draft: { bill: number; tip: number
 /** What is on the keypad, for the guest's screen (MESITA-4883). Display only:
  *  a lost one is nothing. */
 export type Typing = { bill_cents: number; tip_cents: number; step: "bill" | "tip" | "code" };
-export const typeBill = (token: string, typing: Typing) => post("visit-web-type-bill", { token, ...typing });
+/** The typing heartbeat; it also answers the scan's clock (MESITA-5290):
+ *  `deadline_at` is scan + 10 min, on the server's `server_time`. */
+export const typeBill = async (token: string, typing: Typing): Promise<{ deadline_at: string | null; server_time: string | null } | null> => {
+  const { res, data } = await post("visit-web-type-bill", { token, ...typing });
+  if (!res?.ok || !data) return null;
+  return {
+    deadline_at: typeof data.deadline_at === "string" ? data.deadline_at : null,
+    server_time: typeof data.server_time === "string" ? data.server_time : null,
+  };
+};
 
 export const openBill = (staff: Staff, by: { token: string } | { again_bill_id: string }) =>
   call<{ bill_id: string; server_time?: string }>("visit-web-open-bill", { ...keyed(staff), ...by }, "Couldn't open the bill. Try again.");

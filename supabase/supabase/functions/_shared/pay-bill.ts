@@ -263,20 +263,33 @@ export async function billStaff(
 
 /** What the waiter is typing now (MESITA-4883): display only. */
 export const TYPING_STEPS = ["bill", "tip", "code"] as const;
-export type Typing = { bill_cents: number; tip_cents: number; step: (typeof TYPING_STEPS)[number] };
+export type Typing = {
+  bill_cents: number;
+  tip_cents: number;
+  step: (typeof TYPING_STEPS)[number];
+  /** MESITA-5290: scan + 10 min, the counter both phones run before the code. */
+  deadline_at: string | null;
+};
 /** The waiter's page sends every five seconds at most; past this it stopped. */
 export const TYPING_STALE_MS = 15_000;
 
-type DraftRow = { draft_bill_cents: number | null; draft_tip_cents: number | null; draft_step: string | null; draft_at: string | null };
+type DraftRow = { draft_bill_cents: number | null; draft_tip_cents: number | null; draft_step: string | null; draft_at: string | null; scanned_at?: string | null };
+
+/** MESITA-5290: the ten minutes start at the scan; while a waiter is typing,
+ *  the guest's counter runs to scan + 10 min. */
+export function scanDeadline(r: Pick<DraftRow, "scanned_at"> | null): string | null {
+  const at = r?.scanned_at ? Date.parse(r.scanned_at) : NaN;
+  return Number.isFinite(at) ? new Date(at + TICKET_MIN * 60_000).toISOString() : null;
+}
 /** Pure. */
 export function typingOf(r: DraftRow | null, nowMs: number): Typing | null {
   const step = TYPING_STEPS.find((x) => x === r?.draft_step);
   if (!r?.draft_at || !step || nowMs - Date.parse(r.draft_at) > TYPING_STALE_MS) return null;
-  return { bill_cents: r.draft_bill_cents ?? 0, tip_cents: r.draft_tip_cents ?? 0, step };
+  return { bill_cents: r.draft_bill_cents ?? 0, tip_cents: r.draft_tip_cents ?? 0, step, deadline_at: scanDeadline(r) };
 }
 
 export async function readTyping(admin: SupabaseClient, consumerId: string, nowMs: number): Promise<{ typing: Typing | null; closed: boolean }> {
-  const { data, error } = await admin.from("pay_guest_codes").select("draft_bill_cents, draft_tip_cents, draft_step, draft_at, closed_at").eq("consumer_id", consumerId).maybeSingle();
+  const { data, error } = await admin.from("pay_guest_codes").select("draft_bill_cents, draft_tip_cents, draft_step, draft_at, scanned_at, closed_at").eq("consumer_id", consumerId).maybeSingle();
   if (error) throw new Error(`pay_guest_codes_draft: ${error.message}`);
   const row = data as (DraftRow & { closed_at: string | null }) | null;
   return { typing: typingOf(row, nowMs), closed: row?.closed_at != null };

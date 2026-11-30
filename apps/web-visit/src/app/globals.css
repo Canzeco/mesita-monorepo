@@ -1551,16 +1551,8 @@ button.why-x {
   margin: 8px 0;
 }
 
-/* The ticket's clock and its ✕ (MESITA-5236): the clock beside the title, the
-   ✕ at the end of the step bar; under a minute the clock takes .hs-warn. */
-.wp-titlerow {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-}
-
+/* The ticket's clock and its ✕ (MESITA-5236): the clock over the step bar
+   (MESITA-5290), the ✕ at its end; under a minute the clock takes .hs-warn. */
 .wp-timer {
   font-size: 15px;
   font-weight: 600;
@@ -1568,9 +1560,54 @@ button.why-x {
   white-space: nowrap;
 }
 
-.tk-who .wp-timer {
-  margin-left: auto;
-  flex-shrink: 0;
+/* ONE STRIP AT THE TOP (MESITA-5290): the ticket's counter, then the step
+   bar under it, on every waiter screen. */
+.wp-strip {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 8px;
+}
+
+.wp-clock {
+  display: flex;
+  justify-content: center;
+  min-height: 24px;
+}
+
+.wp-clock .wp-timer {
+  font-size: 17px;
+}
+
+.wp-timer-ready {
+  color: #737373;
+  font-weight: 500;
+}
+
+.wp-outcome {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.wp-outcome-amber {
+  background: #fef3c6;
+  color: #7b3306;
+}
+
+.wp-outcome-green {
+  background: #dcfce7;
+  color: #016630;
+}
+
+.wp-outcome-grey {
+  background: #f5f5f5;
+  color: #737373;
 }
 
 .tc-card {

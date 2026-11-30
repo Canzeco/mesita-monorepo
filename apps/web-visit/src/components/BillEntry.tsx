@@ -33,20 +33,34 @@ export type WaiterStep = (typeof WAITER_STEPS_WITH_GUEST)[number];
 /** The ticket's whole life, the server's TICKET_MIN (MESITA-5236). */
 export const TICKET_MINUTES = 10;
 
-/** Before the code starts the ticket (Pato, MESITA-5271: "always mention the
- *  timer"): the 10 minutes it will have. */
+/** Before the scan's clock arrives (Pato, MESITA-5290): a grey label, never
+ *  a stopped clock. */
 export function TimerReady() {
   return (
-    <span className="wp-timer" data-ticket-clock="ready">
-      {TICKET_MINUTES}:00 to check out
+    <span className="wp-timer wp-timer-ready" data-ticket-clock="ready">
+      {TICKET_MINUTES} min to check out
     </span>
   );
 }
 
-/** Where the waiter is; a picture, not buttons. */
-export function WaiterSteps({ at, onBack, busy, end, guest = false }: { at: WaiterStep; onBack?: () => void; busy?: boolean; end?: React.ReactNode; guest?: boolean }) {
+/** The counter spot once the clock no longer matters (MESITA-5290): the
+ *  outcome in its status box. */
+export function TimerOutcome({ label, tone }: { label: string; tone: "amber" | "green" | "grey" }) {
+  return (
+    <span className={`wp-outcome wp-outcome-${tone}`} data-ticket-clock="outcome">
+      {label}
+    </span>
+  );
+}
+
+/** Where the waiter is; a picture, not buttons. ONE STRIP AT THE TOP (Pato,
+ *  MESITA-5290: "the counter must be on top of the progress bar"): the
+ *  ticket's counter, then the step bar under it. */
+export function WaiterSteps({ at, onBack, busy, end, guest = false, timer }: { at: WaiterStep; onBack?: () => void; busy?: boolean; end?: React.ReactNode; guest?: boolean; timer?: React.ReactNode }) {
   const steps: readonly WaiterStep[] = guest ? WAITER_STEPS_WITH_GUEST : WAITER_STEPS;
   return (
+    <div className="wp-strip">
+    {timer ? <div className="wp-clock">{timer}</div> : null}
     <div className="wp-head">
       {onBack ? (
         <button type="button" className="wp-back" aria-label="Back" disabled={busy} onClick={onBack}>
@@ -62,6 +76,7 @@ export function WaiterSteps({ at, onBack, busy, end, guest = false }: { at: Wait
       </ol>
       {/* The ticket's ✕ (MESITA-5236). */}
       {end}
+    </div>
     </div>
   );
 }
@@ -144,12 +159,9 @@ export function CodeEntry({ busy, error, label, onCode, timer, guest }: { busy: 
   };
   return (
     <main className="wp" data-bill="code">
-      <WaiterSteps at="Code" busy={busy} guest={guest} />
+      <WaiterSteps at="Code" busy={busy} guest={guest} timer={timer ?? <TimerReady />} />
       <div className="wp-body">
-        <div className="wp-titlerow">
-          <h1 className="wp-title">Waiter code</h1>
-          {timer ?? <TimerReady />}
-        </div>
+        <h1 className="wp-title">Waiter code</h1>
         <Code code={code} />
         <Alert text={error} />
       </div>
@@ -165,12 +177,9 @@ export function CodeEntry({ busy, error, label, onCode, timer, guest }: { busy: 
 export function GuestCheck({ name, photo, age, sex, busy, error, onYes, onNo, timer, cancel }: { name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null; busy: boolean; error: string | null; onYes: () => void; onNo: () => void; timer?: React.ReactNode; cancel?: React.ReactNode }) {
   return (
     <main className="wp" data-bill="guest">
-      <WaiterSteps at="Guest" end={cancel} guest />
+      <WaiterSteps at="Guest" end={cancel} guest timer={timer} />
       <div className="wp-body">
-        <div className="wp-titlerow">
-          <h1 className="wp-title">Is this your guest?</h1>
-          {timer}
-        </div>
+        <h1 className="wp-title">Is this your guest?</h1>
         <span className="wp-face" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {photo ? <img src={photo} alt="" /> : (name ?? "?").slice(0, 1).toUpperCase()}
@@ -249,13 +258,10 @@ export function BillEntry({ start, busy, error, top, onTyping, onSend, onLeave, 
 
   return (
     <main className="wp" data-bill="type" data-step={step === 0 ? "bill" : "tip"}>
-      <WaiterSteps at="Bill" busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} end={cancel} guest={guest} />
+      <WaiterSteps at="Bill" busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} end={cancel} guest={guest} timer={timer} />
       {top}
       <div className="wp-body">
-        <div className="wp-titlerow">
-          <h1 className="wp-title">{step === 0 ? "How much is the bill?" : "Tip? Ask the guest"}</h1>
-          {timer}
-        </div>
+        <h1 className="wp-title">{step === 0 ? "How much is the bill?" : "Tip? Ask the guest"}</h1>
         {step === 0 ? (
           <>
             <Amount text={bill} label="Bill" />

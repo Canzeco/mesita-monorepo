@@ -56,9 +56,16 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       out = true;
       sent = now;
       at = Date.now();
-      void typeBill(token, typing.current).finally(() => {
-        out = false;
-      });
+      const sentAt = Date.now();
+      void typeBill(token, typing.current)
+        .then((r) => {
+          // THE CLOCK STARTS AT THE SCAN (MESITA-5290): the heartbeat answers
+          // scan + 10 min; the ticket opened by the code keeps that clock.
+          if (r?.deadline_at) setClock((c) => clockOf(r.deadline_at, r.server_time, sentAt, c));
+        })
+        .finally(() => {
+          out = false;
+        });
     };
     tick();
     const id = setInterval(tick, 250);
@@ -256,6 +263,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
         busy={busy === "code"}
         error={error}
         onCode={enter}
+        timer={clock ? timer : undefined}
       />
     );
   }
