@@ -382,12 +382,12 @@ export function HowRankedCard() {
 // they mix)"): this box holds the numbers in each lane's score; the Feeds
 // box holds how lanes are woven.
 
-type LaneKey = "halfKm" | "distanceExp" | "timingFactor" | "googleExp" | "foursquareExponent" | "premierExp" | "offersExp";
+type LaneKey = "halfKm" | "distanceExp" | "timingExp" | "googleExp" | "foursquareExponent" | "premierExp" | "offersExp";
 
 const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
   { key: "halfKm", label: "Half distance (km)" },
   { key: "distanceExp", label: "Distance exponent" },
-  { key: "timingFactor", label: "Timing factor" },
+  { key: "timingExp", label: "Timing exponent" },
   { key: "googleExp", label: "Google exponent" },
   { key: "foursquareExponent", label: "Foursquare exponent" },
   { key: "premierExp", label: "Premier exponent" },
@@ -403,9 +403,10 @@ const onMapOnly = (row: RecipeRow) =>
 function recipeEffect(row: RecipeRow, recipe: Recipe): string {
   const h = recipe.halfKm;
   const e = recipe.distanceExp;
-  if (onMapOnly(row)) return "No distance on the Map";
-  if (h == null || e == null) return "No distance";
-  return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))}`;
+  const t = recipe.timingExp > 0 ? ` · closed ×${fmtProx(Math.pow(0.5, recipe.timingExp))}` : "";
+  if (onMapOnly(row)) return `No distance on the Map${t}`;
+  if (h == null || e == null) return `No distance${t}`;
+  return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))}${t}`;
 }
 
 /** A value the server forces: plain muted text, never an input (C1, L-1). */
@@ -510,9 +511,12 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}; the factor is always 1.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
-          Home and Map stay at 0. Paypage Inorganic edits it. Timing factor{" "}
-          {RECIPE_BOUNDS.timingFactor.min}–{RECIPE_BOUNDS.timingFactor.max}: a place open now (its hours, its own
-          clock) has its score × this; closed or no hours × 1. 1 is off; 3 lifts every open place 3×. Effect: where Proximity is ½, and its value at 2 km.
+          Home and Map stay at 0. Paypage Inorganic edits it. Timing exponent{" "}
+          {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = (0.5 + 0.5 × x) ^ this, where x is how usable
+          the place is over the next 3 hours (its hours, its own clock): a place counts as open until 45 min before it
+          closes, and each hour counts half the one before. Open the whole window is × 1; closed the whole window is × ½
+          per step, so 4 is × 1/16. No hours reads x = ½. 0 is off. Effect: where Proximity is ½, its value at 2 km, and
+          what a place closed for 3 hours keeps.
         </Meta>
         </div>
       </Collapsible>

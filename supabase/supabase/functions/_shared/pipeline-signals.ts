@@ -212,10 +212,14 @@ export const PREMIER_EXP_MAX = 2;
 /** Offers exponent (MESITA-5030). 0 means the multiplier is 1. */
 export const OFFERS_EXP_MIN = 0;
 export const OFFERS_EXP_MAX = 2;
-/** Timing factor (MESITA-5242): an open place's score × this. 1 = off. */
-export const TIMING_FACTOR_MIN = 1;
-export const TIMING_FACTOR_MAX = 20;
-export const TIMING_FACTOR_DEFAULT = 1;
+/** Timing exponent (MESITA-5250): Timing = (0.5 + 0.5·x)^exp, x the place's
+ *  availability over the next 3 hours. 0 = off; each 1 halves a place closed
+ *  the whole window. */
+export const TIMING_EXP_MIN = 0;
+export const TIMING_EXP_MAX = 8;
+export const TIMING_EXP_DEFAULT = 0;
+/** x when a place has no hours: a coin flip. */
+export const TIMING_UNKNOWN_X = 0.5;
 /** Foursquare boost: 1 + factor × raw^exponent. Factor 0 turns the boost off.
  *  Exponent 0 is raw^0, so any present score is 1 + factor. */
 export const FOURSQUARE_FACTOR_MIN = 0;
@@ -247,9 +251,9 @@ export type Recipe = {
   premierExp: number;
   /** 0 means Offers is 1. Above 0, offer points raised to this. */
   offersExp: number;
-  /** Timing (MESITA-5242): an open place's score × this; a closed one, or
-   *  one with no hours, × 1. 1 = off. Absent on an old literal = 1. */
-  timingFactor?: number;
+  /** Timing exponent (MESITA-5250): score × (0.5 + 0.5·x)^this. 0 = off.
+   *  Absent on an old literal = 0. */
+  timingExp?: number;
   /** A Catalog lane's batch (MESITA-4517): how many places it gives each
    *  weave. Null on the Map's rows; absent on a caller's literal = 10. */
   batch?: number | null;
@@ -310,11 +314,14 @@ export function offersMultiplier(points: number | null | undefined, offersExp: n
   return p > 0 ? Math.pow(p, e) : 0;
 }
 
-/** Timing (MESITA-5242): the lane's Timing factor when the place is open
- *  now, else 1. Unknown hours (null) count as not open: never lowered. */
-export function timingMultiplier(openNow: boolean | null | undefined, timingFactor: number | null | undefined): number {
-  const f = typeof timingFactor === "number" && Number.isFinite(timingFactor) && timingFactor > 1 ? timingFactor : 1;
-  return openNow === true ? f : 1;
+/** Timing (MESITA-5250): (0.5 + 0.5·x)^exp, x = availability over the next
+ *  3 hours (local-time.ts availability). Exponent 0 is 1 for every place.
+ *  No hours (null x) reads x = 0.5. */
+export function timingMultiplier(x: number | null | undefined, timingExp: number | null | undefined): number {
+  const e = typeof timingExp === "number" && Number.isFinite(timingExp) && timingExp > 0 ? timingExp : 0;
+  if (e === 0) return 1;
+  const v = typeof x === "number" && Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : TIMING_UNKNOWN_X;
+  return Math.pow(0.5 + 0.5 * v, e);
 }
 
 /** One place's v2 score and its parts. `proximity` is null when the recipe
@@ -325,7 +332,7 @@ export type RecipeScore = {
   popularity: number;
   premierFactor: number;
   premierBoost: number;
-  /** The Timing multiplier (MESITA-5242): 1, or the factor when open. */
+  /** The Timing multiplier (MESITA-5250): (0.5 + 0.5·x)^exp, 0.5^exp … 1. */
   timing: number;
   final: number;
 };
@@ -343,8 +350,9 @@ export function recipeScore(
     foursquarePopularity?: number | null;
     /** Sum of the percents the place has on. Absent counts as 0. */
     offerPoints?: number | null;
-    /** Open now (MESITA-5242); null or absent = unknown, Timing 1. */
-    openNow?: boolean | null;
+    /** Availability over the next 3 hours, 0–1 (MESITA-5250); null or
+     *  absent = no hours, read as 0.5. */
+    timingX?: number | null;
   },
   distanceKm: number | null,
   hasAnchor: boolean,
@@ -360,7 +368,7 @@ export function recipeScore(
   );
   const boost = premierBoost(premierFactor, recipe.premierExp);
   const offers = offersMultiplier(candidate.offerPoints, recipe.offersExp ?? 0);
-  const timing = timingMultiplier(candidate.openNow, recipe.timingFactor);
+  const timing = timingMultiplier(candidate.timingX, recipe.timingExp);
   let prox: number | null = null;
   if (recipe.halfKm !== null && hasAnchor) {
     prox = distanceKm === null

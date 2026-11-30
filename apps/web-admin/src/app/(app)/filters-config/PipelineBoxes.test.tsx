@@ -58,7 +58,7 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
     // Nearby and Popular Inorganic × 5 (+ Premier), Map Organic × 2 and Map
     // Inorganic × 3 (no distance on the Map), Paypage Inorganic × 6
     // (+ Offers). Batches are in Feeds. Seven lanes since MESITA-5202.
-    // Every lane adds its Timing factor (MESITA-5242): + 7.
+    // Every lane adds its Timing exponent (MESITA-5242, MESITA-5250): + 7.
     expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 2 + 3 + 6 + 7);
     for (const name of [
       ">Nearby Organic<", ">Nearby Inorganic<", ">Popular Organic<", ">Popular Inorganic<",

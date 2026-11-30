@@ -3,7 +3,9 @@
 //   deno test supabase/functions/_shared/local-time.test.ts
 
 import { assertEquals } from "jsr:@std/assert@1";
+import { AVAILABILITY_FIXTURES } from "./availability.fixtures.ts";
 import {
+  availability,
   isOpenAt,
   mexicoZone,
   placeZone,
@@ -108,4 +110,13 @@ Deno.test("zoneMonthStart: the guest's month is Mexico City's", () => {
     zoneMonthStart(new Date("2026-12-01T07:00:00Z"), "America/Mexico_City").toISOString(),
     "2026-12-01T06:00:00.000Z",
   );
+});
+
+// The TS half of the Timing parity check (MESITA-5250): the same fixtures run
+// through discovery_availability in tests/database/catalog_rank_lanes.test.sql.
+Deno.test("availability: the shared Timing fixtures (TS half of the TS/SQL parity)", () => {
+  for (const f of AVAILABILITY_FIXTURES) {
+    const x = availability(f.hours, f.zone, new Date(f.at));
+    assertEquals(x === null ? null : Math.round(x * 1e4) / 1e4, f.x, f.name);
+  }
 });

@@ -8,7 +8,7 @@ import {
   SCREEN_RADIUS_KM_MIN,
   screenRadiusKm,
   mesitaPoolQuery,
-  openNowOf,
+  availabilityOf,
   rankMesitaPlaces,
   selectAreaPool,
 } from "./area-pipeline.ts";
@@ -274,7 +274,7 @@ Deno.test("the Catalog: every place, no radius; the Organic row ignores the plan
   for (const p of out.places) {
     const a = p.area;
     assertEquals(a.halfKm, 5);
-    const want = (a.signals.proximity ?? 0) * (a.signals.popularity ?? 0) * a.premierBoost;
+    const want = (a.signals.proximity ?? 0) * (a.signals.popularity ?? 0) * a.premierBoost * a.timing;
     assertEquals(Math.abs(a.final - want) < 1e-9, true);
   }
   // A fill's ad id is scored with the Popular Inorganic row (Max 3 ^ 2) and wears `ad`.
@@ -455,8 +455,8 @@ Deno.test("screen radius: the circle gates the Map's pool and never scores (MESI
   assertEquals(ids(out.places), ["inside"]);
   const a = out.places[0].area;
   assertEquals(a.signals.proximity, null);
-  // final = popularity × the Premier factor.
-  assert(Math.abs(a.final - (a.signals.popularity ?? 0) * a.selectedFactor) < 1e-9);
+  // final = popularity × the Premier factor × Timing.
+  assert(Math.abs(a.final - (a.signals.popularity ?? 0) * a.selectedFactor * a.timing) < 1e-9);
 });
 
 
@@ -615,15 +615,12 @@ Deno.test("under a family chip the Map is the same feed, Map Organic + Map Inorg
 });
 
 
-Deno.test("openNowOf: the place's hours on its own clock, overnight included; no hours is null (MESITA-5242)", () => {
-  // 2026-11-30 03:00Z is Sunday 21:00 in Mexico City (UTC−6).
+Deno.test("availabilityOf: reads the row's hours on its own zone; no hours is null (MESITA-5250)", () => {
+  // 2026-11-30 03:00Z is Sunday 21:00 in Mexico City (UTC−6), 22:00 in Cancún.
   const at = new Date("2026-11-30T03:00:00Z");
-  const zone = { timezone: "America/Mexico_City", lng: -99.1 };
-  assertEquals(openNowOf({ ...zone, hours: { sunday: [{ open: "13:00", close: "22:00" }] } }, at), true);
-  assertEquals(openNowOf({ ...zone, hours: { sunday: [{ open: "08:00", close: "17:00" }] } }, at), false);
-  assertEquals(openNowOf({ ...zone, hours: { sunday: [{ open: "20:00", close: "02:00" }] } }, at), true);
-  // Cancún (UTC−5) is 22:00 then: closed at 22:00.
-  assertEquals(openNowOf({ timezone: "America/Cancun", hours: { sunday: [{ open: "13:00", close: "22:00" }] } }, at), false);
-  assertEquals(openNowOf({ ...zone, hours: null }, at), null);
-  assertEquals(openNowOf({ ...zone, hours: {} }, at), null);
+  const hours = { sunday: [{ open: "13:00", close: "22:30" }] };
+  // Mexico City: usable until 21:45, 45 min. Cancún: closes within 45 min.
+  assertEquals(Math.round(availabilityOf({ timezone: "America/Mexico_City", hours }, at)! * 1e4) / 1e4, 0.4633);
+  assertEquals(availabilityOf({ timezone: "America/Cancun", hours }, at), 0);
+  assertEquals(availabilityOf({ timezone: "America/Mexico_City", hours: null }, at), null);
 });

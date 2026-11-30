@@ -243,3 +243,88 @@ export function isOpenAt(
   }
   return false;
 }
+
+// ─── Availability (MESITA-5250 Timing) ──────────────────────────────────────
+//
+// How usable a place is over the next AVAILABILITY_WINDOW_MIN minutes, 0–1.
+//
+//   1. Read yesterday's, today's and tomorrow's ranges on the place's own
+//      clock and turn each into real instants (an overnight range, close <=
+//      open, ends the next day). Join ranges that touch, so 18:00–24:00 then
+//      00:00–02:00, or a 00:00–00:00 day, is one stretch.
+//   2. Each stretch is usable until AVAILABILITY_LAST_SEATING_MIN before it
+//      really closes (time to sit down and order), clipped to the window.
+//   3. Sooner counts more: weight 2^(−t/60), t = real minutes from now, so
+//      each hour counts half the one before. x = the weighted usable time ÷
+//      the weighted window, the exact integral, not a minute sum:
+//      Σ (2^(−a/60) − 2^(−b/60)) ÷ (1 − 2^(−window/60)).
+//
+// Null when the place has no usable hours. The SQL twin is
+// public.discovery_availability; the parity fixtures pin them together.
+
+export const AVAILABILITY_WINDOW_MIN = 180;
+export const AVAILABILITY_LAST_SEATING_MIN = 45;
+/** Ranges this close together (a 23:59 close, then 00:00) still join. */
+const JOIN_GAP_MS = 60_000;
+
+function addDays(date: string, n: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/** The instant `minutes` past local midnight of `date` (1440+ rolls over). */
+function instantAt(date: string, minutes: number, zone: string): number | null {
+  const day = addDays(date, Math.floor(minutes / 1440));
+  const m = ((minutes % 1440) + 1440) % 1440;
+  const hhmm = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  return zonedInstant(day, hhmm, zone)?.getTime() ?? null;
+}
+
+export function availability(
+  hours: unknown,
+  zone: string | null,
+  at: Date = new Date(),
+): number | null {
+  if (!hours || typeof hours !== "object") return null;
+  const week = hours as WeeklyHours;
+  if (!DAY_KEYS.some((k) => Array.isArray(week[k]) && week[k].length > 0)) return null;
+  const z = zoneOr(zone);
+  const now = at.getTime();
+  const today = zoneDay(at, z);
+
+  const spans: Array<[number, number]> = [];
+  for (const k of [-1, 0, 1]) {
+    const date = addDays(today, k);
+    const [y, m, d] = date.split("-").map(Number);
+    const key = DAY_KEYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    for (const r of week[key] ?? []) {
+      const o = toMinutes(r?.open);
+      const c = toMinutes(r?.close);
+      if (o === null || c === null) continue;
+      const s = instantAt(date, o, z);
+      const e = instantAt(date, o < c ? c : c + 1440, z);
+      if (s !== null && e !== null && e > s) spans.push([s, e]);
+    }
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+
+  const windowMin = AVAILABILITY_WINDOW_MIN;
+  let sum = 0;
+  const add = (s: number, e: number) => {
+    const a = Math.max(0, (s - now) / 60_000);
+    const b = Math.min(windowMin, (e - now) / 60_000 - AVAILABILITY_LAST_SEATING_MIN);
+    if (b > a) sum += Math.pow(2, -a / 60) - Math.pow(2, -b / 60);
+  };
+  let cur: [number, number] | null = null;
+  for (const [s, e] of spans) {
+    if (cur && s <= cur[1] + JOIN_GAP_MS) {
+      cur[1] = Math.max(cur[1], e);
+    } else {
+      if (cur) add(cur[0], cur[1]);
+      cur = [s, e];
+    }
+  }
+  if (cur) add(cur[0], cur[1]);
+  const x = sum / (1 - Math.pow(2, -windowMin / 60));
+  return Math.min(1, Math.max(0, x));
+}
