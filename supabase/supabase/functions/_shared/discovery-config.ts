@@ -190,10 +190,10 @@ export const offersOpen = (row: RecipeRow) => row === "pay";
  *  exponent 2), Premier long and steep with the plan factor squared
  *  (1 · 4 · 9) and Google and Foursquare softened. Pay is unchanged. */
 export const DEFAULT_RECIPES: Recipes = {
-  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 },
-  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 },
-  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 2, batch: 10 },
-  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 2, batch: 10 },
+  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 3, batch: 10 },
+  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 3, batch: 10 },
+  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 1, batch: 10 },
+  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 1, batch: 10 },
   map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 1, batch: 10 },
   mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 1, batch: 10 },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
