@@ -177,7 +177,7 @@ export function RailCard({
           />
           <div className="pointer-events-auto">
             <CardActions
-              buttonClassName="bg-card border-border hover:bg-muted border"
+              // Light grey, CardActions' own (MESITA-5259), as on Home.
               name={place.name}
               saved={saved}
               onSave={onSave}
