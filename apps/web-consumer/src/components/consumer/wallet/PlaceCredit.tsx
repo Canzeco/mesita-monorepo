@@ -42,7 +42,7 @@ const ROUND_GLYPH = "h-5 w-5";
 //   [mini Loyalty Card]     half the column, centred (MESITA-3802): the
 //                         place's photo and name, the server's amount (a
 //                         muted $0 when nothing is spendable yet), "Loyalty Card"
-//   (View Place)(Prepay)(Pay Bill)(Send Gift)  four round buttons, label
+//   (View Place)(Buy Credits)(Pay Bill)(Send Gift)  four round buttons, label
 //                         under (MESITA-4281); only Pay Bill purple; Add Funds
 //                         wears a +N% chip and hides when nothing is for sale;
 //                         Send Gift follows giftAction (hidden, dimmed, open)
@@ -341,7 +341,8 @@ export function PlaceCredit({
               <span className={cn(ROUND_FACE, "text-foreground bg-white")}>
                 <Percent className={ROUND_GLYPH} strokeWidth={2.25} aria-hidden />
               </span>
-              Prepay
+              {/* Buy Credits, as on the Pay page (Pato, 2026-11-30, MESITA-5246: "don't write prepay, write Buy Credits"). */}
+              Buy Credits
             </PushLink>
           ) : null}
           <PushLink

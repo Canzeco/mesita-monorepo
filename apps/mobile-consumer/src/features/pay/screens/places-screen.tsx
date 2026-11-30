@@ -10,7 +10,9 @@ import { colors, radius, space } from "@/theme";
 import { orderPlaces, placeBonuses, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 
-/** PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197, the web's
+/** MESITA-5246: Pay Bill is one card of rows; Buy Credits a card per place
+ *  with the rates as a table and one Buy Credits button (below).
+ *  PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197, the web's
  *  PlaceList, design BC1): the search, then a box per place: photo, name,
  *  the guest's credits there and Pay in blue on top, each a box (MESITA-5200,
  *  Pato's sketch 2), then Welcome in sky tint (MESITA-5198) and Small ·
@@ -85,7 +87,9 @@ export function PlacesSheet({
         <FlatList
           data={rows}
           keyExtractor={(p) => p.place_id}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={door === "pay" ? styles.rowsList : styles.list}
+          // Pay Bill: one card of rows, a hairline between places (MESITA-5246, the web's).
+          ItemSeparatorComponent={door === "pay" ? RowLine : undefined}
           renderItem={({ item }) => <PlaceCard place={item} door={door} onPick={onPick} onPay={onPay} />}
         />
       </View>
@@ -98,86 +102,86 @@ function wholeMoney(cents: number, currency: string): string {
   return moneyLabel(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
 }
 
-/** A PLACE, ONE BOX (MESITA-5197): the box is not a button, each of the
- *  five is. A place that sells nothing has no offer row and still
- *  takes Pay (MESITA-5207). */
+function RowLine() {
+  return <View style={styles.rowLine} />;
+}
+
+/** A PLACE (MESITA-5246, the web's PlaceCard): on Pay Bill a row of the one
+ *  card; on Buy Credits a card with the name and credits in grey boxes, the
+ *  rates as a table you read, and one Buy Credits button. */
 function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayDoor; onPick: (id: string) => void; onPay: (id: string) => void }) {
   const name = place.name ?? "A Mesita place";
   const credits = wholeMoney(place.available_cents ?? 0, place.currency ?? "mxn");
   const bonuses = placeBonuses(place);
-  const sellsAny = bonuses.some((b) => b !== null);
-  const nameBox = (
-    <View style={[styles.info, styles.nameBox]}>
-      <PlacePhoto place={place} size={40} />
-      <Text role="strong" numberOfLines={2} style={styles.name}>{name}</Text>
-    </View>
-  );
-  // Credits on every row, $0 too (MESITA-5221).
-  const creditsBox = (
-    <View style={[styles.info, styles.credits]}>
-      <Text role="numeric">{credits}</Text>
-      <Text role="caption" tone="muted">credits</Text>
-    </View>
-  );
+  const sellsAny = bonuses.some((b) => b !== null && b !== undefined);
+  if (door === "pay") {
+    // PAY BILL, A ROW: photo, name, "$X credits · Buy Credits" (the link only
+    // where the place sells; "No credits" at $0), Pay at the end.
+    const has = (place.available_cents ?? 0) > 0;
+    return (
+      <View style={styles.row} accessibilityLabel={name}>
+        <PlacePhoto place={place} size={44} />
+        <View style={styles.rowMeta}>
+          <Text role="strong" numberOfLines={2}>{name}</Text>
+          <View style={styles.rowSub}>
+            {has ? (
+              <Text role="small" tone="muted"><Text role="small" style={styles.rowCredits}>{credits}</Text> credits</Text>
+            ) : (
+              <Text role="small" tone="muted">No credits</Text>
+            )}
+            {sellsAny ? (
+              <>
+                <Text role="small" tone="muted"> · </Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} hitSlop={10}>
+                  <Text role="small" style={styles.rowLink}>Buy Credits</Text>
+                </Pressable>
+              </>
+            ) : null}
+          </View>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={styles.pay}>
+          <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
+          <Text role="strong" style={{ color: colors.onPayBill }}>Pay</Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <View style={styles.card} accessibilityLabel={name}>
-      {door === "pay" ? (
+      <View style={styles.top}>
+        <View style={[styles.info, styles.nameBox]}>
+          <PlacePhoto place={place} size={40} />
+          <Text role="strong" numberOfLines={2} style={styles.name}>{name}</Text>
+        </View>
+        {/* Credits on every card, $0 too (MESITA-5221), at the left (MESITA-5243). */}
+        <View style={[styles.info, styles.credits]}>
+          <Text role="numeric">{credits}</Text>
+          <Text role="caption" tone="muted">credits</Text>
+        </View>
+      </View>
+      {/* BUY CREDITS, DESIGN D (MESITA-5246): the rates as a plain table
+          (a dash for one it does not sell), then one Buy Credits button. */}
+      {sellsAny ? (
         <>
-          {/* PAY BILL (MESITA-5228, the web's): the place over Offers and
-              the credits, Pay one tall square down the right. */}
-          <View style={styles.top}>
-            <View style={styles.left}>
-              <View style={styles.top}>{nameBox}</View>
-              <View style={styles.top}>
-                {sellsAny ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Offers at ${name}`}
-                    onPress={() => onPick(place.place_id)}
-                    style={[styles.box, styles.boxPrepay]}
-                  >
-                    <Text role="strong">Offers</Text>
-                  </Pressable>
-                ) : null}
-                {/* No "No offers" box (MESITA-5231, the web's): the credits take the row. */}
-                {creditsBox}
-              </View>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.box, styles.boxPay, styles.payTall]}>
-              <Icon strokeWidth={2.25} name="qr" size={32} color={colors.onPayBill} />
-              <Text role="strong" style={{ color: colors.onPayBill }}>Pay</Text>
-            </Pressable>
+          <View style={styles.rates} accessibilityLabel={`Bonus at ${name}`}>
+            {PREPAY_TILES.map((key, i) => {
+              const pct = bonuses[i];
+              const off = pct === null || pct === undefined;
+              return (
+                <View key={key} style={[styles.rate, i > 0 ? styles.rateSplit : null]}>
+                  <Text role="caption" tone="muted">{PREPAY_TILE_NAMES[i]}</Text>
+                  <Text role="numeric" tone={off ? "muted" : undefined} style={off ? undefined : styles.rateOn}>{off ? "–" : `+${pct}%`}</Text>
+                </View>
+              );
+            })}
           </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={styles.buy}>
+            <Text role="strong" style={{ color: colors.onPrepay }}>Buy Credits</Text>
+          </Pressable>
         </>
       ) : (
-        <View style={styles.top}>
-          {nameBox}
-          {creditsBox}
-        </View>
+        <Text role="small" tone="muted" style={styles.noOffers}>No offers yet</Text>
       )}
-      {door === "prepay" ? (
-      <View style={styles.boxes}>
-        {PREPAY_TILES.map((key, i) => {
-          const pct = bonuses[i];
-          return pct === null || pct === undefined ? (
-            <View key={key} style={[styles.box, styles.boxOff]} accessibilityElementsHidden importantForAccessibility="no">
-              <Text role="strong" tone="muted">–</Text>
-            </View>
-          ) : (
-            <Pressable
-              key={key}
-              accessibilityRole="button"
-              accessibilityLabel={`Prepay ${PREPAY_TILE_NAMES[i]} at ${name}, +${pct}% bonus`}
-              onPress={() => onPick(place.place_id)}
-              style={[styles.box, styles.boxPrepay]}
-            >
-              <Text role="caption">{PREPAY_TILE_NAMES[i]}</Text>
-              <Text role="numeric" numberOfLines={1}>{`+${pct}%`}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      ) : null}
     </View>
   );
 }
@@ -190,11 +194,24 @@ const styles = StyleSheet.create({
   search: { minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md, color: colors.ink, marginHorizontal: space.lg, marginBottom: space.md },
   banner: { backgroundColor: colors.testBanner, paddingHorizontal: space.lg, paddingVertical: space.md },
   list: { padding: space.sm, gap: space.sm },
-  card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], padding: space.sm, gap: 6 },
+  // Stronger than a hairline (MESITA-5246: "make the borders separating each place stronger").
+  card: { borderWidth: 2, borderColor: colors.placeBorder, borderRadius: radius["2xl"], padding: space.sm, gap: space.sm },
+  // Pay Bill: one card of rows (MESITA-5246).
+  rowsList: { margin: space.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md },
+  rowLine: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  rowMeta: { flex: 1, gap: 2 },
+  rowSub: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
+  rowCredits: { color: colors.ink, fontWeight: "600" },
+  rowLink: { color: colors.ink, fontWeight: "600", textDecorationLine: "underline" },
+  pay: { flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: space.lg, borderRadius: radius.xl, backgroundColor: colors.payBill, borderWidth: 1.5, borderColor: colors.payRing },
+  rates: { flexDirection: "row", borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
+  rate: { flex: 1, alignItems: "center", paddingVertical: space.sm, gap: 2 },
+  rateSplit: { borderLeftWidth: 1, borderColor: colors.border },
+  rateOn: { color: colors.good },
+  buy: { height: 48, borderRadius: radius["2xl"], backgroundColor: colors.prepay, borderWidth: 1.5, borderColor: colors.payRing, alignItems: "center", justifyContent: "center" },
+  noOffers: { paddingHorizontal: 4 },
   top: { flexDirection: "row", gap: 6 },
-  left: { flex: 1, gap: 6 },
-  // Both rows tall and as wide, a square (MESITA-5228).
-  payTall: { width: 112, height: "auto", alignSelf: "stretch", gap: 4 },
   /** The name and the credits: grey boxes, not buttons (MESITA-5200). */
   info: { height: 56, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center" },
   nameBox: { flex: 1, flexDirection: "row", gap: space.sm, paddingLeft: 6, paddingRight: 10 },
@@ -202,12 +219,5 @@ const styles = StyleSheet.create({
   // The name box's width when shown (MESITA-5213: "make place and credits the same size if shown").
   // At the left, not the center (MESITA-5243).
   credits: { flex: 1, justifyContent: "center", alignItems: "flex-start", paddingHorizontal: space.md },
-  boxes: { flexDirection: "row", gap: 6 },
-  box: { flex: 1, height: 56, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", gap: 2 },
-  boxPrepay: { backgroundColor: colors.bonusLow },
-  // PAY, SUBTLY DIFFERENT (MESITA-5200): the only solid box, a little
-  // rounder, a faint ink ring inside, beside the name.
-  boxPay: { flex: 0, width: 64, backgroundColor: colors.payBill, borderRadius: radius["3xl"], borderWidth: 1.5, borderColor: colors.payRing },
-  boxOff: { backgroundColor: colors.fill },
   note: { padding: space.lg },
 });
