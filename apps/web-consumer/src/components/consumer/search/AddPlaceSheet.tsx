@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, MapPin } from "lucide-react";
+import { MesitaMark } from "@/components/brand/MesitaMark";
 
 import { EmptyState, Spinner } from "@/components/shared";
 import { apiSuggestPlaces, type PlacePrediction } from "@/lib/api/place-search";
@@ -201,20 +202,23 @@ function AddPlaceRow({
       onClick={onClick}
       aria-label={
         onMesita
-          ? `Open ${row.mainText}`
+          ? `Open ${row.mainText}, already on Mesita`
           : `Add ${row.mainText} to Mesita${price ? ` for ${price}` : ""}`
       }
       className="hover:bg-muted/60 active:bg-muted -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-3 text-left transition"
       data-search-add-row={onMesita ? "open" : "add"}
     >
-      <MapPin
-        className={cn(
-          "h-5 w-5 shrink-0",
-          onMesita ? "text-foreground" : "text-fact-closed",
-        )}
-        strokeWidth={2.25}
-        aria-hidden
-      />
+      {/* ALREADY ON MESITA, AT A GLANCE (Pato, 2026-11-30, MESITA-5270: "it
+          must be clearer when a place its already on mesita"): the Mesita
+          mark on a black circle instead of the pin, and a black On Mesita
+          pill where a new place shows its price. */}
+      {onMesita ? (
+        <span aria-hidden className="bg-foreground text-paper flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
+          <MesitaMark className="h-4 w-4" />
+        </span>
+      ) : (
+        <MapPin className="text-fact-closed h-5 w-5 shrink-0" strokeWidth={2.25} aria-hidden />
+      )}
       <span className="min-w-0 flex-1">
         <span className="text-foreground block truncate text-sm font-semibold">
           {row.mainText}
@@ -225,6 +229,11 @@ function AddPlaceRow({
           </span>
         ) : null}
       </span>
+      {onMesita ? (
+        <span className="bg-foreground text-paper shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold" data-on-mesita>
+          On Mesita
+        </span>
+      ) : null}
       {!onMesita && price ? (
         <span className="text-muted-foreground shrink-0 text-xs font-semibold">
           {price}
