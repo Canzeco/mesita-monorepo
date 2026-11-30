@@ -400,14 +400,16 @@ const BTN = "flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl text
 /** PAY, THE BIG ONE (MESITA-5249): the Pay page's Pay Bill tile, the same
  *  sky and ink (Pato, 2026-11-30, MESITA-5251: "same blue too"), so no ring
  *  inside (MESITA-5200's): it darkened the edge into another blue. The QR
- *  for this place; it takes the row's spare width. */
-function PayBox({ name, onPay }: { name: string; onPay: () => void }) {
+ *  for this place; it takes the row's spare width, or two thirds of it beside
+ *  Buy Credits (`share`; Pato, 2026-11-30, MESITA-5293: "make buy credits 33%
+ *  and pay bill 66%"). */
+function PayBox({ name, onPay, share = false }: { name: string; onPay: () => void; share?: boolean }) {
   return (
     <button
       type="button"
       onClick={onPay}
       aria-label={`Pay bill at ${name}`}
-      className={cn(BTN, PAY_FILL.pay, "flex-1")}
+      className={cn(BTN, PAY_FILL.pay, share ? "flex-[2]" : "flex-1")}
       data-pay-box="pay"
     >
       <QrCode className="h-5 w-5" strokeWidth={2.25} aria-hidden />
@@ -419,7 +421,7 @@ function PayBox({ name, onPay }: { name: string; onPay: () => void }) {
 /** BUY CREDITS, ONE SOLID BUTTON (Pato, 2026-11-30, MESITA-5246: "offers must
  *  say Buy Credits"), into the place's Offers. Full width on Buy Credits; on
  *  Pay Bill the smaller one at Pay's LEFT (MESITA-5249: "buy credits must be
- *  at the left in pay bill"). The Pay page's Buy Credits tile, the same green
+ *  at the left in pay bill"), one third of the row to Pay's two (MESITA-5293). The Pay page's Buy Credits tile, the same green
  *  and ink (MESITA-5251: "must be same green than buy credits in pay page");
  *  a deep green with white type under MESITA-5247. On Buy Credits the
  *  full-width one is black, so the green belongs to the tiers (MESITA-5251:
@@ -430,7 +432,7 @@ function BuyCredits({ name, onBuy, side = false }: { name: string; onBuy: () => 
       type="button"
       onClick={onBuy}
       aria-label={`Buy credits at ${name}`}
-      className={cn(BTN, side ? cn(PAY_FILL.prepay, "shrink-0 px-4") : "bg-foreground text-background w-full")}
+      className={cn(BTN, side ? cn(PAY_FILL.prepay, "flex-1") : "bg-foreground text-background w-full")}
       data-pay-box="offers"
     >
       Buy Credits
@@ -487,7 +489,7 @@ function PlaceCard({
         <Who p={p} name={name} />
         <div className="flex gap-2">
           {sellsAny ? <BuyCredits name={name} onBuy={() => onPick(p.place_id, null)} side /> : null}
-          <PayBox name={name} onPay={() => onPay(p.place_id)} />
+          <PayBox name={name} onPay={() => onPay(p.place_id)} share={sellsAny} />
         </div>
       </article>
     );

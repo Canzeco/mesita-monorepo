@@ -154,7 +154,7 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
               <Text role="strong" style={{ color: colors.onPrepay }}>Buy Credits</Text>
             </Pressable>
           ) : null}
-          <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.btn, styles.pay]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.btn, sellsAny ? styles.payShare : styles.pay]}>
             <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
             <Text role="strong" style={{ color: colors.onPayBill }}>Pay</Text>
           </Pressable>
@@ -220,10 +220,12 @@ const styles = StyleSheet.create({
   btn: { height: 44, borderRadius: radius.xl, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
   // Black on Buy Credits, so green means a tier (MESITA-5251).
   buy: { backgroundColor: colors.ink },
-  // The smaller one, at Pay's left (MESITA-5249).
+  // The smaller one, at Pay's left (MESITA-5249): one third of the row to
+  // Pay's two (MESITA-5293: "make buy credits 33% and pay bill 66%").
   // The Pay page's Buy Credits tile, the same green (MESITA-5251).
-  buySide: { backgroundColor: colors.prepay, paddingHorizontal: space.lg },
+  buySide: { flex: 1, backgroundColor: colors.prepay },
   // Pay, the big one: the Pay Bill tile's sky, no ring (MESITA-5251, the web's).
   pay: { flex: 1, backgroundColor: colors.payBill },
+  payShare: { flex: 2, backgroundColor: colors.payBill },
   note: { padding: space.lg },
 });
