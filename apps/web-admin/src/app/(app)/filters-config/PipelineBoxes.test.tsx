@@ -59,14 +59,12 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
     // Inorganic × 3 (no distance on the Map), Paypage Inorganic × 6
     // (+ Offers). Batches are in Feeds. Seven lanes since MESITA-5202.
     // Every lane adds its Timing exponent (MESITA-5242, MESITA-5250): + 7,
-    // and its Batch size (MESITA-5262): + 7. The Map's Size cell: pins and
-    // marks, + 2 (MESITA-5267); Home and the Paypage show fixed caps.
-    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 2 + 3 + 6 + 7 + 7 + 2);
-    expect(html.indexOf(">Batch size<")).toBeLessThan(html.indexOf(">Size<"));
-    expect(html.indexOf(">Size<")).toBeLessThan(html.indexOf(">Half distance (km)<"));
-    expect(html).toContain("All, up to 1,000");
-    expect(html).toContain("All, up to 500");
-    expect(html).toContain("Shared by both Map lanes");
+    // and its Batch size (MESITA-5262): + 7. No Size column (MESITA-5276:
+    // the Map's pins and marks are in Feeds).
+    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 2 + 3 + 6 + 7 + 7);
+    expect(html.indexOf(">Batch size<")).toBeLessThan(html.indexOf(">Half distance (km)<"));
+    expect(html).not.toContain(">Size<");
+    expect(html).not.toContain("Most pins shown");
     for (const name of [
       ">Nearby Organic<", ">Nearby Inorganic<", ">Popular Organic<", ">Popular Inorganic<",
       ">Map Organic<", ">Map Inorganic<", ">Paypage Inorganic<", "Prepay and Pay Bill", "½ at 0.5 km",
@@ -81,8 +79,11 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
   it("Feeds is one card: the round's numbers in one line, a first-screen strip per feed, no Pay or Prepay row (MESITA-5172)", () => {
     const html = render(<FeedsBox {...seed} />);
     // The gap between ads + 2 Home temperatures (no Home Family since
-    // MESITA-5181); the batches are in Lanes since MESITA-5262.
-    expect(html.match(/<input/g)?.length).toBe(1 + 2);
+    // MESITA-5181); the batches are in Lanes since MESITA-5262; the Map
+    // section's pins and marks (MESITA-5276).
+    expect(html.match(/<input/g)?.length).toBe(1 + 2 + 2);
+    expect(html).toContain("Most pins shown");
+    expect(html).toContain("Most marks shown (pins + dots)");
     for (const name of [
       "Batch sizes are in Lanes", "place between ads", "Home Nearby", "Home Popular", ">Map<",
       "Nearby Organic + Nearby Inorganic", "Map Organic + Map Inorganic · no distance", "20 · 10 ads",
