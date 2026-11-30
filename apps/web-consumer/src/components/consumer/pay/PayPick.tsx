@@ -460,7 +460,8 @@ function PlaceCard({
       {/* THE TIERS, SUPER VISIBLE (Pato, 2026-11-30, MESITA-5251: "the tiers
           must be more visible, use colors"): each one it sells is a solid
           green box, the tile's green, with the percent big and bold; one it
-          does not sell is a grey dash on no box. Read, not tapped
+          does not sell is a grey box with a dash (MESITA-5255: "if no
+          available, put the box gray"; no box before). Read, not tapped
           (MESITA-5246). One green for the four (MESITA-5234). The button
           under them is black, so green means a tier here. */}
       {sellsAny ? (
@@ -471,7 +472,7 @@ function PlaceCard({
               return (
                 <div
                   key={k}
-                  className={cn("flex h-14 flex-col items-center justify-center rounded-xl leading-tight", pct === null ? "text-muted-foreground/70" : PAY_FILL.prepay)}
+                  className={cn("flex h-14 flex-col items-center justify-center rounded-xl leading-tight", pct === null ? "bg-muted text-muted-foreground" : PAY_FILL.prepay)}
                   data-pay-rate={k}
                 >
                   <dt className={cn("text-sm", pct === null ? null : "font-semibold")}>{TILE_NAMES[i]}</dt>
