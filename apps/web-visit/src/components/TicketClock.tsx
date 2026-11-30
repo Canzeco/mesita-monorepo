@@ -61,7 +61,9 @@ export function TicketTimer({ clock }: { clock: Clock | null }) {
   if (deadlineMs === null || now === 0) return null;
   const left = deadlineMs - now;
   const secs = Math.ceil(left / 1000);
-  const text = left > 0 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")} left` : left > -CANCEL_WAIT_MS ? "Ending…" : "Ending… check your connection";
+  const clockText = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")} left`;
+  // THE LAST MINUTE SAYS SO (Pato, MESITA-5290): amber, bold, and why.
+  const text = left > 0 ? (left < 60_000 ? `${clockText} · finish before it ends` : clockText) : left > -CANCEL_WAIT_MS ? "Ending…" : "Ending… check your connection";
   return (
     <span className={`wp-timer${left < 60_000 ? " hs-warn" : ""}`} role="timer" aria-live="off">
       {text}

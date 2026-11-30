@@ -172,8 +172,9 @@ const typingSchema = z
     bill_cents: z.number().catch(0),
     tip_cents: z.number().catch(0),
     step: z.enum(["bill", "tip", "code"]),
+    deadline_at: z.string().nullish().catch(null),
   })
-  .transform((row): BillTyping => ({ billCents: row.bill_cents, tipCents: row.tip_cents, step: row.step }))
+  .transform((row): BillTyping => ({ billCents: row.bill_cents, tipCents: row.tip_cents, step: row.step, deadlineAt: row.deadline_at ?? null }))
   .nullish()
   .catch(null);
 

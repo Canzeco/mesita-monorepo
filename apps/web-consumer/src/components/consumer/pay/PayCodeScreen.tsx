@@ -37,6 +37,7 @@ import { cn } from "@/lib/utils";
 import { useBillOffer } from "./BillOfferBox";
 import { BAD, PaySection, StepBody, StepStrip, TicketHeader, WAIT } from "./pay-flow";
 import { NETWORK_FAILURE, PlacePhoto, QUIET_BUTTON_CLASS } from "./pay-common";
+import { STATUS_BOX_CLASS, STATUS_TONE_CLASS, type StatusTone } from "@/lib/ticket-status";
 import { usePayPlaces } from "./use-pay-places";
 
 // THE WAITER LEADS (Pato, 2026-11-24, MESITA-4823): /pay/code. The guest's one
@@ -280,6 +281,9 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   }, [getSupabase, take, from]);
 
   const live = billIsLive(bill);
+  // THE CLOCK STARTS AT THE SCAN (Pato, MESITA-5290: "it's a counter, it must
+  // not be frozen"): while a waiter is typing before the code, the scan's clock.
+  const scanDeadline = !bill && typing?.deadline_at ? typing.deadline_at : null;
   const canCancel = billCanCancel(bill);
   const clock = canCancel && skew !== null ? ticketClock(bill.deadline_at ?? bill.expires_at, skew, now, bill.state) : null;
   const ending = clock?.ending === true;
@@ -329,10 +333,10 @@ export function PayCodeScreen({ from }: { from: string | null }) {
 
   // The countdown, and Accept's one-second re-arm.
   useEffect(() => {
-    if (!live) return;
+    if (!live && !scanDeadline) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [live]);
+  }, [live, scanDeadline]);
   // At 0 the server decides: read every second until it answers (D-A4).
   useEffect(() => {
     if (!ending) return;
@@ -423,20 +427,31 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // CLOSE LANDS ON PAY (Pato, 2026-11-26, MESITA-5033). Picking a place
   // replaces the consumer page under this screen, so Back can miss it.
   const leave = () => navigateTo(router, CONSUMER_ROUTES.pay, { replace: true, motion: "pop" });
-  // The ticket's line under the step's action: the clock, or "Cancelling…".
-  const clockLine = !bill ? (
-    // ALWAYS THE TIMER (Pato, MESITA-5271): before the waiter's code starts
-    // the ticket, the 10 minutes it will have.
-    <p className="text-muted-foreground text-center text-sm tabular-nums" data-ticket-clock="ready">
-      {TICKET_MINUTES}:00 to check out
-    </p>
-  ) : !canCancel ? null : cancelling ? (
-    <p className="text-muted-foreground text-center text-sm" role="status" data-ticket-clock="cancelling">
+  // THE COUNTER, ON TOP OF THE STEP BAR (Pato, MESITA-5290). Before a scan a
+  // grey label; from the scan the live count (black, amber in its last
+  // minute); once the clock no longer matters, the outcome in its box.
+  const scanClock = scanDeadline && skew !== null ? ticketClock(scanDeadline, skew, now, "open") : null;
+  const shownClock = clock ?? scanClock;
+  const outcome: { label: string; tone: StatusTone } | null =
+    bill?.state === "confirming" ? { label: "Confirming…", tone: "amber" }
+      : bill?.state === "paid" ? { label: "Paid", tone: "green" }
+      : bill && billEnded(bill) ? { label: "Not paid", tone: "grey" }
+      : null;
+  const clockLine = outcome ? (
+    <span className={cn(STATUS_BOX_CLASS, STATUS_TONE_CLASS[outcome.tone])} data-ticket-clock="outcome">
+      {outcome.label}
+    </span>
+  ) : cancelling ? (
+    <p className="text-muted-foreground text-sm" role="status" data-ticket-clock="cancelling">
       Cancelling…
     </p>
-  ) : clock ? (
-    <p className={cn("text-center text-sm tabular-nums", clock.warn ? cn(WAIT, "font-semibold") : "text-muted-foreground")} data-ticket-clock={clock.ending ? "ending" : clock.warn ? "warn" : "on"}>
-      {clock.text}
+  ) : shownClock ? (
+    <p role="timer" aria-live="off" className={cn("text-base font-semibold tabular-nums", shownClock.warn ? WAIT : "text-foreground")} data-ticket-clock={shownClock.ending ? "ending" : shownClock.warn ? "warn" : "on"}>
+      {shownClock.text}
+    </p>
+  ) : !bill ? (
+    <p className="text-muted-foreground text-sm tabular-nums" data-ticket-clock="ready">
+      {TICKET_MINUTES} min to check out
     </p>
   ) : null;
   const accepted = bill?.state === "accepted";
@@ -449,6 +464,11 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         closeLabel={ticket && canCancel ? "Cancel ticket" : "Close"}
         closeDisabled={ticket && canCancel && cancelling}
       />
+      {/* ONE STRIP AT THE TOP (MESITA-5290): the counter, then the step bar. */}
+      <div className="border-border flex shrink-0 flex-col items-center gap-2 border-b px-4 py-3" data-pay-top>
+        {ticket ? clockLine : null}
+        <StepStrip at={step} className="w-full" />
+      </div>
       <div className="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <StepBody className="min-h-0 flex-1">
           {misses >= 2 ? (
@@ -464,9 +484,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
           ) : null}
         </StepBody>
         <div className="border-border -mx-4 mt-3 flex shrink-0 flex-col gap-3 border-t px-4 pt-3">
-          <StepStrip at={step} className="[@media(max-height:620px)]:hidden" />
           {footer}
-          {ticket ? clockLine : null}
           {ticket && quietLine(bill?.other_quiet) ? (
             <p className={cn("text-center text-sm font-semibold", WAIT)} role="status" data-other-quiet>
               {quietLine(bill?.other_quiet)}

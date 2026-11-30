@@ -4,7 +4,7 @@
 -- hold first; nothing confirms past the clock; only the service role calls it.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(35);
+select plan(38);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5236');
 insert into public.place_profiles (id, google_name) values
@@ -132,6 +132,20 @@ select is((public.pay_bill_seen((select (b).id from s where k = 'turn'), 'waiter
   'a guest who locked the phone while the waiter typed is not gone at Send');
 select is((public.pay_bill_seen((select (b).id from s where k = 'turn'), 'waiter', 180, now() + interval '7 minutes 30 seconds')->>'left'), 'guest',
   'three silent minutes after Send end it');
+
+-- MESITA-5290: the ten minutes run from the scan, not from the code.
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000005e5236');
+insert into public.consumers (id, first_name) values ('00000000-0000-4000-8000-0000005e5236', 'Guest');
+select public.pay_guest_code_set('00000000-0000-4000-8000-0000005e5236', repeat(md5('scan5290'), 2));
+select is((public.pay_guest_draft_set(repeat(md5('scan5290'), 2), 0, 0, 'code', now() - interval '10 seconds')->>'deadline_at')::timestamptz,
+  now() - interval '10 seconds' + interval '10 minutes', 'the scan starts the clock');
+select is((public.pay_guest_draft_set(repeat(md5('scan5290'), 2), 0, 0, 'code', now() - interval '2 seconds')->>'deadline_at')::timestamptz,
+  now() - interval '10 seconds' + interval '10 minutes', 'a heartbeat keeps it');
+-- Opened in its own statement: a query cannot see rows its own function call inserts.
+insert into r select 'scan', public.pay_bill_open(repeat(md5('scan5290'), 2), null,
+  '00000000-0000-4000-8000-000000015236', 'mxn', false, repeat('d', 64));
+select is((select deadline_at from public.pay_bills where id = (select (v->>'bill_id')::uuid from r where k = 'scan')),
+  now() - interval '10 seconds' + interval '10 minutes', 'the code opens a ticket on the scan''s clock');
 
 -- ── Only the service role ends a ticket ──
 select ok(not has_function_privilege('anon', 'public.pay_bill_end(uuid, text, uuid, uuid, timestamptz)', 'execute')

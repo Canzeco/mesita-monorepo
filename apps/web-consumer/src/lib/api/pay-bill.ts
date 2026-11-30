@@ -48,7 +48,13 @@ export type GuestBill = {
 };
 
 /** What the waiter is typing now (MESITA-4883): shown, never paid. */
-export type BillTyping = { bill_cents: number; tip_cents: number; step: "bill" | "tip" | "code" };
+export type BillTyping = {
+  bill_cents: number;
+  tip_cents: number;
+  step: "bill" | "tip" | "code";
+  /** MESITA-5290: scan + 10 min, the counter before the code opens the ticket. */
+  deadline_at?: string | null;
+};
 
 export type PayCode = { url: string; expires_at: string };
 

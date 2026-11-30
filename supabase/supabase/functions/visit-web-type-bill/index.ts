@@ -5,7 +5,9 @@
 // yet, and nothing reads it for money. The bill itself is visit-web-send-bill's.
 //
 // Body: { token, bill_cents, tip_cents, step: bill | tip | code }
-// Response: { ok: true } · 400 bad_request · 404 code_gone
+// Response: { ok: true, deadline_at, server_time } · 400 bad_request · 404 code_gone
+//   deadline_at (MESITA-5290): the scan + 10 min, the counter the waiter's
+//   page runs before the code opens the ticket on the same clock.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/http.ts";
@@ -32,7 +34,9 @@ serveJson("visit-web-type-bill", async (req) => {
       p_tip_cents: tip,
       p_step: step,
     });
-    return r.ok === true ? json({ ok: true }) : json({ ok: false, code: "code_gone", error: "That QR expired. Scan the guest's QR again." }, 404);
+    return r.ok === true
+      ? json({ ok: true, deadline_at: typeof r.deadline_at === "string" ? r.deadline_at : null, server_time: new Date().toISOString() })
+      : json({ ok: false, code: "code_gone", error: "That QR expired. Scan the guest's QR again." }, 404);
   } catch (err) {
     return failWithRequestId("visit-web-type-bill", "Couldn't reach Mesita.", err);
   }

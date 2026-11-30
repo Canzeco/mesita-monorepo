@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
 import { closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, sendBill, unreceiveBill, signIn as checkCode, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
-import { BillEntry, CodeEntry, WaiterSteps } from "@/components/BillEntry";
+import { BillEntry, CodeEntry, TimerOutcome, WaiterSteps } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
 import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelConfirm, CancelX, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
 import { UserIcon, XIcon } from "@/components/icons";
@@ -316,7 +316,7 @@ export function BillScreen({ billId }: { billId: string }) {
     // RECEIPT.
     return (
       <main className="wp" data-bill="paid">
-        <WaiterSteps at="Receipt" guest={read.guest_check === true} />
+        <WaiterSteps at="Receipt" guest={read.guest_check === true} timer={<TimerOutcome label="Paid" tone="green" />} />
         {band}
         {ticket("green", "Paid", m(collected), [
           ...detailLines,
@@ -400,8 +400,14 @@ export function BillScreen({ billId }: { billId: string }) {
     const confirming = bill.state === "confirming";
     return (
       <main className="wp" data-bill="handshake" data-ready={ready}>
-        {/* Confirming: the payment is going through, so no ✕ and no clock. */}
-        <WaiterSteps at="Payment" end={confirming ? null : cancelX} guest={read.guest_check === true} />
+        {/* Confirming: the payment is going through, so no ✕ and no clock:
+            its outcome word instead (MESITA-5290). */}
+        <WaiterSteps
+          at="Payment"
+          end={confirming ? null : cancelX}
+          guest={read.guest_check === true}
+          timer={confirming ? <TimerOutcome label="Confirming…" tone="amber" /> : timer}
+        />
         {band}
         {reconnecting}
         {quiet}
@@ -415,7 +421,6 @@ export function BillScreen({ billId }: { billId: string }) {
               <b>{guestName ?? "Guest"}</b>
               <span>{placeName}</span>
             </span>
-            {confirming ? null : timer}
           </div>
           <p className="tk-say" role="status">
             {waiting ? <>Waiting for {guest} {dots}</> : due > 0 ? "Collect this, cash or card" : "Nothing to collect"}
