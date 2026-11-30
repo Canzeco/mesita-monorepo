@@ -213,7 +213,7 @@ function Stats({ place }: { place: PlaceDetail }) {
 function Score({ place }: { place: PlaceDetail }) {
   const score = place.score;
   if (!score) return null;
-  const rows: Array<{ key: string; label: string; value: string; strong?: boolean }> = [
+  const rows: { key: string; label: string; value: string; strong?: boolean }[] = [
     { key: "proximity", label: "Proximity", value: scoreNumber(score.proximity) },
     { key: "popularity", label: "Popularity", value: scoreNumber(score.popularity) },
     { key: "premier", label: "Premier", value: `×${scoreNumber(score.premier, 0)}` },
