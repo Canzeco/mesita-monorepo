@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(29);
+select plan(28);
 
 insert into public.place_profiles
   (id, google_name, family_keys, enrichment_sources, lat, lng, google_stars_overall, google_review_count, business_state) values
@@ -59,20 +59,20 @@ $$;
 -- them still resolve. MESITA-5036 drops p_repeat and p_ad_floor: 23.
 -- MESITA-5242 appends two defaulted Timing factors: 25. MESITA-5250 appends
 -- two defaulted Timing exponents and keeps the factors, ignored: 27.
+-- MESITA-5252 drops the ignored factors: 25.
 select has_function('public', 'catalog_rank_lanes',
   array['double precision', 'double precision', 'double precision', 'double precision', 'double precision',
         'double precision', 'double precision', 'double precision', 'double precision', 'double precision',
         'double precision', 'double precision', 'double precision', 'double precision',
         'text[]', 'text[]', 'boolean',
         'double precision', 'double precision', 'double precision', 'double precision',
-        'double precision', 'double precision', 'double precision', 'double precision',
-        'double precision', 'double precision'],
+        'double precision', 'double precision', 'double precision', 'double precision'],
   'catalog_rank_lanes exists with its one signature');
 
 select ok(
-  has_function_privilege('service_role', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
-  and not has_function_privilege('anon', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
-  and not has_function_privilege('authenticated', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute'),
+  has_function_privilege('service_role', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
+  and not has_function_privilege('anon', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
+  and not has_function_privilege('authenticated', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute'),
   'service role only');
 
 -- ━━━ Both lanes from a point ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -114,17 +114,6 @@ select is(
     p_organic_timing_exp => 40) -> 'ids'),
   'FADEBC',
   'a large organic Timing exponent lifts the one open place, far F, to the top');
-
-select is(
-  pg_temp.letters(public.catalog_rank_lanes(
-    p_lat => 25.67, p_lng => -100.30,
-    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
-    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
-    p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
-    p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
-    p_organic_timing => 1000000) -> 'ids'),
-  'ADEFBC',
-  'the old Timing factor argument still resolves and is ignored (the deploy window)');
 
 -- The SQL half of the TS/SQL parity: the rows of
 -- functions/_shared/availability.fixtures.ts, in order (a change there is a
@@ -187,8 +176,8 @@ select is((pg_temp.lanes(25.67, -100.30, array[]::text[]) ->> 'read')::int, 6,
 select ok(
   not exists (select 1 from pg_proc p
                where p.proname = 'catalog_rank_lanes' and p.pronamespace = 'public'::regnamespace
-                 and p.proargnames && array['p_repeat', 'p_ad_floor']),
-  'catalog_rank_lanes takes no p_repeat and no p_ad_floor');
+                 and p.proargnames && array['p_repeat', 'p_ad_floor', 'p_organic_timing', 'p_ad_timing']),
+  'catalog_rank_lanes takes no p_repeat, no p_ad_floor and no old Timing factor (MESITA-5252)');
 
 select ok(
   (select c.discovery_config #> '{params,variety}' is null from public.app_config c where c.id = 1),
