@@ -1016,8 +1016,17 @@ export function CatalogRails() {
             ) : null}
           </Fragment>
         ))}
+        {/* ROOM FOR THE NEXT BATCH (Pato, 2026-11-30, MESITA-5289: "leave a
+            bit more space at the bottom, because when we load a new batch,
+            it's not visible"): while places are left, the list ends in an
+            empty box half a place card tall, where the next batch lands. */}
         {paged && hasMore ? (
-          <li ref={sentinel} aria-hidden className="h-px" data-places-more />
+          <li
+            ref={sentinel}
+            aria-hidden
+            className="aspect-[4/1] w-full list-none"
+            data-places-more
+          />
         ) : null}
       </ul>
     </div>
