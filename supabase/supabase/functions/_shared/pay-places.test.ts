@@ -22,6 +22,11 @@ Deno.test("every row carries the mode and the marks; never a card part (MESITA-4
   assertEquals(p.marks, { tier: null, mesita_pay: true });
 });
 
+Deno.test("a row keeps on_mesita: the EF's Prepay flag reads it (MESITA-5245)", () => {
+  const [on, off] = payPlaces([row("on", { on_mesita: true }), row("off", { on_mesita: false, ...north(1) })], { at: AT, outsidePlaceCount: 1, testMode: true });
+  assertEquals([on.on_mesita, off.on_mesita], [true, false]);
+});
+
 Deno.test("nearest first, credit or not (MESITA-3536); places with neither are dropped", () => {
   const rows = [
     row("far-outside", north(5)),
