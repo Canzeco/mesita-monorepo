@@ -1204,6 +1204,14 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
                   setSearching(true);
                   setSearchNonce((n) => n + 1);
                 }}
+                onAddPlace={() => {
+                  const q = new URLSearchParams({
+                    lat: String(searchOrigin.lat),
+                    lng: String(searchOrigin.lng),
+                    q: query.trim(),
+                  });
+                  openPlaceHref(`/search/add?${q.toString()}`);
+                }}
                 onSignIn={
                   viewer === "anonymous" ? () => requestSignIn(null) : undefined
                 }

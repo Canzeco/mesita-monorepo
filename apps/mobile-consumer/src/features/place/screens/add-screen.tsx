@@ -16,14 +16,17 @@ export function AddPlaceScreen({
   onSignIn,
   onCreated,
   near = null,
+  initialTerm = "",
 }: {
   onSignIn: () => void;
   onCreated: (id: string) => void;
   /** The map's point when Search opened it: the search leans there. */
   near?: { lat: number; lng: number } | null;
+  /** What the guest typed in Search before tapping Add (MESITA-5258). */
+  initialTerm?: string;
 }) {
   const member = useSession().guestId !== null;
-  const [term, setTerm] = useState("");
+  const [term, setTerm] = useState(initialTerm);
   const [token] = useState(() => Crypto.randomUUID());
   const [rows, setRows] = useState<{ placeId: string; mainText: string; secondaryText?: string | null }[]>([]);
   const [error, setError] = useState<string | null>(null);

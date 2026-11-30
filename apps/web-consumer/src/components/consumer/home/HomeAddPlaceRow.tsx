@@ -3,6 +3,7 @@
 import { Zap } from "lucide-react";
 import { routeHref } from "@/lib/consumer-route-contract";
 import { useOpenPlaceHref } from "@/lib/use-open-place-href";
+import { cn } from "@/lib/utils";
 
 /**
  * ADD A PLACE BETWEEN HOME'S BATCHES (Pato, 2026-11-30, MESITA-5257: "wrong
@@ -20,18 +21,30 @@ export function HomeAddPlaceRow({ at }: { at: { lat: number; lng: number } | nul
   };
   return (
     <li className="list-none" data-home-add-place>
-      <button
-        type="button"
-        onClick={add}
-        aria-label="Add a place to Mesita"
-        className="group bg-foreground text-paper focus-visible:ring-primary flex h-14 w-full items-center justify-between gap-3 rounded-2xl pr-2.5 pl-5 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-      >
-        <span className="truncate text-sm font-semibold">Not on Mesita yet?</span>
-        <span className="bg-paper text-foreground flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition group-active:scale-[0.96]">
-          <Zap aria-hidden className="h-4 w-4 fill-current" strokeWidth={2} />
-          Add a place
-        </span>
-      </button>
+      <AddPlaceBar onAdd={add} />
     </li>
+  );
+}
+
+/** The black bar itself, shared by Home's list and Search's results
+ *  (MESITA-5258: "the result of the bottom must always be a black box add
+ *  to mesita"). The whole bar is the button. */
+export function AddPlaceBar({ onAdd, className }: { onAdd: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onAdd}
+      aria-label="Add a place to Mesita"
+      className={cn(
+        "group bg-foreground text-paper focus-visible:ring-primary flex h-14 w-full items-center justify-between gap-3 rounded-2xl pr-2.5 pl-5 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+        className,
+      )}
+    >
+      <span className="truncate text-sm font-semibold">Not on Mesita yet?</span>
+      <span className="bg-paper text-foreground flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition group-active:scale-[0.96]">
+        <Zap aria-hidden className="h-4 w-4 fill-current" strokeWidth={2} />
+        Add a place
+      </span>
+    </button>
   );
 }

@@ -6,6 +6,7 @@ import { Text } from "@/components/text";
 import { colors, radius, shadow } from "@/theme";
 
 import type { Suggestion } from "../api";
+import { AddPlaceRow } from "./add-place-row";
 
 type Props = {
   rows: Suggestion[];
@@ -19,6 +20,9 @@ type Props = {
   onAction: (row: Suggestion) => void;
   onRetry: () => void;
   onClear: () => void;
+  /** The black Add a place row, always the last once a search settles (MESITA-5258). */
+  onAddPlace?: () => void;
+  addOnWeb?: boolean;
 };
 
 /** The bar's results (the web's SearchResultsPanel in its box): as tall as
@@ -62,6 +66,13 @@ export function ResultsPanel(props: Props) {
         {rows.map((row, i) => (
           <Line key={row.mesitaId ?? row.placeId} row={row} first={i === 0} onPick={() => props.onPick(row)} onAction={() => props.onAction(row)} />
         ))}
+        {/* The web's SearchResultsPanel: under results and under No matches;
+            never while the first answer loads, on an error, or signed out. */}
+        {props.onAddPlace && !error && !props.onSignIn && (rows.length > 0 || settled) ? (
+          <View style={styles.addRow}>
+            <AddPlaceRow web={props.addOnWeb === true} onPress={props.onAddPlace} />
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -214,4 +225,5 @@ const styles = StyleSheet.create({
   },
   smallFilled: { backgroundColor: colors.paper },
   smallPressed: { transform: [{ scale: 0.98 }] },
+  addRow: { marginTop: 12 },
 });

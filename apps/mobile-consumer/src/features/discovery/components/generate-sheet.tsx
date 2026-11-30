@@ -76,11 +76,17 @@ export function GenerateSheet({
               {address ? <Text role="caption" tone="muted" numberOfLines={2}>{address}</Text> : null}
             </View>
           </View>
+          {/* What adding buys (MESITA-5258, the web's GeneratePlaceDialog). */}
+          {!create.isError && !refused && !create.isPending && !openingId ? (
+            <View style={styles.perks}>
+              <Perk icon="google" title="Google" line="Photos, hours, rating and reviews" />
+              <Perk icon="instagram" title="Instagram" line="Its account and followers" />
+              <Perk icon="facebook" title="Facebook" line="Its page and followers" />
+              <Perk icon="users" title="Seen by everyone on Mesita" line="On Home, Search and the map, for every guest" />
+            </View>
+          ) : null}
           {create.isPending || openingId ? null : (
-            <View style={styles.row}>
-              <Pressable accessibilityRole="button" onPress={onClose} style={styles.cancel}>
-                <Text role="strong">Cancel</Text>
-              </Pressable>
+            <View style={styles.stack}>
               {web ? (
                 <Pressable
                   accessibilityRole="link"
@@ -103,6 +109,10 @@ export function GenerateSheet({
                   <Text role="strong" tone="onInk">{create.isError ? "Try again" : "Add"}</Text>
                 </Pressable>
               )}
+              {/* One strong button, Cancel a quiet word under it (MESITA-5258). */}
+              <Pressable accessibilityRole="button" onPress={onClose} style={styles.cancel}>
+                <Text role="strong" tone="muted">Cancel</Text>
+              </Pressable>
             </View>
           )}
         </View>
@@ -118,8 +128,26 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   place: { alignSelf: "stretch", flexDirection: "row", gap: space.sm, backgroundColor: colors.fill, borderRadius: radius.xl, padding: space.md },
   words: { flex: 1, gap: 2 },
-  row: { alignSelf: "stretch", flexDirection: "row", gap: space.sm, marginTop: space.sm },
-  cancel: { flex: 1, minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  go: { flex: 1, minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  stack: { alignSelf: "stretch", gap: 4, marginTop: space.sm },
+  cancel: { minHeight: 40, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
+  go: { minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  perks: { alignSelf: "stretch", gap: 12, marginTop: space.sm },
+  perk: { flexDirection: "row", alignItems: "center", gap: 12 },
+  mark: { width: 24, height: 24, borderRadius: radius.lg, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   off: { opacity: 0.4 },
 });
+
+/** One line of what adding buys: the network's mark, its name, one fact. */
+function Perk({ icon, title, line }: { icon: "google" | "instagram" | "facebook" | "users"; title: string; line: string }) {
+  return (
+    <View style={styles.perk}>
+      <View style={styles.mark}>
+        <Icon strokeWidth={2.25} name={icon} size={14} color={colors.paper} />
+      </View>
+      <View style={styles.words}>
+        <Text role="strong">{title}</Text>
+        <Text role="caption" tone="muted">{line}</Text>
+      </View>
+    </View>
+  );
+}

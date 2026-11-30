@@ -57,7 +57,7 @@ type Nav = {
   /** A card's Prepay: the place's Offers page (MESITA-5171). */
   onOffers?: (placeId: string) => void;
   /** Add a place, leaning to the map's point. */
-  onAdd?: (at: Point | null) => void;
+  onAdd?: (at: Point | null, q?: string) => void;
   onSignIn: () => void;
 };
 
@@ -526,6 +526,13 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
               onClear={() => {
                 setTerm("");
                 renew();
+              }}
+              // The black Add row, always last (MESITA-5258), with the typed text.
+              addOnWeb={addOnWeb}
+              onAddPlace={() => {
+                const at = loadAt?.point ?? null;
+                if (addOnWeb) openWebAdd(at, term);
+                else if (onAdd) onAdd(at, term.trim());
               }}
             />
           ) : null}

@@ -12,6 +12,7 @@ export {
   premierTier,
 } from "./premier";
 export { DefaultAvatar } from "./components/DefaultAvatar";
+export { FacebookLogo, GoogleLogo, InstagramLogo } from "./components/BrandLogos";
 export { ImageCarousel } from "./components/ImageCarousel";
 export { PlaceCreateFailedPanel } from "./components/place-detail/PlaceCreateFailedPanel";
 export {

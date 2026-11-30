@@ -45,7 +45,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { CreditCard, MapPin, Sparkles, Star } from "lucide-react";
+import { CreditCard, MapPin, Sparkles, Star, Users } from "lucide-react";
+import { FacebookLogo, GoogleLogo, InstagramLogo } from "@mesita/place-profile";
 
 import {
   GenerateSteps,
@@ -74,7 +75,6 @@ import {
 } from "@/lib/use-open-google-place";
 import {
   PRIMARY_BUTTON_CLASS,
-  SHEET_CANCEL_BUTTON_CLASS,
   SHEET_TITLE_CLASS,
 } from "@/lib/ui-classes";
 import { cn, errMsg } from "@/lib/utils";
@@ -355,7 +355,7 @@ function GenerateBody({
     : refused
       ? addable.message
       : price
-        ? price
+        ? `One payment of ${price}`
         : "We'll build its profile from Google.";
 
   return (
@@ -427,23 +427,41 @@ function GenerateBody({
           </span>
         </div>
 
-        {/* The fixed footer slot: buttons and steps cross-fade in place. */}
-        <div className="relative mt-5 h-12 w-full">
+        {/* WHAT US$1 BUYS (Pato, 2026-11-30, MESITA-5258: "this must have a
+            better publicity … mention all the enrichment process and google
+            and instagram and facebook and be visible to all the users of
+            mesita for 1 dollar"): each network's own mark, the place
+            screen's tiles, then who sees it. */}
+        {!failed && !refused ? (
+          <ul className="mt-4 flex w-full flex-col gap-3 text-left" data-generate-place-perks>
+            <Perk mark={<GoogleLogo compact />} title="Google" line="Photos, hours, rating and reviews" />
+            <Perk mark={<InstagramLogo compact />} title="Instagram" line="Its account and followers" />
+            <Perk mark={<FacebookLogo compact />} title="Facebook" line="Its page and followers" />
+            <Perk
+              mark={
+                <span className="bg-foreground text-paper flex h-6 w-6 shrink-0 items-center justify-center rounded-lg">
+                  <Users className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
+                </span>
+              }
+              title="Seen by everyone on Mesita"
+              line="On Home, Search and the map, for every guest"
+            />
+          </ul>
+        ) : null}
+
+        {/* The fixed footer slot: buttons and steps cross-fade in place.
+            ONE STRONG BUTTON (Pato, MESITA-5258: "the buttons cancel and
+            pay x look like shit"): the black primary the full width, Cancel
+            a quiet word under it, not a second box. */}
+        <div className="relative mt-5 h-[5.5rem] w-full">
           <div
             className={cn(
-              "absolute inset-0 flex gap-2 transition-opacity duration-200 motion-reduce:transition-none",
+              "absolute inset-0 flex flex-col gap-1 transition-opacity duration-200 motion-reduce:transition-none",
               running ? "pointer-events-none opacity-0" : "opacity-100",
             )}
             aria-hidden={running}
             inert={running}
           >
-            <button
-              type="button"
-              onClick={cancel}
-              className={SHEET_CANCEL_BUTTON_CLASS}
-            >
-              Cancel
-            </button>
             <button
               ref={primaryRef}
               type="button"
@@ -451,7 +469,7 @@ function GenerateBody({
               disabled={(refused && !failed) || (failed && !canRetry)}
               className={cn(
                 PRIMARY_BUTTON_CLASS,
-                "h-auto flex-1 py-3 disabled:pointer-events-none disabled:opacity-40",
+                "h-12 w-full rounded-xl disabled:pointer-events-none disabled:opacity-40",
               )}
               data-generate-place-confirm={price ? "pay" : "generate"}
             >
@@ -460,7 +478,14 @@ function GenerateBody({
               ) : (
                 <Sparkles className="h-4 w-4" aria-hidden />
               )}
-              {failed ? "Try again" : price ? `Pay ${price}` : "Add"}
+              {failed ? "Try again" : price ? `Pay ${price} · Add to Mesita` : "Add"}
+            </button>
+            <button
+              type="button"
+              onClick={cancel}
+              className="text-muted-foreground hover:text-foreground h-10 w-full rounded-xl text-sm font-semibold transition"
+            >
+              Cancel
             </button>
           </div>
           <div
@@ -614,5 +639,18 @@ function PreviewHero({
         <GenerateTile muted={muted} />
       ) : null}
     </div>
+  );
+}
+
+/** One line of what adding buys: the network's mark, its name, one fact. */
+function Perk({ mark, title, line }: { mark: ReactNode; title: string; line: string }) {
+  return (
+    <li className="flex items-center gap-3">
+      {mark}
+      <span className="min-w-0">
+        <span className="text-foreground block text-sm font-semibold">{title}</span>
+        <span className="text-muted-foreground block text-xs">{line}</span>
+      </span>
+    </li>
   );
 }
