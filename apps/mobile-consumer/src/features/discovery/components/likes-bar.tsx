@@ -10,7 +10,7 @@ import type { PlaceLikes } from "../model";
 const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.faceOther } as const;
 const FACE = 24;
 
-/** The web's HomeLikesBar (MESITA-5226): a white bar, Reserve's height, the
+/** The web's HomeLikesBar (MESITA-5226): a grey bar (MESITA-5248), Reserve's height, the
  *  last likers' faces (photo, else age and sex), "+N" past three, then
  *  "like this". A label inside the card's Pressable: a tap opens the place. */
 export function LikesBar({ likes }: { likes: PlaceLikes }) {
@@ -34,7 +34,7 @@ export function LikesBar({ likes }: { likes: PlaceLikes }) {
                 <Text style={styles.age}>{f.age}</Text>
               </View>
             ) : (
-              <View style={[styles.fill, { backgroundColor: colors.fill }]} />
+              <View style={[styles.fill, { backgroundColor: colors.paper }]} />
             )}
             {f.guestClass === "vip" ? (
               <View style={styles.crown}>
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.lg,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.fill,
   },
   faces: { flexDirection: "row", alignItems: "center" },
   face: {
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     height: FACE,
     borderRadius: FACE / 2,
     borderWidth: 2,
-    borderColor: colors.paper,
+    borderColor: colors.fill,
     overflow: "visible",
   },
   overlap: { marginLeft: -6 },
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.vip,
   },
-  more: { minWidth: FACE, width: undefined, paddingHorizontal: 2, backgroundColor: colors.fill },
+  more: { minWidth: FACE, width: undefined, paddingHorizontal: 2, backgroundColor: colors.paper },
   moreWords: { ...text.meta, lineHeight: text.meta.fontSize, fontWeight: weight.semibold, color: colors.muted },
   words: { ...text.xs, fontWeight: weight.semibold, color: colors.ink, flexShrink: 1 },
 });

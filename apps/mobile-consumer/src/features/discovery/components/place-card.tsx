@@ -52,9 +52,10 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   const google = place.googleOnly === true;
   const reservable = !google && place.reservable === true;
   const placeholder = placeholderOf(place);
-  // THE WHITE BAR (Pato, 2026-11-29, MESITA-5226): no Prepay (green), no
-  // Reserve (red), and someone liked it.
-  const likes = likesBar && !map && !google && !prepay && !reservable ? (place.likes ?? null) : null;
+  // TWO SLOTS, THE EMPTY ONE IS SOCIAL PROOF (Pato, 2026-11-30, MESITA-5248,
+  // the web's PlaceRowCard): Prepay (green) and Reserve (red) each own a
+  // slot; when either is missing, the grey "like this" bar takes it.
+  const likes = likesBar && !map && !google && !(prepay && reservable) ? (place.likes ?? null) : null;
   return (
     <View style={[styles.card, map && styles.flex]}>
       <Pressable
@@ -170,7 +171,9 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen) : null}
             </View>
           ) : null}
-          {likes ? <LikesBar likes={likes} /> : null}
+          {/* In whichever slot is empty: Prepay's (top) without Prepay,
+              else Reserve's (under Prepay). */}
+          {likes && !prepay ? <LikesBar likes={likes} /> : null}
           {!map && prepay ? (
             <View style={styles.actions}>
               <Pressable
@@ -191,6 +194,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               </Pressable>
             </View>
           ) : null}
+          {likes && prepay ? <LikesBar likes={likes} /> : null}
           {!map && reservable ? (
             <View style={styles.actions} testID="reserve-row">
               <Pressable

@@ -182,11 +182,15 @@ export function PlaceRowCard({
   const reservable = !google && listCardReservable(place);
   const offersOf = google || !place.offers ? null : ({ ...place.offers, vouchers_on_sale: place.vouchers_on_sale } as OfferInput);
   const prepay = !google && cardOfferBoxes(offersOf).length > 0;
-  // THE WHITE BAR (Pato, 2026-11-29, MESITA-5226: "only display that in home
-  // if there is no red or green box"): no Prepay (green), no Reserve and no
-  // Booked/Booking (red), and someone liked it.
+  // TWO SLOTS, THE EMPTY ONE IS SOCIAL PROOF (Pato, 2026-11-30, MESITA-5248:
+  // "there is only space for 2 buttons. but in the case 1 button is left, you
+  // can use social proof, a gray button … last three persons that liked"):
+  // Prepay (green) and Reserve/Booked (red) each own a slot; when either is
+  // missing, the grey "like this" bar takes it, if someone liked the place.
+  // MESITA-5226 showed it only when both were missing.
+  const reserveSlot = reservable || !!table;
   const likes =
-    likesBar && !google && !prepay && !reservable && !table && place.likes && place.likes.total > 0 && place.likes.faces.length > 0
+    likesBar && !google && !(prepay && reserveSlot) && place.likes && place.likes.total > 0 && place.likes.faces.length > 0
       ? place.likes
       : null;
 
@@ -303,7 +307,9 @@ export function PlaceRowCard({
               A TAP OPENS OFFERS at Prepay (Pato, 2026-11-29, MESITA-5165:
               "match phone"). Without either, Save · Share moves up. Premier
               is on the photo (MESITA-5059). */}
-          {likes ? <HomeLikesBar likes={likes} /> : null}
+          {/* The likes bar sits in whichever slot is empty: Prepay's (top)
+              when there is no Prepay, else Reserve's (under Prepay). */}
+          {likes && !prepay ? <HomeLikesBar likes={likes} /> : null}
           {!prepay ? null : (
             <Link
               href={placeOffersPath(place.slug || place.id, "prepayment")}
@@ -313,6 +319,7 @@ export function PlaceRowCard({
               <CardPrepayBox offers={offersOf} />
             </Link>
           )}
+          {likes && prepay ? <HomeLikesBar likes={likes} /> : null}
           <PlaceBannerRow
             name={place.name}
             placeId={place.id}
