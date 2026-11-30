@@ -270,7 +270,7 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
   ) : null;
   // ALWAYS THE TIMER (Pato, MESITA-5271): before the waiter's code starts the
   // ticket, the 10 minutes it will have.
-  const readyLine = (phase === "qr" || phase === "writing") && (!bill || bill.state === "open") ? (
+  const readyLine = (phase === "qr" || phase === "writing") && !bill ? (
     <Text role="small" tone="muted" style={styles.clock}>{TICKET_MINUTES}:00 to check out</Text>
   ) : null;
 

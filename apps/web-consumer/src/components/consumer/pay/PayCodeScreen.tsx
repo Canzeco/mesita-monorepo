@@ -424,19 +424,19 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // replaces the consumer page under this screen, so Back can miss it.
   const leave = () => navigateTo(router, CONSUMER_ROUTES.pay, { replace: true, motion: "pop" });
   // The ticket's line under the step's action: the clock, or "Cancelling…".
-  const clockLine = !canCancel ? null : cancelling ? (
+  const clockLine = !bill ? (
+    // ALWAYS THE TIMER (Pato, MESITA-5271): before the waiter's code starts
+    // the ticket, the 10 minutes it will have.
+    <p className="text-muted-foreground text-center text-sm tabular-nums" data-ticket-clock="ready">
+      {TICKET_MINUTES}:00 to check out
+    </p>
+  ) : !canCancel ? null : cancelling ? (
     <p className="text-muted-foreground text-center text-sm" role="status" data-ticket-clock="cancelling">
       Cancelling…
     </p>
   ) : clock ? (
     <p className={cn("text-center text-sm tabular-nums", clock.warn ? cn(WAIT, "font-semibold") : "text-muted-foreground")} data-ticket-clock={clock.ending ? "ending" : clock.warn ? "warn" : "on"}>
       {clock.text}
-    </p>
-  ) : !bill || bill.state === "open" ? (
-    // ALWAYS THE TIMER (Pato, MESITA-5271): before the waiter's code starts
-    // the ticket, the 10 minutes it will have.
-    <p className="text-muted-foreground text-center text-sm tabular-nums" data-ticket-clock="ready">
-      {TICKET_MINUTES}:00 to check out
     </p>
   ) : null;
   const accepted = bill?.state === "accepted";

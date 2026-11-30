@@ -121,4 +121,8 @@ Deno.test("the other phone is quiet only on its turn, counted from Send", () => 
   // Confirming and ended tickets are never "quiet".
   assertEquals(otherQuiet(paid, { ...att, charging_at: at(2) }, "guest", NOW), null);
   assertEquals(otherQuiet({ ...sent, ended_by: "waiter" }, null, "waiter", NOW), null);
+  // A 15 s gap is a slow poll, not a silent phone.
+  assertEquals(otherQuiet({ ...sent, guest_seen_at: at(15) }, null, "waiter", NOW), null);
+  // The 10:00 runs out before the silence would: say nothing, the clock is on screen.
+  assertEquals(otherQuiet({ ...sent, deadline_at: new Date(NOW + 30_000).toISOString() }, null, "waiter", NOW), null);
 });

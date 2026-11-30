@@ -150,7 +150,7 @@ const view = (b: BillRow, a: AttemptFacts | null, nowMs: number) => ({
 });
 
 /** Quiet this long and the other phone gets a line (MESITA-5271). */
-export const QUIET_SHOWN_SECONDS = 15;
+export const QUIET_SHOWN_SECONDS = 20;
 
 /** THE OTHER PHONE IS QUIET (Pato, MESITA-5271: both screens say it before the
  *  kill). The twin of pay_bill_seen's rules, read from the viewer's side: the
@@ -159,7 +159,7 @@ export const QUIET_SHOWN_SECONDS = 15;
  *  turn) or has polled within QUIET_SHOWN_SECONDS. `closes_in_s` can be up to
  *  10 s early (stamps are throttled), so the screens say "about". Pure. */
 export function otherQuiet(
-  b: Pick<BillRow, "status" | "version" | "received_version" | "updated_at" | "ended_by" | "left_by" | "guest_seen_at" | "waiter_seen_at">,
+  b: Pick<BillRow, "status" | "version" | "received_version" | "updated_at" | "deadline_at" | "ended_by" | "left_by" | "guest_seen_at" | "waiter_seen_at">,
   a: AttemptFacts | null,
   viewer: "guest" | "waiter",
   nowMs: number,
@@ -176,7 +176,11 @@ export function otherQuiet(
   const otherAt = Math.max(seen ? Date.parse(seen) : changed, changed);
   const quiet = Math.floor((nowMs - otherAt) / 1000);
   if (!Number.isFinite(quiet) || quiet < QUIET_SHOWN_SECONDS) return null;
-  return { quiet_s: quiet, closes_in_s: Math.max(goneSeconds(viewer) - quiet, 0) };
+  const closesIn = Math.max(goneSeconds(viewer) - quiet, 0);
+  // The 10-minute clock ends it first: the screens show that clock instead.
+  const clockLeft = Math.floor((Date.parse(b.deadline_at) - nowMs) / 1000);
+  if (Number.isFinite(clockLeft) && clockLeft <= closesIn) return null;
+  return { quiet_s: quiet, closes_in_s: closesIn };
 }
 
 /** The guest's read: every number they accept. Pure. */
