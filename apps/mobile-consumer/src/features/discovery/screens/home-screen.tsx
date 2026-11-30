@@ -504,7 +504,9 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingBottom: 8,
   },
-  sentinel: { height: 9 },
+  // Room for the next batch (MESITA-5289, the web's aspect-[4/1] sentinel):
+  // half a place card under the last row while places are left.
+  sentinel: { aspectRatio: 4 },
   // The top bar's silhouette: one 36-high band, 8 in, 8 above.
   lensSkeleton: {
     height: 56,
