@@ -28,7 +28,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { cancelReleasedHolds, settlePayment } from "./settle-payment.ts";
 import { sweepGuestAttempts } from "./guest-attempt.ts";
-import { sweepBills, sweepSilentBills } from "./pay-bill.ts";
+import { sweepBills, sweepOrphanBills, sweepSilentBills } from "./pay-bill.ts";
 import { availableAtFor, type OpenPurchase, settlePurchase } from "./wallet.ts";
 import { type StripeCall, StripeError } from "./stripe.ts";
 import { errorMessage } from "./errors.ts";
@@ -261,6 +261,13 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
     if (silent.ended + silent.failed > 0) console.log("[settle-cron] bills_silent", JSON.stringify(silent));
   } catch (err) {
     console.error("[settle-cron] bills_silent", errorMessage(err));
+  }
+  // MESITA-5274: a released ticket that never wrote who ended it.
+  try {
+    const orphans = await sweepOrphanBills(deps.admin, deps.livemode, deps.now());
+    if (orphans.ended + orphans.failed > 0) console.log("[settle-cron] bills_orphan", JSON.stringify(orphans));
+  } catch (err) {
+    console.error("[settle-cron] bills_orphan", errorMessage(err));
   }
 
   // MESITA-4524: every guest pay ticket ends. Past its window it is let go

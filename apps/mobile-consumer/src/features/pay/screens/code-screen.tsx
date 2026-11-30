@@ -27,6 +27,8 @@ import { canCancel, clockSkew, codePhase, connectionLine, endedLine, endedWhy, h
 const CANCEL_WAIT_MS = 5000;
 const CANCEL_FAILED = "Couldn't cancel. Try again.";
 const CONFIRMING_LINE = "Payment in progress. This can take a few seconds.";
+/** A payment stuck past the review cap (MESITA-5274), the web's. */
+const CHECKING_LINE = "Mesita is checking this payment. Don't pay again: you'll see the result here.";
 
 export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () => void }) {
   const [read, setRead] = useState<PayCodeRead | null>(null);
@@ -308,7 +310,7 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
       {phase === "declined" && bill ? <Declined bill={bill} /> : null}
       {phase === "over" && bill ? <Over bill={bill} back={held.includes(bill.id)} heading={endedHeading} /> : null}
       {phase === "confirming" || phase === "paid" ? <Text role="title">{phase === "paid" ? "Paid" : "Confirming…"}</Text> : null}
-      {phase === "confirming" ? <Text role="small" tone="muted">{CONFIRMING_LINE}</Text> : null}
+      {phase === "confirming" ? <Text role="small" tone="muted">{bill?.checking ? CHECKING_LINE : CONFIRMING_LINE}</Text> : null}
       {(phase === "sent" || phase === "accepted" || phase === "paid") && bill?.quote && !stale ? (
         <Ticket bill={bill} openedId={placeId} onWhy={() => setWhy(true)} />
       ) : null}

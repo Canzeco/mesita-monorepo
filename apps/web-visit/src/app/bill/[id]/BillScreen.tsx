@@ -470,7 +470,12 @@ export function BillScreen({ billId }: { billId: string }) {
         <div className="wp-space" />
         {waiting ? <p className="wp-line wp-center hs-warn">Not done yet. Don&apos;t let {guest} leave until they tap I paid.</p> : null}
         {confirm}
-        {confirming ? <p className="wp-line wp-center">Payment in progress. This can take a few seconds.</p> : null}
+        {confirming ? (
+          <p className="wp-line wp-center">
+            {/* Past the review cap Mesita settles it by hand (MESITA-5274). */}
+            {bill.checking ? "Mesita is checking this payment. Don't take another one from the guest." : "Payment in progress. This can take a few seconds."}
+          </p>
+        ) : null}
         {waiting ? (
             <div className="wp-actions wp-half">
               <button type="button" className="wp-no" disabled={busy !== null} onClick={() => setCancelling(true)}>
