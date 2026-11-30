@@ -49,6 +49,8 @@ export const colors = {
   onSky: "#0a0a0a",
   /** Pay's faint ink ring inside, the web's ring-black/15 (MESITA-5200). */
   payRing: "rgba(0, 0, 0, 0.15)",
+  /** A place card's border on Buy Credits, stronger than a hairline (the web's border-2 border-black/15, MESITA-5246). */
+  placeBorder: "rgba(0, 0, 0, 0.15)",
   payBill: "#38bdf8",
   onPayBill: "#0a0a0a",
   /** Home's photo: the black box Prepay and Pay sit in (MESITA-5125), and
