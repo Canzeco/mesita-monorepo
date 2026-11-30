@@ -1,5 +1,11 @@
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { RefreshControl, Share, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
@@ -13,16 +19,33 @@ import { openWebAdd, useAddOnWeb } from "@/features/place";
 import { colors, radius, text } from "@/theme";
 
 import { FamilyStrip } from "../components/family-strip";
-import { GenerateSheet, type GenerateTarget } from "../components/generate-sheet";
+import {
+  GenerateSheet,
+  type GenerateTarget,
+} from "../components/generate-sheet";
 import { HomeHeader } from "../components/home-header";
 import { LensBar } from "../components/lens-bar";
 import { AddPlaceRow } from "../components/add-place-row";
 import { PlaceCard } from "../components/place-card";
-import { homeChips, questionKey, questionOf, type Chip, type ChipKey, type Lens } from "../families";
+import {
+  homeChips,
+  questionKey,
+  questionOf,
+  type Chip,
+  type ChipKey,
+  type Lens,
+} from "../families";
 import { useActiveLocation } from "../location-context";
 import { PAGE, shareUrl, type CatalogPlace, type Point } from "../model";
 import type { CatalogRank } from "../api";
-import { useCachedRank, useCatalog, useRecordShare, useSaved, useShareCode, useToggleSaved } from "../queries";
+import {
+  useCachedRank,
+  useCatalog,
+  useRecordShare,
+  useSaved,
+  useShareCode,
+  useToggleSaved,
+} from "../queries";
 
 type Nav = {
   onOpenPlace: (placeId: string) => void;
@@ -60,14 +83,19 @@ const keepStripX = (x: number) => {
 };
 
 export function HomeScreen(nav: Nav) {
-  const { location, lens, selectLens, rankLens, chip, selectChip, pool } = useActiveLocation();
+  const { location, lens, selectLens, rankLens, chip, selectChip, pool } =
+    useActiveLocation();
   const member = useSession().guestId !== null;
   const addOnWeb = useAddOnWeb();
   const shown: ChipKey = chip === "saved" && !member ? "all" : chip;
   const onSocial = lens === "social";
   // The lens times the family (MESITA-5176); Social and Saved ask nothing.
   const question = questionOf(rankLens, shown);
-  const catalog = useCatalog(location ?? null, question, !onSocial && shown !== "saved");
+  const catalog = useCatalog(
+    location ?? null,
+    question,
+    !onSocial && shown !== "saved",
+  );
   const pooled = useCachedRank(location ?? null, pool);
   const saved = useSaved();
   const toggle = useToggleSaved();
@@ -102,8 +130,11 @@ export function HomeScreen(nav: Nav) {
 
   const share = async (place: CatalogPlace) => {
     const url = shareUrl(place, shareCode);
-    const done = await Share.share({ message: `${place.name}\n${url}` }).catch(() => null);
-    if (member && done?.action === Share.sharedAction) recordShare.mutate(place.id);
+    const done = await Share.share({ message: `${place.name}\n${url}` }).catch(
+      () => null,
+    );
+    if (member && done?.action === Share.sharedAction)
+      recordShare.mutate(place.id);
   };
 
   return (
@@ -116,7 +147,11 @@ export function HomeScreen(nav: Nav) {
           setDrop(null);
         }}
       />
-      <GenerateSheet target={generate} onClose={() => setGenerate(null)} onOpen={nav.onOpenPlace} />
+      <GenerateSheet
+        target={generate}
+        onClose={() => setGenerate(null)}
+        onOpen={nav.onOpenPlace}
+      />
       <HomeView
         {...nav}
         state={state()}
@@ -139,7 +174,15 @@ export function HomeScreen(nav: Nav) {
           else toggle.mutate({ place, on: true });
         }}
         onShare={(place) => void share(place)}
-        onGenerate={(place) => (place.googleId ? setGenerate({ gid: place.googleId, name: place.name, address: null }) : undefined)}
+        onGenerate={(place) =>
+          place.googleId
+            ? setGenerate({
+                gid: place.googleId,
+                name: place.name,
+                address: null,
+              })
+            : undefined
+        }
         refreshing={onSaved ? saved.isRefetching : catalog.reloading}
         // A pull is a reload (MESITA-5170): a new seed and new places first.
         onRefresh={() => void (onSaved ? saved.refetch() : catalog.reload())}
@@ -148,7 +191,8 @@ export function HomeScreen(nav: Nav) {
         refreshFailed={!onSaved && catalog.reloadFailed}
         generation={catalog.generation}
         onEnd={() => {
-          if (!onSaved && catalog.hasNextPage && !catalog.isFetching) void catalog.fetchNextPage();
+          if (!onSaved && catalog.hasNextPage && !catalog.isFetching)
+            void catalog.fetchNextPage();
         }}
         addOnWeb={addOnWeb}
         onAddPlace={() => {
@@ -202,7 +246,8 @@ export function HomeView(props: ViewProps) {
   // segment's list already opens at its top (listKey remounts it).
   const listRef = useRef<FlashListRef<CatalogPlace>>(null);
   const onLens = (lens: Lens) => {
-    if (lens === props.lens) listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    if (lens === props.lens)
+      listRef.current?.scrollToOffset({ offset: 0, animated: true });
     else props.onLens(lens);
   };
   // No location: the web's LocationGate, one button on the grey, over the
@@ -211,7 +256,11 @@ export function HomeView(props: ViewProps) {
     return (
       <View style={styles.none} testID="empty-state">
         <View style={styles.gate}>
-          <Button label="Choose location" icon="map-pin" onPress={props.onChooseLocation} />
+          <Button
+            label="Choose location"
+            icon="map-pin"
+            onPress={props.onChooseLocation}
+          />
         </View>
       </View>
     );
@@ -258,7 +307,13 @@ export function HomeView(props: ViewProps) {
   );
 }
 
-function Body({ listRef, ...props }: ViewProps & { strip: ReactNode; listRef: RefObject<FlashListRef<CatalogPlace> | null> }) {
+function Body({
+  listRef,
+  ...props
+}: ViewProps & {
+  strip: ReactNode;
+  listRef: RefObject<FlashListRef<CatalogPlace> | null>;
+}) {
   const { state } = props;
   if (state.kind === "loading") return <RowsSkeleton />;
   if (state.kind === "social") return <>{props.social}</>;
@@ -273,14 +328,24 @@ function Body({ listRef, ...props }: ViewProps & { strip: ReactNode; listRef: Re
     );
   }
   if (state.kind === "nothing-saved") {
-    return <EmptyState icon="heart" title="Nothing saved yet" message="Tap the heart on a place and it lands here." />;
+    return (
+      <EmptyState
+        icon="heart"
+        title="Nothing saved yet"
+        message="Tap the heart on a place and it lands here."
+      />
+    );
   }
   if (state.kind !== "places") {
-    const label = props.chips.find((c) => c.key === props.chip)?.label ?? "Places";
+    const label =
+      props.chips.find((c) => c.key === props.chip)?.label ?? "Places";
     return props.chip === "all" ? (
       <EmptyState title="No places yet" message="Check back soon." />
     ) : (
-      <EmptyState title={`Nothing in ${label} here yet`} message="Try another family, or another location." />
+      <EmptyState
+        title={`Nothing in ${label} here yet`}
+        message="Try another family, or another location."
+      />
     );
   }
   const { rank, showScores } = props;
@@ -292,41 +357,61 @@ function Body({ listRef, ...props }: ViewProps & { strip: ReactNode; listRef: Re
       data={state.places}
       extraData={[props.isSaved, rank]}
       keyExtractor={(place) => place.id}
-      refreshControl={<RefreshControl refreshing={props.refreshing} onRefresh={props.onRefresh} />}
+      refreshControl={
+        <RefreshControl
+          refreshing={props.refreshing}
+          onRefresh={props.onRefresh}
+        />
+      }
       onEndReached={props.onEnd}
       contentContainerStyle={styles.list}
       contentInsetAdjustmentBehavior="automatic"
       ItemSeparatorComponent={Gap}
       ListHeaderComponent={
         <>
-          {props.strip ? <View style={styles.stripHeader}>{props.strip}</View> : null}
+          {props.strip ? (
+            <View style={styles.stripHeader}>{props.strip}</View>
+          ) : null}
           {props.refreshFailed ? <RefreshFailed /> : null}
         </>
       }
       ListFooterComponent={props.more ? Sentinel : null}
       renderItem={({ item, index }) => (
         <>
-        <PlaceCard
-          place={item}
-          saved={props.isSaved(item.id)}
-          showScores={showScores}
-          ad={rank ? rank.adIds.includes(item.id) : false}
-          rank={rank ? { pre: rank.preShuffle[item.id] ?? null, shown: index + 1 } : null}
-          likesBar={rank !== null}
-          onOpen={() => props.onOpenPlace(item.id)}
-          onReserve={() => props.onReserve(item.id)}
-          onPrepay={() => props.onOffers(item.id)}
-          onSave={() => props.onSave(item)}
-          onShare={() => props.onShare(item)}
-          onGenerate={item.googleOnly ? () => props.onGenerate(item) : undefined}
-        />
-        {/* ADD A PLACE BETWEEN BATCHES (MESITA-5257, the web's
-            CatalogRails): after every page of ranked places, never last. */}
-        {rank && (index + 1) % PAGE === 0 && index + 1 < state.places.length ? (
-          <View style={styles.addRow}>
-            <AddPlaceRow tall web={props.addOnWeb} onPress={props.onAddPlace} />
-          </View>
-        ) : null}
+          <PlaceCard
+            place={item}
+            saved={props.isSaved(item.id)}
+            showScores={showScores}
+            ad={rank ? rank.adIds.includes(item.id) : false}
+            rank={
+              rank
+                ? { pre: rank.preShuffle[item.id] ?? null, shown: index + 1 }
+                : null
+            }
+            likesBar={rank !== null}
+            onOpen={() => props.onOpenPlace(item.id)}
+            onReserve={() => props.onReserve(item.id)}
+            onPrepay={() => props.onOffers(item.id)}
+            onSave={() => props.onSave(item)}
+            onShare={() => props.onShare(item)}
+            onGenerate={
+              item.googleOnly ? () => props.onGenerate(item) : undefined
+            }
+          />
+          {/* ADD A PLACE CLOSES EACH BATCH (MESITA-5257, MESITA-5283, the
+            web's CatalogRails): after every page of ranked places, before
+            the next loads, and after the last row once nothing is left. */}
+          {rank &&
+          ((index + 1) % PAGE === 0 ||
+            (index + 1 === state.places.length && !props.more)) ? (
+            <View style={styles.addRow}>
+              <AddPlaceRow
+                tall
+                web={props.addOnWeb}
+                onPress={props.onAddPlace}
+              />
+            </View>
+          ) : null}
         </>
       )}
     />
@@ -399,7 +484,13 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   flex: { flex: 1 },
   // The web's LocationGate: the grey, 24 in, the button min(320, the width).
-  none: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24, backgroundColor: colors.page },
+  none: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+    backgroundColor: colors.page,
+  },
   gate: { width: "100%", maxWidth: 320 },
   list: { padding: 8 },
   // The family row as the list's header: out of the list's 8 padding to the
@@ -407,10 +498,20 @@ const styles = StyleSheet.create({
   stripHeader: { marginHorizontal: -8, marginTop: -8, marginBottom: 8 },
   gap: { height: 8 },
   addRow: { marginTop: 8 },
-  refreshFailed: { ...text.body, color: colors.muted, textAlign: "center", paddingBottom: 8 },
+  refreshFailed: {
+    ...text.body,
+    color: colors.muted,
+    textAlign: "center",
+    paddingBottom: 8,
+  },
   sentinel: { height: 9 },
   // The top bar's silhouette: one 36-high band, 8 in, 8 above.
-  lensSkeleton: { height: 56, justifyContent: "center", paddingHorizontal: 8, backgroundColor: colors.paper },
+  lensSkeleton: {
+    height: 56,
+    justifyContent: "center",
+    paddingHorizontal: 8,
+    backgroundColor: colors.paper,
+  },
   lensBar: { height: 40, borderRadius: radius.xl },
   strip: {
     flexDirection: "row",
@@ -428,9 +529,22 @@ const styles = StyleSheet.create({
   stripName: { width: 32, height: 10 },
   row: { flexDirection: "row" },
   rowGap: { marginTop: 8 },
-  photo: { flex: 1, overflow: "hidden", backgroundColor: colors.fill, borderTopLeftRadius: radius["2xl"], borderBottomLeftRadius: radius["2xl"] },
+  photo: {
+    flex: 1,
+    overflow: "hidden",
+    backgroundColor: colors.fill,
+    borderTopLeftRadius: radius["2xl"],
+    borderBottomLeftRadius: radius["2xl"],
+  },
   square: { width: "100%", aspectRatio: 1 },
-  photoFill: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: 0 },
+  photoFill: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 0,
+  },
   info: {
     flex: 1,
     gap: 8,

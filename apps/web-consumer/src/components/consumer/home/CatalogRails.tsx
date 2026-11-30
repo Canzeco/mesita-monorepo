@@ -94,9 +94,7 @@ import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { useServerProfile, useViewer } from "@/lib/identity-context";
 import { trackEvent } from "@/lib/analytics/track";
-import {
-  useUserLocation,
-} from "@/lib/use-user-location";
+import { useUserLocation } from "@/lib/use-user-location";
 import { withUserDistance } from "@/lib/place-distance";
 import { useCreatedPlaces, withCreatedPlaces } from "@/lib/created-places";
 import { useOpenGooglePlace } from "@/lib/use-open-google-place";
@@ -266,7 +264,12 @@ export function isEveryFamily(chip: string): boolean {
 // for Social, in the word's own colour.
 export const HOME_TABS = [
   { key: "places", label: "Places", href: CONSUMER_ROUTES.home, Icon: Store },
-  { key: "social", label: "Social", href: CONSUMER_ROUTES.homeSocial, Icon: Users },
+  {
+    key: "social",
+    label: "Social",
+    href: CONSUMER_ROUTES.homeSocial,
+    Icon: Users,
+  },
 ] as const;
 export type HomeTab = (typeof HOME_TABS)[number]["key"];
 
@@ -341,7 +344,9 @@ export function savedPlaceList(
 const chipScroll = new Map<string, number>();
 
 /** The family keys a ?row= link may ask for (MESITA-5176). */
-const familyKeySet: ReadonlySet<string> = new Set(FILTERABLE_PLACE_FAMILIES.map((f) => f.key as string));
+const familyKeySet: ReadonlySet<string> = new Set(
+  FILTERABLE_PLACE_FAMILIES.map((f) => f.key as string),
+);
 
 export function CatalogRails() {
   const supabase = useBrowserSupabase();
@@ -353,7 +358,10 @@ export function CatalogRails() {
   const openGooglePlace = useOpenGooglePlace();
   // A failed rank, for the question it failed on: another question (or Try
   // again) hides it.
-  const [fetchError, setFetchError] = useState<{ tag: string; message: string } | null>(null);
+  const [fetchError, setFetchError] = useState<{
+    tag: string;
+    message: string;
+  } | null>(null);
   // Try again re-runs the fetch for the same request key (MESITA-2921): the
   // old link pointed at the page already open, so nothing refetched.
   const [retry, setRetry] = useState(0);
@@ -463,7 +471,10 @@ export function CatalogRails() {
           requestId: ef?.body?.requestId ?? null,
           rankMode,
         });
-        setFetchError({ tag, message: errMsg(err, "Couldn't load the catalog") });
+        setFetchError({
+          tag,
+          message: errMsg(err, "Couldn't load the catalog"),
+        });
       }
     })();
     return () => {
@@ -518,7 +529,8 @@ export function CatalogRails() {
   const hasMore = order !== undefined && asked < order.length;
   // The ranked list is on screen. Social, Saved and an error unmount the
   // sentinel, so the observer rebinds when the list comes back.
-  const listing = tab === "places" && chip !== SAVED_CHIP && !noPoint && !failed;
+  const listing =
+    tab === "places" && chip !== SAVED_CHIP && !noPoint && !failed;
   useEffect(() => {
     const el = sentinel.current;
     if (!el || !pool || !hasMore || typeof IntersectionObserver === "undefined")
@@ -555,7 +567,9 @@ export function CatalogRails() {
               return;
             }
             updateModePool(guest, mode, (cur) =>
-              key !== liveKey.current || cur.order !== askedOrder || cur.asked !== start
+              key !== liveKey.current ||
+              cur.order !== askedOrder ||
+              cur.asked !== start
                 ? cur
                 : mergeFilledPlaces(cur, filled, start + ids.length),
             );
@@ -638,12 +652,15 @@ export function CatalogRails() {
   // one slot whatever the lens.
   const slot = chip === SAVED_CHIP ? SAVED_CHIP : `${lens}|${chip}`;
   const keepScroll = () => {
-    if (scrollerRef.current) chipScroll.set(slot, scrollerRef.current.scrollTop);
+    if (scrollerRef.current)
+      chipScroll.set(slot, scrollerRef.current.scrollTop);
   };
   const selectFamily = (key: string) => {
     if (tab === "social") {
       // Back to the rows with this one asked (MESITA-4758).
-      router.replace(`${CONSUMER_ROUTES.home}?row=${encodeURIComponent(key)}`, { scroll: false });
+      router.replace(`${CONSUMER_ROUTES.home}?row=${encodeURIComponent(key)}`, {
+        scroll: false,
+      });
     }
     if (chip === key && tab !== "social") return;
     const c = chips.find((x) => x.key === key);
@@ -661,7 +678,8 @@ export function CatalogRails() {
   // and i click nearby, scroll to the top. its a quick button to scroll"):
   // the lit segment scrolls its list up; another segment opens at its top,
   // not at the offset it was left at. Families still keep their place.
-  const toTop = () => scrollerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  const toTop = () =>
+    scrollerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   const selectLens = (key: string) => {
     if (key === SOCIAL_CHIP) {
       if (tab !== "social") {
@@ -679,10 +697,14 @@ export function CatalogRails() {
       toTop();
       return;
     }
-    trackEvent(supabase, "home_mode_view", { mode: key === NEAR_CHIP ? NEAR_LABEL : TOP_LABEL });
+    trackEvent(supabase, "home_mode_view", {
+      mode: key === NEAR_CHIP ? NEAR_LABEL : TOP_LABEL,
+    });
     keepScroll();
     // The segment's list opens at its top.
-    chipScroll.delete(chip === SAVED_CHIP ? `${key}|${poolChip}` : `${key}|${chip}`);
+    chipScroll.delete(
+      chip === SAVED_CHIP ? `${key}|${poolChip}` : `${key}|${chip}`,
+    );
     setLens(key);
     // Saved is not a feed: a lens tapped over it shows that feed's rows.
     if (chip === SAVED_CHIP) setChip(poolChip);
@@ -706,7 +728,10 @@ export function CatalogRails() {
     // Fires on the null → point transition only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hereKey]);
-  const pill = (c: { key: string; label: string; emoji: string }, inMenu: boolean) => {
+  const pill = (
+    c: { key: string; label: string; emoji: string },
+    inMenu: boolean,
+  ) => {
     // On Social no family is lit: the top bar's Social is (MESITA-5176).
     const on = tab !== "social" && chip === c.key;
     return (
@@ -727,7 +752,11 @@ export function CatalogRails() {
             CAT_EMOJI,
             // Every pill is a circle, Social too (Pato, MESITA-4803: "only
             // menu square"), strip and modal; the Menu tile is CAT_SQUARE.
-            on ? CAT_EMOJI_ON : isSpecial(c.key) ? CAT_TINT_SPECIAL : CAT_TINT_FAMILY,
+            on
+              ? CAT_EMOJI_ON
+              : isSpecial(c.key)
+                ? CAT_TINT_SPECIAL
+                : CAT_TINT_FAMILY,
           )}
         >
           {/* FLUENT FLAT, NOT THE PHONE'S EMOJI (Pato, 2026-11-23,
@@ -743,7 +772,9 @@ export function CatalogRails() {
         <span
           className={cn(
             CAT_NAME,
-            on ? "text-foreground font-semibold" : "text-muted-foreground font-semibold",
+            on
+              ? "text-foreground font-semibold"
+              : "text-muted-foreground font-semibold",
           )}
         >
           {c.label}
@@ -763,7 +794,8 @@ export function CatalogRails() {
     const left = on.offsetLeft - 8;
     const right = on.offsetLeft + on.offsetWidth + 8 - row.clientWidth;
     if (left < row.scrollLeft) row.scrollTo({ left, behavior: "smooth" });
-    else if (right > row.scrollLeft) row.scrollTo({ left: right, behavior: "smooth" });
+    else if (right > row.scrollLeft)
+      row.scrollTo({ left: right, behavior: "smooth" });
   }, [chip, tab]);
   // THE TOP BAR (Pato, 2026-11-29, MESITA-5176): three equal segments over
   // the families row; the chosen one ink, the rest the app's grey chip.
@@ -792,7 +824,9 @@ export function CatalogRails() {
               // card fill and the hairline ring; the chosen one ink. MENU'S
               // ROUNDED BOX, NOT A PILL ("menu must also be a rounded box
               // here", MESITA-5177).
-              on ? cn(CAT_EMOJI_ON, "text-card") : cn(CAT_EMOJI_OFF, "text-muted-foreground"),
+              on
+                ? cn(CAT_EMOJI_ON, "text-card")
+                : cn(CAT_EMOJI_OFF, "text-muted-foreground"),
             )}
           >
             {/* AN ICON BEFORE EACH WORD (Pato, 2026-11-29, MESITA-5177: "add
@@ -810,15 +844,24 @@ export function CatalogRails() {
     // dirty"): MESITA-4415's "Categories" eyebrow is gone; the circles say it.
     // WHITE AGAIN (Pato, MESITA-4439: "make background white again of the
     // carousel"): MESITA-4436's grey band is undone.
-    <div className="bg-card border-border flex h-21 shrink-0 items-center border-b" data-places-strip>
+    <div
+      className="bg-card border-border flex h-21 shrink-0 items-center border-b"
+      data-places-strip
+    >
       {/* THE MENU STAYS PUT (Pato, MESITA-4423: "menu must be fixed"): its
           tile sits outside the scroller, pinned at the left, so it is always one tap away while the categories slide
           under nothing. It was the row's first tile (MESITA-4410). */}
-      <div className="flex shrink-0 gap-0.5 pl-2 pr-0.5">
+      <div className="flex shrink-0 gap-0.5 pr-0.5 pl-2">
         <button
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
-          aria-label={menuOpen ? "Close families" : isSpecial(chip) || tab === "social" ? "All families" : "All families, a family is chosen"}
+          aria-label={
+            menuOpen
+              ? "Close families"
+              : isSpecial(chip) || tab === "social"
+                ? "All families"
+                : "All families, a family is chosen"
+          }
           aria-expanded={menuOpen}
           className={CAT}
           data-places-menu-button
@@ -834,7 +877,7 @@ export function CatalogRails() {
                 ? cn(CAT_EMOJI_ON, "text-card")
                 : isSpecial(chip) || tab === "social"
                   ? cn(CAT_EMOJI_OFF, "text-foreground")
-                  : "border border-destructive bg-destructive text-destructive-foreground",
+                  : "border-destructive bg-destructive text-destructive-foreground border",
             )}
           >
             {menuOpen ? (
@@ -843,7 +886,9 @@ export function CatalogRails() {
               <LayoutGrid className="h-4 w-4" strokeWidth={2.25} />
             )}
           </span>
-          <span className={cn(CAT_NAME, "text-muted-foreground font-semibold")}>Menu</span>
+          <span className={cn(CAT_NAME, "text-muted-foreground font-semibold")}>
+            Menu
+          </span>
         </button>
       </div>
       <nav
@@ -867,8 +912,14 @@ export function CatalogRails() {
       onClose={() => setMenuOpen(false)}
       // Saved alone, between two lines (MESITA-5131); an anonymous visitor
       // has no Saved, so no group and no line.
-      saved={chips.some((c) => c.key === SAVED_CHIP) ? chips.filter((c) => c.key === SAVED_CHIP).map((c) => pill(c, true)) : undefined}
-      specials={chips.filter((c) => c.key === EVERY_CHIP).map((c) => pill(c, true))}
+      saved={
+        chips.some((c) => c.key === SAVED_CHIP)
+          ? chips.filter((c) => c.key === SAVED_CHIP).map((c) => pill(c, true))
+          : undefined
+      }
+      specials={chips
+        .filter((c) => c.key === EVERY_CHIP)
+        .map((c) => pill(c, true))}
     >
       {chips.filter((c) => !isSpecial(c.key)).map((c) => pill(c, true))}
     </CategoriesModal>
@@ -931,30 +982,38 @@ export function CatalogRails() {
       <ul role="list" aria-label={label} className={ROW_LIST}>
         {list.map((place, i) => (
           <Fragment key={place.id}>
-          <PlaceRowCard
-            place={withUserDistance(place, coords)}
-            ad={ranked ? ranked.adIds.includes(place.id) : false}
-            rank={ranked ? { pre: ranked.preShuffle[place.id] ?? null, shown: i + 1 } : null}
-            showScores={showScores}
-            likesBar={ranked !== null}
-            saved={cards.isSaved(place)}
-            table={tables.get(place.id) ?? null}
-            onToggle={() => cards.toggle(place, i + 1)}
-            onShare={() => cards.share(place)}
-            onOpen={() =>
-              trackEvent(supabase, "home_card_open", {
-                mode: cardMode,
-                place_id: place.id,
-                ...tileFacts(place, i + 1),
-              })
-            }
-            onOpenGoogle={() => openGooglePlace(place)}
-          />
-          {/* ADD A PLACE BETWEEN BATCHES (Pato, 2026-11-30, MESITA-5257):
-              after every page of ranked places, never after the last row. */}
-          {ranked && (i + 1) % (ranked.pageSize ?? PLACES_PAGE) === 0 && i + 1 < list.length ? (
-            <HomeAddPlaceRow at={here} />
-          ) : null}
+            <PlaceRowCard
+              place={withUserDistance(place, coords)}
+              ad={ranked ? ranked.adIds.includes(place.id) : false}
+              rank={
+                ranked
+                  ? { pre: ranked.preShuffle[place.id] ?? null, shown: i + 1 }
+                  : null
+              }
+              showScores={showScores}
+              likesBar={ranked !== null}
+              saved={cards.isSaved(place)}
+              table={tables.get(place.id) ?? null}
+              onToggle={() => cards.toggle(place, i + 1)}
+              onShare={() => cards.share(place)}
+              onOpen={() =>
+                trackEvent(supabase, "home_card_open", {
+                  mode: cardMode,
+                  place_id: place.id,
+                  ...tileFacts(place, i + 1),
+                })
+              }
+              onOpenGoogle={() => openGooglePlace(place)}
+            />
+            {/* ADD A PLACE CLOSES EACH BATCH (Pato, 2026-11-30, MESITA-5257,
+              MESITA-5283: "batch, mesita ad, load next batch"): after every
+              page of ranked places, before the next page loads, and after the
+              last row once nothing is left to load. */}
+            {ranked &&
+            ((i + 1) % (ranked.pageSize ?? PLACES_PAGE) === 0 ||
+              (i + 1 === list.length && !hasMore)) ? (
+              <HomeAddPlaceRow at={here} />
+            ) : null}
           </Fragment>
         ))}
         {paged && hasMore ? (
@@ -1006,9 +1065,10 @@ export function CatalogRails() {
   if (pool === null) return shell(waiting);
 
   const lensLabel = lens === NEAR_CHIP ? NEAR_LABEL : TOP_LABEL;
-  const label = chip === EVERY_CHIP
-    ? lensLabel
-    : `${lensLabel} · ${chips.find((c) => c.key === chip)?.label ?? "Places"}`;
+  const label =
+    chip === EVERY_CHIP
+      ? lensLabel
+      : `${lensLabel} · ${chips.find((c) => c.key === chip)?.label ?? "Places"}`;
   const familyLabel = chips.find((c) => c.key === chip)?.label ?? "Places";
   // The Catalog has no radius (MESITA-2909): an empty pool is an empty
   // catalog (or every place under the floor), wherever the point is.
