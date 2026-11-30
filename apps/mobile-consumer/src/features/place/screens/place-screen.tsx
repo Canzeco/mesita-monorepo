@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   chip: { flex: 1, minHeight: 24, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xs, paddingHorizontal: space.xs },
   reserveChip: { backgroundColor: colors.reserve },
   // Grey, not white (MESITA-5247, the web's bg-muted).
-  creditsChip: { backgroundColor: colors.fill },
+  creditsChip: { backgroundColor: colors.creditBox },
   prepayChip: { backgroundColor: colors.prepay },
   offChip: { backgroundColor: colors.onPhotoFill },
   lead: { flexShrink: 1, textTransform: "uppercase" },
