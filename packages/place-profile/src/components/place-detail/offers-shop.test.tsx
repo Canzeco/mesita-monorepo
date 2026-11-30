@@ -213,7 +213,7 @@ describe("Welcome and Small (MESITA-5134)", () => {
     mountMoney(MONEY);
     expect(document.querySelector('[data-voucher="voucher_welcome"]')).toBeNull();
     const small = document.querySelector('[data-voucher="voucher_200"]')!;
-    expect(small.textContent).toContain("Pay $100 · Get $110");
+    expect(small.textContent).toContain("Pay $100 · Get $100 + $10");
     expect(small.textContent).toContain("Welcome used");
   });
 
