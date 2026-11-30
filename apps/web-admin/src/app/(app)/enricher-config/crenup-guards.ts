@@ -97,7 +97,7 @@ export function clampFunnel(s: CrenupSettings): CrenupSettings {
       1,
       Math.min(MAX_SAVE_IMAGES, analyzeGoogleImages + analyzeInstagramImages),
     ),
-    requestThreshold: clampN(s.requestThreshold, 1, 100),
+    requestThreshold: clampN(s.requestThreshold, 0, 100),
     consumerCreatePriceCents: clampN(
       s.consumerCreatePriceCents,
       CREATE_PRICE_CENTS_MIN,

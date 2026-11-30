@@ -100,8 +100,8 @@ describe("clampFunnel", () => {
     expect(next.saveTotalImages).toBe(10);
   });
 
-  it("clamps request threshold to 1–100", () => {
-    expect(clampFunnel({ ...seed, requestThreshold: 0 }).requestThreshold).toBe(1);
+  it("clamps request threshold to 0–100", () => {
+    expect(clampFunnel({ ...seed, requestThreshold: -1 }).requestThreshold).toBe(0);
     expect(clampFunnel({ ...seed, requestThreshold: 999 }).requestThreshold)
       .toBe(100);
   });

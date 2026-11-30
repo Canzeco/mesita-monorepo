@@ -218,8 +218,8 @@ export function UpdationView({
     <>
       <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
         A view is a different guest opening a place&apos;s profile; each guest counts once per
-        place. For Fast Update and Deep Update, first after 0 turns the level off. Then every 0
-        runs a level once.
+        place. First after 0 runs a level right after the place is created. Then every 0 runs a
+        level once.
       </p>
 
       <LevelCard level={fast}>
@@ -266,7 +266,7 @@ export function UpdationView({
           level="deep-enrich"
           first={settings.requestThreshold}
           every={settings.enrichEveryViews}
-          firstMin={1}
+          firstMin={0}
           firstMax={100}
           onFirst={(v) => patch({ requestThreshold: v })}
           onEvery={(v) => patch({ enrichEveryViews: v })}

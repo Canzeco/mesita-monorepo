@@ -20,6 +20,9 @@
 // catch-up rule (any count at or past N while never enriched); its repeats,
 // like both Updates, fire only on the NEW view that lands on N + kM. An
 // Update never fires on the view that just started Enrich, nor mid-run.
+//
+// N = 0 (MESITA-5285): the level runs right after the place is created
+// (_shared/updation-at-create.ts), then at views M, 2M…
 
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { loadEnrichmentConfig } from "./enrichment-config.ts";
@@ -32,7 +35,7 @@ import {
   isPlaceRequested,
 } from "./place-state.ts";
 
-export const REQUEST_THRESHOLD_MIN = 1;
+export const REQUEST_THRESHOLD_MIN = 0;
 export const REQUEST_THRESHOLD_MAX = 100;
 
 export type PlaceRequestLifecycle = "listed" | "requested" | "enriched";
@@ -78,16 +81,18 @@ export function shouldTriggerRequestEnrichment(input: {
   if (isPlaceEnriched(input.enrichedAt)) return false;
   if (isPlaceEnriching(input.contentState)) return false;
   if (input.threshold < REQUEST_THRESHOLD_MIN) return false;
-  return input.requestCount >= input.threshold;
+  // N = 0: the create already started it; a view catches up a run that failed.
+  return input.requestCount >= Math.max(1, input.threshold);
 }
 
 /**
  * "First after N views, then every M views" (MESITA-3934): due at N, N+M,
- * N+2M… N = 0 turns the level off; M = 0 runs it once, at N.
+ * N+2M… M = 0 runs it once, at N. N = 0 is the create itself (count 0,
+ * MESITA-5285), so a view is due at M, 2M…
  */
 export function viewCycleDue(input: { count: number; firstAfter: number; every: number }): boolean {
   const { count, firstAfter, every } = input;
-  if (firstAfter < 1 || count < firstAfter) return false;
+  if (firstAfter < 0 || count < firstAfter) return false;
   if (count === firstAfter) return true;
   return every >= 1 && (count - firstAfter) % every === 0;
 }
