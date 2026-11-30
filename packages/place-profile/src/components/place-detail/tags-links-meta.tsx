@@ -129,6 +129,12 @@ export function ScoreBox({ place }: { place: PlaceDetail }) {
     { key: "proximity", label: "Proximity", value: scoreNumber(score.proximity) },
     { key: "popularity", label: "Popularity", value: scoreNumber(score.popularity) },
     { key: "premier", label: "Premier", value: `×${scoreNumber(score.premier, 0)}` },
+    ...(score.timing !== undefined
+      ? [
+          { key: "usable", label: "Usable", value: scoreNumber(score.timing_x) },
+          { key: "timing", label: "Timing", value: `×${scoreNumber(score.timing)}` },
+        ]
+      : []),
     { key: "final", label: "Final", value: scoreNumber(score.final), strong: true },
   ];
   return (

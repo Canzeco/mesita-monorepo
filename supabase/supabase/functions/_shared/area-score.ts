@@ -195,6 +195,9 @@ export type AreaDiagnostics = {
   premierBoost: number;
   /** (0.5 + 0.5·x)^Timing exponent (MESITA-5250): 1 when the exponent is 0. */
   timing: number;
+  /** Timing's x, availability over the next 10 hours, 0–1; null when the
+   *  place has no hours (MESITA-5253, the score tags). */
+  timingX: number | null;
   /** Proximity (1 when n/a) × Popularity × premierBoost × timing. */
   final: number;
   formula: "point" | "none";
@@ -245,6 +248,7 @@ export function areaScore(c: AreaCandidate, ctx: AreaContext): AreaScore {
     selectedFactor: sel,
     premierBoost: score.premierBoost,
     timing: score.timing,
+    timingX: typeof c.timingX === "number" && Number.isFinite(c.timingX) ? c.timingX : null,
     final: open && Number.isFinite(final) ? final : 0,
     formula: loc.kind,
     distanceKm: km,

@@ -179,6 +179,11 @@ export type MapScore = {
   /** premierFactor ^ PremierExp, the scored Premier value (MESITA-4454,
    *  DX-e): 1 on every Organic row. Absent from an older EF. */
   premierBoost?: number;
+  /** The Timing multiplier, (0.5 + 0.5·x)^exp, and its x (availability
+   *  over the next 10 hours; null = no hours). MESITA-5253; absent from an
+   *  older EF. */
+  timing?: number;
+  timingX?: number | null;
 };
 
 /** A Map dot (MESITA-3980): a ranked place past the pins, where it is and
@@ -362,6 +367,11 @@ export type AreaDiagnostics = {
   /** premierFactor ^ PremierExp, the scored Premier value (MESITA-4454,
    *  DX-e): 1 on every Organic row. Absent from an older EF. */
   premierBoost?: number;
+  /** The Timing multiplier, (0.5 + 0.5·x)^exp, and its x (availability
+   *  over the next 10 hours; null = no hours). MESITA-5253; absent from an
+   *  older EF. */
+  timing?: number;
+  timingX?: number | null;
   /** The half distance Proximity read (km); absent from an older EF. */
   halfKm?: number | null;
   /** Popularity's halves (MESITA-4517, the dev score tag): Google before

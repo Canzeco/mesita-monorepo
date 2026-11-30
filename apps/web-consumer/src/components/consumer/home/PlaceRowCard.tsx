@@ -91,6 +91,13 @@ function ScoreLabel({
     ["Popularity", scoreNumber(area.signals.popularity)],
     ["Proximity", scoreNumber(area.signals.proximity)],
     ["Premier", `×${scoreNumber(area.premierBoost ?? area.selectedFactor ?? 1)}`],
+    // Timing (MESITA-5253): x, how usable over the next 10 hours, then ×.
+    ...(area.timing !== undefined
+      ? [
+          ["Usable", scoreNumber(area.timingX)] as [string, string],
+          ["Timing", `×${scoreNumber(area.timing)}`] as [string, string],
+        ]
+      : []),
     ["Final", scoreNumber(area.final)],
   ];
   return (
