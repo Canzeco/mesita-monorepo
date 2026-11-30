@@ -382,9 +382,11 @@ export function HowRankedCard() {
 // they mix)"): this box holds the numbers in each lane's score; the Feeds
 // box holds how lanes are woven.
 
-type LaneKey = "halfKm" | "distanceExp" | "timingExp" | "googleExp" | "foursquareExponent" | "premierExp" | "offersExp";
+type LaneKey = "batch" | "halfKm" | "distanceExp" | "timingExp" | "googleExp" | "foursquareExponent" | "premierExp" | "offersExp";
 
 const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
+  // First (MESITA-5262): the places a lane gives each round.
+  { key: "batch", label: "Batch size" },
   { key: "halfKm", label: "Half distance (km)" },
   { key: "distanceExp", label: "Distance exponent" },
   { key: "timingExp", label: "Timing exponent" },
@@ -438,10 +440,10 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
     return (
       <NumberCell
         ariaLabel={`${rowName}, ${label}`}
-        value={recipe[key] as number}
+        value={key === "batch" ? (recipe.batch ?? 10) : (recipe[key] as number)}
         min={RECIPE_BOUNDS[key].min}
         max={RECIPE_BOUNDS[key].max}
-        decimals
+        decimals={key !== "batch"}
         disabled={off}
         onChange={(v) => patch(row, { [key]: v })}
         className="ml-auto"
@@ -537,10 +539,9 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
 const laneName = (row: string) => LANE_ROWS.find((l) => l.row === row)?.name ?? row;
 const NO_ADS = "no ads: the gap between ads is bigger than a round's places";
 
-/** Feeds is unsaved only when a batch or `params.mix` differs (MESITA-5151). */
-const feedsDirty = (a: DiscoveryConfig, b: DiscoveryConfig) =>
-  RECIPE_ROWS.some((row) => a.params.recipes[row].batch !== b.params.recipes[row].batch) ||
-  !same(a.params.mix, b.params.mix);
+/** Feeds is unsaved only when `params.mix` differs (MESITA-5151); the
+ *  batches moved to Lanes (MESITA-5262). */
+const feedsDirty = (a: DiscoveryConfig, b: DiscoveryConfig) => !same(a.params.mix, b.params.mix);
 
 /** One feed's full weave from a config: organic, inorganic and total. Each
  *  organic lane gives its batch split by the feed's organic lane count. */
@@ -610,8 +611,6 @@ function FirstScreen({ slots }: { slots: Slot[] }) {
   );
 }
 
-/** The lanes each round takes from, in the Feeds box's first line. */
-const WOVEN_LANES: readonly RecipeRow[] = ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier"];
 
 /** The feeds whose first screen would hold no ad while ads are on: Premier's
  *  ad slots silently gone (the gap is shared). */
@@ -630,13 +629,6 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
   const off = pending || loadBlocked;
   const mix = cfg.params.mix;
-  const patchBatch = (row: RecipeRow, batch: number) => {
-    setOk(false);
-    setCfg((c) => ({
-      ...c,
-      params: { ...c.params, recipes: { ...c.params.recipes, [row]: { ...c.params.recipes[row], batch } } },
-    }));
-  };
   const patchMix = (p: Partial<DiscoveryConfig["params"]["mix"]>) => {
     setOk(false);
     setCfg((c) => ({ ...c, params: { ...c.params, mix: { ...c.params.mix, ...p } } }));
@@ -644,7 +636,6 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
   const dirty = feedsDirty(cfg, saved);
   const noAds = feedsWithoutAds(cfg);
   const T = MIX_BOUNDS.temperature;
-  const B = RECIPE_BOUNDS.batch;
   const A = MIX_BOUNDS.adEvery;
   return (
     <SectionCard
@@ -657,20 +648,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
     >
       <div className="mt-4 flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 type-body">
-          <span className="text-muted-foreground">Each round</span>
-          {WOVEN_LANES.map((row) => (
-            <label key={row} className="flex items-center gap-2">
-              <span>{laneName(row)}</span>
-              <NumberCell
-                ariaLabel={`${laneName(row)}, places each round (${B.min}–${B.max})`}
-                value={cfg.params.recipes[row].batch ?? 10}
-                min={B.min}
-                max={B.max}
-                disabled={off}
-                onChange={(v) => patchBatch(row, v)}
-              />
-            </label>
-          ))}
+          <span className="text-muted-foreground">Batch sizes are in Lanes</span>
           <span aria-hidden className="bg-border h-5 w-px" />
           <label className="flex items-center gap-2">
             <NumberCell
@@ -756,8 +734,8 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
       <Collapsible summary="How it works">
         <div className="flex flex-col gap-3">
           <Meta>
-            A feed is what a guest sees, built from the Lanes box. Each round takes that many places from
-            its lane. An ad follows every N places (N = places between ads), up to the Premier
+            A feed is what a guest sees, built from the Lanes box. Each round takes each lane&apos;s Batch size
+            (set in Lanes). An ad follows every N places (N = places between ads), up to the Premier
             lane&apos;s places for the round. Rounds
             repeat until the lanes run out, and a place appears once. Guests see &ldquo;Ad&rdquo; only on a Pro
             or Max place in an ad slot. At 0 there are no ads.

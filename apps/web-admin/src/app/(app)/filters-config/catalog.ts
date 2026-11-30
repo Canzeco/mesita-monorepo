@@ -44,9 +44,11 @@ export type Recipe = {
   batch: number | null;
 };
 
-/** Every Recipe key, once (MESITA-5151). The Lanes box owns every key but
- *  `batch`; the Feeds box owns `batch`. A key added to Recipe must be added
- *  here or this file fails to compile, so no key is left without a box. */
+/** Every Recipe key, once (MESITA-5151). The Lanes box owns every key,
+ *  `batch` too since MESITA-5262 (Pato: "batch size must also be defined
+ *  here in the table. it must be the first parameter"). A key added to Recipe
+ *  must be added here or this file fails to compile, so no key is left
+ *  without a box. */
 export const RECIPE_KEYS = [
   "halfKm",
   "distanceExp",
@@ -61,10 +63,8 @@ export const RECIPE_KEYS = [
 type MissingRecipeKey = Exclude<keyof Recipe, (typeof RECIPE_KEYS)[number]>;
 const _everyRecipeKey: MissingRecipeKey extends never ? true : never = true;
 void _everyRecipeKey;
-/** The Lanes box's keys: the numbers in a lane's score. */
-export const LANE_KEYS = RECIPE_KEYS.filter((k) => k !== "batch");
-/** The Feeds box's keys in each recipe row. */
-export const FEED_RECIPE_KEYS = ["batch"] as const;
+/** The Lanes box's keys: every number in a lane, its batch first in the table. */
+export const LANE_KEYS = RECIPE_KEYS;
 
 /** The lanes (MESITA-5176: Nearby Organic, Nearby Premier, Popular Organic,
  *  Popular Premier, then Pay). Mirrors RECIPE_ROWS in
