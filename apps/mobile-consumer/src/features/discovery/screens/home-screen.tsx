@@ -324,7 +324,7 @@ function Body({ listRef, ...props }: ViewProps & { strip: ReactNode; listRef: Re
             CatalogRails): after every page of ranked places, never last. */}
         {rank && (index + 1) % PAGE === 0 && index + 1 < state.places.length ? (
           <View style={styles.addRow}>
-            <AddPlaceRow web={props.addOnWeb} onPress={props.onAddPlace} />
+            <AddPlaceRow tall web={props.addOnWeb} onPress={props.onAddPlace} />
           </View>
         ) : null}
         </>
