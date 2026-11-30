@@ -1,3 +1,4 @@
+import { RANKING_FAQS } from "./faqs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_CONFIG } from "./catalog";
@@ -11,7 +12,6 @@ vi.mock("./actions", () => ({
 }));
 
 import {
-  HowRankedCard,
   MapDisplayBox,
   FeedsBox,
   LanesBox,
@@ -24,8 +24,8 @@ const render = (node: React.ReactElement) => renderToStaticMarkup(node);
 // Discovery is one page of five cards (MESITA-4454); each card saves only
 // its own slices (actions.test.ts). These pin what the runtime model says,
 // never copy or layout (the MVP test rule).
-describe("the How places are ranked card draws the runtime model (MESITA-2338)", () => {
-  const how = () => render(<HowRankedCard />);
+describe("the ranking FAQs draw the runtime model (MESITA-2338, MESITA-5280)", () => {
+  const how = () => render(<>{RANKING_FAQS.map((f) => <div key={f.q}>{f.a}</div>)}</>);
 
   it("carries the Catalog's and the Map's gates, derived from the model", () => {
     const html = how();

@@ -306,7 +306,7 @@ describe("Discovery page box order", () => {
       join(__dirname, "../../../../next.config.ts"),
       "utf8",
     );
-    const order = ["<LanesBox", "<FeedsBox", "<SocialDiscoveryBox", "<MapDisplayBox", "<SearchbarsBox", "<HowRankedCard"].map((tag) =>
+    const order = ["<LanesBox", "<FeedsBox", "<SocialDiscoveryBox", "<MapDisplayBox", "<SearchbarsBox", "<FaqCard"].map((tag) =>
       page.indexOf(tag),
     );
     expect(order.every((at) => at > -1)).toBe(true);
