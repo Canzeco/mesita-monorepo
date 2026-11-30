@@ -141,8 +141,10 @@ select is((public.pay_guest_draft_set(repeat(md5('scan5290'), 2), 0, 0, 'code', 
   now() - interval '10 seconds' + interval '10 minutes', 'the scan starts the clock');
 select is((public.pay_guest_draft_set(repeat(md5('scan5290'), 2), 0, 0, 'code', now() - interval '2 seconds')->>'deadline_at')::timestamptz,
   now() - interval '10 seconds' + interval '10 minutes', 'a heartbeat keeps it');
-select is((select deadline_at from public.pay_bills where id = (public.pay_bill_open(repeat(md5('scan5290'), 2), null,
-  '00000000-0000-4000-8000-000000015236', 'mxn', false, repeat('d', 64))->>'bill_id')::uuid),
+-- Opened in its own statement: a query cannot see rows its own function call inserts.
+insert into r select 'scan', public.pay_bill_open(repeat(md5('scan5290'), 2), null,
+  '00000000-0000-4000-8000-000000015236', 'mxn', false, repeat('d', 64));
+select is((select deadline_at from public.pay_bills where id = (select (v->>'bill_id')::uuid from r where k = 'scan')),
   now() - interval '10 seconds' + interval '10 minutes', 'the code opens a ticket on the scan''s clock');
 
 -- ── Only the service role ends a ticket ──
