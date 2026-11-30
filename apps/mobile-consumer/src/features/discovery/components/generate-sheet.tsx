@@ -79,9 +79,9 @@ export function GenerateSheet({
           {/* What adding buys (MESITA-5258, the web's GeneratePlaceDialog). */}
           {!create.isError && !refused && !create.isPending && !openingId ? (
             <View style={styles.perks}>
-              <Perk icon="google" title="Google" line="Photos, hours, rating and reviews" />
-              <Perk icon="instagram" title="Instagram" line="Its account and followers" />
-              <Perk icon="facebook" title="Facebook" line="Its page and followers" />
+              {/* No network names (MESITA-5265: "more subtle … an AI generates your profile"). */}
+              <Perk icon="sparkles" title="An AI builds its profile" line="It searches the web for the place's details" />
+              <Perk icon="camera" title="Photos, hours and more" line="What it serves, its prices, where it is" />
               <Perk icon="users" title="Seen by everyone on Mesita" line="On Home, Search and the map, for every guest" />
             </View>
           ) : null}
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
 });
 
 /** One line of what adding buys: the network's mark, its name, one fact. */
-function Perk({ icon, title, line }: { icon: "google" | "instagram" | "facebook" | "users"; title: string; line: string }) {
+function Perk({ icon, title, line }: { icon: "sparkles" | "camera" | "users"; title: string; line: string }) {
   return (
     <View style={styles.perk}>
       <View style={styles.mark}>
