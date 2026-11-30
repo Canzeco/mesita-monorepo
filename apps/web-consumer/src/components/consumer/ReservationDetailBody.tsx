@@ -157,8 +157,9 @@ export function ReservationDetailBody({
           placeHref={placeHref(r.projectId)}
           when={[...day, `Table for ${r.partySize}`].join(" · ")}
           amount={time ?? r.when}
-          state={meta.label}
-          tone={r.state === "confirmed" ? "green" : meta.spent ? "grey" : "ink"}
+          // The row's one status, in its box (MESITA-5282).
+          state={r.status.label}
+          tone={r.status.tone}
           dim={meta.spent}
         />
         {RESERVATION_FLOW.includes(r.state) && !meta.spent ? <LifecycleStepper state={r.state} /> : null}

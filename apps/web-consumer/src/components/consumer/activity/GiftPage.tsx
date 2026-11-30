@@ -36,7 +36,7 @@ import {
   type Wallet,
 } from "@/lib/api/wallet";
 import { walletPlacePath } from "@/lib/consumer-route-contract";
-import { findGift, GIFT_STEPS, giftHoldUntil, giftState, giftStep, readyIn } from "@/lib/gift-ticket";
+import { findGift, GIFT_STEPS, giftHoldUntil, giftState, giftStatus, giftStep, readyIn } from "@/lib/gift-ticket";
 import { goBack, navigateTo } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { ticketsHref } from "@/lib/ticket-kinds";
@@ -62,6 +62,8 @@ export function giftOutcome(g: GiftTicket): string {
 
 function GiftHero({ g }: { g: GiftTicket }) {
   const state = giftState(g);
+  // The long words, the row's colour (MESITA-5282).
+  const tone = giftStatus(g).tone;
   return (
     <TicketHero
       data-gift-page={g.status}
@@ -73,7 +75,7 @@ function GiftHero({ g }: { g: GiftTicket }) {
       }
       headline={giftSentence(g)}
       state={state.label}
-      tone={state.tone}
+      tone={tone}
       place={g.place?.name ?? "A Mesita place"}
       placeHref={walletPlacePath(g.place_id)}
     />

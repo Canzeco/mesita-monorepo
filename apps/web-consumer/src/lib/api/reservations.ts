@@ -179,6 +179,10 @@ export type EFReservationRow = {
   change_party_size?: number | null;
   change_note?: string | null;
   change_expires_at?: string | null;
+  /** Who cancelled (MESITA-5282): the guest, or the place. */
+  cancelled_by?: "consumer" | "business" | "agent" | null;
+  /** Set while a confirmed table is being moved: the table it replaces. */
+  modification_of?: string | null;
   place: {
     id: string;
     slug: string | null;

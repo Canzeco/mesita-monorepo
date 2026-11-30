@@ -34,17 +34,34 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { Panel } from "@/components/shared/Panel";
 import { Skeleton } from "@/components/shared/Skeleton";
+import { STATUS_BOX_CLASS, STATUS_TONE_CLASS, type StatusTone } from "@/lib/ticket-status";
 import { cn } from "@/lib/utils";
 import type { TicketRowKind } from "./ActivityRow";
 import { KindBadge } from "./KindBadge";
 
-export type TicketTone = "green" | "ink" | "grey";
+/** A state's colour (MESITA-5279): the four of lib/ticket-status.ts, and
+ *  "ink" for a plain line that is no ticket's status. */
+export type TicketTone = StatusTone | "ink";
 
 const TONE: Record<TicketTone, string> = {
   green: "text-green-700",
+  amber: "text-amber-800",
+  blue: "text-blue-700",
   ink: "text-foreground",
   grey: "text-muted-foreground",
 };
+
+/** THE TICKET'S ONE STATUS, THE ROW'S BOX (Pato, MESITA-5282): the page says
+ *  it in the same box and colour as its row in the list. "ink" (still
+ *  waiting) reads amber. */
+function StatusPill({ state, tone }: { state: string; tone: TicketTone }) {
+  const t: StatusTone = tone === "ink" ? "amber" : tone;
+  return (
+    <span className={cn("mt-2", STATUS_BOX_CLASS, STATUS_TONE_CLASS[t])} data-ticket-status={t}>
+      {state}
+    </span>
+  );
+}
 
 export function TicketHeader({
   kind,
@@ -106,7 +123,7 @@ export function TicketHeader({
       >
         {amount}
       </p>
-      <p className={cn("mt-1 text-sm font-semibold", TONE[tone])}>{state}</p>
+      <StatusPill state={state} tone={tone} />
     </header>
   );
 }
@@ -177,7 +194,7 @@ export function TicketHero({
     <Panel className="flex flex-col items-center p-4 text-center" {...data}>
       <div className="flex items-center gap-3">{marks}</div>
       <h1 className={cn("mt-4 text-lg font-semibold tabular-nums", dim && "text-muted-foreground")}>{headline}</h1>
-      <p className={cn("mt-1 text-sm font-semibold", TONE[tone])}>{state}</p>
+      <StatusPill state={state} tone={tone} />
       {placeHref ? (
         <PushLink
           href={placeHref}
