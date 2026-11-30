@@ -14,7 +14,9 @@ export default function Loading() {
       paper
       scrolls
     >
-      <div className="px-4 pt-5" aria-busy>
+      {/* THE SCREEN'S OWN WRAPPER (MESITA-5244: "it jump"): this was
+          px-4 pt-5 over the panel's mt-4, 20px under the page it becomes. */}
+      <div className="flex flex-1 flex-col px-4 pb-8" aria-busy>
         <LoyaltyCardSkeleton />
       </div>
     </Screen>
