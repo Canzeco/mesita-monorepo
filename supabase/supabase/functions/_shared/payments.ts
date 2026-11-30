@@ -47,6 +47,8 @@ export const PAYMENT_KEYS = [
   "voucher_1000",
   "voucher_5000",
   "voucher_vip",
+  // MESITA-5271: "Is this your guest?" before the bill; Off by default.
+  "guest_check",
 ] as const;
 export type PaymentKey = (typeof PAYMENT_KEYS)[number];
 

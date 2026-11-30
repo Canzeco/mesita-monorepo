@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { amountText, moneyLabel, readAmount } from "@mesita/place-profile/lib/money";
 import { amountParts, type Key, percentTip, pressAmount, pressCode, tipFor, WAITER_CODE_LENGTH } from "@/lib/waiter-pad";
 
-// THE WAITER'S FOUR STEPS since MESITA-4916 (Pato, 2026-11-24: "before anything,
+// THE WAITER'S FOUR STEPS (five where the place checks the guest, MESITA-5271) since MESITA-4916 (Pato, 2026-11-24: "before anything,
 // input the actual 6 digits code: 1. Code 2. Bill 3. Confirm 4. Receipt"; the
 // code came after the tip under MESITA-4889), one thing per screen, on keys drawn
 // in the page (MESITA-4871):
@@ -23,12 +23,29 @@ const REARM_MS = 700;
 const TIP_PCTS = [10, 15, 20] as const;
 
 // No Name step (MESITA-5218): each code is one waiter's, named on Business.
+// GUEST, ONLY WHERE ASKED (Pato, MESITA-5271): "Is this your guest?" is a step
+// of its own when the place turns it on (Business › Visit Checkout, Off by
+// default); Off, the bar never names it.
 export const WAITER_STEPS = ["Code", "Bill", "Payment", "Receipt"] as const;
-export type WaiterStep = (typeof WAITER_STEPS)[number];
+export const WAITER_STEPS_WITH_GUEST = ["Code", "Guest", "Bill", "Payment", "Receipt"] as const;
+export type WaiterStep = (typeof WAITER_STEPS_WITH_GUEST)[number];
+
+/** The ticket's whole life, the server's TICKET_MIN (MESITA-5236). */
+export const TICKET_MINUTES = 10;
+
+/** Before the code starts the ticket (Pato, MESITA-5271: "always mention the
+ *  timer"): the 10 minutes it will have. */
+export function TimerReady() {
+  return (
+    <span className="wp-timer" data-ticket-clock="ready">
+      {TICKET_MINUTES}:00 to check out
+    </span>
+  );
+}
 
 /** Where the waiter is; a picture, not buttons. */
-export function WaiterSteps({ at, onBack, busy, end }: { at: WaiterStep; onBack?: () => void; busy?: boolean; end?: React.ReactNode }) {
-  const steps = WAITER_STEPS;
+export function WaiterSteps({ at, onBack, busy, end, guest = false }: { at: WaiterStep; onBack?: () => void; busy?: boolean; end?: React.ReactNode; guest?: boolean }) {
+  const steps: readonly WaiterStep[] = guest ? WAITER_STEPS_WITH_GUEST : WAITER_STEPS;
   return (
     <div className="wp-head">
       {onBack ? (
@@ -119,7 +136,7 @@ const Alert = ({ text }: { text: string | null }) =>
 
 /** A waiter's code: after the scan, or again from another phone. Each code is
  *  one waiter's (MESITA-5218), so nothing else is asked. Nothing is kept. */
-export function CodeEntry({ busy, error, label, onCode }: { busy: boolean; error: string | null; label: string; onCode: (code: string) => Promise<boolean> }) {
+export function CodeEntry({ busy, error, label, onCode, timer, guest }: { busy: boolean; error: string | null; label: string; onCode: (code: string) => Promise<boolean>; timer?: React.ReactNode; guest?: boolean }) {
   const [code, setCode] = useState("");
   const ready = code.length === WAITER_CODE_LENGTH && !busy;
   const go = () => {
@@ -127,9 +144,12 @@ export function CodeEntry({ busy, error, label, onCode }: { busy: boolean; error
   };
   return (
     <main className="wp" data-bill="code">
-      <WaiterSteps at="Code" busy={busy} />
+      <WaiterSteps at="Code" busy={busy} guest={guest} />
       <div className="wp-body">
-        <h1 className="wp-title">Waiter code</h1>
+        <div className="wp-titlerow">
+          <h1 className="wp-title">Waiter code</h1>
+          {timer ?? <TimerReady />}
+        </div>
         <Code code={code} />
         <Alert text={error} />
       </div>
@@ -145,7 +165,7 @@ export function CodeEntry({ busy, error, label, onCode }: { busy: boolean; error
 export function GuestCheck({ name, photo, age, sex, busy, error, onYes, onNo, timer, cancel }: { name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null; busy: boolean; error: string | null; onYes: () => void; onNo: () => void; timer?: React.ReactNode; cancel?: React.ReactNode }) {
   return (
     <main className="wp" data-bill="guest">
-      <WaiterSteps at="Code" end={cancel} />
+      <WaiterSteps at="Guest" end={cancel} guest />
       <div className="wp-body">
         <div className="wp-titlerow">
           <h1 className="wp-title">Is this your guest?</h1>
@@ -190,9 +210,11 @@ export type BillEntryProps = {
    *  and its ✕ in the step bar. */
   timer?: React.ReactNode;
   cancel?: React.ReactNode;
+  /** MESITA-5271: the place asks "Is this your guest?", so the bar names it. */
+  guest?: boolean;
 };
 
-export function BillEntry({ start, busy, error, top, onTyping, onSend, onLeave, timer, cancel }: BillEntryProps) {
+export function BillEntry({ start, busy, error, top, onTyping, onSend, onLeave, timer, cancel, guest }: BillEntryProps) {
   const [step, setStep] = useState(0);
   const [bill, setBill] = useState(start?.bill ? amountText(start.bill) : "");
   // A tip is a picked percent, which follows the bill, or typed.
@@ -227,7 +249,7 @@ export function BillEntry({ start, busy, error, top, onTyping, onSend, onLeave, 
 
   return (
     <main className="wp" data-bill="type" data-step={step === 0 ? "bill" : "tip"}>
-      <WaiterSteps at="Bill" busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} end={cancel} />
+      <WaiterSteps at="Bill" busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} end={cancel} guest={guest} />
       {top}
       <div className="wp-body">
         <div className="wp-titlerow">

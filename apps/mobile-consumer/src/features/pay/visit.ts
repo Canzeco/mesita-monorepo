@@ -21,6 +21,8 @@ export type GuestBill = {
   attemptId: string | null;
   waiterReady: boolean;
   tookCents: number | null;
+  /** MESITA-5271: seconds until a quiet waiter's phone ends the ticket (about); null while it answers. */
+  otherQuietS: number | null;
   /** MESITA-5230: the side that left mid-handshake. */
   leftBy: "guest" | "waiter" | null;
   /** MESITA-5236: the ticket's one clock (created + 10 min), and who ended it. */
@@ -38,6 +40,9 @@ export function needsGuest(bill: GuestBill | null): bill is GuestBill {
 }
 
 // THE TEN-MINUTE TICKET (MESITA-5236), the web's pay-bill.ts helpers.
+
+/** Every ticket's whole life, the server's TICKET_MIN. */
+export const TICKET_MINUTES = 10;
 
 /** Still running: the clock counts and a poll can end it. */
 export function isLive(bill: GuestBill | null): bill is GuestBill {
@@ -63,6 +68,24 @@ export function endedLine(bill: Pick<GuestBill, "state" | "endedBy" | "leftBy" |
   if (bill.leftBy === "guest") return "You left this screen";
   if (bill.notMine) return "Not your bill";
   return "This ticket was closed";
+}
+
+/** "Your waiter's phone isn't answering · closes in about 0:42" (MESITA-5271), the web's quietLine. */
+export function quietLine(closesInS: number | null): string | null {
+  if (closesInS === null) return null;
+  const s = Math.max(closesInS, 0);
+  return s === 0 ? "Your waiter's phone isn't answering · closing now" : `Your waiter's phone isn't answering · closes in about ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** One sentence on why a ticket ended unpaid (MESITA-5271), under the line. */
+export function endedWhy(bill: Pick<GuestBill, "state" | "endedBy" | "leftBy" | "notMine">): string {
+  if (bill.endedBy === "guest") return "You ended this checkout.";
+  if (bill.endedBy === "waiter") return "Your waiter ended this checkout.";
+  if (bill.endedBy === "timer" || bill.state === "expired") return `A checkout has ${TICKET_MINUTES} minutes. This one ran out.`;
+  if (bill.leftBy === "waiter") return "Your waiter's phone stopped answering, so the checkout closed.";
+  if (bill.leftBy === "guest") return "Your phone stopped answering, so the checkout closed.";
+  if (bill.notMine) return "You said this bill wasn't yours.";
+  return "This checkout was closed.";
 }
 
 /** The server's clock minus this phone's, at a read; null without one. */

@@ -11,9 +11,11 @@ import { closeBill, getBill, keepBillDraft, keepBillStaff, openBill, readBillDra
 // Bill, Tip and Send bill. Nothing about the phone is kept. The ticket's
 // 10-minute clock starts at the code (MESITA-5236): from the first read the
 // page counts it and polls the ticket, and any ending opens the bill's own
-// screen, which says why and offers Send again.
+// screen, which says why and offers Send again. "Is this your guest?" comes
+// only where the place asks for it (MESITA-5271, Off by default): otherwise the
+// code goes straight to the bill.
 
-type Found = { billId: string; staff: Staff; version: number; name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null };
+type Found = { billId: string; staff: Staff; version: number; name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null; guestCheck: boolean };
 
 export default function ScanPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -134,8 +136,14 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       go(opened.bill_id, staff);
       return true;
     }
-    setFound({ billId: opened.bill_id, staff, version: now.bill.version, name: now.guest_name ?? null, photo: now.guest_photo, age: now.guest_age ?? null, sex: now.guest_sex ?? null });
-    setView("guest");
+    const guestCheck = now.guest_check === true;
+    setFound({ billId: opened.bill_id, staff, version: now.bill.version, name: now.guest_name ?? null, photo: now.guest_photo, age: now.guest_age ?? null, sex: now.guest_sex ?? null, guestCheck });
+    if (guestCheck) {
+      setView("guest");
+    } else {
+      setStart(readBillDraft(opened.bill_id));
+      setView("type");
+    }
     return true;
   }
 
@@ -261,6 +269,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
         onSend={(bill, tip) => void send(bill, tip)}
         timer={timer}
         cancel={cancelX}
+        guest={found?.guestCheck === true}
       />
       {confirm}
     </>

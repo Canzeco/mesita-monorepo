@@ -200,6 +200,9 @@ export function BillScreen({ billId }: { billId: string }) {
       busy={busy === "code"}
       error={error}
       onCode={unlock}
+      // A live ticket's own clock, never the 10:00 of one not started yet.
+      timer={<TicketTimer clock={clock} />}
+      guest={read?.guest_check === true}
     />
   );
   if (gone) {
@@ -229,7 +232,14 @@ export function BillScreen({ billId }: { billId: string }) {
       {TEST_BAND_TEXT}
     </p>
   ) : null;
-  const reconnecting = misses >= 2 ? <p className="proof-status" role="status">Reconnecting…</p> : null;
+  const reconnecting = misses >= 2 ? <p className="proof-status" role="status">Reconnecting… this checkout may close soon.</p> : null;
+  // THE GUEST'S PHONE IS QUIET (MESITA-5271): said before the ticket ends.
+  const q = bill.other_quiet ?? null;
+  const quiet = q ? (
+    <p className="proof-status warn" role="status" data-other-quiet>
+      {`${guestName ?? "The guest"}'s phone isn't answering · ${q.closes_in_s > 0 ? `closes in about ${Math.floor(q.closes_in_s / 60)}:${String(q.closes_in_s % 60).padStart(2, "0")}` : "closing now"}`}
+    </p>
+  ) : null;
   const alert = error ? (
     <p className="proof-status warn" role="alert">
       {error}
@@ -306,7 +316,7 @@ export function BillScreen({ billId }: { billId: string }) {
     // RECEIPT.
     return (
       <main className="wp" data-bill="paid">
-        <WaiterSteps at="Receipt" />
+        <WaiterSteps at="Receipt" guest={read.guest_check === true} />
         {band}
         {ticket("green", "Paid", m(collected), [
           ...detailLines,
@@ -351,6 +361,13 @@ export function BillScreen({ billId }: { billId: string }) {
           </p>
         ) : null}
         <h1>{why}</h1>
+        {/* THE SAME THREE PARTS AS THE GUEST'S (Pato, MESITA-5271): why, the
+            money, one button. Nothing is charged on a ticket that ended. */}
+        <p className="proof-line" data-ended-money>
+          {took !== null && took > 0
+            ? "Nothing was charged in Mesita. Give back what you took, or send the bill again."
+            : "Nothing was charged. The guest's credits are untouched."}
+        </p>
         {alert}
         <button type="button" style={{ marginTop: 16, alignSelf: "stretch" }} disabled={busy !== null} onClick={() => void sendAgain()}>
           {busy === "again" ? "Opening…" : "Send again"}
@@ -384,9 +401,10 @@ export function BillScreen({ billId }: { billId: string }) {
     return (
       <main className="wp" data-bill="handshake" data-ready={ready}>
         {/* Confirming: the payment is going through, so no ✕ and no clock. */}
-        <WaiterSteps at="Payment" end={confirming ? null : cancelX} />
+        <WaiterSteps at="Payment" end={confirming ? null : cancelX} guest={read.guest_check === true} />
         {band}
         {reconnecting}
+        {quiet}
         <section className="tk tk-open" data-pay-amount>
           <div className="tk-who">
             <span className="tk-photo" aria-hidden>
@@ -516,6 +534,7 @@ export function BillScreen({ billId }: { billId: string }) {
       onLeave={editing ? () => setEditing(false) : undefined}
       timer={timer}
       cancel={cancelX}
+      guest={read.guest_check === true}
     />
     {confirm}
     </>

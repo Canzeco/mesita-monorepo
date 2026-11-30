@@ -88,6 +88,9 @@ export type BillRow = {
    *  both null on a cancelled row for a wrong-code closure. */
   ended_by: EndedBy | null;
   not_mine: boolean;
+  /** MESITA-5230: each side's last poll (stamped at most every 10 s). */
+  guest_seen_at?: string | null;
+  waiter_seen_at?: string | null;
 };
 
 export type EndedBy = "guest" | "waiter" | "timer";
@@ -95,7 +98,7 @@ export type EndedBy = "guest" | "waiter" | "timer";
 export type EndBy = EndedBy | "left:guest" | "left:waiter";
 
 const BILL_COLUMNS =
-  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, attempt_id, expires_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine";
+  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, attempt_id, expires_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at";
 
 type AttemptFacts = Pick<AttemptRow, "status" | "charging_at" | "end_reason" | "expires_at" | "tab_id"> & { ending_at?: string | null };
 
@@ -146,9 +149,45 @@ const view = (b: BillRow, a: AttemptFacts | null, nowMs: number) => ({
   not_mine: b.not_mine ?? false,
 });
 
+/** Quiet this long and the other phone gets a line (MESITA-5271). */
+export const QUIET_SHOWN_SECONDS = 15;
+
+/** THE OTHER PHONE IS QUIET (Pato, MESITA-5271: both screens say it before the
+ *  kill). The twin of pay_bill_seen's rules, read from the viewer's side: the
+ *  viewer's own poll is what ends the ticket for the other side, so it is the
+ *  viewer who is told. Null when the other side is not watched now (not their
+ *  turn) or has polled within QUIET_SHOWN_SECONDS. `closes_in_s` can be up to
+ *  10 s early (stamps are throttled), so the screens say "about". Pure. */
+export function otherQuiet(
+  b: Pick<BillRow, "status" | "version" | "received_version" | "updated_at" | "ended_by" | "left_by" | "guest_seen_at" | "waiter_seen_at">,
+  a: AttemptFacts | null,
+  viewer: "guest" | "waiter",
+  nowMs: number,
+): { quiet_s: number; closes_in_s: number } | null {
+  if (!["open", "sent", "declined", "accepted"].includes(b.status) || b.ended_by || b.left_by) return null;
+  if (b.status === "accepted" && (!a || !["opening", "due"].includes(a.status) || a.charging_at)) return null;
+  // Before Send (and while a decline is fixed) only the waiter is watched.
+  if (viewer === "waiter" && (b.status === "open" || b.status === "declined")) return null;
+  // A side that gave its half may put the phone away.
+  if (viewer === "waiter" && b.status === "accepted") return null;
+  if (viewer === "guest" && b.received_version !== null && b.received_version === b.version) return null;
+  const seen = viewer === "guest" ? b.waiter_seen_at : b.guest_seen_at;
+  const changed = Date.parse(b.updated_at);
+  const otherAt = Math.max(seen ? Date.parse(seen) : changed, changed);
+  const quiet = Math.floor((nowMs - otherAt) / 1000);
+  if (!Number.isFinite(quiet) || quiet < QUIET_SHOWN_SECONDS) return null;
+  return { quiet_s: quiet, closes_in_s: Math.max(goneSeconds(viewer) - quiet, 0) };
+}
+
 /** The guest's read: every number they accept. Pure. */
 export function guestBillView(b: BillRow, a: AttemptFacts | null, nowMs: number) {
-  return { ...view(b, a, nowMs), quote: b.status === "open" ? null : b.quote, attempt_id: b.attempt_id, tab_id: a?.tab_id ?? null };
+  return {
+    ...view(b, a, nowMs),
+    quote: b.status === "open" ? null : b.quote,
+    attempt_id: b.attempt_id,
+    tab_id: a?.tab_id ?? null,
+    other_quiet: otherQuiet(b, a, "guest", nowMs),
+  };
 }
 
 /** The waiter's read: what to collect and why, from the moment it is sent
@@ -160,6 +199,7 @@ export function staffBillView(b: BillRow, a: AttemptFacts | null, nowMs: number)
     credit_cents: q?.credit_cents ?? 0,
     outside_bill_cents: q?.outside_bill_cents ?? null,
     outside_cents: q?.outside_cents ?? null,
+    other_quiet: otherQuiet(b, a, "waiter", nowMs),
   };
 }
 
@@ -277,13 +317,24 @@ export async function readGuestActiveBill(
 // or accepted whose other side has been silent this long ends. A hidden page
 // stops polling, so this is also a locked phone: a minute is the slack.
 export const GONE_SECONDS = 60;
+/** THE GUEST GETS MORE SLACK (Pato, MESITA-5271: "if the guest disconnects be
+ *  more tolerant than if the waiter disconnects"): a guest looks for cash,
+ *  takes a call, loses signal at the table; a waiter is working the ticket.
+ *  A silent waiter ends it in a minute, a silent guest in three. */
+export const GUEST_GONE_SECONDS = 180;
+
+/** How long the OTHER side may be silent before `side`'s poll ends the
+ *  ticket: the waiter's poll judges the guest, the guest's the waiter. Pure. */
+export function goneSeconds(side: "guest" | "waiter"): number {
+  return side === "waiter" ? GUEST_GONE_SECONDS : GONE_SECONDS;
+}
 
 /** Stamps `side` on the bill; when the other side is gone or the clock ran
  *  out, ends the ticket through endTicket. Returns the bill as it now stands.
  *  Never throws on the ending: a failed end leaves it for the next poll. */
 export async function seeBill(admin: SupabaseClient, b: BillRow, side: "guest" | "waiter"): Promise<BillRow> {
   if (!["open", "sent", "declined", "accepted"].includes(b.status) || b.ended_by || b.left_by) return b;
-  const r = await callTabRpc(admin, "pay_bill_seen", { p_bill_id: b.id, p_side: side, p_gone_seconds: GONE_SECONDS });
+  const r = await callTabRpc(admin, "pay_bill_seen", { p_bill_id: b.id, p_side: side, p_gone_seconds: goneSeconds(side) });
   const left = r.ok === true && (r.left === "guest" || r.left === "waiter") ? r.left : null;
   const by: EndBy | null = r.ok === true && r.deadline_passed === true ? "timer" : left ? `left:${left}` : null;
   if (!by) return b;

@@ -436,7 +436,9 @@ export type PaymentKey =
   | "voucher_200"
   | "voucher_1000"
   | "voucher_5000"
-  | "voucher_vip";
+  | "voucher_vip"
+  /** MESITA-5271: "Is this your guest?" before the bill; Off by default. */
+  | "guest_check";
 export type PaymentSettings = Record<PaymentKey, boolean>;
 /** The Loyalty Cards Agreement (MESITA-3589), independent of Stripe. */
 /** `signed` only at the current terms version (MESITA-5134); `outdated`: an

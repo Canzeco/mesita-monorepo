@@ -4,7 +4,7 @@
 -- hold first; nothing confirms past the clock; only the service role calls it.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(33);
+select plan(35);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5236');
 insert into public.place_profiles (id, google_name) values
@@ -121,6 +121,17 @@ select is((public.pay_bill_seen((select (b).id from s where k = 'seen'), 'guest'
   'a silent waiter does');
 select is((public.pay_bill_seen((select (b).id from s where k = 'seen'), 'guest', 60, now() + interval '10 minutes')->>'deadline_passed'), 'true',
   'the poll learns the clock ran out');
+
+-- MESITA-5271: the guest's silence counts from Send, not from a poll made
+-- while the waiter typed.
+insert into s select 'turn', pg_temp.ticket(9, false, false);
+select public.pay_bill_seen((select (b).id from s where k = 'turn'), 'guest', 60, now());
+select public.pay_bill_send((select (b).id from s where k = 'turn'), '00000000-0000-4000-8000-000000015236', 0, 50000, 0,
+  repeat('d', 64), 15, now() + interval '4 minutes', '00000000-0000-4000-8000-0000000e5236', 'W');
+select is((public.pay_bill_seen((select (b).id from s where k = 'turn'), 'waiter', 180, now() + interval '4 minutes 10 seconds')->>'left'), null::text,
+  'a guest who locked the phone while the waiter typed is not gone at Send');
+select is((public.pay_bill_seen((select (b).id from s where k = 'turn'), 'waiter', 180, now() + interval '7 minutes 30 seconds')->>'left'), 'guest',
+  'three silent minutes after Send end it');
 
 -- ── Only the service role ends a ticket ──
 select ok(not has_function_privilege('anon', 'public.pay_bill_end(uuid, text, uuid, uuid, timestamptz)', 'execute')
