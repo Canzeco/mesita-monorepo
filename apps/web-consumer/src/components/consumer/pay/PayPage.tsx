@@ -76,7 +76,7 @@ export function PayPage({
   const fix = useUserLocation();
   const point = chosen ?? fix;
   const loc: Loc = point ? { state: "on", at: roundLocation(point) } : phone;
-  const { places, failed: placesFailed, refresh: refreshPlaces } = usePayPlaces(loc.state === "on" ? loc.at : null);
+  const { places, batch, failed: placesFailed, refresh: refreshPlaces } = usePayPlaces(loc.state === "on" ? loc.at : null);
   // The guest's one open bill (MESITA-4823); undefined while it is read.
   const bill = useOpenBill();
 
@@ -92,6 +92,7 @@ export function PayPage({
 
   const list = {
     places: sorted,
+    batch,
     failed: placesFailed,
     loc,
     onUseLocation: askLocation,

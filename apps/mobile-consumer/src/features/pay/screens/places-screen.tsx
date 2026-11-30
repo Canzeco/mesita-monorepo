@@ -7,6 +7,7 @@ import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { colors, radius, space } from "@/theme";
 
+import { PAY_BATCH_DEFAULT } from "../api";
 import { orderPlaces, placeBonuses, placeWhere, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 
@@ -21,6 +22,7 @@ export function PlacesSheet({
   door,
   open,
   places,
+  batch = PAY_BATCH_DEFAULT,
   loading,
   failed,
   onClose,
@@ -30,6 +32,9 @@ export function PlacesSheet({
 }: {
   open: boolean;
   places: PayPlace[];
+  /** How many cards show at once, then as many more at the foot (the
+   *  Paypage lane's Batch size, MESITA-5263, the web's). */
+  batch?: number;
   loading: boolean;
   failed: boolean;
   onClose: () => void;
@@ -49,6 +54,13 @@ export function PlacesSheet({
     // Credits first, then nearest; by name when no row has a distance.
     return orderPlaces(list, list.some((p) => p.distance_m !== null), door);
   }, [places, query, door]);
+  // BATCHES (MESITA-5263, the web's): the first batch, then the next at the
+  // foot. A new door or search starts over at one batch.
+  const view = `${door}|${query}`;
+  const [more, setMore] = useState<{ view: string; n: number }>({ view, n: 0 });
+  const extra = more.view === view ? more.n : 0;
+  const shown = rows.slice(0, batch * (1 + extra));
+  const hasMore = shown.length < rows.length;
 
   return (
     <Modal visible={open} animationType="slide" onRequestClose={onClose}>
@@ -83,7 +95,9 @@ export function PlacesSheet({
         ) : null}
         {loading ? <Text role="body" tone="muted" style={styles.note}>Loading places.</Text> : null}
         <FlatList
-          data={rows}
+          data={shown}
+          onEndReached={hasMore ? () => setMore({ view, n: extra + 1 }) : undefined}
+          onEndReachedThreshold={0.5}
           keyExtractor={(p) => p.place_id}
           // White cards on a grey ground, both lists (MESITA-5249, the web's).
           style={styles.groundGrey}
@@ -155,15 +169,15 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
           sells is a solid green box with the percent big and bold; one it
           does not sell is a grey box with a dash (MESITA-5255). The button is black. */}
       {sellsAny ? (
-        <>
+        <View style={styles.grid}>
           <View style={styles.rates} accessibilityLabel={`Bonus at ${name}`}>
             {PREPAY_TILES.map((key, i) => {
               const pct = bonuses[i];
               const off = pct === null || pct === undefined;
               return (
                 <View key={key} style={[styles.rate, off ? styles.rateOff : styles.rateOn]}>
-                  <Text role={off ? "small" : "label"} tone={off ? "muted" : undefined} style={off ? undefined : styles.rateInk}>{PREPAY_TILE_NAMES[i]}</Text>
-                  <Text role={off ? "body" : "heading"} tone={off ? "muted" : undefined} style={off ? undefined : styles.rateInk}>{off ? "–" : `+${pct}%`}</Text>
+                  <Text role="tileLabel" tone={off ? "muted" : undefined} style={off ? undefined : styles.rateInk}>{PREPAY_TILE_NAMES[i]}</Text>
+                  <Text role={off ? "tileLabel" : "tileValue"} tone={off ? "muted" : undefined} style={off ? undefined : styles.rateInk}>{off ? "–" : `+${pct}%`}</Text>
                 </View>
               );
             })}
@@ -171,7 +185,7 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
           <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buy]}>
             <Text role="strong" style={{ color: colors.onInk }}>Buy Credits</Text>
           </Pressable>
-        </>
+        </View>
       ) : null}
     </View>
   );
@@ -192,15 +206,18 @@ const styles = StyleSheet.create({
   who: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md },
   name: { flex: 1 },
   credits: { alignItems: "flex-end" },
+  // ONE GRID (MESITA-5263, the web's): tiers and button are one 44px row,
+  // 12px corners, 8px apart.
+  grid: { gap: space.sm },
   rates: { flexDirection: "row", gap: space.sm },
-  rate: { flex: 1, height: 56, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
+  rate: { flex: 1, height: 44, borderRadius: radius.xl, gap: 2, alignItems: "center", justifyContent: "center" },
   rateOn: { backgroundColor: colors.prepay },
   // Not sold here: a grey box (MESITA-5255, the web's).
   rateOff: { backgroundColor: colors.fill },
   rateInk: { color: colors.onPrepay },
   acts: { flexDirection: "row", gap: space.sm },
-  // A card's button: 52px, a full touch target.
-  btn: { height: 52, borderRadius: radius["3xl"], flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
+  // A card's button: one 44px grid row (MESITA-5263), a full touch target.
+  btn: { height: 44, borderRadius: radius.xl, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
   // Black on Buy Credits, so green means a tier (MESITA-5251).
   buy: { backgroundColor: colors.ink },
   // The smaller one, at Pay's left (MESITA-5249).

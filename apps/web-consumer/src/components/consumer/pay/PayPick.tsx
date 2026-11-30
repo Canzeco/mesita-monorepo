@@ -12,7 +12,7 @@ import { newSessionToken } from "@/components/consumer/search/search-utils";
 import { prepayOnSale, voucherPct } from "@mesita/place-profile/lib/offers";
 import { EFError } from "@/lib/api/_invoke";
 import { apiSuggestPlacesWithIdle, type PlacePrediction } from "@/lib/api/places";
-import { money, type PayPlace } from "@/lib/api/wallet";
+import { money, PAY_BATCH_DEFAULT, type PayPlace } from "@/lib/api/wallet";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { placeOffersPath } from "@/lib/consumer-route-contract";
@@ -108,6 +108,7 @@ export function prepayPath(placeId: string, pick: string | null): string {
 export function PlaceList({
   door,
   places: all,
+  batch = PAY_BATCH_DEFAULT,
   failed,
   loc,
   onUseLocation,
@@ -118,6 +119,9 @@ export function PlaceList({
 }: {
   /** Nearest first; null while they load. */
   places: PayPlace[] | null;
+  /** How many cards show at once, then as many more at the foot (the
+   *  Paypage lane's Batch size, MESITA-5263). */
+  batch?: number;
   failed: boolean;
   loc: Loc;
   onUseLocation: () => void;
@@ -145,7 +149,24 @@ export function PlaceList({
   // EVERY PLACE ON BOTH PAGES (Pato, 2026-11-30, MESITA-5243: "list all
   // places in buy credits"); MESITA-5224 listed only the sellers. Sellers
   // still lead on Buy Credits (orderPlaces).
-  const shown = orderPlaces(places ?? [], loc.state === "on", door);
+  const ordered = orderPlaces(places ?? [], loc.state === "on", door);
+  // BATCHES (Pato, 2026-11-30, MESITA-5263: "super important to define batch
+  // size here too"): the first batch, then the next each time the foot comes
+  // into view. A new door starts over at one batch.
+  const [more, setMore] = useState<{ door: PayModal; n: number }>({ door, n: 0 });
+  const extra = more.door === door ? more.n : 0;
+  const shown = ordered.slice(0, batch * (1 + extra));
+  const hasMore = shown.length < ordered.length;
+  const footRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = footRef.current;
+    if (!el || !hasMore) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setMore({ door, n: extra + 1 });
+    }, { rootMargin: "400px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [door, extra, hasMore]);
 
   function changeQuery(next: string) {
     setQuery(next);
@@ -261,6 +282,7 @@ export function PlaceList({
           {shown.map((p) => (
             <PlaceCard key={p.place_id} p={p} door={door} onPick={onPick} onPay={onPay} />
           ))}
+          {hasMore ? <div ref={footRef} className="h-px" aria-hidden data-pay-more /> : null}
         </div>
       )}
       </KeptScroll>
@@ -369,8 +391,12 @@ function SearchHit({
  *  grey name and credits boxes in a bordered card (MESITA-5246/5247). */
 const CARDS = "flex flex-col gap-3 p-3";
 const CARD = "bg-card flex flex-col gap-3 rounded-2xl p-3";
-/** A card's button: 52px, a full touch target. */
-const BTN = "flex h-13 min-w-0 items-center justify-center gap-2 rounded-3xl text-base font-semibold transition active:opacity-80";
+/** ONE GRID (Pato, 2026-11-30, MESITA-5263: "black button and green button
+ *  must be same height … imagine there is an imaginary grid"): every box on a
+ *  card, tier or button, is one 44px row with 12px corners, 8px apart. */
+const ROW = "h-11 rounded-xl";
+/** A card's button: one 44px grid row, still a full touch target. */
+const BTN = "flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl text-base font-semibold transition active:opacity-80";
 /** PAY, THE BIG ONE (MESITA-5249): the Pay page's Pay Bill tile, the same
  *  sky and ink (Pato, 2026-11-30, MESITA-5251: "same blue too"), so no ring
  *  inside (MESITA-5200's): it darkened the edge into another blue. The QR
@@ -479,24 +505,24 @@ function PlaceCard({
           (MESITA-5246). One green for the four (MESITA-5234). The button
           under them is black, so green means a tier here. */}
       {sellsAny ? (
-        <>
+        <div className="flex flex-col gap-2">
           <dl className="grid grid-cols-4 gap-2" aria-label={`Bonus at ${name}`}>
             {TILES.map((k, i) => {
               const pct = bonuses[i];
               return (
                 <div
                   key={k}
-                  className={cn("flex h-14 flex-col items-center justify-center rounded-xl leading-tight", pct === null ? "bg-muted text-muted-foreground" : PAY_FILL.prepay)}
+                  className={cn("flex flex-col items-center justify-center leading-tight", ROW, pct === null ? "bg-muted text-muted-foreground" : PAY_FILL.prepay)}
                   data-pay-rate={k}
                 >
-                  <dt className={cn("text-sm", pct === null ? null : "font-semibold")}>{TILE_NAMES[i]}</dt>
-                  <dd className={cn("tabular-nums", pct === null ? "text-base" : "text-lg font-bold")}>{pct === null ? "–" : `+${pct}%`}</dd>
+                  <dt className={cn("text-sm leading-none", pct === null ? null : "font-semibold")}>{TILE_NAMES[i]}</dt>
+                  <dd className={cn("mt-1 tabular-nums leading-none", pct === null ? "text-base" : "text-lg font-bold")}>{pct === null ? "–" : `+${pct}%`}</dd>
                 </div>
               );
             })}
           </dl>
           <BuyCredits name={name} onBuy={() => onPick(p.place_id, null)} />
-        </>
+        </div>
       ) : null}
     </article>
   );
@@ -508,7 +534,7 @@ function RowsSkeleton() {
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className={CARD}>
           <Skeleton className="h-12 w-full rounded-xl" />
-          <Skeleton className="h-13 w-full rounded-3xl" />
+          <Skeleton className={cn(ROW, "w-full")} />
         </div>
       ))}
     </div>
