@@ -503,7 +503,8 @@ function PlaceCard({
           does not sell is a grey box with a dash (MESITA-5255: "if no
           available, put the box gray"; no box before). Read, not tapped
           (MESITA-5246). One green for the four (MESITA-5234). The button
-          under them is black, so green means a tier here. */}
+          under them is black, so green means a tier here. Smaller text
+          (Pato, 2026-11-30, MESITA-5278: "make text here smaller"). */}
       {sellsAny ? (
         <div className="flex flex-col gap-2">
           <dl className="grid grid-cols-4 gap-2" aria-label={`Bonus at ${name}`}>
@@ -515,8 +516,8 @@ function PlaceCard({
                   className={cn("flex flex-col items-center justify-center leading-tight", ROW, pct === null ? "bg-muted text-muted-foreground" : PAY_FILL.prepay)}
                   data-pay-rate={k}
                 >
-                  <dt className={cn("text-sm leading-none", pct === null ? null : "font-semibold")}>{TILE_NAMES[i]}</dt>
-                  <dd className={cn("mt-1 tabular-nums leading-none", pct === null ? "text-base" : "text-lg font-bold")}>{pct === null ? "–" : `+${pct}%`}</dd>
+                  <dt className={cn("text-xs leading-none", pct === null ? null : "font-semibold")}>{TILE_NAMES[i]}</dt>
+                  <dd className={cn("mt-1 tabular-nums leading-none", pct === null ? "text-sm" : "text-base font-bold")}>{pct === null ? "–" : `+${pct}%`}</dd>
                 </div>
               );
             })}

@@ -237,8 +237,9 @@ export const type = {
   numeric: { ...text.base, fontWeight: weight.semibold, fontVariant: ["tabular-nums"] },
   code: { ...text.lg, fontWeight: weight.normal, letterSpacing: 9 },
   /** A Buy Credits tier box's two lines, tight to fit its 44px row (MESITA-5263; the web's text-sm / text-lg leading-none). */
-  tileLabel: { fontFamily, fontSize: 14, lineHeight: 16, fontWeight: weight.semibold },
-  tileValue: { fontFamily, fontSize: 18, lineHeight: 20, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
+  // The Buy Credits tier boxes, the web's text-xs over text-base (MESITA-5278).
+  tileLabel: { fontFamily, fontSize: 12, lineHeight: 14, fontWeight: weight.semibold },
+  tileValue: { fontFamily, fontSize: 16, lineHeight: 18, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   /** The word Mesita. */
   wordmark: { fontFamily: "Outfit", fontSize: 30, lineHeight: 30, fontWeight: "700", letterSpacing: -0.9 },
   /** The cover's wordmark: text-2xl leading-none tracking-[-0.03em]. */
