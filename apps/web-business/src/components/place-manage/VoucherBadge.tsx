@@ -61,9 +61,10 @@ export function CreditBadge({ kind, voucher }: { kind: string; voucher: string |
 }
 
 /** A visit's mark: the footprints, with its status word (Open, Paid…). */
-export function VisitBadge({ status }: { status: string }) {
+export function VisitBadge({ status, quiet = false }: { status: string; quiet?: boolean }) {
+  // A checkout that ended Not paid reads grey (MESITA-5275).
   return (
-    <span className={cn(PILL, "bg-orange-100 text-orange-800")}>
+    <span className={cn(PILL, quiet ? "bg-muted text-muted-foreground" : "bg-orange-100 text-orange-800")}>
       <ReceiptIcon size={12} weight="fill" aria-hidden />
       {status}
     </span>
