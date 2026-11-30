@@ -356,10 +356,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     paddingHorizontal: STEP,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.lg,
-    backgroundColor: colors.paper,
+    // Light grey, no hairline (MESITA-5259, the web's CardActions).
+    backgroundColor: colors.cardButton,
   },
   /** The web's active:scale-[0.99] on the card's buttons. */
   pressed: { transform: [{ scale: 0.99 }] },

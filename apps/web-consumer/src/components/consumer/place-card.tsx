@@ -215,7 +215,7 @@ export function CardActions({
         <Heart
           className={cn(
             "h-3.5 w-3.5 shrink-0",
-            saved && "fill-foreground",
+            saved && "fill-current",
           )}
           strokeWidth={2}
           aria-hidden

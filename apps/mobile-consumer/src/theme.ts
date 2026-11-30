@@ -10,6 +10,8 @@ export const colors = {
   /** The bottom bar's ground: the web's bg-card/95. */
   bar: "rgba(255, 255, 255, 0.95)",
   fill: "#efefef",
+  /** Save and Share on Home's and the map's cards: the web's bg-border/60 over white (MESITA-5259). */
+  cardButton: "#e9e9e9",
 
   ink: "#171717",
   /** The place screen's action tiles: dark grey, not black (MESITA-5157). */

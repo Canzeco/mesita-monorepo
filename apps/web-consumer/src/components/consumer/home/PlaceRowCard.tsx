@@ -336,8 +336,9 @@ export function PlaceRowCard({
           />
           <div className="pointer-events-auto">
           <CardActions
-            // White with a hairline, not grey (MESITA-4432).
-            buttonClassName="bg-card border-border hover:bg-muted border"
+            // LIGHT GREY AGAIN (Pato, 2026-11-30, MESITA-5259: "not dark dark
+            // but gray, kinda the gray light"): CardActions' own grey; the
+            // white-with-hairline of MESITA-4432 is gone.
             name={place.name}
             saved={saved}
             onSave={onToggle}
