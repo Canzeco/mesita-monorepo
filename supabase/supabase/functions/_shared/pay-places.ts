@@ -117,6 +117,9 @@ export function payPlaces(
       pending_cents: r.pending_cents,
       outside_ok: r.outside_ok,
       offers_ok: r.offers_ok,
+      // Kept for the EF's Prepay flag (MESITA-5245): dropped here, every
+      // place read as not on Mesita, so vouchers_on_sale was always false.
+      on_mesita: r.on_mesita,
       test_mode: opts.testMode,
       paid_recent: r.paid_recent,
       credit,
