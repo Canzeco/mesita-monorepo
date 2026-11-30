@@ -51,6 +51,9 @@ export const colors = {
   payRing: "rgba(0, 0, 0, 0.15)",
   /** A place card's border on Buy Credits, stronger than a hairline (the web's border-2 border-black/15, MESITA-5246). */
   placeBorder: "rgba(0, 0, 0, 0.15)",
+  /** Buy Credits, darker (the web's bg-green-700 + white, MESITA-5247: "make the buttons darker"). */
+  buyDeep: "#15803d",
+  onBuyDeep: "#ffffff",
   payBill: "#38bdf8",
   onPayBill: "#0a0a0a",
   /** Home's photo: the black box Prepay and Pay sit in (MESITA-5125), and
