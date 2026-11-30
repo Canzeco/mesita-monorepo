@@ -23,6 +23,7 @@ export default function Route() {
         router.push("/categories");
       }}
       menuOpen={menuOpen}
+      onAdd={(at) => router.push(at ? { pathname: "/place/add", params: { lat: String(at.lat), lng: String(at.lng) } } : "/place/add")}
       onWelcome={welcome}
       // Social is a chip: the feed under Home's own header and strip.
       social={

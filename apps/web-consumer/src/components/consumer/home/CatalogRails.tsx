@@ -59,6 +59,7 @@ import { FamilyMark } from "@/lib/family-icons";
 // Popular Premier, discovery-feeds.ts), so each pair is its own list.
 
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -109,6 +110,7 @@ import { RemoveSavedDialog } from "@/components/consumer/RemoveSavedDialog";
 import { RowFallback } from "./DiscoverFallback";
 import { ROW_LIST } from "./place-grid-classes";
 import { PlaceRowCard } from "./PlaceRowCard";
+import { HomeAddPlaceRow } from "./HomeAddPlaceRow";
 import { useLiveReservations } from "@/lib/use-live-reservations";
 import { useActiveLocation } from "@/lib/active-location";
 import { cn, errMsg } from "@/lib/utils";
@@ -867,7 +869,6 @@ export function CatalogRails() {
       // has no Saved, so no group and no line.
       saved={chips.some((c) => c.key === SAVED_CHIP) ? chips.filter((c) => c.key === SAVED_CHIP).map((c) => pill(c, true)) : undefined}
       specials={chips.filter((c) => c.key === EVERY_CHIP).map((c) => pill(c, true))}
-      addPlaceAt={here}
     >
       {chips.filter((c) => !isSpecial(c.key)).map((c) => pill(c, true))}
     </CategoriesModal>
@@ -929,8 +930,8 @@ export function CatalogRails() {
     <div>
       <ul role="list" aria-label={label} className={ROW_LIST}>
         {list.map((place, i) => (
+          <Fragment key={place.id}>
           <PlaceRowCard
-            key={place.id}
             place={withUserDistance(place, coords)}
             ad={ranked ? ranked.adIds.includes(place.id) : false}
             rank={ranked ? { pre: ranked.preShuffle[place.id] ?? null, shown: i + 1 } : null}
@@ -949,6 +950,12 @@ export function CatalogRails() {
             }
             onOpenGoogle={() => openGooglePlace(place)}
           />
+          {/* ADD A PLACE BETWEEN BATCHES (Pato, 2026-11-30, MESITA-5257):
+              after every page of ranked places, never after the last row. */}
+          {ranked && (i + 1) % (ranked.pageSize ?? PLACES_PAGE) === 0 && i + 1 < list.length ? (
+            <HomeAddPlaceRow at={here} />
+          ) : null}
+          </Fragment>
         ))}
         {paged && hasMore ? (
           <li ref={sentinel} aria-hidden className="h-px" data-places-more />

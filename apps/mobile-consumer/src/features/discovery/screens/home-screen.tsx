@@ -9,16 +9,18 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useRequireAccount, useSession } from "@/features/auth";
+import { openWebAdd, useAddOnWeb } from "@/features/place";
 import { colors, radius, text } from "@/theme";
 
 import { FamilyStrip } from "../components/family-strip";
 import { GenerateSheet, type GenerateTarget } from "../components/generate-sheet";
 import { HomeHeader } from "../components/home-header";
 import { LensBar } from "../components/lens-bar";
+import { AddPlaceRow } from "../components/add-place-row";
 import { PlaceCard } from "../components/place-card";
 import { homeChips, questionKey, questionOf, type Chip, type ChipKey, type Lens } from "../families";
 import { useActiveLocation } from "../location-context";
-import { shareUrl, type CatalogPlace } from "../model";
+import { PAGE, shareUrl, type CatalogPlace, type Point } from "../model";
 import type { CatalogRank } from "../api";
 import { useCachedRank, useCatalog, useRecordShare, useSaved, useShareCode, useToggleSaved } from "../queries";
 
@@ -30,6 +32,8 @@ type Nav = {
   onChooseLocation: () => void;
   onMenu: () => void;
   onWelcome: () => void;
+  /** Add a place, leaning to the active location (the web's /search/add?lat&lng). */
+  onAdd: (at: Point | null) => void;
   /** The Categories window is up (Menu wears its open state). */
   menuOpen?: boolean;
   /** The Social segment's body: the feed, in Home's own scroller (MESITA-4758). */
@@ -58,6 +62,7 @@ const keepStripX = (x: number) => {
 export function HomeScreen(nav: Nav) {
   const { location, lens, selectLens, rankLens, chip, selectChip, pool } = useActiveLocation();
   const member = useSession().guestId !== null;
+  const addOnWeb = useAddOnWeb();
   const shown: ChipKey = chip === "saved" && !member ? "all" : chip;
   const onSocial = lens === "social";
   // The lens times the family (MESITA-5176); Social and Saved ask nothing.
@@ -145,6 +150,12 @@ export function HomeScreen(nav: Nav) {
         onEnd={() => {
           if (!onSaved && catalog.hasNextPage && !catalog.isFetching) void catalog.fetchNextPage();
         }}
+        addOnWeb={addOnWeb}
+        onAddPlace={() => {
+          const at = location ? { lat: location.lat, lng: location.lng } : null;
+          if (addOnWeb) openWebAdd(at);
+          else nav.onAdd(at);
+        }}
       />
     </>
   );
@@ -179,6 +190,10 @@ type ViewProps = Nav & {
   /** Bumps on each reload so the list remounts at the top. */
   generation: number;
   onEnd: () => void;
+  /** Adding is paid: it opens mesita.ai (MESITA-5180). */
+  addOnWeb: boolean;
+  /** The black row between batches (MESITA-5257). */
+  onAddPlace: () => void;
 };
 
 export function HomeView(props: ViewProps) {
@@ -290,6 +305,7 @@ function Body({ listRef, ...props }: ViewProps & { strip: ReactNode; listRef: Re
       }
       ListFooterComponent={props.more ? Sentinel : null}
       renderItem={({ item, index }) => (
+        <>
         <PlaceCard
           place={item}
           saved={props.isSaved(item.id)}
@@ -304,6 +320,14 @@ function Body({ listRef, ...props }: ViewProps & { strip: ReactNode; listRef: Re
           onShare={() => props.onShare(item)}
           onGenerate={item.googleOnly ? () => props.onGenerate(item) : undefined}
         />
+        {/* ADD A PLACE BETWEEN BATCHES (MESITA-5257, the web's
+            CatalogRails): after every page of ranked places, never last. */}
+        {rank && (index + 1) % PAGE === 0 && index + 1 < state.places.length ? (
+          <View style={styles.addRow}>
+            <AddPlaceRow web={props.addOnWeb} onPress={props.onAddPlace} />
+          </View>
+        ) : null}
+        </>
       )}
     />
   );
@@ -382,6 +406,7 @@ const styles = StyleSheet.create({
   // edges, the same 8 under it as before.
   stripHeader: { marginHorizontal: -8, marginTop: -8, marginBottom: 8 },
   gap: { height: 8 },
+  addRow: { marginTop: 8 },
   refreshFailed: { ...text.body, color: colors.muted, textAlign: "center", paddingBottom: 8 },
   sentinel: { height: 9 },
   // The top bar's silhouette: one 36-high band, 8 in, 8 above.

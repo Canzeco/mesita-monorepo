@@ -12,7 +12,6 @@ export default function Route() {
     <CategoriesScreen
       home={from !== "search"}
       onClose={() => router.back()}
-      onAdd={(at) => router.push(at ? { pathname: "/place/add", params: { lat: String(at.lat), lng: String(at.lng) } } : "/place/add")}
     />
   );
 }
