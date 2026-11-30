@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(24);
+select plan(28);
 
 insert into public.place_profiles
   (id, google_name, family_keys, enrichment_sources, lat, lng, google_stars_overall, google_review_count, business_state) values
@@ -57,19 +57,20 @@ $$;
 
 -- MESITA-5030 appends two defaulted Offers exponents. Named calls that omit
 -- them still resolve. MESITA-5036 drops p_repeat and p_ad_floor: 23.
+-- MESITA-5242 appends two defaulted Timing factors: 25.
 select has_function('public', 'catalog_rank_lanes',
   array['double precision', 'double precision', 'double precision', 'double precision', 'double precision',
         'double precision', 'double precision', 'double precision', 'double precision', 'double precision',
         'double precision', 'double precision', 'double precision', 'double precision',
         'text[]', 'text[]', 'boolean',
         'double precision', 'double precision', 'double precision', 'double precision',
-        'double precision', 'double precision'],
+        'double precision', 'double precision', 'double precision', 'double precision'],
   'catalog_rank_lanes exists with its one signature');
 
 select ok(
-  has_function_privilege('service_role', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
-  and not has_function_privilege('anon', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
-  and not has_function_privilege('authenticated', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute'),
+  has_function_privilege('service_role', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
+  and not has_function_privilege('anon', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
+  and not has_function_privilege('authenticated', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute'),
   'service role only');
 
 -- ━━━ Both lanes from a point ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -87,6 +88,46 @@ select is(
     p_organic_offers_exp => 1, p_ad_offers_exp => 1) -> 'ids'),
   'ABCDEF',
   'Offers exponent 1 and no offer points scores every place 0, so distance orders them');
+
+-- ━━━ Timing (MESITA-5242) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+-- F is open every hour (an overnight range from midnight, each day); the
+-- others have no hours, so Timing leaves them at 1.
+update public.place_profiles
+   set hours = (select jsonb_object_agg(d, '[{"open": "00:00", "close": "00:00"}]'::jsonb)
+                  from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d),
+       timezone = 'America/Monterrey'
+ where id = '00000000-0000-4000-8000-000000445406';
+
+select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'ids'), 'ADEFBC',
+  'Timing defaults to 1 (off): open F keeps its place');
+
+select is(
+  pg_temp.letters(public.catalog_rank_lanes(
+    p_lat => 25.67, p_lng => -100.30,
+    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
+    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
+    p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
+    p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
+    p_organic_timing => 1000000) -> 'ids'),
+  'FADEBC',
+  'a large organic Timing factor lifts the one open place, far F, to the top');
+
+select is(
+  jsonb_build_array(
+    public.discovery_open_now('{"sunday": [{"open": "13:00", "close": "22:00"}]}', 'America/Mexico_City', -99.1, '2026-11-30T03:00:00Z'),
+    public.discovery_open_now('{"sunday": [{"open": "08:00", "close": "17:00"}]}', 'America/Mexico_City', -99.1, '2026-11-30T03:00:00Z'),
+    public.discovery_open_now('{"saturday": [{"open": "20:00", "close": "02:00"}]}', 'America/Mexico_City', -99.1, '2026-11-29T07:30:00Z'),
+    public.discovery_open_now('{"sunday": [{"open": "13:00", "close": "22:00"}]}', null, -86.8, '2026-11-30T03:00:00Z'),
+    public.discovery_open_now('{}', 'America/Mexico_City', -99.1, '2026-11-30T03:00:00Z'),
+    public.discovery_open_now('{"sunday": [{"open": "13:00", "close": "22:00"}]}', 'Not/AZone', -99.1, '2026-11-30T03:00:00Z')),
+  '[true, false, true, false, null, true]'::jsonb,
+  'discovery_open_now twins isOpenAt: open, closed, yesterday''s overnight, the Cancún zone by longitude, no hours, a bad zone reads Mexico City');
+
+select ok(
+  not has_function_privilege('anon', 'public.discovery_open_now(jsonb, text, double precision, timestamptz)', 'execute')
+  and not has_function_privilege('authenticated', 'public.discovery_open_now(jsonb, text, double precision, timestamptz)', 'execute'),
+  'no client role can call discovery_open_now');
 
 select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'inorganic'), 'AEDFBC',
   'Inorganic ranks every place (MESITA-5150): no-plan A next door beats Max E 2 km out at exponent 1');

@@ -84,6 +84,9 @@ export type AreaCandidate = {
   premierTier?: number;
   /** Raw Foursquare popularity, 0–1. Null is a missing score, a 1× boost. */
   foursquarePopularity?: number | null;
+  /** Open now in the place's own zone (MESITA-2542 hours, MESITA-5242
+   *  Timing); null or absent = no hours, Timing 1. */
+  openNow?: boolean | null;
 };
 
 /**
@@ -217,7 +220,7 @@ export function areaScore(c: AreaCandidate, ctx: AreaContext): AreaScore {
     term: ctx.growth?.get(c.id),
     cap: ctx.growthWeightCap ?? GROWTH_CAP_DEFAULT,
   });
-  const final = factor(score.proximity ?? 1) * factor(score.popularity) * score.premierBoost;
+  const final = factor(score.proximity ?? 1) * factor(score.popularity) * score.premierBoost * score.timing;
   const open = family === 1 && radius !== 0;
   return {
     familyKeys: knownFamilies(c.familyKeys),

@@ -8,6 +8,7 @@ import {
   SCREEN_RADIUS_KM_MIN,
   screenRadiusKm,
   mesitaPoolQuery,
+  openNowOf,
   rankMesitaPlaces,
   selectAreaPool,
 } from "./area-pipeline.ts";
@@ -613,3 +614,16 @@ Deno.test("under a family chip the Map is the same feed, Map Organic + Map Inorg
   assertEquals(out.places.every((p) => p.area.halfKm === null), true);
 });
 
+
+Deno.test("openNowOf: the place's hours on its own clock, overnight included; no hours is null (MESITA-5242)", () => {
+  // 2026-11-30 03:00Z is Sunday 21:00 in Mexico City (UTC−6).
+  const at = new Date("2026-11-30T03:00:00Z");
+  const zone = { timezone: "America/Mexico_City", lng: -99.1 };
+  assertEquals(openNowOf({ ...zone, hours: { sunday: [{ open: "13:00", close: "22:00" }] } }, at), true);
+  assertEquals(openNowOf({ ...zone, hours: { sunday: [{ open: "08:00", close: "17:00" }] } }, at), false);
+  assertEquals(openNowOf({ ...zone, hours: { sunday: [{ open: "20:00", close: "02:00" }] } }, at), true);
+  // Cancún (UTC−5) is 22:00 then: closed at 22:00.
+  assertEquals(openNowOf({ timezone: "America/Cancun", hours: { sunday: [{ open: "13:00", close: "22:00" }] } }, at), false);
+  assertEquals(openNowOf({ ...zone, hours: null }, at), null);
+  assertEquals(openNowOf({ ...zone, hours: {} }, at), null);
+});
