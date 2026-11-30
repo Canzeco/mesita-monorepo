@@ -46,6 +46,8 @@ const SETTINGS_FALLBACK: CrenupSettings = {
   updateFirstAfterViews: 10,
   updateEveryViews: 10,
   reviewsUpdateFirstAfterViews: 50,
+  updateEnabled: true,
+  reviewsUpdateEnabled: true,
   reviewsUpdateEveryViews: 50,
   enrichEveryViews: 300,
 };
@@ -100,6 +102,8 @@ export async function CrenupPage({ view }: { view: CrenupView }) {
               updateFirstAfterViews: settings.data.updateFirstAfterViews ?? 10,
               updateEveryViews: settings.data.updateEveryViews ?? 10,
               reviewsUpdateFirstAfterViews: settings.data.reviewsUpdateFirstAfterViews ?? 50,
+              updateEnabled: settings.data.updateEnabled !== false,
+              reviewsUpdateEnabled: settings.data.reviewsUpdateEnabled !== false,
               reviewsUpdateEveryViews: settings.data.reviewsUpdateEveryViews ?? 50,
               enrichEveryViews: settings.data.enrichEveryViews ?? 300,
             }

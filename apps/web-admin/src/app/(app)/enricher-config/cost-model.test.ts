@@ -101,6 +101,8 @@ const settings: CrenupSettings = {
   reviewsUpdateEveryViews: 50,
   updateFirstAfterViews: 10,
   reviewsUpdateFirstAfterViews: 50,
+  updateEnabled: true,
+  reviewsUpdateEnabled: true,
   enrichEveryViews: 300,
 };
 

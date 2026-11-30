@@ -39,6 +39,8 @@ Deno.test("normalizeEnrichmentConfig: live-shaped blob round-trips", () => {
     updateFirstAfterViews: 20,
     updateEveryViews: 20,
     reviewsUpdateFirstAfterViews: 50,
+    updateEnabled: true,
+    reviewsUpdateEnabled: false,
     reviewsUpdateEveryViews: 50,
     enrichCreateOnOpenConsumer: true,
     enrichCreateOnOpenAdmin: false,

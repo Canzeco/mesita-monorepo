@@ -65,7 +65,9 @@ export type EnrichmentConfig = {
    * place with no owner (enrich-start.ts). 0 = never again.
    */
   enrichEveryViews: number;
-  /** Fast Update's FIRST AFTER N views (MESITA-3934). 0 turns it off. */
+  /** Fast Update on/off (MESITA-5288). Off, neither views nor a create run it. */
+  updateEnabled: boolean;
+  /** Fast Update's FIRST AFTER N views (MESITA-3934). 0 = right after create (MESITA-5285). */
   updateFirstAfterViews: number;
   /**
    * UPDATE EVERY N VIEWS (MESITA-2997): the same view count runs Google
@@ -80,7 +82,9 @@ export type EnrichmentConfig = {
    * is a paid Apify scrape. 0 turns it off.
    */
   reviewsUpdateEveryViews: number;
-  /** Deep Update's FIRST AFTER N views (MESITA-3934). 0 turns it off. */
+  /** Deep Update on/off (MESITA-5288). Off, neither views nor a create run it. */
+  reviewsUpdateEnabled: boolean;
+  /** Deep Update's FIRST AFTER N views (MESITA-3934). 0 = right after create (MESITA-5285). */
   reviewsUpdateFirstAfterViews: number;
   /**
    * CREATE ON OPEN (MESITA-2298): opening a Google-only result's full
@@ -220,6 +224,8 @@ export const DEFAULT_ENRICHMENT_CONFIG: EnrichmentConfig = {
   reviewsUpdateEveryViews: 50, // MESITA-3159: rarer than Google Update (Apify cost)
   enrichCreateOnOpenConsumer: true,
   enrichCreateOnOpenAdmin: true,
+  updateEnabled: true,
+  reviewsUpdateEnabled: true,
   enrichConsumerCreatesPerDay: 1000,
   enrichConsumerMinGoogleReviews: 10,
   enrichConsumerCreatesPerMonth: 10,
@@ -309,6 +315,9 @@ export function normalizeEnrichmentConfig(raw: unknown): EnrichmentConfig {
     ),
     enrichCreateOnOpenConsumer: r.enrichCreateOnOpenConsumer !== false,
     enrichCreateOnOpenAdmin: r.enrichCreateOnOpenAdmin !== false,
+    // A blob saved before MESITA-5288 has no switch: on, as it ran.
+    updateEnabled: r.updateEnabled !== false,
+    reviewsUpdateEnabled: r.reviewsUpdateEnabled !== false,
     enrichConsumerCreatesPerDay: intIn(
       r.enrichConsumerCreatesPerDay,
       1,
