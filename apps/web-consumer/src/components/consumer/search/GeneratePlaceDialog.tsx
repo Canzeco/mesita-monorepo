@@ -45,8 +45,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { CreditCard, MapPin, Sparkles, Star, Users } from "lucide-react";
-import { FacebookLogo, GoogleLogo, InstagramLogo } from "@mesita/place-profile";
+import { Camera, CreditCard, MapPin, Sparkles, Star, Users, type LucideIcon } from "lucide-react";
 
 import {
   GenerateSteps,
@@ -430,19 +429,20 @@ function GenerateBody({
         {/* WHAT US$1 BUYS (Pato, 2026-11-30, MESITA-5258: "this must have a
             better publicity … mention all the enrichment process and google
             and instagram and facebook and be visible to all the users of
-            mesita for 1 dollar"): each network's own mark, the place
-            screen's tiles, then who sees it. */}
+            mesita for 1 dollar"); then "more subtle … an AI generates your
+            profile by searching data from the web … don't directly mention
+            instagram and facebook and google" (MESITA-5265): no network
+            names or logos, three plain marks. */}
         {!failed && !refused ? (
           <ul className="mt-4 flex w-full flex-col gap-3 text-left" data-generate-place-perks>
-            <Perk mark={<GoogleLogo compact />} title="Google" line="Photos, hours, rating and reviews" />
-            <Perk mark={<InstagramLogo compact />} title="Instagram" line="Its account and followers" />
-            <Perk mark={<FacebookLogo compact />} title="Facebook" line="Its page and followers" />
             <Perk
-              mark={
-                <span className="bg-foreground text-paper flex h-6 w-6 shrink-0 items-center justify-center rounded-lg">
-                  <Users className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
-                </span>
-              }
+              mark={<PerkMark Icon={Sparkles} />}
+              title="An AI builds its profile"
+              line="It searches the web for the place's details"
+            />
+            <Perk mark={<PerkMark Icon={Camera} />} title="Photos, hours and more" line="What it serves, its prices, where it is" />
+            <Perk
+              mark={<PerkMark Icon={Users} />}
               title="Seen by everyone on Mesita"
               line="On Home, Search and the map, for every guest"
             />
@@ -652,5 +652,14 @@ function Perk({ mark, title, line }: { mark: ReactNode; title: string; line: str
         <span className="text-muted-foreground block text-xs">{line}</span>
       </span>
     </li>
+  );
+}
+
+/** A perk's plain mark: a white glyph on an ink tile (MESITA-5265). */
+function PerkMark({ Icon }: { Icon: LucideIcon }) {
+  return (
+    <span className="bg-foreground text-paper flex h-6 w-6 shrink-0 items-center justify-center rounded-lg">
+      <Icon className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
+    </span>
   );
 }
