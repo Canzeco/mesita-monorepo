@@ -53,9 +53,13 @@ export type DiscoverySlice =
   // The Score overlay card (MESITA-4757): `general.showScores` alone, never
   // `requireActive`.
   | "scoreOverlay"
-  // The Map display card (MESITA-4454): the pin counts and the reload
-  // timing of `map`, never the Catalog's page size or the floors.
+  // The Map display card (MESITA-4454): the reload timing of `map`, never
+  // the Catalog's page size or the floors. The pin counts moved to
+  // `mapSize` (MESITA-5267).
   | "mapDisplay"
+  // The Lanes card's Size column for the Map (MESITA-5267): `map.placesShown`
+  // and `map.dotsShown`, nothing else.
+  | "mapSize"
   // A narrow map slice (MESITA-1681): the Map floors write only
   // its own fields of `map` (the Families switches, `mapSupers`, went in
   // MESITA-2687).
@@ -64,11 +68,11 @@ export type DiscoverySlice =
   | "nameDeep"
   // The Chat Agent's prompt (MESITA-2303), on the Deep box since MESITA-2327.
   | "chat"
-  // The Lanes card (MESITA-5151, was Ranking): every recipe row's score
-  // keys (`LANE_KEYS`, every key but `batch`), laid over the live rows.
+  // The Lanes card (MESITA-5151, was Ranking): every recipe row's keys
+  // (`LANE_KEYS`, `batch` included since MESITA-5262), laid over the live rows.
   | "lanes"
-  // The Feeds card (MESITA-5151, was Mixing): every recipe row's `batch`
-  // plus `params.mix`. `map.catalogPageSize` stays unwritten (MESITA-4517).
+  // The Feeds card (MESITA-5151, was Mixing): `params.mix` only (the batches
+  // moved to Lanes, MESITA-5262). `map.catalogPageSize` stays unwritten (MESITA-4517).
   | "feeds"
   | "deep"
   // The Social discovery card (MESITA-4572): `social`, sent whole.
@@ -83,8 +87,11 @@ export type DiscoverySlice =
   // Premier's monthly prices (MESITA-3043): only the Premier Prices box.
   | "premier";
 
-/** The `map` keys the Map display card owns (MESITA-4454). */
-const MAP_DISPLAY_KEYS = ["placesShown", "dotsShown", "reloadIdleSec", "reloadMinViewportPct"] as const;
+/** The `map` keys the Map display card owns (MESITA-4454): reload timing
+ *  since MESITA-5267. */
+const MAP_DISPLAY_KEYS = ["reloadIdleSec", "reloadMinViewportPct"] as const;
+/** The `map` keys the Lanes card's Size column owns (MESITA-5267). */
+const MAP_SIZE_KEYS = ["placesShown", "dotsShown"] as const;
 
 /** Shown when the row moved since the page read it (409 config_conflict). */
 const CONFLICT = "Config changed, reload";
@@ -160,6 +167,7 @@ export async function updateDiscoveryConfig(
     map: {
       ...live.config.map,
       ...(keys.has("mapDisplay") ? pick(config.map, MAP_DISPLAY_KEYS) : null),
+      ...(keys.has("mapSize") ? pick(config.map, MAP_SIZE_KEYS) : null),
       ...(keys.has("mapFloors")
         ? { minRating: config.map.minRating, minReviews: config.map.minReviews }
         : null),

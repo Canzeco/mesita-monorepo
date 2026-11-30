@@ -21,7 +21,7 @@
 // Labels follow Pato's names: Half distance, Distance exponent, Stars
 // exponent, Google exponent, Premier exponent, Temperature; never "root".
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, Fragment, useContext, useEffect, useState } from "react";
 import { Gauge, LayoutGrid, ListOrdered, MapPin, Search, Shuffle, Users } from "lucide-react";
 import {
   Chip,
@@ -48,12 +48,13 @@ import {
   isPremierRow,
   LANE_KEYS,
   RECIPE_ROWS,
-  type Recipes,
   offersOpen,
   MAP_DOTS_SHOWN_MAX,
   SOCIAL_LATEST_EVENTS_MAX,
   SOCIAL_LATEST_EVENTS_MIN,
   MAP_DOTS_SHOWN_MIN,
+  HOME_ORDER_CAP,
+  PAY_PLACES_CAP,
   MAP_PLACES_SHOWN_MAX,
   MAP_PLACES_SHOWN_MIN,
   MAP_RELOAD_IDLE_SEC_MAX,
@@ -82,7 +83,8 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  *  actions.test.ts proves exactly these sets cannot reach each other. */
 export const BOX_SLICES = {
   searchbars: ["nameDeep", "nameLocations", "nameIdle", "nameFloor", "nameAdmin"],
-  lanes: ["lanes"],
+  // Lanes saves its Size column's Map pins and marks too (MESITA-5267).
+  lanes: ["lanes", "mapSize"],
   feeds: ["feeds"],
   mapDisplay: ["mapDisplay"],
   social: ["social"],
@@ -416,9 +418,26 @@ const Fixed = ({ children }: { children: React.ReactNode }) => (
   <span className="text-muted-foreground">{children}</span>
 );
 
-/** Lanes is unsaved only when a score key differs (MESITA-5151). */
-const lanesDirty = (a: Recipes, b: Recipes) =>
-  RECIPE_ROWS.some((row) => LANE_KEYS.some((k) => a[row][k] !== b[row][k]));
+/** Lanes is unsaved when a recipe key or the Map's size differs
+ *  (MESITA-5151, MESITA-5267). */
+const lanesDirty = (a: DiscoveryConfig, b: DiscoveryConfig) =>
+  RECIPE_ROWS.some((row) => LANE_KEYS.some((k) => a.params.recipes[row][k] !== b.params.recipes[row][k])) ||
+  MAP_SIZE.some((k) => a.map[k] !== b.map[k]);
+
+/** The `map` keys the Size column edits (MESITA-5267). */
+const MAP_SIZE = ["placesShown", "dotsShown"] as const;
+
+/** The Map feed's pins and marks in words, for the Size cell (moved from
+ *  the Map box, MESITA-5267). */
+function mapSizeHint(cfg: DiscoveryConfig, saved: DiscoveryConfig): string {
+  const pins = cfg.map.placesShown;
+  const marks = cfg.map.dotsShown;
+  const w = feedWeave(saved, "map");
+  const per = w === null ? null : pins / w.total;
+  const weaves = per === null ? "" : ` = ${Number.isInteger(per) ? per : per.toFixed(1)} ${per === 1 ? "weave" : "weaves"}`;
+  const dots = marks <= pins ? "no dots" : `then ${marks - pins} dots`;
+  return `Shared by both Map lanes: ${pins} pins${weaves}, ${dots}.`;
+}
 
 export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed);
@@ -431,7 +450,57 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
       params: { ...c.params, recipes: { ...c.params.recipes, [row]: { ...c.params.recipes[row], ...p } } },
     }));
   };
-  const dirty = lanesDirty(cfg.params.recipes, saved.params.recipes);
+  const dirty = lanesDirty(cfg, saved);
+  const patchMap = (p: Partial<DiscoveryConfig["map"]>) => {
+    setOk(false);
+    setCfg((c) => ({ ...c, map: { ...c.map, ...p } }));
+  };
+  // THE SIZE COLUMN (Pato, 2026-11-30, MESITA-5267: "map should also ask for
+  // size"): how many places a lane can give. Only the Map has a knob (its
+  // pins and marks, one cell over both Map rows: the feed shares them); Home
+  // and the Paypage show their code caps.
+  const sizeCell = (row: RecipeRow) => {
+    if (row === "mapPremier") return null;
+    if (row === "map") {
+      return (
+        <Td numeric rowSpan={2} className="align-middle">
+          <div className="flex flex-col items-end gap-1.5">
+            <label className="flex items-center gap-2">
+              <span className="text-muted-foreground type-meta">Pins</span>
+              <NumberCell
+                ariaLabel={`Map, most pins shown (${MAP_PLACES_SHOWN_MIN}–${MAP_PLACES_SHOWN_MAX})`}
+                value={cfg.map.placesShown}
+                min={MAP_PLACES_SHOWN_MIN}
+                max={MAP_PLACES_SHOWN_MAX}
+                disabled={off}
+                onChange={(placesShown) => patchMap({ placesShown })}
+              />
+            </label>
+            <label className="flex items-center gap-2">
+              <span className="text-muted-foreground type-meta">Marks</span>
+              <NumberCell
+                ariaLabel={`Map, most marks shown, pins + dots (${MAP_DOTS_SHOWN_MIN}–${MAP_DOTS_SHOWN_MAX})`}
+                value={cfg.map.dotsShown}
+                min={MAP_DOTS_SHOWN_MIN}
+                max={MAP_DOTS_SHOWN_MAX}
+                disabled={off}
+                onChange={(dotsShown) => patchMap({ dotsShown })}
+              />
+            </label>
+            <span className="text-muted-foreground type-meta max-w-40 text-right whitespace-normal">
+              {mapSizeHint(cfg, saved)}
+            </span>
+          </div>
+        </Td>
+      );
+    }
+    const cap = row === "pay" ? PAY_PLACES_CAP : HOME_ORDER_CAP;
+    return (
+      <Td numeric>
+        <Fixed>All, up to {cap.toLocaleString("en-US")}</Fixed>
+      </Td>
+    );
+  };
   const cell = (row: RecipeRow, rowName: string, key: LaneKey, label: string) => {
     const recipe = cfg.params.recipes[row];
     if (isOrganicRow(row) && key === "premierExp") return <Fixed>0</Fixed>;
@@ -468,12 +537,20 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
             <Tr>
               <Th sticky>Lane</Th>
               {LANE_COLUMNS.map(({ key, label }) => (
-                <Th key={key} numeric className="align-bottom whitespace-normal">
-                  <span className="block">{label}</span>
-                  <span className="text-muted-foreground type-meta block font-normal tabular-nums">
-                    {RECIPE_BOUNDS[key].min}–{RECIPE_BOUNDS[key].max}
-                  </span>
-                </Th>
+                <Fragment key={key}>
+                  <Th numeric className="align-bottom whitespace-normal">
+                    <span className="block">{label}</span>
+                    <span className="text-muted-foreground type-meta block font-normal tabular-nums">
+                      {RECIPE_BOUNDS[key].min}–{RECIPE_BOUNDS[key].max}
+                    </span>
+                  </Th>
+                  {key === "batch" ? (
+                    <Th numeric className="align-bottom whitespace-normal">
+                      <span className="block">Size</span>
+                      <span className="text-muted-foreground type-meta block font-normal">places in all</span>
+                    </Th>
+                  ) : null}
+                </Fragment>
               ))}
               <Th className="align-bottom">Effect</Th>
             </Tr>
@@ -488,9 +565,10 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
                   </span>
                 </Td>
                 {LANE_COLUMNS.map(({ key, label }) => (
-                  <Td key={key} numeric>
-                    {cell(row, name, key, label)}
-                  </Td>
+                  <Fragment key={key}>
+                    <Td numeric>{cell(row, name, key, label)}</Td>
+                    {key === "batch" ? sizeCell(row) : null}
+                  </Fragment>
                 ))}
                 <Td className="text-muted-foreground type-meta min-w-48 whitespace-normal">
                   {recipeEffect(row, cfg.params.recipes[row])}
@@ -827,7 +905,8 @@ export function ScoreOverlayBox(seed: ConfigSeed<DiscoveryConfig>) {
 }
 
 // 4 ─ Map display ──────────────────────────────────────────────────────────
-const MAP_DISPLAY = ["placesShown", "dotsShown", "reloadIdleSec", "reloadMinViewportPct"] as const;
+// Reload timing only: the pins and marks moved to Lanes' Size (MESITA-5267).
+const MAP_DISPLAY = ["reloadIdleSec", "reloadMinViewportPct"] as const;
 
 export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed);
@@ -838,61 +917,16 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
     setCfg((c) => ({ ...c, map: { ...c.map, ...p } }));
   };
   const dirty = MAP_DISPLAY.some((k) => cfg.map[k] !== saved.map[k]);
-  // The Map feed's weave, from the config as last loaded or saved here
-  // (MESITA-5151, Pato: "that all depends on the sum of the two batches").
-  const pins = cfg.map.placesShown;
-  const marks = cfg.map.dotsShown;
-  const popular = feedWeave(saved, "map");
-  const weaveText = (w: NonNullable<typeof popular>) =>
-    w.inorganic > 0
-      ? `one weave is ${w.total} places (${w.organic} organic + ${w.inorganic} inorganic)`
-      : `one weave is ${w.total} places (organic only)`;
-  const weaves = (n: number, w: NonNullable<typeof popular>) => {
-    const x = n / w.total;
-    return Number.isInteger(x) ? String(x) : x.toFixed(1);
-  };
-  const pinsHint =
-    popular === null
-      ? "Full pins, each with a card."
-      : `Cut from the Map feed: ${weaveText(popular)}, so ${pins} pins = ${weaves(pins, popular)} ${
-          weaves(pins, popular) === "1" ? "weave" : "weaves"
-        }.`;
-  const marksHint =
-    marks <= pins
-      ? "No dots: marks do not exceed pins."
-      : `Counts the pins too: ${pins} pins + ${marks - pins} dots; past the pins the same Map feed continues as small dots with no card.`;
   return (
     <SectionCard
       id="s-map"
       icon={<MapPin />}
       title="Map"
-      subtitle="How many places the Search map marks, and when it reloads."
+      subtitle="When the Search map reloads. How many places it marks is the Map lanes' Size, in Lanes."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
       <div className="mt-4 flex flex-col gap-6">
-        <Group title="Pins">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <NumberField
-              label="Most pins shown"
-              value={cfg.map.placesShown}
-              min={MAP_PLACES_SHOWN_MIN}
-              max={MAP_PLACES_SHOWN_MAX}
-              disabled={off}
-              hint={pinsHint}
-              onChange={(placesShown) => map({ placesShown })}
-            />
-            <NumberField
-              label="Most marks shown (pins + dots)"
-              value={cfg.map.dotsShown}
-              min={MAP_DOTS_SHOWN_MIN}
-              max={MAP_DOTS_SHOWN_MAX}
-              disabled={off}
-              hint={marksHint}
-              onChange={(dotsShown) => map({ dotsShown })}
-            />
-          </div>
-        </Group>
         <Group title="Reload">
           <div className="grid gap-3 sm:grid-cols-2">
             <NumberField
@@ -923,9 +957,9 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
         <div className="flex flex-col gap-3">
           <Meta>
             The Map searches the visible circle (from the cross to the nearest edge of the map); with no
-            screen yet it uses 15 km. The best Most pins shown are full pins with a card in the carousel,
-            inorganic pins included; the places after them, up to Most marks shown in all, are small dots with no card
-            that say &ldquo;zoom in here&rdquo;. At or under Most pins shown there are no dots.
+            screen yet it uses 15 km. The best Pins (Lanes › Size) are full pins with a card in the carousel,
+            inorganic pins included; the places after them, up to Marks in all, are small dots with no card
+            that say &ldquo;zoom in here&rdquo;. At or under Pins there are no dots.
           </Meta>
           <Meta>
             The Search map reloads when the guest stops moving it, at most once every this many seconds

@@ -59,9 +59,14 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
     // Inorganic × 3 (no distance on the Map), Paypage Inorganic × 6
     // (+ Offers). Batches are in Feeds. Seven lanes since MESITA-5202.
     // Every lane adds its Timing exponent (MESITA-5242, MESITA-5250): + 7,
-    // and its Batch size (MESITA-5262): + 7.
-    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 2 + 3 + 6 + 7 + 7);
-    expect(html.indexOf(">Batch size<")).toBeLessThan(html.indexOf(">Half distance (km)<"));
+    // and its Batch size (MESITA-5262): + 7. The Map's Size cell: pins and
+    // marks, + 2 (MESITA-5267); Home and the Paypage show fixed caps.
+    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 2 + 3 + 6 + 7 + 7 + 2);
+    expect(html.indexOf(">Batch size<")).toBeLessThan(html.indexOf(">Size<"));
+    expect(html.indexOf(">Size<")).toBeLessThan(html.indexOf(">Half distance (km)<"));
+    expect(html).toContain("All, up to 1,000");
+    expect(html).toContain("All, up to 500");
+    expect(html).toContain("Shared by both Map lanes");
     for (const name of [
       ">Nearby Organic<", ">Nearby Inorganic<", ">Popular Organic<", ">Popular Inorganic<",
       ">Map Organic<", ">Map Inorganic<", ">Paypage Inorganic<", "Prepay and Pay Bill", "½ at 0.5 km",
