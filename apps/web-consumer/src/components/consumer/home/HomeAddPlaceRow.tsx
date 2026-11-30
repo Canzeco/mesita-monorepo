@@ -13,26 +13,38 @@ import { cn } from "@/lib/utils";
  * ranked places. It left the Categories window (MESITA-5240). The whole row
  * is the button; it opens Add, biased to Home's point.
  */
-export function HomeAddPlaceRow({ at }: { at: { lat: number; lng: number } | null }) {
+export function HomeAddPlaceRow({
+  at,
+}: {
+  at: { lat: number; lng: number } | null;
+}) {
   const go = useOpenPlaceHref();
   const add = () => {
-    const q = at ? `?${new URLSearchParams({ lat: String(at.lat), lng: String(at.lng) })}` : "";
+    const q = at
+      ? `?${new URLSearchParams({ lat: String(at.lat), lng: String(at.lng) })}`
+      : "";
     go(`${routeHref("searchAdd")}${q}`);
   };
-  // AS TALL AS A PLACE CARD (Pato, 2026-11-30, MESITA-5269: "not on mesita
-  // yet must be taller, same size as others"): the row's box (a square photo
-  // at half width, so 2:1) and its 16px corners, the words stacked over the pill.
+  // HALF A PLACE CARD (Pato, 2026-11-30, MESITA-5286: "too tall and actually
+  // annoying. make it half its height"): 4:1, half MESITA-5269's 2:1 box; the
+  // words on the left, the pill on the right.
   return (
     <li className="list-none" data-home-add-place>
       <button
         type="button"
         onClick={add}
         aria-label="Add a place to Mesita"
-        className="group bg-foreground text-paper focus-visible:ring-primary flex aspect-[2/1] w-full flex-col items-center justify-center gap-3 rounded-2xl px-6 text-center transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+        className="group bg-foreground text-paper focus-visible:ring-primary flex aspect-[4/1] w-full items-center justify-between gap-3 rounded-2xl pr-3 pl-5 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
       >
-        <span className="text-lg leading-tight font-semibold">Not on Mesita yet?</span>
-        <span className="text-paper/70 text-sm">Add it, and an AI builds its profile</span>
-        <span className="bg-paper text-foreground flex h-10 shrink-0 items-center gap-1.5 rounded-full px-5 text-sm font-semibold transition group-active:scale-[0.96]">
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate text-base leading-tight font-semibold">
+            Not on Mesita yet?
+          </span>
+          <span className="text-paper/70 line-clamp-2 text-sm leading-snug">
+            Add it, and an AI builds its profile
+          </span>
+        </span>
+        <span className="bg-paper text-foreground flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition group-active:scale-[0.96]">
           <Zap aria-hidden className="h-4 w-4 fill-current" strokeWidth={2} />
           Add a place
         </span>
@@ -44,7 +56,13 @@ export function HomeAddPlaceRow({ at }: { at: { lat: number; lng: number } | nul
 /** The black bar itself, shared by Home's list and Search's results
  *  (MESITA-5258: "the result of the bottom must always be a black box add
  *  to mesita"). The whole bar is the button. */
-export function AddPlaceBar({ onAdd, className }: { onAdd: () => void; className?: string }) {
+export function AddPlaceBar({
+  onAdd,
+  className,
+}: {
+  onAdd: () => void;
+  className?: string;
+}) {
   return (
     <button
       type="button"
