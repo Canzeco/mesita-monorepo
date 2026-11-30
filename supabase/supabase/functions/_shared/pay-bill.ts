@@ -458,6 +458,50 @@ async function tellGuest(admin: SupabaseClient, b: BillRow, by: Exclude<EndBy, "
   if (error && error.code !== "23505") console.error(`[pay-bill] ticket_ended ${b.id}: ${error.message}`);
 }
 
+/** Which side has gone silent past its limit on its turn, or null (MESITA-5273):
+ *  the twin of pay_bill_seen read from both sides at once, for the cron when no
+ *  phone is left to poll. The waiter is checked first (its 60 s run out first).
+ *  A ticket whose clock ran out is the timer's, not a silence. Pure. */
+export function silentSide(
+  b: Parameters<typeof otherQuiet>[0],
+  a: AttemptFacts | null,
+  nowMs: number,
+): "guest" | "waiter" | null {
+  if (otherQuiet(b, a, "guest", nowMs)?.closes_in_s === 0) return "waiter";
+  if (otherQuiet(b, a, "waiter", nowMs)?.closes_in_s === 0) return "guest";
+  return null;
+}
+
+/** THE SILENT SWEEP (MESITA-5273): with both phones gone nobody polls, so a
+ *  side silent past its limit was ended only by the 10-minute clock. The cron
+ *  ends it as that side leaving, through endTicket, so the hold comes back
+ *  minutes sooner and the guest is told why. Only tickets unchanged for a
+ *  minute are read. */
+export async function sweepSilentBills(admin: SupabaseClient, livemode: boolean, nowMs = Date.now()): Promise<{ ended: number; failed: number }> {
+  const { data, error } = await admin.from("pay_bills").select(BILL_COLUMNS)
+    .eq("livemode", livemode).in("status", ["open", "sent", "declined", "accepted"])
+    .is("ended_by", null).is("left_by", null)
+    .gt("deadline_at", new Date(nowMs).toISOString())
+    .lte("updated_at", new Date(nowMs - GONE_SECONDS * 1000).toISOString())
+    .order("updated_at", { ascending: true }).limit(200);
+  if (error) throw new Error(`pay_bills_silent_sweep: ${error.message}`);
+  let ended = 0, failed = 0;
+  for (const b of (data ?? []) as BillRow[]) {
+    try {
+      const a = b.status === "accepted" ? await readBillAttempt(admin, b) : null;
+      const side = silentSide(b, a, nowMs);
+      if (!side) continue;
+      const r = await endTicket(admin, null, b, `left:${side}`);
+      if (r.ok && r.outcome === "ended") ended++;
+      else if (!r.ok && r.code === "try_again") failed++;
+    } catch (err) {
+      failed++;
+      console.error(`[pay-bill] silent sweep ${b.id}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  return { ended, failed };
+}
+
 /** The settle cron's sweep (MESITA-5236): live tickets of this universe past
  *  their clock end through endTicket, so the hold comes back and the guest is
  *  told even with both phones gone. Runs before sweepGuestAttempts. */

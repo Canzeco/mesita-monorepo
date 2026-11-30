@@ -28,7 +28,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { cancelReleasedHolds, settlePayment } from "./settle-payment.ts";
 import { sweepGuestAttempts } from "./guest-attempt.ts";
-import { sweepBills } from "./pay-bill.ts";
+import { sweepBills, sweepSilentBills } from "./pay-bill.ts";
 import { availableAtFor, type OpenPurchase, settlePurchase } from "./wallet.ts";
 import { type StripeCall, StripeError } from "./stripe.ts";
 import { errorMessage } from "./errors.ts";
@@ -253,6 +253,14 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
     if (swept.ended + swept.failed > 0) console.log("[settle-cron] bills_ended", JSON.stringify(swept));
   } catch (err) {
     console.error("[settle-cron] bills_sweep", errorMessage(err));
+  }
+  // MESITA-5273: and a ticket whose side went silent on its turn, when no phone
+  // is left to poll it, ends here too, minutes before its clock would.
+  try {
+    const silent = await sweepSilentBills(deps.admin, deps.livemode, deps.now());
+    if (silent.ended + silent.failed > 0) console.log("[settle-cron] bills_silent", JSON.stringify(silent));
+  } catch (err) {
+    console.error("[settle-cron] bills_silent", errorMessage(err));
   }
 
   // MESITA-4524: every guest pay ticket ends. Past its window it is let go
