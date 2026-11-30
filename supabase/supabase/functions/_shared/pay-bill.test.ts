@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { billState, type BillRow, endedOf, goneSeconds, guestBillView, isLive, otherQuiet, readCents, readOpenBy, readSignInBy, staffBillView } from "./pay-bill.ts";
+import { billState, type BillRow, endedOf, goneSeconds, guestBillView, isLive, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView } from "./pay-bill.ts";
 
 const NOW = Date.parse("2026-11-24T12:00:00Z");
 const later = "2026-11-24T12:10:00Z";
@@ -125,4 +125,19 @@ Deno.test("the other phone is quiet only on its turn, counted from Send", () => 
   assertEquals(otherQuiet({ ...sent, guest_seen_at: at(15) }, null, "waiter", NOW), null);
   // The 10:00 runs out before the silence would: say nothing, the clock is on screen.
   assertEquals(otherQuiet({ ...sent, deadline_at: new Date(NOW + 30_000).toISOString() }, null, "waiter", NOW), null);
+});
+
+// MESITA-5273: the cron's read of a ticket nobody polls.
+Deno.test("the silent sweep ends the side whose turn it is, past its limit", () => {
+  const at = (s: number) => new Date(NOW - s * 1000).toISOString();
+  const sent = { ...bill, status: "sent" as const, updated_at: at(200), guest_seen_at: at(200), waiter_seen_at: at(200) };
+  // Both gone 200 s after Send: the waiter's 60 s ran out first.
+  assertEquals(silentSide(sent, null, NOW), "waiter");
+  // The waiter tapped Receive: only the guest is watched, 180 s.
+  assertEquals(silentSide({ ...sent, received_version: 1 }, null, NOW), "guest");
+  assertEquals(silentSide({ ...sent, received_version: 1, updated_at: at(100), guest_seen_at: at(100) }, null, NOW), null);
+  // Before Send only the waiter is watched.
+  assertEquals(silentSide({ ...sent, status: "open" as const, waiter_seen_at: at(30), updated_at: at(30) }, null, NOW), null);
+  // Past its clock it is the timer's.
+  assertEquals(silentSide({ ...sent, deadline_at: at(1) }, null, NOW), null);
 });
