@@ -289,7 +289,7 @@ export function normalizeEnrichmentConfig(raw: unknown): EnrichmentConfig {
     enrichDiscoverFacebookN: intIn(r.enrichDiscoverFacebookN, 0, 10, d.enrichDiscoverFacebookN),
     enrichDiscoverOpentableN: intIn(r.enrichDiscoverOpentableN, 0, 10, d.enrichDiscoverOpentableN),
     enrichDiscoverUbereatsN: intIn(r.enrichDiscoverUbereatsN, 0, 10, d.enrichDiscoverUbereatsN),
-    enrichRequestThreshold: intIn(r.enrichRequestThreshold, 1, 100, d.enrichRequestThreshold),
+    enrichRequestThreshold: intIn(r.enrichRequestThreshold, 0, 100, d.enrichRequestThreshold),
     enrichEveryViews: intIn(r.enrichEveryViews, 0, UPDATE_EVERY_VIEWS_MAX, d.enrichEveryViews),
     updateEveryViews: intIn(r.updateEveryViews, 0, UPDATE_EVERY_VIEWS_MAX, d.updateEveryViews),
     reviewsUpdateEveryViews: intIn(r.reviewsUpdateEveryViews, 0, UPDATE_EVERY_VIEWS_MAX, d.reviewsUpdateEveryViews),

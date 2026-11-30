@@ -93,7 +93,7 @@ Deno.test("normalizeEnrichmentConfig: out-of-range ints clamp to the old CHECKs"
     enrichAnalyzeInstagramImages: 31,
     enrichSaveTotalImages: 20,
     enrichDiscoverWebsiteN: 11,
-    enrichRequestThreshold: 0,
+    enrichRequestThreshold: -1,
   });
   assertEquals(out.enrichGatherGoogleImages, 10);
   assertEquals(out.enrichGatherInstagramDepth, 1);
@@ -103,7 +103,8 @@ Deno.test("normalizeEnrichmentConfig: out-of-range ints clamp to the old CHECKs"
   assertEquals(out.enrichAnalyzeInstagramImages, 30);
   assertEquals(out.enrichSaveTotalImages, 10);
   assertEquals(out.enrichDiscoverWebsiteN, 10);
-  assertEquals(out.enrichRequestThreshold, 1);
+  // 0 is valid: Deep Enrich right after create (MESITA-5285).
+  assertEquals(out.enrichRequestThreshold, 0);
   assertEquals(normalizeEnrichmentConfig({ enrichRequestThreshold: 999 }).enrichRequestThreshold, 100);
 });
 

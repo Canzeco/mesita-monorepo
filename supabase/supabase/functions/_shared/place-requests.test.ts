@@ -173,16 +173,22 @@ Deno.test("Update every N views: each new view on a multiple of N, never a repea
   assertEquals(shouldTriggerViewUpdate({ ...base, requestCount: 10, inserted: false }), false);
   assertEquals(shouldTriggerViewUpdate({ ...base, requestCount: 10, enrichmentTriggered: true }), false);
   assertEquals(shouldTriggerViewUpdate({ ...base, requestCount: 10, contentState: "generating" }), false);
-  assertEquals(shouldTriggerViewUpdate({ ...base, requestCount: 10, firstAfter: 0 }), false);
+  // First after 0 ran at create (MESITA-5285): views land on M, 2M…
+  assertEquals([1, 10, 11].map((n) => shouldTriggerViewUpdate({ ...base, requestCount: n, firstAfter: 0 })), [
+    false,
+    true,
+    false,
+  ]);
 });
 
 Deno.test("first after N, then every M (MESITA-3934)", () => {
   const due = (count: number, firstAfter: number, every: number) => viewCycleDue({ count, firstAfter, every });
   // Pato's example: first at 5, then every 50.
   assertEquals([4, 5, 6, 54, 55, 105].map((n) => due(n, 5, 50)), [false, true, false, false, true, true]);
-  // Every 0 runs once; first 0 is off.
+  // Every 0 runs once; first 0 is the create (count 0), then every M views.
   assertEquals([5, 55].map((n) => due(n, 5, 0)), [true, false]);
-  assertEquals(due(10, 0, 10), false);
+  assertEquals([0, 5, 10, 20].map((n) => due(n, 0, 10)), [true, false, true, true]);
+  assertEquals([0, 1, 10].map((n) => due(n, 0, 0)), [true, false, false]);
 });
 
 Deno.test("Deep Enrich repeats only on an enriched place, on a new view at N + kM (MESITA-3934)", () => {

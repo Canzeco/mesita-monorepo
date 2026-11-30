@@ -160,12 +160,17 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
  * shouldTriggerRepeatEnrichment for Deep Enrich.
  */
 export function viewsLine(level: UpdationLevelId, first: number, every: number): string {
+  // First after 0 = right after the place is created (MESITA-5285).
+  if (first < 1) {
+    return every < 1
+      ? "Once, right after the place is created"
+      : `Right after the place is created, then at views ${every}, ${every * 2}…`;
+  }
   if (level === "deep-enrich") {
     return every < 1
       ? `Once, from view ${first}`
       : `From view ${first}, then at ${first + every}, ${first + every * 2}…`;
   }
-  if (first < 1) return "Off";
   if (every < 1) return `Once, at view ${first}`;
   return `At views ${first}, ${first + every}, ${first + every * 2}…`;
 }

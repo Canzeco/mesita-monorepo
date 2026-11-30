@@ -65,6 +65,8 @@ import { googlePlacesKeyOrNull } from "./google-places.ts";
 import { humanizeCategorySlug } from "./parse-utils.ts";
 import { mainGoogleCategoryOnMesita } from "./categories.ts";
 import { loadEnrichmentConfig } from "./enrichment-config.ts";
+import { anyAtCreate, runUpdationAtCreate, updationAtCreate } from "./updation-at-create.ts";
+import { runInBackground } from "./background.ts";
 import { decideReservations } from "./infer-place-reservations.ts";
 import { googleMetricsFromDetails, reviewSourcePatch } from "./review-sources.ts";
 /** The Google numbers a create stores: the same patch a Reviews reload
@@ -502,12 +504,19 @@ export async function createMinimalPlace(opts: {
     console.error(`[${callerName}/on-create] door:`, err);
   }
 
-  // No Enricher seed here — votes or a later admin Enrich call start it.
+  // No Enricher seed here unless Deep Enrich's first-after is 0 (below);
+  // otherwise views or a later admin Enrich call start it.
   // One Foursquare branch match, after the place exists, without holding
   // the create response. A missing secret skips it. Deep Update retries a
   // place that is still unmatched.
   if (foursquareServiceKey()) {
     deferFoursquare(syncFoursquare(admin, saved.place_id));
+  }
+  // Updation's "First after 0 views" levels run now, past the response
+  // (MESITA-5285).
+  const atCreate = updationAtCreate(creation);
+  if (anyAtCreate(atCreate)) {
+    runInBackground(runUpdationAtCreate(admin, saved.place_id, atCreate, callerName));
   }
   return {
     ok: true,

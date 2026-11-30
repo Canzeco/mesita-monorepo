@@ -301,8 +301,8 @@ export async function writeEnricherSection(
   }
 
   if (body.requestThreshold !== undefined) {
-    const n = intInRange(body.requestThreshold, 1, 100);
-    if (n === null) return jsonError("requestThreshold must be an integer 1-100", 400);
+    const n = intInRange(body.requestThreshold, 0, 100);
+    if (n === null) return jsonError("requestThreshold must be an integer 0-100", 400);
     next.enrichRequestThreshold = n;
     blobTouched = true;
   }
