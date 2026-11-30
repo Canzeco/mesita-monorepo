@@ -138,9 +138,10 @@ export function LoyaltyCardSkeleton() {
         <div className="mx-auto aspect-[1.586] w-4/5 rounded-2xl bg-white/10" />
         <div className="mt-5 grid grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <span key={i} className="flex flex-col items-center gap-2">
+            <span key={i} className="flex flex-col items-center gap-1.5">
               <span className="h-13 w-13 rounded-full bg-white/25" />
-              <span className="h-3 w-14 rounded-md bg-white/10" />
+              {/* The label's line: text-xs leading-tight, 15px (MESITA-5244). */}
+              <span className="h-[15px] w-14 rounded-md bg-white/10" />
             </span>
           ))}
         </div>

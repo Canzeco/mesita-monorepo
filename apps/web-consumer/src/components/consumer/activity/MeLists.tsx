@@ -659,7 +659,8 @@ export function TicketsBoard({
       className={cn(
         "flex flex-col",
         boxed
-          ? `${PANEL_CLASS} [&_[data-activity]]:rounded-none [&_[data-activity]]:border-0`
+          ? // The loading rows unboxed too, as the Loyalty Card's skeleton draws them (MESITA-5244).
+            `${PANEL_CLASS} [&_[data-activity]]:rounded-none [&_[data-activity]]:border-0 [&_[aria-busy]]:rounded-none [&_[aria-busy]]:border-0`
           : edge
             ? // Full width, a hairline between tickets, no box (MESITA-4595).
               FLUSH_ROWS
