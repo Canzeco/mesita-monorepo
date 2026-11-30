@@ -200,7 +200,7 @@ describe("Welcome and Small (MESITA-5134)", () => {
     mountMoney({ ...MONEY, sell: ["voucher_welcome", "voucher_200", "voucher_1000"], unavailable: {}, catalog: { ...MONEY.catalog, voucher_welcome: WELCOME } });
     expect(document.querySelector('[data-voucher="voucher_200"]')).toBeNull();
     const welcome = document.querySelector('[data-voucher="voucher_welcome"]')!;
-    expect(welcome.textContent).toContain("First time here · once");
+    expect(welcome.textContent).toContain("Only one");
     expect(welcome.textContent).toContain("Pay $100 · Get $150");
     // The row explains itself (MESITA-5206): what is usable now and when the
     // bonus lands; the box reads the name over the bonus (MESITA-5234).

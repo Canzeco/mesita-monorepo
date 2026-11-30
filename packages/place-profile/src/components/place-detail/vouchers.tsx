@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Wallet, Clock, ArrowRight, ChevronDown, CircleCheck, CreditCard, Crown, Info, Lock, Minus, PartyPopper, Plus, QrCode, Ticket, X, type LucideIcon } from "lucide-react";
+import { Wallet, Clock, ChevronDown, CircleCheck, CreditCard, Crown, Info, Lock, Minus, PartyPopper, Plus, Ticket, X, type LucideIcon } from "lucide-react";
 import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
@@ -111,9 +111,14 @@ const STANDARD: Product[] = [
   // catalog lines only (Small MX$100, Medium MX$1,000, Big MX$10,000 today);
   // no row carries a price or a bonus of its own, so a stale copy can never
   // show an old one. Big is one per purchase.
-  { key: "voucher_200", name: "Small Bonus", limit: "As many as you like.", short: "Small", brief: "As many as you like" },
-  { key: "voucher_1000", name: "Medium Bonus", limit: "As many as you like.", short: "Medium", brief: "As many as you like" },
-  { key: "voucher_5000", name: "Big Bonus", limit: "One Big per purchase.", short: "Big", brief: "One Big per purchase" },
+  // EVERY ROW SAYS ITS RULE, THE SAME WORD (Pato, 2026-11-30, MESITA-5254:
+  // "the subtitle must repeat: Only one. Unlimited. Unlimited. Unlimited ...
+  // express that small medium and big are unlimited"): a guest can buy these
+  // again and again. The basket's caps (BASKET_MAX) are the server's and
+  // stay; "As many as you like" and "One Big per purchase" before.
+  { key: "voucher_200", name: "Small Bonus", limit: "Unlimited.", short: "Small", brief: "Unlimited" },
+  { key: "voucher_1000", name: "Medium Bonus", limit: "Unlimited.", short: "Medium", brief: "Unlimited" },
+  { key: "voucher_5000", name: "Big Bonus", limit: "Unlimited.", short: "Big", brief: "Unlimited" },
 ];
 
 // SPECIAL OFFERS: WELCOME, THEN VIP (Pato, 2026-11-22, MESITA-4645: "RETURN
@@ -127,7 +132,8 @@ const STANDARD: Product[] = [
 // at +50%, once; while it sells, Small is hidden (welcomeHidesSmall). The
 // numbers are the server's catalog line.
 const SPECIAL: Product[] = [
-  { key: "voucher_welcome", name: "Welcome Bonus", limit: "First time here · once", short: "Welcome", brief: "First time here · once" },
+  // "Only one" (MESITA-5254); "First time here · once" before.
+  { key: "voucher_welcome", name: "Welcome Bonus", limit: "Only one.", short: "Welcome", brief: "Only one" },
   { key: "voucher_vip", name: "VIP", limit: "One per visit.", short: "VIP", brief: "VIP only · One per visit" },
 ];
 
@@ -678,15 +684,12 @@ function HowItWorks({ title, lead, tab, menu, children }: { title: string; lead:
 // No boxes inside boxes. The drawings are the app's own things: the QR, the
 // bill, the credit card.
 
-/** The bill the worked example uses, in whole pesos. */
-const EXAMPLE_BILL = 500;
-
 const SCENE_TINT = { prepay: "bg-green-50" } as const;
 
 function Scene({ n, tint, art, title, text }: { n: number; tint: keyof typeof SCENE_TINT; art: ReactNode; title: string; text: string }) {
   return (
     <li className="flex flex-col" data-how-scene={n}>
-      <div className={cn("flex h-36 items-center justify-center gap-3 overflow-hidden rounded-2xl px-3", SCENE_TINT[tint])} aria-hidden>
+      <div className={cn("flex h-32 items-center justify-center gap-3 overflow-hidden rounded-2xl px-3", SCENE_TINT[tint])} aria-hidden>
         {art}
       </div>
       <h4 className="text-foreground mt-3 flex items-center gap-2 text-lg leading-tight font-semibold">
@@ -709,36 +712,6 @@ function Scenes({ children, note }: { children: ReactNode; note: string }) {
   );
 }
 
-/** A phone with the guest's QR. */
-function ArtPhone() {
-  return (
-    <span className="border-foreground bg-card relative flex h-28 w-[4.25rem] shrink-0 flex-col items-center justify-center rounded-2xl border-[3px] shadow-sm">
-      <span className="bg-foreground absolute top-1.5 h-1 w-5 rounded-full" />
-      <QrCode className="text-foreground h-11 w-11" strokeWidth={1.75} />
-    </span>
-  );
-}
-
-/** A printed bill: its lines, the last one bold. */
-function ArtBill({ lines }: { lines: { label: string; value: string; green?: boolean }[] }) {
-  return (
-    <span className="bg-card flex w-40 min-w-0 flex-col gap-1.5 rounded-xl px-3 py-3 text-sm tabular-nums shadow-sm">
-      {lines.map((l, i) => (
-        <span
-          key={l.label}
-          className={cn(
-            "flex items-center justify-between gap-3",
-            i === lines.length - 1 ? "border-border text-foreground border-t pt-1.5 font-bold" : l.green ? "font-semibold text-[#00A85A]" : "text-muted-foreground",
-          )}
-        >
-          <span>{l.label}</span>
-          <span>{l.value}</span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /** The guest's credit at the place: the Wallet's black card. */
 function ArtCredit({ label, amount }: { label: string; amount: string }) {
   return (
@@ -752,10 +725,6 @@ function ArtCredit({ label, amount }: { label: string; amount: string }) {
   );
 }
 
-function ArtArrow() {
-  return <ArrowRight className="text-muted-foreground h-5 w-5 shrink-0" strokeWidth={2.5} />;
-}
-
 function ArtClock({ text }: { text: string }) {
   return (
     <span className="flex flex-col items-center gap-1">
@@ -767,68 +736,88 @@ function ArtClock({ text }: { text: string }) {
   );
 }
 
-/** Prepay's How it works, on one of this place's own offers: the middle one. */
+/** PREPAY'S HOW IT WORKS, FOUR STEPS, ONE OFFER AT A TIME (Pato, 2026-11-30,
+ *  MESITA-5254: "use a top selector menu to see how it works ... Welcome,
+ *  Small, Medium, Big ... 1. Pay X 2. Get Y 3. Wait 3 hours 4. Get Z. It's
+ *  four steps, not three, it's clearer"): a selector of this place's own
+ *  offers on top, the middle one picked, and its numbers in the steps: pay,
+ *  get what you paid, wait, get the bonus. Three scenes on the middle offer
+ *  alone before (MESITA-4881); spending it is said in the closing line. */
 function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout }) {
   const { catalog, currency } = co;
-  const p = products[Math.floor((products.length - 1) / 2)];
+  const shown = products.filter((x) => catalog[x.key]);
+  const [picked, setPicked] = useState<MoneyVoucherKey | null>(null);
+  const p = shown.find((x) => x.key === picked) ?? shown[Math.floor((shown.length - 1) / 2)];
   if (!p) return null;
   const line = catalog[p.key];
   if (!line) return null;
   const pay = whole(priceValue(line, currency));
   const get = whole(creditValue(line, currency));
+  const bonus = whole(pesos(line.bonus_cents, currency));
+  // "in 3 hours" → "3 hours"; a bonus that lands at once has no wait step.
+  const wait = bonusWaitWords(bonusAfterSec(line)).replace(/^in /, "");
+  const hasBonus = line.bonus_cents > 0;
+  const waits = hasBonus && wait !== "now";
+  const scenes: { art: ReactNode; title: string; text: string }[] = [
+    {
+      art: (
+        <>
+          <span className="flex h-[5.5rem] w-[5.5rem] flex-col items-center justify-center gap-1 rounded-2xl bg-[#00D66F] text-neutral-950 tabular-nums shadow-sm">
+            <span className="text-sm leading-none font-semibold">{p.short}</span>
+            <span className="text-2xl leading-none font-bold">{bonusValue(line)}</span>
+          </span>
+          <span className="text-foreground text-2xl leading-tight font-bold tabular-nums">Pay {pay}</span>
+        </>
+      ),
+      title: `Pay ${pay}`,
+      text: "Pick it with the + button and pay with your card.",
+    },
+    {
+      art: <ArtCredit label="Credits" amount={pay} />,
+      title: `Get ${pay}`,
+      text: "What you paid is in your Wallet right away, as credits to spend here.",
+    },
+  ];
+  if (waits) scenes.push({ art: <ArtClock text={wait} />, title: `Wait ${wait}`, text: "Nothing to do. Your bonus lands by itself." });
+  if (hasBonus) {
+    scenes.push({
+      art: <ArtCredit label="Credits" amount={get} />,
+      title: `Get ${bonus} more`,
+      text: `Your bonus is added: ${get} in credits from the ${pay} you paid.`,
+    });
+  }
   return (
-    <HowItWorks tab="prepay" title="How Prepay works" lead="Prepay now and get a bonus to spend here on your next visits.">
-      {/* Special · Classic and the timing, said once (MESITA-5177). */}
-      <Scenes note="Welcome is once per place, your first time here. Small, Medium and Big you can buy as often as you like, one Big per purchase. What you pay is ready at once; the bonus lands 3 hours later. Your credit pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.">
-        <Scene
-          n={1}
-          tint="prepay"
-          art={
-            <>
-              <span className="flex h-[5.5rem] w-[5.5rem] flex-col items-center justify-center gap-1 rounded-2xl bg-[#00D66F] text-2xl font-bold text-neutral-950 tabular-nums shadow-sm">
-                <span className="leading-none">{bonusValue(line)}</span>
-              </span>
-              <span className="text-foreground flex flex-col text-left">
-                <span className="text-base font-semibold">{p.short}</span>
-                <span className="text-2xl leading-tight font-bold tabular-nums">Pay {pay}</span>
-              </span>
-            </>
-          }
-          title={`Pay ${pay}`}
-          text="Pick a bonus with the + button and pay with your card. The bigger it is, the more you get."
-        />
-        <Scene
-          n={2}
-          tint="prepay"
-          art={
-            <>
-              <ArtCredit label="Credits" amount={pay} />
-              <ArtArrow />
-              <ArtClock text="3 hours" />
-            </>
-          }
-          title={`Use ${pay} now, get ${get}`}
-          text={`What you paid is in your Wallet right away. ${line.bonus_cents > 0 ? `Your bonus lands ${bonusWaitWords(bonusAfterSec(line))}, by itself.` : ""}`.trim()}
-        />
-        <Scene
-          n={3}
-          tint="prepay"
-          art={
-            <>
-              <ArtPhone />
-              <ArtArrow />
-              <ArtBill
-                lines={[
-                  { label: "Bill", value: "$200" },
-                  { label: "Credits", value: "−$200", green: true },
-                  { label: "You pay", value: "$0" },
-                ]}
-              />
-            </>
-          }
-          title="Spend it here"
-          text="When you want the bill, open Pay and show your QR to your waiter. Your credits are used first and you pay only what is left, plus the tip."
-        />
+    <HowItWorks
+      tab="prepay"
+      title="How Prepay works"
+      lead="Prepay now and get a bonus to spend here on your next visits."
+      menu={
+        shown.length > 1 ? (
+          <div role="tablist" aria-label="Offer" className="border-border flex shrink-0 gap-2 border-b px-4 py-2" data-how-menu>
+            {shown.map((x) => (
+              <button
+                key={x.key}
+                type="button"
+                role="tab"
+                aria-selected={x.key === p.key}
+                onClick={() => setPicked(x.key)}
+                className={cn(
+                  "h-11 min-w-0 flex-1 truncate rounded-xl px-1 text-sm font-semibold transition",
+                  x.key === p.key ? "bg-foreground text-background" : "bg-muted text-foreground",
+                )}
+                data-how-pick={x.key}
+              >
+                {x.short}
+              </button>
+            ))}
+          </div>
+        ) : null
+      }
+    >
+      <Scenes note="Welcome is only one per place, your first time here. Small, Medium and Big are unlimited. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.">
+        {scenes.map((sc, i) => (
+          <Scene key={sc.title} n={i + 1} tint="prepay" art={sc.art} title={sc.title} text={sc.text} />
+        ))}
       </Scenes>
     </HowItWorks>
   );
@@ -904,8 +893,12 @@ function PrepaySection({
           there just make the list of items"): every voucher in one card, in
           the products' order (Welcome, then Small · Medium · Big). The
           Special · Classic panels (MESITA-5134) are gone. */}
-      <section className={cn(CARD, "shrink-0 overflow-hidden")} aria-label="Offers" data-promos="all">
-            <ul className="divide-border divide-y" data-voucher-catalog>
+      {/* A CARD PER OFFER (Pato, 2026-11-30, MESITA-5254: "better design ...
+          don't just divide by lines"): each voucher is its own white card,
+          12px apart, on the page's grey ground, as the Buy Credits and Pay
+          Bill lists (MESITA-5249). One bordered card of hairlined rows before. */}
+      <section className="shrink-0" aria-label="Offers" data-promos="all">
+            <ul className="flex flex-col gap-3" data-voucher-catalog>
               {products.map((p) => {
                 const line = catalog[p.key];
                 const pay = priceValue(line, currency);
@@ -921,7 +914,7 @@ function PrepaySection({
                 // (no (i), MESITA-4804); − n + at the right. A blocked row says why,
                 // with a lock, and has no stepper.
                 return (
-                  <li key={p.key} data-voucher={p.key} className={cn("flex min-h-16 items-center gap-2.5 px-3 py-2", blocked && dim && "opacity-50")}>
+                  <li key={p.key} data-voucher={p.key} className={cn("bg-card flex min-h-16 items-center gap-3 rounded-2xl p-3", blocked && dim && "opacity-50")}>
                     <span
                       className={cn(
                         BADGE,
@@ -954,12 +947,13 @@ function PrepaySection({
                           {words.later ? <span className="text-foreground text-sm tabular-nums" data-voucher-later>{words.later}</span> : null}
                         </>
                       ) : null}
-                      {/* The rule alone: the name is in the box (MESITA-5234). */}
-                      {blocked ? null : p.key === "voucher_welcome" || p.key === "voucher_5000" || (p.key === "voucher_200" && co.welcomeUsed) ? (
+                      {/* The rule alone, on every row (MESITA-5254): the name
+                          is in the box (MESITA-5234). */}
+                      {blocked ? null : (
                         <span className="text-muted-foreground text-sm" data-voucher-limit>
-                          {p.key === "voucher_200" ? WELCOME_USED : p.brief}
+                          {p.key === "voucher_200" && co.welcomeUsed ? `${p.brief} · ${WELCOME_USED}` : p.brief}
                         </span>
-                      ) : null}
+                      )}
                       {blocked ? (
                         <span className="text-foreground mt-0.5 flex min-w-0 items-center gap-1 text-sm font-semibold" data-voucher-why>
                           <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
