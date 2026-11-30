@@ -63,6 +63,9 @@ type AtlasConfigResponse = {
   updateEveryViews: number;
   /** Update Reviews every N views (MESITA-3159); 0 = off. */
   reviewsUpdateEveryViews: number;
+  /** Fast Update / Deep Update on/off (MESITA-5288); missing = on. */
+  updateEnabled?: boolean;
+  reviewsUpdateEnabled?: boolean;
   /** First after N views (MESITA-3934). */
   updateFirstAfterViews?: number;
   reviewsUpdateFirstAfterViews?: number;
@@ -124,6 +127,8 @@ export async function updateAtlasConfig(patch: {
   updateFirstAfterViews?: number;
   reviewsUpdateFirstAfterViews?: number;
   enrichEveryViews?: number;
+  updateEnabled?: boolean;
+  reviewsUpdateEnabled?: boolean;
   createOnOpenConsumer?: boolean;
   createOnOpenAdmin?: boolean;
   consumerCreatesPerDay?: number;

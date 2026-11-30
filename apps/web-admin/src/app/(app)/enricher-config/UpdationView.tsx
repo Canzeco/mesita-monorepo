@@ -23,6 +23,7 @@ import {
   Collapsible,
   NumberField,
   SectionCard,
+  SwitchRow,
   TextAreaField,
 } from "@/components/admin-ui";
 import type { CrenupPrompt } from "./actions";
@@ -78,7 +79,12 @@ function Schedule({
   onFirst,
   onEvery,
   disabled,
+  enabled,
+  onEnabled,
 }: {
+  /** The level's on/off switch (MESITA-5288); none = always on. */
+  enabled?: boolean;
+  onEnabled?: (v: boolean) => void;
   level: UpdationLevelId;
   first: number;
   every: number;
@@ -91,6 +97,17 @@ function Schedule({
   return (
     <div className="border-border mt-5 border-t pt-5">
       <Label>When it runs</Label>
+      {onEnabled && (
+        <div className="mb-4">
+          <SwitchRow
+            label="On"
+            hint="Off, it never runs: not on views, not after a place is created."
+            checked={enabled !== false}
+            pending={disabled}
+            onCheckedChange={onEnabled}
+          />
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <NumberField
           label="First after N views"
@@ -98,7 +115,7 @@ function Schedule({
           min={firstMin}
           max={firstMax}
           onChange={onFirst}
-          disabled={disabled}
+          disabled={disabled || enabled === false}
         />
         <NumberField
           label="Then every M views"
@@ -106,10 +123,12 @@ function Schedule({
           min={0}
           max={1000}
           onChange={onEvery}
-          disabled={disabled}
+          disabled={disabled || enabled === false}
         />
       </div>
-      <p className="mt-3 text-sm font-medium">{viewsLine(level, first, every)}</p>
+      <p className="mt-3 text-sm font-medium">
+        {enabled === false ? "Off" : viewsLine(level, first, every)}
+      </p>
     </div>
   );
 }
@@ -231,6 +250,8 @@ export function UpdationView({
           firstMax={1000}
           onFirst={(v) => patch({ updateFirstAfterViews: v })}
           onEvery={(v) => patch({ updateEveryViews: v })}
+          enabled={settings.updateEnabled}
+          onEnabled={(v) => patch({ updateEnabled: v })}
           disabled={off}
         />
       </LevelCard>
@@ -244,6 +265,8 @@ export function UpdationView({
           firstMax={1000}
           onFirst={(v) => patch({ reviewsUpdateFirstAfterViews: v })}
           onEvery={(v) => patch({ reviewsUpdateEveryViews: v })}
+          enabled={settings.reviewsUpdateEnabled}
+          onEnabled={(v) => patch({ reviewsUpdateEnabled: v })}
           disabled={off}
         />
       </LevelCard>

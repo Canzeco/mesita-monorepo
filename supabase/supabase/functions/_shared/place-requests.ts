@@ -250,7 +250,7 @@ export async function applyPlaceRequest(
     }
   }
 
-  const updateDue = googlePlaceId !== "" && !claimedElsewhere && shouldTriggerViewUpdate({
+  const updateDue = config.updateEnabled && googlePlaceId !== "" && !claimedElsewhere && shouldTriggerViewUpdate({
     inserted,
     requestCount: count,
     firstAfter: config.updateFirstAfterViews,
@@ -259,7 +259,7 @@ export async function applyPlaceRequest(
     enrichmentTriggered,
   });
 
-  const reviewsUpdateDue = !claimedElsewhere && shouldTriggerViewUpdate({
+  const reviewsUpdateDue = config.reviewsUpdateEnabled && !claimedElsewhere && shouldTriggerViewUpdate({
     inserted,
     requestCount: count,
     firstAfter: config.reviewsUpdateFirstAfterViews,

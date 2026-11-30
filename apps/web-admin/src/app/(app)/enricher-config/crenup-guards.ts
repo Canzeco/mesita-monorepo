@@ -50,6 +50,9 @@ export type CrenupSettings = {
   updateEveryViews: number;
   /** Deep Update: first after N, then every M views. */
   reviewsUpdateFirstAfterViews: number;
+  /** Fast Update / Deep Update on/off (MESITA-5288). */
+  updateEnabled: boolean;
+  reviewsUpdateEnabled: boolean;
   reviewsUpdateEveryViews: number;
   /** Deep Enrich then every M views (its first-after is requestThreshold). */
   enrichEveryViews: number;
@@ -149,6 +152,8 @@ export function savePayload(s: CrenupSettings) {
     reviewsUpdateEveryViews: s.reviewsUpdateEveryViews,
     updateFirstAfterViews: s.updateFirstAfterViews,
     reviewsUpdateFirstAfterViews: s.reviewsUpdateFirstAfterViews,
+    updateEnabled: s.updateEnabled,
+    reviewsUpdateEnabled: s.reviewsUpdateEnabled,
     enrichEveryViews: s.enrichEveryViews,
   };
 }

@@ -41,6 +41,8 @@ const seed: CrenupSettings = {
   reviewsUpdateEveryViews: 50,
   updateFirstAfterViews: 10,
   reviewsUpdateFirstAfterViews: 50,
+  updateEnabled: true,
+  reviewsUpdateEnabled: true,
   enrichEveryViews: 300,
 };
 
@@ -154,9 +156,11 @@ describe("savePayload", () => {
     updateFirstAfterViews: 14,
     reviewsUpdateFirstAfterViews: 15,
     enrichEveryViews: 16,
+    updateEnabled: false,
+    reviewsUpdateEnabled: true,
   };
 
-  it("sends exactly these 31 keys and values", () => {
+  it("sends exactly these 33 keys and values", () => {
     expect(savePayload(s)).toEqual({
       gatherGoogleImages: 7,
       gatherInstagramDepth: 21,
@@ -189,6 +193,8 @@ describe("savePayload", () => {
       updateFirstAfterViews: 14,
       reviewsUpdateFirstAfterViews: 15,
       enrichEveryViews: 16,
+      updateEnabled: false,
+      reviewsUpdateEnabled: true,
     });
     expect(Object.keys(savePayload(s)).sort()).toEqual([
       "allowAnyGoogleCategory", "analyzeGoogleImages", "analyzeInstagramImages",
@@ -199,8 +205,8 @@ describe("savePayload", () => {
       "discoverWebsiteN", "enrichEveryViews", "gatherGoogleImages",
       "gatherInstagramDepth", "gatherInstagramPosts", "gatherReviews",
       "imageAnalysisPrompt", "imageSortingPrompt", "imageVisionEnabled",
-      "requestThreshold", "reviewsUpdateEveryViews", "reviewsUpdateFirstAfterViews",
-      "saveImagesToStorage", "saveTotalImages", "updateEveryViews", "updateFirstAfterViews",
+      "requestThreshold", "reviewsUpdateEnabled", "reviewsUpdateEveryViews", "reviewsUpdateFirstAfterViews",
+      "saveImagesToStorage", "saveTotalImages", "updateEnabled", "updateEveryViews", "updateFirstAfterViews",
     ]);
   });
 });

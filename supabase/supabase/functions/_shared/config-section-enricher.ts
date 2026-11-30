@@ -83,6 +83,8 @@ type Body = {
   updateFirstAfterViews?: number;
   reviewsUpdateFirstAfterViews?: number;
   enrichEveryViews?: number;
+  updateEnabled?: boolean;
+  reviewsUpdateEnabled?: boolean;
   createOnOpenConsumer?: boolean;
   createOnOpenAdmin?: boolean;
   consumerCreatesPerDay?: number;
@@ -349,6 +351,13 @@ export async function writeEnricherSection(
       return jsonError(`reviewsUpdateEveryViews must be an integer 0-${UPDATE_EVERY_VIEWS_MAX}`, 400);
     }
     next.reviewsUpdateEveryViews = n;
+    blobTouched = true;
+  }
+
+  for (const key of ["updateEnabled", "reviewsUpdateEnabled"] as const) {
+    if (body[key] === undefined) continue;
+    if (typeof body[key] !== "boolean") return jsonError(`${key} must be a boolean`, 400);
+    next[key] = body[key];
     blobTouched = true;
   }
 

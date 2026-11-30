@@ -14,17 +14,22 @@ import { runReviewsUpdate } from "./reviews-update.ts";
 
 export type UpdationAtCreate = { deepEnrich: boolean; fastUpdate: boolean; deepUpdate: boolean };
 
-/** Which levels run at create: the ones whose first-after is 0. */
+/** Which levels run at create: the ones whose first-after is 0 (and, for
+ *  the Updates, switched on; MESITA-5288). */
 export function updationAtCreate(
   config: Pick<
     EnrichmentConfig,
-    "enrichRequestThreshold" | "updateFirstAfterViews" | "reviewsUpdateFirstAfterViews"
+    | "enrichRequestThreshold"
+    | "updateEnabled"
+    | "updateFirstAfterViews"
+    | "reviewsUpdateEnabled"
+    | "reviewsUpdateFirstAfterViews"
   >,
 ): UpdationAtCreate {
   return {
     deepEnrich: config.enrichRequestThreshold === 0,
-    fastUpdate: config.updateFirstAfterViews === 0,
-    deepUpdate: config.reviewsUpdateFirstAfterViews === 0,
+    fastUpdate: config.updateEnabled && config.updateFirstAfterViews === 0,
+    deepUpdate: config.reviewsUpdateEnabled && config.reviewsUpdateFirstAfterViews === 0,
   };
 }
 
