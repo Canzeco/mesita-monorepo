@@ -20,6 +20,8 @@ export type PayPlace = {
   name: string | null;
   photo: string | null;
   distance_m: number | null;
+  /** The street address as the place reads it; absent from an older server. */
+  address?: string | null;
   /** The place's currency ("mxn"); null from an older server. */
   currency?: string | null;
   /** The guest's spendable credits here (the server's; MESITA-5179). */
@@ -31,6 +33,15 @@ export type PayPlace = {
   offers?: PayOffers | null;
   visit_line?: VisitLine;
 };
+
+/** Where it is, one line (the web's placeWhere, MESITA-5256): "350 m · Av.
+ *  Garza Sada 2501"; the distance alone, the address alone, or null. */
+export function placeWhere(p: Pick<PayPlace, "distance_m" | "address">): string | null {
+  const m = p.distance_m;
+  const far = m === null || m === undefined ? null : m < 1000 ? `${Math.round(m)} m` : `${m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)} km`;
+  const address = p.address?.trim() || null;
+  return far && address ? `${far} · ${address}` : (far ?? address);
+}
 
 /** The vouchers a place may sell, Welcome first (MESITA-5178). */
 export const VOUCHERS = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
