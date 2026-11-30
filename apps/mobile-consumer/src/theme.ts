@@ -49,8 +49,6 @@ export const colors = {
   onSky: "#0a0a0a",
   /** Pay's faint ink ring inside, the web's ring-black/15 (MESITA-5200). */
   payRing: "rgba(0, 0, 0, 0.15)",
-  /** A place card's border on Buy Credits, stronger than a hairline (the web's border-2 border-black/15, MESITA-5246). */
-  placeBorder: "rgba(0, 0, 0, 0.15)",
   /** Buy Credits, darker (the web's bg-green-700 + white, MESITA-5247: "make the buttons darker"). */
   buyDeep: "#15803d",
   onBuyDeep: "#ffffff",

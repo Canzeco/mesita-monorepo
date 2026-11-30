@@ -23,12 +23,11 @@ import type { Loc } from "./pay-location";
 // PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197: "Prepay and Pay
 // must be the same page, entered from two different buttons ... searchbar
 // and list of places ... filters is not necessary"; design BC1 of five): the
-// search, then a box per place. Its top row: the photo and name in a grey
-// box, the guest's credits in a grey box, and Pay in blue (the QR for that
-// place; MESITA-5200, Pato's sketch 2). Under it: Welcome in sky tint
-// (MESITA-5198) and Small · Medium · Big in green, each opening the place's
-// Offers with that amount picked. A place that sells nothing shows grey dashes and still takes
-// Pay. Places the guest holds credits at come first, then nearest. This was
+// search, then a white card per place on a grey ground (MESITA-5249): the
+// photo, the name and the guest's credits; on Buy Credits the four rates and
+// one Buy Credits button, on Pay Bill a big Pay with Buy Credits at its left.
+// Grey boxes inside a bordered card before (MESITA-5200..5247).
+// Places the guest holds credits at come first, then nearest. This was
 // tiles over a plain list with Pay Bill straight to the QR (MESITA-5194),
 // two lists (MESITA-4838), a sheet (MESITA-4232), /wallet/buy (MESITA-4597),
 // Nearby Offers (MESITA-4765) and /pay/pick (MESITA-4837).
@@ -202,7 +201,7 @@ export function PlaceList({
         <span>Tip: Buy credits before paying bill to get bonus.</span>
       </p>
       <section className="mb-[max(0.5rem,env(safe-area-inset-bottom))] flex min-h-0 flex-1 flex-col" aria-label="Places" data-pay-list-box>
-      <div className={cn("text-foreground flex min-h-0 flex-1 flex-col overflow-hidden", door === "prepay" ? "bg-muted" : "bg-card")}>
+      <div className="bg-muted text-foreground flex min-h-0 flex-1 flex-col overflow-hidden">
       <KeptScroll className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-contain">
       {loc.state === "prime" ? (
         <div className="border-border border-b px-3.5 py-3">
@@ -325,15 +324,13 @@ function SearchHit({
   const id = hit.mesitaId;
   return (
     <article className={CARD} data-pay-search-hit>
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        <PlacePhoto place={{ photo: hitPhoto(hit), name: hit.mainText }} className="h-11 w-11" />
+      <div className="flex min-h-12 min-w-0 items-center gap-3">
+        <PlacePhoto place={{ photo: hitPhoto(hit), name: hit.mainText }} className="h-12 w-12" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base font-semibold">{hit.mainText}</span>
           {hit.secondaryText ? <span className="text-muted-foreground block truncate text-sm">{hit.secondaryText}</span> : null}
         </span>
-        {id ? (
-          door === "pay" ? <PayBox name={hit.mainText} onPay={() => onPay(id)} /> : null
-        ) : (
+        {id ? null : (
           <span className="type-label bg-muted text-muted-foreground shrink-0 rounded-xl px-2 py-1.5 text-center leading-tight font-semibold" data-pay-not-on-mesita>
             Not on
             <br />
@@ -341,63 +338,61 @@ function SearchHit({
           </span>
         )}
       </div>
-      {id && door === "prepay" ? <BuyCredits name={hit.mainText} onBuy={() => onPick(id, null)} /> : null}
+      {id ? (
+        door === "pay" ? (
+          <div className="flex">
+            <PayBox name={hit.mainText} onPay={() => onPay(id)} />
+          </div>
+        ) : (
+          <BuyCredits name={hit.mainText} onBuy={() => onPick(id, null)} />
+        )
+      ) : null}
     </article>
   );
 }
 
-/** A column of white cards, 8px off the sides and between; each place's
- *  border stronger than a hairline (Pato, 2026-11-30, MESITA-5246). On Buy
- *  Credits they sit on a grey ground (MESITA-5247: "the contrast between
- *  items"). Pay Bill's one card of rows (MESITA-5246) is gone (MESITA-5247:
- *  "return to prev"). */
-const CARDS = "flex flex-col gap-2 px-2 py-2";
-const CARD = "bg-card flex flex-col gap-2 rounded-2xl border-2 border-black/15 p-2";
-/** Every box in a card: 56px tall, a full touch target. */
-const BOX = "flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-center leading-tight transition active:opacity-80";
+/** WHITE CARDS ON A GREY GROUND, BOTH LISTS (Pato, 2026-11-30, MESITA-5249:
+ *  "design a better layout or grid for prepay and pay"; the mock he approved):
+ *  one white card per place, 12px off the sides, between cards and inside. No
+ *  border and no grey box inside a card: the ground is the contrast. Before:
+ *  grey name and credits boxes in a bordered card (MESITA-5246/5247). */
+const CARDS = "flex flex-col gap-3 p-3";
+const CARD = "bg-card flex flex-col gap-3 rounded-2xl p-3";
+/** A card's button: 52px, a full touch target. */
+const BTN = "flex h-13 min-w-0 items-center justify-center gap-2 rounded-3xl text-base font-semibold transition active:opacity-80";
 /** BUY CREDITS, DARKER (Pato, 2026-11-30, MESITA-5247: "make the buttons
  *  darker"): a deep green with white type, on both lists. */
 const BUY_FILL = "bg-green-700 text-white hover:bg-green-800";
 
-/** The name and the credits: grey boxes, not buttons (MESITA-5200: "put
- *  credits in a box and name in a box"). */
-const INFO_BOX = "bg-muted flex h-14 min-w-0 items-center rounded-xl";
-
-/** PAY, A SUBTLY DIFFERENT BOX (Pato, 2026-11-29, MESITA-5200: "some really
- *  subtle detail to suggest that is different from the others"): the only
- *  solid one, a little rounder (16px vs 12px), with a faint ink ring inside.
- *  It sits beside the name, so it pays THIS place. The QR for this place. */
-function PayBox({ name, onPay, tall = false }: { name: string; onPay: () => void; tall?: boolean }) {
+/** PAY, THE BIG ONE (MESITA-5249): sky with ink type and a faint ink ring
+ *  inside (MESITA-5200), the QR for this place. It takes the row's spare
+ *  width. A tall square box at the right before (MESITA-5228). */
+function PayBox({ name, onPay }: { name: string; onPay: () => void }) {
   return (
     <button
       type="button"
       onClick={onPay}
       aria-label={`Pay bill at ${name}`}
-      className={cn(
-        BOX,
-        PAY_FILL.pay,
-        "shrink-0 rounded-2xl ring-[1.5px] ring-black/15 ring-inset",
-        // Both rows tall and as wide, a square (MESITA-5228).
-        tall ? "h-auto w-28 gap-1 self-stretch" : "w-16",
-      )}
+      className={cn(BTN, PAY_FILL.pay, "flex-1 ring-[1.5px] ring-black/15 ring-inset")}
       data-pay-box="pay"
     >
-      <QrCode className={tall ? "h-8 w-8" : "h-5 w-5"} strokeWidth={2.25} aria-hidden />
-      <span className={cn("font-semibold", tall ? "text-base" : "text-xs")}>Pay</span>
+      <QrCode className="h-5 w-5" strokeWidth={2.25} aria-hidden />
+      Pay
     </button>
   );
 }
 
 /** BUY CREDITS, ONE SOLID BUTTON (Pato, 2026-11-30, MESITA-5246: "offers must
- *  say Buy Credits"), full width, into the place's Offers; darker since
- *  MESITA-5247. */
-function BuyCredits({ name, onBuy }: { name: string; onBuy: () => void }) {
+ *  say Buy Credits"), into the place's Offers. Full width on Buy Credits; on
+ *  Pay Bill the smaller one at Pay's LEFT (MESITA-5249: "buy credits must be
+ *  at the left in pay bill"). */
+function BuyCredits({ name, onBuy, side = false }: { name: string; onBuy: () => void; side?: boolean }) {
   return (
     <button
       type="button"
       onClick={onBuy}
       aria-label={`Buy credits at ${name}`}
-      className={cn(BUY_FILL, "h-12 w-full rounded-2xl text-base font-semibold transition active:opacity-80")}
+      className={cn(BTN, BUY_FILL, side ? "shrink-0 px-4" : "w-full")}
       data-pay-box="offers"
     >
       Buy Credits
@@ -405,8 +400,31 @@ function BuyCredits({ name, onBuy }: { name: string; onBuy: () => void }) {
   );
 }
 
-/** A PLACE: on Pay Bill a row of the one card (MESITA-5246); on Buy Credits a
- *  card with the name and credits in grey boxes, the rates, and Buy Credits. */
+/** WHO: the photo, the name on two lines, the credits at the right, the same
+ *  on both lists (MESITA-5249). Credits on every card, $0 too (MESITA-5221):
+ *  above $0 in semibold ink, $0 in plain muted type, never a box. */
+function Who({ p, name, note = null }: { p: PayPlace; name: string; note?: string | null }) {
+  const cents = p.available_cents ?? 0;
+  return (
+    <div className="flex min-h-12 items-center gap-3">
+      <PlacePhoto place={p} className="h-12 w-12" />
+      <div className="min-w-0 flex-1">
+        {/* Two lines, then the ellipsis (MESITA-5214). */}
+        <h3 className="line-clamp-2 text-base leading-tight font-semibold">{name}</h3>
+        {note ? <p className="text-muted-foreground text-sm leading-tight" data-pay-no-offers>{note}</p> : null}
+      </div>
+      <div className="shrink-0 text-right leading-tight" data-pay-credits-here>
+        <span className={cn("block text-base tabular-nums", cents > 0 ? "font-semibold" : "text-muted-foreground")}>{wholeMoney(cents, p.currency)}</span>
+        <span className="text-muted-foreground block text-sm">credits</span>
+      </div>
+    </div>
+  );
+}
+
+/** A PLACE (MESITA-5249): one white card. Pay Bill: who, then Buy Credits
+ *  (where it sells) at the left of a big Pay. Buy Credits: who, the rates,
+ *  one Buy Credits button; a place that sells nothing is who alone, with "No
+ *  offers" under its name. */
 function PlaceCard({
   p,
   door,
@@ -414,82 +432,41 @@ function PlaceCard({
   onPay,
 }: {
   p: PayPlace;
-  /** Pay Bill: the Pay box, no offers. Buy Credits: the offers, no Pay box (MESITA-5224). */
+  /** Pay Bill: Pay, and Buy Credits where it sells. Buy Credits: the rates, no Pay (MESITA-5224). */
   door: PayModal;
   onPick: (placeId: string, pick: string | null) => void;
   onPay: (placeId: string) => void;
 }) {
   const name = p.name ?? "A Mesita place";
-  const credits = wholeMoney(p.available_cents ?? 0, p.currency);
   const bonuses = placeBonuses(p);
   const sellsAny = bonuses.some((b) => b !== null);
-  const placeBox = (
-    <div className={cn(INFO_BOX, "flex-1 gap-2 pr-2.5 pl-1.5")}>
-      <PlacePhoto place={p} className="h-10 w-10" />
-      {/* Two lines, then the ellipsis (MESITA-5214: "IS OKAY IF YOU JUST TWO LINES FOR THE NAME"). */}
-      <h3 className="line-clamp-2 min-w-0 flex-1 text-base leading-tight font-semibold">{name}</h3>
-    </div>
-  );
-  // CREDITS ON EVERY ROW, $0 too (Pato, 2026-11-29, MESITA-5221: "credits
-  // per place"), the name box's width on Buy Credits (MESITA-5213), at the
-  // left (Pato, 2026-11-30, MESITA-5243: "at the left, not the center").
-  const creditsBox = (
-    <div className={cn(INFO_BOX, "flex-1 flex-col items-start justify-center px-3 leading-tight")} data-pay-credits-here>
-      <span className="text-base font-bold tabular-nums">{credits}</span>
-      <span className="text-muted-foreground text-xs">credits</span>
-    </div>
-  );
   if (door === "pay") {
-    // PAY BILL, BACK TO THE BOXES (Pato, 2026-11-30, MESITA-5247: "return to
-    // prev"): the place over Buy Credits and the credits, Pay one tall box
-    // down the right (MESITA-5228). The green box says Buy Credits, not
-    // Offers (MESITA-5246: "don't call it offers call it buy credits").
     return (
       <article className={CARD} aria-label={name} data-pay-pick-place>
-        <div className="flex gap-1.5">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            {/* In a row: the place box's flex-1 is its width (MESITA-5237). */}
-            <div className="flex">{placeBox}</div>
-            <div className="flex gap-1.5">
-              {sellsAny ? (
-                <button
-                  type="button"
-                  onClick={() => onPick(p.place_id, null)}
-                  aria-label={`Buy credits at ${name}`}
-                  className={cn(BOX, BUY_FILL, "flex-1 text-base font-semibold")}
-                  data-pay-box="offers"
-                >
-                  Buy Credits
-                </button>
-              ) : null}
-              {creditsBox}
-            </div>
-          </div>
-          <PayBox name={name} onPay={() => onPay(p.place_id)} tall />
+        <Who p={p} name={name} />
+        <div className="flex gap-2">
+          {sellsAny ? <BuyCredits name={name} onBuy={() => onPick(p.place_id, null)} side /> : null}
+          <PayBox name={name} onPay={() => onPay(p.place_id)} />
         </div>
       </article>
     );
   }
   return (
     <article className={CARD} aria-label={name} data-pay-pick-place>
-      <div className="flex gap-1.5">
-        {placeBox}
-        {creditsBox}
-      </div>
-      {/* BUY CREDITS, DESIGN D (Pato, 2026-11-30, MESITA-5246: "design D is
-          the best one"): the rates as a plain table you read, not buttons (a
-          dash for one it does not sell), then one Buy Credits button. A place
-          that sells nothing is just its name and credits (MESITA-5247: "when
-          no offers yet that looks like shit"). */}
+      {/* "IF NO OFFERS JUST MENTION NO OFFERS" (Pato, 2026-11-30, MESITA-5249):
+          two small words under the name, no line of its own and no button. */}
+      <Who p={p} name={name} note={sellsAny ? null : "No offers"} />
+      {/* The rates as a plain table you read, not buttons (MESITA-5246), a
+          dash for one it does not sell, then one Buy Credits button. */}
       {sellsAny ? (
         <>
-          <dl className="divide-border border-border grid grid-cols-4 divide-x border-y" aria-label={`Bonus at ${name}`}>
+          <dl className="divide-border border-border grid grid-cols-4 divide-x border-t pt-3" aria-label={`Bonus at ${name}`}>
             {TILES.map((k, i) => {
               const pct = bonuses[i];
               return (
-                <div key={k} className="flex flex-col items-center gap-0.5 py-2" data-pay-rate={k}>
-                  <dt className="text-muted-foreground text-xs">{TILE_NAMES[i]}</dt>
-                  <dd className={cn("text-base tabular-nums", pct === null ? "text-muted-foreground/60" : "font-bold text-emerald-700")}>
+                <div key={k} className="flex flex-col items-center" data-pay-rate={k}>
+                  <dt className="text-muted-foreground text-sm">{TILE_NAMES[i]}</dt>
+                  <dd className={cn("text-base tabular-nums", pct === null ? "text-muted-foreground/60" : "font-semibold text-emerald-700")}>
                     {pct === null ? "–" : `+${pct}%`}
                   </dd>
                 </div>
@@ -508,8 +485,8 @@ function RowsSkeleton() {
     <div className={CARDS} aria-busy>
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className={CARD}>
-          <Skeleton className="h-14 w-full rounded-xl" />
-          <Skeleton className="h-14 w-full rounded-xl" />
+          <Skeleton className="h-12 w-full rounded-xl" />
+          <Skeleton className="h-13 w-full rounded-3xl" />
         </div>
       ))}
     </div>

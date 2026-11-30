@@ -10,15 +10,13 @@ import { colors, radius, space } from "@/theme";
 import { orderPlaces, placeBonuses, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 
-/** MESITA-5246: Pay Bill is one card of rows; Buy Credits a card per place
- *  with the rates as a table and one Buy Credits button (below).
- *  PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197, the web's
- *  PlaceList, design BC1): the search, then a box per place: photo, name,
- *  the guest's credits there and Pay in blue on top, each a box (MESITA-5200,
- *  Pato's sketch 2), then Welcome in sky tint (MESITA-5198) and Small ·
- *  Medium · Big in green across the full width. Buying stays on the web, so a green box opens
- *  the place; the blue one opens the QR for it. No tiles over the list and
- *  no Filters (MESITA-5194's before). */
+/** PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197, the web's
+ *  PlaceList): the search, then a white card per place on a grey ground
+ *  (MESITA-5249, the web's): the photo, the name and the guest's credits; on
+ *  Buy Credits the four rates and one Buy Credits button, on Pay Bill a big
+ *  Pay with Buy Credits at its left. Buying stays on the web, so a green
+ *  button opens the place; the blue one opens the QR for it. Grey boxes in
+ *  a bordered card before (MESITA-5200..5247). */
 export function PlacesSheet({
   door,
   open,
@@ -87,8 +85,8 @@ export function PlacesSheet({
         <FlatList
           data={rows}
           keyExtractor={(p) => p.place_id}
-          // Buy Credits: white cards on a grey ground (MESITA-5247, the web's).
-          style={door === "prepay" ? styles.groundGrey : undefined}
+          // White cards on a grey ground, both lists (MESITA-5249, the web's).
+          style={styles.groundGrey}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => <PlaceCard place={item} door={door} onPick={onPick} onPay={onPay} />}
         />
@@ -102,46 +100,45 @@ function wholeMoney(cents: number, currency: string): string {
   return moneyLabel(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
 }
 
-/** A PLACE (MESITA-5246, the web's PlaceCard): on Pay Bill a row of the one
- *  card; on Buy Credits a card with the name and credits in grey boxes, the
- *  rates as a table you read, and one Buy Credits button. */
+/** WHO (the web's): the photo, the name on two lines, the credits at the
+ *  right. $0 is plain muted type, never a box (MESITA-5249). */
+function Who({ place, name, note }: { place: PayPlace; name: string; note?: string | null }) {
+  const cents = place.available_cents ?? 0;
+  return (
+    <View style={styles.who}>
+      <PlacePhoto place={place} size={48} />
+      <View style={styles.name}>
+        <Text role="strong" numberOfLines={2}>{name}</Text>
+        {note ? <Text role="small" tone="muted">{note}</Text> : null}
+      </View>
+      <View style={styles.credits}>
+        <Text role={cents > 0 ? "numeric" : "body"} tone={cents > 0 ? "ink" : "muted"}>{wholeMoney(cents, place.currency ?? "mxn")}</Text>
+        <Text role="small" tone="muted">credits</Text>
+      </View>
+    </View>
+  );
+}
+
+/** A PLACE (MESITA-5249, the web's PlaceCard): one white card. Pay Bill:
+ *  who, then Buy Credits (where it sells) at the left of a big Pay. Buy
+ *  Credits: who, the rates, one Buy Credits button; a place that sells
+ *  nothing is who alone, with "No offers" under its name. */
 function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayDoor; onPick: (id: string) => void; onPay: (id: string) => void }) {
   const name = place.name ?? "A Mesita place";
-  const credits = wholeMoney(place.available_cents ?? 0, place.currency ?? "mxn");
   const bonuses = placeBonuses(place);
   const sellsAny = bonuses.some((b) => b !== null && b !== undefined);
-  const nameBox = (
-    <View style={[styles.info, styles.nameBox]}>
-      <PlacePhoto place={place} size={40} />
-      <Text role="strong" numberOfLines={2} style={styles.name}>{name}</Text>
-    </View>
-  );
-  // Credits on every card, $0 too (MESITA-5221), at the left (MESITA-5243).
-  const creditsBox = (
-    <View style={[styles.info, styles.credits]}>
-      <Text role="numeric">{credits}</Text>
-      <Text role="caption" tone="muted">credits</Text>
-    </View>
-  );
   if (door === "pay") {
-    // PAY BILL, BACK TO THE BOXES (MESITA-5247, the web's): the place over
-    // Buy Credits and the credits, Pay one tall box down the right.
     return (
       <View style={styles.card} accessibilityLabel={name}>
-        <View style={styles.top}>
-          <View style={styles.left}>
-            <View style={styles.top}>{nameBox}</View>
-            <View style={styles.top}>
-              {sellsAny ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={[styles.box, styles.boxBuy]}>
-                  <Text role="strong" style={{ color: colors.onBuyDeep }}>Buy Credits</Text>
-                </Pressable>
-              ) : null}
-              {creditsBox}
-            </View>
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={styles.payTall}>
-            <Icon strokeWidth={2.25} name="qr" size={32} color={colors.onPayBill} />
+        <Who place={place} name={name} />
+        <View style={styles.acts}>
+          {sellsAny ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buySide]}>
+              <Text role="strong" style={{ color: colors.onBuyDeep }}>Buy Credits</Text>
+            </Pressable>
+          ) : null}
+          <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.btn, styles.pay]}>
+            <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
             <Text role="strong" style={{ color: colors.onPayBill }}>Pay</Text>
           </Pressable>
         </View>
@@ -150,12 +147,9 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
   }
   return (
     <View style={styles.card} accessibilityLabel={name}>
-      <View style={styles.top}>
-        {nameBox}
-        {creditsBox}
-      </View>
-      {/* BUY CREDITS, DESIGN D (MESITA-5246): the rates as a plain table
-          (a dash for one it does not sell), then one Buy Credits button. */}
+      <Who place={place} name={name} note={sellsAny ? null : "No offers"} />
+      {/* The rates as a plain table (MESITA-5246), a dash for one it does
+          not sell, then one Buy Credits button. */}
       {sellsAny ? (
         <>
           <View style={styles.rates} accessibilityLabel={`Bonus at ${name}`}>
@@ -164,13 +158,13 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
               const off = pct === null || pct === undefined;
               return (
                 <View key={key} style={[styles.rate, i > 0 ? styles.rateSplit : null]}>
-                  <Text role="caption" tone="muted">{PREPAY_TILE_NAMES[i]}</Text>
-                  <Text role="numeric" tone={off ? "muted" : undefined} style={off ? undefined : styles.rateOn}>{off ? "–" : `+${pct}%`}</Text>
+                  <Text role="small" tone="muted">{PREPAY_TILE_NAMES[i]}</Text>
+                  <Text role={off ? "body" : "numeric"} tone={off ? "muted" : undefined} style={off ? undefined : styles.rateOn}>{off ? "–" : `+${pct}%`}</Text>
                 </View>
               );
             })}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={styles.buy}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buy]}>
             <Text role="strong" style={{ color: colors.onBuyDeep }}>Buy Credits</Text>
           </Pressable>
         </>
@@ -186,27 +180,25 @@ const styles = StyleSheet.create({
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   search: { minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md, color: colors.ink, marginHorizontal: space.lg, marginBottom: space.md },
   banner: { backgroundColor: colors.testBanner, paddingHorizontal: space.lg, paddingVertical: space.md },
-  list: { padding: space.sm, gap: space.sm },
-  // Stronger than a hairline (MESITA-5246: "make the borders separating each place stronger").
+  // 12px off the sides, between cards and inside a card (MESITA-5249).
+  list: { padding: space.md, gap: space.md },
   groundGrey: { backgroundColor: colors.fill },
-  left: { flex: 1, gap: 6 },
-  box: { flex: 1, height: 56, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
-  boxBuy: { backgroundColor: colors.buyDeep },
-  // Pay one tall box down the right (MESITA-5228), the only solid sky box.
-  payTall: { width: 112, alignSelf: "stretch", alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: colors.payBill, borderRadius: radius["3xl"], borderWidth: 1.5, borderColor: colors.payRing },
-  card: { backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.placeBorder, borderRadius: radius["2xl"], padding: space.sm, gap: space.sm },
-  rates: { flexDirection: "row", borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
-  rate: { flex: 1, alignItems: "center", paddingVertical: space.sm, gap: 2 },
+  // No border: the grey ground is the contrast (MESITA-5249).
+  card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.md, gap: space.md },
+  who: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md },
+  name: { flex: 1 },
+  credits: { alignItems: "flex-end" },
+  rates: { flexDirection: "row", borderTopWidth: 1, borderColor: colors.border, paddingTop: space.md },
+  rate: { flex: 1, alignItems: "center" },
   rateSplit: { borderLeftWidth: 1, borderColor: colors.border },
   rateOn: { color: colors.good },
-  buy: { height: 48, borderRadius: radius["2xl"], backgroundColor: colors.buyDeep, alignItems: "center", justifyContent: "center" },
-  top: { flexDirection: "row", gap: 6 },
-  /** The name and the credits: grey boxes, not buttons (MESITA-5200). */
-  info: { height: 56, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center" },
-  nameBox: { flex: 1, flexDirection: "row", gap: space.sm, paddingLeft: 6, paddingRight: 10 },
-  name: { flex: 1 },
-  // The name box's width when shown (MESITA-5213: "make place and credits the same size if shown").
-  // At the left, not the center (MESITA-5243).
-  credits: { flex: 1, justifyContent: "center", alignItems: "flex-start", paddingHorizontal: space.md },
+  acts: { flexDirection: "row", gap: space.sm },
+  // A card's button: 52px, a full touch target.
+  btn: { height: 52, borderRadius: radius["3xl"], flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
+  buy: { backgroundColor: colors.buyDeep },
+  // The smaller one, at Pay's left (MESITA-5249).
+  buySide: { backgroundColor: colors.buyDeep, paddingHorizontal: space.lg },
+  // Pay, the big one: sky with a faint ink ring (MESITA-5200).
+  pay: { flex: 1, backgroundColor: colors.payBill, borderWidth: 1.5, borderColor: colors.payRing },
   note: { padding: space.lg },
 });
