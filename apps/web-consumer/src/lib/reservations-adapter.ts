@@ -16,6 +16,7 @@
 
 import type { EFReservationRow } from "@/lib/api/reservations";
 import { placeTz } from "@mesita/place-profile/lib/place-time";
+import { offerWaits, reservationStatus } from "@/lib/reservation-status";
 import type {
   ReservationItem,
   ReservationState,
@@ -45,8 +46,9 @@ function reservationPhase(row: EFReservationRow): ReservationState {
       return slotPassed(row.reserved_at) ? "passed" : "confirmed";
     case "pending":
     default:
-      // A pending reservation whose slot went by never got booked — it's over.
-      if (slotPassed(row.reserved_at)) return "failed";
+      // A pending reservation whose time came never got booked: nothing rings
+      // after the table's time (MESITA-5282), so it's over then, not 4 h on.
+      if (new Date(row.reserved_at).getTime() < Date.now()) return "failed";
       // Dialing started (or is running) → booking; otherwise still just created.
       return (row.call_attempts ?? 0) > 0 || row.attempts_state === "running"
         ? "booking"
@@ -66,24 +68,24 @@ function noteFor(
         ? new Date(row.next_attempt_at).getTime()
         : NaN;
       if (Number.isFinite(at) && at > Date.now() + 60_000) {
-        return `The place is closed now — Mesita calls when it opens, ${formatReservationWhen(row.next_attempt_at!, row.place?.timezone)}.`;
+        return `Mesita calls the place ${formatReservationWhen(row.next_attempt_at!, row.place?.timezone)}.`;
       }
       return "Mesita is about to call the place to book your table.";
     }
     case "booking": {
       // Leg 1 park states — don't say "on the phone" while waiting for hours.
       if (row.attempts_state === "scheduled") {
-        // The parked try (the first call waiting for opening, MESITA-3626, or
-        // a retry), on the place's wall clock (MESITA-954).
+        // A retry: 5 minutes after no answer, or later after an outage or the
+        // place's daily call cap (MESITA-5009), on the place's wall clock.
         const when = row.next_attempt_at
           ? formatReservationWhen(row.next_attempt_at, row.place?.timezone)
           : "";
         return when
-          ? `Mesita will call the place when it opens — next try ${when}.`
-          : "Mesita will call the place when it opens — you'll see the answer here.";
+          ? `The place didn't pick up. Mesita tries again ${when}.`
+          : "The place didn't pick up. Mesita tries again soon.";
       }
-      if (row.attempts_state === "exhausted") {
-        return "The place didn't answer Mesita's calls. Try again or pick another time.";
+      if (row.modification_of) {
+        return "Mesita is asking the place to move your table. Until it says yes, your table stays as it was.";
       }
       // running / answered / null-with-attempts → actively working the reservation.
       return "Mesita is on the phone with the place — you'll see the answer here.";
@@ -100,8 +102,10 @@ function noteFor(
     // A note never restates the pill (MESITA-3649): passed and cancelled
     // say nothing more.
     case "passed":
-    case "cancelled":
       return undefined;
+    case "cancelled":
+      // Who cancelled (MESITA-5282): the place's own cancel says so.
+      return row.cancelled_by === "business" ? "The place cancelled this table." : undefined;
     case "failed":
       switch (row.state) {
         case "declined":
@@ -112,7 +116,8 @@ function noteFor(
           // Terminal (Docs § E): nothing calls again (MESITA-4141).
           return "The call ended without a table. Reserve again.";
         default:
-          return undefined;
+          // Still pending when its time came (MESITA-5282).
+          return "Its time came before the place confirmed. Reserve again.";
       }
     default:
       return undefined;
@@ -192,8 +197,8 @@ export function toReservationItem(row: EFReservationRow): ReservationItem {
     (state === "created" || state === "booking" || state === "confirmed") &&
     !(new Date(row.reserved_at).getTime() < Date.now());
   const alternatives = normalizeClientAlternatives(row.alternatives);
-  const counterOffer =
-    row.state === "pending" && (alternatives?.length ?? 0) > 0;
+  // Not while the call that brought the offers is still on (MESITA-5282).
+  const counterOffer = offerWaits(row) && (alternatives?.length ?? 0) > 0;
   const pendingChange = pendingChangeOf(row);
   return {
     id: row.id,
@@ -206,6 +211,7 @@ export function toReservationItem(row: EFReservationRow): ReservationItem {
     placeHours: row.place?.hours ?? null,
     partySize: row.party_size,
     state,
+    status: reservationStatus(row),
     stateNote: counterOffer
       ? "The place offered other times — pick one below, or reschedule."
       : pendingChange

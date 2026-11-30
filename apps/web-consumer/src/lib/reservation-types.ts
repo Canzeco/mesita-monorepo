@@ -1,5 +1,7 @@
 // Reservation entity. Booking metadata only — no money fields.
 
+import type { TicketStatus } from "@/lib/ticket-status";
+
 // The booking lifecycle the app renders. Derived from the DB row in
 // lib/reservations-adapter.ts (reservationPhase) — never stored as-is:
 //   created → booking → confirmed → passed, with cancelled / failed as exits.
@@ -25,6 +27,8 @@ export type ReservationItem = {
   when: string;
   partySize: number;
   state: ReservationState;
+  /** The ONE status the row and the page show (MESITA-5282). */
+  status: TicketStatus;
   stateNote?: string;
   /** The 8-digit code the Reservationist speaks on calls (live rows only). */
   referenceCode?: string;

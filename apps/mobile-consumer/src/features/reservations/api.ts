@@ -16,6 +16,13 @@ export type Reservation = {
   placePhoto: string | null;
   timezone: string | null;
   reference: string | null;
+  /** MESITA-5282: what the one status reads (status.ts). */
+  attemptsState: string | null;
+  offers: number;
+  changeState: string | null;
+  changeExpiresAt: string | null;
+  cancelledBy: string | null;
+  modificationOf: string | null;
 };
 
 const rowSchema = z
@@ -26,6 +33,12 @@ const rowSchema = z
     state: text,
     notes: text,
     reference_code: text,
+    attempts_state: text,
+    alternatives: z.array(z.unknown()).nullish().catch(null),
+    change_state: text,
+    change_expires_at: text,
+    cancelled_by: text,
+    modification_of: text,
     place: z
       .object({
         id: text,
@@ -48,6 +61,12 @@ const rowSchema = z
       placePhoto: row.place?.photos?.[0] ?? null,
       timezone: row.place?.timezone ?? null,
       reference: row.reference_code ?? null,
+      attemptsState: row.attempts_state ?? null,
+      offers: row.alternatives?.length ?? 0,
+      changeState: row.change_state ?? null,
+      changeExpiresAt: row.change_expires_at ?? null,
+      cancelledBy: row.cancelled_by ?? null,
+      modificationOf: row.modification_of ?? null,
     }),
   );
 

@@ -126,14 +126,14 @@ function badgeOf(e: WalletEntry): TicketRowKind {
 function stateOf(e: WalletEntry, refund: WalletEntry | undefined): [string, TicketTone] {
   if (e.kind === "reversal") return [`Refunded ${entryDate(e.at)}`, "grey"];
   if (refund) return [`Refunded ${entryDate(refund.at)}`, "grey"];
-  if (e.kind === "gift_out") return [e.pending ? "Sent · pending" : "Sent", "ink"];
+  if (e.kind === "gift_out") return [e.pending ? "Sent · pending" : "Sent", e.pending ? "amber" : "green"];
   if (e.kind === "gift_back") return ["Back in your balance", "green"];
   if (e.kind === "gift_in")
     return e.pending
-      ? [e.available_at ? `Pending · Available on ${entryDate(e.available_at)}` : "Pending", "ink"]
+      ? [e.available_at ? `Pending · Available on ${entryDate(e.available_at)}` : "Pending", e.available_at ? "blue" : "amber"]
       : ["Received", "green"];
   if (e.pending)
-    return [e.available_at ? `Pending · available ${entryDate(e.available_at)}` : "Pending", "ink"];
+    return [e.available_at ? `Pending · available ${entryDate(e.available_at)}` : "Pending", e.available_at ? "blue" : "amber"];
   return ["Available", "green"];
 }
 

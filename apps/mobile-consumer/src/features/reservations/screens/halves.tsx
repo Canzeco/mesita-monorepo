@@ -2,22 +2,17 @@ import { useState } from "react";
 import { Image } from "expo-image";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { StatusBox, type TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { colors, radius, space } from "@/theme";
 
 import type { Reservation } from "../api";
+import { isLive, reservationStatus } from "../status";
 import { whenLine } from "../when";
 
-export function statusOf(row: Reservation, nowMs: number): string {
-  const live = row.state === "created" || row.state === "booking" || row.state === "confirmed";
-  const at = Date.parse(row.when);
-  if (row.state === "passed" || (live && Number.isFinite(at) && at < nowMs)) return "Passed";
-  if (row.state === "booking") return "Booking…";
-  if (row.state === "confirmed") return "Confirmed";
-  if (row.state === "cancelled") return "Cancelled";
-  if (row.state === "declined" || row.state === "failed") return "Not confirmed";
-  if (row.state === "created") return "Created";
-  return row.state ? row.state[0].toUpperCase() + row.state.slice(1) : "Reservation";
+/** The row's one status (MESITA-5282). */
+export function statusOf(row: Reservation, nowMs: number): TicketStatus {
+  return reservationStatus(row, nowMs);
 }
 
 export function lineOf(row: Reservation): string {
@@ -27,15 +22,13 @@ export function lineOf(row: Reservation): string {
 
 export type ReservationHalf = "upcoming" | "past";
 
-const LIVE = new Set(["created", "booking", "confirmed"]);
-
 export function halvesOf(rows: Reservation[], nowMs: number): Record<ReservationHalf, Reservation[]> {
   const upcoming: Reservation[] = [];
   const past: Reservation[] = [];
   for (const row of rows) {
-    const at = Date.parse(row.when);
-    const live = LIVE.has(row.state) && Number.isFinite(at) && at >= nowMs;
-    (live ? upcoming : past).push(row);
+    // The server's words are pending and confirmed; "created" and "booking"
+    // were the web's own and never came here (MESITA-5282).
+    (isLive(row, nowMs) ? upcoming : past).push(row);
   }
   upcoming.sort((a, b) => Date.parse(a.when) - Date.parse(b.when));
   past.sort((a, b) => Date.parse(b.when) - Date.parse(a.when));
@@ -60,16 +53,17 @@ export function ReservationRows({ rows, empty, action, onOpen }: { rows: Reserva
     <ScrollView contentContainerStyle={styles.page}>
       {rows.map((row) => {
         const status = statusOf(row, nowMs);
-        const dim = status === "Passed" || row.state === "cancelled" || row.state === "failed" || row.state === "declined";
+        const dim = status.tone === "grey";
         return (
           <Pressable key={row.id} onPress={() => onOpen(row.id)} style={styles.row}>
             {row.placePhoto ? <Image source={row.placePhoto} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
             <View style={styles.words}>
               <Text role="label" tone={dim ? "muted" : "ink"}>{row.placeName || "Place"}</Text>
-              <Text role="small" tone={status === "Confirmed" ? "price" : "muted"}>{status}</Text>
               <Text role="body">{whenLine(row.when, row.timezone)}</Text>
               {lineOf(row) ? <Text role="small" tone="muted">{lineOf(row)}</Text> : null}
             </View>
+            {/* ONE STATUS BOX AT THE RIGHT (MESITA-5282). */}
+            <StatusBox status={status} />
           </Pressable>
         );
       })}

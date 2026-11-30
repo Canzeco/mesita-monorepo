@@ -5,11 +5,13 @@ import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
+import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, space } from "@/theme";
+import { space } from "@/theme";
 
 import { cancelReservation, listReservations } from "../api";
+import { isLive, reservationStatus } from "../status";
 import { whenLine } from "../when";
 
 export function ReservationScreen({
@@ -59,16 +61,15 @@ export function ReservationScreen({
   return (
     <ScrollView contentContainerStyle={styles.page} testID="reservation">
       <Text role="title">{row.placeName || "Reservation"}</Text>
-      <Progress state={row.state} />
-      {banner(row.state) ? <Text role="body" tone="muted">{banner(row.state)}</Text> : null}
-      <Text role="body">{stateLabel(row.state, row.when, now)}</Text>
+      {/* The row's one status, in its box (MESITA-5282). */}
+      <StatusBox status={reservationStatus(row, now)} />
       {when ? <Text role="body">{when}</Text> : null}
       {row.party ? <Text role="body">{`Table for ${row.party}`}</Text> : null}
       {row.reference ? <Text role="small" tone="muted">{row.reference}</Text> : null}
       {row.notes ? <Text role="body">{row.notes}</Text> : null}
       <Button label="Add to calendar" kind="secondary" onPress={add} />
-      {canMove(row.state, row.when, now) ? <Button label="Reschedule" kind="secondary" onPress={onReschedule} /> : null}
-      {canMove(row.state, row.when, now) && !ask ? (
+      {isLive(row, now) ? <Button label="Reschedule" kind="secondary" onPress={onReschedule} /> : null}
+      {isLive(row, now) && !ask ? (
         <Button label="Cancel reservation" kind="danger" onPress={() => setAsk(true)} />
       ) : null}
       {ask ? (
@@ -84,52 +85,8 @@ export function ReservationScreen({
   );
 }
 
-function canMove(state: string, when: string, now: number): boolean {
-  const live = state === "created" || state === "booking" || state === "confirmed";
-  const at = Date.parse(when);
-  return live && Number.isFinite(at) && at >= now;
-}
-
-function stateLabel(state: string, when: string, now: number): string {
-  const live = state === "created" || state === "booking" || state === "confirmed";
-  const at = Date.parse(when);
-  if (state === "passed" || (live && Number.isFinite(at) && at < now)) return "Passed";
-  if (state === "confirmed") return "Confirmed";
-  if (state === "cancelled") return "Cancelled";
-  if (state === "declined" || state === "failed") return "Not confirmed";
-  return state ? state[0].toUpperCase() + state.slice(1) : "Reservation";
-}
-
-const FLOW = ["created", "booking", "confirmed", "passed"] as const;
-
-function banner(state: string): string | null {
-  if (state === "created") return "Mesita is about to call the place to book your table.";
-  if (state === "booking") return "We're booking this for you — you'll get the answer here as soon as the place replies.";
-  return null;
-}
-
-function Progress({ state }: { state: string }) {
-  const index = FLOW.indexOf(state as (typeof FLOW)[number]);
-  if (index < 0) return null;
-  const labels = ["Created", "Booking", "Confirmed", "Passed"];
-  return (
-    <View accessibilityLabel="Reservation progress" style={styles.flow}>
-      {FLOW.map((step, i) => (
-        <View key={step} style={styles.step}>
-          <View style={[styles.bar, i <= index ? styles.barOn : null]} />
-          <Text role="caption" tone={i === index ? "ink" : "muted"}>{labels[i]}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { padding: space.lg, gap: space.sm },
   ask: { gap: space.sm },
-  flow: { flexDirection: "row", gap: 6 },
-  step: { flex: 1, gap: 6 },
-  bar: { height: 4, borderRadius: 2, backgroundColor: colors.border },
-  barOn: { backgroundColor: colors.ink },
 });

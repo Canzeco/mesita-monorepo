@@ -67,7 +67,6 @@ import {
 } from "@/lib/consumer-route-contract";
 import { ticketsHref, type TicketKind } from "@/lib/ticket-kinds";
 import { reportError } from "@/lib/report-error";
-import { stateMeta } from "@/lib/reservation-state";
 import { toReservationItem } from "@/lib/reservations-adapter";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useCachedQuery } from "@/lib/use-cached-query";
@@ -109,14 +108,10 @@ function reservationRows(rows: EFReservationRow[], nowMs: number): Row[] {
     // "Passed" in grey with the dimmed photo and name, whether the server
     // already marked it passed or it was still live when its time came.
     const passed = item.state === "passed" || (live && !upcoming);
-    const label = passed ? "Passed" : stateMeta(item.state).label;
-    const tone: StatusTone = passed
-      ? "grey"
-      : item.state === "confirmed"
-        ? "green"
-        : live
-          ? "amber"
-          : "grey";
+    // ONE STATUS (MESITA-5282): the adapter's, from the full lifecycle (Your
+    // turn, Moving, Place cancelled, No answer…); "Passed" once its time went.
+    const status: { label: string; tone: StatusTone } =
+      passed && item.status.tone !== "grey" ? { label: "Passed", tone: "grey" } : item.status;
     return {
       key: `r-${row.id}`,
       type: "reservations",
@@ -125,7 +120,7 @@ function reservationRows(rows: EFReservationRow[], nowMs: number): Row[] {
       upcoming,
       place: item.placeName,
       photo: item.placePhoto,
-      status: { label, tone },
+      status,
       // ONE LINE OF FACTS (MESITA-5215, Pato 2026-11-29: "a bit better design
       // here too. more modular"): when and how many, under the place; the
       // reference number lives on the reservation's own page.
