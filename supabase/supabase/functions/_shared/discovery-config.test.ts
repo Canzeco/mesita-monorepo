@@ -448,12 +448,14 @@ Deno.test("recipes: the seven lanes by default; organic Premier exponent forced 
   assertEquals(normalizeDiscoveryConfig({}).params.recipes, DEFAULT_RECIPES);
   assertEquals(normalizeDiscoveryConfig({}).params.mix, DEFAULT_MIX);
   assertEquals(Object.keys(DEFAULT_RECIPES), ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay"]);
-  assertEquals(DEFAULT_RECIPES.map, DEFAULT_RECIPES.popular);
-  assertEquals(DEFAULT_RECIPES.mapPremier, DEFAULT_RECIPES.popularPremier);
-  assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingFactor: 1, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingFactor: 1, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.nearbyPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingFactor: 1, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.popularPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingFactor: 1, batch: 10 });
+  // The Map is Popular's recipe with a gentler Timing (MESITA-5250).
+  assertEquals({ ...DEFAULT_RECIPES.map, timingExp: 2 }, DEFAULT_RECIPES.popular);
+  assertEquals({ ...DEFAULT_RECIPES.mapPremier, timingExp: 2 }, DEFAULT_RECIPES.popularPremier);
+  assertEquals(Object.values(DEFAULT_RECIPES).map((r) => r.timingExp), [4, 4, 2, 2, 1, 1, 0]);
+  assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 2, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.nearbyPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.popularPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 2, batch: 10 });
   assertEquals(DEFAULT_RECIPES.pay.offersExp, 1);
   const clamps: Array<[string, unknown]> = [];
   const r = normalizeRecipes({
@@ -464,7 +466,7 @@ Deno.test("recipes: the seven lanes by default; organic Premier exponent forced 
     pay: { offersExp: 9, premierExp: 0.24 },
   }, (key, raw) => clamps.push([key, raw]));
   // C1: an organic row never carries a plan, and Home Offers stays 0.
-  assertEquals(r.popular, { halfKm: 100, distanceExp: 0, googleExp: 0, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingFactor: 1, batch: 10 });
+  assertEquals(r.popular, { halfKm: 100, distanceExp: 0, googleExp: 0, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 2, batch: 10 });
   assertEquals(r.popularPremier.premierExp, 2);
   assertEquals(r.popularPremier.googleExp, 0.5);
   assertEquals(r.popularPremier.offersExp, 0);

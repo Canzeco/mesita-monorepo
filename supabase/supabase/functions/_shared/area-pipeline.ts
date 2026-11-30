@@ -73,7 +73,7 @@ import { chunked, ID_CHUNK } from "./postgrest.ts";
 import { finiteOrNull } from "./input.ts";
 import { PREMIER_FACTOR } from "./boost.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
-import { isOpenAt, localClock, placeZone } from "./local-time.ts";
+import { availability, placeZone } from "./local-time.ts";
 
 /** Which pipeline runs: the Map (the Search tab) or the Catalog (Home),
  *  MESITA-2909. Chat ranks like the Catalog. */
@@ -100,16 +100,15 @@ export function mesitaCandidate(row: Record<string, unknown>): AreaCandidate {
     ready: 1,
     reviews: null,
     premierTier: finiteOrNull(row.boost_tier) ?? 0,
-    openNow: openNowOf(row),
+    timingX: availabilityOf(row),
   };
 }
 
-/** Open now (MESITA-5242 Timing): the row's weekly `hours` read on its own
- *  zone's clock. Null when it has no hours, so Timing stays 1. */
-export function openNowOf(row: Record<string, unknown>, at: Date = new Date()): boolean | null {
-  if (!row.hours || typeof row.hours !== "object") return null;
-  const clock = localClock(placeZone(row), at);
-  return clock ? isOpenAt(row.hours, clock.weekday, clock.minutes) : null;
+/** Timing's x (MESITA-5250): the row's availability over the next 3 hours,
+ *  read from its weekly `hours` on its own zone's clock. Null when it has no
+ *  hours (Timing reads 0.5). */
+export function availabilityOf(row: Record<string, unknown>, at: Date = new Date()): number | null {
+  return availability(row.hours, placeZone(row), at);
 }
 
 // ── Locations ───────────────────────────────────────────────────────────
@@ -740,7 +739,7 @@ export function catalogRankLanesArgs(
     p_organic_fsq_factor: org.foursquareFactor,
     p_organic_fsq_exp: org.foursquareExponent,
     p_organic_offers_exp: org.offersExp,
-    p_organic_timing: org.timingFactor ?? 1,
+    p_organic_timing_exp: org.timingExp ?? 0,
     p_ad_half_km: ad.halfKm,
     p_ad_distance_exp: ad.distanceExp,
     p_ad_stars_exp: 1, // Legacy RPC signature.
@@ -749,7 +748,7 @@ export function catalogRankLanesArgs(
     p_ad_fsq_factor: ad.foursquareFactor,
     p_ad_fsq_exp: ad.foursquareExponent,
     p_ad_offers_exp: ad.offersExp,
-    p_ad_timing: ad.timingFactor ?? 1,
+    p_ad_timing_exp: ad.timingExp ?? 0,
     // No p_ad_floor or p_repeat: the SQL has neither since MESITA-5036.
   };
 }

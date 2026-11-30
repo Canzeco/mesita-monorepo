@@ -84,9 +84,9 @@ export type AreaCandidate = {
   premierTier?: number;
   /** Raw Foursquare popularity, 0–1. Null is a missing score, a 1× boost. */
   foursquarePopularity?: number | null;
-  /** Open now in the place's own zone (MESITA-2542 hours, MESITA-5242
-   *  Timing); null or absent = no hours, Timing 1. */
-  openNow?: boolean | null;
+  /** Availability over the next 3 hours, 0–1, in the place's own zone
+   *  (MESITA-5250 Timing); null or absent = no hours, read as 0.5. */
+  timingX?: number | null;
 };
 
 /**
@@ -193,7 +193,9 @@ export type AreaDiagnostics = {
   /** premierFactor ^ PremierExp, the scored value (DX-e): 1 on every
    *  Organic row (MESITA-4454). */
   premierBoost: number;
-  /** Proximity (1 when n/a) × Popularity × premierBoost. */
+  /** (0.5 + 0.5·x)^Timing exponent (MESITA-5250): 1 when the exponent is 0. */
+  timing: number;
+  /** Proximity (1 when n/a) × Popularity × premierBoost × timing. */
   final: number;
   formula: "point" | "none";
 };
@@ -242,6 +244,7 @@ export function areaScore(c: AreaCandidate, ctx: AreaContext): AreaScore {
     source: c.source,
     selectedFactor: sel,
     premierBoost: score.premierBoost,
+    timing: score.timing,
     final: open && Number.isFinite(final) ? final : 0,
     formula: loc.kind,
     distanceKm: km,

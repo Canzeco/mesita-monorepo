@@ -225,10 +225,10 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
   it("read the recipe table and the mix defaults when absent", () => {
     expect(coerceConfig({}).params.recipes).toEqual(DEFAULT_RECIPES);
     expect(coerceConfig({}).params.mix).toEqual(DEFAULT_MIX);
-    expect(DEFAULT_RECIPES.nearby).toEqual({ halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingFactor: 1, batch: 10 });
-    expect(DEFAULT_RECIPES.popular).toEqual({ halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingFactor: 1, batch: 10 });
-    expect(DEFAULT_RECIPES.nearbyPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingFactor: 1, batch: 10 });
-    expect(DEFAULT_RECIPES.popularPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingFactor: 1, batch: 10 });
+    expect(DEFAULT_RECIPES.nearby).toEqual({ halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 });
+    expect(DEFAULT_RECIPES.popular).toEqual({ halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 2, batch: 10 });
+    expect(DEFAULT_RECIPES.nearbyPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 });
+    expect(DEFAULT_RECIPES.popularPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 2, batch: 10 });
     expect(Object.keys(DEFAULT_RECIPES)).toEqual(["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay"]);
     expect(DEFAULT_RECIPES.pay.offersExp).toBe(1);
   });
@@ -241,7 +241,7 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
       pay: { offersExp: 1.24 },
       catalogNearbyOrganic: { halfKm: 3 },
     });
-    expect(r.popular).toEqual({ halfKm: 100, distanceExp: 0, googleExp: 0, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingFactor: 1, batch: 10 });
+    expect(r.popular).toEqual({ halfKm: 100, distanceExp: 0, googleExp: 0, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 2, batch: 10 });
     expect(r.popularPremier.premierExp).toBe(2);
     expect(r.popularPremier.googleExp).toBe(0.5);
     // A config from before MESITA-5176: its one `premier` row seeds both

@@ -36,8 +36,9 @@ export type Recipe = {
   foursquareExponent: number;
   premierExp: number;
   offersExp: number;
-  /** Timing (MESITA-5242): an open place's score × this; 1 = off. */
-  timingFactor: number;
+  /** Timing exponent (MESITA-5250): score × (0.5 + 0.5·x)^this, x the
+   *  place's availability over the next 3 hours. 0 = off. */
+  timingExp: number;
   /** A lane's batch per weave (MESITA-4517); the Map's lanes too since
    *  MESITA-5151. The type keeps null: a row stored before then reads 10. */
   batch: number | null;
@@ -54,7 +55,7 @@ export const RECIPE_KEYS = [
   "foursquareExponent",
   "premierExp",
   "offersExp",
-  "timingFactor",
+  "timingExp",
   "batch",
 ] as const satisfies readonly (keyof Recipe)[];
 type MissingRecipeKey = Exclude<keyof Recipe, (typeof RECIPE_KEYS)[number]>;
@@ -219,8 +220,8 @@ export const PREMIER_EXP_MIN = 0;
 export const PREMIER_EXP_MAX = 2;
 export const OFFERS_EXP_MIN = 0;
 export const OFFERS_EXP_MAX = 2;
-export const TIMING_FACTOR_MIN = 1;
-export const TIMING_FACTOR_MAX = 20;
+export const TIMING_EXP_MIN = 0;
+export const TIMING_EXP_MAX = 8;
 export const FOURSQUARE_FACTOR_MIN = 0;
 export const FOURSQUARE_FACTOR_MAX = 5;
 export const FOURSQUARE_EXPONENT_MIN = 0;
@@ -243,7 +244,7 @@ export const RECIPE_BOUNDS = {
   foursquareExponent: { min: FOURSQUARE_EXPONENT_MIN, max: FOURSQUARE_EXPONENT_MAX, decimals: 2 },
   premierExp: { min: PREMIER_EXP_MIN, max: PREMIER_EXP_MAX, decimals: 1 },
   offersExp: { min: OFFERS_EXP_MIN, max: OFFERS_EXP_MAX, decimals: 1 },
-  timingFactor: { min: TIMING_FACTOR_MIN, max: TIMING_FACTOR_MAX, decimals: 1 },
+  timingExp: { min: TIMING_EXP_MIN, max: TIMING_EXP_MAX, decimals: 1 },
   batch: { min: LANE_BATCH_MIN, max: LANE_BATCH_MAX, decimals: 0 },
 } as const;
 
@@ -255,13 +256,13 @@ export const MIX_BOUNDS = {
 
 /** The recipe table (Pato, 2026-11-29). Mirrors DEFAULT_RECIPES. */
 export const DEFAULT_RECIPES: Recipes = {
-  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingFactor: 1, batch: 10 },
-  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingFactor: 1, batch: 10 },
-  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingFactor: 1, batch: 10 },
-  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingFactor: 1, batch: 10 },
-  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingFactor: 1, batch: 10 },
-  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingFactor: 1, batch: 10 },
-  pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingFactor: 1, batch: 20 },
+  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 },
+  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 },
+  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 2, batch: 10 },
+  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 2, batch: 10 },
+  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 1, batch: 10 },
+  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 1, batch: 10 },
+  pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
 };
 
 /** Mirrors DEFAULT_MIX. */
@@ -452,7 +453,7 @@ export function coerceRecipes(raw: unknown): Recipes {
       foursquareExponent: bounds(v.foursquareExponent, d.foursquareExponent, RECIPE_BOUNDS.foursquareExponent),
       premierExp: isOrganicRow(row) ? 0 : bounds(v.premierExp, d.premierExp, RECIPE_BOUNDS.premierExp),
       offersExp: offersOpen(row) ? bounds(v.offersExp, d.offersExp, RECIPE_BOUNDS.offersExp) : 0,
-      timingFactor: bounds(v.timingFactor, d.timingFactor, RECIPE_BOUNDS.timingFactor),
+      timingExp: bounds(v.timingExp, d.timingExp, RECIPE_BOUNDS.timingExp),
       batch: bounds(v.batch, d.batch as number, RECIPE_BOUNDS.batch),
     };
   }
