@@ -69,6 +69,21 @@ export function listPayPlaces(at: { lat: number; lng: number } | null, signal?: 
   ).then((answer) => answer.places);
 }
 
+/** Pay Bill's and Buy Credits' batch when the server names none: the
+ *  Paypage lane's default (MESITA-5263, the web's PAY_BATCH_DEFAULT). */
+export const PAY_BATCH_DEFAULT = 20;
+
+/** The places and the Paypage lane's Batch size (Admin › Discovery › Lanes,
+ *  MESITA-5263): how many the list shows at once. */
+export function listPayPlacesBatched(at: { lat: number; lng: number } | null, signal?: AbortSignal): Promise<{ places: PayPlace[]; batch: number }> {
+  return callEdge(
+    "consumer-web-list-pay-places",
+    at ? { lat: at.lat, lng: at.lng } : {},
+    z.object({ places: z.array(placeSchema).catch([]), batch: z.number().int().min(1).catch(PAY_BATCH_DEFAULT).default(PAY_BATCH_DEFAULT) }),
+    { signal },
+  );
+}
+
 export function listCredits(signal?: AbortSignal): Promise<Credit[]> {
   return callEdge(
     "consumer-web-get-wallet",

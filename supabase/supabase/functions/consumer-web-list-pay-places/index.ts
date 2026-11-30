@@ -40,6 +40,10 @@
 //   MESITA-3545: outside_ok = the place has a place code (the waiter's
 //   charge, so the bill can be paid outside). An outside-only place carries
 //   no Mesita Payments mark.
+//   MESITA-5263: batch = the Paypage Inorganic lane's Batch size (Admin ›
+//   Discovery › Lanes): how many places Pay Bill and Buy Credits show at
+//   once; the list adds the next batch as the guest scrolls. Every place
+//   still comes back (search reads them all).
 //   401 sign_in · 400 bad_location (+field; the client asks again without
 //   one) · 500 with request_id.
 
@@ -52,6 +56,7 @@ import { withGuestOffers } from "../_shared/vouchers.ts";
 import { listRowMoney, NO_LIST_ROW_OFFERS, type PaymentKey, type PaymentSettings, SELLING_VOUCHER_KEYS, SETTINGS_COLUMNS, settingsFromRow, withVouchersUpTo } from "../_shared/payments.ts";
 import { PAID_RECENT_HOURS, type PayPlaceInput, payPlaces, readLocation } from "../_shared/pay-places.ts";
 import { chunked, ID_CHUNK } from "../_shared/postgrest.ts";
+import { laneBatch, loadDiscoveryConfig, recipeRow } from "../_shared/discovery-config.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
 
 const PROFILE_COLUMNS = "id, name, profile_photo, address, state, currency, lat, lng, boost_tier";
@@ -102,6 +107,9 @@ serveJson("consumer-web-list-pay-places", async (req) => {
 
   // The guest's credit per place, and every account that charges in this
   // universe (the card places; few for a long time, so one read).
+  // The Paypage lane's batch (MESITA-5263); a failed read answers the
+  // defaults (loadDiscoveryConfig never throws), so Pay still lists.
+  const batchPromise = loadDiscoveryConfig(admin).then((cfg) => laneBatch(recipeRow("pay", cfg)));
   const [balRes, acctRes, codeRes] = await Promise.all([
     admin.rpc("wallet_balances", { p_consumer_id: userId, p_livemode: livemode }),
     admin.from("place_payment_accounts").select("place_id").eq("charges_enabled", true).eq("livemode", livemode).limit(5000),
@@ -201,8 +209,10 @@ serveJson("consumer-web-list-pay-places", async (req) => {
   const guestRows = await withGuestOffers(admin, userId, withOffers);
   const offers = new Map(guestRows.map((r) => [r.id, r.offers]));
   const onSale = new Map(withOffers.map((r) => [r.id, r.vouchers_on_sale]));
+  const batch = await batchPromise;
   return json({
     ok: true,
+    batch,
     places: listed.map((p) => {
       const o = offers.get(p.place_id) ?? NO_LIST_ROW_OFFERS;
       const vouchersOnSale = onSale.get(p.place_id) === true && p.on_mesita === true;
