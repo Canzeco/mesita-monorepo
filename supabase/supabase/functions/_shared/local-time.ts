@@ -262,7 +262,7 @@ export function isOpenAt(
 // Null when the place has no usable hours. The SQL twin is
 // public.discovery_availability; the parity fixtures pin them together.
 
-export const AVAILABILITY_WINDOW_MIN = 180;
+export const AVAILABILITY_WINDOW_MIN = 600;
 export const AVAILABILITY_LAST_SEATING_MIN = 45;
 /** Ranges this close together (a 23:59 close, then 00:00) still join. */
 const JOIN_GAP_MS = 60_000;

@@ -37,7 +37,7 @@ export type Recipe = {
   premierExp: number;
   offersExp: number;
   /** Timing exponent (MESITA-5250): score × (0.5 + 0.5·x)^this, x the
-   *  place's availability over the next 3 hours. 0 = off. */
+   *  place's availability over the next 10 hours. 0 = off. */
   timingExp: number;
   /** A lane's batch per weave (MESITA-4517); the Map's lanes too since
    *  MESITA-5151. The type keeps null: a row stored before then reads 10. */

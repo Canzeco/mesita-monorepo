@@ -213,7 +213,7 @@ export const PREMIER_EXP_MAX = 2;
 export const OFFERS_EXP_MIN = 0;
 export const OFFERS_EXP_MAX = 2;
 /** Timing exponent (MESITA-5250): Timing = (0.5 + 0.5·x)^exp, x the place's
- *  availability over the next 3 hours. 0 = off; each 1 halves a place closed
+ *  availability over the next 10 hours. 0 = off; each 1 halves a place closed
  *  the whole window. */
 export const TIMING_EXP_MIN = 0;
 export const TIMING_EXP_MAX = 8;
@@ -315,7 +315,7 @@ export function offersMultiplier(points: number | null | undefined, offersExp: n
 }
 
 /** Timing (MESITA-5250): (0.5 + 0.5·x)^exp, x = availability over the next
- *  3 hours (local-time.ts availability). Exponent 0 is 1 for every place.
+ *  10 hours (local-time.ts availability). Exponent 0 is 1 for every place.
  *  No hours (null x) reads x = 0.5. */
 export function timingMultiplier(x: number | null | undefined, timingExp: number | null | undefined): number {
   const e = typeof timingExp === "number" && Number.isFinite(timingExp) && timingExp > 0 ? timingExp : 0;
@@ -350,7 +350,7 @@ export function recipeScore(
     foursquarePopularity?: number | null;
     /** Sum of the percents the place has on. Absent counts as 0. */
     offerPoints?: number | null;
-    /** Availability over the next 3 hours, 0–1 (MESITA-5250); null or
+    /** Availability over the next 10 hours, 0–1 (MESITA-5250); null or
      *  absent = no hours, read as 0.5. */
     timingX?: number | null;
   },

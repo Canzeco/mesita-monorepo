@@ -620,7 +620,7 @@ Deno.test("availabilityOf: reads the row's hours on its own zone; no hours is nu
   const at = new Date("2026-11-30T03:00:00Z");
   const hours = { sunday: [{ open: "13:00", close: "22:30" }] };
   // Mexico City: usable until 21:45, 45 min. Cancún: closes within 45 min.
-  assertEquals(Math.round(availabilityOf({ timezone: "America/Mexico_City", hours }, at)! * 1e4) / 1e4, 0.4633);
+  assertEquals(Math.round(availabilityOf({ timezone: "America/Mexico_City", hours }, at)! * 1e4) / 1e4, 0.4058);
   assertEquals(availabilityOf({ timezone: "America/Cancun", hours }, at), 0);
   assertEquals(availabilityOf({ timezone: "America/Mexico_City", hours: null }, at), null);
 });
