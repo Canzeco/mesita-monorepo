@@ -14,6 +14,9 @@ export type GoogleMapsResult = {
   reviewCount: number | null;
   googleReviewsText: string;
   googleImages: string[];
+  /** The item's raw popularTimesHistogram (Google Popular Times), or null
+   *  when Google gave none (MESITA-5287 Visiting hours). */
+  popularTimes: unknown;
   diag: Record<string, unknown>;
 };
 
@@ -68,6 +71,7 @@ export async function gatherGoogleMaps(opts: {
     .filter((u): u is string => typeof u === "string" && u.startsWith("http"))
     .slice(0, gatherGoogleImages);
   return {
+    popularTimes: p?.popularTimesHistogram ?? null,
     reviews,
     reviewCount,
     googleReviewsText,

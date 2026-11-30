@@ -13,7 +13,13 @@ import {
 } from "./place-sync.ts";
 import { verifyFacebook, verifyGoogle, verifyInstagram } from "./review-sources.ts";
 
-export async function runPlaceSync(links: SyncLinks): Promise<PlaceSyncResult> {
+/** `onPopularTimes` (MESITA-5287) receives the Google Popular Times the
+ *  review scrape already fetched, so Deep Update can build Visiting hours
+ *  without a second Apify run; the return value does not change. */
+export async function runPlaceSync(
+  links: SyncLinks,
+  hooks: { onPopularTimes?: (histogram: unknown) => void } = {},
+): Promise<PlaceSyncResult> {
   return await syncSavedLinks({
     links,
     fetchers: {
@@ -40,6 +46,7 @@ export async function runPlaceSync(links: SyncLinks): Promise<PlaceSyncResult> {
       },
       googleReviews: async (googlePlaceId) => {
         const listed = await loadGoogleReviewList(googlePlaceId);
+        if (listed.ok) hooks.onPopularTimes?.(listed.popularTimes);
         if (listed.ok) return { ok: true, value: listed.list ?? [] };
         if (listed.reason === "unconfigured") return { ok: false, error: "Apify is not configured" };
         const error = listed.scrapeError;
@@ -59,7 +66,7 @@ export async function runPlaceSync(links: SyncLinks): Promise<PlaceSyncResult> {
 export async function loadGoogleReviewList(
   googlePlaceId: string,
 ): Promise<
-  | { ok: true; list: GoogleReviewSnippet[] | null }
+  | { ok: true; list: GoogleReviewSnippet[] | null; popularTimes: unknown }
   | { ok: false; reason: "unconfigured" | "failed"; scrapeError: string | null }
 > {
   const key = Deno.env.get("APIFY_KEY")?.trim() ?? "";
@@ -72,5 +79,5 @@ export async function loadGoogleReviewList(
   const error = typeof gathered.diag.error === "string" ? gathered.diag.error : null;
   const listed = googleReviewListFromScrape(gathered.reviews, error);
   if (!listed.ok) return { ok: false, reason: "failed", scrapeError: error };
-  return { ok: true, list: listed.list };
+  return { ok: true, list: listed.list, popularTimes: gathered.popularTimes };
 }

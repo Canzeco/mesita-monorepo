@@ -66,6 +66,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isNullableString, nullable } from "./doc-schema.ts";
 import { GoogleReviewsSchema, PopularTimesSchema } from "./place-jsonb-schemas.ts";
 import { EnrichmentMapSchema } from "./schema-catalog.ts";
+import { VisitingHoursSchema } from "./visiting-hours.ts";
 // ── PlaceProfileRow — the full `place_profiles` row shape ──────────────────────────────────
 
 /** How a guest reaches the place on Reservations (Pato 2026-08-25). */
@@ -136,6 +137,8 @@ export type PlaceProfileRow = {
   /** The matched place's Foursquare details, raw (MESITA-4552). Staff only. */
   foursquare_details: unknown | null;
   foursquare_details_at: string | null;
+  /** Visiting hours (MESITA-5287): { source, at, share }; null = none yet. */
+  visiting_hours: unknown | null;
   instagram_followers_count: number | null;
   menu_pdf_name: string | null;
   enriched_at: string | null;
@@ -211,6 +214,7 @@ export const PLACE_PROFILE_PATCH_KEYS = [
   "foursquare_popularity_at",
   "foursquare_details",
   "foursquare_details_at",
+  "visiting_hours",
   "instagram_followers_count",
   "menu_pdf_name",
   "enriched_at",
@@ -368,6 +372,8 @@ const PLACE_JSON_KEYS = new Set<string>([
 const PLACE_SCHEMA_JSON_KEYS: Record<string, { parse(v: unknown): { ok: boolean; error?: string } }> = {
   google_reviews: nullable(GoogleReviewsSchema),
   popular_times: nullable(PopularTimesSchema),
+  // MESITA-5287: null clears it; anything else must be a whole table.
+  visiting_hours: VisitingHoursSchema,
   // NOT nullable — place_profiles.enrichment is NOT NULL with a default (MESITA-1249).
   enrichment: EnrichmentMapSchema,
 };

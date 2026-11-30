@@ -56,13 +56,6 @@ export function ScoreLabel({ area, ad, lane, rank }: { area: Area | null; ad: bo
           ["Timing", `×${scoreNumber(area.timing)}`] as [string, string],
         ]
       : []),
-    // Peak (MESITA-5287): x, how close to the busy hours, then ×.
-    ...(area.peak !== undefined
-      ? [
-          ["Busy", scoreNumber(area.peakX)] as [string, string],
-          ["Peak", `×${scoreNumber(area.peak)}`] as [string, string],
-        ]
-      : []),
     ["Final", scoreNumber(area.final)],
   ];
   const all: [string, string, boolean][] = [

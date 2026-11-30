@@ -93,9 +93,6 @@ const COLUMNS: readonly string[] = [
   "source_sync",
   "menus",
   "popular_times",
-  // Foursquare's busiest hours (MESITA-5287): the profiles view's copy of
-  // place_profiles.foursquare_details.hours_popular, read by Peak.
-  "peak_hours",
   // THE Enriched fact (MESITA-2154): set by the contents stage when an
   // Enrich run completes, never by Create. `isPlaceEnriched` reads it.
   "enriched_at",

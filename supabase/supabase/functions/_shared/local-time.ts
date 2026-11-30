@@ -280,10 +280,77 @@ function instantAt(date: string, minutes: number, zone: string): number | null {
   return zonedInstant(day, hhmm, zone)?.getTime() ?? null;
 }
 
+/** b when a place has no Visiting hours table (MESITA-5287): an average
+ *  open hour. */
+export const VISITS_UNKNOWN_B = 0.5;
+
+/**
+ * The open hours of the week (MESITA-5287): `open[day][h]` is true when the
+ * stored hours have ANY open minute in hour h of that CALENDAR day (an
+ * overnight range's after-midnight part is the next day).
+ */
+export function openHourGrid(week: WeeklyHours): Record<string, boolean[]> {
+  const grid: Record<string, boolean[]> = {};
+  for (const d of DAY_KEYS) grid[d] = new Array(24).fill(false);
+  const mark = (day: string, from: number, to: number) => {
+    for (let h = Math.floor(from / 60); h * 60 < to && h < 24; h++) grid[day][h] = true;
+  };
+  DAY_KEYS.forEach((d, i) => {
+    for (const r of week[d] ?? []) {
+      const o = toMinutes(r?.open);
+      const c = toMinutes(r?.close);
+      if (o === null || c === null) continue;
+      if (o < c) mark(d, o, c);
+      else {
+        mark(d, o, 1440);
+        mark(DAY_KEYS[(i + 1) % 7], 0, c);
+      }
+    }
+  });
+  return grid;
+}
+
+/** Hours per Visiting hours block (MESITA-5287): 8 blocks a day, 00–03 …
+ *  21–24. The one place the block size lives (visiting-hours.ts and the SQL
+ *  twin follow it). */
+export const VISITS_BLOCK_HOURS = 3;
+
+/**
+ * b per 3-hour block of each calendar day (MESITA-5287; block 0 = 00–03 …
+ * 7 = 21–24): min(1, share ÷ (2 × mean share over the open blocks)), a block
+ * being open when any of its minutes is. An average open block is ½, twice
+ * the average or more is 1, a dead open block 0; a flat week is ½ everywhere.
+ * Null when the table is unusable or gives the open blocks no visits (Timing
+ * then uses ½).
+ */
+export function visitsWeights(week: WeeklyHours, visits: unknown): Record<string, number[]> | null {
+  if (!visits || typeof visits !== "object") return null;
+  const share = (visits as { share?: unknown }).share;
+  if (!share || typeof share !== "object") return null;
+  const grid = openHourGrid(week);
+  let sum = 0;
+  let n = 0;
+  const rows: Record<string, number[]> = {};
+  for (const d of DAY_KEYS) {
+    const row = (share as Record<string, unknown>)[d];
+    if (!Array.isArray(row) || row.length !== 24 / VISITS_BLOCK_HOURS) return null;
+    rows[d] = row.map((v) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0));
+    for (let b = 0; b < rows[d].length; b++) {
+      if (grid[d].slice(b * VISITS_BLOCK_HOURS, (b + 1) * VISITS_BLOCK_HOURS).some(Boolean)) { sum += rows[d][b]; n++; }
+    }
+  }
+  if (n === 0 || !(sum > 0)) return null;
+  const mean = sum / n;
+  const out: Record<string, number[]> = {};
+  for (const d of DAY_KEYS) out[d] = rows[d].map((v) => Math.min(1, v / (2 * mean)));
+  return out;
+}
+
 export function availability(
   hours: unknown,
   zone: string | null,
   at: Date = new Date(),
+  visits: unknown = null,
 ): number | null {
   if (!hours || typeof hours !== "object") return null;
   const week = hours as WeeklyHours;
@@ -309,11 +376,29 @@ export function availability(
   spans.sort((a, b) => a[0] - b[0]);
 
   const windowMin = AVAILABILITY_WINDOW_MIN;
+  // Visits (MESITA-5287): each usable minute weighs b of its local 3-hour
+  // block; with no usable table every open minute weighs ½.
+  const weights = visitsWeights(week, visits);
+  const weightAt = (minutesFromNow: number): number => {
+    if (!weights) return VISITS_UNKNOWN_B;
+    const p = wallParts(new Date(now + minutesFromNow * 60_000), z);
+    return weights[p.weekday]?.[Math.floor(p.hour / VISITS_BLOCK_HOURS)] ?? VISITS_UNKNOWN_B;
+  };
   let sum = 0;
   const add = (s: number, e: number) => {
     const a = Math.max(0, (s - now) / 60_000);
     const b = Math.min(windowMin, (e - now) / 60_000 - AVAILABILITY_LAST_SEATING_MIN);
-    if (b > a) sum += Math.pow(2, -a / 60) - Math.pow(2, -b / 60);
+    // Split at local hour boundaries so each piece sits in one block.
+    let from = a;
+    while (b > from) {
+      const t = now + from * 60_000;
+      const p = wallParts(new Date(t), z);
+      const intoHourMs = p.minute * 60_000 + p.second * 1000 + (((t % 1000) + 1000) % 1000);
+      const to = Math.min(b, from + (3_600_000 - intoHourMs) / 60_000);
+      const piece = to > from ? to : b;
+      sum += weightAt(from) * (Math.pow(2, -from / 60) - Math.pow(2, -piece / 60));
+      from = piece;
+    }
   };
   let cur: [number, number] | null = null;
   for (const [s, e] of spans) {

@@ -98,13 +98,6 @@ function ScoreLabel({
           ["Timing", `×${scoreNumber(area.timing)}`] as [string, string],
         ]
       : []),
-    // Peak (MESITA-5287): x, how close to the busy hours, then ×.
-    ...(area.peak !== undefined
-      ? [
-          ["Busy", scoreNumber(area.peakX)] as [string, string],
-          ["Peak", `×${scoreNumber(area.peak)}`] as [string, string],
-        ]
-      : []),
     ["Final", scoreNumber(area.final)],
   ];
   return (
