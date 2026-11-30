@@ -1,4 +1,5 @@
 import type { Faq } from "@/components/admin-ui";
+import { HowItWorks } from "./PipelineBox";
 
 // Discovery's FAQs (MESITA-5232). Every number here is the code's:
 // review-growth.ts (the schedule), discovery_growth_bases (the 90 days, the 8
@@ -22,7 +23,144 @@ const TIMING_X: readonly [string, string][] = [
   ["Closed, or closes within 45 min", "0"],
 ];
 
+// Which screen reads which lane (the How ranking works card's list until
+// MESITA-5280).
+const USES: readonly [string, string][] = [
+  ["Home › Nearby", "Nearby Organic + Nearby Inorganic"],
+  ["Home › Popular", "Popular Organic + Popular Inorganic"],
+  ["Home › a family chip", "The bar's feed (Nearby or Popular), inside that family."],
+  ["Chat", "Nearby Organic, inside its 15 km circle. No Inorganic lane, no shuffle."],
+  ["The place screen's score", "Popular Organic"],
+  ["Search map", "Map Organic + Map Inorganic with no distance in the score. A family chip only filters."],
+  ["Pay and Prepay", "Paypage Inorganic. The list still orders by distance."],
+];
+
+/** HOW RANKING WORKS, AS QUESTIONS (Pato, 2026-11-30, MESITA-5280: "break how
+ *  ranking works and write them as FAQs"). The card's text, one question per
+ *  part; Google popularity and Foursquare already had their own. */
+export const RANKING_FAQS: readonly Faq[] = [
+  {
+    q: "How is a place's score worked out?",
+    a: (
+      <>
+        <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+          Score = Premier × Google × Foursquare × Offers × Timing × Proximity
+        </code>
+        <p>
+          Each lane multiplies these, with its own numbers from the Lanes box. A place with no reviews or no
+          stars scores 0 and ranks last; it is never hidden.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "What is Proximity?",
+    a: (
+      <>
+        <p>
+          Proximity = 1 ÷ (1 + (distance ÷ Half distance) ^ Distance exponent): 1 at the guest, ½ at the Half
+          distance. With no location it counts as 1.
+        </p>
+        <p>The Map has no Proximity: the visible circle decides who is on it, never the order.</p>
+      </>
+    ),
+  },
+  {
+    q: "What does Premier do to the score?",
+    a: (
+      <p>
+        Premier is the place&apos;s plan: 1 with no plan, 2 for Pro, 3 for Max. Its weight in the score is
+        Premier ^ Premier exponent, so exponent 2 reads 1 · 4 · 9. The Organic lanes keep exponent 0, so a plan
+        never moves them.
+      </p>
+    ),
+  },
+  {
+    q: "What do Offers do to the score?",
+    a: (
+      <p>
+        Offers = offer points ^ Offers exponent. The points are the percents the place has on, added once: small,
+        medium and big bonus, plus welcome, returning, welcome VIP and returning VIP. Exponent 0 means × 1;
+        above 0 with no points, the score is 0. Home and the Map stay at 0; Paypage Inorganic edits it.
+      </p>
+    ),
+  },
+  {
+    q: "What are Organic and Inorganic lanes?",
+    a: (
+      <>
+        <p>
+          A lane is one ranked list. Every feed has two: an Organic lane and an Inorganic lane, its ad slots.
+          Nearby Organic is close, Popular Organic is well known in a wider circle, Map Organic is the Search
+          map&apos;s order.
+        </p>
+        <p>
+          The Inorganic lanes rank every place, Premier first. Every place can take an inorganic slot; guests see
+          &ldquo;Ad&rdquo; only on a Pro or Max place there.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "How are lanes woven into a feed?",
+    a: (
+      <>
+        <p>
+          Lanes holds each lane&apos;s numbers, its Batch size first. Feeds holds how two lanes become what a guest
+          sees. A weave takes the organic batch, with one inorganic place after every N organic places (N = places
+          between ads), up to the inorganic batch. Weaves repeat until the lanes run out; a place appears once.
+        </p>
+        <p>
+          Home and the Map weave the same way. The first weave is Home&apos;s first screen. On the Map, Most pins
+          shown and Most marks shown (Feeds › Map) cut the woven feed into pins and dots.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "Which screen reads which lane?",
+    a: (
+      <table className="w-fit text-xs">
+        <tbody>
+          {USES.map(([screen, lane]) => (
+            <tr key={screen}>
+              <td className="text-foreground pr-6 align-top font-medium">{screen}</td>
+              <td>{lane}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ),
+  },
+  {
+    q: "How do Home and Chat rank, in full?",
+    a: (
+      <>
+        <p>
+          Home ranks every Mesita place for the guest&apos;s location in its lanes, weaves them, then shuffles
+          every batch, ads fixed, with places the guest hasn&apos;t seen first. The server keeps no feed: each
+          reload is a new one. There is no radius: a far place is never cut, only lowered.
+        </p>
+        <HowItWorks pipeline="catalog" summary="Sources, signals and gates" explanation="Home and Chat, from the model." />
+      </>
+    ),
+  },
+  {
+    q: "How does the Search map rank, in full?",
+    a: (
+      <>
+        <p>
+          Every Mesita place inside the visible circle, ranked by the Map lanes. Distance only decides who is on
+          the map, never the order. Never shuffled.
+        </p>
+        <HowItWorks pipeline="map" summary="Sources, signals and gates" explanation="The Search map, from the model." />
+      </>
+    ),
+  },
+];
+
 export const DISCOVERY_FAQS: readonly Faq[] = [
+  ...RANKING_FAQS,
   {
     q: "How is Google popularity worked out?",
     a: (

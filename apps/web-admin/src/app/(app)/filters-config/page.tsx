@@ -6,7 +6,6 @@ import { JumpRow } from "./JumpRow";
 import { DEFAULT_CONFIG, type DiscoveryConfig } from "./catalog";
 import {
   DiscoverySaveScope,
-  HowRankedCard,
   MapDisplayBox,
   FeedsBox,
   LanesBox,
@@ -42,7 +41,6 @@ export default async function DiscoveryPage() {
           <SocialDiscoveryBox {...seed} />
           <MapDisplayBox {...seed} />
           <SearchbarsBox {...seed} />
-          <HowRankedCard />
           <FaqCard items={DISCOVERY_FAQS} />
         </div>
       </DiscoverySaveScope>

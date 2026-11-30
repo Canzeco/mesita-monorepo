@@ -1,7 +1,7 @@
 // The closed "How it works" of one Discovery pipeline (MESITA-2327): its
 // Explanation, Sources, Signals, Gates, Factors, Always-on rules and Scoring,
 // drawn straight from the model (discovery-surface.ts, the runtime's twin).
-// Search bars and the How ranking works card show it. Which source feeds
+// Search bars and the Discovery FAQs (MESITA-5280) show it. Which source feeds
 // which signal is DERIVED from the sources' declared fields
 // (`sourcesFeedingSignal`), never typed here; a source whose rows keep their
 // own order feeds none (MESITA-2338). The settings-first box that wrapped it

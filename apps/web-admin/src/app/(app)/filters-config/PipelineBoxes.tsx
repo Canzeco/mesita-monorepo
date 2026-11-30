@@ -9,10 +9,9 @@
 //   Mixing              Home's shuffle and the Inorganic lane → `params.mix`
 //   Social              Home › Social's length → `social`
 //   Score overlay       Home's score numbers on the photos → `general.showScores`
-//   Map                 pins, dots, reload timing → four `map` keys
+//   Map                 reload timing → two `map` keys (pins and dots: Feeds › Map)
 //   Search bars         the guest bar and the Admin & Business bar, one Save
-//   How ranking works   read only, closed: the formula and which screen
-//                       reads which recipe row
+//   (How ranking works is the FAQs' first questions since MESITA-5280.)
 //
 // Each card saves only its own slices (BOX_SLICES, pinned by actions.test.ts),
 // so two cards can never overwrite each other. Every save carries the stamp
@@ -22,7 +21,7 @@
 // exponent, Google exponent, Premier exponent, Temperature; never "root".
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { Gauge, LayoutGrid, ListOrdered, MapPin, Search, Shuffle, Users } from "lucide-react";
+import { Gauge, LayoutGrid, MapPin, Search, Shuffle, Users } from "lucide-react";
 import {
   Chip,
   Collapsible,
@@ -259,118 +258,6 @@ function laneNote(row: RecipeRow, group: string): string {
   if (isPremierRow(row)) parts.push("every place, Premier first");
   if (feeds.length > 0) parts.push(feeds.join(", "));
   return parts.join(" · ");
-}
-
-// 1 ─ How places are ranked ───────────────────────────────────────────────
-export function HowRankedCard() {
-  const uses: readonly [string, string][] = [
-    ["Home › Nearby", "Nearby Organic + Nearby Inorganic"],
-    ["Home › Popular", "Popular Organic + Popular Inorganic"],
-    ["Home › a family chip", "The bar's feed (Nearby or Popular), inside that family."],
-    ["Chat", "Nearby Organic, inside its 15 km circle. No Inorganic lane, no shuffle."],
-    ["The place screen's score", "Popular Organic"],
-    ["Search map", "Map Organic + Map Inorganic with no distance in the score. A family chip only filters."],
-    ["Pay and Prepay", "Paypage Inorganic. The list still orders by distance."],
-  ];
-  return (
-    <SectionCard
-      id="s-how"
-      icon={<ListOrdered />}
-      title="How ranking works"
-      subtitle="The formula, the words, and which screen reads which row."
-      className="scroll-mt-20"
-    >
-      {/* Closed; the jump row opens it (`#s-how > details`). No id of its own. */}
-      <Collapsible summary="Read it">
-      <div className="flex flex-col gap-4">
-        <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Score = Premier × Google × Foursquare × Offers × Timing × Proximity
-        </code>
-        <div className="text-foreground flex max-w-3xl flex-col gap-2 text-sm leading-relaxed">
-          <p>
-            Proximity = 1 ÷ (1 + (distance ÷ Half distance) ^ Distance exponent): 1 at the guest, ½ at the
-            Half distance. With no location it counts as 1. The Map has no Proximity: the visible circle
-            decides who is on it, never the order.
-          </p>
-          <p>
-            Premier is the place&apos;s plan: 1 with no plan, 2 for Pro, 3 for Max. The plan&apos;s weight in
-            the score is Premier ^ Premier exponent, so exponent 2 reads 1 · 4 · 9. Every place can take an
-            inorganic slot; only a Pro or Max place there wears &ldquo;Ad&rdquo;.
-          </p>
-          <p>
-            Every feed has two lanes: an Organic lane and an Inorganic lane (its ad slots). Nearby
-            Organic is close, Popular Organic well known in a wider circle, Map Organic the Search
-            map&apos;s order. Home&apos;s top bar picks Nearby (Nearby Organic + Nearby Inorganic) or
-            Popular (Popular Organic + Popular Inorganic); a family chip under it keeps that feed, inside
-            the family. The Map is Map Organic + Map Inorganic with distance left out of the score.
-            Paypage Inorganic orders the Pay page. The Organic lanes keep Premier exponent 0, so a plan
-            never moves them. The Inorganic lanes rank every place, Premier first; guests see
-            &ldquo;Ad&rdquo; only on a Pro or Max place there.
-          </p>
-          <p>
-            Two boxes: <strong>Lanes</strong> holds each lane&apos;s score numbers; <strong>Feeds</strong> holds
-            how lanes are woven into what a guest sees. Each lane gives its <strong>batch</strong> per
-            weave. A weave takes the organic batch, then one inorganic place after every N organic places (N =
-            Organic places between inorganic ones)
-            places, up to the inorganic batch. A place appears once. Home and the Map weave the same way;
-            the first weave is Home&apos;s first screen, and on the Map, Most pins shown and Most marks shown
-            cut the woven feed into pins and dots.
-          </p>
-          <p>
-            w is the growth share. It is 0 until Fast Update has two snapshots at least 7 days apart in the
-            last 90 days. Then w = 0.20 + 0.60 × min(observed days ÷ 30, 1): about 34% recent at 7 days and
-            80% recent at 30 days, and it never goes higher. A place with no usable history scores
-            (stars × reviews) ^ Google exponent. Growth is that place&apos;s new reviews per day, scaled to the
-            local review base. A place we watched that did not gain reviews mixes in zero.
-          </p>
-          <p>
-            Foursquare = 1 + raw ^ Foursquare exponent. The factor is always 1, so the boost is at most 2×.
-            A higher exponent concentrates it near the top of Foursquare&apos;s 0–1 scale. Exponent 0 makes
-            any present score a 2× boost. A missing score, or a measured 0, is 1×.
-          </p>
-          <p>
-            Offers = offer points ^ Offers exponent. The points are the percents that place has on, added
-            once: small, medium and big bonus, plus welcome, returning, welcome VIP and returning VIP.
-            Exponent 0 means the multiplier is 1. Exponent above
-            0 and no points means the score is 0. Home and Map stay at 0 for now. Pay and Prepay edit it.
-          </p>
-          <p>A place with no reviews or no stars scores 0 and ranks last; it is never hidden.</p>
-        </div>
-        <Group title="Which screen reads which row">
-          <ul className="divide-border flex flex-col divide-y text-sm">
-            {uses.map(([screen, row]) => (
-              <li key={screen} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:gap-4">
-                <span className="font-medium sm:w-56 sm:shrink-0">{screen}</span>
-                <span className="text-muted-foreground">{row}</span>
-              </li>
-            ))}
-          </ul>
-        </Group>
-      </div>
-      <HowItWorks
-        pipeline="catalog"
-        summary="How Home and Chat rank, in full"
-        explanation={
-          <p>
-            Home ranks every Mesita place for the guest&apos;s location in its lanes, weaves them, then
-            shuffles every batch, ads fixed, with places the guest hasn&apos;t seen first. The server
-            keeps no feed: each reload is a new one. There is no radius: a far place is never cut, only lowered.
-          </p>
-        }
-      />
-      <HowItWorks
-        pipeline="map"
-        summary="How the Search map ranks, in full"
-        explanation={
-          <p>
-            The Search tab&apos;s pins: every Mesita place inside the visible circle, ranked by the Map rows.
-            Distance only decides who is on the map, never the order. Never shuffled.
-          </p>
-        }
-      />
-      </Collapsible>
-    </SectionCard>
-  );
 }
 
 // 2 ─ Lanes ────────────────────────────────────────────────────────────────
