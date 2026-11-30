@@ -1,4 +1,5 @@
--- MESITA-5252: catalog_rank_lanes drops p_organic_timing / p_ad_timing.
+-- MESITA-5252 (re-numbered by MESITA-5277: 20261130210000 collided with
+-- guest_check_setting and was skipped): catalog_rank_lanes drops p_organic_timing / p_ad_timing.
 --
 -- MESITA-5250 kept them as ignored parameters so the old Edge Function could
 -- still call the ranking during the minutes before it redeployed. The new
