@@ -137,9 +137,10 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
             onPress={onCredits}
             style={({ pressed }) => [styles.creditsRow, pressed && pressedStyle]}
           >
-            <View style={styles.thirdHead}>
+            {/* The glyph over the word, as Reserve and Offers (MESITA-5247, the web's). */}
+            <View style={styles.halfLead}>
               <Icon strokeWidth={2.25} name="wallet" size={18} color={colors.onInk} />
-              <Text role="button" tone="onInk">Credits</Text>
+              <Text role="caption" tone="onInk" numberOfLines={1}>Credits</Text>
             </View>
             <View style={[styles.chip, styles.creditsChip]}>
               <Text role="button" tone="ink" numberOfLines={1} adjustsFontSizeToFit style={styles.value}>{credits}</Text>
@@ -321,10 +322,10 @@ const styles = StyleSheet.create({
   halfLead: { width: 56, alignItems: "center", justifyContent: "center", gap: 4 },
   halfChip: { flexDirection: "column", gap: 0 },
   creditsRow: { flex: 1, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.tile, borderRadius: radius["2xl"], minHeight: 64, padding: 8, gap: space.sm },
-  thirdHead: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xs },
   chip: { flex: 1, minHeight: 24, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xs, paddingHorizontal: space.xs },
   reserveChip: { backgroundColor: colors.reserve },
-  creditsChip: { backgroundColor: colors.paper },
+  // Grey, not white (MESITA-5247, the web's bg-muted).
+  creditsChip: { backgroundColor: colors.fill },
   prepayChip: { backgroundColor: colors.prepay },
   offChip: { backgroundColor: colors.onPhotoFill },
   lead: { flexShrink: 1, textTransform: "uppercase" },
