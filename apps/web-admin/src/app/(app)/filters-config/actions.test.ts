@@ -162,7 +162,7 @@ describe("no Save sends a retired top-level key (MESITA-2328, MESITA-2337, MESIT
 });
 
 describe("each card writes its own slice and nothing else (MESITA-4454)", () => {
-  it("Lanes writes every recipe key, the batch too, and the Map's pins and marks, never the mix (MESITA-5151, MESITA-5262, MESITA-5267)", async () => {
+  it("Lanes writes every recipe key, the batch too, never the mix or the Map (MESITA-5151, MESITA-5262, MESITA-5276)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
     const edited = editedEverywhere(before);
@@ -174,15 +174,15 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     }
     expect(after.params.recipes.nearby.halfKm).toBe(0.3);
     expect(after.params.mix).toEqual(before.params.mix);
-    // The Size column: pins and marks, never the reload timing (MESITA-5267).
-    expect(after.map).toEqual({ ...before.map, placesShown: 77, dotsShown: 300 });
-    expect({ ...after, map: before.map, params: { ...after.params, recipes: before.params.recipes } }).toEqual({
+    // The Map's pins and marks are Feeds' since MESITA-5276.
+    expect(after.map).toEqual(before.map);
+    expect({ ...after, params: { ...after.params, recipes: before.params.recipes } }).toEqual({
       ...before,
       params: { ...before.params, recipes: before.params.recipes },
     });
   });
 
-  it("Feeds writes the mix, never a recipe key (MESITA-5151, MESITA-5262)", async () => {
+  it("Feeds writes the mix and the Map's pins and marks, never a recipe key or the reload timing (MESITA-5151, MESITA-5262, MESITA-5276)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
     const edited = editedEverywhere(before);
@@ -194,7 +194,8 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     }
     expect(after.params.recipes.popularPremier.batch).toBe(before.params.recipes.popularPremier.batch);
     expect(after.params.mix).toEqual(edited.params.mix);
-    expect({ ...after, params: { ...after.params, recipes: before.params.recipes, mix: before.params.mix } }).toEqual(before);
+    expect(after.map).toEqual({ ...before.map, placesShown: 77, dotsShown: 300 });
+    expect({ ...after, map: before.map, params: { ...after.params, recipes: before.params.recipes, mix: before.params.mix } }).toEqual(before);
   });
 
   it("the Lanes keys cover every Recipe key once (MESITA-5151, MESITA-5262)", () => {
@@ -234,8 +235,9 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
   });
 
   it.each([
-    ["Lanes then Map display", [BOX_SLICES.lanes, BOX_SLICES.mapDisplay]],
-    ["Map display then Lanes", [BOX_SLICES.mapDisplay, BOX_SLICES.lanes]],
+    // Both write `map` (MESITA-5276: the pins and marks are Feeds').
+    ["Feeds then Map display", [BOX_SLICES.feeds, BOX_SLICES.mapDisplay]],
+    ["Map display then Feeds", [BOX_SLICES.mapDisplay, BOX_SLICES.feeds]],
   ])("%s keeps both cards' edits", async (_label, order) => {
     const srv = server(storedBlob());
     const seed = coerceConfig(srv.stored);
@@ -251,9 +253,7 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     expect(after.map.placesShown).toBe(77);
     expect(after.map.dotsShown).toBe(300);
     expect(after.map.reloadIdleSec).toBe(3);
-    for (const row of RECIPE_ROWS) {
-      for (const k of LANE_KEYS) expect(after.params.recipes[row][k]).toEqual(edited.params.recipes[row][k]);
-    }
+    expect(after.params.mix).toEqual(edited.params.mix);
   });
 });
 

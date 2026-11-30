@@ -57,8 +57,8 @@ export type DiscoverySlice =
   // the Catalog's page size or the floors. The pin counts moved to
   // `mapSize` (MESITA-5267).
   | "mapDisplay"
-  // The Lanes card's Size column for the Map (MESITA-5267): `map.placesShown`
-  // and `map.dotsShown`, nothing else.
+  // The Map's pins and marks: `map.placesShown` and `map.dotsShown`, nothing
+  // else. Lanes' Size column under MESITA-5267; Feeds' Map section since MESITA-5276.
   | "mapSize"
   // A narrow map slice (MESITA-1681): the Map floors write only
   // its own fields of `map` (the Families switches, `mapSupers`, went in
@@ -90,7 +90,7 @@ export type DiscoverySlice =
 /** The `map` keys the Map display card owns (MESITA-4454): reload timing
  *  since MESITA-5267. */
 const MAP_DISPLAY_KEYS = ["reloadIdleSec", "reloadMinViewportPct"] as const;
-/** The `map` keys the Lanes card's Size column owns (MESITA-5267). */
+/** The `map` keys Feeds' Map section owns (MESITA-5276; Lanes' Size under MESITA-5267). */
 const MAP_SIZE_KEYS = ["placesShown", "dotsShown"] as const;
 
 /** Shown when the row moved since the page read it (409 config_conflict). */

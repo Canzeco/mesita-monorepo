@@ -280,12 +280,6 @@ const MAP_PLACES_SHOWN_DEFAULT = 50;
 export const MAP_DOTS_SHOWN_MIN = 0;
 export const MAP_DOTS_SHOWN_MAX = 1000;
 const MAP_DOTS_SHOWN_DEFAULT = 200;
-/** Mirrors CATALOG_ORDER_CAP in _shared/area-pipeline.ts: the most places a
- *  Home lane ranks (MESITA-5267 shows it as the lane's Size). */
-export const HOME_ORDER_CAP = 1000;
-/** Mirrors PAY_PLACES_LIMIT in _shared/pay-places.ts: the most places the
- *  Paypage lists (MESITA-5267). */
-export const PAY_PLACES_CAP = 500;
 /** Mirrors CATALOG_PAGE_SIZE_* in _shared/discovery-config.ts (MESITA-2909). */
 export const CATALOG_PAGE_SIZE_MIN = 5;
 export const CATALOG_PAGE_SIZE_MAX = 100;
