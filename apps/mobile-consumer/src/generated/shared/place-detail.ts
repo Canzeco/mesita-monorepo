@@ -94,6 +94,10 @@ export type PlaceScore = {
   popularity: number | null;
   /** Premier's tier number (2 · 5), else 1. */
   premier: number;
+  /** Timing's multiplier and its x, how usable the place is over the next
+   *  10 hours (MESITA-5253). Absent from an older EF; x null = no hours. */
+  timing?: number;
+  timing_x?: number | null;
   final: number;
 };
 

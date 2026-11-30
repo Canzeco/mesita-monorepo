@@ -50,6 +50,12 @@ export function ScoreLabel({ area, ad, lane, rank }: { area: Area | null; ad: bo
     ["Popularity", scoreNumber(area.signals.popularity)],
     ["Proximity", scoreNumber(area.signals.proximity)],
     ["Premier", `×${scoreNumber(area.premierBoost ?? area.selectedFactor ?? 1)}`],
+    ...(area.timing !== undefined
+      ? [
+          ["Usable", scoreNumber(area.timingX)] as [string, string],
+          ["Timing", `×${scoreNumber(area.timing)}`] as [string, string],
+        ]
+      : []),
     ["Final", scoreNumber(area.final)],
   ];
   const all: [string, string, boolean][] = [

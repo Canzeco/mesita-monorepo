@@ -44,6 +44,8 @@ const areaSchema = z
     signals: z.object({ popularity: percent, proximity: percent }).catch({ popularity: null, proximity: null }),
     premierBoost: percent,
     selectedFactor: percent,
+    timing: z.number().optional().catch(undefined),
+    timingX: percent,
   })
   .nullish()
   .catch(null)
@@ -58,6 +60,9 @@ const areaSchema = z
             signals: { popularity: orNull(a.signals.popularity), proximity: orNull(a.signals.proximity) },
             premierBoost: orNull(a.premierBoost),
             selectedFactor: orNull(a.selectedFactor),
+            // Absent stays absent: no Timing rows then, as on the web.
+            timing: a.timing,
+            timingX: orNull(a.timingX),
           }
         : null,
   );

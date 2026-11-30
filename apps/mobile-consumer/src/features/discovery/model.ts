@@ -28,6 +28,9 @@ export type Area = {
   signals: { popularity: number | null; proximity: number | null };
   premierBoost: number | null;
   selectedFactor: number | null;
+  /** Timing's multiplier and x (MESITA-5253); undefined from an older EF. */
+  timing?: number | null;
+  timingX?: number | null;
 };
 
 /** Home's like bar (MESITA-5226): newest likers first; a face is the photo,
