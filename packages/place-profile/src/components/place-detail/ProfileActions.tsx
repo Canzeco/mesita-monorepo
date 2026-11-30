@@ -134,7 +134,8 @@ const OFF_CHIP = "bg-paper/15 text-paper/70 flex items-center justify-center";
 
 // Credits' amount is still and may wrap to two lines; it is never truncated.
 const CREDITS_CHIP =
-  "bg-paper text-foreground flex items-center justify-center px-1 py-0.5 text-center [overflow-wrap:anywhere]";
+  // Grey, not white (Pato, 2026-11-30, MESITA-5247: "do the credits amount box a bit gray, too white looks bad").
+  "bg-muted text-foreground flex items-center justify-center px-1 py-0.5 text-center [overflow-wrap:anywhere]";
 
 /** A half's lead: the glyph over the word, as in the tiles above. */
 function RowLead({ Icon, word }: { Icon: LucideIcon; word: string }) {
@@ -393,10 +394,8 @@ function CreditsTile({ place, onOpen }: { place: PlaceDetail; onOpen?: () => voi
       data-profile-actions="credits"
       className={cn(PROFILE_TILE_BOX_CLASS, ROW_TILE, "w-full")}
     >
-      <span className="flex shrink-0 items-center gap-2 px-2 text-sm">
-        <Wallet className={MESITA_TILE_ICON} strokeWidth={2.25} />
-        <span>Credits</span>
-      </span>
+      {/* The glyph over the word, as Reserve and Offers (Pato, 2026-11-30, MESITA-5247: "credits must follow same design as reserve"). */}
+      <RowLead Icon={Wallet} word="Credits" />
       <span className={cn(ROW_CHIP, CREDITS_CHIP, "text-base")}>{amount}</span>
     </button>
   );
