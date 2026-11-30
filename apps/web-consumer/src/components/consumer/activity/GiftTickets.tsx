@@ -27,17 +27,12 @@ import { PushLink } from "@/components/consumer/nav/PushLink";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { money, type GiftPerson, type GiftTicket } from "@/lib/api/wallet";
 import { CONSUMER_ROUTES, giftTicketPath } from "@/lib/consumer-route-contract";
-import { giftHoldUntil, giftState } from "@/lib/gift-ticket";
+import { giftHoldUntil, giftState, giftStatus } from "@/lib/gift-ticket";
+import { STATUS_BOX_CLASS, STATUS_TONE_CLASS } from "@/lib/ticket-status";
 import { timeAgo } from "@/lib/time-ago";
 import { cn } from "@/lib/utils";
 import { ActivityRows } from "./ActivityRow";
 import { TakeBack } from "./GiftTakeBack";
-
-export const GIFT_TONE = {
-  green: "text-green-700",
-  ink: "text-foreground",
-  grey: "text-muted-foreground",
-} as const;
 
 /** When the gift last moved: taken, taken back, or sent. */
 export function movedAt(g: GiftTicket): string {
@@ -199,6 +194,7 @@ export function GiftTicketRow({
   onChanged?: () => void;
 }) {
   const state = giftState(g);
+  const status = giftStatus(g);
   const place = g.place?.name ?? "A Mesita place";
   const back = g.status === "taken_back";
   const who = whoLine(g);
@@ -243,13 +239,16 @@ export function GiftTicketRow({
             {sign}
             {money(g.amount_cents, g.currency)}
           </span>
+          {/* ONE STATUS BOX ON EVERY GIFT (MESITA-5279); a waiting gift you
+              sent keeps its Take back under it. */}
+          <span className={cn(STATUS_BOX_CLASS, STATUS_TONE_CLASS[status.tone])} data-ticket-status={status.tone}>
+            {status.label}
+          </span>
           {canTakeBack ? (
             <div className="pointer-events-auto">
               <TakeBack g={g} onDone={onChanged} variant="pill" />
             </div>
-          ) : g.status === "open" || held ? null : (
-            <span className={cn("text-sm font-semibold", GIFT_TONE[state.tone])}>{state.label}</span>
-          )}
+          ) : null}
         </div>
         {/* The arrow every ticket row wears (MESITA-5215). */}
         <ChevronRight className="text-muted-foreground/60 h-4 w-4 shrink-0 self-center" aria-hidden />

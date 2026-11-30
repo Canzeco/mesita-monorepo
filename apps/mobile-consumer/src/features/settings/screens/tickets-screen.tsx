@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
+import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
@@ -19,10 +20,6 @@ const TABS = [
 
 type Tab = (typeof TABS)[number]["id"];
 
-function ticketLine(row: { place: string; status?: string; amount?: string | null; line?: string }): string {
-  if (row.line) return `${row.place} · ${row.line}`;
-  return `${row.place} · ${row.status ?? ""}${row.amount ? ` · ${row.amount}` : ""}`;
-}
 
 /** Visits, Vouchers, and Gifts, the web Tickets tabs. */
 export function TicketsScreen({
@@ -72,9 +69,10 @@ export function TicketsScreen({
               {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
               <View style={styles.words}>
                 <Text role="label">{row.place}</Text>
-                {row.mark ? <Text role="small" tone={row.mark.startsWith("Saved") ? "price" : "muted"}>{row.mark}</Text> : null}
                 {row.headline ? <Text role="body">{row.headline}</Text> : null}
               </View>
+              {/* ONE STATUS BOX AT THE RIGHT ON EVERY TICKET (MESITA-5279). */}
+              <StatusBox status={row.state} />
             </Pressable>
           ))}
         </ScrollView>
@@ -82,8 +80,12 @@ export function TicketsScreen({
       {tab === "gifts" && gifts.isSuccess && gifts.data.length > 0 ? (
         <ScrollView contentContainerStyle={styles.page}>
           {gifts.data.map((row) => (
-            <Pressable key={row.id} accessibilityRole="button" onPress={() => onGift(row.id)}>
-              <Text role="body">{ticketLine(row)}</Text>
+            <Pressable key={row.id} accessibilityRole="button" onPress={() => onGift(row.id)} style={styles.visit}>
+              <View style={styles.words}>
+                <Text role="label">{row.place}</Text>
+                <Text role="small" tone="muted">{row.line}</Text>
+              </View>
+              <StatusBox status={row.state} />
             </Pressable>
           ))}
         </ScrollView>
@@ -91,8 +93,12 @@ export function TicketsScreen({
       {tab === "vouchers" && vouchers.isSuccess && vouchers.data.length > 0 ? (
         <ScrollView contentContainerStyle={styles.page}>
           {vouchers.data.map((row) => (
-            <Pressable key={row.id} accessibilityRole="button" onPress={() => onVoucher(row.placeId, row.entryKey)}>
-              <Text role="body">{ticketLine(row)}</Text>
+            <Pressable key={row.id} accessibilityRole="button" onPress={() => onVoucher(row.placeId, row.entryKey)} style={styles.visit}>
+              <View style={styles.words}>
+                <Text role="label">{row.place}</Text>
+                <Text role="small" tone="muted">{row.line}</Text>
+              </View>
+              <StatusBox status={row.state} />
             </Pressable>
           ))}
         </ScrollView>

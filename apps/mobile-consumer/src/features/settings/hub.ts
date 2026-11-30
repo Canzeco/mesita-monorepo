@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
+import type { TicketStatus } from "@/components/status-box";
 import { callEdge } from "@/lib/edge";
 
 export const FEEDBACK_MAX = 1000;
@@ -50,7 +51,29 @@ export function listRefunds(signal?: AbortSignal): Promise<Refund[]> {
   });
 }
 
-export type Ticket = { id: string; place: string; photo: string | null; status: string; mark: string; headline: string; amount: string | null };
+export type Ticket = { id: string; place: string; photo: string | null; status: string; mark: string; headline: string; amount: string | null; state: TicketStatus };
+
+/** A visit's one status (MESITA-5279), the web's VISIT_PILL. */
+export function visitStatus(status: string): TicketStatus {
+  if (status === "waiting_bill") return { label: "Open", tone: "amber" };
+  if (status === "billed") return { label: "Billed", tone: "amber" };
+  if (status === "paying") return { label: "Paying", tone: "amber" };
+  return { label: "Paid", tone: "green" };
+}
+
+/** A voucher line's one status: its card still going through, its bonus
+ *  still landing, or credit to spend. */
+export function voucherStatus(kind: string, pending: boolean): TicketStatus {
+  if (!pending) return { label: "Available", tone: "green" };
+  return kind === "bonus" ? { label: "Bonus pending", tone: "blue" } : { label: "Pending", tone: "amber" };
+}
+
+/** A gift's one status: Waiting · Taken · Taken back. */
+export function giftStatus(status: string): TicketStatus {
+  if (status === "open") return { label: "Waiting", tone: "amber" };
+  if (status === "taken_back") return { label: "Taken back", tone: "grey" };
+  return { label: "Taken", tone: "green" };
+}
 
 export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
   return callEdge(
@@ -86,6 +109,7 @@ export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
         photo: row.place?.photo_url ?? null,
         status: row.status,
         mark,
+        state: visitStatus(row.status),
         headline: total == null ? (open ? "Waiting for the bill" : "") : (money(total, row.currency) ?? ""),
         amount: money(row.bill_cents ?? null, row.currency),
       };
@@ -173,7 +197,7 @@ export function setInstagramHandle(handle: string): Promise<void> {
   }).then(() => undefined);
 }
 
-export type WalletLine = { id: string; place: string; placeId: string; entryKey: string; line: string };
+export type WalletLine = { id: string; place: string; placeId: string; entryKey: string; line: string; state: TicketStatus };
 
 const BOUGHT = new Set(["prepay", "voucher", "bonus"]);
 
@@ -224,7 +248,8 @@ function walletLines(signal?: AbortSignal): Promise<{ vouchers: WalletLine[]; gi
           place: balance.place?.name ?? "A Mesita place",
           placeId,
           entryKey: `${entry.kind}.${Date.parse(entry.at)}`,
-          line: `${entry.pending ? "Pending" : "Available"} · ${amount}`,
+          line: amount,
+          state: voucherStatus(entry.kind, entry.pending),
         });
       });
     }
@@ -233,7 +258,8 @@ function walletLines(signal?: AbortSignal): Promise<{ vouchers: WalletLine[]; gi
       place: gift.place?.name ?? "A Mesita place",
       placeId: "",
       entryKey: "",
-      line: `${gift.role === "sender" ? "Sent" : "Received"} · ${gift.status} · ${money(gift.amount_cents, gift.currency) ?? ""} · ${gift.sender.name}`,
+      line: [gift.role === "sender" ? "Sent" : `From ${gift.sender.name}`, money(gift.amount_cents, gift.currency) ?? ""].filter(Boolean).join(" · "),
+      state: giftStatus(gift.status),
     }));
     return { vouchers, gifts };
   });
