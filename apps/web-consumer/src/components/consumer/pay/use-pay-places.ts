@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { apiListPayPlaces, type PayPlace } from "@/lib/api/wallet";
+import { apiListPayPlacesBatched, PAY_BATCH_DEFAULT, type PayPlace } from "@/lib/api/wallet";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 
 /** The places the guest can pay at now (consumer-web-list-pay-places,
@@ -9,12 +9,15 @@ import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
  *  and on `refresh`. */
 export function usePayPlaces(at: { lat: number; lng: number } | null): {
   places: PayPlace[] | null;
+  /** How many the list shows at once (the Paypage lane's Batch size, MESITA-5263). */
+  batch: number;
   failed: boolean;
   loading: boolean;
   refresh: () => void;
 } {
   const getSupabase = useLazyBrowserSupabase();
   const [places, setPlaces] = useState<PayPlace[] | null>(null);
+  const [batch, setBatch] = useState(PAY_BATCH_DEFAULT);
   const [failed, setFailed] = useState(false);
   const [nonce, setNonce] = useState(0);
   const [settledKey, setSettledKey] = useState<string | null>(null);
@@ -24,10 +27,11 @@ export function usePayPlaces(at: { lat: number; lng: number } | null): {
 
   useEffect(() => {
     let cancelled = false;
-    void apiListPayPlaces(getSupabase(), at)
-      .then((list) => {
+    void apiListPayPlacesBatched(getSupabase(), at)
+      .then((r) => {
         if (cancelled) return;
-        setPlaces(list);
+        setPlaces(r.places);
+        setBatch(r.batch);
         setFailed(false);
       })
       .catch(() => {
@@ -45,5 +49,5 @@ export function usePayPlaces(at: { lat: number; lng: number } | null): {
   }, [nonce, atKey]);
 
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
-  return { places, failed, loading, refresh };
+  return { places, batch, failed, loading, refresh };
 }

@@ -10,7 +10,7 @@ import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
 import { colors, radius, space, text } from "@/theme";
 
-import { listCredits, listPayPlaces, readPayCode } from "../api";
+import { listCredits, listPayPlacesBatched, readPayCode } from "../api";
 import { pendingLine } from "../open-bill";
 import type { PayDoor } from "../places";
 import { needsGuest } from "../visit";
@@ -33,8 +33,8 @@ export function PayScreen({
   const location = useActiveLocation();
   const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
   const places = useQuery({
-    queryKey: ["pay-places", at?.lat ?? null, at?.lng ?? null],
-    queryFn: ({ signal }) => listPayPlaces(at, signal),
+    queryKey: ["pay-places-batched", at?.lat ?? null, at?.lng ?? null],
+    queryFn: ({ signal }) => listPayPlacesBatched(at, signal),
     enabled: signedIn && location.location !== undefined,
   });
   const credits = useQuery({
@@ -130,7 +130,8 @@ export function PayScreen({
       <PlacesSheet
         door={door}
         open={open}
-        places={places.data ?? []}
+        places={places.data?.places ?? []}
+        batch={places.data?.batch}
         loading={places.isLoading}
         failed={places.isError}
         onRetry={() => void places.refetch()}

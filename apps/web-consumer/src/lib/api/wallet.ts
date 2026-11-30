@@ -473,11 +473,25 @@ export async function apiListPayPlaces(
   client: SupabaseClient,
   at: { lat: number; lng: number } | null,
 ): Promise<PayPlace[]> {
+  return (await apiListPayPlacesBatched(client, at)).places;
+}
+
+/** Pay Bill's and Buy Credits' batch when the server names none (an older
+ *  function): the Paypage lane's default (MESITA-5263). */
+export const PAY_BATCH_DEFAULT = 20;
+
+/** The places and the Paypage lane's Batch size (Admin › Discovery › Lanes,
+ *  MESITA-5263): how many the list shows at once. */
+export async function apiListPayPlacesBatched(
+  client: SupabaseClient,
+  at: { lat: number; lng: number } | null,
+): Promise<{ places: PayPlace[]; batch: number }> {
   try {
-    const r = await invokeEF<{ places: PayPlace[] }>(client, "consumer-web-list-pay-places", at ? { lat: at.lat, lng: at.lng } : {});
-    return r.places ?? [];
+    const r = await invokeEF<{ places: PayPlace[]; batch?: number }>(client, "consumer-web-list-pay-places", at ? { lat: at.lat, lng: at.lng } : {});
+    const batch = typeof r.batch === "number" && Number.isFinite(r.batch) && r.batch >= 1 ? Math.floor(r.batch) : PAY_BATCH_DEFAULT;
+    return { places: r.places ?? [], batch };
   } catch (e) {
-    if (at && (e as { code?: string }).code === "bad_location") return await apiListPayPlaces(client, null);
+    if (at && (e as { code?: string }).code === "bad_location") return await apiListPayPlacesBatched(client, null);
     throw e;
   }
 }
