@@ -19,9 +19,24 @@ export function HomeAddPlaceRow({ at }: { at: { lat: number; lng: number } | nul
     const q = at ? `?${new URLSearchParams({ lat: String(at.lat), lng: String(at.lng) })}` : "";
     go(`${routeHref("searchAdd")}${q}`);
   };
+  // AS TALL AS A PLACE CARD (Pato, 2026-11-30, MESITA-5269: "not on mesita
+  // yet must be taller, same size as others"): the row's box (a square photo
+  // at half width, so 2:1) and its 16px corners, the words stacked over the pill.
   return (
     <li className="list-none" data-home-add-place>
-      <AddPlaceBar onAdd={add} />
+      <button
+        type="button"
+        onClick={add}
+        aria-label="Add a place to Mesita"
+        className="group bg-foreground text-paper focus-visible:ring-primary flex aspect-[2/1] w-full flex-col items-center justify-center gap-3 rounded-2xl px-6 text-center transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      >
+        <span className="text-lg leading-tight font-semibold">Not on Mesita yet?</span>
+        <span className="text-paper/70 text-sm">Add it, and an AI builds its profile</span>
+        <span className="bg-paper text-foreground flex h-10 shrink-0 items-center gap-1.5 rounded-full px-5 text-sm font-semibold transition group-active:scale-[0.96]">
+          <Zap aria-hidden className="h-4 w-4 fill-current" strokeWidth={2} />
+          Add a place
+        </span>
+      </button>
     </li>
   );
 }

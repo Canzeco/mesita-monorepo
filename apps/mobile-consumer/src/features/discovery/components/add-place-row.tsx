@@ -8,20 +8,22 @@ import { colors, radius, text, weight } from "@/theme";
 /** The web's HomeAddPlaceRow (MESITA-5257): one slim black row between
  *  Home's batches of places; it left the Categories window (MESITA-5240).
  *  `web`: adding is paid and opens mesita.ai (MESITA-5180). */
-export function AddPlaceRow({ web, onPress }: { web: boolean; onPress: () => void }) {
+/** `tall`: Home's between-batches card, a place card's 2:1 box (MESITA-5269). */
+export function AddPlaceRow({ web, onPress, tall = false }: { web: boolean; onPress: () => void; tall?: boolean }) {
   return (
     <Pressable
       accessibilityRole={web ? "link" : "button"}
       accessibilityLabel={web ? WEB_ADD_LABEL : "Add a place to Mesita"}
       onPress={onPress}
-      style={styles.add}
+      style={tall ? styles.tall : styles.add}
       testID="home-add-place"
     >
       {({ pressed }) => (
         <>
-          <Text style={styles.line} numberOfLines={1}>
+          <Text style={tall ? styles.tallLine : styles.line} numberOfLines={1}>
             Not on Mesita yet?
           </Text>
+          {tall ? <Text style={styles.sub}>Add it, and an AI builds its profile</Text> : null}
           <View style={[styles.cta, pressed && styles.pressed]}>
             <Icon strokeWidth={2} name="zap" size={16} color={colors.ink} fill />
             <Text role="label">{web ? WEB_ADD_LABEL : "Add a place"}</Text>
@@ -56,4 +58,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   pressed: { transform: [{ scale: 0.96 }] },
+  // The web's aspect-[2/1] rounded-2xl, words stacked over the pill.
+  tall: {
+    aspectRatio: 2,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingHorizontal: 24,
+    borderRadius: radius["2xl"],
+    backgroundColor: colors.ink,
+  },
+  tallLine: { ...text.lg, fontWeight: weight.semibold, color: colors.paper, textAlign: "center" },
+  sub: { ...text.sm, color: colors.paper, opacity: 0.7, textAlign: "center" },
 });
