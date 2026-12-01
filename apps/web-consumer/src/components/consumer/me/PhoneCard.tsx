@@ -6,21 +6,33 @@ import { PhoneInputWithCountry } from "@/components/auth/PhoneInputWithCountry";
 import { apiUpdateConsumerProfile, type ConsumerProfile } from "@/lib/api/profile";
 import { parsePhone } from "@/lib/phone-otp";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
-import { ERROR_BOX_CLASS, PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
+import { ChevronRight } from "lucide-react";
+import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
+import { ME_BUTTON_CLASS } from "./settings-rows";
 import { cn, errMsg } from "@/lib/utils";
 import { PhonePill, PhoneVerify } from "./PhoneVerify";
 
 // THE PHONE ON ME › PROFILE (MESITA-5295, Pato 2026-11-30: "phone number
-// stays in profile. its a non mandatory field"). One card: the number and
-// Verified / Not verified, then Verify (SMS code), Change (a new number is
-// Not verified until its code) and Remove. Never shown to other guests.
-const LINK = "text-foreground min-h-11 px-1 text-sm font-semibold underline underline-offset-2 disabled:opacity-50";
+// stays in profile. its a non mandatory field"). Verified / Not verified,
+// Verify (SMS code), Change (a new number is Not verified until its code) and
+// Remove. Never shown to other guests.
+// A ROW LIKE THE OTHERS (Pato, 2026-11-30, MESITA-5307: "keep it congruent
+// … that looks like shit"): its own card under Save (it saves alone), one
+// row drawn as the Details rows, "Phone | Add ›" or the number and its pill.
+// A tap opens the field and real buttons in the card: one black button like
+// the page's Save, quiet grey Change and Remove. Underlined links and
+// "None · optional" before.
+const CARD = "border-border bg-card divide-border overflow-hidden rounded-2xl border divide-y";
+const ROW = "flex h-14 w-full min-w-0 items-center gap-3 px-4 text-left";
+const LABEL = "text-muted-foreground w-28 shrink-0 text-sm";
+const MAIN_BUTTON = cn(ME_BUTTON_CLASS, "bg-foreground text-paper flex h-12 w-full items-center justify-center gap-2 rounded-full text-base disabled:opacity-60");
+const QUIET_BUTTON = cn(ME_BUTTON_CLASS, "bg-muted text-foreground hover:bg-muted/70 flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-base transition disabled:opacity-60");
 
 export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
   const getSupabase = useLazyBrowserSupabase();
   const phone = profile.phone?.trim() || null;
   const verified = profile.phone_verified === true;
-  const [mode, setMode] = useState<"view" | "edit" | "verify">("view");
+  const [mode, setMode] = useState<"view" | "open" | "edit" | "verify">("view");
   const [countryCode, setCountryCode] = useState("MX");
   const [localPhone, setLocalPhone] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,40 +61,56 @@ export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
     }
   };
 
+  const close = () => {
+    setMode("view");
+    setError(null);
+  };
+  // No number: the row opens straight to the field.
+  const tap = () => (mode !== "view" ? close() : setMode(phone ? "open" : "edit"));
+
   return (
-    <section className="border-border bg-card rounded-2xl border p-4" data-profile-phone="">
-      <div className="flex min-h-8 items-center gap-3">
-        <span className="text-muted-foreground w-28 shrink-0 text-sm">Phone</span>
+    <section className={CARD} data-profile-phone="">
+      <button type="button" onClick={tap} className={ROW} aria-expanded={mode !== "view"}>
+        <span className={LABEL}>Phone</span>
         {phone ? (
           <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
             <span className="truncate text-base font-semibold tabular-nums">{phone}</span>
             <PhonePill verified={verified} />
           </span>
         ) : (
-          <span className="text-muted-foreground flex-1 text-base">None · optional</span>
+          <span className="text-muted-foreground flex-1 text-base">Add</span>
         )}
-      </div>
+        <ChevronRight
+          aria-hidden
+          className={cn("text-muted-foreground h-4 w-4 shrink-0 transition", mode !== "view" && "rotate-90")}
+        />
+      </button>
 
-      {mode === "view" && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-4">
-          {phone && !verified && (
-            <button type="button" className={LINK} onClick={() => setMode("verify")}>
+      {mode === "open" && phone && (
+        <div className="flex flex-col gap-3 p-4">
+          {!verified && (
+            <button type="button" className={MAIN_BUTTON} onClick={() => setMode("verify")}>
               Verify
             </button>
           )}
-          <button type="button" className={LINK} onClick={() => setMode("edit")}>
-            {phone ? "Change" : "Add a phone"}
-          </button>
-          {phone && (
-            <button type="button" className={LINK} disabled={busy} onClick={() => void write(null)}>
+          <div className="flex gap-3">
+            <button type="button" className={QUIET_BUTTON} onClick={() => setMode("edit")}>
+              Change
+            </button>
+            <button
+              type="button"
+              className={cn(QUIET_BUTTON, "text-destructive")}
+              disabled={busy}
+              onClick={() => void write(null).then((ok) => ok && close())}
+            >
               {busy ? <Spinner size="sm" /> : "Remove"}
             </button>
-          )}
+          </div>
         </div>
       )}
 
       {mode === "edit" && (
-        <div className="mt-3 flex flex-col gap-3">
+        <div className="flex flex-col gap-3 p-4">
           <PhoneInputWithCountry
             tone="page"
             value={localPhone}
@@ -93,30 +121,26 @@ export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
             countryCode={countryCode}
             onCountryChange={setCountryCode}
           />
-          <button type="button" disabled={busy || !localPhone.trim()} onClick={() => void saveNew()} className={PRIMARY_BUTTON_CLASS}>
+          <button type="button" disabled={busy || !localPhone.trim()} onClick={() => void saveNew()} className={MAIN_BUTTON}>
             {busy ? <Spinner size="sm" className="border-white/40 border-t-white" /> : "Save"}
           </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setMode("view");
-              setError(null);
-            }}
-            className="text-muted-foreground min-h-11 text-sm font-semibold"
-          >
+          <button type="button" disabled={busy} onClick={close} className={QUIET_BUTTON}>
             Cancel
           </button>
         </div>
       )}
 
       {mode === "verify" && phone && (
-        <div className="mt-3">
-          <PhoneVerify phone={phone} onVerified={() => setMode("view")} onCancel={() => setMode("view")} />
+        <div className="p-4">
+          <PhoneVerify phone={phone} onVerified={close} onCancel={close} />
         </div>
       )}
 
-      {error && <p className={cn(ERROR_BOX_CLASS, "mt-3")}>{error}</p>}
+      {error && (
+        <div className="p-4">
+          <p className={ERROR_BOX_CLASS}>{error}</p>
+        </div>
+      )}
     </section>
   );
 }
