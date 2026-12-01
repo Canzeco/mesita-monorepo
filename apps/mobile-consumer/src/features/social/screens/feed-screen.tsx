@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, V
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
+import { InstagramMark } from "@/components/instagram-mark";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
@@ -57,11 +58,6 @@ function Face({ item }: { item: FeedItem }) {
       ) : (
         <View style={[styles.faceFill, { backgroundColor: colors.fill }]} />
       )}
-      {item.vip ? (
-        <View style={styles.crown}>
-          <Icon strokeWidth={2.25} name="star-filled" size={11} color={colors.onVip} />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -100,7 +96,13 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
             <Text role="label" style={styles.link}>{item.placeName}</Text>
           </Text>
           <View style={styles.quiet}>
-            {item.handle ? <Text role="caption" tone="muted" numberOfLines={1} style={styles.handle}>@{item.handle} ·</Text> : null}
+            {item.handle ? (
+              <>
+                <Text role="caption" tone="muted" numberOfLines={1} style={styles.handle}>@{item.handle}</Text>
+                <InstagramMark verified={item.verified} />
+                <Text role="caption" tone="muted">·</Text>
+              </>
+            ) : null}
             <Icon strokeWidth={2.25} name="clock" size={12} color={colors.muted} />
             <Text role="caption" tone="muted">{ago(item.at)}</Text>
             {item.distanceKm != null ? <Text role="caption" tone="muted">· {km(item.distanceKm)}</Text> : null}
@@ -247,17 +249,6 @@ const styles = StyleSheet.create({
   quiet: { flexDirection: "row", alignItems: "center", gap: 4 },
   face: { width: 44, height: 44 },
   faceFill: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  crown: {
-    position: "absolute",
-    left: -2,
-    bottom: -2,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.vip,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   thumb: {
     width: 48,
     height: 48,

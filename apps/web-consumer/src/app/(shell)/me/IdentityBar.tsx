@@ -81,7 +81,13 @@ export function IdentityBar({
   // no guest sees another's (MESITA-4863).
   const handle = profile?.instagram_handle?.trim() || null;
   const instagram = profile
-    ? { label: handle ? `@${handle}` : INSTAGRAM_CONNECT_LABEL, connected: !!handle, href: CONSUMER_ROUTES.mePages.instagram }
+    ? {
+        label: handle ? `@${handle}` : INSTAGRAM_CONNECT_LABEL,
+        connected: !!handle,
+        href: CONSUMER_ROUTES.mePages.instagram,
+        // MESITA-5296: Verified (black ✓) or Not verified (yellow ⚠).
+        verified: handle ? Boolean(profile.instagram_proved_at) : undefined,
+      }
     : undefined;
 
   return (

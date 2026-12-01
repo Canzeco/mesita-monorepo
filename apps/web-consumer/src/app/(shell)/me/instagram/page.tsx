@@ -1,8 +1,9 @@
-import { VipInstagramPage } from "@/components/consumer/me/VipModal";
+import { InstagramPage } from "@/components/consumer/me/InstagramModal";
 
-// /me/instagram — Class › Upgrade with Instagram (MESITA-4864).
+// /me/instagram — the guest's Instagram: the handle, Verified or Not
+// verified, and the Verify button (MESITA-5296; no VIP).
 export const dynamic = "force-dynamic";
 
 export default function Page() {
-  return <VipInstagramPage />;
+  return <InstagramPage />;
 }

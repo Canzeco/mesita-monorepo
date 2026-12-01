@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PLACE_CARD_COLUMNS } from "./place-columns.ts";
 import { type PlaceCategoryRow, withFamilyKeysList } from "./place-family-keys.ts";
-import { seesHandles } from "./place-activity.ts";
+import { type ActivityRow, cleanHandle, seesHandles } from "./place-activity.ts";
 import { readSocialStanding } from "./consumer-doc.ts";
 import { socialBlocked } from "./social-level.ts";
 
@@ -38,4 +38,27 @@ export async function readViewer(
     return { ok: false, error: "Couldn't load Social" };
   }
   return { ok: true, blocked: socialBlocked(res.row), canSee: seesHandles(res.row) };
+}
+
+/** MESITA-5296: marks each row whose member proved their Instagram by DM
+ *  (`consumers.instagram_proved_at`), so the handle wears Verified; every
+ *  other handle is Not verified. A failed read marks none: Not verified is
+ *  the safe side, and the feed still loads. */
+export async function withInstagramProof(
+  admin: SupabaseClient,
+  rows: ActivityRow[],
+): Promise<ActivityRow[]> {
+  const ids = [...new Set(rows.filter((r) => cleanHandle(r.instagram_handle) != null).map((r) => r.consumer_id))];
+  if (ids.length === 0) return rows;
+  const { data, error } = await admin
+    .from("consumers")
+    .select("id")
+    .in("id", ids)
+    .not("instagram_proved_at", "is", null);
+  if (error) {
+    console.error("instagram_proof_read_failed", error.message);
+    return rows;
+  }
+  const proved = new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
+  return rows.map((r) => ({ ...r, instagram_verified: proved.has(r.consumer_id) }));
 }

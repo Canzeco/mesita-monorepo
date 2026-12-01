@@ -179,7 +179,7 @@ Deno.test("toPerson carries no account id", () => {
     "handle",
     "handleLocked",
     "instagram",
-    "instagramBadge",
+    "instagramVerified",
     "isYou",
     "name",
     "plan",
@@ -222,7 +222,7 @@ Deno.test("a row without a handle is named by first name, with a face but no han
     guestClass: "vip",
     plan: "premium",
     instagram: true,
-    instagramBadge: false,
+    instagramVerified: false,
     anonymous: true,
   });
   // A row without a photo (none uploaded) stays without one; nothing here invents one.
@@ -238,9 +238,9 @@ Deno.test("a row without a handle is named by first name, with a face but no han
   // The guest's own anonymous row still reads as them.
   assertEquals(toPerson(row({ anonymous: true, consumer_id: "z" }), "z").isYou, true);
   assertEquals(toPerson(row({}), "z").anonymous, false);
-  // MESITA-4714: the yellow badge rides only where a handle shows.
-  assertEquals(toPerson(row({ anonymous: true, instagram_badge: true }), "z").instagramBadge, false);
-  assertEquals(toPerson(row({ instagram_badge: true }), "z").instagramBadge, true);
+  // MESITA-5296: Verified rides only where a handle shows; else Not verified.
+  assertEquals(toPerson(row({ anonymous: true, instagram_verified: true }), "z").instagramVerified, false);
+  assertEquals(toPerson(row({ instagram_verified: true }), "z").instagramVerified, true);
 });
 
 // MESITA-4246: an anonymous visitor sees Class and the day.
@@ -260,7 +260,7 @@ Deno.test("an anonymous visitor sees age, sex and Class, never a name (MESITA-48
     guestClass: "vip",
     plan: "free",
     instagram: false,
-    instagramBadge: false,
+    instagramVerified: false,
     anonymous: true,
   });
 });

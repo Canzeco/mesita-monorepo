@@ -15,6 +15,8 @@ export type FeedItem = {
   vip: boolean;
   /** Public + Instagram only (MESITA-5222); masked handles are dropped. */
   handle: string | null;
+  /** MESITA-5296: the handle's mark, Verified or Not verified. */
+  verified: boolean;
   placeName: string;
   photo: string | null;
   distanceKm: number | null;
@@ -37,6 +39,7 @@ const itemSchema = z
         age: z.number().nullish().catch(null),
         sex,
         guestClass: z.enum(["regular", "vip"]).nullish().catch(null),
+        instagramVerified: z.boolean().nullish().catch(null),
       })
       .nullish()
       .catch(null),
@@ -62,6 +65,7 @@ const itemSchema = z
       sex: row.person?.sex ?? null,
       vip: row.person?.guestClass === "vip",
       handle: row.person?.handle && !row.person.handleLocked ? row.person.handle : null,
+      verified: row.person?.instagramVerified === true,
       placeName: row.place?.name ?? "A place",
       photo: google ? null : (row.place?.photos[0] ?? null),
       distanceKm: row.distanceKm ?? null,
@@ -90,6 +94,8 @@ export type Person = {
   sex: "female" | "male" | "other" | null;
   vip: boolean;
   handle: string | null;
+  /** MESITA-5296: the handle's mark, Verified or Not verified. */
+  verified: boolean;
   history: { placeId: string; kind: string; at: string; placeName: string; photo: string | null }[];
 };
 
@@ -106,6 +112,7 @@ export function getPerson(event: { placeId: string; kind: string; at: string }, 
           sex,
           guestClass: z.enum(["regular", "vip"]).nullish().catch(null),
           handle: text,
+          instagramVerified: z.boolean().nullish().catch(null),
         })
         .nullish()
         .catch(null),
@@ -138,6 +145,7 @@ export function getPerson(event: { placeId: string; kind: string; at: string }, 
           sex: answer.person.sex ?? null,
           vip: answer.person.guestClass === "vip",
           handle: answer.person.handle ?? null,
+          verified: answer.person.instagramVerified === true,
           history: answer.items.map((item) => {
             const google = item.place?.googleOnly === true || item.place?.from_google === true;
             return {

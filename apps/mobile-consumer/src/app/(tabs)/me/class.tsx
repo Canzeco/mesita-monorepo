@@ -1,17 +1,7 @@
-import { useRouter } from "expo-router";
+import { Redirect } from "expo-router";
 
-import { ClassScreen } from "@/features/settings/screens/class-screen";
-
+/** Hidden (MESITA-5296, Pato: "THERE IS NO VIP YET"): the web's /me/vip*
+ *  redirect to Me; the screens stay parked in features/settings. */
 export default function Route() {
-  const router = useRouter();
-  return (
-    <ClassScreen
-      nav={{
-        onInstagram: () => router.push("/me/vip-instagram"),
-        onCode: () => router.push("/me/vip-code"),
-        onAgency: () => router.push("/me/vip-agency"),
-        onExplore: () => router.push("/"),
-      }}
-    />
-  );
+  return <Redirect href="/me" />;
 }

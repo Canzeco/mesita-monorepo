@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { SexFace } from "./SexFace";
+import { InstagramStatusMark } from "./InstagramStatusMark";
 import type { ReactNode } from "react";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { Camera, Crown, Loader2, User } from "lucide-react";
@@ -71,6 +72,9 @@ export type IdentityInstagram = {
   connected?: boolean;
   /** A door (Me) when set; a plain fact (Social) when not. */
   href?: string;
+  /** MESITA-5296: with a handle, Verified (black ✓) or Not verified
+   *  (yellow ⚠); absent = no handle, no mark. */
+  verified?: boolean;
 };
 
 function InstagramBadge({ connected = true }: { connected?: boolean }) {
@@ -131,12 +135,14 @@ function InstagramLine({ instagram }: { instagram: IdentityInstagram }) {
     >
       <InstagramBadge connected={instagram.connected} />
       <span className="truncate">{instagram.label}</span>
+      {instagram.verified != null && <InstagramStatusMark verified={instagram.verified} />}
     </PushLink>
   ) : (
     <span className={IDENTITY_INSTAGRAM_CLASS} data-identity-instagram>
       <InstagramBadge connected={instagram.connected} />
       <span className="sr-only">Instagram:</span>
       <span className="truncate">{instagram.label}</span>
+      {instagram.verified != null && <InstagramStatusMark verified={instagram.verified} />}
     </span>
   );
 }
@@ -377,6 +383,7 @@ export function IdentityModules({
           >
             <InstagramBadge connected={instagram.connected} />
             <span className="truncate">{instagram.label}</span>
+            {instagram.verified != null && <InstagramStatusMark verified={instagram.verified} size="md" />}
           </PushLink>
         ) : instagram ? (
           <InstagramLine instagram={instagram} />
@@ -444,9 +451,12 @@ export function PersonModules({
  *  chose Public + Instagram; nothing for anyone else. */
 export function PersonInstagramPill({
   handle,
+  verified,
   onOpen,
 }: {
   handle: string;
+  /** MESITA-5296: Verified (black ✓) or Not verified (yellow ⚠). */
+  verified: boolean;
   /** Counts the tap (social_open_instagram). */
   onOpen?: () => void;
 }) {
@@ -457,11 +467,12 @@ export function PersonInstagramPill({
       rel="noopener noreferrer"
       onClick={onOpen}
       className={IDENTITY_PILL_CLASS}
-      aria-label={`Instagram: @${handle}`}
+      aria-label={`Instagram: @${handle}, ${verified ? "Verified" : "Not verified"}`}
       data-identity-instagram
     >
       <InstagramBadge connected />
       <span className="truncate">@{handle}</span>
+      <InstagramStatusMark verified={verified} size="md" />
     </a>
   );
 }

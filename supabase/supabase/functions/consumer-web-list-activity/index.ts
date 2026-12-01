@@ -65,7 +65,7 @@ import {
   isMesitaPlaceId,
   nearYou,
 } from "../_shared/place-activity.ts";
-import { type Card, readCards, readViewer } from "../_shared/place-activity-read.ts";
+import { type Card, readCards, readViewer, withInstagramProof } from "../_shared/place-activity-read.ts";
 import { loadDiscoveryConfig, NO_SCREEN_RADIUS_KM } from "../_shared/discovery-config.ts";
 import { finiteOrNull } from "../_shared/input.ts";
 
@@ -129,8 +129,8 @@ serveJson("consumer-web-list-activity", async (req) => {
       ...(placeId ? { p_place_id: placeId } : {}),
     });
     if (feedRes.error) return json({ ok: false, error: `feed: ${feedRes.error.message}` }, 500);
-    // MESITA-4714: the yellow badge (members only).
-    const rawRows = (feedRes.data ?? []) as ActivityRow[];
+    // MESITA-5296: Verified or Not verified beside each shown handle.
+    const rawRows = await withInstagramProof(admin, (feedRes.data ?? []) as ActivityRow[]);
     const rows = user ? rawRows.filter((row) => !hidden.has(row.consumer_id)) : rawRows;
     const events = user ? feedEvents(rows, user.id, canSee) : anonymousFeedEvents(rows);
     const cardsRes = await readCards(anon, [...new Set(events.map((e) => e.placeId))]);

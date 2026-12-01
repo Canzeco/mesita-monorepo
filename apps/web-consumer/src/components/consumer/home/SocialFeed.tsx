@@ -106,9 +106,10 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Lock, Clock, Crown, Eye, Heart, MapPin, RotateCw, Users, X } from "lucide-react";
+import { Lock, Clock, Eye, Heart, MapPin, RotateCw, Users, X } from "lucide-react";
 import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
 import { SexFace } from "@/components/consumer/SexFace";
+import { InstagramStatusMark } from "@/components/consumer/InstagramStatusMark";
 import {
   apiListActivityFeed,
   SOCIAL_BLOCKED,
@@ -225,15 +226,8 @@ export function Face({ person }: { person: ActivityPerson }) {
           <DefaultAvatar className="h-full w-full" />
         </span>
       )}
-      {/* A VIP WEARS A CROWN (Pato, 2026-11-24, MESITA-4866: "if vip, show a
-          little crown at the bottom left, where instagram used to be").
-          Nothing for Regular. */}
-      {person.guestClass === "vip" && (
-        <span className={cn(MARK_CLASS, "bg-foreground text-background -left-1")} data-social-mark="vip">
-          <Crown className="h-[11px] w-[11px]" strokeWidth={2.5} aria-hidden />
-          <span className="sr-only">VIP</span>
-        </span>
-      )}
+      {/* No VIP crown (Pato, 2026-11-30, MESITA-5296: "THERE IS NO VIP
+          YET"); MESITA-4866's crown comes back with VIP. */}
     </span>
   );
 }
@@ -344,6 +338,7 @@ function FeedRow({
               <span className="min-w-0 truncate" data-social-handle>
                 @{item.person.handle}
               </span>
+              <InstagramStatusMark verified={item.person.instagramVerified === true} />
               <span aria-hidden>·</span>
             </>
           )}
@@ -645,6 +640,7 @@ function PersonCard({
                 person.handle && !person.handleLocked ? (
                   <PersonInstagramPill
                     handle={person.handle}
+                    verified={person.instagramVerified === true}
                     onOpen={() =>
                       trackEvent(supabase, "social_open_instagram", {})
                     }
