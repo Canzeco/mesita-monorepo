@@ -14,7 +14,10 @@
 // holds Stop it. Buying is the one solid button; going down to Free and Stop
 // it are quiet outlines with a second tap.
 // The columns follow the card's own width (@container), never the viewport:
-// under 48rem of card each row stacks.
+// under 42rem of card each row stacks. 42rem, not 48: Premier is a Manage page
+// in the 48rem column (PlaceScroll), so a 48rem breakpoint never fired and
+// desktop showed the phone stack with page-wide black buttons (MESITA-5338).
+// A quiet header row names the columns; no Upgrade is a footnote, not a row.
 // Two sizes only: the level in the headline size, the rest text-sm. Pro and
 // Max are the boost_2x / boost_5x subscriptions; guests see them marked Ad
 // (package law). Plans are yearly only (MESITA-3285).
@@ -58,12 +61,12 @@ const REFUSED: Record<string, string> = {
 };
 
 // One grid for every row, so the columns line up. Stacked first (name and
-// price, then visibility and tag, then the action); five columns from 48rem
+// price, then visibility and tag, then the action); five columns from 42rem
 // of card width, where `order` puts the price after the tag.
-const ROW =
-  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-5 py-4 text-sm sm:px-6 @3xl:min-h-19 @3xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)_10.5rem] @3xl:items-center @3xl:gap-x-6 @3xl:py-3";
-const SLOT = "col-span-2 mt-2 @3xl:order-5 @3xl:col-span-1 @3xl:mt-0";
-const BUTTON = "h-11 w-full rounded-full font-semibold focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50";
+const COLS = "@2xl:grid-cols-[4.5rem_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_9rem] @2xl:items-center @2xl:gap-x-5";
+const ROW = `grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-5 py-4 text-sm sm:px-6 ${COLS} @2xl:min-h-16 @2xl:py-3`;
+const SLOT = "col-span-2 mt-2 @2xl:order-5 @2xl:col-span-1 @2xl:mt-0";
+const BUTTON = "h-11 w-full rounded-full font-semibold @2xl:h-10 focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50";
 const SOLID = "bg-foreground text-background hover:opacity-90";
 const QUIET = "border-border hover:bg-muted border";
 
@@ -113,14 +116,16 @@ function Row({
 }) {
   return (
     <li ref={rowRef} className={cn(ROW, tinted && "bg-muted/60")}>
-      <p className="font-semibold @3xl:order-1">{name}</p>
-      <div className="text-right @3xl:order-4 @3xl:text-left">
+      <p className="font-semibold @2xl:order-1">{name}</p>
+      <div className="text-right @2xl:order-4 @2xl:text-left">
         <p>{price}</p>
         {note ? <p className="text-muted-foreground">{note}</p> : null}
       </div>
-      <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 @3xl:contents">
-        <p className="font-semibold @3xl:order-2">{visibility}</p>
-        <p className={cn("@3xl:order-3", !premier && "text-muted-foreground")}>{premier ? <Seal /> : "No Premier tag"}</p>
+      <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 @2xl:contents">
+        <p className="font-semibold @2xl:order-2">{visibility}</p>
+        <p className={cn("@2xl:order-3", !premier && "text-muted-foreground")}>
+          {premier ? <Seal /> : <span aria-label="No Premier tag">—</span>}
+        </p>
       </div>
       <div className={SLOT}>
         {action ? (
@@ -134,11 +139,11 @@ function Row({
             {busyLabel ?? action.label}
           </button>
         ) : word ? (
-          <p className="text-muted-foreground font-medium @3xl:text-center">{word}</p>
+          <p className="text-muted-foreground font-medium @2xl:text-center">{word}</p>
         ) : null}
       </div>
       {error ? (
-        <p className="text-destructive col-span-2 @3xl:order-6 @3xl:col-span-5" aria-live="polite">
+        <p className="text-destructive col-span-2 @2xl:order-6 @2xl:col-span-5" aria-live="polite">
           {error}
         </p>
       ) : null}
@@ -198,6 +203,8 @@ export function PremierPanel({
   const outcome = data.outcome ? OUTCOME[data.outcome] : null;
   const upgrade = data.manual && data.manual.tier > 0 ? data.manual : null;
   const anyBusy = busy !== null;
+  const shown = data.ads?.impressions ?? 0;
+  const opened = data.ads?.taps ?? 0;
 
   async function reload() {
     const r = await attempt(getPremier(placeId));
@@ -249,14 +256,16 @@ export function PremierPanel({
     <div className="flex flex-col gap-3">
       <Card className="@container overflow-hidden p-0 sm:p-0">
         <div className="px-5 py-5 sm:px-6">
-          <p className="font-display flex items-center gap-2 text-2xl font-semibold tracking-tight" >
+          <p className="font-display flex items-center gap-2 text-2xl font-semibold tracking-tight">
             {level}
             {rank > 0 ? <Seal /> : null}
           </p>
           <p className="text-muted-foreground mt-1 text-sm">{statusLine(data)}</p>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Shown {(data.ads?.impressions ?? 0).toLocaleString("en-US")} times. Opened {(data.ads?.taps ?? 0).toLocaleString("en-US")} times.
-          </p>
+          {rank > 0 || shown > 0 || opened > 0 ? (
+            <p className="text-muted-foreground mt-1 text-sm">
+              Shown {shown.toLocaleString("en-US")} times · Opened {opened.toLocaleString("en-US")} times
+            </p>
+          ) : null}
           {outcome ? (
             <p role="status" className="mt-1 text-sm font-semibold">
               {outcome}
@@ -267,6 +276,13 @@ export function PremierPanel({
         <ul id="plans" className="divide-border border-border scroll-mt-6 divide-y border-t">
           {quotes ? (
             <>
+              <li aria-hidden className={cn("text-muted-foreground bg-muted/40 hidden px-5 py-2.5 text-sm sm:px-6", COLS, "@2xl:grid")}>
+                <span>Plan</span>
+                <span>Visibility</span>
+                <span>Guests see</span>
+                <span>Price</span>
+                <span />
+              </li>
               <Row
                 name={FREE_PLAN}
                 visibility={FREE_VISIBILITY}
@@ -365,15 +381,13 @@ export function PremierPanel({
               action={null}
               busy={anyBusy}
             />
-          ) : (
-            <li className={ROW}>
-              <p className="font-semibold @3xl:order-1">Upgrade</p>
-              <p className="text-muted-foreground text-right font-medium @3xl:order-5 @3xl:text-center">None</p>
-              <p className="text-muted-foreground col-span-2 @3xl:order-2 @3xl:col-span-3">A level for a set time, from Mesita or a guest.</p>
-            </li>
-          )}
+          ) : null}
         </ul>
       </Card>
+
+      {upgrade ? null : (
+        <p className="text-muted-foreground px-1 text-sm">No Upgrade now. An Upgrade is a level for a set time, from Mesita or a guest.</p>
+      )}
 
       {error && error.row === null ? (
         <p className="text-destructive px-1 text-sm" aria-live="polite">
