@@ -1,13 +1,13 @@
 -- MESITA-5226 — Home's like bar: who place_recent_likers returns. Private
 -- members, possible minors, quiet and deleted likers never come back; at most
--- the limit per place, newest first; the total counts every shown liker; no
+-- the limit per place, photo first then newest (MESITA-5344); the total counts every shown liker; no
 -- consumer id leaves; only service_role may call it.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(8);
+select plan(9);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000b5226'), ('00000000-0000-4000-8000-0000000c5226'),
@@ -41,6 +41,15 @@ select is(
   array['https://x/ana.jpg', null, null]::text[],
   'newest first, the photo whatever the level'
 );
+-- MESITA-5344: an older liker with a photo beats newer likers without one.
+update public.consumers set avatar_url = 'https://x/dani.jpg' where id = '00000000-0000-4000-8000-0000000e5226';
+select is(
+  (select array_agg(avatar_url order by avatar_url nulls last) from public.place_recent_likers(array['00000000-0000-4000-8000-000000005226']::uuid[])),
+  array['https://x/ana.jpg', 'https://x/dani.jpg', null]::text[],
+  'the likers with a photo first, then the newest without one'
+);
+update public.consumers set avatar_url = null where id = '00000000-0000-4000-8000-0000000e5226';
+
 select is(
   (select count(*)::int from public.place_recent_likers(array['00000000-0000-4000-8000-000000005226']::uuid[], 50)),
   4,
