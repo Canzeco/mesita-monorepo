@@ -8,9 +8,10 @@ import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
+import { openWebFlow } from "@/lib/open-web-flow";
 import { colors, radius, space, text } from "@/theme";
 
-import { listCredits, readPayCode } from "../api";
+import { listCredits, readPayCode, webSendCreditUrl } from "../api";
 import { pendingLine } from "../open-bill";
 import type { PayDoor } from "../places";
 import { needsGuest } from "../visit";
@@ -98,10 +99,28 @@ export function PayScreen({
         <ScrollView style={styles.creditList} contentContainerStyle={styles.creditContent}>
           {credits.data?.length ? (
             credits.data.map((row) => (
-              <Pressable key={row.placeId} accessibilityRole="button" onPress={() => onCode(row.placeId)} style={styles.creditRow}>
-                <Text role="strong" numberOfLines={1} style={styles.creditName}>{row.name}</Text>
-                <Text role="numeric">{moneyLabel(row.spendableCents, row.currency)}</Text>
-              </Pressable>
+              <View key={row.placeId} style={styles.creditWrap}>
+                <Pressable accessibilityRole="button" onPress={() => onCode(row.placeId)} style={styles.creditRow}>
+                  <Text role="strong" numberOfLines={1} style={styles.creditName}>{row.name}</Text>
+                  <Text role="numeric">{moneyLabel(row.spendableCents, row.currency)}</Text>
+                </Pressable>
+                {/* THE GIFT BUTTON (MESITA-4520/5112, the web's PlaceActionRow
+                    giftHref): a black box, Send Gift's door. Mobile has no
+                    native send screen, so it opens the web page in the
+                    in-app sheet, then refetches Credits a few times so the
+                    balance catches up once the gift is sent. */}
+                {row.canGift ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Send a gift from ${row.name}`}
+                    onPress={() => void openWebFlow(webSendCreditUrl(row.placeId), () => credits.refetch())}
+                    style={styles.giftBox}
+                  >
+                    <Icon strokeWidth={2} name="gift" size={20} color={colors.onInk} />
+                    <Icon strokeWidth={2.25} name="chevron-right" size={16} color={colors.onInk} />
+                  </Pressable>
+                ) : null}
+              </View>
             ))
           ) : credits.isError ? null : (
             <Pressable accessibilityRole="button" onPress={() => openList("prepay")}>
@@ -194,8 +213,12 @@ const styles = StyleSheet.create({
   creditsTitle: { textAlign: "center", paddingVertical: space.md },
   creditList: { flex: 1, backgroundColor: colors.paper, borderRadius: radius.xl },
   creditContent: { paddingVertical: space.xs },
-  creditRow: { minHeight: 56, paddingHorizontal: space.md, flexDirection: "row", alignItems: "center", gap: space.md },
+  // THE CARD AND ITS GIFT BOX, two boxes (web's PlaceActionRow, MESITA-4851):
+  // the card flexes, the gift box a fixed 56.
+  creditWrap: { flexDirection: "row", alignItems: "stretch", gap: space.xs, paddingHorizontal: space.xs, paddingVertical: 2 },
+  creditRow: { flex: 1, minHeight: 56, paddingHorizontal: space.sm, flexDirection: "row", alignItems: "center", gap: space.md },
   creditName: { flex: 1 },
+  giftBox: { width: 56, minHeight: 56, borderRadius: radius.xl, backgroundColor: colors.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2 },
   failed: { padding: space.md, gap: space.xs },
   scrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: "center", padding: space.lg },
   dialog: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.lg, gap: space.sm },

@@ -60,7 +60,7 @@ const balanceSchema = z.object({
   place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
 });
 
-export type Credit = { placeId: string; name: string; currency: string; spendableCents: number };
+export type Credit = { placeId: string; name: string; currency: string; spendableCents: number; canGift: boolean };
 
 export function listPayPlaces(at: { lat: number; lng: number } | null, signal?: AbortSignal): Promise<PayPlace[]> {
   return callEdge(
@@ -98,11 +98,14 @@ export function listPayPlacesPage(
   }));
 }
 
+/** THE GIFT BUTTON ON PAY (MESITA-4520/5112, the web's PlaceActionRow
+ *  giftHref): a black box beside a credit row, Send Gift's door, live only
+ *  while the wallet can send and that card has something to send. */
 export function listCredits(signal?: AbortSignal): Promise<Credit[]> {
   return callEdge(
     "consumer-web-get-wallet",
     {},
-    z.object({ balances: z.array(balanceSchema).catch([]) }),
+    z.object({ can_send: z.boolean().catch(false), balances: z.array(balanceSchema).catch([]) }),
     { signal },
   ).then((answer) =>
     answer.balances.map((row) => ({
@@ -110,8 +113,16 @@ export function listCredits(signal?: AbortSignal): Promise<Credit[]> {
       name: row.place?.name ?? "A Mesita place",
       currency: row.currency,
       spendableCents: row.spendable_cents,
+      canGift: answer.can_send && row.spendable_cents > 0,
     })),
   );
+}
+
+/** Send Gift's web page for a place's credit (MESITA-4520, MESITA-3771):
+ *  mobile has no native send screen yet, so the gift button opens this in
+ *  the in-app browser sheet. */
+export function webSendCreditUrl(placeId: string): string {
+  return `https://mesita.ai/wallet/place/${placeId}/send`;
 }
 
 const quoteSchema = z
