@@ -412,7 +412,7 @@ function BackSteps({
         {
           key: "back",
           Icon: Undo2,
-          title: "Get Back",
+          title: "Get Cashback",
           amount: `+${m(back.amount_cents)}`,
           amountTone: waiting ? undefined : "green",
           state: waiting ? undefined : "done",
