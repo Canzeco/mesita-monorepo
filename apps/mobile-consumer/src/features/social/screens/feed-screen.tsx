@@ -85,16 +85,9 @@ function Strip({ busy, onPress }: { busy: boolean; onPress: () => void }) {
 
 /** The place's country as a flag bubble on the thumbnail's bottom-left, in
  *  the web's shape (MESITA-4711 → MESITA-5390): a 20px ink circle, ringed in
- *  paper, overlapping the corner. No known country → nothing.
- *
- *  `item.place.address` isn't on this feed yet (api.ts's FeedItem has no
- *  `address` field — MESITA-5389 owns api.ts in a sibling worktree right
- *  now), so `address` reads as undefined and this renders nothing until a
- *  follow-up threads the field through from the already-returned EF payload
- *  (`place.address`, confirmed on the Edge Function's PLACE_CARD_COLUMNS).
- *  The component is ready: once the field lands, the flag appears with no
- *  other change here. */
-function CountryFlag({ address }: { address?: string | null }) {
+ *  paper, overlapping the corner. No known country → nothing. `address`
+ *  comes straight off the EF payload (`place.address`, PLACE_CARD_COLUMNS). */
+function CountryFlag({ address }: { address: string | null }) {
   const country = placeCountry(address ?? null);
   if (!country) return null;
   return (
@@ -137,7 +130,7 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
             <Text role="label">{item.placeName.slice(0, 1)}</Text>
           </View>
         )}
-        <CountryFlag address={(item as FeedItem & { address?: string | null }).address} />
+        <CountryFlag address={item.address} />
       </Pressable>
     </View>
   );
