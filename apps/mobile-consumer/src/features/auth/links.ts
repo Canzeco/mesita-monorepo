@@ -33,6 +33,11 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   }
   if (bare === "/home") return { kind: "path", path: `/${url.search}` };
   if (bare === "/sign") return { kind: "path", path: "/sign-in" };
+  // A friend's gift link (MESITA-5387): the web's /wallet/gift/<token> and
+  // its short /g/<token> (next.config's redirect to it) both open the native
+  // claim screen, never the in-app browser.
+  const gift = bare.match(/^\/wallet\/gift\/([^/]+)$/) ?? bare.match(/^\/g\/([^/]+)$/);
+  if (gift) return { kind: "path", path: `/pay/gift/${gift[1]}${url.search}` };
   const path = bare + url.search;
   if (bare === "/open" || !isAppPath(bare)) return { kind: "path", path: `/open?page=${encodeURIComponent(path)}` };
   return { kind: "path", path };
