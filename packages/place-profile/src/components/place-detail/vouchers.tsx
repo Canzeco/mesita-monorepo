@@ -1148,6 +1148,7 @@ export function VouchersPane({
   const [picked, setPicked] = useState<Basket | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [full, setFull] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const paying = useRef(false);
   const [payingNow, setPayingNow] = useState(false);
   const opened = useRef(new Set<MoneyVoucherKey>());
@@ -1239,7 +1240,12 @@ export function VouchersPane({
             failed={!place.money}
             actions={actions}
             onQty={setQty}
-            onPay={() => void pay()}
+            // CONFIRM FIRST (Pato, 2026-11-30, MESITA-5354: "before buying,
+            // even if saved card, display confirmation modal saying that
+            // bonus lands in 3 hours"): with a card, Pay opens the
+            // confirmation and only its Pay charges; with none, Pay opens
+            // Add a card as before, and the next Pay confirms.
+            onPay={() => (co.needsCard ? void pay() : setConfirming(true))}
           />
         {/* ONE LINE UNDER THE LIST (MESITA-5071). */}
         <p className="text-muted-foreground shrink-0 text-center text-sm" data-offers-footer>
@@ -1248,7 +1254,100 @@ export function VouchersPane({
         </p>
       </div>
       {full ? <PlaceFull name={place.name} onClose={() => setFull(false)} /> : null}
+      {confirming && totals ? (
+        <ConfirmPay
+          pay={whole(pesos(totals.price, currency))}
+          bonus={whole(pesos(totals.bonus, currency))}
+          wait={totals.wait}
+          card={co.payCard ? `${co.payCard.label} •••• ${co.payCard.last4}` : null}
+          onCancel={() => setConfirming(false)}
+          onPay={() => {
+            setConfirming(false);
+            void pay();
+          }}
+        />
+      ) : null}
     </div>
+  );
+}
+
+/** CONFIRM YOUR PURCHASE (Pato, 2026-11-30, MESITA-5354, his pick D1): before
+ *  any charge, even with a saved card. What you pay now and on which card,
+ *  the credit ready now, and the bonus with when it lands. Pay charges;
+ *  Cancel keeps the basket. Nothing is charged until this Pay. */
+function ConfirmPay({
+  pay,
+  bonus,
+  wait,
+  card,
+  onPay,
+  onCancel,
+}: {
+  pay: string;
+  bonus: string;
+  wait: number;
+  card: string | null;
+  onPay: () => void;
+  onCancel: () => void;
+}) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    button.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+  const host = document.getElementById("mesita-app-card");
+  const at = wait > 0 ? new Date(Date.now() + wait * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  const row = "flex items-baseline justify-between gap-3 py-2.5";
+  return createPortal(
+    <div className={cn(host ? "absolute" : "fixed", "inset-0 z-[135] flex items-center justify-center bg-black/40 p-6")} onClick={onCancel} data-offer-confirm>
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="offer-confirm-title"
+        className="bg-card flex w-full max-w-sm cursor-auto flex-col rounded-2xl p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="offer-confirm-title" className="text-foreground text-xl font-bold">
+          Confirm your purchase
+        </h2>
+        <dl className="divide-border mt-3 flex flex-col divide-y text-base tabular-nums">
+          <div className={row}>
+            <dt className="text-muted-foreground">You pay now{card ? <span className="block text-sm">{card}</span> : null}</dt>
+            <dd className="text-foreground font-semibold">{pay}</dd>
+          </div>
+          <div className={row}>
+            <dt className="text-muted-foreground">Credit, ready now</dt>
+            <dd className="text-foreground font-semibold">{pay}</dd>
+          </div>
+          {bonus !== whole("$0") ? (
+            <div className={row} data-offer-confirm-bonus>
+              <dt className="text-muted-foreground">
+                Bonus, {bonusWaitWords(wait).replace(/^in /, "lands in ")}
+                {at ? <span className="block text-sm">at {at}</span> : null}
+              </dt>
+              <dd className="font-semibold text-[#00A85A]">+{bonus}</dd>
+            </div>
+          ) : null}
+        </dl>
+        <button
+          ref={button}
+          type="button"
+          onClick={onPay}
+          className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-[#00D66F] text-base font-semibold text-neutral-950 hover:bg-[#00c265]"
+          data-offer-confirm-pay
+        >
+          Pay {pay}
+        </button>
+        <button type="button" onClick={onCancel} className="bg-muted text-foreground mt-2 flex h-12 w-full items-center justify-center rounded-full text-base font-semibold">
+          Cancel
+        </button>
+      </div>
+    </div>,
+    host ?? document.body,
   );
 }
 

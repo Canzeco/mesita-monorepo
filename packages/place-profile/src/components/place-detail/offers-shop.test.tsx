@@ -58,9 +58,20 @@ const q = (sel: string) => document.querySelector<HTMLButtonElement>(sel);
 function plus(key: string) {
   act(() => q(`[data-voucher="${key}"] [data-offer-plus]`)!.click());
 }
+/** Pay, then the confirmation's Pay (MESITA-5354): nothing is charged before it. */
+function payTap() {
+  act(() => {
+    q("[data-offer-pay]")!.click();
+  });
+  const confirm = q("[data-offer-confirm-pay]");
+  if (confirm)
+    act(() => {
+      confirm.click();
+    });
+}
 async function pay() {
   await act(async () => {
-    q("[data-offer-pay]")!.click();
+    payTap();
   });
 }
 
@@ -79,6 +90,18 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     plus("voucher_5000");
     plus("voucher_200");
     expect(q("[data-offer-pay]")!.textContent).toContain("$10,100");
+    // CONFIRM FIRST (MESITA-5354): Pay opens the confirmation and charges
+    // nothing; Cancel keeps the basket and charges nothing.
+    act(() => {
+      q("[data-offer-pay]")!.click();
+    });
+    expect(buy).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-offer-confirm-bonus]")!.textContent).toContain("lands in 3 hours");
+    act(() => {
+      [...document.querySelectorAll<HTMLButtonElement>("[data-offer-confirm] button")].find((b) => b.textContent === "Cancel")!.click();
+    });
+    expect(document.querySelector("[data-offer-confirm]")).toBeNull();
+    expect(buy).not.toHaveBeenCalled();
     await pay();
     expect(buy).toHaveBeenCalledTimes(1);
     // Each line carries the price the guest saw (expected_cents).
@@ -101,9 +124,7 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     const buy = vi.fn(() => new Promise<VoucherBuyOutcome>((r) => (answer = r)));
     mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" });
     plus("voucher_200");
-    act(() => {
-      q("[data-offer-pay]")!.click();
-    });
+    payTap();
     expect(q('[data-voucher="voucher_200"] [data-offer-plus]')!.disabled).toBe(true);
     plus("voucher_200");
     await act(async () => answer("failed"));
@@ -141,12 +162,8 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     expect(document.querySelector("[data-offers-tab]")).toBeNull();
     expect(q('[data-voucher="voucher_200"] [data-offer-qty]')!.textContent).toBe("1");
     plus("voucher_1000");
-    act(() => {
-      q("[data-offer-pay]")!.click();
-    });
-    act(() => {
-      q("[data-offer-pay]")!.click();
-    });
+    payTap();
+    payTap();
     await act(async () => answer("paid"));
     expect(buy).toHaveBeenCalledTimes(1);
     expect(buy).toHaveBeenCalledWith(
