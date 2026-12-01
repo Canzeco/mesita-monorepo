@@ -50,29 +50,25 @@ describe("place states", () => {
     expect(stripeState(acct())).toBe("Connected");
   });
 
-  it("turns App Payments off on an unpaid fee invoice", () => {
-    const on = moneyPlaceStates({ ...base, account: acct(), settings: settings() });
-    expect([on.mesitaPayments.chip, on.billing.chip]).toEqual(["On", "Paid up"]);
-    const held = moneyPlaceStates({ ...base, feeHold: true, account: acct(), settings: settings() });
-    expect([held.mesitaPayments.chip, held.billing.chip]).toEqual(["Off", "Past due"]);
+  it("reads Billing Past due on an unpaid fee invoice", () => {
+    expect(moneyPlaceStates({ ...base, account: acct(), settings: settings() }).billing.chip).toBe("Paid up");
+    expect(moneyPlaceStates({ ...base, feeHold: true, account: acct(), settings: settings() }).billing.chip).toBe("Past due");
   });
 
   it("takes cash with Cash Payments and the waiter's code, no Stripe needed", () => {
     const cash = moneyPlaceStates({ ...base, codeSet: true, account: null, settings: settings() });
-    expect([cash.cashPayments.chip, cash.mesitaPayments.chip]).toEqual(["On", "Off"]);
+    expect(cash.cashPayments.chip).toBe("On");
   });
 
-  it("sells prepayments only with Loyalty Cards, a voucher on and Stripe taking cards", () => {
-    expect(moneyPlaceStates({ ...base, account: acct(), settings: settings({ loyalty_cards: false, voucher_200: false }) }).mesitaPrepayments.chip).toBe("Off");
+  it("sells prepayments only with a voucher on and Stripe taking cards", () => {
+    expect(moneyPlaceStates({ ...base, account: acct(), settings: settings({ voucher_200: false }) }).mesitaPrepayments.chip).toBe("Off");
     expect(moneyPlaceStates({ ...base, account: acct(), settings: settings() }).mesitaPrepayments.chip).toBe("On");
     expect(moneyPlaceStates({ ...base, account: acct({ charges_enabled: false }), settings: settings() }).mesitaPrepayments.chip).toBe("Off");
     expect(moneyPlaceStates({ ...base, account: acct(), settings: settings({ voucher_200: false }) }).mesitaPrepayments.chip).toBe("Off");
   });
 
-  it("reads Loyalty Cards and its contract", () => {
+  it("reads the Credits Agreement", () => {
     const m = moneyPlaceStates({ ...base, codeSet: true, account: acct(), settings: settings() });
-    expect([m.loyaltyCards.chip, m.loyaltyCardsContract.chip]).toEqual(["On", "Signed"]);
-    const off = moneyPlaceStates({ ...base, codeSet: true, account: acct(), settings: settings({ loyalty_cards: false, voucher_200: false }) });
-    expect(off.loyaltyCards.chip).toBe("Off");
+    expect(m.loyaltyCardsContract.chip).toBe("Signed");
   });
 });

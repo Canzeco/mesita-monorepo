@@ -3,8 +3,8 @@
 // Place States (MESITA-3588): what the business decides, read-only, beside
 // Profile States (what comes from Google or Mesita). The list and its words
 // are Main §10 (MESITA-3586): Owned · Plan · Billing · Stripe · Reservations ·
-// Loyalty Cards Agreement · Loyalty Cards · Cash Payments · Mesita Payments
-// · Mesita Prepayments (MESITA-3597).
+// Credits Agreement · Cash Payments · Prepayments (MESITA-3597; Loyalty
+// Cards and App Payments left, MESITA-5347).
 // A failed read shows "?", never a false no.
 
 import { useEffect, useState } from "react";
@@ -130,16 +130,10 @@ export function PlaceStatesCard({ place }: { place: AdminPlace }) {
           detail="Takes bookings through Mesita. Staff switch it in Settings."
         />
         <StateRow
-          name="Loyalty Cards Agreement"
+          name="Credits Agreement"
           on={m.loyaltyCardsContract.on}
           chip={money(m.loyaltyCardsContract.chip)}
-          detail="The owner's agreement with Mesita to run Loyalty Cards. Separate from Stripe."
-        />
-        <StateRow
-          name="Loyalty Cards"
-          on={m.loyaltyCards.on}
-          chip={money(m.loyaltyCards.chip)}
-          detail="New credit can be born here (vouchers). Off never stops guests spending what they hold."
+          detail="The owner's agreement with Mesita to sell credits (vouchers). Separate from Stripe."
         />
         <StateRow
           name="Cash Payments"
@@ -148,16 +142,10 @@ export function PlaceStatesCard({ place }: { place: AdminPlace }) {
           detail="Staff confirm a bill paid in cash or on the place's own terminal. Needs the switch and the waiter's code."
         />
         <StateRow
-          name="App Payments"
-          on={m.mesitaPayments.on}
-          chip={money(m.mesitaPayments.chip)}
-          detail="Guests pay the bill by card in the app. Needs the Stripe Account taking cards and no unpaid Mesita invoice."
-        />
-        <StateRow
-          name="App Prepayments"
+          name="Prepayments"
           on={m.mesitaPrepayments.on}
           chip={money(m.mesitaPrepayments.chip)}
-          detail="Guests can buy prepaid vouchers here now. Needs the App Prepayments switch, Loyalty Cards, a voucher switched on, the Stripe Account taking cards and no unpaid invoice."
+          detail="Guests can buy prepaid vouchers here now. Needs a voucher switched on, the Stripe Account taking cards and no unpaid invoice."
         />
       </div>
     </SectionCard>
