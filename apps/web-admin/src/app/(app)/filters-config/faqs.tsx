@@ -279,7 +279,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
             Busy hours count more: an open hour counts fully when the place is usually busy then, half at a normal
             hour, and nothing when nobody comes (its Visiting hours, from Google, else an AI estimate).
           </li>
-          <li>A place with no hours reads x = ¼: halfway between closed and open at an average hour.</li>
+          <li>A place with no opening hours reads as closed all the time.</li>
         </ul>
         <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
           Timing = (0.5 + 0.5 × x) ^ Timing exponent
