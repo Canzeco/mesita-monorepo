@@ -1,35 +1,65 @@
 import { Image } from "expo-image";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 
+import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatDistanceKm } from "@/generated/shared/lib/format";
 import { toAmPm } from "@/generated/shared/lib/place-time";
-import { colors, radius, space } from "@/theme";
+import { colors, radius, searchMapStyle, space } from "@/theme";
 
-/** Overview under the facts: photos, about, hours, families, tags. */
+/** A boxed section, titled, white on the grey page (box.tsx; MESITA-5111). */
+function Box({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
+  return (
+    <View style={styles.cardBox}>
+      <View style={styles.cardHead}>
+        <Text role="strong">{title}</Text>
+        {right}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** Overview under the facts: photos, about, location, hours, popular
+ *  times, links, families, tags, stats, score — each its own white card
+ *  (PlaceDetailBody.tsx; MESITA-5111). */
 export function Overview({ place, width, photo, onPhoto }: { place: PlaceDetail; width: number; photo: number; onPhoto: (index: number) => void }) {
   const photos = place.photos.length ? place.photos : place.profilePhoto ? [place.profilePhoto] : [];
   return (
     <View style={styles.box}>
-      {photos.length ? (
-        <View>
-          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => {
-            const w = e.nativeEvent.layoutMeasurement.width || 1;
-            onPhoto(Math.round(e.nativeEvent.contentOffset.x / w));
-          }}>
-            {photos.map((uri) => <Image key={uri} source={uri} style={[styles.hero, { width }]} contentFit="cover" />)}
-          </ScrollView>
-          <View style={styles.count}>
-            <Text role="caption" tone="onInk">{`${photo + 1} / ${photos.length}`}</Text>
+      <Box title="Photos">
+        {photos.length ? (
+          <View>
+            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => {
+              const w = e.nativeEvent.layoutMeasurement.width || 1;
+              onPhoto(Math.round(e.nativeEvent.contentOffset.x / w));
+            }}>
+              {photos.map((uri) => <Image key={uri} source={uri} style={[styles.hero, { width: width - space.lg * 2 - space.lg * 2 }]} contentFit="cover" />)}
+            </ScrollView>
+            {photos.length > 1 ? (
+              <View style={styles.count}>
+                <Text role="caption" tone="onInk">{`${photo + 1} / ${photos.length}`}</Text>
+              </View>
+            ) : null}
+            {photos.length > 1 ? (
+              <View style={styles.dots}>
+                {photos.map((uri, index) => (
+                  <View key={uri} style={[styles.dot, index === photo && styles.dotOn]} />
+                ))}
+              </View>
+            ) : null}
           </View>
-        </View>
-      ) : <Text role="body" tone="muted">No photos yet</Text>}
+        ) : <Text role="body" tone="muted">No photos yet</Text>}
+      </Box>
       <Presentation text={place.long_description} />
       <Location place={place} />
       {place.hours_table.length ? <Hours place={place} /> : null}
       <PopularTimes place={place} />
+      <Links place={place} />
       <Tags place={place} />
       <Stats place={place} />
       <Score place={place} />
@@ -53,8 +83,7 @@ function Presentation({ text }: { text: string }) {
   if (!body) return null;
   const folded = body.length > FOLD_OVER && !open;
   return (
-    <View style={styles.block}>
-      <Text role="strong">Presentation</Text>
+    <Box title="Presentation">
       <View style={styles.hours}>
         <Text role="body">{folded ? `${body.slice(0, FOLD_OVER).trim()}…` : body}</Text>
         {folded ? (
@@ -63,7 +92,7 @@ function Presentation({ text }: { text: string }) {
           </Pressable>
         ) : null}
       </View>
-    </View>
+    </Box>
   );
 }
 
@@ -85,13 +114,29 @@ function Location({ place }: { place: PlaceDetail }) {
   if (!place.address && place.lat == null) return null;
   const maps = place.reviews_maps.google_maps_url ?? (place.address ? `https://maps.google.com/?q=${encodeURIComponent(place.address)}` : "");
   const distance = place.distance_km > 0 ? formatDistanceKm(place.distance_km) : null;
+  const hasCoords = typeof place.lat === "number" && typeof place.lng === "number";
   return (
-    <View style={styles.block}>
-      <View style={styles.hour}>
-        <Text role="strong">Location</Text>
-        {distance ? <Text role="caption" tone="muted">{distance}</Text> : null}
-      </View>
+    <Box title="Location" right={distance ? <Text role="caption" tone="muted">{distance}</Text> : undefined}>
       {place.address ? <Text role="body">{place.address}</Text> : null}
+      {hasCoords ? (
+        // The web's embedded map (location-hours.tsx h-36/144px); tap opens
+        // Google Maps, as the web's iframe does (MESITA-5111).
+        <Pressable accessibilityRole="link" accessibilityLabel={`Open ${place.name} in Google Maps`} onPress={() => (maps ? void Linking.openURL(maps) : null)} style={styles.mapBox}>
+          <MapView
+            provider={PROVIDER_GOOGLE}
+            style={styles.map}
+            customMapStyle={searchMapStyle}
+            scrollEnabled={false}
+            zoomEnabled={false}
+            rotateEnabled={false}
+            pitchEnabled={false}
+            pointerEvents="none"
+            initialCamera={{ center: { latitude: place.lat as number, longitude: place.lng as number }, zoom: 15, heading: 0, pitch: 0 }}
+          >
+            <Marker coordinate={{ latitude: place.lat as number, longitude: place.lng as number }} />
+          </MapView>
+        </Pressable>
+      ) : null}
       <View style={styles.hour}>
         {maps ? (
           <Pressable accessibilityRole="link" accessibilityLabel={`Open ${place.name} in Google Maps`} onPress={() => void Linking.openURL(maps)} style={styles.mapBtn}>
@@ -102,7 +147,7 @@ function Location({ place }: { place: PlaceDetail }) {
           <Text role="label">Ask Uber</Text>
         </Pressable>
       </View>
-    </View>
+    </Box>
   );
 }
 
@@ -120,8 +165,7 @@ function Hours({ place }: { place: PlaceDetail }) {
   const word = place.open_now === true ? "Open" : place.open_now === false ? "Closed" : null;
   const now = word && until ? `${word} until ${toAmPm(until)}` : word;
   return (
-    <View style={styles.block}>
-      <Text role="strong">Hours</Text>
+    <Box title="Hours">
       <View style={styles.hours}>
         {now ? (
           <View style={styles.hour}>
@@ -139,7 +183,7 @@ function Hours({ place }: { place: PlaceDetail }) {
           );
         })}
       </View>
-    </View>
+    </Box>
   );
 }
 
@@ -157,11 +201,7 @@ function PopularTimes({ place }: { place: PlaceDetail }) {
   const featured = days.find((day) => day.day === selected) ?? days[0];
   const bars = featured.bars.filter((value) => Number.isFinite(value));
   return (
-    <View style={styles.block}>
-      <View style={styles.hour}>
-        <Text role="strong">Popular times</Text>
-        <Text role="caption" tone="muted">From Google</Text>
-      </View>
+    <Box title="Popular times" right={<Text role="caption" tone="muted">From Google</Text>}>
       <View style={styles.sorts}>
         {days.map((day) => {
           const on = day.day === featured.day;
@@ -180,7 +220,7 @@ function PopularTimes({ place }: { place: PlaceDetail }) {
           ))}
         </View>
       ) : null}
-    </View>
+    </Box>
   );
 }
 
@@ -196,8 +236,7 @@ function Stats({ place }: { place: PlaceDetail }) {
     { key: "saved", label: "Mesita Likes", n: stats.saved },
   ];
   return (
-    <View style={styles.block}>
-      <Text role="strong">Stats</Text>
+    <Box title="Stats">
       <View style={styles.hour}>
         {cells.map((cell) => (
           <View key={cell.key} style={styles.stat}>
@@ -206,7 +245,7 @@ function Stats({ place }: { place: PlaceDetail }) {
           </View>
         ))}
       </View>
-    </View>
+    </Box>
   );
 }
 
@@ -225,15 +264,14 @@ function Score({ place }: { place: PlaceDetail }) {
     { key: "final", label: "Final", value: scoreNumber(score.final), strong: true },
   ];
   return (
-    <View style={styles.block}>
-      <Text role="strong">Score</Text>
+    <Box title="Score">
       {rows.map((row) => (
         <View key={row.key} style={styles.hour}>
           <Text role="small" tone={row.strong ? "ink" : "muted"}>{row.label}</Text>
           <Text role="small">{row.value}</Text>
         </View>
       ))}
-    </View>
+    </Box>
   );
 }
 
@@ -242,8 +280,7 @@ function Tags({ place }: { place: PlaceDetail }) {
   const tags = place.tags.filter((tag) => !familyLabels.has(tag.label.trim().toLowerCase()));
   if (place.families.length === 0 && tags.length === 0) return null;
   return (
-    <View style={styles.block}>
-      <Text role="strong">Tags</Text>
+    <Box title="Tags">
       <View style={styles.tags}>
         {place.families.map((row) => (
           <View key={row.key} style={styles.tag}>
@@ -256,18 +293,57 @@ function Tags({ place }: { place: PlaceDetail }) {
           </View>
         ))}
       </View>
-    </View>
+    </Box>
+  );
+}
+
+/** The web's "Links" card (tags-links-meta.tsx's LinksBox): phone,
+ *  website, social and booking channels, each a chip with a coloured
+ *  icon (MESITA-5111). Never names the network in copy — the icon alone
+ *  carries it. */
+function Links({ place }: { place: PlaceDetail }) {
+  const channels: { key: string; icon: IconName; label: string; color?: string; url: string }[] = [];
+  if (place.phone) channels.push({ key: "phone", icon: "phone-call", label: "Call", color: colors.price, url: `tel:${place.phone}` });
+  if (place.channels.whatsapp_url) channels.push({ key: "whatsapp", icon: "message-circle", label: "WhatsApp", color: colors.price, url: place.channels.whatsapp_url });
+  if (place.channels.instagram_url) channels.push({ key: "instagram", icon: "instagram", label: "Instagram", color: colors.instagramMark, url: place.channels.instagram_url });
+  if (place.channels.facebook_url) channels.push({ key: "facebook", icon: "facebook", label: "Facebook", color: colors.facebookMark, url: place.channels.facebook_url });
+  if (place.channels.website_url) channels.push({ key: "website", icon: "globe", label: "Website", color: colors.distance, url: place.channels.website_url });
+  if (place.reservations.opentable_url) channels.push({ key: "opentable", icon: "utensils", label: "OpenTable", color: colors.ink, url: place.reservations.opentable_url });
+  if (place.reservations.uber_eats_url) channels.push({ key: "ubereats", icon: "bike", label: "Uber Eats", color: colors.ink, url: place.reservations.uber_eats_url });
+  if (place.reviews_maps.google_review_url) channels.push({ key: "review", icon: "star-filled", label: "Leave a review", color: colors.star, url: place.reviews_maps.google_review_url });
+  if (channels.length === 0) return null;
+  return (
+    <Box title="Links">
+      <View style={styles.links}>
+        {channels.map((channel) => (
+          <Pressable key={channel.key} accessibilityRole="link" accessibilityLabel={channel.label} onPress={() => void Linking.openURL(channel.url)} style={styles.linkChip}>
+            <Icon name={channel.icon} size={16} color={channel.color} />
+            <Text role="label" numberOfLines={1}>{channel.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </Box>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { gap: space.md },
-  hero: { height: 220, backgroundColor: colors.fill },
+  box: { gap: space.md, paddingBottom: space.md },
+  // The web's white, bordered card (box.tsx; MESITA-5111).
+  cardBox: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, marginHorizontal: space.lg, padding: space.lg, gap: space.sm },
+  cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  hero: { height: 220, backgroundColor: colors.fill, borderRadius: radius.lg },
   count: { position: "absolute", right: space.md, bottom: space.md, backgroundColor: colors.scrim, borderRadius: radius.lg, paddingHorizontal: space.sm, paddingVertical: space.xs },
+  // The carousel's dots (media.tsx/ImageCarousel; MESITA-5111).
+  dots: { flexDirection: "row", justifyContent: "center", gap: space.xs, marginTop: space.sm },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
+  dotOn: { backgroundColor: colors.ink },
   block: { gap: space.xs },
   hours: { gap: space.xs, padding: space.md, borderRadius: radius.xl, backgroundColor: colors.fill },
   hour: { flexDirection: "row", justifyContent: "space-between", gap: space.md },
   mapBtn: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.xl, backgroundColor: colors.fill },
+  // The web's embedded map, 144px (location-hours.tsx h-36; MESITA-5111).
+  mapBox: { height: 144, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
+  map: { flex: 1 },
   sorts: { flexDirection: "row", gap: 4 },
   dayChip: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.lg, backgroundColor: colors.fill },
   dayChipOn: { backgroundColor: colors.ink },
@@ -276,4 +352,7 @@ const styles = StyleSheet.create({
   bar: { flex: 1, borderRadius: 99, backgroundColor: colors.ink },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   tag: { backgroundColor: colors.fill, borderRadius: radius.lg, paddingHorizontal: space.sm, paddingVertical: space.xs },
+  // The web's 2-column channel grid (tags-links-meta.tsx's ChannelChips; MESITA-5111).
+  links: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  linkChip: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 44, minWidth: "47%", flexGrow: 1, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md },
 });

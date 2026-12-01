@@ -1,15 +1,15 @@
 import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { Linking, Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
-import { Icon } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { RemoveSaved } from "@/components/remove-saved";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, pressedStyle, radius, space, weight } from "@/theme";
+import { colors, pressedStyle, radius, space, tileHeight, weight } from "@/theme";
 import { formatPlacePriceChip } from "@/generated/shared/lib/place-price";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatCompactCount, formatDistanceKm, formatRating } from "@/generated/shared/lib/format";
@@ -61,6 +61,8 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
   const [tab, setTab] = useState<Tab>("Overview");
   const [photo, setPhoto] = useState(0);
   const [drop, setDrop] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [off, setOff] = useState<"reserve" | "offers" | null>(null);
   const open = place.open_now;
   const when = open ? place.closes_at : place.opens_at;
   const price = formatPlacePriceChip({ priceRange: place.price_range, priceLevel: place.price_level, currency: place.currency });
@@ -84,92 +86,118 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
   };
 
   return (
-    <ScrollView style={styles.fill} contentContainerStyle={styles.page} testID="place">
+    <View style={styles.screen}>
+      {/* THE TOP BAR, drawn, never the system's (MESITA-5102): 56pt, the
+          name left-aligned next to the chevron, the dots open a drawn More
+          sheet (PlaceTopBar.tsx; MESITA-5111). */}
       <View style={styles.top}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.iconBtn}>
           <Icon strokeWidth={2.25} name="arrow-left" size={22} />
         </Pressable>
         <Text role="strong" numberOfLines={1} style={styles.topName}>{place.name}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="More" onPress={onReport} style={styles.iconBtn}>
-          <Text role="strong">···</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={styles.iconBtn}>
+          <Icon strokeWidth={2.25} name="more-horizontal" size={22} />
         </Pressable>
       </View>
-      <View style={styles.identity}>
-        {place.profilePhoto ? (
-          <Image source={place.profilePhoto} style={styles.avatar} contentFit="cover" />
-        ) : (
-          <View style={styles.avatar} />
-        )}
-        <Stat mark="G" value={place.google.rating != null ? formatRating(place.google.rating) ?? "-" : "-"} detail={place.google.count != null ? formatCompactCount(place.google.count, true) : undefined} />
-        <Stat mark="IG" value={place.instagram.followers != null ? formatCompactCount(place.instagram.followers) : "-"} />
-        <Stat mark="f" value={place.facebook.followers != null ? formatCompactCount(place.facebook.followers) : "-"} />
-      </View>
-      <View style={styles.facts}>
-        {place.category ? <Fact label={place.category} /> : null}
-        {price ? <Fact label={price} /> : null}
-        {place.google.rating != null ? <Fact label={`${formatRating(place.google.rating)} (${place.google.count ?? 0})`} /> : null}
-        {open !== null ? <Fact label={`${open ? "Open" : "Closed"}${when ? ` until ${toAmPm(when)}` : ""}`} tone={open ? "price" : "closed"} /> : null}
-        {place.zone ? <Fact label={place.zone} /> : null}
-        {distance != null ? <Fact label={formatDistanceKm(distance)} /> : null}
-      </View>
-      <View style={styles.actions}>
-        <Black label={saved ? "Saved" : "Save"} icon={saved ? "heart-filled" : "heart"} onPress={() => (saved ? setDrop(true) : onSave())} />
-        <Black label="Maps" icon="map-pin" onPress={maps} />
-        <Black label="Contact" icon="phone" onPress={onContact} />
-        <Black label="Share" icon="share-2" onPress={share} />
-        <Black label="Upgrade" icon="rocket" onPress={() => void Linking.openURL(`https://mesita.ai/place/${place.id}/upgrade`)} />
-      </View>
-      {/* THREE ROWS (Pato, 2026-11-28, MESITA-5157: "save maps contact share
-          upgrade / credits long (only if has credits) / reserve offers"): the
-          web's rows (ProfileActions.tsx). Credits is one long row, drawn only
-          with credit here; Reserve and Offers are halves; every tile is dark
-          grey, not black. EVERY ROW THE SAME HEIGHT, THE HALVES SIDEWAYS
-          (MESITA-5163: "all buttons must be same height … reserve word at the
-          left … offers word left, and actual offers right"): the glyph over
-          the word at the left, the value box at the right, 64 like the tiles.
-          Offers' box: "PREPAY $200MX" small over "+20% Bonus", turning
-          through every voucher (MESITA-5168: "mention the amounts"). */}
-      {creditCents > 0 ? (
-        <View style={styles.split}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Credits here: ${credits}. Opens your Loyalty Card.`}
-            onPress={onCredits}
-            style={({ pressed }) => [styles.creditsRow, pressed && pressedStyle]}
-          >
-            {/* The glyph over the word, as Reserve and Offers (MESITA-5247, the web's). */}
-            <View style={styles.halfLead}>
-              <Icon strokeWidth={2.25} name="wallet" size={18} color={colors.onInk} />
-              <Text role="caption" tone="onInk" numberOfLines={1}>Credits</Text>
+      <ScrollView style={styles.fill} contentContainerStyle={styles.content} stickyHeaderIndices={[1]} testID="place">
+        {/* The white band on the grey page (MESITA-5111): identity, facts,
+            the five black tiles, Credits, then Reserve · Offers. */}
+        <View style={styles.band}>
+          <View style={styles.identity}>
+            {place.profilePhoto ? (
+              <Image source={place.profilePhoto} style={styles.avatar} contentFit="cover" />
+            ) : (
+              <View style={styles.avatar} />
+            )}
+            <Stat icon="google" bordered value={place.google.rating != null ? formatRating(place.google.rating) ?? "-" : "-"} detail={place.google.count != null ? formatCompactCount(place.google.count, true) : undefined} />
+            <Stat icon="instagram" iconColor={colors.onInk} bg={colors.instagramMark} value={place.instagram.followers != null ? formatCompactCount(place.instagram.followers) : "-"} />
+            <Stat icon="facebook" iconColor={colors.onInk} bg={colors.facebookMark} value={place.facebook.followers != null ? formatCompactCount(place.facebook.followers) : "-"} />
+          </View>
+          <View style={styles.facts}>
+            {place.category ? <Fact icon="tag" label={place.category} /> : null}
+            {price ? <Fact icon="banknote" iconColor={colors.price} label={price} /> : null}
+            {place.google.rating != null ? <Fact icon="star-filled" iconColor={colors.star} label={`${formatRating(place.google.rating)} (${place.google.count ?? 0})`} /> : null}
+            {open !== null ? <Fact icon="clock" iconColor={open ? colors.price : colors.closed} label={`${open ? "Open" : "Closed"}${when ? ` until ${toAmPm(when)}` : ""}`} tone={open ? "price" : "closed"} /> : null}
+            {place.zone ? <Fact icon="map-pin" iconColor={colors.closed} label={place.zone} /> : null}
+            {distance != null ? <Fact icon="navigation" iconColor={colors.distance} label={formatDistanceKm(distance)} /> : null}
+          </View>
+          <View style={styles.actions}>
+            <Black label={saved ? "Saved" : "Save"} icon={saved ? "heart-filled" : "heart"} onPress={() => (saved ? setDrop(true) : onSave())} />
+            <Black label="Maps" icon="map-pin" onPress={maps} />
+            <Black label="Contact" icon="phone" onPress={onContact} />
+            <Black label="Share" icon="share-2" onPress={share} />
+            <Black label="Upgrade" icon="rocket" onPress={() => void Linking.openURL(`https://mesita.ai/place/${place.id}/upgrade`)} />
+          </View>
+          {/* THREE ROWS (Pato, 2026-11-28, MESITA-5157: "save maps contact share
+              upgrade / credits long (only if has credits) / reserve offers"): the
+              web's rows (ProfileActions.tsx). Credits is one long row, drawn only
+              with credit here; Reserve and Offers are halves; every tile is dark
+              grey, not black. EVERY ROW THE SAME HEIGHT, THE HALVES SIDEWAYS
+              (MESITA-5163: "all buttons must be same height … reserve word at the
+              left … offers word left, and actual offers right"): the glyph over
+              the word at the left, the value box at the right, the web's 52pt
+              tile (MESITA-5111). Offers' box: "PREPAY $200MX" small over
+              "+20% Bonus", turning through every voucher (MESITA-5168). */}
+          {creditCents > 0 ? (
+            <View style={styles.split}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Credits here: ${credits}. Opens your Loyalty Card.`}
+                onPress={onCredits}
+                style={({ pressed }) => [styles.creditsRow, pressed && pressedStyle]}
+              >
+                {/* The glyph over the word, as Reserve and Offers (MESITA-5247, the web's). */}
+                <View style={styles.halfLead}>
+                  <Icon strokeWidth={2.25} name="wallet" size={18} color={colors.onInk} />
+                  <Text role="caption" tone="onInk" numberOfLines={1}>Credits</Text>
+                </View>
+                <View style={[styles.chip, styles.creditsChip]}>
+                  <Text role="button" tone="ink" numberOfLines={1} adjustsFontSizeToFit style={styles.value}>{credits}</Text>
+                </View>
+              </Pressable>
             </View>
-            <View style={[styles.chip, styles.creditsChip]}>
-              <Text role="button" tone="ink" numberOfLines={1} adjustsFontSizeToFit style={styles.value}>{credits}</Text>
-            </View>
-          </Pressable>
+          ) : null}
+          <View style={styles.split}>
+            <Third
+              icon="calendar-check"
+              word="Reserve"
+              label={reserveOn ? `Reserve a table${time ? `, from ${time.day} ${time.time}` : ""}` : "Reserve, off: this place doesn't offer reservations"}
+              onPress={() => (reserveOn ? onReserve() : setOff("reserve"))}
+              chip={reserveOn ? styles.reserveChip : styles.offChip}
+              tone={reserveOn ? "onInk" : "onInkSoft"}
+              lead={time?.day}
+              value={reserveOn ? (time?.time ?? "") : "Off"}
+            />
+            <Third
+              icon="tag"
+              word="Offers"
+              label={offersOn ? `Offers${offer ? `: ${offer.boxWords ?? offer.spoken}` : ""}` : "Offers, off: this place has no offers"}
+              onPress={() => (offersOn ? onOffers() : setOff("offers"))}
+              chip={offer ? styles.prepayChip : styles.offChip}
+              tone={offer ? "onPrepay" : "onInkSoft"}
+              lead={offer?.lead || undefined}
+              value={offer ? offer.pillShort : offersOn ? "" : "Off"}
+            />
+          </View>
         </View>
-      ) : null}
-      <View style={styles.split}>
-        <Third
-          icon="calendar-check"
-          word="Reserve"
-          label={reserveOn ? `Reserve a table${time ? `, from ${time.day} ${time.time}` : ""}` : "Reserve, off: this place doesn't offer reservations"}
-          onPress={() => (reserveOn ? onReserve() : Alert.alert("Reserve", "This place doesn't offer reservations."))}
-          chip={reserveOn ? styles.reserveChip : styles.offChip}
-          tone={reserveOn ? "onInk" : "onInkSoft"}
-          lead={time?.day}
-          value={reserveOn ? (time?.time ?? "") : "Off"}
-        />
-        <Third
-          icon="tag"
-          word="Offers"
-          label={offersOn ? `Offers${offer ? `: ${offer.boxWords ?? offer.spoken}` : ""}` : "Offers, off: this place has no offers"}
-          onPress={() => (offersOn ? onOffers() : Alert.alert("Offers", "This place has no offers right now."))}
-          chip={offer ? styles.prepayChip : styles.offChip}
-          tone={offer ? "onPrepay" : "onInkSoft"}
-          lead={offer?.lead || undefined}
-          value={offer ? offer.pillShort : offersOn ? "" : "Off"}
-        />
-      </View>
+        {/* Pinned on scroll, with the band above it scrolling away (the
+            web's sticky block; MESITA-5111). The web's selected tab is
+            blue, with a 3px underline (tabs.tsx). */}
+        <View style={styles.tabs}>
+          {TABS.map((name) => (
+            <Pressable key={name} accessibilityRole="tab" accessibilityState={{ selected: tab === name }} onPress={() => setTab(name)} style={styles.tab}>
+              <Text role="label" tone={tab === name ? "tabActive" : "muted"}>{name}</Text>
+              {tab === name ? <View style={styles.tabLine} /> : null}
+            </Pressable>
+          ))}
+        </View>
+        <View style={styles.tabBody}>
+          {tab === "Overview" ? <Overview place={place} width={width} photo={photo} onPhoto={setPhoto} /> : null}
+          {tab === "Reviews" ? <Reviews place={place} /> : null}
+          {tab === "Social" ? <Social placeId={place.id} /> : null}
+          {tab === "Menu" ? <MenuTab place={place} onMenu={onMenu} onOpen={onOpenMenu} /> : null}
+        </View>
+      </ScrollView>
       <RemoveSaved
         name={drop ? place.name : null}
         onCancel={() => setDrop(false)}
@@ -178,19 +206,16 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
           onSave();
         }}
       />
-      <View style={styles.tabs}>
-        {TABS.map((name) => (
-          <Pressable key={name} accessibilityRole="tab" accessibilityState={{ selected: tab === name }} onPress={() => setTab(name)} style={styles.tab}>
-            <Text role="label" tone={tab === name ? "ink" : "muted"}>{name}</Text>
-            {tab === name ? <View style={styles.tabLine} /> : null}
-          </Pressable>
-        ))}
-      </View>
-      {tab === "Overview" ? <Overview place={place} width={width} photo={photo} onPhoto={setPhoto} /> : null}
-      {tab === "Reviews" ? <Reviews place={place} /> : null}
-      {tab === "Social" ? <Social placeId={place.id} /> : null}
-      {tab === "Menu" ? <MenuTab place={place} onMenu={onMenu} onOpen={onOpenMenu} /> : null}
-    </ScrollView>
+      <MoreSheet
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        onReport={() => {
+          setMoreOpen(false);
+          onReport();
+        }}
+      />
+      <OffSheet kind={off} onClose={() => setOff(null)} />
+    </View>
   );
 }
 
@@ -204,20 +229,69 @@ function kmBetween(center: { lat: number; lng: number } | null, place: PlaceDeta
   return km > 0 ? Math.round(km * 10) / 10 : null;
 }
 
-function Stat({ mark, value, detail }: { mark: string; value: string; detail?: string }) {
+/** The stat row's brand mark (BrandLogos.tsx, MESITA-5111): Google's own
+ *  four colours draw themselves; Instagram and Facebook sit on their own
+ *  coloured tile, white icon. */
+function Stat({ icon, bordered = false, bg, iconColor, value, detail }: { icon: "google" | "instagram" | "facebook"; bordered?: boolean; bg?: string; iconColor?: string; value: string; detail?: string }) {
   return (
     <View style={styles.stat}>
-      <Text role="strong">{mark}</Text>
+      <View style={[styles.brandTile, bordered && styles.brandTileBordered, bg ? { backgroundColor: bg } : null]}>
+        <Icon name={icon} size={14} color={iconColor} />
+      </View>
       <Text role="small">{detail ? `${value} ${detail}` : value}</Text>
     </View>
   );
 }
 
-function Fact({ label, tone = "ink" }: { label: string; tone?: "ink" | "price" | "closed" }) {
+/** An outlined chip with a coloured icon (profile-summary-parts.tsx,
+ *  MESITA-5111): category, price, rating, open/closed, zone, distance. */
+function Fact({ icon, iconColor, label, tone = "ink" }: { icon: IconName; iconColor?: string; label: string; tone?: "ink" | "price" | "closed" }) {
   return (
     <View style={styles.fact}>
+      <Icon name={icon} size={12} color={iconColor ?? colors[tone]} />
       <Text role="caption" tone={tone}>{label}</Text>
     </View>
+  );
+}
+
+const OFF_COPY: Record<"reserve" | "offers", { title: string; body: string }> = {
+  reserve: { title: "Reserve", body: "This place doesn't offer reservations." },
+  offers: { title: "Offers", body: "This place has no offers right now." },
+};
+
+/** The web's drawn "Off" sheet (OffTileSheet.tsx), never the OS alert
+ *  (MESITA-5111). */
+function OffSheet({ kind, onClose }: { kind: "reserve" | "offers" | null; onClose: () => void }) {
+  const copy = kind ? OFF_COPY[kind] : null;
+  return (
+    <Modal visible={kind !== null} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.sheetScrim} onPress={onClose}>
+        <View style={styles.sheetCard}>
+          <Text role="heading">{copy?.title}</Text>
+          <Text role="small" tone="muted">{copy?.body}</Text>
+          <Pressable accessibilityRole="button" onPress={onClose} style={styles.sheetClose}>
+            <Text role="strong" tone="onInk">Close</Text>
+          </Pressable>
+        </View>
+      </Pressable>
+    </Modal>
+  );
+}
+
+/** The host's drawn menu of the place's actions (PlaceTopBar.tsx's
+ *  usePlaceMoreMenu), never the system header (MESITA-5111). */
+function MoreSheet({ open, onClose, onReport }: { open: boolean; onClose: () => void; onReport: () => void }) {
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.sheetScrim} onPress={onClose}>
+        <View style={styles.sheetCard}>
+          <Pressable accessibilityRole="button" onPress={onReport} style={styles.sheetRow}>
+            <Icon name="flag" size={18} color={colors.ink} />
+            <Text role="body">Report</Text>
+          </Pressable>
+        </View>
+      </Pressable>
+    </Modal>
   );
 }
 
@@ -303,25 +377,36 @@ export function Row({ label, onPress }: { label: string; onPress?: () => void })
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.paper },
+  // The grey page, a white band and white cards sit on it (MESITA-5111).
+  screen: { flex: 1, backgroundColor: colors.page },
+  fill: { flex: 1 },
   gone: { flex: 1, alignItems: "center", justifyContent: "center", padding: space.xl },
-  page: { paddingBottom: space.xl, gap: space.md },
-  top: { flexDirection: "row", alignItems: "center", paddingHorizontal: space.sm, minHeight: 48 },
-  topName: { flex: 1, textAlign: "center" },
+  content: { paddingBottom: space.xl },
+  // The drawn top bar, the web's 56pt (PlaceTopBar.tsx h-14; MESITA-5111).
+  top: { flexDirection: "row", alignItems: "center", paddingHorizontal: space.sm, height: 56, backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },
+  // Left-aligned, next to the chevron (PlaceDetailTitle.tsx; MESITA-5111).
+  topName: { flex: 1, textAlign: "left", marginLeft: space.xs },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  band: { backgroundColor: colors.paper, paddingTop: space.md, gap: space.md },
   identity: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg },
-  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.fill },
-  stat: { flex: 1, alignItems: "center" },
+  // The web's 88px profile photo (profile-summary-parts.tsx; MESITA-5111).
+  avatar: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.fill },
+  stat: { flex: 1, alignItems: "center", gap: 4 },
+  // Google's own tile is white and bordered; Instagram/Facebook wear their
+  // brand colour (BrandLogos.tsx; MESITA-5111).
+  brandTile: { width: 24, height: 24, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", backgroundColor: colors.paper },
+  brandTileBordered: { borderWidth: 1, borderColor: colors.border },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.lg },
-  fact: { borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: space.md, paddingVertical: space.xs },
+  fact: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: space.md, paddingVertical: space.xs },
   actions: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg },
-  black: { flex: 1, backgroundColor: colors.tile, borderRadius: radius["2xl"], minHeight: 64, alignItems: "center", justifyContent: "center", gap: 4 },
+  // The web's 52pt dark-grey tile (ProfileActions.tsx h-13; MESITA-5111).
+  black: { flex: 1, backgroundColor: colors.tile, borderRadius: radius.lg, minHeight: tileHeight, alignItems: "center", justifyContent: "center", gap: 4 },
   split: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg },
-  // Reserve and Offers: halves, sideways, the tiles' 64 (MESITA-5163).
-  third: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.tile, borderRadius: radius["2xl"], minHeight: 64, padding: 8, gap: space.xs },
+  // Reserve and Offers: halves, sideways, the tiles' 52pt (MESITA-5163, MESITA-5111).
+  third: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.tile, borderRadius: radius.lg, minHeight: tileHeight, padding: 8, gap: space.xs },
   halfLead: { width: 56, alignItems: "center", justifyContent: "center", gap: 4 },
   halfChip: { flexDirection: "column", gap: 0 },
-  creditsRow: { flex: 1, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.tile, borderRadius: radius["2xl"], minHeight: 64, padding: 8, gap: space.sm },
+  creditsRow: { flex: 1, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.tile, borderRadius: radius.lg, minHeight: tileHeight, padding: 8, gap: space.sm },
   chip: { flex: 1, minHeight: 24, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xs, paddingHorizontal: space.xs },
   reserveChip: { backgroundColor: colors.reserve },
   // Grey, not white (MESITA-5247, the web's bg-muted).
@@ -331,11 +416,18 @@ const styles = StyleSheet.create({
   lead: { flexShrink: 1, textTransform: "uppercase" },
   value: { flexShrink: 0, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   wraps: { flexShrink: 1, textAlign: "center" },
-  tabs: { flexDirection: "row", borderBottomWidth: 1, borderColor: colors.border },
+  // Pinned on scroll, the band scrolling away above it (MESITA-5111).
+  tabs: { flexDirection: "row", backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },
   tab: { flex: 1, alignItems: "center", paddingVertical: space.md },
-  tabLine: { position: "absolute", left: space.md, right: space.md, bottom: 0, height: 2, backgroundColor: colors.distance },
+  // The web's blue-600, a 3px underline (tabs.tsx; MESITA-5111).
+  tabLine: { position: "absolute", left: space.md, right: space.md, bottom: 0, height: 3, backgroundColor: colors.tabActive },
+  tabBody: { backgroundColor: colors.page, paddingTop: space.md },
   hero: { height: 240, backgroundColor: colors.fill },
   count: { position: "absolute", right: space.md, top: space.md, backgroundColor: colors.scrim, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
   block: { paddingHorizontal: space.lg, gap: space.xs },
   row: { paddingVertical: space.md, borderBottomWidth: 1, borderColor: colors.border },
+  sheetScrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: "flex-end", padding: space.lg },
+  sheetCard: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.lg, gap: space.sm },
+  sheetRow: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.sm },
+  sheetClose: { minHeight: 48, borderRadius: 24, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: space.sm },
 });

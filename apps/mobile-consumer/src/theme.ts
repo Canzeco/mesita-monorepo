@@ -172,7 +172,20 @@ export const colors = {
   /** Search's pin names: the selected one, then the rest (the web's #1a1a1a, #3f3f3f). */
   mapLabelOn: "#1a1a1a",
   mapLabelOff: "#3f3f3f",
+
+  /** The place screen's selected tab (tabs.tsx): the web's Tailwind
+   *  blue-600, both the label and the 3px underline (MESITA-5111). */
+  tabActive: "#2563eb",
+  /** Instagram's and Facebook's brand-coloured tile on the place screen's
+   *  stat row (BrandLogos.tsx); Google draws its own four colours already
+   *  (the "google" icon's tones) (MESITA-5111). */
+  instagramMark: "#c13584",
+  facebookMark: "#1877f2",
 } as const;
+
+/** The place screen's five action tiles and the Reserve/Offers/Credits
+ *  rows: the web's h-13 (52px) (ProfileActions.tsx; MESITA-5111). */
+export const tileHeight = 52;
 
 /** The generated VOUCHER_TONE's web classes as fills: a voucher's colour is
  *  read from there, never re-typed (Welcome sky, the rest green, MESITA-5177).
