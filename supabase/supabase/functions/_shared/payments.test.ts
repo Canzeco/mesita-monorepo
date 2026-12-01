@@ -10,12 +10,15 @@ import {
   CONNECT_CONTROLLER,
   CONNECT_CONTROLLER_NO_DASHBOARD,
   connectApiVersion,
+  type CreditRoomRow,
+  creditRoomByPlace,
   isDashboardPairRefusal,
   isPaymentKey,
   listRowMoney,
   settingsFromRow,
   snapshotFromStripe,
   stripeStateByPlace,
+  vouchersFitRoom,
 } from "./payments.ts";
 
 Deno.test("the place pays Stripe, Stripe bears losses and collects, whatever the dashboard", () => {
@@ -190,4 +193,45 @@ Deno.test("stripeStateByPlace: none · onboarding · charging in the requested m
   );
   const failed = accountsFake({ data: null, error: { message: "boom" } });
   assertEquals(await stripeStateByPlace(failed.client, ["a"], false), null);
+});
+
+// MESITA-5303: withVouchersUpTo's Prepay gate reads the same room the
+// Offers page's vouchersOnSale does (_shared/vouchers.ts), from one batched
+// read instead of the single-place pair (place_credit_limit,
+// wallet_place_outstanding). voucher_200 in MXN: price MX$100, bonus 10% =
+// MX$10, credit MX$110 (11,000 cents) at the catalog's fallback bonus.
+Deno.test("vouchersFitRoom: the cheapest voucher's credit against outstanding and the limit", () => {
+  const room = (outstandingCents: number, limitCents: number | null): CreditRoomRow => ({ currency: "mxn", outstandingCents, limitCents });
+  // Landing exactly on the limit still fits (overCreditLimit's own rule).
+  assertEquals(vouchersFitRoom(room(0, 11_000), ["voucher_200"]), true);
+  assertEquals(vouchersFitRoom(room(1, 11_000), ["voucher_200"]), false);
+  // No limit at all (no own limit, no default for the currency): fail closed.
+  assertEquals(vouchersFitRoom(room(0, null), ["voucher_200"]), false);
+  // voucher_vip never counts, even if it somehow showed up in sell.
+  assertEquals(vouchersFitRoom(room(0, 0), ["voucher_vip"]), true);
+  // No room read (absent): reads as room enough, same as a failed single-place read.
+  assertEquals(vouchersFitRoom(undefined, ["voucher_200"]), true);
+  // Nothing to sell costs nothing, but an outstanding past the limit still
+  // fails closed, exactly as vouchersOnSale's own room branch does.
+  assertEquals(vouchersFitRoom(room(999_999, 0), []), false);
+  assertEquals(vouchersFitRoom(room(0, 0), []), true);
+});
+
+Deno.test("creditRoomByPlace: no ids reads nothing; a failed call is null, never thrown", async () => {
+  const empty = { rpc: () => Promise.resolve({ data: [], error: null }) } as unknown as SupabaseClient;
+  assertEquals(await creditRoomByPlace(empty, [], false), new Map());
+  const okClient = {
+    rpc: () => Promise.resolve({
+      data: [{ place_id: "a", currency: "mxn", outstanding_cents: 5_000, limit_cents: 100_000 }],
+      error: null,
+    }),
+  } as unknown as SupabaseClient;
+  assertEquals(
+    await creditRoomByPlace(okClient, ["a"], false),
+    new Map([["a", { currency: "mxn", outstandingCents: 5_000, limitCents: 100_000 }]]),
+  );
+  const erroredClient = { rpc: () => Promise.resolve({ data: null, error: { message: "boom" } }) } as unknown as SupabaseClient;
+  assertEquals(await creditRoomByPlace(erroredClient, ["a"], false), null);
+  const throwingClient = { rpc: () => { throw new Error("boom"); } } as unknown as SupabaseClient;
+  assertEquals(await creditRoomByPlace(throwingClient, ["a"], false), null);
 });
