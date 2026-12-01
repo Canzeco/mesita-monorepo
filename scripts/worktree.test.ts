@@ -38,6 +38,7 @@ import {
   isCloudPlatform,
   leave,
   lockReason,
+  mobileLineFrom,
   parseLock,
   parseOriginRefs,
   parseWorktreeList,
@@ -852,6 +853,38 @@ Deno.test("pr adopts an open PR and adds Closes and Docs, or creates one with bo
   await assertRejects(() => pr(makeEnv(f, { cwd: f.main })), WtError, "NO ISSUE");
 });
 
+Deno.test("pr writes a Mobile: none line only when --mobile is given; the flag stays optional, matching the twin rule check which decides when it is actually required", async () => {
+  const f = await makeFixture();
+  const env = makeEnv(f);
+  await add(env, { id: "MESITA-36", slug: "nomobile" });
+  const path = join(platformDirOf(f.main, "claude-code"), "MESITA-36-nomobile");
+  await commitFile(path, "n.txt", "n\n", "nomobile subject");
+  f.ghOverride = (args) => {
+    if (args[0] === "pr" && args[1] === "list") return { code: 0, stdout: "[]", stderr: "" };
+    if (args[0] === "pr" && args[1] === "create") return { code: 0, stdout: "https://github.com/x/y/pull/49", stderr: "" };
+    return undefined;
+  };
+  // No --mobile: the body carries Closes and Docs only, no Mobile line at all.
+  await pr(makeEnv(f, { cwd: path }), { docs: "none: tooling" });
+  const create1 = f.calls.find((c) => c[0] === "pr" && c[1] === "create")!;
+  assertEquals(create1[create1.indexOf("--body") + 1], "Closes MESITA-36\nDocs: none — tooling");
+  f.calls.length = 0;
+
+  await add(env, { id: "MESITA-37", slug: "withmobile" });
+  const mobilePath = join(platformDirOf(f.main, "claude-code"), "MESITA-37-withmobile");
+  await commitFile(mobilePath, "m.txt", "m\n", "withmobile subject");
+  const withMobile = await pr(makeEnv(f, { cwd: mobilePath }), { docs: "none: tooling", mobile: "none: a copy-only change" });
+  assertStringIncludes(withMobile.join("\n"), "Mobile: none — a copy-only change");
+  const create2 = f.calls.find((c) => c[0] === "pr" && c[1] === "create")!;
+  assertEquals(create2[create2.indexOf("--body") + 1], "Closes MESITA-37\nDocs: none — tooling\nMobile: none — a copy-only change");
+
+  // --mobile with an invalid shape is refused the same way an invalid --docs is.
+  await add(env, { id: "MESITA-38", slug: "badmobile" });
+  const badPath = join(platformDirOf(f.main, "claude-code"), "MESITA-38-badmobile");
+  await commitFile(badPath, "b.txt", "b\n", "badmobile subject");
+  await assertRejects(() => pr(makeEnv(f, { cwd: badPath }), { docs: "none: tooling", mobile: "touched but no why" }), WtError, "INVALID MOBILE");
+});
+
 Deno.test("pr waits for the harness's draft PR only in a cloud session; a local claude/ branch opens its PR without sleeping", async () => {
   const f = await makeFixture();
   await add(makeEnv(f), { id: "MESITA-32", slug: "local" });
@@ -940,6 +973,32 @@ Deno.test("docsLineFrom accepts the three shapes, refuses the rest, and withJoin
   }
   assertEquals(withJoin("", "MESITA-1", "Docs: none — x"), "Closes MESITA-1\nDocs: none — x");
   assertEquals(withJoin("Closes MESITA-1\nDocs: notion:3bfa9bf37a52816eaa9dc2d7b8b74525\n\nbody", "MESITA-1", "Docs: none — x"), "Closes MESITA-1\nDocs: notion:3bfa9bf37a52816eaa9dc2d7b8b74525\n\nbody", "the author's line stays");
+});
+
+Deno.test("mobileLineFrom is optional, accepts only none:<why>, and withJoin inserts it after Docs without disturbing an author's own Mobile line", () => {
+  assertEquals(mobileLineFrom(undefined), undefined, "most PRs need no Mobile line; the CI job, not this script, decides");
+  assertEquals(mobileLineFrom("none: a copy change, no layout touched"), "Mobile: none — a copy change, no layout touched");
+  assertEquals(mobileLineFrom("none — em dash works too"), "Mobile: none — em dash works too");
+  try {
+    mobileLineFrom("touched");
+    throw new Error("unreachable");
+  } catch (e) {
+    assert(e instanceof WtError && e.what === "INVALID MOBILE", String(e));
+  }
+  assertEquals(
+    withJoin("", "MESITA-1", "Docs: none — x", "Mobile: none — y"),
+    "Closes MESITA-1\nDocs: none — x\nMobile: none — y",
+  );
+  assertEquals(
+    withJoin("Closes MESITA-1\nDocs: notion:3bfa9bf37a52816eaa9dc2d7b8b74525\nMobile: none — author's own\n\nbody", "MESITA-1", "Docs: none — x", "Mobile: none — y"),
+    "Closes MESITA-1\nDocs: notion:3bfa9bf37a52816eaa9dc2d7b8b74525\nMobile: none — author's own\n\nbody",
+    "both the author's Docs and Mobile lines stay",
+  );
+  assertEquals(
+    withJoin("", "MESITA-1", "Docs: none — x"),
+    "Closes MESITA-1\nDocs: none — x",
+    "no mobileLine given means no Mobile line added",
+  );
 });
 
 // ── clean ───────────────────────────────────────────────────────────────────
