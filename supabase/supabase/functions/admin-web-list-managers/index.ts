@@ -63,7 +63,7 @@ serveJson("admin-web-list-managers", async (req) => {
       phone: nonBlank(r.consumers?.phone),
       placeId: r.place_id,
       place: nonBlank(r.places?.place_profiles?.name) ?? nonBlank(r.places?.place_profiles?.google_name) ?? "Unnamed place",
-      role: nonBlank(r.role) ?? "manager",
+      role: nonBlank(r.role),
       method: nonBlank(r.method),
       verifiedAt: r.verified_at,
       expiresAt: r.expires_at,

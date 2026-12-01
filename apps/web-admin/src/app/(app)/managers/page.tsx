@@ -47,7 +47,7 @@ export default async function ManagersPage() {
               <Table className="min-w-[880px]" data-admin-managers>
                 <THead>
                   <Tr>
-                    <Th>Manager</Th>
+                    <Th>Name</Th>
                     <Th>Email</Th>
                     <Th>Phone</Th>
                     <Th>Place</Th>
@@ -64,7 +64,7 @@ export default async function ManagersPage() {
                       <Td>{m.email ?? "—"}</Td>
                       <Td className="whitespace-nowrap">{m.phone ?? "—"}</Td>
                       <Td>{m.place}</Td>
-                      <Td>{cap(m.role)}</Td>
+                      <Td>{m.role ? cap(m.role) : "—"}</Td>
                       <Td>{m.method ? (METHOD[m.method] ?? cap(m.method)) : "—"}</Td>
                       <Td className="whitespace-nowrap">{formatShortDate(m.verifiedAt ?? m.createdAt)}</Td>
                       <Td>{status(m)}</Td>

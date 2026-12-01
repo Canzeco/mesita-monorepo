@@ -8,7 +8,7 @@ export default async function ConsumersPage() {
   const res = await listConsumers();
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader title="Consumers" description="Every guest account on Mesita, newest first, and the VIP invitation codes." />
+      <PageHeader title="Consumers" description="Every guest on Mesita, newest first, and the VIP invitation codes." />
       <ConsumersClient
         initialCodes={res.ok ? res.codes : null}
         initialConsumers={res.ok ? res.consumers : null}

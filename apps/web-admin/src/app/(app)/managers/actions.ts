@@ -14,7 +14,7 @@ export type Manager = {
   phone: string | null;
   placeId: string;
   place: string;
-  role: string;
+  role: string | null;
   method: string | null;
   verifiedAt: string | null;
   expiresAt: string | null;
