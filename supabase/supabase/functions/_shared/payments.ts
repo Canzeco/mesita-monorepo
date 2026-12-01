@@ -19,7 +19,7 @@ import { moneyState, type MoneyVoucherKey, previewVoucher } from "./money-state.
 import { readMoneyConfig } from "./money-config.ts";
 import { type CashbackRates, type PreviewOrderKey, readCashbackRatesMany, readPreviewOrder, voucherBonusFrom } from "./cashback.ts";
 import { errorMessage } from "./errors.ts";
-import { voucherBonusBps, vouchersUpToPct } from "./money.ts";
+import { type VoucherBonusBps, voucherBonusBps, voucherBonusCents, voucherPriceCents, vouchersUpToPct } from "./money.ts";
 import { chunked, ID_CHUNK } from "./postgrest.ts";
 import { paymentsLivemode, type StripeCall } from "./stripe.ts";
 
@@ -213,6 +213,58 @@ export async function chargesEnabledByPlace(
   return out;
 }
 
+/** One place's room under its Credits Limit, as place_credit_room_batch
+ *  answers it: `limitCents` null = no room at all (fail closed, as
+ *  overCreditLimit in vouchers.ts). */
+export type CreditRoomRow = { currency: string; outstandingCents: number; limitCents: number | null };
+
+/** Every requested place's Credits Limit room, in one call
+ *  (place_credit_room_batch, MESITA-5303): the batched twin of
+ *  readCreditRoom (_shared/vouchers.ts), which reads one place with two
+ *  RPCs (place_credit_limit, wallet_place_outstanding) — too many for a
+ *  page of up to ID_CHUNK rows. `null` when the read fails, so a caller
+ *  reads every place's room as absent (vouchersFitRoom then reads "room
+ *  enough", the same as a single-place failure does). */
+export async function creditRoomByPlace(
+  admin: SupabaseClient,
+  ids: string[],
+  livemode: boolean,
+): Promise<Map<string, CreditRoomRow> | null> {
+  const out = new Map<string, CreditRoomRow>();
+  if (ids.length === 0) return out;
+  try {
+    const { data, error } = await admin.rpc("place_credit_room_batch", { p_place_ids: ids, p_livemode: livemode });
+    if (error) {
+      console.error(`[payments] credit_room_read_failed (${ids.length} ids): ${error.message}`);
+      return null;
+    }
+    for (const row of (data ?? []) as { place_id: string; currency: string; outstanding_cents: number; limit_cents: number | null }[]) {
+      out.set(row.place_id, { currency: row.currency, outstandingCents: Number(row.outstanding_cents), limitCents: row.limit_cents === null ? null : Number(row.limit_cents) });
+    }
+    return out;
+  } catch (err) {
+    console.error(`[payments] credit_room_read_failed (${ids.length} ids): ${errorMessage(err)}`);
+    return null;
+  }
+}
+
+/** Would this place's cheapest voucher on sale still fit under its Credits
+ *  Limit room (vouchersOnSale's room branch in _shared/vouchers.ts, same
+ *  cost overCreditLimit counts: price + bonus)? `room` absent reads as room
+ *  enough, same as a failed single-place read (readCreditRoom). voucher_vip
+ *  never sells, but is excluded here too, for parity with vouchersOnSale. */
+export function vouchersFitRoom(
+  room: CreditRoomRow | undefined,
+  sell: readonly MoneyVoucherKey[],
+  bonus?: VoucherBonusBps | null,
+): boolean {
+  if (!room) return true;
+  if (room.limitCents === null) return false;
+  const credits = sell.filter((k) => k !== "voucher_vip").map((k) => (voucherPriceCents(k, room.currency) ?? 0) + voucherBonusCents(k, room.currency, bonus));
+  const cheapest = credits.length ? Math.min(...credits) : 0;
+  return room.outstandingCents + cheapest <= room.limitCents;
+}
+
 /** THE OFFER BUTTON'S SLIDES (MESITA-3467, Pato: "a carousel of offers ...
  *  whatever offers the place is offering"): the vouchers the place sells
  *  now, in moneyState's words. */
@@ -263,10 +315,10 @@ export function cashbackOffer(_r?: CashbackRates | undefined | null): Pick<ListR
  *  ... put an extra icon in green"): on each row of a page,
  *  `vouchers_up_to_pct`, the best bonus among the vouchers moneyState says
  *  the place sells now, or null, `mesita_pay`, moneyState's mark
- *  (MESITA-3408), and `offers`, the offer button's slides (MESITA-3467). Two batched reads for the whole page (the switches and the
- *  accounts by id), never one per tile; a failed settings read reads as no
- *  row (nothing for sale; the mark follows the account), is logged, and the
- *  page still answers. */
+ *  (MESITA-3408), and `offers`, the offer button's slides (MESITA-3467). Batched reads for the whole page (the switches, the
+ *  accounts by id and, MESITA-5303, the Credits Limit room by id), never one
+ *  per tile; a failed settings read reads as no row (nothing for sale; the
+ *  mark follows the account), is logged, and the page still answers. */
 export async function withVouchersUpTo<T extends { id: string }>(
   admin: SupabaseClient | null,
   places: T[],
@@ -286,12 +338,17 @@ export async function withVouchersUpTo<T extends { id: string }>(
   // in-mode rule (MESITA-3394); a failed read reads as no Pay, as before.
   // BUYING PAUSED SELLS NOTHING (autoplan eng E3, MESITA-4207): the admin
   // console's kill switch empties every row's offers, as offerFrom does.
-  const [settingsRes, charging, config, previewOrder] = await Promise.all([
+  const [settingsRes, charging, config, previewOrder, room] = await Promise.all([
     admin.from("place_payment_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
     chargesEnabledByPlace(admin, ids, paymentsLivemode()),
     readMoneyConfig(admin),
     // Never throws: a failed read is the fixed order (MESITA-5158).
     readPreviewOrder(admin),
+    // MESITA-5303: every row's Credits Limit room, one call for the whole
+    // page (place_credit_room_batch), not the Offers page's two RPCs per
+    // place. A failed read (null) reads as room enough below, same as the
+    // single-place path on its own read failure.
+    creditRoomByPlace(admin, ids, paymentsLivemode()),
   ]);
   if (settingsRes.error) {
     console.error("[payments] settings_read_failed", JSON.stringify({ code: settingsRes.error.code, message: settingsRes.error.message, places: ids.length }));
@@ -322,10 +379,12 @@ export async function withVouchersUpTo<T extends { id: string }>(
       ...p,
       vouchers_up_to_pct: vouchersUpToPct(sell, bonus),
       mesita_pay: money.mesita_pay,
-      // MESITA-5134: the one Prepay flag (a voucher switched on, Stripe
-      // charging, not paused). A list row does not read the Credits Limit (one read per
-      // place); the place page and the buy door do.
-      vouchers_on_sale: !config.buying_paused && money.vouchers_on_sale,
+      // MESITA-5134/5303: the one Prepay flag (a voucher switched on, Stripe
+      // charging, not paused, and — since MESITA-5303 — the cheapest voucher
+      // on sale still fits the place's Credits Limit room, the same gate
+      // the Offers page reads (vouchersOnSale in _shared/vouchers.ts), from
+      // the one batched room read above rather than one RPC pair per row.
+      vouchers_on_sale: !config.buying_paused && money.vouchers_on_sale && vouchersFitRoom(room?.get(p.id), sell, bonus),
       preview_voucher: config.buying_paused ? null : previewVoucher(sell),
       offers: { sell, ...cashback, voucher_pct, preview_order: previewOrder },
     };
