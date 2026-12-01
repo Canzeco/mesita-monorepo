@@ -6,7 +6,7 @@
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
-import { PACKAGE_FIELDS, readDefaults, type CashbackDefaults } from "./package-rules";
+import { PACKAGE_FIELDS, readDefaults, type CashbackDefaults, type VoucherSize } from "./package-rules";
 
 export type VoucherPriceRow = {
   key: string;
@@ -115,4 +115,79 @@ export async function savePreviewOrder(order: string[]): Promise<ActionResult<{ 
     return { ok: false, error: "Not saved: the server is still updating. Try again in a few minutes." };
   }
   return { ok: true, preview_order: saved };
+}
+
+// ── Voucher sales by week, and the dispute alert (MESITA-5138) ─────────────
+
+export type { VoucherSize };
+export type SizeTotal = { count: number; amount_cents: number; bonus_cents: number };
+
+export type VoucherSalesPlaceRow = { place_id: string; place_name: string; currency: string } & Record<VoucherSize, SizeTotal>;
+export type VoucherSalesWeek = {
+  week_start: string;
+  currency: string;
+  total: Record<VoucherSize, SizeTotal>;
+  places: VoucherSalesPlaceRow[];
+};
+export type VoucherDispute = {
+  id: string;
+  place_id: string;
+  place_name: string;
+  voucher: string;
+  size: VoucherSize;
+  amount_cents: number;
+  bonus_cents: number;
+  currency: string;
+  status: string;
+  dispute_status: string;
+  disputed_at: string;
+  paid_at: string | null;
+};
+export type VoucherSales = { window_weeks: number; weeks: VoucherSalesWeek[]; disputes: VoucherDispute[] };
+
+const EMPTY_TOTAL: SizeTotal = { count: 0, amount_cents: 0, bonus_cents: 0 };
+function sizeTotal(v: unknown): SizeTotal {
+  if (!v || typeof v !== "object") return EMPTY_TOTAL;
+  const r = v as Record<string, unknown>;
+  const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
+  return { count: n(r.count), amount_cents: n(r.amount_cents), bonus_cents: n(r.bonus_cents) };
+}
+function totalsOf(v: unknown): Record<VoucherSize, SizeTotal> {
+  const r = (v ?? {}) as Record<string, unknown>;
+  return { welcome: sizeTotal(r.welcome), small: sizeTotal(r.small), medium: sizeTotal(r.medium), big: sizeTotal(r.big) };
+}
+
+/** Admin › Offers' voucher sales by week, per place and in total, plus the
+ *  dispute/chargeback alert — admin-web-get-voucher-sales. Nothing here
+ *  writes; the dispute is written by Stripe through connect-events.ts. */
+export async function getVoucherSales(): Promise<ActionResult<VoucherSales>> {
+  const r = await efInvoke<Record<string, unknown>>("admin-web-get-voucher-sales", {});
+  if (!r.ok) return { ok: false, error: r.error };
+  const d = r.data;
+  const weeks = (Array.isArray(d.weeks) ? d.weeks : []).map((w: Record<string, unknown>) => ({
+    week_start: String(w.week_start ?? ""),
+    currency: String(w.currency ?? "mxn").toUpperCase(),
+    total: totalsOf(w.total),
+    places: (Array.isArray(w.places) ? w.places : []).map((p: Record<string, unknown>) => ({
+      place_id: String(p.place_id ?? ""),
+      place_name: String(p.place_name ?? p.place_id ?? ""),
+      currency: String(p.currency ?? w.currency ?? "mxn").toUpperCase(),
+      ...totalsOf(p),
+    })),
+  }));
+  const disputes = (Array.isArray(d.disputes) ? d.disputes : []).map((p: Record<string, unknown>) => ({
+    id: String(p.id ?? ""),
+    place_id: String(p.place_id ?? ""),
+    place_name: String(p.place_name ?? p.place_id ?? ""),
+    voucher: String(p.voucher ?? ""),
+    size: (["welcome", "small", "medium", "big"].includes(String(p.size)) ? p.size : "small") as VoucherSize,
+    amount_cents: typeof p.amount_cents === "number" ? p.amount_cents : 0,
+    bonus_cents: typeof p.bonus_cents === "number" ? p.bonus_cents : 0,
+    currency: String(p.currency ?? "mxn").toUpperCase(),
+    status: String(p.status ?? ""),
+    dispute_status: String(p.dispute_status ?? ""),
+    disputed_at: String(p.disputed_at ?? ""),
+    paid_at: typeof p.paid_at === "string" ? p.paid_at : null,
+  }));
+  return { ok: true, window_weeks: typeof d.window_weeks === "number" ? d.window_weeks : 12, weeks, disputes };
 }
