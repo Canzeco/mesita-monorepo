@@ -24,7 +24,7 @@
 //   Details           who typed the bill, waiter, ticket, the visit number
 //                     with a copy button
 //   Timeline          its own box, closed until tapped
-//   Pay here again (filled) · Open the place
+//   Pay Bill          only while the bill is open (MESITA-5309)
 //
 // A visit nothing was paid on (expired, cancelled) says "Nothing was
 // charged." and draws no payment lines: a page of "Not charged"
@@ -375,8 +375,11 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
 
       <TimelinePanel steps={events.map(([at, label, value]) => ({ label, when: when(at), value }))} />
 
-      {/* One action (MESITA-5215): the place is the link under the photo. */}
-      <TicketActions primary={{ label: "Pay Bill", href: payCodePath(tab.place.id), pay: true }} />
+      {/* One action (MESITA-5215), and only while the bill is still open
+          (MESITA-5309: a Paid visit wore "Pay Bill"). A paid, expired or
+          cancelled visit has nothing left to do; the place is the link
+          under the photo. */}
+      {open ? <TicketActions primary={{ label: "Pay Bill", href: payCodePath(tab.place.id), pay: true }} /> : null}
     </TicketPage>
   );
 }
