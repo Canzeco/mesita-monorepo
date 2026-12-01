@@ -80,11 +80,18 @@ describe("links", () => {
     ["https://mesita.ai/sign", "/sign-in"],
     ["https://mesita.ai/wallet/gift/abc?x=1", "/pay/gift/abc?x=1"],
     ["https://mesita.ai/g/abc", "/pay/gift/abc"],
+    // Deep link gaps closed (MESITA-5400): each old or singular shape opens
+    // mobile's own address for the same screen, never the browser bounce.
+    ["https://mesita.ai/place/google/abc123", "/search?gid=abc123"],
+    ["https://mesita.ai/reservation/9", "/reservations/9"],
+    ["https://mesita.ai/reservation/9/reschedule", "/reservations/9/reschedule"],
+    ["https://mesita.ai/pay/receipt/pay_1", "/pay/receipt?id=pay_1"],
+    ["https://mesita.ai/pay/place/9", "/pay/code?placeId=9"],
+    ["https://mesita.ai/pay/bill/bill_1", "/pay/code?billId=bill_1"],
   ])("%s opens %s", (address, to) => {
     expect(path(address)).toEqual({ kind: "path", path: to });
   });
   test.each([
-    ["https://mesita.ai/pay/place/9", "/pay/place/9"],
     ["https://mesita.ai/open?page=https://evil.test", "/open?page=https://evil.test"],
   ])("%s has no screen: it opens the web page", (address, page) => {
     expect(path(address)).toEqual({ kind: "path", path: `/open?page=${encodeURIComponent(page)}` });
