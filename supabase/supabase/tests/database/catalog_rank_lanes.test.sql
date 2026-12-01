@@ -96,8 +96,9 @@ select is(
 
 -- ━━━ Timing (MESITA-5250) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
--- F is open every hour (00:00–00:00 each day, joined across midnight): x = 1.
--- The others have no hours: x = 0.5, so (0.75)^exponent.
+-- F is open every hour (00:00–00:00 each day, joined across midnight) with no
+-- Visiting hours table: x = 0.5 (MESITA-5294). The others have no hours:
+-- x = 0.25, so (0.625)^exponent against F's (0.75)^exponent.
 update public.place_profiles
    set hours = (select jsonb_object_agg(d, '[{"open": "00:00", "close": "00:00"}]'::jsonb)
                   from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d),
@@ -114,7 +115,7 @@ select is(
     p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
     p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
     p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
-    p_organic_timing_exp => 40) -> 'ids'),
+    p_organic_timing_exp => 80) -> 'ids'),
   'FADEBC',
   'a large organic Timing exponent lifts the one open place, far F, to the top');
 
