@@ -1,38 +1,41 @@
-import { StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet } from "react-native";
 
 import { colors } from "@/theme";
 
 import { Icon } from "./icon";
 
-/** The web's InstagramStatusMark (MESITA-5296: "if verified use black box
- *  with white palomita … if not verified use yellow box with warning sign …
- *  there is not in between"). Every handle a guest sees wears it. */
+/** The web's InstagramStatusMark. A circle the Instagram badge's size
+ *  (MESITA-5306), ALWAYS BLACK: ✓ verified on Mesita, ✕ not (MESITA-5330:
+ *  "instead of a warning write an X, X means not verified … warning seems
+ *  like cyberattack"). Tapping it explains it, verified or not. Social's
+ *  feed rows show no mark; it lives where the handle is the subject. */
+export const INSTAGRAM_MARK_COPY = {
+  verified: "This Instagram account is verified on Mesita: its owner proved it by message.",
+  notVerified: "This Instagram account hasn't been verified. Anyone can type a handle.",
+} as const;
+
 export function InstagramMark({ verified, size = "sm" }: { verified: boolean; size?: "sm" | "md" }) {
-  // A circle the Instagram badge's size (MESITA-5306): black ✓ is verified on
-  // Mesita, never Instagram's blue check.
   const box = size === "md" ? 20 : 14;
+  const label = verified ? "Verified on Mesita" : "Not verified on Mesita";
   return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={verified ? "Verified on Mesita" : "Not verified on Mesita"}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
       testID={verified ? "instagram-verified" : "instagram-not-verified"}
-      style={[
-        styles.box,
-        { width: box, height: box, borderRadius: box / 2 },
-        { backgroundColor: verified ? colors.instagramVerified : colors.instagramNotVerified },
-      ]}
+      hitSlop={8}
+      onPress={() => Alert.alert(label, verified ? INSTAGRAM_MARK_COPY.verified : INSTAGRAM_MARK_COPY.notVerified)}
+      style={[styles.box, { width: box, height: box, borderRadius: box / 2 }]}
     >
       <Icon
-        name={verified ? "check" : "triangle-alert"}
+        name={verified ? "check" : "x"}
         size={size === "md" ? 12 : 10}
-        strokeWidth={verified ? 3.5 : 2.75}
-        color={verified ? colors.onInk : colors.instagramVerified}
+        strokeWidth={3.5}
+        color={colors.onInk}
       />
-    </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { alignItems: "center", justifyContent: "center" },
+  box: { alignItems: "center", justifyContent: "center", backgroundColor: colors.instagramVerified },
 });

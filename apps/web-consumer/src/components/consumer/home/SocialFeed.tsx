@@ -109,7 +109,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Clock, Eye, Heart, MapPin, RotateCw, Users, X } from "lucide-react";
 import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
 import { SexFace } from "@/components/consumer/SexFace";
-import { InstagramStatusMark } from "@/components/consumer/InstagramStatusMark";
 import {
   apiListActivityFeed,
   SOCIAL_BLOCKED,
@@ -338,7 +337,6 @@ function FeedRow({
               <span className="min-w-0 truncate" data-social-handle>
                 @{item.person.handle}
               </span>
-              <InstagramStatusMark verified={item.person.instagramVerified === true} />
               <span aria-hidden>·</span>
             </>
           )}
