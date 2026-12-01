@@ -95,9 +95,12 @@ export function VisitScreen({ id }: { id: string }) {
         {visit.ticket ? <Line label="Ticket" value={`#${visit.ticket}`} /> : null}
         <Line label="Visit number" value={visit.id.slice(0, 8).toUpperCase()} />
       </Panel>
-      <Pressable accessibilityRole="button" onPress={() => router.push("/pay/code")} style={styles.action}>
-        <Text role="label" tone="onInk">Pay Bill</Text>
-      </Pressable>
+      {/* Only while the bill is open (MESITA-5309): a paid visit has nothing to pay. */}
+      {open ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push("/pay/code")} style={styles.action}>
+          <Text role="label" tone="onInk">Pay Bill</Text>
+        </Pressable>
+      ) : null}
       {visit.placeId ? (
         <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/place/[id]", params: { id: visit.placeId! } })}>
           <Text role="label">Open the place</Text>
