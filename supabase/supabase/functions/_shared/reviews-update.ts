@@ -12,7 +12,6 @@ import { foursquareServiceKey, syncFoursquare } from "./foursquare-places.ts";
 import { writePlace } from "./place-doc.ts";
 import { runPlaceSync } from "./place-sync-run.ts";
 import { buildVisitingHours } from "./visiting-hours-build.ts";
-import { loadEnrichmentConfig } from "./enrichment-config.ts";
 
 export type ReviewsUpdateResult =
   | { ok: true; synced: Awaited<ReturnType<typeof runPlaceSync>> }
@@ -39,14 +38,11 @@ export async function runReviewsUpdate(admin: SupabaseClient, placeId: string): 
   // branch match. A failure keeps the previous score and does not fail the
   // Google, Instagram or Facebook update. Fast Update does not come here.
   if (foursquareServiceKey()) await syncFoursquare(admin, placeId);
-  // Visiting hours (MESITA-5287): Google's Popular Times from the scrape
-  // above, else (only while Deep Update is switched on) one model estimate
-  // per run. Never fails the
+  // Rush table (MESITA-5287, MESITA-5376): Google's Popular Times from the
+  // scrape above, else always an LLM estimate (Pato, 2026-12-01: "when a
+  // place has no data yet, try to infer its rush hours"). Never fails the
   // update.
-  const allowModel = await loadEnrichmentConfig(admin)
-    .then((c) => c.reviewsUpdateEnabled)
-    .catch(() => false);
-  const visiting = await buildVisitingHours(admin, placeId, { popularTimes: popularTimes ?? null, allowModel });
+  const visiting = await buildVisitingHours(admin, placeId, { popularTimes: popularTimes ?? null, allowModel: true });
   console.log(`[visiting-hours] ${placeId} source=${visiting}`);
   return { ok: true, synced };
 }
