@@ -160,27 +160,33 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                 accessibilityRole="button"
                 accessibilityLabel={SHORT[key]}
                 onPress={() => router.setParams({ key })}
-                style={({ pressed }) => [styles.item, pressed && pressedStyle]}
+                style={({ pressed }) => [styles.item, { backgroundColor: toneFill(OFFERS_PAGE_TONE[key]).bg }, pressed && pressedStyle]}
                 testID={`voucher-${key}`}
               >
-                {/* ITEMS, VERTICAL (MESITA-5356, the web's): the colour as the
-                    header, the name and the bonus; then the deal and its rule. */}
-                <View style={[styles.head, { backgroundColor: toneFill(OFFERS_PAGE_TONE[key]).bg }]}>
-                  <Text style={[styles.bonusName, { color: toneFill(OFFERS_PAGE_TONE[key]).ink }]}>{SHORT[key]}</Text>
+                {/* A TICKET (MESITA-5358, the web's): the whole card in the
+                    offer's colour; the name, "Get $150" big, "Pay $100" and
+                    its rule; a stub behind a dashed perforation, notched in
+                    the page's grey, holds the bonus. */}
+                <View style={styles.copy}>
+                  <Text style={[styles.name, { color: toneFill(OFFERS_PAGE_TONE[key]).ink }]}>{SHORT[key]}</Text>
+                  {/* The whole credit, always (MESITA-5333). */}
+                  <Text style={[styles.deal, { color: toneFill(OFFERS_PAGE_TONE[key]).ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                    {words ? words.get : UNREAD}
+                  </Text>
+                  <Text style={[styles.foot, { color: toneFill(OFFERS_PAGE_TONE[key]).ink }]}>
+                    {words ? words.pay : UNREAD}
+                    {RULE[key] ? ` · ${RULE[key]}` : ""}
+                    {stockWord(moneyBox, key) ? (
+                      <Text style={stockWord(moneyBox, key)!.tone === "wait" ? styles.few : undefined}>{` · ${stockWord(moneyBox, key)!.text}`}</Text>
+                    ) : null}
+                  </Text>
+                </View>
+                <View style={[styles.perforation, { borderColor: toneFill(OFFERS_PAGE_TONE[key]).ink }]} />
+                <View style={styles.stub}>
                   <Text style={[styles.bonusWords, { color: toneFill(OFFERS_PAGE_TONE[key]).ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
                 </View>
-                <View style={styles.copy}>
-                  {/* One line, always the whole credit (MESITA-5316, MESITA-5333). */}
-                  <Text style={styles.deal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                    {words ? `${words.pay} · ${words.get}` : UNREAD}
-                  </Text>
-                  {RULE[key] || stockWord(moneyBox, key) ? (
-                    <View style={styles.foot}>
-                      {RULE[key] ? <Text role="small" tone="muted">{RULE[key]}</Text> : null}
-                      {stockWord(moneyBox, key) ? <Text role="small" tone={stockWord(moneyBox, key)!.tone}>{stockWord(moneyBox, key)!.text}</Text> : null}
-                    </View>
-                  ) : null}
-                </View>
+                <View style={[styles.notch, styles.notchTop]} />
+                <View style={[styles.notch, styles.notchBottom]} />
               </Pressable>
             );
           })}
@@ -198,18 +204,28 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   );
 }
 
+/** The ticket's stub and its notches (MESITA-5358). */
+const STUB = 88;
+const NOTCH = 16;
+
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.fill },
   page: { padding: space.lg, gap: space.md },
   facts: { gap: space.xs },
-  // One white card per offer, its colour as the header (MESITA-5356).
+  // A ticket per offer, the whole card in its colour (MESITA-5358).
   card: { gap: space.md },
-  item: { backgroundColor: colors.paper, borderRadius: radius["2xl"], overflow: "hidden" },
-  head: { height: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
-  bonusWords: { ...text.base, lineHeight: text.base.fontSize, fontWeight: weight.bold, letterSpacing: text.base.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
-  bonusName: { ...text.sm, lineHeight: text.sm.fontSize, fontWeight: weight.bold },
-  copy: { minWidth: 0, gap: 2, paddingHorizontal: space.lg, paddingVertical: space.md },
-  foot: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm },
+  item: { flexDirection: "row", minHeight: 108, borderRadius: radius["2xl"] },
+  copy: { flex: 1, minWidth: 0, justifyContent: "center", gap: 2, paddingLeft: space.lg, paddingRight: space.md, paddingVertical: space.md },
+  name: { ...text.sm, fontWeight: weight.bold },
+  deal: { ...text["2xl"], lineHeight: text["2xl"].fontSize * leading.tight, fontWeight: weight.bold, letterSpacing: text["2xl"].fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
+  foot: { ...text.sm, fontVariant: ["tabular-nums"] },
+  few: { fontWeight: weight.bold },
+  // The dashed line: a zero-width box with a dashed edge all round.
+  perforation: { width: 0, borderWidth: 1, borderStyle: "dashed", opacity: 0.4 },
+  stub: { width: STUB, alignItems: "center", justifyContent: "center" },
+  bonusWords: { ...text.xl, lineHeight: text.xl.fontSize, fontWeight: weight.bold, letterSpacing: text.xl.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
+  notch: { position: "absolute", right: STUB - NOTCH / 2 + 1, width: NOTCH, height: NOTCH, borderRadius: radius.full, backgroundColor: colors.fill },
+  notchTop: { top: -NOTCH / 2 },
+  notchBottom: { bottom: -NOTCH / 2 },
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
-  deal: { ...text.base, lineHeight: text.base.fontSize * leading.tight, fontWeight: weight.semibold, color: colors.ink, fontVariant: ["tabular-nums"] },
 });
