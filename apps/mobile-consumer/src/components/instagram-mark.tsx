@@ -8,16 +8,18 @@ import { Icon } from "./icon";
  *  with white palomita … if not verified use yellow box with warning sign …
  *  there is not in between"). Every handle a guest sees wears it. */
 export function InstagramMark({ verified, size = "sm" }: { verified: boolean; size?: "sm" | "md" }) {
-  const box = size === "md" ? 18 : 14;
+  // A circle the Instagram badge's size (MESITA-5306): black ✓ is verified on
+  // Mesita, never Instagram's blue check.
+  const box = size === "md" ? 20 : 14;
   return (
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={verified ? "Verified" : "Not verified"}
+      accessibilityLabel={verified ? "Verified on Mesita" : "Not verified on Mesita"}
       testID={verified ? "instagram-verified" : "instagram-not-verified"}
       style={[
         styles.box,
-        { width: box, height: box, borderRadius: size === "md" ? 5 : 4 },
+        { width: box, height: box, borderRadius: box / 2 },
         { backgroundColor: verified ? colors.instagramVerified : colors.instagramNotVerified },
       ]}
     >

@@ -6,6 +6,11 @@ import { cn } from "@/lib/utils";
 // box with warning sign … there is not in between"). Every handle a guest
 // sees wears this beside it: Social's rows, the person card, Me. Verified =
 // a DM proved the account (`instagram_proved_at`).
+// A CIRCLE THE INSTAGRAM BADGE'S SIZE (Pato, 2026-11-30, MESITA-5306: "must
+// be a circle the same size as instagram circle box … black means verified
+// account on Mesita, not … verified in Instagram (blue)"): 20px beside a
+// handle, as InstagramBadge's h-5; 14px in a feed row. Black ✓ is Mesita's
+// own mark, never Instagram's blue check.
 
 export function InstagramStatusMark({
   verified,
@@ -13,11 +18,11 @@ export function InstagramStatusMark({
   className,
 }: {
   verified: boolean;
-  /** sm: a feed row's 14px box; md: a pill's 18px box. */
+  /** sm: a feed row's 14px circle; md: a pill's 20px circle (the badge's). */
   size?: "sm" | "md";
   className?: string;
 }) {
-  const box = size === "md" ? "h-[18px] w-[18px] rounded-[5px]" : "h-3.5 w-3.5 rounded-[4px]";
+  const box = size === "md" ? "h-5 w-5 rounded-full" : "h-3.5 w-3.5 rounded-full";
   const glyph = size === "md" ? "h-3 w-3" : "h-2.5 w-2.5";
   return (
     <span
@@ -28,8 +33,8 @@ export function InstagramStatusMark({
         className,
       )}
       role="img"
-      aria-label={verified ? "Verified" : "Not verified"}
-      title={verified ? "Verified" : "Not verified"}
+      aria-label={verified ? "Verified on Mesita" : "Not verified on Mesita"}
+      title={verified ? "Verified on Mesita" : "Not verified on Mesita"}
       data-instagram-mark={verified ? "verified" : "not-verified"}
     >
       {verified ? (
