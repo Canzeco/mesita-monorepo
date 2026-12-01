@@ -165,6 +165,7 @@ describe("CONSUMER_ROUTES (canonical surface map)", () => {
       mePages: {
         profile: "/me/profile",
         instagram: "/me/instagram",
+        phone: "/me/phone",
         vip: "/me/vip",
         vipCode: "/me/vip/code",
         vipAgency: "/me/vip/agency",

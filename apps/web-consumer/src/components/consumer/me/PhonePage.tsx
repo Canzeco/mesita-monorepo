@@ -1,0 +1,62 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { Skeleton } from "@/components/shared";
+import { MeScreen } from "@/components/consumer/me/MeScreen";
+import { PhoneCard } from "@/components/consumer/me/PhoneCard";
+import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { signHref } from "@/lib/anonymous";
+import { useViewer } from "@/lib/identity-context";
+import { useConsumerProfile } from "@/lib/use-consumer-profile";
+
+// ME › PHONE, ITS OWN PAGE (Pato, 2026-11-30, MESITA-5346: "phone must be a
+// modal on its own"), a cell beside Instagram on the Me grid. The card is
+// PhoneCard (MESITA-5295/5307): add, Verify by SMS, Change, Remove. It sat
+// under Profile's Save before. Optional, and never shown to other guests.
+
+const LINE = "Optional. Only you and Mesita see it.";
+
+/** /me/phone: signed out goes to the sign-in and back here. */
+export function PhonePage() {
+  const router = useRouter();
+  const viewer = useViewer();
+  const here = CONSUMER_ROUTES.mePages.phone;
+  useEffect(() => {
+    if (viewer === "anonymous") router.replace(signHref(here));
+  }, [viewer, router, here]);
+  const { data: profile } = useConsumerProfile();
+  return (
+    <MeScreen title="Phone">
+      <div className="flex flex-col gap-3">
+        {profile ? <PhoneCard profile={profile} /> : <PhoneCardSkeleton />}
+        <p className="text-muted-foreground type-label px-1">{LINE}</p>
+      </div>
+    </MeScreen>
+  );
+}
+
+/** PhoneCard's one row while the profile loads: the real frame, data grey. */
+export function PhoneCardSkeleton() {
+  return (
+    <div className="border-border bg-card flex h-14 items-center gap-3 rounded-2xl border px-4" aria-hidden>
+      <span className="text-muted-foreground w-28 shrink-0 text-sm">Phone</span>
+      <Skeleton className="h-4 w-32 rounded" />
+    </div>
+  );
+}
+
+/** /me/phone's route fallback. */
+export function PhoneSkeleton() {
+  return (
+    <MeScreen title="Phone">
+      <div className="flex flex-col gap-3">
+        <PhoneCardSkeleton />
+        <p className="text-muted-foreground type-label px-1">{LINE}</p>
+      </div>
+      <p role="status" className="sr-only">
+        Loading phone
+      </p>
+    </MeScreen>
+  );
+}
