@@ -6,12 +6,12 @@
 // either Foursquare data or Google data or inferred by an LLM … Deep Update,
 // not Fast Update … Visiting hours is not the same as opening hours."
 //
-// place_profiles.visiting_hours = { source, at, share }, share[day][block] =
-// percent of the week's visits in that 3-hour block of that CALENDAR day on
-// the place's own clock: 00–03, 03–06, 06–09, 09–12, 12–15, 15–18, 18–21,
-// 21–24 (Pato, 2026-11-30: "making per hour is too complex … 3 hours block is
-// cleaner"). Friday 01:00 is friday[0]. 2 decimals, summing to 100 (±0.5 from
-// rounding).
+// place_profiles.visiting_hours = { source, at, share }, share[day][hour] =
+// percent of the week's visits in that hour of that CALENDAR day on the
+// place's own clock, 24 a day (Pato, 2026-12-01, MESITA-5364: "one per hour.
+// Is cleaner"; 3-hour blocks before, and an old 8-a-day table reads as no
+// table until the next build). Friday 01:00 is friday[1]. 2 decimals, summing
+// to 100 (±0.5 from rounding).
 // Stored as the source gave it, never masked by opening hours: Timing reads
 // it against the hours at read time (local-time.ts availability).
 //
@@ -126,7 +126,7 @@ export function sharesFromGoogle(histogram: unknown): VisitingShare | null {
   return toShares(w);
 }
 
-/** The model's reply ({monday: [8 integers 0–100, one per 3-hour block], …})
+/** The model's reply ({monday: [24 integers 0–100, one per hour], …})
  *  → shares. Anything
  *  else (missing day, wrong length, non-integer, out of range, all zero) is
  *  null: a failed build. */

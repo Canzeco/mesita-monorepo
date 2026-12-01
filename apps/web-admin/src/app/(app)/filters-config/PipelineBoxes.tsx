@@ -299,7 +299,7 @@ function recipeEffect(row: RecipeRow, recipe: Recipe): string {
   // MESITA-5287: an open place at an average hour reads x = ½, so it keeps
   // 0.75^e; closed keeps 0.5^e.
   const t = recipe.timingExp > 0
-    ? ` · open ×${fmtProx(Math.pow(0.75, recipe.timingExp))} · closed ×${fmtProx(Math.pow(0.5, recipe.timingExp))}`
+    ? ` · peak (Rush 30) ×${fmtProx(Math.pow(31 / 11, recipe.timingExp))} · closed ×${fmtProx(Math.pow(1 / 11, recipe.timingExp))}`
     : "";
   if (onMapOnly(row)) return `No distance on the Map${t}`;
   if (h == null || e == null) return `No distance${t}`;
@@ -424,11 +424,12 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
           Home and Map stay at 0. Buy Credits and Pay Bill edit it. Timing exponent{" "}
-          {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = (0.5 + 0.5 × x) ^ this, where x is how usable
-          the place is over the next 10 hours (its hours, its own clock), busy hours counting more (Visiting hours: busy
-          1, normal ½, dead 0). A place counts as open until 45 min before it closes, and each hour counts half the one before.
-          No hours reads as closed. 0 is off. Effect: where Proximity is ½, its value at 2 km, what an open place at an average
-          hour keeps and what a place closed for 10 hours keeps.
+          {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = ((1 + Rush) / 11) ^ this, where Rush is
+          the place&apos;s Rush units over the next 10 hours (its hours, its own clock). Every place has 1,680 Rush units a
+          week, spread over its hours by its Visiting hours; with no table every hour is 10. A place counts as open until 45 min
+          before it closes, and each hour counts half the one before. No hours reads as closed. 0 is off. Effect: where
+          Proximity is ½, its value at 2 km, what a place at a peak hour (Rush 30) gets and what a place closed for 10 hours
+          keeps. A normal open hour (Rush 10) is × 1.
         </Meta>
         </div>
       </Collapsible>

@@ -61,7 +61,7 @@ export function AdminSection({ place, children }: { place: AdminPlace; children?
       <LinksFoundCard place={place} />
       {/* What Foursquare says about the matched place (MESITA-4552). */}
       <FoursquareCard place={place} />
-      {/* When guests come, per 3-hour block (MESITA-5287); feeds Timing. */}
+      {/* When guests come, hour by hour, in Rush units (MESITA-5364); feeds Timing. */}
       <VisitingHoursCard place={place} />
       {children}
       <EmbeddingCard place={place} />
