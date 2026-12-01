@@ -2,9 +2,10 @@
 // from our own files, never the phone's emoji font (Pato, 2026-11-23,
 // MESITA-4782: "colors encode information", then chose "A · Fluent Flat"
 // over Apple's emoji, Noto, Twemoji, OpenMoji and one-colour icons). The
-// same picture on every phone. Brunch's
-// pancakes and All's storefront (`every`, MESITA-5184) are drawn for Mesita
-// in the same flat style. Files: public/families/<key>.svg.
+// same picture on every phone. All's storefront (`every`, MESITA-5184) is
+// drawn for Mesita in the same flat style; Brunch is Fluent's waffle (Pato,
+// 2026-11-30, MESITA-5357: "other icon for brunch"; hand-drawn pancakes
+// before). Files: public/families/<key>.svg.
 //
 // CONSUMER ONLY. The family list and its emoji (lib/place-families.ts) stay
 // the data admin and business show. Home's strip and menu, Search's chips
