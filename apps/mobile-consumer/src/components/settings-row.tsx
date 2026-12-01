@@ -18,12 +18,16 @@ export function SettingsGroup({ title, children }: { title?: string; children: R
 /** One Settings row: icon chip, label, optional line under it, a chevron when it opens something. */
 export function SettingsRow({
   icon,
+  mark,
   label,
   sub,
   badge,
   onPress,
 }: {
   icon: IconName;
+  /** A brand mark in the chip instead of `icon` (Share's channel rows,
+   *  the web's CHANNEL_MARKS): only the mark carries colour. */
+  mark?: ReactNode;
   label: string;
   sub?: string;
   badge?: string;
@@ -32,7 +36,7 @@ export function SettingsRow({
   const body = (
     <>
       <View style={styles.chip}>
-        <Icon strokeWidth={2.25} name={icon} size={18} />
+        {mark ?? <Icon strokeWidth={2.25} name={icon} size={18} />}
       </View>
       <View style={styles.copy}>
         <View style={styles.title}>
