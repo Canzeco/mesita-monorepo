@@ -43,10 +43,12 @@ const config: ExpoConfig = {
     // Each screen says its own status bar (statusBarStyle): the photo's is light.
     // Stripe's card scanner links the camera API, so App Store Connect rejects
     // the upload (ITMS-90683) without a camera purpose string (MESITA-5035).
+    // MESITA-5382: the Me hub's avatar picker reuses the same camera and adds
+    // the photo library (expo-image-picker's own plugin, below).
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       UIViewControllerBasedStatusBarAppearance: true,
-      NSCameraUsageDescription: "Mesita uses the camera to scan a payment card.",
+      NSCameraUsageDescription: "Mesita uses the camera to scan a payment card or take your profile photo.",
     },
   },
   android: {
@@ -108,6 +110,10 @@ const config: ExpoConfig = {
     "expo-localization",
     "expo-web-browser",
     ["expo-location", { locationWhenInUsePermission: "Mesita uses your location to show the places near you." }],
+    // MESITA-5382: the Me hub's avatar picker. cameraPermission is left to
+    // the camera string above (Stripe's own plugin isn't used, so nothing
+    // else sets it).
+    ["expo-image-picker", { photosPermission: "Mesita uses your photos to set your profile picture." }],
     // Source maps are uploaded by the pipeline (1d), which holds the token.
     ["@sentry/react-native/expo", { organization: "canzeco", project: "mesita-mobile" }],
     ["react-native-maps", mapsKeys],

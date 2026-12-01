@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
@@ -9,6 +9,7 @@ import { InstagramMark } from "@/components/instagram-mark";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useMyProfile, useSession, type Profile } from "@/features/auth";
+import { useAvatarUpload } from "@/features/identity";
 import { listNotices } from "@/features/notifications";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, pressedStyle, radius, space } from "@/theme";
@@ -79,6 +80,7 @@ export function MeView({
   badges?: Partial<Record<keyof MeNav, number>>;
   onRetry?: () => void;
 }) {
+  const addPhoto = useAvatarUpload();
   if (state.kind === "anonymous") return signIn;
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
@@ -89,11 +91,30 @@ export function MeView({
       {state.kind === "profile" ? (
         <>
           <View style={styles.identity}>
-            {state.profile.avatarUrl ? (
-              <Image source={state.profile.avatarUrl} style={styles.avatar} contentFit="cover" />
-            ) : (
-              <View style={styles.avatar} />
-            )}
+            {/* THE PHOTO IS A DOOR TOO (MESITA-5382, the web's IdentityBar/
+                EditProfileSheet): one tap opens the native picker. The
+                picked photo shows at once; a failure puts the old one back. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={addPhoto.uploading ? "Adding your photo" : "Change profile photo"}
+              disabled={addPhoto.uploading}
+              onPress={() => void addPhoto.open()}
+              style={({ pressed }) => [styles.avatarButton, pressed && pressedStyle]}
+            >
+              {addPhoto.previewUrl ?? state.profile.avatarUrl ? (
+                <Image source={addPhoto.previewUrl ?? state.profile.avatarUrl} style={styles.avatar} contentFit="cover" />
+              ) : (
+                <View style={styles.avatar} />
+              )}
+              {addPhoto.uploading ? (
+                <View style={styles.avatarScrim}>
+                  <ActivityIndicator size="small" color={colors.onInk} />
+                </View>
+              ) : null}
+              <View style={styles.avatarBadge}>
+                <Icon strokeWidth={2.25} name="camera" size={14} color={colors.onInk} />
+              </View>
+            </Pressable>
             <View style={styles.nameBar}>
               <Text role="strong">{state.profile.firstName?.trim() || state.profile.fullName?.trim() || "Mesita member"}</Text>
             </View>
@@ -145,7 +166,33 @@ const styles = StyleSheet.create({
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xl },
   loading: { height: 120 },
   identity: { alignItems: "center", gap: space.md },
+  avatarButton: { width: 72, height: 72 },
   avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.fill, overflow: "hidden" },
+  avatarScrim: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.scrim,
+  },
+  /** The camera badge says the photo is a button (the web's MESITA-4345). */
+  avatarBadge: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.ink,
+    borderWidth: 2,
+    borderColor: colors.page,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   nameBar: {
     alignSelf: "stretch",
     minHeight: 48,

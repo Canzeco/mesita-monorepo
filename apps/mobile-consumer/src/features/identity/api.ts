@@ -86,6 +86,19 @@ export async function saveUsePhoto(on: boolean): Promise<Profile> {
   return answer.consumer;
 }
 
+/** Avatar-only patch after a Storage upload (MESITA-5382, the web's
+ *  MESITA-953): `url` is a public object this account just uploaded to
+ *  consumer-avatars; the EF refuses anything else. */
+export async function saveAvatar(url: string): Promise<Profile> {
+  const answer = await callEdge(
+    "consumer-web-update-profile",
+    { avatar_url: url },
+    z.object({ consumer: consumerSchema }),
+    { mutation: true },
+  );
+  return answer.consumer;
+}
+
 /** Me › Phone (MESITA-5349): a new number, saved Not verified, or null to
  *  remove it. The answer carries phone_verified. */
 export async function savePhone(phone: string | null): Promise<Profile> {
