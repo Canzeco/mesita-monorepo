@@ -23,7 +23,7 @@
 //   MESITA-5134: vouchers_on_sale = a voucher switched on, Stripe charging and
 //   sales not paused (the Prepay columns show only then; the Credits Limit is
 //   the buy door's); offers.sell = the voucher keys THIS guest can buy here
-//   (Welcome unbought stands in Small's place); preview_voucher =
+//   (Welcome and Small both sell, MESITA-5336); preview_voucher =
 //   PREVIEW_ORDER's first of them.
 //   MESITA-4748: welcome_pct | returning_pct, the two Back lines apart, for
 //   the Pay Bill sheet's two boxes.
@@ -224,7 +224,7 @@ serveJson("consumer-web-list-pay-places", async (req) => {
   // offers then, so Pay still lists.
   const withOffers = await withVouchersUpTo(admin, listed.map((p) => ({ id: p.place_id })));
   // MESITA-5134: `offers.sell` narrowed to what THIS guest can buy (Welcome
-  // used drops it; Welcome unbought stands in Small's place), as Home's
+  // used drops it; Small sells beside Welcome, MESITA-5336), as Home's
   // rows; a failed guest read keeps the place's list.
   const guestRows = await withGuestOffers(admin, userId, withOffers);
   const offers = new Map(guestRows.map((r) => [r.id, r.offers]));

@@ -236,14 +236,9 @@ export function offerFrom(i: OfferInput): VoucherOffer {
       else sell.push(k);
     }
   }
-  // WELCOME IN SMALL'S PLACE (MESITA-5134): Welcome is the guest's first
-  // Small, so while it is on sale to this guest Small is not, and a basket
-  // holds Welcome or Small, never both. Signed out reads unbought. Where the
-  // place has Welcome off (or this guest used it), Small sells as usual.
-  if (sell.includes("voucher_welcome") && sell.includes("voucher_200")) {
-    sell.splice(sell.indexOf("voucher_200"), 1);
-    unavailable.voucher_200 = "welcome_first";
-  }
+  // WELCOME AND SMALL BOTH SELL (Pato, 2026-11-30, MESITA-5336: "show the
+  // four offers ... what if they want to buy multiple small and also the
+  // welcome"): MESITA-5134's Welcome-in-Small's-place rule is gone.
   const catalog = catalogLines(i.currency, i.voucherBonus);
   const onSale = vouchersOnSale(state, i.paused, i.room ?? null, catalog);
   // The guest's offer carries the voucher switches alone; the Mesita Payments switch
@@ -339,16 +334,9 @@ export type GuestBlocks = { welcomeUsed: boolean; perVisitUsed: Partial<Record<P
 /** The vouchers a place's list row sells, minus this guest's own blocks
  *  (MESITA-4207): Home's and Search's chips agree with the place screen's
  *  Offers. No blocks (anonymous, or a place the guest never bought at)
- *  leaves the place's list as it is, Welcome in Small's place included. */
+ *  leaves the place's list as it is. */
 export function guestSell(sell: readonly MoneyVoucherKey[], blocks: GuestBlocks | undefined): MoneyVoucherKey[] {
-  const out = blocks ? sell.filter((k) => guestReason(k, blocks) === null) : [...sell];
-  return welcomeInSmallsPlace(out);
-}
-
-/** WELCOME IN SMALL'S PLACE (MESITA-5134): while Welcome is on sale to this
- *  guest, Small is not (Welcome is the guest's first Small). Pure. */
-export function welcomeInSmallsPlace(sell: readonly MoneyVoucherKey[]): MoneyVoucherKey[] {
-  return sell.includes("voucher_welcome") ? sell.filter((k) => k !== "voucher_200") : [...sell];
+  return blocks ? sell.filter((k) => guestReason(k, blocks) === null) : [...sell];
 }
 
 /** The pure half of readGuestBlocks: the guest's live purchases (not expired
@@ -413,9 +401,9 @@ export async function withGuestOffers<T extends { id: string; offers: { sell: Mo
   consumerId: string | null,
   rows: T[],
 ): Promise<T[]> {
-  if (!admin || !consumerId) return rows.map((r) => ({ ...r, offers: { ...r.offers, sell: welcomeInSmallsPlace(r.offers.sell) } }));
+  if (!admin || !consumerId) return rows;
   const blocks = await readGuestBlocks(admin, consumerId, rows.map((r) => r.id));
-  return rows.map((r) => ({ ...r, offers: { ...r.offers, sell: blocks ? guestSell(r.offers.sell, blocks.get(r.id)) : welcomeInSmallsPlace(r.offers.sell) } }));
+  return rows.map((r) => ({ ...r, offers: { ...r.offers, sell: blocks ? guestSell(r.offers.sell, blocks.get(r.id)) : [...r.offers.sell] } }));
 }
 
 /** The whole offer for one place and one (maybe anonymous) guest. */

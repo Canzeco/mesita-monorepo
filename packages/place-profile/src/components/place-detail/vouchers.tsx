@@ -8,7 +8,7 @@ import { isCardExpired, type PayCards } from "../../pay-cards";
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { cn } from "../../lib/cn";
 import { CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
-import { bonusAfterSec, bonusLandsWords, bonusWaitWords, OFFERS_PAGE_TONE, prepayRowWords, VOUCHER_TONE, welcomeHidesSmall } from "../../lib/offers";
+import { bonusAfterSec, bonusLandsWords, bonusWaitWords, OFFERS_PAGE_TONE, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
@@ -135,9 +135,8 @@ const STANDARD: Product[] = [
 // WELCOME IS ON SALE AGAIN AT +30% OR +60% (Pato, 2026-11-28, MESITA-5124:
 // "the welcome thing is the voucher, not the visit ... Welcome Voucher (+30%
 // or 60%) $100MX just one"): a cashback line from MESITA-4698 until then.
-// WELCOME IN SMALL'S PLACE (MESITA-5134): a guest's first Small here, MX$100
-// at +50%, once; while it sells, Small is hidden (welcomeHidesSmall). The
-// numbers are the server's catalog line.
+// Welcome and Small both sell (MESITA-5336; MESITA-5134 hid Small while
+// Welcome sold). The numbers are the server's catalog line.
 const SPECIAL: Product[] = [
   // "Only one per guest" (MESITA-5291); "Only one" (MESITA-5254) and
   // "First time here · once" before.
@@ -329,7 +328,6 @@ function offerRules(money: PlaceDetail["money"], guest: PlaceActions["guest"]) {
   // Test mode still greys nothing (`dim`).
   const buyable = (k: MoneyVoucherKey) => {
     if (guestLock(k)) return false;
-    if (k === "voucher_200" && welcomeHidesSmall(money?.sell)) return false;
     if (money?.vouchers_on_sale === false) return false;
     // Nothing of it fits in the place's room (MESITA-5300).
     if (money?.stock?.[k]?.state === "sold_out") return false;
@@ -344,9 +342,6 @@ function offerRules(money: PlaceDetail["money"], guest: PlaceActions["guest"]) {
   // AVAILABLE, JUST BLOCKED"). Reverses MESITA-4220's
   // "every voucher, locked or not". Docs › Credits has the table.
   const show = (k: MoneyVoucherKey): OfferShow => {
-    // WELCOME IN SMALL'S PLACE (MESITA-5134): while Welcome sells to this
-    // guest, Small is hidden and not sold (one rule, lib/offers.ts).
-    if (k === "voucher_200" && welcomeHidesSmall(money?.sell)) return "hidden";
     // PREPAY ONLY WHILE ON SALE (MESITA-5134): the server's flag; false
     // hides every voucher row (Stripe paused, or the credits limit reached).
     // SOLD OUT STAYS ON SHOW (MESITA-5300): the place sold all its credit,

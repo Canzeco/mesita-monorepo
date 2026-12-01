@@ -74,15 +74,6 @@ export type OfferInput = {
   preview_order?: readonly string[] | null;
 };
 
-/** WELCOME IN SMALL'S PLACE (MESITA-5134): a guest's first Small at each
- *  place is the Welcome voucher (MX$100 at +50%), so while the server sells
- *  this guest Welcome, Small is hidden and not sold. ONE RULE, read by the
- *  Offers page (offerRules) and the place row (rowOfferSlides); the buy door
- *  refuses Small with `welcome_first` until Welcome is bought. */
-export function welcomeHidesSmall(sell: readonly string[] | null | undefined): boolean {
-  return (sell ?? []).includes("voucher_welcome");
-}
-
 /** THE PREVIEW'S ONE VOUCHER (MESITA-5134, Pato): the purple Prepay
  *  preview (Home's card, the place's chips, the map card, "Prepay N%")
  *  shows ONE voucher's bonus, the first the place sells in the fixed order
@@ -92,10 +83,7 @@ export function previewVoucherOf(
   o: Pick<OfferInput, "sell" | "vouchers_on_sale" | "preview_order"> | null | undefined,
 ): MoneyVoucherKey | null {
   if (!o || !prepayOnSale(o)) return null;
-  // WELCOME IN SMALL'S PLACE FIRST (MESITA-5134): a guest offered Welcome is
-  // never shown Small, whatever the order.
-  const sell = o.sell.includes("voucher_welcome") ? o.sell.filter((k) => k !== "voucher_200") : o.sell;
-  return previewOrder(o.preview_order).find((k) => sell.includes(k)) ?? null;
+  return previewOrder(o.preview_order).find((k) => o.sell.includes(k)) ?? null;
 }
 
 /** THE PREVIEW ORDER (Pato, 2026-11-28, MESITA-5158: "first the welcome if
