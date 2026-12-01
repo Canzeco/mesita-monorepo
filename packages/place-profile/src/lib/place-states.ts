@@ -96,9 +96,7 @@ export type MoneyPlaceStates = {
   stripe: PlaceStateValue;
   reservations: PlaceStateValue;
   loyaltyCardsContract: PlaceStateValue;
-  loyaltyCards: PlaceStateValue;
   cashPayments: PlaceStateValue;
-  mesitaPayments: PlaceStateValue;
   mesitaPrepayments: PlaceStateValue;
 };
 
@@ -122,12 +120,8 @@ export function moneyPlaceStates(i: PlaceStatesInput): MoneyPlaceStates {
     loyaltyCardsContract: i.contract
       ? { on: i.contract.signed, chip: i.contract.signed ? "Signed" : "Not signed" }
       : { on: false, chip: "?" },
-    loyaltyCards: onOff(s?.loyalty_cards === true),
     // Cash Payments: the owner's switch and the waiter's code (MESITA-3589).
     cashPayments: onOff(money?.cash === true),
-    // Mesita Payments: a guest can pay the bill by card in the app now
-    // (the Mesita Payments switch, the account taking cards, no fee hold).
-    mesitaPayments: onOff(money?.pay === "card"),
     mesitaPrepayments: onOff((money?.sell.length ?? 0) > 0),
   };
 }
@@ -169,11 +163,11 @@ export const PLACE_STATE_ROWS = [
   { key: "billing", label: "Billing" },
   { key: "stripe", label: "Stripe Account" },
   { key: "reservations", label: "Reservations" },
-  { key: "loyaltyCardsContract", label: "Loyalty Cards Agreement" },
-  { key: "loyaltyCards", label: "Loyalty Cards" },
+  // MESITA-5347: Loyalty Cards (Cashback, off since MESITA-5145) and App
+  // Payments (card bill pay, gone since MESITA-4708) left the list.
+  { key: "loyaltyCardsContract", label: "Credits Agreement" },
   { key: "cashPayments", label: "Cash Payments" },
-  { key: "mesitaPayments", label: "App Payments" },
-  { key: "mesitaPrepayments", label: "App Prepayments" },
+  { key: "mesitaPrepayments", label: "Prepayments" },
 ] as const;
 
 export type PlaceStateKey = (typeof PLACE_STATE_ROWS)[number]["key"];

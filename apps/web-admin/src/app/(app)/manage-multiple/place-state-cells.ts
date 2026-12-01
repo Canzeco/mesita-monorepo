@@ -65,9 +65,7 @@ export function placeStateChips(hit: PlaceHit): Record<PlaceStateKey, PlaceState
     stripe: money(m.stripe),
     reservations: m.reservations,
     loyaltyCardsContract: money(m.loyaltyCardsContract),
-    loyaltyCards: money(m.loyaltyCards),
     cashPayments: money(m.cashPayments),
-    mesitaPayments: money(m.mesitaPayments),
     mesitaPrepayments: money(m.mesitaPrepayments),
   };
 }
