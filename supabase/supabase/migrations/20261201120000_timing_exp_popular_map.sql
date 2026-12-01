@@ -7,6 +7,9 @@ update public.app_config c
      select jsonb_set(c.discovery_config, '{params,recipes}',
               (c.discovery_config #> '{params,recipes}') || jsonb_object_agg(k, v || '{"timingExp": 0.33}'::jsonb))
        from jsonb_each(c.discovery_config #> '{params,recipes}') e(k, v)
-      where k in ('popular', 'popularPremier', 'map', 'mapPremier'))
+      where k in ('popular', 'popularPremier', 'map', 'mapPremier') and v ? 'timingExp')
  where c.id = 1
-   and c.discovery_config #> '{params,recipes,popular}' is not null;
+   -- Only a row that stores its own Timing exponent (the live one): a lane
+   -- without the key reads the code default, 0.33 too.
+   and exists (select 1 from jsonb_each(c.discovery_config #> '{params,recipes}') e(k, v)
+                where k in ('popular', 'popularPremier', 'map', 'mapPremier') and v ? 'timingExp');
