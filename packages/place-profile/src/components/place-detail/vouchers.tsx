@@ -8,7 +8,7 @@ import { isCardExpired, type PayCards } from "../../pay-cards";
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { cn } from "../../lib/cn";
 import { CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
-import { bonusAfterSec, bonusLandsWords, bonusWaitWords, OFFERS_PAGE_TONE, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
+import { bonusAfterSec, bonusLandsWords, bonusWaitWords, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
@@ -622,10 +622,6 @@ function Stepper({ name, n, max, disabled, onChange }: { name: string; n: number
 // SMALLER ON A NARROW PHONE (Pato, 2026-11-23, MESITA-4788: "info gets lost,
 // make items smaller"): 64px, not 76px, so the name and its line keep room.
 // SQUARE (Pato, 2026-11-24, MESITA-4875: "must be squares").
-/** The tier box on a product row (MESITA-5333): one 44px grid row, the
- *  Buy Credits list's tier boxes' size (MESITA-5263). */
-const TIER = "flex h-11 w-[76px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl tabular-nums";
-
 /** HOW IT WORKS BEHIND AN (i) (Pato, 2026-11-23, MESITA-4725: "don't
  *  overexplain there. just the boxes. then below or something an i icon to
  *  see explanation, but don't show that always"): one quiet 44px text button
@@ -955,7 +951,13 @@ function PrepaySection({
           12px apart, on the page's grey ground, as the Buy Credits and Pay
           Bill lists (MESITA-5249). One bordered card of hairlined rows before. */}
       <section className="shrink-0" aria-label="Offers" data-promos="all">
-            <ul className="flex flex-col gap-3" data-voucher-catalog>
+            {/* ONE CARD OF ROWS (Pato, 2026-11-30, MESITA-5340: "this looks
+                like shit … propose 10 designs", he picked A): every offer in
+                one white card, hairlines between. A row: the bonus in its
+                colour with the name under it, "Pay X · Get Y" with the rule
+                or stock under it, the stepper. A card per offer with grey
+                Now / In 3h tiles before (MESITA-5333). */}
+            <ul className="bg-card divide-border flex flex-col divide-y overflow-hidden rounded-2xl" data-voucher-catalog>
               {products.map((p) => {
                 const line = catalog[p.key];
                 const pay = priceValue(line, currency);
@@ -972,77 +974,40 @@ function PrepaySection({
                 const stockWord = stock?.state === "few" ? "Few left" : stock?.state === "plenty" ? "Plenty left" : "";
                 const rule = [p.key === "voucher_200" && co.welcomeUsed ? WELCOME_USED : "", p.brief, p.key === "voucher_welcome" ? "" : stockWord].filter(Boolean).join(" · ");
                 const n = basket[p.key] ?? 0;
-                // A PRODUCT ROW (Pato, 2026-11-22, MESITA-4647): left ONE
-                // green box, black "+10%" over "BONUS"; the name and the deal
-                // (no (i), MESITA-4804); − n + at the right. A blocked row says why,
-                // with a lock, and has no stepper.
-                // A MODULE ON ONE GRID (Pato, 2026-11-30, MESITA-5333: "make
-                // each product box more modular with a more strict grid"): three
-                // 44px rows, 8px apart, the Buy Credits list's grid (MESITA-5263).
-                // 1: the tier box and the title "Pay X · Get Y". 2: two equal
-                // grey tiles, what is usable now and the bonus with when it
-                // lands. 3: the rule or stock at the left, the stepper at the
-                // right. A blocked row keeps 1, drops the tiles, says why in 3.
-                const foot = soldOut || (blocked && !soldOut) || rule || (can && co.live);
                 return (
-                  <li key={p.key} data-voucher={p.key} className={cn("bg-card flex flex-col gap-2 rounded-2xl p-3", blocked && dim && "opacity-50")}>
-                    <div className="flex h-11 items-center gap-3">
+                  <li key={p.key} data-voucher={p.key} className={cn("flex min-h-16 items-center gap-3 px-4 py-3.5", blocked && dim && "opacity-50")}>
+                    <span className="flex w-14 shrink-0 flex-col items-center text-center" aria-hidden data-offer-bonus>
+                      <span className={cn("text-xl leading-none font-extrabold tracking-tight tabular-nums", blocked ? "text-muted-foreground" : OFFERS_PAGE_INK[p.key])}>{bonus}</span>
+                      <span className="text-muted-foreground mt-1 text-xs leading-none font-semibold">{p.short}</span>
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      {/* "Pay $100 · Get $150", one line (MESITA-5316, MESITA-5333). */}
                       <span
-                        className={cn(TIER, blocked ? "bg-muted text-muted-foreground" : OFFERS_PAGE_TONE[p.key])}
-                        aria-hidden
-                        data-offer-bonus
-                      >
-                        {/* The name over the bonus (MESITA-5234), black (MESITA-5291). */}
-                        <span className={cn("text-xs leading-none font-semibold", blocked ? null : "text-neutral-950")}>{p.short}</span>
-                        <span className={cn("text-base leading-none font-bold tracking-tight", blocked ? null : "text-neutral-950")}>{bonus}</span>
-                      </span>
-                      {/* "Pay $100 · Get $150", always the whole credit (MESITA-5333). */}
-                      <span
-                        className={cn("min-w-0 flex-1 truncate text-base font-semibold whitespace-nowrap tabular-nums", blocked ? "text-muted-foreground" : "text-foreground")}
+                        className={cn("truncate text-base font-semibold whitespace-nowrap tabular-nums", blocked ? "text-muted-foreground" : "text-foreground")}
                         data-voucher-deal
                       >
                         {words ? words.pay : `Pay ${whole(pay)}`} · {words ? words.get : `Get ${whole(get)}`}
                       </span>
-                    </div>
-                    {!blocked && words ? (
-                      <dl className={cn("grid gap-2", words.tiles.later ? "grid-cols-2" : "grid-cols-1")} aria-label={`${p.name}: when it lands`}>
-                        <div className="bg-muted flex h-11 items-center justify-between gap-2 rounded-xl px-3">
-                          <dt className="text-muted-foreground text-sm">Now</dt>
-                          <dd className="text-foreground text-base font-semibold tabular-nums" data-voucher-now>{words.tiles.now}</dd>
-                        </div>
-                        {words.tiles.later ? (
-                          <div className="bg-muted flex h-11 items-center justify-between gap-2 rounded-xl px-3">
-                            <dt className="text-muted-foreground text-sm">{words.tiles.when}</dt>
-                            <dd className="text-base font-semibold text-[#00A85A] tabular-nums" data-voucher-later>{words.tiles.later}</dd>
-                          </div>
-                        ) : null}
-                      </dl>
-                    ) : null}
-                    {foot ? (
-                      <div className="flex h-11 items-center justify-between gap-3">
-                        <span className="min-w-0 flex-1">
-                          {soldOut ? (
-                            <span className="text-muted-foreground text-sm font-semibold" data-voucher-stock="sold_out">
-                              Sold out
-                            </span>
-                          ) : blocked ? (
-                            <span className="text-foreground flex min-w-0 items-center gap-1 text-sm font-semibold" data-voucher-why>
-                              <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
-                              <span className="truncate">{why.replace(/\.$/, "")}</span>
-                            </span>
-                          ) : rule ? (
-                            <span
-                              className={cn("block truncate text-sm", stock?.state === "few" ? "font-semibold text-amber-700" : "text-muted-foreground")}
-                              data-voucher-limit
-                              data-voucher-stock={stock?.state}
-                            >
-                              {rule}
-                            </span>
-                          ) : null}
+                      {soldOut ? (
+                        <span className="text-muted-foreground text-sm font-semibold" data-voucher-stock="sold_out">
+                          Sold out
                         </span>
-                        {can && co.live ? <Stepper name={p.name} n={n} max={maxQty(p.key)} disabled={locked} onChange={(v) => onQty(p.key, v)} /> : null}
-                      </div>
-                    ) : null}
+                      ) : blocked ? (
+                        <span className="text-foreground flex min-w-0 items-center gap-1 text-sm font-semibold" data-voucher-why>
+                          <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
+                          <span className="truncate">{why.replace(/\.$/, "")}</span>
+                        </span>
+                      ) : rule ? (
+                        <span
+                          className={cn("truncate text-sm", stock?.state === "few" ? "font-semibold text-amber-700" : "text-muted-foreground")}
+                          data-voucher-limit
+                          data-voucher-stock={stock?.state}
+                        >
+                          {rule}
+                        </span>
+                      ) : null}
+                    </span>
+                    {can && co.live ? <Stepper name={p.name} n={n} max={maxQty(p.key)} disabled={locked} onChange={(v) => onQty(p.key, v)} /> : null}
                   </li>
                 );
               })}
@@ -1149,6 +1114,16 @@ function PrepaySection({
     </>
   );
 }
+/** The bonus's colour on the Offers row (MESITA-5340): Welcome's turquoise
+ *  and the rest's green, darkened to read as text on white. */
+const OFFERS_PAGE_INK: Record<string, string> = {
+  voucher_welcome: "text-[#0F9E8C]",
+  voucher_200: "text-[#0A9F55]",
+  voucher_1000: "text-[#0A9F55]",
+  voucher_5000: "text-[#0A9F55]",
+  voucher_vip: "text-[#0A9F55]",
+};
+
 
 export function VouchersPane({
   place,

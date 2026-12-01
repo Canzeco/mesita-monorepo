@@ -61,6 +61,9 @@ export const colors = {
   /** Welcome's box on the Offers page only (MESITA-5291). */
   turquoise: "#2dd4bf",
   onTurquoise: "#0a0a0a",
+  /** The Offers row's bonus as text on white (MESITA-5340): Welcome's turquoise and the green, darkened. */
+  offerInkWelcome: "#0f9e8c",
+  offerInk: "#0a9f55",
   payBill: "#38bdf8",
   onPayBill: "#0a0a0a",
   /** Home's photo: the black box Prepay and Pay sit in (MESITA-5125), and
