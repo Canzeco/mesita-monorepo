@@ -5,7 +5,7 @@
 // once, in the answer that issued it. consumer_redeem_vip_invitation (SQL)
 // hashes the same way: sha256 of the twelve ASCII digits, lowercase hex.
 //
-// admin-web-save-vip-code issues or revokes; admin-web-list-guests lists.
+// admin-web-save-vip-code issues or revokes; admin-web-list-consumers lists.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isUuid } from "./place-id.ts";

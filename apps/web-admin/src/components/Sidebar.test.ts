@@ -70,14 +70,15 @@ describe("Extra rail", () => {
 });
 
 describe("Manage rail", () => {
-  it("is exactly Admins · Database · Multiple Places · Single Place · Reservations · VIP", () => {
+  it("is exactly Admins · Database · Multiple Places · Single Place · Reservations · Consumers · Managers", () => {
     expect(MANAGE_NAV.map((i) => i.label)).toEqual([
       "Admins",
       "Database",
       "Multiple Places",
       "Single Place",
       "Reservations",
-      "VIP",
+      "Consumers",
+      "Managers",
     ]);
   });
 
@@ -87,7 +88,7 @@ describe("Manage rail", () => {
     for (const a of hrefs)
       for (const b of hrefs)
         if (a !== b) expect(b.startsWith(`${a}/`), `${a} lights on ${b}`).toBe(false);
-    for (const href of ["/manage-multiple", "/manage-single", "/manage-reservations", "/vip"])
+    for (const href of ["/manage-multiple", "/manage-single", "/manage-reservations", "/consumers", "/managers"])
       expect(existsSync(join(APP, ...href.split("/").filter(Boolean), "page.tsx")), href).toBe(true);
   });
 });

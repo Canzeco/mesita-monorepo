@@ -702,9 +702,11 @@ verify_jwt = true
 [functions.admin-web-revoke-admin]
 verify_jwt = true
 
-# Manage › Guests (MESITA-2550): find a guest, then grant or take away
-# Diamond and set the plan. Super-admin only.
-[functions.admin-web-list-guests]
+# Admin › Manage › Consumers and Managers (MESITA-5386). Read-only.
+[functions.admin-web-list-consumers]
+verify_jwt = true
+
+[functions.admin-web-list-managers]
 verify_jwt = true
 
 # Admin › Security (MESITA-4899).

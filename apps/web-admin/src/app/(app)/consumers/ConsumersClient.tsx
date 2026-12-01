@@ -1,20 +1,22 @@
 "use client";
 
-// Manage › VIP (MESITA-4766). Two cards: the invitation codes (issue one with
-// a required label, revoke an unused one) and every VIP guest (why, since,
-// whether a bill pays as VIP today; an invited guest's VIP can be removed,
-// an Instagram guest's is automatic). A new code's twelve digits live only in
+// Manage › Consumers (MESITA-5386, was VIP, MESITA-4766). Two cards: every
+// guest (email, phone, plan, VIP and why, places managed; an invited guest's
+// VIP can be removed, an Instagram guest's is automatic), searchable here
+// because the list is whole; then the invitation codes (issue one with a
+// required label, revoke an unused one). A new code's twelve digits live only in
 // this component's state until the operator presses Done: the server keeps
 // only a hash and the last four.
 
-import { useState, useTransition } from "react";
-import { CrownIcon, TicketIcon } from "@phosphor-icons/react";
+import { useMemo, useState, useTransition } from "react";
+import { TicketIcon, UsersIcon } from "@phosphor-icons/react";
 import {
   Button,
   Chip,
   ConfirmDialog,
   EmptyState,
   Notice,
+  SearchField,
   SectionCard,
   TBody,
   THead,
@@ -25,7 +27,7 @@ import {
   Tr,
 } from "@/components/admin-ui";
 import { formatShortDate } from "@/lib/format";
-import { issueVipCode, listVip, removeGuestVip, revokeVipCode, type VipCode, type VipGuest } from "./actions";
+import { issueVipCode, listConsumers, removeGuestVip, revokeVipCode, type Consumer, type VipCode } from "./actions";
 
 const LABEL_MAX = 80;
 
@@ -51,26 +53,33 @@ function codeStatus(c: VipCode) {
   return <Chip tone="warning">Unused</Chip>;
 }
 
-function why(g: VipGuest): string {
-  if (g.vipReason === "code") return g.vipCodeLast4 ? `Invited …${g.vipCodeLast4}` : "Invited";
-  if (g.vipReason === "instagram") {
-    const real = g.followers === null ? "Instagram" : `Instagram ${count(g.followers)} followers`;
-    return g.followersEmulated === null ? real : `${real} (emulated ${count(g.followersEmulated)})`;
-  }
-  return "—";
+function vip(c: Consumer) {
+  if (c.vipReason === "code") return <Chip tone="success">VIP · code</Chip>;
+  if (c.vipReason === "instagram") return <Chip tone="success">VIP · Instagram</Chip>;
+  return <span className="text-muted-foreground">—</span>;
 }
 
-export function VipClient({
+/** Lower-cased haystack a search matches against. */
+const haystack = (c: Consumer) =>
+  [c.name, c.code, c.code?.replace("-", ""), c.email, c.phone, c.instagram].filter(Boolean).join(" ").toLowerCase();
+
+export function ConsumersClient({
   initialCodes,
-  initialGuests,
+  initialConsumers,
   loadError,
 }: {
   initialCodes: VipCode[] | null;
-  initialGuests: VipGuest[] | null;
+  initialConsumers: Consumer[] | null;
   loadError: string | null;
 }) {
   const [codes, setCodes] = useState<VipCode[] | null>(initialCodes);
-  const [guests, setGuests] = useState<VipGuest[] | null>(initialGuests);
+  const [consumers, setConsumers] = useState<Consumer[] | null>(initialConsumers);
+  const [q, setQ] = useState("");
+  const shown = useMemo(() => {
+    const needle = q.replace(/^[@#]/, "").trim().toLowerCase();
+    if (!consumers || !needle) return consumers;
+    return consumers.filter((c) => haystack(c).includes(needle));
+  }, [consumers, q]);
 
   // Issue
   const [label, setLabel] = useState("");
@@ -82,15 +91,15 @@ export function VipClient({
   // Revoke / remove
   const [revoking, setRevoking] = useState<VipCode | null>(null);
   const [revokeError, setRevokeError] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<VipGuest | null>(null);
+  const [removing, setRemoving] = useState<Consumer | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const refresh = async () => {
-    const r = await listVip();
+    const r = await listConsumers();
     if (!r.ok) return false;
     if (r.codes) setCodes(r.codes);
-    setGuests(r.guests);
+    setConsumers(r.consumers);
     return true;
   };
 
@@ -146,7 +155,7 @@ export function VipClient({
     setRemoveError(null);
     const r = await removeGuestVip(removing.id);
     if (r.ok) {
-      setGuests((gs) => (gs ? gs.filter((g) => g.id !== removing.id) : gs));
+      setConsumers((cs) => (cs ? cs.map((c) => (c.id === removing.id ? { ...c, vipReason: null } : c)) : cs));
       setRemoving(null);
       return;
     }
@@ -164,12 +173,82 @@ export function VipClient({
   };
 
   if (loadError) {
-    return <Notice>Couldn&apos;t load VIP codes and guests: {loadError}. Reload the page to try again.</Notice>;
+    return <Notice>Couldn&apos;t load consumers: {loadError}. Reload the page to try again.</Notice>;
   }
 
   return (
     <>
       {notice ? <Notice tone="warning">{notice}</Notice> : null}
+
+      <SectionCard
+        icon={<UsersIcon aria-hidden />}
+        title="Consumers"
+        subtitle={consumers ? `${count(consumers.length)} ${consumers.length === 1 ? "guest" : "guests"}, closed accounts left out.` : undefined}
+      >
+        <div className="mt-4 flex flex-col gap-4">
+          <SearchField
+            label="Search"
+            value={q}
+            onChange={setQ}
+            placeholder="Name, member number, email, phone or Instagram"
+          />
+          {shown === null || shown.length === 0 ? (
+            <EmptyState>{q.trim() ? "No consumer matches that search." : "No consumers yet."}</EmptyState>
+          ) : (
+            <Table className="min-w-[960px]" data-admin-consumers>
+              <THead>
+                <Tr>
+                  <Th>Consumer</Th>
+                  <Th>Email</Th>
+                  <Th>Phone</Th>
+                  <Th>Instagram</Th>
+                  <Th>Plan</Th>
+                  <Th>VIP</Th>
+                  <Th numeric>Manages</Th>
+                  <Th>Joined</Th>
+                  <Th numeric>Action</Th>
+                </Tr>
+              </THead>
+              <TBody>
+                {shown.map((c) => (
+                  <Tr key={c.id}>
+                    <Td className="font-semibold">
+                      {guestLabel(c)}
+                      {c.isTest ? (
+                        <>
+                          {" "}
+                          <Chip tone="neutral">Test</Chip>
+                        </>
+                      ) : null}
+                    </Td>
+                    <Td>{c.email ?? "—"}</Td>
+                    <Td className="whitespace-nowrap">{c.phone ?? "—"}</Td>
+                    <Td>{c.instagram ? `@${c.instagram}` : "—"}</Td>
+                    <Td>{c.plan === "premium" ? "Premium" : "Free"}</Td>
+                    <Td>{vip(c)}</Td>
+                    <Td numeric>{c.managesPlaces > 0 ? count(c.managesPlaces) : "—"}</Td>
+                    <Td className="whitespace-nowrap">{date(c.createdAt)}</Td>
+                    <Td numeric>
+                      {c.vipReason === "code" ? (
+                        <Button
+                          tone="danger-ghost"
+                          size="sm"
+                          onClick={() => {
+                            setRemoveError(null);
+                            setRemoving(c);
+                          }}
+                        >
+                          Remove VIP
+                        </Button>
+                      ) : null}
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </div>
+      </SectionCard>
 
       <SectionCard
         icon={<TicketIcon aria-hidden />}
@@ -251,56 +330,6 @@ export function VipClient({
                         >
                           Revoke
                         </Button>
-                      ) : null}
-                    </Td>
-                  </Tr>
-                ))}
-              </TBody>
-            </Table>
-          )}
-        </div>
-      </SectionCard>
-
-      <SectionCard
-        icon={<CrownIcon aria-hidden />}
-        title="VIP guests"
-        subtitle="Invited guests stay VIP until you remove it."
-      >
-        <div className="mt-4">
-          {guests === null || guests.length === 0 ? (
-            <EmptyState>No VIP guests yet.</EmptyState>
-          ) : (
-            <Table className="min-w-[640px]" data-admin-vip-guests>
-              <THead>
-                <Tr>
-                  <Th>Guest</Th>
-                  <Th>Why</Th>
-                  <Th>Since</Th>
-                  <Th>Paid as VIP</Th>
-                  <Th numeric>Action</Th>
-                </Tr>
-              </THead>
-              <TBody>
-                {guests.map((g) => (
-                  <Tr key={g.id}>
-                    <Td className="font-semibold">{guestLabel(g)}</Td>
-                    <Td>{why(g)}</Td>
-                    <Td className="whitespace-nowrap">{date(g.vipInvitedAt ?? g.guestClassSetAt)}</Td>
-                    <Td>{g.paidAsVip ? <Chip tone="success">Yes</Chip> : <Chip tone="neutral">No</Chip>}</Td>
-                    <Td numeric>
-                      {g.vipReason === "code" ? (
-                        <Button
-                          tone="danger-ghost"
-                          size="sm"
-                          onClick={() => {
-                            setRemoveError(null);
-                            setRemoving(g);
-                          }}
-                        >
-                          Remove VIP
-                        </Button>
-                      ) : g.vipReason === "instagram" ? (
-                        <span className="text-muted-foreground text-sm">Automatic</span>
                       ) : null}
                     </Td>
                   </Tr>

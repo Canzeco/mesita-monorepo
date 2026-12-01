@@ -13,7 +13,7 @@
 //       | { consumerId, removeVip: true } — clear vip_invited_at (the code
 //         stays used); 404 consumer_not_found · 409 not_code_vip.
 // Success: { ok: true, issuedCode?, issuedId?, codes } — `codes` is the list,
-// newest first (admin-web-list-guests returns the same list); null when that
+// newest first (admin-web-list-consumers returns the same list); null when that
 // read failed after an issue (the code is still in the answer).
 //
 // Errors are { ok: false, code, error }:
