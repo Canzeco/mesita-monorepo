@@ -11,7 +11,7 @@ import { Skeleton, SkeletonLine } from "@/components/shared/Skeleton";
 // "NAVIGATE IMMEDIATELY … THEN WITH THE LOADING GRAY PLACEHOLDERS WAIT").
 // It is the When step's real frame (MESITA-5317: only data is grey): the
 // header with no box (Back, the 32px round photo, the name), the three thin
-// step segments with "When · 1 of 3", the Date panel (seven 56px tiles), the
+// step segments with "When · 1 of 3", the Date panel (the month calendar, five weeks of 44px chips, MESITA-5378), the
 // Time panel (four 48px chips a row, then How flexible?), and the pinned
 // round button. The place screen prefetches this frame, so a Reserve tap
 // paints it at once. Back works while it waits.
@@ -49,10 +49,19 @@ export default function PlaceReserveLoading() {
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden py-4">
           <Panel title="Date">
-            <div className="grid grid-cols-7 gap-1.5 px-4 pt-3 pb-4">
-              {Array.from({ length: 7 }, (_, i) => (
-                <span key={i} className={`${CHIP} h-14`} />
-              ))}
+            <div className="px-4 pt-3 pb-4">
+              <div aria-hidden className="mb-2 grid grid-cols-7 gap-1.5">
+                {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
+                  <span key={d} className="text-muted-foreground text-center text-base leading-5">
+                    {d}
+                  </span>
+                ))}
+              </div>
+              <div className="grid grid-cols-7 gap-1.5">
+                {Array.from({ length: 35 }, (_, i) => (
+                  <span key={i} className={`${CHIP} h-11`} />
+                ))}
+              </div>
             </div>
           </Panel>
           <Panel title="Time">

@@ -11,10 +11,9 @@ import { pad, placeInstantIso, slotMinutes } from "@/generated/shared/lib/place-
 import { colors, maxFontSizeMultiplier, space, type } from "@/theme";
 
 import { createReservation, type ReserveNotify, type ReserveWindow } from "../api";
-import { buildDateOptions, openSlots, parseHoursTable, resolveSlot } from "../slots";
+import { buildDateOptions, openSlots, parseHoursTable, resolveSlot, WEEK_HEAD } from "../slots";
 
 const MAX_PARTY = 10;
-const DINNER_FROM = "17:00";
 
 type Draft = {
   placeId: string;
@@ -46,7 +45,6 @@ export function ReserveScreen({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const [moreDates, setMoreDates] = useState(false);
   const [onConfirm, setOnConfirm] = useState<ReserveNotify>("app");
   const [onReject, setOnReject] = useState<ReserveNotify>("app");
   const [windowMinutes, setWindowMinutes] = useState<ReserveWindow>(30);
@@ -58,18 +56,11 @@ export function ReserveScreen({
   const hours = useMemo(() => parseHoursTable(place.data?.hours_table), [place.data]);
   const tz = place.data?.timezone;
   const options = useMemo(() => buildDateOptions(hours, tz), [hours, tz]);
-  const days = moreDates ? options : options.slice(0, 7);
   const party = Number(draft.party) || 2;
   const slots = openSlots(draft.date, hours, tz);
-  const lunch = slots.filter((slot) => !slot.afterMidnight && slot.time < DINNER_FROM);
-  const dinner = [
-    ...slots.filter((slot) => !slot.afterMidnight && slot.time >= DINNER_FROM),
-    ...slots.filter((slot) => slot.afterMidnight),
-  ];
-  const groups = [
-    { label: "Lunch", slots: lunch },
-    { label: "Dinner", slots: dinner },
-  ].filter((group) => group.slots.length > 0);
+  // ONE GRID (MESITA-5378, the web's: "don't separate hours in lunch and
+  // dinner"); after-midnight times last.
+  const times = [...slots.filter((slot) => !slot.afterMidnight), ...slots.filter((slot) => slot.afterMidnight)];
   const dirty = draft.notes.length > 0 || draft.party !== "2" || draft.date.length > 0 || draft.time.length > 0;
 
   useEffect(() => {
@@ -140,59 +131,66 @@ export function ReserveScreen({
 
   return (
     <ScrollView contentContainerStyle={styles.page} testID="reserve">
+      {/* A MONTH CALENDAR (MESITA-5378, the web's: Pato, 2026-12-01, "A · Month"):
+          every bookable day under a Monday to Sunday head line, each in its
+          weekday's column. Today wears a dot; the first of the next month
+          says its month. One week and a "More dates" button before. */}
       <View style={styles.heading}>
         <Text role="label">Date</Text>
-        <Pressable accessibilityRole="button" onPress={() => setMoreDates((open) => !open)}>
-          <Text role="label">{moreDates ? "Fewer dates" : "More dates"}</Text>
-        </Pressable>
+        <Text role="body" tone="muted">{options[0]?.monthYear ?? ""}</Text>
+      </View>
+      <View style={styles.days} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {WEEK_HEAD.map((d) => (
+          <View key={d} style={styles.cell}>
+            <Text role="body" tone="muted" style={styles.weekday}>{d}</Text>
+          </View>
+        ))}
       </View>
       <View style={styles.days}>
-        {days.map((day, index) => {
+        {Array.from({ length: options[0]?.column ?? 0 }, (_, i) => <View key={`blank-${i}`} style={styles.cell} />)}
+        {options.map((day, index) => {
           const on = draft.date === day.iso;
-          const top = index > 0 && day.day === 1 ? day.month : day.weekday;
+          const month = index > 0 && day.day === 1 ? day.month : null;
           return (
-            <Pressable
-              key={day.iso}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on, disabled: day.disabled }}
-              accessibilityLabel={`${day.weekday} ${day.day} ${day.month}${day.disabled ? ", no times" : ""}`}
-              disabled={day.disabled}
-              onPress={() => set({ date: day.iso, time: resolveSlot(day.iso, draft.time || null, hours, tz) ?? "" })}
-              style={[styles.day, on && styles.dayOn, day.disabled && styles.dayDead]}
-            >
-              <Text role="caption" tone={on ? "onInk" : "muted"}>{top}</Text>
-              <Text role="strong" tone={on ? "onInk" : "ink"}>{String(day.day)}</Text>
-            </Pressable>
+            <View key={day.iso} style={styles.cell}>
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on, disabled: day.disabled }}
+                accessibilityLabel={`${day.weekday} ${day.day} ${day.month}${day.disabled ? ", no times" : ""}`}
+                disabled={day.disabled}
+                onPress={() => set({ date: day.iso, time: resolveSlot(day.iso, draft.time || null, hours, tz) ?? "" })}
+                style={[styles.day, on && styles.dayOn, day.disabled && styles.dayDead]}
+              >
+                {month ? <Text role="caption" tone={on ? "onInk" : "muted"}>{month}</Text> : null}
+                <Text role="strong" tone={on ? "onInk" : "ink"}>{String(day.day)}</Text>
+                {index === 0 ? <View style={[styles.today, on && styles.todayOn]} /> : null}
+              </Pressable>
+            </View>
           );
         })}
       </View>
       <Text role="label">Time</Text>
-      {groups.length === 0 ? (
+      {times.length === 0 ? (
         <Text role="body" tone="muted">No times left on this day. Pick another date.</Text>
       ) : (
-        groups.map((group) => (
-          <View key={group.label} style={styles.times}>
-            {groups.length > 1 ? <Text role="body" tone="muted">{group.label}</Text> : null}
-            <View style={styles.pills}>
-              {group.slots.map((slot) => {
-                const on = draft.time === slot.time;
-                return (
-                  <Pressable
-                    key={slot.time}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => set({ time: slot.time })}
-                    style={[styles.pill, on && styles.dayOn]}
-                  >
-                    <Text role="label" tone={on ? "onInk" : "ink"}>{slot.time}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        ))
+        <View style={styles.pills}>
+          {times.map((slot) => {
+            const on = draft.time === slot.time;
+            return (
+              <Pressable
+                key={slot.time}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                onPress={() => set({ time: slot.time })}
+                style={[styles.pill, on && styles.dayOn]}
+              >
+                <Text role="label" tone={on ? "onInk" : "ink"}>{slot.time}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       )}
-      {groups.length > 0 ? <WindowPicker time={draft.time} value={windowMinutes} onChange={setWindowMinutes} /> : null}
+      {times.length > 0 ? <WindowPicker time={draft.time} value={windowMinutes} onChange={setWindowMinutes} /> : null}
       <View style={styles.heading}>
         <Text role="label">People</Text>
         <View style={styles.stepper}>
@@ -337,18 +335,16 @@ function Field({ label, ...props }: { label: string; value: string; placeholder:
 const styles = StyleSheet.create({
   page: { padding: space.lg, gap: space.sm },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  days: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  day: {
-    width: "13%",
-    minHeight: 56,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 8,
-    backgroundColor: colors.paper,
-  },
+  // Seven equal columns (MESITA-5378): each cell is a seventh of the row and
+  // pads its chip, so a day always sits under its weekday.
+  days: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -3 },
+  cell: { width: "14.2857%", padding: 3 },
+  weekday: { textAlign: "center" },
+  day: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.paper },
+  today: { width: 4, height: 4, borderRadius: 2, marginTop: 2, backgroundColor: colors.ink },
+  todayOn: { backgroundColor: colors.onInk },
   dayOn: { backgroundColor: colors.ink },
   dayDead: { opacity: 0.4 },
-  times: { gap: 6 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   pill: {
     width: "22%",

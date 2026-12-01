@@ -30,8 +30,16 @@ export type DateOption = {
   weekday: string;
   day: number;
   month: string;
+  /** The calendar column, 0 = Monday … 6 = Sunday (MESITA-5378, the web's). */
+  column: number;
+  /** "December 2026", beside the Date heading. */
+  monthYear: string;
   disabled: boolean;
 };
+
+/** The calendar's head line: the week starts on Monday (MESITA-5378). */
+export const WEEK_HEAD = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+const MONTH_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const DAY_LABEL: Record<string, DayKey> = {
   monday: "monday",
@@ -150,6 +158,8 @@ export function buildDateOptions(hours: WeeklyHours | null | undefined, tz?: str
       weekday: index === 0 ? "Today" : DAY_NAMES[parts.weekday],
       day: parts.day,
       month: MONTH_NAMES[parts.month],
+      column: (parts.weekday + 6) % 7,
+      monthYear: `${MONTH_FULL[parts.month]} ${iso.slice(0, 4)}`,
       disabled: isDateSpent(iso, hours, tz),
     };
   });
