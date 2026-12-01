@@ -1,8 +1,6 @@
-import { useState } from "react";
 import {
   CalendarClock,
   CalendarDays,
-  ChevronDown,
   ChevronLeft,
   CircleCheck,
   FlaskConical,
@@ -41,6 +39,24 @@ const MONTH_NAMES = [
   "Dec",
 ];
 
+/** The calendar's head line and its columns: the week starts on Monday
+ *  (MESITA-5378, decision: Mexico's calendar). */
+const WEEK_HEAD = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+const MONTH_FULL = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
 const MIN_PARTY = 1;
 const MAX_PARTY = 10; // Pato, MESITA-3613: "max party size must be 10"
 
@@ -51,6 +67,10 @@ type DateOption = {
   month: string;
   /** The weekday's short name ("Sun"), drawn on the tile even for today. */
   short: string;
+  /** The calendar column, 0 = Monday … 6 = Sunday (MESITA-5378). */
+  column: number;
+  /** "December 2026", the Date box's right side. */
+  monthYear: string;
   /** Every slot on this day is already behind the place's clock. */
   disabled: boolean;
 };
@@ -79,6 +99,8 @@ export function buildDateOptions(
       // Today, then weekday names (MESITA-4183: "Tom." read as a name).
       weekday: i === 0 ? "Today" : DAY_NAMES[weekday],
       short: DAY_NAMES[weekday],
+      column: (weekday + 6) % 7,
+      monthYear: `${MONTH_FULL[month]} ${iso.slice(0, 4)}`,
       day,
       month: MONTH_NAMES[month],
       // A closed day, or late at night today, has nothing left. The pill stays
@@ -136,8 +158,14 @@ export function ReservationSection({
   );
 }
 
-/** Date — one week as a seven-column grid (no sideways scroll); "More dates"
- *  opens the rest of the month in the same grid. */
+/**
+ * Date — A MONTH CALENDAR (Pato, 2026-12-01, MESITA-5378: "A · Month" of the
+ * five designs): every bookable day, today to the horizon, under a Monday to
+ * Sunday head line, each in its weekday's column. Today wears a dot, the
+ * first of the next month says its month, a day with no times is dead. The
+ * box's right side names the month. One week of tiles and a "More dates"
+ * button before (MESITA-5311).
+ */
 export function ReservationDatePicker({
   options,
   value,
@@ -147,35 +175,24 @@ export function ReservationDatePicker({
   value: string;
   onChange: (iso: string) => void;
 }) {
-  const [more, setMore] = useState(false);
-  const picked = options.findIndex((d) => d.iso === value);
-  // A date picked beyond the first week keeps the grid open.
-  const open = more || picked >= 7;
-  const shown = open ? options : options.slice(0, 7);
+  const first = options[0];
   return (
     <ReservationSection
       title="Date"
-      aside={
-        options.length > 7 ? (
-          <button
-            type="button"
-            onClick={() => setMore(!open)}
-            aria-expanded={open}
-            className="text-foreground inline-flex h-11 items-center gap-1 text-base font-semibold"
-          >
-            {open ? "Fewer dates" : "More dates"}
-            <ChevronDown className={cn("h-4 w-4 transition", open && "rotate-180")} aria-hidden />
-          </button>
-        ) : null
-      }
+      aside={first ? <span className="text-muted-foreground text-base">{first.monthYear}</span> : null}
     >
+      <div aria-hidden className="mb-2 grid grid-cols-7 gap-1.5">
+        {WEEK_HEAD.map((d) => (
+          <span key={d} className="text-muted-foreground text-center text-base leading-5">
+            {d}
+          </span>
+        ))}
+      </div>
       <div role="radiogroup" aria-label="Date" className="grid grid-cols-7 gap-1.5">
-        {shown.map((d, i) => {
+        {options.map((d, i) => {
           const active = d.iso === value;
-          // The first of a month says the month, so a long grid stays legible.
-          // Today's tile says its weekday: "Today" does not fit a seventh of a
-          // phone at 16px (MESITA-5311 D3); the button below says "Today".
-          const top = i > 0 && d.day === 1 ? d.month : d.short;
+          // The first of a month says the month over its number.
+          const month = i > 0 && d.day === 1 ? d.month : null;
           return (
             <button
               key={d.iso}
@@ -185,14 +202,19 @@ export function ReservationDatePicker({
               aria-label={`${d.weekday} ${d.day} ${d.month}${d.disabled ? ", no times" : ""}`}
               onClick={() => onChange(d.iso)}
               disabled={d.disabled}
+              // The first day starts in its own weekday's column; the rest follow.
+              style={i === 0 ? { gridColumnStart: d.column + 1 } : undefined}
               className={cn(
                 CHOICE,
-                "flex h-14 min-w-0 flex-col items-center justify-center gap-0.5",
+                "flex h-11 min-w-0 flex-col items-center justify-center",
                 d.disabled ? CHOICE_DEAD : active ? CHOICE_ON : CHOICE_OFF,
               )}
             >
-              <span className={cn("truncate leading-tight font-normal", !active && "text-muted-foreground")}>{top}</span>
-              <span className="leading-tight">{d.day}</span>
+              {month && (
+                <span className={cn("leading-none font-normal", !active && "text-muted-foreground")}>{month}</span>
+              )}
+              <span className="leading-none">{d.day}</span>
+              {i === 0 && <span aria-hidden className="mt-1 h-1 w-1 rounded-full bg-current" data-today />}
             </button>
           );
         })}
@@ -201,18 +223,13 @@ export function ReservationDatePicker({
   );
 }
 
-/** Lunch ends here: a slot at or after 17:00, or after midnight, is Dinner
- *  (MESITA-4671 D2). */
-const DINNER_FROM = "17:00";
-
 /**
- * Time — every time still ahead of the place's clock, in two labelled groups,
- * Lunch and Dinner, four 44px pills a row (MESITA-4671 D2/D8, Pato
- * 2026-11-22; this undoes MESITA-4183's one flat grid). A group with no times
- * is not drawn, and a lone group drops its label (D9). After-midnight times
- * go last: 01:30 belongs to this date but reads as tonight, so it never
- * leads the grid (MESITA-4166). Only times inside the place's hours are
- * listed (MESITA-3951).
+ * Time — every time still ahead of the place's clock in ONE grid, four 48px
+ * chips a row (Pato, 2026-12-01, MESITA-5378: "don't separate hours in lunch
+ * and dinner"; MESITA-4671 D2's Lunch and Dinner groups are gone, back to
+ * MESITA-4183's one grid). After-midnight times go last: 01:30 belongs to
+ * this date but reads as tonight, so it never leads the grid (MESITA-4166).
+ * Only times inside the place's hours are listed (MESITA-3951).
  */
 export function ReservationTimePicker({
   value,
@@ -234,49 +251,35 @@ export function ReservationTimePicker({
   const ahead = buildSlots(date ?? "", hours).filter(
     (slot) => !(date && isSlotPast(date, slot.time, tz)),
   );
-  const lunch = ahead.filter((s) => !s.afterMidnight && s.time < DINNER_FROM);
-  const dinner = [
-    ...ahead.filter((s) => !s.afterMidnight && s.time >= DINNER_FROM),
+  const slots = [
+    ...ahead.filter((s) => !s.afterMidnight),
     ...ahead.filter((s) => s.afterMidnight),
   ];
-  const groups = [
-    { label: "Lunch", slots: lunch },
-    { label: "Dinner", slots: dinner },
-  ].filter((g) => g.slots.length > 0);
   return (
     <ReservationSection title="Time">
-      {groups.length === 0 ? (
+      {slots.length === 0 ? (
         <p className="text-muted-foreground text-base">No times left on this day. Pick another date.</p>
       ) : (
-        <div role="radiogroup" aria-label="Time" className="flex flex-col gap-3">
-          {groups.map((g) => (
-            <div key={g.label}>
-              {groups.length > 1 && (
-                <p className="text-muted-foreground mb-2 text-base">{g.label}</p>
-              )}
-              <div className="grid grid-cols-4 gap-2">
-                {g.slots.map((slot) => {
-                  const active = slot.time === value;
-                  return (
-                    <button
-                      key={slot.time}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      aria-label={slot.afterMidnight ? `${slot.time}, after midnight` : slot.time}
-                      onClick={() => onChange(slot.time)}
-                      className={cn(CHOICE, "h-12", active ? CHOICE_ON : CHOICE_OFF)}
-                    >
-                      {slot.time}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+        <div role="radiogroup" aria-label="Time" className="grid grid-cols-4 gap-2">
+          {slots.map((slot) => {
+            const active = slot.time === value;
+            return (
+              <button
+                key={slot.time}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                aria-label={slot.afterMidnight ? `${slot.time}, after midnight` : slot.time}
+                onClick={() => onChange(slot.time)}
+                className={cn(CHOICE, "h-12", active ? CHOICE_ON : CHOICE_OFF)}
+              >
+                {slot.time}
+              </button>
+            );
+          })}
         </div>
       )}
-      {groups.length > 0 && children}
+      {slots.length > 0 && children}
     </ReservationSection>
   );
 }
