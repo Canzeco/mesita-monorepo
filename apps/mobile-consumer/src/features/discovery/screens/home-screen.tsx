@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/empty-state";
 import { RemoveSaved } from "@/components/remove-saved";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
+import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useRequireAccount, useSession } from "@/features/auth";
 import { openWebAdd, useAddOnWeb } from "@/features/place";
@@ -220,7 +221,7 @@ type ViewProps = Nav & {
   isSaved: (id: string) => boolean;
   rank: CatalogRank | null;
   showScores: boolean;
-  /** Another page is coming: the web's 1 pt sentinel under the last row. */
+  /** Another page is coming: the ring under the last row (MESITA-5351). */
   more: boolean;
   onSave: (place: CatalogPlace) => void;
   onShare: (place: CatalogPlace) => void;
@@ -281,10 +282,11 @@ export function HomeView(props: ViewProps) {
         onScrollX={keepStripX}
       />
     ) : null;
-  // THE FAMILIES SCROLL AWAY (Pato, 2026-11-29, MESITA-5182: "the categories
-  // menu … must be scrollable to optimize and save space"): over places the
-  // row is the list's header, so it leaves with them; the top bar stays.
-  const inList = props.state.kind === "places";
+  // THE FAMILIES ARE PINNED UNDER THE TOP BAR, ONE HEADER (Pato, 2026-11-30,
+  // MESITA-5351: "the menu of categories is not scrollable, it is a box below
+  // sections … Only between categories and places"): only the cards scroll,
+  // and a pull opens its gap under the families. MESITA-5182 had made the row
+  // the list's header, scrolling away.
   return (
     <View style={styles.page}>
       <HomeHeader location={props.location} onPress={props.onChooseLocation} />
@@ -292,7 +294,7 @@ export function HomeView(props: ViewProps) {
         <>
           {/* Nearby · Popular · Social over the family row (Pato, MESITA-5176). */}
           <LensBar chosen={props.lens} onSelect={onLens} />
-          {inList ? null : strip}
+          {strip}
         </>
       ) : (
         <>
@@ -302,7 +304,7 @@ export function HomeView(props: ViewProps) {
           <StripSkeleton />
         </>
       )}
-      <Body {...props} strip={inList ? strip : null} listRef={listRef} />
+      <Body {...props} listRef={listRef} />
     </View>
   );
 }
@@ -311,7 +313,6 @@ function Body({
   listRef,
   ...props
 }: ViewProps & {
-  strip: ReactNode;
   listRef: RefObject<FlashListRef<CatalogPlace> | null>;
 }) {
   const { state } = props;
@@ -357,10 +358,18 @@ function Body({
       data={state.places}
       extraData={[props.isSaved, rank]}
       keyExtractor={(place) => place.id}
+      // ONE SPINNER, TOP AND BOTTOM (Pato, 2026-11-30, MESITA-5351: "use a
+      // spinning bar, both if I reload the feed scrolling to the top, or when
+      // I am loading the next batch"): the pull is the system's, its own
+      // wheel hidden; the web's ring spins in the header while it reloads,
+      // and under the last card while the next batch loads.
       refreshControl={
         <RefreshControl
           refreshing={props.refreshing}
           onRefresh={props.onRefresh}
+          tintColor="transparent"
+          colors={["transparent"]}
+          progressBackgroundColor="transparent"
         />
       }
       onEndReached={props.onEnd}
@@ -369,8 +378,10 @@ function Body({
       ItemSeparatorComponent={Gap}
       ListHeaderComponent={
         <>
-          {props.strip ? (
-            <View style={styles.stripHeader}>{props.strip}</View>
+          {props.refreshing ? (
+            <View style={styles.reloading}>
+              <Spinner size="md" label="Loading new places" />
+            </View>
           ) : null}
           {props.refreshFailed ? <RefreshFailed /> : null}
         </>
@@ -432,9 +443,13 @@ function Gap() {
   return <View style={styles.gap} />;
 }
 
-/** The web's paging sentinel: an 8 gap and a 1 pt row under the last card. */
+/** The next batch's room (MESITA-5289) with the web's ring in it (MESITA-5351). */
 function Sentinel() {
-  return <View style={styles.sentinel} />;
+  return (
+    <View style={styles.sentinel}>
+      <Spinner size="md" label="Loading more places" />
+    </View>
+  );
 }
 
 /** The web's strip silhouette: seven 56-wide columns, a 44 circle over a 10 × 32 bar. */
@@ -493,9 +508,8 @@ const styles = StyleSheet.create({
   },
   gate: { width: "100%", maxWidth: 320 },
   list: { padding: 8 },
-  // The family row as the list's header: out of the list's 8 padding to the
-  // edges, the same 8 under it as before.
-  stripHeader: { marginHorizontal: -8, marginTop: -8, marginBottom: 8 },
+  // The reload's ring over the old cards (MESITA-5351), the web's 64 band.
+  reloading: { height: 64, alignItems: "center", justifyContent: "center" },
   gap: { height: 8 },
   addRow: { marginTop: 8 },
   refreshFailed: {
@@ -506,7 +520,7 @@ const styles = StyleSheet.create({
   },
   // Room for the next batch (MESITA-5289, the web's aspect-[4/1] sentinel):
   // half a place card under the last row while places are left.
-  sentinel: { aspectRatio: 4 },
+  sentinel: { aspectRatio: 4, alignItems: "center", justifyContent: "center" },
   // The top bar's silhouette: one 36-high band, 8 in, 8 above.
   lensSkeleton: {
     height: 56,
