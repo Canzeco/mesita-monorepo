@@ -103,7 +103,7 @@ export function ProfileScreen() {
               onPress={() => {
                 setPrivacyOpen(false);
                 // No handle yet: add it first, on Me › Instagram (the web's rule).
-                if (row.level === "instagram" && !profile?.instagramHandle) router.push("/me/vip-instagram");
+                if (row.level === "instagram" && !profile?.instagramHandle) router.push("/me/instagram");
                 else if (row.level !== profile?.socialLevel) privacy.mutate(row.level);
               }}
             >

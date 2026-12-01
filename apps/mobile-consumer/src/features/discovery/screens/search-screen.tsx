@@ -60,6 +60,10 @@ type Nav = {
   /** Add a place, leaning to the map's point. */
   onAdd?: (at: Point | null, q?: string) => void;
   onSignIn: () => void;
+  /** A Google place opened by its id (MESITA-5400, /place/google/<gid>):
+   *  the same Generate sheet a tap on a googleOnly result opens, shown on
+   *  mount instead of from the results list. */
+  initialGid?: string | null;
 };
 
 type Pin = { id: string; lat: number; lng: number; name: string | null; premier: boolean; dot: boolean };
@@ -73,7 +77,7 @@ const SEARCH_FAILED = "Search failed — try again.";
 const SEARCH_UNAVAILABLE = "Search is unavailable right now. Try again.";
 
 /** The web's Search: the map is the page; the bar, chips, ring and cards float on it. */
-export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOffers, onAdd, onSignIn }: Nav) {
+export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOffers, onAdd, onSignIn, initialGid = null }: Nav) {
   const { location, mapChip, selectMapChip } = useActiveLocation();
   const member = useSession().guestId !== null;
   // Adding a new place is paid: Add opens mesita.ai, never an in-app payment (MESITA-5180).
@@ -94,7 +98,9 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const [chosen, setChosen] = useState<string | null>(null);
   // A bar pick: card one until a load lands 0.4 km from it.
   const [anchor, setAnchor] = useState<{ id: string; point: Point; card: CatalogPlace | null } | null>(null);
-  const [generate, setGenerate] = useState<GenerateTarget | null>(null);
+  const [generate, setGenerate] = useState<GenerateTarget | null>(
+    initialGid ? { gid: initialGid, name: "", address: null } : null,
+  );
   const [you, setYou] = useState<Point | null>(null);
   const [locate, setLocate] = useState<Locate>("idle");
   const [mapReady, setMapReady] = useState(false);

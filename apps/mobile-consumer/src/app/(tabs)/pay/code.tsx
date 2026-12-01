@@ -6,6 +6,6 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function Route() {
   const router = useRouter();
-  const { placeId } = useLocalSearchParams<{ placeId?: string }>();
-  return <CodeScreen placeId={placeId ?? ""} onClose={() => router.back()} />;
+  const { placeId, billId } = useLocalSearchParams<{ placeId?: string; billId?: string }>();
+  return <CodeScreen placeId={placeId ?? ""} initialBillId={billId ?? null} onClose={() => router.back()} />;
 }

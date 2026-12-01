@@ -30,7 +30,17 @@ const CONFIRMING_LINE = "Payment in progress. This can take a few seconds.";
 /** A payment stuck past the review cap (MESITA-5274), the web's. */
 const CHECKING_LINE = "Mesita is checking this payment. Don't pay again: you'll see the result here.";
 
-export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () => void }) {
+export function CodeScreen({
+  placeId,
+  onClose,
+  // A table QR's old /pay/bill/<id> door (MESITA-5400): this bill is
+  // followed from the first read, the same as one that just went live.
+  initialBillId = null,
+}: {
+  placeId: string;
+  onClose: () => void;
+  initialBillId?: string | null;
+}) {
   const [read, setRead] = useState<PayCodeRead | null>(null);
   const [kept, setKept] = useState<PayCode | null>(null);
   const [misses, setMisses] = useState(0);
@@ -51,7 +61,7 @@ export function CodeScreen({ placeId, onClose }: { placeId: string; onClose: () 
   const [held, setHeld] = useState<readonly string[]>([]);
   const lastEnded = useRef<string | null>(null);
   const endedHeading = useRef<ComponentRef<typeof View>>(null);
-  const following = useRef<string | null>(null);
+  const following = useRef<string | null>(initialBillId);
   // YOUR CREDITS UNDER THE QR (MESITA-5194): Pay Bill opens with no place.
   const places = useQuery({ queryKey: ["pay-places", null, null], queryFn: ({ signal }) => listPayPlaces(null, signal), enabled: placeId === "" });
   const seen = useRef("");

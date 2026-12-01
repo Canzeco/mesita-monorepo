@@ -38,6 +38,28 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // claim screen, never the in-app browser.
   const gift = bare.match(/^\/wallet\/gift\/([^/]+)$/) ?? bare.match(/^\/g\/([^/]+)$/);
   if (gift) return { kind: "path", path: `/pay/gift/${gift[1]}${url.search}` };
+  // A Google-only place, by its Google id (MESITA-5400): Search already
+  // generates one from a tap on a googleOnly result (GenerateSheet), so the
+  // address hands it the id and Search opens the same sheet on mount.
+  const placeGoogle = bare.match(/^\/place\/google\/([^/]+)$/);
+  if (placeGoogle) return { kind: "path", path: `/search?gid=${encodeURIComponent(placeGoogle[1])}` };
+  // The web's singular reservation detail (MESITA-5400): mobile's own
+  // address is the plural list's /reservations/<id>.
+  const reservationSingular = bare.match(/^\/reservation\/([^/]+?)(\/reschedule)?\/?$/);
+  if (reservationSingular) {
+    return { kind: "path", path: `/reservations/${reservationSingular[1]}${reservationSingular[2] ?? ""}${url.search}` };
+  }
+  // A paid bill's proof (MESITA-5400): the screen reads its id as a query
+  // param, not a path segment.
+  const payReceipt = bare.match(/^\/pay\/receipt\/([^/]+)$/);
+  if (payReceipt) return { kind: "path", path: `/pay/receipt?id=${encodeURIComponent(payReceipt[1])}${url.search ? `&${url.search.slice(1)}` : ""}` };
+  // Two old doors still printed on physical table QR codes (MESITA-5400):
+  // a place's door opens the QR code screen for it; a bill's door follows
+  // that bill directly, the same screen picking it up mid-ticket.
+  const payPlace = bare.match(/^\/pay\/place\/([^/]+)$/);
+  if (payPlace) return { kind: "path", path: `/pay/code?placeId=${encodeURIComponent(payPlace[1])}` };
+  const payBill = bare.match(/^\/pay\/bill\/([^/]+)$/);
+  if (payBill) return { kind: "path", path: `/pay/code?billId=${encodeURIComponent(payBill[1])}` };
   const path = bare + url.search;
   if (bare === "/open" || !isAppPath(bare)) return { kind: "path", path: `/open?page=${encodeURIComponent(path)}` };
   return { kind: "path", path };
