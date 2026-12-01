@@ -98,7 +98,7 @@ select is(
 
 -- F is open every hour (00:00–00:00 each day, joined across midnight) with no
 -- Visiting hours table: x = 0.5 (MESITA-5294). The others have no hours:
--- x = 0.25, so (0.625)^exponent against F's (0.75)^exponent.
+-- x = 0, closed (MESITA-5318), so (0.5)^exponent against F's (0.75)^exponent.
 update public.place_profiles
    set hours = (select jsonb_object_agg(d, '[{"open": "00:00", "close": "00:00"}]'::jsonb)
                   from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d),

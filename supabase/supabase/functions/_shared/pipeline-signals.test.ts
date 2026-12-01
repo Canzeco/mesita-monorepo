@@ -340,8 +340,8 @@ Deno.test("rankModeForChip: near is nearby; all and any family key are popular (
   assertEquals(rankModeForChip("coffee"), "popular");
 });
 
-Deno.test("Timing: (0.5 + 0.5·x)^exp; exponent 0 is off; no hours reads x = 0.25 (MESITA-5250, MESITA-5294)", () => {
-  assertEquals([timingMultiplier(1, 4), timingMultiplier(0, 4), timingMultiplier(null, 2)], [1, 1 / 16, 0.390625]);
+Deno.test("Timing: (0.5 + 0.5·x)^exp; exponent 0 is off; no hours reads x = 0, closed (MESITA-5250, MESITA-5318)", () => {
+  assertEquals([timingMultiplier(1, 4), timingMultiplier(0, 4), timingMultiplier(null, 2)], [1, 1 / 16, 0.25]);
   assertEquals([timingMultiplier(0, 0), timingMultiplier(0, undefined), timingMultiplier(null, 0)], [1, 1, 1]);
   const c = { rating: 4, reviewCount: 100 };
   const open = recipeScore({ ...c, timingX: 1 }, null, false, 1, { ...ORG, timingExp: 4 }).final;

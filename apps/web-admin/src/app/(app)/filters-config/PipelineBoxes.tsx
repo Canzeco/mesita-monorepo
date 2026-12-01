@@ -427,7 +427,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = (0.5 + 0.5 × x) ^ this, where x is how usable
           the place is over the next 10 hours (its hours, its own clock), busy hours counting more (Visiting hours: busy
           1, normal ½, dead 0). A place counts as open until 45 min before it closes, and each hour counts half the one before.
-          No hours reads x = ¼. 0 is off. Effect: where Proximity is ½, its value at 2 km, what an open place at an average
+          No hours reads as closed. 0 is off. Effect: where Proximity is ½, its value at 2 km, what an open place at an average
           hour keeps and what a place closed for 10 hours keeps.
         </Meta>
         </div>
