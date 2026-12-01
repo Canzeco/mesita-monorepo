@@ -107,7 +107,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Clock, Eye, Heart, MapPin, RotateCw, Users, X } from "lucide-react";
-import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
+import { SizedImg } from "@mesita/place-profile";
 import { SexFace } from "@/components/consumer/SexFace";
 import {
   apiListActivityFeed,
@@ -215,14 +215,12 @@ export function Face({ person }: { person: ActivityPerson }) {
           alt=""
           className="h-11 w-11 rounded-full object-cover"
         />
-      ) : person.age != null ? (
-        <SexFace sex={person.sex} age={person.age} className="h-11 w-11 text-base" />
       ) : (
-        <span
-          className="block h-11 w-11 overflow-hidden rounded-full"
-          data-social-anonymous={person.anonymous ? "" : undefined}
-        >
-          <DefaultAvatar className="h-full w-full" />
+        // No photo: the age/sex face, the sex's colour alone with no age
+        // (Pato, MESITA-5332: "if no profile pic, then age/sex"); the grey
+        // silhouette before (MESITA-2620).
+        <span data-social-anonymous={person.anonymous ? "" : undefined}>
+          <SexFace sex={person.sex} age={person.age} className="h-11 w-11 text-base" />
         </span>
       )}
       {/* No VIP crown (Pato, 2026-11-30, MESITA-5296: "THERE IS NO VIP

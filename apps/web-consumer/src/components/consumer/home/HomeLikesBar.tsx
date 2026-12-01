@@ -1,4 +1,4 @@
-import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
+import { SizedImg } from "@mesita/place-profile";
 import { SexFace } from "@/components/consumer/SexFace";
 import { CARD_BUTTON_BOX } from "@/components/consumer/place-card";
 import type { PlaceLikes } from "@/lib/api/places";
@@ -21,37 +21,27 @@ import { cn } from "@/lib/utils";
  * to the card's stretched link and opens the place.
  */
 export function HomeLikesBar({ likes }: { likes: PlaceLikes }) {
+  // NO BOX, THE LAST THREE, NO SILHOUETTE (Pato, 2026-11-30, MESITA-5332:
+  // "an invisible box … max 3 profiles, last 3 … if no profile pic, then
+  // age/sex"): the faces and the words sit on the card; no "+N".
   const faces = likes.faces.slice(0, 3);
-  const more = Math.max(0, likes.total - faces.length);
   if (faces.length === 0) return null;
   return (
     <span
-      className={cn(
-        CARD_BUTTON_BOX,
-        "bg-muted border-border pointer-events-none flex min-w-0 items-center gap-1.5 border px-1.5",
-      )}
+      className={cn(CARD_BUTTON_BOX, "pointer-events-none flex min-w-0 items-center gap-1.5")}
       aria-label={`Liked by ${likes.total} ${likes.total === 1 ? "person" : "people"}`}
       data-home-likes={likes.total}
     >
       <span className="flex shrink-0 items-center -space-x-1.5" aria-hidden>
         {faces.map((f, i) => (
-          <span key={i} className="ring-muted relative block h-6 w-6 shrink-0 rounded-full ring-2">
+          <span key={i} className="ring-card relative block h-6 w-6 shrink-0 rounded-full ring-2">
             {f.avatarUrl ? (
               <SizedImg src={f.avatarUrl} size="thumb" alt="" className="h-6 w-6 rounded-full object-cover" />
-            ) : f.age != null ? (
-              <SexFace sex={f.sex} age={f.age} className="h-6 w-6 type-meta" />
             ) : (
-              <span className="block h-6 w-6 overflow-hidden rounded-full">
-                <DefaultAvatar className="h-full w-full" />
-              </span>
+              <SexFace sex={f.sex} age={f.age} className="h-6 w-6 type-meta" />
             )}
           </span>
         ))}
-        {more > 0 ? (
-          <span className="bg-card text-muted-foreground ring-muted relative flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1 type-meta font-semibold tabular-nums ring-2">
-            +{more > 99 ? "99" : more}
-          </span>
-        ) : null}
       </span>
       <span className="text-foreground min-w-0 truncate text-xs font-semibold">
         {likes.total === 1 ? "likes this" : "like this"}
