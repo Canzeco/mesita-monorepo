@@ -92,7 +92,8 @@ export const UPDATION_FAQS: readonly Faq[] = [
         <p>
           It also builds the place&apos;s Visiting hours table, the busy times Discovery&apos;s Timing reads: from
           Google&apos;s Popular Times when the scrape brings them, otherwise from one AI estimate. A failed
-          Visiting hours build keeps the table the place already had and never fails the update.
+          Visiting hours build keeps the table the place already had and never fails the update. A new place
+          also gets its table right after it is created, without waiting for its first Deep Update.
         </p>
       </>
     ),

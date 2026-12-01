@@ -66,6 +66,7 @@ import { humanizeCategorySlug } from "./parse-utils.ts";
 import { mainGoogleCategoryOnMesita } from "./categories.ts";
 import { loadEnrichmentConfig } from "./enrichment-config.ts";
 import { anyAtCreate, runUpdationAtCreate, updationAtCreate } from "./updation-at-create.ts";
+import { buildVisitingHours } from "./visiting-hours-build.ts";
 import { runInBackground } from "./background.ts";
 import { decideReservations } from "./infer-place-reservations.ts";
 import { googleMetricsFromDetails, reviewSourcePatch } from "./review-sources.ts";
@@ -517,6 +518,18 @@ export async function createMinimalPlace(opts: {
   const atCreate = updationAtCreate(creation);
   if (anyAtCreate(atCreate)) {
     runInBackground(runUpdationAtCreate(admin, saved.place_id, atCreate, callerName));
+  }
+  // Visiting hours (MESITA-5363, Pato: "it should also be run on creation"):
+  // a new place gets its table now, not at its first Deep Update (50 views
+  // away): one Apify Google run for Popular Times, else the AI estimate.
+  // A Deep Update at create builds it itself, unless Deep Enrich starts and
+  // skips it.
+  if (!atCreate.deepUpdate || atCreate.deepEnrich) {
+    runInBackground(
+      buildVisitingHours(admin, saved.place_id, { fetchGoogle: true, allowModel: true }).then((source) =>
+        console.log(`[${callerName}/visiting-hours] ${saved.place_id} source=${source}`)
+      ),
+    );
   }
   return {
     ok: true,
