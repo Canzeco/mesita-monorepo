@@ -150,7 +150,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
         // Get $Y"; "$X to use now"; "+$Z bonus in 3 hours"; the name and its
         // rule small and grey.
         <View style={styles.card} testID="offers-list">
-          {sell.map((key, i) => {
+          {sell.map((key) => {
             const line = moneyBox?.catalog[key];
             const currency = moneyBox?.currency ?? "mxn";
             const words = line ? prepayRowWords(line, currency) : null;
@@ -160,14 +160,12 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                 accessibilityRole="button"
                 accessibilityLabel={SHORT[key]}
                 onPress={() => router.setParams({ key })}
-                style={({ pressed }) => [styles.row, i > 0 && styles.rowLine, pressed && pressedStyle]}
+                style={({ pressed }) => [styles.item, pressed && pressedStyle]}
                 testID={`voucher-${key}`}
               >
-                {/* ONE CARD OF ROWS (MESITA-5340, the web's design A): the
-                    bonus in its colour over the name, then "Pay X · Get Y"
-                    over the rule and stock. */}
-                {/* The bonus in its box (MESITA-5352, the web's): the name over "+N%", black on the offer's colour. */}
-                <View style={[styles.bonus, { backgroundColor: toneFill(OFFERS_PAGE_TONE[key]).bg }]}>
+                {/* ITEMS, VERTICAL (MESITA-5356, the web's): the colour as the
+                    header, the name and the bonus; then the deal and its rule. */}
+                <View style={[styles.head, { backgroundColor: toneFill(OFFERS_PAGE_TONE[key]).bg }]}>
                   <Text style={[styles.bonusName, { color: toneFill(OFFERS_PAGE_TONE[key]).ink }]}>{SHORT[key]}</Text>
                   <Text style={[styles.bonusWords, { color: toneFill(OFFERS_PAGE_TONE[key]).ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
                 </View>
@@ -204,14 +202,13 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.fill },
   page: { padding: space.lg, gap: space.md },
   facts: { gap: space.xs },
-  // One white card of rows, hairlines between (MESITA-5340, design A).
-  card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], overflow: "hidden" },
-  row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
-  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  bonus: { width: 64, height: 48, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", gap: 2 },
+  // One white card per offer, its colour as the header (MESITA-5356).
+  card: { gap: space.md },
+  item: { backgroundColor: colors.paper, borderRadius: radius["2xl"], overflow: "hidden" },
+  head: { height: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
   bonusWords: { ...text.base, lineHeight: text.base.fontSize, fontWeight: weight.bold, letterSpacing: text.base.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
-  bonusName: { ...text.xs, lineHeight: text.xs.fontSize, fontWeight: weight.semibold },
-  copy: { flex: 1, minWidth: 0, gap: 2 },
+  bonusName: { ...text.sm, lineHeight: text.sm.fontSize, fontWeight: weight.bold },
+  copy: { minWidth: 0, gap: 2, paddingHorizontal: space.lg, paddingVertical: space.md },
   foot: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm },
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
   deal: { ...text.base, lineHeight: text.base.fontSize * leading.tight, fontWeight: weight.semibold, color: colors.ink, fontVariant: ["tabular-nums"] },
