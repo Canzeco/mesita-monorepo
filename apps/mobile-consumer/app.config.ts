@@ -40,6 +40,8 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: variant.id,
     supportsTablet: false,
+    // Continue with Apple (MESITA-5405): the Sign in with Apple capability.
+    usesAppleSignIn: true,
     // Each screen says its own status bar (statusBarStyle): the photo's is light.
     // Stripe's card scanner links the camera API, so App Store Connect rejects
     // the upload (ITMS-90683) without a camera purpose string (MESITA-5035).
@@ -109,6 +111,7 @@ const config: ExpoConfig = {
     "expo-sqlite",
     "expo-localization",
     "expo-web-browser",
+    "expo-apple-authentication",
     ["expo-location", { locationWhenInUsePermission: "Mesita uses your location to show the places near you." }],
     // MESITA-5382: the Me hub's avatar picker. cameraPermission is left to
     // the camera string above (Stripe's own plugin isn't used, so nothing

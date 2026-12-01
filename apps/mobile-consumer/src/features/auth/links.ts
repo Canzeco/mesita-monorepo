@@ -27,6 +27,8 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // mesita://place/1 and mesita:///place/1 are the same address.
   const bare = `/${[web ? "" : url.hostname, ...url.pathname.split("/")].filter(Boolean).join("/")}`;
   if (bare.startsWith("/stripe-redirect")) return { kind: "ignore" };
+  // Google's return to the browser sheet (MESITA-5405); the sheet reads it.
+  if (bare.startsWith("/auth/callback")) return { kind: "ignore" };
   if (bare.startsWith("/gate/")) {
     const gate = GATES.find((g) => bare === `/gate/${g}`);
     return allowForcedGate && gate ? { kind: "gate", gate } : { kind: "path", path: "/" };

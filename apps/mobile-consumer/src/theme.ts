@@ -118,6 +118,8 @@ export const colors = {
   onPhotoSoft: "rgba(255, 255, 255, 0.8)",
   onPhotoFaint: "rgba(255, 255, 255, 0.5)",
   onPhotoFill: "rgba(255, 255, 255, 0.15)",
+  /** The outlined pill of Apple and Google (the web's border-white/25). */
+  onPhotoBorder: "rgba(255, 255, 255, 0.25)",
   /** Onboarding's four steps (MESITA-5299), on the sign-in's dark ground:
    *  the underline (white/60), the placeholder (white/40), the badge and
    *  letter squares (white/10) and the error box (red/15). */

@@ -1,3 +1,8 @@
+import * as AppleAuthentication from "expo-apple-authentication";
+import * as Crypto from "expo-crypto";
+import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
+
 import { onRefusal, type Refusal } from "@/lib/edge";
 import { dropPushInstall, retryDropPush } from "@/lib/push";
 import { followDevice, forgetReads, keepReads } from "@/lib/query";
@@ -107,7 +112,59 @@ export async function verifyPhoneChange(phone: string, token: string) {
 export async function verifyCode(phone: string, token: string) {
   const { data, error } = await supabase.auth.verifyOtp({ phone, token, type: "sms" });
   if (error) return error;
-  const guestId = data.user?.id;
+  return finish(data.user?.id ?? null);
+}
+
+/** What a provider sign-in ends in: signed in (null), the guest closed the
+ *  sheet ("cancelled", nothing to say), or a refusal. */
+export type ProviderOutcome = Error | "cancelled" | null;
+
+/** Continue with Apple (MESITA-5405): the system's Apple sheet, then its
+ *  signed token becomes the session. iOS only. The nonce Apple signs is the
+ *  hash of the one Supabase checks. */
+export async function signInWithApple(): Promise<ProviderOutcome> {
+  const raw = Crypto.randomUUID();
+  const hashed = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, raw);
+  let token: string | null;
+  try {
+    const credential = await AppleAuthentication.signInAsync({
+      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      nonce: hashed,
+    });
+    token = credential.identityToken;
+  } catch (err) {
+    if ((err as { code?: string }).code === "ERR_REQUEST_CANCELED") return "cancelled";
+    return err instanceof Error ? err : new Error("apple");
+  }
+  if (!token) return new Error("apple");
+  const { data, error } = await supabase.auth.signInWithIdToken({ provider: "apple", token, nonce: raw });
+  if (error) return error;
+  return finish(data.user?.id ?? null);
+}
+
+/** Continue with Google (MESITA-5405): Supabase's Google sign-in in the
+ *  system's browser sheet, the web's provider and account chooser. It comes
+ *  back to <scheme>://auth/callback with a code (PKCE), which the sheet hands
+ *  here; links.ts ignores that address if the system opens the app with it. */
+export async function signInWithGoogle(): Promise<ProviderOutcome> {
+  const redirectTo = Linking.createURL("auth/callback");
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: "select_account" } },
+  });
+  if (error) return error;
+  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+  if (result.type !== "success") return "cancelled";
+  const back = new URL(result.url);
+  const code = back.searchParams.get("code");
+  if (!code) return new Error(back.searchParams.get("error_description") ?? "google");
+  const exchanged = await supabase.auth.exchangeCodeForSession(code);
+  if (exchanged.error) return exchanged.error;
+  return finish(exchanged.data.user?.id ?? null);
+}
+
+/** Every way in ends here: make the guest's row, then adopt the session. */
+async function finish(guestId: string | null) {
   if (!guestId) return new Error("token");
   const signedIn = await recordSignIn().catch((err) => {
     report(err);
