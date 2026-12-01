@@ -27,6 +27,7 @@ export function ReservationScreen({
   const [now] = useState(() => Date.now());
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const query = useQuery({ queryKey: ["reservations"], queryFn: ({ signal }) => listReservations(signal) });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
@@ -50,10 +51,14 @@ export function ReservationScreen({
   };
   const cancel = async () => {
     setBusy(true);
+    setFailed(false);
     try {
       await cancelReservation(row.id);
       await queryClient.invalidateQueries({ queryKey: ["reservations"] });
       setAsk(false);
+    } catch {
+      // The web's words; the question stays open so Yes can be tried again.
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -76,8 +81,12 @@ export function ReservationScreen({
         <View style={styles.ask}>
           <Text role="heading">Cancel this reservation?</Text>
           <Text role="body" tone="muted">{`${row.placeName || "Reservation"} · ${when}. We'll stop calling and let the place know. You can always book again.`}</Text>
+          {failed ? <Text role="small">{"Couldn't cancel the reservation."}</Text> : null}
           <Button label={busy ? "Cancelling…" : "Yes, cancel it"} busy={busy} disabled={busy} onPress={() => void cancel()} />
-          <Button label="Keep it" kind="secondary" disabled={busy} onPress={() => setAsk(false)} />
+          <Button label="Keep it" kind="secondary" disabled={busy} onPress={() => {
+            setAsk(false);
+            setFailed(false);
+          }} />
         </View>
       ) : null}
       <Button label="Your reservations" kind="quiet" onPress={onList} />
