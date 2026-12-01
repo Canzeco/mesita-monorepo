@@ -40,7 +40,7 @@ const SETTINGS_FALLBACK: CrenupSettings = {
   consumerMinGoogleReviews: 10,
   consumerCreatesPerMonth: 10,
   consumerCreatePaid: true,
-  consumerCreatePriceCents: 100,
+  consumerCreatePriceCents: 1000,
   consumerCreateStartsPerIpHour: 10,
   allowAnyGoogleCategory: false,
   updateFirstAfterViews: 10,
@@ -95,7 +95,7 @@ export async function CrenupPage({ view }: { view: CrenupView }) {
               consumerCreatesPerMonth: settings.data.enrichConsumerCreatesPerMonth ?? 10,
               // Code default true (MESITA-5180); the live row is seeded false.
               consumerCreatePaid: settings.data.enrichConsumerCreatePaid !== false,
-              consumerCreatePriceCents: settings.data.enrichConsumerCreatePriceCents ?? 100,
+              consumerCreatePriceCents: settings.data.enrichConsumerCreatePriceCents ?? 1000,
               consumerCreateStartsPerIpHour:
                 settings.data.enrichConsumerCreateStartsPerIpHour ?? 10,
               allowAnyGoogleCategory: settings.data.enrichAllowAnyGoogleCategory === true,

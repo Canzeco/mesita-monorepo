@@ -83,7 +83,7 @@ export function addVerdict(input: {
   if (input.placeRulesRefusal) return refuse("place_rules", input.placeRulesRefusal);
   // A paid add has no count limit (MESITA-5180, Pato: "there is not limit").
   if (config.enrichConsumerCreatePaid === true) {
-    const price = usdPrice(config.enrichConsumerCreatePriceCents ?? 100);
+    const price = usdPrice(config.enrichConsumerCreatePriceCents ?? 1000);
     return { canAdd: true, code: null, message: `Adding a place to Mesita costs ${price}.`, monthly: null };
   }
   if (input.usedThisMonth >= limit) {

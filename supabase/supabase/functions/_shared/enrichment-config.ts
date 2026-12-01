@@ -125,7 +125,7 @@ export type EnrichmentConfig = {
    * both caps. Code default on; the migration seeded the live row off.
    */
   enrichConsumerCreatePaid: boolean;
-  /** The price of one add, in US cents (50–10000, default 100). */
+  /** The price of one add, in US cents (50–10000, default 1000 = US$10 since MESITA-5326). */
   enrichConsumerCreatePriceCents: number;
   /** Paid-add starts per hour from one IP address, across accounts (1–100, default 10). */
   enrichConsumerCreateStartsPerIpHour: number;
@@ -231,7 +231,7 @@ export const DEFAULT_ENRICHMENT_CONFIG: EnrichmentConfig = {
   enrichConsumerCreatesPerMonth: 10,
   enrichAllowAnyGoogleCategory: false,
   enrichConsumerCreatePaid: true,
-  enrichConsumerCreatePriceCents: 100,
+  enrichConsumerCreatePriceCents: 1000, // US$10 since MESITA-5326
   enrichConsumerCreateStartsPerIpHour: 10,
   // MESITA-4581: Pato's example ("ON CREATE … 3, BUT ON ENRICH WE SAVE 5")
   // for families; Create's thin door writes a shorter text and fewer tags.
