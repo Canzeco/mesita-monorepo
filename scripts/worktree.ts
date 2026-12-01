@@ -4,8 +4,10 @@
 //                                                    locally it also reclaims disk (landed, clean, inactive, unclaimed workspaces go; landed ones drop their build output) and prints the fleet's disk use
 //   deno task worktree add MESITA-<id> [slug] [--platform <token>] [--footprint <paths>] [--adopt <path>]
 //   deno task worktree preflight [path]              may this checkout receive writes? the verdict scripts/preflight.sh gives every hook
-//   deno task worktree pr [--docs <value>]           adopt or open the PR for this workspace; the body carries Closes MESITA-<id> and a Docs: line
+//   deno task worktree pr [--docs <value>] [--mobile <value>]  adopt or open the PR for this workspace; the body carries
+//                                                    Closes MESITA-<id>, a Docs: line, and, only when given, a Mobile: line
 //                                                    (--docs notion:<id>[,…] | none:<why> | handoff:notion:<id>; default: the notion ids in the claim's footprint)
+//                                                    (--mobile none:<why>; omit it when this PR carries its own mobile twin under apps/mobile-consumer)
 //   deno task worktree remove MESITA-<id>            from a lobby: drop its build output, unlock, remove, back the branch up under refs/swept/, delete it
 //   deno task worktree leave MESITA-<id>             a launch worktree after its issue landed: unlock, clear the claim, drop its build output, keep the checkout and branch
 //   deno task worktree sweep [--apply]               dry-run by default; --apply removes proven-landed, clean, inactive workspaces, drops the build output of landed unclaimed
@@ -879,19 +881,40 @@ export function docsLineFrom(footprint: string, docs?: string): string {
   throw new WtError("NO DOCS LINE", footprint || "none", "the claim's footprint names no Docs page, and I-8 asks which page was read and will be rewritten", "rerun with --docs notion:<id>[,…] (the pages touched), --docs none:<why> (no product knowledge changed), or --docs handoff:notion:<id> (a Work agent rewrites it)", "I-8");
 }
 
-/** Closes and Docs, added when absent; an existing `Docs:` line is the author's and stays. */
-export function withJoin(body: string, id: string, docsLine: string): string {
-  const closed = withCloses(body, id);
-  return /^Docs: /m.test(closed) ? closed : `${closed.split("\n")[0]}\n${docsLine}\n${closed.split("\n").slice(1).join("\n")}`.trim();
+/**
+ * MESITA-5108's twin rule, made observable the same way --docs is: `--mobile none:<why>` says the
+ * PR needs no phone twin, and closes.yml's mobile-twin job requires this exact line when a watched
+ * web look path changed with nothing under apps/mobile-consumer. Unlike --docs it has no default and
+ * no required/empty case: most PRs touch neither side of the rule, so the flag stays optional here —
+ * the CI job, not this script, decides whether a PR actually needed one.
+ */
+export function mobileLineFrom(mobile?: string): string | undefined {
+  if (mobile === undefined) return undefined;
+  const d = mobile.trim();
+  const none = d.match(/^none\s*[:—-]\s*(.+)$/);
+  if (none) return `Mobile: none — ${none[1].trim()}`;
+  throw new WtError("INVALID MOBILE", d, "the Mobile line is none:<why> — it says why this look change needs no phone twin", "pass --mobile none:<why>, or touch apps/mobile-consumer with the matching change instead", "I-8");
 }
 
-export async function pr(env: Env, opts: { docs?: string } = {}): Promise<string[]> {
+/** Closes, Docs and (when given) Mobile, added when absent; an existing line is the author's and stays. */
+export function withJoin(body: string, id: string, docsLine: string, mobileLine?: string): string {
+  const closed = withCloses(body, id);
+  const withDocs = /^Docs: /m.test(closed) ? closed : `${closed.split("\n")[0]}\n${docsLine}\n${closed.split("\n").slice(1).join("\n")}`.trim();
+  if (mobileLine === undefined || /^Mobile: /m.test(withDocs)) return withDocs;
+  const lines = withDocs.split("\n");
+  const docsIdx = lines.findIndex((l) => l.startsWith("Docs: "));
+  lines.splice(docsIdx + 1, 0, mobileLine);
+  return lines.join("\n").trim();
+}
+
+export async function pr(env: Env, opts: { docs?: string; mobile?: string } = {}): Promise<string[]> {
   const { main } = await mainWorktree(env);
   const cwd = await realpath(env.cwd);
   const branch = (await gitOk(env, cwd, "rev-parse", "--abbrev-ref", "HEAD")).trim();
   const issue = await worktreeConfig(env, cwd, "mesita.issue") ?? issueFromBranch(branch);
   if (!issue) throw new WtError("NO ISSUE", showPath(main, cwd) || ".", "this checkout is not a workspace", "deno task worktree add MESITA-<id>, or --adopt this path", "I-3");
   const docsLine = docsLineFrom(await worktreeConfig(env, cwd, "mesita.footprint") ?? "none", opts.docs);
+  const mobileLine = mobileLineFrom(opts.mobile);
   const listed = await env.runner("gh", ["pr", "list", "--head", branch, "--state", "open", "--json", "number,body,isDraft"], { cwd });
   if (listed.code !== 0) throw new GhError(listed.stderr.trim() || `gh exit ${listed.code}`);
   let open: { number: number; body: string; isDraft: boolean }[] = [];
@@ -911,21 +934,22 @@ export async function pr(env: Env, opts: { docs?: string } = {}): Promise<string
       } catch { /* keep waiting */ }
     }
   }
+  const summary = `Closes ${issue}, ${docsLine}${mobileLine ? `, and ${mobileLine}` : ""}`;
   if (open.length > 0) {
     const p = open[0];
-    const body = withJoin(p.body ?? "", issue, docsLine);
+    const body = withJoin(p.body ?? "", issue, docsLine, mobileLine);
     if (body !== (p.body ?? "")) {
       const ed = await env.runner("gh", ["pr", "edit", String(p.number), "--body", body], { cwd });
       if (ed.code !== 0) throw new GhError(ed.stderr.trim());
     }
-    return [`adopted PR #${p.number} on ${branch}${p.isDraft ? " (draft: run gh pr ready before merging)" : ""}; body carries Closes ${issue} and ${docsLine}`];
+    return [`adopted PR #${p.number} on ${branch}${p.isDraft ? " (draft: run gh pr ready before merging)" : ""}; body carries ${summary}`];
   }
   // The title is the squash commit's subject. After `git merge origin/main` the tip is the merge, and plain
   // `--no-merges` would name main's newest commit when that is newer than ours: only origin/main..HEAD is ours.
   const subject = (await gitOk(env, cwd, "log", "-1", "--no-merges", "--format=%s", "origin/main..HEAD")).trim() || issue;
-  const created = await env.runner("gh", ["pr", "create", "--head", branch, "--title", subject, "--body", withJoin("", issue, docsLine)], { cwd });
+  const created = await env.runner("gh", ["pr", "create", "--head", branch, "--title", subject, "--body", withJoin("", issue, docsLine, mobileLine)], { cwd });
   if (created.code !== 0) throw new GhError(created.stderr.trim());
-  return [`opened ${created.stdout.trim()} on ${branch}; body carries Closes ${issue} and ${docsLine}`];
+  return [`opened ${created.stdout.trim()} on ${branch}; body carries ${summary}`];
 }
 
 // ── Disk (MESITA-4067): build output, sizes, the processes that hold a checkout ──
@@ -1649,7 +1673,7 @@ export async function main(argv: string[], env: Env): Promise<number> {
         return v.ok ? 0 : 1;
       }
       case "pr":
-        for (const l of await pr(env, { docs: flag(rest, "--docs") })) env.log(l);
+        for (const l of await pr(env, { docs: flag(rest, "--docs"), mobile: flag(rest, "--mobile") })) env.log(l);
         return 0;
       case "remove":
         for (const l of await remove(env, rest[0] ?? "")) env.log(l);
@@ -1670,7 +1694,7 @@ export async function main(argv: string[], env: Env): Promise<number> {
         return 0;
       }
       default:
-        env.log("usage: worktree.ts boot [--no-sweep] | add MESITA-<id> [slug] [--platform t] [--footprint p] [--adopt path] | preflight [path] | pr [--docs v] | remove MESITA-<id> | leave MESITA-<id> | sweep [--apply] | repair-lobby");
+        env.log("usage: worktree.ts boot [--no-sweep] | add MESITA-<id> [slug] [--platform t] [--footprint p] [--adopt path] | preflight [path] | pr [--docs v] [--mobile v] | remove MESITA-<id> | leave MESITA-<id> | sweep [--apply] | repair-lobby");
         return 2;
     }
   } catch (e) {
