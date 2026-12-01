@@ -23,9 +23,24 @@ Deno.test("Google Popular Times → hourly shares summing to 100", () => {
   assertEquals(near100(share), true);
   assertEquals([share.monday[13], share.monday[14], share.monday[21], share.monday[12]], [16.67, 16.67, 33.33, 0]);
   assertEquals(share.monday.length, 24);
-  assertEquals(share.saturday[1], 33.33); // 01:00 on Saturday is saturday[1]
+  // Google's Saturday chart's 01:00 is Sunday 01:00 (MESITA-5370).
+  assertEquals([share.saturday[1], share.sunday[1]], [0, 33.33]);
   assertEquals(sharesFromGoogle(null), null);
   assertEquals(sharesFromGoogle({ Mo: [{ hour: 9, occupancyPercent: 0 }] }), null);
+});
+
+Deno.test("Google: a night's after-midnight hours are the next calendar day, in either list order (MESITA-5370)", () => {
+  // A club: Google's Friday chart runs 20:00 → Saturday 03:00.
+  const fr = [20, 21, 22, 23, 0, 1, 2].map((hour) => ({ hour, occupancyPercent: 50 }));
+  const share = sharesFromGoogle({ Fr: fr })!;
+  assertEquals([share.friday[23], share.saturday[1], share.friday[1]], [share.saturday[0], share.saturday[0], 0]);
+  // Sorted 0..23 instead: hours before 05:00 still move to Saturday.
+  const sorted = sharesFromGoogle({ Fr: [...fr].sort((a, b) => a.hour - b.hour) })!;
+  assertEquals(sorted, share);
+  // A breakfast hour at 05:00 or later stays on its own day.
+  assertEquals(sharesFromGoogle({ Mo: [{ hour: 5, occupancyPercent: 10 }] })!.monday[5], 100);
+  // Sunday night spills into Monday.
+  assertEquals(sharesFromGoogle({ Su: [{ hour: 1, occupancyPercent: 10 }] })!.monday[1], 100);
 });
 
 Deno.test("model reply: 24 integers a day, else a failed build", () => {

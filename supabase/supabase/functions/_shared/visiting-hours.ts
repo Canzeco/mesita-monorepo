@@ -106,21 +106,38 @@ const GOOGLE_DAY: Record<string, VisitingDay> = {
   Mo: "monday", Tu: "tuesday", We: "wednesday", Th: "thursday", Fr: "friday", Sa: "saturday", Su: "sunday",
 };
 
+/** Google's Popular Times day runs from about 05:00 to 04:59 the next
+ *  morning, so a day's hours 0–4 are the NEXT calendar day (MESITA-5370,
+ *  Pato: "friday late hours means saturday morning, not friday morning"). */
+export const GOOGLE_DAY_STARTS_HOUR = 5;
+const DAY_AFTER: Record<VisitingDay, VisitingDay> = {
+  monday: "tuesday", tuesday: "wednesday", wednesday: "thursday", thursday: "friday",
+  friday: "saturday", saturday: "sunday", sunday: "monday",
+};
+
 /** Google Popular Times (the Apify item's popularTimesHistogram: {Mo: [{hour,
- *  occupancyPercent}], …}) → shares. Each entry is that calendar day's hour.
- *  Null when absent or all zero. */
+ *  occupancyPercent}], …}) → shares on the place's calendar days. An entry
+ *  belongs to the next calendar day when its hour is before 05:00 or it
+ *  comes after the day's list wraps past 23 (Google's "Friday" chart ends at
+ *  Saturday's small hours). Null when absent or all zero. */
 export function sharesFromGoogle(histogram: unknown): VisitingShare | null {
   if (!histogram || typeof histogram !== "object" || Array.isArray(histogram)) return null;
   const w = emptyWeek();
   for (const [k, entries] of Object.entries(histogram as Record<string, unknown>)) {
     const day = GOOGLE_DAY[k];
     if (!day || !Array.isArray(entries)) continue;
+    let wrapped = false;
+    let prev = -1;
     for (const e of entries) {
       if (!e || typeof e !== "object") continue;
       const hour = Number((e as Record<string, unknown>).hour);
       const pct = Number((e as Record<string, unknown>).occupancyPercent);
-      if (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isFinite(pct) || pct <= 0) continue;
-      w[day][hour] = pct;
+      if (!Number.isInteger(hour) || hour < 0 || hour > 23) continue;
+      if (hour < prev) wrapped = true;
+      prev = hour;
+      if (!Number.isFinite(pct) || pct <= 0) continue;
+      const calendarDay = wrapped || hour < GOOGLE_DAY_STARTS_HOUR ? DAY_AFTER[day] : day;
+      w[calendarDay][hour] += pct;
     }
   }
   return toShares(w);

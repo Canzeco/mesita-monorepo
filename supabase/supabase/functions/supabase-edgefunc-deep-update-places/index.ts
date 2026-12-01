@@ -7,8 +7,10 @@
 // Foursquare, and the Rush table from Google Popular Times or the AI
 // estimate). Paid: one Apify Google Maps run per place.
 //
-// Request: POST { after?: uuid, limit?: 1..8 (default 4) }
-//   after  walk place ids greater than this (keyset; send back `next`)
+// Request: POST { after?: uuid, limit?: 1..8 (default 4), rushOnly?: bool }
+//   after     walk place ids greater than this (keyset; send back `next`)
+//   rushOnly  rebuild only the Rush table: one Google run with no reviews
+//             and no images, else the AI estimate (MESITA-5370)
 // Response: { ok, done, next, asked, updated, failed, rush: {google, model,
 //   none}, errors }
 //
@@ -19,6 +21,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/http.ts";
 import { requireInternalRequest } from "../_shared/request.ts";
 import { runReviewsUpdate } from "../_shared/reviews-update.ts";
+import { buildVisitingHours } from "../_shared/visiting-hours-build.ts";
 import { isUuid } from "../_shared/place-id.ts";
 
 const LIMIT_DEFAULT = 4;
@@ -37,6 +40,7 @@ serveJson("supabase-edgefunc-deep-update-places", async (req) => {
   }
   const rawLimit = typeof body.limit === "number" && Number.isFinite(body.limit) ? Math.floor(body.limit) : LIMIT_DEFAULT;
   const limit = Math.min(LIMIT_MAX, Math.max(1, rawLimit));
+  const rushOnly = body.rushOnly === true;
 
   let q = admin.from("place_profiles").select("id").order("id", { ascending: true }).limit(limit);
   if (after !== null) q = q.gt("id", after as string);
@@ -47,6 +51,10 @@ serveJson("supabase-edgefunc-deep-update-places", async (req) => {
   // All at once: each is one Apify run (~30–90 s), well inside the wall clock.
   const results = await Promise.all(ids.map(async (id) => {
     try {
+      if (rushOnly) {
+        const built = await buildVisitingHours(admin, id, { fetchGoogle: true, allowModel: true });
+        return built === "failed" ? { id, ok: false as const, error: "rush table build failed" } : { id, ok: true as const };
+      }
       const r = await runReviewsUpdate(admin, id);
       return r.ok ? { id, ok: true as const } : { id, ok: false as const, error: r.error };
     } catch (e) {
