@@ -1,9 +1,11 @@
-import { Alert, Linking, Pressable, ScrollView, StyleSheet } from "react-native";
+import { useState } from "react";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Text } from "@/components/text";
 import { useMyProfile, signOut } from "@/features/auth";
+import { CREDITS_FAQS } from "@/generated/shared/lib/credits-help";
 import { CONTRACT } from "@/lib/build";
 import { colors, pressedStyle, space } from "@/theme";
 
@@ -17,7 +19,7 @@ export type SettingsNav = {
   onFeedback: () => void;
 };
 
-/** The web Settings page: Integrations, Account, Help, Legal, then Sign out. */
+/** The web Settings page: Integrations, Account, Help, FAQs, Legal, then Sign out. */
 export function SettingsScreen({ nav }: { nav: SettingsNav }) {
   const phone = useMyProfile().data?.phone;
   const askSignOut = () =>
@@ -38,6 +40,12 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
         <SettingsRow icon="message" label="Contact" sub="Talk to a person" onPress={nav.onContact} />
         <SettingsRow icon="message" label="Send feedback" sub="Tell us what to fix" onPress={nav.onFeedback} />
       </SettingsGroup>
+      {/* FAQs (MESITA-5302): the web's questions; a tap opens the answer. */}
+      <SettingsGroup title="FAQs">
+        {CREDITS_FAQS.map((f) => (
+          <Faq key={f.q} q={f.q} a={f.a} />
+        ))}
+      </SettingsGroup>
       <SettingsGroup title="Legal">
         <SettingsRow icon="scroll" label="Terms of use" onPress={() => void Linking.openURL(TERMS)} />
         <SettingsRow icon="scroll" label="Privacy policy" onPress={() => void Linking.openURL(PRIVACY)} />
@@ -53,7 +61,31 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
   );
 }
 
+/** One question; a tap shows or hides its answer. */
+function Faq({ q, a }: { q: string; a: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((o) => !o)}
+        style={({ pressed }) => [styles.faq, pressed && pressedStyle]}
+      >
+        <Text role="label" style={styles.faqQ}>{q}</Text>
+        <View style={open ? styles.flip : undefined}>
+          <Icon strokeWidth={2.25} name="chevron-down" size={16} color={colors.muted} />
+        </View>
+      </Pressable>
+      {open ? <Text role="small" tone="muted">{a}</Text> : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  faq: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.sm },
+  faqQ: { flex: 1 },
+  flip: { transform: [{ rotate: "180deg" }] },
   page: { flex: 1, backgroundColor: colors.page },
   content: { padding: space.lg, gap: space.lg },
   signOut: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },

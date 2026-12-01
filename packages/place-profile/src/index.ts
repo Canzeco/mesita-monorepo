@@ -42,6 +42,7 @@ export {
 export {
   BASKET_MAX,
   basketItems,
+  CreditsHowItWorks,
   readyClock,
   VouchersPane,
   voucherOffers,

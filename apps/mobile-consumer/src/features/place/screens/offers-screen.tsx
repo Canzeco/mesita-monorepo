@@ -7,6 +7,7 @@ import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
+import { CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
 import { OFFERS_PAGE_TONE, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
 import type { PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -180,7 +181,13 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           })}
         </View>
       )}
+      {/* IN PERSON ONLY, ITS OWN BOX (MESITA-5302), above the steps. */}
+      <View style={styles.inPerson} testID="offers-in-person">
+        <Text role="strong">{IN_PERSON.title}</Text>
+        <Text role="small">{IN_PERSON.text}</Text>
+      </View>
       <Text role="caption" tone="muted">{HOW_IT_WORKS}</Text>
+      <Text role="caption" tone="muted">{CREDITS_FOOTER}</Text>
       <Text role="caption" tone="muted">Prepay happens on the web.</Text>
     </ScrollView>
   );
@@ -196,6 +203,7 @@ const styles = StyleSheet.create({
   badge: { width: 64, height: 64, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
   badgeWords: { ...text.xl, lineHeight: text.xl.fontSize, fontWeight: weight.bold, letterSpacing: text.xl.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
   copy: { flex: 1, minWidth: 0 },
+  inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
   badgeName: { ...text.sm, lineHeight: text.sm.fontSize, marginBottom: 2, fontWeight: weight.bold },
   deal: { ...text.base, lineHeight: text.base.fontSize * leading.tight, fontWeight: weight.semibold, color: colors.ink, fontVariant: ["tabular-nums"] },
 });
