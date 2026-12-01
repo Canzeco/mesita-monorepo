@@ -275,7 +275,7 @@ function offerStatus(
   if (can) {
     if (key === "voucher_welcome") return { ok: true, text: "Available. Once per guest at this place." };
     if (key === "voucher_vip") return { ok: true, text: "Available. One per visit." };
-    return { ok: true, text: "Available. Buy as many as you like." };
+    return { ok: true, text: "Available." };
   }
   if (reason === "used") return { ok: false, text: "You already had yours here." };
   // MESITA-3463: a visit is a paid bill here with a card part.
@@ -1083,7 +1083,7 @@ function PrepaySection({
                 <dd className="text-foreground font-semibold tabular-nums" data-offer-sum-pay>{amount(sum.price)}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted-foreground">Bonus {bonusWaitWords(sum.wait || undefined)}</dt>
+                <dt className="text-muted-foreground">Bonus {bonusWaitWords(totals ? sum.wait : undefined)}</dt>
                 <dd className="font-semibold text-[#00A85A] tabular-nums" data-offer-sum-bonus>+{amount(sum.bonus)}</dd>
               </div>
               <div className="border-border mt-1.5 flex items-center justify-between gap-3 border-t pt-1.5 text-lg">
@@ -1348,9 +1348,11 @@ function BasketReceipt({ receipt, onDone }: { receipt: Receipt; onDone: () => vo
           <ReceiptRow label="You paid" value={whole(receipt.pay)} />
           <ReceiptRow label="Card" value={receipt.card ? `${receipt.card.label} •••• ${receipt.card.last4}` : "Card"} />
           {when ? <ReceiptRow label="Date" value={when} /> : null}
-          <ReceiptRow label="Ready now" value={whole(receipt.pay)} />
-          {receipt.bonus ? <ReceiptRow label={bonusAt ? `Bonus lands at ${bonusAt}` : "Bonus in 3 hours"} value={`+${whole(receipt.bonus)}`} green /> : null}
-          <ReceiptRow label="You get" value={whole(receipt.get)} green />
+          {/* Still confirming (tickets audit #2, MESITA-5313): nothing is
+              ready yet, so no Ready now, bonus or You get until it is paid. */}
+          {paid ? <ReceiptRow label="Ready now" value={whole(receipt.pay)} /> : null}
+          {paid && receipt.bonus ? <ReceiptRow label={bonusAt ? `Bonus lands at ${bonusAt}` : "Bonus in 3 hours"} value={`+${whole(receipt.bonus)}`} green /> : null}
+          {paid ? <ReceiptRow label="You get" value={whole(receipt.get)} green /> : null}
         </div>
       </section>
       <button type="button" onClick={onDone} className="bg-foreground text-paper mt-auto flex h-12 w-full shrink-0 items-center justify-center rounded-full text-base font-semibold" data-offer-done>
