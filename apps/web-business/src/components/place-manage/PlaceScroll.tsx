@@ -11,7 +11,9 @@ import { MONITOR_TABS, placeTabFromPathname } from "@/lib/routes";
 export function PlaceScroll({ children, staff = false }: { children: React.ReactNode; staff?: boolean }) {
   const tab = placeTabFromPathname(usePathname());
   const onProfile = tab === "profile";
-  const wide = onProfile || (tab !== null && MONITOR_TABS.includes(tab));
+  // ADMIN IS WIDE TOO (Pato, 2026-11-30, MESITA-5337: "use the whole page.
+  // those 3 columns look like shit"): its masonry spans the page.
+  const wide = onProfile || tab === "admin" || (tab !== null && MONITOR_TABS.includes(tab));
   // No overflow here: the window scrolls. An overflow box with no height never
   // scrolls, and the sticky save bars inside stuck to it (MESITA-4922).
   return (
