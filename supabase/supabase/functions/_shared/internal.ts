@@ -24,6 +24,7 @@
 //   supabase-cron-settle-wallet
 //   supabase-cron-sync-place-creates
 //   supabase-cron-sync-premier
+//   supabase-edgefunc-deep-update-places
 //   supabase-edgefunc-discover-places
 //   supabase-edgefunc-get-memo-config
 //   supabase-edgefunc-place-reservation-call

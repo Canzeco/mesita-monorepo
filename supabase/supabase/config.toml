@@ -183,6 +183,11 @@ verify_jwt = true
 [functions.supabase-edgefunc-sync-foursquare]
 verify_jwt = true
 
+# MESITA-5369: Deep Update on a batch of places (runReviewsUpdate), for an
+# agent run over every place; internal-only, service-role bearer.
+[functions.supabase-edgefunc-deep-update-places]
+verify_jwt = true
+
 [functions.supabase-edgefunc-get-memo-config]
 verify_jwt = true
 
