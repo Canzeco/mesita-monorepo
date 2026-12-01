@@ -1,4 +1,5 @@
 export { consumerSchema } from "./api";
+export { GreenButton } from "./components/cover-controls";
 export { RouteError } from "./components/route-error";
 export { useGate, useRequireAccount } from "./hooks";
 export { readLink } from "./links";
