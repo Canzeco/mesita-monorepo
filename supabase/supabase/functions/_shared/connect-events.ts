@@ -330,6 +330,25 @@ async function refundGone(
   return await refundRow(admin, row, gone, reason);
 }
 
+/** Flags every voucher purchase on this PaymentIntent with Stripe's own
+ *  dispute status, win or lose, open or closed (MESITA-5138) — so Admin
+ *  sees a dispute the moment Stripe opens it, not only once a lost one
+ *  moves money. A basket's followers share the lead's PI and are flagged
+ *  too, like a refund's spread. Never writes a non-voucher (wallet_payments)
+ *  row. A read or write failure throws: the event is retried. */
+async function flagVoucherDispute(admin: SupabaseClient, pi: string, status: string, createdSec: number | undefined): Promise<void> {
+  const rows = await purchasesByPaymentIntent<{ id: string; amount_cents: number; voucher: string | null }>(
+    admin,
+    pi,
+    "id, amount_cents, voucher",
+  );
+  const ids = rows.filter((r) => r.voucher).map((r) => r.id);
+  if (ids.length === 0) return;
+  const disputedAt = typeof createdSec === "number" ? new Date(createdSec * 1000).toISOString() : new Date().toISOString();
+  const { error } = await admin.from("wallet_purchases").update({ dispute_status: status, disputed_at: disputedAt }).in("id", ids);
+  if (error) throw new Error(`voucher_dispute_flag: ${error.message}`);
+}
+
 /** The disputed amount Stripe has closed as lost on a charge (a charge
  *  carries at most one dispute; the sum is defensive). A read failure
  *  throws: the event is retried. */
@@ -434,6 +453,14 @@ async function dispatch(
     case "charge.dispute.closed": {
       const disputeStatus = typeof obj.status === "string" ? obj.status : null;
       const chargeId = idOfField(obj.charge);
+      // MESITA-5138: a dispute object carries its own payment_intent; flag
+      // every voucher purchase sharing it with Stripe's status, whatever it
+      // is — this runs before the early return below, so Admin sees it the
+      // moment it opens, win or lose.
+      const disputePi = paymentIntentOf(obj);
+      if (disputePi && disputeStatus) {
+        await flagVoucherDispute(admin, disputePi, disputeStatus, event.created);
+      }
       if (event.type === "charge.dispute.created" || disputeStatus !== "lost") {
         // Opened, won or warning_closed: Stripe holds the money; nothing moves here.
         console.log("[connect-events] dispute_logged", tag, chargeId ?? "", disputeStatus ?? "");

@@ -17,6 +17,11 @@ export type CashbackDefaults = {
 export type PackageField = keyof CashbackDefaults;
 export const PACKAGE_FIELDS: readonly PackageField[] = ["returning_bps", "welcome_bonus_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"];
 
+/** MESITA-5138: the four sizes Admin › Offers' voucher sales table and
+ *  dispute alert read, Welcome first (MESITA-4645). */
+export type VoucherSize = "welcome" | "small" | "medium" | "big";
+export const VOUCHER_SIZES: readonly VoucherSize[] = ["welcome", "small", "medium", "big"];
+
 /** The package Mesita ships (the seed row): 5% · +50 · +10 · +15 · +50. */
 export const PACKAGE_SEED: CashbackDefaults = {
   returning_bps: 500,
