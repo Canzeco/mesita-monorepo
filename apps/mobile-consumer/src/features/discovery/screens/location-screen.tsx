@@ -11,6 +11,7 @@ import { useSession } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
+import { PinPicker } from "../components/pin-picker";
 import { useActiveLocation } from "../location-context";
 import { DISTRITO_TEC, type Point } from "../model";
 import { useLocationSearch, useResolveLocation, useSavePin, useSavedPins } from "../queries";
@@ -54,6 +55,10 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
   const { location, choose } = useActiveLocation();
   const [device, setDevice] = useState<Device>("idle");
   const [adding, setAdding] = useState(false);
+  // Alongside the search (MESITA-5388): the guest can drop a pin anywhere,
+  // not only pick an autocomplete result. Its own full-screen step, like the
+  // web's PinPicker.
+  const [pinMode, setPinMode] = useState(false);
   const [input, setInput] = useState("");
   const [sessionToken] = useState(() => Crypto.randomUUID());
   const search = useLocationSearch(input, sessionToken, member);
@@ -83,8 +88,17 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
   };
 
   const here = location?.name === HERE;
+  const listFull = (pins.data?.length ?? 0) >= 8;
   return (
-    <Window title="Location" label="Location" onClose={onDone}>
+    <Window title={pinMode ? undefined : "Location"} label="Location" onClose={onDone}>
+      {pinMode ? (
+        <PinPicker
+          camera={location ?? DISTRITO_TEC}
+          listFull={listFull}
+          onBack={() => setPinMode(false)}
+          onSaved={done}
+        />
+      ) : (
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {member ? (
           <View style={styles.search}>
@@ -165,9 +179,18 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
               <LocationRow
                 icon="mark"
                 title="Add a location"
-                line={(pins.data?.length ?? 0) >= 8 ? "8 saved · remove one first" : "Home, work — any spot on the map"}
+                line={listFull ? "8 saved · remove one first" : "Home, work — any spot on the map"}
                 onPress={() => setAdding(true)}
                 testID="add-location"
+              />
+            ) : null}
+            {member ? (
+              <LocationRow
+                icon="map-pin"
+                title="Drop a pin on the map"
+                line={listFull ? "8 saved · remove one first" : "Pan the map to place it exactly"}
+                onPress={() => setPinMode(true)}
+                testID="add-location-pin"
               />
             ) : null}
             {member ? null : (
@@ -186,6 +209,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
           </Text>
         ) : null}
       </ScrollView>
+      )}
     </Window>
   );
 }
