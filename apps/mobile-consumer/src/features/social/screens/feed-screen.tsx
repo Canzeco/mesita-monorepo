@@ -10,7 +10,8 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, radius, space } from "@/theme";
+import { flagEmoji, placeCountry } from "@/lib/place-country";
+import { colors, radius, space, type as typeRoles } from "@/theme";
 
 import { listFeed, type FeedItem } from "../api";
 
@@ -82,6 +83,27 @@ function Strip({ busy, onPress }: { busy: boolean; onPress: () => void }) {
   );
 }
 
+/** The place's country as a flag bubble on the thumbnail's bottom-left, in
+ *  the web's shape (MESITA-4711 → MESITA-5390): a 20px ink circle, ringed in
+ *  paper, overlapping the corner. No known country → nothing.
+ *
+ *  `item.place.address` isn't on this feed yet (api.ts's FeedItem has no
+ *  `address` field — MESITA-5389 owns api.ts in a sibling worktree right
+ *  now), so `address` reads as undefined and this renders nothing until a
+ *  follow-up threads the field through from the already-returned EF payload
+ *  (`place.address`, confirmed on the Edge Function's PLACE_CARD_COLUMNS).
+ *  The component is ready: once the field lands, the flag appears with no
+ *  other change here. */
+function CountryFlag({ address }: { address?: string | null }) {
+  const country = placeCountry(address ?? null);
+  if (!country) return null;
+  return (
+    <View style={styles.flag}>
+      <Text style={styles.flagEmoji}>{flagEmoji(country)}</Text>
+    </View>
+  );
+}
+
 function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void; onPlace: () => void }) {
   const verb = item.kind === "saved" ? "liked" : "viewed";
   return (
@@ -107,7 +129,7 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
           </View>
         </View>
       </Pressable>
-      <Pressable accessibilityLabel={item.placeName} onPress={onPlace}>
+      <Pressable accessibilityLabel={item.placeName} onPress={onPlace} style={styles.thumbWrap}>
         {item.photo ? (
           <Image source={item.photo} style={styles.thumb} contentFit="cover" />
         ) : (
@@ -115,6 +137,7 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
             <Text role="label">{item.placeName.slice(0, 1)}</Text>
           </View>
         )}
+        <CountryFlag address={(item as FeedItem & { address?: string | null }).address} />
       </Pressable>
     </View>
   );
@@ -247,6 +270,7 @@ const styles = StyleSheet.create({
   quiet: { flexDirection: "row", alignItems: "center", gap: 4 },
   face: { width: 44, height: 44 },
   faceFill: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  thumbWrap: { position: "relative" },
   thumb: {
     width: 48,
     height: 48,
@@ -256,6 +280,22 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
+  /** The web's MARK_CLASS (SocialFeed.tsx): a 20px ringed bubble, here on
+   *  the thumbnail's bottom-left corner (-bottom-1 -left-1). */
+  flag: {
+    position: "absolute",
+    bottom: -4,
+    left: -4,
+    width: 20,
+    height: 20,
+    borderRadius: radius.full,
+    backgroundColor: colors.ink,
+    borderWidth: 2,
+    borderColor: colors.paper,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  flagEmoji: { ...typeRoles.meta },
   switch: {
     flexDirection: "row",
     gap: space.lg,
