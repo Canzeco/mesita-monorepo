@@ -38,7 +38,7 @@ export const PLACE_TABS = ["views", "visits", "vouchers", "gifts", "money", "pay
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** The Monitor pages: records, not configuration. Full width (MESITA-4926). */
-export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "gifts", "money", "payouts"];
+export const MONITOR_TABS: readonly PlaceTab[] = ["views", "visits", "vouchers", "gifts", "customers", "money", "payouts"];
 
 /** The tabs that are sections of General, not pages (MESITA-4534). */
 export const GENERAL_SECTIONS: readonly PlaceTab[] = ["reservations", "settings"];
