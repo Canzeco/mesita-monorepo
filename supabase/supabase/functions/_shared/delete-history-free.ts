@@ -45,7 +45,6 @@ export const HISTORY = [
   ["pay_bills", "consumer_id"],
   ["pay_tabs", "consumer_id"],
   ["place_backings", "consumer_id"],
-  ["place_charges", "consumer_id"],
   ["premier_refill_purchases", "consumer_id"],
   ["place_creation_payments", "consumer_id"],
   ["wallet_entries", "consumer_id"],

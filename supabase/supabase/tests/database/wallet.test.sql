@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(35);
+select plan(33);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3302'),
@@ -30,20 +30,19 @@ select ok(
   (select bool_and(c.relrowsecurity) from pg_class c
     where c.oid in ('public.wallet_purchases'::regclass, 'public.wallet_entries'::regclass,
                     'public.wallet_payments'::regclass, 'public.wallet_refund_attempts'::regclass,
-                    'public.place_charges'::regclass, 'public.place_charge_tries'::regclass,
+                    'public.place_charge_tries'::regclass,
                     'public.stripe_connect_events'::regclass))
     and not exists (select 1 from pg_policies where schemaname = 'public'
                      and tablename in ('wallet_purchases', 'wallet_entries', 'wallet_payments',
-                                       'wallet_refund_attempts', 'place_charges', 'place_charge_tries',
+                                       'wallet_refund_attempts', 'place_charge_tries',
                                        'stripe_connect_events')),
-  'the seven money tables have RLS on and no policy: the EF-only lockdown'
+  'the six money tables have RLS on and no policy: the EF-only lockdown'
 );
 
 select ok(
   not has_table_privilege('anon', 'public.wallet_payments', 'SELECT')
     and not has_table_privilege('authenticated', 'public.wallet_payments', 'SELECT')
     and not has_table_privilege('authenticated', 'public.wallet_entries', 'INSERT')
-    and not has_table_privilege('authenticated', 'public.place_charges', 'SELECT')
     and not has_table_privilege('authenticated', 'public.stripe_connect_events', 'SELECT')
     and not has_function_privilege('authenticated', 'public.wallet_credit_purchase(uuid, text, timestamptz, timestamptz)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.wallet_refund_purchase(uuid, integer, text)', 'EXECUTE')
@@ -291,26 +290,6 @@ select is(
      from wallet_refund_payment('00000000-0000-4000-8000-0000000e3302', 10000) r),
   'refunded:0',
   'a full refund of the card part reads refunded and reverses no credit'
-);
-
--- ━━━ The waiter's charge ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-insert into public.place_charges (id, place_id, code_hash, token_hash, amount_cents, currency, expires_at)
-values ('00000000-0000-4000-8000-0000000b4302', '00000000-0000-4000-8000-000000003302', 'code-1234', 'tok-1', 25000, 'mxn', now() + interval '10 minutes');
-
-select throws_ok(
-  $$insert into public.place_charges (place_id, code_hash, token_hash, amount_cents, currency, expires_at)
-    values ('00000000-0000-4000-8000-000000003302', 'code-1234', 'tok-2', 100, 'mxn', now() + interval '10 minutes')$$,
-  '23505', null,
-  'a code is unique among a place''s open charges'
-);
-
-update public.place_charges set paid_at = now() where id = '00000000-0000-4000-8000-0000000b4302';
-
-select lives_ok(
-  $$insert into public.place_charges (place_id, code_hash, token_hash, amount_cents, currency, expires_at)
-    values ('00000000-0000-4000-8000-000000003302', 'code-1234', 'tok-3', 100, 'mxn', now() + interval '10 minutes')$$,
-  'once that charge is paid the code can be used again'
 );
 
 -- ━━━ History is never edited ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

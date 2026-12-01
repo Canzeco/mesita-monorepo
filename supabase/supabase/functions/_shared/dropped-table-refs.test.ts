@@ -96,6 +96,7 @@ const DROPPED_TABLES = [
   "partner_memberships",
   "place_api_keys",
   // The discount product (MESITA-3202) left whole with MESITA-3299.
+  "place_charges",
   "place_code_tries",
   "place_codes",
   "place_field_proposals",
