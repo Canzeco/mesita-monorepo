@@ -592,7 +592,10 @@ function Stepper({ name, n, max, disabled, onChange }: { name: string; n: number
           aria-label={`Add one ${name}`}
           disabled={disabled || n >= max}
           onClick={() => onChange(n + 1)}
-          className="bg-foreground text-paper flex h-11 w-full items-center justify-center rounded-full text-base font-semibold transition hover:opacity-85 disabled:opacity-25"
+          // QUIET GREY (Pato, 2026-12-01, MESITA-5361: "add and select offer,
+          // como que no combinan"): the green pay button is the page's one
+          // strong button. Solid black before (MESITA-5360).
+          className="bg-muted text-foreground flex h-11 w-full items-center justify-center rounded-full text-base font-semibold transition hover:opacity-85 disabled:opacity-40"
           data-offer-plus
         >
           Add
