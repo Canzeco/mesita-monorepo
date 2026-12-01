@@ -13,8 +13,6 @@ export type CalendarEvent = {
   location?: string | null;
   description?: string | null;
   url?: string | null;
-  /** A table the place hasn't confirmed yet shows as tentative. */
-  tentative?: boolean;
 };
 
 /** 20261114T203000Z */
@@ -86,10 +84,8 @@ export function buildCalendar(
     if (e.location) lines.push(`LOCATION:${icsText(e.location)}`);
     if (e.description) lines.push(`DESCRIPTION:${icsText(e.description)}`);
     if (e.url) lines.push(`URL:${e.url}`);
-    lines.push(
-      `STATUS:${e.tentative ? "TENTATIVE" : "CONFIRMED"}`,
-      "END:VEVENT",
-    );
+    // Only confirmed tables are in the feed (MESITA-5308).
+    lines.push("STATUS:CONFIRMED", "END:VEVENT");
   }
   lines.push("END:VCALENDAR");
   return lines.map(foldLine).join("\r\n") + "\r\n";

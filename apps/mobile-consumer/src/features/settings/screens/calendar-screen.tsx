@@ -1,64 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
-import { z } from "zod";
 
 import { ErrorState } from "@/components/error-state";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { callEdge } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
 import { queryClient } from "@/lib/query";
 import { colors, space } from "@/theme";
 
-const feed = z.object({
-  url: z.string().catch(""),
-  on: z.boolean().catch(false),
-  last_read_at: z.string().nullish().catch(null),
-});
-
-const answer = z.object({
-  calendars: z.object({ google: feed, apple: feed, outlook: feed }),
-});
-
-type Kind = "google" | "apple" | "outlook";
-type Feed = z.infer<typeof feed>;
-
-const ROWS: { kind: Kind; label: string; app: string }[] = [
-  { kind: "google", label: "Google Calendar", app: "Google Calendar" },
-  { kind: "apple", label: "Apple Calendar", app: "Apple Calendar" },
-  { kind: "outlook", label: "Outlook", app: "Outlook" },
-];
-
-function loadCalendars(body: Record<string, unknown>, signal?: AbortSignal) {
-  return callEdge("consumer-web-get-calendar-link", body, answer, { signal, mutation: Object.keys(body).length > 0 });
-}
-
-function webcal(https: string): string {
-  return https.replace(/^https?:\/\//, "webcal://");
-}
-
-function subscribeUrl(kind: Kind, https: string): string {
-  if (kind === "google") return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal(https))}`;
-  if (kind === "apple") return webcal(https);
-  return `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(https)}&name=${encodeURIComponent("Mesita reservations")}`;
-}
-
-function synced(iso: string): string {
-  const then = Date.parse(iso);
-  if (!Number.isFinite(then)) return "Synced";
-  const minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
-  if (minutes < 1) return "Synced just now";
-  if (minutes < 60) return `Synced ${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `Synced ${hours}h ago`;
-  return `Synced ${Math.round(hours / 24)}d ago`;
-}
+import { CALENDARS_KEY, type Feed, type Kind, loadCalendars, ROWS, subscribeUrl, synced } from "@/features/reservations";
 
 /** Google, Apple, and Outlook. A calendar that has read its link switches on and off. */
 export function CalendarScreen() {
-  const query = useQuery({ queryKey: ["calendars"], queryFn: ({ signal }) => loadCalendars({}, signal) });
+  const query = useQuery({ queryKey: CALENDARS_KEY, queryFn: ({ signal }) => loadCalendars({}, signal) });
   const copy = useErrorCopy(query.error);
   const [added, setAdded] = useState<Partial<Record<Kind, boolean>>>({});
   const [pending, setPending] = useState<Kind | null>(null);
@@ -69,7 +25,7 @@ export function CalendarScreen() {
 
   const refresh = async (body: Record<string, unknown>) => {
     const next = await loadCalendars(body);
-    queryClient.setQueryData(["calendars"], next);
+    queryClient.setQueryData(CALENDARS_KEY, next);
     return next;
   };
 
