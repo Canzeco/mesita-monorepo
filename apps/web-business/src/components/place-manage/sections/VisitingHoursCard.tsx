@@ -46,6 +46,10 @@ const units = (v: number) => (v >= 10 ? v.toFixed(0) : v.toFixed(1));
 function readRush(raw: unknown): number[] | null {
   return Array.isArray(raw) && raw.length === 168 && raw.every((v) => typeof v === "number") ? (raw as number[]) : null;
 }
+/** Any day with at least one range: the place has opening hours. */
+function hasHours(raw: unknown): boolean {
+  return !!raw && typeof raw === "object" && Object.values(raw as Record<string, unknown>).some((v) => Array.isArray(v) && v.length > 0);
+}
 const DOW: Record<string, number> = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
 
 export function VisitingHoursCard({ place }: { place: AdminPlace }) {
@@ -109,7 +113,11 @@ export function VisitingHoursCard({ place }: { place: AdminPlace }) {
           </p>
         </>
       ) : (
-        <p className="text-muted-foreground mt-5 text-sm">No opening hours, so the place reads as closed all the time.</p>
+        <p className="text-muted-foreground mt-5 text-sm">
+          {hasHours(row.hours)
+            ? "The Rush table did not load. Reload the page."
+            : "No opening hours, so the place reads as closed all the time."}
+        </p>
       )}
     </SectionCard>
   );
