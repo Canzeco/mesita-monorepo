@@ -36,7 +36,7 @@ import {
   isMesitaPlaceId,
   toPerson,
 } from "../_shared/place-activity.ts";
-import { readCards, readViewer } from "../_shared/place-activity-read.ts";
+import { readCards, readViewer, withInstagramProof } from "../_shared/place-activity-read.ts";
 
 const HISTORY_ROWS = 200;
 /** The most cards one read returns when it is paged. */
@@ -114,8 +114,8 @@ serveJson("consumer-web-get-person", async (req) => {
   if (seen.blocked) return json({ ok: true, person: null, items: [] });
   const canSee = seen.canSee;
   if (histRes.error) return json({ ok: false, error: `history: ${histRes.error.message}` }, 500);
-  // MESITA-4714: the yellow badge, decided here.
-  const rows = (histRes.data ?? []) as ActivityRow[];
+  // MESITA-5296: Verified or Not verified beside the handle.
+  const rows = await withInstagramProof(admin, (histRes.data ?? []) as ActivityRow[]);
   if (rows.length === 0) return json({ ok: true, person: null, items: [] });
   const blocked = await admin
     .from("social_blocks")

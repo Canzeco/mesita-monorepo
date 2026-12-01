@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { InstagramMark } from "@/components/instagram-mark";
 import { Field } from "@/components/field";
 import { Text } from "@/components/text";
 import { rereadMyProfile, setMyProfile, useMyProfile, useSession, type Profile } from "@/features/auth";
@@ -10,22 +11,22 @@ import { INSTAGRAM_PHOTO_LABEL, INSTAGRAM_PHOTO_LINE, saveUsePhoto } from "@/fea
 import { EdgeError } from "@/lib/edge";
 import { colors, radius, space } from "@/theme";
 
-import { disconnectInstagram, instagramChannel, instagramDmStatus, instagramVipLine, setInstagramHandle, startInstagramDm, type InstagramClaim } from "../hub";
+import { disconnectInstagram, instagramChannel, instagramDmStatus, setInstagramHandle, startInstagramDm, type InstagramClaim } from "../hub";
 
-const RULE = "Have a public Instagram with more than 5,000 followers? Verify it and you're in.";
+const ADD_LINE = "Add your Instagram username. It shows in Social only if you choose Public + Instagram.";
 
-/** Upgrade with Instagram: save the handle, then one DM proves it. */
+/** The web's Me › Instagram (MESITA-5296): the handle, Verified or Not
+ *  verified, and Verify (one DM). No VIP, no follower question. While the DM
+ *  bot is off the Verify button stays, disabled, with a line. */
 export function InstagramScreen() {
   const guestId = useSession().guestId;
   const profile = useMyProfile().data;
   const current = profile?.instagramHandle ?? null;
-  const vip = profile?.isVip === true;
   const proved = profile?.instagramProvedAt != null;
   const [editing, setEditing] = useState(false);
   const [handle, setHandle] = useState("");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  const [asking, setAsking] = useState(false);
   const [claim, setClaim] = useState<InstagramClaim | null>(null);
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState<"wrong_account" | "expired" | "failed" | null>(null);
@@ -84,15 +85,14 @@ export function InstagramScreen() {
       .finally(() => setBusy(false));
   };
 
-  const start = (vipCheck: boolean) => {
+  const start = () => {
     if (busy) return;
     setBusy(true);
     setProblem(null);
-    void startInstagramDm(vipCheck)
+    void startInstagramDm(false)
       .then((next) => {
         setClaim(next);
         setSent(false);
-        setAsking(false);
       })
       .catch((err: unknown) => {
         const name = err instanceof EdgeError ? err.code : "";
@@ -104,7 +104,7 @@ export function InstagramScreen() {
 
   const remove = () => {
     if (!current) return;
-    Alert.alert(`Remove @${current}?`, "Its verification goes, and so does VIP if your Instagram gave it. A picture that came from Instagram goes too.", [
+    Alert.alert(`Remove @${current}?`, "Its verification goes. A picture that came from Instagram goes too.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Remove",
@@ -125,10 +125,10 @@ export function InstagramScreen() {
   if (!current || editing) {
     return (
       <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-        <Text role="strong">{current ? "Your Instagram" : "Verify your Instagram"}</Text>
-        {current ? null : <Text role="small" tone="muted">{RULE}</Text>}
+        <Text role="strong">Your Instagram</Text>
+        {current ? null : <Text role="small" tone="muted">{ADD_LINE}</Text>}
         <Field label="Handle" value={handle} onChangeText={setHandle} autoCapitalize="none" autoCorrect={false} />
-        {current ? <Text role="caption" tone="muted">{`A new handle starts Unverified. @${current} is removed.`}</Text> : null}
+        {current ? <Text role="caption" tone="muted">{`A new handle starts Not verified. @${current} is removed.`}</Text> : null}
         {said ? <Text role="small">{said}</Text> : null}
         <Button label={busy ? "Saving…" : current ? "Save" : "Continue"} busy={busy} disabled={handle.trim().length < 1} onPress={save} />
         {current ? (
@@ -142,9 +142,7 @@ export function InstagramScreen() {
     );
   }
 
-  const line = proved ? instagramVipLine(profile?.instagramVipStatus ?? null, profile?.instagramFollowers ?? null) : null;
   const live = channel.data?.channel === "dm";
-  const canStart = !proved || !vip;
   const problemLine =
     problem === "wrong_account"
       ? `That message came from a different account. Send the code from @${current}, or edit your handle.`
@@ -156,16 +154,15 @@ export function InstagramScreen() {
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <Text role="strong">{vip ? "Your Instagram" : "Verify your Instagram"}</Text>
-      {vip ? null : <Text role="small" tone="muted">{RULE}</Text>}
+      <Text role="strong">Your Instagram</Text>
       <View style={styles.handleRow}>
         <Text role="label" style={styles.handle}>{`@${current}`}</Text>
-        {proved ? <Text role="label">Verified</Text> : null}
+        <InstagramMark verified={proved} size="md" />
+        <Text role="label">{proved ? "Verified" : "Not verified"}</Text>
         <Pressable accessibilityRole="button" onPress={() => setEditing(true)}>
           <Text role="label" tone="muted">Edit</Text>
         </Pressable>
       </View>
-      {line ? <Text role="small">{line}</Text> : null}
       {claim ? (
         <>
           <Pressable
@@ -189,18 +186,11 @@ export function InstagramScreen() {
           />
           {sent && problem !== "wrong_account" ? <Text role="caption" tone="muted">Waiting for your message…</Text> : null}
         </>
-      ) : asking ? (
-        <View style={styles.ask}>
-          <Text role="label">Allow Mesita to check your Instagram follower count for VIP?</Text>
-          <View style={styles.pair}>
-            <Button label="Allow" busy={busy} onPress={() => start(true)} />
-            <Button label="Not now" kind="quiet" onPress={() => setAsking(false)} />
-          </View>
-        </View>
-      ) : canStart && live ? (
-        <Button label={proved ? "Check again" : "Verify"} busy={busy} onPress={() => (vip ? start(false) : setAsking(true))} />
-      ) : canStart && channel.data?.channel === "off" && !proved ? (
-        <Text role="caption" tone="muted">Saved. Verifying opens soon; until then, use an invitation code.</Text>
+      ) : !proved ? (
+        <>
+          <Button label="Verify" busy={busy} disabled={!live} onPress={start} />
+          {channel.data?.channel === "off" ? <Text role="caption" tone="muted">Verifying opens soon. Your handle is saved.</Text> : null}
+        </>
       ) : null}
       {problemLine ? <Text role="small" tone="danger">{problemLine}</Text> : null}
       {said ? <Text role="small">{said}</Text> : null}
@@ -245,6 +235,5 @@ const styles = StyleSheet.create({
   handleRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   handle: { flex: 1 },
   code: { minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  ask: { gap: space.sm },
   pair: { flexDirection: "row", gap: space.sm },
 });

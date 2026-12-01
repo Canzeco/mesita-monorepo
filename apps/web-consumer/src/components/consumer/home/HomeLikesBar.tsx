@@ -1,4 +1,3 @@
-import { Crown } from "lucide-react";
 import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
 import { SexFace } from "@/components/consumer/SexFace";
 import { CARD_BUTTON_BOX } from "@/components/consumer/place-card";
@@ -46,11 +45,6 @@ export function HomeLikesBar({ likes }: { likes: PlaceLikes }) {
                 <DefaultAvatar className="h-full w-full" />
               </span>
             )}
-            {f.guestClass === "vip" ? (
-              <span className="bg-foreground text-background ring-muted absolute -bottom-0.5 -left-0.5 flex h-3 w-3 items-center justify-center rounded-full ring-1">
-                <Crown className="h-2 w-2" strokeWidth={2.5} />
-              </span>
-            ) : null}
           </span>
         ))}
         {more > 0 ? (

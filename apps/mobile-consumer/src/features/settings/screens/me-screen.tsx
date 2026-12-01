@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
+import { InstagramMark } from "@/components/instagram-mark";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useMyProfile, useSession, type Profile } from "@/features/auth";
@@ -106,6 +107,8 @@ export function MeView({
               <Text role="label" numberOfLines={1}>
                 {state.profile.instagramHandle?.trim() ? `@${state.profile.instagramHandle.trim()}` : "Connect Instagram"}
               </Text>
+              {/* Verified (black ✓) or Not verified (yellow ⚠), MESITA-5296. */}
+              {state.profile.instagramHandle?.trim() ? <InstagramMark verified={state.profile.instagramProvedAt != null} size="md" /> : null}
             </Pressable>
           </View>
           <View style={styles.grid}>

@@ -1,7 +1,6 @@
 import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 
-import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, radius, text, weight } from "@/theme";
 
@@ -36,11 +35,6 @@ export function LikesBar({ likes }: { likes: PlaceLikes }) {
             ) : (
               <View style={[styles.fill, { backgroundColor: colors.paper }]} />
             )}
-            {f.guestClass === "vip" ? (
-              <View style={styles.crown}>
-                <Icon strokeWidth={2.25} name="star-filled" size={7} color={colors.onVip} />
-              </View>
-            ) : null}
           </View>
         ))}
         {more > 0 ? (
@@ -81,17 +75,6 @@ const styles = StyleSheet.create({
   fill: { width: "100%", height: "100%", borderRadius: FACE / 2, overflow: "hidden" },
   center: { alignItems: "center", justifyContent: "center" },
   age: { ...text.meta, lineHeight: text.meta.fontSize, fontWeight: weight.semibold, color: colors.onInk },
-  crown: {
-    position: "absolute",
-    left: -2,
-    bottom: -2,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.vip,
-  },
   more: { minWidth: FACE, width: undefined, paddingHorizontal: 2, backgroundColor: colors.paper },
   moreWords: { ...text.meta, lineHeight: text.meta.fontSize, fontWeight: weight.semibold, color: colors.muted },
   words: { ...text.xs, fontWeight: weight.semibold, color: colors.ink, flexShrink: 1 },

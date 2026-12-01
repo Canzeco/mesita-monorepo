@@ -28,6 +28,10 @@ export const colors = {
   dangerSoft: "rgba(230, 0, 12, 0.1)",
   vip: "#e9c46a",
   onVip: "#141414",
+  /** The handle's two states (MESITA-5296): Verified black with a white
+   *  check, Not verified yellow with a black warning sign. */
+  instagramVerified: "#000000",
+  instagramNotVerified: "#facc15",
 
   /** Prepay and the pay screens are green (MESITA-5145); the Pay Bill tile
    *  is blue (MESITA-5160), the web's guest-location blue. */

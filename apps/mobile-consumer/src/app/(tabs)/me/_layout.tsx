@@ -23,7 +23,7 @@ const TITLE: Record<string, string> = {
   integrations: "Integrations",
   calendar: "Calendar",
   "vip-code": "Upgrade manually",
-  "vip-instagram": "Upgrade with Instagram",
+  "vip-instagram": "Instagram",
   "vip-agency": "Bring your people",
   delete: "Delete account",
 };

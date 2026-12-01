@@ -33,10 +33,9 @@ export type ActivityPerson = {
   /** A verified Instagram (MESITA-2608): the Instagram mark on the face,
    *  on anonymous rows too. */
   instagram: boolean;
-  /** MESITA-4714: the followers badge (a yellow disc, MESITA-4722) beside the handle (more than 1,000
-   *  followers, public account), decided by the server. Optional (older EF
-   *  payloads read as none). */
-  instagramBadge?: boolean;
+  /** MESITA-5296: the handle's one mark, Verified (a DM proved the account)
+   *  or Not verified. Optional (older EF payloads read as Not verified). */
+  instagramVerified?: boolean;
   /** No handle on this row: a member without Instagram (MESITA-2580), a
    *  view in the feed (MESITA-2594) or a hidden handle. Age and sex
    *  in words stand in for the name, and there is no photo (MESITA-4850). */

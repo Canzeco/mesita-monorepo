@@ -7,7 +7,6 @@ import { Instagram } from "@/components/shared/instagram-icon";
 import { IconChip, SettingsGroup, SettingsLinkRow } from "@/components/consumer/me/settings-rows";
 import { MESITA_SUPPORT_EMAIL } from "@/lib/mesita-contact";
 import { Spinner } from "@/components/shared";
-import { InstagramVip } from "@/components/consumer/me/InstagramModal";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { apiFetchConsumerProfile, type ConsumerProfile } from "@/lib/api/profile";
@@ -25,6 +24,8 @@ import { useConsumerProfile } from "@/lib/use-consumer-profile";
 import { cn } from "@/lib/utils";
 import { groupVipCode, isVip, VIP_CODE_LENGTH, vipCodeDigits, vipRedeemUi, type VipRedeemUi } from "@/lib/vip";
 
+// PARKED (Pato, 2026-11-30, MESITA-5296: "THERE IS NO VIP YET"): no route
+// renders these; /me/vip* redirect to Me. Kept for when VIP comes back.
 // CLASS IS A MENU WITH SUBPAGES (Pato, 2026-11-24, MESITA-4864: "better design
 // there, with subpages: upgrade via instagram, upgrade via manual … do you have
 // a modeling agency? activate your models"). The server decides every outcome.
@@ -159,17 +160,6 @@ export function VipModal() {
         </PushLink>
       </div>
     </VipFrame>
-  );
-}
-
-/** Class › Upgrade with Instagram (/me/instagram). */
-export function VipInstagramPage() {
-  useSignedIn(CONSUMER_ROUTES.mePages.instagram);
-  const { data: profile } = useConsumerProfile();
-  return (
-    <MeScreen title="Upgrade with Instagram">
-      {profile ? <InstagramVip profile={profile} /> : <div className="bg-muted h-56 animate-pulse rounded-2xl" aria-hidden />}
-    </MeScreen>
   );
 }
 

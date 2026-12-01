@@ -5,6 +5,7 @@ import { Alert, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions,
 
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
+import { InstagramMark } from "@/components/instagram-mark";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
@@ -76,15 +77,16 @@ export function PersonScreen({
         )}
         <View style={styles.names}>
           <Text role="title">{person.name}</Text>
-          {person.vip ? <Text role="small" tone="muted">VIP</Text> : null}
           {/* Instagram is back for Social (MESITA-5222): the handle opens it. */}
           {person.handle ? (
             <Pressable
               accessibilityRole="link"
-              accessibilityLabel={`Instagram: @${person.handle}`}
+              accessibilityLabel={`Instagram: @${person.handle}, ${person.verified ? "Verified" : "Not verified"}`}
+              style={styles.handleRow}
               onPress={() => void Linking.openURL(`https://www.instagram.com/${encodeURIComponent(person.handle ?? "")}/`)}
             >
               <Text role="small" tone="muted">@{person.handle}</Text>
+              <InstagramMark verified={person.verified} size="md" />
             </Pressable>
           ) : null}
         </View>
@@ -114,6 +116,7 @@ export function PersonScreen({
 }
 
 const styles = StyleSheet.create({
+  handleRow: { flexDirection: "row", alignItems: "center", gap: space.xs },
   fill: { flex: 1 },
   page: { padding: space.lg, gap: space.md },
   who: { flexDirection: "row", alignItems: "center", gap: space.md },

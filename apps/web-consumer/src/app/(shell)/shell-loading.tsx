@@ -39,7 +39,6 @@ import GiftTicketLoading from "./me/tickets/gift/[giftId]/loading";
 import NotificationsLoading from "./me/notifications/loading";
 import ReservationsLoading from "./me/reservations/loading";
 import TicketsLoading from "./me/tickets/loading";
-import VipLoading from "./me/vip/loading";
 import ShareLoading from "./share/loading";
 import IntegrationsLoading from "./me/integrations/loading";
 import SignLoading from "./sign/loading";
@@ -93,9 +92,10 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   sign: () => <SignLoading />,
   meProfile: () => <ProfileLoading />,
   meInstagram: () => <InstagramLoading />,
-  meVip: () => <VipLoading />,
-  meVipCode: () => <VipLoading />,
-  meVipAgency: () => <VipLoading />,
+  // MESITA-5296: the VIP pages redirect to Me.
+  meVip: () => <MeLoading />,
+  meVipCode: () => <MeLoading />,
+  meVipAgency: () => <MeLoading />,
   mePlan: () => <PlanLoading />,
   meGift: () => <GiftLoading />,
   meNotifications: () => <NotificationsLoading />,

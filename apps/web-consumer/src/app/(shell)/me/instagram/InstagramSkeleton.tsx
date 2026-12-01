@@ -1,13 +1,13 @@
-import { VipFrame } from "@/components/consumer/me/VipModal";
+import { MeScreen } from "@/components/consumer/me/MeScreen";
 
 /** /me/instagram's fallback. */
 export function InstagramSkeleton() {
   return (
-    <VipFrame>
+    <MeScreen title="Instagram">
       <div className="bg-muted h-56 animate-pulse rounded-2xl" aria-hidden />
       <p role="status" className="sr-only">
-        Loading Class
+        Loading Instagram
       </p>
-    </VipFrame>
+    </MeScreen>
   );
 }

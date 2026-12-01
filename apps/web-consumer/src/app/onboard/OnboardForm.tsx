@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
-import { apiInstagramChannel, apiSetInstagram, apiUpdateConsumerProfile } from "@/lib/api/profile";
-import { INSTAGRAM_PHOTO_LABEL, INSTAGRAM_PHOTO_LINE, INSTAGRAM_PHOTO_NOT_SAVED } from "@/lib/instagram-photo-copy";
+import { apiSetInstagram, apiUpdateConsumerProfile } from "@/lib/api/profile";
 import { InstagramHandleField } from "@/components/consumer/me/InstagramHandleField";
-import { Switch } from "@/components/consumer/me/settings-rows";
 import { PhoneInputWithCountry } from "@/components/auth/PhoneInputWithCountry";
 import { PhonePill, PhoneVerify } from "@/components/consumer/me/PhoneVerify";
 import { parsePhone } from "@/lib/phone-otp";
@@ -58,12 +56,13 @@ import {
 // handle is saved Unverified and nothing is looked up; the DM proof stays in
 // Me › Instagram.
 //
-// THE PHOTO IS A PERMISSION (Pato, 2026-11-29, MESITA-5233: "DON'T SCRAPE
-// ANYTHING YET … unless … you explicitly toggle yes … that must be a
-// permission"): under the Show switch, "Use my Instagram profile picture on
-// Mesita", OFF, adults only. It records the yes; the picture is copied only at
-// a later DM check. Both switches show once a handle is typed. If the yes does
-// not save, the guest stays here with the error.
+// JUST THE HANDLE (Pato, 2026-11-30, MESITA-5296: "just on the onboarding
+// enable users to write their instagram and that it … it must be an optional
+// field … THERE IS NO VIP YET"): one optional box and Skip, no switches. An
+// adult's handle is saved shown, so they are Public + Instagram (the old Show
+// switch's default); Me › Profile changes the level, and the photo permission
+// (MESITA-5233, off by default) lives in Me › Instagram. The handle starts
+// Not verified.
 //
 // PRESERVED FROM EARLIER VERSIONS, all still load-bearing: the FormData-over-
 // state read of the name (autofill populates the input without firing
@@ -128,9 +127,6 @@ export function OnboardForm({
   // The typed number, saved Not verified, while its verify screen shows.
   const [verifying, setVerifying] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [show, setShow] = useState(true);
-  const [usePhoto, setUsePhoto] = useState(false);
-  const [photoCopyLive, setPhotoCopyLive] = useState(false);
   // The profile is saved: the Instagram section shows.
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -220,19 +216,6 @@ export function OnboardForm({
 
   const handle = normalizeInstagramHandle(instagram);
 
-  // Which sub-line the photo switch shows: "pending" only once copying is live.
-  useEffect(() => {
-    if (!saved) return;
-    let live = true;
-    apiInstagramChannel(getSupabase())
-      .then((c) => {
-        if (live) setPhotoCopyLive(c.photoCopyLive === true);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [saved, getSupabase]);
   // Surely an adult by the year alone, the server's own line (social-level):
   // a younger guest's profile is always private, so there is no choice.
   const adult = birthYear !== null && new Date().getUTCFullYear() - birthYear >= 19;
@@ -242,15 +225,8 @@ export function OnboardForm({
     if (!handle || loading) return;
     setError(null);
     setLoading(true);
-    apiSetInstagram(getSupabase(), handle, adult && show, adult ? usePhoto : undefined)
-      .then((r) => {
-        if (r.photo_saved === false) {
-          setError(INSTAGRAM_PHOTO_NOT_SAVED);
-          setLoading(false);
-          return;
-        }
-        finish();
-      })
+    apiSetInstagram(getSupabase(), handle, adult)
+      .then(() => finish())
       .catch((err) => {
         setError(`${errMsg(err, "Couldn't save your Instagram.")} You can skip and add it later in Me.`);
         setLoading(false);
@@ -298,46 +274,11 @@ export function OnboardForm({
               setError(null);
             }}
           />
-          {!handle ? null : adult ? (
-            <>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={show}
-                onClick={() => setShow(!show)}
-                className="border-border bg-card flex w-full items-center gap-3 rounded-xl border p-4 text-left"
-                data-onboard-instagram-show={show ? "on" : "off"}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">Show my Instagram in Social</span>
-                  <span className="text-muted-foreground type-label block">
-                    Guests see your photo, first name and a link to your Instagram.
-                  </span>
-                </span>
-                <Switch on={show} />
-              </button>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={usePhoto}
-                onClick={() => setUsePhoto(!usePhoto)}
-                className="border-border bg-card flex w-full items-center gap-3 rounded-xl border p-4 text-left"
-                data-onboard-instagram-photo={usePhoto ? "on" : "off"}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{INSTAGRAM_PHOTO_LABEL}</span>
-                  <span className="text-muted-foreground type-label block">
-                    {INSTAGRAM_PHOTO_LINE[photoCopyLive ? "pending" : "not_live"]}
-                  </span>
-                </span>
-                <Switch on={usePhoto} />
-              </button>
-            </>
-          ) : (
+          {handle && !adult ? (
             <p className="text-muted-foreground type-label">
               Profiles of guests under 18 are always private, so your Instagram won&apos;t show.
             </p>
-          )}
+          ) : null}
         </div>
         {error && <p className={cn(ERROR_BOX_CLASS, "mt-5")}>{error}</p>}
         <div className="mt-auto flex flex-col gap-2 pt-8">

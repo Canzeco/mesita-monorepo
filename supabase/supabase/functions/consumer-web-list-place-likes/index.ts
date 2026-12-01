@@ -20,7 +20,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/http.ts";
 import { consumerOrAnonymousRequest } from "../_shared/request.ts";
 import { type ActivityRow, anonymousPerson, isMesitaPlaceId, socialLine, toPerson } from "../_shared/place-activity.ts";
-import { readViewer } from "../_shared/place-activity-read.ts";
+import { readViewer, withInstagramProof } from "../_shared/place-activity-read.ts";
 
 const LINE_FACES = 5;
 
@@ -53,9 +53,9 @@ serveJson("consumer-web-list-place-likes", async (req) => {
   const canSee = seen.canSee;
   if (peopleRes.error) return json({ ok: false, error: `people: ${peopleRes.error.message}` }, 500);
   if (mineRes.error) return json({ ok: false, error: `mine: ${mineRes.error.message}` }, 500);
-  // MESITA-4714: the yellow badge (members only; an anonymous visitor sees none).
+  // MESITA-5296: Verified or Not verified beside each shown handle.
   // A private member sees nobody (MESITA-4854); their own like stays.
-  const rawRows = seen.blocked ? [] : (peopleRes.data ?? []) as ActivityRow[];
+  const rawRows = seen.blocked ? [] : await withInstagramProof(admin, (peopleRes.data ?? []) as ActivityRow[]);
   const rows = rawRows;
   const people = rows.map((r) => (user ? toPerson(r, user.id, canSee) : anonymousPerson(r)));
   const total = rows.length > 0 ? Number(rows[0].total ?? rows.length) : 0;
