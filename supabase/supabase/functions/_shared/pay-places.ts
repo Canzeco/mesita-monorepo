@@ -162,6 +162,18 @@ export function readOffset(b: Record<string, unknown>): number {
   return typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
+/** `q` from the body (MESITA-5323): the phone's in-list search, trimmed and
+ *  lower-cased; under 2 characters (or absent) is no search. */
+export function readQuery(b: Record<string, unknown>): string | null {
+  const q = typeof b.q === "string" ? b.q.trim().toLowerCase().slice(0, 100) : "";
+  return q.length >= 2 ? q : null;
+}
+
+/** The places whose name contains `q` (case-insensitive); every place with none. */
+export function matchingName<T extends { name: string | null }>(list: T[], q: string | null): T[] {
+  return q ? list.filter((p) => (p.name ?? "").toLowerCase().includes(q)) : list;
+}
+
 /** THE DOOR SETS THE ORDER (MESITA-5207, moved from the web list so a page
  *  of it is stable): from Pay Bill the places the guest holds credit at
  *  lead; from Buy Credits the places that sell credits. Then the list's own

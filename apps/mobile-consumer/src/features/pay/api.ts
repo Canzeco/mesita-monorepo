@@ -3,7 +3,7 @@ import { z } from "zod";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { callEdge } from "@/lib/edge";
 
-import type { PayPlace } from "./places";
+import type { PayDoor, PayPlace } from "./places";
 import type { BillTyping, GuestBill } from "./visit";
 
 const offers = z
@@ -69,19 +69,31 @@ export function listPayPlaces(at: { lat: number; lng: number } | null, signal?: 
   ).then((answer) => answer.places);
 }
 
-/** Pay Bill's and Buy Credits' batch when the server names none: the
- *  Paypage lane's default (MESITA-5263, the web's PAY_BATCH_DEFAULT). */
-export const PAY_BATCH_DEFAULT = 20;
-
-/** The places and the Paypage lane's Batch size (Admin › Discovery › Lanes,
- *  MESITA-5263): how many the list shows at once. */
-export function listPayPlacesBatched(at: { lat: number; lng: number } | null, signal?: AbortSignal): Promise<{ places: PayPlace[]; batch: number }> {
+/** ONE PAGE OF A DOOR'S LIST (MESITA-5323, the web's MESITA-5312): the
+ *  server answers its lane's Batch size (Buy Credits Inorganic, Pay Bill
+ *  Inorganic; Admin › Discovery › Lanes) from `offset`, in the door's order,
+ *  and where the next page starts (null at the end). `q` (2+ characters)
+ *  pages only the places whose name contains it. */
+export function listPayPlacesPage(
+  args: { at: { lat: number; lng: number } | null; door: PayDoor; offset: number; q: string },
+  signal?: AbortSignal,
+): Promise<{ places: PayPlace[]; nextOffset: number | null }> {
+  const body: Record<string, unknown> = { door: args.door === "prepay" ? "credits" : "pay", offset: args.offset };
+  if (args.at) {
+    body.lat = args.at.lat;
+    body.lng = args.at.lng;
+  }
+  if (args.q.trim().length >= 2) body.q = args.q.trim();
   return callEdge(
     "consumer-web-list-pay-places",
-    at ? { lat: at.lat, lng: at.lng } : {},
-    z.object({ places: z.array(placeSchema).catch([]), batch: z.number().int().min(1).catch(PAY_BATCH_DEFAULT).default(PAY_BATCH_DEFAULT) }),
+    body,
+    z.object({ places: z.array(placeSchema).catch([]), next_offset: z.number().int().nullish().catch(null) }),
     { signal },
-  );
+  ).then((r) => ({
+    places: r.places,
+    // An older function answers every place and no next_offset: one page.
+    nextOffset: typeof r.next_offset === "number" && r.next_offset > args.offset ? r.next_offset : null,
+  }));
 }
 
 export function listCredits(signal?: AbortSignal): Promise<Credit[]> {

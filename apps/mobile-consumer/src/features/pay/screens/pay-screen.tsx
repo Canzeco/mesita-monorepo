@@ -10,7 +10,7 @@ import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
 import { colors, radius, space, text } from "@/theme";
 
-import { listCredits, listPayPlacesBatched, readPayCode } from "../api";
+import { listCredits, readPayCode } from "../api";
 import { pendingLine } from "../open-bill";
 import type { PayDoor } from "../places";
 import { needsGuest } from "../visit";
@@ -32,11 +32,8 @@ export function PayScreen({
   const router = useRouter();
   const location = useActiveLocation();
   const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
-  const places = useQuery({
-    queryKey: ["pay-places-batched", at?.lat ?? null, at?.lng ?? null],
-    queryFn: ({ signal }) => listPayPlacesBatched(at, signal),
-    enabled: signedIn && location.location !== undefined,
-  });
+  // The places are read by the sheet, one batch at a time, only while it is
+  // open (MESITA-5323).
   const credits = useQuery({
     queryKey: ["pay-credits"],
     queryFn: ({ signal }) => listCredits(signal),
@@ -130,11 +127,7 @@ export function PayScreen({
       <PlacesSheet
         door={door}
         open={open}
-        places={places.data?.places ?? []}
-        batch={places.data?.batch}
-        loading={places.isLoading}
-        failed={places.isError}
-        onRetry={() => void places.refetch()}
+        at={location.location === undefined ? null : at}
         onClose={() => setOpen(false)}
         onPick={(id) => {
           setOpen(false);
