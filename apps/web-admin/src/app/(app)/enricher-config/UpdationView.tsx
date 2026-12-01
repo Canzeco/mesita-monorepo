@@ -1,6 +1,7 @@
 "use client";
 
-// UPDATION (MESITA-3939): three cards, one anatomy, cheapest first.
+// UPDATION (MESITA-3939): three cards, one anatomy, cheapest first. Each box
+// holds its controls; the explanations live in UPDATION_FAQS (MESITA-5324).
 //   Fast Update · Deep Update · Deep Enrich
 // Each card says who it runs on, what it costs, what it refreshes and, with
 // its own two numbers, when it runs. Deep Enrich also holds the ladder's
@@ -101,7 +102,6 @@ function Schedule({
         <div className="mb-4">
           <SwitchRow
             label="On"
-            hint="Off, it never runs: not on views, not after a place is created."
             checked={enabled !== false}
             pending={disabled}
             onCheckedChange={onEnabled}
@@ -161,16 +161,6 @@ function LevelCard({
                 <Chip key={r}>{r}</Chip>
               ))}
             </div>
-            {level.neverTouches && (
-              <p className="text-muted-foreground mt-3 text-sm">
-                Never touches {level.neverTouches}.
-              </p>
-            )}
-            {level.keepsEdits && (
-              <p className="text-muted-foreground mt-1 text-sm">
-                Keeps edits a person made; never blanks a filled field.
-              </p>
-            )}
           </div>
         )}
         {children}
@@ -235,12 +225,6 @@ export function UpdationView({
 
   return (
     <>
-      <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
-        A view is a different guest opening a place&apos;s profile; each guest counts once per
-        place. First after 0 runs a level right after the place is created. Then every 0 runs a
-        level once.
-      </p>
-
       <LevelCard level={fast}>
         <Schedule
           level="fast-update"
@@ -272,16 +256,7 @@ export function UpdationView({
       </LevelCard>
 
       <LevelCard level={enrich}>
-        <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-          {/* When it stops: render/src/enrich.ts (Google spine, the closed
-              halt, and a missing description throw; other steps are stamped). */}
-          <div className="text-muted-foreground space-y-1 text-sm leading-relaxed">
-            <p>Also runs from admin Enrich; a wrong-number call refetches Google.</p>
-            <p>
-              Stops if Google fails, the place is closed for good, or no description can be
-              written; other failed steps are marked and the profile still saves.
-            </p>
-          </div>
+        <div className="mt-5 flex justify-end">
           <FlowEstimate caption="Settings below. One place." estimate={enrichCost} />
         </div>
 
@@ -347,9 +322,6 @@ export function UpdationView({
                 disabled={off}
               />
             </Fields>
-            <p className="text-muted-foreground mt-3 text-sm">
-              0 turns a source off. A link Google already lists is not searched for.
-            </p>
             <PromptDisclosure prompt={promptFor("resolver")} preset={settings.perplexityPreset} />
           </Collapsible>
 
