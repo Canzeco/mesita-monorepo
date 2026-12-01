@@ -100,8 +100,8 @@ Deno.test("params clamp; the typed rebuild drops the reach, the divisor, Selecte
   // The exponent and the root clamp at their own decimals (MESITA-3083); a
   // stored `halfReviews` drops.
   assertEquals(
-    normalizeDiscoveryConfig({ params: { proximity: { exponent: 9 }, popularity: { root: 0.3333, starsPower: 6 }, shuffle: { temperature: 0.3 } } }).params,
-    v2({ proximity: { halfKm: 1, exponent: 5 }, popularity: { root: 0.33, starsPower: 6 }, shuffle: { temperature: 0.3 } }),
+    normalizeDiscoveryConfig({ params: { proximity: { exponent: 99 }, popularity: { root: 0.3333, starsPower: 6 }, shuffle: { temperature: 0.3 } } }).params,
+    v2({ proximity: { halfKm: 1, exponent: 10 }, popularity: { root: 0.33, starsPower: 6 }, shuffle: { temperature: 0.3 } }),
   );
   assertEquals(normalizeDiscoveryConfig({ params: { proximity: { exponent: -1 } } }).params.proximity.exponent, 0);
   // One decimal, clamped to 100; a stored row with only the retired divisor
