@@ -206,8 +206,10 @@ const OFFERS_TITLE_CLASS = "text-foreground text-base leading-tight font-semibol
 const CARD = "border-border bg-card rounded-2xl border";
 
 /** One line of the Offers table (MESITA-5374): the name, Pay, Get, the
- *  stepper. The head line and every row share it, so the columns line up. */
-const OFFER_ROW = "grid grid-cols-[minmax(0,1fr)_3.75rem_4rem_6.5rem] items-center gap-x-1.5";
+ *  stepper. The head line and every row share it, so the columns line up.
+ *  Pay and Get are only as wide as "$5,000" / "$6,000" at 14px (MESITA-5403):
+ *  wider, and a 375px phone cut "Welcome" to "Welco…". */
+const OFFER_ROW = "grid grid-cols-[minmax(0,1fr)_3.25rem_3.5rem_6.5rem] items-center gap-x-1.5";
 
 /** A voucher's face (MESITA-3466, Pato: "different colors. insta must be
  *  insta color and background. welcome must be blue. vip must be golden.
