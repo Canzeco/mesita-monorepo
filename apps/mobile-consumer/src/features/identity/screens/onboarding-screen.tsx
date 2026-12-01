@@ -1,7 +1,6 @@
 import { Host, Picker } from "@expo/ui";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Field, FieldError } from "@/components/field";
@@ -14,8 +13,6 @@ import { isOutcomeUnknown } from "@/lib/reconcile";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { birthYears, checkDraft, draftOf, SEXES, type Draft } from "../model";
-import { photoCopyLive } from "../api";
-import { INSTAGRAM_PHOTO_LABEL, INSTAGRAM_PHOTO_LINE, INSTAGRAM_PHOTO_NOT_SAVED } from "../instagram-photo-copy";
 import { useFinishSignUp } from "../queries";
 
 /** Surely an adult by the year alone, the server's own line (social-level). */
@@ -26,12 +23,11 @@ function adultBy(year: string): boolean {
 
 // INSTAGRAM, ITS OWN SECTION (Pato, 2026-11-29, MESITA-5222: "When new users
 // signs, ask for instagram"), the web's OnboardForm: after the details, an
-// optional username with Skip and "Show my Instagram in Social", on for an
-// adult. Nothing is saved until Continue or Skip there, so the profile gate
-// holds this screen until both steps are done. Under it, the photo yes
-// (MESITA-5233): "Use my Instagram profile picture on Mesita", off, adults
-// only; both switches show once a handle is typed. If the yes does not save,
-// the guest stays here with the error.
+// optional username with Skip. Nothing is saved until Continue or Skip there, so the profile gate
+// holds this screen until both steps are done. JUST THE HANDLE (MESITA-5296,
+// Pato: "just on the onboarding enable users to write their instagram and
+// that it"): no switches; an adult's handle is saved shown (Me › Profile
+// changes the level), the photo yes lives in Me › Instagram.
 export function OnboardingScreen() {
   const profile = useMyProfile().data;
   // Typing wins over a profile that arrives late; a failed save keeps it all.
@@ -39,13 +35,6 @@ export function OnboardingScreen() {
   const save = useFinishSignUp();
   const [step, setStep] = useState<"details" | "instagram">("details");
   const [instagram, setInstagram] = useState("");
-  const [show, setShow] = useState(true);
-  const [usePhoto, setUsePhoto] = useState(false);
-  const live = useQuery({
-    queryKey: ["instagram-photo-copy-live"],
-    queryFn: ({ signal }) => photoCopyLive(signal),
-    enabled: step === "instagram",
-  });
   const copy = useErrorCopy(save.error);
   const draft: Draft = { ...draftOf(profile), ...typed };
   const set = (key: keyof Draft) => (value: string) => setTyped((t) => ({ ...t, [key]: value }));
@@ -60,16 +49,14 @@ export function OnboardingScreen() {
     if (!details) return setStep("details");
     save.mutate({
       details,
-      instagram: withInstagram && handle ? { handle, show: adult && show, ...(adult ? { usePhoto } : {}) } : null,
+      instagram: withInstagram && handle ? { handle, show: adult } : null,
     });
   };
   const failed = save.error ? (
     <FieldError>
       {isOutcomeUnknown(save.error)
         ? "We could not confirm this was saved. Try again."
-        : save.error.message === INSTAGRAM_PHOTO_NOT_SAVED
-          ? INSTAGRAM_PHOTO_NOT_SAVED
-          : copy.offline
+        : copy.offline
           ? "No connection."
           : `${copy.message} You can skip and add it later in Me.`}
     </FieldError>
@@ -102,28 +89,11 @@ export function OnboardingScreen() {
             autoComplete="username"
             testID="instagram"
           />
-          {!handle ? null : adult ? (
-            <>
-              <Pressable accessibilityRole="switch" accessibilityState={{ checked: show }} onPress={() => setShow(!show)} style={styles.show}>
-                <View style={styles.showText}>
-                  <Text role="label">Show my Instagram in Social</Text>
-                  <Text role="note" tone="muted">Guests see your photo, first name and a link to your Instagram.</Text>
-                </View>
-                <Switch value={show} onValueChange={setShow} trackColor={{ true: colors.ink, false: colors.fill }} />
-              </Pressable>
-              <Pressable accessibilityRole="switch" accessibilityState={{ checked: usePhoto }} onPress={() => setUsePhoto(!usePhoto)} style={styles.show} testID="instagram-photo">
-                <View style={styles.showText}>
-                  <Text role="label">{INSTAGRAM_PHOTO_LABEL}</Text>
-                  <Text role="note" tone="muted">{INSTAGRAM_PHOTO_LINE[live.data ? "pending" : "not_live"]}</Text>
-                </View>
-                <Switch value={usePhoto} onValueChange={setUsePhoto} trackColor={{ true: colors.ink, false: colors.fill }} />
-              </Pressable>
-            </>
-          ) : (
+          {handle && !adult ? (
             <Text role="note" tone="muted">
               {"Profiles of guests under 18 are always private, so your Instagram won't show."}
             </Text>
-          )}
+          ) : null}
         </View>
         {failed}
       </Screen>
@@ -251,15 +221,4 @@ const styles = StyleSheet.create({
   host: { flex: 1 },
   hint: { marginTop: 8 },
   footer: { gap: 8 },
-  show: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 16,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.paper,
-  },
-  showText: { flex: 1, gap: 2 },
 });
