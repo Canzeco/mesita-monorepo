@@ -1210,7 +1210,8 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
                     lng: String(searchOrigin.lng),
                     q: query.trim(),
                   });
-                  openPlaceHref(`/search/add?${q.toString()}`);
+                  // Slides in from the right like every pushed page (MESITA-5297).
+                  openPlaceHref(`/search/add?${q.toString()}`, { motion: "drill" });
                 }}
                 onSignIn={
                   viewer === "anonymous" ? () => requestSignIn(null) : undefined
@@ -1283,7 +1284,8 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
                 lat: String(searchOrigin.lat),
                 lng: String(searchOrigin.lng),
               });
-              openPlaceHref(`/search/add?${q.toString()}`);
+              // Slides in from the right like every pushed page (MESITA-5297).
+              openPlaceHref(`/search/add?${q.toString()}`, { motion: "drill" });
             }}
             setRailCardRef={(placeId, el) => {
               railRefs.current.set(placeId, el);
