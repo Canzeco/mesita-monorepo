@@ -40,7 +40,7 @@ import { errMsg } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-type Params = { searchParams: Promise<{ next?: string }> };
+type Params = { searchParams: Promise<{ next?: string; error?: string }> };
 
 // A friend's gift link: one read per request serves the page and its
 // metadata; a failure is the plain Sign.
@@ -174,6 +174,7 @@ export default async function SignPage({ searchParams }: Params) {
       <SignOptions
         redirectAfter={consumerAuthDestination(next ?? undefined)}
         next={next}
+        googleFailed={params.error === "google"}
       />
     </CoverAuthLayout>
   );

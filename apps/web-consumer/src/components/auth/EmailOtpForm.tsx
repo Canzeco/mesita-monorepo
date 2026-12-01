@@ -9,14 +9,13 @@ import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { EMAIL_OTP_LENGTH, otpErrorMessage } from "@/lib/phone-otp";
 import { INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { AUTH_BUTTON_SIZE } from "./auth-ui";
+import { AUTH_BUTTON_SIZE, AUTH_ERROR_ON_PHOTO } from "./auth-ui";
 import { rememberSignWay } from "./last-sign-in";
 
 // Continue with email (MESITA-5295): the phone form's twin. An email, then
 // the code Auth mails (EMAIL_OTP_LENGTH digits, the cloud's
 // mailer_otp_length), then post-signin. First code on an address makes the
 // account. Ink button: green is the phone's.
-const ERROR_ON_PHOTO = "rounded-lg bg-white px-3 py-2 text-sm text-destructive";
 const INFO_ON_PHOTO = "rounded-lg bg-white/15 px-3 py-2 text-sm text-white";
 const LINK_ON_PHOTO = "text-white/70 hover:text-white transition disabled:opacity-50";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -99,7 +98,7 @@ export function EmailOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
             required
           />
         </label>
-        {error && <p className={ERROR_ON_PHOTO}>{error}</p>}
+        {error && <p className={AUTH_ERROR_ON_PHOTO}>{error}</p>}
         <button type="submit" disabled={loading} className={cn(PRIMARY_BUTTON_CLASS, AUTH_BUTTON_SIZE, "mt-1 bg-green-600 text-white hover:bg-green-700")}>
           {loading ? <Spinner size="sm" className="border-white/40 border-t-white" /> : "Email me the code"}
         </button>
@@ -150,7 +149,7 @@ export function EmailOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
         />
       </label>
       {info && <p className={INFO_ON_PHOTO}>{info}</p>}
-      {error && <p className={ERROR_ON_PHOTO}>{error}</p>}
+      {error && <p className={AUTH_ERROR_ON_PHOTO}>{error}</p>}
       <button
         type="submit"
         disabled={loading || code.length !== EMAIL_OTP_LENGTH}
