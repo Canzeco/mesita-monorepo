@@ -5,6 +5,10 @@ import { callEdge } from "@/lib/edge";
 const text = z.string().nullish().catch(null);
 const number = z.coerce.number().nullish().catch(null);
 
+/** A place's offered time, pending the guest's pick (the web's
+ *  PlaceAlternative / normalizeClientAlternatives). */
+export type ReservationAlternative = { time: string; date?: string; note?: string };
+
 export type Reservation = {
   id: string;
   when: string;
@@ -23,7 +27,42 @@ export type Reservation = {
   changeExpiresAt: string | null;
   cancelledBy: string | null;
   modificationOf: string | null;
+  /** MESITA-5385: the place's offered times, to pick one in-app (the web's
+   *  ReservationDetailBody showOffers). */
+  alternatives: ReservationAlternative[];
+  /** MESITA-5385: the change the place asked for, raw (the web's
+   *  pendingChangeOf) — undated/unsized fields stay null when that part
+   *  of the booking isn't moving. */
+  changeReservedAt: string | null;
+  changePartySize: number | null;
+  changeNote: string | null;
+  /** MESITA-787: how a confirmed table reaches the guest — only "app"
+   *  needs the in-app "confirm in app" ack. */
+  guestNotify: "app" | "call";
+  guestConfirmedAt: string | null;
 };
+
+/** A raw alternative, string or object (the web's normalizeClientAlternatives):
+ *  a bare string like "7:30 PM or later" still yields a pickable time. */
+function normalizeAlternatives(raw: unknown): ReservationAlternative[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ReservationAlternative[] = [];
+  for (const item of raw.slice(0, 8)) {
+    if (typeof item === "string") {
+      const t = /\b([01]?\d|2[0-3]):([0-5]\d)\b/.exec(item);
+      if (t) out.push({ time: `${t[1].padStart(2, "0")}:${t[2]}`, note: item.trim() });
+      continue;
+    }
+    if (item && typeof item === "object") {
+      const o = item as Record<string, unknown>;
+      const time = typeof o.time === "string" ? o.time : "";
+      const date = typeof o.date === "string" ? o.date : undefined;
+      const note = typeof o.note === "string" ? o.note : undefined;
+      if (time || note) out.push({ time, ...(date ? { date } : {}), ...(note ? { note } : {}) });
+    }
+  }
+  return out;
+}
 
 const rowSchema = z
   .object({
@@ -37,6 +76,11 @@ const rowSchema = z
     alternatives: z.array(z.unknown()).nullish().catch(null),
     change_state: text,
     change_expires_at: text,
+    change_reserved_at: text,
+    change_party_size: number,
+    change_note: text,
+    consumer_notify: text,
+    consumer_confirmed_at: text,
     cancelled_by: text,
     modification_of: text,
     place: z
@@ -67,6 +111,12 @@ const rowSchema = z
       changeExpiresAt: row.change_expires_at ?? null,
       cancelledBy: row.cancelled_by ?? null,
       modificationOf: row.modification_of ?? null,
+      alternatives: normalizeAlternatives(row.alternatives),
+      changeReservedAt: row.change_reserved_at ?? null,
+      changePartySize: row.change_party_size ?? null,
+      changeNote: row.change_note ?? null,
+      guestNotify: row.consumer_notify === "app" ? "app" : "call",
+      guestConfirmedAt: row.consumer_confirmed_at ?? null,
     }),
   );
 
@@ -125,4 +175,32 @@ export async function updateReservation(id: string, reservedAt: string, partySiz
 
 export async function cancelReservation(id: string): Promise<void> {
   await callEdge("consumer-web-cancel-reservation", { reservation_id: id }, z.object({}), { mutation: true });
+}
+
+/** Accept confirmation, a place-offered time, or the in-app "confirm in
+ *  app" ack — no a2 call needed (MESITA-787, the web's apiConfirmReservation).
+ *  newDate/newTime pick one of `alternatives`; omitted, this is the ack. */
+export async function confirmReservation(id: string, args: { newDate?: string; newTime?: string } = {}): Promise<void> {
+  await callEdge(
+    "consumer-web-confirm-reservation",
+    {
+      reservation_id: id,
+      ...(args.newDate ? { new_date: args.newDate } : {}),
+      ...(args.newTime ? { new_time: args.newTime } : {}),
+    },
+    z.object({}),
+    { mutation: true },
+  );
+}
+
+/** Accept or decline the change the place asked for (MESITA-4073, the
+ *  web's apiAnswerReservationChange). A decline keeps the original table
+ *  and Mesita tells the place. */
+export async function answerReservationChange(id: string, accept: boolean): Promise<void> {
+  await callEdge(
+    "consumer-web-confirm-reservation",
+    { reservation_id: id, change: accept ? "accept" : "decline" },
+    z.object({}),
+    { mutation: true },
+  );
 }
