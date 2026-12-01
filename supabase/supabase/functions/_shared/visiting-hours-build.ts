@@ -102,7 +102,9 @@ export async function buildVisitingHours(
     // The model answers when Google does not, on every run (Pato,
     // 2026-11-30: "once per deep update"); it never replaces a Google table.
     if (!share && (!stored || stored.source === "model") && opts.allowModel) {
-      share = await modelShares(admin, place);
+      // One retry on a failed or malformed answer (MESITA-5376): the even
+      // split is the last resort, not the LLM's first miss.
+      share = (await modelShares(admin, place)) ?? (await modelShares(admin, place));
       if (share) source = "model";
     }
     if (!share || !source) return stored ? "kept" : "none";

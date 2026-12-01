@@ -134,7 +134,7 @@ export const UPDATION_FAQS: readonly Faq[] = [
     a: (
       <p>
         Off, that update never runs: not on views and not after a place is created. Fast Update and Deep Update
-        have a switch; Deep Enrich has none. With Deep Update off, no AI Visiting hours estimate is made either.
+        have a switch; Deep Enrich has none.
       </p>
     ),
   },
