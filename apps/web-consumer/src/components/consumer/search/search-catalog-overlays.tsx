@@ -289,7 +289,7 @@ export function SearchRailOverlay({
         onCancel={cards.cancelRemove}
       />
       <div
-        className="pointer-events-auto flex flex-col justify-center"
+        className="pointer-events-auto relative flex flex-col justify-center"
         data-search-rail-cards
       >
         {firstLoad ? (
@@ -386,14 +386,16 @@ function stepRail(scroller: HTMLDivElement | null, to: number) {
 }
 
 /** THE ‹ x/n › BOX (MESITA-5321; its own box above the card, MESITA-5325):
- *  a small dark pill (MESITA-5329: "white is not visible") over the centred card's top-left corner (the page's
+ *  a small dark pill (MESITA-5329: "white is not visible") floating over the
+ *  centred card, out of the rail's box so the map's circle never shrinks for
+ *  it (MESITA-5352: "ignore that counter")'s top-left corner (the page's
  *  24px lead plus its 3px pad). ‹ is off on the first place, › on the last. */
 function RailStepper({ at, of, onStep }: { at: number; of: number; onStep: (d: -1 | 1) => void }) {
   const arrow =
     "flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-white/15 disabled:opacity-35";
   return (
     <div
-      className="ml-[27px] mb-1.5 flex h-7 w-fit items-center rounded-full bg-black/80 px-0.5 text-xs font-semibold text-white tabular-nums shadow-md backdrop-blur-sm"
+      className="absolute bottom-full left-[27px] mb-1.5 flex h-7 w-fit items-center rounded-full bg-black/80 px-0.5 text-xs font-semibold text-white tabular-nums shadow-md backdrop-blur-sm"
       data-search-rail-stepper
     >
       <button type="button" className={arrow} disabled={at <= 1} onClick={() => onStep(-1)} aria-label="Previous place">

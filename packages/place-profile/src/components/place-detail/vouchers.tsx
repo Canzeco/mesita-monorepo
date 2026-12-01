@@ -8,7 +8,7 @@ import { isCardExpired, type PayCards } from "../../pay-cards";
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { cn } from "../../lib/cn";
 import { CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
-import { bonusAfterSec, bonusLandsWords, bonusWaitWords, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
+import { bonusAfterSec, bonusLandsWords, bonusWaitWords, OFFERS_PAGE_TONE, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
@@ -976,9 +976,20 @@ function PrepaySection({
                 const n = basket[p.key] ?? 0;
                 return (
                   <li key={p.key} data-voucher={p.key} className={cn("flex min-h-16 items-center gap-3 px-4 py-3.5", blocked && dim && "opacity-50")}>
-                    <span className="flex w-14 shrink-0 flex-col items-center text-center" aria-hidden data-offer-bonus>
-                      <span className={cn("text-xl leading-none font-extrabold tracking-tight tabular-nums", blocked ? "text-muted-foreground" : OFFERS_PAGE_INK[p.key])}>{bonus}</span>
-                      <span className="text-muted-foreground mt-1 text-xs leading-none font-semibold">{p.short}</span>
+                    {/* THE BONUS IN ITS BOX (Pato, 2026-11-30, MESITA-5352: "put
+                        amounts into boxes"): the name over "+50%" on the
+                        offer's colour, black type; coloured text before
+                        (MESITA-5340). */}
+                    <span
+                      className={cn(
+                        "flex h-12 w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl tabular-nums",
+                        blocked ? "bg-muted text-muted-foreground" : OFFERS_PAGE_TONE[p.key],
+                      )}
+                      aria-hidden
+                      data-offer-bonus
+                    >
+                      <span className="text-xs leading-none font-semibold">{p.short}</span>
+                      <span className="text-base leading-none font-extrabold tracking-tight">{bonus}</span>
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       {/* "Pay $100 · Get $150", one line (MESITA-5316, MESITA-5333). */}
@@ -1114,17 +1125,6 @@ function PrepaySection({
     </>
   );
 }
-/** The bonus's colour on the Offers row (MESITA-5340): Welcome's turquoise
- *  and the rest's green, darkened to read as text on white. */
-const OFFERS_PAGE_INK: Record<string, string> = {
-  voucher_welcome: "text-[#0F9E8C]",
-  voucher_200: "text-[#0A9F55]",
-  voucher_1000: "text-[#0A9F55]",
-  voucher_5000: "text-[#0A9F55]",
-  voucher_vip: "text-[#0A9F55]",
-};
-
-
 export function VouchersPane({
   place,
   actions,

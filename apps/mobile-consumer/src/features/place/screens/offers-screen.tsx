@@ -8,10 +8,10 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
-import { prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
+import { OFFERS_PAGE_TONE, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
 import type { PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, leading, pressedStyle, radius, space, text, tracking, weight } from "@/theme";
+import { colors, leading, pressedStyle, radius, space, text, toneFill, tracking, weight } from "@/theme";
 
 import { getPlaceDetail } from "../api";
 
@@ -166,11 +166,10 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                 {/* ONE CARD OF ROWS (MESITA-5340, the web's design A): the
                     bonus in its colour over the name, then "Pay X · Get Y"
                     over the rule and stock. */}
-                <View style={styles.bonus}>
-                  <Text style={[styles.bonusWords, { color: key === "voucher_welcome" ? colors.offerInkWelcome : colors.offerInk }]}>
-                    {line ? bonusTag(line) : UNREAD}
-                  </Text>
-                  <Text style={styles.bonusName}>{SHORT[key]}</Text>
+                {/* The bonus in its box (MESITA-5352, the web's): the name over "+N%", black on the offer's colour. */}
+                <View style={[styles.bonus, { backgroundColor: toneFill(OFFERS_PAGE_TONE[key]).bg }]}>
+                  <Text style={[styles.bonusName, { color: toneFill(OFFERS_PAGE_TONE[key]).ink }]}>{SHORT[key]}</Text>
+                  <Text style={[styles.bonusWords, { color: toneFill(OFFERS_PAGE_TONE[key]).ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
                 </View>
                 <View style={styles.copy}>
                   {/* One line, always the whole credit (MESITA-5316, MESITA-5333). */}
@@ -209,9 +208,9 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], overflow: "hidden" },
   row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  bonus: { width: 56, alignItems: "center" },
-  bonusWords: { ...text.xl, lineHeight: text.xl.fontSize, fontWeight: weight.bold, letterSpacing: text.xl.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
-  bonusName: { ...text.xs, lineHeight: text.xs.fontSize, marginTop: 4, fontWeight: weight.semibold, color: colors.muted },
+  bonus: { width: 64, height: 48, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", gap: 2 },
+  bonusWords: { ...text.base, lineHeight: text.base.fontSize, fontWeight: weight.bold, letterSpacing: text.base.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
+  bonusName: { ...text.xs, lineHeight: text.xs.fontSize, fontWeight: weight.semibold },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   foot: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm },
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
