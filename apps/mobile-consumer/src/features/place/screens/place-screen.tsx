@@ -101,7 +101,10 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
       </View>
       <ScrollView style={styles.fill} contentContainerStyle={styles.content} stickyHeaderIndices={[1]} testID="place">
         {/* The white band on the grey page (MESITA-5111): identity, facts,
-            the five black tiles, Credits, then Reserve · Offers. */}
+            then the five black tiles. Not pinned — only the Mesita row
+            (Credits, Reserve, Offers) and the tab strip stick, as on the
+            web (PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS wraps
+            MesitaActions + PlaceTabBar, not the five tiles above them). */}
         <View style={styles.band}>
           <View style={styles.identity}>
             {place.profilePhoto ? (
@@ -128,16 +131,19 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
             <Black label="Share" icon="share-2" onPress={share} />
             <Black label="Upgrade" icon="rocket" onPress={() => void Linking.openURL(`https://mesita.ai/place/${place.id}/upgrade`)} />
           </View>
-          {/* THREE ROWS (Pato, 2026-11-28, MESITA-5157: "save maps contact share
-              upgrade / credits long (only if has credits) / reserve offers"): the
-              web's rows (ProfileActions.tsx). Credits is one long row, drawn only
-              with credit here; Reserve and Offers are halves; every tile is dark
-              grey, not black. EVERY ROW THE SAME HEIGHT, THE HALVES SIDEWAYS
-              (MESITA-5163: "all buttons must be same height … reserve word at the
-              left … offers word left, and actual offers right"): the glyph over
-              the word at the left, the value box at the right, the web's 52pt
-              tile (MESITA-5111). Offers' box: "PREPAY $200MX" small over
-              "+20% Bonus", turning through every voucher (MESITA-5168). */}
+        </View>
+        {/* PINNED (web: PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS,
+            MESITA-3330 "the dark buttons must not be scrollable, those stuck
+            at the top" — that's this row, not the five tiles above): the
+            Mesita row (Credits when present, then Reserve · Offers) sticks
+            to the top together with the tab strip, the band above it
+            scrolling away. Credits is one long row, drawn only with credit
+            here; Reserve and Offers are halves, every tile the web's 52pt
+            dark grey (MESITA-5157, MESITA-5163, MESITA-5111). Offers' box:
+            "PREPAY $200MX" small over "+20% Bonus", turning through every
+            voucher (MESITA-5168). The web's selected tab is blue, with a
+            3px underline (tabs.tsx). */}
+        <View style={styles.sticky}>
           {creditCents > 0 ? (
             <View style={styles.split}>
               <Pressable
@@ -179,17 +185,14 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
               value={offer ? offer.pillShort : offersOn ? "" : "Off"}
             />
           </View>
-        </View>
-        {/* Pinned on scroll, with the band above it scrolling away (the
-            web's sticky block; MESITA-5111). The web's selected tab is
-            blue, with a 3px underline (tabs.tsx). */}
-        <View style={styles.tabs}>
-          {TABS.map((name) => (
-            <Pressable key={name} accessibilityRole="tab" accessibilityState={{ selected: tab === name }} onPress={() => setTab(name)} style={styles.tab}>
-              <Text role="label" tone={tab === name ? "tabActive" : "muted"}>{name}</Text>
-              {tab === name ? <View style={styles.tabLine} /> : null}
-            </Pressable>
-          ))}
+          <View style={styles.tabs}>
+            {TABS.map((name) => (
+              <Pressable key={name} accessibilityRole="tab" accessibilityState={{ selected: tab === name }} onPress={() => setTab(name)} style={styles.tab}>
+                <Text role="label" tone={tab === name ? "tabActive" : "muted"}>{name}</Text>
+                {tab === name ? <View style={styles.tabLine} /> : null}
+              </Pressable>
+            ))}
+          </View>
         </View>
         <View style={styles.tabBody}>
           {tab === "Overview" ? <Overview place={place} width={width} photo={photo} onPhoto={setPhoto} /> : null}
@@ -387,7 +390,11 @@ const styles = StyleSheet.create({
   // Left-aligned, next to the chevron (PlaceDetailTitle.tsx; MESITA-5111).
   topName: { flex: 1, textAlign: "left", marginLeft: space.xs },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  band: { backgroundColor: colors.paper, paddingTop: space.md, gap: space.md },
+  band: { backgroundColor: colors.paper, paddingTop: space.md, paddingBottom: space.md, gap: space.md },
+  // The web's sticky block (PLACE_STICKY_BLOCK_CLASS): Credits/Reserve/
+  // Offers pinned together with the tab strip, the band above scrolling
+  // away (MESITA-3330, MESITA-5111).
+  sticky: { backgroundColor: colors.paper, gap: space.sm, paddingBottom: space.sm },
   identity: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg },
   // The web's 88px profile photo (profile-summary-parts.tsx; MESITA-5111).
   avatar: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.fill },
