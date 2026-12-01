@@ -124,6 +124,15 @@ export function seedFor(
   return next;
 }
 
+/** A PULL AT THE TOP IS A RELOAD (Pato, 2026-11-30, MESITA-5351: "if I am
+ *  exploring places and I scroll to the top, reload feed"): the mode forgets
+ *  its seed, so its next rank draws a new one, reads the seen list again and
+ *  puts unseen places first (MESITA-5170). The pool stays, so the old cards
+ *  hold the screen until the new rank lands. */
+export function reseedMode(key: string): void {
+  delete load().seeds[key];
+}
+
 // ── Pools: memory only, one per guest × mode ───────────────────────────
 
 type PoolEntry = { seed: number; point: AreaOrigin | null; pool: AreaPool };
