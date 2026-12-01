@@ -26,6 +26,40 @@ export function isLive(r: Pick<StatusFacts, "state" | "when">, nowMs: number): b
   return (r.state === "pending" || r.state === "confirmed") && Number.isFinite(at) && at >= nowMs;
 }
 
+/** The happy path, in order (the web's lib/reservation-state.ts
+ *  RESERVATION_FLOW): the detail ticket draws it as a stepper. */
+export type ReservationPhase = "created" | "booking" | "confirmed" | "passed" | "cancelled" | "failed";
+export const RESERVATION_FLOW: ReservationPhase[] = ["created", "booking", "confirmed", "passed"];
+
+/** Phase labels for the stepper, the web's stateMeta(...).label. */
+export const PHASE_LABEL: Record<ReservationPhase, string> = {
+  created: "Created",
+  booking: "Booking",
+  confirmed: "Confirmed",
+  passed: "Passed",
+  cancelled: "Cancelled",
+  failed: "Not confirmed",
+};
+
+/** Off the happy path (cancelled/failed): the stepper draws nothing for it,
+ *  the banner stands in its place (the web's ReservationDetailBody). */
+export function reservationPhase(r: StatusFacts): ReservationPhase {
+  const at = Date.parse(r.when);
+  switch (r.state) {
+    case "cancelled":
+      return "cancelled";
+    case "declined":
+    case "unreachable":
+    case "unresolved":
+      return "failed";
+    case "confirmed":
+      return Number.isFinite(at) && at < Date.now() - PASSED_GRACE_MS ? "passed" : "confirmed";
+    default:
+      if (Number.isFinite(at) && at < Date.now()) return "failed";
+      return r.attemptsState != null ? "booking" : "created";
+  }
+}
+
 export function reservationStatus(r: StatusFacts, nowMs: number): TicketStatus {
   const at = Date.parse(r.when);
   switch (r.state) {
