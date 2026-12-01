@@ -296,10 +296,11 @@ const onMapOnly = (row: RecipeRow) =>
 function recipeEffect(row: RecipeRow, recipe: Recipe): string {
   const h = recipe.halfKm;
   const e = recipe.distanceExp;
-  // MESITA-5287: an open place at an average hour reads x = ½, so it keeps
-  // 0.75^e; closed keeps 0.5^e.
+  // MESITA-5408: Rush now moves little between places. Measured on the live
+  // places, a place with busy hours near reads about 12 and one closed for
+  // the rest of the day about 9.
   const t = recipe.timingExp > 0
-    ? ` · peak (Rush 30) ×${fmtProx(Math.pow(31 / 11, recipe.timingExp))} · closed ×${fmtProx(Math.pow(1 / 11, recipe.timingExp))}`
+    ? ` · busy soon (Rush 12) ×${fmtProx(Math.pow(13 / 11, recipe.timingExp))} · closed today (Rush 9) ×${fmtProx(Math.pow(10 / 11, recipe.timingExp))}`
     : "";
   if (onMapOnly(row)) return `No distance on the Map${t}`;
   if (h == null || e == null) return `No distance${t}`;
@@ -425,11 +426,12 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
           Home and Map stay at 0. Buy Credits and Pay Bill edit it. Timing exponent{" "}
           {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = ((1 + Rush) / 11) ^ this, where Rush is
-          the place&apos;s Rush units over the next 10 hours (its hours, its own clock). Every place has 1,680 Rush units a
-          week, all on its open hours, spread by its Visiting hours (evenly with no table); 24/7 reads 10 an hour. A place counts as open until 45 min
-          before it closes, and each hour counts half the one before. No hours reads as closed. 0 is off. Effect: where
-          Proximity is ½, its value at 2 km, what a place at a peak hour (Rush 30) gets and what a place closed for 10 hours
-          keeps. A normal open hour (Rush 10) is × 1.
+          the place&apos;s Rush table read from this hour on its own clock, one week ahead, each hour times its weight
+          in the Timing hour weights box. Every place has 1,680 Rush units a week, all on its open hours, spread by its
+          Visiting hours (evenly with no table); 24/7 reads 10. Rush moves little between places, about 9 to 12, so the
+          exponent is large. No hours reads as closed. 0 is off. Effect: where Proximity is ½, its value at 2 km, what
+          a place with busy hours near (Rush 12) gets and what a place closed for the rest of today (Rush 9) keeps.
+          Rush 10 is × 1.
         </Meta>
         </div>
       </Collapsible>

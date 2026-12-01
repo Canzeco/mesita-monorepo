@@ -84,7 +84,7 @@ export type AreaCandidate = {
   premierTier?: number;
   /** Raw Foursquare popularity, 0–1. Null is a missing score, a 1× boost. */
   foursquarePopularity?: number | null;
-  /** Availability over the next 10 hours, 0–1, in the place's own zone
+  /** Rush now (MESITA-5408; local-time.ts availability), in the place's own zone
    *  (MESITA-5250 Timing); null or absent = no hours, read as 0.5. */
   timingX?: number | null;
 };
@@ -195,7 +195,7 @@ export type AreaDiagnostics = {
   premierBoost: number;
   /** (0.5 + 0.5·x)^Timing exponent (MESITA-5250): 1 when the exponent is 0. */
   timing: number;
-  /** Timing's x, availability over the next 10 hours, 0–1; null when the
+  /** Timing's x, Rush now (MESITA-5408); null when the
    *  place has no hours (MESITA-5253, the score tags). */
   timingX: number | null;
   /** Proximity (1 when n/a) × Popularity × premierBoost × timing. */

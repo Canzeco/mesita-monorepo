@@ -213,16 +213,18 @@ export const PREMIER_EXP_MAX = 2;
 /** Offers exponent (MESITA-5030). 0 means the multiplier is 1. */
 export const OFFERS_EXP_MIN = 0;
 export const OFFERS_EXP_MAX = 2;
-/** Timing exponent (MESITA-5250, MESITA-5364): Timing = ((1 + R) / 11)^exp,
- *  R the place's Rush over the next 10 hours (10 = a normal open block).
- *  0 = off; 1 = the whole score follows Rush. */
+/** Timing exponent (MESITA-5250, MESITA-5364, MESITA-5408): Timing =
+ *  ((1 + R) / 11)^exp, R the place's Rush now (its Rush table read from this
+ *  hour one week ahead, each hour times its hour weight; 10 = evenly busy,
+ *  open all week). 0 = off. R moves little between places (open now against
+ *  closed now is about 1.1×), so useful exponents are large: up to 40. */
 export const TIMING_EXP_MIN = 0;
-export const TIMING_EXP_MAX = 8;
+export const TIMING_EXP_MAX = 40;
 export const TIMING_EXP_DEFAULT = 0;
 /** R when a place has no hours: closed (Pato, 2026-12-01, MESITA-5318: "if no
  *  google hours, just leave it as always closed"). */
 export const TIMING_UNKNOWN_X = 0;
-/** R of a normal block (local-time.ts RUSH_NORMAL): Timing is 1 there. */
+/** R of an evenly busy place open all week (local-time.ts RUSH_NORMAL): Timing is 1 there. */
 export const TIMING_RUSH_NORMAL = 10;
 /** Foursquare boost: 1 + factor × raw^exponent. Factor 0 turns the boost off.
  *  Exponent 0 is raw^0, so any present score is 1 + factor. */
@@ -318,11 +320,11 @@ export function offersMultiplier(points: number | null | undefined, offersExp: n
   return p > 0 ? Math.pow(p, e) : 0;
 }
 
-/** Timing (MESITA-5250, MESITA-5364): ((1 + R) / 11)^exp, R = Rush over the
- *  next 10 hours (local-time.ts availability): 10 for an evenly busy place
- *  open the whole window (Timing 1), more at a place's own peak, 0 closed
- *  (1/11 per exponent step, so closed places still rank among themselves).
- *  Exponent 0 is 1 for every place. No hours (null R) reads closed. */
+/** Timing (MESITA-5250, MESITA-5364, MESITA-5408): ((1 + R) / 11)^exp, R =
+ *  Rush now (local-time.ts availability): 10 for a place evenly busy and open
+ *  all week (Timing 1), more when its busy hours are near, less when they are
+ *  far. The exponent is applied here, once, never per hour. Exponent 0 is 1
+ *  for every place. No hours (null R) reads 0: 1/11 per exponent step. */
 export function timingMultiplier(x: number | null | undefined, timingExp: number | null | undefined): number {
   const e = typeof timingExp === "number" && Number.isFinite(timingExp) && timingExp > 0 ? timingExp : 0;
   if (e === 0) return 1;
@@ -356,7 +358,7 @@ export function recipeScore(
     foursquarePopularity?: number | null;
     /** Sum of the percents the place has on. Absent counts as 0. */
     offerPoints?: number | null;
-    /** Availability over the next 10 hours, 0–1 (MESITA-5250); null or
+    /** Rush now (MESITA-5408; local-time.ts availability); null or
      *  absent = no hours, read as 0.5. */
     timingX?: number | null;
   },
