@@ -72,7 +72,48 @@ export type VoucherOffer = {
   /** MESITA-5158: Admin › Offers' preview order, carried for the client's
    *  previewVoucherOf; absent reads the fixed order. */
   preview_order?: PreviewOrderKey[];
+  /** MESITA-5300: each selling voucher's stock under the place's Credits
+   *  Limit, as a word and how many fit in a basket, never a count or money
+   *  (they would reveal what the place owes). Null when the room is unknown. */
+  stock: OfferStock | null;
 };
+
+/** One voucher's stock as the guest reads it (MESITA-5300). */
+export type StockWord = "plenty" | "few" | "sold_out";
+export type OfferStock = Partial<Record<MoneyVoucherKey, { state: StockWord; max_qty: number }>>;
+
+/** Fewer than this many fitting reads "Few left" (MESITA-5300). */
+export const FEW_LEFT_BELOW = 5;
+
+/** How many of each voucher fit in the room, each bought alone (MESITA-5300):
+ *  floor((limit − outstanding) / credit), credit being price + bonus, the
+ *  same cost overCreditLimit and wallet_open_purchase count. A null limit
+ *  fits nothing (the buy door refuses every buy); a null room is unknown.
+ *  Pure. */
+export function vouchersLeft(room: CreditRoom, lines: Record<MoneyVoucherKey, VoucherCatalogLine>): Record<MoneyVoucherKey, number> | null {
+  if (!room) return null;
+  const free = room.limitCents === null ? 0 : Math.max(room.limitCents - room.outstandingCents, 0);
+  return Object.fromEntries(
+    (Object.keys(lines) as MoneyVoucherKey[]).map((k) => [k, lines[k].credit_cents > 0 ? Math.floor(free / lines[k].credit_cents) : 0]),
+  ) as Record<MoneyVoucherKey, number>;
+}
+
+/** THE STOCK THE GUEST SEES (Pato, 2026-11-30, MESITA-5300: "the stock is not
+ *  unlimited … like it's not unlimited but we have a lot"): Plenty left,
+ *  Few left (fewer than FEW_LEFT_BELOW fit), Sold out; max_qty = what fits,
+ *  within the basket cap. All the offers share one room, so a basket can
+ *  still be refused as a whole (place_cap). Pure. */
+export function offerStock(room: CreditRoom, lines: Record<MoneyVoucherKey, VoucherCatalogLine>): OfferStock | null {
+  const left = vouchersLeft(room, lines);
+  if (!left) return null;
+  const out: OfferStock = {};
+  for (const k of SELLING_VOUCHERS) {
+    const n = left[k];
+    const cap = BASKET_ONE_ONLY.has(k) ? 1 : BASKET_MAX_QTY;
+    out[k] = { state: n <= 0 ? "sold_out" : n < FEW_LEFT_BELOW ? "few" : "plenty", max_qty: Math.max(Math.min(n, cap), 0) };
+  }
+  return out;
+}
 
 export type VouchersPaused = "off" | "stripe" | "paused" | "limit" | null;
 
@@ -224,6 +265,7 @@ export function offerFrom(i: OfferInput): VoucherOffer {
     ...onSale,
     preview_voucher: onSale.vouchers_on_sale ? previewVoucher(sell) : null,
     ...(i.previewOrder ? { preview_order: i.previewOrder } : {}),
+    stock: offerStock(i.room ?? null, catalog),
   };
 }
 
@@ -793,7 +835,8 @@ export async function openPurchaseRow(
   ]);
   const bonus = voucherBonusFrom(rates);
   const lines = catalogLines(args.currency, bonus);
-  const capped = { ok: false as const, status: 409, code: "place_cap" as const, error: "Vouchers here are paused right now." };
+  // MESITA-5300: the basket as a whole does not fit the place's room.
+  const capped = { ok: false as const, status: 409, code: "place_cap" as const, error: "Not that many left. Try fewer." };
   if (overCreditLimit(outstanding, [args.voucher, ...followers], limit, args.currency, bonus)) return capped;
   const row = (k: MoneyVoucherKey) => ({
     consumer_id: args.consumerId,

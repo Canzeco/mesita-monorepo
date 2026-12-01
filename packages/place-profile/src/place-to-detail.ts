@@ -68,6 +68,18 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   const vouchersOnSale = typeof m.vouchers_on_sale === "boolean" ? m.vouchers_on_sale : undefined;
   // MESITA-5158: the preview order, the known keys only; anything else is absent.
   const previewOrder = Array.isArray(m.preview_order) ? m.preview_order.filter(isKey) : undefined;
+  // MESITA-5300: why Prepay is off, and each voucher's stock; anything else is absent.
+  const paused = ["off", "stripe", "paused", "limit"].includes(String(m.vouchers_paused)) ? (m.vouchers_paused as PlaceMoney["vouchers_paused"]) : undefined;
+  const st = m.stock && typeof m.stock === "object" ? (m.stock as Record<string, unknown>) : null;
+  const stock: PlaceMoney["stock"] = st ? {} : undefined;
+  if (st && stock) {
+    for (const k of VOUCHER_KEYS) {
+      const e = st[k] as { state?: unknown; max_qty?: unknown } | undefined;
+      if (e && (e.state === "plenty" || e.state === "few" || e.state === "sold_out") && typeof e.max_qty === "number" && Number.isFinite(e.max_qty)) {
+        stock[k] = { state: e.state, max_qty: Math.max(0, Math.floor(e.max_qty)) };
+      }
+    }
+  }
   const unavailable: PlaceMoney["unavailable"] = {};
   const u = (m.unavailable && typeof m.unavailable === "object" ? m.unavailable : {}) as Record<string, unknown>;
   for (const k of VOUCHER_KEYS) if (typeof u[k] === "string") unavailable[k] = u[k] as VoucherReason;
@@ -129,6 +141,8 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
     sell,
     ...(vouchersOnSale !== undefined ? { vouchers_on_sale: vouchersOnSale } : {}),
     ...(previewOrder && previewOrder.length > 0 ? { preview_order: previewOrder } : {}),
+    ...(paused !== undefined ? { vouchers_paused: paused } : {}),
+    ...(stock !== undefined ? { stock } : {}),
     unavailable,
     catalog,
     balance,
