@@ -7,11 +7,11 @@
 //   <place> ⌄ — Places: the current place by photo and name; opens /places
 //               to switch, claim or (staff) open any place
 //   ┌ Monitor (MESITA-4528; was Operations) ───┐
-//   │ Customers · Views · Visits · Vouchers ·    │
-//   │ Gifts · Payouts                            │
+//   │ Views · Visits · Vouchers · Gifts ·        │
+//   │ Customers · Payouts                        │
 //   └────────────────────────────────────────────┘
 //   ┌ Manage (MESITA-4528; Capabilities folded in) ┐
-//   │ Profile · Premier · Payments · General        │  General: Reservations,
+//   │ Profile · Offers · Premier · General          │  General: Reservations,
 //   └───────────────────────────────────────────────┘  Money, Settings,
 //                                                      Admin (staff), All
 //   …
@@ -100,14 +100,17 @@ function menu(
       // MESITA-4732 (Pato, 2026-11-23): every row always shows; a page whose
       // capability is off says so and links to its box on Offers. No Stories
       // since MESITA-4766.
-      monitor: [tab("customers"), tab("views"), tab("visits"), tab("vouchers"), tab("gifts"), tab("payouts")],
+      // MESITA-5402 (Pato: "reorder the sidebar like you said"): Monitor
+      // follows a guest, from seeing the place online to the money reaching
+      // the bank; Offers sits above Premier because it changes more often.
+      monitor: [tab("views"), tab("visits"), tab("vouchers"), tab("gifts"), tab("customers"), tab("payouts")],
       manage: [
         // Reviews lives inside Profile (MESITA-3393).
         tab("profile"),
-        tab("premier"),
         // One quiet dot until the place's Stripe account can charge
         // (MESITA-3384); Payments leads with the Connect card meanwhile.
         { ...tab("payments"), ...(connectStripe ? { dot: "Connect Stripe" } : {}) },
+        tab("premier"),
         {
           ...tab("general"),
           active: !!placeId && UNDER_GENERAL.some((k) => under(placeTabHref(placeId, k))),
