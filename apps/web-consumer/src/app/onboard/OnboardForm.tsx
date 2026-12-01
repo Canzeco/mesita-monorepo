@@ -519,7 +519,7 @@ function OnboardSteps({
             {busy ? <Spinner size="sm" className="border-white/40 border-t-white" /> : null}
             {primaryLabel}
           </button>
-          <span className="hidden text-sm text-white/70 [@media(hover:hover)]:inline">
+          <span className="hidden text-sm whitespace-nowrap text-white/70 [@media(hover:hover)]:inline">
             press <strong className="font-semibold text-white">Enter ↵</strong>
           </span>
         </div>
