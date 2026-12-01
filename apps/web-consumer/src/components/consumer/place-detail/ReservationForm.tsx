@@ -40,7 +40,6 @@ import {
 } from "@/lib/consumer-route-contract";
 import { trackEvent } from "@/lib/analytics/track";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
-import { SHEET_TITLE_CLASS } from "@/lib/ui-classes";
 import { cn, errMsg, guestNoun } from "@/lib/utils";
 import { placeDateTime, placeInstantIso } from "@mesita/place-profile/lib/place-time";
 import { left as leftOf, offerPro, type ReserveDraft } from "@/lib/reserve-plan";
@@ -454,7 +453,7 @@ export function ReservationForm({
     return (
       <div className="flex min-h-0 flex-1 flex-col px-4" data-reserve-done="">
         <div className="scrollbar-thin-dark -mx-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-6">
-          <h2 className={SHEET_TITLE_CLASS}>
+          <h2 className="text-base font-semibold">
             {rescheduling ? "Reservation updated" : "Reservation requested"}
           </h2>
           <Panel>
@@ -463,7 +462,7 @@ export function ReservationForm({
                 <div
                   key={label}
                   className={cn(
-                    "type-body flex items-center justify-between gap-4 px-4 py-3",
+                    "text-base flex items-center justify-between gap-4 px-4 py-3",
                     i > 0 && "border-border border-t",
                   )}
                 >
@@ -471,7 +470,7 @@ export function ReservationForm({
                   <dd className="min-w-0 text-right font-semibold">{value}</dd>
                 </div>
               ))}
-              <div className="border-border type-body flex items-center gap-2.5 border-t px-4 py-3" aria-live="polite">
+              <div className="border-border text-base flex items-center gap-2.5 border-t px-4 py-3" aria-live="polite">
                 <span className="bg-reserve h-2 w-2 shrink-0 rounded-full" aria-hidden />
                 <span className="font-semibold">
                   {parked ??
@@ -482,7 +481,7 @@ export function ReservationForm({
               </div>
             </dl>
           </Panel>
-          <p className="text-muted-foreground type-body">
+          <p className="text-muted-foreground text-base">
             We&apos;ll update this reservation once the place answers.
             {doneLeft && ` ${doneLeft.left} of ${doneLeft.cap} reservations left this month.`}
           </p>
@@ -491,7 +490,7 @@ export function ReservationForm({
           {doneId && (
             <PushLink
               href={reservationPath(doneId)}
-              className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center rounded-2xl text-base font-semibold transition active:scale-[0.99]"
+              className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center rounded-full text-base font-semibold transition active:scale-[0.99]"
             >
               View reservation
             </PushLink>
@@ -499,7 +498,7 @@ export function ReservationForm({
           <button
             type="button"
             onClick={onDone}
-            className="border-border bg-card hover:bg-muted inline-flex h-12 w-full items-center justify-center rounded-2xl border text-base font-semibold transition"
+            className="border-border bg-card hover:bg-muted inline-flex h-14 w-full items-center justify-center rounded-full border text-base font-semibold transition"
           >
             Done
           </button>
@@ -597,7 +596,7 @@ export function ReservationForm({
           />
         )}
         {!plan.pro && plan.paid && step === "when" && (
-          <p className="type-body rounded-xl bg-emerald-500/10 px-3 py-2 font-semibold text-emerald-700">
+          <p className="text-base rounded-xl bg-emerald-500/10 px-3 py-2 font-semibold text-emerald-700">
             You&apos;re on Mesita One.
           </p>
         )}
@@ -663,7 +662,7 @@ export function ReservationForm({
                     autoComplete="tel"
                   />
                   {!phone.trim() && (
-                    <p className="text-muted-foreground type-body mt-2">
+                    <p className="text-muted-foreground text-base mt-2">
                       Add a phone if you want us to call you back. Without one, answers come in the app.
                     </p>
                   )}
@@ -689,10 +688,10 @@ export function ReservationForm({
               <h2 className="text-base font-semibold tracking-tight">Test mode</h2>
             </div>
             <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
-              <p className="type-body font-semibold">
+              <p className="text-base font-semibold">
                 This is a test. Mesita will call your number instead of {place.name}, so you can see how that call works.
               </p>
-              <p className="type-body text-amber-900">
+              <p className="text-base text-amber-900">
                 When your phone rings, pretend you are the waiter.
               </p>
             </div>
@@ -703,23 +702,17 @@ export function ReservationForm({
       {/* The step's one button, pinned (Pay's footer). */}
       <div className="border-border -mx-4 shrink-0 border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {plan.pro && plan.error && (
-          <p className="type-body bg-destructive/10 text-destructive mb-3 rounded-xl px-3 py-2 font-semibold">
+          <p className="text-base bg-destructive/10 text-destructive mb-3 rounded-xl px-3 py-2 font-semibold">
             {plan.error}
           </p>
         )}
         {!plan.pro && plan.paid && last && (
-          <p className="type-body mb-2 text-center font-semibold text-emerald-700">
+          <p className="text-base mb-2 text-center font-semibold text-emerald-700">
             You&apos;re on Mesita One.
           </p>
         )}
-        {!plan.pro && last && plan.applies && plan.view && (
-          <p className="text-muted-foreground type-body mb-2 text-center" data-reserve-left="">
-            {Math.max(plan.view.cap - plan.view.used, 0)} of {plan.view.cap}{" "}
-            reservations left this month
-          </p>
-        )}
         {!plan.pro && error && last && (
-          <p className="type-body bg-destructive/10 text-destructive mb-3 rounded-xl px-3 py-2 font-semibold">
+          <p className="text-base bg-destructive/10 text-destructive mb-3 rounded-xl px-3 py-2 font-semibold">
             {error}
             {/* The cap's refusal leads to Plan, where Pro lifts it
                 (MESITA-4359, 5A): the moment of need, one tap away. */}
@@ -738,7 +731,7 @@ export function ReservationForm({
           </p>
         )}
         {promisesACall && (
-          <p className="text-muted-foreground type-body mb-2 text-center">
+          <p className="text-muted-foreground text-base mb-2 text-center">
             Our AI agent will call this place to request the table.
           </p>
         )}
@@ -747,13 +740,13 @@ export function ReservationForm({
             <button
               type="button"
               onClick={changeIt}
-              className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center rounded-2xl text-base font-semibold transition active:scale-[0.99]"
+              className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center rounded-full text-base font-semibold transition active:scale-[0.99]"
             >
               Change it
             </button>
             <PushLink
               href={reservationPath(existing.id)}
-              className="border-border bg-card hover:bg-muted inline-flex h-12 w-full items-center justify-center rounded-2xl border text-base font-semibold transition"
+              className="border-border bg-card hover:bg-muted inline-flex h-14 w-full items-center justify-center rounded-full border text-base font-semibold transition"
             >
               Cancel it
             </PushLink>
@@ -762,7 +755,7 @@ export function ReservationForm({
           <button
             type="button"
             disabled
-            className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-semibold disabled:opacity-50"
+            className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center gap-2 rounded-full text-base font-semibold disabled:opacity-50"
           >
             <Loader2 className="h-4 w-4 animate-spin" />
             Checking…
@@ -771,7 +764,7 @@ export function ReservationForm({
           <button
             type="button"
             onClick={() => plan.setPro(true)}
-            className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center rounded-2xl text-base font-semibold transition active:scale-[0.99]"
+            className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center rounded-full text-base font-semibold transition active:scale-[0.99]"
             data-reserve-get-more=""
           >
             Get more reservations
@@ -780,7 +773,7 @@ export function ReservationForm({
           <button
             type="button"
             disabled
-            className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center rounded-2xl text-base font-semibold disabled:opacity-50"
+            className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center rounded-full text-base font-semibold disabled:opacity-50"
           >
             No reservations left this month
           </button>
@@ -789,7 +782,7 @@ export function ReservationForm({
             type="button"
             onClick={submit}
             disabled={submitting || checking || awaitingChoice || !time || needsName}
-            className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-semibold transition active:scale-[0.99] disabled:opacity-50"
+            className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center gap-2 rounded-full text-base font-semibold transition active:scale-[0.99] disabled:opacity-50"
           >
             {submitting ? (
               <>
@@ -805,7 +798,7 @@ export function ReservationForm({
             type="button"
             onClick={next}
             disabled={nextBlocked}
-            className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center rounded-2xl text-base font-semibold transition active:scale-[0.99] disabled:opacity-50"
+            className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center rounded-full text-base font-semibold transition active:scale-[0.99] disabled:opacity-50"
           >
             {nextLabel}
           </button>
@@ -828,10 +821,10 @@ function DuplicateBanner() {
           <CalendarClock className="h-4 w-4" />
         </span>
         <div className="min-w-0">
-          <p className="text-foreground type-body font-semibold">
+          <p className="text-foreground text-base font-semibold">
             You already have a table here
           </p>
-          <p className="text-muted-foreground mt-0.5 text-xs leading-snug">
+          <p className="text-muted-foreground mt-0.5 text-base">
             One table per place. Change it, or cancel it to book another.
           </p>
         </div>

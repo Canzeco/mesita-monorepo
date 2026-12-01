@@ -49,6 +49,8 @@ type DateOption = {
   weekday: string;
   day: number;
   month: string;
+  /** The weekday's short name ("Sun"), drawn on the tile even for today. */
+  short: string;
   /** Every slot on this day is already behind the place's clock. */
   disabled: boolean;
 };
@@ -76,6 +78,7 @@ export function buildDateOptions(
       iso,
       // Today, then weekday names (MESITA-4183: "Tom." read as a name).
       weekday: i === 0 ? "Today" : DAY_NAMES[weekday],
+      short: DAY_NAMES[weekday],
       day,
       month: MONTH_NAMES[month],
       // A closed day, or late at night today, has nothing left. The pill stays
@@ -91,17 +94,17 @@ export function firstOpenDate(options: DateOption[]): string {
   return options.find((d) => !d.disabled)?.iso ?? "";
 }
 
-// ── The look (MESITA-4166) ─────────────────────────────────────────────────
-// White page; an unselected choice is white with a border you can SEE
-// (foreground/20, not the hairline); the chosen one is solid ink. Pato:
-// "is hard to see" — every choice on this page uses these three classes.
-// The chosen one wears the Reserve red since MESITA-4259 (Pato: "Red colors
-// like in OpenTable"); --reserve is never an error colour.
+// ── The look (MESITA-4166; MESITA-5311 design review) ──────────────────────
+// Every "pick one" on this page is the same chip (MESITA-5311 D2): 12px
+// corners, a border you can SEE (foreground/20, not the hairline), 16px text
+// (D3: one size on the whole page). The chosen one is the Reserve red as an
+// outline on a pale red fill (D1, Pato: "Red colors like in OpenTable",
+// MESITA-4259): solid red is kept for the bottom button and the step bar, so
+// the thing to press is the only loud thing. --reserve is never an error colour.
 
-const CHOICE = "rounded-xl border font-semibold tabular-nums transition";
-const PILL = "rounded-full";
+const CHOICE = "rounded-xl border text-base font-semibold tabular-nums transition";
 const CHOICE_OFF = "border-foreground/20 bg-card text-foreground";
-const CHOICE_ON = "border-reserve bg-reserve text-reserve-foreground";
+const CHOICE_ON = "border-reserve bg-reserve/10 text-reserve";
 const CHOICE_DEAD = "border-foreground/10 bg-card text-muted-foreground cursor-not-allowed opacity-40";
 
 /** One section of the Reserve page: the app's Panel (MESITA-4183, Pato over
@@ -158,7 +161,7 @@ export function ReservationDatePicker({
             type="button"
             onClick={() => setMore(!open)}
             aria-expanded={open}
-            className="text-foreground inline-flex h-11 items-center gap-1 text-sm font-semibold"
+            className="text-foreground inline-flex h-11 items-center gap-1 text-base font-semibold"
           >
             {open ? "Fewer dates" : "More dates"}
             <ChevronDown className={cn("h-4 w-4 transition", open && "rotate-180")} aria-hidden />
@@ -170,7 +173,9 @@ export function ReservationDatePicker({
         {shown.map((d, i) => {
           const active = d.iso === value;
           // The first of a month says the month, so a long grid stays legible.
-          const top = i > 0 && d.day === 1 ? d.month : d.weekday;
+          // Today's tile says its weekday: "Today" does not fit a seventh of a
+          // phone at 16px (MESITA-5311 D3); the button below says "Today".
+          const top = i > 0 && d.day === 1 ? d.month : d.short;
           return (
             <button
               key={d.iso}
@@ -186,8 +191,8 @@ export function ReservationDatePicker({
                 d.disabled ? CHOICE_DEAD : active ? CHOICE_ON : CHOICE_OFF,
               )}
             >
-              <span className={cn("type-body truncate font-semibold", !active && "text-muted-foreground")}>{top}</span>
-              <span className="text-lg leading-none">{d.day}</span>
+              <span className={cn("truncate leading-tight font-normal", !active && "text-muted-foreground")}>{top}</span>
+              <span className="leading-tight">{d.day}</span>
             </button>
           );
         })}
@@ -241,13 +246,13 @@ export function ReservationTimePicker({
   return (
     <ReservationSection title="Time">
       {groups.length === 0 ? (
-        <p className="text-muted-foreground type-body">No times left on this day. Pick another date.</p>
+        <p className="text-muted-foreground text-base">No times left on this day. Pick another date.</p>
       ) : (
         <div role="radiogroup" aria-label="Time" className="flex flex-col gap-3">
           {groups.map((g) => (
             <div key={g.label}>
               {groups.length > 1 && (
-                <p className="text-muted-foreground type-body mb-1.5 font-semibold">{g.label}</p>
+                <p className="text-muted-foreground mb-2 text-base">{g.label}</p>
               )}
               <div className="grid grid-cols-4 gap-2">
                 {g.slots.map((slot) => {
@@ -260,7 +265,7 @@ export function ReservationTimePicker({
                       aria-checked={active}
                       aria-label={slot.afterMidnight ? `${slot.time}, after midnight` : slot.time}
                       onClick={() => onChange(slot.time)}
-                      className={cn(CHOICE, PILL, "h-11 text-base", active ? CHOICE_ON : CHOICE_OFF)}
+                      className={cn(CHOICE, "h-12", active ? CHOICE_ON : CHOICE_OFF)}
                     >
                       {slot.time}
                     </button>
@@ -287,7 +292,7 @@ export function ReservationPartyPicker({
   const step = cn(
     CHOICE,
     CHOICE_OFF,
-    "flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-30",
+    "flex h-12 w-12 items-center justify-center disabled:opacity-30",
   );
   return (
     <ReservationSection
@@ -303,7 +308,7 @@ export function ReservationPartyPicker({
           >
             <Minus className="h-4 w-4" />
           </button>
-          <span className="w-7 text-center text-xl font-semibold tabular-nums" aria-live="polite">
+          <span className="w-7 text-center text-base font-semibold tabular-nums" aria-live="polite">
             {value}
           </span>
           <button
@@ -329,10 +334,10 @@ export function ReservationField({
 }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className={cn("block min-w-0", className)}>
-      <span className="text-muted-foreground type-body mb-1.5 block font-semibold">{label}</span>
+      <span className="text-muted-foreground mb-1.5 block text-base">{label}</span>
       <input
         {...input}
-        className="border-foreground/20 bg-card focus:border-foreground read-only:bg-muted read-only:text-muted-foreground h-11 w-full rounded-xl border px-3.5 text-base outline-none"
+        className="border-foreground/20 bg-card focus:border-foreground read-only:bg-muted read-only:text-muted-foreground h-12 w-full rounded-xl border px-3.5 text-base outline-none"
       />
     </label>
   );
@@ -353,7 +358,7 @@ export function ReservationNotes({
   return (
     <ReservationSection
       title="Notes"
-      aside={<span className="text-muted-foreground type-body pr-1">Optional</span>}
+      aside={<span className="text-muted-foreground pr-1 text-base">Optional</span>}
     >
       <textarea
         value={value}
@@ -365,7 +370,7 @@ export function ReservationNotes({
         className="border-foreground/20 bg-card focus:border-foreground block w-full resize-none rounded-xl border px-3.5 py-3 text-base leading-snug outline-none"
       />
       {left <= 40 && (
-        <p className="text-muted-foreground type-body mt-1.5 text-right tabular-nums" aria-live="polite">
+        <p className="text-muted-foreground mt-1.5 text-right text-base tabular-nums" aria-live="polite">
           {left} left
         </p>
       )}
@@ -393,8 +398,8 @@ export function windowRange(time: string | null, window: ReservationTimeWindow):
   return window === 0 ? time : `${shiftHhmm(time, -window)}–${shiftHhmm(time, window)}`;
 }
 
-/** How flexible? — one compact segmented row at the foot of the Time box
- *  (MESITA-4259 D2), so the When step fits one phone screen. */
+/** How flexible? — three chips at the foot of the Time box (MESITA-4259 D2;
+ *  the same chips as the times since MESITA-5311 D2), then one short line. */
 export function ReservationWindowPicker({
   value,
   onChange,
@@ -411,13 +416,9 @@ export function ReservationWindowPicker({
   ];
   const range = windowRange(time, value);
   return (
-    <div className="border-border mt-4 border-t pt-3">
-      <p className="type-body mb-1.5 font-semibold">How flexible?</p>
-      <div
-        role="radiogroup"
-        aria-label="How flexible"
-        className="border-foreground/20 grid grid-cols-3 gap-1 rounded-xl border p-1"
-      >
+    <div className="border-border mt-4 border-t pt-4">
+      <p className="mb-2 text-base font-semibold">How flexible?</p>
+      <div role="radiogroup" aria-label="How flexible" className="grid grid-cols-3 gap-2">
         {options.map((o) => {
           const active = o.value === value;
           return (
@@ -427,11 +428,8 @@ export function ReservationWindowPicker({
               role="radio"
               aria-checked={active}
               onClick={() => onChange(o.value)}
-              className={cn(
-                "h-11 rounded-lg text-sm font-semibold transition",
-                // One selection colour on the Reserve page (MESITA-4671 D6).
-                active ? "bg-reserve text-reserve-foreground" : "text-foreground",
-              )}
+              // One selection look on the Reserve page (MESITA-4671 D6).
+              className={cn(CHOICE, "h-12", active ? CHOICE_ON : CHOICE_OFF)}
             >
               {o.label}
             </button>
@@ -439,10 +437,9 @@ export function ReservationWindowPicker({
         })}
       </div>
       {range && (
-        <p className="text-muted-foreground type-body mt-1.5">
-          {value === 0
-            ? `We ask for ${range} only.`
-            : `We try for ${time} first. If it's taken, we book ${range} without asking.`}
+        <p className="text-muted-foreground mt-2 text-base">
+          {/* One line (MESITA-5311 D4). */}
+          {value === 0 ? `Only ${range}` : `If ${time} is taken: ${range}`}
         </p>
       )}
     </div>
@@ -477,8 +474,8 @@ function NotifyRow({
   ];
   return (
     <div>
-      <p className="type-body mb-1.5 font-semibold">{label}</p>
-      <div role="radiogroup" aria-label={label} className="border-foreground/20 grid grid-cols-2 gap-1 rounded-xl border p-1">
+      <p className="mb-2 text-base font-semibold">{label}</p>
+      <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2">
         {options.map((o) => {
           const active = o.value === value;
           return (
@@ -488,10 +485,7 @@ function NotifyRow({
               role="radio"
               aria-checked={active}
               onClick={() => onChange(o.value)}
-              className={cn(
-                "h-11 rounded-lg px-2 text-sm font-semibold transition",
-                active ? "bg-reserve text-reserve-foreground" : "text-foreground",
-              )}
+              className={cn(CHOICE, "h-12 px-2", active ? CHOICE_ON : CHOICE_OFF)}
             >
               {o.label}
             </button>
@@ -547,8 +541,9 @@ export type ReserveStep = "table" | "when" | "party" | "you" | "test";
 export const STEP_META: Record<ReserveStep, { name: string; icon: LucideIcon }> = {
   table: { name: "Your table", icon: CalendarClock },
   when: { name: "When", icon: CalendarDays },
-  party: { name: "Party", icon: Users },
-  you: { name: "You", icon: CircleCheck },
+  // Plain names that match the boxes on screen (MESITA-5311 D7).
+  party: { name: "People", icon: Users },
+  you: { name: "Details", icon: CircleCheck },
   // MESITA-5000: only while the agent dials a test number or the guest.
   test: { name: "Test", icon: FlaskConical },
 };
@@ -587,7 +582,7 @@ export function ReserveStepNav({
           <ChevronLeft className="h-6 w-6" aria-hidden />
         </button>
         <span className="shrink-0 [&>span]:h-8 [&>span]:w-8 [&>span]:text-xs">{place.photo}</span>
-        <h1 className="min-w-0 flex-1 truncate text-lg leading-tight font-semibold tracking-tight">
+        <h1 className="min-w-0 flex-1 truncate text-base leading-tight font-semibold">
           {place.name}
         </h1>
         {aside}
@@ -606,7 +601,7 @@ export function ReserveStepNav({
             />
           ))}
         </ol>
-        <p className="type-body shrink-0" aria-hidden>
+        <p className="shrink-0 text-base" aria-hidden>
           <span className="font-semibold">{name}</span>
           <span className="text-muted-foreground">{` · ${at + 1} of ${steps.length}`}</span>
         </p>
@@ -635,7 +630,7 @@ export function ReserveLeftPill({
   resetsOn: string;
   onNoneLeft?: () => void;
 }) {
-  const base = "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold whitespace-nowrap";
+  const base = "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-base font-semibold whitespace-nowrap";
   if (left > 0) {
     return (
       <span className={cn(base, "bg-muted text-foreground")} aria-live="polite" data-reserve-left-pill="">

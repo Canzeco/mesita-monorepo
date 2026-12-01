@@ -29,7 +29,7 @@ function StatusPill({ row }: { row: EFReservationRow }) {
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap",
+        "shrink-0 rounded-full px-2.5 py-1 text-base font-semibold whitespace-nowrap",
         phase === "confirmed"
           ? "bg-green-400 text-neutral-950"
           : phase === "booking" || phase === "created"
@@ -61,12 +61,12 @@ function ReservationRow({ row, tz }: { row: EFReservationRow; tz: string | null 
       className="border-border hover:bg-muted/50 flex items-center gap-3 border-t px-4 py-3 transition"
     >
       <div className="min-w-0 flex-1">
-        <p className="type-body font-semibold">
+        <p className="text-base font-semibold">
           {whenLine(row.reserved_at, tz)} · {row.party_size}{" "}
           {guestNoun(row.party_size)}
         </p>
         {detail && (
-          <p className="text-muted-foreground type-body truncate">{detail}</p>
+          <p className="text-muted-foreground text-base truncate">{detail}</p>
         )}
       </div>
       <StatusPill row={row} />
