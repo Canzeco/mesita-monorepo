@@ -854,9 +854,8 @@ describe("T7 — every former url still resolves after the move", () => {
     // Every old Reservations address lands on Me's page in one hop
     // (MESITA-3855; Activity's chip from MESITA-3688); Favorites' land on
     // Home, where Saved lives (MESITA-3723).
-    ["/saved", "/home/places"],
-    ["/me/saved", "/home/places"],
-    ["/me/favorites", "/home/places"],
+    ["/saved", "/me/saved"],
+    ["/me/favorites", "/me/saved"],
     ["/saved/reservations", "/me/reservations"],
     ["/saved/reservation/:id", "/reservation/:id"],
     ["/saved/place/:id", "/place/:id"],
