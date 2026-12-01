@@ -59,20 +59,23 @@ $$;
 -- them still resolve. MESITA-5036 drops p_repeat and p_ad_floor: 23.
 -- MESITA-5242 appends two defaulted Timing factors: 25. MESITA-5250 appends
 -- two defaulted Timing exponents and keeps the factors, ignored: 27.
--- MESITA-5252 drops the ignored factors: 25.
+-- MESITA-5252 drops the ignored factors: 25. MESITA-5287's Peak appended two
+-- defaulted Peak exponents (27); Visiting hours retired Peak and keeps them,
+-- ignored, until the follow-up drops them.
 select has_function('public', 'catalog_rank_lanes',
   array['double precision', 'double precision', 'double precision', 'double precision', 'double precision',
         'double precision', 'double precision', 'double precision', 'double precision', 'double precision',
         'double precision', 'double precision', 'double precision', 'double precision',
         'text[]', 'text[]', 'boolean',
         'double precision', 'double precision', 'double precision', 'double precision',
-        'double precision', 'double precision', 'double precision', 'double precision'],
+        'double precision', 'double precision', 'double precision', 'double precision',
+        'double precision', 'double precision'],
   'catalog_rank_lanes exists with its one signature');
 
 select ok(
-  has_function_privilege('service_role', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
-  and not has_function_privilege('anon', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
-  and not has_function_privilege('authenticated', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute'),
+  has_function_privilege('service_role', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
+  and not has_function_privilege('anon', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
+  and not has_function_privilege('authenticated', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute'),
   'service role only');
 
 -- ━━━ Both lanes from a point ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -148,8 +151,9 @@ select ok(
   and not has_function_privilege('authenticated', 'public.discovery_availability(jsonb, text, double precision, timestamptz, double precision[])', 'execute')
   and not has_function_privilege('anon', 'public.discovery_visit_weights(jsonb, jsonb)', 'execute')
   and to_regprocedure('public.discovery_availability(jsonb, text, double precision, timestamptz)') is null
-  and to_regprocedure('public.discovery_open_now(jsonb, text, double precision, timestamptz)') is null,
-  'no client role can call discovery_availability or discovery_visit_weights; the 4-argument discovery_availability and discovery_open_now are gone');
+  and to_regprocedure('public.discovery_open_now(jsonb, text, double precision, timestamptz)') is null
+  and to_regprocedure('public.discovery_peak(jsonb, text[], text, double precision, timestamptz)') is null,
+  'no client role can call discovery_availability or discovery_visit_weights; the 4-argument discovery_availability, discovery_open_now and discovery_peak are gone');
 
 select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'inorganic'), 'AEDFBC',
   'Inorganic ranks every place (MESITA-5150): no-plan A next door beats Max E 2 km out at exponent 1');

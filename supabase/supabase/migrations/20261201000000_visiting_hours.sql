@@ -16,7 +16,14 @@
 --    filed on its calendar day. No usable table: b = ½. The 4-argument version is dropped;
 --    its only caller is catalog_rank_lanes, recreated here. Twin:
 --    local-time.ts availability + availability.fixtures.ts.
--- 3. Timing exponents are NOT changed. An open place at an average hour now
+-- 3. Peak (MESITA-5287's first version, 20261130233000) is retired: Visiting
+--    hours replace it inside Timing. catalog_rank_lanes keeps its 27-argument
+--    signature with p_organic_peak_exp / p_ad_peak_exp IGNORED, because the
+--    Edge Function live while this lands still sends them by name; a
+--    follow-up drops them. discovery_peak loses its only caller and is
+--    dropped. The profiles view keeps peak_hours (a view column cannot be
+--    removed by create or replace); the follow-up drops it with the view.
+-- 4. Timing exponents are NOT changed. An open place at an average hour now
 --    reads x = ½ instead of 1, so at the same exponent the gap between open
 --    and closed is smaller; Pato tunes the exponents in Admin › Discovery
 --    ("the exponent is going to be tuned, that is easy").
@@ -184,6 +191,7 @@ create or replace view public.profiles with (security_invoker = true) as
     p.foursquare_url,
     p.foursquare_popularity,
     p.foursquare_popularity_at,
+    p.foursquare_details -> 'hours_popular' AS peak_hours,
     p.visiting_hours,
     p.visiting_weights
    FROM places u
@@ -347,7 +355,9 @@ create or replace function public.catalog_rank_lanes(
   p_organic_offers_exp double precision default 0,
   p_ad_offers_exp double precision default 0,
   p_organic_timing_exp double precision default 0,
-  p_ad_timing_exp double precision default 0
+  p_ad_timing_exp double precision default 0,
+  p_organic_peak_exp double precision default 0,
+  p_ad_peak_exp double precision default 0
 )
  returns jsonb
  language sql
@@ -507,8 +517,10 @@ $function$;
 
 
 
-comment on function public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision) is
+comment on function public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision) is
   'MESITA-5030, MESITA-5150, MESITA-5212, MESITA-5250, MESITA-5287: Premier × Google × Foursquare × Offers × Timing × Proximity. Premier is the plan factor (p_premier_1 Pro, p_premier_2 Max, 1 for no plan) ^ the row''s Premier exponent. Offers is the number of vouchers on, 0–4 ^ Offers exponent, and 1 when the exponent is 0. Timing is (0.5 + 0.5·x) ^ the row''s Timing exponent, x = discovery_availability over the next 10 hours with each usable minute weighted by its 3-hour block's Visiting hours b (½ with no table; 0.5 with no hours), and 1 when the exponent is 0. A null Foursquare score is a 1× boost. Organic ranks every gated place (ids); Inorganic ranks every gated place too (inorganic), and premier is its Pro and Max ids in the same order. jsonb {read, ids, inorganic, premier, inorganic_total}. Service role only (consumer-web-list-catalog).';
 
-revoke all on function public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision) from public, anon, authenticated;
-grant execute on function public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision) to service_role;
+revoke all on function public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision) from public, anon, authenticated;
+grant execute on function public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision) to service_role;
+
+drop function if exists public.discovery_peak(jsonb, text[], text, double precision, timestamptz);
