@@ -70,7 +70,7 @@ describe("the Swipe deck's keys are gone (MESITA-2328)", () => {
     expect(params.modes).toEqual({ popular: { proximity: 0.5 } });
   });
 
-  it("the half distance clamps to 0.1–100 km at one decimal, the exponent to 0.5–5, the root to 0.1–1 at two (MESITA-2909, MESITA-3083)", () => {
+  it("the half distance clamps to 0.1–100 km at one decimal, the exponent to 0–10 (MESITA-5331), the root to 0.1–1 at two (MESITA-2909, MESITA-3083)", () => {
     const params = coerceConfig({
       params: {
         proximity: { reachKm: 12.34, halfKm: 2.34, exponent: 1.26 },
@@ -80,7 +80,7 @@ describe("the Swipe deck's keys are gone (MESITA-2328)", () => {
     expect(params.proximity).toEqual({ halfKm: 2.3, exponent: 1.3 });
     expect(params.popularity).toEqual({ root: 0.33, starsPower: 6 });
     expect(coerceConfig({ params: { proximity: { halfKm: 0 } } }).params.proximity).toEqual({ halfKm: 0.1, exponent: 1 });
-    expect(coerceConfig({ params: { proximity: { halfKm: 999, exponent: 9 } } }).params.proximity).toEqual({ halfKm: 100, exponent: 5 });
+    expect(coerceConfig({ params: { proximity: { halfKm: 999, exponent: 99 } } }).params.proximity).toEqual({ halfKm: 100, exponent: 10 });
     expect(coerceConfig({ params: { popularity: { root: 0 } } }).params.popularity).toEqual({ root: 0.1, starsPower: 6 });
     expect(coerceConfig({ params: { popularity: { root: 5 } } }).params.popularity).toEqual({ root: 1, starsPower: 6 });
     // MESITA-4153: the stars weight and the temperature clamp.

@@ -52,7 +52,8 @@ export const PROXIMITY_HALF_KM_MAX = 100;
 export const PROXIMITY_EXPONENT_DEFAULT = 1;
 /** 0 since MESITA-5172 (Pato): distance ignored, every place ½. */
 export const PROXIMITY_EXPONENT_MIN = 0;
-export const PROXIMITY_EXPONENT_MAX = 5;
+/** 10 since MESITA-5331 (Pato: "i want to set it to 6 when paying bill"); 5 before. */
+export const PROXIMITY_EXPONENT_MAX = 10;
 
 /**
  * proximity(d) = 1 ÷ (1 + (d ÷ D)^e), D the half distance, e the exponent
