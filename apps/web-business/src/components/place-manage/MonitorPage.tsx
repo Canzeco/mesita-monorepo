@@ -47,7 +47,7 @@ export async function MonitorPage({
   // Analytics on top (MESITA-4677): the server sends them on the first,
   // unfiltered page of Visits and Vouchers only.
   const analytics =
-    r.data.analytics && (kind === "visits" || kind === "vouchers")
+    r.data.analytics && (kind === "visits" || kind === "vouchers" || kind === "gifts")
       ? ({ kind, ...r.data.analytics } as Parameters<typeof MonitorAnalytics>[0]["analytics"])
       : null;
   return (
@@ -97,9 +97,7 @@ export async function PayoutsPage({ placeId }: { placeId: string }) {
         </MonitorToolbar>
       ) : null}
       {off ? <CapabilityNote placeId={placeId} off={off} /> : null}
-      <MonitorCard>
-        <Payouts placeId={placeId} />
-      </MonitorCard>
+      <Payouts placeId={placeId} />
     </div>
   );
 }

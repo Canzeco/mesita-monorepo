@@ -52,7 +52,45 @@ export type VouchersAnalytics = {
   bonus_cents: number;
   refunded_cents: number;
 };
-export type MonitorAnalytics = ({ kind: "visits" } & VisitsAnalytics) | ({ kind: "vouchers" } & VouchersAnalytics);
+/** Gifts (MESITA-5368), from every gift link at the place. */
+export type GiftsAnalytics = {
+  gifts: number;
+  claimed: number;
+  waiting: number;
+  taken_back: number;
+  senders: number;
+  friends: number;
+  gifts30d: number;
+  claimed_cents: number;
+  waiting_cents: number;
+};
+/** Customers (MESITA-5368), from every customer row. */
+export type CustomersAnalytics = {
+  customers: number;
+  saved: number;
+  visited: number;
+  returning: number;
+  bought: number;
+  visits: number;
+  spent_cents: number;
+  average_spent_cents: number;
+  owed_cents: number;
+};
+/** Payouts (MESITA-5368), the balance and every payout, live from Stripe. */
+export type PayoutsAnalytics = {
+  available_cents: number;
+  pending_cents: number;
+  in_transit_cents: number;
+  paid_cents: number;
+  payouts: number;
+  paid7d_cents: number;
+  paid30d_cents: number;
+  failed: number;
+};
+export type MonitorAnalytics =
+  | ({ kind: "visits" } & VisitsAnalytics)
+  | ({ kind: "vouchers" } & VouchersAnalytics)
+  | ({ kind: "gifts" } & GiftsAnalytics);
 
 export type MonitorPage = {
   test_mode: boolean;
@@ -60,8 +98,8 @@ export type MonitorPage = {
   timezone: string;
   rows: MonitorRow[];
   next: MonitorCursor;
-  /** Visits and Vouchers, first unfiltered page only. */
-  analytics?: VisitsAnalytics | VouchersAnalytics;
+  /** Visits, Vouchers and Gifts, first unfiltered page only. */
+  analytics?: VisitsAnalytics | VouchersAnalytics | GiftsAnalytics;
 };
 
 export type MonitorFilter = { id?: string | null; customer?: string | null };
@@ -87,6 +125,8 @@ export type CustomersPage = {
   owed_cents: number;
   rows: CustomerRow[];
   next: CustomerCursor;
+  /** First unfiltered page only (MESITA-5368). */
+  analytics?: CustomersAnalytics;
 };
 
 export type Payout = {
@@ -100,7 +140,7 @@ export type Payout = {
   failure_message: string | null;
 };
 export type PayoutsAnswer =
-  | { state: "ok"; payouts: Payout[]; next: string | null }
+  | { state: "ok"; payouts: Payout[]; next: string | null; analytics?: PayoutsAnalytics }
   | { state: "no_account" }
   | { state: "stripe_error" };
 

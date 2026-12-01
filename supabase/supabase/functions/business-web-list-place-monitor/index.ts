@@ -11,10 +11,10 @@
 //         customer?: key, id?: uuid, before?: { rank, at, id } }
 // Response: { ok, test_mode, kind, timezone, rows, next, analytics? }
 //
-// MESITA-4677 (Pato: "add analytics to visits and vouchers too"): on the
-// first, unfiltered page of visits or vouchers, `analytics` is synthesized
-// here from every raw row (place_visit_rows, wallet_purchases; the same rows
-// the list shows), read in pages. Nothing is stored (Rules §2).
+// MESITA-4677 (Pato: "add analytics to visits and vouchers too"; gifts since
+// MESITA-5368): on the first, unfiltered page of visits, vouchers or gifts,
+// `analytics` is synthesized here from every raw row (place_visit_rows,
+// wallet_purchases, wallet_gifts; the same rows the list shows), read in pages. Nothing is stored (Rules §2).
 //
 // MESITA-4682: Visits rows carry how each bill was settled (card, credit,
 // outside) and split tables; Payments lists Stripe card charges only.
@@ -31,7 +31,7 @@ import { isUuid } from "../_shared/place-id.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
 import { isCustomerKey, maskMonitorRow, MONITOR_KINDS } from "../_shared/monitor.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { synthesizeVisits, synthesizeVouchers, type VisitRow, type VoucherRow } from "./analytics.ts";
+import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./analytics.ts";
 
 const DEFAULT_TIMEZONE = "America/Mexico_City";
 const PAGE = 1000;
@@ -78,8 +78,8 @@ serveJson("business-web-list-place-monitor", async (req) => {
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
 
   const livemode = paymentsLivemode();
-  const wantsAnalytics = !before && b.customer == null && b.id == null && (b.kind === "visits" || b.kind === "vouchers");
-  const analyticsP = wantsAnalytics ? readAnalytics(admin, b.place_id, livemode, b.kind as "visits" | "vouchers") : null;
+  const wantsAnalytics = !before && b.customer == null && b.id == null && (b.kind === "visits" || b.kind === "vouchers" || b.kind === "gifts");
+  const analyticsP = wantsAnalytics ? readAnalytics(admin, b.place_id, livemode, b.kind as "visits" | "vouchers" | "gifts") : null;
   const { data, error } = await admin.rpc("place_monitor_list", {
     p_place_id: b.place_id,
     p_livemode: livemode,
@@ -129,9 +129,24 @@ async function readAnalytics(
   admin: SupabaseClient,
   placeId: string,
   livemode: boolean,
-  kind: "visits" | "vouchers",
+  kind: "visits" | "vouchers" | "gifts",
 ): Promise<{ value: unknown } | { error: string }> {
   const now = Date.now();
+  if (kind === "gifts") {
+    const r = await readAll<GiftRow & { id: string; created_at: string }>(
+      (from, to) =>
+        admin
+          .from("wallet_gifts")
+          .select("id, sender_id, recipient_id, created_at, status, amount_cents")
+          .eq("place_id", placeId)
+          .eq("livemode", livemode)
+          .order("created_at")
+          .order("id")
+          .range(from, to),
+    );
+    if ("error" in r) return r;
+    return { value: synthesizeGifts(r.rows.map((g) => ({ ...g, at: g.created_at })), now) };
+  }
   if (kind === "visits") {
     // place_visit_rows is the one rule for which bills are Visits (MESITA-4682).
     // A split table is never a visit: its shares are.

@@ -6,8 +6,11 @@
 // failure is an answer (state), never a 500, so the payments list still shows.
 // The owner and Mesita staff only.
 //
+// MESITA-5368: the first page (no `before`) adds `analytics`, the balance and
+// every payout summed live from Stripe; a Stripe failure leaves it out.
+//
 // Body: { place_id, before?: payout id }
-// Response: { ok, state: ok|no_account|stripe_error, payouts?, next? }
+// Response: { ok, state: ok|no_account|stripe_error, payouts?, next?, analytics? }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/http.ts";
@@ -16,7 +19,7 @@ import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/place-acces
 import { isUuid } from "../_shared/place-id.ts";
 import { readAccount } from "../_shared/payments.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
-import { readPayouts } from "../_shared/monitor.ts";
+import { readPayouts, readPayoutsAnalytics } from "../_shared/monitor.ts";
 
 serveJson("business-web-get-place-payouts", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -39,6 +42,11 @@ serveJson("business-web-get-place-payouts", async (req) => {
   if (!key) return json({ ok: true, state: "no_account" });
   const account = await readAccount(admin, placeId);
   const usable = account && account.livemode === paymentsLivemode() ? account.stripe_account_id : null;
-  const answer = await readPayouts(stripeClient(key), usable, typeof before === "string" ? before : null);
-  return json({ ok: true, ...answer });
+  const stripe = stripeClient(key);
+  const first = typeof before !== "string";
+  const [answer, analytics] = await Promise.all([
+    readPayouts(stripe, usable, first ? null : before),
+    first && usable ? readPayoutsAnalytics(stripe, usable) : null,
+  ]);
+  return json({ ok: true, ...answer, ...(analytics && answer.state === "ok" ? { analytics } : {}) });
 });
