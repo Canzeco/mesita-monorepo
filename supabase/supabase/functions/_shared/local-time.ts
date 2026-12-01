@@ -293,27 +293,63 @@ export const RUSH_NORMAL = 10;
 export const VISITS_BLOCK_HOURS = 1;
 
 /**
- * The Rush table (MESITA-5364): units per hour of each calendar day (24 a
- * day), the Visiting hours shares scaled so the week
- * adds up to RUSH_WEEK. Opening hours are not read here: they gate which
- * minutes count (availability). Null when the table is unusable or all zero
- * (every block then reads RUSH_NORMAL).
+ * The open hours of the week: `open[day][h]` is true when the stored hours
+ * have ANY open minute in hour h of that CALENDAR day (an overnight range's
+ * after-midnight part is the next day). SQL twin: discovery_visit_weights.
  */
-export function rushUnits(visits: unknown): Record<string, number[]> | null {
-  if (!visits || typeof visits !== "object") return null;
-  const share = (visits as { share?: unknown }).share;
-  if (!share || typeof share !== "object") return null;
-  let sum = 0;
-  const rows: Record<string, number[]> = {};
-  for (const d of DAY_KEYS) {
-    const row = (share as Record<string, unknown>)[d];
-    if (!Array.isArray(row) || row.length !== 24 / VISITS_BLOCK_HOURS) return null;
-    rows[d] = row.map((v) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0));
-    for (const v of rows[d]) sum += v;
+export function openHourGrid(week: WeeklyHours): Record<string, boolean[]> {
+  const grid: Record<string, boolean[]> = {};
+  for (const d of DAY_KEYS) grid[d] = new Array(24).fill(false);
+  const mark = (day: string, from: number, to: number) => {
+    for (let h = Math.floor(from / 60); h * 60 < to && h < 24; h++) grid[day][h] = true;
+  };
+  DAY_KEYS.forEach((d, i) => {
+    for (const r of week[d] ?? []) {
+      const o = toMinutes(r?.open);
+      const c = toMinutes(r?.close);
+      if (o === null || c === null) continue;
+      if (o < c) mark(d, o, c);
+      else {
+        mark(d, o, 1440);
+        mark(DAY_KEYS[(i + 1) % 7], 0, c);
+      }
+    }
+  });
+  return grid;
+}
+
+/**
+ * The Rush table (MESITA-5364, MESITA-5371): units per hour of each calendar
+ * day (24 a day). All RUSH_WEEK units land on the hours the place is open
+ * (Pato, 2026-12-01: "move closed hours units to open hours"): the Visiting
+ * hours shares at open hours, rescaled to RUSH_WEEK; closed hours 0. With no
+ * usable table, or one that gives the open hours nothing, RUSH_WEEK is split
+ * evenly over the open hours (24/7 reads RUSH_NORMAL everywhere). Null when
+ * the place has no open hour.
+ */
+export function rushUnits(week: WeeklyHours, visits: unknown): Record<string, number[]> | null {
+  const grid = openHourGrid(week);
+  let openCount = 0;
+  for (const d of DAY_KEYS) for (const o of grid[d]) if (o) openCount++;
+  if (openCount === 0) return null;
+  let rows: Record<string, number[]> | null = null;
+  const share = visits && typeof visits === "object" ? (visits as { share?: unknown }).share : null;
+  if (share && typeof share === "object") {
+    rows = {};
+    for (const d of DAY_KEYS) {
+      const row = (share as Record<string, unknown>)[d];
+      if (!Array.isArray(row) || row.length !== 24 / VISITS_BLOCK_HOURS) { rows = null; break; }
+      rows[d] = row.map((v, h) => (grid[d][h] && typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0));
+    }
   }
-  if (!(sum > 0)) return null;
+  let sum = 0;
+  if (rows) for (const d of DAY_KEYS) for (const v of rows[d]) sum += v;
   const out: Record<string, number[]> = {};
-  for (const d of DAY_KEYS) out[d] = rows[d].map((v) => (v / sum) * RUSH_WEEK);
+  for (const d of DAY_KEYS) {
+    out[d] = grid[d].map((open, h) =>
+      !open ? 0 : rows && sum > 0 ? (rows[d][h] / sum) * RUSH_WEEK : RUSH_WEEK / openCount
+    );
+  }
   return out;
 }
 
@@ -347,9 +383,9 @@ export function availability(
   spans.sort((a, b) => a[0] - b[0]);
 
   const windowMin = AVAILABILITY_WINDOW_MIN;
-  // Rush (MESITA-5364): each usable minute weighs its local hour's Rush units;
-  // with no usable table every hour is RUSH_NORMAL.
-  const weights = rushUnits(visits);
+  // Rush (MESITA-5364, MESITA-5371): each usable minute weighs its local
+  // hour's Rush units, all RUSH_WEEK of them on the open hours.
+  const weights = rushUnits(week, visits);
   const weightAt = (minutesFromNow: number): number => {
     if (!weights) return RUSH_NORMAL;
     const p = wallParts(new Date(now + minutesFromNow * 60_000), z);

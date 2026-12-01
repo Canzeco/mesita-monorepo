@@ -12,17 +12,17 @@ const MIX: readonly [string, string, string][] = [
   ["30 days or more", "80%", "20%"],
 ];
 
-// Rush at 13:00 with no Visiting hours table, every hour 10 units
-// (MESITA-5364, local-time.ts availability), and the Timing it gives at
-// exponent 1.
+// Rush at 13:00 for a place open every day, no Visiting hours table: its
+// 1,680 units split evenly over its open hours (MESITA-5364, MESITA-5371,
+// local-time.ts availability), and the Timing it gives at exponent 1.
 const TIMING_X: readonly [string, string, string][] = [
-  ["Open until 23:45 or later", "10", "× 1"],
-  ["Lunch place, closes 17:00", "9.0", "× 0.91"],
-  ["Opens in 30 min", "7.2", "× 0.75"],
-  ["Open now, closes in 2h", "5.8", "× 0.62"],
-  ["Opens in 90 min", "3.6", "× 0.42"],
-  ["Dinner place, opens 19:00", "0.2", "× 0.11"],
-  ["Closed, or closes within 45 min", "0", "× 0.09"],
+  ["Lunch place, open 12:00–17:00", "43", "× 4.0"],
+  ["Open 09:00–15:00 (closes in 2h)", "23", "× 2.2"],
+  ["Opens 13:30, closes 22:00", "19", "× 1.8"],
+  ["Open 08:00–24:00", "15", "× 1.45"],
+  ["Opens 14:30, closes 23:00", "9.4", "× 0.94"],
+  ["Dinner place, opens 19:00", "0.8", "× 0.17"],
+  ["Closes 13:30 (within 45 min)", "0", "× 0.09"],
 ];
 
 // Which screen reads which lane (the How ranking works card's list until
@@ -269,9 +269,10 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
             Rush per week … 1680 Rush Units. one per hour"). */}
         <p>
           Every place has the same <strong>1,680 Rush units a week</strong>: 10 for each of the week&apos;s 168 hours.
-          Its Visiting hours table (Google&apos;s Popular Times, else an AI estimate) spreads them over the hours guests
-          actually come, so a club that lives on four nights holds almost all of its units there. With no table every
-          hour holds 10.
+          All of them land on the hours it is open: its Visiting hours table (Google&apos;s Popular Times, else an LLM
+          estimate) spreads them over the open hours by when guests actually come, and with no table they split evenly
+          over the open hours. A club open four nights holds all 1,680 on those nights; a place open around the clock
+          reads 10 an hour.
         </p>
         <p>
           Timing then reads the <strong>next 10 hours</strong> on the place&apos;s own clock and adds up the Rush of
@@ -289,7 +290,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
         </code>
         <p>
           The whole score is multiplied by Timing. Rush 10, a normal hour open all evening, is × 1. A place at its own
-          peak reads far more: Rush 100 is × 9.2 at exponent 1. At 13:00, with no Visiting hours table:
+          peak reads far more: Rush 100 is × 9.2 at exponent 1. At 13:00, for places open those hours every day, with no Visiting hours table (a place open fewer hours holds more units in each):
         </p>
         <table className="w-fit text-xs tabular-nums">
           <thead>
