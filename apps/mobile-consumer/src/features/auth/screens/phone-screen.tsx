@@ -39,6 +39,8 @@ export function PhoneScreen({ onSent, onClose }: Props) {
   return (
     <CoverPage footer={TERMS} onClose={onClose} aboveBar={!onClose}>
       {notice ? <CoverNote>{notice}</CoverNote> : null}
+      {/* A visible label, as the web (MESITA-5298). */}
+      <Text role="label" style={styles.label}>Phone number</Text>
       <View style={styles.field}>
         <View style={styles.country}>
           <Text>{country.flag}</Text>
@@ -77,17 +79,17 @@ export function PhoneScreen({ onSent, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  field: { height: 52, flexDirection: "row", overflow: "hidden", borderRadius: radius["3xl"], backgroundColor: colors.paper },
+  // The web's pill: 56px, fully round, no line by the code (MESITA-5298).
+  field: { height: 56, flexDirection: "row", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.paper },
   country: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingLeft: 12,
+    paddingLeft: 20,
     paddingRight: 8,
-    borderRightWidth: 1,
-    borderColor: colors.border,
   },
   picker: { ...StyleSheet.absoluteFill, overflow: "hidden", opacity: 0.02 },
   host: { flex: 1 },
   input: { ...type.body, flex: 1, paddingHorizontal: 12, color: colors.ink },
+  label: { color: colors.onPhotoSoft, marginBottom: -4 },
 });

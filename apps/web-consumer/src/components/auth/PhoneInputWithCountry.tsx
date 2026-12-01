@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+
 import { ChevronDown } from "lucide-react";
 import { COUNTRIES, COUNTRY_BY_CODE, type Country } from "@/lib/consumer-data";
 
@@ -44,13 +46,15 @@ export function PhoneInputWithCountry({
       className={
         tone === "page"
           ? "bg-card text-foreground border-border focus-within:border-foreground relative flex h-12 w-full items-stretch overflow-hidden rounded-xl border transition"
-          : "bg-card text-foreground relative flex h-13 w-full items-stretch overflow-hidden rounded-[14px] border border-transparent transition focus-within:border-white focus-within:ring-2 focus-within:ring-white/40"
+          : "bg-card text-foreground relative flex h-14 w-full items-stretch overflow-hidden rounded-full border border-transparent transition focus-within:border-white focus-within:ring-2 focus-within:ring-white/40"
       }
     >
       {/* Country picker chip + transparent native select overlaying just
           the chip width. The select is absolutely positioned to the left
           half of the row so the phone input on the right stays clickable. */}
-      <div className="border-border flex shrink-0 items-center gap-1.5 border-r pr-2 pl-3">
+      {/* No line between the code and the number on the sign-in pill
+          (MESITA-5298); the Me page keeps it. */}
+      <div className={cn("flex shrink-0 items-center gap-1.5 pr-2", tone === "page" ? "border-border border-r pl-3" : "pl-5")}>
         <span className="text-base leading-none" aria-hidden>
           {country.flag}
         </span>

@@ -66,7 +66,7 @@ export function CoverAuthLayout({
   const line = title ?? subtitle ?? VALUE_LINE;
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-black text-white">
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0a0a0a] text-white">
       {/* The photo stays put behind the column; only the column scrolls. */}
       <Image
         src="/auth/terrace.jpg"
@@ -78,11 +78,13 @@ export function CoverAuthLayout({
         className="object-cover object-[center_32%]"
       />
       {/* Legibility: a light veil at the top for the wordmark, clear
-          through the faces and the mountain, then a deep fade under the
-          headline and the form. */}
+          through the faces and the mountain, then SOLID BLACK under the
+          headline and the form (MESITA-5298, Pato: "that looks super
+          dirty"): the controls sit on a flat band, never on faces. A 72–90%
+          fade let the photo show through the buttons before. */}
       <div
         aria-hidden
-        className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.42)_0%,transparent_22%,transparent_34%,rgb(0_0_0/0.72)_58%,rgb(0_0_0/0.9)_100%)]"
+        className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.42)_0%,transparent_20%,transparent_30%,#0a0a0a_52%,#0a0a0a_100%)]"
       />
 
       <div className="scrollbar-thin-dark relative flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -99,10 +101,10 @@ export function CoverAuthLayout({
           <h1 className="text-[2rem] leading-[1.04] font-semibold tracking-[-0.02em] text-balance">
             {headline}
           </h1>
-          <p className="mt-2 text-base leading-snug text-white/80">{line}</p>
+          <p className="mt-2 text-base leading-snug text-white/70">{line}</p>
           <div className="mt-6">{children}</div>
           {footer && (
-            <p className="mt-4 text-center text-xs leading-relaxed text-white/50">
+            <p className="mt-4 text-center text-xs leading-relaxed text-white/55">
               {footer}
             </p>
           )}

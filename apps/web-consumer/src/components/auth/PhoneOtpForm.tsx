@@ -29,7 +29,7 @@ const PHONE_GREEN = "bg-green-600 text-white hover:bg-green-700";
 const ERROR_ON_PHOTO = "rounded-lg bg-white px-3 py-2 text-sm text-destructive";
 const INFO_ON_PHOTO = "rounded-lg bg-white/15 px-3 py-2 text-sm text-white";
 const LINK_ON_PHOTO =
-  "text-white/85 hover:text-white transition disabled:opacity-50";
+  "text-white/70 hover:text-white transition disabled:opacity-50";
 
 // Two-step phone OTP. Phone is the identity — there's no "create account"
 // vs "sign in" anymore; first verify on a number creates the auth.user,
@@ -162,8 +162,9 @@ export function PhoneOtpForm({ redirectAfter }: { redirectAfter: string }) {
         className="flex flex-col gap-3"
       >
         <label className="block">
-          {/* The line above already asks for the number. */}
-          <span className="sr-only">Phone number</span>
+          {/* A visible label (MESITA-5298): the placeholder alone was the
+              only name the field had. */}
+          <span className="mb-1.5 block text-sm font-semibold text-white/70">Phone number</span>
           <PhoneInputWithCountry
             value={localPhone}
             onChange={setLocalPhone}
@@ -224,11 +225,11 @@ export function PhoneOtpForm({ redirectAfter }: { redirectAfter: string }) {
           <ArrowLeft className="h-3 w-3" />
           Change number
         </button>
-        <span className="text-sm text-white/75 tabular-nums">{e164}</span>
+        <span className="text-sm text-white/70 tabular-nums">{e164}</span>
       </div>
 
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold text-white/80">
+        <span className="mb-1.5 block text-sm font-semibold text-white/70">
           {OTP_LENGTH}-digit code
         </span>
         <input
@@ -242,7 +243,7 @@ export function PhoneOtpForm({ redirectAfter }: { redirectAfter: string }) {
           data-field-size="lg"
           className={cn(
             INPUT_CLASS,
-            "text-foreground h-13 rounded-[14px] border-transparent text-center text-lg tracking-[0.5em] focus:border-white",
+            "text-foreground h-14 rounded-full border-transparent text-center text-lg tracking-[0.5em] focus:border-white",
           )}
           autoFocus
           required

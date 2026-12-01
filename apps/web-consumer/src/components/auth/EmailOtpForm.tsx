@@ -17,7 +17,7 @@ import { AUTH_BUTTON_SIZE } from "./auth-ui";
 // account. Ink button: green is the phone's.
 const ERROR_ON_PHOTO = "rounded-lg bg-white px-3 py-2 text-sm text-destructive";
 const INFO_ON_PHOTO = "rounded-lg bg-white/15 px-3 py-2 text-sm text-white";
-const LINK_ON_PHOTO = "text-white/85 hover:text-white transition disabled:opacity-50";
+const LINK_ON_PHOTO = "text-white/70 hover:text-white transition disabled:opacity-50";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function EmailOtpForm({ redirectAfter }: { redirectAfter: string }) {
@@ -84,7 +84,7 @@ export function EmailOtpForm({ redirectAfter }: { redirectAfter: string }) {
         className="flex flex-col gap-3"
       >
         <label className="block">
-          <span className="sr-only">Email</span>
+          <span className="mb-1.5 block text-sm font-semibold text-white/70">Email</span>
           <input
             type="email"
             inputMode="email"
@@ -92,12 +92,12 @@ export function EmailOtpForm({ redirectAfter }: { redirectAfter: string }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@email.com"
-            className={cn(INPUT_CLASS, "text-foreground h-13 rounded-[14px] border-transparent text-base focus:border-white")}
+            className={cn(INPUT_CLASS, "text-foreground h-14 rounded-full border-transparent px-5 text-base focus:border-white")}
             required
           />
         </label>
         {error && <p className={ERROR_ON_PHOTO}>{error}</p>}
-        <button type="submit" disabled={loading} className={cn(PRIMARY_BUTTON_CLASS, AUTH_BUTTON_SIZE, "mt-1")}>
+        <button type="submit" disabled={loading} className={cn(PRIMARY_BUTTON_CLASS, AUTH_BUTTON_SIZE, "mt-1 bg-green-600 text-white hover:bg-green-700")}>
           {loading ? <Spinner size="sm" className="border-white/40 border-t-white" /> : "Email me the code"}
         </button>
       </form>
@@ -126,10 +126,10 @@ export function EmailOtpForm({ redirectAfter }: { redirectAfter: string }) {
           <ArrowLeft className="h-3 w-3" />
           Change email
         </button>
-        <span className="truncate text-sm text-white/75">{address}</span>
+        <span className="truncate text-sm text-white/70">{address}</span>
       </div>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold text-white/80">{EMAIL_OTP_LENGTH}-digit code</span>
+        <span className="mb-1.5 block text-sm font-semibold text-white/70">{EMAIL_OTP_LENGTH}-digit code</span>
         <input
           type="text"
           inputMode="numeric"
@@ -140,7 +140,7 @@ export function EmailOtpForm({ redirectAfter }: { redirectAfter: string }) {
           data-field-size="lg"
           className={cn(
             INPUT_CLASS,
-            "text-foreground h-13 rounded-[14px] border-transparent text-center text-lg tracking-[0.35em] focus:border-white",
+            "text-foreground h-14 rounded-full border-transparent text-center text-lg tracking-[0.35em] focus:border-white",
           )}
           autoFocus
           required
@@ -151,7 +151,7 @@ export function EmailOtpForm({ redirectAfter }: { redirectAfter: string }) {
       <button
         type="submit"
         disabled={loading || code.length !== EMAIL_OTP_LENGTH}
-        className={cn(PRIMARY_BUTTON_CLASS, AUTH_BUTTON_SIZE, "mt-2")}
+        className={cn(PRIMARY_BUTTON_CLASS, AUTH_BUTTON_SIZE, "mt-2 bg-green-600 text-white hover:bg-green-700")}
       >
         {loading ? <Spinner size="sm" className="border-white/40 border-t-white" /> : "Verify"}
       </button>
