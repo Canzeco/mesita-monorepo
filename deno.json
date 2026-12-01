@@ -11,6 +11,8 @@
     "pipeline-audit": "deno run --allow-read --allow-run=git,gh,supabase scripts/pipeline-audit.ts",
     "sync-brand": "deno run --allow-read --allow-write scripts/sync-brand.ts",
     "sync-brand:check": "deno run --allow-read scripts/sync-brand.ts --check",
+    "sync-brand:mobile": "deno run --allow-read --allow-write scripts/sync-brand-mobile.ts",
+    "sync-brand:mobile:check": "deno run --allow-read scripts/sync-brand-mobile.ts --check",
     "agent-test": "bash supabase/scripts/sync-agents.sh --tests-only",
     "sync-elevenlabs": "deno run --allow-read --allow-write scripts/sync-elevenlabs.ts",
     "sync-shared": "deno run --allow-read --allow-write scripts/sync-shared.ts",
