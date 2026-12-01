@@ -1,20 +1,18 @@
 "use client";
 
-// Visits as expandable rows (MESITA-4732, design review 2026-11-23: "Visits is
-// expandable rows, not a table"). A closed row reads guest · time · status ·
-// total, with a short "$X in credit" line when credit paid part of the bill;
-// opening it shows the bill's breakdown (bill, tip, card, cash, credit,
-// cashback), the ticket and the visit's id, and a chip to the guest. No
+// Visits as rows (MESITA-4732, design review 2026-11-23: "Visits is rows, not
+// a table"). A row reads guest · time · status · total, with a short "$X in
+// credit" line when credit paid part of the bill; a click opens its modal
+// (MESITA-5379; it expanded in place before) with the bill's breakdown (bill,
+// tip, card, cash, credit, cashback), the ticket, the waiter and the visit's
+// id, and buttons to the guest and the rows it links to. No
 // payment chips: a visit's bill is paid by credit or cash, which Payments
 // (card charges only) does not list. Same data, filters (?id=, ?customer=) and Older
 // paging as every Monitor list; the server names guests (masked).
 
 import { useState } from "react";
-import Link from "next/link";
 import { listMonitor } from "@/lib/business-api";
 import {
-  customerHref,
-  customerLabel,
   EMPTY,
   money,
   NOUN,
@@ -30,9 +28,9 @@ import { collectedCents } from "@/lib/monitor-columns";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { GuestAvatar } from "./GuestAvatar";
-import { CHIP, FilterBanner } from "./MonitorList";
+import { FilterBanner, rowActions } from "./MonitorList";
 import { VisitBadge } from "./VoucherBadge";
-import { CaretDownIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { Line, OPENS, RowModal, useOpenRow } from "./RowModal";
 import { attempt } from "@/lib/attempt";
 
 const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
@@ -51,16 +49,6 @@ function status(row: MonitorRow): string {
   return isSplit(row) ? `Split · ${n(row, "shares")}` : rowStatus("visits", row);
 }
 
-/** One line of the open row: a label on the left, the figure on the right. */
-function Line({ label, value, strong, muted }: { label: string; value: string; strong?: boolean; muted?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 py-1 text-sm">
-      <dt className={cn("text-muted-foreground", strong && "text-foreground font-semibold")}>{label}</dt>
-      <dd className={cn("tabular-nums", strong && "font-semibold", muted && "text-muted-foreground")}>{value}</dd>
-    </div>
-  );
-}
-
 /** The bill's breakdown, every part the server sent; a zero part reads "—". */
 function Breakdown({ row }: { row: MonitorRow }) {
   const part = (k: string) => (n(row, k) > 0 ? money(n(row, k)) : "—");
@@ -70,7 +58,7 @@ function Breakdown({ row }: { row: MonitorRow }) {
         <Line label="Shares" value={String(n(row, "shares"))} />
         <Line label="Tip" value={part("tip_cents")} />
         <Line label="Cashback earned" value={part("cashback_cents")} muted />
-        <Line label="Total" value={money(n(row, "shares_total_cents"))} strong />
+        <Line label="Total" value={money(n(row, "shares_total_cents"))} strong top />
       </dl>
     );
   }
@@ -82,7 +70,7 @@ function Breakdown({ row }: { row: MonitorRow }) {
         <Line label="Why" value={why} />
         <Line label="Bill" value={billed ? money(n(row, "bill_cents")) : "—"} />
         <Line label="Tip" value={part("tip_cents")} />
-        <Line label="Collected" value="Nothing" strong />
+        <Line label="Collected" value="Nothing" strong top />
       </dl>
     );
   }
@@ -94,27 +82,21 @@ function Breakdown({ row }: { row: MonitorRow }) {
       <Line label="Cash" value={part("outside_cents")} />
       <Line label="Credit" value={part("credit_cents")} />
       <Line label="Cashback earned" value={part("cashback_cents")} muted />
-      <Line label="Total" value={billed ? money(collectedCents(row)) : "—"} strong />
+      <Line label="Total" value={billed ? money(collectedCents(row)) : "—"} strong top />
     </dl>
   );
 }
 
-function VisitRow({ placeId, row, timezone, initiallyOpen }: { placeId: string; row: MonitorRow; timezone: string; initiallyOpen: boolean }) {
-  const [open, setOpen] = useState(initiallyOpen);
+function VisitRow({ row, timezone, onOpen }: { row: MonitorRow; timezone: string; onOpen: () => void }) {
   const name = row.guest ?? "Deleted guest";
   const credit = isSplit(row) ? 0 : n(row, "credit_cents");
-  const panel = `visit-${row.id}`;
-  const ticket = row.payload.ticket ? String(row.payload.ticket) : null;
-  const waiter = row.payload.waiter_name ? String(row.payload.waiter_name) : null;
   const why = notPaidReason(row);
   return (
     <li id={row.id}>
       <button
         type="button"
-        aria-expanded={open}
-        aria-controls={open ? panel : undefined}
-        onClick={() => setOpen((o) => !o)}
-        className="hover:bg-muted/40 grid w-full grid-cols-[32px_minmax(0,1fr)_auto_16px] items-center gap-x-3 px-4 py-2.5 text-left text-sm sm:px-5"
+        onClick={onOpen}
+        className={cn(OPENS, "grid w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-left text-sm sm:px-5")}
       >
         <GuestAvatar face={row.customer ? (row.face ?? null) : null} size={32} />
         <span className="flex min-w-0 flex-col gap-0.5">
@@ -128,27 +110,30 @@ function VisitRow({ placeId, row, timezone, initiallyOpen }: { placeId: string; 
           <span className={cn("font-semibold whitespace-nowrap tabular-nums", why && "text-muted-foreground line-through")}>{total(row)}</span>
           {credit > 0 ? <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">{money(credit)} in credit</span> : null}
         </span>
-        <CaretDownIcon size={16} weight="bold" aria-hidden className={cn("text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
-      {open ? (
-        <div id={panel} className="bg-muted/30 border-border flex flex-col gap-3 border-t px-4 py-3 sm:px-5 sm:pl-[64px]">
-          <Breakdown row={row} />
-          <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            {ticket ? <span>Ticket {ticket}</span> : null}
-            {waiter ? <span>{waiter}</span> : null}
-            <span className="font-mono tabular-nums">Visit {shortId(row.id)}</span>
-          </div>
-          {row.customer ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Link href={customerHref(placeId, row.customer)} className={cn(CHIP, "gap-1")}>
-                <UserCircleIcon size={12} weight="bold" aria-hidden />
-                {customerLabel(row.customer)}
-              </Link>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
     </li>
+  );
+}
+
+/** One visit's modal: who and when, the total, the breakdown, where to go next. */
+function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row: MonitorRow; timezone: string; onClose: () => void }) {
+  const ticket = row.payload.ticket ? `Ticket ${String(row.payload.ticket)}` : null;
+  const waiter = row.payload.waiter_name ? String(row.payload.waiter_name) : null;
+  const why = notPaidReason(row);
+  return (
+    <RowModal
+      face={<GuestAvatar face={row.customer ? (row.face ?? null) : null} size={40} />}
+      title={row.guest ?? "Deleted guest"}
+      badge={<VisitBadge status={status(row)} quiet={why !== null} />}
+      sub={[when(row.at, timezone), ticket, waiter].filter(Boolean).join(" · ")}
+      big={total(row)}
+      strike={why !== null}
+      actions={rowActions(placeId, "visits", row)}
+      id={`Visit ${shortId(row.id)}`}
+      onClose={onClose}
+    >
+      <Breakdown row={row} />
+    </RowModal>
   );
 }
 
@@ -170,8 +155,12 @@ export function VisitRows({
   const filtered = Boolean(filter.id || filter.customer);
   const guest = filter.customer ? (page.rows.find((r) => r.customer === filter.customer)?.guest ?? "this guest") : null;
   const noun = NOUN.visits;
+  // A ?id= deep link lands on its visit open: the visit's own id in any case,
+  // or the one row a linked id (a payment's) found.
   const wanted = filter.id?.toLowerCase() ?? null;
-  const opensOnLoad = (row: MonitorRow) => wanted !== null && (row.id.toLowerCase() === wanted || initial.rows.length === 1);
+  const deep = wanted ? (initial.rows.find((r) => r.id.toLowerCase() === wanted) ?? (initial.rows.length === 1 ? initial.rows[0] : null)) : null;
+  const modal = useOpenRow(deep?.id ?? null);
+  const openRow = modal.openId ? page.rows.find((r) => r.id === modal.openId) : undefined;
 
   async function older() {
     if (!page.next || busy) return;
@@ -196,9 +185,7 @@ export function VisitRows({
       ) : (
         <ul className="divide-border divide-y">
           {page.rows.map((row) => (
-            // A ?id= deep link lands on its visit already open: the visit's own
-            // id in any case, or the one row a linked id (a payment's) found.
-            <VisitRow key={row.id} placeId={placeId} row={row} timezone={page.timezone} initiallyOpen={opensOnLoad(row)} />
+            <VisitRow key={row.id} row={row} timezone={page.timezone} onOpen={() => modal.open(row.id)} />
           ))}
         </ul>
       )}
@@ -213,6 +200,7 @@ export function VisitRows({
           {busy ? "Loading…" : "Older"}
         </button>
       ) : null}
+      {openRow ? <VisitModal placeId={placeId} row={openRow} timezone={page.timezone} onClose={modal.close} /> : null}
     </div>
   );
 }

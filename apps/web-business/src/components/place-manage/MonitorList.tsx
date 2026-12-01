@@ -7,7 +7,8 @@
 // their name, one quiet line of what happened and when, small chips to the
 // related rows; the amount and the row's own #ID on the right. No buttons on a
 // row (Pato: "don't add button to refund"). The server names guests (masked)
-// and refuses editors before this renders.
+// and refuses editors before this renders. Since MESITA-5379 a click on a row
+// opens its modal, and the row's links live there.
 
 import { useState } from "react";
 import Link from "next/link";
@@ -15,7 +16,6 @@ import { Card } from "@/components/shell/Page";
 import { listMonitor } from "@/lib/business-api";
 import {
   customerHref,
-  customerLabel,
   customerListHref,
   EMPTY,
   linkHref,
@@ -43,17 +43,15 @@ import { MONITOR_COLUMNS, TABLE_KINDS, type TableKind } from "@/lib/monitor-colu
 import { CardBadge, CashBadge, CreditBadge, VisitBadge, VoucherBadge } from "./VoucherBadge";
 import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
+import { Line, OPENS, RowModal, useOpenRow, type ModalAction } from "./RowModal";
 import { attempt } from "@/lib/attempt";
 
 /** The row grid every Monitor list shares: face · text · amount. */
 export const ROW = "grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-sm sm:px-5";
-/** A small quiet link to a related row. */
-export const CHIP =
-  "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground inline-flex h-5 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap tabular-nums";
 const META = "text-muted-foreground text-sm";
 
-/** Every chip wears its kind's icon (Pato: "USE ICONS ALWAYS"). */
-const CHIP_ICON: Record<LinkKind | "customer", Icon> = {
+/** Every link wears its kind's icon (Pato: "USE ICONS ALWAYS"). */
+const LINK_ICON: Record<LinkKind | "customer", Icon> = {
   customer: UserCircleIcon,
   visit: ReceiptIcon,
   payment: CreditCardIcon,
@@ -61,53 +59,41 @@ const CHIP_ICON: Record<LinkKind | "customer", Icon> = {
   credit: CoinsIcon,
 };
 
-function ChipIcon({ kind }: { kind: LinkKind | "customer" }) {
-  const I = CHIP_ICON[kind];
-  return <I size={12} weight="bold" aria-hidden />;
-}
+/** Each kind's own page, for "all their …". */
+const KIND_PAGE: Record<MonitorKind, "visits" | "vouchers" | "gifts" | "money" | null> = {
+  visits: "visits",
+  vouchers: "vouchers",
+  gifts: "gifts",
+  payments: "money",
+  credits: null,
+};
 
-/** At most three chips of one kind, then "+N" to that page filtered to the guest. */
-function Chips({ placeId, row }: { placeId: string; row: MonitorRow }) {
+/** Where a row leads, for its modal's buttons (MESITA-5379: the row's links
+ *  live in the modal): the guest's card, all their rows of this kind, the
+ *  related rows (three of a kind, then "+N" to that page filtered to the
+ *  guest), and the other guest on a gift. */
+export function rowActions(placeId: string, kind: MonitorKind, row: MonitorRow): ModalAction[] {
+  const a: ModalAction[] = [];
+  if (row.customer) {
+    a.push({ key: "customer", href: customerHref(placeId, row.customer), label: "Customer card", icon: UserCircleIcon });
+    const page = KIND_PAGE[kind];
+    if (page) a.push({ key: "theirs", href: customerListHref(placeId, page, row.customer), label: `All their ${NOUN[kind].many}` });
+  }
   const byKind = new Map<LinkKind, MonitorLink[]>();
   // Credits (MESITA-4555) have no list, so their links have nowhere to land;
   // a kind this app does not know (an old Story, MESITA-4641) neither.
-  for (const l of row.links) if (l.kind !== "credit" && l.kind in CHIP_ICON) byKind.set(l.kind, [...(byKind.get(l.kind) ?? []), l]);
-  const chips: React.ReactNode[] = [];
-  if (row.customer) {
-    chips.push(
-      <Link key="customer" href={customerHref(placeId, row.customer)} className={cn(CHIP, "gap-1")}>
-        <ChipIcon kind="customer" />
-        {customerLabel(row.customer)}
-      </Link>,
-    );
-  }
-  for (const [kind, links] of byKind) {
-    for (const l of links.slice(0, 3)) {
-      chips.push(
-        <Link key={`${kind}${l.id}`} href={linkHref(placeId, l)} className={cn(CHIP, "gap-1")}>
-          <ChipIcon kind={kind} />
-          {linkLabel(l)}
-        </Link>,
-      );
-    }
-    const page = linkKindPage(kind);
+  for (const l of row.links) if (l.kind !== "credit" && l.kind in LINK_ICON) byKind.set(l.kind, [...(byKind.get(l.kind) ?? []), l]);
+  for (const [k, links] of byKind) {
+    for (const l of links.slice(0, 3)) a.push({ key: `${k}${l.id}`, href: linkHref(placeId, l), label: linkLabel(l), icon: LINK_ICON[k] });
+    const page = linkKindPage(k);
     if (links.length > 3 && page && row.customer) {
-      chips.push(
-        <Link key={`${kind}+`} href={customerListHref(placeId, page, row.customer)} className={CHIP}>
-          +{links.length - 3}
-        </Link>,
-      );
+      a.push({ key: `${k}+`, href: customerListHref(placeId, page, row.customer), label: `+${links.length - 3}` });
     }
   }
   if (row.other_customer && row.other) {
-    chips.push(
-      <Link key="other" href={customerHref(placeId, row.other_customer)} className={cn(CHIP, "gap-1.5 pl-0.5")}>
-        <GuestAvatar face={row.other_face ?? null} size={16} />
-        {row.other}
-      </Link>,
-    );
+    a.push({ key: "other", href: customerHref(placeId, row.other_customer), label: `${row.other}'s card`, icon: UserCircleIcon });
   }
-  return chips.length ? <>{chips}</> : null;
+  return a;
 }
 
 /** How a bill was paid: Card (through Stripe), Cash (the outside part, paid
@@ -123,66 +109,91 @@ function MethodBadges({ row }: { row: MonitorRow }) {
   );
 }
 
-export function MonitorRowItem({ placeId, kind, row, timezone }: { placeId: string; kind: MonitorKind; row: MonitorRow; timezone: string }) {
+/** The row's badge: the voucher, the visit's status, how it was paid, or the credit's kind. */
+function RowBadge({ kind, row }: { kind: MonitorKind; row: MonitorRow }) {
+  if (kind === "vouchers") return <VoucherBadge code={(row.payload.voucher as string | null) ?? null} />;
+  if (kind === "visits") return <VisitBadge status={rowStatus(kind, row)} />;
+  // Card, Cash or Credit, one badge per part (MESITA-4567, Pato: "payments
+  // must include cash option").
+  if (kind === "payments") return <MethodBadges row={row} />;
+  return <CreditBadge kind={kind === "gifts" ? "gift" : String(row.payload.kind ?? "")} voucher={(row.payload.voucher as string | null) ?? null} />;
+}
+
+/** One row's modal (MESITA-5379). A table kind lists its own columns, so the
+ *  modal and the table never disagree; the credit ledger lists its status and
+ *  detail. */
+export function MonitorRowModal({
+  placeId,
+  kind,
+  row,
+  timezone,
+  onClose,
+}: {
+  placeId: string;
+  kind: MonitorKind;
+  row: MonitorRow;
+  timezone: string;
+  onClose: () => void;
+}) {
+  const name = row.guest ?? "Deleted guest";
+  const title = kind === "gifts" ? `${name} → ${row.other ?? (row.payload.status === "open" ? "not taken yet" : "—")}` : name;
+  const lines = TABLE_KINDS.includes(kind)
+    ? MONITOR_COLUMNS[kind as TableKind]
+        .filter((c) => c.label !== "When" && c.label !== "ID" && !(kind === "gifts" && c.label === "To"))
+        .map((c) => <Line key={c.label} label={c.group ? `${c.group} · ${c.label}` : c.label} value={c.text(row, timezone)} />)
+    : [
+        <Line key="status" label="Status" value={rowStatus(kind, row)} />,
+        ...(rowDetail(kind, row) ? [<Line key="detail" label="Detail" value={rowDetail(kind, row)} />] : []),
+      ];
+  return (
+    <RowModal
+      face={<GuestAvatar face={row.customer ? (row.face ?? null) : null} size={40} />}
+      title={title}
+      badge={<RowBadge kind={kind} row={row} />}
+      sub={when(row.at, timezone)}
+      big={rowAmount(kind, row)}
+      actions={rowActions(placeId, kind, row)}
+      id={shortId(row.id)}
+      onClose={onClose}
+    >
+      <dl className="flex flex-col">{lines}</dl>
+    </RowModal>
+  );
+}
+
+/** A list row (the credit ledger): face · name, badge, one quiet line · the
+ *  amount. The whole row opens its modal; no links on it (MESITA-5379). */
+export function MonitorRowItem({ kind, row, timezone, onOpen }: { kind: MonitorKind; row: MonitorRow; timezone: string; onOpen: () => void }) {
   const detail = rowDetail(kind, row);
   const lead = statusWorthShowing(kind, row) ? rowStatus(kind, row) : null;
   const name = row.guest ?? "Deleted guest";
   return (
-    <li className={ROW} id={row.id}>
-      {row.customer ? (
-        <Link href={customerHref(placeId, row.customer)} aria-label={name}>
-          <GuestAvatar face={row.face ?? null} size={32} />
-        </Link>
-      ) : (
-        <GuestAvatar face={null} size={32} />
-      )}
-      {/* One line that wraps (Pato: "too big … make it cleaner"). */}
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        {row.customer ? (
-          <Link href={customerHref(placeId, row.customer)} className="truncate font-medium underline-offset-2 hover:underline">
-            {name}
-          </Link>
-        ) : (
-          <span className="text-muted-foreground font-medium">{name}</span>
-        )}
-        {kind === "vouchers" ? (
-          <VoucherBadge code={(row.payload.voucher as string | null) ?? null} />
-        ) : kind === "visits" ? (
-          <VisitBadge status={rowStatus(kind, row)} />
-        ) : kind === "payments" ? (
-          // Card, Cash or Credit, one badge per part (MESITA-4567, Pato:
-          // "payments must include cash option").
-          <MethodBadges row={row} />
-        ) : (
-          <CreditBadge kind={kind === "gifts" ? "gift" : String(row.payload.kind ?? "")} voucher={(row.payload.voucher as string | null) ?? null} />
-        )}
-        <span className={META}>
-          {[kind === "visits" ? null : lead, detail, when(row.at, timezone)].filter(Boolean).join(" · ")}
+    <li id={row.id}>
+      <button type="button" onClick={onOpen} className={cn(ROW, OPENS, "w-full text-left")}>
+        <GuestAvatar face={row.customer ? (row.face ?? null) : null} size={32} />
+        {/* One line that wraps (Pato: "too big … make it cleaner"). */}
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className={cn("truncate font-medium", !row.customer && "text-muted-foreground")}>{name}</span>
+          <RowBadge kind={kind} row={row} />
+          <span className={META}>{[kind === "visits" ? null : lead, detail, when(row.at, timezone)].filter(Boolean).join(" · ")}</span>
         </span>
-        <Chips placeId={placeId} row={row} />
-      </div>
-      <div className="text-right">
-        <p className="font-semibold whitespace-nowrap tabular-nums">{rowAmount(kind, row)}</p>
-        <p className="text-muted-foreground/70 font-mono text-xs tabular-nums">{shortId(row.id)}</p>
-      </div>
+        <span className="text-right">
+          <span className="block font-semibold whitespace-nowrap tabular-nums">{rowAmount(kind, row)}</span>
+          <span className="text-muted-foreground/70 block font-mono text-xs tabular-nums">{shortId(row.id)}</span>
+        </span>
+      </button>
     </li>
   );
 }
 
-/** A table's guest cell: the face and the name, linked to the guest on
- *  Customers (MESITA-4682). */
-export function GuestCell({ placeId, row }: { placeId: string; row: MonitorRow }) {
+/** A table's guest cell: the face and the name. The row opens the guest's
+ *  links in its modal (MESITA-5379), so the name is not a link. */
+export function GuestCell({ row }: { row: MonitorRow }) {
   const name = row.guest ?? "Deleted guest";
   return (
     <span className="flex items-center gap-2.5">
       <GuestAvatar face={row.customer ? (row.face ?? null) : null} size={28} />
-      {row.customer ? (
-        <Link href={customerHref(placeId, row.customer)} className="max-w-[12rem] truncate font-medium underline-offset-2 hover:underline">
-          {name}
-        </Link>
-      ) : (
-        <span className="text-muted-foreground font-medium">{name}</span>
-      )}
+      <span className={cn("max-w-[12rem] truncate font-medium", !row.customer && "text-muted-foreground")}>{name}</span>
     </span>
   );
 }
@@ -235,6 +246,11 @@ export function MonitorList({
   const filtered = Boolean(filter.id || filter.customer);
   const guest = filter.customer ? (page.rows.find((r) => r.customer === filter.customer)?.guest ?? "this guest") : null;
   const noun = NOUN[kind];
+  // A ?id= deep link opens its row: the row's own id, or the one row a linked id found.
+  const wanted = filter.id?.toLowerCase() ?? null;
+  const deep = wanted ? (initial.rows.find((r) => r.id.toLowerCase() === wanted) ?? (initial.rows.length === 1 ? initial.rows[0] : null)) : null;
+  const modal = useOpenRow(deep?.id ?? null);
+  const openRow = modal.openId ? page.rows.find((r) => r.id === modal.openId) : undefined;
 
   async function older() {
     if (!page.next || busy) return;
@@ -263,14 +279,15 @@ export function MonitorList({
           rowKey={(row) => row.id}
           rowId={(row) => row.id}
           guestLabel={kind === "gifts" ? "From" : "Guest"}
-          guest={(row) => <GuestCell placeId={placeId} row={row} />}
+          guest={(row) => <GuestCell row={row} />}
           columns={MONITOR_COLUMNS[kind as TableKind]}
           timezone={page.timezone}
+          onOpen={(row) => modal.open(row.id)}
         />
       ) : (
         <ul className="divide-border divide-y">
           {page.rows.map((row) => (
-            <MonitorRowItem key={row.id} placeId={placeId} kind={kind} row={row} timezone={page.timezone} />
+            <MonitorRowItem key={row.id} kind={kind} row={row} timezone={page.timezone} onOpen={() => modal.open(row.id)} />
           ))}
         </ul>
       )}
@@ -285,6 +302,7 @@ export function MonitorList({
           {busy ? "Loading…" : "Older"}
         </button>
       ) : null}
+      {openRow ? <MonitorRowModal placeId={placeId} kind={kind} row={openRow} timezone={page.timezone} onClose={modal.close} /> : null}
     </div>
   );
 }

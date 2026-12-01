@@ -9,17 +9,20 @@
 // it their Instagram and the time. What the server sends is Social's rule: a
 // signed-out view or a guest without a verified, shown Instagram has no
 // handle; only a signed-out view has no photo (every profile is public,
-// MESITA-4690).
+// MESITA-4690). A click on an event opens its modal (MESITA-5379): the event,
+// the guest's totals here (one Customers read) and buttons to their card and
+// all their views.
 
-import { useState } from "react";
-import Link from "next/link";
-import { UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { useEffect, useState } from "react";
+import { EyeIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
 import { Card } from "@/components/shell/Page";
-import { listPlaceViewsLog, type PlaceViewEvent, type PlaceViewsLog } from "@/lib/business-api";
+import { listCustomers, listPlaceViewsLog, type PlaceViewEvent, type PlaceViewsLog } from "@/lib/business-api";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
-import { customerHref, customerLabel } from "@/lib/monitor";
-import { CHIP, FilterBanner } from "@/components/place-manage/MonitorList";
+import { customerHref, customerListHref, type CustomerRow } from "@/lib/monitor";
+import { CUSTOMER_COLUMNS } from "@/lib/monitor-columns";
+import { FilterBanner } from "@/components/place-manage/MonitorList";
+import { Line, OPENS, RowModal, useOpenRow } from "@/components/place-manage/RowModal";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 
@@ -75,48 +78,103 @@ function Face({ person }: { person: PlaceViewEvent["person"] }) {
   );
 }
 
-function EventRow({ placeId, event, timezone }: { placeId: string; event: PlaceViewEvent; timezone: string }) {
+/** An event's id in the URL: what happened and when. */
+const eventId = (e: PlaceViewEvent) => `${e.kind}-${e.at}`;
+
+/** Under the name: their Instagram, followers and when. */
+function EventMeta({ event, timezone, linkHandle }: { event: PlaceViewEvent; timezone: string; linkHandle?: boolean }) {
   const { person } = event;
   const followers = followersLine(person.followers);
   return (
-    <li className={ROW}>
-      <Face person={person} />
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-        <span>
-          {event.customer ? (
-            <Link href={customerHref(placeId, event.customer)} className="font-medium hover:underline underline-offset-2">
-              {person.name}
-            </Link>
+    <>
+      {person.handle ? (
+        <>
+          {linkHandle ? (
+            <a
+              href={`https://www.instagram.com/${encodeURIComponent(person.handle)}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground underline underline-offset-2"
+            >
+              @{person.handle}
+            </a>
           ) : (
-            <span className="font-medium">{person.name}</span>
-          )}{" "}
-          {VERB[event.kind]}
+            `@${person.handle}`
+          )}
+          {" · "}
+        </>
+      ) : null}
+      {followers ? `${followers} · ` : null}
+      <span className="whitespace-nowrap">{when(event.at, timezone)}</span>
+    </>
+  );
+}
+
+function EventRow({ event, timezone, onOpen }: { event: PlaceViewEvent; timezone: string; onOpen: () => void }) {
+  return (
+    <li>
+      <button type="button" onClick={onOpen} className={cn(ROW, OPENS, "w-full text-left")}>
+        <Face person={event.person} />
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <span>
+            <span className="font-medium">{event.person.name}</span> {VERB[event.kind]}
+          </span>
+          <span className="text-muted-foreground">
+            <EventMeta event={event} timezone={timezone} />
+          </span>
         </span>
-        <span className="text-muted-foreground">
-          {person.handle ? (
-            <>
-              <a
-                href={`https://www.instagram.com/${encodeURIComponent(person.handle)}/`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-foreground underline underline-offset-2"
-              >
-                @{person.handle}
-              </a>
-              {" · "}
-            </>
-          ) : null}
-          {followers ? `${followers} · ` : null}
-          <span className="whitespace-nowrap">{when(event.at, timezone)}</span>
-        </span>
-        {event.customer ? (
-          <Link href={customerHref(placeId, event.customer)} className={cn(CHIP, "gap-1")}>
-            <UserCircleIcon size={12} weight="bold" aria-hidden />
-            {customerLabel(event.customer)}
-          </Link>
-        ) : null}
-      </div>
+      </button>
     </li>
+  );
+}
+
+/** One event's modal: what happened, then the guest's totals here. */
+function EventModal({ placeId, event, timezone, onClose }: { placeId: string; event: PlaceViewEvent; timezone: string; onClose: () => void }) {
+  const { customer } = event;
+  const [guest, setGuest] = useState<CustomerRow | null | "error" | "loading">(customer ? "loading" : null);
+  useEffect(() => {
+    if (!customer) return;
+    let live = true;
+    void attempt(listCustomers(placeId, customer)).then((r) => {
+      if (live) setGuest(r.ok ? (r.data.rows[0] ?? null) : "error");
+    });
+    return () => {
+      live = false;
+    };
+  }, [placeId, customer]);
+  return (
+    <RowModal
+      face={<Face person={event.person} />}
+      title={`${event.person.name} ${VERB[event.kind]} your place`}
+      sub={<EventMeta event={event} timezone={timezone} linkHandle />}
+      actions={
+        customer
+          ? [
+              { key: "customer", href: customerHref(placeId, customer), label: "Customer card", icon: UserCircleIcon },
+              { key: "views", href: customerListHref(placeId, "views", customer), label: "All their views", icon: EyeIcon },
+            ]
+          : []
+      }
+      onClose={onClose}
+    >
+      {!customer ? (
+        <p className="text-muted-foreground py-1.5 text-sm">A guest who wasn&apos;t signed in. Nothing more is known.</p>
+      ) : guest === "loading" ? (
+        <div className="flex flex-col gap-2 py-1.5" aria-label="Loading their totals">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="bg-muted h-5 animate-pulse rounded" />
+          ))}
+        </div>
+      ) : guest === "error" ? (
+        <p className="text-muted-foreground py-1.5 text-sm">Their totals didn&apos;t load.</p>
+      ) : guest ? (
+        <dl className="flex flex-col">
+          {CUSTOMER_COLUMNS.map((col) => (
+            <Line key={col.label} label={col.label === "Credit" ? "Credit (you owe)" : col.label} value={col.text(guest, timezone)} />
+          ))}
+        </dl>
+      ) : null}
+    </RowModal>
   );
 }
 
@@ -135,6 +193,8 @@ export function ViewsLog({
   const [next, setNext] = useState(initial.next);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const modal = useOpenRow();
+  const open = modal.openId ? events.find((e) => eventId(e) === modal.openId) : undefined;
 
   async function more() {
     if (!next) return;
@@ -160,7 +220,7 @@ export function ViewsLog({
           <li className={cn(ROW, "text-muted-foreground")}>{customer ? "Nothing matches this filter." : "No views yet."}</li>
         ) : null}
         {events.map((event, i) => (
-          <EventRow key={`${i}|${event.kind}|${event.at}`} placeId={placeId} event={event} timezone={timezone} />
+          <EventRow key={`${i}|${event.kind}|${event.at}`} event={event} timezone={timezone} onOpen={() => modal.open(eventId(event))} />
         ))}
         {next ? (
           <li className={ROW}>
@@ -176,6 +236,7 @@ export function ViewsLog({
         ) : null}
       </ul>
       {error ? <p className={cn(ERROR_BOX_CLASS, "mx-5 mb-4 sm:mx-6")}>{error}</p> : null}
+      {open ? <EventModal placeId={placeId} event={open} timezone={timezone} onClose={modal.close} /> : null}
     </Card>
   );
 }
