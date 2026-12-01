@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type KeyboardEvent, type MouseEvent } from "react";
-import { Check, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { Popover } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { Z_LOCAL_OVERLAY } from "@/lib/z-index";
@@ -11,12 +11,12 @@ import { Z_LOCAL_OVERLAY } from "@/lib/z-index";
 // A CIRCLE THE INSTAGRAM BADGE'S SIZE (MESITA-5306): 20px beside a handle,
 // as InstagramBadge's h-5; 14px on a small line. Black is Mesita's own mark,
 // never Instagram's blue check.
-// ALWAYS BLACK, ✓ OR ✕ (Pato, 2026-11-30, MESITA-5330: "show it black as the
-// verified sign … instead of a warning write an X, X means not verified …
-// warning seems like cyberattack"). Same circle, same black; only the glyph
-// differs. TAPPING IT EXPLAINS IT ("if someone clicks the badge, either
-// verified or not, mention this account has not been verified"): a small
-// popover with one plain sentence.
+// BLACK ✓ OR GREY ? (Pato, 2026-12-01, MESITA-5341: "use different sign for
+// X when not verified … unverified gray?"; before, MESITA-5330's black ✕):
+// a grey "?" reads "not checked", never "wrong" or an alarm.
+// TAPPING IT EXPLAINS IT ("if someone clicks the badge, either verified or
+// not, mention this account has not been verified"): a small popover with
+// one plain sentence.
 // Social's feed rows show no mark at all (MESITA-5330: "don't show the
 // warning sign in the preview mini"); it lives where the handle is the
 // subject: the person card, Me › Instagram.
@@ -65,7 +65,8 @@ export function InstagramStatusMark({
           }}
           className={cn(
             // after: a bigger finger target than the small circle.
-            "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full bg-black text-white after:absolute after:-inset-2 after:content-['']",
+            "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full text-white after:absolute after:-inset-2 after:content-['']",
+            verified ? "bg-black" : "bg-neutral-400",
             box,
             className,
           )}
@@ -73,7 +74,21 @@ export function InstagramStatusMark({
           {verified ? (
             <Check className={glyph} strokeWidth={3.5} aria-hidden />
           ) : (
-            <X className={glyph} strokeWidth={3.5} aria-hidden />
+            // The question mark out of lucide's CircleHelp, drawn at the ✓'s
+            // stroke so both glyphs weigh the same.
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={3.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={glyph}
+              aria-hidden
+            >
+              <path d="M8.5 8.5a3.5 3.5 0 0 1 6.8 1.2c0 2.3-3.3 3.3-3.3 4.8" />
+              <path d="M12 19.5h.01" />
+            </svg>
           )}
         </span>
       </Popover.Anchor>

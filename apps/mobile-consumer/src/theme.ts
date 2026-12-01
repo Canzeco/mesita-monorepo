@@ -30,9 +30,10 @@ export const colors = {
   dangerSoft: "rgba(230, 0, 12, 0.1)",
   vip: "#e9c46a",
   onVip: "#141414",
-  /** The handle's mark (MESITA-5296, 5330): always black, a white ✓
-   *  verified or a white ✕ not verified. */
+  /** The handle's mark (MESITA-5296, 5341): a white ✓ on black verified,
+   *  a white ? on grey (the web's neutral-400) not verified. */
   instagramVerified: "#000000",
+  instagramNotVerified: "#a3a3a3",
 
   /** Prepay and the pay screens are green (MESITA-5145); the Pay Bill tile
    *  is blue (MESITA-5160), the web's guest-location blue. */

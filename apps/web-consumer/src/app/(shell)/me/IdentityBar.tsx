@@ -85,7 +85,7 @@ export function IdentityBar({
         label: handle ? `@${handle}` : INSTAGRAM_CONNECT_LABEL,
         connected: !!handle,
         href: CONSUMER_ROUTES.mePages.instagram,
-        // MESITA-5296: Verified (black ✓) or Not verified (yellow ⚠).
+        // MESITA-5296: Verified (black ✓) or Not verified (grey ?, MESITA-5341).
         verified: handle ? Boolean(profile.instagram_proved_at) : undefined,
       }
     : undefined;

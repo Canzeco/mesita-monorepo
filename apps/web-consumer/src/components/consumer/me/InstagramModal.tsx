@@ -39,7 +39,7 @@ import { useConsumerProfile } from "@/lib/use-consumer-profile";
 // ME › INSTAGRAM, OPEN TO EVERY GUEST from the Me grid (MESITA-5223). JUST
 // A HANDLE (Pato, 2026-11-30, MESITA-5296: "everyone can have an instagram
 // but not verified … THERE IS NO VIP YET"): the handle wears Verified (black
-// ✓) or Not verified (black ✕, MESITA-5330), nothing in between. One DM from that account
+// ✓) or Not verified (grey ?, MESITA-5341), nothing in between. One DM from that account
 // verifies it; the DM bot is not live yet, but the Verify button stays. No
 // follower question, no VIP, no invitation code.
 // THE PHOTO SWITCH (MESITA-5233): "Use my Instagram profile picture on

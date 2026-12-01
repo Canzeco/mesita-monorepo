@@ -73,7 +73,7 @@ export type IdentityInstagram = {
   /** A door (Me) when set; a plain fact (Social) when not. */
   href?: string;
   /** MESITA-5296: with a handle, Verified (black ✓) or Not verified
-   *  (black ✕, MESITA-5330); absent = no handle, no mark. */
+   *  (grey ?, MESITA-5341); absent = no handle, no mark. */
   verified?: boolean;
 };
 
@@ -455,7 +455,7 @@ export function PersonInstagramPill({
   onOpen,
 }: {
   handle: string;
-  /** MESITA-5296: Verified (black ✓) or Not verified (black ✕, MESITA-5330). */
+  /** MESITA-5296: Verified (black ✓) or Not verified (grey ?, MESITA-5341). */
   verified: boolean;
   /** Counts the tap (social_open_instagram). */
   onOpen?: () => void;
