@@ -46,8 +46,6 @@ const areaSchema = z
     selectedFactor: percent,
     timing: z.number().optional().catch(undefined),
     timingX: percent,
-    peak: z.number().optional().catch(undefined),
-    peakX: percent,
   })
   .nullish()
   .catch(null)
@@ -65,8 +63,6 @@ const areaSchema = z
             // Absent stays absent: no Timing rows then, as on the web.
             timing: a.timing,
             timingX: orNull(a.timingX),
-            peak: a.peak,
-            peakX: orNull(a.peakX),
           }
         : null,
   );

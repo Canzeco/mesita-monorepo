@@ -59,10 +59,9 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
     // Inorganic × 3 (no distance on the Map), Paypage Inorganic × 6
     // (+ Offers). Batches are in Feeds. Seven lanes since MESITA-5202.
     // Every lane adds its Timing exponent (MESITA-5242, MESITA-5250): + 7,
-    // and its Batch size (MESITA-5262): + 7, and its Peak exponent
-    // (MESITA-5287): + 7. No Size column (MESITA-5276: the Map's pins and
-    // marks are in Feeds).
-    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 2 + 3 + 6 + 7 + 7 + 7);
+    // and its Batch size (MESITA-5262): + 7. No Size column (MESITA-5276:
+    // the Map's pins and marks are in Feeds).
+    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 2 + 3 + 6 + 7 + 7);
     expect(html.indexOf(">Batch size<")).toBeLessThan(html.indexOf(">Half distance (km)<"));
     expect(html).not.toContain(">Size<");
     expect(html).not.toContain("Most pins shown");

@@ -52,15 +52,7 @@ export function ScoreLabel({ area, ad, lane, rank }: { area: Area | null; ad: bo
     ["Premier", `×${scoreNumber(area.premierBoost ?? area.selectedFactor ?? 1)}`],
     ...(area.timing !== undefined
       ? [
-          ["Usable", scoreNumber(area.timingX)] as [string, string],
           ["Timing", `×${scoreNumber(area.timing)}`] as [string, string],
-        ]
-      : []),
-    // Peak (MESITA-5287): x, how close to the busy hours, then ×.
-    ...(area.peak !== undefined
-      ? [
-          ["Busy", scoreNumber(area.peakX)] as [string, string],
-          ["Peak", `×${scoreNumber(area.peak)}`] as [string, string],
         ]
       : []),
     ["Final", scoreNumber(area.final)],

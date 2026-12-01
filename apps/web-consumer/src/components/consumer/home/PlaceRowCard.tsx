@@ -91,18 +91,11 @@ function ScoreLabel({
     ["Popularity", scoreNumber(area.signals.popularity)],
     ["Proximity", scoreNumber(area.signals.proximity)],
     ["Premier", `×${scoreNumber(area.premierBoost ?? area.selectedFactor ?? 1)}`],
-    // Timing (MESITA-5253): x, how usable over the next 10 hours, then ×.
+    // Timing (MESITA-5253, MESITA-5294): one row, the multiplier; open hours,
+    // Visiting hours and closeness are all inside it.
     ...(area.timing !== undefined
       ? [
-          ["Usable", scoreNumber(area.timingX)] as [string, string],
           ["Timing", `×${scoreNumber(area.timing)}`] as [string, string],
-        ]
-      : []),
-    // Peak (MESITA-5287): x, how close to the busy hours, then ×.
-    ...(area.peak !== undefined
-      ? [
-          ["Busy", scoreNumber(area.peakX)] as [string, string],
-          ["Peak", `×${scoreNumber(area.peak)}`] as [string, string],
         ]
       : []),
     ["Final", scoreNumber(area.final)],

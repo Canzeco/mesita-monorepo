@@ -12,27 +12,25 @@ const MIX: readonly [string, string, string][] = [
   ["30 days or more", "80%", "20%"],
 ];
 
-// Timing's x at 13:00 (MESITA-5266, local-time.ts availability).
+// Timing's x at 13:00 with no Visiting hours table, every open block ½
+// (MESITA-5266, MESITA-5287, local-time.ts availability).
 const TIMING_X: readonly [string, string][] = [
-  ["Open until 23:45 or later", "1"],
-  ["Lunch place, closes 17:00", "0.89"],
-  ["Opens in 30 min", "0.71"],
-  ["Open now, closes in 2h", "0.58"],
-  ["Opens in 90 min", "0.35"],
-  ["Dinner place, opens 19:00", "0.02"],
+  ["Open until 23:45 or later", "0.5"],
+  ["Lunch place, closes 17:00", "0.45"],
+  ["Opens in 30 min", "0.36"],
+  ["Open now, closes in 2h", "0.29"],
+  ["Opens in 90 min", "0.18"],
+  ["Dinner place, opens 19:00", "0.01"],
   ["Closed, or closes within 45 min", "0"],
 ];
 
-// Peak's family fallback (MESITA-5287, peak-hours.ts PEAK_FAMILY_PROFILES):
-// x = 1 in the right hours, ½ at the edges, 0 otherwise.
-const PEAK_FAMILY_HOURS: readonly [string, string, string][] = [
-  ["Breakfast", "07–12", "06, 12"],
-  ["Brunch", "09–14", "08, 14"],
-  ["Coffee", "07–19", "06, 19–21"],
-  ["Dinner", "19–23", "18, 23"],
-  ["Tacos", "19–02", "07–11, 18, 02"],
-  ["Bar", "18–02", "13–18, 02"],
-  ["Club", "22–04", "21, 04"],
+// How busy a 3-hour block is, b (MESITA-5287): against the place's own
+// average open block.
+const VISITS_B: readonly [string, string][] = [
+  ["Twice its average block or busier", "1"],
+  ["Its average block, or no Visiting hours table", "½"],
+  ["Half its average block", "¼"],
+  ["Open, but nobody comes (tacos at noon)", "0"],
 ];
 
 // Which screen reads which lane (the How ranking works card's list until
@@ -56,7 +54,7 @@ export const RANKING_FAQS: readonly Faq[] = [
     a: (
       <>
         <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Score = Premier × Google × Foursquare × Offers × Timing × Peak × Proximity
+          Score = Premier × Google × Foursquare × Offers × Timing × Proximity
         </code>
         <p>
           Each lane multiplies these, with its own numbers from the Lanes box. A place with no reviews or no
@@ -276,18 +274,40 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
       <>
         <p>
           Timing asks how usable a place is over the <strong>next 10 hours</strong>, read from its opening hours
-          on its own clock. That gives x, from 0 (closed the whole time) to 1 (usable the whole time):
+          on its own clock, and how busy it usually is then. That gives x, from 0 (closed, or open but dead) to 1
+          (open at its busiest the whole time):
         </p>
         <ul className="list-disc space-y-1 pl-5">
           <li>A place counts as open until 45 minutes before it closes: time to sit down and order.</li>
           <li>Sooner counts more: each hour weighs half the one before, so the next hour is half of everything.</li>
           <li>Hours that touch join across midnight, so a 24-hour place or a bar open past 2am is one stretch.</li>
-          <li>A place with no hours reads x = ½.</li>
+          <li>
+            Each open minute counts by b, how busy its 3-hour block is in the place&apos;s own week (its Visiting
+            hours, built by Deep Update from Google, else an AI estimate). Only relative: a famous
+            place is not counted twice, Popularity already says that.
+          </li>
+          <li>A place with no hours reads x = ¼: halfway between closed and open at an average hour.</li>
         </ul>
+        <table className="w-fit text-xs tabular-nums">
+          <thead>
+            <tr className="text-foreground">
+              <th className="pr-6 text-left font-medium">The block is</th>
+              <th className="text-left font-medium">b</th>
+            </tr>
+          </thead>
+          <tbody>
+            {VISITS_B.map(([what, b]) => (
+              <tr key={what}>
+                <td className="pr-6">{what}</td>
+                <td>{b}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
           Timing = (0.5 + 0.5 × x) ^ Timing exponent
         </code>
-        <p>The score is multiplied by Timing. At 13:00, x is:</p>
+        <p>The score is multiplied by Timing. At 13:00, with no Visiting hours table, x is:</p>
         <table className="w-fit text-xs tabular-nums">
           <thead>
             <tr className="text-foreground">
@@ -312,60 +332,14 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          It sets how hard Timing hits. Open the whole window is always × 1. Closed the whole window halves the
-          score once per step: 1 is × ½, 3 is × ⅛. 0 turns Timing off. The exponent never changes which of two
-          places is more available, only how far apart their scores end up.
+          It sets how hard Timing hits. Open at its busiest is × 1; open at an average hour is × 0.75 per step;
+          closed is × ½ per step. 0 turns Timing off. The exponent never changes which of two places is more
+          usable, only how far apart their scores end up.
         </p>
         <p>
-          Nearby is 3: a closed place next door ranks like an open one about 800 m away. Popular and the Map are
-          1, so a great dinner place still shows at lunch. Paypage is 0: guests often pay right before closing,
-          and Timing would push the place they are sitting in down.
-        </p>
-      </>
-    ),
-  },
-  {
-    q: "How does Peak work?",
-    a: (
-      <>
-        <p>
-          Peak asks whether this is the place&apos;s <strong>busy time</strong>, even when it is open: tacos at noon
-          are weird. It reads x on the place&apos;s own clock, from the first source the place has:
-        </p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            <strong>Foursquare&apos;s busiest hours</strong>, per weekday (about half our places). Inside a busy
-            window x = 1; it slides to 0 over the hour before it starts and the hour after it ends.
-          </li>
-          <li>
-            <strong>Else its family</strong>: the fixed hours below. A place with several takes the best one.
-          </li>
-          <li>Else x = ½ (Restaurants, Pizza, Sushi… with no Foursquare hours).</li>
-        </ul>
-        <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
-          Peak = (0.5 + 0.5 × x) ^ Peak exponent
-        </code>
-        <table className="w-fit text-xs tabular-nums">
-          <thead>
-            <tr className="text-foreground">
-              <th className="pr-6 text-left font-medium">Family</th>
-              <th className="pr-6 text-left font-medium">x = 1</th>
-              <th className="text-left font-medium">x = ½</th>
-            </tr>
-          </thead>
-          <tbody>
-            {PEAK_FAMILY_HOURS.map(([family, full, half]) => (
-              <tr key={family}>
-                <td className="pr-6">{family}</td>
-                <td className="pr-6">{full}</td>
-                <td>{half}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p>
-          The exponent sets how hard it hits: at 2, a taquería at noon keeps ¼ of its score. Nearby is 2, Popular
-          and the Map 1, Paypage 0. 0 turns Peak off.
+          Since Visiting hours (MESITA-5287) an open place at an average hour reads ½ instead of 1, so the same
+          exponent leaves a smaller gap between open and closed: × 1.71 gives back the old gap. Paypage stays 0:
+          guests often pay right before closing, and Timing would push the place they are sitting in down.
         </p>
       </>
     ),

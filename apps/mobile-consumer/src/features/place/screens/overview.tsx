@@ -219,14 +219,7 @@ function Score({ place }: { place: PlaceDetail }) {
     { key: "premier", label: "Premier", value: `×${scoreNumber(score.premier, 0)}` },
     ...(score.timing !== undefined
       ? [
-          { key: "usable", label: "Usable", value: scoreNumber(score.timing_x) },
           { key: "timing", label: "Timing", value: `×${scoreNumber(score.timing)}` },
-        ]
-      : []),
-    ...(score.peak !== undefined
-      ? [
-          { key: "busy", label: "Busy", value: scoreNumber(score.peak_x) },
-          { key: "peak", label: "Peak", value: `×${scoreNumber(score.peak)}` },
         ]
       : []),
     { key: "final", label: "Final", value: scoreNumber(score.final), strong: true },

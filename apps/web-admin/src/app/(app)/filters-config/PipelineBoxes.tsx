@@ -270,7 +270,7 @@ function laneNote(row: RecipeRow, group: string): string {
 // they mix)"): this box holds the numbers in each lane's score; the Feeds
 // box holds how lanes are woven.
 
-type LaneKey = "batch" | "halfKm" | "distanceExp" | "timingExp" | "peakExp" | "googleExp" | "foursquareExponent" | "premierExp" | "offersExp";
+type LaneKey = "batch" | "halfKm" | "distanceExp" | "timingExp" | "googleExp" | "foursquareExponent" | "premierExp" | "offersExp";
 
 const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
   // First (MESITA-5262): the places a lane gives each round.
@@ -278,7 +278,6 @@ const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
   { key: "halfKm", label: "Half distance (km)" },
   { key: "distanceExp", label: "Distance exponent" },
   { key: "timingExp", label: "Timing exponent" },
-  { key: "peakExp", label: "Peak exponent" },
   { key: "googleExp", label: "Google exponent" },
   { key: "foursquareExponent", label: "Foursquare exponent" },
   { key: "premierExp", label: "Premier exponent" },
@@ -294,8 +293,11 @@ const onMapOnly = (row: RecipeRow) =>
 function recipeEffect(row: RecipeRow, recipe: Recipe): string {
   const h = recipe.halfKm;
   const e = recipe.distanceExp;
-  const t = (recipe.timingExp > 0 ? ` · closed ×${fmtProx(Math.pow(0.5, recipe.timingExp))}` : "") +
-    (recipe.peakExp > 0 ? ` · wrong hour ×${fmtProx(Math.pow(0.5, recipe.peakExp))}` : "");
+  // MESITA-5287: an open place at an average hour reads x = ½, so it keeps
+  // 0.75^e; closed keeps 0.5^e.
+  const t = recipe.timingExp > 0
+    ? ` · open ×${fmtProx(Math.pow(0.75, recipe.timingExp))} · closed ×${fmtProx(Math.pow(0.5, recipe.timingExp))}`
+    : "";
   if (onMapOnly(row)) return `No distance on the Map${t}`;
   if (h == null || e == null) return `No distance${t}`;
   return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))}${t}`;
@@ -366,7 +368,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
     >
       <div className="mt-4 flex flex-col gap-3">
         <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Score = Premier × Google × Foursquare × Offers × Timing × Peak × Proximity
+          Score = Premier × Google × Foursquare × Offers × Timing × Proximity
         </code>
         <Table>
           <THead>
@@ -420,14 +422,11 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
           Home and Map stay at 0. Paypage Inorganic edits it. Timing exponent{" "}
           {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = (0.5 + 0.5 × x) ^ this, where x is how usable
-          the place is over the next 10 hours (its hours, its own clock): a place counts as open until 45 min before it
-          closes, and each hour counts half the one before. Open the whole window is × 1; closed the whole window is × ½
-          per step, so 4 is × 1/16. No hours reads x = ½. 0 is off. Effect: where Proximity is ½, its value at 2 km, and
-          what a place closed for 10 hours keeps. Peak exponent{" "}
-          {RECIPE_BOUNDS.peakExp.min}–{RECIPE_BOUNDS.peakExp.max}: Peak = (0.5 + 0.5 × x) ^ this, where x is how
-          close this hour (the place&apos;s own clock) is to its busiest hours: Foursquare&apos;s when it has them, else its
-          family&apos;s (tacos at noon 0, at 21:00 1), else x = ½. Busy is × 1; the wrong hour is × ½ per step. Effect: what a
-          place at the wrong hour keeps. 0 is off.
+          the place is over the next 10 hours (its hours, its own clock), each open minute weighted by how busy its 3-hour
+          block is in the place&apos;s own week (Visiting hours): an average block ½, its busy blocks up to 1, a dead block
+          0, no table ½. A place counts as open until 45 min before it closes, and each hour counts half the one before.
+          No hours reads x = ¼. 0 is off. Effect: where Proximity is ½, its value at 2 km, what an open place at an average
+          hour keeps and what a place closed for 10 hours keeps.
         </Meta>
         </div>
       </Collapsible>

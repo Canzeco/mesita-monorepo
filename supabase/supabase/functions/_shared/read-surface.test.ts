@@ -188,6 +188,7 @@ const PLACE_PROFILE_READ_ALLOWLIST = [
   "_shared/place-update-apply.ts",
   "business-web-reload-place-reviews/index.ts",
   "_shared/reviews-update.ts", // Update Reviews' links read: google_place_id, instagram_url, facebook_url (MESITA-3159)
+  "_shared/visiting-hours-build.ts", // the facts a Visiting hours table is built from, and the stored table (MESITA-5287)
   "_shared/foursquare-places.ts", // name, coordinates, address and the stored Foursquare id before a match or a popularity-only refresh (MESITA-4515)
   "_shared/place-scores.ts", // stars, review count, Google id and the saved Foursquare score for the Profile Scores box (MESITA-4515)
   "business-web-update-place/index.ts", // the links before a save, to run Update Reviews on a change (MESITA-3161)
@@ -266,6 +267,8 @@ const PROFILES_READ_ALLOWLIST = [
   "consumer-web-get-pay-place-name/index.ts",
   // A gift link before sign-in (MESITA-4229): one place's name, anon client, for the sign-in title.
   "consumer-web-get-gift-preview/index.ts",
+  // The Visiting hours backfill (MESITA-5287): ids of ready places with no table.
+  "admin-web-build-visiting-hours/index.ts",
 ];
 
 Deno.test("PROFILES READ: no new raw reader of profiles outside the allowlist", async () => {

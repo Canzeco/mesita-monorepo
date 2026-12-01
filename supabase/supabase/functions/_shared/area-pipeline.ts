@@ -74,7 +74,6 @@ import { finiteOrNull } from "./input.ts";
 import { PREMIER_FACTOR } from "./boost.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
 import { availability, placeZone } from "./local-time.ts";
-import { peakFit } from "./peak-hours.ts";
 
 /** Which pipeline runs: the Map (the Search tab) or the Catalog (Home),
  *  MESITA-2909. Chat ranks like the Catalog. */
@@ -102,22 +101,15 @@ export function mesitaCandidate(row: Record<string, unknown>): AreaCandidate {
     reviews: null,
     premierTier: finiteOrNull(row.boost_tier) ?? 0,
     timingX: availabilityOf(row),
-    peakX: peakOf(row),
   };
-}
-
-/** Peak's x (MESITA-5287): how close this hour, on the row's own clock,
- *  is to its busiest hours: Foursquare's `peak_hours`, else its families'.
- *  Null when it has neither (Peak reads 0.5). */
-export function peakOf(row: Record<string, unknown>, at: Date = new Date()): number | null {
-  return peakFit(row.peak_hours, familiesForPlace(row), placeZone(row), at);
 }
 
 /** Timing's x (MESITA-5250): the row's availability over the next 10 hours,
  *  read from its weekly `hours` on its own zone's clock. Null when it has no
  *  hours (Timing reads 0.5). */
 export function availabilityOf(row: Record<string, unknown>, at: Date = new Date()): number | null {
-  return availability(row.hours, placeZone(row), at);
+  // Visiting hours (MESITA-5287) weight each usable hour by how busy it is.
+  return availability(row.hours, placeZone(row), at, row.visiting_hours ?? null);
 }
 
 // ── Locations ───────────────────────────────────────────────────────────
@@ -528,7 +520,7 @@ export const CATALOG_SCAN_PAGE = 1000;
 export const CATALOG_SCAN_PAGES_MAX = 10;
 /** Everything `mesitaCandidate` reads, and nothing else. */
 export const CATALOG_SCORING_COLUMNS =
-  "id,lat,lng,google_stars_overall,google_review_count,foursquare_popularity,family_keys,boost_tier,hours,timezone,peak_hours";
+  "id,lat,lng,google_stars_overall,google_review_count,foursquare_popularity,family_keys,boost_tier,hours,timezone,visiting_hours";
 
 /** A failed Catalog or Map read: which pass and which page or chunk. */
 export class CatalogReadError extends Error {
@@ -749,7 +741,6 @@ export function catalogRankLanesArgs(
     p_organic_fsq_exp: org.foursquareExponent,
     p_organic_offers_exp: org.offersExp,
     p_organic_timing_exp: org.timingExp ?? 0,
-    p_organic_peak_exp: org.peakExp ?? 0,
     p_ad_half_km: ad.halfKm,
     p_ad_distance_exp: ad.distanceExp,
     p_ad_stars_exp: 1, // Legacy RPC signature.
@@ -759,7 +750,6 @@ export function catalogRankLanesArgs(
     p_ad_fsq_exp: ad.foursquareExponent,
     p_ad_offers_exp: ad.offersExp,
     p_ad_timing_exp: ad.timingExp ?? 0,
-    p_ad_peak_exp: ad.peakExp ?? 0,
     // No p_ad_floor or p_repeat: the SQL has neither since MESITA-5036.
   };
 }

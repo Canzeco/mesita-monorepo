@@ -116,7 +116,7 @@ Deno.test("zoneMonthStart: the guest's month is Mexico City's", () => {
 // through discovery_availability in tests/database/catalog_rank_lanes.test.sql.
 Deno.test("availability: the shared Timing fixtures (TS half of the TS/SQL parity)", () => {
   for (const f of AVAILABILITY_FIXTURES) {
-    const x = availability(f.hours, f.zone, new Date(f.at));
+    const x = availability(f.hours, f.zone, new Date(f.at), f.visits ?? null);
     assertEquals(x === null ? null : Math.round(x * 1e4) / 1e4, f.x, f.name);
   }
 });

@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(30);
+select plan(28);
 
 insert into public.place_profiles
   (id, google_name, family_keys, enrichment_sources, lat, lng, google_stars_overall, google_review_count, business_state) values
@@ -59,8 +59,9 @@ $$;
 -- them still resolve. MESITA-5036 drops p_repeat and p_ad_floor: 23.
 -- MESITA-5242 appends two defaulted Timing factors: 25. MESITA-5250 appends
 -- two defaulted Timing exponents and keeps the factors, ignored: 27.
--- MESITA-5252 drops the ignored factors: 25. MESITA-5287 appends the two
--- defaulted Peak knobs: 27.
+-- MESITA-5252 drops the ignored factors: 25. MESITA-5287's Peak appended two
+-- defaulted Peak exponents (27); Visiting hours retired Peak and keeps them,
+-- ignored, until the follow-up drops them.
 select has_function('public', 'catalog_rank_lanes',
   array['double precision', 'double precision', 'double precision', 'double precision', 'double precision',
         'double precision', 'double precision', 'double precision', 'double precision', 'double precision',
@@ -95,8 +96,9 @@ select is(
 
 -- ━━━ Timing (MESITA-5250) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
--- F is open every hour (00:00–00:00 each day, joined across midnight): x = 1.
--- The others have no hours: x = 0.5, so (0.75)^exponent.
+-- F is open every hour (00:00–00:00 each day, joined across midnight) with no
+-- Visiting hours table: x = 0.5 (MESITA-5294). The others have no hours:
+-- x = 0.25, so (0.625)^exponent against F's (0.75)^exponent.
 update public.place_profiles
    set hours = (select jsonb_object_agg(d, '[{"open": "00:00", "close": "00:00"}]'::jsonb)
                   from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d),
@@ -113,67 +115,46 @@ select is(
     p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
     p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
     p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
-    p_organic_timing_exp => 40) -> 'ids'),
+    p_organic_timing_exp => 80) -> 'ids'),
   'FADEBC',
   'a large organic Timing exponent lifts the one open place, far F, to the top');
 
 -- The SQL half of the TS/SQL parity: the rows of
 -- functions/_shared/availability.fixtures.ts, in order (a change there is a
--- change here).
+-- change here). Visits tables: listed 3-hour blocks weigh 3, every other 1.
 select is(
-  (select jsonb_agg(round(public.discovery_availability(h::jsonb, z, null, t::timestamptz)::numeric, 4) order by n)
+  (select jsonb_agg(round(public.discovery_availability(h::jsonb, z, null, t::timestamptz,
+            public.discovery_visit_weights(h::jsonb, v::jsonb))::numeric, 4) order by n)
      from (values
-       (1, '{"wednesday":[{"open":"08:00","close":"16:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z'),
-       (2, '{"wednesday":[{"open":"19:30","close":"23:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z'),
-       (3, '{"wednesday":[{"open":"12:00","close":"19:30"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z'),
-       (4, '{"wednesday":[{"open":"12:00","close":"20:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z'),
-       (5, '{"wednesday":[{"open":"18:30","close":"23:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z'),
-       (6, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z'),
-       (7, '{"wednesday":[{"open":"12:00","close":"18:30"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z'),
-       (8, '{"sunday":[{"open":"00:00","close":"00:00"}],"monday":[{"open":"00:00","close":"00:00"}],"tuesday":[{"open":"00:00","close":"00:00"}],"wednesday":[{"open":"00:00","close":"00:00"}],"thursday":[{"open":"00:00","close":"00:00"}],"friday":[{"open":"00:00","close":"00:00"}],"saturday":[{"open":"00:00","close":"00:00"}]}', 'America/Mexico_City', '2026-12-03T05:00:00Z'),
-       (9, '{"wednesday":[{"open":"18:00","close":"24:00"}],"thursday":[{"open":"00:00","close":"02:00"}]}', 'America/Mexico_City', '2026-12-03T05:00:00Z'),
-       (10, '{"wednesday":[{"open":"20:00","close":"03:00"}]}', 'America/Mexico_City', '2026-12-03T05:00:00Z'),
-       (11, '{"wednesday":[{"open":"13:00","close":"15:30"},{"open":"16:00","close":"23:00"}]}', 'America/Mexico_City', '2026-12-02T20:00:00Z'),
-       (12, '{}', 'America/Mexico_City', '2026-12-03T00:00:00Z'),
-       (13, '{"saturday":[{"open":"20:00","close":"03:00"}]}', 'America/Tijuana', '2026-11-01T07:30:00Z')
-     ) v(n, h, z, t)),
-  '[0, 0.3013, 0.4058, 0.5801, 0.6552, 0.8958, 0, 1, 0.7905, 0.8958, 0.6527, null, 0.8522]'::jsonb,
-  'discovery_availability matches the shared fixtures over the 10-hour window: open/opening/closing, 45-min last seating, 24/7, midnight join, overnight, split shift, no hours, Tijuana DST');
+       (1, '{"wednesday":[{"open":"08:00","close":"16:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', null),
+       (2, '{"wednesday":[{"open":"19:30","close":"23:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', null),
+       (3, '{"wednesday":[{"open":"12:00","close":"19:30"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', null),
+       (4, '{"wednesday":[{"open":"12:00","close":"20:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', null),
+       (5, '{"wednesday":[{"open":"18:30","close":"23:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', null),
+       (6, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', null),
+       (7, '{"wednesday":[{"open":"12:00","close":"18:30"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', null),
+       (8, '{"sunday":[{"open":"00:00","close":"00:00"}],"monday":[{"open":"00:00","close":"00:00"}],"tuesday":[{"open":"00:00","close":"00:00"}],"wednesday":[{"open":"00:00","close":"00:00"}],"thursday":[{"open":"00:00","close":"00:00"}],"friday":[{"open":"00:00","close":"00:00"}],"saturday":[{"open":"00:00","close":"00:00"}]}', 'America/Mexico_City', '2026-12-03T05:00:00Z', null),
+       (9, '{"wednesday":[{"open":"18:00","close":"24:00"}],"thursday":[{"open":"00:00","close":"02:00"}]}', 'America/Mexico_City', '2026-12-03T05:00:00Z', null),
+       (10, '{"wednesday":[{"open":"20:00","close":"03:00"}]}', 'America/Mexico_City', '2026-12-03T05:00:00Z', null),
+       (11, '{"wednesday":[{"open":"13:00","close":"15:30"},{"open":"16:00","close":"23:00"}]}', 'America/Mexico_City', '2026-12-02T20:00:00Z', null),
+       (12, '{}', 'America/Mexico_City', '2026-12-03T00:00:00Z', null),
+       (13, '{"saturday":[{"open":"20:00","close":"03:00"}]}', 'America/Tijuana', '2026-11-01T07:30:00Z', null),
+       (14, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,3,3],"thursday":[1,1,1,1,1,1,1,1],"friday":[1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1]}}'),
+       (15, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,3,1,1,1],"thursday":[1,1,1,1,1,1,1,1],"friday":[1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1]}}'),
+       (16, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,1,1],"thursday":[1,1,1,1,1,1,1,1],"friday":[1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1]}}'),
+       (17, '{"thursday":[{"open":"20:00","close":"03:00"}]}', 'America/Mexico_City', '2026-12-04T07:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,1,1],"thursday":[1,1,1,1,1,1,1,1],"friday":[3,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1]}}')
+     ) v(n, h, z, t, v)),
+  '[0, 0.1506, 0.2029, 0.2901, 0.3276, 0.4479, 0, 0.5, 0.3953, 0.4479, 0.3264, null, 0.4261, 0.6718, 0.2986, 0.4479, 0.5221]'::jsonb,
+  'discovery_availability matches the shared fixtures (MESITA-5287: every usable minute weighs its 3-hour block''s Visiting hours b, ½ with no table): open/opening/closing, last seating, 24/7, midnight join, overnight, split shift, no hours, Tijuana DST, busy and quiet evenings, a flat week, a club after midnight');
 
 select ok(
-  not has_function_privilege('anon', 'public.discovery_availability(jsonb, text, double precision, timestamptz)', 'execute')
-  and not has_function_privilege('authenticated', 'public.discovery_availability(jsonb, text, double precision, timestamptz)', 'execute')
-  and to_regprocedure('public.discovery_open_now(jsonb, text, double precision, timestamptz)') is null,
-  'no client role can call discovery_availability; discovery_open_now is gone');
-
--- Peak (MESITA-5287): the SQL half of the TS/SQL parity, the rows of
--- functions/_shared/peak-hours.fixtures.ts in order (a change there is a
--- change here).
-select is(
-  (select jsonb_agg(round(public.discovery_peak(h::jsonb, f::text[], z, null, t::timestamptz)::numeric, 4) order by n)
-     from (values
-       (1, '[{"day":3,"open":"1800","close":"+0000"}]', '{}', 'America/Mexico_City', '2026-12-03T03:00:00Z'),
-       (2, '[{"day":3,"open":"1800","close":"+0000"}]', '{}', 'America/Mexico_City', '2026-12-02T23:30:00Z'),
-       (3, '[{"day":3,"open":"1100","close":"1500"}]', '{tacos}', 'America/Mexico_City', '2026-12-02T18:00:00Z'),
-       (4, '[{"day":3,"open":"1800","close":"+0000"}]', '{tacos}', 'America/Mexico_City', '2026-12-02T16:00:00Z'),
-       (5, '[{"day":2,"open":"2200","close":"+0200"}]', '{}', 'America/Mexico_City', '2026-12-02T07:00:00Z'),
-       (6, '[{"day":7,"open":"2200","close":"+0100"}]', '{}', 'America/Mexico_City', '2026-11-30T06:30:00Z'),
-       (7, '[]', '{tacos}', 'America/Mexico_City', '2026-12-02T18:00:00Z'),
-       (8, null, '{tacos}', 'America/Mexico_City', '2026-12-03T03:00:00Z'),
-       (9, null, '{tacos}', 'America/Mexico_City', '2026-12-02T14:00:00Z'),
-       (10, null, '{restaurants,tacos}', 'America/Mexico_City', '2026-12-02T18:00:00Z'),
-       (11, null, '{breakfast,dinner}', 'America/Mexico_City', '2026-12-03T02:00:00Z'),
-       (12, null, '{night_out}', 'America/Mexico_City', '2026-12-02T07:00:00Z'),
-       (13, null, '{coffee}', 'America/Cancun', '2026-12-02T12:00:00Z'),
-       (14, null, '{pizza,restaurants}', 'America/Mexico_City', '2026-12-02T18:00:00Z')
-     ) v(n, h, f, z, t)),
-  '[1, 0.5, 1, 0, 1, 1, 0, 1, 0.5, 0, 1, 1, 1, null]'::jsonb,
-  'discovery_peak matches the shared fixtures: inside, ramp, Foursquare over family, overnight, week wrap, family fallback, unknown');
-
-select ok(
-  not has_function_privilege('anon', 'public.discovery_peak(jsonb, text[], text, double precision, timestamptz)', 'execute')
-  and not has_function_privilege('authenticated', 'public.discovery_peak(jsonb, text[], text, double precision, timestamptz)', 'execute'),
-  'no client role can call discovery_peak');
+  not has_function_privilege('anon', 'public.discovery_availability(jsonb, text, double precision, timestamptz, double precision[])', 'execute')
+  and not has_function_privilege('authenticated', 'public.discovery_availability(jsonb, text, double precision, timestamptz, double precision[])', 'execute')
+  and not has_function_privilege('anon', 'public.discovery_visit_weights(jsonb, jsonb)', 'execute')
+  and to_regprocedure('public.discovery_availability(jsonb, text, double precision, timestamptz)') is null
+  and to_regprocedure('public.discovery_open_now(jsonb, text, double precision, timestamptz)') is null
+  and to_regprocedure('public.discovery_peak(jsonb, text[], text, double precision, timestamptz)') is null,
+  'no client role can call discovery_availability or discovery_visit_weights; the 4-argument discovery_availability, discovery_open_now and discovery_peak are gone');
 
 select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'inorganic'), 'AEDFBC',
   'Inorganic ranks every place (MESITA-5150): no-plan A next door beats Max E 2 km out at exponent 1');
