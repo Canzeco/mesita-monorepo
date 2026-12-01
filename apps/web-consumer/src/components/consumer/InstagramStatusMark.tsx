@@ -23,7 +23,7 @@ import { Z_LOCAL_OVERLAY } from "@/lib/z-index";
 
 export const INSTAGRAM_MARK_COPY = {
   verified: "This Instagram account is verified on Mesita: its owner proved it by message.",
-  notVerified: "This Instagram account hasn't been verified. Anyone can type a handle.",
+  notVerified: "This Instagram account hasn't been verified.",
 } as const;
 
 export function InstagramStatusMark({
