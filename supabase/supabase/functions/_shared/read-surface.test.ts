@@ -343,6 +343,10 @@ const CONSUMER_READ_ALLOWLIST = [
   "_shared/cards.ts",
   // The guest door (MESITA-4931): is_test_guest only, error logged.
   "_shared/test-guest.ts",
+  // Social's Verified mark (MESITA-5296): ids whose instagram_proved_at is
+  // set, for the rows a Social EF already holds. Read-only, error logged
+  // (a failed read shows Not verified).
+  "_shared/place-activity-read.ts",
 ];
 
 Deno.test("CONSUMER READ: no new raw reader of consumers outside the allowlist", async () => {
