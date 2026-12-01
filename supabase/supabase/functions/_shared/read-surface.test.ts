@@ -270,6 +270,10 @@ const PROFILES_READ_ALLOWLIST = [
   "consumer-web-get-gift-preview/index.ts",
   // The Visiting hours backfill (MESITA-5287): ids of ready places with no table.
   "admin-web-build-visiting-hours/index.ts",
+  // Admin › Offers' voucher sales by week (MESITA-5138): id and name of
+  // every place that sold or disputed a voucher, for the table and the
+  // alert.
+  "admin-web-get-voucher-sales/index.ts",
 ];
 
 Deno.test("PROFILES READ: no new raw reader of profiles outside the allowlist", async () => {

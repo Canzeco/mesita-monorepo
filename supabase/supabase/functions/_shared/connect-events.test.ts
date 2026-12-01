@@ -279,8 +279,61 @@ for (const [type, status] of [["charge.dispute.created", "needs_response"], ["ch
     const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, event(type, dispute(status)));
     assertEquals(r, { status: 200, body: { ok: true, outcome: "dispute_logged", dispute_status: status } });
     assertEquals(fake.rpcs, []);
+    // pi_d is a tab payment (wallet_payments), never a voucher: nothing is flagged (MESITA-5138).
+    assertEquals(fake.ops.some((o) => o.table === "wallet_purchases" && o.kind === "update"), false);
   });
 }
+
+// ── MESITA-5138: a dispute flags the voucher purchase itself, win or lose,
+//    open or closed — Admin reads dispute_status/disputed_at straight off
+//    wallet_purchases, never waiting on a lost-dispute refund. ─────────────
+
+/** pi_v's one voucher purchase, as the list query purchasesByPaymentIntent
+ *  runs (no maybeSingle): a basket of one. */
+function voucherListTable(op: FakeOp): FakeResult {
+  if (op.table === "wallet_purchases" && op.kind === "select" && op.filters.stripe_payment_intent_id === "pi_v" && !op.single) {
+    return { data: [{ id: PURCHASE, amount_cents: 20000, voucher: "voucher_5000" }] };
+  }
+  return ledgerTable(op);
+}
+
+for (const [type, status] of [["charge.dispute.created", "needs_response"], ["charge.dispute.closed", "won"], ["charge.dispute.closed", "warning_closed"]]) {
+  Deno.test(`dispute: ${type} ${status} on a voucher purchase flags dispute_status and disputed_at`, async () => {
+    const fake = fakeAdmin({ table: voucherListTable, rpc: refundOk });
+    const r = await handleConnectEvent(
+      { admin: fake.client, stripe: noStripe, livemode: false },
+      event(type, dispute(status, { charge: "ch_v", payment_intent: "pi_v" })),
+    );
+    assertEquals(r.body.outcome, "dispute_logged");
+    assertEquals(fake.rpcs, []);
+    const upd = fake.ops.find((o) => o.table === "wallet_purchases" && o.kind === "update");
+    assertEquals(upd?.filters, { "id:in": [PURCHASE] });
+    assertEquals(upd?.payload, { dispute_status: status, disputed_at: new Date(1_800_000_000 * 1000).toISOString() });
+  });
+}
+
+Deno.test("dispute: lost on a voucher purchase flags dispute_status 'lost' too, alongside the refund", async () => {
+  const fake = fakeAdmin({ table: voucherListTable, rpc: refundOk });
+  const stripe = disputeStripe({ id: "ch_v", amount: 20000, amount_refunded: 0, payment_intent: "pi_v" });
+  const r = await handleConnectEvent(
+    { admin: fake.client, stripe, livemode: false },
+    event("charge.dispute.closed", dispute("lost", { charge: "ch_v", payment_intent: "pi_v", amount: 20000 })),
+  );
+  assertEquals(r.body.purchase_id, PURCHASE);
+  assertEquals(fake.rpcs, [{ name: "wallet_refund_purchase", args: { p_purchase_id: PURCHASE, p_amount_refunded: 20000, p_reason: "dispute_lost" } }]);
+  const upd = fake.ops.find((o) => o.table === "wallet_purchases" && o.kind === "update" && "dispute_status" in (o.payload as object));
+  assertEquals(upd?.payload, { dispute_status: "lost", disputed_at: new Date(1_800_000_000 * 1000).toISOString() });
+});
+
+Deno.test("dispute: a dispute with no payment_intent and no status is never flagged", async () => {
+  const fake = fakeAdmin({ table: voucherListTable, rpc: refundOk });
+  const r = await handleConnectEvent(
+    { admin: fake.client, stripe: noStripe, livemode: false },
+    event("charge.dispute.created", { id: "dp_2", object: "dispute", charge: "ch_v", payment_intent: null, amount: 1000, status: null }),
+  );
+  assertEquals(r.body.outcome, "dispute_logged");
+  assertEquals(fake.ops.some((o) => o.table === "wallet_purchases" && o.kind === "update"), false);
+});
 
 Deno.test("dispute: lost on a payment reads the charge on the place's account and refunds the whole charge as dispute_lost", async () => {
   const calls: string[] = [];
