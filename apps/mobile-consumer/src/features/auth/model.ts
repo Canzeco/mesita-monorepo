@@ -13,6 +13,8 @@ export type Profile = {
   sex: string | null;
   birthYear: number | null;
   phone: string | null;
+  /** MESITA-5295: the account signs in with this number (its SMS code was typed). */
+  phoneVerified: boolean;
   isVip: boolean;
   instagramHandle: string | null;
   instagramProvedAt: string | null;
