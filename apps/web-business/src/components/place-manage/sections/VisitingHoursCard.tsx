@@ -15,7 +15,13 @@ import { SectionCard } from "@/components/ui/manage";
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const RUSH_WEEK = 1680;
-const SOURCE: Record<string, string> = { google: "Google", model: "Estimated by AI" };
+// The method always shows, above the table (Pato, 2026-12-01, MESITA-5370:
+// "always mention method: Google, LLM … was it canonic data from Google or
+// inferred by LLM").
+const METHOD: Record<string, { label: string; detail: string }> = {
+  google: { label: "Google", detail: "measured: Google Maps Popular Times" },
+  model: { label: "LLM", detail: "inferred by an LLM from the place's profile, not measured" },
+};
 
 type Table = { source: string; at: string; share: Record<string, number[]> };
 
@@ -49,7 +55,11 @@ export function VisitingHoursCard({ place }: { place: AdminPlace }) {
     >
       {table && total > 0 ? (
         <>
-          <table className="mt-5 w-full table-fixed border-separate border-spacing-0.5 text-xs tabular-nums">
+          <p className="mt-5 text-sm">
+            <span className="font-medium">Method: {METHOD[table.source]?.label ?? table.source}</span>
+            <span className="text-muted-foreground"> · {METHOD[table.source]?.detail ?? "unknown"} · updated {table.at.slice(0, 10)}</span>
+          </p>
+          <table className="mt-3 w-full table-fixed border-separate border-spacing-0.5 text-xs tabular-nums">
             <thead>
               <tr className="text-muted-foreground">
                 <th className="w-10 text-left font-medium">Hour</th>
@@ -82,7 +92,7 @@ export function VisitingHoursCard({ place }: { place: AdminPlace }) {
             </tbody>
           </table>
           <p className="text-muted-foreground type-meta mt-3">
-            Source: {SOURCE[table.source] ?? table.source} · updated {table.at.slice(0, 10)}. The week adds up to 1,680.
+            The week adds up to 1,680.
           </p>
         </>
       ) : (
