@@ -6,9 +6,14 @@
 
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { navigateTo } from "@/lib/navigate";
+import { navigateTo, type Motion } from "@/lib/navigate";
 
-export function useOpenPlaceHref(): (href: string) => void {
+/** `motion: "drill"` slides a pushed page in from the right (MESITA-3644);
+ *  a place panel slides itself, so a place open passes none. */
+export function useOpenPlaceHref(): (href: string, opts?: { motion?: Motion | "drill" }) => void {
   const router = useRouter();
-  return useCallback((href: string) => navigateTo(router, href), [router]);
+  return useCallback(
+    (href: string, opts?: { motion?: Motion | "drill" }) => navigateTo(router, href, opts),
+    [router],
+  );
 }
