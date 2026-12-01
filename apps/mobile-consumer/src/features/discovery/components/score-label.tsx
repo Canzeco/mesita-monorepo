@@ -52,7 +52,6 @@ export function ScoreLabel({ area, ad, lane, rank }: { area: Area | null; ad: bo
     ["Premier", `×${scoreNumber(area.premierBoost ?? area.selectedFactor ?? 1)}`],
     ...(area.timing !== undefined
       ? [
-          ["Usable", scoreNumber(area.timingX)] as [string, string],
           ["Timing", `×${scoreNumber(area.timing)}`] as [string, string],
         ]
       : []),
