@@ -7,12 +7,13 @@ import * as WebBrowser from "expo-web-browser";
 export type WebFlowEnd = WebBrowser.WebBrowserResult["type"] | "failed";
 
 /** Mesita's one door to the web for a flow the app has no native screen for
- *  (MESITA-5112: the gift button and Add Loyalty Card). It opens the page in
- *  the in-app browser sheet, never the system browser, then refetches on
- *  return with a FEW retries and backoff — bounded, never forever — so the
- *  screen catches up once the web side (a gift sent, a card added) lands.
- *  `refetch` is never required to resolve; a failure is swallowed so one bad
- *  read never breaks the sheet's return. */
+ *  (MESITA-5112: the gift button and Add Loyalty Card; MESITA-5113: Offers'
+ *  button, with the guest's selection in the URL). It opens the page in the
+ *  in-app browser sheet, never the system browser, then refetches on return
+ *  with a FEW retries and backoff — bounded, never forever — so the screen
+ *  catches up once the web side (a gift sent, a card added, a voucher
+ *  bought) lands. `refetch` is never required to resolve; a failure is
+ *  swallowed so one bad read never breaks the sheet's return. */
 export async function openWebFlow(
   url: string,
   refetch: () => unknown,

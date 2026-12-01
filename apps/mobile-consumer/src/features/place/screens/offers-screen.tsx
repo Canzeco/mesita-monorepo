@@ -1,19 +1,23 @@
+import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
+import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
 import { OFFERS_PAGE_TONE, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
-import type { PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
+import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
+import { useSession } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
+import { openWebFlow } from "@/lib/open-web-flow";
 import { colors, pressedStyle, radius, space, text, toneFill, weight } from "@/theme";
 
-import { getPlaceDetail } from "../api";
+import { getPlaceDetail, webOffersUrl } from "../api";
 
 const NAME: Record<VoucherKey, string> = {
   voucher_welcome: "Welcome Bonus",
@@ -84,25 +88,71 @@ function isVoucherKey(value: string): value is VoucherKey {
   return value in NAME;
 }
 
-function balanceLine(box: PlaceMoney): string | null {
-  const balance = box.balance;
+/** The header's credits line (the web's creditHere, MESITA-5113): ready now,
+ *  and the pending part after a dot, never a clock the server did not send. */
+function creditParts(box: PlaceMoney | undefined): { ready: string; pending: string | null } | null {
+  const balance = box?.balance;
   if (!balance) return null;
-  const currency = box.currency ?? "mxn";
+  const currency = box?.currency ?? "mxn";
   const ready = moneyLabel(balance.spendable_cents, currency);
-  if (balance.pending_cents <= 0) return `Balance ${ready}`;
+  if (balance.pending_cents <= 0) return { ready, pending: null };
   const at = balance.next_ready_at ? new Date(balance.next_ready_at) : null;
   const when = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
-  const pending = `+${moneyLabel(balance.pending_cents, currency)} ${when ? `lands at ${when}` : "lands soon"}`;
-  return `Balance ${ready}. ${pending}`;
+  return { ready, pending: `+${moneyLabel(balance.pending_cents, currency)} ${when ? `lands at ${when}` : "lands soon"}` };
 }
 
-/** What this place sells. Paying for one stays on the web. */
+/** ONE BLACK HEADER (the web's OffersPageBody, MESITA-5113): drawn, never the
+ *  system's (MESITA-5102). Back, the place's photo, its name over the
+ *  guest's credits here, and an "Offers" pill at the right. */
+function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: PlaceDetail | null; moneyBox?: PlaceMoney }) {
+  const credit = creditParts(moneyBox);
+  return (
+    <View style={styles.top}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.iconBtn}>
+        <Icon strokeWidth={2.25} name="arrow-left" size={22} color={colors.onInk} />
+      </Pressable>
+      {place?.profilePhoto ? <Image source={place.profilePhoto} style={styles.topPhoto} contentFit="cover" /> : null}
+      <View style={styles.topName}>
+        <Text role="strong" tone="onInk" numberOfLines={1}>{place?.name ?? "Offers"}</Text>
+        {credit ? (
+          <View style={styles.topCreditRow}>
+            <Text role="strong" tone="onInk">{credit.ready}</Text>
+            {credit.pending ? <Text role="caption" tone="onInk" style={styles.topPending} numberOfLines={1}>· {credit.pending}</Text> : null}
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.headerPill}>
+        <Text role="tag" tone="ink">Offers</Text>
+      </View>
+    </View>
+  );
+}
+
+/** What this place sells. Paying for one stays on the web: the button opens
+ *  it in the in-app browser sheet, pre-picked to the chosen bonus
+ *  (MESITA-5113), and refetches here on return. */
 export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: string }) {
   const router = useRouter();
+  const session = useSession();
+  const back = () => router.back();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
-  if (query.isPending) return <Skeleton style={styles.fill} />;
-  if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
+  if (query.isPending) {
+    return (
+      <View style={styles.screen}>
+        <Header onBack={back} />
+        <Skeleton style={styles.fill} />
+      </View>
+    );
+  }
+  if (query.isError) {
+    return (
+      <View style={styles.screen}>
+        <Header onBack={back} />
+        <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />
+      </View>
+    );
+  }
   const place = query.data;
   const moneyBox = place?.money;
   const sell = moneyBox?.sell ?? [];
@@ -111,36 +161,42 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     const line = moneyBox.catalog[asked];
     const currency = moneyBox.currency ?? "mxn";
     return (
-      <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-        {moneyBox.test_mode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
-        {balanceLine(moneyBox) ? <Text role="strong">{balanceLine(moneyBox)}</Text> : null}
-        <Text role="title">{NAME[asked]}</Text>
-        {line ? (
-          <View style={styles.facts}>
-            <Text role="body">{offerFacts(asked, line, currency).pay}</Text>
-            <Text role="small" tone="muted">{LIMIT[asked]}</Text>
-            {line.bonus_cents > 0 ? <Text role="caption" tone="muted">{offerFacts(asked, line, currency).bonus}</Text> : null}
-          </View>
-        ) : (
-          <Text role="body">{"This offer isn't priced yet."}</Text>
-        )}
-        <Button label="Prepay on the web" onPress={() => void Linking.openURL(`https://mesita.ai/place/${id}/offers/${asked}`)} />
-        <Button kind="secondary" label="All offers" onPress={() => router.setParams({ key: "" })} />
-      </ScrollView>
+      <View style={styles.screen}>
+        <Header onBack={back} place={place} moneyBox={moneyBox} />
+        <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
+          {moneyBox.test_mode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
+          <Text role="title">{NAME[asked]}</Text>
+          {line ? (
+            <View style={styles.facts}>
+              <Text role="body">{offerFacts(asked, line, currency).pay}</Text>
+              <Text role="small" tone="muted">{LIMIT[asked]}</Text>
+              {line.bonus_cents > 0 ? <Text role="caption" tone="muted">{offerFacts(asked, line, currency).bonus}</Text> : null}
+            </View>
+          ) : (
+            <Text role="body">{"This offer isn't priced yet."}</Text>
+          )}
+          <Button label="Prepay on mesita.ai" onPress={() => void openWebFlow(webOffersUrl(id, asked, session.guestId), () => query.refetch())} />
+          <Button kind="secondary" label="All offers" onPress={() => router.setParams({ key: "" })} />
+        </ScrollView>
+      </View>
     );
   }
   if (offerKey) {
     return (
-      <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-        <Text role="body">{"This offer isn't here."}</Text>
-        <Button kind="secondary" label="All offers" onPress={() => router.setParams({ key: "" })} />
-      </ScrollView>
+      <View style={styles.screen}>
+        <Header onBack={back} place={place} moneyBox={moneyBox} />
+        <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
+          <Text role="body">{"This offer isn't here."}</Text>
+          <Button kind="secondary" label="All offers" onPress={() => router.setParams({ key: "" })} />
+        </ScrollView>
+      </View>
     );
   }
   return (
-    <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
+    <View style={styles.screen}>
+      <Header onBack={back} place={place} moneyBox={moneyBox} />
+      <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {moneyBox?.test_mode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
-      {moneyBox && balanceLine(moneyBox) ? <Text role="strong">{balanceLine(moneyBox)}</Text> : null}
       {moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit" ? <Text role="strong">This place has sold all its credit for now.</Text> : null}
       {sell.length === 0 ? <Text role="body">This place has no offers right now.</Text> : (
         // A TABLE (MESITA-5374, the web's: Pato, 2026-12-01, "A · Table"): one
@@ -195,14 +251,26 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       <Text role="caption" tone="muted">{HOW_IT_WORKS}</Text>
       <Text role="caption" tone="muted">{CREDITS_FOOTER}</Text>
       <Text role="caption" tone="muted">Prepay happens on the web.</Text>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.fill },
   fill: { flex: 1, backgroundColor: colors.fill },
   page: { padding: space.lg, gap: space.md },
   facts: { gap: space.xs },
+  // ONE BLACK HEADER (MESITA-5113, the web's bg-foreground row): Back, the
+  // place's photo, its name over the guest's credits here, and an "Offers"
+  // pill at the right, drawn, never the system's (MESITA-5102).
+  top: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 64, backgroundColor: colors.ink, paddingVertical: space.sm, paddingLeft: space.xs, paddingRight: space.lg },
+  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  topPhoto: { width: 48, height: 32, borderRadius: radius.md },
+  topName: { flex: 1, minWidth: 0, gap: 2 },
+  topCreditRow: { flexDirection: "row", alignItems: "baseline", gap: 4, minWidth: 0 },
+  topPending: { opacity: 0.7, flexShrink: 1 },
+  headerPill: { backgroundColor: colors.onInk, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 4 },
   // One white card, a table (MESITA-5374): the head line and every row share
   // the Pay and Get column widths, so the amounts line up.
   table: { backgroundColor: colors.paper, borderRadius: radius["2xl"], paddingHorizontal: 14, overflow: "hidden" },

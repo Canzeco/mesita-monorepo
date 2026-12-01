@@ -7,8 +7,11 @@ import {
   readyClock,
   VouchersPane,
   type PlaceActions,
+  type VoucherBasketItem,
+  type VoucherBuyOutcome,
 } from "@mesita/place-profile";
 import { useHydrated } from "@/components/consumer/console-layout";
+import { GuestHintWarningDialog } from "@/components/consumer/GuestHintWarningDialog";
 import { usePlaceVouchers } from "@/components/consumer/member-place-actions";
 import { money } from "@/lib/api/wallet";
 import {
@@ -19,6 +22,7 @@ import {
 import { goBack, navigateTo } from "@/lib/navigate";
 import { useKeptScroll } from "@/lib/use-kept-scroll";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
+import { guestHintMismatches } from "@/lib/guest-hint";
 import { instagramVipLine } from "@/lib/vip";
 import type { PlaceDetail } from "@/lib/place-detail";
 
@@ -80,6 +84,10 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
   // the address never empties an untouched basket.
   const params = useSearchParams();
   const [pick] = useState<string | null>(() => params?.get("pick") ?? params?.get("voucher") ?? null);
+  // `?appGuest=`, the phone's signed-in guest (MESITA-5113), read once the
+  // same way: a reload never retriggers the warning mid-basket.
+  const [appGuestHint] = useState<string | null>(() => params?.get("appGuest") ?? null);
+  const [pendingBuy, setPendingBuy] = useState<{ items: VoucherBasketItem[]; cardId: string | null } | null>(null);
   const keep = useKeptScroll<HTMLDivElement>();
 
   // A PAID VOUCHER ENDS ON THE LOYALTY CARD (Pato, MESITA-4055: "don't
@@ -108,11 +116,26 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
   const place: PlaceDetail = vouchers.money ? { ...fetched, money: vouchers.money } : fetched;
   const credit = creditHere(place, useHydrated());
 
+  // THE GUEST-HINT WARNING (MESITA-5113): a charge this signed-in guest
+  // differs from the phone's holds here first, asking Continue or Cancel,
+  // instead of silently charging this web account.
+  const { buy } = vouchers;
+  const handleBuyVoucher = useCallback(
+    async (items: VoucherBasketItem[], cardId: string | null): Promise<VoucherBuyOutcome> => {
+      if (guestHintMismatches(profile?.id ?? null, appGuestHint)) {
+        setPendingBuy({ items, cardId });
+        return "failed";
+      }
+      return buy(items, cardId);
+    },
+    [buy, profile?.id, appGuestHint],
+  );
+
   const actions: PlaceActions = {
     // MESITA-4699: Checkout's purple Pay Bill (MESITA-4710), a push to this
     // place's bill; Back returns here.
     onPay: () => navigateTo(router, payCodePath(fetched.id), { motion: "drill" }),
-    onBuyVoucher: vouchers.buy,
+    onBuyVoucher: handleBuyVoucher,
     onOfferOpened: vouchers.opened,
     onOffersDone: finish,
     buyingVoucher: vouchers.buying,
@@ -224,6 +247,15 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
       </div>
       {/* The pay-with-a-card sheet the vouchers hook owns (MESITA-3552). */}
       {vouchers.sheet}
+      <GuestHintWarningDialog
+        open={pendingBuy !== null}
+        onCancel={() => setPendingBuy(null)}
+        onConfirm={() => {
+          const held = pendingBuy;
+          setPendingBuy(null);
+          if (held) void buy(held.items, held.cardId);
+        }}
+      />
     </div>
   );
 }
