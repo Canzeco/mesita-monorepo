@@ -34,15 +34,17 @@ export const ME_PAGES: readonly string[] = [
   "refunds",
   "integrations",
   "calendar",
-  "vip-instagram",
+  "instagram",
   "delete",
 ];
 
 /** The addresses a link may open, as patterns. vip-code and vip-agency are
  *  gone (MESITA-5391): web's own /me/vip/code and /me/vip/agency are just
  *  redirect(CONSUMER_ROUTES.me) stubs (MESITA-5296, "THERE IS NO VIP YET");
- *  vip-instagram stays — it's the live Instagram-claim screen, not VIP. */
-const PATHS = [/^\/$/, /^\/search$/, /^\/bookings$/, /^\/me$/, /^\/me\/(profile|phone|class|reservations|notifications|tickets|visit|gift|credit|card|saved-card|plan|share|settings|contact|feedback|refunds|integrations|calendar|vip-instagram|delete)$/, /^\/pay$/, /^\/pay\/code$/, /^\/pay\/receipt$/, /^\/pay\/gift\/[^/]+$/, /^\/location$/, /^\/open$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|report|offers)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
+ *  instagram stays — it's the live Instagram-claim screen, not VIP (its
+ *  route file was named vip-instagram until MESITA-5400, to match the
+ *  web's live /me/instagram). */
+const PATHS = [/^\/$/, /^\/search$/, /^\/bookings$/, /^\/me$/, /^\/me\/(profile|phone|class|reservations|notifications|tickets|visit|gift|credit|card|saved-card|plan|share|settings|contact|feedback|refunds|integrations|calendar|instagram|delete)$/, /^\/pay$/, /^\/pay\/code$/, /^\/pay\/receipt$/, /^\/pay\/gift\/[^/]+$/, /^\/location$/, /^\/open$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|report|offers)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
 
 export function isAppPath(path: string): boolean {
   const bare = path.split(/[?#]/)[0].replace(/(.)\/$/, "$1");
