@@ -169,14 +169,14 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
             // RESERVE | PREPAY ON ONE ROW (Pato's sketch, MESITA-5171).
             <View style={styles.actions} testID="map-offer-row">
               {reservable ? reserveButton(place.name, onReserve ?? onOpen) : null}
-              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen) : null}
+              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, true) : null}
             </View>
           ) : null}
           {likes ? <LikesBar likes={likes} /> : null}
           {/* RESERVE | PREPAY ON ONE ROW, WORDS ONLY (MESITA-5348, the web's):
               two equal halves, one alone takes the row; no "+N%" box. */}
           {!map && (prepay || reservable) ? (
-            <View style={styles.actions} testID="reserve-row">
+            <View style={styles.actions} testID="offer-row">
               {reservable ? reserveButton(place.name, onReserve ?? onOpen) : null}
               {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, true) : null}
             </View>
@@ -216,6 +216,8 @@ function reserveButton(name: string, onPress: () => void) {
 function prepayButton(name: string, prepay: { words: string; word: string; pct: number }, onPress: () => void, bare = false) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${prepay.words} at ${name}`} onPress={onPress} style={[styles.reserve, styles.prepay, styles.tight, styles.flex]}>
+      {/* Words only, with the Pay page's discounts mark (MESITA-5348). */}
+      {bare ? <Icon strokeWidth={2} name="badge-percent" size={16} color={colors.onPrepay} /> : null}
       <Text numberOfLines={1} style={[styles.reserveWord, styles.onPrepay]}>
         {prepay.word}
       </Text>

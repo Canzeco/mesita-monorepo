@@ -2,7 +2,7 @@
 
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { useState } from "react";
-import { CalendarCheck, Plus } from "lucide-react";
+import { BadgePercent, CalendarCheck, Plus } from "lucide-react";
 
 import {
   OfferTrack,
@@ -225,9 +225,10 @@ export function PlaceBannerRow({
 }: {
   /** Home's row: equal halves (MESITA-5145). */
   halves?: boolean;
-  /** Home's card: the offer cell says its word only, no "+N%" box
-   *  (Pato, 2026-11-30, MESITA-5348: "just the word reserve and the word
-   *  prepay"). */
+  /** Home's and Search's cards: the offer cell says its word only, with
+   *  the Pay page's discounts mark, no "+N%" box (Pato, 2026-11-30,
+   *  MESITA-5348: "just the word reserve and the word prepay … add the
+   *  discounts logo … both for Home and Search"). */
   bare?: boolean;
   name: string;
   placeId?: string;
@@ -298,6 +299,8 @@ export function PlaceBannerRow({
           data-tile-bonus
           data-card-offer={b.key}
         >
+          {/* Words only, with the Pay page's discounts mark (MESITA-5348). */}
+          {bare ? <BadgePercent className="h-4 w-4 shrink-0" aria-hidden /> : null}
           {b.word}
           {bare ? null : <PercentBox pct={b.pct} invert={mono} />}
         </PushLink>

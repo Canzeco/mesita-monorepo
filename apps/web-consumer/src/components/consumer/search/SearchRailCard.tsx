@@ -174,6 +174,7 @@ export function RailCard({
             name={place.name}
             placeId={place.id}
             halves
+            bare
             offers={offers}
             hours={place.hours}
             timezone={place.timezone}
