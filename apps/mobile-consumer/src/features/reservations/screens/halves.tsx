@@ -7,7 +7,7 @@ import { Text } from "@/components/text";
 import { colors, radius, space } from "@/theme";
 
 import type { Reservation } from "../api";
-import { isLive, reservationStatus } from "../status";
+import { reservationStatus } from "../status";
 import { whenLine } from "../when";
 
 /** The row's one status (MESITA-5282). */
@@ -27,8 +27,12 @@ export function halvesOf(rows: Reservation[], nowMs: number): Record<Reservation
   const past: Reservation[] = [];
   for (const row of rows) {
     // The server's words are pending and confirmed; "created" and "booking"
-    // were the web's own and never came here (MESITA-5282).
-    (isLive(row, nowMs) ? upcoming : past).push(row);
+    // were the web's own and never came here (MESITA-5282). The half follows
+    // the row's own status, so a confirmed table stays Upcoming and
+    // "Confirmed" through the 4-hour grace and moves to Past as "Passed"
+    // (MESITA-5315): the row and its page never disagree.
+    const live = row.state === "pending" || row.state === "confirmed";
+    (live && statusOf(row, nowMs).tone !== "grey" ? upcoming : past).push(row);
   }
   upcoming.sort((a, b) => Date.parse(a.when) - Date.parse(b.when));
   past.sort((a, b) => Date.parse(b.when) - Date.parse(a.when));
