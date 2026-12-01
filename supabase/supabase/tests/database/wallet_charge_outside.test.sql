@@ -8,7 +8,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(25);
+select plan(22);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3545'), ('00000000-0000-4000-8000-0000000b3545');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3545'), ('00000000-0000-4000-8000-0000000b3545');
@@ -28,17 +28,7 @@ end $$;
 
 -- ━━━ Shape and access ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select has_column('public', 'place_charges', 'tip_cents', 'a charge carries the tip staff asked');
 select has_column('public', 'wallet_payments', 'charge_amount_cents', 'a payment keeps the waiter''s bill');
-
-select throws_ok(
-  $$insert into public.place_charges (place_id, code_hash, token_hash, amount_cents, currency, expires_at, tip_cents)
-    values ('00000000-0000-4000-8000-000000013545', 'c-neg', 't-neg', 100, 'mxn', now() + interval '10 minutes', -1)$$,
-  '23514', null, 'a negative tip is refused');
-select throws_ok(
-  $$insert into public.place_charges (place_id, code_hash, token_hash, amount_cents, currency, expires_at, tip_cents)
-    values ('00000000-0000-4000-8000-000000013545', 'c-big', 't-big', 100, 'mxn', now() + interval '10 minutes', 10000001)$$,
-  '23514', null, 'a tip past the cap is refused');
 
 select ok(
   not has_function_privilege('authenticated', 'public.wallet_open_outside_capped(uuid, uuid, integer, integer, text, boolean, uuid, text, text, timestamptz, integer)', 'EXECUTE')

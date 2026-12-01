@@ -18,8 +18,8 @@
 //     canceled; a purchase paid with a saved card (MESITA-3552) the same
 //   a stored expires_at in the past that Stripe reports expired: settled
 //     once (released) and not re-read
-//   paid waiter's charges are deleted 24 h after paid_at, expired unpaid
-//     ones on the same tick (place_charges_sweep)
+//   place_charges_sweep expires outside bills (wallet_expire_outside); the
+//     waiter's charge table it once swept is gone (MESITA-5353)
 //   each tick logs the needs_review count with console.error
 //   Pending credit that turned Available writes one Me › Notifications row
 //     per guest, place and ready time (wallet_notify_ready_credit,
