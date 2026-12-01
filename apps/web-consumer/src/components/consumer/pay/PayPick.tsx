@@ -454,13 +454,21 @@ function PlaceCard({
   const bonuses = placeBonuses(p);
   const sellsAny = bonuses.some((b) => b !== null);
   if (door === "pay") {
+    // "MUST BE VISIBLE BUT MUST NOT WORK" (Pato, 2026-11-30, MESITA-5327): a
+    // place whose bill can't be paid here (no Cash Payments or no waiter
+    // code, `outside_ok` false) stays listed, "No Pay Bill" under its name
+    // and no Pay, the way Buy Credits says "No offers". Missing (an older
+    // server) still counts as payable.
+    const payable = p.outside_ok !== false;
     return (
       <article className={CARD} aria-label={name} data-pay-pick-place>
-        <Who p={p} name={name} />
-        <div className="flex gap-2">
-          {sellsAny ? <BuyCredits name={name} onBuy={() => onPick(p.place_id, null)} side /> : null}
-          <PayBox name={name} onPay={() => onPay(p.place_id)} share={sellsAny} />
-        </div>
+        <Who p={p} name={name} note={payable ? null : "No Pay Bill"} />
+        {payable || sellsAny ? (
+          <div className="flex gap-2">
+            {sellsAny ? <BuyCredits name={name} onBuy={() => onPick(p.place_id, null)} side /> : null}
+            {payable ? <PayBox name={name} onPay={() => onPay(p.place_id)} share={sellsAny} /> : null}
+          </div>
+        ) : null}
       </article>
     );
   }

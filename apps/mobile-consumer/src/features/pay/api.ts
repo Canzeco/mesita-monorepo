@@ -31,6 +31,7 @@ const placeSchema = z
     vouchers_on_sale: z.boolean().optional().catch(undefined),
     credits_ok: z.boolean().optional().catch(undefined),
     offers_ok: z.boolean().optional().catch(undefined),
+    outside_ok: z.boolean().optional().catch(undefined),
     offers: offers.nullish().catch(null),
     visit_line: z.enum(["welcome", "welcome_vip", "returning", "returning_vip"]).optional().catch(undefined),
   })
@@ -45,6 +46,7 @@ const placeSchema = z
       available_cents: row.available_cents,
       vouchers_on_sale: row.vouchers_on_sale,
       credits_ok: row.credits_ok,
+      outside_ok: row.outside_ok,
       offers_ok: row.offers_ok,
       offers: row.offers ?? null,
       visit_line: row.visit_line,
