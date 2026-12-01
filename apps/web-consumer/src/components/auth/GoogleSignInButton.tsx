@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Spinner } from "@/components/shared";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
-import { AUTH_BUTTON_SIZE, AUTH_NEXT_COOKIE } from "./auth-ui";
+import { AUTH_ALT_BUTTON, AUTH_BUTTON_SIZE, AUTH_NEXT_COOKIE } from "./auth-ui";
 
 // Continue with Google (MESITA-5295, Pato: "Google (ask for phone on
 // onboarding, optional, verification)"). A white button on the sign photo,
@@ -36,21 +36,20 @@ export function GoogleSignInButton({ next }: { next: string | null }) {
   };
 
   return (
-    <>
+    <div className="flex flex-col gap-2">
       <button
         type="button"
         onClick={() => void start()}
         disabled={pending}
-        className={cn(
-          AUTH_BUTTON_SIZE,
-          "text-foreground flex w-full items-center justify-center gap-2 bg-white font-semibold transition hover:bg-white/90 disabled:opacity-60",
-        )}
+        // An outlined pill beside Email (MESITA-5298); a full white button
+        // under an "or" before.
+        className={cn(AUTH_BUTTON_SIZE, AUTH_ALT_BUTTON)}
       >
-        {pending ? <Spinner size="sm" /> : <GoogleGlyph />}
-        Continue with Google
+        {pending ? <Spinner size="sm" className="border-white/40 border-t-white" /> : <GoogleGlyph />}
+        Google
       </button>
       {error && <p className="text-destructive rounded-lg bg-white px-3 py-2 text-sm">{error}</p>}
-    </>
+    </div>
   );
 }
 

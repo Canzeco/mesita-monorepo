@@ -40,7 +40,8 @@ export function CoverNote({ children, error = false }: { children: string; error
 }
 
 const styles = StyleSheet.create({
-  green: { height: 52, alignItems: "center", justifyContent: "center", borderRadius: radius["3xl"], backgroundColor: colors.phone },
+  // 56px and fully round, as the web (MESITA-5298).
+  green: { height: 56, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.phone },
   note: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.lg, backgroundColor: colors.onPhotoFill },
   error: { backgroundColor: colors.paper },
 });

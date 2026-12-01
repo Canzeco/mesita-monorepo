@@ -1,8 +1,10 @@
-// The sign-in sheet's one button size (MESITA-3795): the code button and
-// Verify share it, 52px tall, a 14px radius and 16px type, a
-// step up from the app-wide PRIMARY_BUTTON_CLASS (48px) because these are
-// the screen's only actions.
-export const AUTH_BUTTON_SIZE = "h-13 rounded-[14px] text-base";
+// The sign-in screen's one control size (MESITA-5298, Pato: "make this
+// design better … don't complicate"): every field and button 56px tall and
+// fully round, 16px type. 52px with a 14px radius before (MESITA-3795).
+export const AUTH_BUTTON_SIZE = "h-14 rounded-full text-base";
+/** The outlined pill an alternative way in wears on the dark band. */
+export const AUTH_ALT_BUTTON =
+  "flex w-full items-center justify-center gap-2 border border-white/25 bg-transparent font-semibold text-white transition hover:bg-white/10 disabled:opacity-60";
 
 /** MESITA-5295: where Continue with Google returns to, kept across the
  *  Google round trip (auth/callback reads it once). */
