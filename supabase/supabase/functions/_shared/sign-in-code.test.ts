@@ -1,6 +1,6 @@
 // MESITA-3405: the Send SMS hook trusts only Supabase Auth's signature (auth).
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { signInPhone, verifyHookSignature } from "./sign-in-code.ts";
+import { phoneVerified, signInPhone, verifyHookSignature } from "./sign-in-code.ts";
 import { callTwiml } from "./place-call-code.ts";
 
 const KEY = btoa("a-thirty-two-byte-test-key-12345");
@@ -46,4 +46,11 @@ Deno.test("the sign-in call says a sign-in code, not a claim", () => {
   assert(es.includes("para entrar"));
   assertEquals(es.split("0. 4. 8. 2. 1. 3").length - 1, 2);
   assert(callTwiml("048213", "+525512345678").includes("reclamar"));
+});
+
+Deno.test("MESITA-5295: the profile phone is Verified only when it is the Auth account's number", () => {
+  assertEquals(phoneVerified("+528125680835", "528125680835"), true);
+  assertEquals(phoneVerified("+528125680835", "528199999999"), false);
+  assertEquals(phoneVerified("+528125680835", ""), false);
+  assertEquals(phoneVerified(null, "528125680835"), false);
 });

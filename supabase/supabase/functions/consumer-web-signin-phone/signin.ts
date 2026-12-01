@@ -9,8 +9,9 @@
 //   role: keep staff/business/admin, else stamp consumer (once)
 //   row:  createRow (ensureConsumer: phone or null) ─> readRow (SIGNIN_SELECT)
 //         deleted ──────────────────────────────────────> 410 account_deleted
-//         session has a phone that differs ──> syncPhone (a session with no
-//         phone never blanks a stored one)
+//   The row's phone is the guest's to change or remove on Me (MESITA-5295):
+//   createRow seeds it once from a phone session; a later sign-in never
+//   writes it back.
 //   200 { role, consumer, onboarded }
 //
 // `onboarded` is the browse gate: first + last name, birth_year (MESITA-4302)
@@ -41,7 +42,6 @@ export type SigninDeps = {
   stampRole: (role: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   createRow: () => Promise<{ ok: true } | { ok: false; status: number; error: string; code?: string }>;
   readRow: () => Promise<{ ok: true; row: SigninRow | null } | { ok: false; error: string }>;
-  syncPhone: (phone: string) => Promise<{ ok: true; row: SigninRow } | { ok: false; error: string }>;
   log: (line: string) => void;
 };
 
@@ -82,11 +82,6 @@ export async function handleSignin(user: SigninUser, deps: SigninDeps): Promise<
   let row = read.row;
   if (row && typeof row.deleted_at === "string" && row.deleted_at.length > 0) {
     return { status: 410, body: { ok: false, error: "This account is closed.", code: "account_deleted" } };
-  }
-  if (row && user.phone && row.phone !== user.phone) {
-    const synced = await deps.syncPhone(user.phone);
-    if (!synced.ok) return { status: 500, body: { ok: false, error: `consumer_phone_sync: ${synced.error}` } };
-    row = synced.row;
   }
   if (row && "deleted_at" in row) {
     row = { ...row };

@@ -8,6 +8,7 @@
 // service role, never calls another Edge Function.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { phoneVerified } from "../_shared/sign-in-code.ts";
 import { type SocialFacts, socialLevel, socialLock } from "../_shared/social-level.ts";
 import { json, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
@@ -137,6 +138,8 @@ serveJson("consumer-web-get-profile", async (req) => {
       emulator_available: !livemode,
       // MESITA-5233: what the photo switch says (one table, web and phone).
       instagram_photo_state: instagramPhotoState(rest as Record<string, unknown>, user.id, env.url),
+      // MESITA-5295: Verified = the Auth account's number (an SMS code typed).
+      phone_verified: phoneVerified((rest as { phone?: unknown }).phone, user.phone),
     },
   });
 });

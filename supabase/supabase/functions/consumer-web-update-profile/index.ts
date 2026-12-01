@@ -8,6 +8,7 @@
 // Self-contained: the consumer door verifies the JWT; own DB writes via the service role.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { phoneVerified } from "../_shared/sign-in-code.ts";
 import { photoYesAllowed } from "../_shared/instagram-photo.ts";
 import { json, readJson, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
@@ -25,6 +26,7 @@ import {
   parseBirthYear,
   parseFollowersEmulated,
   parseName,
+  parseProfilePhone,
   parseSex,
   type UpdateProfileBody,
   notWritableKey,
@@ -85,6 +87,9 @@ serveJson("consumer-web-update-profile", async (req) => {
     : birthday
     ? Number(birthday.slice(0, 4))
     : undefined;
+
+  const phoneRes = parseProfilePhone(body.phone);
+  if (!phoneRes.ok) return phoneRes.response;
 
   const avatarRes = parseAvatarUrl(body.avatar_url, userId, env.url);
   if (!avatarRes.ok) return avatarRes.response;
@@ -148,6 +153,7 @@ serveJson("consumer-web-update-profile", async (req) => {
     birthYear,
     avatarUrl,
     followersEmulated: emulatedRes.followersEmulated,
+    phone: phoneRes.phone,
   });
   if (!built.ok) return built.response;
   const patch = built.patch;
@@ -188,5 +194,5 @@ serveJson("consumer-web-update-profile", async (req) => {
 
   // The saved row replaces the app's cached profile, so it carries the
   // emulator's availability too (MESITA-4662), as get-profile does.
-  return json({ ok: true, consumer: { ...update.row, ...socialFields(update.row as unknown as SocialStanding), emulator_available: !paymentsLivemode() } });
+  return json({ ok: true, consumer: { ...update.row, ...socialFields(update.row as unknown as SocialStanding), emulator_available: !paymentsLivemode(), phone_verified: phoneVerified((update.row as { phone?: unknown }).phone, user.phone) } });
 });

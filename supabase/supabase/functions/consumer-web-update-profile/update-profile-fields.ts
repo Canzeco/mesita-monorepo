@@ -1,5 +1,6 @@
 import { isReservedAvatarName } from "../_shared/instagram-photo.ts";
 import { json } from "../_shared/http.ts";
+import { signInPhone } from "../_shared/sign-in-code.ts";
 import { isSocialLevel, levelPatch, type SocialFacts, socialLevel, socialLock } from "../_shared/social-level.ts";
 import {
   EMULATED_FOLLOWERS_MAX,
@@ -73,6 +74,10 @@ export type UpdateProfileBody = {
   // MESITA-4662: the follower emulator on Me › Instagram. A number (test mode
   // only) stands in for the real count in the Class; null is Reset to real.
   instagram_followers_emulated?: number | null;
+  // MESITA-5295: the profile's phone, optional. A number is saved as typed,
+  // Not verified; null or "" removes it. Verified is never written: it is
+  // read from Auth (the guest typed an SMS code for this number).
+  phone?: string | null;
 };
 
 export const AVATAR_BUCKET = "consumer-avatars";
@@ -370,6 +375,8 @@ export type ProfileFieldValues = {
   avatarUrl?: string | null;
   // undefined = not in this patch; null = Reset to real (MESITA-4662).
   followersEmulated?: number | null;
+  // undefined = not in this patch; null = removed; "+52…" = set (MESITA-5295).
+  phone?: string | null;
 };
 
 export type ProfilePatchResult =
@@ -420,6 +427,7 @@ export function buildProfilePatch(
   if (fields.followersEmulated !== undefined) {
     patch.instagram_followers_emulated = fields.followersEmulated;
   }
+  if (fields.phone !== undefined) patch.phone = fields.phone;
 
   if (Object.keys(patch).length === 0) {
     return {
@@ -429,4 +437,21 @@ export function buildProfilePatch(
   }
 
   return { ok: true, patch };
+}
+
+/** MESITA-5295: the profile phone. Absent = untouched; null or "" = removed;
+ *  anything else must be a whole international number (+, 8–15 digits). */
+export function parseProfilePhone(
+  raw: unknown,
+): { ok: true; phone: string | null | undefined } | { ok: false; response: Response } {
+  if (raw === undefined) return { ok: true, phone: undefined };
+  if (raw === null || (typeof raw === "string" && raw.trim() === "")) return { ok: true, phone: null };
+  const phone = typeof raw === "string" && raw.trim().startsWith("+") ? signInPhone(raw) : null;
+  if (!phone) {
+    return {
+      ok: false,
+      response: json({ ok: false, code: "bad_phone", error: "Enter the whole number with its country code." }, 400),
+    };
+  }
+  return { ok: true, phone };
 }

@@ -6,7 +6,10 @@
 // Auth still checks the code. Test OTP numbers never reach the hook.
 //
 // Caller: Supabase Auth only, signed with SEND_SMS_HOOK_SECRET (Standard
-// Webhooks). Body: { user: { phone }, sms: { otp } }.
+// Webhooks). Body: { user: { phone, phone_change }, sms: { otp, sms_type } }.
+// A phone being added or changed (MESITA-5295: a Google or email guest
+// verifying a number) is sms_type "phone_change": the code goes to the NEW
+// number, user.phone_change; user.phone is the old one, or blank.
 // Response: always 200: {} | { error: { http_code, message } } — Auth shows the message.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -24,6 +27,16 @@ function hookError(status: number, message: string): Response {
   });
 }
 
+/** Where the code goes: the new number on a phone change, else the account's. */
+function hookTargetPhone(payload: {
+  user?: { phone?: unknown; phone_change?: unknown };
+  sms?: { sms_type?: unknown };
+}): string | null {
+  const changing = signInPhone(payload.user?.phone_change);
+  if (payload.sms?.sms_type === "phone_change" && changing) return changing;
+  return signInPhone(payload.user?.phone) ?? changing;
+}
+
 serveJson("supabase-auth-send-sms", async (req) => {
   if (req.method !== "POST") return hookError(405, "POST only");
   const secret = Deno.env.get("SEND_SMS_HOOK_SECRET");
@@ -31,13 +44,16 @@ serveJson("supabase-auth-send-sms", async (req) => {
   const raw = await req.text();
   if (!(await verifyHookSignature(secret, req.headers, raw))) return hookError(401, "Bad hook signature");
 
-  let payload: { user?: { phone?: unknown }; sms?: { otp?: unknown } };
+  let payload: {
+    user?: { phone?: unknown; phone_change?: unknown };
+    sms?: { otp?: unknown; sms_type?: unknown };
+  };
   try {
     payload = JSON.parse(raw);
   } catch {
     return hookError(400, "Bad hook body");
   }
-  const phone = signInPhone(payload.user?.phone);
+  const phone = hookTargetPhone(payload);
   const code = typeof payload.sms?.otp === "string" ? payload.sms.otp : null;
   if (!phone || !code || !/^\d{4,10}$/.test(code)) return hookError(400, "Hook body has no phone or code");
 
