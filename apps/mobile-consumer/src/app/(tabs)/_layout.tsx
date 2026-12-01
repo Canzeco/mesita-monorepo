@@ -3,19 +3,35 @@ import { Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
 import { TabBar, TabBarBoundary, type TabItem } from "@/components/tab-bar";
 import { useGate, useMyProfile } from "@/features/auth";
 import { useUnseenCount } from "@/features/notifications";
+import { CONSUMER_TABS, type ConsumerTabId } from "@/generated/route-map";
 import { report } from "@/lib/report";
 
 // THE DRAWN BAR (Pato, 2026-11-28, MESITA-5102): JavaScript tabs with
-// Mesita's own bar, not the system's glass one. The items and their order
-// are the web's (BottomNav.tsx): Home · Search · Pay · Bookings · Me, and
-// signed out Home · Search · Sign.
-const MEMBER: readonly TabItem[] = [
-  { route: "(home)", label: "Home", icon: "mark" },
-  { route: "search", label: "Search", icon: "search" },
-  { route: "pay", label: "Pay", icon: "qr" },
-  { route: "bookings", label: "Bookings", icon: "calendar-check" },
-  { route: "me", label: "Me", icon: "user" },
-];
+// Mesita's own bar, not the system's glass one. CONSUMER_TABS (generated,
+// sync-brand-mobile.ts, MESITA-5109, from consumer-route-contract.ts's
+// ConsumerTab) is the web bar's own tab list, in order — Home · Search ·
+// Pay · Bookings · Me. The chrome below (the expo-router segment name, the
+// label, the icon) has no web equivalent and stays hand-set; CHROME's keys
+// are checked against CONSUMER_TABS below, so a tab the web adds, drops or
+// reorders fails loudly here instead of silently drifting the two bars
+// apart.
+const CHROME: Record<ConsumerTabId, TabItem> = {
+  home: { route: "(home)", label: "Home", icon: "mark" },
+  search: { route: "search", label: "Search", icon: "search" },
+  pay: { route: "pay", label: "Pay", icon: "qr" },
+  bookings: { route: "bookings", label: "Bookings", icon: "calendar-check" },
+  me: { route: "me", label: "Me", icon: "user" },
+};
+
+for (const tab of CONSUMER_TABS) {
+  if (!CHROME[tab]) {
+    throw new Error(
+      `tab-bar: the web added "${tab}" to ConsumerTab (consumer-route-contract.ts) with no mobile chrome for it — add it to CHROME in app/(tabs)/_layout.tsx.`,
+    );
+  }
+}
+
+const MEMBER: readonly TabItem[] = CONSUMER_TABS.map((tab) => CHROME[tab]);
 const ANONYMOUS: readonly TabItem[] = [MEMBER[0], MEMBER[1], { route: "me", label: "Sign", icon: "user" }];
 
 /** Screens inside a tab that own the whole frame, as on the web (its route

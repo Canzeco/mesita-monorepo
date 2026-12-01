@@ -1,34 +1,40 @@
 import { Platform } from "react-native";
 
 import { BRAND } from "@/generated/brand";
+import { WEB_COLORS, WEB_RADII } from "@/generated/design-tokens";
 
 // Tokens, light only, named by meaning. Values are the web guest app's
-// (apps/web-consumer globals.css), each oklch as its hex.
+// (apps/web-consumer globals.css): every field below that also exists as a
+// globals.css custom property is GENERATED (sync-brand-mobile.ts, MESITA-5109)
+// from WEB_COLORS, so it cannot drift from what the web actually renders. The
+// rest (app-specific Tailwind literals with no globals.css custom property —
+// map pins, status chips, tiers, and the like) stay hand-typed, each oklch as
+// its hex.
 export const colors = {
-  page: "#f2f2f2",
-  paper: "#ffffff",
+  page: WEB_COLORS.page,
+  paper: WEB_COLORS.paper,
   /** The bottom bar's ground: the web's bg-card/95. */
   bar: "rgba(255, 255, 255, 0.95)",
-  fill: "#efefef",
+  fill: WEB_COLORS.fill,
   /** Loading placeholders (MESITA-5317): one step darker than the page, so a bone reads on white and on the grey ground. Still, never pulsing. */
-  bone: "#e6e6e6",
+  bone: WEB_COLORS.bone,
   /** Save and Share on Home's and the map's cards: the web's bg-border/60 over white (MESITA-5259). */
   cardButton: "#e9e9e9",
   /** The place screen's Credits amount box: fully white (MESITA-5284, the web's bg-white). */
   creditBox: "#ffffff",
 
-  ink: "#171717",
+  ink: WEB_COLORS.foreground,
   /** The place screen's action tiles: dark grey, not black (MESITA-5157). */
   tile: "#3a3a3a",
-  muted: "#5d5d5d",
-  border: "#dbdbdb",
+  muted: WEB_COLORS.mutedForeground,
+  border: WEB_COLORS.border,
   onInk: "#ffffff",
 
-  reserve: "#da3743",
-  danger: "#e6000c",
+  reserve: WEB_COLORS.reserve,
+  danger: WEB_COLORS.destructive,
   /** The web's bg-destructive/10: the red no-location box. */
   dangerSoft: "rgba(230, 0, 12, 0.1)",
-  vip: "#e9c46a",
+  vip: WEB_COLORS.vip,
   onVip: "#141414",
   /** Mesita One's card on the reserve flow's hidden Pro step (MESITA-4393/
    *  5383): the web's pink-600 (ProOffer.tsx's gradient, flattened — no
@@ -92,10 +98,10 @@ export const colors = {
   scoreScrim: "rgba(0, 0, 0, 0.7)",
 
   /** A place card's facts. Open wears the price's green. */
-  price: "#008236",
-  closed: "#e7000b",
-  distance: "#155dfc",
-  star: "#ffb900",
+  price: WEB_COLORS.factPrice,
+  closed: WEB_COLORS.factClosed,
+  distance: WEB_COLORS.factDistance,
+  star: WEB_COLORS.factStar,
   /** The seal after a place name. Premier is red; an ad slot is blue. */
   premier: "#f4212e",
   ad: "#1d9bf0",
@@ -300,8 +306,12 @@ export const type = {
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
 /** The web's corners, by the web's names: rounded, rounded-sm … rounded-3xl,
- *  rounded-panel (a window), rounded-full. */
-export const radius = { base: 4, sm: 5, md: 6, lg: 8, xl: 10, "2xl": 12, "3xl": 14, panel: 24, full: 9999 } as const;
+ *  rounded-panel (a window), rounded-full. Every step but `base` and `full`
+ *  is GENERATED (sync-brand-mobile.ts, MESITA-5109) from globals.css's
+ *  @theme inline radius scale. `base` is Tailwind's own un-overridden
+ *  default (`rounded`, 4px — globals.css never redeclares it) and `full` is
+ *  the universal pill (9999px); neither has a globals.css entry to read. */
+export const radius = { base: 4, ...WEB_RADII, full: 9999 } as const;
 
 /** The web's shadow-float (a control on the map) and shadow-elev (a lifted
  *  panel). */

@@ -40,8 +40,8 @@ function zones(src) {
     {
       target: at("theme.ts"),
       from: src,
-      except: ["./generated/brand.ts"],
-      message: "theme.ts may import only generated/brand.ts.",
+      except: ["./generated/brand.ts", "./generated/design-tokens.ts"],
+      message: "theme.ts may import only generated/brand.ts and generated/design-tokens.ts.",
     },
     ...["lib", "generated"].flatMap((target) =>
       ["app", "features", "components"].map((from) => ({
