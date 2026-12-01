@@ -103,8 +103,6 @@ export type UpdationLevel = {
   cost: string;
   /** Chips. Empty for Deep Enrich, whose steps list says it. */
   refreshes: readonly string[];
-  neverTouches?: string;
-  keepsEdits?: boolean;
 };
 
 export const UPDATION_LEVELS: readonly UpdationLevel[] = [
@@ -126,13 +124,11 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
       "Google's summary",
       "Links Google lists",
     ],
-    neverTouches: "photos, the Mesita name, Mesita's text, category or zone",
-    keepsEdits: true,
   },
   {
     id: "deep-update",
     title: "Deep Update",
-    purpose: "Reviews and followers.",
+    purpose: "Reviews, followers and Visiting hours.",
     runsOn: "All places",
     cost: "$ · Apify",
     refreshes: [
@@ -140,6 +136,7 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
       "100 newest Google reviews",
       "Instagram followers",
       "Facebook followers",
+      "Visiting hours",
     ],
   },
   {
