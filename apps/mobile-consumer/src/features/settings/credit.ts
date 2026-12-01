@@ -21,7 +21,7 @@ const BOUGHT = new Set(["prepay", "voucher"]);
 
 const LABEL: Record<string, string> = {
   prepay: "Prepaid",
-  voucher: "Prepaid",
+  voucher: "Voucher",
   bonus: "Bonus",
   cashback: "Cashback",
   story: "Instagram Story credit",

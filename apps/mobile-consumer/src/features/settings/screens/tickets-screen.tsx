@@ -13,8 +13,8 @@ import { colors, radius, space } from "@/theme";
 import { listGiftTickets, listTickets, listVoucherTickets } from "../hub";
 
 const TABS = [
+  { id: "vouchers", label: "Vouchers", empty: "No vouchers yet", action: "Find a place" },
   { id: "visits", label: "Visits", empty: "No visits yet", action: "Pay" },
-  { id: "vouchers", label: "Prepay", empty: "No Prepay yet", action: "Find a place" },
   { id: "gifts", label: "Gifts", empty: "No gifts yet", action: "Send Gift" },
 ] as const;
 
