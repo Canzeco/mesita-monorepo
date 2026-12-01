@@ -87,3 +87,43 @@ export function synthesizeVouchers(rows: VoucherRow[], now: number): VouchersAna
     refunded_cents: rows.reduce((s, r) => s + (r.refunded_cents ?? 0), 0),
   };
 }
+
+// Gifts (MESITA-5368, Pato: "do the same grid for Customers, Gifts and
+// Payouts"): every gift link at the place, from wallet_gifts.
+export type GiftRow = {
+  sender_id: string | null;
+  recipient_id: string | null;
+  at: string;
+  status: string;
+  amount_cents: number | null;
+};
+
+export type GiftsAnalytics = {
+  gifts: number;
+  claimed: number;
+  waiting: number;
+  taken_back: number;
+  senders: number;
+  friends: number;
+  gifts30d: number;
+  claimed_cents: number;
+  waiting_cents: number;
+};
+
+export function synthesizeGifts(rows: GiftRow[], now: number): GiftsAnalytics {
+  const claimed = rows.filter((r) => r.status === "claimed");
+  const waiting = rows.filter((r) => r.status === "open");
+  const sum = (xs: GiftRow[]) => xs.reduce((s, r) => s + (r.amount_cents ?? 0), 0);
+  const distinct = (xs: Array<string | null>) => new Set(xs.filter((x): x is string => x !== null)).size;
+  return {
+    gifts: rows.length,
+    claimed: claimed.length,
+    waiting: waiting.length,
+    taken_back: rows.filter((r) => r.status === "taken_back").length,
+    senders: distinct(rows.map((r) => r.sender_id)),
+    friends: distinct(claimed.map((r) => r.recipient_id)),
+    gifts30d: recent(rows, now, 30),
+    claimed_cents: sum(claimed),
+    waiting_cents: sum(waiting),
+  };
+}

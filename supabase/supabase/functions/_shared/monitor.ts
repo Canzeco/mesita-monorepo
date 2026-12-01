@@ -103,3 +103,75 @@ export async function readPayouts(
     throw err;
   }
 }
+
+// ── Payouts analytics (MESITA-5368) ───────────────────────────────────────
+// Pato: "do the same grid for Customers, Gifts and Payouts". Read live from
+// Stripe on the first load: the connected account's balance and every payout,
+// synthesized here, never stored (Rules §2). Any Stripe failure drops the
+// card (null); the payouts list still answers on its own.
+
+export type PayoutsAnalytics = {
+  available_cents: number;
+  pending_cents: number;
+  in_transit_cents: number;
+  paid_cents: number;
+  payouts: number;
+  paid7d_cents: number;
+  paid30d_cents: number;
+  failed: number;
+};
+
+type RawPayout = { amount: number; status: string; arrival_date: number | null };
+
+const DAY_S = 86_400;
+
+/** Pure: the grid's numbers from the balance and every payout. Amounts are
+ *  the account's MXN; Stripe lists one balance entry per currency. */
+export function synthesizePayouts(
+  balance: { available?: Array<{ amount?: number; currency?: string }>; pending?: Array<{ amount?: number; currency?: string }> },
+  payouts: RawPayout[],
+  nowSec: number,
+): PayoutsAnalytics {
+  const mxn = (xs?: Array<{ amount?: number; currency?: string }>) =>
+    (xs ?? []).filter((x) => (x.currency ?? "mxn") === "mxn").reduce((s, x) => s + Number(x.amount ?? 0), 0);
+  const paid = payouts.filter((p) => p.status === "paid");
+  const paidSince = (days: number) =>
+    paid.filter((p) => (p.arrival_date ?? 0) >= nowSec - days * DAY_S).reduce((s, p) => s + p.amount, 0);
+  return {
+    available_cents: mxn(balance.available),
+    pending_cents: mxn(balance.pending),
+    in_transit_cents: payouts.filter((p) => p.status === "in_transit" || p.status === "pending").reduce((s, p) => s + p.amount, 0),
+    paid_cents: paid.reduce((s, p) => s + p.amount, 0),
+    payouts: paid.length,
+    paid7d_cents: paidSince(7),
+    paid30d_cents: paidSince(30),
+    failed: payouts.filter((p) => p.status === "failed").length,
+  };
+}
+
+export async function readPayoutsAnalytics(stripe: StripeCall, account: string): Promise<PayoutsAnalytics | null> {
+  try {
+    const balance = await stripe("GET", "balance", undefined, { stripeAccount: account });
+    const all: RawPayout[] = [];
+    for (let after: string | null = null; ; ) {
+      const list = await stripe("GET", "payouts", { limit: 100, ...(after ? { starting_after: after } : {}) }, { stripeAccount: account });
+      const data = Array.isArray(list.data) ? (list.data as Array<Record<string, unknown>>) : [];
+      for (const p of data) {
+        all.push({
+          amount: Number(p.amount ?? 0),
+          status: String(p.status ?? ""),
+          arrival_date: typeof p.arrival_date === "number" ? p.arrival_date : null,
+        });
+      }
+      if (list.has_more !== true || !data.length) break;
+      after = String(data[data.length - 1].id);
+    }
+    return synthesizePayouts(balance as Parameters<typeof synthesizePayouts>[0], all, Math.floor(Date.now() / 1000));
+  } catch (err) {
+    if (err instanceof StripeError) {
+      console.error(`[payouts] analytics account=${account} stripe_error=${err.message}`);
+      return null;
+    }
+    throw err;
+  }
+}
