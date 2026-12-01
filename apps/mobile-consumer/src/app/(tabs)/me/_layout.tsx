@@ -14,6 +14,7 @@ const TITLE: Record<string, string> = {
   gift: "Gift",
   credit: "Credit",
   card: "Payment methods",
+  "add-card": "Add card",
   "saved-card": "Card",
   plan: "Plan",
   share: "Share Mesita",
