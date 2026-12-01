@@ -144,19 +144,31 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
   const bonuses = placeBonuses(place);
   const sellsAny = bonuses.some((b) => b !== null && b !== undefined);
   if (door === "pay") {
+    // Visible but not payable (MESITA-5327, the web's): no Cash Payments or
+    // no waiter code here, so "No Pay Bill" and no Pay. Missing = payable.
+    const payable = place.outside_ok !== false;
+    if (!payable && !sellsAny) {
+      return (
+        <View style={styles.card} accessibilityLabel={name}>
+          <Who place={place} name={name} note="No Pay Bill" />
+        </View>
+      );
+    }
     return (
       <View style={styles.card} accessibilityLabel={name}>
-        <Who place={place} name={name} />
+        <Who place={place} name={name} note={payable ? null : "No Pay Bill"} />
         <View style={styles.acts}>
           {sellsAny ? (
             <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buySide]}>
               <Text role="strong" style={{ color: colors.onPrepay }}>Buy Credits</Text>
             </Pressable>
           ) : null}
-          <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.btn, sellsAny ? styles.payShare : styles.pay]}>
-            <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
-            <Text role="strong" style={{ color: colors.onPayBill }}>Pay</Text>
-          </Pressable>
+          {payable ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.btn, sellsAny ? styles.payShare : styles.pay]}>
+              <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
+              <Text role="strong" style={{ color: colors.onPayBill }}>Pay</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
     );
