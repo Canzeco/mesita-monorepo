@@ -3,7 +3,9 @@
 // they don't have, then age and sex").
 //
 // One read per catalog page (place_recent_likers, service_role): per place the
-// newest non-private likers, newest first, and the total. Each face is the
+// non-private likers, the newest WITH A PHOTO first, then the newest without
+// one (MESITA-5344, Pato: "use the last 3 people with profile photo … then the
+// last person with no profile photo"), and the total. Each face is the
 // photo when there is one, else age and sex for the face's drawing, and the
 // VIP crown. No id, no name. A failed read is logged and the page ships with
 // `likes: null` everywhere: the bar is decoration, never a reason to fail Home.
