@@ -148,6 +148,10 @@ export const CONSUMER_ROUTES = {
     // Instagram is an identity fact (a handle + the 1,000 bar), independent
     // of anything priced — it stays (Pato, MESITA-2080).
     instagram: "/me/instagram",
+    // PHONE, ITS OWN PAGE (Pato, 2026-11-30, MESITA-5346: "phone must be a
+    // modal on its own"): optional, verified by SMS; it sat under Profile's
+    // Save since MESITA-5295.
+    phone: "/me/phone",
     // BECOME VIP (Pato, 2026-11-23, MESITA-4766: "In order to be VIP, is
     // either invitation code or 5000 followers on instagram"). Codes only
     // since MESITA-4849: one code field.
@@ -620,6 +624,7 @@ export const ROUTE_MAP = {
   sign: row("/sign", "me", "tab", null),
   meProfile: row("/me/profile", "me", "page", "me"),
   meInstagram: row("/me/instagram", "me", "page", "meVip"),
+  mePhone: row("/me/phone", "me", "page", "me"),
   // Become VIP (MESITA-4766), pushed from Me's VIP row and the place's Pay tab.
   meVip: row("/me/vip", "me", "page", "me"),
   meVipCode: row("/me/vip/code", "me", "page", "meVip"),

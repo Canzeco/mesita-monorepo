@@ -686,10 +686,13 @@ describe("T8 — Me's grid is ten cells, every one a live door", () => {
     // MESITA-5083: Class hidden again (VIP gone for now).
     // MESITA-5223 (Pato, 2026-11-29): Profile · Instagram / Saved · Method /
     // Notifications · Tickets / Plan · Settings; no Share.
+    // MESITA-5346 (Pato, 2026-11-30): Profile · Saved / Phone · Instagram /
+    // Method · Notifications / Tickets · Plan / Settings.
     expect(gridTitles()).toEqual([
       "Profile",
-      "Instagram",
       "Saved",
+      "Phone",
+      "Instagram",
       "Method",
       "Notifications",
       "Tickets",

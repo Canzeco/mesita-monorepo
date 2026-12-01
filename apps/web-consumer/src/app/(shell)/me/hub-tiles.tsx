@@ -5,6 +5,7 @@ import {
   CreditCard,
   Gem,
   Heart,
+  Phone,
   Settings as SettingsIcon,
   Ticket,
   UserRound,
@@ -133,30 +134,24 @@ export type HubTile = {
   soon?: boolean;
 };
 
-/** The grid cells, in reading order; Settings is the last (MESITA-5223:
- *  Profile · Instagram / Saved · Method / Notifications · Tickets /
- *  Plan · Settings). */
+/** The grid cells, in reading order; Settings is the last (MESITA-5346:
+ *  Profile · Saved / Phone · Instagram / Method · Notifications /
+ *  Tickets · Plan / Settings). */
 export const ME_HUB_GRID: readonly HubTile[] = [
-  // PATO'S ORDER (2026-11-29, MESITA-5223: "Profile. Instagram. / Saved.
-  // Method. / Notifications. Tickets. / Plan. Settings"), two to a row. NO
-  // SHARE ("nobody will use it. they will share a place but not mesita
-  // directly"); /share stays a live address. History: MESITA-4736 grouped
-  // by topic; MESITA-4863 took Instagram off Me; MESITA-5220 took Bookings
-  // (the bar's tab); MESITA-4740 Gift; MESITA-5083 Class.
+  // PATO'S ORDER (2026-11-30, MESITA-5346: "Profile Saved / Phone Instagram
+  // / ... so on"), two to a row; the rest keep MESITA-5223's order
+  // ("Profile. Instagram. / Saved. Method. / Notifications. Tickets. /
+  // Plan. Settings"). NO SHARE ("nobody will use it. they will share a place
+  // but not mesita directly"); /share stays a live address. History:
+  // MESITA-4736 grouped by topic; MESITA-4863 took Instagram off Me;
+  // MESITA-5220 took Bookings (the bar's tab); MESITA-4740 Gift; MESITA-5083
+  // Class.
   // PROFILE LEADS (Pato, 2026-09-08). The tile only names the page (MESITA-2607).
   {
     Icon: UserRound,
     title: "Profile",
     summary: "Name and photo",
     href: CONSUMER_ROUTES.mePages.profile,
-  },
-  // INSTAGRAM BACK (MESITA-5223; beside Profile since MESITA-2080, gone with
-  // MESITA-4863). The handle is also under the name in the header.
-  {
-    Icon: Instagram,
-    title: "Instagram",
-    summary: "Your account",
-    href: CONSUMER_ROUTES.mePages.instagram,
   },
   // SAVED, A SHORTCUT (Pato, 2026-11-18, MESITA-4327): Home on its ❤️ Saved
   // row, no page of its own.
@@ -165,6 +160,22 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     title: "Saved",
     summary: "Places you saved",
     href: `${CONSUMER_ROUTES.home}?row=saved`,
+  },
+  // PHONE, ITS OWN CELL AND PAGE (Pato, 2026-11-30, MESITA-5346: "phone
+  // must be a modal on its own"): beside Instagram, the two contact facts.
+  {
+    Icon: Phone,
+    title: "Phone",
+    summary: "Add and verify",
+    href: CONSUMER_ROUTES.mePages.phone,
+  },
+  // INSTAGRAM BACK (MESITA-5223; beside Profile since MESITA-2080, gone with
+  // MESITA-4863). The handle is also under the name in the header.
+  {
+    Icon: Instagram,
+    title: "Instagram",
+    summary: "Your account",
+    href: CONSUMER_ROUTES.mePages.instagram,
   },
   // METHOD (Pato, 2026-11-29, MESITA-5223; "Card" since MESITA-4742): the
   // saved card, Apple Pay and Google Pay (/wallet/methods), which buy

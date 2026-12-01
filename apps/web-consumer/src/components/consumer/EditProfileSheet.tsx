@@ -8,7 +8,6 @@ import { DefaultAvatar, SizedImage } from "@mesita/place-profile";
 import { SexFace } from "./SexFace";
 import { CONSUMER_SEXES, isConsumerSex } from "@/lib/consumer-onboarding";
 import { PrivacyLevels } from "@/components/consumer/me/PrivacyLevels";
-import { PhoneCard } from "@/components/consumer/me/PhoneCard";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { ME_BUTTON_CLASS } from "@/components/consumer/me/settings-rows";
 import {
@@ -39,8 +38,8 @@ import {
 // and Last name since MESITA-4311 (one Name box split by splitFullName
 // before), the Sex switch, and a year select. The birthday date is no longer written.
 //
-// The phone has its own card under Save (PhoneCard, MESITA-5295): optional,
-// Verified or Not verified, changed and removed there. The
+// The phone is its own page, /me/phone, since MESITA-5346 (a card under
+// Save here from MESITA-5295). The
 // fields are onboarding's own three (consumer-onboarding.ts ONBOARD_FIELDS).
 // Both name halves are required and always sent together: the EF re-derives
 // full_name from them, and that's the name reservations are booked under.
@@ -436,7 +435,6 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
           <PrivacyLevels profile={profile} rowClass={ROW_CLASS} labelClass={ROW_LABEL_CLASS} valueClass={ROW_INPUT_CLASS} />
         </div>
         {saveButton}
-        <PhoneCard profile={profile} />
       </div>
     </MeScreen>
   );
