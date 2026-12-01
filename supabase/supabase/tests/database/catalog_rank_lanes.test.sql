@@ -60,22 +60,21 @@ $$;
 -- MESITA-5242 appends two defaulted Timing factors: 25. MESITA-5250 appends
 -- two defaulted Timing exponents and keeps the factors, ignored: 27.
 -- MESITA-5252 drops the ignored factors: 25. MESITA-5287's Peak appended two
--- defaulted Peak exponents (27); Visiting hours retired Peak and keeps them,
--- ignored, until the follow-up drops them.
+-- defaulted Peak exponents (27), ignored since Visiting hours retired Peak;
+-- MESITA-5320 drops them: 25.
 select has_function('public', 'catalog_rank_lanes',
   array['double precision', 'double precision', 'double precision', 'double precision', 'double precision',
         'double precision', 'double precision', 'double precision', 'double precision', 'double precision',
         'double precision', 'double precision', 'double precision', 'double precision',
         'text[]', 'text[]', 'boolean',
         'double precision', 'double precision', 'double precision', 'double precision',
-        'double precision', 'double precision', 'double precision', 'double precision',
-        'double precision', 'double precision'],
+        'double precision', 'double precision', 'double precision', 'double precision'],
   'catalog_rank_lanes exists with its one signature');
 
 select ok(
-  has_function_privilege('service_role', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
-  and not has_function_privilege('anon', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
-  and not has_function_privilege('authenticated', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute'),
+  has_function_privilege('service_role', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
+  and not has_function_privilege('anon', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
+  and not has_function_privilege('authenticated', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute'),
   'service role only');
 
 -- ━━━ Both lanes from a point ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -154,8 +153,10 @@ select ok(
   and not has_function_privilege('anon', 'public.discovery_visit_weights(jsonb, jsonb)', 'execute')
   and to_regprocedure('public.discovery_availability(jsonb, text, double precision, timestamptz)') is null
   and to_regprocedure('public.discovery_open_now(jsonb, text, double precision, timestamptz)') is null
-  and to_regprocedure('public.discovery_peak(jsonb, text[], text, double precision, timestamptz)') is null,
-  'no client role can call discovery_availability or discovery_visit_weights; the 4-argument discovery_availability, discovery_open_now and discovery_peak are gone');
+  and to_regprocedure('public.discovery_peak(jsonb, text[], text, double precision, timestamptz)') is null
+  and not exists (select 1 from information_schema.columns
+                    where table_schema = 'public' and table_name = 'profiles' and column_name = 'peak_hours'),
+  'no client role can call discovery_availability or discovery_visit_weights; the 4-argument discovery_availability, discovery_open_now and discovery_peak are gone; profiles has no peak_hours (MESITA-5320)');
 
 select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'inorganic'), 'AEDFBC',
   'Inorganic ranks every place (MESITA-5150): no-plan A next door beats Max E 2 km out at exponent 1');
@@ -189,8 +190,9 @@ select is((pg_temp.lanes(25.67, -100.30, array[]::text[]) ->> 'read')::int, 6,
 select ok(
   not exists (select 1 from pg_proc p
                where p.proname = 'catalog_rank_lanes' and p.pronamespace = 'public'::regnamespace
-                 and p.proargnames && array['p_repeat', 'p_ad_floor', 'p_organic_timing', 'p_ad_timing']),
-  'catalog_rank_lanes takes no p_repeat, no p_ad_floor and no old Timing factor (MESITA-5252)');
+                 and p.proargnames && array['p_repeat', 'p_ad_floor', 'p_organic_timing', 'p_ad_timing',
+                                             'p_organic_peak_exp', 'p_ad_peak_exp']),
+  'catalog_rank_lanes takes no p_repeat, no p_ad_floor, no old Timing factor (MESITA-5252) and no Peak exponent (MESITA-5320)');
 
 select ok(
   (select c.discovery_config #> '{params,variety}' is null from public.app_config c where c.id = 1),
