@@ -50,6 +50,9 @@ export default function Route() {
         router.push("/sign-in");
       }}
       onBooked={(id) => router.replace({ pathname: "/reservations/[id]", params: { id } })}
+      onReschedule={(id) => router.push({ pathname: "/reservations/[id]/reschedule", params: { id } })}
+      onOpenReservation={(id) => router.push({ pathname: "/reservations/[id]", params: { id } })}
+      onSeePlan={() => router.push("/me/plan")}
     />
   );
 }

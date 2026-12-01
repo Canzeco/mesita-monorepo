@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { callEdge } from "@/lib/edge";
 
+import type { GuestPlanView } from "./reserve-plan";
+
 const text = z.string().nullish().catch(null);
 const number = z.coerce.number().nullish().catch(null);
 
@@ -203,4 +205,55 @@ export async function answerReservationChange(id: string, accept: boolean): Prom
     z.object({}),
     { mutation: true },
   );
+}
+
+// THE DUPLICATE-TABLE GUARD (MESITA-3640/5383): the server's own codes off
+// consumer-web-create-reservation (supabase/supabase/functions/_shared/
+// reservation-create.ts and reservation-cap.ts), so a submit that slips past
+// the client-side check still reads right. Change the two files together.
+export const ALREADY_RESERVED_CODE = "already_reserved";
+export const ALREADY_RESERVED_MESSAGE =
+  "You already have a reservation here. Change or cancel it first.";
+export const RESERVATION_LIMIT_CODE = "reservation_limit_reached";
+export const RESERVATION_LIMIT_MESSAGE =
+  "You've reached this month's reservation limit.";
+
+const planSchema = z.object({
+  plan: z.enum(["free", "premium"]).catch("free"),
+  granted: z.boolean().catch(false),
+  cap: z.number().catch(0),
+  used: z.number().catch(0),
+  price_cents: z.number().catch(0),
+  currency: z.string().catch("usd"),
+  paid_until: z.string().nullable().catch(null),
+  cancel_at_period_end: z.boolean().catch(false),
+  confirmed: z.enum(["paid", "pending", "failed"]).nullish().transform((v) => v ?? undefined).catch(undefined),
+  cap_lifted: z.boolean().nullish().transform((v) => v ?? undefined).catch(undefined),
+  cap_override: z.boolean().nullish().transform((v) => v ?? undefined).catch(undefined),
+  test_call: z.boolean().nullish().transform((v) => v ?? undefined).catch(undefined),
+});
+
+/** The reserve flow's plan read (MESITA-4393/5383, consumer-web-get-plan),
+ *  `light` so it skips Stripe unless a sync is already due. */
+export function getPlan(opts: { light?: boolean; signal?: AbortSignal } = {}): Promise<GuestPlanView> {
+  return callEdge("consumer-web-get-plan", opts.light ? { light: true } : {}, planSchema, { signal: opts.signal });
+}
+
+/** Starts (or resumes) Mesita One's Stripe Checkout; the screen opens the
+ *  url in the in-app browser sheet (lib/open-web-flow.ts), never natively —
+ *  there is no Stripe Checkout SDK in this app (MESITA-5383). */
+export function startPlan(returnUrl: string): Promise<{ url?: string; resumed?: boolean }> {
+  return callEdge(
+    "consumer-web-start-plan",
+    { return_url: returnUrl },
+    z.object({ url: z.string().optional(), resumed: z.boolean().optional() }),
+    { mutation: true },
+  );
+}
+
+/** mesita.ai's own Reserve page for this place, pro=1 so it would show the
+ *  Pro step itself if the guest lands there instead of back in the app
+ *  (the EF's isAllowedReturnUrl only takes an https mesita.ai address). */
+export function webReserveProUrl(placeId: string): string {
+  return `https://mesita.ai/place/${placeId}/reserve?pro=1`;
 }
