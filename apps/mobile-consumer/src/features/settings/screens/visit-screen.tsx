@@ -61,7 +61,7 @@ export function VisitScreen({ id }: { id: string }) {
   const visit = query.data;
   if (!visit) return <Text role="body">{"Couldn't load this visit"}</Text>;
   const paid = visit.status === "paid";
-  const open = visit.status === "open" || visit.status === "billed" || visit.status === "paying";
+  const open = visit.status === "waiting_bill" || visit.status === "billed" || visit.status === "paying";
   const unpaid = !paid && !open;
   const showReceipt = visit.bill != null || !unpaid;
   const typedBy = visit.waiter ?? (visit.guestTyped ? null : "The waiter");
