@@ -91,6 +91,15 @@ export const isPremierRow = (row: string) =>
 /** Home and Map keep Offers exponent at 0. Pay and Prepay edit it. */
 export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits";
 
+/** MESITA-5155: Buy Credits and Pay Bill rank by `payPlaces` and
+ *  `orderForDoor` (_shared/pay-places.ts) — credit or a seller first, then
+ *  distance, never a score. Only `batch` reaches those lists (`laneBatch`,
+ *  _shared/discovery-config.ts); every other number on these two rows is
+ *  stored and bounded but read by nothing, so the Lanes box shows them
+ *  read-only with a Not wired state instead of letting the operator believe
+ *  they rank anything. */
+export const laneScoreWired = (row: RecipeRow) => row !== "pay" && row !== "credits";
+
 /**
  * The stored signal numbers (MESITA-3083): Proximity's half distance (km)
  * and exponent (the Catalog pipeline and Chat, MESITA-2909) and
