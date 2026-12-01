@@ -5,12 +5,16 @@ import { Spinner } from "@/components/shared";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { AUTH_ALT_BUTTON, AUTH_BUTTON_SIZE, AUTH_NEXT_COOKIE } from "./auth-ui";
+import { LastUsedTag, rememberSignWay } from "./last-sign-in";
 
 // Continue with Google (MESITA-5295, Pato: "Google (ask for phone on
 // onboarding, optional, verification)"). A white button on the sign photo,
 // the same size as the phone's green one. Google's account chooser opens
 // every time, so a shared browser can switch accounts.
-export function GoogleSignInButton({ next }: { next: string | null }) {
+//
+// Continue with Google (MESITA-5334): one of the three stacked ways in,
+// full width, with "Last used" when this device last came in by Google.
+export function GoogleSignInButton({ next, lastUsed = false }: { next: string | null; lastUsed?: boolean }) {
   const supabase = useBrowserSupabase();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +36,9 @@ export function GoogleSignInButton({ next }: { next: string | null }) {
     if (oauthError) {
       setError("Google sign-in didn't start. Try again.");
       setPending(false);
+      return;
     }
+    rememberSignWay("google");
   };
 
   return (
@@ -43,10 +49,11 @@ export function GoogleSignInButton({ next }: { next: string | null }) {
         disabled={pending}
         // An outlined pill beside Email (MESITA-5298); a full white button
         // under an "or" before.
-        className={cn(AUTH_BUTTON_SIZE, AUTH_ALT_BUTTON)}
+        className={cn("relative", AUTH_BUTTON_SIZE, AUTH_ALT_BUTTON)}
       >
         {pending ? <Spinner size="sm" className="border-white/40 border-t-white" /> : <GoogleGlyph />}
-        Google
+        Continue with Google
+        {lastUsed && <LastUsedTag />}
       </button>
       {error && <p className="text-destructive rounded-lg bg-white px-3 py-2 text-sm">{error}</p>}
     </div>
