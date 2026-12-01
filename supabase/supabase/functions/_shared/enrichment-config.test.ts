@@ -159,10 +159,10 @@ Deno.test("field limits: defaults, clamped to the hard ceiling, one stage at a t
   assertEquals(stageFieldLimits(wild, "enrich"), { families: 1, presentation: 2000, tags: 20 });
 });
 
-Deno.test("normalizeEnrichmentConfig: paid adds default on at 100 cents and 10 starts per IP hour, clamped (MESITA-5180)", () => {
+Deno.test("normalizeEnrichmentConfig: paid adds default on at 1000 cents and 10 starts per IP hour, clamped (MESITA-5180)", () => {
   const d = normalizeEnrichmentConfig({});
   assertEquals(d.enrichConsumerCreatePaid, true);
-  assertEquals(d.enrichConsumerCreatePriceCents, 100);
+  assertEquals(d.enrichConsumerCreatePriceCents, 1000);
   assertEquals(d.enrichConsumerCreateStartsPerIpHour, 10);
   assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreatePaid: false }).enrichConsumerCreatePaid, false);
   assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreatePriceCents: 10 }).enrichConsumerCreatePriceCents, 50);
