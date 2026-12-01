@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { placeOffersPath, placeReservePath } from "@/lib/consumer-route-contract";
 import type { LiveTable } from "@/lib/use-live-reservations";
 import { CardActions } from "@/components/consumer/place-card";
-import { CardPrepayBox, cardOfferBoxes, PlaceBannerRow, PremierPill, listCardReservable } from "@/components/consumer/offer-button";
+import { cardOfferBoxes, PlaceBannerRow, PremierPill, listCardReservable } from "@/components/consumer/offer-button";
 import { ROW_INFO, ROW_PAIR, ROW_PHOTO } from "./place-grid-classes";
 import { PlaceFactsLines } from "./place-facts";
 import { ordinal } from "@/lib/catalog-modes";
@@ -195,9 +195,11 @@ export function PlaceRowCard({
   // Prepay (green) and Reserve/Booked (red) each own a slot; when either is
   // missing, the grey "like this" bar takes it, if someone liked the place.
   // MESITA-5226 showed it only when both were missing.
-  const reserveSlot = reservable || !!table;
+  // SOCIAL PROOF ON TOP, ALWAYS (Pato, 2026-11-30, MESITA-5348: "put the
+  // social proof above … it is more important"): whenever someone liked the
+  // place, over Reserve | Prepay; MESITA-5248 used it only to fill a slot.
   const likes =
-    likesBar && !google && !(prepay && reserveSlot) && place.likes && place.likes.total > 0 && place.likes.faces.length > 0
+    likesBar && !google && place.likes && place.likes.total > 0 && place.likes.faces.length > 0
       ? place.likes
       : null;
 
@@ -308,37 +310,26 @@ export function PlaceRowCard({
             taps between chips through to the name's stretched link (the dead
             spot MESITA-3797 removed); only the chips and Save · Share catch them. */}
         <div className="pointer-events-none relative z-10 mt-auto flex shrink-0 flex-col gap-2">
-          {/* PREPAY OVER RESERVE (Pato, 2026-11-29, MESITA-5164: "on top of
-              reserve put the prepay green button"): the green box, Reserve's
-              width and height, then Reserve the full row (MESITA-5153).
-              A TAP OPENS OFFERS at Prepay (Pato, 2026-11-29, MESITA-5165:
-              "match phone"). Without either, Save · Share moves up. Premier
-              is on the photo (MESITA-5059). */}
-          {/* The likes bar sits in whichever slot is empty: Prepay's (top)
-              when there is no Prepay, else Reserve's (under Prepay). */}
-          {likes && !prepay ? <HomeLikesBar likes={likes} /> : null}
-          {!prepay ? null : (
-            <Link
-              href={placeOffersPath(place.slug || place.id, "prepayment")}
-              onClick={openCard}
-              className="focus-visible:ring-primary pointer-events-auto block rounded-lg outline-none focus-visible:ring-2"
-            >
-              <CardPrepayBox offers={offersOf} />
-            </Link>
-          )}
-          {likes && prepay ? <HomeLikesBar likes={likes} /> : null}
+          {likes ? <HomeLikesBar likes={likes} /> : null}
+          {/* RESERVE | PREPAY ON ONE ROW, WORDS ONLY (Pato, 2026-11-30,
+              MESITA-5348: "put reserve and prepay in the same row, 2
+              columns … just the word reserve and the word prepay"): two
+              equal halves, one alone takes the row; Prepay opens Offers at
+              Prepay (MESITA-5165). Prepay stacked over Reserve with a "+N%"
+              box before (MESITA-5164). */}
           <PlaceBannerRow
             name={place.name}
             placeId={place.id}
             halves
-            offers={null}
+            bare
+            offers={prepay ? offersOf : null}
             hours={place.hours}
             timezone={place.timezone}
             reservable={reservable}
             reserveLabel={table && !google ? (table.confirmed ? "Booked" : "Booking") : undefined}
             reserveDetail={table?.when}
             reserveHref={placeReservePath(place.slug || place.id)}
-            offerHref={placeHref(place.slug || place.id)}
+            offerHref={placeOffersPath(place.slug || place.id, "prepayment")}
             className="pointer-events-auto gap-2"
           />
           <div className="pointer-events-auto">

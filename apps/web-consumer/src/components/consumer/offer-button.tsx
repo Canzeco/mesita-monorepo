@@ -221,9 +221,14 @@ export function PlaceBannerRow({
   cellClassName,
   mono = false,
   halves = false,
+  bare = false,
 }: {
   /** Home's row: equal halves (MESITA-5145). */
   halves?: boolean;
+  /** Home's card: the offer cell says its word only, no "+N%" box
+   *  (Pato, 2026-11-30, MESITA-5348: "just the word reserve and the word
+   *  prepay"). */
+  bare?: boolean;
   name: string;
   placeId?: string;
   /** Black cells, white type (Search's map card, MESITA-5141). */
@@ -294,7 +299,7 @@ export function PlaceBannerRow({
           data-card-offer={b.key}
         >
           {b.word}
-          <PercentBox pct={b.pct} invert={mono} />
+          {bare ? null : <PercentBox pct={b.pct} invert={mono} />}
         </PushLink>
       ))}
     </div>
