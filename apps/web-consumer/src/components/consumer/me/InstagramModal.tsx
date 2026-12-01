@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { InstagramStatusMark } from "@/components/consumer/InstagramStatusMark";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { InstagramHandleField } from "@/components/consumer/me/InstagramHandleField";
-import { IconChip, ME_BUTTON_CLASS, SettingsGroup, Switch } from "@/components/consumer/me/settings-rows";
+import { IconChip, ME_BUTTON_CLASS, SettingsGroup } from "@/components/consumer/me/settings-rows";
 import { INSTAGRAM_PHOTO_LABEL, INSTAGRAM_PHOTO_LINE } from "@/lib/instagram-photo-copy";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import {
@@ -93,31 +93,30 @@ export function InstagramSettings({ profile }: { profile: ConsumerProfile }) {
         handle={handle}
         onEdit={() => setEditing(true)}
       />
-      {!profile.social_lock && <PhotoSwitch profile={profile} />}
+      {!profile.social_lock && <PhotoButton profile={profile} />}
     </>
   ) : (
     <HandleForm current={handle} onDone={() => setEditing(false)} />
   );
 }
 
-/** The photo yes (MESITA-5233): flips at once, flips back on failure. */
-function PhotoSwitch({ profile }: { profile: ConsumerProfile }) {
+/** The photo yes (MESITA-5233) as ONE BUTTON (MESITA-5301): each tap says
+ *  yes again, so a guest can ask for a fresh copy; the server copies it at
+ *  the next DM check and its state line says where it stands. */
+function PhotoButton({ profile }: { profile: ConsumerProfile }) {
   const supabase = useBrowserSupabase();
   const reload = useReload();
-  const [on, setOn] = useState(profile.use_instagram_photo === true);
   const [busy, setBusy] = useState(false);
   const line = INSTAGRAM_PHOTO_LINE[profile.instagram_photo_state ?? "not_live"];
 
-  async function flip() {
+  async function use() {
     if (busy) return;
-    const next = !on;
-    setOn(next);
     setBusy(true);
     try {
-      await apiUpdateConsumerProfile(supabase, { use_instagram_photo: next });
+      await apiUpdateConsumerProfile(supabase, { use_instagram_photo: true });
       await reload();
+      toast.success("Saved. We'll use your Instagram photo.");
     } catch (err) {
-      setOn(!next);
       toast.error(errMsg(err, "Couldn't save. Try again."));
     } finally {
       setBusy(false);
@@ -126,20 +125,19 @@ function PhotoSwitch({ profile }: { profile: ConsumerProfile }) {
 
   return (
     <SettingsGroup title="Photo">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        onClick={() => void flip()}
-        className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left"
-        data-instagram-photo={on ? "on" : "off"}
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">{INSTAGRAM_PHOTO_LABEL}</span>
-          {line && <span className="text-muted-foreground type-label block">{line}</span>}
-        </span>
-        <Switch on={on} />
-      </button>
+      <div className="flex flex-col gap-2 px-4 pt-1 pb-4">
+        <button
+          type="button"
+          onClick={() => void use()}
+          disabled={busy}
+          className={cn(ME_BUTTON_CLASS, QUIET_BUTTON_CLASS)}
+          data-instagram-photo
+        >
+          {busy ? <Spinner size="sm" /> : <Instagram className="h-4 w-4" aria-hidden />}
+          {INSTAGRAM_PHOTO_LABEL}
+        </button>
+        {line && <p className="text-muted-foreground type-label text-center">{line}</p>}
+      </div>
     </SettingsGroup>
   );
 }
