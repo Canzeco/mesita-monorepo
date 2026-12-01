@@ -33,7 +33,8 @@ const USES: readonly [string, string][] = [
   ["Chat", "Nearby Organic, inside its 15 km circle. No Inorganic lane, no shuffle."],
   ["The place screen's score", "Popular Organic"],
   ["Search map", "Map Organic + Map Inorganic with no distance in the score. A family chip only filters."],
-  ["Pay and Prepay", "Paypage Inorganic. The list still orders by distance."],
+  ["Buy Credits", "Buy Credits Inorganic: its Batch size is how many places one load brings."],
+  ["Pay Bill", "Pay Bill Inorganic: its Batch size is how many places one load brings."],
 ];
 
 /** HOW RANKING WORKS, AS QUESTIONS (Pato, 2026-11-30, MESITA-5280: "break how
@@ -82,7 +83,7 @@ export const RANKING_FAQS: readonly Faq[] = [
       <p>
         Offers = offer points ^ Offers exponent. The points are the percents the place has on, added once: small,
         medium and big bonus, plus welcome, returning, welcome VIP and returning VIP. Exponent 0 means × 1;
-        above 0 with no points, the score is 0. Home and the Map stay at 0; Paypage Inorganic edits it.
+        above 0 with no points, the score is 0. Home and the Map stay at 0; Buy Credits and Pay Bill edit it.
       </p>
     ),
   },
@@ -314,7 +315,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
         </p>
         <p>
           Since Visiting hours (MESITA-5287) an open place at an average hour reads ½ instead of 1, so the same
-          exponent leaves a smaller gap between open and closed: × 1.71 gives back the old gap. Paypage stays 0:
+          exponent leaves a smaller gap between open and closed: × 1.71 gives back the old gap. Buy Credits and Pay Bill stay 0:
           guests often pay right before closing, and Timing would push the place they are sitting in down.
         </p>
       </>

@@ -44,6 +44,12 @@
 //   Discovery › Lanes): how many places Pay Bill and Buy Credits show at
 //   once; the list adds the next batch as the guest scrolls. Every place
 //   still comes back (search reads them all).
+//   MESITA-5312: Body may add { door: "pay" | "credits", offset?: number }.
+//   With a door the answer is ONE page: `batch` = that door's lane (Pay Bill
+//   Inorganic `pay`, Buy Credits Inorganic `credits`), `places` = that many
+//   from `offset` in the door's order (orderForDoor), `next_offset` = where
+//   the next page starts or null. Offers are read for that page only.
+//   Without a door: the whole list, as before (the phone's in-list search).
 //   401 sign_in · 400 bad_location (+field; the client asks again without
 //   one) · 500 with request_id.
 
@@ -54,7 +60,7 @@ import { MONEY_CURRENCY } from "../_shared/money.ts";
 import { moneyState, previewVoucher } from "../_shared/money-state.ts";
 import { withGuestOffers } from "../_shared/vouchers.ts";
 import { listRowMoney, NO_LIST_ROW_OFFERS, type PaymentKey, type PaymentSettings, SELLING_VOUCHER_KEYS, SETTINGS_COLUMNS, settingsFromRow, withVouchersUpTo } from "../_shared/payments.ts";
-import { PAID_RECENT_HOURS, type PayPlaceInput, payPlaces, readLocation } from "../_shared/pay-places.ts";
+import { orderForDoor, PAID_RECENT_HOURS, pageOf, type PayPlaceInput, payPlaces, readDoor, readLocation, readOffset } from "../_shared/pay-places.ts";
 import { chunked, ID_CHUNK } from "../_shared/postgrest.ts";
 import { laneBatch, loadDiscoveryConfig, recipeRow } from "../_shared/discovery-config.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
@@ -104,12 +110,15 @@ serveJson("consumer-web-list-pay-places", async (req) => {
   if (!loc.ok) return json({ ok: false, code: "bad_location", field: loc.field, error: `${loc.field} is not a coordinate` }, 400);
 
   const livemode = paymentsLivemode();
+  const door = readDoor(body);
+  const offset = readOffset(body);
 
   // The guest's credit per place, and every account that charges in this
   // universe (the card places; few for a long time, so one read).
   // The Paypage lane's batch (MESITA-5263); a failed read answers the
   // defaults (loadDiscoveryConfig never throws), so Pay still lists.
-  const batchPromise = loadDiscoveryConfig(admin).then((cfg) => laneBatch(recipeRow("pay", cfg)));
+  // MESITA-5312: each page its own lane; no door reads Pay Bill's.
+  const batchPromise = loadDiscoveryConfig(admin).then((cfg) => laneBatch(recipeRow(door ?? "pay", cfg)));
   const [balRes, acctRes, codeRes] = await Promise.all([
     admin.rpc("wallet_balances", { p_consumer_id: userId, p_livemode: livemode }),
     admin.from("place_payment_accounts").select("place_id").eq("charges_enabled", true).eq("livemode", livemode).limit(5000),
@@ -134,7 +143,7 @@ serveJson("consumer-web-list-pay-places", async (req) => {
   if (extras.error) return fail("places", extras.error);
   const profiles = [...active, ...extras.rows];
   const ids = profiles.map((p) => p.id);
-  if (ids.length === 0) return json({ ok: true, places: [] });
+  if (ids.length === 0) return json({ ok: true, batch: await batchPromise, places: [], next_offset: null });
 
   const since = new Date(Date.now() - PAID_RECENT_HOURS * 3600_000).toISOString();
   const [settingsRes, paidRes] = await Promise.all([
@@ -162,6 +171,9 @@ serveJson("consumer-web-list-pay-places", async (req) => {
   const credit = new Map(balances.map((b) => [b.place_id, b]));
 
   let outsidePlaceCount = 0;
+  // Buy Credits' lead (MESITA-5312): a voucher on sale here, the list row's
+  // own rule (listRowMoney), read from the settings already in hand.
+  const sellers = new Set<string>();
   const rows: PayPlaceInput[] = [];
   for (const p of profiles) {
     const s = settings.get(p.id) ?? settingsFromRow(null);
@@ -172,6 +184,7 @@ serveJson("consumer-web-list-pay-places", async (req) => {
     const outsideOk = cashState.cash && active;
     if (outsideOk) outsidePlaceCount++;
     const money = listRowMoney(s, charges);
+    if (active && money.vouchers_on_sale && money.sell.length > 0) sellers.add(p.id);
     const b = credit.get(p.id);
     rows.push({
       place_id: p.id,
@@ -194,11 +207,15 @@ serveJson("consumer-web-list-pay-places", async (req) => {
     });
   }
 
-  const listed = payPlaces(rows, {
+  const all = payPlaces(rows, {
     at: loc.coords,
     outsidePlaceCount,
     testMode: !livemode,
   });
+  // ONE PAGE (MESITA-5312): with a door, only this batch goes on to the
+  // offer reads and the answer.
+  const batch = await batchPromise;
+  const { page: listed, next_offset } = door ? pageOf(orderForDoor(all, door, sellers), offset, batch) : { page: all, next_offset: null };
   // The offer slides (MESITA-4519): one batched read for the listed places,
   // the same rule as Home's rows. It logs its own failures and answers no
   // offers then, so Pay still lists.
@@ -209,10 +226,10 @@ serveJson("consumer-web-list-pay-places", async (req) => {
   const guestRows = await withGuestOffers(admin, userId, withOffers);
   const offers = new Map(guestRows.map((r) => [r.id, r.offers]));
   const onSale = new Map(withOffers.map((r) => [r.id, r.vouchers_on_sale]));
-  const batch = await batchPromise;
   return json({
     ok: true,
     batch,
+    next_offset,
     places: listed.map((p) => {
       const o = offers.get(p.place_id) ?? NO_LIST_ROW_OFFERS;
       const vouchersOnSale = onSale.get(p.place_id) === true && p.on_mesita === true;

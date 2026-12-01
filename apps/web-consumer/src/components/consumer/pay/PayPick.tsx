@@ -12,13 +12,14 @@ import { newSessionToken } from "@/components/consumer/search/search-utils";
 import { prepayOnSale, voucherPct } from "@mesita/place-profile/lib/offers";
 import { EFError } from "@/lib/api/_invoke";
 import { apiSuggestPlacesWithIdle, type PlacePrediction } from "@/lib/api/places";
-import { money, PAY_BATCH_DEFAULT, type PayPlace } from "@/lib/api/wallet";
+import { money, type PayPlace } from "@/lib/api/wallet";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { placeOffersPath } from "@/lib/consumer-route-contract";
 import { PlacePhoto } from "./pay-common";
 import { PAY_FILL, type PayModal } from "./pay-sections";
 import type { Loc } from "./pay-location";
+import { usePayPlacePages } from "./use-pay-places";
 
 // PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197: "Prepay and Pay
 // must be the same page, entered from two different buttons ... searchbar
@@ -46,31 +47,6 @@ const TILE_NAMES = ["Welcome", "Small", "Medium", "Big"] as const;
 function sellsOneVoucher(p: PayPlace): boolean {
   if (!p.offers || !prepayOnSale({ sell: p.offers.sell, vouchers_on_sale: p.vouchers_on_sale })) return false;
   return VOUCHERS_SHOWN.some((k) => p.offers?.sell.includes(k) === true);
-}
-
-function byDistance(a: PayPlace, b: PayPlace): number {
-  return (a.distance_m ?? Number.POSITIVE_INFINITY) - (b.distance_m ?? Number.POSITIVE_INFINITY);
-}
-
-function byName(a: PayPlace, b: PayPlace): number {
-  return (a.name ?? "").localeCompare(b.name ?? "", undefined, { sensitivity: "base" });
-}
-
-/** The guest holds credits here: the server's spendable amount, above 0. */
-function hasCredits(p: PayPlace): boolean {
-  return (p.available_cents ?? 0) > 0;
-}
-
-/** YOUR CREDITS FIRST (MESITA-5179's Pay order, now the one list's), then
- *  nearest; without a location, by name. */
-export function orderPlaces(list: PayPlace[], located: boolean, door: PayModal = "pay"): PayPlace[] {
-  // THE DOOR SETS THE ORDER (Pato, 2026-11-29, MESITA-5207): from Pay Bill
-  // your credits lead; from Prepay the places that sell lead.
-  const lead = (p: PayPlace) => (door === "pay" ? hasCredits(p) : placeBonuses(p).some((b) => b !== null)) ? 0 : 1;
-  return list
-    .map((p, i) => ({ p, i }))
-    .sort((a, b) => lead(a.p) - lead(b.p) || (located ? byDistance(a.p, b.p) : 0) || byName(a.p, b.p) || a.i - b.i)
-    .map(({ p }) => p);
 }
 
 /** "$34,756": whole pesos, no cents, no currency word. */
@@ -107,26 +83,18 @@ export function prepayPath(placeId: string, pick: string | null): string {
 
 export function PlaceList({
   door,
-  places: all,
-  batch = PAY_BATCH_DEFAULT,
-  failed,
+  open,
   loc,
   onUseLocation,
   onNotNow,
-  onRefresh,
   onPick,
   onPay,
 }: {
-  /** Nearest first; null while they load. */
-  places: PayPlace[] | null;
-  /** How many cards show at once, then as many more at the foot (the
-   *  Paypage lane's Batch size, MESITA-5263). */
-  batch?: number;
-  failed: boolean;
+  /** The list is on screen: nothing is read while it is closed (MESITA-5312). */
+  open: boolean;
   loc: Loc;
   onUseLocation: () => void;
   onNotNow: () => void;
-  onRefresh: () => void;
   /** Prepay: the place and the box tapped (null: its Offers, nothing picked). */
   onPick: (placeId: string, pick: string | null) => void;
   /** Pay Bill: the QR for this place. */
@@ -145,28 +113,30 @@ export function PlaceList({
   const querying = trimmed.length >= 2;
   const lat = loc.state === "on" ? loc.at.lat : null;
   const lng = loc.state === "on" ? loc.at.lng : null;
-  const places = all;
   // EVERY PLACE ON BOTH PAGES (Pato, 2026-11-30, MESITA-5243: "list all
   // places in buy credits"); MESITA-5224 listed only the sellers. Sellers
-  // still lead on Buy Credits (orderPlaces).
-  const ordered = orderPlaces(places ?? [], loc.state === "on", door);
-  // BATCHES (Pato, 2026-11-30, MESITA-5263: "super important to define batch
-  // size here too"): the first batch, then the next each time the foot comes
-  // into view. A new door starts over at one batch.
-  const [more, setMore] = useState<{ door: PayModal; n: number }>({ door, n: 0 });
-  const extra = more.door === door ? more.n : 0;
-  const shown = ordered.slice(0, batch * (1 + extra));
-  const hasMore = shown.length < ordered.length;
+  // lead on Buy Credits, credit on Pay Bill (the server's order, MESITA-5312).
+  // ONE BATCH AT A TIME FROM THE SERVER (Pato, 2026-11-30, MESITA-5312: "you
+  // are actually loading all the instances and that is wrong"): the door's
+  // lane (Buy Credits Inorganic, Pay Bill Inorganic) sets the Batch size; the
+  // next batch is read when the foot comes into view. A new door starts over.
+  const pages = usePayPlacePages(lat !== null && lng !== null ? { lat, lng } : null, open ? (door === "pay" ? "pay" : "credits") : null);
+  const places = pages.places;
+  const failed = pages.failed;
+  const onRefresh = pages.refresh;
+  const shown = places ?? [];
+  const hasMore = pages.hasMore;
+  const loadMore = pages.more;
   const footRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const el = footRef.current;
     if (!el || !hasMore) return;
     const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) setMore({ door, n: extra + 1 });
+      if (entries.some((e) => e.isIntersecting)) loadMore();
     }, { rootMargin: "400px 0px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [door, extra, hasMore]);
+  }, [hasMore, loadMore, shown.length]);
 
   function changeQuery(next: string) {
     setQuery(next);

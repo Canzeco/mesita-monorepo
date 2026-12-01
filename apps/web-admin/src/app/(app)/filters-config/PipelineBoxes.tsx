@@ -244,7 +244,10 @@ const LANE_ROWS: readonly { row: RecipeRow; name: string; group: string }[] = [
   { row: "popularPremier", name: "Popular Inorganic", group: "Inorganic" },
   { row: "map", name: "Map Organic", group: "Organic" },
   { row: "mapPremier", name: "Map Inorganic", group: "Inorganic" },
-  { row: "pay", name: "Paypage Inorganic", group: "Prepay and Pay Bill" },
+  // Two pages, two lanes (Pato, 2026-11-30, MESITA-5312: "Buy Credits and
+  // Pay Bill pages. two different pages there. not one"). `pay` keeps its key.
+  { row: "credits", name: "Buy Credits Inorganic", group: "Buy Credits" },
+  { row: "pay", name: "Pay Bill Inorganic", group: "Pay Bill" },
 ];
 
 /** The feeds that read a lane, for the note under its name. */
@@ -420,7 +423,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}; the factor is always 1.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
-          Home and Map stay at 0. Paypage Inorganic edits it. Timing exponent{" "}
+          Home and Map stay at 0. Buy Credits and Pay Bill edit it. Timing exponent{" "}
           {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = (0.5 + 0.5 × x) ^ this, where x is how usable
           the place is over the next 10 hours (its hours, its own clock), busy hours counting more (Visiting hours: busy
           1, normal ½, dead 0). A place counts as open until 45 min before it closes, and each hour counts half the one before.
