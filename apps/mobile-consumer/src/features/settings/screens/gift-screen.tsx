@@ -12,6 +12,7 @@ import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
+import { backToTickets } from "../back-to-tickets";
 import { getGift, giftOutcome, giftSentence, giftState, giftStep, readyIn, takeBackGift, type Gift } from "../gift";
 
 const STEPS = ["Send", "Receive", "Receipt"] as const;
@@ -136,7 +137,7 @@ export function GiftScreen({ id }: { id: string }) {
       ? { label: busy ? "Taking it back…" : "Take back", onPress: takeBack }
       : gift.recipient?.you && gift.status === "claimed"
         ? { label: "Open the Loyalty Card", onPress: () => void Linking.openURL(`https://mesita.ai/wallet/place/${gift.placeId}`) }
-        : { label: "Done", onPress: () => router.push("/me/tickets") };
+        : { label: "Done", onPress: () => backToTickets(router, "gifts") };
   return (
     <View style={styles.fill}>
       <ScrollView contentContainerStyle={styles.page}>

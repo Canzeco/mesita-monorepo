@@ -61,11 +61,14 @@ export function visitStatus(status: string): TicketStatus {
   return { label: "Paid", tone: "green" };
 }
 
-/** A voucher line's one status: its card still going through, its bonus
- *  still landing, or credit to spend. */
-export function voucherStatus(kind: string, pending: boolean): TicketStatus {
-  if (!pending) return { label: "Available", tone: "green" };
-  return kind === "bonus" ? { label: "Bonus pending", tone: "blue" } : { label: "Pending", tone: "amber" };
+/** A voucher line's one status, the web's (ticket-rows.ts walletRows):
+ *  refunded, its card still going through, its bonus still landing, or
+ *  credit to spend. */
+export function voucherStatus(v: { refunded: boolean; pending: boolean; bonusPending: boolean }): TicketStatus {
+  if (v.refunded) return { label: "Refunded", tone: "grey" };
+  if (v.pending) return { label: "Pending", tone: "amber" };
+  if (v.bonusPending) return { label: "Bonus pending", tone: "blue" };
+  return { label: "Available", tone: "green" };
 }
 
 /** A gift's one status: Waiting · Taken · Taken back. */
@@ -199,7 +202,52 @@ export function setInstagramHandle(handle: string): Promise<void> {
 
 export type WalletLine = { id: string; place: string; placeId: string; entryKey: string; line: string; state: TicketStatus };
 
-const BOUGHT = new Set(["prepay", "voucher", "bonus"]);
+const BOUGHT = new Set(["prepay", "voucher"]);
+
+type WalletEntry = { kind: string; amount_cents: number; at: string; pending: boolean; purchase_id?: string | null; payment_id?: string | null };
+type WalletBalance = { place_id: string; place?: { id?: string | null; name?: string | null } | null; currency: string; entries: WalletEntry[] };
+
+/** One line per voucher bought, as the web's Tickets › Vouchers: its bonus
+ *  folds into it (same purchase, else the same instant), a refund turns it
+ *  Refunded, and a bonus with no purchase beside it is its own line. */
+export function voucherLines(balances: WalletBalance[]): WalletLine[] {
+  const out: WalletLine[] = [];
+  for (const balance of balances) {
+    const placeId = balance.place_id || balance.place?.id || "";
+    const place = balance.place?.name ?? "A Mesita place";
+    const cur = balance.currency;
+    const bonuses = balance.entries.filter((e) => e.kind === "bonus");
+    const used = new Set<WalletEntry>();
+    const line = (entry: WalletEntry, index: number, words: string, state: TicketStatus) => ({
+      id: `${placeId}-${entry.kind}-${entry.at}-${index}`,
+      place,
+      placeId,
+      entryKey: `${entry.kind}.${Date.parse(entry.at)}`,
+      line: words,
+      state,
+    });
+    balance.entries.forEach((entry, index) => {
+      if (!BOUGHT.has(entry.kind)) return;
+      const bonus = bonuses.find(
+        (x) => !used.has(x) && (entry.purchase_id && x.purchase_id ? x.purchase_id === entry.purchase_id : x.at === entry.at),
+      );
+      if (bonus) used.add(bonus);
+      const refunded =
+        !!entry.purchase_id &&
+        balance.entries.some((x) => x.kind === "reversal" && !x.payment_id && x.purchase_id === entry.purchase_id);
+      const words = [money(Math.abs(entry.amount_cents), cur), bonus ? `+${money(bonus.amount_cents, cur)} bonus` : null]
+        .filter(Boolean)
+        .join(" · ");
+      out.push(line(entry, index, words, voucherStatus({ refunded, pending: entry.pending, bonusPending: !!bonus?.pending })));
+    });
+    bonuses.forEach((entry, index) => {
+      if (used.has(entry)) return;
+      const words = [money(entry.amount_cents, cur), "Bonus"].join(" · ");
+      out.push(line(entry, index, words, voucherStatus({ refunded: false, pending: false, bonusPending: entry.pending })));
+    });
+  }
+  return out;
+}
 
 export function listVoucherTickets(signal?: AbortSignal): Promise<WalletLine[]> {
   return walletLines(signal).then((rows) => rows.vouchers);
@@ -223,6 +271,8 @@ function walletLines(signal?: AbortSignal): Promise<{ vouchers: WalletLine[]; gi
           amount_cents: z.number().catch(0),
           at: z.string().catch(""),
           pending: z.boolean().catch(false),
+          purchase_id: z.string().nullish().catch(null),
+          payment_id: z.string().nullish().catch(null),
         })).catch([]),
       })).catch([]),
       gifts: z.array(z.object({
@@ -237,22 +287,7 @@ function walletLines(signal?: AbortSignal): Promise<{ vouchers: WalletLine[]; gi
     }),
     { signal },
   ).then((answer) => {
-    const vouchers: WalletLine[] = [];
-    for (const balance of answer.balances) {
-      balance.entries.forEach((entry, index) => {
-        if (!BOUGHT.has(entry.kind)) return;
-        const amount = money(Math.abs(entry.amount_cents), balance.currency) ?? "";
-        const placeId = balance.place_id || balance.place?.id || "";
-        vouchers.push({
-          id: `${placeId}-${entry.kind}-${entry.at}-${index}`,
-          place: balance.place?.name ?? "A Mesita place",
-          placeId,
-          entryKey: `${entry.kind}.${Date.parse(entry.at)}`,
-          line: amount,
-          state: voucherStatus(entry.kind, entry.pending),
-        });
-      });
-    }
+    const vouchers = voucherLines(answer.balances);
     const gifts = answer.gifts.map((gift) => ({
       id: gift.gift_id,
       place: gift.place?.name ?? "A Mesita place",
