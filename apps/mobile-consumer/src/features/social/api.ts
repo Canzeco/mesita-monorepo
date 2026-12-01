@@ -20,6 +20,8 @@ export type FeedItem = {
   placeName: string;
   photo: string | null;
   distanceKm: number | null;
+  /** For the feed row's country-flag badge (MESITA-5390); null draws nothing. */
+  address: string | null;
 };
 
 const sex = z.enum(["female", "male", "other"]).nullish().catch(null);
@@ -49,6 +51,7 @@ const itemSchema = z
         photos: z.array(z.string()).catch([]),
         googleOnly: z.boolean().nullish().catch(null),
         from_google: z.boolean().nullish().catch(null),
+        address: text,
       })
       .nullish()
       .catch(null),
@@ -69,6 +72,7 @@ const itemSchema = z
       placeName: row.place?.name ?? "A place",
       photo: google ? null : (row.place?.photos[0] ?? null),
       distanceKm: row.distanceKm ?? null,
+      address: row.place?.address ?? null,
     };
   });
 
