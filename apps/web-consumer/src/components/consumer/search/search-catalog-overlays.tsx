@@ -386,14 +386,14 @@ function stepRail(scroller: HTMLDivElement | null, to: number) {
 }
 
 /** THE ‹ x/n › BOX (MESITA-5321; its own box above the card, MESITA-5325):
- *  a small white pill over the centred card's top-left corner (the page's
+ *  a small dark pill (MESITA-5329: "white is not visible") over the centred card's top-left corner (the page's
  *  24px lead plus its 3px pad). ‹ is off on the first place, › on the last. */
 function RailStepper({ at, of, onStep }: { at: number; of: number; onStep: (d: -1 | 1) => void }) {
   const arrow =
-    "flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-black/5 disabled:opacity-30";
+    "flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-white/15 disabled:opacity-35";
   return (
     <div
-      className="bg-card text-foreground ml-[27px] mb-1.5 flex h-7 w-fit items-center rounded-full px-0.5 text-xs font-semibold tabular-nums shadow-md"
+      className="ml-[27px] mb-1.5 flex h-7 w-fit items-center rounded-full bg-black/80 px-0.5 text-xs font-semibold text-white tabular-nums shadow-md backdrop-blur-sm"
       data-search-rail-stepper
     >
       <button type="button" className={arrow} disabled={at <= 1} onClick={() => onStep(-1)} aria-label="Previous place">
