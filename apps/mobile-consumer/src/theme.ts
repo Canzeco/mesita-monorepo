@@ -40,6 +40,8 @@ export const colors = {
   onPrepay: "#0a0a0a",
   /** Prepay bonus circles, darker as the percent rises (greens since MESITA-5145). */
   bonus60: "#008236",
+  /** The bonus amount in ink, the web's Offers row and pay bar (#00A85A, MESITA-5333). */
+  bonusInk: "#00A85A",
   bonus20: "#85edb6",
   bonusLow: "#d3f8e2",
   /** Pay percent boxes, darker as the percent rises. */
