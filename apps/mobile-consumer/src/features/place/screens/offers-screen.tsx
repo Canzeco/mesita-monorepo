@@ -170,7 +170,10 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                   <Text style={[styles.badgeWords, { color: fill.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
                 </View>
                 <View style={styles.copy}>
-                  <Text style={styles.deal}>{words ? `${words.pay} · ${words.get}` : UNREAD}</Text>
+                  {/* One line, as the web (MESITA-5316). */}
+                  <Text style={styles.deal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                    {words ? `${words.pay} · ${words.get}` : UNREAD}
+                  </Text>
                   {words ? <Text role="small">{words.now}</Text> : null}
                   {words?.later ? <Text role="small">{words.later}</Text> : null}
                   {RULE[key] ? <Text role="small" tone="muted">{RULE[key]}</Text> : null}
