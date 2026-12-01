@@ -6,7 +6,6 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, V
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
-import { InstagramMark } from "@/components/instagram-mark";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
@@ -99,7 +98,6 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
             {item.handle ? (
               <>
                 <Text role="caption" tone="muted" numberOfLines={1} style={styles.handle}>@{item.handle}</Text>
-                <InstagramMark verified={item.verified} />
                 <Text role="caption" tone="muted">·</Text>
               </>
             ) : null}

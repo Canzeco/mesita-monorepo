@@ -107,7 +107,7 @@ export function MeView({
               <Text role="label" numberOfLines={1}>
                 {state.profile.instagramHandle?.trim() ? `@${state.profile.instagramHandle.trim()}` : "Connect Instagram"}
               </Text>
-              {/* Verified (black ✓) or Not verified (yellow ⚠), MESITA-5296. */}
+              {/* Verified (black ✓) or Not verified (black ✕), MESITA-5296/5330. */}
               {state.profile.instagramHandle?.trim() ? <InstagramMark verified={state.profile.instagramProvedAt != null} size="md" /> : null}
             </Pressable>
           </View>
