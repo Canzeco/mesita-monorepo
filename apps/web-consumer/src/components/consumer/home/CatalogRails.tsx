@@ -86,6 +86,7 @@ import {
   noteHomeSeen,
   seenForRank,
   readModePool,
+  reseedMode,
   seedFor,
   subscribeModePools,
   updateModePool,
@@ -102,7 +103,7 @@ import { useCardSaveShare } from "@/lib/use-card-save-share";
 import { readSavedPlacePreviews, useSavedPlaces } from "@/lib/saved-places";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
-import { EmptyState } from "@/components/shared";
+import { EmptyState, Spinner } from "@/components/shared";
 import { CategoriesModal } from "./CategoriesModal";
 import { RemoveSavedDialog } from "@/components/consumer/RemoveSavedDialog";
 import { RowFallback } from "./DiscoverFallback";
@@ -303,6 +304,13 @@ export function placesChips(): { key: string; label: string; emoji: string }[] {
  *  come from the server now (MESITA-3044): the next one appends on scroll. */
 export const PLACES_PAGE = 20;
 
+/** Pull to reload (MESITA-5351): a pull past PULL_AT px (half the finger's
+ *  travel) reloads; the band never grows past PULL_MAX. A wheel gesture
+ *  started at the top reloads after WHEEL_AT px of upward scroll. */
+const PULL_AT = 64;
+const PULL_MAX = 96;
+const WHEEL_AT = 240;
+
 /** The families a row asks the server for (MESITA-2438): its own key, or
  *  none for All (every family). */
 export function chipFamilies(chip: string): string[] {
@@ -365,6 +373,12 @@ export function CatalogRails() {
   // Try again re-runs the fetch for the same request key (MESITA-2921): the
   // old link pointed at the page already open, so nothing refetched.
   const [retry, setRetry] = useState(0);
+  // PULL TO RELOAD (MESITA-5351): the question being reloaded, so a reload
+  // left behind by a tap on another lens or family never spins over it.
+  const [reloadTag, setReloadTag] = useState<string | null>(null);
+  const reloadingRef = useRef<string | null>(null);
+  // How far the guest has pulled past the top, in px (0 = not pulling).
+  const [pull, setPull] = useState(0);
   // null = the guest's current location; a saved location = search from it.
   const origin = useActiveLocation();
   // NO RADIUS (MESITA-2909): the Catalog ranks every Mesita place from
@@ -461,8 +475,15 @@ export function CatalogRails() {
         // A new config drops every mode's list and seed (DX-b).
         acceptRank(guest, mode, rec, next, next.updatedAt);
         setFetchError(null);
+        // A reload's new feed opens at its top (MESITA-5351).
+        if (reloadingRef.current === requestKey)
+          scrollerRef.current?.scrollTo({ top: 0 });
+        reloadingRef.current = null;
+        setReloadTag(null);
       } catch (err) {
         if (cancelled) return;
+        reloadingRef.current = null;
+        setReloadTag(null);
         // The EF's code and requestId join this failure to its
         // `catalog_page_error` log line (MESITA-2921).
         const ef = err instanceof EFError ? err : null;
@@ -609,6 +630,93 @@ export function CatalogRails() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked, order, requestKey, fillRetry, listing]);
+
+  // PULL TO RELOAD (Pato, 2026-11-30, MESITA-5351: "if I am exploring places
+  // and I scroll to the top, reload feed"): at the top of a ranked list, a
+  // finger pulled down past PULL_AT, or a wheel scrolled up past the top on a
+  // computer, ranks the question again with a new seed (a new feed, unseen
+  // places first, MESITA-5170). The old cards stay under the spinner until
+  // the new ones land; then the list opens at its top.
+  const reloading = reloadTag !== null && reloadTag === requestKey;
+  const pullable = listing && pool !== null && !reloading;
+  const reload = () => {
+    if (!pullable) return;
+    reseedMode(mode);
+    // The new feed opens at its top, now and when its row comes back.
+    chipScroll.delete(`${lens}|${chip}`);
+    reloadingRef.current = requestKey;
+    setReloadTag(requestKey);
+    setRetry((n) => n + 1);
+  };
+  // The listeners are bound once; they read the latest through this ref.
+  const pullRef = useRef({ pullable, reload });
+  useEffect(() => {
+    pullRef.current = { pullable, reload };
+  });
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    let startY: number | null = null;
+    let dist = 0;
+    const onStart = (e: TouchEvent) => {
+      startY =
+        pullRef.current.pullable && el.scrollTop <= 0 && e.touches.length === 1
+          ? e.touches[0].clientY
+          : null;
+      dist = 0;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (startY === null) return;
+      const dy = e.touches[0].clientY - startY;
+      const next = el.scrollTop > 0 || dy <= 0 ? 0 : Math.min(PULL_MAX, dy / 2);
+      if (next !== dist) {
+        dist = next;
+        setPull(next);
+      }
+    };
+    const onEnd = () => {
+      if (startY === null) return;
+      startY = null;
+      if (dist >= PULL_AT) pullRef.current.reload();
+      dist = 0;
+      setPull(0);
+    };
+    // A wheel gesture that STARTS at the top and keeps going up reloads; a
+    // fling that only arrives at the top (its momentum, < 250 ms apart) never
+    // does.
+    let armed = false;
+    let acc = 0;
+    let last = -Infinity;
+    const onWheel = (e: WheelEvent) => {
+      if (e.timeStamp - last > 250) {
+        armed = el.scrollTop <= 0 && e.deltaY < 0;
+        acc = 0;
+      }
+      last = e.timeStamp;
+      if (!armed || !pullRef.current.pullable) return;
+      if (e.deltaY > 0) {
+        armed = false;
+        return;
+      }
+      acc -= e.deltaY;
+      if (acc >= WHEEL_AT) {
+        armed = false;
+        pullRef.current.reload();
+      }
+    };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: true });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onEnd);
+    el.addEventListener("wheel", onWheel, { passive: true });
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onEnd);
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, []);
 
   /** What the events say about a tile: its source, rank and final score. */
   const tileFacts = (place: Place, rank: number) => ({
@@ -940,23 +1048,53 @@ export function CatalogRails() {
           location, don't even show the families carousel"). */}
       {/* The top bar always: Social needs no location (MESITA-5176). */}
       {lensBar}
+      {/* THE FAMILIES ARE PINNED UNDER THE TOP BAR, ONE HEADER (Pato,
+          2026-11-30, MESITA-5351: "the menu of categories is not scrollable,
+          it is a box below sections … there must not be an empty space
+          between categories and sections. Only between categories and
+          places"): the row sits above the scroller, so only the cards move
+          and a pull opens its gap under the families. MESITA-5182 had made
+          it the scroller's first child, scrolling away. */}
+      {/* NO FAMILIES ON SOCIAL (Pato, 2026-11-29, MESITA-5177: "in social
+          remove the categories"): the feed has none to pick. */}
+      {here !== null && tab !== "social" ? strip : null}
       <div className="relative flex min-h-0 flex-1">
         {here !== null ? menu : null}
         {/* ISOLATE: the rows' own z-10 (the offer and Save · Share over the
-            card's stretched link, MESITA-3797) stays inside this pane. */}
+            card's stretched link, MESITA-3797) stays inside this pane.
+            NO BOUNCE (MESITA-5351): the pull band below is the only thing
+            that moves past the top. */}
         <div
           ref={scrollerRef}
-          className="bg-card scrollbar-thin-dark isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain"
+          className="bg-card scrollbar-thin-dark isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-none"
           data-home-scroller
         >
-          {/* THE FAMILIES SCROLL AWAY (Pato, 2026-11-29, MESITA-5182: "the
-              categories menu … must be scrollable to optimize and save
-              space"): the row is the scroller's first child, so it leaves
-              with the places and the list gets its height; the top bar stays
-              pinned. It sat above the scroller (MESITA-4410). */}
-          {/* NO FAMILIES ON SOCIAL (Pato, 2026-11-29, MESITA-5177: "in social
-              remove the categories"): the feed has none to pick. */}
-          {here !== null && tab !== "social" ? strip : null}
+          {/* ONE SPINNER, TOP AND BOTTOM (Pato, 2026-11-30, MESITA-5351:
+              "use a spinning bar, both if I reload the feed scrolling to the
+              top, or when I am loading the next batch scrolling to the
+              bottom"): the app's ring, turning with the finger while it
+              pulls, spinning while the new feed loads. */}
+          {tab !== "social" && (pull > 0 || reloading) ? (
+            <div
+              className="flex shrink-0 items-center justify-center overflow-hidden"
+              style={{ height: reloading ? PULL_AT : pull }}
+              data-places-reload
+            >
+              {reloading ? (
+                <Spinner label="Loading new places" />
+              ) : (
+                <div
+                  aria-hidden
+                  style={{
+                    opacity: Math.min(1, pull / PULL_AT),
+                    transform: `rotate(${pull * 4}deg)`,
+                  }}
+                >
+                  <Spinner className="animate-none" />
+                </div>
+              )}
+            </div>
+          ) : null}
           {inner}
         </div>
       </div>
@@ -1016,17 +1154,19 @@ export function CatalogRails() {
             ) : null}
           </Fragment>
         ))}
-        {/* ROOM FOR THE NEXT BATCH (Pato, 2026-11-30, MESITA-5289: "leave a
-            bit more space at the bottom, because when we load a new batch,
-            it's not visible"): while places are left, the list ends in an
-            empty box half a place card tall, where the next batch lands. */}
+        {/* THE NEXT BATCH SPINS (Pato, 2026-11-30, MESITA-5351: "use a
+            spinning bar … when I am loading the next batch scrolling to the
+            bottom"): while places are left, the list ends in the room
+            MESITA-5289 left for it, half a place card tall, with the app's
+            ring in the middle; the next batch lands there. */}
         {paged && hasMore ? (
           <li
             ref={sentinel}
-            aria-hidden
-            className="aspect-[4/1] w-full list-none"
+            className="flex aspect-[4/1] w-full list-none items-center justify-center"
             data-places-more
-          />
+          >
+            <Spinner label="Loading more places" />
+          </li>
         ) : null}
       </ul>
     </div>
