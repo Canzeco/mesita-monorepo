@@ -99,6 +99,18 @@ export function photoYesAllowed(birthYear: number | null | undefined, now: Date 
   return socialLock(birthYear, now) === null;
 }
 
+/** "Use my Instagram photo" at most once an hour (MESITA-5342). */
+export const PHOTO_ASK_GAP_MS = 60 * 60 * 1000;
+
+/** Whole minutes until the guest may say yes again; 0 = now. */
+export function photoAskWaitMinutes(askedAt: string | null | undefined, now: Date = new Date()): number {
+  if (!askedAt) return 0;
+  const at = Date.parse(askedAt);
+  if (!Number.isFinite(at)) return 0;
+  const left = at + PHOTO_ASK_GAP_MS - now.getTime();
+  return left > 0 ? Math.ceil(left / 60_000) : 0;
+}
+
 /** May the webhook copy the picture after this DM check? */
 export function shouldCopyPhoto(f: CopyFacts, now: Date = new Date()): boolean {
   if (!f.enabled || f.outcome !== "verified" || !f.usePhoto) return false;

@@ -9,6 +9,7 @@ import { Text } from "@/components/text";
 import { rereadMyProfile, setMyProfile, useMyProfile, useSession, type Profile } from "@/features/auth";
 import { INSTAGRAM_PHOTO_LABEL, INSTAGRAM_PHOTO_LINE, saveUsePhoto } from "@/features/identity";
 import { EdgeError } from "@/lib/edge";
+import { InstagramPhotoAsk } from "../components/instagram-photo-ask";
 import { colors, radius, space } from "@/theme";
 
 import { disconnectInstagram, instagramChannel, instagramDmStatus, setInstagramHandle, startInstagramDm, type InstagramClaim } from "../hub";
@@ -198,33 +199,41 @@ export function InstagramScreen() {
       ) : !proved ? (
         <>
           <Button label="Verify" busy={busy} disabled={!live} onPress={start} />
-          {channel.data?.channel === "off" ? <Text role="caption" tone="muted">Verifying opens soon. Your handle is saved.</Text> : null}
+          {channel.data?.channel === "off" ? <Text role="caption" tone="muted">{"Verification isn't available yet. Your handle is saved."}</Text> : null}
         </>
       ) : null}
       {problemLine ? <Text role="small" tone="danger">{problemLine}</Text> : null}
       {said ? <Text role="small">{said}</Text> : null}
-      {profile && !profile.socialLock ? <PhotoButton state={profile.instagramPhotoState} /> : null}
+      {profile && !profile.socialLock ? <PhotoButton state={profile.instagramPhotoState} handle={profile.instagramHandle ?? ""} /> : null}
     </ScrollView>
   );
 }
 
 /** The photo yes as one button (MESITA-5301), the web's PhotoButton: each
- *  tap says yes again; the server copies it at the next DM check. */
-function PhotoButton({ state }: { state: Profile["instagramPhotoState"] }) {
+ *  tap says yes again; the server copies it at the next DM check. A tap asks
+ *  first, and the server takes one yes an hour (MESITA-5342). */
+function PhotoButton({ state, handle }: { state: Profile["instagramPhotoState"]; handle: string }) {
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const line = INSTAGRAM_PHOTO_LINE[state ?? "not_live"];
-  const use = () => {
-    if (busy) return;
+  const save = () => {
+    setAsking(false);
     setBusy(true);
     saveUsePhoto(true)
-      .then((p) => setMyProfile(p))
-      .catch(() => Alert.alert("Couldn't save. Try again."))
+      .then((p) => {
+        setMyProfile(p);
+        Alert.alert("Copying your Instagram photo. It shows in a minute.");
+      })
+      .catch((e: unknown) =>
+        Alert.alert(e instanceof EdgeError && e.code === "photo_too_soon" ? e.message : "Couldn't save. Try again."),
+      )
       .finally(() => setBusy(false));
   };
   return (
     <View style={styles.photo} testID="instagram-photo">
-      <Button kind="secondary" label={INSTAGRAM_PHOTO_LABEL} busy={busy} onPress={use} />
+      <Button kind="secondary" label={INSTAGRAM_PHOTO_LABEL} busy={busy} onPress={() => !busy && setAsking(true)} />
       {line ? <Text role="note" tone="muted">{line}</Text> : null}
+      <InstagramPhotoAsk handle={handle} open={asking} onConfirm={save} onCancel={() => setAsking(false)} />
     </View>
   );
 }

@@ -9,13 +9,14 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { phoneVerified } from "../_shared/sign-in-code.ts";
-import { photoYesAllowed } from "../_shared/instagram-photo.ts";
+import { photoAskWaitMinutes, photoYesAllowed } from "../_shared/instagram-photo.ts";
 import { json, readJson, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
 import { clean } from "../_shared/input.ts";
 import { writeConsumer } from "../_shared/consumer-doc.ts";
 import { runInBackground } from "../_shared/background.ts";
 import { savePhotoSizes } from "../_shared/photo-sizes.ts";
+import { instagramPictureUrl, storeInstagramPhoto } from "../_shared/instagram-photo-store.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
 import { accountDeletedResponse, isDeletedConsumer } from "../_shared/delete-history-free.ts";
 import {
@@ -106,7 +107,7 @@ serveJson("consumer-web-update-profile", async (req) => {
   // and a caller may send only one of them (MESITA-1806).
   const existing = await admin
     .from("consumers")
-    .select("id, code, deleted_at, first_name, last_name, avatar_url, birth_year, social_private, instagram_handle, instagram_verified_at, instagram_handle_shown")
+    .select("id, code, deleted_at, first_name, last_name, avatar_url, birth_year, social_private, instagram_handle, instagram_verified_at, instagram_handle_shown, instagram_photo_asked_at")
     .eq("id", userId)
     .maybeSingle();
   if (existing.error) {
@@ -166,6 +167,24 @@ serveJson("consumer-web-update-profile", async (req) => {
     const year = birthYear !== undefined ? birthYear : (existing.data?.birth_year as number | null) ?? null;
     if (!photoYesAllowed(year)) patch.use_instagram_photo = false;
   }
+  // Once an hour at most (Pato, 2026-12-01, MESITA-5342): each tap asks for a
+  // fresh copy, so a second tap within 60 minutes is refused.
+  const photoHandle = (existing.data?.instagram_handle as string | null) ?? null;
+  if (patch.use_instagram_photo === true && !photoHandle) {
+    return json({ ok: false, code: "no_handle", error: "Add your Instagram first." }, 400);
+  }
+  if (patch.use_instagram_photo === true) {
+    const wait = photoAskWaitMinutes(existing.data?.instagram_photo_asked_at as string | null);
+    if (wait > 0) {
+      return json({
+        ok: false,
+        code: "photo_too_soon",
+        retry_after_minutes: wait,
+        error: `You can use your Instagram photo again in ${wait} min.`,
+      }, 429);
+    }
+    patch.instagram_photo_asked_at = new Date().toISOString();
+  }
 
   const update = await writeConsumer(admin, {
     mode: "update",
@@ -190,6 +209,20 @@ serveJson("consumer-web-update-profile", async (req) => {
     const base = env.url.replace(/\/+$/, "");
     const path = avatarUrl.slice(`${base}/storage/v1/object/public/${AVATAR_BUCKET}/`.length);
     runInBackground(savePhotoSizes(admin, env.url, AVATAR_BUCKET, path));
+  }
+
+  // "Use my Instagram photo" copies the picture now, verified or not (Pato,
+  // 2026-12-01, MESITA-5342: "verifications are not currently supported but
+  // still enable use my instagram photo"; the guest ticked "this is my own
+  // account" first). Apify reads the public picture in the background; the
+  // state line says Using your Instagram photo once it lands.
+  const apifyKey = Deno.env.get("APIFY_KEY")?.trim() ?? "";
+  if (patch.use_instagram_photo === true && photoHandle && apifyKey) {
+    const before = (update.row as { avatar_url?: string | null }).avatar_url ?? null;
+    runInBackground((async () => {
+      const pic = await instagramPictureUrl(photoHandle, apifyKey);
+      if (pic) await storeInstagramPhoto({ admin, supabaseUrl: env.url }, userId, pic, before);
+    })());
   }
 
   // The saved row replaces the app's cached profile, so it carries the

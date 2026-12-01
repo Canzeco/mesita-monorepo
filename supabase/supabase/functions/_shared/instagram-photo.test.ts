@@ -4,6 +4,7 @@ import {
   downloadPhoto,
   isInstagramCopy,
   isReservedAvatarName,
+  photoAskWaitMinutes,
   photoCopyEnabled,
   photoState,
   photoYesAllowed,
@@ -91,4 +92,14 @@ Deno.test("a minor's or unknown-age guest's photo yes is never allowed (both wri
   assert(!photoYesAllowed(2010, now));
   assert(!photoYesAllowed(2008, now), "the year alone does not prove 18");
   assert(!photoYesAllowed(null, now));
+});
+
+Deno.test("Use my Instagram photo: once an hour at most (MESITA-5342)", () => {
+  const now = new Date("2026-12-01T12:00:00Z");
+  assertEquals(photoAskWaitMinutes(null, now), 0);
+  assertEquals(photoAskWaitMinutes("not a date", now), 0);
+  assertEquals(photoAskWaitMinutes("2026-12-01T11:00:00Z", now), 0);
+  assertEquals(photoAskWaitMinutes("2026-12-01T10:00:00Z", now), 0);
+  assertEquals(photoAskWaitMinutes("2026-12-01T11:59:30Z", now), 60);
+  assertEquals(photoAskWaitMinutes("2026-12-01T11:30:00Z", now), 30);
 });
