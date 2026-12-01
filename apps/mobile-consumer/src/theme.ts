@@ -10,6 +10,8 @@ export const colors = {
   /** The bottom bar's ground: the web's bg-card/95. */
   bar: "rgba(255, 255, 255, 0.95)",
   fill: "#efefef",
+  /** Loading placeholders (MESITA-5317): one step darker than the page, so a bone reads on white and on the grey ground. Still, never pulsing. */
+  bone: "#e6e6e6",
   /** Save and Share on Home's and the map's cards: the web's bg-border/60 over white (MESITA-5259). */
   cardButton: "#e9e9e9",
   /** The place screen's Credits amount box: fully white (MESITA-5284, the web's bg-white). */

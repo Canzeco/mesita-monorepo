@@ -9,7 +9,7 @@ export default function Loading() {
   return (
     <Screen title="Send Gift" paper flush>
       {/* The banner's bar and the edge-to-edge rows (MESITA-4755, MESITA-4760), no words. */}
-      <div className="bg-neutral-950 h-12 shrink-0" aria-hidden />
+      <div className="bg-foreground h-12 shrink-0" aria-hidden />
       <div aria-busy className="divide-border border-border flex flex-col divide-y border-b">
         <RowsSkeleton count={4} />
       </div>

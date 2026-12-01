@@ -4,7 +4,7 @@ import { MeScreen } from "@/components/consumer/me/MeScreen";
 export function InstagramSkeleton() {
   return (
     <MeScreen title="Instagram">
-      <div className="bg-muted h-56 animate-pulse rounded-2xl" aria-hidden />
+      <div className="bg-bone h-56 rounded-2xl" aria-hidden />
       <p role="status" className="sr-only">
         Loading Instagram
       </p>

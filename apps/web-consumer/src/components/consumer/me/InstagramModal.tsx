@@ -76,7 +76,7 @@ export function InstagramPage() {
   const { data: profile } = useConsumerProfile();
   return (
     <MeScreen title="Instagram">
-      {profile ? <InstagramSettings profile={profile} /> : <div className="bg-muted h-56 animate-pulse rounded-2xl" aria-hidden />}
+      {profile ? <InstagramSettings profile={profile} /> : <div className="bg-bone h-56 rounded-2xl" aria-hidden />}
     </MeScreen>
   );
 }

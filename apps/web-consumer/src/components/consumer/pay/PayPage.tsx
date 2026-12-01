@@ -4,7 +4,7 @@ import { KeptScroll } from "@/components/consumer/nav/KeptScroll";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Percent, ChevronRight, type LucideIcon, QrCode, Wallet as WalletIcon, X } from "lucide-react";
+import { ChevronRight, Wallet as WalletIcon, X } from "lucide-react";
 import { money } from "@/lib/api/wallet";
 import { cn } from "@/lib/utils";
 import { CONSUMER_ROUTES, payCodePath } from "@/lib/consumer-route-contract";
@@ -18,9 +18,10 @@ import { useOpenBill } from "./use-open-bill";
 import type { GuestBill } from "@/lib/api/pay-bill";
 import { PayHeader } from "./PayHeader";
 import { PayFrameLoading } from "./PayFrameLoading";
+import { MARK_WORD, Tile, TILES } from "./PayTiles";
 import { PlaceList, prepayPath } from "./PayPick";
 import { TicketsShortcut } from "./TicketsShortcut";
-import { PAY_FILL, PAY_TILE, type PayModal, payModalPath, readPayModal, SECTION_CARD, SECTION_ROWS, SECTION_TITLE } from "./pay-sections";
+import { type PayModal, payModalPath, readPayModal, SECTION_CARD, SECTION_ROWS, SECTION_TITLE } from "./pay-sections";
 import { WalletSection } from "@/components/consumer/wallet/WalletSection";
 
 // THE WALLET, /pay (Pato, 2026-11-24, MESITA-4846, /plan-design-review: "Build
@@ -214,43 +215,3 @@ const PENDING_LINE = "text-muted-foreground block truncate text-sm tabular-nums"
 
 // A plain % (Pato, MESITA-4876; a badge around it under MESITA-4859) and
 // the QR, the same marks everywhere.
-const TILES: Record<PayModal, { word: string; line: string; icon: LucideIcon; ink: string }> = {
-  // "Prepay" (MESITA-5145: every entry point starts with Prepay or Pay Bill).
-  // "Prepay Credits" (Pato, 2026-11-29, MESITA-5177: "name it Prepay
-  // Credits and Pay Bill. keep those names").
-  // BUY CREDITS ON THE PAY PAGE ONLY (Pato, 2026-11-29, MESITA-5224: "buy
-  // credits WILL only be used in the pay page, in home and in map ... we
-  // leave Prepay"): the tile and its page; "Prepay Credits" before.
-  prepay: { word: "Buy Credits", line: "Get Bonus", icon: Percent, ink: "bg-neutral-950 text-white" },
-  pay: { word: "Pay Bill", line: "Cash, Card, or Credits", icon: QrCode, ink: "bg-neutral-950 text-white" },
-};
-
-/** ONE LETTER SIZE for the three words (Pato, 2026-11-24,
- *  MESITA-4855: "prepay and pay and credits must be all same size"). */
-const MARK_WORD = "text-base leading-tight font-semibold max-[374px]:text-sm min-[430px]:text-lg";
-
-/** A tile, always in its own colour (MESITA-4842): its name, then what it
- *  gets you, one line (Pato, MESITA-4869). */
-function Tile({ id, line: own, onClick }: { id: PayModal; line?: string; onClick: () => void }) {
-  const { word, line, icon: Icon, ink } = TILES[id];
-  return (
-    <button type="button" onClick={onClick} className={cn(PAY_TILE, PAY_FILL[id])} data-pay-tile={id}>
-      {/* THE MARK, EVEN BIGGER (Pato, 2026-11-29, MESITA-5190: "black
-          buttons must be even bigger"): the biggest that fits the square with the
-          words under it (MESITA-5191), 112px, its glyph 56px; 144/72 in the
-          5:8 tile, 80/40 under MESITA-5188. Under 375px wide 80/40. */}
-      {/* A BIT SMALLER (Pato, 2026-11-29, MESITA-5207: "make circles a bit
-          smaller ... just a bit. minimum"): 96px, its glyph 48px; 112/56
-          under MESITA-5191. */}
-      <span className={cn("flex h-24 w-24 shrink-0 items-center justify-center rounded-full max-[374px]:h-20 max-[374px]:w-20", ink)} aria-hidden>
-        <Icon className="h-12 w-12 max-[374px]:h-10 max-[374px]:w-10" strokeWidth={2.25} />
-      </span>
-      <span className="flex flex-col items-center gap-0.5 text-center">
-        <span className={MARK_WORD}>{word}</span>
-        {/* BIGGER (Pato, 2026-11-29, MESITA-5224: "make the subtitles bigger"):
-            14px, 16 from 430px wide; 13 (type-body) before. */}
-        <span className="text-sm leading-none whitespace-nowrap max-[374px]:text-xs min-[430px]:text-base">{own ?? line}</span>
-      </span>
-    </button>
-  );
-}

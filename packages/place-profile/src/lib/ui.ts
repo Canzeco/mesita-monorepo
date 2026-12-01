@@ -82,7 +82,9 @@ export const PLACE_EMPTY_ICON_CLASS =
  * which the package cannot import. The skeleton's bones and the top bar's
  * pending name both wear it.
  */
-export const PLACE_BONE_CLASS = "bg-muted animate-pulse rounded-lg";
+// MESITA-5317: the apps' one bone grey (--bone, #e6e6e6 where an app has no
+// token), still: no pulse anywhere. Same look as web-consumer's Skeleton.
+export const PLACE_BONE_CLASS = "bg-[var(--bone,#e6e6e6)] rounded-lg";
 
 export const ERROR_BOX_CLASS =
   "rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive";

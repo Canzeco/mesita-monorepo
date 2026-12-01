@@ -107,6 +107,11 @@
      darker ground would have darkened every grey button on the white place
      header with it, and Pato asked for the ground only. */
   --fill: oklch(0.952 0 0); /* #efefef */
+  /* LOADING PLACEHOLDERS (Pato, MESITA-5317): one bone grey a step darker
+     than the page, so a bone reads on a white panel AND on the grey ground
+     (bg-muted is the ground's own grey and vanished there). Still, never
+     pulsing. place-profile reads it with this hex as the fallback. */
+  --bone: oklch(0.922 0 0); /* ≈ #e6e6e6 */
 
   --background: var(--page);
   --foreground: oklch(0.205 0 0);
@@ -271,6 +276,7 @@
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
+  --color-bone: var(--bone);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
