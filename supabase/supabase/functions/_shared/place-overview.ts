@@ -30,7 +30,7 @@ import { listPlaceOwners } from "./place-access.ts";
 // The Embeddings card (MESITA-720) reads these. Never part of the public
 // column set: a heavy field only staff screens need.
 // Visiting hours (MESITA-5287): staff only, the Admin tab's box.
-const PLACE_ADMIN_EMBEDDING_COLUMNS = ", embedding, embedding_source_text, visiting_hours";
+const PLACE_ADMIN_EMBEDDING_COLUMNS = ", embedding, embedding_source_text, visiting_hours, visiting_weights";
 
 // State (MESITA-1186). The State box answers `seeded` off the identity spine,
 // so the read needs Google's id. It must never widen PLACE_PUBLIC_COLUMNS.

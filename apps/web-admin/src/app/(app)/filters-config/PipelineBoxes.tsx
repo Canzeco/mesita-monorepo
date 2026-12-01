@@ -426,7 +426,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           Home and Map stay at 0. Buy Credits and Pay Bill edit it. Timing exponent{" "}
           {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = ((1 + Rush) / 11) ^ this, where Rush is
           the place&apos;s Rush units over the next 10 hours (its hours, its own clock). Every place has 1,680 Rush units a
-          week, spread over its hours by its Visiting hours; with no table every hour is 10. A place counts as open until 45 min
+          week, all on its open hours, spread by its Visiting hours (evenly with no table); 24/7 reads 10 an hour. A place counts as open until 45 min
           before it closes, and each hour counts half the one before. No hours reads as closed. 0 is off. Effect: where
           Proximity is ½, its value at 2 km, what a place at a peak hour (Rush 30) gets and what a place closed for 10 hours
           keeps. A normal open hour (Rush 10) is × 1.

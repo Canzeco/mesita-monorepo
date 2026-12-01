@@ -62,17 +62,31 @@ Deno.test("a lower source never replaces a higher one; the same source refreshes
   assertEquals(shouldReplace(null, "model"), true);
 });
 
-Deno.test("Rush table: 1680 units a week; a flat week is 10 an hour; one hour can hold all 1680; an old 8-a-day table is no table (MESITA-5364)", () => {
+Deno.test("Rush table: all 1680 units land on the open hours; closed hours 0; no table splits evenly (MESITA-5364, MESITA-5371)", () => {
   const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const allDay = Object.fromEntries(days.map((d) => [d, [{ open: "00:00", close: "00:00" }]]));
+  const total = (r: Record<string, number[]>) => Object.values(r).flat().reduce((a, b) => a + b, 0);
   const flat = { share: Object.fromEntries(days.map((d) => [d, new Array(24).fill(1)])) };
-  assertEquals(rushUnits(flat)!.wednesday, new Array(24).fill(10));
-  assertEquals(rushUnits({ share: Object.fromEntries(days.map((d) => [d, new Array(8).fill(1)])) }), null);
-  const zero = { share: Object.fromEntries(days.map((d) => [d, new Array(24).fill(0)])) };
-  assertEquals(rushUnits(zero), null);
-  const one = structuredClone(zero);
-  one.share.friday[0] = 7;
-  const r = rushUnits(one)!;
-  assertEquals(r.friday[0], 1680);
-  assertEquals(Object.values(r).flat().reduce((a, b) => a + b, 0), 1680);
-  assertEquals(rushUnits(null), null);
+  // 24/7: a flat table and no table both read 10 an hour.
+  assertEquals(rushUnits(allDay, flat)!.wednesday, new Array(24).fill(10));
+  assertEquals(rushUnits(allDay, null)!.wednesday, new Array(24).fill(10));
+  // A club open Friday 22:00 → Saturday 02:00 (4 hours): no table, 420 each.
+  const club = { friday: [{ open: "22:00", close: "02:00" }] };
+  const even = rushUnits(club, null)!;
+  assertEquals([even.friday[22], even.friday[23], even.saturday[0], even.saturday[1], even.saturday[2], even.friday[1]], [420, 420, 420, 420, 0, 0]);
+  // Google's signal at closed hours moves onto the open ones.
+  const google = structuredClone(flat);
+  google.share.saturday[1] = 9; // busiest open hour
+  const r = rushUnits(club, google)!;
+  assertEquals(Math.round(total(r)), 1680);
+  assertEquals(r.friday[12], 0); // closed: nothing, whatever Google said
+  assertEquals(r.saturday[1], 1680 * 9 / 12);
+  // An old 8-a-day table reads as no table: even over the open hours.
+  assertEquals(rushUnits(club, { share: Object.fromEntries(days.map((d) => [d, new Array(8).fill(1)])) }), even);
+  // A table with nothing at the open hours: even too.
+  const dead = { share: Object.fromEntries(days.map((d) => [d, new Array(24).fill(0)])) };
+  dead.share.monday[9] = 5;
+  assertEquals(rushUnits(club, dead), even);
+  // No open hour at all: null.
+  assertEquals(rushUnits({}, flat), null);
 });
