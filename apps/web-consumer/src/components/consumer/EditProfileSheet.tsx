@@ -8,6 +8,7 @@ import { DefaultAvatar, SizedImage } from "@mesita/place-profile";
 import { SexFace } from "./SexFace";
 import { CONSUMER_SEXES, isConsumerSex } from "@/lib/consumer-onboarding";
 import { PrivacyLevels } from "@/components/consumer/me/PrivacyLevels";
+import { PhoneCard } from "@/components/consumer/me/PhoneCard";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { ME_BUTTON_CLASS } from "@/components/consumer/me/settings-rows";
 import {
@@ -30,15 +31,16 @@ import {
 } from "@/lib/consumer-onboarding";
 
 // Full-page identity editor at /me/profile (MESITA-1789). Was a LocalSheet
-// over Me. Writes through consumer-web-update-profile. Consumers auth with
-// their phone (not email), so email isn't shown or edited here.
+// over Me. Writes through consumer-web-update-profile. Email isn't shown or
+// edited here.
 //
 // NAME, SEX, YEAR OF BIRTH (MESITA-4302, Pato: "Name. Year of birth. Fuck
 // specific age. And ask sex too. keep this easier. cleaner."). First name
 // and Last name since MESITA-4311 (one Name box split by splitFullName
 // before), the Sex switch, and a year select. The birthday date is no longer written.
 //
-// Phone is auth identity (set at sign-in) and is not editable here. The
+// The phone has its own card under Save (PhoneCard, MESITA-5295): optional,
+// Verified or Not verified, changed and removed there. The
 // fields are onboarding's own three (consumer-onboarding.ts ONBOARD_FIELDS).
 // Both name halves are required and always sent together: the EF re-derives
 // full_name from them, and that's the name reservations are booked under.
@@ -434,6 +436,7 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
           <PrivacyLevels profile={profile} rowClass={ROW_CLASS} labelClass={ROW_LABEL_CLASS} valueClass={ROW_INPUT_CLASS} />
         </div>
         {saveButton}
+        <PhoneCard profile={profile} />
       </div>
     </MeScreen>
   );

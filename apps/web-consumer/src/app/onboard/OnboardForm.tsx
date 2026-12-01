@@ -7,6 +7,9 @@ import { apiInstagramChannel, apiSetInstagram, apiUpdateConsumerProfile } from "
 import { INSTAGRAM_PHOTO_LABEL, INSTAGRAM_PHOTO_LINE, INSTAGRAM_PHOTO_NOT_SAVED } from "@/lib/instagram-photo-copy";
 import { InstagramHandleField } from "@/components/consumer/me/InstagramHandleField";
 import { Switch } from "@/components/consumer/me/settings-rows";
+import { PhoneInputWithCountry } from "@/components/auth/PhoneInputWithCountry";
+import { PhonePill, PhoneVerify } from "@/components/consumer/me/PhoneVerify";
+import { parsePhone } from "@/lib/phone-otp";
 import { normalizeInstagramHandle } from "@/lib/instagram-handle";
 import { cn, errMsg, MIN_SIGNUP_AGE } from "@/lib/utils";
 import {
@@ -90,14 +93,22 @@ const FIELD = (key: (typeof ONBOARD_FIELDS)[number]["key"]) =>
 const FIELD_LABEL_CLASS =
   "text-muted-foreground type-label mb-1 block font-semibold";
 
+// THE PHONE (MESITA-5295, Pato 2026-11-30: "Google (ask for phone on
+// onboarding, optional, verification) · Email (same) · Phone (verified,
+// automatically filled in onboarding)"). Signed in by phone: the number
+// shows Verified and nothing is asked. Google or email: an optional phone
+// box; a typed number saves Not verified, then one optional screen offers
+// the SMS code (Skip goes on). The sign-in number arrives as `signInPhone`.
 export function OnboardForm({
   initial,
+  signInPhone = null,
   // Where the guest was heading when the profile gate caught them. Null
   // for a plain sign-up, which lands on the default home tab.
   next,
 }: {
   initial?: OnboardInitialValues;
   next?: string | null;
+  signInPhone?: string | null;
 }) {
   const router = useRouter();
   // LAZY on purpose: the client is only needed when Continue fires, so a
@@ -112,6 +123,10 @@ export function OnboardForm({
     isConsumerSex(initial?.sex) ? initial.sex : "",
   );
   const [instagram, setInstagram] = useState("");
+  const [countryCode, setCountryCode] = useState("MX");
+  const [localPhone, setLocalPhone] = useState("");
+  // The typed number, saved Not verified, while its verify screen shows.
+  const [verifying, setVerifying] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [show, setShow] = useState(true);
   const [usePhoto, setUsePhoto] = useState(false);
@@ -169,6 +184,12 @@ export function OnboardForm({
     if (!birthYearOldEnough(birthYear)) {
       return setError(`You must be at least ${MIN_SIGNUP_AGE} to use Mesita.`);
     }
+    let phone: string | undefined;
+    if (!signInPhone && localPhone.trim()) {
+      const parsed = parsePhone(countryCode, localPhone);
+      if (!parsed.ok) return setError(parsed.error);
+      phone = parsed.e164;
+    }
     setFirstName(first);
     setLastName(last);
     setLoading(true);
@@ -179,6 +200,7 @@ export function OnboardForm({
           last_name: last,
           birth_year: birthYear,
           sex,
+          ...(phone ? { phone } : {}),
         });
       } catch (err) {
         setError(errMsg(err, "Couldn't save. Try again."));
@@ -186,7 +208,8 @@ export function OnboardForm({
         return;
       }
       setLoading(false);
-      setSaved(true);
+      if (phone) setVerifying(phone);
+      else setSaved(true);
     })();
   };
 
@@ -232,6 +255,31 @@ export function OnboardForm({
         setError(`${errMsg(err, "Couldn't save your Instagram.")} You can skip and add it later in Me.`);
         setLoading(false);
       });
+  }
+
+  if (verifying) {
+    return (
+      <div className="flex flex-1 flex-col" data-onboard-phone-verify="">
+        <h1 className="text-3xl leading-tight font-semibold tracking-tight">Verify your phone</h1>
+        <p className="text-muted-foreground mt-2 text-sm">
+          Optional. A verified phone signs you in too.
+        </p>
+        <div className="mt-8">
+          <PhoneVerify
+            phone={verifying}
+            cancelLabel="Skip"
+            onVerified={() => {
+              setVerifying(null);
+              setSaved(true);
+            }}
+            onCancel={() => {
+              setVerifying(null);
+              setSaved(true);
+            }}
+          />
+        </div>
+      </div>
+    );
   }
 
   if (saved) {
@@ -425,6 +473,32 @@ export function OnboardForm({
               guests see your age.
             </p>
           ) : null}
+        </div>
+
+        <div data-onboard-phone="">
+          <span className={FIELD_LABEL_CLASS}>Phone</span>
+          {signInPhone ? (
+            <p className="flex items-center gap-2">
+              <span className="text-foreground text-base font-semibold tabular-nums">{signInPhone}</span>
+              <PhonePill verified />
+            </p>
+          ) : (
+            <>
+              <PhoneInputWithCountry
+                tone="page"
+                value={localPhone}
+                onChange={(v) => {
+                  setLocalPhone(v);
+                  setError(null);
+                }}
+                countryCode={countryCode}
+                onCountryChange={setCountryCode}
+              />
+              <p className="text-muted-foreground type-body mt-3">
+                Optional. Places call you back on it about a reservation.
+              </p>
+            </>
+          )}
         </div>
       </div>
 

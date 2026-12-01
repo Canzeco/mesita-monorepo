@@ -26,6 +26,8 @@
 // Deploy: supabase functions deploy consumer-web-create-reservation
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { signInPhone } from "../_shared/sign-in-code.ts";
+import { writeReservation } from "../_shared/reservation-doc.ts";
 import { json, readJson, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
 import { refuseOutsideTestPlace } from "../_shared/test-guest.ts";
@@ -85,6 +87,10 @@ type Body = {
   /** MESITA-3957: any · inside · outside · bar. */
   seating?: string;
   confirm_notify?: string;
+  /** MESITA-5295: the number to call the guest back on, typed on the You
+   *  step. Absent (older clients) = the profile's; "" = no number, so no
+   *  call to the guest. */
+  consumer_phone?: string | null;
 };
 
 const TICKET_COLUMNS =
@@ -126,9 +132,17 @@ serveJson("consumer-web-create-reservation", async (req) => {
   if (!Number.isFinite(partySize) || partySize < 1 || partySize > MAX_PARTY) {
     return json({ ok: false, error: `party_size must be 1..${MAX_PARTY}` }, 400);
   }
-  const guestNotify = body.consumer_notify === "app" ? "app" : "call";
+  // MESITA-5295: a typed callback number must be a whole one; "" = none.
+  const rawPhone = body.consumer_phone;
+  const noPhone = rawPhone === null || (typeof rawPhone === "string" && rawPhone.trim() === "");
+  const callbackPhone: string | null | undefined = rawPhone === undefined ? undefined : noPhone ? null : signInPhone(rawPhone);
+  if (rawPhone !== undefined && !noPhone && !callbackPhone) {
+    return json({ ok: false, code: "bad_phone", error: "Enter the whole number with its country code." }, 400);
+  }
+  // No number, no call to the guest: both answers come in the app.
+  const guestNotify = callbackPhone === null ? "app" : body.consumer_notify === "app" ? "app" : "call";
   // How a confirmed table reaches the guest (MESITA-4187): app unless asked.
-  const confirmNotify = body.confirm_notify === "call" ? "call" : "app";
+  const confirmNotify = callbackPhone !== null && body.confirm_notify === "call" ? "call" : "app";
   const timeWindow = body.time_window_minutes === undefined || body.time_window_minutes === null
     ? DEFAULT_TIME_WINDOW
     : body.time_window_minutes;
@@ -413,6 +427,17 @@ serveJson("consumer-web-create-reservation", async (req) => {
   const [withPlace] = await attachPlaces(admin, [
     reservation as { project_id?: string | null },
   ]);
+
+  // MESITA-5295: the callback number rides on the ticket before the call
+  // starts (the Reservationist reads reservations.consumer_phone first).
+  if (callbackPhone !== undefined) {
+    const wrote = await writeReservation(admin, {
+      mode: "update",
+      id: reservation.id,
+      patch: { consumer_phone: callbackPhone },
+    });
+    if (!wrote.ok) console.error("[consumer-web-create-reservation] consumer_phone:", wrote.error);
+  }
 
   // Hand off to the Reservationist. It rings now, open or closed
   // (MESITA-5009, _shared/reservation-retry.ts firstCallPlan).

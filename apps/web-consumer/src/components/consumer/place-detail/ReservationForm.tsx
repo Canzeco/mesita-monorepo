@@ -167,7 +167,10 @@ export function ReservationForm({
   // is something the guest asks for (MESITA-3961), so both start at app.
   const [onConfirm, setOnConfirm] = useState<ReservationNotify>("app");
   const [onReject, setOnReject] = useState<ReservationNotify>("app");
-  // The number Mesita calls, from the profile; shown, never edited here.
+  // The callback number (MESITA-5295, Pato: "if you want to make a
+  // reservation, you need to add a phone number in the reservation request
+  // if you want to be called back"): the profile's, editable here, for this
+  // request only. Empty = no call to the guest; answers come in the app.
   const [phone, setPhone] = useState("");
   const [stepAt, setStepAt] = useState(0);
   const [timeWindow, setTimeWindow] = useState<ReservationTimeWindow>(DEFAULT_TIME_WINDOW);
@@ -325,6 +328,11 @@ export function ReservationForm({
       setError("Add the first and last name the table is under.");
       return;
     }
+    const callbackPhone = callbackNumber(phone);
+    if (callbackPhone === null) {
+      setError("Write the phone with + and its country code, e.g. +52 81 1234 5678.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -343,8 +351,9 @@ export function ReservationForm({
           reservedAt,
           partySize: party,
           notes,
-          guestNotify: onReject,
-          confirmNotify: onConfirm,
+          guestNotify: callbackPhone ? onReject : "app",
+          confirmNotify: callbackPhone ? onConfirm : "app",
+          callbackPhone,
           firstName,
           lastName,
           timeWindowMinutes: timeWindow,
@@ -639,27 +648,29 @@ export function ReservationForm({
                     required
                   />
                 </div>
-                {/* The number Mesita calls (MESITA-4187: "prepopulated,
-                    cannot be edited"); it changes on Me, not here. A line
-                    of text, never a grey field that reads as broken
-                    (MESITA-4671 D7). */}
-                <p className="type-body mt-3" data-reserve-phone="">
-                  {phone ? (
-                    <>
-                      <span className="text-muted-foreground">Mesita calls </span>
-                      <span className="font-semibold tabular-nums">{phone}</span>
-                      <span className="text-muted-foreground"> · </span>
-                    </>
-                  ) : (
-                    <span className="text-muted-foreground">No phone on your profile · </span>
+                {/* CALL ME BACK AT (MESITA-5295): the profile's number,
+                    editable for this request (MESITA-4187 had it read-only).
+                    Empty sends the request with no call to the guest. */}
+                <div className="mt-3" data-reserve-phone="">
+                  <ReservationField
+                    label="Call me back at"
+                    type="tel"
+                    inputMode="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+52 81 1234 5678"
+                    maxLength={24}
+                    autoComplete="tel"
+                  />
+                  {!phone.trim() && (
+                    <p className="text-muted-foreground type-body mt-2">
+                      Add a phone if you want us to call you back. Without one, answers come in the app.
+                    </p>
                   )}
-                  <PushLink href={CONSUMER_ROUTES.mePages.profile} className="font-semibold underline">
-                    {phone ? "Change on Me" : "Add a phone on Me"}
-                  </PushLink>
-                </p>
+                </div>
               </ReservationSection>
             )}
-            {!rescheduling && (
+            {!rescheduling && phone.trim() && (
               <ReservationUpdatesPicker
                 onConfirm={onConfirm}
                 onReject={onReject}
@@ -827,4 +838,14 @@ function DuplicateBanner() {
       </div>
     </div>
   );
+}
+
+/** MESITA-5295: the typed callback number as "+52…", "" for none, or null
+ *  when it isn't a whole international number. */
+function callbackNumber(raw: string): string | null {
+  const typed = raw.trim();
+  if (!typed) return "";
+  const digits = typed.replace(/\D/g, "");
+  if (!typed.startsWith("+") || digits.length < 8 || digits.length > 15) return null;
+  return `+${digits}`;
 }

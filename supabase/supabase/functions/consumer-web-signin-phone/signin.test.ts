@@ -34,10 +34,6 @@ function deps(row: SigninRow | null = ROW): SigninDeps & { calls: string[]; logs
       return Promise.resolve({ ok: true });
     },
     readRow: () => Promise.resolve({ ok: true, row }),
-    syncPhone: (phone) => {
-      calls.push(`sync:${phone}`);
-      return Promise.resolve({ ok: true, row: { ...(row as SigninRow), phone } });
-    },
     log: (line) => logs.push(line),
   };
 }
@@ -77,15 +73,17 @@ Deno.test("a stored phone stays when the same guest comes back with Google", asy
   assertEquals((res.body.consumer as SigninRow).phone, ROW.phone);
 });
 
-Deno.test("a phone session syncs a drifted phone; the same phone writes nothing", async () => {
+Deno.test("a phone session never writes the profile's phone back: the guest changed or removed it on Me (MESITA-5295)", async () => {
   const user: SigninUser = { id: "u1", email: null, phone: "+528199999999", appMetadata: { role: "consumer", providers: ["phone"] } };
-  const d = deps(ROW);
-  const res = await handleSignin(user, d);
+  const changed = deps(ROW);
+  const res = await handleSignin(user, changed);
   assertEquals(res.status, 200);
-  assertEquals(d.calls, ["create", "sync:+528199999999"]);
-  const same = deps(ROW);
-  await handleSignin({ ...user, phone: ROW.phone }, same);
-  assertEquals(same.calls, ["create"]);
+  assertEquals(changed.calls, ["create"]);
+  assertEquals((res.body.consumer as SigninRow).phone, ROW.phone);
+  const removed = deps({ ...ROW, phone: null });
+  const res2 = await handleSignin(user, removed);
+  assertEquals(removed.calls, ["create"]);
+  assertEquals((res2.body.consumer as SigninRow).phone, null);
 });
 
 Deno.test("an owner signing in on consumer keeps the business role", async () => {

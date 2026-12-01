@@ -168,6 +168,10 @@ export function otpErrorMessage(
   if (code === "over_email_send_rate_limit") {
     return "Too many emails sent. Wait a few minutes or use your phone.";
   }
+  // MESITA-5295: verifying a number another account signs in with.
+  if (code === "phone_exists" || /phone.*already.*(registered|exists|use)/i.test(message)) {
+    return "This number belongs to another Mesita account.";
+  }
   if (code === "otp_disabled") {
     return "Phone sign-in is temporarily unavailable. Try again shortly.";
   }

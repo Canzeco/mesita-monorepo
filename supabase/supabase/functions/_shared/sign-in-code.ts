@@ -22,6 +22,15 @@ export function signInPhone(raw: unknown): string | null {
   return digits.length >= 8 && digits.length <= 15 ? `+${digits}` : null;
 }
 
+/** MESITA-5295: the profile's phone is Verified when it is the number on the
+ *  Auth account, which Auth only sets after the guest typed its SMS code
+ *  (a phone sign-in, or a Google/email guest verifying on Me). A typed
+ *  profile number that isn't the Auth one is Not verified. */
+export function phoneVerified(profilePhone: unknown, authPhone: unknown): boolean {
+  const profile = signInPhone(profilePhone);
+  return profile !== null && profile === signInPhone(authPhone);
+}
+
 function b64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
   const bin = atob(b64);
   const out = new Uint8Array(new ArrayBuffer(bin.length));

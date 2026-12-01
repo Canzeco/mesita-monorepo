@@ -67,6 +67,9 @@ export function apiCreateReservation(
     /** MESITA-4187: how a CONFIRMED table reaches the guest — the app, or
      *  the app and a2's call. */
     confirmNotify?: "app" | "call";
+    /** MESITA-5295: the callback number typed on the You step, "+52…";
+     *  "" = none (no call to the guest). Omitted = the profile's. */
+    callbackPhone?: string;
   },
 ): Promise<CreatedReservation> {
   const notes = args.notes?.trim();
@@ -86,6 +89,7 @@ export function apiCreateReservation(
         ...(args.timeWindowMinutes !== undefined ? { time_window_minutes: args.timeWindowMinutes } : {}),
         ...(args.seating ? { seating: args.seating } : {}),
         ...(args.confirmNotify ? { confirm_notify: args.confirmNotify } : {}),
+        ...(args.callbackPhone !== undefined ? { consumer_phone: args.callbackPhone } : {}),
       },
       "Couldn't create the reservation",
     ),

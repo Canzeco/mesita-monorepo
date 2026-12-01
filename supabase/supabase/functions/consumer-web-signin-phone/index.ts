@@ -11,7 +11,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
-import { writeConsumer } from "../_shared/consumer-doc.ts";
 import { ensureConsumer } from "../_shared/business-request.ts";
 import { creditShareSignup, readShareClaim } from "../_shared/share-codes.ts";
 import { handleSignin, type SigninRow } from "./signin.ts";
@@ -41,15 +40,6 @@ serveJson("consumer-web-signin-phone", async (req) => {
       readRow: async () => {
         const res = await admin.from("consumers").select(SIGNIN_SELECT).eq("id", user.id).maybeSingle();
         return res.error ? { ok: false, error: res.error.message } : { ok: true, row: res.data as SigninRow | null };
-      },
-      syncPhone: async (phone) => {
-        const res = await writeConsumer(admin, {
-          mode: "update",
-          id: user.id,
-          patch: { phone },
-          select: SIGNIN_SELECT,
-        });
-        return res.ok ? { ok: true, row: res.row as SigninRow } : { ok: false, error: res.error };
       },
       log: (line) => console.log(line),
     },
