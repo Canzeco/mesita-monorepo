@@ -55,10 +55,11 @@ serveJson("supabase-edgefunc-deep-update-places", async (req) => {
   const ids = ((data ?? []) as Array<{ id: string }>).map((r) => r.id);
 
   if (measure) {
-    const { data: rows } = await admin
+    const { data: rows, error: rowsError } = await admin
       .from("place_profiles")
       .select("id, google_place_id, name, category, family_keys, description, city, price_level, hours")
       .in("id", ids);
+    if (rowsError) return json({ ok: false, code: "read_failed", error: "place read failed" }, 502);
     const apifyKey = Deno.env.get("APIFY_KEY")?.trim() ?? "";
     const started = Date.now();
     const places = await Promise.all(((rows ?? []) as Array<Record<string, unknown>>).map(async (place) => {
