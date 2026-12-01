@@ -957,7 +957,12 @@ function PrepaySection({
                 colour with the name under it, "Pay X · Get Y" with the rule
                 or stock under it, the stepper. A card per offer with grey
                 Now / In 3h tiles before (MESITA-5333). */}
-            <ul className="bg-card divide-border flex flex-col divide-y overflow-hidden rounded-2xl" data-voucher-catalog>
+            {/* ITEMS, VERTICAL (Pato, 2026-11-30, MESITA-5356: "more vertical than
+                horizontal … instead of a box, use a header … header, then box
+                + buy button"): one white card per offer, its colour as the
+                header strip, the deal and the stepper under it. One card of
+                rows with a colour box at the left before (MESITA-5340/5352). */}
+            <ul className="flex flex-col gap-3" data-voucher-catalog>
               {products.map((p) => {
                 const line = catalog[p.key];
                 const pay = priceValue(line, currency);
@@ -975,22 +980,19 @@ function PrepaySection({
                 const rule = [p.key === "voucher_200" && co.welcomeUsed ? WELCOME_USED : "", p.brief, p.key === "voucher_welcome" ? "" : stockWord].filter(Boolean).join(" · ");
                 const n = basket[p.key] ?? 0;
                 return (
-                  <li key={p.key} data-voucher={p.key} className={cn("flex min-h-16 items-center gap-3 px-4 py-3.5", blocked && dim && "opacity-50")}>
-                    {/* THE BONUS IN ITS BOX (Pato, 2026-11-30, MESITA-5352: "put
-                        amounts into boxes"): the name over "+50%" on the
-                        offer's colour, black type; coloured text before
-                        (MESITA-5340). */}
-                    <span
+                  <li key={p.key} data-voucher={p.key} className={cn("bg-card overflow-hidden rounded-2xl", blocked && dim && "opacity-50")}>
+                    {/* The header: the name and the bonus on the offer's colour, black type. */}
+                    <div
                       className={cn(
-                        "flex h-12 w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl tabular-nums",
+                        "flex h-10 items-center justify-between px-4 tabular-nums",
                         blocked ? "bg-muted text-muted-foreground" : OFFERS_PAGE_TONE[p.key],
                       )}
-                      aria-hidden
                       data-offer-bonus
                     >
-                      <span className="text-xs leading-none font-semibold">{p.short}</span>
-                      <span className="text-base leading-none font-extrabold tracking-tight">{bonus}</span>
-                    </span>
+                      <span className="text-sm font-bold">{p.short}</span>
+                      <span className="text-base font-extrabold tracking-tight">{bonus}</span>
+                    </div>
+                    <div className="flex min-h-16 items-center gap-3 px-4 py-3">
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       {/* "Pay $100 · Get $150", one line (MESITA-5316, MESITA-5333). */}
                       <span
@@ -1019,6 +1021,7 @@ function PrepaySection({
                       ) : null}
                     </span>
                     {can && co.live ? <Stepper name={p.name} n={n} max={maxQty(p.key)} disabled={locked} onChange={(v) => onQty(p.key, v)} /> : null}
+                    </div>
                   </li>
                 );
               })}
