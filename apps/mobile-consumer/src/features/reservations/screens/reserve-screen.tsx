@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useNavigation } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,7 +28,7 @@ import {
   type ReserveNotify,
   type ReserveWindow,
 } from "../api";
-import { blocked, capApplies, offerPro, resetDay } from "../reserve-plan";
+import { blocked, capApplies, left, offerPro, resetDay } from "../reserve-plan";
 import { buildDateOptions, openSlots, parseHoursTable, resolveSlot, WEEK_HEAD } from "../slots";
 import { isLive } from "../status";
 
@@ -150,6 +150,15 @@ export function ReserveScreen({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  // THE DONE SCREEN (MESITA-5384, the web's ReservationForm `done` block):
+  // the table the request made, for "View reservation"; `null` only while
+  // `done` is false.
+  const [doneId, setDoneId] = useState<string | null>(null);
+  // What the done screen says is left: the count before this booking, less
+  // the one it just used (the web's doneLeft). `null` when the cap does not
+  // apply to this guest.
+  const [doneLeft, setDoneLeft] = useState<{ left: number; cap: number } | null>(null);
+  const insets = useSafeAreaInsets();
   const [onConfirm, setOnConfirm] = useState<ReserveNotify>("app");
   const [onReject, setOnReject] = useState<ReserveNotify>("app");
   const [windowMinutes, setWindowMinutes] = useState<ReserveWindow>(30);
@@ -262,9 +271,11 @@ export function ReserveScreen({
         onReject,
         windowMinutes,
       });
+      setDoneId(id);
+      setDoneLeft(capApplied && planView ? { left: Math.max(left(planView) - 1, 0), cap: planView.cap } : null);
       setDone(true);
+      setBusy(false);
       await queryClient.invalidateQueries({ queryKey: ["reservations"] });
-      onBooked(id);
     } catch (err) {
       setBusy(false);
       // The server's own last word (MESITA-3640/4393): this screen's own
@@ -330,6 +341,61 @@ export function ReserveScreen({
     else navigation.goBack();
   };
   const nextLabel = !draft.time ? "No times left" : step === "when" ? `Next · ${whenLabel}` : `Next · ${whenLabel}`;
+
+  // THE DONE SCREEN (MESITA-5384, the web's ReservationForm `done` block,
+  // apps/web-consumer/.../ReservationForm.tsx:434-507): Place/When/People,
+  // then the same "Mesita calls…" status line, before View reservation
+  // (the table's own page, replacing this wizard so Back never returns to
+  // the form) or Done (the web's onDone: back to wherever this flow opened
+  // from).
+  if (done) {
+    const placeName = place.data?.name ?? "";
+    const photo = place.data?.photos?.[0] ?? null;
+    const rows: { label: string; value: ReactNode }[] = [
+      {
+        label: "Place",
+        value: (
+          <View style={styles.doneRow}>
+            {photo ? <Image source={photo} style={styles.donePhoto} contentFit="cover" /> : <View style={styles.donePhoto} />}
+            <Text role="strong" numberOfLines={1} style={styles.doneRowValue}>{placeName}</Text>
+          </View>
+        ),
+      },
+      { label: "When", value: `${dayLabel ? `${dayLabel} ` : ""}${draft.time || "—"}` },
+      { label: "People", value: `${party} ${party === 1 ? "person" : "people"}` },
+    ];
+    return (
+      <View style={styles.screen}>
+        <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top + space.xl }]} testID="reserve-done">
+          <Text role="heading">Reservation requested</Text>
+          <View style={styles.doneCard}>
+            {rows.map((row, i) => (
+              <View key={row.label} style={[styles.doneLine, i > 0 && styles.doneLineBorder]}>
+                <Text role="body" tone="muted">{row.label}</Text>
+                {typeof row.value === "string" ? <Text role="strong">{row.value}</Text> : row.value}
+              </View>
+            ))}
+            <View style={[styles.doneLine, styles.doneLineBorder, styles.doneStatus]}>
+              <View style={styles.doneDot} />
+              <Text role="strong" style={styles.doneStatusText}>
+                {testCall
+                  ? `Mesita calls your number, not ${placeName}. Answer as the waiter.`
+                  : `Mesita calls ${placeName} as soon as it is open`}
+              </Text>
+            </View>
+          </View>
+          <Text role="body" tone="muted">
+            {"We'll update this reservation once the place answers."}
+            {doneLeft ? ` ${doneLeft.left} of ${doneLeft.cap} reservations left this month.` : ""}
+          </Text>
+        </ScrollView>
+        <View style={styles.footer}>
+          {doneId ? <PressableButton label="View reservation" onPress={() => onBooked(doneId)} /> : null}
+          <Button label="Done" kind="secondary" onPress={() => navigation.goBack()} />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -667,6 +733,16 @@ const styles = StyleSheet.create({
   page: { padding: space.lg, gap: space.sm },
   footer: { backgroundColor: colors.page, borderTopWidth: 1, borderTopColor: colors.border, padding: space.lg, gap: space.sm },
   footerError: { textAlign: "center" },
+  // THE DONE SCREEN (the web's Panel/dl of rows, MESITA-5384).
+  doneCard: { borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
+  doneLine: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.md },
+  doneLineBorder: { borderTopWidth: 1, borderTopColor: colors.border },
+  doneRow: { flexDirection: "row", alignItems: "center", gap: space.sm, minWidth: 0, flexShrink: 1 },
+  donePhoto: { width: 28, height: 28, borderRadius: radius.full, backgroundColor: colors.fill },
+  doneRowValue: { flexShrink: 1 },
+  doneStatus: { justifyContent: "flex-start" },
+  doneDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.reserve },
+  doneStatusText: { flex: 1 },
   submit: { height: 56, borderRadius: radius.full, backgroundColor: colors.reserve, alignItems: "center", justifyContent: "center" },
   submitOff: { opacity: 0.5 },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
