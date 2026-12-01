@@ -12,8 +12,8 @@ import { useSession } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
-import { blockPerson, getPerson } from "../api";
-import { historyTiles } from "../history";
+import { blockPerson, getPerson, getPersonCards, HISTORY_BATCH } from "../api";
+import { historyEntries, historyPage, type FilledCards } from "../history";
 
 const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.faceOther } as const;
 
@@ -32,10 +32,19 @@ export function PersonScreen({
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["person", event.placeId, event.kind, event.at],
-    queryFn: ({ signal }) => getPerson(event, signal),
+    queryFn: ({ signal }) => getPerson(event, HISTORY_BATCH, signal),
   });
   const copy = useErrorCopy(query.error);
   const [tab, setTab] = useState<"viewed" | "saved">("viewed");
+  // Place cards fetched after the first page (MESITA-5389), by place id;
+  // keyed to the event so a different person's card starts from empty
+  // (adjusted during render, never in an effect: next16-setstate-in-effect-
+  // is-an-error).
+  const eventKey = `${event.placeId}|${event.kind}|${event.at}`;
+  const emptyFill = { key: eventKey, filled: new Map() as FilledCards, filling: false, failed: false };
+  const [fillState, setFillState] = useState(() => emptyFill);
+  const fill = fillState.key === eventKey ? fillState : emptyFill;
+  if (fillState.key !== eventKey) setFillState(emptyFill);
   const width = useWindowDimensions().width;
   const tile = Math.floor((width - space.lg * 2 - 4) / 3);
   if (query.isPending) return <Skeleton style={styles.fill} />;
@@ -99,16 +108,43 @@ export function PersonScreen({
           </Pressable>
         ))}
       </View>
-      <View style={styles.grid}>
-        {historyTiles(person.history, tab).length === 0 ? (
-          <Text role="body" tone="muted">{tab === "viewed" ? "No views yet" : "No likes yet"}</Text>
-        ) : historyTiles(person.history, tab).map((item) => (
-          <Pressable key={item.placeId} accessibilityRole="button" accessibilityLabel={item.placeName} onPress={() => onOpenPlace(item.placeId)} style={{ width: tile, height: tile }}>
-            {item.photo ? <Image source={item.photo} style={StyleSheet.absoluteFill} contentFit="cover" /> : <View style={[StyleSheet.absoluteFill, styles.tileEmpty]} />}
-            <Text role="caption" tone="onInk" numberOfLines={1} style={styles.tileName}>{item.placeName}</Text>
-          </Pressable>
-        ))}
-      </View>
+      {(() => {
+        const { tiles, nextIds } = historyPage(historyEntries(person.history, tab), fill.filled, HISTORY_BATCH);
+        const more = nextIds.length > 0;
+        const loadMore = () => {
+          setFillState((cur) => ({ ...cur, filling: true, failed: false }));
+          getPersonCards(nextIds)
+            .then((cards) => {
+              setFillState((cur) => {
+                const next = new Map(cur.filled);
+                for (const id of nextIds) next.set(id, cards.get(id) ?? null);
+                return { ...cur, filled: next, filling: false };
+              });
+            })
+            .catch(() => setFillState((cur) => ({ ...cur, filling: false, failed: true })));
+        };
+        return (
+          <>
+            <View style={styles.grid}>
+              {tiles.length === 0 && !more ? (
+                <Text role="body" tone="muted">{tab === "viewed" ? "No views yet" : "No likes yet"}</Text>
+              ) : (
+                tiles.map((item) => (
+                  <Pressable key={item.placeId} accessibilityRole="button" accessibilityLabel={item.placeName} onPress={() => onOpenPlace(item.placeId)} style={{ width: tile, height: tile }}>
+                    {item.photo ? <Image source={item.photo} style={StyleSheet.absoluteFill} contentFit="cover" /> : <View style={[StyleSheet.absoluteFill, styles.tileEmpty]} />}
+                    <Text role="caption" tone="onInk" numberOfLines={1} style={styles.tileName}>{item.placeName}</Text>
+                  </Pressable>
+                ))
+              )}
+            </View>
+            {more ? (
+              <Pressable accessibilityRole="button" disabled={fill.filling} onPress={loadMore} style={styles.more}>
+                <Text role="label">{fill.filling ? "Loading…" : fill.failed ? "Couldn't load more — try again" : "Show more"}</Text>
+              </Pressable>
+            ) : null}
+          </>
+        );
+      })()}
       {member ? <Button label="Report" kind="secondary" onPress={onReport} /> : null}
       {member ? <Button label="Block" kind="danger" onPress={block} /> : null}
     </ScrollView>
@@ -133,6 +169,7 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: "center", paddingVertical: space.sm, gap: space.xs },
   bar: { height: 2, alignSelf: "stretch", backgroundColor: colors.ink },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 2 },
+  more: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   tileEmpty: { backgroundColor: colors.fill },
   tileName: { position: "absolute", left: 4, right: 4, bottom: 4 },
 });

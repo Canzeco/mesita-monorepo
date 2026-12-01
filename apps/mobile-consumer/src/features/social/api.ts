@@ -87,6 +87,17 @@ export function listFeed(point: { lat: number; lng: number } | null, before?: st
   ).then((answer) => ({ items: answer.items, next: answer.next ?? null, blocked: answer.blocked ?? null }));
 }
 
+/** Place cards fetched at a time (MESITA-5389, matching web's HISTORY_BATCH
+ *  in SocialFeed.tsx): `getPerson` asks the server for this many places of
+ *  each verb up front; `getPersonCards` asks for this many more by id once
+ *  the guest taps "Show more". */
+export const HISTORY_BATCH = 12;
+
+/** One event in the person's history. `placeName` is null when the server
+ *  has not sent that place's card yet (MESITA-3212's paging, consumer-web-get-
+ *  person's `first`): the screen asks for it with `getPersonCards`. */
+export type HistoryEvent = { placeId: string; kind: string; at: string; placeName: string | null; photo: string | null };
+
 export type Person = {
   name: string;
   avatarUrl: string | null;
@@ -96,13 +107,36 @@ export type Person = {
   handle: string | null;
   /** MESITA-5296: the handle's mark, Verified or Not verified. */
   verified: boolean;
-  history: { placeId: string; kind: string; at: string; placeName: string; photo: string | null }[];
+  history: HistoryEvent[];
 };
 
-export function getPerson(event: { placeId: string; kind: string; at: string }, signal?: AbortSignal): Promise<Person | null> {
+const placeCard = z
+  .object({
+    name: text,
+    photos: z.array(z.string()).catch([]),
+    googleOnly: z.boolean().nullish().catch(null),
+    from_google: z.boolean().nullish().catch(null),
+  })
+  .nullish()
+  .catch(null);
+
+function cardFields(place: z.infer<typeof placeCard>): { placeName: string; photo: string | null } {
+  const google = place?.googleOnly === true || place?.from_google === true;
+  return { placeName: place?.name ?? "A place", photo: google ? null : (place?.photos[0] ?? null) };
+}
+
+/** The member behind one feed event and the first page of their history
+ *  (MESITA-2609): every event comes back, newest first, but only the first
+ *  `first` places of each verb carry a card — the rest have `placeName: null`
+ *  until `getPersonCards` fills them in. */
+export function getPerson(
+  event: { placeId: string; kind: string; at: string },
+  first: number = HISTORY_BATCH,
+  signal?: AbortSignal,
+): Promise<Person | null> {
   return callEdge(
     "consumer-web-get-person",
-    { place_id: event.placeId, kind: event.kind, at: event.at, first: 12 },
+    { place_id: event.placeId, kind: event.kind, at: event.at, first },
     z.object({
       person: z
         .object({
@@ -122,15 +156,7 @@ export function getPerson(event: { placeId: string; kind: string; at: string }, 
             placeId: z.string(),
             kind: text,
             at: text,
-            place: z
-              .object({
-                name: text,
-                photos: z.array(z.string()).catch([]),
-                googleOnly: z.boolean().nullish().catch(null),
-                from_google: z.boolean().nullish().catch(null),
-              })
-              .nullish()
-              .catch(null),
+            place: placeCard,
           }),
         )
         .catch([]),
@@ -146,19 +172,30 @@ export function getPerson(event: { placeId: string; kind: string; at: string }, 
           vip: answer.person.guestClass === "vip",
           handle: answer.person.handle ?? null,
           verified: answer.person.instagramVerified === true,
-          history: answer.items.map((item) => {
-            const google = item.place?.googleOnly === true || item.place?.from_google === true;
-            return {
-              placeId: item.placeId,
-              kind: item.kind ?? "",
-              at: item.at ?? "",
-              placeName: item.place?.name ?? "A place",
-              photo: google ? null : (item.place?.photos[0] ?? null),
-            };
-          }),
+          history: answer.items.map((item) => ({
+            placeId: item.placeId,
+            kind: item.kind ?? "",
+            at: item.at ?? "",
+            ...(item.place === null ? { placeName: null, photo: null } : cardFields(item.place)),
+          })),
         }
       : null,
   );
+}
+
+/** The history's next page: place cards by id (MESITA-3212's "fill"). A
+ *  place missing from the answer is no longer listed, so the screen drops
+ *  it rather than asking again. */
+export function getPersonCards(placeIds: string[], signal?: AbortSignal): Promise<Map<string, { placeName: string; photo: string | null }>> {
+  if (placeIds.length === 0) return Promise.resolve(new Map());
+  return callEdge(
+    "consumer-web-get-person",
+    { fill: placeIds },
+    z.object({
+      places: z.array(z.object({ id: z.string(), name: text, photos: z.array(z.string()).catch([]), googleOnly: z.boolean().nullish().catch(null), from_google: z.boolean().nullish().catch(null) })).catch([]),
+    }),
+    { signal },
+  ).then((answer) => new Map(answer.places.map((place) => [place.id, cardFields(place)])));
 }
 
 export const REPORT_REASONS = [
