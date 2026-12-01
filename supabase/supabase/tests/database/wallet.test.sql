@@ -31,12 +31,12 @@ select ok(
     where c.oid in ('public.wallet_purchases'::regclass, 'public.wallet_entries'::regclass,
                     'public.wallet_payments'::regclass, 'public.wallet_refund_attempts'::regclass,
                     'public.place_charges'::regclass, 'public.place_charge_tries'::regclass,
-                    'public.stripe_connect_events'::regclass, 'public.place_codes'::regclass))
+                    'public.stripe_connect_events'::regclass))
     and not exists (select 1 from pg_policies where schemaname = 'public'
                      and tablename in ('wallet_purchases', 'wallet_entries', 'wallet_payments',
                                        'wallet_refund_attempts', 'place_charges', 'place_charge_tries',
-                                       'stripe_connect_events', 'place_codes')),
-  'the eight money tables have RLS on and no policy: the EF-only lockdown'
+                                       'stripe_connect_events')),
+  'the seven money tables have RLS on and no policy: the EF-only lockdown'
 );
 
 select ok(

@@ -49,8 +49,8 @@ export const GIFT_CODE_DRAWS = 5;
 export const GIFT_MISS_CAP = { guest: 10, preview: 300 } as const;
 
 // A gift is a link only (MESITA-4223): MESITA-3737's 12-digit code is no
-// longer minted or accepted. wallet_gifts.code_hash and
-// wallet_claim_gift_code stay in the database, unused.
+// longer minted or accepted. wallet_gifts.code_hash stays in the database,
+// unused; wallet_claim_gift_code was dropped (MESITA-5347).
 
 export async function hashGiftToken(token: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`gift-token:${token}`));
