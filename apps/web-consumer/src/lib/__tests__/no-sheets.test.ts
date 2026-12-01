@@ -61,6 +61,9 @@ export const CONFIRM_FILES = [
   // The place's three dots (MESITA-4621, decision: Pato asked for a modal
   // menu top right): Claim this business, Report, Cancel.
   "components/consumer/place-detail/PlaceMoreMenu.tsx",
+  // The phone's Offers button opens this page with a different guest signed
+  // in than the app (MESITA-5113, the guest-hint warning): Continue or Cancel.
+  "components/consumer/GuestHintWarningDialog.tsx",
 ];
 
 /** Files that still open a sheet. Remove a file when its sheet becomes a page.
