@@ -6,7 +6,7 @@ import { Copy, Send } from "lucide-react";
 import { Instagram } from "@/components/shared/instagram-icon";
 import { cn, errMsg } from "@/lib/utils";
 import { toast } from "@/lib/toast";
-import { Spinner } from "@/components/shared";
+import { Skeleton, SkeletonLine, Spinner } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { InstagramStatusMark } from "@/components/consumer/InstagramStatusMark";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
@@ -76,8 +76,32 @@ export function InstagramPage() {
   const { data: profile } = useConsumerProfile();
   return (
     <MeScreen title="Instagram">
-      {profile ? <InstagramSettings profile={profile} /> : <div className="bg-bone h-56 rounded-2xl" aria-hidden />}
+      {profile ? <InstagramSettings profile={profile} /> : <InstagramSettingsSkeleton />}
     </MeScreen>
+  );
+}
+
+/** InstagramSettings while the profile loads (MESITA-5319: the real frame,
+ *  only data grey): the "Your Instagram" panel (the handle's row, then its
+ *  button), then the Photo panel's button. */
+export function InstagramSettingsSkeleton() {
+  return (
+    <div className="flex flex-col gap-4" aria-hidden>
+      <SettingsGroup title="Your Instagram">
+        <div className="flex flex-col gap-3 px-4 pt-1 pb-4">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+            <SkeletonLine className="min-w-0 flex-1 text-base" bar="w-36" />
+          </div>
+          <Skeleton className={cn(ME_BUTTON_CLASS, "w-full")} />
+        </div>
+      </SettingsGroup>
+      <SettingsGroup title="Photo">
+        <div className="px-4 pt-1 pb-4">
+          <Skeleton className={cn(ME_BUTTON_CLASS, "w-full")} />
+        </div>
+      </SettingsGroup>
+    </div>
   );
 }
 
