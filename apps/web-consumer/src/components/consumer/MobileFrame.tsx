@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 
 
 import { cn } from "@/lib/utils";
-import { useKeyboardInset } from "@/lib/use-keyboard-inset";
+import { useKeyboardInset, useKeyboardOpen } from "@/lib/use-keyboard-inset";
 
 import { CARD_INSET, useConsoleMode } from "./console-layout";
 
@@ -56,6 +56,10 @@ export function MobileFrame({
   // next one to rediscover the bug. `--kb` is 0px whenever the keyboard is
   // closed, so the calc() collapses to the value it always had.
   const keyboardInset = useKeyboardInset();
+  // While the phone's keyboard is up the tab bar steps aside, on every screen
+  // (MESITA-5305): `[data-kb-open] nav[data-shell-nav]` in globals.css. The
+  // body is flex-1, so it takes the bar's height back; a desktop never sets it.
+  const keyboardOpen = useKeyboardOpen();
   // Desktop: where the card sits follows the console mode (MESITA-3580).
   const mode = useConsoleMode();
 
@@ -66,6 +70,7 @@ export function MobileFrame({
         CARD_INSET[mode],
       )}
       style={{ "--kb": `${keyboardInset}px` } as CSSProperties}
+      data-kb-open={keyboardOpen ? "" : undefined}
     >
       <div
         id={APP_CARD_ID}

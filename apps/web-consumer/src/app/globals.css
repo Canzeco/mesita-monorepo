@@ -566,6 +566,11 @@ summary {
 nav[data-shell-nav] {
   view-transition-name: shell-nav;
 }
+/* The phone's keyboard is up: the bar steps aside on every screen and the
+   body above it (flex-1) takes the space (MESITA-5305, MobileFrame). */
+[data-kb-open] nav[data-shell-nav] {
+  display: none;
+}
 ::view-transition-group(shell-nav),
 ::view-transition-old(shell-nav),
 ::view-transition-new(shell-nav) {

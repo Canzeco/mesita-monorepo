@@ -52,3 +52,86 @@ export function useKeyboardInset(): number {
 
   return inset;
 }
+
+// IS THE KEYBOARD UP? (MESITA-5305, Pato: "when the keyboard opens in mobile,
+// hide the bottom menu"). `MobileFrame` hides the tab bar on this.
+//
+// The inset above cannot answer it alone: on Chrome/Android
+// `resizes-content` shrinks the layout viewport with the keyboard, so the
+// inset reads ~0 while the keyboard is plainly up. What both browsers share is
+// that the VISUAL viewport gets shorter than it was a moment ago, so this keeps
+// the tallest visual height seen at the current width (an orientation change
+// starts over) and calls the keyboard up when the screen is that much shorter
+// AND a text field has focus. The focus half keeps a split-screen resize from
+// counting; the height half keeps Android's Back (keyboard down, field still
+// focused) and an iPad's hardware keyboard from counting.
+//
+// Touch screens only: a desktop browser has no software keyboard, and a
+// shortened desktop window must never lose its bar.
+
+/** Taller than any browser chrome, shorter than any phone keyboard. */
+const KEYBOARD_OPEN_SHRINK_PX = 150;
+
+const NOT_TYPED = new Set([
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "hidden",
+  "image",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+]);
+
+function typingFocused(): boolean {
+  const el = document.activeElement;
+  if (!(el instanceof HTMLElement)) return false;
+  if (el.isContentEditable) return true;
+  if (el instanceof HTMLTextAreaElement) return !el.readOnly && !el.disabled;
+  if (el instanceof HTMLInputElement) {
+    return !NOT_TYPED.has(el.type) && !el.readOnly && !el.disabled;
+  }
+  return false;
+}
+
+export function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv || !window.matchMedia("(pointer: coarse)").matches) return;
+
+    let width = window.innerWidth;
+    let tallest = vv.height;
+    let timer = 0;
+
+    const read = () => {
+      if (window.innerWidth !== width) {
+        width = window.innerWidth;
+        tallest = vv.height;
+      }
+      tallest = Math.max(tallest, vv.height);
+      setOpen(typingFocused() && tallest - vv.height > KEYBOARD_OPEN_SHRINK_PX);
+    };
+    // Focus moves before the keyboard does; read after this turn settles.
+    const later = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(read, 0);
+    };
+
+    read();
+    vv.addEventListener("resize", read);
+    document.addEventListener("focusin", later);
+    document.addEventListener("focusout", later);
+    return () => {
+      window.clearTimeout(timer);
+      vv.removeEventListener("resize", read);
+      document.removeEventListener("focusin", later);
+      document.removeEventListener("focusout", later);
+    };
+  }, []);
+
+  return open;
+}
