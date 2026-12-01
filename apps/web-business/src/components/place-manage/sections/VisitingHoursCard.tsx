@@ -84,7 +84,7 @@ export function VisitingHoursCard({ place }: { place: AdminPlace }) {
           </p>
         </>
       ) : (
-        <p className="text-muted-foreground mt-5 text-sm">Not measured yet. Deep Update builds it.</p>
+        <p className="text-muted-foreground mt-5 text-sm">Not measured yet. It is built when a place is created and on every Deep Update.</p>
       )}
     </SectionCard>
   );
