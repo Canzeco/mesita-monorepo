@@ -75,25 +75,6 @@ export function hasCredits(p: PayPlace): boolean {
   return (p.available_cents ?? 0) > 0;
 }
 
-/** YOUR CREDITS FIRST, then nearest; without a location, by name (the web's
- *  orderPlaces). Prepay and Pay are one list since MESITA-5197, so the
- *  places the guest holds credits at lead again (MESITA-5179's Pay order). */
-export function orderPlaces(list: PayPlace[], located: boolean, door: PayDoor = "pay"): PayPlace[] {
-  // THE DOOR SETS THE ORDER (Pato, 2026-11-29, MESITA-5207, the web's): from
-  // Pay Bill your credits lead; from Prepay the places that sell lead.
-  const credits = (p: PayPlace) => ((door === "pay" ? hasCredits(p) : placeBonuses(p).some((b) => b !== null)) ? 0 : 1);
-  return list
-    .map((p, i) => ({ p, i }))
-    .sort(
-      (a, b) =>
-        credits(a.p) - credits(b.p) ||
-        (located ? (a.p.distance_m ?? Number.POSITIVE_INFINITY) - (b.p.distance_m ?? Number.POSITIVE_INFINITY) : 0) ||
-        (a.p.name ?? "").localeCompare(b.p.name ?? "", undefined, { sensitivity: "base" }) ||
-        a.i - b.i,
-    )
-    .map(({ p }) => p);
-}
-
 /** The place's bonus per box, Welcome · Small · Medium · Big (the web's
  *  placeBonuses); null where it sells nothing for it. */
 export function placeBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">): (number | null)[] {

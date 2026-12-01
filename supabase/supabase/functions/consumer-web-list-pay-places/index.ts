@@ -49,7 +49,9 @@
 //   Inorganic `pay`, Buy Credits Inorganic `credits`), `places` = that many
 //   from `offset` in the door's order (orderForDoor), `next_offset` = where
 //   the next page starts or null. Offers are read for that page only.
-//   Without a door: the whole list, as before (the phone's in-list search).
+//   Without a door: the whole list, as before (older phone builds).
+//   MESITA-5323: with a door, `q` (2+ characters) pages only the places whose
+//   name contains it (the phone's in-list search).
 //   401 sign_in · 400 bad_location (+field; the client asks again without
 //   one) · 500 with request_id.
 
@@ -60,7 +62,7 @@ import { MONEY_CURRENCY } from "../_shared/money.ts";
 import { moneyState, previewVoucher } from "../_shared/money-state.ts";
 import { withGuestOffers } from "../_shared/vouchers.ts";
 import { listRowMoney, NO_LIST_ROW_OFFERS, type PaymentKey, type PaymentSettings, SELLING_VOUCHER_KEYS, SETTINGS_COLUMNS, settingsFromRow, withVouchersUpTo } from "../_shared/payments.ts";
-import { orderForDoor, PAID_RECENT_HOURS, pageOf, type PayPlaceInput, payPlaces, readDoor, readLocation, readOffset } from "../_shared/pay-places.ts";
+import { matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, type PayPlaceInput, payPlaces, readDoor, readLocation, readOffset, readQuery } from "../_shared/pay-places.ts";
 import { chunked, ID_CHUNK } from "../_shared/postgrest.ts";
 import { laneBatch, loadDiscoveryConfig, recipeRow } from "../_shared/discovery-config.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
@@ -112,6 +114,7 @@ serveJson("consumer-web-list-pay-places", async (req) => {
   const livemode = paymentsLivemode();
   const door = readDoor(body);
   const offset = readOffset(body);
+  const query = readQuery(body);
 
   // The guest's credit per place, and every account that charges in this
   // universe (the card places; few for a long time, so one read).
@@ -215,7 +218,7 @@ serveJson("consumer-web-list-pay-places", async (req) => {
   // ONE PAGE (MESITA-5312): with a door, only this batch goes on to the
   // offer reads and the answer.
   const batch = await batchPromise;
-  const { page: listed, next_offset } = door ? pageOf(orderForDoor(all, door, sellers), offset, batch) : { page: all, next_offset: null };
+  const { page: listed, next_offset } = door ? pageOf(orderForDoor(matchingName(all, query), door, sellers), offset, batch) : { page: all, next_offset: null };
   // The offer slides (MESITA-4519): one batched read for the listed places,
   // the same rule as Home's rows. It logs its own failures and answers no
   // offers then, so Pay still lists.

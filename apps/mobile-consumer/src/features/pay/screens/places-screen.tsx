@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -7,8 +8,8 @@ import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { colors, radius, space } from "@/theme";
 
-import { PAY_BATCH_DEFAULT } from "../api";
-import { orderPlaces, placeBonuses, placeWhere, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
+import { listPayPlacesPage } from "../api";
+import { placeBonuses, placeWhere, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 
 /** PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197, the web's
@@ -21,46 +22,46 @@ import { PlacePhoto } from "./photo";
 export function PlacesSheet({
   door,
   open,
-  places,
-  batch = PAY_BATCH_DEFAULT,
-  loading,
-  failed,
+  at,
   onClose,
   onPick,
   onPay,
-  onRetry,
 }: {
   open: boolean;
-  places: PayPlace[];
-  /** How many cards show at once, then as many more at the foot (the
-   *  Paypage lane's Batch size, MESITA-5263, the web's). */
-  batch?: number;
-  loading: boolean;
-  failed: boolean;
+  /** The guest's place, rounded; null orders by name. */
+  at: { lat: number; lng: number } | null;
   onClose: () => void;
   onPick: (id: string) => void;
   /** Pay Bill: the QR for this place. */
   onPay: (id: string) => void;
-  onRetry?: () => void;
   /** The tile that opened it: the title and the order (MESITA-5207). */
   door: PayDoor;
 }) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    // Every place on both pages (MESITA-5243, the web's); sellers lead on Buy Credits.
-    const list = places.filter((p) => !q || (p.name ?? "").toLowerCase().includes(q));
-    // Credits first, then nearest; by name when no row has a distance.
-    return orderPlaces(list, list.some((p) => p.distance_m !== null), door);
-  }, [places, query, door]);
-  // BATCHES (MESITA-5263, the web's): the first batch, then the next at the
-  // foot. A new door or search starts over at one batch.
-  const view = `${door}|${query}`;
-  const [more, setMore] = useState<{ view: string; n: number }>({ view, n: 0 });
-  const extra = more.view === view ? more.n : 0;
-  const shown = rows.slice(0, batch * (1 + extra));
-  const hasMore = shown.length < rows.length;
+  // The search asks the server a moment after typing stops.
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const id = setTimeout(() => setQ(query.trim().length >= 2 ? query.trim() : ""), 300);
+    return () => clearTimeout(id);
+  }, [query]);
+  // ONE BATCH AT A TIME FROM THE SERVER (MESITA-5323, the web's MESITA-5312;
+  // Pato: "you are actually loading all the instances and that is wrong"):
+  // every place on both pages (MESITA-5243), sellers first on Buy Credits and
+  // credit first on Pay Bill, in the server's order. The door's lane sets the
+  // Batch size; the next page is read at the foot. Nothing is read while the
+  // sheet is closed; a new door, place or search starts over.
+  const pages = useInfiniteQuery({
+    queryKey: ["pay-places-page", door, at?.lat ?? null, at?.lng ?? null, q],
+    queryFn: ({ pageParam, signal }) => listPayPlacesPage({ at, door, offset: pageParam, q }, signal),
+    initialPageParam: 0,
+    getNextPageParam: (last) => last.nextOffset ?? undefined,
+    enabled: open,
+  });
+  const shown: PayPlace[] = pages.data?.pages.flatMap((p) => p.places) ?? [];
+  const loading = pages.isLoading;
+  const failed = pages.isError && shown.length === 0;
+  const onRetry = () => void pages.refetch();
 
   return (
     <Modal visible={open} animationType="slide" onRequestClose={onClose}>
@@ -86,17 +87,15 @@ export function PlacesSheet({
           <View style={styles.note}>
             <Text role="label">{"Couldn't load the places"}</Text>
             <Text role="small" tone="muted">Check your connection and try again.</Text>
-            {onRetry ? (
-              <Pressable accessibilityRole="button" onPress={onRetry}>
-                <Text role="label">Try again</Text>
-              </Pressable>
-            ) : null}
+            <Pressable accessibilityRole="button" onPress={onRetry}>
+              <Text role="label">Try again</Text>
+            </Pressable>
           </View>
         ) : null}
         {loading ? <Text role="body" tone="muted" style={styles.note}>Loading places.</Text> : null}
         <FlatList
           data={shown}
-          onEndReached={hasMore ? () => setMore({ view, n: extra + 1 }) : undefined}
+          onEndReached={pages.hasNextPage && !pages.isFetchingNextPage ? () => void pages.fetchNextPage() : undefined}
           onEndReachedThreshold={0.5}
           keyExtractor={(p) => p.place_id}
           // White cards on a grey ground, both lists (MESITA-5249, the web's).
