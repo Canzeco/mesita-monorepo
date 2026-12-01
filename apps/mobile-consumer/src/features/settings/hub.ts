@@ -185,15 +185,6 @@ export function getPlan(signal?: AbortSignal): Promise<Plan> {
   }));
 }
 
-export function redeemVipCode(code: string): Promise<"joined" | "already_vip"> {
-  return callEdge(
-    "consumer-web-redeem-vip-code",
-    { code },
-    z.object({ outcome: z.enum(["joined", "already_vip"]) }),
-    { mutation: true },
-  ).then((row) => row.outcome);
-}
-
 export function setInstagramHandle(handle: string): Promise<void> {
   return callEdge("consumer-web-claim-instagram", { action: "set", handle }, z.object({ handle: z.string() }), {
     mutation: true,
