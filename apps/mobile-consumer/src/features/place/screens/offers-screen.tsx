@@ -11,7 +11,7 @@ import { CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
 import { OFFERS_PAGE_TONE, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
 import type { PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, leading, pressedStyle, radius, space, text, toneFill, tracking, weight } from "@/theme";
+import { colors, pressedStyle, radius, space, text, toneFill, weight } from "@/theme";
 
 import { getPlaceDetail } from "../api";
 
@@ -143,11 +143,17 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       {moneyBox && balanceLine(moneyBox) ? <Text role="strong">{balanceLine(moneyBox)}</Text> : null}
       {moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit" ? <Text role="strong">This place has sold all its credit for now.</Text> : null}
       {sell.length === 0 ? <Text role="body">This place has no offers right now.</Text> : (
-        // TILES (MESITA-5360, the web's: Pato, 2026-12-01, "i do prefer d"):
-        // two columns of white cards in the server's order. The offer's
-        // colour is the tile's top, with the name and "+N%" big; under it
-        // "Get $150", "Pay $100", then the rule or the stock word.
-        <View style={styles.grid} testID="offers-list">
+        // A TABLE (MESITA-5374, the web's: Pato, 2026-12-01, "A · Table"): one
+        // white card in the server's order. A head line, Offer · Pay · Get,
+        // then a row per offer: its name, what is paid, what is got in bold;
+        // under them "+N%" as a pill in the offer's colour, with the rule or
+        // the stock word beside it. Two columns of tiles before (MESITA-5360).
+        <View style={styles.table} testID="offers-list">
+          <View style={styles.line} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text style={[styles.head, styles.offer]}>Offer</Text>
+            <Text style={[styles.head, styles.pay]}>Pay</Text>
+            <Text style={[styles.head, styles.get]}>Get</Text>
+          </View>
           {sell.map((key) => {
             const line = moneyBox?.catalog[key];
             const currency = moneyBox?.currency ?? "mxn";
@@ -158,21 +164,21 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
               <Pressable
                 key={key}
                 accessibilityRole="button"
-                accessibilityLabel={SHORT[key]}
+                accessibilityLabel={words ? `${SHORT[key]}. ${words.pay}. ${words.get}` : SHORT[key]}
                 onPress={() => router.setParams({ key })}
-                style={({ pressed }) => [styles.tile, pressed && pressedStyle]}
+                style={({ pressed }) => [styles.row, pressed && pressedStyle]}
                 testID={`voucher-${key}`}
               >
-                <View style={[styles.top, { backgroundColor: fill.bg }]}>
-                  <Text style={[styles.name, { color: fill.ink }]}>{SHORT[key]}</Text>
-                  <Text style={[styles.bonusWords, { color: fill.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
-                </View>
-                <View style={styles.body}>
+                <View style={styles.line}>
+                  <Text style={[styles.name, styles.offer]} numberOfLines={1}>{SHORT[key]}</Text>
+                  <Text style={[styles.amount, styles.pay]}>{words ? words.pay.replace(/^Pay /, "") : UNREAD}</Text>
                   {/* The whole credit, always (MESITA-5333). */}
-                  <Text style={styles.deal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                    {words ? words.get : UNREAD}
-                  </Text>
-                  <Text style={styles.foot}>{words ? words.pay : UNREAD}</Text>
+                  <Text style={[styles.amount, styles.get, styles.deal]}>{words ? words.get.replace(/^Get /, "") : UNREAD}</Text>
+                </View>
+                <View style={styles.under}>
+                  <View style={[styles.pill, { backgroundColor: fill.bg }]}>
+                    <Text style={[styles.pillWords, { color: fill.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
+                  </View>
                   {RULE[key] ? <Text style={styles.foot}>{RULE[key]}</Text> : null}
                   {stock ? <Text style={[styles.foot, stock.tone === "wait" && styles.few]}>{stock.text}</Text> : null}
                 </View>
@@ -197,14 +203,21 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.fill },
   page: { padding: space.lg, gap: space.md },
   facts: { gap: space.xs },
-  // A tile per offer, two to a row (MESITA-5360): half the row less half the gap.
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
-  tile: { flexBasis: "47%", flexGrow: 1, minWidth: 0, backgroundColor: colors.paper, borderRadius: radius["2xl"], overflow: "hidden" },
-  top: { gap: 2, paddingHorizontal: 14, paddingVertical: space.md },
-  name: { ...text.sm, fontWeight: weight.bold },
-  bonusWords: { ...text["3xl"], lineHeight: text["3xl"].fontSize, fontWeight: weight.bold, letterSpacing: text["3xl"].fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
-  body: { flex: 1, gap: 2, paddingHorizontal: 14, paddingTop: space.md, paddingBottom: 14 },
-  deal: { ...text.xl, lineHeight: text.xl.fontSize * leading.tight, fontWeight: weight.bold, letterSpacing: text.xl.fontSize * tracking.tight, color: colors.ink, fontVariant: ["tabular-nums"] },
+  // One white card, a table (MESITA-5374): the head line and every row share
+  // the Pay and Get column widths, so the amounts line up.
+  table: { backgroundColor: colors.paper, borderRadius: radius["2xl"], paddingHorizontal: 14, overflow: "hidden" },
+  line: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 36 },
+  head: { ...text.sm, color: colors.muted },
+  offer: { flex: 1, minWidth: 0 },
+  pay: { width: 76, textAlign: "right" },
+  get: { width: 84, textAlign: "right" },
+  row: { gap: space.xs, paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  name: { ...text.base, fontWeight: weight.semibold, color: colors.ink },
+  amount: { ...text.sm, color: colors.ink, fontVariant: ["tabular-nums"] },
+  deal: { fontWeight: weight.bold },
+  under: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space.sm },
+  pill: { borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
+  pillWords: { ...text.sm, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   foot: { ...text.sm, color: colors.muted, fontVariant: ["tabular-nums"] },
   few: { fontWeight: weight.bold, color: colors.ink },
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
