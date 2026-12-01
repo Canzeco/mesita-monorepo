@@ -8,10 +8,10 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
-import { OFFERS_PAGE_TONE, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
+import { prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
 import type { PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, leading, pressedStyle, radius, space, text, toneFill, tracking, weight } from "@/theme";
+import { colors, leading, pressedStyle, radius, space, text, tracking, weight } from "@/theme";
 
 import { getPlaceDetail } from "../api";
 
@@ -150,10 +150,9 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
         // Get $Y"; "$X to use now"; "+$Z bonus in 3 hours"; the name and its
         // rule small and grey.
         <View style={styles.card} testID="offers-list">
-          {sell.map((key) => {
+          {sell.map((key, i) => {
             const line = moneyBox?.catalog[key];
             const currency = moneyBox?.currency ?? "mxn";
-            const fill = toneFill(OFFERS_PAGE_TONE[key]);
             const words = line ? prepayRowWords(line, currency) : null;
             return (
               <Pressable
@@ -161,43 +160,30 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                 accessibilityRole="button"
                 accessibilityLabel={SHORT[key]}
                 onPress={() => router.setParams({ key })}
-                style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+                style={({ pressed }) => [styles.row, i > 0 && styles.rowLine, pressed && pressedStyle]}
                 testID={`voucher-${key}`}
               >
-                {/* A MODULE ON ONE GRID (MESITA-5333, the web's): three 44px
-                    rows, 8px apart. 1: the tier box and "Pay X · Get Y"; 2:
-                    Now and the bonus, two grey tiles; 3: the rule and stock. */}
-                <View style={styles.head}>
-                  <View style={[styles.badge, { backgroundColor: fill.bg }]}>
-                    {/* The web's box (MESITA-5234, MESITA-5291): the name over the bonus, black. */}
-                    <Text style={[styles.badgeName, { color: fill.ink }]}>{SHORT[key]}</Text>
-                    <Text style={[styles.badgeWords, { color: fill.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
-                  </View>
+                {/* ONE CARD OF ROWS (MESITA-5340, the web's design A): the
+                    bonus in its colour over the name, then "Pay X · Get Y"
+                    over the rule and stock. */}
+                <View style={styles.bonus}>
+                  <Text style={[styles.bonusWords, { color: key === "voucher_welcome" ? colors.offerInkWelcome : colors.offerInk }]}>
+                    {line ? bonusTag(line) : UNREAD}
+                  </Text>
+                  <Text style={styles.bonusName}>{SHORT[key]}</Text>
+                </View>
+                <View style={styles.copy}>
                   {/* One line, always the whole credit (MESITA-5316, MESITA-5333). */}
                   <Text style={styles.deal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                     {words ? `${words.pay} · ${words.get}` : UNREAD}
                   </Text>
-                </View>
-                {words ? (
-                  <View style={styles.tiles}>
-                    <View style={styles.tile}>
-                      <Text role="small" tone="muted">Now</Text>
-                      <Text role="strong">{words.tiles.now}</Text>
+                  {RULE[key] || stockWord(moneyBox, key) ? (
+                    <View style={styles.foot}>
+                      {RULE[key] ? <Text role="small" tone="muted">{RULE[key]}</Text> : null}
+                      {stockWord(moneyBox, key) ? <Text role="small" tone={stockWord(moneyBox, key)!.tone}>{stockWord(moneyBox, key)!.text}</Text> : null}
                     </View>
-                    {words.tiles.later ? (
-                      <View style={styles.tile}>
-                        <Text role="small" tone="muted">{words.tiles.when}</Text>
-                        <Text role="strong" style={{ color: colors.bonusInk }}>{words.tiles.later}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                ) : null}
-                {RULE[key] || stockWord(moneyBox, key) ? (
-                  <View style={styles.foot}>
-                    {RULE[key] ? <Text role="small" tone="muted">{RULE[key]}</Text> : null}
-                    {stockWord(moneyBox, key) ? <Text role="small" tone={stockWord(moneyBox, key)!.tone}>{stockWord(moneyBox, key)!.text}</Text> : null}
-                  </View>
-                ) : null}
+                  ) : null}
+                </View>
               </Pressable>
             );
           })}
@@ -219,17 +205,15 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.fill },
   page: { padding: space.lg, gap: space.md },
   facts: { gap: space.xs },
-  card: { gap: space.md },
-  // One white card per offer, no hairlines (MESITA-5254).
-  // A module on one grid (MESITA-5333): 44px rows, 8px apart.
-  row: { gap: space.sm, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
-  head: { height: 44, flexDirection: "row", alignItems: "center", gap: space.md },
-  badge: { width: 76, height: 44, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
-  badgeWords: { ...text.base, lineHeight: text.base.fontSize, fontWeight: weight.bold, letterSpacing: text.base.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
-  tiles: { flexDirection: "row", gap: space.sm },
-  tile: { flex: 1, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.md, borderRadius: radius.xl, backgroundColor: colors.fill },
-  foot: { minHeight: 44, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm },
+  // One white card of rows, hairlines between (MESITA-5340, design A).
+  card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], overflow: "hidden" },
+  row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
+  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  bonus: { width: 56, alignItems: "center" },
+  bonusWords: { ...text.xl, lineHeight: text.xl.fontSize, fontWeight: weight.bold, letterSpacing: text.xl.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
+  bonusName: { ...text.xs, lineHeight: text.xs.fontSize, marginTop: 4, fontWeight: weight.semibold, color: colors.muted },
+  copy: { flex: 1, minWidth: 0, gap: 2 },
+  foot: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm },
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
-  badgeName: { ...text.xs, lineHeight: text.xs.fontSize, marginBottom: 4, fontWeight: weight.semibold },
-  deal: { flex: 1, ...text.base, lineHeight: text.base.fontSize * leading.tight, fontWeight: weight.semibold, color: colors.ink, fontVariant: ["tabular-nums"] },
+  deal: { ...text.base, lineHeight: text.base.fontSize * leading.tight, fontWeight: weight.semibold, color: colors.ink, fontVariant: ["tabular-nums"] },
 });
