@@ -43,6 +43,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { BadgeDollarSign, Banknote, Clock3, Copy, CreditCard, Undo2, UtensilsCrossed, WalletCards } from "lucide-react";
 import { clockTime } from "@mesita/place-profile/lib/money";
+import { useT } from "@/i18n/useT";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { apiGetTab, type GuestTab, type GuestVisit, type TabRead } from "@/lib/api/tab";
@@ -174,6 +175,7 @@ const PART_NAME: Record<string, string> = { card: "Card", outside: "Cash or card
 // ─── The statement ──────────────────────────────────────────────────────────
 
 function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["back"]> | null }) {
+  const t = useT();
   const m = (c: number) => money(c, tab.currency);
   const paid = tab.status === "paid";
   const open = tab.status === "waiting_bill" || tab.status === "billed" || tab.status === "paying";
@@ -379,7 +381,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
           (MESITA-5309: a Paid visit wore "Pay Bill"). A paid, expired or
           cancelled visit has nothing left to do; the place is the link
           under the photo. */}
-      {open ? <TicketActions primary={{ label: "Pay Bill", href: payCodePath(tab.place.id), pay: true }} /> : null}
+      {open ? <TicketActions primary={{ label: t("pay.payBill"), href: payCodePath(tab.place.id), pay: true }} /> : null}
     </TicketPage>
   );
 }
