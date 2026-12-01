@@ -16,7 +16,7 @@
 // background"), not a card of its own.
 // Me › Settings › Integrations' Calendar row opens the same tab.
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { CalendarMark } from "@/components/shared/calendar-marks";
 import {
   ME_BUTTON_CLASS,
@@ -29,21 +29,18 @@ import {
   apiGetCalendarFeeds,
   CALENDAR_FEEDS_KEY,
   type CalendarFeed,
-  type CalendarFeeds,
   type CalendarKind,
   subscribeUrl,
 } from "@/lib/api/calendar";
 import { calendarOrder } from "@/lib/add-to-calendar";
 import { writeCached } from "@/lib/screen-cache";
-import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
-import { timeAgo } from "@/lib/time-ago";
 import { toast } from "@/lib/toast";
 import {
   SHEET_BODY_CLASS,
   SHEET_CANCEL_BUTTON_CLASS,
   SHEET_TITLE_CLASS,
 } from "@/lib/ui-classes";
-import { useCachedQuery } from "@/lib/use-cached-query";
+import { syncedLabel, useCalendarFeeds } from "@/lib/use-calendar-feeds";
 import { errMsg } from "@/lib/utils";
 
 const KEY = CALENDAR_FEEDS_KEY;
@@ -54,12 +51,6 @@ const CALENDARS: Array<{ kind: CalendarKind; label: string; app: string }> = [
   { kind: "apple", label: "Apple Calendar", app: "Apple Calendar" },
   { kind: "outlook", label: "Outlook", app: "Outlook" },
 ];
-
-function synced(at: string): string {
-  const ago = timeAgo(at);
-  if (ago === "now") return "Synced just now";
-  return /\d[mhd]$/.test(ago) ? `Synced ${ago} ago` : `Synced ${ago}`;
-}
 
 function Mark({ kind }: { kind: CalendarKind }) {
   return (
@@ -122,7 +113,7 @@ function CalendarRow({
         <Mark kind={kind} />
         <Text
           label={label}
-          sub={feed.on ? synced(feed.last_read_at) : `Off · your tables leave ${app} on its next sync`}
+          sub={feed.on ? syncedLabel(feed.last_read_at) : `Off · your tables leave ${app} on its next sync`}
         />
         <Switch on={feed.on} />
       </button>
@@ -154,14 +145,12 @@ const serverAgent = () => "";
 
 /** The calendars and their dialogs, drawn in Bookings' body under its bar. */
 export function CalendarPanel() {
-  const getSupabase = useLazyBrowserSupabase();
   // The phone's own calendar first (MESITA-4355): Apple on an iPhone, iPad
   // or Mac, Google elsewhere; Outlook last.
   const ua = useSyncExternalStore(noSubscribe, userAgent, serverAgent);
   const calendars = calendarOrder(ua).map((k) => CALENDARS.find((c) => c.kind === k)!);
-  const feeds = useCachedQuery<CalendarFeeds>(KEY, () => apiGetCalendarFeeds(getSupabase()), {
-    ttl: 60_000,
-  });
+  const feeds = useCalendarFeeds();
+  const { getSupabase } = feeds;
   const [added, setAdded] = useState<Partial<Record<CalendarKind, boolean>>>({});
   const [pending, setPending] = useState<CalendarKind | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -169,20 +158,6 @@ export function CalendarPanel() {
   const [turnOff, setTurnOff] = useState<{ kind: CalendarKind; app: string } | null>(null);
   const data = feeds.data;
   const { reload } = feeds;
-
-  // Back from the calendar's tab: ask again, so a calendar that just read
-  // its link shows Connected without a reload.
-  useEffect(() => {
-    const again = () => {
-      if (document.visibilityState === "visible") reload();
-    };
-    document.addEventListener("visibilitychange", again);
-    window.addEventListener("focus", again);
-    return () => {
-      document.removeEventListener("visibilitychange", again);
-      window.removeEventListener("focus", again);
-    };
-  }, [reload]);
 
   const flip = async (kind: CalendarKind, app: string, on: boolean) => {
     if (!data) return;

@@ -14,9 +14,14 @@
 // there serves an empty calendar, so Mesita's tables leave that calendar on
 // its next sync.
 //
-// Lists what Me › Reservations' Upcoming lists: pending and confirmed tables
-// whose slot hasn't passed, never operator test tickets. Each is a 2-hour
-// event in UTC; the calendar shows it in the reader's own zone.
+// Lists confirmed tables only (MESITA-5308, Pato: "only save when
+// confirmed"), whose slot hasn't passed, never operator test tickets. Each is
+// a 2-hour event in UTC; the calendar shows it in the reader's own zone. The
+// event's UID is the ticket id, so a calendar moves it in place on a change:
+// a reschedule puts the ticket back to pending, so the old day leaves on the
+// next sync and the new day appears once the place confirms it; a cancelled
+// table leaves (removed, never greyed out: a subscribed calendar takes no
+// per-event colour, and Google hides cancelled entries).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveJson } from "../_shared/http.ts";
@@ -70,7 +75,7 @@ serveJson("consumer-web-get-calendar-feed", async (req) => {
     .select("id, reserved_at, party_size, state, place_id")
     .eq("consumer_id", feed.consumer_id)
     .eq("is_test", false)
-    .in("state", ["pending", "confirmed"])
+    .eq("state", "confirmed")
     .gte("reserved_at", cutoff)
     .order("reserved_at", { ascending: true })
     .limit(MAX_EVENTS);
@@ -85,18 +90,14 @@ serveJson("consumer-web-get-calendar-feed", async (req) => {
     if (!r.reserved_at) continue;
     const place = r.place?.name ?? "a restaurant";
     const party = r.party_size ? `Table for ${r.party_size}` : "Table";
-    const pending = r.state === "pending";
     events.push({
       uid: `${r.id}@mesita.ai`,
       start: new Date(r.reserved_at),
       minutes: TABLE_MINUTES,
       title: `${party} · ${place}`,
       location: r.place?.address ?? null,
-      description: pending
-        ? "Booked with Mesita. Waiting for the place to confirm."
-        : "Booked with Mesita.",
+      description: "Booked with Mesita.",
       url: "https://mesita.ai/me/reservations",
-      tentative: pending,
     });
   }
 

@@ -30,7 +30,6 @@ Deno.test("buildCalendar writes one VEVENT per table, UTC, CRLF", () => {
       minutes: 120,
       title: "Table for 2 · Pujol",
       location: "Tennyson 133, Polanco",
-      tentative: true,
     },
   ], new Date("2026-11-14T00:00:00Z"));
   assert(ics.startsWith("BEGIN:VCALENDAR\r\n"));
@@ -38,6 +37,6 @@ Deno.test("buildCalendar writes one VEVENT per table, UTC, CRLF", () => {
   assert(ics.includes("DTSTART:20261120T020000Z"));
   assert(ics.includes("DTEND:20261120T040000Z"));
   assert(ics.includes("LOCATION:Tennyson 133\\, Polanco"));
-  assert(ics.includes("STATUS:TENTATIVE"));
+  assert(ics.includes("STATUS:CONFIRMED"));
   assertEquals(ics.match(/BEGIN:VEVENT/g)?.length, 1);
 });

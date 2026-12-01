@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Linking, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
@@ -13,6 +13,7 @@ import { space } from "@/theme";
 import { cancelReservation, listReservations } from "../api";
 import { isLive, reservationStatus } from "../status";
 import { whenLine } from "../when";
+import { KeepInCalendar } from "./keep-in-calendar";
 
 export function ReservationScreen({
   id,
@@ -40,14 +41,6 @@ export function ReservationScreen({
     );
   }
   const when = whenLine(row.when, row.timezone);
-  const at = row.when ? new Date(row.when) : null;
-  const add = () => {
-    if (!at || Number.isNaN(at.getTime())) return;
-    const stamp = at.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-    const end = new Date(at.getTime() + 90 * 60 * 1000).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-    const title = encodeURIComponent(row.placeName || "Reservation");
-    void Linking.openURL(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${stamp}/${end}`);
-  };
   const cancel = async () => {
     setBusy(true);
     try {
@@ -67,7 +60,8 @@ export function ReservationScreen({
       {row.party ? <Text role="body">{`Table for ${row.party}`}</Text> : null}
       {row.reference ? <Text role="small" tone="muted">{row.reference}</Text> : null}
       {row.notes ? <Text role="body">{row.notes}</Text> : null}
-      <Button label="Add to calendar" kind="secondary" onPress={add} />
+      {/* Confirmed and still ahead only (MESITA-5308). */}
+      {row.state === "confirmed" && isLive(row, now) ? <KeepInCalendar /> : null}
       {isLive(row, now) ? <Button label="Reschedule" kind="secondary" onPress={onReschedule} /> : null}
       {isLive(row, now) && !ask ? (
         <Button label="Cancel reservation" kind="danger" onPress={() => setAsk(true)} />
