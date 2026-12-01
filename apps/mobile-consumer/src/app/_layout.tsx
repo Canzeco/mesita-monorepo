@@ -30,7 +30,9 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   suspended: { headerShown: false },
   onboarding: { title: "About you", headerBackVisible: false, gestureEnabled: false },
   place: { headerShown: false },
-  reserve: { title: "Reserve", presentation: "modal" },
+  // The step wizard draws its own header (back, the place, the step
+  // progress) — the web's ReserveStepNav, not a plain title bar.
+  reserve: { headerShown: false, presentation: "modal" },
   reservations: { headerShown: false },
   social: { headerShown: false },
 };
