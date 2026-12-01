@@ -24,15 +24,6 @@ const TIMING_X: readonly [string, string][] = [
   ["Closed, or closes within 45 min", "0"],
 ];
 
-// How busy a 3-hour block is, b (MESITA-5287): against the place's own
-// average open block.
-const VISITS_B: readonly [string, string][] = [
-  ["Twice its average block or busier", "1"],
-  ["Its average block, or no Visiting hours table", "½"],
-  ["Half its average block", "¼"],
-  ["Open, but nobody comes (tacos at noon)", "0"],
-];
-
 // Which screen reads which lane (the How ranking works card's list until
 // MESITA-5280).
 const USES: readonly [string, string][] = [
@@ -281,29 +272,14 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           <li>A place counts as open until 45 minutes before it closes: time to sit down and order.</li>
           <li>Sooner counts more: each hour weighs half the one before, so the next hour is half of everything.</li>
           <li>Hours that touch join across midnight, so a 24-hour place or a bar open past 2am is one stretch.</li>
+          {/* VISITING HOURS IN ONE LINE (Pato, 2026-11-30, MESITA-5304: "a
+              really easy concept"): the b table went. */}
           <li>
-            Each open minute counts by b, how busy its 3-hour block is in the place&apos;s own week (its Visiting
-            hours, built by Deep Update from Google, else an AI estimate). Only relative: a famous
-            place is not counted twice, Popularity already says that.
+            Busy hours count more: an open hour counts fully when the place is usually busy then, half at a normal
+            hour, and nothing when nobody comes (its Visiting hours, from Google, else an AI estimate).
           </li>
           <li>A place with no hours reads x = ¼: halfway between closed and open at an average hour.</li>
         </ul>
-        <table className="w-fit text-xs tabular-nums">
-          <thead>
-            <tr className="text-foreground">
-              <th className="pr-6 text-left font-medium">The block is</th>
-              <th className="text-left font-medium">b</th>
-            </tr>
-          </thead>
-          <tbody>
-            {VISITS_B.map(([what, b]) => (
-              <tr key={what}>
-                <td className="pr-6">{what}</td>
-                <td>{b}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
         <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
           Timing = (0.5 + 0.5 × x) ^ Timing exponent
         </code>
