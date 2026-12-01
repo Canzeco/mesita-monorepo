@@ -13,7 +13,7 @@ export const TILES: Record<PayModal, { word: string; line: string; icon: LucideI
   // BUY CREDITS ON THE PAY PAGE ONLY (Pato, 2026-11-29, MESITA-5224: "buy
   // credits WILL only be used in the pay page, in home and in map ... we
   // leave Prepay"): the tile and its page; "Prepay Credits" before.
-  prepay: { word: "Buy Credits", line: "Get Bonus", icon: Percent, ink: "bg-neutral-950 text-white" },
+  prepay: { word: "Buy Credits", line: "Prepay to Get Bonus", icon: Percent, ink: "bg-neutral-950 text-white" },
   pay: { word: "Pay Bill", line: "Cash, Card, or Credits", icon: QrCode, ink: "bg-neutral-950 text-white" },
 };
 
