@@ -46,6 +46,15 @@ export const colors = {
   instagramVerified: "#000000",
   instagramNotVerified: "#a3a3a3",
 
+  /** Share's channel marks (the web's channel-icons.tsx): only the mark
+   *  carries the channel's own colour, the chip around it stays grey. */
+  whatsappMark: "#25D366",
+  messagesMark: "#34C759",
+  instagramMarkStart: "#FEDA75",
+  instagramMarkMid1: "#FA7E1E",
+  instagramMarkMid2: "#D62976",
+  instagramMarkEnd: "#4F5BD5",
+
   /** Prepay and the pay screens are green (MESITA-5145); the Pay Bill tile
    *  is blue (MESITA-5160), the web's guest-location blue. */
   prepay: "#00d66f",
