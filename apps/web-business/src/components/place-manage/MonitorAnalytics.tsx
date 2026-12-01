@@ -12,11 +12,11 @@ export function MonitorAnalytics({ analytics }: { analytics: Analytics }) {
       ["Open now", count(a.open)],
       ["Guests who visited", count(a.guests)],
       ["Returning guests", count(a.returning)],
-      ["Visits, last 7 days", count(a.visits7d)],
-      ["Visits, last 30 days", count(a.visits30d)],
-      ["Billed", money(a.billed_cents)],
-      ["Average bill", money(a.average_bill_cents)],
-      ["Tips", money(a.tips_cents)],
+      ["Last 7 days", count(a.visits7d)],
+      ["Last 30 days", count(a.visits30d)],
+      ["Billed", money(a.billed_cents), "wide"],
+      ["Average bill", money(a.average_bill_cents), "wide"],
+      ["Tips", money(a.tips_cents), "wide"],
     ];
   } else {
     const a = analytics;
@@ -24,11 +24,11 @@ export function MonitorAnalytics({ analytics }: { analytics: Analytics }) {
       ["Vouchers sold", count(a.vouchers)],
       ["Guests who bought", count(a.guests)],
       ["Returning buyers", count(a.returning)],
-      ["Sold, last 7 days", count(a.vouchers7d)],
-      ["Sold, last 30 days", count(a.vouchers30d)],
-      ["Paid", money(a.paid_cents)],
-      ["Bonus given", money(a.bonus_cents)],
-      ["Refunded", money(a.refunded_cents)],
+      ["Last 7 days", count(a.vouchers7d)],
+      ["Last 30 days", count(a.vouchers30d)],
+      ["Paid", money(a.paid_cents), "wide"],
+      ["Bonus given", money(a.bonus_cents), "wide"],
+      ["Refunded", money(a.refunded_cents), "wide"],
     ];
   }
   return <AnalyticsCard rows={rows} />;
