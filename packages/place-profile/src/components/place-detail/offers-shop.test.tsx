@@ -204,8 +204,8 @@ describe("Welcome and Small (MESITA-5336)", () => {
     expect(welcome.textContent).toContain("Pay $100 · Get $150");
     // The row explains itself (MESITA-5206, MESITA-5291): what is usable now
     // and when the bonus lands; the box reads the name over the bonus (MESITA-5234).
-    // One card of rows (MESITA-5340): the bonus over the name, no Now / later tiles.
-    expect(welcome.querySelector("[data-offer-bonus]")!.textContent).toBe("+50%Welcome");
+    // One card of rows (MESITA-5340); the name over the bonus in its box (MESITA-5352).
+    expect(welcome.querySelector("[data-offer-bonus]")!.textContent).toBe("Welcome+50%");
   });
 
   it("shows Small with Welcome used once Welcome is bought", () => {

@@ -793,9 +793,13 @@ const styles = StyleSheet.create({
   pages: { flexDirection: "row", paddingLeft: PAGE_INSET / 2, alignItems: "flex-end", overflow: "hidden" },
   pagesCentred: { flexDirection: "row", justifyContent: "center" },
   pageBox: { paddingHorizontal: 3 },
+  // Floats above the card, out of the rail's measured box, so the map's
+  // circle never shrinks for it (MESITA-5352).
   stepper: {
-    alignSelf: "flex-start",
-    marginLeft: PAGE_INSET / 2 + 3,
+    position: "absolute",
+    bottom: "100%",
+    left: PAGE_INSET / 2 + 3,
+    zIndex: 1,
     marginBottom: 6,
     height: 28,
     flexDirection: "row",
