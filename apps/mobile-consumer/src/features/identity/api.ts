@@ -85,3 +85,15 @@ export async function saveUsePhoto(on: boolean): Promise<Profile> {
   );
   return answer.consumer;
 }
+
+/** Me › Phone (MESITA-5349): a new number, saved Not verified, or null to
+ *  remove it. The answer carries phone_verified. */
+export async function savePhone(phone: string | null): Promise<Profile> {
+  const answer = await callEdge(
+    "consumer-web-update-profile",
+    { phone },
+    z.object({ consumer: consumerSchema }),
+    { mutation: true },
+  );
+  return answer.consumer;
+}

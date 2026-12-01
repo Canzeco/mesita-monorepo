@@ -8,7 +8,8 @@ import { authMessage, gateOf, SIGNED_OUT, toE164, type Profile, type Session } f
 import { isAppPath, ME_PAGES, ROUTE_GROUPS } from "./routes";
 
 const ANA: Profile = {
-  id: "g1", firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990, phone: null, isVip: false, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null,
+  id: "g1", firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990, phone: null,
+  phoneVerified: false, isVip: false, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null,
 };
 const at = (patch: Partial<Session>): Session => ({ ...SIGNED_OUT, settled: true, ...patch });
 

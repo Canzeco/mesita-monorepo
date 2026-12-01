@@ -21,6 +21,7 @@ export type MeState =
 
 export type MeNav = {
   onProfile: () => void;
+  onPhone: () => void;
   onInstagram: () => void;
   onNotifications: () => void;
   onTickets: () => void;
@@ -30,12 +31,13 @@ export type MeNav = {
   onSettings: () => void;
 };
 
-/** The web's grid (MESITA-5223, Pato: "Profile. Instagram. / Saved. Method. /
- *  Notifications. Tickets. / Plan. Settings"); no Share. */
+/** The web's grid (MESITA-5346, Pato 2026-11-30: "Profile Saved / Phone
+ *  Instagram / ... so on"); Phone is its own page. No Share. */
 const TILES: { key: keyof MeNav; label: string; icon: IconName }[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
-  { key: "onInstagram", label: "Instagram", icon: "instagram" },
   { key: "onSaved", label: "Saved", icon: "heart" },
+  { key: "onPhone", label: "Phone", icon: "phone" },
+  { key: "onInstagram", label: "Instagram", icon: "instagram" },
   { key: "onMethod", label: "Method", icon: "card" },
   { key: "onNotifications", label: "Notifications", icon: "bell" },
   { key: "onTickets", label: "Tickets", icon: "ticket" },
@@ -43,7 +45,7 @@ const TILES: { key: keyof MeNav; label: string; icon: IconName }[] = [
   { key: "onSettings", label: "Settings", icon: "settings" },
 ];
 
-/** Me: the name and Class, then the web's ten cells. Signed out, the tab is Sign. */
+/** Me: the name and Class, then the web's nine cells. Signed out, the tab is Sign. */
 export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   const member = useSession().guestId !== null;
   const profile = useMyProfile();
