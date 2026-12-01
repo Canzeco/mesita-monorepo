@@ -121,7 +121,7 @@ const STANDARD: Product[] = [
   // stock for it to be clearer"): "Unlimited stock"; "Unlimited" before.
   // NOT UNLIMITED (Pato, 2026-11-30, MESITA-5300: "the stock is not
   // unlimited … like it's not unlimited but we have a lot"): the row's stock
-  // word is the server's (Plenty left · Few left · Sold out, stockWord); no
+  // word is the server's (Few left · Sold out, stockWord; plenty says nothing, MESITA-5362); no
   // word when the room is unknown.
   { key: "voucher_200", name: "Small Bonus", limit: "", short: "Small", brief: "" },
   { key: "voucher_1000", name: "Medium Bonus", limit: "", short: "Medium", brief: "" },
@@ -986,8 +986,9 @@ function PrepaySection({
                 const blocked = !loading && !can;
                 const why = blocked && !soldOut ? offerStatus(p.key, false, guestLock(p.key), unavailable[p.key]).text : "";
                 // The rule and the stock word (MESITA-5300): Welcome keeps "Only
-                // one per guest"; the others say Plenty left · Few left.
-                const stockWord = stock?.state === "few" ? "Few left" : stock?.state === "plenty" ? "Plenty left" : "";
+                // one per guest"; the others say Few left, and nothing while there
+                // is plenty (Pato, 2026-12-01, MESITA-5362: "Yes, drop it").
+                const stockWord = stock?.state === "few" ? "Few left" : "";
                 const rules = [p.key === "voucher_200" && co.welcomeUsed ? WELCOME_USED : "", p.brief, p.key === "voucher_welcome" ? "" : stockWord].filter(Boolean);
                 const n = basket[p.key] ?? 0;
                 return (
