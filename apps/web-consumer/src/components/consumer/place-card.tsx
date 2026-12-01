@@ -209,8 +209,16 @@ export function CardActions({
         aria-label={
           saved ? `Remove ${name} from favorites` : `Add ${name} to favorites`
         }
-        className={cn(CARD_BUTTON, buttonClassName)}
+        // SAVED IS BLACK (Pato, 2026-11-30, MESITA-5310: "when I click save,
+        // change the color"): white words and a filled white heart on ink;
+        // Save stays grey. Only the heart filled before.
+        className={cn(
+          CARD_BUTTON,
+          buttonClassName,
+          saved && "bg-foreground text-paper hover:bg-foreground/90",
+        )}
         data-tile-save
+        data-saved={saved ? "" : undefined}
       >
         <Heart
           className={cn(

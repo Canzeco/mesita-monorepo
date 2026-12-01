@@ -219,6 +219,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
                 label={saved ? "Saved" : "Save"}
                 spoken={saved ? `Remove ${place.name} from favorites` : `Add ${place.name} to favorites`}
                 onPress={onSave}
+                on={saved}
               />
               <CardButton icon="share-2" label="Share" spoken={`Share ${place.name}`} onPress={onShare} />
             </View>
@@ -252,20 +253,21 @@ function prepayButton(name: string, prepay: { words: string; word: string; pct: 
   );
 }
 
-type ButtonProps = { icon: IconName; label: string; spoken: string; onPress: () => void };
+type ButtonProps = { icon: IconName; label: string; spoken: string; onPress: () => void; on?: boolean };
 
-/** The web's CardActions button on Home: white with a hairline (MESITA-4432). */
-function CardButton({ icon, label, spoken, onPress }: ButtonProps) {
+/** The web's CardActions button on Home: white with a hairline (MESITA-4432).
+ *  `on`: Saved, black with white words (the web's, MESITA-5310). */
+function CardButton({ icon, label, spoken, onPress, on = false }: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={spoken}
       hitSlop={{ top: 6, bottom: 6 }}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.button, on && styles.buttonOn, pressed && styles.pressed]}
     >
-      <Icon strokeWidth={2} name={icon} size={14} color={colors.ink} />
-      <Text role="small" numberOfLines={1}>
+      <Icon strokeWidth={2} name={icon} size={14} color={on ? colors.onInk : colors.ink} />
+      <Text role="small" numberOfLines={1} style={on ? styles.wordOn : undefined}>
         {label}
       </Text>
     </Pressable>
@@ -360,6 +362,8 @@ const styles = StyleSheet.create({
     // Light grey, no hairline (MESITA-5259, the web's CardActions).
     backgroundColor: colors.cardButton,
   },
+  buttonOn: { backgroundColor: colors.ink },
+  wordOn: { color: colors.onInk },
   /** The web's active:scale-[0.99] on the card's buttons. */
   pressed: { transform: [{ scale: 0.99 }] },
 });
