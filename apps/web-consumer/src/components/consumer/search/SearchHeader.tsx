@@ -38,7 +38,7 @@
 // on over the map (MESITA-2417); while the bar queries the chip row is not
 // drawn at all (MESITA-2487).
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LayoutGrid } from "lucide-react";
 import { AiSparkle } from "./AiSparkle";
 import { AskAiModal } from "./AskAiModal";
@@ -87,6 +87,20 @@ export function SearchHeader({
 }) {
   const filters = useMapFilters();
   const everyFamily = filters.familyKeys.length === 0;
+  // THE PICKED CHIP SLIDES TO THE MIDDLE (Pato, 2026-11-30, MESITA-5321: "if
+  // I select a category, automatically scroll … and center that category …
+  // to show the user that there are many"): from a tap or from the Menu
+  // sheet. All, at the start, stays where it is.
+  const chipsRef = useRef<HTMLElement | null>(null);
+  const litKey = filters.familyKeys.join(",");
+  useEffect(() => {
+    const strip = chipsRef.current;
+    const lit = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!strip || !lit) return;
+    const box = strip.getBoundingClientRect();
+    const at = lit.getBoundingClientRect();
+    strip.scrollBy({ left: at.left - box.left - (box.width - at.width) / 2, behavior: "smooth" });
+  }, [litKey]);
   const filtered = filters.familyKeys.length > 0;
   // Signed out, nothing is saved (MESITA-4325): no Saved chip.
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -146,6 +160,7 @@ export function SearchHeader({
             <span>Menu</span>
           </button>
           <nav
+            ref={chipsRef}
             aria-label="Families"
             className="scrollbar-hide flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain py-2 pr-3"
             data-search-chips

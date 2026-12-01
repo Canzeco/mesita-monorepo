@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { useState, type ComponentRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
@@ -37,6 +37,15 @@ export function SearchHeader({ field, ...props }: Props) {
   const [ask, setAsk] = useState(false);
   const [focused, setFocused] = useState(false);
   const filtered = !isSpecial(props.chosen);
+  // The web's: the picked chip slides to the middle of the strip (MESITA-5321).
+  const chipStrip = useRef<ComponentRef<typeof ScrollView>>(null);
+  const stripWidth = useRef(0);
+  const chipBoxes = useRef(new Map<string, { x: number; width: number }>());
+  useEffect(() => {
+    const box = chipBoxes.current.get(props.chosen);
+    if (!box || !stripWidth.current) return;
+    chipStrip.current?.scrollTo({ x: Math.max(0, box.x + box.width / 2 - stripWidth.current / 2), animated: true });
+  }, [props.chosen]);
   return (
     <View pointerEvents="box-none">
       <View style={styles.barRow}>
@@ -114,12 +123,25 @@ export function SearchHeader({ field, ...props }: Props) {
                 Menu
               </Text>
             </Pressable>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
+            <ScrollView
+              ref={chipStrip}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.chipScroll}
+              contentContainerStyle={styles.chips}
+              onLayout={(e) => {
+                stripWidth.current = e.nativeEvent.layout.width;
+              }}
+            >
               {props.chips.map((row) => {
                 const on = row.key === props.chosen;
                 return (
                   <Pressable
                     key={row.key}
+                    onLayout={(e) => {
+                      const { x, width } = e.nativeEvent.layout;
+                      chipBoxes.current.set(row.key, { x, width });
+                    }}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={row.label}

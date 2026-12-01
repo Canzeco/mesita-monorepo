@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { RemoveSavedDialog } from "@/components/consumer/RemoveSavedDialog";
 import type { MapScore, Place } from "@/lib/api/places";
@@ -322,7 +323,7 @@ export function SearchRailOverlay({
               <div className={RAIL_PAGE}>
                 <AddPlaceButton onAdd={onAdd} />
               </div>
-              {railPages(places).map((page) => (
+              {railPages(places).map((page, i, pages) => (
                 <div
                   key={page[0].id}
                   ref={(el) => {
@@ -331,12 +332,17 @@ export function SearchRailOverlay({
                   }}
                   className={cn(
                     RAIL_PAGE,
-                    "transition-opacity duration-200",
+                    "relative transition-opacity duration-200",
                     // Dimmed, never locked (MESITA-2816): a tap during a
                     // reload still selects or opens. The Add card stays lit.
                     catalogLoading && "opacity-55",
                   )}
                 >
+                  <RailStepper
+                    at={i + 1}
+                    of={pages.length}
+                    onStep={(d) => stepRail(railScrollRef.current, i + d)}
+                  />
                   {page.map((place) => (
                     <RailCard
                       key={place.id}
@@ -355,6 +361,41 @@ export function SearchRailOverlay({
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Scroll the rail so place page `to` (0-based) rests centred, as a swipe
+ *  would; the rail's own scroll handler then moves the pin. */
+function stepRail(scroller: HTMLDivElement | null, to: number) {
+  const el = scroller?.children[to + RAIL_LEAD_PAGES] as HTMLElement | undefined;
+  if (!scroller || !el) return;
+  const box = scroller.getBoundingClientRect();
+  const at = el.getBoundingClientRect();
+  scroller.scrollBy({ left: at.left - box.left - (box.width - at.width) / 2, behavior: "smooth" });
+}
+
+/** THE ‹ x/n › BOX (Pato, 2026-11-30, MESITA-5321: "little arrows to navigate
+ *  left and right … on top of image of place … really small"): a dark pill
+ *  on the top-left of the card's photo. ‹ is off on the first place, › on
+ *  the last. It sits beside the card, not in it, so a tap never opens it. */
+function RailStepper({ at, of, onStep }: { at: number; of: number; onStep: (d: -1 | 1) => void }) {
+  const arrow =
+    "flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-white/15 disabled:opacity-35";
+  return (
+    <div
+      className="absolute top-2 left-[11px] z-10 flex h-7 items-center rounded-full bg-black/65 px-0.5 text-xs font-semibold text-white tabular-nums backdrop-blur-sm"
+      data-search-rail-stepper
+    >
+      <button type="button" className={arrow} disabled={at <= 1} onClick={() => onStep(-1)} aria-label="Previous place">
+        <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+      </button>
+      <span className="px-0.5" aria-live="polite">
+        {at}/{of}
+      </span>
+      <button type="button" className={arrow} disabled={at >= of} onClick={() => onStep(1)} aria-label="Next place">
+        <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+      </button>
     </div>
   );
 }
