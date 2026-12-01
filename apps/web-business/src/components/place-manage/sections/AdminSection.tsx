@@ -38,10 +38,11 @@ import { formatAbsoluteUtc } from "@/lib/format";
 // (MESITA-3205); the place's view and like counts are on Views (MESITA-3222).
 
 /** The tab's masonry across the whole page (MESITA-5337): one column, two
- *  from lg, three from xl, four from 2xl, its cards never split. The tab's
- *  loading.tsx lays its cards out in it too. */
+ *  from lg and never more (Pato, 2026-11-30, MESITA-5350: "use two columns
+ *  here, not four"), its cards never split. The tab's loading.tsx lays its
+ *  cards out in it too. */
 export const ADMIN_COLUMNS_CLASS =
-  "columns-1 gap-4 pb-8 [&>section]:mb-4 [&>section]:break-inside-avoid [&>details]:mb-4 [&>details]:break-inside-avoid lg:columns-2 lg:gap-5 lg:pb-10 lg:[&>section]:mb-5 lg:[&>details]:mb-5 xl:columns-3 2xl:columns-4";
+  "columns-1 gap-4 pb-8 [&>section]:mb-4 [&>section]:break-inside-avoid [&>details]:mb-4 [&>details]:break-inside-avoid lg:columns-2 lg:gap-5 lg:pb-10 lg:[&>section]:mb-5 lg:[&>details]:mb-5";
 
 /** `children`: cards the page adds to the same masonry (Verification,
  *  MESITA-3159: "keep the three columns"). */
