@@ -1,0 +1,193 @@
+"use client";
+
+// A click on any Monitor row opens this (MESITA-5379, Pato: "if i click any
+// event in any of the pages, just open a modal … do the same for all"). One
+// shape for every page: who and when, the big figure, the details as
+// label…value lines, then where to go next; the row's links live here, not on
+// the row. A centred modal on a computer, a sheet from the bottom on a phone.
+// Native <dialog> (like ConfirmDialog): Esc, ✕, a backdrop click and Back
+// close it. The open row is ?open=<id> in the URL, pushed on open, so Back
+// closes it and the link reopens it.
+
+import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import type { Icon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react/dist/ssr";
+import { cn } from "@/lib/utils";
+
+/** Which row is open: ?open=<id>, else the ?id= deep link's row until closed. */
+export function useOpenRow(deepLink: string | null = null) {
+  const sp = useSearchParams();
+  const pushed = useRef(false);
+  const [dismissed, setDismissed] = useState(false);
+  const fromUrl = sp.get("open");
+  const openId = fromUrl ?? (dismissed ? null : deepLink);
+
+  function write(id: string | null, push: boolean) {
+    const u = new URL(window.location.href);
+    if (id) u.searchParams.set("open", id);
+    else u.searchParams.delete("open");
+    if (push) window.history.pushState(null, "", u);
+    else window.history.replaceState(null, "", u);
+  }
+
+  return {
+    openId,
+    open(id: string) {
+      write(id, true);
+      pushed.current = true;
+    },
+    close() {
+      setDismissed(true);
+      if (!fromUrl) return;
+      if (pushed.current) {
+        pushed.current = false;
+        window.history.back();
+      } else write(null, false);
+    },
+  };
+}
+
+/** The keyboard and pointer props that make a table row open its modal. */
+export function rowOpener(open: () => void) {
+  return {
+    tabIndex: 0,
+    role: "button",
+    onClick: open,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        open();
+      }
+    },
+  } as const;
+}
+
+/** The hover and focus look of a row that opens a modal. */
+export const OPENS = "hover:bg-muted/40 focus-visible:bg-muted/40 cursor-pointer outline-none";
+
+export type ModalAction = { key: string; href: string; label: React.ReactNode; icon?: Icon };
+
+/** One line: a label on the left, the figure on the right. */
+export function Line({
+  label,
+  value,
+  strong,
+  muted,
+  top,
+}: {
+  label: string;
+  value: React.ReactNode;
+  strong?: boolean;
+  muted?: boolean;
+  /** A hairline above: the total under its parts. */
+  top?: boolean;
+}) {
+  return (
+    <div className={cn("flex items-baseline justify-between gap-4 py-1.5 text-sm", top && "border-border mt-1 border-t pt-2.5")}>
+      <dt className={cn("text-muted-foreground", strong && "text-foreground font-semibold")}>{label}</dt>
+      <dd className={cn("text-right tabular-nums", strong && "font-semibold", muted && "text-muted-foreground")}>{value}</dd>
+    </div>
+  );
+}
+
+export function RowModal({
+  face,
+  title,
+  badge,
+  sub,
+  big,
+  strike,
+  children,
+  actions = [],
+  id,
+  onClose,
+}: {
+  face: React.ReactNode;
+  title: React.ReactNode;
+  badge?: React.ReactNode;
+  sub?: React.ReactNode;
+  /** The figure the row is about, in display type. */
+  big?: string | null;
+  /** Nothing was collected: the figure struck through. */
+  strike?: boolean;
+  /** The details, usually a <dl> of <Line>s. */
+  children?: React.ReactNode;
+  actions?: ModalAction[];
+  /** The row's own id, quiet, bottom right. */
+  id?: string | null;
+  onClose: () => void;
+}) {
+  const titleId = useId();
+  const ref = useRef<HTMLDialogElement | null>(null);
+
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+    return () => opener?.focus();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={(e) => {
+        // The padded box fills the dialog, so a click on the dialog itself is the backdrop.
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className={cn(
+        "border-border bg-card text-foreground hidden overflow-y-auto border p-0 shadow-elev backdrop:bg-black/40 open:block",
+        "m-auto max-h-[88vh] w-[min(30rem,calc(100vw-2rem))] rounded-2xl",
+        // A phone: a sheet from the bottom, full width.
+        "max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none",
+      )}
+    >
+      <div className="flex flex-col">
+        <div className="flex items-start gap-3 px-5 pt-5">
+          <span className="shrink-0">{face}</span>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <h2 id={titleId} className="min-w-0 truncate font-semibold">
+                {title}
+              </h2>
+              {badge}
+            </div>
+            {sub ? <p className="text-muted-foreground mt-0.5 text-sm">{sub}</p> : null}
+          </div>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className="text-muted-foreground hover:bg-muted hover:text-foreground -mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full"
+          >
+            <XIcon size={18} weight="bold" aria-hidden />
+          </button>
+        </div>
+        {big ? (
+          <p className={cn("font-display px-5 pt-3 text-3xl font-semibold tabular-nums", strike && "text-muted-foreground line-through")}>{big}</p>
+        ) : null}
+        {children ? <div className="px-5 pt-2">{children}</div> : null}
+        {actions.length || id ? (
+          <div className="flex flex-wrap items-center gap-2 px-5 pt-3 pb-5">
+            {actions.map(({ key, href, label, icon: I }) => (
+              <Link
+                key={key}
+                href={href}
+                className="bg-muted hover:bg-muted/70 inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold"
+              >
+                {I ? <I size={16} weight="bold" aria-hidden /> : null}
+                {label}
+              </Link>
+            ))}
+            {id ? <span className="text-muted-foreground ml-auto font-mono text-xs tabular-nums">{id}</span> : null}
+          </div>
+        ) : (
+          <div className="pb-5" />
+        )}
+      </div>
+    </dialog>
+  );
+}

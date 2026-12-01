@@ -3,10 +3,12 @@
 // figures right-aligned. On a phone the table scrolls sideways inside its
 // card with a visible thin scrollbar; the guest column stays put on the left.
 // Columns come from lib/monitor-columns.ts, which the CSV export reads too.
+// With onOpen (MESITA-5379) the whole row opens its modal and no cell links.
 
 import Link from "next/link";
 import type { Column } from "@/lib/monitor-columns";
 import { cn } from "@/lib/utils";
+import { OPENS, rowOpener } from "./RowModal";
 
 const CELL = "px-3 py-2.5 text-sm whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5";
 const STICKY = "bg-card sticky left-0 z-10 border-border border-r";
@@ -32,6 +34,7 @@ export function MonitorTable<R>({
   guest,
   columns,
   timezone,
+  onOpen,
 }: {
   placeId: string;
   rows: R[];
@@ -42,6 +45,8 @@ export function MonitorTable<R>({
   guest: (row: R) => React.ReactNode;
   columns: Column<R>[];
   timezone: string;
+  /** A click (or Enter) on a row opens it; its links then live in the modal. */
+  onOpen?: (row: R) => void;
 }) {
   return (
     <div className="overflow-x-auto [scrollbar-width:thin]">
@@ -84,13 +89,13 @@ export function MonitorTable<R>({
         </thead>
         <tbody className="divide-border divide-y">
           {rows.map((row) => (
-            <tr key={rowKey(row)} id={rowId?.(row)}>
-              <th scope="row" className={cn(CELL, STICKY, "text-left font-normal")}>
+            <tr key={rowKey(row)} id={rowId?.(row)} className={cn(onOpen && OPENS, "group")} {...(onOpen ? rowOpener(() => onOpen(row)) : {})}>
+              <th scope="row" className={cn(CELL, STICKY, "text-left font-normal", onOpen && "group-hover:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-visible:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]")}>
                 {guest(row)}
               </th>
               {columns.map((c) => {
                 const text = c.text(row, timezone);
-                const href = c.href?.(row, placeId) ?? null;
+                const href = onOpen ? null : (c.href?.(row, placeId) ?? null);
                 return (
                   <td key={c.label} className={cn(CELL, c.numeric && "text-right tabular-nums", c.label === "ID" && "text-muted-foreground font-mono text-xs")}>
                     {href ? (

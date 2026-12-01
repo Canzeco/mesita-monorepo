@@ -4,7 +4,7 @@
 // payouts to your bank"). Read live from Stripe after the payments list has
 // rendered, so a slow Stripe never holds the page. Its own Older. Its own card,
 // the right column beside card payments (MESITA-4564, Pato: "two columns.
-// payments left, payouts right").
+// payments left, payouts right"). A click on a payout opens its modal (MESITA-5379).
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -19,38 +19,70 @@ import {
 } from "@/lib/monitor";
 import { attempt } from "@/lib/attempt";
 import { MonitorCard } from "./MonitorList";
+import { Line, OPENS, RowModal, useOpenRow } from "./RowModal";
+import { cn } from "@/lib/utils";
 import { PayoutsAnalyticsCard } from "./MonitorAnalytics";
 
 const ROW =
   "grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-sm sm:px-5";
 
 // Stripe's arrival_date is a calendar date at midnight UTC, never a place time.
-function PayoutRow({ p }: { p: Payout }) {
+const BANK = (size: number) => (
+  <span className="bg-muted text-muted-foreground grid place-items-center rounded-full" style={{ width: size, height: size }}>
+    <BankIcon size={size / 2} aria-hidden />
+  </span>
+);
+
+function arrival(p: Payout): string | null {
+  return p.arrival_date ? `${p.status === "paid" ? "Arrived" : "Arrives"} ${day(p.arrival_date, "UTC")}` : null;
+}
+
+function PayoutRow({ p, onOpen }: { p: Payout; onOpen: () => void }) {
   return (
-    <li className={ROW}>
-      <span className="bg-muted text-muted-foreground grid size-8 place-items-center rounded-full">
-        <BankIcon size={16} aria-hidden />
-      </span>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2">
-        <span className="truncate font-medium">{p.bank ?? "Your bank"}</span>
-        <span className="text-muted-foreground text-sm">
-          {payoutStatus(p.status)}
-          {p.arrival_date
-            ? ` · ${p.status === "paid" ? "Arrived" : "Arrives"} ${day(p.arrival_date, "UTC")}`
-            : ""}
-          {p.failure_message ? ` · ${p.failure_message}` : ""}
+    <li>
+      <button type="button" onClick={onOpen} className={cn(ROW, OPENS, "w-full text-left")}>
+        {BANK(32)}
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+          <span className="truncate font-medium">{p.bank ?? "Your bank"}</span>
+          <span className="text-muted-foreground text-sm">
+            {[payoutStatus(p.status), arrival(p), p.failure_message].filter(Boolean).join(" · ")}
+          </span>
         </span>
-      </div>
-      <p className="font-semibold whitespace-nowrap tabular-nums">
-        {money(p.amount_cents, p.currency)}
-      </p>
+        <span className={cn("font-semibold whitespace-nowrap tabular-nums", p.status === "failed" && "text-muted-foreground line-through")}>
+          {money(p.amount_cents, p.currency)}
+        </span>
+      </button>
     </li>
+  );
+}
+
+/** One payout's modal (MESITA-5379): the bank, the amount, when, and why it failed. */
+function PayoutModal({ p, onClose }: { p: Payout; onClose: () => void }) {
+  return (
+    <RowModal
+      face={BANK(40)}
+      title={p.bank ?? "Your bank"}
+      sub={arrival(p) ?? undefined}
+      big={money(p.amount_cents, p.currency)}
+      strike={p.status === "failed"}
+      id={p.id}
+      onClose={onClose}
+    >
+      <dl className="flex flex-col">
+        <Line label="Status" value={payoutStatus(p.status)} />
+        {p.created ? <Line label="Started" value={day(p.created, "UTC")} /> : null}
+        {p.arrival_date ? <Line label={p.status === "paid" ? "Arrived" : "Arrives"} value={day(p.arrival_date, "UTC")} /> : null}
+        {p.failure_message ? <Line label="Why" value={p.failure_message} /> : null}
+      </dl>
+    </RowModal>
   );
 }
 
 export function Payouts({ placeId }: { placeId: string }) {
   const [answer, setAnswer] = useState<PayoutsAnswer | null>(null);
   const [rows, setRows] = useState<Payout[]>([]);
+  const modal = useOpenRow();
+  const open = modal.openId ? rows.find((p) => p.id === modal.openId) : undefined;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -126,7 +158,7 @@ export function Payouts({ placeId }: { placeId: string }) {
             ) : (
               <ul className="divide-border divide-y">
                 {rows.map((p) => (
-                  <PayoutRow key={p.id} p={p} />
+                  <PayoutRow key={p.id} p={p} onOpen={() => modal.open(p.id)} />
                 ))}
               </ul>
             )
@@ -148,6 +180,7 @@ export function Payouts({ placeId }: { placeId: string }) {
           ) : null}
         </section>
       </MonitorCard>
+      {open ? <PayoutModal p={open} onClose={modal.close} /> : null}
     </>
   );
 }
