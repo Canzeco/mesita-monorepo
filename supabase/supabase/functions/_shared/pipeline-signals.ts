@@ -218,8 +218,10 @@ export const OFFERS_EXP_MAX = 2;
 export const TIMING_EXP_MIN = 0;
 export const TIMING_EXP_MAX = 8;
 export const TIMING_EXP_DEFAULT = 0;
-/** x when a place has no hours: a coin flip. */
-export const TIMING_UNKNOWN_X = 0.5;
+/** x when a place has no hours: halfway between closed (0) and open at an
+ *  average hour (½ since Visiting hours, MESITA-5294), so being open still
+ *  beats unknown hours. */
+export const TIMING_UNKNOWN_X = 0.25;
 /** Foursquare boost: 1 + factor × raw^exponent. Factor 0 turns the boost off.
  *  Exponent 0 is raw^0, so any present score is 1 + factor. */
 export const FOURSQUARE_FACTOR_MIN = 0;

@@ -23,7 +23,9 @@
 --    follow-up drops them. discovery_peak loses its only caller and is
 --    dropped. The profiles view keeps peak_hours (a view column cannot be
 --    removed by create or replace); the follow-up drops it with the view.
--- 4. Timing exponents are NOT changed. An open place at an average hour now
+-- 4. No hours now reads x = 0.25, halfway between closed (0) and open at an
+--    average hour (0.5), so an open place still beats one with unknown hours.
+-- 5. Timing exponents are NOT changed. An open place at an average hour now
 --    reads x = ½ instead of 1, so at the same exponent the gap between open
 --    and closed is smaller; Pato tunes the exponents in Admin › Discovery
 --    ("the exponent is going to be tuned, that is easy").
@@ -476,7 +478,7 @@ as $function$
               end)
            * (case
                 when coalesce(p_organic_timing_exp, 0) <= 0 then 1
-                else power(0.5 + 0.5 * coalesce(x.avail, 0.5), p_organic_timing_exp)
+                else power(0.5 + 0.5 * coalesce(x.avail, 0.25), p_organic_timing_exp)
               end) as final
       from scored x
   ),
@@ -492,7 +494,7 @@ as $function$
               end)
            * (case
                 when coalesce(p_ad_timing_exp, 0) <= 0 then 1
-                else power(0.5 + 0.5 * coalesce(x.avail, 0.5), p_ad_timing_exp)
+                else power(0.5 + 0.5 * coalesce(x.avail, 0.25), p_ad_timing_exp)
               end) as final
       from scored x
   )
@@ -518,7 +520,7 @@ $function$;
 
 
 comment on function public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision) is
-  'MESITA-5030, MESITA-5150, MESITA-5212, MESITA-5250, MESITA-5287: Premier × Google × Foursquare × Offers × Timing × Proximity. Premier is the plan factor (p_premier_1 Pro, p_premier_2 Max, 1 for no plan) ^ the row''s Premier exponent. Offers is the number of vouchers on, 0–4 ^ Offers exponent, and 1 when the exponent is 0. Timing is (0.5 + 0.5·x) ^ the row''s Timing exponent, x = discovery_availability over the next 10 hours with each usable minute weighted by its 3-hour block''s Visiting hours b (½ with no table; 0.5 with no hours), and 1 when the exponent is 0. A null Foursquare score is a 1× boost. Organic ranks every gated place (ids); Inorganic ranks every gated place too (inorganic), and premier is its Pro and Max ids in the same order. jsonb {read, ids, inorganic, premier, inorganic_total}. Service role only (consumer-web-list-catalog).';
+  'MESITA-5030, MESITA-5150, MESITA-5212, MESITA-5250, MESITA-5287: Premier × Google × Foursquare × Offers × Timing × Proximity. Premier is the plan factor (p_premier_1 Pro, p_premier_2 Max, 1 for no plan) ^ the row''s Premier exponent. Offers is the number of vouchers on, 0–4 ^ Offers exponent, and 1 when the exponent is 0. Timing is (0.5 + 0.5·x) ^ the row''s Timing exponent, x = discovery_availability over the next 10 hours with each usable minute weighted by its 3-hour block''s Visiting hours b (½ with no table; 0.25 with no hours), and 1 when the exponent is 0. A null Foursquare score is a 1× boost. Organic ranks every gated place (ids); Inorganic ranks every gated place too (inorganic), and premier is its Pro and Max ids in the same order. jsonb {read, ids, inorganic, premier, inorganic_total}. Service role only (consumer-web-list-catalog).';
 
 revoke all on function public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision) from public, anon, authenticated;
 grant execute on function public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision) to service_role;

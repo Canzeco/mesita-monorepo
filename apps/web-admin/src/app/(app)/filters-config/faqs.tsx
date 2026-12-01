@@ -286,7 +286,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
             hours, built by Deep Update from Google, else an AI estimate). Only relative: a famous
             place is not counted twice, Popularity already says that.
           </li>
-          <li>A place with no hours reads x = ½.</li>
+          <li>A place with no hours reads x = ¼: halfway between closed and open at an average hour.</li>
         </ul>
         <table className="w-fit text-xs tabular-nums">
           <thead>

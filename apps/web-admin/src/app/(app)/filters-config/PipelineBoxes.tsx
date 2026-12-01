@@ -425,7 +425,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           the place is over the next 10 hours (its hours, its own clock), each open minute weighted by how busy its 3-hour
           block is in the place&apos;s own week (Visiting hours): an average block ½, its busy blocks up to 1, a dead block
           0, no table ½. A place counts as open until 45 min before it closes, and each hour counts half the one before.
-          No hours reads x = ½. 0 is off. Effect: where Proximity is ½, its value at 2 km, what an open place at an average
+          No hours reads x = ¼. 0 is off. Effect: where Proximity is ½, its value at 2 km, what an open place at an average
           hour keeps and what a place closed for 10 hours keeps.
         </Meta>
         </div>
