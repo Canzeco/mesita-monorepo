@@ -2,11 +2,12 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Wallet, Clock, ChevronDown, CircleCheck, CreditCard, Crown, Info, Lock, Minus, PartyPopper, Plus, Ticket, X, type LucideIcon } from "lucide-react";
+import { Wallet, Clock, ChevronDown, CircleCheck, CreditCard, Crown, Info, Lock, Minus, PartyPopper, Plus, Store, Ticket, X, type LucideIcon } from "lucide-react";
 import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { cn } from "../../lib/cn";
+import { CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
 import { bonusAfterSec, bonusLandsWords, bonusWaitWords, OFFERS_PAGE_TONE, prepayRowWords, VOUCHER_TONE, welcomeHidesSmall } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
@@ -715,6 +716,47 @@ function Scenes({ children, note }: { children: ReactNode; note: string }) {
   );
 }
 
+/** IN PERSON ONLY, SAID FIRST (Pato, 2026-11-30, MESITA-5302: "super
+ *  important to clarify that … credits is only for visits inside the
+ *  restaurant … cannot be used in external delivery apps"): its own box at
+ *  the top of every How it works, never a clause in the closing line. */
+function InPersonNote() {
+  return (
+    <div className="bg-muted flex items-start gap-3 rounded-2xl p-4" data-how-in-person>
+      <span className="bg-foreground text-background flex h-10 w-10 shrink-0 items-center justify-center rounded-full" aria-hidden>
+        <Store className="h-5 w-5" strokeWidth={2.25} />
+      </span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-foreground text-base leading-tight font-semibold">{IN_PERSON.title}</span>
+        <span className="text-foreground text-sm leading-snug">{IN_PERSON.text}</span>
+      </span>
+    </div>
+  );
+}
+
+/** HOW CREDITS WORK ON A LOYALTY CARD (Pato, 2026-11-30, MESITA-5302: "in
+ *  the card at the bottom add a how it works section or button that opens a
+ *  modal"): the Offers page's (i) button and window, with the in-person box
+ *  and the rules from lib/credits-help, the one source. */
+export function CreditsHowItWorks() {
+  return (
+    <HowItWorks tab="credits" title="How credits work" lead="Prepay at this place and get a bonus to spend on your visits here.">
+      <InPersonNote />
+      <ol className="mt-1 flex flex-col gap-4" data-how-steps>
+        {CREDIT_RULES.map((r, i) => (
+          <li key={r.title} className="flex flex-col" data-how-rule={i + 1}>
+            <h4 className="text-foreground flex items-center gap-2 text-base leading-tight font-semibold">
+              <span className="bg-foreground text-background flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums">{i + 1}</span>
+              {r.title}
+            </h4>
+            <p className="text-muted-foreground mt-1 pl-8 text-base leading-snug">{r.text}</p>
+          </li>
+        ))}
+      </ol>
+    </HowItWorks>
+  );
+}
+
 /** The guest's credit at the place: the Wallet's black card. */
 function ArtCredit({ label, amount }: { label: string; amount: string }) {
   return (
@@ -817,6 +859,7 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
         ) : null
       }
     >
+      <InPersonNote />
       <Scenes note="Welcome is only one per place, your first time here. Small, Medium and Big are unlimited. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.">
         {scenes.map((sc, i) => (
           <Scene key={sc.title} n={i + 1} tint="prepay" art={sc.art} title={sc.title} text={sc.text} />
@@ -1196,7 +1239,8 @@ export function VouchersPane({
           />
         {/* ONE LINE UNDER THE LIST (MESITA-5071). */}
         <p className="text-muted-foreground shrink-0 text-center text-sm" data-offers-footer>
-          Credits work only here and never expire.
+          {/* IN PERSON (MESITA-5302). */}
+          {CREDITS_FOOTER}
         </p>
       </div>
       {full ? <PlaceFull name={place.name} onClose={() => setFull(false)} /> : null}
