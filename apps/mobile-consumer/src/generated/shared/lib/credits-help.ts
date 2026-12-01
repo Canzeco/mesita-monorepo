@@ -11,14 +11,15 @@
 // never the tip; they never expire; Send Gift makes a one-time link; a
 // refunded purchase takes back its credits and bonus.
 
-/** The in-person rule, said first and on its own (Pato: "super important"). */
+/** The in-person rule, said first and on its own (Pato: "super important").
+ *  Only through the Mesita app (MESITA-5359). */
 export const IN_PERSON = {
-  title: "In person only",
-  text: "Credits are for visits inside the restaurant. They don't work in Uber Eats, DoorDash, Rappi or any other delivery app.",
+  title: "In person, with the Mesita app",
+  text: "Credits are for visits inside the restaurant, and you pay with them only in the Mesita app: open Pay Bill and show your QR to your waiter. They don't work in Uber Eats, DoorDash, Rappi or any other delivery app.",
 } as const;
 
 /** The one line under the Offers list. */
-export const CREDITS_FOOTER = "Credits work only here, in person, and never expire.";
+export const CREDITS_FOOTER = "Credits work only here, in person, with the Mesita app, and never expire.";
 
 /** How credits work, in order: the Loyalty Card's How it works, and the
  *  closing rules of the Offers page's. */
@@ -34,6 +35,7 @@ export const CREDIT_RULES: readonly { title: string; text: string }[] = [
 export const CREDITS_FAQS: readonly { q: string; a: string }[] = [
   { q: "What are credits?", a: "Money you prepay at one place, plus a bonus. You spend them on your bills at that place only." },
   { q: "Can I use credits for delivery?", a: `No. ${IN_PERSON.text}` },
+  { q: "Can I pay with credits without the app?", a: "No. Credits work only in the Mesita app. Open Pay Bill and show your QR to your waiter." },
   { q: "When does my bonus arrive?", a: "3 hours after you buy. What you paid is ready right away." },
   { q: "Do credits expire?", a: "No, never." },
   { q: "Can credits pay the tip?", a: "No. Credits pay the bill only. Pay the tip by card or cash." },
