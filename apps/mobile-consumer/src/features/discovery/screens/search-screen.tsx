@@ -1,13 +1,14 @@
 import * as Crypto from "expo-crypto";
 import * as Location from "expo-location";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentRef } from "react";
-import { Alert, Platform, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
 import { RemoveSaved } from "@/components/remove-saved";
 import { Pulse, Skeleton } from "@/components/skeleton";
+import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { openWebAdd, useAddOnWeb } from "@/features/place";
@@ -597,7 +598,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
               <View style={[styles.pageBox, { width: page }]}>
                 <AddCard width={card} empty={false} filterLabel={null} web={addOnWeb} onAdd={add} />
               </View>
-              {places.map((place) => (
+              {places.map((place, i) => (
                 <View key={place.id} style={[styles.pageBox, { width: page }, map.isFetching && styles.dimmed]}>
                   <SearchCard
                     place={place}
@@ -611,6 +612,13 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
                     onPrepay={() => (onOffers ? onOffers(place.id) : onOpen(place.id))}
                     onSave={() => onSave(place)}
                     onShare={() => void Share.share({ message: `${place.name}\n${shareUrl(place, shareCode)}` })}
+                  />
+                  {/* The web's ‹ x/n › box on the photo (MESITA-5321), after the card so it draws on top. */}
+                  <RailStepper
+                    at={i + 1}
+                    of={places.length}
+                    onStep={(d) => railRef.current?.scrollTo({ x: (i + 1 + d) * page, animated: true })}
+                    onSettle={(d) => settle((i + 1 + d) * page)}
                   />
                 </View>
               ))}
@@ -780,6 +788,21 @@ const styles = StyleSheet.create({
   pages: { flexDirection: "row", paddingLeft: PAGE_INSET / 2, alignItems: "flex-end", overflow: "hidden" },
   pagesCentred: { flexDirection: "row", justifyContent: "center" },
   pageBox: { paddingHorizontal: 3 },
+  stepper: {
+    position: "absolute",
+    top: 8,
+    left: 11,
+    zIndex: 1,
+    height: 28,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 2,
+    borderRadius: radius.full,
+    backgroundColor: colors.scoreScrim,
+  },
+  stepArrow: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
+  stepOff: { opacity: 0.35 },
+  stepCount: { ...text.xs, fontWeight: weight.semibold, color: colors.onInk, fontVariant: ["tabular-nums"], paddingHorizontal: 2 },
   dimmed: { opacity: 0.55 },
   pad: { alignItems: "center", justifyContent: "center" },
   // The web strokes on the edge, half out: r 7 + 0.625 and r 3 + 0.5.
@@ -806,3 +829,24 @@ const styles = StyleSheet.create({
   chipMarkSpace: { width: 16, height: 16 },
   invisible: { opacity: 0 },
 });
+
+/** The web's RailStepper (MESITA-5321): ‹ x/n › on the card's photo. A
+ *  programmatic scroll fires no momentum end, so the step settles the pin
+ *  itself. */
+function RailStepper({ at, of, onStep, onSettle }: { at: number; of: number; onStep: (d: -1 | 1) => void; onSettle: (d: -1 | 1) => void }) {
+  const go = (d: -1 | 1) => {
+    onStep(d);
+    onSettle(d);
+  };
+  return (
+    <View style={styles.stepper} testID="rail-stepper">
+      <Pressable accessibilityRole="button" accessibilityLabel="Previous place" disabled={at <= 1} onPress={() => go(-1)} style={[styles.stepArrow, at <= 1 && styles.stepOff]}>
+        <Icon strokeWidth={2.5} name="chevron-left" size={14} color={colors.onInk} />
+      </Pressable>
+      <Text style={styles.stepCount}>{`${at}/${of}`}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Next place" disabled={at >= of} onPress={() => go(1)} style={[styles.stepArrow, at >= of && styles.stepOff]}>
+        <Icon strokeWidth={2.5} name="chevron-right" size={14} color={colors.onInk} />
+      </Pressable>
+    </View>
+  );
+}
