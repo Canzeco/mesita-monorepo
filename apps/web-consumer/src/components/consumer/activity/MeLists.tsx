@@ -68,6 +68,7 @@ import {
 import { ticketsHref, type TicketKind } from "@/lib/ticket-kinds";
 import { reportError } from "@/lib/report-error";
 import { toReservationItem } from "@/lib/reservations-adapter";
+import { reservationStatus } from "@/lib/reservation-status";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useCachedQuery } from "@/lib/use-cached-query";
 import {
@@ -101,17 +102,15 @@ function reservationRows(rows: EFReservationRow[], nowMs: number): Row[] {
       item.state === "booking" ||
       item.state === "confirmed";
     const at = item.reservedAt ?? row.reserved_at;
-    const upcoming = live && Date.parse(at) >= nowMs;
-    // PASSED, SAID LIKE CANCELLED (MESITA-4125, Pato: "if the bill already
-    // passed instead of cancelled say passed, but use the same outside ticket
-    // design as with cancelled"): a reservation whose time is gone reads
-    // "Passed" in grey with the dimmed photo and name, whether the server
-    // already marked it passed or it was still live when its time came.
+    // ONE STATUS, ROW AND PAGE ALIKE (MESITA-5282, tickets audit #4,
+    // MESITA-5314): the row wears the page's status at this instant, so a
+    // confirmed table stays Confirmed and Upcoming for the 4 hours after its
+    // time (you're still at the table) and reads Passed after, as its page
+    // does. A live booking whose time came reads Not booked there.
+    const status: { label: string; tone: StatusTone } = reservationStatus(row, nowMs);
+    const upcoming = live && status.tone !== "grey";
+    // PASSED, SAID LIKE CANCELLED (MESITA-4125): over, dimmed like cancelled.
     const passed = item.state === "passed" || (live && !upcoming);
-    // ONE STATUS (MESITA-5282): the adapter's, from the full lifecycle (Your
-    // turn, Moving, Place cancelled, No answer…); "Passed" once its time went.
-    const status: { label: string; tone: StatusTone } =
-      passed && item.status.tone !== "grey" ? { label: "Passed", tone: "grey" } : item.status;
     return {
       key: `r-${row.id}`,
       type: "reservations",

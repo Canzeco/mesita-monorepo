@@ -123,7 +123,7 @@ function badgeOf(e: WalletEntry): TicketRowKind {
 
 /** The state word and its tone. A purchase with a refund on it reads
  *  Refunded <date>, never as money on its way (MESITA-3753). */
-function stateOf(e: WalletEntry, refund: WalletEntry | undefined): [string, TicketTone] {
+function stateOf(e: WalletEntry, refund: WalletEntry | undefined, bonus?: WalletEntry): [string, TicketTone] {
   if (e.kind === "reversal") return [`Refunded ${entryDate(e.at)}`, "grey"];
   if (refund) return [`Refunded ${entryDate(refund.at)}`, "grey"];
   if (e.kind === "gift_out") return [e.pending ? "Sent · pending" : "Sent", e.pending ? "amber" : "green"];
@@ -132,8 +132,11 @@ function stateOf(e: WalletEntry, refund: WalletEntry | undefined): [string, Tick
     return e.pending
       ? [e.available_at ? `Pending · Available on ${entryDate(e.available_at)}` : "Pending", e.available_at ? "blue" : "amber"]
       : ["Received", "green"];
-  if (e.pending)
-    return [e.available_at ? `Pending · available ${entryDate(e.available_at)}` : "Pending", e.available_at ? "blue" : "amber"];
+  // THE ROW'S WORDS (tickets audit #3, MESITA-5314): a voucher's page wears
+  // the status its Tickets row wears (ticket-rows.ts): Pending while the card
+  // goes through, Bonus pending while its bonus lands, else Available.
+  if (e.pending) return e.kind === "bonus" ? ["Bonus pending", "blue"] : ["Pending", "amber"];
+  if (bonus?.pending) return ["Bonus pending", "blue"];
   return ["Available", "green"];
 }
 
@@ -277,7 +280,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           .filter((x) => x.kind === "reversal" && x.purchase_id === e.purchase_id)
           .sort((x, y) => Math.abs(y.amount_cents) - Math.abs(x.amount_cents))[0]
       : undefined;
-    const [state, tone] = stateOf(e, refund);
+    const [state, tone] = stateOf(e, refund, bought ? bonus : undefined);
     const out = e.kind === "gift_out" || e.kind === "reversal";
     const canGift = wallet.data.can_send === true && b.spendable_cents > 0;
     const loyaltyCard = { label: "Open the Loyalty Card", href: walletPlacePath(placeId) };
