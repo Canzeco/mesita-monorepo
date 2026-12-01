@@ -10,6 +10,7 @@ import { EMAIL_OTP_LENGTH, otpErrorMessage } from "@/lib/phone-otp";
 import { INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { AUTH_BUTTON_SIZE } from "./auth-ui";
+import { rememberSignWay } from "./last-sign-in";
 
 // Continue with email (MESITA-5295): the phone form's twin. An email, then
 // the code Auth mails (EMAIL_OTP_LENGTH digits, the cloud's
@@ -20,7 +21,7 @@ const INFO_ON_PHOTO = "rounded-lg bg-white/15 px-3 py-2 text-sm text-white";
 const LINK_ON_PHOTO = "text-white/70 hover:text-white transition disabled:opacity-50";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function EmailOtpForm({ redirectAfter }: { redirectAfter: string }) {
+export function EmailOtpForm({ redirectAfter, autoFocus = false }: { redirectAfter: string; autoFocus?: boolean }) {
   const router = useRouter();
   const supabase = useBrowserSupabase();
   const [step, setStep] = useState<"email" | "code">("email");
@@ -69,6 +70,7 @@ export function EmailOtpForm({ redirectAfter }: { redirectAfter: string }) {
       setError(otpErrorMessage(verifyError, EMAIL_OTP_LENGTH));
       return;
     }
+    rememberSignWay("email");
     forgetTrail();
     router.push(redirectAfter);
     router.refresh();
@@ -92,6 +94,7 @@ export function EmailOtpForm({ redirectAfter }: { redirectAfter: string }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@email.com"
+            autoFocus={autoFocus}
             className={cn(INPUT_CLASS, "text-foreground h-14 rounded-full border-transparent px-5 text-base focus:border-white")}
             required
           />

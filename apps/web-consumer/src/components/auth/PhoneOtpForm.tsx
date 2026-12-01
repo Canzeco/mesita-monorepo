@@ -16,6 +16,7 @@ import {
 import { INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { AUTH_BUTTON_SIZE } from "./auth-ui";
+import { rememberSignWay } from "./last-sign-in";
 
 // GREEN FOR THE PHONE (Pato, 2026-11-17, MESITA-4286: "use a more standard
 // login button. and since its phone registration maybe a green box
@@ -46,7 +47,7 @@ const LINK_ON_PHOTO =
 
 type Step = "phone" | "code";
 
-export function PhoneOtpForm({ redirectAfter }: { redirectAfter: string }) {
+export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAfter: string; autoFocus?: boolean }) {
   const router = useRouter();
   const supabase = useBrowserSupabase();
 
@@ -144,6 +145,7 @@ export function PhoneOtpForm({ redirectAfter }: { redirectAfter: string }) {
       setError(otpErrorMessage(verifyError));
       return;
     }
+    rememberSignWay("phone");
     // A sign-in starts a new Back trail: the screens under this one were the
     // previous guest's (MESITA-4622).
     forgetTrail();
@@ -172,6 +174,7 @@ export function PhoneOtpForm({ redirectAfter }: { redirectAfter: string }) {
             onCountryChange={setCountryCode}
             placeholder="55 1234 5678"
             required
+            autoFocus={autoFocus}
           />
         </label>
 

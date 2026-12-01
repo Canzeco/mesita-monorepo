@@ -28,6 +28,8 @@ type Props = {
   /** "photo" (default): on the sign photo, a white focus ring. "page": on a
    *  white page (onboarding, Me, MESITA-5295), a hairline and an ink ring. */
   tone?: "photo" | "page";
+  /** Focus the number on mount (the sign-in swap, MESITA-5334). */
+  autoFocus?: boolean;
 };
 
 export function PhoneInputWithCountry({
@@ -38,6 +40,7 @@ export function PhoneInputWithCountry({
   placeholder = "55 1234 5678",
   required,
   tone = "photo",
+  autoFocus,
 }: Props) {
   const country: Country = COUNTRY_BY_CODE[countryCode] ?? COUNTRY_BY_CODE.MX;
 
@@ -85,6 +88,7 @@ export function PhoneInputWithCountry({
         placeholder={placeholder}
         required={required}
         autoComplete="tel-national"
+        autoFocus={autoFocus}
         className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none"
       />
     </div>
