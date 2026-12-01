@@ -18,7 +18,13 @@ const TABS = [
   { id: "gifts", label: "Gifts", empty: "No gifts yet", action: "Send Gift" },
 ] as const;
 
-type Tab = (typeof TABS)[number]["id"];
+export type TicketsTab = (typeof TABS)[number]["id"];
+type Tab = TicketsTab;
+
+/** The tab a link names, else Visits. */
+export function ticketsTab(value: unknown): Tab {
+  return TABS.find((row) => row.id === value)?.id ?? "visits";
+}
 
 
 /** Visits, Vouchers, and Gifts, the web Tickets tabs. */
@@ -27,13 +33,15 @@ export function TicketsScreen({
   onGift,
   onVoucher,
   onEmpty,
+  initialTab = "visits",
 }: {
   onVisit: (id: string) => void;
   onGift: (id: string) => void;
   onVoucher: (placeId: string, entryKey: string) => void;
   onEmpty: (tab: Tab) => void;
+  initialTab?: Tab;
 }) {
-  const [tab, setTab] = useState<Tab>("visits");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const visits = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
   const vouchers = useQuery({ queryKey: ["voucher-tickets"], queryFn: ({ signal }) => listVoucherTickets(signal) });
   const gifts = useQuery({ queryKey: ["gift-tickets"], queryFn: ({ signal }) => listGiftTickets(signal) });

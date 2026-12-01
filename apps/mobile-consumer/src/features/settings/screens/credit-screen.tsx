@@ -12,6 +12,7 @@ import { colors, radius, space } from "@/theme";
 
 import { bonusLandsWords } from "@/generated/shared/lib/offers";
 
+import { backToTickets } from "../back-to-tickets";
 import { getCredit, type Credit } from "../credit";
 import { readyIn } from "../gift";
 
@@ -148,7 +149,7 @@ export function CreditScreen({ placeId, entryKey }: { placeId: string; entryKey:
       <View style={styles.missing}>
         <Text role="title">{"This credit isn't here any more"}</Text>
         <Text role="small" tone="muted">It may have moved since the list loaded.</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push("/me/tickets")}>
+        <Pressable accessibilityRole="button" onPress={() => backToTickets(router, "vouchers")}>
           <Text role="label">Back to Tickets</Text>
         </Pressable>
       </View>
@@ -163,7 +164,7 @@ export function CreditScreen({ placeId, entryKey }: { placeId: string; entryKey:
       <View style={styles.missing}>
         <Text role="title">{"This credit isn't here any more"}</Text>
         <Text role="small" tone="muted">It may have moved since the list loaded.</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push("/me/tickets")}>
+        <Pressable accessibilityRole="button" onPress={() => backToTickets(router, "vouchers")}>
           <Text role="label">Back to Tickets</Text>
         </Pressable>
       </View>
