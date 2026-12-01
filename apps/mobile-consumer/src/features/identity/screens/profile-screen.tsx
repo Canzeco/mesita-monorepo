@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
+import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Host, Picker } from "@expo/ui";
 import { router } from "expo-router";
 
@@ -14,6 +15,7 @@ import { isOutcomeUnknown } from "@/lib/reconcile";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { saveSocialLevel } from "../api";
+import { useAvatarUpload } from "../avatar";
 import { birthYears, checkDraft, draftOf, SEXES, type Draft } from "../model";
 import { useSaveDetails } from "../queries";
 
@@ -30,6 +32,7 @@ export function ProfileScreen() {
   const [savedUntil, setSavedUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const save = useSaveDetails();
+  const addPhoto = useAvatarUpload();
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const privacy = useMutation({
     mutationFn: saveSocialLevel,
@@ -47,6 +50,35 @@ export function ProfileScreen() {
   }, [savedUntil]);
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+      {/* THE PHOTO IS A DOOR TOO (MESITA-5149, the web's EditProfileSheet):
+          96px, centred above the fields, with the camera badge and
+          "Change photo" under it — reuses MESITA-5382's upload hook. */}
+      <View style={styles.photoRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={addPhoto.uploading ? "Adding your photo" : "Change profile photo"}
+          disabled={addPhoto.uploading}
+          onPress={() => void addPhoto.open()}
+          style={({ pressed }) => [styles.avatarButton, pressed && pressedStyle]}
+        >
+          {addPhoto.previewUrl ?? profile?.avatarUrl ? (
+            <Image source={addPhoto.previewUrl ?? profile?.avatarUrl} style={styles.avatar} contentFit="cover" />
+          ) : (
+            <View style={styles.avatar} />
+          )}
+          {addPhoto.uploading ? (
+            <View style={styles.avatarScrim}>
+              <ActivityIndicator size="small" color={colors.onInk} />
+            </View>
+          ) : null}
+          <View style={styles.avatarBadge}>
+            <Icon strokeWidth={2.25} name="camera" size={14} color={colors.onInk} />
+          </View>
+        </Pressable>
+        <Pressable accessibilityRole="button" disabled={addPhoto.uploading} onPress={() => void addPhoto.open()}>
+          <Text role="label">{addPhoto.uploading ? "Uploading…" : "Change photo"}</Text>
+        </Pressable>
+      </View>
       <Field label="First name" value={draft.firstName} onChangeText={set("firstName")} autoCapitalize="words" textContentType="givenName" />
       <Field label="Last name" value={draft.lastName} onChangeText={set("lastName")} autoCapitalize="words" textContentType="familyName" />
       <View style={styles.field}>
@@ -138,6 +170,34 @@ export function ProfileScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   content: { padding: space.lg, gap: space.lg },
+  photoRow: { alignItems: "center", gap: space.xs },
+  avatarButton: { width: 96, height: 96 },
+  avatar: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.fill, overflow: "hidden" },
+  avatarScrim: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.scrim,
+  },
+  /** The camera badge says the photo is a button (the web's MESITA-4345). */
+  avatarBadge: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.ink,
+    borderWidth: 2,
+    borderColor: colors.page,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   field: { gap: space.xs },
   chips: { flexDirection: "row", gap: space.sm },
   chip: { flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.xl, backgroundColor: colors.paper },
