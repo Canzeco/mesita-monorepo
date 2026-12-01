@@ -6,11 +6,11 @@ import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { SignOptions } from "@/components/auth/SignOptions";
 import { CoverAuthLayout } from "@/components/auth/CoverAuthLayout";
-import { SignOutButton } from "@/components/auth/SignOutButton";
 import {
   OnboardForm,
   type OnboardInitialValues,
 } from "@/app/onboard/OnboardForm";
+import { googleNameOf } from "@/app/onboard/onboard-draft";
 import {
   consumerAuthDestination,
   giftTokenFromNext,
@@ -123,22 +123,19 @@ export default async function SignPage({ searchParams }: Params) {
         </div>
       );
     }
-    const identity = user.phone || user.email || null;
+    const identity = user.phone ? `+${user.phone.replace(/\D/g, "")}` : user.email || null;
+    // The four onboarding steps (MESITA-5299) on the sign-in screen's dark
+    // ground (MESITA-5298); the identity line and Sign out live in the form.
     return (
-      <div className="scrollbar-thin-dark flex flex-1 flex-col overflow-y-auto px-6 pt-8 pb-8">
+      <div className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#0a0a0a] text-white">
         <OnboardForm
           initial={initial}
           next={next}
           signInPhone={user.phone ? `+${user.phone.replace(/\D/g, "")}` : null}
+          userId={user.id}
+          googleName={googleNameOf(user.user_metadata)}
+          identity={identity}
         />
-        <div className="text-muted-foreground mt-5 flex items-center justify-between gap-3 text-xs">
-          <span className="truncate">{identity ?? "Your account"}</span>
-          <SignOutButton
-            redirectTo={CONSUMER_ROUTES.sign}
-            label="Not you? Sign out"
-            className="text-muted-foreground hover:text-foreground inline-flex min-h-11 shrink-0 items-center font-semibold underline underline-offset-2 transition"
-          />
-        </div>
       </div>
     );
   }

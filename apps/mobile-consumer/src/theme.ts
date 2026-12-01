@@ -103,6 +103,14 @@ export const colors = {
   onPhotoSoft: "rgba(255, 255, 255, 0.8)",
   onPhotoFaint: "rgba(255, 255, 255, 0.5)",
   onPhotoFill: "rgba(255, 255, 255, 0.15)",
+  /** Onboarding's four steps (MESITA-5299), on the sign-in's dark ground:
+   *  the underline (white/60), the placeholder (white/40), the badge and
+   *  letter squares (white/10) and the error box (red/15). */
+  onboard: "#0a0a0a",
+  onPhotoLine: "rgba(255, 255, 255, 0.6)",
+  onPhotoPlaceholder: "rgba(255, 255, 255, 0.4)",
+  onPhotoTint: "rgba(255, 255, 255, 0.1)",
+  onboardError: "rgba(239, 68, 68, 0.15)",
 
   /** The spinner's track on an ink button (the web's white at 40%). */
   onInkTrack: "rgba(255, 255, 255, 0.4)",
@@ -241,6 +249,8 @@ export const type = {
   hero: { fontFamily, fontSize: 32, lineHeight: 33.28, fontWeight: weight.semibold, letterSpacing: -0.64 },
   cover: { fontFamily, fontSize: 30, lineHeight: 33, fontWeight: weight.semibold, letterSpacing: -0.6 },
   title: { ...text["2xl"], fontWeight: weight.semibold },
+  /** An onboarding answer as it is typed: the title's size, regular (MESITA-5299). */
+  answer: { ...text["2xl"], fontWeight: weight.normal },
   heading: { ...text.lg, fontWeight: weight.semibold },
   strong: { ...text.base, fontWeight: weight.semibold },
   body: { ...text.base, fontWeight: weight.normal },

@@ -132,14 +132,9 @@ export function consumerCanBrowse(
   );
 }
 
-// ONE SCREEN, THREE FIELDS (MESITA-2746; one Name box and a year of birth
-// since MESITA-4302). The gate's field list and the form's
-// field list are the same list, in the same order, declared once here. A
-// partial profile prefills whatever is already stored; the guest fills the
-// gaps and submits once. `consumer-web-update-profile` accepts any subset of
-// keys, so a half-finished row can still be completed in one write.
-export const ONBOARD_PAGE_HEADLINE = "Almost there.";
-export const ONBOARD_PAGE_DEK = "A few quick details and you're in.";
+// The gate's field list, in order. Since MESITA-5299 the form asks them over
+// four steps (app/onboard/OnboardForm.tsx) and writes once, on Create
+// account; a partial profile prefills whatever is already stored.
 
 type OnboardFieldKey = "first_name" | "last_name" | "sex" | "birth_year";
 

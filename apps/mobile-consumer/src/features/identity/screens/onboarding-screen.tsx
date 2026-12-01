@@ -1,19 +1,30 @@
 import { Host, Picker } from "@expo/ui";
-import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef, type Ref } from "react";
+import { BackHandler, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import Animated, { Easing, FadeInDown, FadeInUp } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button } from "@/components/button";
-import { Field, FieldError } from "@/components/field";
 import { Icon } from "@/components/icon";
-import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
-import { signOut, useMyProfile } from "@/features/auth";
+import { useKeyboardHeight } from "@/components/use-keyboard-height";
+import { GreenButton, signOut, useMyProfile } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { isOutcomeUnknown } from "@/lib/reconcile";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
 import { birthYears, checkDraft, draftOf, SEXES, type Draft } from "../model";
-import { useFinishSignUp } from "../queries";
+import { InstagramNotSaved, useCreateAccount, type InstagramChoice } from "../queries";
+
+// FOUR STEPS, LIKE TYPEFORM (Pato, 2026-11-30, MESITA-5299), the web's
+// OnboardForm: Name · You (sex + year of birth) · Phone · Instagram, one per
+// screen, a thin progress line, a number badge, a big title, underline
+// answers, A/B/C rows for sex, the next step rising in from below and ‹ Back
+// beside the button. Nothing is sent until Create account; then the details,
+// then the handle (queries.ts createAccount). If the handle fails the account
+// exists: "Try again" or "Skip", no Back (Android's Back does nothing here).
+// The app signs in by phone, so step 3 shows that number, Verified. The
+// handle is saved shown for an adult by year; the photo yes stays in
+// Me › Instagram (MESITA-5233).
 
 /** Surely an adult by the year alone, the server's own line (social-level). */
 function adultBy(year: string): boolean {
@@ -21,204 +32,448 @@ function adultBy(year: string): boolean {
   return Number.isFinite(n) && n > 0 && new Date().getUTCFullYear() - n >= 19;
 }
 
-// INSTAGRAM, ITS OWN SECTION (Pato, 2026-11-29, MESITA-5222: "When new users
-// signs, ask for instagram"), the web's OnboardForm: after the details, an
-// optional username with Skip. Nothing is saved until Continue or Skip there, so the profile gate
-// holds this screen until both steps are done. JUST THE HANDLE (MESITA-5296,
-// Pato: "just on the onboarding enable users to write their instagram and
-// that it"): no switches; an adult's handle is saved shown (Me › Profile
-// changes the level), the photo yes lives in Me › Instagram.
+// ─── Copy, one block, the same order as the web ────────────────────────────
+const STEPS = [
+  { title: "What's your name?", line: "As it shows on a reservation." },
+  {
+    title: "A bit about you",
+    line: "Your sex and the year you were born. It confirms you're old enough for Mesita; on a public profile, guests see your age.",
+  },
+  { title: "Your phone number", line: "Optional. Places call you back on it about a reservation." },
+  { title: "Your Instagram", line: "Optional. Guests near you find you in Social by it." },
+] as const;
+const PHONE_SIGNED_IN_LINE = "Verified when you signed in.";
+const PHONE_MISSING_LINE = "Add it later in Me.";
+const UNDER_18_NOTE = "Profiles of guests under 18 are always private, so your Instagram won't show.";
+const INSTAGRAM_FAILED = "Couldn't save your Instagram.";
+const INSTAGRAM_LATER = "You can add it later in Me.";
+const COUNT = STEPS.length;
+
+const MOTION = { duration: 400, easing: Easing.bezier(0.215, 0.61, 0.355, 1) };
+
+type Phase = "steps" | "a1";
+
 export function OnboardingScreen() {
   const profile = useMyProfile().data;
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
   // Typing wins over a profile that arrives late; a failed save keeps it all.
   const [typed, setTyped] = useState<Partial<Draft>>({});
-  const save = useFinishSignUp();
-  const [step, setStep] = useState<"details" | "instagram">("details");
   const [instagram, setInstagram] = useState("");
-  const copy = useErrorCopy(save.error);
+  const [step, setStep] = useState(0);
+  const [dir, setDir] = useState<1 | -1>(1);
+  const [phase, setPhase] = useState<Phase>("steps");
+  const [error, setError] = useState<string | null>(null);
+  const { create, finish } = useCreateAccount();
+  const busy = create.isPending || finish.isPending;
+  const copy = useErrorCopy(create.error ?? finish.error);
+  const lastName = useRef<ComponentRef<typeof TextInput>>(null);
+
   const draft: Draft = { ...draftOf(profile), ...typed };
-  const set = (key: keyof Draft) => (value: string) => setTyped((t) => ({ ...t, [key]: value }));
-  const { details } = checkDraft(draft);
-
-  const submit = () => {
-    if (details) setStep("instagram");
+  const set = (key: keyof Draft) => (value: string) => {
+    setTyped((t) => ({ ...t, [key]: value }));
+    setError(null);
   };
-  const adult = adultBy(draft.birthYear);
+  const { details, errors } = checkDraft(draft);
   const handle = instagram.trim().replace(/^@+/, "");
-  const finish = (withInstagram: boolean) => {
-    if (!details) return setStep("details");
-    save.mutate({
-      details,
-      instagram: withInstagram && handle ? { handle, show: adult } : null,
-    });
-  };
-  const failed = save.error ? (
-    <FieldError>
-      {isOutcomeUnknown(save.error)
-        ? "We could not confirm this was saved. Try again."
-        : copy.offline
-          ? "No connection."
-          : `${copy.message} You can skip and add it later in Me.`}
-    </FieldError>
-  ) : null;
+  const adult = adultBy(draft.birthYear);
+  const choice: InstagramChoice | null = handle ? { handle, show: adult } : null;
 
-  if (step === "instagram") {
-    return (
-      <Screen
-        footer={
-          <View style={styles.footer}>
-            <Button label="Continue" onPress={() => finish(true)} busy={save.isPending} disabled={!handle} testID="save-instagram" />
-            <Button kind="quiet" label="Skip" onPress={() => finish(false)} disabled={save.isPending} testID="skip-instagram" />
-          </View>
-        }
-      >
-        <View>
-          <Text role="title">Add your Instagram</Text>
-          <Text role="small" tone="muted" style={styles.dek}>
-            Optional. Guests near you find you in Social by it.
-          </Text>
-        </View>
-        <View style={styles.fields}>
-          <Field
-            label="Instagram"
-            value={instagram}
-            onChangeText={setInstagram}
-            placeholder="username"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="username"
-            testID="instagram"
-          />
-          {handle && !adult ? (
-            <Text role="note" tone="muted">
-              {"Profiles of guests under 18 are always private, so your Instagram won't show."}
-            </Text>
-          ) : null}
-        </View>
-        {failed}
-      </Screen>
+  function go(to: number) {
+    setDir(to > step ? 1 : -1);
+    setStep(to);
+    setError(null);
+  }
+
+  // Android's Back steps back a step; on the first step it does what it
+  // always did; after the details saved it does nothing.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (busy || phase === "a1") return true;
+      if (step === 0) return false;
+      setDir(-1);
+      setStep(step - 1);
+      setError(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [busy, phase, step]);
+
+  function stepError(): string | null {
+    if (step === 0) {
+      if (errors?.firstName) return "Tell us your first name.";
+      if (errors?.lastName) return "Add your last name too.";
+    }
+    if (step === 1) {
+      if (errors?.sex) return "Pick one to continue.";
+      if (errors?.birthYear) return draft.birthYear ? errors.birthYear : "Pick your year of birth.";
+    }
+    return null;
+  }
+
+  function failureLine(err: unknown): string {
+    if (err instanceof InstagramNotSaved) return `${err.message || INSTAGRAM_FAILED} ${INSTAGRAM_LATER}`;
+    if (isOutcomeUnknown(err)) return "We could not confirm this was saved. Try again.";
+    return copy.offline ? "No connection." : copy.message;
+  }
+
+  function next() {
+    if (busy) return;
+    if (phase === "a1") {
+      finish.mutate(choice, { onError: (err) => setError(failureLine(err)) });
+      return;
+    }
+    const gap = stepError();
+    if (gap) return setError(gap);
+    if (step < COUNT - 1) return go(step + 1);
+    if (!details) {
+      // A field emptied after its step: go back to it.
+      return go(errors?.firstName || errors?.lastName ? 0 : 1);
+    }
+    create.mutate(
+      { details, instagram: choice },
+      {
+        onError: (err) => {
+          if (err instanceof InstagramNotSaved) setPhase("a1");
+          setError(failureLine(err));
+        },
+      },
     );
   }
 
+  const meta = STEPS[step];
+  const phone = profile?.phone ?? null;
+  const label =
+    phase === "a1"
+      ? "Try again"
+      : step === COUNT - 1
+        ? "Create account"
+        : step === 2 && !phone
+          ? "Skip"
+          : "OK";
+  const bottom = keyboard > 0 ? keyboard : insets.bottom;
+
   return (
-    <Screen
-      footer={
-        <Button label="Continue" onPress={submit} busy={save.isPending} disabled={!details} testID="save-details" />
-      }
-    >
-      <View>
-        <Text role="title">Almost there.</Text>
-        <Text role="small" tone="muted" style={styles.dek}>
-          {"A few quick details and you're in."}
-        </Text>
+    <View style={[styles.ground, { paddingTop: insets.top, paddingBottom: bottom }]}>
+      <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: COUNT, now: step + 1 }}>
+        <View style={[styles.fill, { width: `${((step + 1) / COUNT) * 100}%` }]} />
       </View>
-      <View style={styles.fields}>
-        <Field
-          label="First name"
-          value={draft.firstName}
-          onChangeText={set("firstName")}
-          placeholder="e.g. Ana"
-          maxLength={60}
-          textContentType="givenName"
-          autoComplete="given-name"
-          autoCapitalize="words"
-          testID="first-name"
-        />
-        <Field
-          label="Last name"
-          value={draft.lastName}
-          onChangeText={set("lastName")}
-          placeholder="e.g. García"
-          maxLength={60}
-          textContentType="familyName"
-          autoComplete="family-name"
-          autoCapitalize="words"
-          testID="last-name"
-        />
-        <View style={styles.field}>
-          <Text role="tag" tone="muted">
-            Sex
-          </Text>
-          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Sex">
-            {SEXES.map(({ value, label }) => {
-              const on = draft.sex === value;
-              return (
-                <Pressable
-                  key={value}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={label}
-                  onPress={() => set("sex")(value)}
-                  style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && pressedStyle]}
-                >
-                  <Text role="label" tone={on ? "onInk" : "ink"}>
-                    {label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-        <View style={styles.field}>
-          <Text role="tag" tone="muted">
-            Year of birth
-          </Text>
-          <View style={styles.year}>
-            <Text role="small" tone={draft.birthYear ? "ink" : "muted"} style={styles.yearText}>
-              {draft.birthYear || "Year"}
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
+        <Animated.View
+          key={`${step}-${phase}`}
+          entering={(dir === 1 ? FadeInUp : FadeInDown).duration(MOTION.duration).easing(MOTION.easing)}
+          style={styles.block}
+        >
+          <View style={styles.badge} accessibilityLabel={`Step ${step + 1} of ${COUNT}`}>
+            <Text role="label" tone="onPhoto">
+              {String(step + 1)}
             </Text>
-            <Icon strokeWidth={2.25} name="chevron-down" size={16} color={colors.muted} />
-            {/* The system's own list, opened by a tap anywhere on the field. */}
-            <View style={styles.picker} testID="birth-year">
-              <Host style={styles.host} colorScheme="light" seedColor={colors.ink}>
-                <Picker selectedValue={draft.birthYear} onValueChange={set("birthYear")} accessibilityLabel="Year of birth">
-                  <Picker.Item label="Year" value="" />
-                  {birthYears().map((year) => (
-                    <Picker.Item key={year} label={year} value={year} />
-                  ))}
-                </Picker>
-              </Host>
-            </View>
           </View>
-          <Text role="note" tone="muted" style={styles.hint}>
-            {"It confirms you're old enough for Mesita. On a public profile, guests see your age."}
+          <Text role="title" tone="onPhoto" accessibilityRole="header" style={styles.title}>
+            {meta.title}
           </Text>
+          <Text tone="onInkSoft" style={styles.line}>
+            {step === 2 ? (phone ? PHONE_SIGNED_IN_LINE : PHONE_MISSING_LINE) : meta.line}
+          </Text>
+
+          <View style={styles.answers}>
+            {step === 0 ? (
+              <>
+                <Underline
+                  label="First name"
+                  value={draft.firstName}
+                  onChangeText={set("firstName")}
+                  placeholder="e.g. Ana"
+                  maxLength={60}
+                  textContentType="givenName"
+                  autoComplete="given-name"
+                  autoCapitalize="words"
+                  autoFocus
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={() => lastName.current?.focus()}
+                  testID="first-name"
+                />
+                <Underline
+                  ref={lastName}
+                  label="Last name"
+                  value={draft.lastName}
+                  onChangeText={set("lastName")}
+                  placeholder="e.g. García"
+                  maxLength={60}
+                  textContentType="familyName"
+                  autoComplete="family-name"
+                  autoCapitalize="words"
+                  returnKeyType="go"
+                  onSubmitEditing={next}
+                  testID="last-name"
+                />
+              </>
+            ) : null}
+
+            {step === 1 ? (
+              <>
+                <View style={styles.field}>
+                  <Text role="label" tone="onInkSoft">
+                    Sex
+                  </Text>
+                  <View style={styles.rows} accessibilityRole="radiogroup" accessibilityLabel="Sex">
+                    {SEXES.map(({ value, label: text }, i) => {
+                      const on = draft.sex === value;
+                      return (
+                        <Pressable
+                          key={value}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: on }}
+                          accessibilityLabel={text}
+                          onPress={() => set("sex")(value)}
+                          style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && pressedStyle]}
+                        >
+                          <View style={[styles.letter, on && styles.letterOn]}>
+                            <Text role="label" tone={on ? "ink" : "onPhoto"}>
+                              {"ABC"[i]}
+                            </Text>
+                          </View>
+                          <Text tone="onPhoto">{text}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+                <View style={styles.field}>
+                  <Text role="label" tone="onInkSoft">
+                    Year of birth
+                  </Text>
+                  <View style={styles.year}>
+                    <Text role="answer" tone={draft.birthYear ? "onPhoto" : "onPhotoPlaceholder"} style={styles.yearText}>
+                      {draft.birthYear || "Year"}
+                    </Text>
+                    <Icon strokeWidth={2.25} name="chevron-down" size={20} color={colors.onPhotoLine} />
+                    {/* The system's own list, opened by a tap anywhere on the field. */}
+                    <View style={styles.picker} testID="birth-year">
+                      <Host style={styles.host} colorScheme="dark" seedColor={colors.onPhoto}>
+                        <Picker selectedValue={draft.birthYear} onValueChange={set("birthYear")} accessibilityLabel="Year of birth">
+                          <Picker.Item label="Year" value="" />
+                          {birthYears().map((year) => (
+                            <Picker.Item key={year} label={year} value={year} />
+                          ))}
+                        </Picker>
+                      </Host>
+                    </View>
+                  </View>
+                </View>
+              </>
+            ) : null}
+
+            {step === 2 && phone ? (
+              <View style={styles.phone}>
+                <Text role="answer" tone="onPhoto" style={styles.numbers}>
+                  {phone}
+                </Text>
+                <View style={styles.verified}>
+                  <Text role="tag" tone="statusGreenInk">
+                    Verified
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+
+            {step === 3 ? (
+              <View style={styles.field}>
+                <View style={styles.handle}>
+                  <Text role="answer" tone="onPhotoLine">
+                    @
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Instagram username"
+                    value={instagram}
+                    onChangeText={(v) => {
+                      setInstagram(v.replace(/^@+/, ""));
+                      setError(null);
+                    }}
+                    placeholder="username"
+                    placeholderTextColor={colors.onPhotoPlaceholder}
+                    selectionColor={colors.onPhoto}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="username"
+                    autoFocus
+                    returnKeyType="go"
+                    onSubmitEditing={next}
+                    maxFontSizeMultiplier={maxFontSizeMultiplier}
+                    style={[type.answer, styles.handleInput]}
+                    testID="instagram"
+                  />
+                </View>
+                {handle && !adult ? (
+                  <Text role="small" tone="onInkSoft">
+                    {UNDER_18_NOTE}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+
+          {error ? (
+            <View style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              <Text role="small" tone="onPhoto">
+                {`⚠ ${error}`}
+              </Text>
+            </View>
+          ) : null}
+        </Animated.View>
+      </ScrollView>
+
+      <View style={styles.controls}>
+        <View style={styles.buttons}>
+          {step > 0 && phase === "steps" ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              disabled={busy}
+              onPress={() => go(step - 1)}
+              style={({ pressed }) => [styles.back, pressed && pressedStyle, busy && { opacity: disabledOpacity }]}
+            >
+              <Icon strokeWidth={2.25} name="chevron-left" size={24} color={colors.onPhoto} />
+            </Pressable>
+          ) : null}
+          <View style={styles.primary}>
+            <GreenButton label={label} busy={busy} onPress={next} testID="onboard-next" />
+          </View>
         </View>
+        {phase === "a1" ? (
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() => finish.mutate(null, { onError: (err) => setError(failureLine(err)) })}
+            style={styles.quiet}
+          >
+            <Text role="strong" tone="onInkSoft">
+              Skip
+            </Text>
+          </Pressable>
+        ) : null}
+        {step === 0 && phase === "steps" ? (
+          <Pressable accessibilityRole="button" onPress={() => void signOut()} style={styles.quiet}>
+            <Text role="label" tone="onInkSoft">
+              Not you? Sign out
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
-      <Button kind="quiet" label="Sign out" onPress={() => void signOut()} />
-    </Screen>
+    </View>
+  );
+}
+
+/** A Typeform answer: a label, no box, a line under it that lights on focus. */
+function Underline({ label, ref, ...input }: TextInputProps & { label: string; ref?: Ref<ComponentRef<typeof TextInput>> }) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={styles.field}>
+      <Text role="label" tone="onInkSoft">
+        {label}
+      </Text>
+      <TextInput
+        ref={ref}
+        accessibilityLabel={label}
+        placeholderTextColor={colors.onPhotoPlaceholder}
+        selectionColor={colors.onPhoto}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        {...input}
+        style={[type.answer, styles.underline, focused && styles.underlineOn]}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  dek: { marginTop: 8 },
-  fields: { marginTop: space.lg, gap: space.xl },
-  field: { gap: 4 },
-  chips: { flexDirection: "row", gap: 8 },
-  chip: {
-    flex: 1,
-    height: 44,
+  ground: { flex: 1, backgroundColor: colors.onboard },
+  track: { height: 2, backgroundColor: colors.onPhotoFill },
+  fill: { height: 2, backgroundColor: colors.onPhoto },
+  scroll: { flexGrow: 1 },
+  block: { paddingHorizontal: 24, paddingTop: 96 },
+  badge: {
+    width: 24,
+    height: 24,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.paper,
+    borderRadius: radius.md,
+    backgroundColor: colors.onPhotoTint,
   },
-  chipOn: { borderColor: colors.ink, backgroundColor: colors.ink },
-  year: {
-    height: 44,
+  title: { marginTop: 12 },
+  line: { marginTop: 8 },
+  answers: { marginTop: 32, gap: 24 },
+  field: { gap: 8 },
+  underline: {
+    color: colors.onPhoto,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.onPhotoLine,
+  },
+  underlineOn: { borderBottomWidth: 2, borderBottomColor: colors.onPhoto },
+  rows: { gap: 8 },
+  row: {
+    height: 56,
     flexDirection: "row",
     alignItems: "center",
+    gap: 12,
     paddingHorizontal: 12,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.paper,
+    borderColor: colors.onInkLine,
+  },
+  rowOn: { borderWidth: 2, borderColor: colors.onPhoto },
+  letter: {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.base,
+    backgroundColor: colors.onPhotoTint,
+  },
+  letterOn: { backgroundColor: colors.onPhoto },
+  year: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.onPhotoLine,
   },
   yearText: { flex: 1 },
   picker: { ...StyleSheet.absoluteFill, overflow: "hidden", opacity: 0.02 },
   host: { flex: 1 },
-  hint: { marginTop: 8 },
-  footer: { gap: 8 },
+  phone: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 },
+  numbers: { fontVariant: ["tabular-nums"] },
+  verified: {
+    height: 24,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    borderRadius: radius.full,
+    backgroundColor: colors.statusGreen,
+  },
+  handle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.onPhotoLine,
+  },
+  handleInput: { flex: 1, color: colors.onPhoto, padding: 0 },
+  error: { marginTop: 24, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.lg, backgroundColor: colors.onboardError },
+  controls: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 16, gap: 8 },
+  buttons: { flexDirection: "row", alignItems: "center", gap: 12 },
+  back: {
+    width: 56,
+    height: 56,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.onInkLine,
+  },
+  primary: { flex: 1 },
+  quiet: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });
