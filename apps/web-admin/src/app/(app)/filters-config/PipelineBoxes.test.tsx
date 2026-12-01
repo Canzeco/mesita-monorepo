@@ -39,10 +39,12 @@ describe("the ranking FAQs draw the runtime model (MESITA-2338, MESITA-5280)", (
     expect(how()).toContain(`Fed by ${sourceByKey("mesita_places").label}.`);
   });
 
-  it("nothing on the page shows Not wired: the only unwired source was Deep's, off the page (MESITA-3828)", () => {
+  it("only Lanes' Buy Credits and Pay Bill rows show Not wired, their score read-only (MESITA-3828, MESITA-5155)", () => {
+    const html = render(<LanesBox {...seed} />);
+    // Per row (Buy Credits, Pay Bill): the KnobState chip + the Effect
+    // column's own line, × 2 rows, plus the "How it works" note said twice.
+    expect(html.match(/Not wired/g)?.length).toBe(2 * 2 + 2);
     const page = [
-      how(),
-      render(<LanesBox {...seed} />),
       render(<FeedsBox {...seed} />),
       render(<MapDisplayBox {...seed} />),
       render(<SearchbarsBox {...seed} />),
@@ -56,19 +58,20 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
     const html = render(<LanesBox {...seed} />);
     // Nearby and Popular Organic × 4 (half, distance, Google, Foursquare),
     // Nearby and Popular Inorganic × 5 (+ Premier), Map Organic × 2 and Map
-    // Inorganic × 3 (no distance on the Map), Buy Credits and Pay Bill
-    // Inorganic × 6 each (+ Offers). Eight lanes since MESITA-5312.
-    // Every lane adds its Timing exponent (MESITA-5242, MESITA-5250): + 7,
-    // and its Batch size (MESITA-5262): + 7. No Size column (MESITA-5276:
-    // the Map's pins and marks are in Feeds).
-    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 2 + 3 + 2 * 6 + 8 + 8);
+    // Inorganic × 3 (no distance on the Map). Eight lanes since MESITA-5312,
+    // but Buy Credits and Pay Bill are Not wired (MESITA-5155): only their
+    // Batch size is a field, every other number read-only.
+    // Every other lane adds its Timing exponent (MESITA-5242, MESITA-5250):
+    // + 6, and every lane its Batch size (MESITA-5262): + 8. No Size column
+    // (MESITA-5276: the Map's pins and marks are in Feeds).
+    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 2 + 3 + 6 + 8);
     expect(html.indexOf(">Batch size<")).toBeLessThan(html.indexOf(">Half distance (km)<"));
     expect(html).not.toContain(">Size<");
     expect(html).not.toContain("Most pins shown");
     for (const name of [
       ">Nearby Organic<", ">Nearby Inorganic<", ">Popular Organic<", ">Popular Inorganic<",
       ">Map Organic<", ">Map Inorganic<", ">Buy Credits Inorganic<", ">Pay Bill Inorganic<", "½ at 0.5 km",
-      "No distance on the Map", ">Lane<",
+      "No distance on the Map", ">Lane<", "Not wired", "Not wired — only Batch size is read",
     ]) {
       expect(html).toContain(name);
     }

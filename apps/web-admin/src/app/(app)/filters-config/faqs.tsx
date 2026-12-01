@@ -52,7 +52,9 @@ export const RANKING_FAQS: readonly Faq[] = [
         </code>
         <p>
           Each lane multiplies these, with its own numbers from the Lanes box. A place with no reviews or no
-          stars scores 0 and ranks last; it is never hidden.
+          stars scores 0 and ranks last; it is never hidden. Buy Credits and Pay Bill are not scored
+          (MESITA-5155): they rank by credit, or a seller, then distance, and read only their lane&apos;s
+          Batch size — the Lanes box marks their other numbers Not wired.
         </p>
       </>
     ),
@@ -85,7 +87,8 @@ export const RANKING_FAQS: readonly Faq[] = [
       <p>
         Offers = offer points ^ Offers exponent. The points are the percents the place has on, added once: small,
         medium and big bonus, plus welcome, returning, welcome VIP and returning VIP. Exponent 0 means × 1;
-        above 0 with no points, the score is 0. Home and the Map stay at 0; Buy Credits and Pay Bill edit it.
+        above 0 with no points, the score is 0. Home and the Map stay at 0. Buy Credits and Pay Bill show the
+        field but are Not wired: neither reads a score, so Offers exponent changes nothing there.
       </p>
     ),
   },
