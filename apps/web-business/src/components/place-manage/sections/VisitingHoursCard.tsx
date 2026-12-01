@@ -14,13 +14,13 @@ import { SectionCard } from "@/components/ui/manage";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
-// The method always shows, above the table (Pato, 2026-12-01, MESITA-5370:
-// "always mention method: Google, LLM … was it canonic data from Google or
-// inferred by LLM").
-const METHOD: Record<string, { label: string; detail: string }> = {
-  google: { label: "Google", detail: "measured: Google Maps Popular Times" },
-  model: { label: "LLM", detail: "inferred by an LLM from the place's profile, not measured" },
-};
+// The method is a graphic (Pato, 2026-12-01, MESITA-5375: "the method
+// selected must be really graphical … what method? red if google, llm if
+// green"): both chips always show, the one used is filled.
+const METHODS = [
+  { key: "google", label: "Google", on: "bg-red-600 text-white border-red-600", detail: "Measured: real visits from Google Maps Popular Times." },
+  { key: "model", label: "LLM", on: "bg-green-600 text-white border-green-600", detail: "Guessed: an LLM inferred it from the place's profile. Not measured." },
+] as const;
 
 type Table = { source: string; at: string; share: Record<string, number[]> };
 
@@ -58,7 +58,6 @@ export function VisitingHoursCard({ place }: { place: AdminPlace }) {
   const weights = readRush(row.visiting_weights);
   const rush = (d: string, h: number) => (weights ? weights[DOW[d] * 24 + h] : 0);
   const peak = weights ? Math.max(...weights, 0) : 0;
-  const method = table ? METHOD[table.source] : null;
   return (
     <SectionCard
       icon={<UsersIcon size={20} />}
@@ -67,14 +66,23 @@ export function VisitingHoursCard({ place }: { place: AdminPlace }) {
     >
       {weights ? (
         <>
-          <p className="mt-5 text-sm">
-            <span className="font-medium">Method: {method?.label ?? "Even split"}</span>
-            <span className="text-muted-foreground">
-              {" · "}
-              {table
-                ? `${method?.detail ?? table.source} · updated ${table.at.slice(0, 10)}`
-                : "no visiting data yet, so every open hour holds the same. Built when a place is created and on every Deep Update."}
-            </span>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <span className="text-sm font-medium">What method?</span>
+            {METHODS.map((m) => (
+              <span
+                key={m.key}
+                className={`rounded-full border px-5 py-2 text-base font-semibold ${
+                  table?.source === m.key ? m.on : "border-border text-muted-foreground/50"
+                }`}
+              >
+                {m.label}
+              </span>
+            ))}
+          </div>
+          <p className="text-muted-foreground mt-2 text-sm">
+            {table
+              ? `${METHODS.find((m) => m.key === table.source)?.detail ?? table.source} Updated ${table.at.slice(0, 10)}.`
+              : "Neither yet: every open hour holds the same. Built when a place is created and on every Deep Update."}
           </p>
           <table className="mt-3 w-full table-fixed border-separate border-spacing-0.5 text-xs tabular-nums">
             <thead>
