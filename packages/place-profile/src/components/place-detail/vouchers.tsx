@@ -577,6 +577,9 @@ function ReceiptRow({ label, value, green }: { label: string; value: ReactNode; 
   );
 }
 
+/** A later item on a ticket's small line (MESITA-5358): its "·" sits in its own left padding. */
+const DOT = "relative pl-3 before:absolute before:left-1 before:content-['·']";
+
 /** − n + (MESITA-4647): one voucher's count in the basket. */
 function Stepper({ name, n, max, disabled, onChange }: { name: string; n: number; max: number; disabled: boolean; onChange: (n: number) => void }) {
   const btn =
@@ -999,24 +1002,29 @@ function PrepaySection({
                       <span className="text-2xl leading-tight font-extrabold tracking-tight whitespace-nowrap tabular-nums" data-voucher-deal>
                         {words ? words.get : `Get ${whole(get)}`}
                       </span>
-                      <span className="flex min-w-0 flex-wrap items-center gap-x-1 text-sm leading-snug">
-                        <span className="whitespace-nowrap tabular-nums" data-voucher-pay>
-                          {words ? words.pay : `Pay ${whole(pay)}`}
+                      {/* The "·" is each later item's own, drawn in its left
+                          padding: an item that wraps to a new line starts in
+                          the clipped margin, so no line begins with a dot. */}
+                      <span className="overflow-hidden text-sm leading-snug">
+                        <span className="-ml-3 flex min-w-0 flex-wrap items-center">
+                          <span className="pl-3 whitespace-nowrap tabular-nums" data-voucher-pay>
+                            {words ? words.pay : `Pay ${whole(pay)}`}
+                          </span>
+                          {soldOut ? (
+                            <span className={cn(DOT, "font-semibold")} data-voucher-stock="sold_out">
+                              Sold out
+                            </span>
+                          ) : blocked ? (
+                            <span className={cn(DOT, "text-foreground flex min-w-0 items-center gap-1 font-semibold")} data-voucher-why>
+                              <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
+                              <span className="truncate">{why.replace(/\.$/, "")}</span>
+                            </span>
+                          ) : rule ? (
+                            <span className={cn(DOT, stock?.state === "few" && "font-bold")} data-voucher-limit data-voucher-stock={stock?.state}>
+                              {rule}
+                            </span>
+                          ) : null}
                         </span>
-                        {soldOut ? (
-                          <span className="font-semibold" data-voucher-stock="sold_out">
-                            · Sold out
-                          </span>
-                        ) : blocked ? (
-                          <span className="text-foreground flex min-w-0 items-center gap-1 font-semibold" data-voucher-why>
-                            <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
-                            <span className="truncate">{why.replace(/\.$/, "")}</span>
-                          </span>
-                        ) : rule ? (
-                          <span className={cn(stock?.state === "few" && "font-bold")} data-voucher-limit data-voucher-stock={stock?.state}>
-                            · {rule}
-                          </span>
-                        ) : null}
                       </span>
                     </span>
                     <span className="flex w-[7.5rem] shrink-0 flex-col items-center justify-center gap-1.5 border-l-2 border-dashed border-neutral-950/40">
