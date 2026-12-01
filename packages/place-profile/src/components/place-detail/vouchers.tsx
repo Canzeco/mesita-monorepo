@@ -595,7 +595,8 @@ function Stepper({ name, n, max, disabled, onChange }: { name: string; n: number
       <span
         className={cn(
           "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-base leading-none font-bold tabular-nums",
-          n > 0 ? "text-foreground" : "text-muted-foreground",
+          // Black on the ticket's colour (MESITA-5358); 0 is the same ink, lighter.
+          n > 0 ? "text-neutral-950" : "text-neutral-950/60",
         )}
         aria-live="polite"
         data-offer-qty
@@ -980,48 +981,53 @@ function PrepaySection({
                 const rule = [p.key === "voucher_200" && co.welcomeUsed ? WELCOME_USED : "", p.brief, p.key === "voucher_welcome" ? "" : stockWord].filter(Boolean).join(" · ");
                 const n = basket[p.key] ?? 0;
                 return (
-                  <li key={p.key} data-voucher={p.key} className={cn("bg-card overflow-hidden rounded-2xl", blocked && dim && "opacity-50")}>
-                    {/* The header: the name and the bonus on the offer's colour, black type. */}
-                    <div
-                      className={cn(
-                        "flex h-10 items-center justify-between px-4 tabular-nums",
-                        blocked ? "bg-muted text-muted-foreground" : OFFERS_PAGE_TONE[p.key],
-                      )}
-                      data-offer-bonus
-                    >
+                  // A TICKET (Pato, 2026-11-30, MESITA-5358: "you can do this
+                  // better", he picked B of five): the whole card in the offer's
+                  // colour, black type; "Get $150" is the big line; a stub
+                  // behind a dashed perforation, notched top and bottom in the
+                  // page's grey, holds the bonus and the stepper. A white card
+                  // under a colour header strip before (MESITA-5356). A blocked
+                  // offer is a white ticket in grey type.
+                  <li
+                    key={p.key}
+                    data-voucher={p.key}
+                    className={cn("relative flex min-h-[6.75rem] rounded-2xl", blocked ? "bg-card text-muted-foreground" : OFFERS_PAGE_TONE[p.key], blocked && dim && "opacity-50")}
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-3 pr-3 pl-4">
                       <span className="text-sm font-bold">{p.short}</span>
-                      <span className="text-base font-extrabold tracking-tight">{bonus}</span>
-                    </div>
-                    <div className="flex min-h-16 items-center gap-3 px-4 py-3">
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      {/* "Pay $100 · Get $150", one line (MESITA-5316, MESITA-5333). */}
-                      <span
-                        className={cn("truncate text-base font-semibold whitespace-nowrap tabular-nums", blocked ? "text-muted-foreground" : "text-foreground")}
-                        data-voucher-deal
-                      >
-                        {words ? words.pay : `Pay ${whole(pay)}`} · {words ? words.get : `Get ${whole(get)}`}
+                      {/* The whole credit, always (MESITA-5333): "Get $150". */}
+                      <span className="text-2xl leading-tight font-extrabold tracking-tight whitespace-nowrap tabular-nums" data-voucher-deal>
+                        {words ? words.get : `Get ${whole(get)}`}
                       </span>
-                      {soldOut ? (
-                        <span className="text-muted-foreground text-sm font-semibold" data-voucher-stock="sold_out">
-                          Sold out
+                      <span className="flex min-w-0 flex-wrap items-center gap-x-1 text-sm leading-snug">
+                        <span className="whitespace-nowrap tabular-nums" data-voucher-pay>
+                          {words ? words.pay : `Pay ${whole(pay)}`}
                         </span>
-                      ) : blocked ? (
-                        <span className="text-foreground flex min-w-0 items-center gap-1 text-sm font-semibold" data-voucher-why>
-                          <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
-                          <span className="truncate">{why.replace(/\.$/, "")}</span>
-                        </span>
-                      ) : rule ? (
-                        <span
-                          className={cn("truncate text-sm", stock?.state === "few" ? "font-semibold text-amber-700" : "text-muted-foreground")}
-                          data-voucher-limit
-                          data-voucher-stock={stock?.state}
-                        >
-                          {rule}
-                        </span>
-                      ) : null}
+                        {soldOut ? (
+                          <span className="font-semibold" data-voucher-stock="sold_out">
+                            · Sold out
+                          </span>
+                        ) : blocked ? (
+                          <span className="text-foreground flex min-w-0 items-center gap-1 font-semibold" data-voucher-why>
+                            <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
+                            <span className="truncate">{why.replace(/\.$/, "")}</span>
+                          </span>
+                        ) : rule ? (
+                          <span className={cn(stock?.state === "few" && "font-bold")} data-voucher-limit data-voucher-stock={stock?.state}>
+                            · {rule}
+                          </span>
+                        ) : null}
+                      </span>
                     </span>
-                    {can && co.live ? <Stepper name={p.name} n={n} max={maxQty(p.key)} disabled={locked} onChange={(v) => onQty(p.key, v)} /> : null}
-                    </div>
+                    <span className="flex w-[7.5rem] shrink-0 flex-col items-center justify-center gap-1.5 border-l-2 border-dashed border-neutral-950/40">
+                      <span className="text-xl leading-none font-extrabold tracking-tight tabular-nums" data-offer-bonus>
+                        {bonus}
+                      </span>
+                      {can && co.live ? <Stepper name={p.name} n={n} max={maxQty(p.key)} disabled={locked} onChange={(v) => onQty(p.key, v)} /> : null}
+                    </span>
+                    {/* The perforation's notches, in the page's grey (bg-muted, OffersPageBody). */}
+                    <span className="bg-muted absolute -top-2 right-[111px] h-4 w-4 rounded-full" aria-hidden />
+                    <span className="bg-muted absolute right-[111px] -bottom-2 h-4 w-4 rounded-full" aria-hidden />
                   </li>
                 );
               })}
