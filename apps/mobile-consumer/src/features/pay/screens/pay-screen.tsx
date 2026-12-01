@@ -8,6 +8,7 @@ import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
+import { useT } from "@/lib/i18n/useT";
 import { openWebFlow } from "@/lib/open-web-flow";
 import { colors, radius, space, text } from "@/theme";
 
@@ -30,6 +31,7 @@ export function PayScreen({
   onCode: (id: string) => void;
   onTickets: () => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const location = useActiveLocation();
   const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
@@ -92,7 +94,7 @@ export function PayScreen({
       ) : null}
       <View style={styles.tiles}>
         <Tile label="Buy Credits" line="Prepay to Get Bonus" mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.paper} bubbleInk={colors.prepay} onPress={() => openList("prepay")} />
-        <Tile label="Pay Bill" line={bill ? "See your bill" : "Cash, Card, or Credits"} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))} />
+        <Tile label={t("pay.payBill")} line={bill ? "See your bill" : "Cash, Card, or Credits"} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))} />
       </View>
       <View style={styles.credits}>
         <Text role="strong" tone="onInk" style={styles.creditsTitle}>Credits</Text>

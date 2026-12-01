@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
 import { listPayPlacesPage } from "../api";
@@ -37,6 +38,7 @@ export function PlacesSheet({
   /** The tile that opened it: the title and the order (MESITA-5207). */
   door: PayDoor;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
   // The search asks the server a moment after typing stops.
@@ -67,7 +69,7 @@ export function PlacesSheet({
     <Modal visible={open} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.sheet, { paddingTop: insets.top }]}>
         <View style={styles.head}>
-          <Text role="title" style={styles.title}>{door === "prepay" ? "Buy Credits" : "Pay Bill"}</Text>
+          <Text role="title" style={styles.title}>{door === "prepay" ? "Buy Credits" : t("pay.payBill")}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
             <Icon strokeWidth={2.25} name="x" size={24} />
           </Pressable>

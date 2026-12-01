@@ -1,0 +1,28 @@
+"use client";
+
+// THE LOOKUP (MESITA-5148). English is the default and stays the default
+// (Pato has not asked to switch anyone to Spanish yet): a host app that
+// never wraps its tree in PlaceProfileI18nProvider renders every string
+// below exactly as it did before this file existed. A host that does wrap
+// it — passing "es-MX" once a locale switch ships — gets the es-MX catalog
+// instead, with no change to this package's component props.
+
+import { createContext, useContext, type ReactNode } from "react";
+import { PLACE_PROFILE_CATALOGS, type PlaceProfileCatalogKey, type PlaceProfileLocale } from "./catalog";
+
+export type { PlaceProfileCatalogKey, PlaceProfileLocale } from "./catalog";
+export { PLACE_PROFILE_CATALOGS } from "./catalog";
+
+const PlaceProfileLocaleContext = createContext<PlaceProfileLocale>("en");
+
+export function PlaceProfileI18nProvider({ locale, children }: { locale: PlaceProfileLocale; children: ReactNode }) {
+  return <PlaceProfileLocaleContext.Provider value={locale}>{children}</PlaceProfileLocaleContext.Provider>;
+}
+
+/** The hook every component in this package calls instead of writing the
+ *  English word in place: `t("prepay")` reads the active locale's catalog,
+ *  falling back to English for a key a locale hasn't got yet. */
+export function usePlaceProfileT(): (key: PlaceProfileCatalogKey) => string {
+  const locale = useContext(PlaceProfileLocaleContext);
+  return (key) => PLACE_PROFILE_CATALOGS[locale][key] ?? PLACE_PROFILE_CATALOGS.en[key];
+}

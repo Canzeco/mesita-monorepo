@@ -50,6 +50,7 @@ import { BadgeDollarSign, Clock3, Copy, Gift } from "lucide-react";
 import { readyIn, VoucherSteps } from "./VoucherSteps";
 import { clockTime } from "@mesita/place-profile/lib/money";
 import { placeClock } from "@mesita/place-profile/lib/offers";
+import { useT } from "@/i18n/useT";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { EmptyState } from "@/components/shared/EmptyState";
 import type { TicketRowKind } from "./ActivityRow";
@@ -160,6 +161,7 @@ function CopyPurchaseId({ id }: { id: string }) {
 }
 
 export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: string }) {
+  const t = useT();
   const getSupabase = useLazyBrowserSupabase();
   // The same read and key Tickets holds, so a tap from the list paints at once.
   const wallet = useCachedQuery<Wallet>(WALLET_CACHE_KEY, () => apiGetWallet(getSupabase()), {
@@ -384,7 +386,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           <TicketActions primary={loyaltyCard} />
         ) : b.spendable_cents > 0 ? (
           // One action (MESITA-5215): Back already returns to the card.
-          <TicketActions primary={{ label: "Pay Bill", href: payCodePath(placeId), pay: true }} />
+          <TicketActions primary={{ label: t("pay.payBill"), href: payCodePath(placeId), pay: true }} />
         ) : (
           <Link
             href={loyaltyCard.href}

@@ -1,5 +1,6 @@
 import { Percent, QrCode, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 import { PAY_FILL, PAY_TILE, type PayModal } from "./pay-sections";
 
 // The Wallet's two tiles and its one word size, shared by the page and its
@@ -24,7 +25,11 @@ export const MARK_WORD = "text-base leading-tight font-semibold max-[374px]:text
 /** A tile, always in its own colour (MESITA-4842): its name, then what it
  *  gets you, one line (Pato, MESITA-4869). */
 export function Tile({ id, line: own, onClick }: { id: PayModal; line?: string; onClick?: () => void }) {
-  const { word, line, icon: Icon, ink } = TILES[id];
+  const t = useT();
+  const { word: fallbackWord, line, icon: Icon, ink } = TILES[id];
+  // MESITA-5148: "Pay Bill" is the first label this reads through the
+  // catalog; "Buy Credits" (the prepay tile's word) is unchanged for now.
+  const word = id === "pay" ? t("pay.payBill") : fallbackWord;
   // No onClick: the loading frame's tile (MESITA-5317), the same box, inert.
   const Box = onClick ? "button" : "span";
   return (

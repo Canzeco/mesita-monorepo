@@ -11,6 +11,7 @@ import { CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help"
 import { bonusAfterSec, bonusLandsWords, bonusWaitWords, OFFERS_PAGE_TONE, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
+import { usePlaceProfileT } from "../../i18n";
 
 // THE VOUCHERS TAB IS SIX DIGITAL PRODUCTS IN ONE VERTICAL LIST (Pato,
 // MESITA-3309: "Make the Vouchers graphics. It must look like 6 digital
@@ -918,6 +919,7 @@ function PrepaySection({
   onPay: () => void;
 }) {
   const { loading, dim, guestLock, buyable, unavailable, catalog, currency, stockOf, maxQty } = co;
+  const t = usePlaceProfileT();
   // MESITA-5300: the place sold all its credit; the rows stay, each Sold out.
   const notice = co.notice ?? (co.soldOutAll ? "This place has sold all its credit for now." : null);
   if (!loading && products.length === 0) {
@@ -1142,7 +1144,7 @@ function PrepaySection({
                 className="flex h-12 w-full items-center justify-center rounded-full bg-[#00D66F] text-base font-semibold text-neutral-950 hover:bg-[#00c265] disabled:opacity-60"
                 data-offer-pay
               >
-                {locked ? "Paying…" : co.needsCard ? "Add a card" : totals ? `Prepay ${amount(totals.price)}` : "Prepay"}
+                {locked ? "Paying…" : co.needsCard ? "Add a card" : totals ? `${t("prepay")} ${amount(totals.price)}` : t("prepay")}
               </button>
             )}
           </div>
