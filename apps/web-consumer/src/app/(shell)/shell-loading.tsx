@@ -15,6 +15,7 @@ import RefundsLoading from "./me/settings/refunds/loading";
 import PayLoading from "./pay/(wallet)/loading";
 import WalletLoading from "./wallet/loading";
 import GiftLoading from "./me/gift/loading";
+import SavedLoading from "./me/saved/loading";
 import FeedbackLoading from "./me/settings/feedback/loading";
 import ReservationPageLoading from "./reservation/[id]/loading";
 import WalletPlaceLoading from "./wallet/place/[placeId]/loading";
@@ -100,6 +101,7 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   meVipAgency: () => <MeLoading />,
   mePlan: () => <PlanLoading />,
   meGift: () => <GiftLoading />,
+  meSaved: () => <SavedLoading />,
   meNotifications: () => <NotificationsLoading />,
   meReservations: () => <ReservationsLoading />,
   meReservationsPast: () => <ReservationsLoading />,

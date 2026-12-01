@@ -292,7 +292,7 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   // addresses. Next carries a held query across, so a held
   // `?tab=reservations` on the Favorites addresses is matched first and
   // lands on Reservations, as it did through /me/favorites before.
-  ...["/saved", "/me/saved", "/me/favorites"].map((source) => ({
+  ...["/saved", "/me/favorites"].map((source) => ({
     source,
     has: [{ type: "query" as const, key: "tab", value: "reservations" }],
     destination: "/me/reservations",
@@ -300,9 +300,9 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   })),
   // Favorites left Activity (MESITA-3723): the hearts are Home's Saved row
   // (MESITA-3718), so the old Favorites addresses land on Home.
-  { source: "/saved", destination: "/home/places", permanent: true },
-  { source: "/me/saved", destination: "/home/places", permanent: true },
-  { source: "/me/favorites", destination: "/home/places", permanent: true },
+  // /me/saved is a live page again (MESITA-5373); the other two land on it.
+  { source: "/saved", destination: "/me/saved", permanent: true },
+  { source: "/me/favorites", destination: "/me/saved", permanent: true },
   {
     source: "/reservations",
     destination: "/me/reservations",

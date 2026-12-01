@@ -183,8 +183,11 @@ export const CONSUMER_ROUTES = {
     // Integrations (MESITA-3954): Calendar, and MCP Soon; Me's cell read
     // "MCP" before.
     integrations: "/me/integrations",
-    // Me's Favorites page left for Activity (MESITA-3688) and then Home's
-    // Saved row (MESITA-3723); its address is in `legacy`.
+    // SAVED, ITS OWN PAGE (Pato, 2026-12-01, MESITA-5373: "when i click
+    // saved, saved must has its own page"): the hearted places. A redirect
+    // onto Home's Saved row before (MESITA-3723); Me's older Favorites
+    // address is in `legacy`.
+    saved: "/me/saved",
     // Me › Visits (MESITA-3264) left with the discount product (MESITA-3299);
     // the `/me/[tab]` catch-all 308s its address onto the hub.
   },
@@ -329,9 +332,7 @@ export const CONSUMER_ROUTES = {
     savedReservationPrefix: "/saved/reservation/",
     // The bar's Saved tab (MESITA-2521), until it moved under Me (MESITA-2561).
     saved: "/saved",
-    // Me › Saved, Favorites | Reservations (MESITA-2561), until each became
-    // its own page (MESITA-2565).
-    meSaved: "/me/saved",
+    // NO /me/saved HERE: it is a live page again (MESITA-5373).
     // Me's own Favorites page (MESITA-2565). Its Notifications and
     // Reservations pages are live again (MESITA-3855).
     meFavorites: "/me/favorites",
@@ -632,6 +633,8 @@ export const ROUTE_MAP = {
   // Opened from Settings since the Me cell went Soon (MESITA-3855).
   mePlan: row("/me/plan", "me", "page", "meSettings"),
   meGift: row("/me/gift", "me", "page", "me"),
+  // The hearted places, pushed from Me's Saved cell (MESITA-5373).
+  meSaved: row("/me/saved", "me", "page", "me"),
   // Activity's chips as Me's pages (MESITA-3855).
   meNotifications: row("/me/notifications", "me", "page", "me"),
   // BOOKINGS IS A BAR TAB (MESITA-5055, Pato 2026-11-27: "add reservations

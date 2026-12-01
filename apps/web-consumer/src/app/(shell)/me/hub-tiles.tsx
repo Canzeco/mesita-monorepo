@@ -153,13 +153,14 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     summary: "Name and photo",
     href: CONSUMER_ROUTES.mePages.profile,
   },
-  // SAVED, A SHORTCUT (Pato, 2026-11-18, MESITA-4327): Home on its ❤️ Saved
-  // row, no page of its own.
+  // SAVED, ITS OWN PAGE (Pato, 2026-12-01, MESITA-5373: "when i click
+  // saved, saved must has its own page"). A shortcut to Home on its ❤️ Saved
+  // row before (MESITA-4327).
   {
     Icon: Heart,
     title: "Saved",
     summary: "Places you saved",
-    href: `${CONSUMER_ROUTES.home}?row=saved`,
+    href: CONSUMER_ROUTES.mePages.saved,
   },
   // PHONE, ITS OWN CELL AND PAGE (Pato, 2026-11-30, MESITA-5346: "phone
   // must be a modal on its own"): beside Instagram, the two contact facts.

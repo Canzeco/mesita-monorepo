@@ -181,6 +181,8 @@ describe("CONSUMER_ROUTES (canonical surface map)", () => {
         settingsRefunds: "/me/settings/refunds",
         settingsFeedback: "/me/settings/feedback",
         integrations: "/me/integrations",
+        // Saved, a page of its own again (MESITA-5373).
+        saved: "/me/saved",
       },
       legacy: {
         profile: "/profile",
@@ -262,7 +264,6 @@ describe("CONSUMER_ROUTES (canonical surface map)", () => {
         bookings: "/bookings",
         savedReservations: "/saved/reservations",
         saved: "/saved",
-        meSaved: "/me/saved",
         // Me's Favorites page (MESITA-2565 → MESITA-3688).
         meFavorites: "/me/favorites",
         // No /activity: killed (MESITA-3862). No /share: live (MESITA-3867).
@@ -668,21 +669,14 @@ describe("next.config redirects (static legacy → canonical, 308)", () => {
         permanent: true,
       },
       {
-        source: "/me/saved",
-        has: [{ type: "query", key: "tab", value: "reservations" }],
-        destination: "/me/reservations",
-        permanent: true,
-      },
-      {
         source: "/me/favorites",
         has: [{ type: "query", key: "tab", value: "reservations" }],
         destination: "/me/reservations",
         permanent: true,
       },
       // Favorites left Activity (MESITA-3723): Home's Saved row has them.
-      { source: "/saved", destination: "/home/places", permanent: true },
-      { source: "/me/saved", destination: "/home/places", permanent: true },
-      { source: "/me/favorites", destination: "/home/places", permanent: true },
+      { source: "/saved", destination: "/me/saved", permanent: true },
+      { source: "/me/favorites", destination: "/me/saved", permanent: true },
       {
         source: "/reservations",
         destination: "/me/reservations",
