@@ -125,6 +125,80 @@ export function webSendCreditUrl(placeId: string): string {
   return `https://mesita.ai/wallet/place/${placeId}/send`;
 }
 
+// ── A friend's gift link (MESITA-5387, the web's GiftClaimSheet) ────────────
+// /wallet/gift/<token> and its short /g/<token> open this native screen
+// instead of bouncing to the in-app browser. Both reading and taking a link
+// are the one Edge Function, consumer-web-claim-credit: `look: true` only
+// reads it, its absence takes it.
+
+export type GiftLink = {
+  status: "open" | "claimed" | "taken_back";
+  amountCents: number;
+  currency: string;
+  /** The caller sent it. */
+  mine: boolean;
+  /** The caller already took it. */
+  yours: boolean;
+  placeId: string | null;
+  placeName: string | null;
+};
+
+const giftLinkSchema = z.object({
+  status: z.enum(["open", "claimed", "taken_back"]).catch("open" as never),
+  amount_cents: z.number().catch(0),
+  currency: z.string().catch("mxn"),
+  mine: z.boolean().catch(false),
+  yours: z.boolean().catch(false),
+  place: z.object({ id: z.string().catch(""), name: z.string().nullish().catch(null) }).nullish().catch(null),
+});
+
+function readGiftLink(row: z.infer<typeof giftLinkSchema>): GiftLink {
+  return {
+    status: row.status,
+    amountCents: row.amount_cents,
+    currency: row.currency,
+    mine: row.mine,
+    yours: row.yours,
+    placeId: row.place?.id || null,
+    placeName: row.place?.name ?? null,
+  };
+}
+
+/** What a credit link holds, read without taking it. */
+export function lookGiftLink(token: string, signal?: AbortSignal): Promise<GiftLink> {
+  return callEdge(
+    "consumer-web-claim-credit",
+    { token, look: true },
+    z.object({ gift: giftLinkSchema }),
+    { signal },
+  ).then((answer) => readGiftLink(answer.gift));
+}
+
+export function claimGiftLink(token: string): Promise<{ outcome: "claimed" | "already_claimed"; placeId: string; amountCents: number; currency: string }> {
+  return callEdge(
+    "consumer-web-claim-credit",
+    { token },
+    z.object({
+      outcome: z.enum(["claimed", "already_claimed"]).catch("claimed" as never),
+      place_id: z.string().catch(""),
+      amount_cents: z.number().catch(0),
+      currency: z.string().catch("mxn"),
+    }),
+    { mutation: true },
+  ).then((r) => ({ outcome: r.outcome, placeId: r.place_id, amountCents: r.amount_cents, currency: r.currency }));
+}
+
+/** What the guest reads when a gift link is refused (the web's GIFT_REFUSAL,
+ *  the claim side only; `sign_in` never reaches here — useRequireAccount
+ *  gates it first). */
+export const GIFT_LINK_REFUSAL: Record<string, string> = {
+  gone: "That link isn't here.",
+  claimed: "Someone already took this credit.",
+  taken_back: "Your friend took this credit back.",
+  own_gift: "This is your own link. Send it to a friend.",
+  too_many_tries: "Too many wrong links. Try again in an hour.",
+};
+
 const quoteSchema = z
   .object({
     outside_cents: z.number(),

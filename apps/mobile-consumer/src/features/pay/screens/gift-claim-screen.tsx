@@ -1,0 +1,128 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+
+import { moneyLabel } from "@/generated/shared/lib/money";
+import { Button } from "@/components/button";
+import { ErrorState } from "@/components/error-state";
+import { Icon } from "@/components/icon";
+import { Skeleton } from "@/components/skeleton";
+import { Text } from "@/components/text";
+import { useRequireAccount } from "@/features/auth";
+import { EdgeError } from "@/lib/edge";
+import { useErrorCopy } from "@/lib/error-copy";
+import { colors, radius, space } from "@/theme";
+
+import { claimGiftLink, GIFT_LINK_REFUSAL, lookGiftLink } from "../api";
+
+/** A friend's link, opened at /pay/gift/<token> — the native door to the
+ *  web's /wallet/gift/<token> and its short /g/<token> (MESITA-5387): what it
+ *  holds, then Take. Taking a gift requires an account; looking at it does
+ *  not, so a signed-out friend still sees what they were sent before being
+ *  asked to sign in. */
+export function GiftClaimScreen({ token }: { token: string }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const requireAccount = useRequireAccount();
+  const [busy, setBusy] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
+  const [claimed, setClaimed] = useState<{ amountCents: number; currency: string; placeId: string | null } | null>(null);
+  const look = useQuery({
+    queryKey: ["gift-link", token],
+    queryFn: ({ signal }) => lookGiftLink(token, signal),
+    enabled: token.length > 0,
+  });
+  const copy = useErrorCopy(look.error);
+
+  if (!token) {
+    return (
+      <View style={styles.missing}>
+        <Text role="body">{"This link isn't here."}</Text>
+      </View>
+    );
+  }
+  if (look.isPending) return <Skeleton style={styles.fill} />;
+  if (look.isError) {
+    return (
+      <ErrorState
+        title="Couldn't open this link"
+        message={copy.message}
+        offline={copy.offline}
+        requestId={copy.requestId}
+        onRetry={() => void look.refetch()}
+      />
+    );
+  }
+  const gift = look.data;
+  const name = gift.placeName ?? "this place";
+  const placeId = claimed?.placeId ?? gift.placeId;
+
+  const take = () => {
+    if (!requireAccount(`/pay/gift/${encodeURIComponent(token)}`)) return;
+    setBusy(true);
+    setClaimError(null);
+    claimGiftLink(token)
+      .then((r) => {
+        setClaimed({ amountCents: r.amountCents, currency: r.currency, placeId: r.placeId || gift.placeId });
+        void queryClient.invalidateQueries({ queryKey: ["pay-credits"] });
+      })
+      .catch((err: unknown) => {
+        const code = err instanceof EdgeError ? err.code : "";
+        setClaimError(GIFT_LINK_REFUSAL[code] ?? "Couldn't take the credit. Try again.");
+      })
+      .finally(() => setBusy(false));
+  };
+
+  let body;
+  if (claimed) {
+    body = (
+      <>
+        <Text role="title">{moneyLabel(claimed.amountCents, claimed.currency)} is yours</Text>
+        <Text role="small" tone="muted">{`It's in your Wallet at ${name} now. Spend it there with Pay.`}</Text>
+      </>
+    );
+  } else if (claimError) {
+    body = <Text role="small">{claimError}</Text>;
+  } else if (gift.yours || gift.status === "claimed") {
+    body = (
+      <Text role="small">
+        {gift.yours ? `This credit is already in your Wallet at ${name}.` : GIFT_LINK_REFUSAL.claimed}
+      </Text>
+    );
+  } else if (gift.status === "taken_back") {
+    body = <Text role="small">{GIFT_LINK_REFUSAL.taken_back}</Text>;
+  } else if (gift.mine) {
+    body = <Text role="small">{GIFT_LINK_REFUSAL.own_gift}</Text>;
+  } else {
+    body = (
+      <>
+        <Text role="title">{moneyLabel(gift.amountCents, gift.currency)}</Text>
+        <Text role="small" tone="muted">{`of credit at ${name}, from a friend. Spend it there with Pay.`}</Text>
+        <Button label={busy ? "Taking…" : "Take the credit"} busy={busy} onPress={take} />
+      </>
+    );
+  }
+
+  return (
+    <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
+      <View style={styles.badge}>
+        <Icon strokeWidth={2} name="gift" size={20} />
+      </View>
+      <Text role="heading">Credit from a friend</Text>
+      {body}
+      {placeId ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/place/[id]", params: { id: placeId } })}>
+          <Text role="label" tone="muted">{`Open ${name}`}</Text>
+        </Pressable>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: colors.page },
+  page: { padding: space.lg, gap: space.sm },
+  missing: { flex: 1, backgroundColor: colors.page, alignItems: "center", justifyContent: "center", padding: space.lg },
+  badge: { width: 40, height: 40, borderRadius: radius.lg, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", marginBottom: space.xs },
+});
