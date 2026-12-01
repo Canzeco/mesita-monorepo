@@ -11,7 +11,7 @@ import { Icon } from "./icon";
  *  feed rows show no mark; it lives where the handle is the subject. */
 export const INSTAGRAM_MARK_COPY = {
   verified: "This Instagram account is verified on Mesita: its owner proved it by message.",
-  notVerified: "This Instagram account hasn't been verified. Anyone can type a handle.",
+  notVerified: "This Instagram account hasn't been verified.",
 } as const;
 
 export function InstagramMark({ verified, size = "sm" }: { verified: boolean; size?: "sm" | "md" }) {
