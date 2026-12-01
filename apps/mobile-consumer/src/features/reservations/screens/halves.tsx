@@ -53,6 +53,10 @@ export function ReservationRows({ rows, empty, action, onOpen }: { rows: Reserva
       </ScrollView>
     );
   }
+  // NEXT UP (MESITA-5112, the web's ActivityRow/MeLists: `key === upcoming[0]?.key`):
+  // the soonest upcoming reservation alone wears this green caption; a Past
+  // list, passed only through its own half so it never gets one.
+  const nextUpId = rows.find((row) => row.state === "pending" || row.state === "confirmed")?.id ?? null;
   return (
     <ScrollView contentContainerStyle={styles.page}>
       {rows.map((row) => {
@@ -62,6 +66,7 @@ export function ReservationRows({ rows, empty, action, onOpen }: { rows: Reserva
           <Pressable key={row.id} onPress={() => onOpen(row.id)} style={styles.row}>
             {row.placePhoto ? <Image source={row.placePhoto} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
             <View style={styles.words}>
+              {row.id === nextUpId ? <Text role="caption" tone="good">Next up</Text> : null}
               <Text role="label" tone={dim ? "muted" : "ink"}>{row.placeName || "Place"}</Text>
               <Text role="body">{whenLine(row.when, row.timezone)}</Text>
               {lineOf(row) ? <Text role="small" tone="muted">{lineOf(row)}</Text> : null}
