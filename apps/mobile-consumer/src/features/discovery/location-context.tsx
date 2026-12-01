@@ -32,10 +32,19 @@ const Context = createContext<Value | null>(null);
 
 /** Home's choices, provided at the root: Home reads them, the Location and
  *  Categories windows write them. */
+/** Home's first lens: Nearby 50%, Popular 25%, Social 25% (MESITA-5345). */
+function openingLens(): Lens {
+  const roll = Math.random();
+  return roll < 0.5 ? "nearby" : roll < 0.75 ? "popular" : "social";
+}
+
 export function LocationProvider({ children }: { children: ReactNode }) {
   const [location, setLocation] = useState<ActiveLocation | null | undefined>(undefined);
-  const [lens, setLens] = useState<Lens>("nearby");
-  const [rankLens, setRankLens] = useState<RankLens>("nearby");
+  // HOME OPENS ON A ROLL (MESITA-5345, the web's): Nearby half the time,
+  // Popular a quarter, Social a quarter. Social keeps Nearby as its ranked lens.
+  const [first] = useState(openingLens);
+  const [lens, setLens] = useState<Lens>(first);
+  const [rankLens, setRankLens] = useState<RankLens>(first === "social" ? "nearby" : first);
   const [chip, setChip] = useState<ChipKey>("all");
   const [poolChip, setPoolChip] = useState<ChipKey>("all");
   const [mapChip, selectMapChip] = useState<ChipKey>("all");
