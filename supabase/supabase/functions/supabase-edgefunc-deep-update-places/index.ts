@@ -11,6 +11,9 @@
 //   after     walk place ids greater than this (keyset; send back `next`)
 //   rushOnly  rebuild only the Rush table: one Google run with no reviews
 //             and no images, else the AI estimate (MESITA-5370)
+//   measure   "google" | "model": time ONE method's Rush build per place and
+//             write nothing (MESITA-5377). Answers { ok, measure, wallMs,
+//             places: [{ id, ms, built }] }; limit up to 10.
 // Response: { ok, done, next, asked, updated, failed, rush: {google, model,
 //   none}, errors }
 //
@@ -21,7 +24,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/http.ts";
 import { requireInternalRequest } from "../_shared/request.ts";
 import { runReviewsUpdate } from "../_shared/reviews-update.ts";
-import { buildVisitingHours } from "../_shared/visiting-hours-build.ts";
+import { buildVisitingHours, modelShares } from "../_shared/visiting-hours-build.ts";
+import { gatherGoogleMaps } from "../_shared/enrich-google.ts";
+import { sharesFromGoogle } from "../_shared/visiting-hours.ts";
 import { isUuid } from "../_shared/place-id.ts";
 
 const LIMIT_DEFAULT = 4;
@@ -39,7 +44,8 @@ serveJson("supabase-edgefunc-deep-update-places", async (req) => {
     return json({ ok: false, code: "bad_request", error: "after is a place id" }, 400);
   }
   const rawLimit = typeof body.limit === "number" && Number.isFinite(body.limit) ? Math.floor(body.limit) : LIMIT_DEFAULT;
-  const limit = Math.min(LIMIT_MAX, Math.max(1, rawLimit));
+  const measure = body.measure === "google" || body.measure === "model" ? body.measure : null;
+  const limit = Math.min(measure ? 10 : LIMIT_MAX, Math.max(1, rawLimit));
   const rushOnly = body.rushOnly === true;
 
   let q = admin.from("place_profiles").select("id").order("id", { ascending: true }).limit(limit);
@@ -47,6 +53,34 @@ serveJson("supabase-edgefunc-deep-update-places", async (req) => {
   const { data, error } = await q;
   if (error) return json({ ok: false, code: "read_failed", error: "place read failed" }, 502);
   const ids = ((data ?? []) as Array<{ id: string }>).map((r) => r.id);
+
+  if (measure) {
+    const { data: rows } = await admin
+      .from("place_profiles")
+      .select("id, google_place_id, name, category, family_keys, description, city, price_level, hours")
+      .in("id", ids);
+    const apifyKey = Deno.env.get("APIFY_KEY")?.trim() ?? "";
+    const started = Date.now();
+    const places = await Promise.all(((rows ?? []) as Array<Record<string, unknown>>).map(async (place) => {
+      const t0 = Date.now();
+      let built = false;
+      try {
+        if (measure === "google") {
+          const gid = typeof place.google_place_id === "string" ? place.google_place_id : "";
+          if (apifyKey && gid) {
+            const g = await gatherGoogleMaps({ apifyKey, placeId: gid, gatherGoogleImages: 0, maxReviews: 0 });
+            built = sharesFromGoogle(g.popularTimes) !== null;
+          }
+        } else {
+          built = (await modelShares(admin, place)) !== null;
+        }
+      } catch {
+        built = false;
+      }
+      return { id: place.id as string, ms: Date.now() - t0, built };
+    }));
+    return json({ ok: true, measure, wallMs: Date.now() - started, places, next: ids.at(-1) ?? null });
+  }
 
   // All at once: each is one Apify run (~30–90 s), well inside the wall clock.
   const results = await Promise.all(ids.map(async (id) => {
