@@ -164,21 +164,40 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                 style={({ pressed }) => [styles.row, pressed && pressedStyle]}
                 testID={`voucher-${key}`}
               >
-                <View style={[styles.badge, { backgroundColor: fill.bg }]}>
-                  {/* The web's box (MESITA-5234, MESITA-5291): the name over the bonus, black. */}
-                  <Text style={[styles.badgeName, { color: fill.ink }]}>{SHORT[key]}</Text>
-                  <Text style={[styles.badgeWords, { color: fill.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
-                </View>
-                <View style={styles.copy}>
-                  {/* One line, as the web (MESITA-5316). */}
+                {/* A MODULE ON ONE GRID (MESITA-5333, the web's): three 44px
+                    rows, 8px apart. 1: the tier box and "Pay X · Get Y"; 2:
+                    Now and the bonus, two grey tiles; 3: the rule and stock. */}
+                <View style={styles.head}>
+                  <View style={[styles.badge, { backgroundColor: fill.bg }]}>
+                    {/* The web's box (MESITA-5234, MESITA-5291): the name over the bonus, black. */}
+                    <Text style={[styles.badgeName, { color: fill.ink }]}>{SHORT[key]}</Text>
+                    <Text style={[styles.badgeWords, { color: fill.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
+                  </View>
+                  {/* One line, always the whole credit (MESITA-5316, MESITA-5333). */}
                   <Text style={styles.deal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                     {words ? `${words.pay} · ${words.get}` : UNREAD}
                   </Text>
-                  {words ? <Text role="small">{words.now}</Text> : null}
-                  {words?.later ? <Text role="small">{words.later}</Text> : null}
-                  {RULE[key] ? <Text role="small" tone="muted">{RULE[key]}</Text> : null}
-                  {stockWord(moneyBox, key) ? <Text role="small" tone={stockWord(moneyBox, key)!.tone}>{stockWord(moneyBox, key)!.text}</Text> : null}
                 </View>
+                {words ? (
+                  <View style={styles.tiles}>
+                    <View style={styles.tile}>
+                      <Text role="small" tone="muted">Now</Text>
+                      <Text role="strong">{words.tiles.now}</Text>
+                    </View>
+                    {words.tiles.later ? (
+                      <View style={styles.tile}>
+                        <Text role="small" tone="muted">{words.tiles.when}</Text>
+                        <Text role="strong" style={{ color: colors.bonusInk }}>{words.tiles.later}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+                {RULE[key] || stockWord(moneyBox, key) ? (
+                  <View style={styles.foot}>
+                    {RULE[key] ? <Text role="small" tone="muted">{RULE[key]}</Text> : null}
+                    {stockWord(moneyBox, key) ? <Text role="small" tone={stockWord(moneyBox, key)!.tone}>{stockWord(moneyBox, key)!.text}</Text> : null}
+                  </View>
+                ) : null}
               </Pressable>
             );
           })}
@@ -202,11 +221,15 @@ const styles = StyleSheet.create({
   facts: { gap: space.xs },
   card: { gap: space.md },
   // One white card per offer, no hairlines (MESITA-5254).
-  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 64, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
-  badge: { width: 64, height: 64, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
-  badgeWords: { ...text.xl, lineHeight: text.xl.fontSize, fontWeight: weight.bold, letterSpacing: text.xl.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
-  copy: { flex: 1, minWidth: 0 },
+  // A module on one grid (MESITA-5333): 44px rows, 8px apart.
+  row: { gap: space.sm, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
+  head: { height: 44, flexDirection: "row", alignItems: "center", gap: space.md },
+  badge: { width: 76, height: 44, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
+  badgeWords: { ...text.base, lineHeight: text.base.fontSize, fontWeight: weight.bold, letterSpacing: text.base.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
+  tiles: { flexDirection: "row", gap: space.sm },
+  tile: { flex: 1, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.md, borderRadius: radius.xl, backgroundColor: colors.fill },
+  foot: { minHeight: 44, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm },
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
-  badgeName: { ...text.sm, lineHeight: text.sm.fontSize, marginBottom: 2, fontWeight: weight.bold },
-  deal: { ...text.base, lineHeight: text.base.fontSize * leading.tight, fontWeight: weight.semibold, color: colors.ink, fontVariant: ["tabular-nums"] },
+  badgeName: { ...text.xs, lineHeight: text.xs.fontSize, marginBottom: 4, fontWeight: weight.semibold },
+  deal: { flex: 1, ...text.base, lineHeight: text.base.fontSize * leading.tight, fontWeight: weight.semibold, color: colors.ink, fontVariant: ["tabular-nums"] },
 });

@@ -341,18 +341,32 @@ export function bonusWaitShort(sec: number | null | undefined): string {
 
 /** A Prepay row in words. MESITA-5206 made the row explain itself; Pato,
  *  2026-11-30, MESITA-5291: "Pay X, Get Y+Z (title) · Get Y like rn · Get Z
- *  in 3h". The title splits what is got into the paid part and the bonus;
- *  the two lines under it say when each arrives. Whole amounts, no cents, no
+ *  in 3h". The title is ALWAYS "Pay X · Get Y", Y the whole credit (Pato,
+ *  2026-11-30, MESITA-5333: "must ALWAYS BE pay X, get Y. not Get X + Z, is
+ *  clearer"); the two lines under it split Y and say when each part arrives. Whole amounts, no cents, no
  *  MX. `later` is null with no bonus. Web and phone read the same words. */
 export function prepayRowWords(
   line: Pick<VoucherCatalogLine, "price_cents" | "bonus_cents" | "credit_cents" | "bonus_after_sec">,
   currency: string,
-): { pay: string; get: string; now: string; later: string | null } {
+): {
+  pay: string;
+  get: string;
+  now: string;
+  later: string | null;
+  /** The row's two tiles (MESITA-5333): "$100" now; "+$50" and "In 3h" later. */
+  tiles: { now: string; later: string | null; when: string | null };
+} {
   const whole = (cents: number) => moneyLabel(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
   const bonus = line.bonus_cents > 0;
+  const wait = bonusWaitShort(bonusAfterSec(line));
   return {
+    tiles: {
+      now: whole(line.price_cents),
+      later: bonus ? `+${whole(line.bonus_cents)}` : null,
+      when: bonus ? wait.charAt(0).toUpperCase() + wait.slice(1) : null,
+    },
     pay: `Pay ${whole(line.price_cents)}`,
-    get: bonus ? `Get ${whole(line.price_cents)} + ${whole(line.bonus_cents)}` : `Get ${whole(line.credit_cents)}`,
+    get: `Get ${whole(line.price_cents + Math.max(0, line.bonus_cents))}`,
     now: `Get ${whole(line.price_cents)} now`,
     later: bonus ? `Get ${whole(line.bonus_cents)} ${bonusWaitShort(bonusAfterSec(line))}` : null,
   };

@@ -627,7 +627,9 @@ function Stepper({ name, n, max, disabled, onChange }: { name: string; n: number
 // SMALLER ON A NARROW PHONE (Pato, 2026-11-23, MESITA-4788: "info gets lost,
 // make items smaller"): 64px, not 76px, so the name and its line keep room.
 // SQUARE (Pato, 2026-11-24, MESITA-4875: "must be squares").
-const BADGE = "flex h-16 w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl tabular-nums";
+/** The tier box on a product row (MESITA-5333): one 44px grid row, the
+ *  Buy Credits list's tier boxes' size (MESITA-5263). */
+const TIER = "flex h-11 w-[76px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl tabular-nums";
 
 /** HOW IT WORKS BEHIND AN (i) (Pato, 2026-11-23, MESITA-4725: "don't
  *  overexplain there. just the boxes. then below or something an i icon to
@@ -979,85 +981,72 @@ function PrepaySection({
                 // green box, black "+10%" over "BONUS"; the name and the deal
                 // (no (i), MESITA-4804); − n + at the right. A blocked row says why,
                 // with a lock, and has no stepper.
+                // A MODULE ON ONE GRID (Pato, 2026-11-30, MESITA-5333: "make
+                // each product box more modular with a more strict grid"): three
+                // 44px rows, 8px apart, the Buy Credits list's grid (MESITA-5263).
+                // 1: the tier box and the title "Pay X · Get Y". 2: two equal
+                // grey tiles, what is usable now and the bonus with when it
+                // lands. 3: the rule or stock at the left, the stepper at the
+                // right. A blocked row keeps 1, drops the tiles, says why in 3.
+                const foot = soldOut || (blocked && !soldOut) || rule || (can && co.live);
                 return (
-                  <li
-                    key={p.key}
-                    data-voucher={p.key}
-                    // THE TITLE IS ONE LINE (Pato, 2026-11-30, MESITA-5316:
-                    // "I don't like at all … multiple lines for the title"):
-                    // a grid, the box on the left over both rows, the title
-                    // across the rest of the top row (over the stepper), the
-                    // lines and the stepper under it. A flex row with the
-                    // stepper beside the title broke it in two before.
-                    className={cn(
-                      "bg-card grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-2xl p-3",
-                      blocked && dim && "opacity-50",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        BADGE,
-                        "row-span-2 self-center",
-                        // Each voucher's own colour (MESITA-4688): Welcome
-                        // turquoise here only, the rest green (MESITA-5291).
-                        blocked ? "bg-muted text-muted-foreground" : OFFERS_PAGE_TONE[p.key],
-                      )}
-                      aria-hidden
-                      data-offer-bonus
-                    >
-                      {/* THE NAME OVER THE BONUS (Pato, 2026-11-29, MESITA-5234:
-                          "use the names … Welcome, Small, Medium, Big"):
-                          "+50%" over "Bonus" under MESITA-5206. */}
-                      {/* BLACK, AS BOLD AS THE PLACE'S NAME (MESITA-5291). */}
-                      <span className="text-sm leading-none font-bold text-neutral-950">{p.short}</span>
-                      <span className="text-lg leading-none font-bold tracking-tight text-neutral-950">{bonus}</span>
-                    </span>
-                    {/* THE ROW EXPLAINS ITSELF (MESITA-5206): the deal as the
-                        title, what is usable at once, the bonus and when it
-                        lands (the catalog line's bonus_after_sec, MESITA-5145),
-                        then the name and its rule small and grey. The halves
-                        of the title never break mid-amount. A blocked row
-                        keeps the title and says why. */}
-                    <span
-                      className={cn(
-                        "col-span-2 col-start-2 row-start-1 truncate text-base leading-tight font-semibold whitespace-nowrap tabular-nums",
-                        blocked ? "text-muted-foreground" : "text-foreground",
-                      )}
-                      data-voucher-deal
-                    >
-                      {/* "Pay $100 · Get $100 + $50" (MESITA-5291): the
-                          paid part and the bonus apart. */}
-                      {words ? words.pay : `Pay ${whole(pay)}`} · {words ? words.get : `Get ${whole(get)}`}
-                    </span>
-                    <span className="col-start-2 row-start-2 flex min-w-0 flex-col">
-                      {!blocked && words ? (
-                        <>
-                          <span className="text-foreground mt-0.5 text-sm tabular-nums" data-voucher-now>{words.now}</span>
-                          {words.later ? <span className="text-foreground text-sm tabular-nums" data-voucher-later>{words.later}</span> : null}
-                        </>
-                      ) : null}
-                      {/* The rule alone, on every row (MESITA-5254): the name
-                          is in the box (MESITA-5234). */}
-                      {soldOut ? (
-                        <span className="text-muted-foreground text-sm font-semibold" data-voucher-stock="sold_out">
-                          Sold out
-                        </span>
-                      ) : blocked || !rule ? null : (
-                        <span className={cn("text-sm", stock?.state === "few" ? "font-semibold text-amber-700" : "text-muted-foreground")} data-voucher-limit data-voucher-stock={stock?.state}>
-                          {rule}
-                        </span>
-                      )}
-                      {blocked && !soldOut ? (
-                        <span className="text-foreground mt-0.5 flex min-w-0 items-center gap-1 text-sm font-semibold" data-voucher-why>
-                          <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
-                          <span className="truncate">{why.replace(/\.$/, "")}</span>
-                        </span>
-                      ) : null}
-                    </span>
-                    {can && co.live ? (
-                      <span className="col-start-3 row-start-2 self-center">
-                        <Stepper name={p.name} n={n} max={maxQty(p.key)} disabled={locked} onChange={(v) => onQty(p.key, v)} />
+                  <li key={p.key} data-voucher={p.key} className={cn("bg-card flex flex-col gap-2 rounded-2xl p-3", blocked && dim && "opacity-50")}>
+                    <div className="flex h-11 items-center gap-3">
+                      <span
+                        className={cn(TIER, blocked ? "bg-muted text-muted-foreground" : OFFERS_PAGE_TONE[p.key])}
+                        aria-hidden
+                        data-offer-bonus
+                      >
+                        {/* The name over the bonus (MESITA-5234), black (MESITA-5291). */}
+                        <span className={cn("text-xs leading-none font-semibold", blocked ? null : "text-neutral-950")}>{p.short}</span>
+                        <span className={cn("text-base leading-none font-bold tracking-tight", blocked ? null : "text-neutral-950")}>{bonus}</span>
                       </span>
+                      {/* "Pay $100 · Get $150", always the whole credit (MESITA-5333). */}
+                      <span
+                        className={cn("min-w-0 flex-1 truncate text-base font-semibold whitespace-nowrap tabular-nums", blocked ? "text-muted-foreground" : "text-foreground")}
+                        data-voucher-deal
+                      >
+                        {words ? words.pay : `Pay ${whole(pay)}`} · {words ? words.get : `Get ${whole(get)}`}
+                      </span>
+                    </div>
+                    {!blocked && words ? (
+                      <dl className={cn("grid gap-2", words.tiles.later ? "grid-cols-2" : "grid-cols-1")} aria-label={`${p.name}: when it lands`}>
+                        <div className="bg-muted flex h-11 items-center justify-between gap-2 rounded-xl px-3">
+                          <dt className="text-muted-foreground text-sm">Now</dt>
+                          <dd className="text-foreground text-base font-semibold tabular-nums" data-voucher-now>{words.tiles.now}</dd>
+                        </div>
+                        {words.tiles.later ? (
+                          <div className="bg-muted flex h-11 items-center justify-between gap-2 rounded-xl px-3">
+                            <dt className="text-muted-foreground text-sm">{words.tiles.when}</dt>
+                            <dd className="text-base font-semibold text-[#00A85A] tabular-nums" data-voucher-later>{words.tiles.later}</dd>
+                          </div>
+                        ) : null}
+                      </dl>
+                    ) : null}
+                    {foot ? (
+                      <div className="flex h-11 items-center justify-between gap-3">
+                        <span className="min-w-0 flex-1">
+                          {soldOut ? (
+                            <span className="text-muted-foreground text-sm font-semibold" data-voucher-stock="sold_out">
+                              Sold out
+                            </span>
+                          ) : blocked ? (
+                            <span className="text-foreground flex min-w-0 items-center gap-1 text-sm font-semibold" data-voucher-why>
+                              <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
+                              <span className="truncate">{why.replace(/\.$/, "")}</span>
+                            </span>
+                          ) : rule ? (
+                            <span
+                              className={cn("block truncate text-sm", stock?.state === "few" ? "font-semibold text-amber-700" : "text-muted-foreground")}
+                              data-voucher-limit
+                              data-voucher-stock={stock?.state}
+                            >
+                              {rule}
+                            </span>
+                          ) : null}
+                        </span>
+                        {can && co.live ? <Stepper name={p.name} n={n} max={maxQty(p.key)} disabled={locked} onChange={(v) => onQty(p.key, v)} /> : null}
+                      </div>
                     ) : null}
                   </li>
                 );

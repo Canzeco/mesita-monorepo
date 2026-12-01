@@ -201,11 +201,11 @@ describe("Welcome and Small (MESITA-5134)", () => {
     expect(document.querySelector('[data-voucher="voucher_200"]')).toBeNull();
     const welcome = document.querySelector('[data-voucher="voucher_welcome"]')!;
     expect(welcome.textContent).toContain("Only one per guest");
-    expect(welcome.textContent).toContain("Pay $100 · Get $100 + $50");
+    expect(welcome.textContent).toContain("Pay $100 · Get $150");
     // The row explains itself (MESITA-5206, MESITA-5291): what is usable now
     // and when the bonus lands; the box reads the name over the bonus (MESITA-5234).
-    expect(welcome.querySelector("[data-voucher-now]")!.textContent).toBe("Get $100 now");
-    expect(welcome.querySelector("[data-voucher-later]")!.textContent).toBe("Get $50 in 3h");
+    expect(welcome.querySelector("[data-voucher-now]")!.textContent).toBe("$100");
+    expect(welcome.querySelector("[data-voucher-later]")!.textContent).toBe("+$50");
     expect(welcome.querySelector("[data-offer-bonus]")!.textContent).toBe("Welcome+50%");
   });
 
@@ -213,7 +213,7 @@ describe("Welcome and Small (MESITA-5134)", () => {
     mountMoney(MONEY);
     expect(document.querySelector('[data-voucher="voucher_welcome"]')).toBeNull();
     const small = document.querySelector('[data-voucher="voucher_200"]')!;
-    expect(small.textContent).toContain("Pay $100 · Get $100 + $10");
+    expect(small.textContent).toContain("Pay $100 · Get $110");
     expect(small.textContent).toContain("Welcome used");
   });
 
