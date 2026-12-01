@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Mail, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { AUTH_ALT_BUTTON, AUTH_BUTTON_SIZE, AUTH_PHONE_BUTTON } from "./auth-ui";
+import { AUTH_ALT_BUTTON, AUTH_BUTTON_SIZE, AUTH_ERROR_ON_PHOTO, AUTH_PHONE_BUTTON } from "./auth-ui";
 import { EmailOtpForm } from "./EmailOtpForm";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 import { LastUsedTag, useLastSignWay } from "./last-sign-in";
@@ -22,7 +22,19 @@ import { PhoneOtpForm } from "./PhoneOtpForm";
 //
 // Before: the phone field and "Text me the code" sat on the first screen,
 // with Google and Email as a pair under them (MESITA-5295, MESITA-5298).
-export function SignOptions({ redirectAfter, next }: { redirectAfter: string; next: string | null }) {
+// /auth/callback sends a Google sign-in that did not finish back here with
+// ?error=google (MESITA-5339); the choose screen says so once.
+const GOOGLE_FAILED = "Google sign-in didn't finish. Try again, or use your phone or email.";
+
+export function SignOptions({
+  redirectAfter,
+  next,
+  googleFailed = false,
+}: {
+  redirectAfter: string;
+  next: string | null;
+  googleFailed?: boolean;
+}) {
   const [way, setWay] = useState<"choose" | "phone" | "email">("choose");
   const last = useLastSignWay();
   const phoneRef = useRef<HTMLButtonElement>(null);
@@ -61,6 +73,11 @@ export function SignOptions({ redirectAfter, next }: { redirectAfter: string; ne
 
   return (
     <div className="flex flex-col gap-3">
+      {googleFailed && (
+        <p role="alert" className={AUTH_ERROR_ON_PHOTO}>
+          {GOOGLE_FAILED}
+        </p>
+      )}
       <button
         ref={phoneRef}
         type="button"

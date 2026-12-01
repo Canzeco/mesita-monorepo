@@ -15,7 +15,7 @@ import {
 } from "@/lib/phone-otp";
 import { INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { AUTH_BUTTON_SIZE } from "./auth-ui";
+import { AUTH_BUTTON_SIZE, AUTH_ERROR_ON_PHOTO } from "./auth-ui";
 import { rememberSignWay } from "./last-sign-in";
 
 // GREEN FOR THE PHONE (Pato, 2026-11-17, MESITA-4286: "use a more standard
@@ -27,7 +27,6 @@ const PHONE_GREEN = "bg-green-600 text-white hover:bg-green-700";
 // ON THE PHOTO (MESITA-4309): the form sits on the sign-in photo's dark
 // foot, so its words are white, an error is a white box with red words,
 // and a note is a frosted one. The fields stay white with ink type.
-const ERROR_ON_PHOTO = "rounded-lg bg-white px-3 py-2 text-sm text-destructive";
 const INFO_ON_PHOTO = "rounded-lg bg-white/15 px-3 py-2 text-sm text-white";
 const LINK_ON_PHOTO =
   "text-white/70 hover:text-white transition disabled:opacity-50";
@@ -178,7 +177,7 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
           />
         </label>
 
-        {error && <p className={ERROR_ON_PHOTO}>{error}</p>}
+        {error && <p className={AUTH_ERROR_ON_PHOTO}>{error}</p>}
 
         {/* The one button (MESITA-4317). Never greyed out while typing: a
             short number answers on tap. */}
@@ -254,7 +253,7 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
       </label>
 
       {info && <p className={INFO_ON_PHOTO}>{info}</p>}
-      {error && <p className={ERROR_ON_PHOTO}>{error}</p>}
+      {error && <p className={AUTH_ERROR_ON_PHOTO}>{error}</p>}
 
       <button
         type="submit"

@@ -14,3 +14,6 @@ export const AUTH_PHONE_BUTTON =
 /** MESITA-5295: where Continue with Google returns to, kept across the
  *  Google round trip (auth/callback reads it once). */
 export const AUTH_NEXT_COOKIE = "mesita_auth_next";
+
+/** An error line on the sign-in photo: white chip, red text. */
+export const AUTH_ERROR_ON_PHOTO = "rounded-lg bg-white px-3 py-2 text-sm text-destructive";
