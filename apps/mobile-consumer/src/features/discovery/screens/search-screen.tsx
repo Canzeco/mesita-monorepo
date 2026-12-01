@@ -582,6 +582,17 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
               </View>
             </View>
           ) : (
+            <>
+            {/* The web's box above the card (MESITA-5325): ‹ x/n › over the
+                centred card's top-left corner, following the picked place. */}
+            {(() => {
+              const at = places.findIndex((p) => p.id === picked.id);
+              const go = (d: -1 | 1) => {
+                railRef.current?.scrollTo({ x: (at + 1 + d) * page, animated: true });
+                settle((at + 1 + d) * page);
+              };
+              return at < 0 ? null : <RailStepper at={at + 1} of={places.length} onStep={go} />;
+            })()}
             <ScrollView
               ref={railRef}
               horizontal
@@ -598,7 +609,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
               <View style={[styles.pageBox, { width: page }]}>
                 <AddCard width={card} empty={false} filterLabel={null} web={addOnWeb} onAdd={add} />
               </View>
-              {places.map((place, i) => (
+              {places.map((place) => (
                 <View key={place.id} style={[styles.pageBox, { width: page }, map.isFetching && styles.dimmed]}>
                   <SearchCard
                     place={place}
@@ -613,16 +624,10 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
                     onSave={() => onSave(place)}
                     onShare={() => void Share.share({ message: `${place.name}\n${shareUrl(place, shareCode)}` })}
                   />
-                  {/* The web's ‹ x/n › box on the photo (MESITA-5321), after the card so it draws on top. */}
-                  <RailStepper
-                    at={i + 1}
-                    of={places.length}
-                    onStep={(d) => railRef.current?.scrollTo({ x: (i + 1 + d) * page, animated: true })}
-                    onSettle={(d) => settle((i + 1 + d) * page)}
-                  />
                 </View>
               ))}
             </ScrollView>
+            </>
           )}
         </View>
       ) : null}
@@ -789,20 +794,20 @@ const styles = StyleSheet.create({
   pagesCentred: { flexDirection: "row", justifyContent: "center" },
   pageBox: { paddingHorizontal: 3 },
   stepper: {
-    position: "absolute",
-    top: 8,
-    left: 11,
-    zIndex: 1,
+    alignSelf: "flex-start",
+    marginLeft: PAGE_INSET / 2 + 3,
+    marginBottom: 6,
     height: 28,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 2,
     borderRadius: radius.full,
-    backgroundColor: colors.scoreScrim,
+    backgroundColor: colors.paper,
+    boxShadow: shadow.float,
   },
   stepArrow: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
   stepOff: { opacity: 0.35 },
-  stepCount: { ...text.xs, fontWeight: weight.semibold, color: colors.onInk, fontVariant: ["tabular-nums"], paddingHorizontal: 2 },
+  stepCount: { ...text.xs, fontWeight: weight.semibold, color: colors.ink, fontVariant: ["tabular-nums"], paddingHorizontal: 2 },
   dimmed: { opacity: 0.55 },
   pad: { alignItems: "center", justifyContent: "center" },
   // The web strokes on the edge, half out: r 7 + 0.625 and r 3 + 0.5.
@@ -830,22 +835,16 @@ const styles = StyleSheet.create({
   invisible: { opacity: 0 },
 });
 
-/** The web's RailStepper (MESITA-5321): ‹ x/n › on the card's photo. A
- *  programmatic scroll fires no momentum end, so the step settles the pin
- *  itself. */
-function RailStepper({ at, of, onStep, onSettle }: { at: number; of: number; onStep: (d: -1 | 1) => void; onSettle: (d: -1 | 1) => void }) {
-  const go = (d: -1 | 1) => {
-    onStep(d);
-    onSettle(d);
-  };
+/** The web's RailStepper (MESITA-5325): a small white box above the card. */
+function RailStepper({ at, of, onStep }: { at: number; of: number; onStep: (d: -1 | 1) => void }) {
   return (
     <View style={styles.stepper} testID="rail-stepper">
-      <Pressable accessibilityRole="button" accessibilityLabel="Previous place" disabled={at <= 1} onPress={() => go(-1)} style={[styles.stepArrow, at <= 1 && styles.stepOff]}>
-        <Icon strokeWidth={2.5} name="chevron-left" size={14} color={colors.onInk} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Previous place" disabled={at <= 1} onPress={() => onStep(-1)} style={[styles.stepArrow, at <= 1 && styles.stepOff]}>
+        <Icon strokeWidth={2.5} name="chevron-left" size={14} color={colors.ink} />
       </Pressable>
       <Text style={styles.stepCount}>{`${at}/${of}`}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Next place" disabled={at >= of} onPress={() => go(1)} style={[styles.stepArrow, at >= of && styles.stepOff]}>
-        <Icon strokeWidth={2.5} name="chevron-right" size={14} color={colors.onInk} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Next place" disabled={at >= of} onPress={() => onStep(1)} style={[styles.stepArrow, at >= of && styles.stepOff]}>
+        <Icon strokeWidth={2.5} name="chevron-right" size={14} color={colors.ink} />
       </Pressable>
     </View>
   );
