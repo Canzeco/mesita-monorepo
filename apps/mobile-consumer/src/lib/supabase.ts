@@ -5,7 +5,7 @@ import { AppState } from "react-native";
 import { env } from "@/lib/env";
 import { secret } from "@/lib/storage";
 
-// Supabase Auth only: phone sign-in and the session. Functions are called by
+// Supabase Auth only: sign-in (phone, Apple, Google) and the session. Functions are called by
 // callEdge, and the database by nobody.
 
 const SESSION = "mesita.session";
@@ -30,6 +30,9 @@ export const supabase = createClient(env.supabaseUrl, env.supabaseKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // Continue with Google (MESITA-5405) comes back with a code, never tokens
+    // in the address; the verifier waits in the same secure storage.
+    flowType: "pkce",
   },
   global: { fetch: authFetch },
 });

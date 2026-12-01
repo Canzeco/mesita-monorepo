@@ -1,23 +1,77 @@
 import { Host, Picker } from "@expo/ui";
 import { useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, maxFontSizeMultiplier, radius, type } from "@/theme";
 
-import { CoverNote, GreenButton } from "../components/cover-controls";
+import { CoverNote, GreenButton, OutlineButton } from "../components/cover-controls";
 import { CoverPage } from "../components/cover-page";
 import { COUNTRIES, countryOf, type CountryCode } from "../countries";
 import { authMessage, toE164 } from "../model";
-import { sendCode } from "../session";
+import { sendCode, signInWithApple, signInWithGoogle, type ProviderOutcome } from "../session";
 import { useSession } from "../store";
 
 const TERMS = "By continuing you accept the Terms and Privacy Policy. SMS rates may apply.";
 
 type Props = { onSent: (phone: string) => void; onClose?: () => void };
 
+// APPLE · GOOGLE · PHONE (MESITA-5405, Pato 2026-12-01: "add apple and
+// google to the iphone app too"; the web's SignOptions, MESITA-5404). The
+// first step is the ways in, stacked: Apple (iOS only) and Google as
+// outlined pills, phone in green. Phone swaps them in place for the number
+// field, with "Other ways" to come back; Apple and Google open the system's
+// sheet and sign in from there. Signing in closes this task: the root
+// layout's guard drops the route.
 export function PhoneScreen({ onSent, onClose }: Props) {
+  const { notice } = useSession();
+  const [way, setWay] = useState<"choose" | "phone">("choose");
+  const [leaving, setLeaving] = useState<"apple" | "google" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const viaProvider = async (provider: "apple" | "google") => {
+    setError(null);
+    setLeaving(provider);
+    const outcome: ProviderOutcome = await (provider === "apple" ? signInWithApple() : signInWithGoogle()).catch(
+      (err: Error) => err,
+    );
+    setLeaving(null);
+    if (outcome instanceof Error) setError(authMessage(outcome));
+  };
+
+  if (way === "phone") {
+    return <PhoneStep onSent={onSent} onClose={onClose} onOtherWays={() => setWay("choose")} />;
+  }
+
+  return (
+    <CoverPage footer={TERMS} onClose={onClose} aboveBar={!onClose}>
+      {notice ? <CoverNote>{notice}</CoverNote> : null}
+      {error ? <CoverNote error>{error}</CoverNote> : null}
+      {Platform.OS === "ios" ? (
+        <OutlineButton
+          label="Continue with Apple"
+          icon="apple"
+          busy={leaving === "apple"}
+          disabled={leaving !== null}
+          onPress={() => void viaProvider("apple")}
+          testID="continue-apple"
+        />
+      ) : null}
+      <OutlineButton
+        label="Continue with Google"
+        icon="google"
+        busy={leaving === "google"}
+        disabled={leaving !== null}
+        onPress={() => void viaProvider("google")}
+        testID="continue-google"
+      />
+      <GreenButton label="Continue with phone" disabled={leaving !== null} onPress={() => setWay("phone")} testID="continue-phone" />
+    </CoverPage>
+  );
+}
+
+function PhoneStep({ onSent, onClose, onOtherWays }: Props & { onOtherWays: () => void }) {
   const { notice } = useSession();
   const [code, setCode] = useState<CountryCode>("MX");
   const [typed, setTyped] = useState("");
@@ -74,6 +128,12 @@ export function PhoneScreen({ onSent, onClose }: Props) {
       </View>
       {error ? <CoverNote error>{error}</CoverNote> : null}
       <GreenButton label="Text me the code" busy={busy} onPress={() => void send()} testID="send-code" />
+      <Pressable accessibilityRole="button" onPress={onOtherWays} style={styles.other}>
+        <Icon strokeWidth={2.25} name="arrow-left" size={12} color={colors.onPhotoSoft} />
+        <Text role="label" tone="onPhotoSoft">
+          Other ways
+        </Text>
+      </Pressable>
     </CoverPage>
   );
 }
@@ -92,4 +152,5 @@ const styles = StyleSheet.create({
   host: { flex: 1 },
   input: { ...type.body, flex: 1, paddingHorizontal: 12, color: colors.ink },
   label: { color: colors.onPhotoSoft, marginBottom: -4 },
+  other: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
 });
