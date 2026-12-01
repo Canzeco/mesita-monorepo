@@ -40,7 +40,9 @@ const STEPS = [
     line: "Your sex and the year you were born. It confirms you're old enough for Mesita; on a public profile, guests see your age.",
   },
   { title: "Your phone number", line: "Optional. Places call you back on it about a reservation." },
-  { title: "Your Instagram", line: "Optional. Guests near you find you in Social by it." },
+  // FIND FRIENDS, NOT BE FOUND (Pato, MESITA-5322, the web's: "humans like to observe
+  // but don't love to be observed"): the line says what the guest gets.
+  { title: "Your Instagram", line: "Optional. Find your friends on Mesita and see where they go." },
 ] as const;
 const PHONE_SIGNED_IN_LINE = "Verified when you signed in.";
 const PHONE_MISSING_LINE = "Add it later in Me.";

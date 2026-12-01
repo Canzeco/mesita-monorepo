@@ -105,7 +105,9 @@ const STEPS = [
     line: "Your sex and the year you were born. It confirms you're old enough for Mesita; on a public profile, guests see your age.",
   },
   { title: "Your phone number", line: "Optional. Places call you back on it about a reservation." },
-  { title: "Your Instagram", line: "Optional. Guests near you find you in Social by it." },
+  // FIND FRIENDS, NOT BE FOUND (Pato, MESITA-5322: "humans like to observe
+  // but don't love to be observed"): the line says what the guest gets.
+  { title: "Your Instagram", line: "Optional. Find your friends on Mesita and see where they go." },
 ] as const;
 const PHONE_SIGNED_IN_LINE = "Verified when you signed in.";
 const UNDER_18_NOTE = "Profiles of guests under 18 are always private, so your Instagram won't show.";
@@ -513,15 +515,15 @@ function OnboardSteps({
               PRIMARY_BUTTON_CLASS,
               AUTH_BUTTON_SIZE,
               GREEN,
-              "flex-1 [@media(hover:hover)]:w-auto [@media(hover:hover)]:flex-none [@media(hover:hover)]:px-8",
+              // NO "PRESS ENTER" (Pato, 2026-11-30, MESITA-5322: "it's a
+              // mobile"): the button fills the row everywhere; Enter still
+              // submits on a keyboard, unsaid.
+              "flex-1",
             )}
           >
             {busy ? <Spinner size="sm" className="border-white/40 border-t-white" /> : null}
             {primaryLabel}
           </button>
-          <span className="hidden text-sm whitespace-nowrap text-white/70 [@media(hover:hover)]:inline">
-            press <strong className="font-semibold text-white">Enter ↵</strong>
-          </span>
         </div>
 
         {phase === "a1" ? (
