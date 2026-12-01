@@ -980,10 +980,24 @@ function PrepaySection({
                 // (no (i), MESITA-4804); − n + at the right. A blocked row says why,
                 // with a lock, and has no stepper.
                 return (
-                  <li key={p.key} data-voucher={p.key} className={cn("bg-card flex min-h-16 items-center gap-3 rounded-2xl p-3", blocked && dim && "opacity-50")}>
+                  <li
+                    key={p.key}
+                    data-voucher={p.key}
+                    // THE TITLE IS ONE LINE (Pato, 2026-11-30, MESITA-5316:
+                    // "I don't like at all … multiple lines for the title"):
+                    // a grid, the box on the left over both rows, the title
+                    // across the rest of the top row (over the stepper), the
+                    // lines and the stepper under it. A flex row with the
+                    // stepper beside the title broke it in two before.
+                    className={cn(
+                      "bg-card grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-2xl p-3",
+                      blocked && dim && "opacity-50",
+                    )}
+                  >
                     <span
                       className={cn(
                         BADGE,
+                        "row-span-2 self-center",
                         // Each voucher's own colour (MESITA-4688): Welcome
                         // turquoise here only, the rest green (MESITA-5291).
                         blocked ? "bg-muted text-muted-foreground" : OFFERS_PAGE_TONE[p.key],
@@ -1004,13 +1018,18 @@ function PrepaySection({
                         then the name and its rule small and grey. The halves
                         of the title never break mid-amount. A blocked row
                         keeps the title and says why. */}
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className={cn("text-base leading-tight font-semibold tabular-nums", blocked ? "text-muted-foreground" : "text-foreground")} data-voucher-deal>
-                        {/* "Pay $100 · Get $100 + $50" (MESITA-5291): the
-                            paid part and the bonus apart. */}
-                        <span className="whitespace-nowrap">{words ? words.pay : `Pay ${whole(pay)}`} ·</span>{" "}
-                        <span className="whitespace-nowrap">{words ? words.get : `Get ${whole(get)}`}</span>
-                      </span>
+                    <span
+                      className={cn(
+                        "col-span-2 col-start-2 row-start-1 truncate text-base leading-tight font-semibold whitespace-nowrap tabular-nums",
+                        blocked ? "text-muted-foreground" : "text-foreground",
+                      )}
+                      data-voucher-deal
+                    >
+                      {/* "Pay $100 · Get $100 + $50" (MESITA-5291): the
+                          paid part and the bonus apart. */}
+                      {words ? words.pay : `Pay ${whole(pay)}`} · {words ? words.get : `Get ${whole(get)}`}
+                    </span>
+                    <span className="col-start-2 row-start-2 flex min-w-0 flex-col">
                       {!blocked && words ? (
                         <>
                           <span className="text-foreground mt-0.5 text-sm tabular-nums" data-voucher-now>{words.now}</span>
@@ -1036,7 +1055,9 @@ function PrepaySection({
                       ) : null}
                     </span>
                     {can && co.live ? (
-                      <Stepper name={p.name} n={n} max={maxQty(p.key)} disabled={locked} onChange={(v) => onQty(p.key, v)} />
+                      <span className="col-start-3 row-start-2 self-center">
+                        <Stepper name={p.name} n={n} max={maxQty(p.key)} disabled={locked} onChange={(v) => onQty(p.key, v)} />
+                      </span>
                     ) : null}
                   </li>
                 );
