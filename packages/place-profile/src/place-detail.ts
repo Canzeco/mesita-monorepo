@@ -56,6 +56,12 @@ export type PlaceMoney = {
    *  charging, under the credits limit). False hides every Prepay row;
    *  absent (an older read) leaves `sell` to decide. */
   vouchers_on_sale?: boolean;
+  /** Why vouchers_on_sale is false; `limit` (the place sold all its credit)
+   *  keeps the rows on show, each Sold out (MESITA-5300). */
+  vouchers_paused?: "off" | "stripe" | "paused" | "limit" | null;
+  /** MESITA-5300: each voucher's stock under the place's Credits Limit, a word
+   *  and how many fit; absent or null when unknown (no stock word). */
+  stock?: Partial<Record<VoucherKey, { state: "plenty" | "few" | "sold_out"; max_qty: number }>> | null;
   /** Every other voucher and why. */
   unavailable: Partial<Record<VoucherKey, VoucherReason>>;
   catalog: Partial<Record<VoucherKey, VoucherCatalogLine>>;

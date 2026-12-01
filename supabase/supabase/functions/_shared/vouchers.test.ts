@@ -7,24 +7,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { MIN_CHARGE_CENTS, VOUCHER_CATALOG, voucherFeeCents } from "./money.ts";
 import type { AccountRow, PaymentSettings } from "./payments.ts";
 import { PREVIEW_ORDER, previewVoucher } from "./money-state.ts";
-import {
-  basketUnits,
-  buyRefusal,
-  guestReason,
-  VIP_CHECK_MAX_AGE_MS,
-  vipRefusal,
-  CATALOG_LINES,
-  guestBlocksFrom,
-  guestSell,
-  offerFrom,
-  openPurchaseRow,
-  overCreditLimit,
-  parseBasket,
-  priceChanged,
-  settledOverLimit,
-  sameUnits,
-  voucherMetadata,
-} from "./vouchers.ts";
+import { basketUnits, buyRefusal, guestReason, VIP_CHECK_MAX_AGE_MS, vipRefusal, CATALOG_LINES, guestBlocksFrom, guestSell, offerFrom, openPurchaseRow, overCreditLimit, parseBasket, priceChanged, settledOverLimit, sameUnits, voucherMetadata, catalogLines, vouchersLeft, offerStock, BASKET_MAX_QTY } from "./vouchers.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000a3303";
 const GUEST = "00000000-0000-4000-8000-0000000b3303";
@@ -322,7 +305,7 @@ Deno.test("a buy opens one `opening` row under the request_id with the price, bo
 Deno.test("wallet_open_purchase's answers: duplicate resumes, place_cap refuses, welcome_used on a follower, an error throws", async () => {
   assertEquals(await openPurchaseRow(fakeAdmin({ open: { ok: false, code: "duplicate" } }).admin, BUY), { ok: true, duplicate: true });
   const cap = await openPurchaseRow(fakeAdmin({ open: { ok: false, code: "place_cap" } }).admin, BUY);
-  assertEquals(cap.ok === false && [cap.code, cap.error], ["place_cap", "Vouchers here are paused right now."]);
+  assertEquals(cap.ok === false && [cap.code, cap.error], ["place_cap", "Not that many left. Try fewer."]);
   const used = await openPurchaseRow(fakeAdmin({ open: { ok: false, code: "welcome_used" } }).admin, { ...BUY, voucher: "voucher_welcome", followers: ["voucher_1000"] });
   assertEquals(used.ok === false && used.code, "welcome_used");
   await assertRejects(() => openPurchaseRow(fakeAdmin({ openError: { code: "42501", message: "denied" } }).admin, BUY), Error, "wallet_open_purchase");
@@ -540,4 +523,30 @@ Deno.test("list rows: one VIP per visit opens again after a visit (MESITA-3463, 
   const blocks = guestBlocksFrom([{ place_id: "p", voucher: "voucher_vip" }], [{ place_id: "p" }]);
   assertEquals(blocks.get("p"), { welcomeUsed: false, perVisitUsed: { voucher_vip: false } });
   assertEquals(guestSell(["voucher_vip"], blocks.get("p")), ["voucher_vip"]);
+});
+
+// MESITA-5300: the stock is the place's room under its Credits Limit.
+Deno.test("offer stock: what fits is exactly what the buy door lets through", () => {
+  const lines = catalogLines("mxn");
+  const room = { outstandingCents: 3_475_600, limitCents: 5_000_000 };
+  const left = vouchersLeft(room, lines)!;
+  for (const k of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const) {
+    const n = left[k];
+    assertEquals(overCreditLimit(room.outstandingCents, Array(n).fill(k), room.limitCents, "mxn"), false, `${k}: ${n} fit`);
+    assertEquals(overCreditLimit(room.outstandingCents, Array(n + 1).fill(k), room.limitCents, "mxn"), true, `${k}: ${n + 1} do not`);
+  }
+});
+
+Deno.test("offer stock: plenty, few, sold out; capped by the basket", () => {
+  const lines = catalogLines("mxn");
+  const big = lines.voucher_5000.credit_cents;
+  const s = offerStock({ outstandingCents: 0, limitCents: big + 100 }, lines)!;
+  assertEquals(s.voucher_5000, { state: "few", max_qty: 1 });
+  assertEquals(s.voucher_200?.state, "plenty");
+  assertEquals(s.voucher_200?.max_qty, BASKET_MAX_QTY);
+  const none = offerStock({ outstandingCents: 0, limitCents: 0 }, lines)!;
+  assertEquals(none.voucher_1000, { state: "sold_out", max_qty: 0 });
+  // A null limit refuses every buy, so nothing fits; an unknown room says nothing.
+  assertEquals(offerStock({ outstandingCents: 0, limitCents: null }, lines)?.voucher_200?.state, "sold_out");
+  assertEquals(offerStock(null, lines), null);
 });

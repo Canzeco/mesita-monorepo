@@ -467,6 +467,9 @@ export type PlacePayments = {
   currency: string;
   /** The Loyalty Cards Agreement (MESITA-3589); older servers lack it. */
   contract?: LoyaltyCardsContract;
+  /** MESITA-5300: the room left under the Credits Limit and how many of each
+   *  voucher fit in it, alone; null when the limit is unknown. */
+  stock?: { room_cents: number; left: Partial<Record<PaymentKey, number>> } | null;
   /** Whether the place has a code. */
   code_set: boolean;
   /** The place's waiter codes, one per waiter (MESITA-5218); empty for an editor. */

@@ -32,18 +32,26 @@ const SHORT: Record<VoucherKey, string> = {
   voucher_5000: "Big",
 };
 
-/** The row's grey stock line, on every row (the web's Product.brief,
- *  MESITA-5291: "Unlimited items or stock for it to be clearer"). */
+/** The row's rule (the web's Product.brief): Welcome's alone; the others say
+ *  their stock (MESITA-5300, the web's: Plenty left · Few left · Sold out). */
 const RULE: Partial<Record<VoucherKey, string>> = {
   voucher_welcome: "Only one per guest",
-  voucher_200: "Unlimited stock",
-  voucher_1000: "Unlimited stock",
-  voucher_5000: "Unlimited stock",
 };
+
+/** The stock word, the server's; none when the room is unknown. */
+function stockWord(box: PlaceMoney | undefined, key: VoucherKey): { text: string; tone: "muted" | "wait" } | null {
+  const soldOutAll = box?.vouchers_on_sale === false && box?.vouchers_paused === "limit";
+  const s = soldOutAll ? "sold_out" : box?.stock?.[key]?.state;
+  if (s === "sold_out") return { text: "Sold out", tone: "muted" };
+  if (key === "voucher_welcome") return null;
+  if (s === "few") return { text: "Few left", tone: "wait" };
+  if (s === "plenty") return { text: "Plenty left", tone: "muted" };
+  return null;
+}
 
 /** How it works, said once: the web's four steps and its closing line (MESITA-5254). */
 const HOW_IT_WORKS =
-  "1. Pay. 2. Get what you paid as credits, right away. 3. Wait 3 hours. 4. Get your bonus. Welcome is only one per place, your first time here. Small, Medium and Big are unlimited. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.";
+  "1. Pay. 2. Get what you paid as credits, right away. 3. Wait 3 hours. 4. Get your bonus. Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.";
 
 /** "Not read yet": a number before its catalog line arrives. */
 const UNREAD = "…";
@@ -56,9 +64,9 @@ function bonusTag(line: VoucherCatalogLine): string {
 const LIMIT: Record<VoucherKey, string> = {
   voucher_welcome: "Only one.",
   voucher_vip: "One per visit.",
-  voucher_200: "Unlimited.",
-  voucher_1000: "Unlimited.",
-  voucher_5000: "Unlimited.",
+  voucher_200: "Buy again while the place has credit left.",
+  voucher_1000: "Buy again while the place has credit left.",
+  voucher_5000: "Buy again while the place has credit left.",
 };
 
 /** PAID NOW, BONUS IN 3 HOURS (MESITA-5145): before the guest pays, both
@@ -133,6 +141,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {moneyBox?.test_mode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
       {moneyBox && balanceLine(moneyBox) ? <Text role="strong">{balanceLine(moneyBox)}</Text> : null}
+      {moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit" ? <Text role="strong">This place has sold all its credit for now.</Text> : null}
       {sell.length === 0 ? <Text role="body">This place has no offers right now.</Text> : (
         // ONE PLAIN LIST (Pato, 2026-11-29, MESITA-5177), in the server's
         // order; A CARD PER OFFER on the grey ground (MESITA-5254, the web's:
@@ -165,6 +174,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                   {words ? <Text role="small">{words.now}</Text> : null}
                   {words?.later ? <Text role="small">{words.later}</Text> : null}
                   {RULE[key] ? <Text role="small" tone="muted">{RULE[key]}</Text> : null}
+                  {stockWord(moneyBox, key) ? <Text role="small" tone={stockWord(moneyBox, key)!.tone}>{stockWord(moneyBox, key)!.text}</Text> : null}
                 </View>
               </Pressable>
             );

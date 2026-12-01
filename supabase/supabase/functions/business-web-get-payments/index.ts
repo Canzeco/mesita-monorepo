@@ -30,6 +30,7 @@
 //             fee: Mesita's fee invoice (MESITA-3461):
 //                          hold = cards are off until it is paid; invoice =
 //                          the one to pay (amount, due, Stripe's page)
+//             stock (MESITA-5300): { room_cents, left: { voucher: n } } | null,
 //             credit_limit: { limit_cents, outstanding_cents, currency,
 //                          tier: none|credits|stripe|custom|default,
 //                          next: { step: credits|stripe, limit_cents } | null }
@@ -54,7 +55,7 @@ import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/st
 import { errorMessage } from "../_shared/errors.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { CASHBACK_DEFAULTS, readCashbackRates } from "../_shared/cashback.ts";
-import { catalogLines, readPlaceOutstanding, vouchersOnSale } from "../_shared/vouchers.ts";
+import { catalogLines, readPlaceOutstanding, vouchersOnSale, vouchersLeft } from "../_shared/vouchers.ts";
 import { voucherBonusFrom } from "../_shared/cashback.ts";
 import { moneyState } from "../_shared/money-state.ts";
 import { readMoneyConfig } from "../_shared/money-config.ts";
@@ -193,6 +194,13 @@ serveJson("business-web-get-payments", async (req) => {
     credit_limit ? { outstandingCents: credit_limit.outstanding_cents, limitCents: credit_limit.limit_cents } : null,
     catalog,
   );
+  // MESITA-5300: the place's own room, exactly: what is left under its
+  // Credits Limit and how many of each voucher fit (the guest sees words).
+  const room = credit_limit ? { outstandingCents: credit_limit.outstanding_cents, limitCents: credit_limit.limit_cents } : null;
+  const left = vouchersLeft(room, catalog);
+  const stock = left && credit_limit?.limit_cents != null
+    ? { room_cents: Math.max(credit_limit.limit_cents - credit_limit.outstanding_cents, 0), left }
+    : null;
   const igRaw = (profileRes.data as { instagram_url?: unknown } | null)?.instagram_url;
   const instagram_url = typeof igRaw === "string" && igRaw.trim() ? igRaw.trim() : null;
   return json({
@@ -206,6 +214,7 @@ serveJson("business-web-get-payments", async (req) => {
     settings,
     currency,
     credit_limit,
+    stock,
     instagram_url,
     contract: { ...contract, text: LOYALTY_CARDS_TERMS_TEXT },
     code_set: (codeRows ?? []).length > 0,

@@ -119,9 +119,13 @@ const STANDARD: Product[] = [
   // stay; "As many as you like" and "One Big per purchase" before.
   // STOCK, SAID AS STOCK (Pato, 2026-11-30, MESITA-5291: "Unlimited items or
   // stock for it to be clearer"): "Unlimited stock"; "Unlimited" before.
-  { key: "voucher_200", name: "Small Bonus", limit: "Unlimited.", short: "Small", brief: "Unlimited stock" },
-  { key: "voucher_1000", name: "Medium Bonus", limit: "Unlimited.", short: "Medium", brief: "Unlimited stock" },
-  { key: "voucher_5000", name: "Big Bonus", limit: "Unlimited.", short: "Big", brief: "Unlimited stock" },
+  // NOT UNLIMITED (Pato, 2026-11-30, MESITA-5300: "the stock is not
+  // unlimited … like it's not unlimited but we have a lot"): the row's stock
+  // word is the server's (Plenty left · Few left · Sold out, stockWord); no
+  // word when the room is unknown.
+  { key: "voucher_200", name: "Small Bonus", limit: "", short: "Small", brief: "" },
+  { key: "voucher_1000", name: "Medium Bonus", limit: "", short: "Medium", brief: "" },
+  { key: "voucher_5000", name: "Big Bonus", limit: "", short: "Big", brief: "" },
 ];
 
 // SPECIAL OFFERS: WELCOME, THEN VIP (Pato, 2026-11-22, MESITA-4645: "RETURN
@@ -327,6 +331,8 @@ function offerRules(money: PlaceDetail["money"], guest: PlaceActions["guest"]) {
     if (guestLock(k)) return false;
     if (k === "voucher_200" && welcomeHidesSmall(money?.sell)) return false;
     if (money?.vouchers_on_sale === false) return false;
+    // Nothing of it fits in the place's room (MESITA-5300).
+    if (money?.stock?.[k]?.state === "sold_out") return false;
     // A parked voucher (NOT_YET_SELLABLE, none today) is shown but stays
     // locked; the server refuses the buy (MESITA-4220).
     if (NOT_YET_SELLABLE[k]) return false;
@@ -343,7 +349,9 @@ function offerRules(money: PlaceDetail["money"], guest: PlaceActions["guest"]) {
     if (k === "voucher_200" && welcomeHidesSmall(money?.sell)) return "hidden";
     // PREPAY ONLY WHILE ON SALE (MESITA-5134): the server's flag; false
     // hides every voucher row (Stripe paused, or the credits limit reached).
-    if (money?.vouchers_on_sale === false) return "hidden";
+    // SOLD OUT STAYS ON SHOW (MESITA-5300): the place sold all its credit,
+    // so every row reads Sold out rather than the offers vanishing.
+    if (money?.vouchers_on_sale === false && money?.vouchers_paused !== "limit") return "hidden";
     const reason = unavailable[k];
     // The place doesn't offer it (switched off, no account, Loyalty Cards
     // off, billing past due, card payments off, not yet sellable): gone.
@@ -354,7 +362,12 @@ function offerRules(money: PlaceDetail["money"], guest: PlaceActions["guest"]) {
   };
   // Welcome already bought here: Small says so under its deal.
   const welcomeUsed = unavailable.voucher_welcome === "used";
-  return { unavailable, dim, guestLock, buyable, show, welcomeUsed };
+  // MESITA-5300: the stock word and how many fit (the basket cap otherwise).
+  const soldOutAll = money?.vouchers_on_sale === false && money?.vouchers_paused === "limit";
+  const stockOf = (k: MoneyVoucherKey): { state: "plenty" | "few" | "sold_out"; max_qty: number } | null =>
+    soldOutAll ? { state: "sold_out", max_qty: 0 } : (money?.stock?.[k] ?? null);
+  const maxQty = (k: MoneyVoucherKey) => Math.min(BASKET_MAX[k], stockOf(k)?.max_qty ?? BASKET_MAX[k]);
+  return { unavailable, dim, guestLock, buyable, show, welcomeUsed, stockOf, maxQty, soldOutAll };
 }
 
 /** How a voucher stands on the Offers page for this guest (MESITA-4603). */
@@ -860,7 +873,7 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
       }
     >
       <InPersonNote />
-      <Scenes note="Welcome is only one per place, your first time here. Small, Medium and Big are unlimited. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.">
+      <Scenes note="Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.">
         {scenes.map((sc, i) => (
           <Scene key={sc.title} n={i + 1} tint="prepay" art={sc.art} title={sc.title} text={sc.text} />
         ))}
@@ -912,8 +925,9 @@ function PrepaySection({
   onQty: (k: MoneyVoucherKey, n: number) => void;
   onPay: () => void;
 }) {
-  const { loading, dim, guestLock, buyable, unavailable, catalog, currency } = co;
-  const notice = co.notice;
+  const { loading, dim, guestLock, buyable, unavailable, catalog, currency, stockOf, maxQty } = co;
+  // MESITA-5300: the place sold all its credit; the rows stay, each Sold out.
+  const notice = co.notice ?? (co.soldOutAll ? "This place has sold all its credit for now." : null);
   if (!loading && products.length === 0) {
     // EVERY TAB HAS AN EMPTY STATE (MESITA-4710): no row to show, no bar.
     return (
@@ -952,8 +966,14 @@ function PrepaySection({
                 const can = !loading && buyable(p.key);
                 const bonus = bonusValue(line);
                 const words = line ? prepayRowWords(line, currency) : null;
+                const stock = stockOf(p.key);
+                const soldOut = stock?.state === "sold_out";
                 const blocked = !loading && !can;
-                const why = blocked ? offerStatus(p.key, false, guestLock(p.key), unavailable[p.key]).text : "";
+                const why = blocked && !soldOut ? offerStatus(p.key, false, guestLock(p.key), unavailable[p.key]).text : "";
+                // The rule and the stock word (MESITA-5300): Welcome keeps "Only
+                // one per guest"; the others say Plenty left · Few left.
+                const stockWord = stock?.state === "few" ? "Few left" : stock?.state === "plenty" ? "Plenty left" : "";
+                const rule = [p.key === "voucher_200" && co.welcomeUsed ? WELCOME_USED : "", p.brief, p.key === "voucher_welcome" ? "" : stockWord].filter(Boolean).join(" · ");
                 const n = basket[p.key] ?? 0;
                 // A PRODUCT ROW (Pato, 2026-11-22, MESITA-4647): left ONE
                 // green box, black "+10%" over "BONUS"; the name and the deal
@@ -999,12 +1019,16 @@ function PrepaySection({
                       ) : null}
                       {/* The rule alone, on every row (MESITA-5254): the name
                           is in the box (MESITA-5234). */}
-                      {blocked ? null : (
-                        <span className="text-muted-foreground text-sm" data-voucher-limit>
-                          {p.key === "voucher_200" && co.welcomeUsed ? `${p.brief} · ${WELCOME_USED}` : p.brief}
+                      {soldOut ? (
+                        <span className="text-muted-foreground text-sm font-semibold" data-voucher-stock="sold_out">
+                          Sold out
+                        </span>
+                      ) : blocked || !rule ? null : (
+                        <span className={cn("text-sm", stock?.state === "few" ? "font-semibold text-amber-700" : "text-muted-foreground")} data-voucher-limit data-voucher-stock={stock?.state}>
+                          {rule}
                         </span>
                       )}
-                      {blocked ? (
+                      {blocked && !soldOut ? (
                         <span className="text-foreground mt-0.5 flex min-w-0 items-center gap-1 text-sm font-semibold" data-voucher-why>
                           <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
                           <span className="truncate">{why.replace(/\.$/, "")}</span>
@@ -1012,7 +1036,7 @@ function PrepaySection({
                       ) : null}
                     </span>
                     {can && co.live ? (
-                      <Stepper name={p.name} n={n} max={BASKET_MAX[p.key]} disabled={locked} onChange={(v) => onQty(p.key, v)} />
+                      <Stepper name={p.name} n={n} max={maxQty(p.key)} disabled={locked} onChange={(v) => onQty(p.key, v)} />
                     ) : null}
                   </li>
                 );
@@ -1164,7 +1188,7 @@ export function VouchersPane({
       opened.current.add(k);
       actions?.onOfferOpened?.(k, co.payCard !== null);
     }
-    setPicked({ ...basket, [k]: Math.min(Math.max(0, n), BASKET_MAX[k]) });
+    setPicked({ ...basket, [k]: Math.min(Math.max(0, n), co.maxQty(k)) });
   };
 
   const pay = async () => {

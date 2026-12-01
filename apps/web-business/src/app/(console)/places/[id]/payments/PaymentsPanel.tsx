@@ -442,6 +442,24 @@ export function PaymentsPanel({
                 <p className={VALUE}>{wholeMoney(creditLimit.outstanding_cents, creditLimit.currency)}</p>
               </li>
             ) : null}
+            {/* ROOM LEFT (Pato, 2026-11-30, MESITA-5300: "the stock is not
+                unlimited"): what is still free under the limit and how many of
+                each voucher fit in it, each alone. Guests see only Plenty left ·
+                Few left · Sold out. */}
+            {creditLimit && initial.stock ? (
+              <li id="credits-room" className={ROW} data-place-state="credits_room">
+                <div className={TEXT}>
+                  <p className="font-medium">Room Left</p>
+                  <p className="text-muted-foreground">
+                    {OFFER_ROWS.filter((r) => initial.stock?.left[r.key] !== undefined)
+                      .map((r) => `${initial.stock!.left[r.key]} ${r.name}`)
+                      .join(" · ")}
+                    {" "}fit now. All offers share it.
+                  </p>
+                </div>
+                <p className={VALUE}>{wholeMoney(initial.stock.room_cents, creditLimit.currency)}</p>
+              </li>
+            ) : null}
           </ul>
         </Card>
       </div>
