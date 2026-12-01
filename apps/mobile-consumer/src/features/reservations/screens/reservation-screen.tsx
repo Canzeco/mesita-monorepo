@@ -11,7 +11,7 @@ import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
-import { cancelReservation, listReservations } from "../api";
+import { answerReservationChange, cancelReservation, confirmReservation, listReservations, type Reservation } from "../api";
 import { isLive, PHASE_LABEL, RESERVATION_FLOW, reservationPhase, reservationStatus, type ReservationPhase } from "../status";
 import { whenLine } from "../when";
 import { KeepInCalendar } from "./keep-in-calendar";
@@ -61,6 +61,85 @@ function LifecycleStepper({ phase }: { phase: ReservationPhase }) {
   );
 }
 
+/** Pick an offered time (MESITA-5385, the web's showOffers): a place that
+ *  couldn't take the asked slot while booking offers others; picking one
+ *  confirms it on the spot, no a2 call needed. */
+function OfferedTimes({
+  alternatives,
+  busy,
+  onPick,
+}: {
+  alternatives: Reservation["alternatives"];
+  busy: boolean;
+  onPick: (alt: Reservation["alternatives"][number]) => void;
+}) {
+  const offers = alternatives.filter((alt) => alt.time);
+  if (offers.length === 0) return null;
+  return (
+    <View style={styles.panel}>
+      <Text role="label">Pick an offered time</Text>
+      {offers.map((alt) => {
+        const label = [alt.date, alt.time, alt.note].filter(Boolean).join(" · ");
+        return (
+          <Button
+            key={`${alt.date ?? ""}-${alt.time}-${alt.note ?? ""}`}
+            label={label}
+            kind="secondary"
+            disabled={busy}
+            onPress={() => onPick(alt)}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+/** Accept or decline a change the place asked for (MESITA-4073, the web's
+ *  ReservationDetailBody "change" section): the table stays as it is
+ *  until the guest answers. */
+function PendingChange({
+  row,
+  busy,
+  onAnswer,
+}: {
+  row: Reservation;
+  busy: boolean;
+  onAnswer: (accept: boolean) => void;
+}) {
+  return (
+    <View style={styles.panel}>
+      <Text role="label">The place asks to change your table</Text>
+      <View style={styles.changeLines}>
+        {row.changeReservedAt ? (
+          <Text role="small">
+            <Text role="small" tone="muted">Time </Text>
+            {whenLine(row.when, row.timezone)}
+            {" → "}
+            <Text role="label">{whenLine(row.changeReservedAt, row.timezone)}</Text>
+          </Text>
+        ) : null}
+        {row.changePartySize ? (
+          <Text role="small">
+            <Text role="small" tone="muted">Table for </Text>
+            {row.party}
+            {" → "}
+            <Text role="label">{row.changePartySize}</Text>
+          </Text>
+        ) : null}
+        {row.changeNote ? <Text role="small" tone="muted">{`"${row.changeNote}"`}</Text> : null}
+      </View>
+      <View style={styles.changeButtons}>
+        <View style={styles.changeButton}>
+          <Button label="Accept" disabled={busy} onPress={() => onAnswer(true)} />
+        </View>
+        <View style={styles.changeButton}>
+          <Button label="Decline" kind="secondary" disabled={busy} onPress={() => onAnswer(false)} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export function ReservationScreen({
   id,
   onReschedule,
@@ -75,6 +154,8 @@ export function ReservationScreen({
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const query = useQuery({ queryKey: ["reservations"], queryFn: ({ signal }) => listReservations(signal) });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
@@ -108,6 +189,57 @@ export function ReservationScreen({
       setBusy(false);
     }
   };
+  // The place offered other times while booking (MESITA-5385, the web's
+  // showOffers): one tap confirms it, no a2 call needed.
+  const showOffers = phase === "booking" && row.alternatives.some((alt) => alt.time);
+  // A change the place asked for on a confirmed table (MESITA-4073, the
+  // web's pendingChangeOf): the table stays as it is until answered.
+  const changeExpires = row.changeExpiresAt ? Date.parse(row.changeExpiresAt) : NaN;
+  const showChange =
+    row.state === "confirmed" &&
+    row.changeState === "proposed" &&
+    Number.isFinite(changeExpires) &&
+    changeExpires > now &&
+    (row.changeReservedAt || row.changePartySize);
+  // The in-app "confirm in app" ack (MESITA-787, the web's showAck): a
+  // confirmed table the guest asked to hear about in-app, not by call.
+  const showAck = row.state === "confirmed" && !row.guestConfirmedAt && row.guestNotify === "app";
+  const pickOffer = async (alt: Reservation["alternatives"][number]) => {
+    setActionBusy(true);
+    setActionError(null);
+    try {
+      await confirmReservation(row.id, { ...(alt.date ? { newDate: alt.date } : {}), newTime: alt.time });
+      await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+    } catch {
+      setActionError("Couldn't confirm.");
+    } finally {
+      setActionBusy(false);
+    }
+  };
+  const answerChange = async (accept: boolean) => {
+    setActionBusy(true);
+    setActionError(null);
+    try {
+      await answerReservationChange(row.id, accept);
+      await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+    } catch {
+      setActionError(accept ? "Couldn't accept the change." : "Couldn't decline the change.");
+    } finally {
+      setActionBusy(false);
+    }
+  };
+  const confirmAck = async () => {
+    setActionBusy(true);
+    setActionError(null);
+    try {
+      await confirmReservation(row.id);
+      await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+    } catch {
+      setActionError("Couldn't confirm.");
+    } finally {
+      setActionBusy(false);
+    }
+  };
   return (
     <ScrollView contentContainerStyle={styles.page} testID="reservation">
       {/* ONE TICKET BOX (MESITA-5215): the header, the lifecycle while the
@@ -129,6 +261,12 @@ export function ReservationScreen({
         ) : null}
       </View>
       {row.notes ? <Text role="body">{row.notes}</Text> : null}
+      {showOffers ? <OfferedTimes alternatives={row.alternatives} busy={actionBusy} onPick={(alt) => void pickOffer(alt)} /> : null}
+      {showChange ? <PendingChange row={row} busy={actionBusy} onAnswer={(accept) => void answerChange(accept)} /> : null}
+      {actionError ? <Text role="small">{actionError}</Text> : null}
+      {showAck ? (
+        <Button label={actionBusy ? "Confirming…" : "Got it — confirm in app"} busy={actionBusy} disabled={actionBusy} onPress={() => void confirmAck()} />
+      ) : null}
       {/* Confirmed and still ahead only (MESITA-5308). */}
       {row.state === "confirmed" && isLive(row, now) ? <KeepInCalendar /> : null}
       {isLive(row, now) ? <Button label="Reschedule" kind="secondary" onPress={onReschedule} /> : null}
@@ -175,4 +313,14 @@ const styles = StyleSheet.create({
     paddingTop: space.sm,
     marginTop: space.xs,
   },
+  panel: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius["2xl"],
+    padding: space.md,
+    gap: space.sm,
+  },
+  changeLines: { gap: space.xs },
+  changeButtons: { flexDirection: "row", gap: space.sm },
+  changeButton: { flex: 1 },
 });
