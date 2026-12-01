@@ -444,7 +444,26 @@ export type SavedPin = {
   lng: number;
   name: string;
   line: string | null;
+  /** `name` is the guest's own edit, not Google's suggestion (the pin
+   *  picker, MESITA-5388); `suggestedName` is kept alongside it. Omitted
+   *  (a search pick) means `name` IS the suggestion, as before. */
+  nameEdited?: boolean;
+  suggestedName?: string | null;
 };
+
+export type PinNames = { suggestedName: string | null; formattedAddress: string | null };
+
+/** What Google says about a dropped pin: the colonia (or city) and the
+ *  street, at the server's ~11 m pin snap (the web's apiReverseGeocodePin). */
+export async function reverseGeocodePin(point: Point, signal?: AbortSignal): Promise<PinNames> {
+  const answer = await callEdge(
+    "consumer-web-reverse-geocode",
+    { lat: point.lat, lng: point.lng, precision: "pin" },
+    z.object({ suggestedName: text, formattedAddress: text }),
+    { signal },
+  );
+  return { suggestedName: answer.suggestedName ?? null, formattedAddress: answer.formattedAddress ?? null };
+}
 
 const pinSchema = z.object({
   id: z.string(),
@@ -489,10 +508,10 @@ export function savePin(pin: SavedPin): Promise<unknown> {
         id: pin.id,
         lat: pin.lat,
         lng: pin.lng,
-        suggestedName: pin.name,
-        customName: null,
+        suggestedName: pin.nameEdited ? (pin.suggestedName ?? null) : pin.name,
+        customName: pin.nameEdited ? pin.name : null,
         formattedAddress: pin.line,
-        nameEdited: false,
+        nameEdited: pin.nameEdited ?? false,
         namedAt: Date.now(),
         needsName: false,
         unconfirmed: false,

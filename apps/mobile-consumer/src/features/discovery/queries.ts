@@ -13,6 +13,7 @@ import {
   listSavedPins,
   recordShare,
   resolveLocation,
+  reverseGeocodePin,
   savePin,
   setSaved,
   suggestLocations,
@@ -34,6 +35,8 @@ export const discoveryKeys = {
     ["discovery", "map", point?.lat ?? null, point?.lng ?? null, chip, n] as const,
   saved: (guestId: string | null) => ["discovery", "saved", guestId] as const,
   locations: (input: string) => ["discovery", "locations", input] as const,
+  /** The pin picker's reverse geocode, at the server's ~11 m pin snap. */
+  pinName: (point: Point | null) => ["discovery", "pin-name", point?.lat.toFixed(4) ?? null, point?.lng.toFixed(4) ?? null] as const,
 };
 
 type Page = { rank: CatalogRank; places: CatalogPlace[] };
@@ -259,5 +262,17 @@ export function useSavePin() {
   return useMutation({
     mutationFn: savePin,
     onSuccess: () => client.invalidateQueries({ queryKey: ["saved-pins"] }),
+  });
+}
+
+/** Names a dropped pin once the map settles there; disabled while it moves
+ *  or has no point yet (the pin picker, MESITA-5388). Keyed to the ~11 m pin
+ *  snap, so a tiny jiggle after the settle does not ask Google again. */
+export function useReverseGeocodePin(point: Point | null, settled: boolean) {
+  return useQuery({
+    queryKey: discoveryKeys.pinName(point),
+    queryFn: ({ signal }) => reverseGeocodePin(point as Point, signal),
+    enabled: settled && point !== null,
+    staleTime: "static",
   });
 }
