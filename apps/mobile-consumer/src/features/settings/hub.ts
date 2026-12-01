@@ -122,12 +122,24 @@ export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
 
 export type SavedCard = { id: string; brand: string; last4: string; exp: string; inUse: boolean; expired: boolean };
 
-export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; testMode: boolean }> {
+/** The guest's default way to pay (consumers.pay_method, MESITA-4502/4526):
+ *  the web's PayMethod. Null: never chosen, which reads as the saved card. */
+export type PayMethod = "card" | "apple_pay" | "google_pay";
+
+export function payMethodOf(value: unknown): PayMethod | null {
+  return value === "card" || value === "apple_pay" || value === "google_pay" ? value : null;
+}
+
+/** How many cards a guest may save (the web's MAX_SAVED_CARDS, MESITA-4590). */
+export const MAX_SAVED_CARDS = 3;
+
+export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; testMode: boolean; payMethod: PayMethod | null }> {
   return callEdge(
     "consumer-web-list-cards",
     {},
     z.object({
       test_mode: z.boolean().catch(false),
+      pay_method: z.unknown().optional(),
       cards: z
         .array(
           z.object({
@@ -144,6 +156,7 @@ export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; t
     { signal },
   ).then((answer) => ({
     testMode: answer.test_mode,
+    payMethod: payMethodOf(answer.pay_method),
     cards: answer.cards.map((card) => ({
       id: card.id,
       brand: card.brand,
@@ -160,6 +173,44 @@ export function removeCard(id: string): Promise<void> {
     () => undefined,
   );
 }
+
+/** Save the default way to pay (consumer-web-set-pay-method, MESITA-4502). */
+export function setPayMethod(payMethod: PayMethod): Promise<void> {
+  return callEdge("consumer-web-set-pay-method", { pay_method: payMethod }, z.object({}).passthrough(), { mutation: true }).then(
+    () => undefined,
+  );
+}
+
+/** A SetupIntent for one new card (the web's apiStartCardSetup, MESITA-4065):
+ *  the add-card screen confirms it with Stripe's native CardField. Refusals
+ *  arrive as EdgeError with a code from CARD_REFUSAL (too_many, setup_failed,
+ *  payments_unavailable, update_app). */
+export function startCardSetup(): Promise<{ clientSecret: string; publishableKey: string; testMode: boolean }> {
+  return callEdge(
+    "consumer-web-add-card",
+    {},
+    z.object({
+      client_secret: z.string(),
+      publishable_key: z.string(),
+      setup_intent_id: z.string().catch(""),
+      test_mode: z.boolean().catch(false),
+    }),
+    { mutation: true },
+  ).then((answer) => ({ clientSecret: answer.client_secret, publishableKey: answer.publishable_key, testMode: answer.test_mode }));
+}
+
+/** The server's refusal line for a failed add-card or set-default call, the
+ *  web's CARD_REFUSAL (lib/api/cards.ts). */
+export const CARD_REFUSAL: Record<string, string> = {
+  sign_in: "Sign in to save a card.",
+  too_many: "You can save up to 3 cards. Remove one to add another.",
+  in_use: "This card pays your Premier plan. Change it there first.",
+  not_found: "That card is already gone.",
+  setup_failed: "Couldn't open the card form. Try again.",
+  payments_unavailable: "Cards aren't available right now.",
+  update_app: "Reload Mesita to add a card.",
+  remove_failed: "Couldn't remove the card. Try again.",
+};
 
 export type Plan = { name: string; used: number; cap: number; price: string };
 
