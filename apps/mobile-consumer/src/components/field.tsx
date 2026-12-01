@@ -3,21 +3,36 @@ import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { Text } from "@/components/text";
 import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
-type Props = TextInputProps & { label: string; error?: string | null };
+/** `prefix`: a fixed mark inside the field before what is typed, as the
+ *  web's Instagram "@" (MESITA-5301). */
+type Props = TextInputProps & { label: string; error?: string | null; prefix?: string };
 
-export function Field({ label, error, ...input }: Props) {
+export function Field({ label, error, prefix, ...input }: Props) {
   return (
     <View style={styles.field}>
       <Text role="tag" tone="muted">
         {label}
       </Text>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={colors.muted}
-        maxFontSizeMultiplier={maxFontSizeMultiplier}
-        {...input}
-        style={[styles.input, error ? styles.wrong : null]}
-      />
+      {prefix ? (
+        <View style={[styles.input, styles.row, error ? styles.wrong : null]}>
+          <Text tone="muted">{prefix}</Text>
+          <TextInput
+            accessibilityLabel={label}
+            placeholderTextColor={colors.muted}
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
+            {...input}
+            style={styles.bare}
+          />
+        </View>
+      ) : (
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={colors.muted}
+          maxFontSizeMultiplier={maxFontSizeMultiplier}
+          {...input}
+          style={[styles.input, error ? styles.wrong : null]}
+        />
+      )}
       {error ? <FieldError>{error}</FieldError> : null}
     </View>
   );
@@ -44,4 +59,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
   },
   wrong: { borderColor: colors.danger },
+  row: { flexDirection: "row", alignItems: "center", gap: 2 },
+  bare: { ...type.small, flex: 1, minHeight: 44, color: colors.ink },
 });

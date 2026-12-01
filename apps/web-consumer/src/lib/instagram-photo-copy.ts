@@ -13,10 +13,13 @@ export type InstagramPhotoState =
   | "pending"
   | "upload";
 
-export const INSTAGRAM_PHOTO_LABEL = "Use my Instagram profile picture on Mesita";
+// A BUTTON, NOT A SWITCH (Pato, 2026-11-30, MESITA-5301: "download Instagram
+// profile photo and use it as Mesita profile picture … you can click it
+// multiple times"). The label of the switch before.
+export const INSTAGRAM_PHOTO_LABEL = "Use my Instagram photo";
 
 export const INSTAGRAM_PHOTO_LINE: Record<InstagramPhotoState, string> = {
-  not_live: "Only with this on, and only when you verify your Instagram. Nothing is read before that.",
+  not_live: "We copy it once you verify your Instagram. Nothing is read before that.",
   off: "",
   kept: "Your current picture stays. Change it in Me › Profile.",
   own_photo: "You have your own photo, so we won't replace it.",

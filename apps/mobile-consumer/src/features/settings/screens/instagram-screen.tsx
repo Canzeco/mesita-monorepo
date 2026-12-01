@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { InstagramMark } from "@/components/instagram-mark";
@@ -127,7 +127,16 @@ export function InstagramScreen() {
       <ScrollView style={styles.page} contentContainerStyle={styles.content}>
         <Text role="strong">Your Instagram</Text>
         {current ? null : <Text role="small" tone="muted">{ADD_LINE}</Text>}
-        <Field label="Handle" value={handle} onChangeText={setHandle} autoCapitalize="none" autoCorrect={false} />
+        {/* The @ is fixed (MESITA-5301): a typed or pasted "@" is dropped. */}
+        <Field
+          label="Instagram username"
+          prefix="@"
+          placeholder="username"
+          value={handle}
+          onChangeText={(v) => setHandle(v.replace(/^\s*@/, ""))}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
         {current ? <Text role="caption" tone="muted">{`A new handle starts Not verified. @${current} is removed.`}</Text> : null}
         {said ? <Text role="small">{said}</Text> : null}
         <Button label={busy ? "Saving…" : current ? "Save" : "Continue"} busy={busy} disabled={handle.trim().length < 1} onPress={save} />
@@ -194,43 +203,35 @@ export function InstagramScreen() {
       ) : null}
       {problemLine ? <Text role="small" tone="danger">{problemLine}</Text> : null}
       {said ? <Text role="small">{said}</Text> : null}
-      {profile && !profile.socialLock ? <PhotoSwitch on={profile.usePhoto} state={profile.instagramPhotoState} /> : null}
+      {profile && !profile.socialLock ? <PhotoButton state={profile.instagramPhotoState} /> : null}
     </ScrollView>
   );
 }
 
-/** The photo yes (MESITA-5233), the web's PhotoSwitch: flips at once, back on failure. */
-function PhotoSwitch({ on, state }: { on: boolean; state: Profile["instagramPhotoState"] }) {
-  const [value, setValue] = useState(on);
+/** The photo yes as one button (MESITA-5301), the web's PhotoButton: each
+ *  tap says yes again; the server copies it at the next DM check. */
+function PhotoButton({ state }: { state: Profile["instagramPhotoState"] }) {
   const [busy, setBusy] = useState(false);
   const line = INSTAGRAM_PHOTO_LINE[state ?? "not_live"];
-  const flip = (next: boolean) => {
+  const use = () => {
     if (busy) return;
-    setValue(next);
     setBusy(true);
-    saveUsePhoto(next)
+    saveUsePhoto(true)
       .then((p) => setMyProfile(p))
-      .catch(() => {
-        setValue(!next);
-        Alert.alert("Couldn't save. Try again.");
-      })
+      .catch(() => Alert.alert("Couldn't save. Try again."))
       .finally(() => setBusy(false));
   };
   return (
-    <Pressable accessibilityRole="switch" accessibilityState={{ checked: value }} onPress={() => flip(!value)} style={styles.photo} testID="instagram-photo">
-      <View style={styles.photoText}>
-        <Text role="label">{INSTAGRAM_PHOTO_LABEL}</Text>
-        {line ? <Text role="note" tone="muted">{line}</Text> : null}
-      </View>
-      <Switch value={value} onValueChange={flip} trackColor={{ true: colors.ink, false: colors.fill }} />
-    </Pressable>
+    <View style={styles.photo} testID="instagram-photo">
+      <Button kind="secondary" label={INSTAGRAM_PHOTO_LABEL} busy={busy} onPress={use} />
+      {line ? <Text role="note" tone="muted">{line}</Text> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
-  photo: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm },
-  photoText: { flex: 1, gap: 2 },
+  photo: { gap: space.xs, paddingVertical: space.sm },
   content: { padding: space.lg, gap: space.md },
   handleRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   handle: { flex: 1 },
