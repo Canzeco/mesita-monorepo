@@ -12,6 +12,7 @@ import {
   SettingsLinkRow,
 } from "@/components/consumer/me/settings-rows";
 import { PhoneRow } from "@/components/consumer/me/PhoneRow";
+import { SettingsFaqs } from "@/components/consumer/me/SettingsFaqs";
 import { Skeleton, SkeletonLine } from "@/components/shared";
 import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,8 @@ import { cn } from "@/lib/utils";
 //             here while Me's Plan cell read Soon (MESITA-3855); it went
 //             back to the grid when Plan was sold again (MESITA-3870)
 //   HELP      Contact · Send feedback
+//   FAQs      short answers about credits, Instagram and adding a place
+//             (MESITA-5302), each opening in place
 //   LEGAL     Terms of use · Privacy policy (an arrow out: they leave the app)
 //   ────────  Sign out, its own card, one centred row
 //   Mesita · version
@@ -82,6 +85,10 @@ export function SettingsFrame({
         </SettingsGroup>
         <SettingsGroup title="Account">{account}</SettingsGroup>
         <SettingsGroup title="Help">{help}</SettingsGroup>
+        {/* FAQs (MESITA-5302): static, so the fallback draws it too. */}
+        <SettingsGroup title="FAQs">
+          <SettingsFaqs />
+        </SettingsGroup>
         <SettingsGroup title="Legal">{legal}</SettingsGroup>
         <SettingsGroup>{signOut}</SettingsGroup>
         <p className="text-muted-foreground type-label -mt-2 text-center">

@@ -4,6 +4,7 @@ import { Screen } from "@/components/consumer/nav/Screen";
 import { useCallback, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Wallet as WalletIcon } from "lucide-react";
+import { CreditsHowItWorks } from "@mesita/place-profile";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { EFError } from "@/lib/api/_invoke";
 import { apiRemoveLoyaltyCard } from "@/lib/api/wallet";
@@ -92,7 +93,16 @@ export function WalletPlaceScreen({ placeId }: { placeId: string }) {
             onReread={reread}
             onRemove={removeLoyaltyCard}
           />
-        ) : failed ? (
+        ) : null}
+        {/* HOW IT WORKS AT THE BOTTOM (Pato, 2026-11-30, MESITA-5302): the
+            Offers page's (i) button; its window says credits are in person
+            only, then how they work. */}
+        {row ? (
+          <div className="mt-6 flex justify-center" data-loyalty-how>
+            <CreditsHowItWorks />
+          </div>
+        ) : null}
+        {row ? null : failed ? (
           <EmptyState
             icon={WalletIcon}
             title="Couldn't load your credit"
