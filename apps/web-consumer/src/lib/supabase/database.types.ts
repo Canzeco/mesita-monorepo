@@ -473,10 +473,8 @@ export type Database = {
           instagram_followers_emulated: number | null
           instagram_handle: string | null
           instagram_handle_shown: boolean | null
+          instagram_photo_asked_at: string | null
           instagram_proved_at: string | null
-          instagram_sync_attempted_at: string | null
-          instagram_sync_count: number
-          instagram_sync_day: string | null
           instagram_synced_at: string | null
           instagram_verified_at: string | null
           instagram_vip_checked_at: string | null
@@ -516,10 +514,8 @@ export type Database = {
           instagram_followers_emulated?: number | null
           instagram_handle?: string | null
           instagram_handle_shown?: boolean | null
+          instagram_photo_asked_at?: string | null
           instagram_proved_at?: string | null
-          instagram_sync_attempted_at?: string | null
-          instagram_sync_count?: number
-          instagram_sync_day?: string | null
           instagram_synced_at?: string | null
           instagram_verified_at?: string | null
           instagram_vip_checked_at?: string | null
@@ -559,10 +555,8 @@ export type Database = {
           instagram_followers_emulated?: number | null
           instagram_handle?: string | null
           instagram_handle_shown?: boolean | null
+          instagram_photo_asked_at?: string | null
           instagram_proved_at?: string | null
-          instagram_sync_attempted_at?: string | null
-          instagram_sync_count?: number
-          instagram_sync_day?: string | null
           instagram_synced_at?: string | null
           instagram_verified_at?: string | null
           instagram_vip_checked_at?: string | null
@@ -953,8 +947,12 @@ export type Database = {
           consumer_id: string
           created_at: string
           currency: string
+          deadline_at: string
+          ended_by: string | null
           expires_at: string
+          guest_seen_at: string | null
           id: string
+          left_by: string | null
           livemode: boolean
           not_mine: boolean
           place_id: string
@@ -971,6 +969,7 @@ export type Database = {
           version: number
           waiter_id: string | null
           waiter_name: string | null
+          waiter_seen_at: string | null
           wrong_codes: number
         }
         Insert: {
@@ -979,8 +978,12 @@ export type Database = {
           consumer_id: string
           created_at?: string
           currency: string
+          deadline_at?: string
+          ended_by?: string | null
           expires_at: string
+          guest_seen_at?: string | null
           id?: string
+          left_by?: string | null
           livemode: boolean
           not_mine?: boolean
           place_id: string
@@ -997,6 +1000,7 @@ export type Database = {
           version?: number
           waiter_id?: string | null
           waiter_name?: string | null
+          waiter_seen_at?: string | null
           wrong_codes?: number
         }
         Update: {
@@ -1005,8 +1009,12 @@ export type Database = {
           consumer_id?: string
           created_at?: string
           currency?: string
+          deadline_at?: string
+          ended_by?: string | null
           expires_at?: string
+          guest_seen_at?: string | null
           id?: string
+          left_by?: string | null
           livemode?: boolean
           not_mine?: boolean
           place_id?: string
@@ -1023,6 +1031,7 @@ export type Database = {
           version?: number
           waiter_id?: string | null
           waiter_name?: string | null
+          waiter_seen_at?: string | null
           wrong_codes?: number
         }
         Relationships: [
@@ -1075,6 +1084,7 @@ export type Database = {
           place_id: string | null
           prev_token_hash: string | null
           prev_until: string | null
+          scanned_at: string | null
           token_hash: string
           updated_at: string
           wrong_codes: number
@@ -1090,6 +1100,7 @@ export type Database = {
           place_id?: string | null
           prev_token_hash?: string | null
           prev_until?: string | null
+          scanned_at?: string | null
           token_hash: string
           updated_at?: string
           wrong_codes?: number
@@ -1105,6 +1116,7 @@ export type Database = {
           place_id?: string | null
           prev_token_hash?: string | null
           prev_until?: string | null
+          scanned_at?: string | null
           token_hash?: string
           updated_at?: string
           wrong_codes?: number
@@ -1145,7 +1157,6 @@ export type Database = {
           end_reason: string | null
           expires_at: string
           id: string
-          join_token_hash: string | null
           livemode: boolean
           origin: string
           paid_at: string | null
@@ -1185,7 +1196,6 @@ export type Database = {
           end_reason?: string | null
           expires_at: string
           id?: string
-          join_token_hash?: string | null
           livemode?: boolean
           origin?: string
           paid_at?: string | null
@@ -1225,7 +1235,6 @@ export type Database = {
           end_reason?: string | null
           expires_at?: string
           id?: string
-          join_token_hash?: string | null
           livemode?: boolean
           origin?: string
           paid_at?: string | null
@@ -1520,117 +1529,6 @@ export type Database = {
             foreignKeyName: "place_charge_tries_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: false
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      place_charges: {
-        Row: {
-          amount_cents: number
-          code_hash: string
-          consumer_id: string | null
-          created_at: string
-          currency: string
-          expires_at: string
-          id: string
-          paid_at: string | null
-          payment_id: string | null
-          place_id: string
-          ticket: string | null
-          tip_cents: number
-          token_hash: string
-        }
-        Insert: {
-          amount_cents: number
-          code_hash: string
-          consumer_id?: string | null
-          created_at?: string
-          currency: string
-          expires_at: string
-          id?: string
-          paid_at?: string | null
-          payment_id?: string | null
-          place_id: string
-          ticket?: string | null
-          tip_cents?: number
-          token_hash: string
-        }
-        Update: {
-          amount_cents?: number
-          code_hash?: string
-          consumer_id?: string | null
-          created_at?: string
-          currency?: string
-          expires_at?: string
-          id?: string
-          paid_at?: string | null
-          payment_id?: string | null
-          place_id?: string
-          ticket?: string | null
-          tip_cents?: number
-          token_hash?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "place_charges_consumer_id_fkey"
-            columns: ["consumer_id"]
-            isOneToOne: false
-            referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "place_charges_payment_id_fkey"
-            columns: ["payment_id"]
-            isOneToOne: false
-            referencedRelation: "wallet_payments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "place_charges_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      place_codes: {
-        Row: {
-          code_hash: string
-          lookup_hash: string | null
-          place_id: string
-          staff_qr: string | null
-          staff_qr_made_at: string | null
-          staff_qr_used_at: string | null
-          updated_at: string
-          updated_by: string | null
-        }
-        Insert: {
-          code_hash: string
-          lookup_hash?: string | null
-          place_id: string
-          staff_qr?: string | null
-          staff_qr_made_at?: string | null
-          staff_qr_used_at?: string | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          code_hash?: string
-          lookup_hash?: string | null
-          place_id?: string
-          staff_qr?: string | null
-          staff_qr_made_at?: string | null
-          staff_qr_used_at?: string | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "place_codes_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: true
             referencedRelation: "places"
             referencedColumns: ["id"]
           },
@@ -2408,6 +2306,7 @@ export type Database = {
       place_payment_settings: {
         Row: {
           cash_payments: boolean
+          guest_check: boolean
           loyalty_cards: boolean
           pay_cards: boolean
           place_id: string
@@ -2423,6 +2322,7 @@ export type Database = {
         }
         Insert: {
           cash_payments?: boolean
+          guest_check?: boolean
           loyalty_cards?: boolean
           pay_cards?: boolean
           place_id: string
@@ -2438,6 +2338,7 @@ export type Database = {
         }
         Update: {
           cash_payments?: boolean
+          guest_check?: boolean
           loyalty_cards?: boolean
           pay_cards?: boolean
           place_id?: string
@@ -2616,6 +2517,8 @@ export type Database = {
           timezone: string | null
           uber_eats_url: string | null
           updated_at: string
+          visiting_hours: Json | null
+          visiting_weights: number[] | null
           website_url: string | null
           whatsapp_url: string | null
           zone: string | null
@@ -2687,6 +2590,8 @@ export type Database = {
           timezone?: string | null
           uber_eats_url?: string | null
           updated_at?: string
+          visiting_hours?: Json | null
+          visiting_weights?: number[] | null
           website_url?: string | null
           whatsapp_url?: string | null
           zone?: string | null
@@ -2758,6 +2663,8 @@ export type Database = {
           timezone?: string | null
           uber_eats_url?: string | null
           updated_at?: string
+          visiting_hours?: Json | null
+          visiting_weights?: number[] | null
           website_url?: string | null
           whatsapp_url?: string | null
           zone?: string | null
@@ -4075,32 +3982,6 @@ export type Database = {
           },
         ]
       }
-      wallet_gift_code_tries: {
-        Row: {
-          consumer_id: string
-          id: number
-          tried_at: string
-        }
-        Insert: {
-          consumer_id: string
-          id?: never
-          tried_at?: string
-        }
-        Update: {
-          consumer_id?: string
-          id?: never
-          tried_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "wallet_gift_code_tries_consumer_id_fkey"
-            columns: ["consumer_id"]
-            isOneToOne: false
-            referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       wallet_gift_link_misses: {
         Row: {
           bucket: string
@@ -4604,6 +4485,7 @@ export type Database = {
           name: string | null
           opentable_url: string | null
           payments_enabled: boolean | null
+          peak_hours: Json | null
           phone: string | null
           photos: string[] | null
           pitch: string | null
@@ -4624,6 +4506,8 @@ export type Database = {
           timezone: string | null
           uber_eats_url: string | null
           updated_at: string | null
+          visiting_hours: Json | null
+          visiting_weights: number[] | null
           website_url: string | null
           whatsapp_url: string | null
           zone: string | null
@@ -4682,10 +4566,8 @@ export type Database = {
           instagram_followers_emulated: number | null
           instagram_handle: string | null
           instagram_handle_shown: boolean | null
+          instagram_photo_asked_at: string | null
           instagram_proved_at: string | null
-          instagram_sync_attempted_at: string | null
-          instagram_sync_count: number
-          instagram_sync_day: string | null
           instagram_synced_at: string | null
           instagram_verified_at: string | null
           instagram_vip_checked_at: string | null
@@ -4741,8 +4623,10 @@ export type Database = {
           p_ad_google_exp: number
           p_ad_half_km: number
           p_ad_offers_exp?: number
+          p_ad_peak_exp?: number
           p_ad_premier_exp: number
           p_ad_stars_exp: number
+          p_ad_timing_exp?: number
           p_families: string[]
           p_known_families: string[]
           p_lat: number
@@ -4753,8 +4637,10 @@ export type Database = {
           p_organic_google_exp: number
           p_organic_half_km: number
           p_organic_offers_exp?: number
+          p_organic_peak_exp?: number
           p_organic_premier_exp: number
           p_organic_stars_exp: number
+          p_organic_timing_exp?: number
           p_premier_1: number
           p_premier_2: number
           p_require_active: boolean
@@ -4841,6 +4727,16 @@ export type Database = {
           slug: string
         }[]
       }
+      discovery_availability: {
+        Args: {
+          p_at?: string
+          p_hours: Json
+          p_lng: number
+          p_weights?: number[]
+          p_zone: string
+        }
+        Returns: number
+      }
       discovery_foursquare_boost: {
         Args: { p_exponent: number; p_factor: number; p_raw: number }
         Returns: number
@@ -4861,6 +4757,11 @@ export type Database = {
       discovery_growth_weight: {
         Args: { p_cap: number; p_elapsed: number; p_kind: string }
         Returns: number
+      }
+      discovery_hhmm: { Args: { p: string }; Returns: number }
+      discovery_visit_weights: {
+        Args: { p_hours: Json; p_visits: Json }
+        Returns: number[]
       }
       expire_saved_location_names: { Args: never; Returns: number }
       generate_consumer_code: { Args: never; Returns: string }
@@ -4919,10 +4820,6 @@ export type Database = {
         }
         Returns: Json
       }
-      pay_bill_cancel: {
-        Args: { p_bill_id: string; p_now?: string; p_place_id: string }
-        Returns: Json
-      }
       pay_bill_decline: {
         Args: {
           p_bill_id: string
@@ -4930,6 +4827,16 @@ export type Database = {
           p_not_mine?: boolean
           p_now?: string
           p_version: number
+        }
+        Returns: Json
+      }
+      pay_bill_end: {
+        Args: {
+          p_bill_id: string
+          p_by: string
+          p_consumer_id?: string
+          p_now?: string
+          p_place_id?: string
         }
         Returns: Json
       }
@@ -4965,6 +4872,15 @@ export type Database = {
           p_place_id: string
           p_version: number
           p_waiter_id: string
+        }
+        Returns: Json
+      }
+      pay_bill_seen: {
+        Args: {
+          p_bill_id: string
+          p_gone_seconds?: number
+          p_now?: string
+          p_side: string
         }
         Returns: Json
       }
@@ -5109,45 +5025,8 @@ export type Database = {
           tender: string
         }[]
       }
-      pay_tab_begin_capture: {
-        Args: {
-          p_now?: string
-          p_place_id: string
-          p_staff_key_hash: string
-          p_tab_id: string
-        }
-        Returns: Json
-      }
-      pay_tab_bill: {
-        Args: {
-          p_bill_cents: number
-          p_bill_version: number
-          p_now?: string
-          p_rekey: boolean
-          p_staff_key_hash: string
-          p_ticket: string
-          p_tip_cents: number
-          p_token_hash: string
-          p_ttl?: string
-          p_waiter_name: string
-        }
-        Returns: Json
-      }
       pay_tab_capture_failed: {
         Args: { p_error?: string; p_tab_id: string }
-        Returns: Json
-      }
-      pay_tab_cash: {
-        Args: {
-          p_now?: string
-          p_received_cents: number
-          p_staff_key_hash: string
-          p_token_hash: string
-        }
-        Returns: Json
-      }
-      pay_tab_change: {
-        Args: { p_consumer_id: string; p_mode: string; p_tab_id: string }
         Returns: Json
       }
       pay_tab_finish_signing: { Args: { p_payment_id: string }; Returns: Json }
@@ -5158,33 +5037,6 @@ export type Database = {
       pay_tab_guest_end: {
         Args: { p_now?: string; p_tab_id: string }
         Returns: boolean
-      }
-      pay_tab_guest_pay: {
-        Args: {
-          p_bill_cents: number
-          p_card_bill_cents: number
-          p_card_expires_at?: string
-          p_card_fee_cents?: number
-          p_card_proof_token?: string
-          p_card_tip_cents: number
-          p_cash_bill_cents: number
-          p_cash_tip_cents: number
-          p_consumer_id: string
-          p_credit_cents: number
-          p_currency: string
-          p_livemode: boolean
-          p_max_open?: number
-          p_now?: string
-          p_place_id: string
-          p_proof_token: string
-          p_repeat_ok?: boolean
-          p_request_id: string
-          p_stripe_account_id?: string
-          p_ticket?: string
-          p_token_hash: string
-          p_window?: string
-        }
-        Returns: Json
       }
       pay_tab_guest_remint: {
         Args: {
@@ -5199,79 +5051,9 @@ export type Database = {
         Args: { p_now?: string; p_tab_id: string }
         Returns: Json
       }
-      pay_tab_join: {
-        Args: {
-          p_consumer_id: string
-          p_join_token_hash: string
-          p_now?: string
-          p_share_token_hash: string
-        }
-        Returns: Json
-      }
       pay_tab_left: {
         Args: { p_except?: string; p_reserving: boolean; p_table_id: string }
         Returns: number
-      }
-      pay_tab_new_share: {
-        Args: {
-          p_consumer_id: string
-          p_now: string
-          p_share_cents: number
-          p_token_hash: string
-          t: Database["public"]["Tables"]["pay_tabs"]["Row"]
-        }
-        Returns: string
-      }
-      pay_tab_open: {
-        Args: {
-          p_consumer_id: string
-          p_currency: string
-          p_livemode: boolean
-          p_now?: string
-          p_place_id: string
-          p_token_hash: string
-          p_ttl?: string
-        }
-        Returns: Json
-      }
-      pay_tab_open_parts: {
-        Args: {
-          p_bill_version: number
-          p_card_bill_cents: number
-          p_card_expires_at?: string
-          p_card_fee_cents?: number
-          p_card_proof_token?: string
-          p_card_tip_cents: number
-          p_cash_bill_cents: number
-          p_cash_tip_cents: number
-          p_consumer_id: string
-          p_credit_cents: number
-          p_max_outside_per_day: number
-          p_now?: string
-          p_proof_token: string
-          p_request_id: string
-          p_stripe_account_id?: string
-          p_tab_id: string
-        }
-        Returns: Json
-      }
-      pay_tab_reject: {
-        Args: {
-          p_now?: string
-          p_place_id: string
-          p_staff_key_hash: string
-          p_tab_id: string
-        }
-        Returns: Json
-      }
-      pay_tab_set_share: {
-        Args: {
-          p_consumer_id: string
-          p_now?: string
-          p_share_cents: number
-          p_share_tab_id: string
-        }
-        Returns: Json
       }
       pay_tab_share_tip: {
         Args: {
@@ -5280,18 +5062,6 @@ export type Database = {
           p_tip_cents: number
         }
         Returns: number
-      }
-      pay_tab_split: {
-        Args: {
-          p_consumer_id: string
-          p_join_token_hash: string
-          p_now?: string
-          p_share_cents: number
-          p_share_token_hash: string
-          p_tab_id: string
-          p_ways: number
-        }
-        Returns: Json
       }
       pay_tab_verify: {
         Args: {
@@ -5382,10 +5152,6 @@ export type Database = {
         }[]
       }
       place_charges_sweep: { Args: never; Returns: number }
-      place_code_check: {
-        Args: { p_hash: string; p_place_id: string }
-        Returns: boolean
-      }
       place_country: { Args: { p_place_id: string }; Returns: string }
       place_country_from_address: { Args: { p_address: Json }; Returns: string }
       place_create_ip_take: {
@@ -5480,6 +5246,18 @@ export type Database = {
           p_place_id: string
         }
         Returns: Json
+      }
+      place_recent_likers: {
+        Args: { p_limit?: number; p_place_ids: string[] }
+        Returns: {
+          avatar_url: string
+          birth_year: number
+          created_at: string
+          guest_class: string
+          place_id: string
+          sex: string
+          total: number
+        }[]
       }
       place_shown_handle: {
         Args: { c: Database["public"]["Tables"]["consumers"]["Row"] }
@@ -5740,15 +5518,6 @@ export type Database = {
           p_livemode: boolean
           p_recipient_id: string
           p_token_hash: string
-        }
-        Returns: Json
-      }
-      wallet_claim_gift_code: {
-        Args: {
-          p_code_hash: string
-          p_livemode: boolean
-          p_max_misses?: number
-          p_recipient_id: string
         }
         Returns: Json
       }
