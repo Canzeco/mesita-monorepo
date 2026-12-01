@@ -21,7 +21,9 @@ import { isInstagramCopy, photoCopyEnabled, photoState } from "../_shared/instag
 function instagramPhotoState(c: Record<string, unknown>, uid: string, supabaseUrl: string) {
   const avatar = (c.avatar_url as string | null) ?? null;
   return photoState({
-    live: readInstagramDmConfig() !== null && photoCopyEnabled(),
+    // MESITA-5342: the guest's own tap copies through Apify, verified or not,
+    // so the button is live while Apify can read; the DM copy keeps its flag.
+    live: Boolean(Deno.env.get("APIFY_KEY")?.trim()) || (readInstagramDmConfig() !== null && photoCopyEnabled()),
     usePhoto: c.use_instagram_photo === true,
     avatar: !avatar ? "none" : isInstagramCopy(avatar, uid, supabaseUrl) ? "instagram" : "upload",
     provedAt: (c.instagram_proved_at as string | null) ?? null,

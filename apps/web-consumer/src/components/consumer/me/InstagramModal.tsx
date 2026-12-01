@@ -12,7 +12,12 @@ import { InstagramStatusMark } from "@/components/consumer/InstagramStatusMark";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { InstagramHandleField } from "@/components/consumer/me/InstagramHandleField";
 import { IconChip, ME_BUTTON_CLASS, SettingsGroup } from "@/components/consumer/me/settings-rows";
-import { INSTAGRAM_PHOTO_LABEL, INSTAGRAM_PHOTO_LINE } from "@/lib/instagram-photo-copy";
+import {
+  INSTAGRAM_PHOTO_LABEL,
+  INSTAGRAM_PHOTO_LINE,
+  PHOTO_ASK_ACKNOWLEDGE,
+  PHOTO_ASK_POINTS,
+} from "@/lib/instagram-photo-copy";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import {
   apiDisconnectInstagram,
@@ -126,11 +131,17 @@ export function InstagramSettings({ profile }: { profile: ConsumerProfile }) {
 
 /** The photo yes (MESITA-5233) as ONE BUTTON (MESITA-5301): each tap says
  *  yes again, so a guest can ask for a fresh copy; the server copies it at
- *  the next DM check and its state line says where it stands. */
+ *  the next DM check and its state line says where it stands. A tap asks
+ *  first, and the server takes one yes an hour (MESITA-5342: "open a quick
+ *  confirmation modal" · "only once every hour"). */
 function PhotoButton({ profile }: { profile: ConsumerProfile }) {
   const supabase = useBrowserSupabase();
   const reload = useReload();
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  // The guest says the account is theirs before anything is copied.
+  const [owned, setOwned] = useState(false);
+  const handle = profile.instagram_handle ?? "";
   const line = INSTAGRAM_PHOTO_LINE[profile.instagram_photo_state ?? "not_live"];
 
   async function use() {
@@ -138,9 +149,11 @@ function PhotoButton({ profile }: { profile: ConsumerProfile }) {
     setBusy(true);
     try {
       await apiUpdateConsumerProfile(supabase, { use_instagram_photo: true });
+      setAsking(false);
       await reload();
-      toast.success("Saved. We'll use your Instagram photo.");
+      toast.success("Copying your Instagram photo. It shows in a minute.");
     } catch (err) {
+      setAsking(false);
       toast.error(errMsg(err, "Couldn't save. Try again."));
     } finally {
       setBusy(false);
@@ -152,16 +165,54 @@ function PhotoButton({ profile }: { profile: ConsumerProfile }) {
       <div className="flex flex-col gap-2 px-4 pt-1 pb-4">
         <button
           type="button"
-          onClick={() => void use()}
+          onClick={() => {
+            setOwned(false);
+            setAsking(true);
+          }}
           disabled={busy}
           className={cn(ME_BUTTON_CLASS, QUIET_BUTTON_CLASS)}
           data-instagram-photo
         >
-          {busy ? <Spinner size="sm" /> : <Instagram className="h-4 w-4" aria-hidden />}
+          <Instagram className="h-4 w-4" aria-hidden />
           {INSTAGRAM_PHOTO_LABEL}
         </button>
         {line && <p className="text-muted-foreground type-label text-center">{line}</p>}
       </div>
+      <LocalDialog open={asking} onClose={() => !busy && setAsking(false)} ariaLabel="Use your Instagram photo?">
+        <div className={SHEET_BODY_CLASS} data-instagram-photo-ask>
+          <h2 className={SHEET_TITLE_CLASS}>Use your Instagram photo?</h2>
+          <ul className="text-muted-foreground type-body mt-2 flex list-disc flex-col gap-1 pl-5 leading-snug">
+            {PHOTO_ASK_POINTS(handle).map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+          <label className="text-foreground type-body mt-4 flex cursor-pointer items-start gap-3 leading-snug">
+            <input
+              type="checkbox"
+              checked={owned}
+              onChange={(e) => setOwned(e.target.checked)}
+              className="accent-foreground mt-0.5 h-5 w-5 shrink-0"
+              data-instagram-photo-own
+            />
+            <span>{PHOTO_ASK_ACKNOWLEDGE(handle)}</span>
+          </label>
+          <div className="mt-4 flex gap-2">
+            <button type="button" onClick={() => setAsking(false)} disabled={busy} className={SHEET_CANCEL_BUTTON_CLASS}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void use()}
+              disabled={busy || !owned}
+              className="bg-foreground text-background flex flex-1 items-center justify-center gap-2 rounded-lg py-3 text-sm font-semibold transition disabled:opacity-40"
+              data-instagram-photo-confirm
+            >
+              {busy && <Spinner size="sm" className="border-background/40 border-t-background" />}
+              Use photo
+            </button>
+          </div>
+        </div>
+      </LocalDialog>
     </SettingsGroup>
   );
 }
@@ -399,7 +450,7 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
             </Button>
             {channel && !live && (
               <p className="text-muted-foreground type-label text-center" data-instagram-verify-off>
-                Verifying opens soon. Your handle is saved.
+                Verification isn&apos;t available yet. Your handle is saved.
               </p>
             )}
           </>

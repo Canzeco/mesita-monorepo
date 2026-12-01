@@ -22,15 +22,9 @@ import {
   profileFields,
   readDmProfile,
 } from "../_shared/instagram-dm.ts";
-import {
-  AVATAR_BUCKET,
-  avatarObjectPath,
-  downloadPhoto,
-  isInstagramCopy,
-  shouldCopyPhoto,
-} from "../_shared/instagram-photo.ts";
-import { readInstagramPhotoFacts, writeConsumer } from "../_shared/consumer-doc.ts";
-import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../_shared/photo-sizes.ts";
+import { shouldCopyPhoto } from "../_shared/instagram-photo.ts";
+import { storeInstagramPhoto } from "../_shared/instagram-photo-store.ts";
+import { readInstagramPhotoFacts } from "../_shared/consumer-doc.ts";
 
 const GRAPH = `https://graph.instagram.com/${META_GRAPH_VERSION}`;
 const PROFILE_TIMEOUT_MS = 10_000;
@@ -94,51 +88,15 @@ async function reply(d: HandleDeps, igsid: string, message: string): Promise<voi
 
 type ConsumerFacts = { use_instagram_photo: boolean; avatar_url: string | null; birth_year: number | null };
 
-/** Copy Meta's picture into the guest's avatar. Never throws; logs a reason. */
-export async function copyPhoto(
+/** Copy Meta's picture into the guest's avatar (the shared copier,
+ *  MESITA-5342). Never throws; logs a reason. */
+export function copyPhoto(
   d: HandleDeps,
   consumerId: string,
   photoUrl: string,
   before: string | null,
 ): Promise<"copied" | "skipped"> {
-  const fail = (reason: string, extra: Record<string, unknown> = {}) => {
-    const line = JSON.stringify({ reason, consumer_id: consumerId, ...extra });
-    if (reason === "race_lost") console.log("ig_photo_copy_failed", line);
-    else console.error("ig_photo_copy_failed", line);
-    return "skipped" as const;
-  };
-  const got = await downloadPhoto(photoUrl, d.fetchImpl ?? fetch);
-  if (!got.ok) return fail(got.reason, got.status ? { http_status: got.status } : {});
-  const now = (d.now ?? (() => new Date()))();
-  const path = `${consumerId}/instagram-photo-${now.getTime()}.${got.image.ext}`;
-  const storage = d.admin.storage.from(AVATAR_BUCKET);
-  const up = await storage.upload(path, got.bytes, { contentType: got.image.contentType, upsert: false });
-  if (up.error) return fail("upload", { bytes: got.bytes.length });
-  const base = d.supabaseUrl.replace(/\/+$/, "");
-  const url = `${base}/storage/v1/object/public/${AVATAR_BUCKET}/${path}`;
-  const written = await writeConsumer(d.admin, {
-    mode: "update",
-    id: consumerId,
-    patch: { avatar_url: url },
-    match: { avatar_url: before, use_instagram_photo: true },
-  });
-  if (!written.ok || written.count !== 1) {
-    const rm = await storage.remove([path]);
-    if (rm.error) console.error("ig_photo_copy_failed", JSON.stringify({ reason: "cleanup", consumer_id: consumerId, orphan_path: path }));
-    return fail(written.ok ? "race_lost" : "upload");
-  }
-  try {
-    await (d.saveSizes ?? savePhotoSizes)(d.admin, d.supabaseUrl, AVATAR_BUCKET, path);
-  } catch {
-    fail("sizes");
-  }
-  const old = before && isInstagramCopy(before, consumerId, d.supabaseUrl) ? avatarObjectPath(before, d.supabaseUrl) : null;
-  if (old) {
-    const rm = await storage.remove([old, ...PHOTO_WIDTHS.map((w) => sizePath(old, w))]);
-    if (rm.error) console.error("ig_photo_copy_failed", JSON.stringify({ reason: "cleanup", consumer_id: consumerId, orphan_path: old }));
-  }
-  console.log("ig_photo_copied", JSON.stringify({ consumer_id: consumerId, bytes: got.bytes.length }));
-  return "copied";
+  return storeInstagramPhoto(d, consumerId, photoUrl, before);
 }
 
 export async function handleDm(d: HandleDeps, senderId: string, code: string): Promise<void> {

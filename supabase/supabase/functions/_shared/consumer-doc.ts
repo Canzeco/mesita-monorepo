@@ -67,6 +67,9 @@ export type ConsumerDoc = {
   // MESITA-5233: the guest's yes to copy the Instagram picture at the DM
   // check. Default false; reset when the handle changes.
   use_instagram_photo: boolean;
+  // MESITA-5342: when that yes was last said; another within 60 minutes is
+  // refused (instagram-photo.ts photoAskWaitMinutes).
+  instagram_photo_asked_at: string | null;
   // No appear_anonymous: "Public profile" was removed (Pato, MESITA-4690: "all
   // profiles are public in Mesita"). The column stays, forced false by
   // consumers_profile_always_public, until the follow-up drops it; a patch
@@ -106,6 +109,7 @@ export const CONSUMER_PATCH_KEYS = [
   "instagram_followers_count",
   "instagram_verified_at",
   "use_instagram_photo",
+  "instagram_photo_asked_at",
   "instagram_handle_shown",
   "social_private",
   "instagram_followers_emulated",
@@ -282,6 +286,13 @@ export function validateConsumerPatch(
       return { ok: false, error: "use_instagram_photo must be a boolean" };
     }
     patch.use_instagram_photo = v;
+  }
+  if ("instagram_photo_asked_at" in raw) {
+    const v = raw.instagram_photo_asked_at;
+    if (!isNullableString(v)) {
+      return { ok: false, error: "instagram_photo_asked_at must be an ISO timestamp string or null" };
+    }
+    patch.instagram_photo_asked_at = v;
   }
   if ("instagram_handle_shown" in raw) {
     const v = raw.instagram_handle_shown;
