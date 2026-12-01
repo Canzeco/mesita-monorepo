@@ -55,7 +55,8 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   // TWO SLOTS, THE EMPTY ONE IS SOCIAL PROOF (Pato, 2026-11-30, MESITA-5248,
   // the web's PlaceRowCard): Prepay (green) and Reserve (red) each own a
   // slot; when either is missing, the grey "like this" bar takes it.
-  const likes = likesBar && !map && !google && !(prepay && reservable) ? (place.likes ?? null) : null;
+  // SOCIAL PROOF ON TOP, ALWAYS (MESITA-5348, the web's): over Reserve | Prepay.
+  const likes = likesBar && !map && !google ? (place.likes ?? null) : null;
   return (
     <View style={[styles.card, map && styles.flex]}>
       <Pressable
@@ -168,44 +169,16 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
             // RESERVE | PREPAY ON ONE ROW (Pato's sketch, MESITA-5171).
             <View style={styles.actions} testID="map-offer-row">
               {reservable ? reserveButton(place.name, onReserve ?? onOpen) : null}
-              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen) : null}
+              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, true) : null}
             </View>
           ) : null}
-          {/* In whichever slot is empty: Prepay's (top) without Prepay,
-              else Reserve's (under Prepay). */}
-          {likes && !prepay ? <LikesBar likes={likes} /> : null}
-          {!map && prepay ? (
-            <View style={styles.actions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${prepay.words} at ${place.name}`}
-                onPress={onPrepay ?? onOpen}
-                style={[styles.reserve, styles.prepay, styles.tight, styles.flex]}
-              >
-                {/* The word, 2 pt, then the black box with a plus and N%
-                    (MESITA-5153: "add + icon before bonus"). */}
-                <Text numberOfLines={1} style={[styles.reserveWord, styles.onPrepay]}>
-                  {prepay.word}
-                </Text>
-                <View style={styles.pctBox}>
-                  <Icon strokeWidth={3.5} name="plus" size={10} color={colors.onInk} />
-                  <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}%`}</Text>
-                </View>
-              </Pressable>
-            </View>
-          ) : null}
-          {likes && prepay ? <LikesBar likes={likes} /> : null}
-          {!map && reservable ? (
-            <View style={styles.actions} testID="reserve-row">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Reserve at ${place.name}`}
-                onPress={onReserve ?? onOpen}
-                style={[styles.reserve, styles.flex]}
-              >
-                <Icon strokeWidth={2} name="calendar-check" size={16} color={colors.onInk} />
-                <Text style={styles.reserveWord}>Reserve</Text>
-              </Pressable>
+          {likes ? <LikesBar likes={likes} /> : null}
+          {/* RESERVE | PREPAY ON ONE ROW, WORDS ONLY (MESITA-5348, the web's):
+              two equal halves, one alone takes the row; no "+N%" box. */}
+          {!map && (prepay || reservable) ? (
+            <View style={styles.actions} testID="offer-row">
+              {reservable ? reserveButton(place.name, onReserve ?? onOpen) : null}
+              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, true) : null}
             </View>
           ) : null}
           {onGenerate && google ? (
@@ -239,16 +212,21 @@ function reserveButton(name: string, onPress: () => void) {
   );
 }
 
-function prepayButton(name: string, prepay: { words: string; word: string; pct: number }, onPress: () => void) {
+/** `bare`: the word only, no "+N%" box (Home's card, MESITA-5348). */
+function prepayButton(name: string, prepay: { words: string; word: string; pct: number }, onPress: () => void, bare = false) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${prepay.words} at ${name}`} onPress={onPress} style={[styles.reserve, styles.prepay, styles.tight, styles.flex]}>
+      {/* Words only, with the Pay page's discounts mark (MESITA-5348). */}
+      {bare ? <Icon strokeWidth={2} name="badge-percent" size={16} color={colors.onPrepay} /> : null}
       <Text numberOfLines={1} style={[styles.reserveWord, styles.onPrepay]}>
         {prepay.word}
       </Text>
-      <View style={styles.pctBox}>
+      {bare ? null : (
+        <View style={styles.pctBox}>
         <Icon strokeWidth={3.5} name="plus" size={10} color={colors.onInk} />
         <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}%`}</Text>
       </View>
+      )}
     </Pressable>
   );
 }
