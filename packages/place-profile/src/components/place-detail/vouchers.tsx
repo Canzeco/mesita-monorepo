@@ -205,6 +205,10 @@ const OFFERS_TITLE_CLASS = "text-foreground text-base leading-tight font-semibol
 /** A card: one hairline edge, white, rounded. */
 const CARD = "border-border bg-card rounded-2xl border";
 
+/** One line of the Offers table (MESITA-5374): the name, Pay, Get, the
+ *  stepper. The head line and every row share it, so the columns line up. */
+const OFFER_ROW = "grid grid-cols-[minmax(0,1fr)_3.75rem_4rem_6.5rem] items-center gap-x-1.5";
+
 /** A voucher's face (MESITA-3466, Pato: "different colors. insta must be
  *  insta color and background. welcome must be blue. vip must be golden.
  *  standard must be black"): the card, its words, its pill and its Buy. */
@@ -577,40 +581,22 @@ function ReceiptRow({ label, value, green }: { label: string; value: ReactNode; 
   );
 }
 
-/** − n + (MESITA-4647): one voucher's count in the basket. On a tile
- *  (MESITA-5360) it spans the tile's foot; at 0 it is one black "Add" pill. */
+/** − n + (MESITA-4647): one voucher's count in the basket, at the right of
+ *  its table row (MESITA-5374). Always the three parts: at 0 the minus is
+ *  dimmed and the count grey. One "Add" pill at 0 before (MESITA-5360/5361). */
 function Stepper({ name, n, max, disabled, onChange }: { name: string; n: number; max: number; disabled: boolean; onChange: (n: number) => void }) {
   const btn =
     // Solid black (Pato, 2026-11-24, MESITA-4923: "make the - and + buttons black").
-    // 40px circles in a 44px tap area (MESITA-5360): 36px before (MESITA-5177, D5).
-    "bg-foreground text-paper relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition after:absolute after:-inset-0.5 hover:opacity-85 disabled:opacity-25";
-  if (n <= 0) {
-    return (
-      <div className="flex h-11 items-center" data-offer-stepper>
-        <button
-          type="button"
-          aria-label={`Add one ${name}`}
-          disabled={disabled || n >= max}
-          onClick={() => onChange(n + 1)}
-          // QUIET GREY (Pato, 2026-12-01, MESITA-5361: "add and select offer,
-          // como que no combinan"): the green pay button is the page's one
-          // strong button. Solid black before (MESITA-5360).
-          className="bg-muted text-foreground flex h-11 w-full items-center justify-center rounded-full text-base font-semibold transition hover:opacity-85 disabled:opacity-40"
-          data-offer-plus
-        >
-          Add
-        </button>
-      </div>
-    );
-  }
+    // 36px circles in a 44px tap area, so the row keeps room for its numbers.
+    "bg-foreground text-paper relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition after:absolute after:-inset-1 hover:opacity-85 disabled:opacity-25";
   return (
-    <div className="flex h-11 items-center justify-between" data-offer-stepper>
-      <button type="button" aria-label={`Remove one ${name}`} disabled={disabled} onClick={() => onChange(n - 1)} className={btn} data-offer-minus>
+    <div className="flex h-11 items-center justify-end gap-0.5" data-offer-stepper>
+      <button type="button" aria-label={`Remove one ${name}`} disabled={disabled || n <= 0} onClick={() => onChange(n - 1)} className={btn} data-offer-minus>
         <Minus className="h-3.5 w-3.5" strokeWidth={2.5} />
       </button>
       {/* THE COUNT READS FIRST (Pato, 2026-11-22, MESITA-4672: "make the
           number of amount between - and + more visible"): 18px bold. */}
-      <span className="text-foreground text-lg leading-none font-bold tabular-nums" aria-live="polite" data-offer-qty>
+      <span className={cn("w-7 text-center text-lg leading-none font-bold tabular-nums", n > 0 ? "text-foreground" : "text-muted-foreground")} aria-live="polite" data-offer-qty>
         {n}
       </span>
       <button type="button" aria-label={`Add one ${name}`} disabled={disabled || n >= max} onClick={() => onChange(n + 1)} className={btn} data-offer-plus>
@@ -973,81 +959,94 @@ function PrepaySection({
                 + buy button"): one white card per offer, its colour as the
                 header strip, the deal and the stepper under it. One card of
                 rows with a colour box at the left before (MESITA-5340/5352). */}
-            <ul className="grid grid-cols-2 gap-3" data-voucher-catalog>
-              {products.map((p) => {
-                const line = catalog[p.key];
-                const pay = priceValue(line, currency);
-                const get = creditValue(line, currency);
-                const can = !loading && buyable(p.key);
-                const bonus = bonusValue(line);
-                const words = line ? prepayRowWords(line, currency) : null;
-                const stock = stockOf(p.key);
-                const soldOut = stock?.state === "sold_out";
-                const blocked = !loading && !can;
-                const why = blocked && !soldOut ? offerStatus(p.key, false, guestLock(p.key), unavailable[p.key]).text : "";
-                // The rule and the stock word (MESITA-5300): Welcome keeps "Only
-                // one per guest"; the others say Few left, and nothing while there
-                // is plenty (Pato, 2026-12-01, MESITA-5362: "Yes, drop it").
-                const stockWord = stock?.state === "few" ? "Few left" : "";
-                const rules = [p.key === "voucher_200" && co.welcomeUsed ? WELCOME_USED : "", p.brief, p.key === "voucher_welcome" ? "" : stockWord].filter(Boolean);
-                const n = basket[p.key] ?? 0;
-                return (
-                  // A TILE (Pato, 2026-12-01, MESITA-5360: "i do prefer d" of the
-                  // five): two columns of white cards. The offer's colour is the
-                  // tile's top, with the name and the bonus big; under it "Get
-                  // $150", "Pay $100", the rule, and the stepper across the foot.
-                  // A picked tile wears a black ring. A full-colour ticket with a
-                  // perforated stub before (MESITA-5358). A blocked offer's top
-                  // is grey.
-                  <li
-                    key={p.key}
-                    data-voucher={p.key}
-                    data-picked={n > 0 || undefined}
-                    className={cn("bg-card flex min-w-0 flex-col overflow-hidden rounded-2xl", n > 0 && "ring-foreground ring-[3px] ring-inset", blocked && dim && "opacity-50")}
-                  >
-                    <span className={cn("flex flex-col gap-0.5 px-3.5 py-3", blocked ? "bg-foreground/10 text-muted-foreground" : OFFERS_PAGE_TONE[p.key])}>
-                      <span className="text-sm font-bold">{p.short}</span>
-                      <span className="text-3xl leading-none font-extrabold tracking-tight tabular-nums" data-offer-bonus>
-                        {bonus}
-                      </span>
-                    </span>
-                    <span className="flex flex-1 flex-col gap-0.5 px-3.5 pt-3 pb-3.5">
-                      {/* The whole credit, always (MESITA-5333): "Get $150". */}
-                      <span className={cn("text-xl leading-tight font-extrabold tracking-tight tabular-nums", blocked && "text-muted-foreground")} data-voucher-deal>
-                        {words ? words.get : `Get ${whole(get)}`}
-                      </span>
-                      <span className="text-muted-foreground text-sm tabular-nums" data-voucher-pay>
-                        {words ? words.pay : `Pay ${whole(pay)}`}
-                      </span>
-                      {soldOut ? (
-                        <span className="text-muted-foreground text-sm font-semibold" data-voucher-stock="sold_out">
-                          Sold out
+            {/* A TABLE (Pato, 2026-12-01, MESITA-5374: "A · Table" of the five
+                designs): one white card. A head line, Offer · Pay · Get, then a
+                row per offer: its name, what is paid, what is got in bold, and
+                the stepper; under them the bonus as a pill in the offer's
+                colour, with the rule or the stock word beside it. Two columns
+                of tiles before (MESITA-5360). */}
+            <div className={cn(CARD, "overflow-hidden px-3.5")} data-voucher-table>
+              <div className={cn(OFFER_ROW, "text-muted-foreground h-9 text-sm")} aria-hidden>
+                <span>Offer</span>
+                <span className="text-right">Pay</span>
+                <span className="text-right">Get</span>
+                <span />
+              </div>
+              <ul data-voucher-catalog>
+                {products.map((p) => {
+                  const line = catalog[p.key];
+                  const pay = priceValue(line, currency);
+                  const get = creditValue(line, currency);
+                  const can = !loading && buyable(p.key);
+                  const bonus = bonusValue(line);
+                  const words = line ? prepayRowWords(line, currency) : null;
+                  const stock = stockOf(p.key);
+                  const soldOut = stock?.state === "sold_out";
+                  const blocked = !loading && !can;
+                  const why = blocked && !soldOut ? offerStatus(p.key, false, guestLock(p.key), unavailable[p.key]).text : "";
+                  // The rule and the stock word (MESITA-5300): Welcome keeps "Only
+                  // one per guest"; the others say Few left, and nothing while there
+                  // is plenty (Pato, 2026-12-01, MESITA-5362: "Yes, drop it").
+                  const stockWord = stock?.state === "few" ? "Few left" : "";
+                  const rules = [p.key === "voucher_200" && co.welcomeUsed ? WELCOME_USED : "", p.brief, p.key === "voucher_welcome" ? "" : stockWord].filter(Boolean);
+                  const n = basket[p.key] ?? 0;
+                  return (
+                    <li
+                      key={p.key}
+                      data-voucher={p.key}
+                      data-picked={n > 0 || undefined}
+                      className={cn("border-border flex flex-col gap-1 border-t py-3", blocked && dim && "opacity-50")}
+                    >
+                      <div className={OFFER_ROW}>
+                        <span className={cn("truncate text-base font-semibold", blocked && "text-muted-foreground")}>{p.short}</span>
+                        {/* The column heads are not spoken, so each amount says
+                            its own word to a screen reader. */}
+                        <span className="text-right text-sm tabular-nums" data-voucher-pay>
+                          <span className="sr-only">Pay </span>
+                          {words ? words.pay.replace(/^Pay /, "") : whole(pay)}
                         </span>
-                      ) : blocked ? (
-                        <span className="text-foreground flex min-w-0 items-start gap-1 text-sm font-semibold" data-voucher-why>
-                          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
-                          <span className="min-w-0">{why.replace(/\.$/, "")}</span>
+                        {/* The whole credit, always (MESITA-5333). */}
+                        <span className={cn("text-right text-sm font-bold tabular-nums", blocked && "text-muted-foreground")} data-voucher-deal>
+                          <span className="sr-only">Get </span>
+                          {words ? words.get.replace(/^Get /, "") : whole(get)}
                         </span>
-                      ) : rules.length ? (
-                        // A line each: no line starts with a separator dot.
-                        <span className="text-muted-foreground flex flex-col text-sm" data-voucher-limit data-voucher-stock={stock?.state}>
-                          {rules.map((r) => (
-                            <span key={r} className={cn(r === "Few left" && "text-foreground font-bold")}>
-                              {r}
-                            </span>
-                          ))}
-                        </span>
-                      ) : null}
-                      {can && co.live ? (
-                        <span className="mt-auto block pt-2">
+                        {can && co.live ? (
                           <Stepper name={p.name} n={n} max={maxQty(p.key)} disabled={locked} onChange={(v) => onQty(p.key, v)} />
+                        ) : (
+                          <span />
+                        )}
+                      </div>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={cn("shrink-0 rounded-full px-2 py-0.5 text-sm leading-tight font-extrabold tabular-nums", blocked ? "bg-foreground/10 text-muted-foreground" : OFFERS_PAGE_TONE[p.key])}
+                          data-offer-bonus
+                        >
+                          {bonus}
                         </span>
-                      ) : null}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+                        {soldOut ? (
+                          <span className="text-muted-foreground text-sm font-semibold" data-voucher-stock="sold_out">
+                            Sold out
+                          </span>
+                        ) : blocked ? (
+                          <span className="text-foreground flex min-w-0 items-start gap-1 text-sm font-semibold" data-voucher-why>
+                            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
+                            <span className="min-w-0">{why.replace(/\.$/, "")}</span>
+                          </span>
+                        ) : rules.length ? (
+                          <span className="text-muted-foreground flex min-w-0 flex-wrap gap-x-2 text-sm" data-voucher-limit data-voucher-stock={stock?.state}>
+                            {rules.map((r) => (
+                              <span key={r} className={cn(r === "Few left" && "text-foreground font-bold")}>
+                                {r}
+                              </span>
+                            ))}
+                          </span>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
       </section>
       <PrepayHowItWorks products={products} co={co} />
       {/* THE PAY BAR (MESITA-4647), SHOWN ONCE A VOUCHER IS PICKED (MESITA-4763; always there under (Pato,
