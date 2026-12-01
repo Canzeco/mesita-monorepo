@@ -2,7 +2,7 @@
 // creator deal, a venue. A partner with a place is a partner venue. This is
 // the schema before any partner rate: nothing here names a rate, a discount
 // or an eligibility rule (Pato's open decisions). Admin › Manage › Guests
-// reads the list (admin-web-list-guests) and adds or edits one
+// reads the list (no admin page since MESITA-5386) and adds or edits one
 // (admin-web-save-vip-partner); the guest's own Class sheet shows the name of
 // the partner their VIP came through (consumer-web-get-profile).
 

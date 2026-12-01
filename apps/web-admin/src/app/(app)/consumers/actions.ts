@@ -1,7 +1,8 @@
 "use server";
 
-// Manage › VIP (MESITA-4766): thin wrappers over admin-web-list-guests
-// (vipOnly) and admin-web-save-vip-code (issue, revoke, remove a guest's VIP).
+// Manage › Consumers (MESITA-5386): thin wrappers over admin-web-list-consumers
+// (every guest + the VIP codes) and admin-web-save-vip-code (issue, revoke,
+// remove a guest's VIP).
 
 import { efInvoke } from "@/lib/supabase-ef";
 
@@ -20,34 +21,32 @@ export type VipCode = {
   revokedAt: string | null;
 };
 
-/** One VIP guest as admin-web-list-guests returns it with `vipOnly: true`. */
-export type VipGuest = {
+/** One guest as admin-web-list-consumers returns it. */
+export type Consumer = {
   id: string;
   name: string;
   code: string | null;
+  email: string | null;
+  phone: string | null;
   instagram: string | null;
-  guestClassSetAt: string | null;
-  vipInvitedAt: string | null;
+  plan: "free" | "premium";
+  /** Why this guest is VIP: an invitation code, Instagram, or not VIP. */
   vipReason: "code" | "instagram" | null;
-  vipCodeLast4: string | null;
-  followers: number | null;
-  followersEmulated: number | null;
-  /** The live money rule: does a bill today pay as VIP. */
-  paidAsVip: boolean;
+  /** Places this guest manages on Mesita Business. */
+  managesPlaces: number;
+  isTest: boolean;
+  createdAt: string;
 };
 
 /** A failure keeps the EF's code, so the page can react (a 409 refreshes the list). */
 type Fail = { ok: false; error: string; code: string | null };
 
-/** The codes ride under `vipCodes` here (null when that read failed). */
-type ListReply = { guests?: VipGuest[]; vipCodes?: VipCode[] | null };
-
-export async function listVip(): Promise<
-  { ok: true; guests: VipGuest[]; codes: VipCode[] | null } | Fail
+export async function listConsumers(): Promise<
+  { ok: true; consumers: Consumer[]; codes: VipCode[] | null } | Fail
 > {
-  const r = await efInvoke<ListReply>("admin-web-list-guests", { vipOnly: true });
+  const r = await efInvoke<{ consumers?: Consumer[]; vipCodes?: VipCode[] | null }>("admin-web-list-consumers", {});
   if (!r.ok) return { ok: false, error: r.error, code: r.code };
-  return { ok: true, guests: r.data.guests ?? [], codes: r.data.vipCodes ?? null };
+  return { ok: true, consumers: r.data.consumers ?? [], codes: r.data.vipCodes ?? null };
 }
 
 /** Issue a code. `issuedCode` is the full twelve digits, in this answer only. */
