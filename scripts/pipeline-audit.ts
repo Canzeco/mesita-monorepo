@@ -17,6 +17,9 @@
 //                     each type's switch equal to the category gate's answer (MESITA-2974)
 //   offer numbers     cloud cashback_defaults (the package) vs the landing's OFFER_NUMBERS
 //                     (MESITA-5134): an Admin save the landing did not follow
+//   welcome gift      a number to watch, never a finding (MESITA-5139): how many Welcome
+//                     purchases had their credit sent onward as a gift within 7 days, and
+//                     to how many distinct receivers
 //
 // Exit 0: no finding outside scripts/pipeline-audit.accepted.json. Exit 1: an unaccepted
 // finding, or a check that could not run. Exit 2: bad usage. A check whose call fails reports
@@ -86,7 +89,7 @@ export type Io = {
 
 export type Finding = { code: string; detail: string };
 export type Unknown = { endpoint: string; status: number | null; permission: string; message: string };
-export type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers";
+export type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "welcome-gift";
 export type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown };
 
 export type Accepted = Record<string, { reason: string; until: string }>;
@@ -546,6 +549,78 @@ export async function checkOfferNumbers(io: Io, landing: Record<string, number> 
   };
 }
 
+// ── Welcome credit gifted onward (MESITA-5139) ──────────────────────────────
+
+/** A Welcome purchase older than this is no longer read. */
+export const WELCOME_GIFT_LOOKBACK_DAYS = 30;
+/** A gift sent within this many days of the purchase counts as "onward". */
+export const WELCOME_GIFT_WINDOW_DAYS = 7;
+
+/** The read the welcome-gift check runs against the cloud: every gift a
+ *  live, paid Welcome buyer's own (sender_id, place_id, livemode) sent, any
+ *  time — the window and the status are judged in TS so the test suite can
+ *  drive every case from plain rows, the way parseMembership does. */
+export const WELCOME_GIFT_SQL = `select wp.id as purchase_id, wp.paid_at, wg.created_at as gift_at, wg.status, wg.recipient_id
+  from public.wallet_purchases wp
+  join public.wallet_gifts wg
+    on wg.sender_id = wp.consumer_id
+   and wg.place_id = wp.place_id
+   and wg.livemode = wp.livemode
+ where wp.voucher = 'voucher_welcome'
+   and wp.status = 'paid'
+   and wp.livemode
+   and wp.paid_at >= now() - interval '${WELCOME_GIFT_LOOKBACK_DAYS} days'`;
+
+export type WelcomeGiftRow = { purchase_id: string; paid_at: string; gift_at: string; status: string; recipient_id: string | null };
+
+export function parseWelcomeGiftRows(data: unknown): WelcomeGiftRow[] {
+  if (!Array.isArray(data)) throw new Error("the welcome-gift query did not return a JSON list");
+  return data.map((r) => {
+    if (typeof r?.purchase_id !== "string" || typeof r?.paid_at !== "string" || typeof r?.gift_at !== "string" || typeof r?.status !== "string") {
+      throw new Error(`unreadable welcome-gift row: ${JSON.stringify(r).slice(0, 120)}`);
+    }
+    return { purchase_id: r.purchase_id, paid_at: r.paid_at, gift_at: r.gift_at, status: r.status, recipient_id: typeof r.recipient_id === "string" ? r.recipient_id : null };
+  });
+}
+
+export type WelcomeGiftStats = { purchases: number; receivers: number };
+
+/**
+ * Of every gift a Welcome buyer's own sender_id/place_id sent (any time),
+ * how many distinct purchases had at least one sent onward — open or
+ * claimed, within WELCOME_GIFT_WINDOW_DAYS of paid_at — and to how many
+ * distinct receivers. A receiver only exists once a gift is claimed, so an
+ * open gift counts the purchase but not a receiver; taken_back and a gift
+ * outside the window count neither. This is a number to watch (MESITA-5139:
+ * "watch the numbers first; build no block until the numbers say so"),
+ * never a finding.
+ */
+export function welcomeGiftStats(rows: WelcomeGiftRow[]): WelcomeGiftStats {
+  const windowMs = WELCOME_GIFT_WINDOW_DAYS * DAY_MS;
+  const purchases = new Set<string>();
+  const receivers = new Set<string>();
+  for (const r of rows) {
+    if (r.status !== "open" && r.status !== "claimed") continue;
+    const delta = Date.parse(r.gift_at) - Date.parse(r.paid_at);
+    if (delta < 0 || delta > windowMs) continue;
+    purchases.add(r.purchase_id);
+    if (r.recipient_id) receivers.add(r.recipient_id);
+  }
+  return { purchases: purchases.size, receivers: receivers.size };
+}
+
+async function checkWelcomeGift(io: Io): Promise<Omit<CheckResult, "check">> {
+  const got = await io.sql(WELCOME_GIFT_SQL);
+  if (!got.ok) {
+    throw new Blind({ endpoint: `supabase db query --linked "${WELCOME_GIFT_SQL.replace(/\s+/g, " ").trim()}"`, status: got.status, permission: NEEDS.membership, message: got.message });
+  }
+  const { purchases, receivers } = welcomeGiftStats(parseWelcomeGiftRows(got.data));
+  return {
+    findings: [],
+    notes: [`${purchases} Welcome purchase(s) in the last ${WELCOME_GIFT_LOOKBACK_DAYS} days had their credit gifted onward within ${WELCOME_GIFT_WINDOW_DAYS} days, to ${receivers} distinct receiver(s): watch this, no block yet (MESITA-5139)`],
+  };
+}
+
 const CHECKS: [CheckId, (io: Io) => Promise<Omit<CheckResult, "check">>][] = [
   ["required-checks", checkRequired],
   ["merged-prs", checkMerged],
@@ -554,6 +629,7 @@ const CHECKS: [CheckId, (io: Io) => Promise<Omit<CheckResult, "check">>][] = [
   ["bot-prs", checkBots],
   ["catalog-membership", checkMembership],
   ["offer-numbers", (io) => checkOfferNumbers(io)],
+  ["welcome-gift", checkWelcomeGift],
 ];
 
 /** Read the accepted file. A malformed entry is a finding, never a silent acceptance. */

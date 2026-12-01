@@ -21,9 +21,12 @@ import {
   type Got,
   type Io,
   parseAccepted,
+  parseWelcomeGiftRows,
   render,
   type Report,
   runtimeImports,
+  type WelcomeGiftRow,
+  welcomeGiftStats,
 } from "./pipeline-audit.ts";
 import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/google-type-super.ts";
 import { familiesForGoogleType } from "../supabase/supabase/functions/_shared/sourcing.ts";
@@ -105,6 +108,8 @@ function world() {
     failSql: null as Got | null,
     // The cloud cashback_defaults row (MESITA-5134), equal to the landing's OFFER_NUMBERS.
     offers: [{ returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 }] as Record<string, number>[],
+    // Every gift a Welcome buyer's own (sender_id, place_id, livemode) sent (MESITA-5139); empty by default.
+    welcomeGifts: [] as WelcomeGiftRow[],
   };
 }
 type World = ReturnType<typeof world>;
@@ -173,7 +178,14 @@ function ioFor(w: World): Io & { calls: string[] } {
     return Promise.resolve({ code: 1, stdout: "", stderr: `unexpected git call: ${a}` });
   };
   const functions = () => Promise.resolve(w.failFunctions ?? ok(w.cloud));
-  const sql = (query: string) => Promise.resolve(query.includes("cashback_defaults") ? ok(w.offers) : w.failSql ?? ok(w.membership));
+  const sql = (query: string) =>
+    Promise.resolve(
+      query.includes("wallet_purchases")
+        ? ok(w.welcomeGifts)
+        : query.includes("cashback_defaults")
+        ? ok(w.offers)
+        : w.failSql ?? ok(w.membership),
+    );
   return { github, git, functions, sql, now: NOW, calls };
 }
 
@@ -193,6 +205,7 @@ Deno.test("a clean pipeline passes, and every check ran", async () => {
     ["bot-prs", true],
     ["catalog-membership", true],
     ["offer-numbers", true],
+    ["welcome-gift", true],
   ]);
   assertStringIncludes(render(r, NOW), "**PASS**");
 });
@@ -326,7 +339,8 @@ Deno.test("windows: a retired slug inside 10 days, a folder or a merge under an 
   w.workflows["closes.yml"].prs = [run("failure"), run("failure"), run("success")];
   const r = await audit(ioFor(w), {});
   assertEquals(codes(r), []);
-  assertEquals(r.notes.length, 3, r.notes.join("\n"));
+  // +1: the welcome-gift check always adds its own note (never a finding).
+  assertEquals(r.notes.length, 4, r.notes.join("\n"));
   const young = world();
   young.cloud[0].updated_at = T - 60_000;
   const io = { ...ioFor(young), now: new Date(T + 30 * 60_000) };
@@ -380,6 +394,85 @@ Deno.test("the shipped accepted file parses", async () => {
   // Shape only: asserting no entry has expired would fail CI on a calendar date.
   const raw = JSON.parse(await Deno.readTextFile(join(repoRoot, ACCEPTED_FILE)));
   assertEquals(parseAccepted(raw).problems, []);
+});
+
+// ── Welcome credit gifted onward (MESITA-5139) ──────────────────────────────
+// A number to watch, never a finding: "watch the numbers first; build no
+// block until the numbers say so."
+
+const giftRow = (over: Partial<WelcomeGiftRow>): WelcomeGiftRow => ({
+  purchase_id: "p1",
+  paid_at: "2026-10-01T00:00:00Z",
+  gift_at: "2026-10-02T00:00:00Z",
+  status: "claimed",
+  recipient_id: "r1",
+  ...over,
+});
+
+Deno.test("welcome-gift: a Welcome purchase with no gift reports zero", () => {
+  assertEquals(welcomeGiftStats([]), { purchases: 0, receivers: 0 });
+});
+
+Deno.test("welcome-gift: a gift claimed inside 7 days is counted, purchase and receiver both", () => {
+  const rows = [giftRow({ gift_at: "2026-10-08T00:00:00Z" })]; // exactly 7 days later
+  assertEquals(welcomeGiftStats(rows), { purchases: 1, receivers: 1 });
+});
+
+Deno.test("welcome-gift: a gift sent after 7 days does not count", () => {
+  const rows = [giftRow({ gift_at: "2026-10-08T00:00:01Z" })]; // one second past the window
+  assertEquals(welcomeGiftStats(rows), { purchases: 0, receivers: 0 });
+});
+
+Deno.test("welcome-gift: an open (unclaimed) gift counts the purchase but not a receiver yet", () => {
+  const rows = [giftRow({ status: "open", recipient_id: null })];
+  assertEquals(welcomeGiftStats(rows), { purchases: 1, receivers: 0 });
+});
+
+Deno.test("welcome-gift: a taken-back gift counts neither the purchase nor a receiver", () => {
+  const rows = [giftRow({ status: "taken_back", recipient_id: null })];
+  assertEquals(welcomeGiftStats(rows), { purchases: 0, receivers: 0 });
+});
+
+Deno.test("welcome-gift: two purchases gifted to the same receiver count one distinct receiver", () => {
+  const rows = [
+    giftRow({ purchase_id: "p1", recipient_id: "r1" }),
+    giftRow({ purchase_id: "p2", paid_at: "2026-10-03T00:00:00Z", gift_at: "2026-10-04T00:00:00Z", recipient_id: "r1" }),
+  ];
+  assertEquals(welcomeGiftStats(rows), { purchases: 2, receivers: 1 });
+});
+
+Deno.test("welcome-gift: two purchases gifted to distinct receivers count two", () => {
+  const rows = [
+    giftRow({ purchase_id: "p1", recipient_id: "r1" }),
+    giftRow({ purchase_id: "p2", paid_at: "2026-10-03T00:00:00Z", gift_at: "2026-10-04T00:00:00Z", recipient_id: "r2" }),
+  ];
+  assertEquals(welcomeGiftStats(rows), { purchases: 2, receivers: 2 });
+});
+
+Deno.test("welcome-gift: a gift before the purchase (another place's credit) is never counted", () => {
+  const rows = [giftRow({ gift_at: "2026-09-30T00:00:00Z" })];
+  assertEquals(welcomeGiftStats(rows), { purchases: 0, receivers: 0 });
+});
+
+Deno.test("welcome-gift: parseWelcomeGiftRows reads the recipient_id of an open gift as null", () => {
+  assertEquals(parseWelcomeGiftRows([{ purchase_id: "p1", paid_at: "2026-10-01T00:00:00Z", gift_at: "2026-10-02T00:00:00Z", status: "open", recipient_id: null }]), [
+    { purchase_id: "p1", paid_at: "2026-10-01T00:00:00Z", gift_at: "2026-10-02T00:00:00Z", status: "open", recipient_id: null },
+  ]);
+});
+
+Deno.test("welcome-gift: it is a note, never a finding, and fully drives from the sweep's sql call", async () => {
+  const w = world();
+  w.welcomeGifts = [
+    giftRow({ purchase_id: "p1", recipient_id: "r1" }),
+    giftRow({ purchase_id: "p2", paid_at: "2026-10-03T00:00:00Z", gift_at: "2026-10-11T00:00:00Z", recipient_id: "r2" }), // past the window
+  ];
+  const r = await audit(ioFor(w), {});
+  assertEquals(r.rows, []);
+  assertEquals(r.failed, 0);
+  const check = r.checks.find((c) => c.check === "welcome-gift")!;
+  assertEquals(check.findings, []);
+  assertStringIncludes(check.notes[0], "1 Welcome purchase(s)");
+  assertStringIncludes(check.notes[0], "1 distinct receiver(s)");
 });
 
 // ── Unknown never passes ────────────────────────────────────────────────────
