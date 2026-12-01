@@ -36,7 +36,7 @@ export const CREDITS_FAQS: readonly { q: string; a: string }[] = [
   { q: "Can I use credits for delivery?", a: `No. ${IN_PERSON.text}` },
   { q: "When does my bonus arrive?", a: "3 hours after you buy. What you paid is ready right away." },
   { q: "Do credits expire?", a: "No, never." },
-  { q: "Can credits pay the tip?", a: "No. The tip is always paid by card." },
+  { q: "Can credits pay the tip?", a: "No. Credits pay the bill only. Pay the tip by card or cash." },
   { q: "How do I pay with credits?", a: "At the place, open Pay Bill and show your QR to your waiter." },
   {
     q: "Can I send credits to a friend?",
