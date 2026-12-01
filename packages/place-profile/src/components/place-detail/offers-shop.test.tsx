@@ -70,8 +70,12 @@ function payTap() {
     });
 }
 async function pay() {
+  act(() => {
+    q("[data-offer-pay]")!.click();
+  });
+  const confirm = q("[data-offer-confirm-pay]");
   await act(async () => {
-    payTap();
+    confirm?.click();
   });
 }
 
