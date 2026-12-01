@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { SignOptions } from "@/components/auth/SignOptions";
+import { appleSignInOn } from "@/lib/auth-providers";
 import { CoverAuthLayout } from "@/components/auth/CoverAuthLayout";
 import {
   OnboardForm,
@@ -30,7 +31,7 @@ import { errMsg } from "@/lib/utils";
 // mostrado"). One page, the bar showing under it, three states decided
 // here on the server (the proxy cannot see onboarding):
 //
-//   no session              → phone, Google or email (SignOptions, MESITA-5295)
+//   no session              → Apple, Google or phone (SignOptions, MESITA-5404)
 //   signed in, not onboarded → the onboarding form
 //   onboarded               → `next`, or Me
 //
@@ -174,7 +175,8 @@ export default async function SignPage({ searchParams }: Params) {
       <SignOptions
         redirectAfter={consumerAuthDestination(next ?? undefined)}
         next={next}
-        googleFailed={params.error === "google"}
+        oauthFailed={params.error === "oauth"}
+        appleOn={await appleSignInOn()}
       />
     </CoverAuthLayout>
   );

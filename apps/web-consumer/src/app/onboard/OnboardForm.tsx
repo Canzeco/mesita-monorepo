@@ -60,7 +60,7 @@ import {
 // Create account writes the profile (consumer-web-update-profile), then the
 // handle (consumer-web-claim-instagram). If the handle fails after the
 // profile saved, the account exists: the step keeps the handle editable with
-// "Try again" and "Skip", and Back is gone. A typed phone (Google or email
+// "Try again" and "Skip", and Back is gone. A typed phone (Apple or Google
 // sign-in) then gets the optional verify screen, in the same dark shell;
 // the SMS can only go once the number is saved.
 //
