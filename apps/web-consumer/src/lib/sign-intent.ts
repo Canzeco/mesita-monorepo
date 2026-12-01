@@ -40,10 +40,10 @@ export function signIntentFromNext(raw: string | null | undefined): {
       return { action, headline: "Sign in to save places", title: undefined };
     case "social":
       return { action, headline: "Sign in to see people", title: undefined };
-    // A Mesita line set as a quote, no name under it (MESITA-5334, Pato:
-    // "maybe here quote"; /plan-design-review 1A): no real guest quote
-    // yet, and an invented one would be mock data.
+    // THE PROMISE, PLAIN (Pato, 2026-11-30, MESITA-5343: "'Your table is
+    // waiting' is shit. just mention: Discover your next favorite place"),
+    // as the phone app's HEADLINE. A quote under MESITA-5334 before.
     default:
-      return { action, headline: "“Your table is waiting.”", title: undefined };
+      return { action, headline: "Discover your next favorite place.", title: undefined };
   }
 }
