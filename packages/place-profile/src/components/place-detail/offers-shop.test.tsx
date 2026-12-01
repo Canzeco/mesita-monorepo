@@ -185,9 +185,9 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
   });
 });
 
-// WELCOME IN SMALL'S PLACE (MESITA-5134): one rule, Small hidden and not
-// sold while Welcome sells to this guest; "Welcome used" under Small after.
-describe("Welcome and Small (MESITA-5134)", () => {
+// Welcome and Small both sell (MESITA-5336; MESITA-5134 hid Small while
+// Welcome sold); "Welcome used" under Small after.
+describe("Welcome and Small (MESITA-5336)", () => {
   const WELCOME = { price_cents: 10000, bonus_cents: 5000, credit_cents: 15000, available_after_sec: 10800 };
   function mountMoney(money: PlaceMoney) {
     document.body.innerHTML = `<div id="host"></div>`;
@@ -196,9 +196,9 @@ describe("Welcome and Small (MESITA-5134)", () => {
     act(() => root!.render(<VouchersPane place={place} actions={{ onBuyVoucher: async (): Promise<VoucherBuyOutcome> => "paid", payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }} />));
   }
 
-  it("shows Welcome in Small's place, at the catalog's price, until it is bought", () => {
+  it("shows Welcome beside Small, at the catalog's price, until it is bought", () => {
     mountMoney({ ...MONEY, sell: ["voucher_welcome", "voucher_200", "voucher_1000"], unavailable: {}, catalog: { ...MONEY.catalog, voucher_welcome: WELCOME } });
-    expect(document.querySelector('[data-voucher="voucher_200"]')).toBeNull();
+    expect(document.querySelector('[data-voucher="voucher_200"]')).not.toBeNull();
     const welcome = document.querySelector('[data-voucher="voucher_welcome"]')!;
     expect(welcome.textContent).toContain("Only one per guest");
     expect(welcome.textContent).toContain("Pay $100 · Get $150");

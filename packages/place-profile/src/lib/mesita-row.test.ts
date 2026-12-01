@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PlaceMoney } from "../place-detail";
-import { offerSlides, prepayPreviewPct, previewOrder, previewVoucherOf, welcomeHidesSmall } from "./offers";
+import { offerSlides, prepayPreviewPct, previewOrder, previewVoucherOf } from "./offers";
 import { mesitaRowState, PREPAY_PAUSED } from "./mesita-row";
 
 const BASE: PlaceMoney = {
@@ -110,12 +110,12 @@ describe("the Prepay preview", () => {
     expect(prepayPreviewPct({ sell: ["voucher_welcome", "voucher_5000"] })).toBe(50);
   });
 
-  it("walks Admin's preview order, Welcome in Small's place first, and never hides a voucher on a bad order (MESITA-5158)", () => {
+  it("walks Admin's preview order and never hides a voucher on a bad order (MESITA-5158)", () => {
     const all = ["voucher_5000", "voucher_200", "voucher_1000", "voucher_welcome"];
     // Big first: Big leads.
     expect(previewVoucherOf({ sell: all, preview_order: ["voucher_5000", "voucher_1000", "voucher_200", "voucher_welcome"] })).toBe("voucher_5000");
-    // Small before Welcome: Welcome is on sale, so Small is not; Welcome leads.
-    expect(previewVoucherOf({ sell: all, preview_order: ["voucher_200", "voucher_welcome", "voucher_1000", "voucher_5000"] })).toBe("voucher_welcome");
+    // Small before Welcome: both sell (MESITA-5336), so Small leads.
+    expect(previewVoucherOf({ sell: all, preview_order: ["voucher_200", "voucher_welcome", "voucher_1000", "voucher_5000"] })).toBe("voucher_200");
     // Welcome used (not in sell): Small can lead.
     expect(previewVoucherOf({ sell: ["voucher_200", "voucher_1000"], preview_order: ["voucher_200", "voucher_welcome", "voucher_1000", "voucher_5000"] })).toBe("voucher_200");
     // Duplicated or partial order: known keys once, the rest appended in the fixed order.
@@ -145,7 +145,5 @@ describe("the Prepay preview", () => {
 
   it("shows no Prepay while vouchers are not on sale", () => {
     expect(slides({ sell: ["voucher_200"], vouchers_on_sale: false })).toEqual([]);
-    expect(welcomeHidesSmall(["voucher_welcome"])).toBe(true);
-    expect(welcomeHidesSmall(["voucher_200"])).toBe(false);
   });
 });

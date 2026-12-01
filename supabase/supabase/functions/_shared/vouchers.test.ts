@@ -42,10 +42,10 @@ const ACCOUNT: AccountRow = {
 
 const base = { settings: ALL_ON, account: ACCOUNT, livemode: false, currency: "mxn", paused: false, balance: null, welcomeUsed: false };
 
-Deno.test("every switched-on voucher sells, Welcome in Small's place: Welcome, Medium, Big (MESITA-5134; VIP stays off)", () => {
+Deno.test("every switched-on voucher sells, Welcome and Small together (MESITA-5336; VIP stays off)", () => {
   const o = offerFrom(base);
-  assertEquals(o.sell, ["voucher_welcome", "voucher_1000", "voucher_5000"]);
-  assertEquals(o.unavailable, { voucher_vip: "off", voucher_200: "welcome_first" });
+  assertEquals(o.sell, ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]);
+  assertEquals(o.unavailable, { voucher_vip: "off" });
   assertEquals([o.vouchers_on_sale, o.vouchers_paused, o.preview_voucher], [true, null, "voucher_welcome"]);
   assertEquals(o.test_mode, true);
   assertEquals(o.charges_enabled, true);
@@ -158,9 +158,8 @@ Deno.test("VIP is one each new visit (MESITA-4640)", () => {
 
 Deno.test("buyRefusal: codes for every closed door, null for an open one", () => {
   const o = offerFrom(base);
-  // Welcome unbought: Small answers welcome_first (MESITA-5134).
-  assertEquals(buyRefusal(o, "voucher_200", ACCOUNT)?.code, "welcome_first");
-  assertEquals(buyRefusal(o, "voucher_200", ACCOUNT)?.error, "Your first one here is Welcome: +50%.");
+  // Welcome unbought: Small sells too (MESITA-5336).
+  assertEquals(buyRefusal(o, "voucher_200", ACCOUNT), null);
   assertEquals(buyRefusal(offerFrom({ ...base, welcomeUsed: true }), "voucher_200", ACCOUNT), null);
   assertEquals(buyRefusal(o, "voucher_5000", ACCOUNT), null);
   assertEquals(buyRefusal(offerFrom({ ...base, paused: true }), "voucher_200", ACCOUNT)?.code, "paused");
@@ -497,19 +496,18 @@ Deno.test("list rows: guestSell drops Welcome used here and a per-visit voucher 
     ],
     [{ place_id: "c" }, { place_id: "d" }],
   );
-  // a: a Story bought before MESITA-4642 blocks nothing; Welcome unbought
-  // stands in Small's place (MESITA-5134).
-  const noSmall = sell.filter((k) => k !== "voucher_200");
-  assertEquals(guestSell(sell, blocks.get("a")), noSmall);
+  // a: a Story bought before MESITA-4642 blocks nothing; Small sells beside
+  // an unbought Welcome (MESITA-5336).
+  assertEquals(guestSell(sell, blocks.get("a")), [...sell]);
   // b: one VIP, no visit yet: spent until the guest pays a bill here.
-  assertEquals(guestSell(sell, blocks.get("b")), ["voucher_welcome", "voucher_1000", "voucher_5000"]);
+  assertEquals(guestSell(sell, blocks.get("b")), ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]);
   // e: Welcome bought here; VIP still open (no VIP bought).
   assertEquals(guestSell(sell, blocks.get("e")), ["voucher_200", "voucher_1000", "voucher_5000", "voucher_vip"]);
   // c: two VIPs, one visit: spent.
   assertEquals(blocks.get("c")?.perVisitUsed.voucher_vip, true);
   // d: a visit and no purchase: nothing blocked, no entry.
   assertEquals(blocks.has("d"), false);
-  assertEquals(guestSell(sell, blocks.get("d")), noSmall);
+  assertEquals(guestSell(sell, blocks.get("d")), [...sell]);
   // Same answer as the place screen's offer for every place.
   for (const id of ["a", "b", "c", "d", "e"]) {
     const g = blocks.get(id);
