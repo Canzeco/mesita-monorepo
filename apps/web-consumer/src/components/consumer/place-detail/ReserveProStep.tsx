@@ -42,18 +42,18 @@ export function ReserveProStep({
   return (
     <div className="flex flex-col gap-4" data-reserve-pro-step="">
       <div>
-        <p className="type-body text-foreground font-semibold">
+        <p className="text-base text-foreground font-semibold">
           {view
             ? `You've used your ${view.cap} reservations this month.`
             : "You've used this month's reservations."}
         </p>
-        <p className="text-muted-foreground type-body mt-0.5">
+        <p className="text-muted-foreground text-base mt-0.5">
           More on {resetDay()}.
         </p>
       </div>
       <ProOffer current={false}>
         {checking ? (
-          <p className="text-muted-foreground type-body" aria-live="polite">
+          <p className="text-muted-foreground text-base" aria-live="polite">
             {pending
               ? "Your payment is still processing. Check back in a minute."
               : "We couldn't check your payment yet."}{" "}
@@ -73,7 +73,7 @@ export function ReserveProStep({
         <button
           type="button"
           onClick={onNotNow}
-          className="text-muted-foreground type-body mx-auto inline-flex min-h-11 items-center font-semibold underline-offset-2 hover:underline"
+          className="text-muted-foreground text-base mx-auto inline-flex min-h-11 items-center font-semibold underline-offset-2 hover:underline"
         >
           Not now
         </button>
