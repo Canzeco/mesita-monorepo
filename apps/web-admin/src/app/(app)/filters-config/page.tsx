@@ -3,6 +3,7 @@ import { DISCOVERY_FAQS } from "./faqs";
 import type { ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import { getDiscoveryConfig } from "./actions";
 import { JumpRow } from "./JumpRow";
+import { TimingWeightsBox } from "./TimingWeightsBox";
 import { DEFAULT_CONFIG, type DiscoveryConfig } from "./catalog";
 import {
   DiscoverySaveScope,
@@ -17,7 +18,7 @@ import {
 // Discovery: ONE page, no subpages (MESITA-2327). Numbers first since
 // MESITA-4694 (Pato: "make it cleaner … simpler"): a pinned jump row, then
 // the sections in the order the guest meets them: Home (Lanes, Feeds,
-// Social, Score overlay), then Search (Map, Search bars), and last the explanation, closed.
+// Timing hour weights (read only, MESITA-5408), Social, Score overlay), then Search (Map, Search bars), and last the explanation, closed.
 // Consumer Deep (Soon) and Premier Prices left the page (MESITA-3828); their
 // stored settings stay on the config blob.
 export default async function DiscoveryPage() {
@@ -37,6 +38,7 @@ export default async function DiscoveryPage() {
         <div className="flex flex-col gap-6">
           <ScoreOverlayBox {...seed} />
           <LanesBox {...seed} />
+          <TimingWeightsBox />
           <FeedsBox {...seed} />
           <SocialDiscoveryBox {...seed} />
           <MapDisplayBox {...seed} />

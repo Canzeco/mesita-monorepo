@@ -14,6 +14,7 @@ import { JUMP_BAR_CLASS, JUMP_CHIP_CLASS, JUMP_CHIP_NUMBER_CLASS } from "@/compo
 const SECTIONS: readonly (readonly [string, string])[] = [
   ["s-scores", "Scores"],
   ["s-lanes", "Lanes"],
+  ["s-timing", "Timing"],
   ["s-feeds", "Feeds"],
   ["s-social", "Social"],
   ["s-map", "Map"],

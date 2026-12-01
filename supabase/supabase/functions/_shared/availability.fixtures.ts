@@ -1,13 +1,14 @@
-// Timing availability fixtures (MESITA-5250). ONE list, asserted twice:
-// local-time.test.ts runs it through TS `availability()`, and
+// Timing fixtures (MESITA-5250; Rush now since MESITA-5408). ONE list,
+// asserted twice: local-time.test.ts runs it through TS `availability()`, and
 // tests/database/catalog_rank_lanes.test.sql asserts the same rows through
 // SQL `discovery_availability` (copied by hand: a change here is a change
-// there). Window 10 hours (MESITA-5266). Since MESITA-5364 the value is Rush:
-// every usable minute weighs its hour's Rush units: all 1680 a week land on
-// the open hours (MESITA-5371), by the Visiting hours shares, else evenly, so
-// a place open few hours reads high while open; 24/7 reads 10, so an
-// evenly busy place open the whole window reads 10. Mexico City is UTC−6 with no DST;
-// 2026-12-02 is a Wednesday.
+// there). The value is Rush now: the place's Rush table (all 1680 units of the
+// week on its open hours, by the Visiting hours shares, else evenly) read
+// from this hour one week ahead, each hour times its hour weight, divided by
+// the weights' sum. 24/7 reads 10; a place open few hours holds more units in
+// each, so it reads high near its opening. By the hour: a place counts as
+// open for the whole of any hour it is open in. Mexico City is UTC−6 with no
+// DST; 2026-12-02 is a Wednesday.
 
 type Hours = Record<string, Array<{ open: string; close: string }>> | null;
 
@@ -18,7 +19,7 @@ export type AvailabilityFixture = {
   at: string;
   /** Visiting hours table (MESITA-5287); absent = none, every hour 10 units. */
   visits?: { share: Record<string, number[]> };
-  /** Expected Rush now, to 4 decimals; null = no hours. */
+  /** Expected Rush now, to 4 decimals; null = no open hour. */
   x: number | null;
 };
 
@@ -40,13 +41,13 @@ const ALL_DAY = { open: "00:00", close: "00:00" };
 const MX = "America/Mexico_City";
 
 export const AVAILABILITY_FIXTURES: AvailabilityFixture[] = [
-  { name: "closed until tomorrow", hours: { wednesday: [{ open: "08:00", close: "16:00" }] }, zone: MX, at: WED_18, x: 0 },
-  { name: "opens in 90 min", hours: { wednesday: [{ open: "19:30", close: "23:00" }] }, zone: MX, at: WED_18, x: 126.5425 },
-  { name: "closes in 90 min", hours: { wednesday: [{ open: "12:00", close: "19:30" }] }, zone: MX, at: WED_18, x: 85.2165 },
-  { name: "closes in 2h", hours: { wednesday: [{ open: "12:00", close: "20:00" }] }, zone: MX, at: WED_18, x: 121.8248 },
-  { name: "opens in 30 min", hours: { wednesday: [{ open: "18:30", close: "23:00" }] }, zone: MX, at: WED_18, x: 220.144 },
-  { name: "open now, closes in 4h", hours: { wednesday: [{ open: "12:00", close: "22:00" }] }, zone: MX, at: WED_18, x: 150.4881 },
-  { name: "closes within 45 min", hours: { wednesday: [{ open: "12:00", close: "18:30" }] }, zone: MX, at: WED_18, x: 0 },
+  { name: "closed until tomorrow", hours: { wednesday: [{ open: "08:00", close: "16:00" }] }, zone: MX, at: WED_18, x: 6.4865 },
+  { name: "opens in 90 min", hours: { wednesday: [{ open: "19:30", close: "23:00" }] }, zone: MX, at: WED_18, x: 32.1081 },
+  { name: "closes in 90 min", hours: { wednesday: [{ open: "12:00", close: "19:30" }] }, zone: MX, at: WED_18, x: 15.4595 },
+  { name: "closes in 2h", hours: { wednesday: [{ open: "12:00", close: "20:00" }] }, zone: MX, at: WED_18, x: 15.4595 },
+  { name: "opens in 30 min", hours: { wednesday: [{ open: "18:30", close: "23:00" }] }, zone: MX, at: WED_18, x: 34.3351 },
+  { name: "open now, closes in 4h", hours: { wednesday: [{ open: "12:00", close: "22:00" }] }, zone: MX, at: WED_18, x: 18.7676 },
+  { name: "closes in 30 min: still this open hour", hours: { wednesday: [{ open: "12:00", close: "18:30" }] }, zone: MX, at: WED_18, x: 11.7375 },
   {
     name: "24/7 (00:00–00:00 every day)",
     hours: {
@@ -62,25 +63,25 @@ export const AVAILABILITY_FIXTURES: AvailabilityFixture[] = [
     hours: { wednesday: [{ open: "18:00", close: "24:00" }], thursday: [{ open: "00:00", close: "02:00" }] },
     zone: MX,
     at: WED_23,
-    x: 166.0151,
+    x: 19.0811,
   },
-  { name: "overnight range 20:00–03:00", hours: { wednesday: [{ open: "20:00", close: "03:00" }] }, zone: MX, at: WED_23, x: 214.9831 },
+  { name: "overnight range 20:00–03:00", hours: { wednesday: [{ open: "20:00", close: "03:00" }] }, zone: MX, at: WED_23, x: 24.0309 },
   {
     name: "split shift: lunch closes, dinner opens inside the window",
     hours: { wednesday: [{ open: "13:00", close: "15:30" }, { open: "16:00", close: "23:00" }] },
     zone: MX,
     at: WED_14,
-    x: 109.6619,
+    x: 24.6054,
   },
   { name: "no hours", hours: {}, zone: MX, at: WED_18, x: null },
   {
-    // DST ends 2026-11-01 02:00 in Tijuana: the 03:00 close is 3h30 of real
-    // time after 00:30, not the 2h30 the wall clock shows (x 0.8522, not 0.7034).
-    name: "Tijuana DST night: real minutes, not wall-clock minutes",
+    // Tijuana, Saturday night read at 00:30 Sunday on its own clock (UTC−7
+    // that night): the hour of the week comes from the place's zone.
+    name: "Tijuana night: the hour is read on the place's own clock",
     hours: { saturday: [{ open: "20:00", close: "03:00" }] },
     zone: "America/Tijuana",
     at: "2026-11-01T07:30:00Z",
-    x: 204.5235,
+    x: 20.8803,
   },
   // Visiting hours (MESITA-5287). Open 12:00–22:00 on Wednesday, read at 18:00.
   {
@@ -89,7 +90,7 @@ export const AVAILABILITY_FIXTURES: AvailabilityFixture[] = [
     zone: MX,
     at: WED_18,
     visits: visitsTable({ wednesday: [6, 7] }),
-    x: 250.8136,
+    x: 26.955,
   },
   {
     name: "visits: busy only 12–15, so the evening is quiet",
@@ -97,7 +98,7 @@ export const AVAILABILITY_FIXTURES: AvailabilityFixture[] = [
     zone: MX,
     at: WED_18,
     visits: visitsTable({ wednesday: [4] }),
-    x: 94.0551,
+    x: 14.1622,
   },
   {
     name: "visits: a flat week reads like no table",
@@ -105,7 +106,7 @@ export const AVAILABILITY_FIXTURES: AvailabilityFixture[] = [
     zone: MX,
     at: WED_18,
     visits: FLAT,
-    x: 150.4881,
+    x: 18.7676,
   },
   {
     name: "visits: a club at 01:00 on Friday, busiest after midnight (friday 00–03)",
@@ -113,6 +114,6 @@ export const AVAILABILITY_FIXTURES: AvailabilityFixture[] = [
     zone: MX,
     at: FRI_01,
     visits: visitsTable({ friday: [0] }),
-    x: 224.9074,
+    x: 23.052,
   },
 ];

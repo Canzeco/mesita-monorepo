@@ -244,41 +244,44 @@ export function isOpenAt(
   return false;
 }
 
-// ─── Availability (MESITA-5250 Timing) ──────────────────────────────────────
+// ─── Rush now (Timing; MESITA-5250, MESITA-5364, MESITA-5408) ───────────────
 //
-// How usable a place is over the next AVAILABILITY_WINDOW_MIN minutes, 0–1.
+// Pato, 2026-12-01 (MESITA-5408): "(weights array * current time array) *
+// exponent … the exponent must be computed at the end". Rush now is the
+// place's Rush table read from THIS hour on its own clock, one whole week
+// ahead, each hour times its hour weight:
 //
-//   1. Read yesterday's, today's and tomorrow's ranges on the place's own
-//      clock and turn each into real instants (an overnight range, close <=
-//      open, ends the next day). Join ranges that touch, so 18:00–24:00 then
-//      00:00–02:00, or a 00:00–00:00 day, is one stretch.
-//   2. Each stretch is usable until AVAILABILITY_LAST_SEATING_MIN before it
-//      really closes (time to sit down and order), clipped to the window.
-//   3. Sooner counts more: weight 2^(−t/60), t = real minutes from now, so
-//      each hour counts half the one before. x = the weighted usable time ÷
-//      the weighted window, the exact integral, not a minute sum:
-//      Σ (2^(−a/60) − 2^(−b/60)) ÷ (1 − 2^(−window/60)).
+//   Rush now = Σ TIMING_HOUR_WEIGHTS[i] × Rush[(this hour + i) mod 168]
+//              ÷ Σ TIMING_HOUR_WEIGHTS
 //
-// Null when the place has no usable hours. The SQL twin is
-// public.discovery_availability; the parity fixtures pin them together.
+// A weighted average of the table, so a place evenly busy and open all week
+// reads RUSH_NORMAL. By the hour, not the minute: an hour counts as open when
+// the place is open any minute of it (the Rush table's own rule). The lane's
+// Timing exponent is applied afterwards (pipeline-signals.ts
+// timingMultiplier), never per hour.
+//
+// Null when the place has no open hour. The SQL twin is
+// public.discovery_availability, with the weights in
+// public.discovery_timing_weights(); the parity fixtures and
+// timing-weights.test.ts pin them together.
 
-export const AVAILABILITY_WINDOW_MIN = 600;
-export const AVAILABILITY_LAST_SEATING_MIN = 45;
-/** Ranges this close together (a 23:59 close, then 00:00) still join. */
-const JOIN_GAP_MS = 60_000;
-
-function addDays(date: string, n: number): string {
-  const [y, m, d] = date.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-}
-
-/** The instant `minutes` past local midnight of `date` (1440+ rolls over). */
-function instantAt(date: string, minutes: number, zone: string): number | null {
-  const day = addDays(date, Math.floor(minutes / 1440));
-  const m = ((minutes % 1440) + 1440) % 1440;
-  const hhmm = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-  return zonedInstant(day, hhmm, zone)?.getTime() ?? null;
-}
+/**
+ * How much each hour ahead counts, hand-built with Pato (MESITA-5408): index
+ * 0 is this hour, 167 the last hour of the week. 1.00 now, a fast fall over
+ * the next six hours, then a slow fall all week that never drops below 0.15.
+ * One row per day. Twins: public.discovery_timing_weights() and the admin's
+ * catalog.ts TIMING_HOUR_WEIGHTS.
+ */
+// deno-fmt-ignore
+export const TIMING_HOUR_WEIGHTS: readonly number[] = [
+  1.00, 0.96, 0.82, 0.66, 0.53, 0.45, 0.40, 0.37, 0.35, 0.34, 0.33, 0.32, 0.31, 0.31, 0.30, 0.30, 0.30, 0.29, 0.29, 0.29, 0.29, 0.28, 0.28, 0.28,
+  0.27, 0.27, 0.27, 0.27, 0.27, 0.27, 0.27, 0.27, 0.26, 0.26, 0.26, 0.26, 0.26, 0.26, 0.26, 0.26, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
+  0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.23, 0.23, 0.23, 0.23, 0.23, 0.23, 0.23, 0.23, 0.22, 0.22, 0.22, 0.22, 0.22, 0.22, 0.22, 0.22,
+  0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20,
+  0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18,
+  0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16,
+  0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15,
+];
 
 /** Rush (MESITA-5364, Pato 2026-12-01: "all places have … units of Rush per
  *  week … if there is no data, each place has evenly 10 rush units … build
@@ -360,64 +363,17 @@ export function availability(
   visits: unknown = null,
 ): number | null {
   if (!hours || typeof hours !== "object") return null;
-  const week = hours as WeeklyHours;
-  if (!DAY_KEYS.some((k) => Array.isArray(week[k]) && week[k].length > 0)) return null;
-  const z = zoneOr(zone);
-  const now = at.getTime();
-  const today = zoneDay(at, z);
-
-  const spans: Array<[number, number]> = [];
-  for (const k of [-1, 0, 1]) {
-    const date = addDays(today, k);
-    const [y, m, d] = date.split("-").map(Number);
-    const key = DAY_KEYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-    for (const r of week[key] ?? []) {
-      const o = toMinutes(r?.open);
-      const c = toMinutes(r?.close);
-      if (o === null || c === null) continue;
-      const s = instantAt(date, o, z);
-      const e = instantAt(date, o < c ? c : c + 1440, z);
-      if (s !== null && e !== null && e > s) spans.push([s, e]);
-    }
-  }
-  spans.sort((a, b) => a[0] - b[0]);
-
-  const windowMin = AVAILABILITY_WINDOW_MIN;
-  // Rush (MESITA-5364, MESITA-5371): each usable minute weighs its local
-  // hour's Rush units, all RUSH_WEEK of them on the open hours.
-  const weights = rushUnits(week, visits);
-  const weightAt = (minutesFromNow: number): number => {
-    if (!weights) return RUSH_NORMAL;
-    const p = wallParts(new Date(now + minutesFromNow * 60_000), z);
-    return weights[p.weekday]?.[Math.floor(p.hour / VISITS_BLOCK_HOURS)] ?? RUSH_NORMAL;
-  };
+  const rush = rushUnits(hours as WeeklyHours, visits);
+  if (!rush) return null;
+  const now = wallParts(at, zoneOr(zone));
+  const day = DAY_KEYS.indexOf(now.weekday as (typeof DAY_KEYS)[number]);
+  const from = (day < 0 ? 0 : day) * 24 + now.hour;
   let sum = 0;
-  const add = (s: number, e: number) => {
-    const a = Math.max(0, (s - now) / 60_000);
-    const b = Math.min(windowMin, (e - now) / 60_000 - AVAILABILITY_LAST_SEATING_MIN);
-    // Split at local hour boundaries so each piece sits in one block.
-    let from = a;
-    while (b > from) {
-      const t = now + from * 60_000;
-      const p = wallParts(new Date(t), z);
-      const intoHourMs = p.minute * 60_000 + p.second * 1000 + (((t % 1000) + 1000) % 1000);
-      const to = Math.min(b, from + (3_600_000 - intoHourMs) / 60_000);
-      const piece = to > from ? to : b;
-      sum += weightAt(from) * (Math.pow(2, -from / 60) - Math.pow(2, -piece / 60));
-      from = piece;
-    }
-  };
-  let cur: [number, number] | null = null;
-  for (const [s, e] of spans) {
-    if (cur && s <= cur[1] + JOIN_GAP_MS) {
-      cur[1] = Math.max(cur[1], e);
-    } else {
-      if (cur) add(cur[0], cur[1]);
-      cur = [s, e];
-    }
-  }
-  if (cur) add(cur[0], cur[1]);
-  // Rush now: RUSH_NORMAL for an evenly busy place open the whole window; no
-  // cap above it (a club at its peak reads far more).
-  return Math.max(0, sum / (1 - Math.pow(2, -windowMin / 60)));
+  let weights = 0;
+  TIMING_HOUR_WEIGHTS.forEach((w, i) => {
+    const h = (from + i) % 168;
+    sum += w * (rush[DAY_KEYS[Math.floor(h / 24)]]?.[h % 24] ?? 0);
+    weights += w;
+  });
+  return Math.max(0, sum / weights);
 }

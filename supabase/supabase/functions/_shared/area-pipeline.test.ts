@@ -619,9 +619,10 @@ Deno.test("availabilityOf: reads the row's hours on its own zone; no hours is nu
   // 2026-11-30 03:00Z is Sunday 21:00 in Mexico City (UTC−6), 22:00 in Cancún.
   const at = new Date("2026-11-30T03:00:00Z");
   const hours = { sunday: [{ open: "13:00", close: "22:30" }] };
-  // Mexico City: usable until 21:45, 45 min, each minute 1680 ÷ the 10
-  // open hours a week with no Visiting hours table (MESITA-5364, MESITA-5371). Cancún: closes within 45 min.
-  assertEquals(Math.round(availabilityOf({ timezone: "America/Mexico_City", hours }, at)! * 1e4) / 1e4, 68.1732);
-  assertEquals(availabilityOf({ timezone: "America/Cancun", hours }, at), 0);
+  // Rush now (MESITA-5408): 1680 ÷ the 10 open hours a week (no Visiting
+  // hours table), read from this hour one week ahead through the hour
+  // weights. Mexico City has hours 21 and 22 left tonight, Cancún only 22.
+  assertEquals(Math.round(availabilityOf({ timezone: "America/Mexico_City", hours }, at)! * 1e4) / 1e4, 13.6649);
+  assertEquals(Math.round(availabilityOf({ timezone: "America/Cancun", hours }, at)! * 1e4) / 1e4, 10.1622);
   assertEquals(availabilityOf({ timezone: "America/Mexico_City", hours: null }, at), null);
 });

@@ -12,17 +12,18 @@ const MIX: readonly [string, string, string][] = [
   ["30 days or more", "80%", "20%"],
 ];
 
-// Rush at 13:00 for a place open every day, no Visiting hours table: its
-// 1,680 units split evenly over its open hours (MESITA-5364, MESITA-5371,
-// local-time.ts availability), and the Timing it gives at exponent 1.
-const TIMING_X: readonly [string, string, string][] = [
-  ["Lunch place, open 12:00–17:00", "43", "× 4.0"],
-  ["Open 09:00–15:00 (closes in 2h)", "23", "× 2.2"],
-  ["Opens 13:30, closes 22:00", "19", "× 1.8"],
-  ["Open 08:00–24:00", "15", "× 1.45"],
-  ["Opens 14:30, closes 23:00", "9.4", "× 0.94"],
-  ["Dinner place, opens 19:00", "0.8", "× 0.17"],
-  ["Closes 13:30 (within 45 min)", "0", "× 0.09"],
+// Rush on a Wednesday at 13:00, no Visiting hours table: the place's 1,680
+// units split evenly over its open hours, read one week ahead through the
+// hour weights (MESITA-5408, local-time.ts availability), and the Timing it
+// gives at Popular's exponent (4) and Nearby's (16).
+const TIMING_X: readonly [string, string, string, string][] = [
+  ["Lunch place, open 12:00–17:00", "12.2", "× 2.05", "× 17.7"],
+  ["Opens 14:00, closes 23:00", "11.0", "× 1.40", "× 3.84"],
+  ["Open 09:00–15:00", "10.5", "× 1.20", "× 2.07"],
+  ["Open 08:00–24:00", "10.4", "× 1.16", "× 1.81"],
+  ["Open around the clock", "10.0", "× 1.00", "× 1.00"],
+  ["Dinner place, opens 19:00", "9.7", "× 0.90", "× 0.66"],
+  ["Club, Friday and Saturday nights only", "9.4", "× 0.80", "× 0.41"],
 ];
 
 // Which screen reads which lane (the How ranking works card's list until
@@ -275,37 +276,42 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           reads 10 an hour.
         </p>
         <p>
-          Timing then reads the <strong>next 10 hours</strong> on the place&apos;s own clock and adds up the Rush of
-          its open hours:
+          Timing then reads that table from <strong>this hour, one whole week ahead</strong>, on the place&apos;s own
+          clock. Each hour&apos;s Rush is multiplied by that hour&apos;s weight (the Timing hour weights box), and the
+          sum is divided by the sum of the weights:
         </p>
         <ul className="list-disc space-y-1 pl-5">
           <li>A closed hour counts 0. An open hour counts its Rush units.</li>
-          <li>A place counts as open until 45 minutes before it closes: time to sit down and order.</li>
-          <li>Sooner counts more: each hour weighs half the one before, so the next hour is half of everything.</li>
-          <li>Hours that touch join across midnight, so a 24-hour place or a bar open past 2am is one stretch.</li>
-          <li>A place with no opening hours reads as closed all the time.</li>
+          <li>Sooner counts more: this hour weighs 1.00, four hours ahead 0.53, a day ahead 0.28.</li>
+          <li>The rest of the week always counts a little: the last hour still weighs 0.15.</li>
+          <li>It reads by the hour: a place counts as open for the whole of any hour it is open in.</li>
+          <li>A place with no opening hours reads Rush 0, closed all the time.</li>
         </ul>
         <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
           Timing = ((1 + Rush) / 11) ^ Timing exponent
         </code>
         <p>
-          The whole score is multiplied by Timing. Rush 10, a normal hour open all evening, is × 1. A place at its own
-          peak reads far more: Rush 100 is × 9.2 at exponent 1. At 13:00, for places open those hours every day, with no Visiting hours table (a place open fewer hours holds more units in each):
+          The whole score is multiplied by Timing, and the exponent is applied once, at the end. Rush 10, a place
+          evenly busy and open all week, is × 1. Because every place holds the same 1,680 units and the whole week
+          counts, Rush stays close to 10 for almost every place; the exponent is what spreads them. On a Wednesday at
+          13:00, for places with no Visiting hours table (a place open fewer hours holds more units in each):
         </p>
         <table className="w-fit text-xs tabular-nums">
           <thead>
             <tr className="text-foreground">
               <th className="pr-6 text-left font-medium">Place</th>
               <th className="pr-6 text-left font-medium">Rush</th>
-              <th className="text-left font-medium">Timing at exponent 1</th>
+              <th className="pr-6 text-left font-medium">Timing at exponent 4</th>
+              <th className="text-left font-medium">Timing at exponent 16</th>
             </tr>
           </thead>
           <tbody>
-            {TIMING_X.map(([place, rush, timing]) => (
+            {TIMING_X.map(([place, rush, popular, nearby]) => (
               <tr key={place}>
                 <td className="pr-6">{place}</td>
                 <td className="pr-6">{rush}</td>
-                <td>{timing}</td>
+                <td className="pr-6">{popular}</td>
+                <td>{nearby}</td>
               </tr>
             ))}
           </tbody>
@@ -318,9 +324,11 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          It sets how hard Rush moves the score. At 1 the score follows Rush directly: a place at ten times a normal
-          hour scores about ten times higher, and a closed place keeps × 0.09. Below 1 softens both; above 1 sharpens
-          them fast, so 2 turns a × 9 peak into × 84. 0 turns Timing off.
+          It sets how hard Rush moves the score. Rush itself moves little: a place open now reads about 10% above
+          one that is closed. The exponent stretches that gap, so it is a large number: at 4 (Popular and the Map) a
+          place closed for the rest of today keeps about × 0.7, and at 16 (Nearby) about × 0.2. High values grow fast:
+          a club open only two nights reads Rush 20 on those nights, × 15 at 4 and × 52,000 at 16. 0 turns Timing
+          off.
         </p>
         <p>
           Buy Credits and Pay Bill stay 0: guests often pay right before closing, and Timing would push the place
