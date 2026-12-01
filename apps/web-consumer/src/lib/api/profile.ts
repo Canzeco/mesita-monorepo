@@ -25,6 +25,9 @@ export type ConsumerProfile = {
   // before the column still reads (birthYearOf falls back to `birthday`).
   birth_year?: number | null;
   phone: string | null;
+  // MESITA-5295: the phone is the Auth account's number (an SMS code was
+  // typed for it). Optional: a cached row from before reads Not verified.
+  phone_verified?: boolean;
   // Claimed Instagram username (MESITA-74) — normalized, no leading @.
   instagram_handle: string | null;
   // The follower count the guest claimed with the handle. Optional so an
@@ -109,6 +112,11 @@ type ConsumerSocialLevelPatch = {
   social_level: SocialLevel;
 };
 
+/** MESITA-5295: the profile phone, "+52…" to set (Not verified), null to remove. */
+type ConsumerPhonePatch = {
+  phone: string | null;
+};
+
 export async function apiUpdateConsumerProfile(
   client: SupabaseClient,
   input:
@@ -116,7 +124,8 @@ export async function apiUpdateConsumerProfile(
     | ConsumerAvatarPatch
     | ConsumerHandleShownPatch
     | ConsumerUsePhotoPatch
-    | ConsumerSocialLevelPatch,
+    | ConsumerSocialLevelPatch
+    | ConsumerPhonePatch,
 ): Promise<ConsumerProfile> {
   const { consumer } = await invokeEF<{ consumer: ConsumerProfile }>(
     client,

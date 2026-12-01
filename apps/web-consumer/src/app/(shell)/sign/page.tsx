@@ -4,7 +4,7 @@ import { GIFT_PREVIEW_PAGE_TIMEOUT_MS, giftLine, giftMetadata, giftSignTitle } f
 import { redirect } from "next/navigation";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { PhoneOtpForm } from "@/components/auth/PhoneOtpForm";
+import { SignOptions } from "@/components/auth/SignOptions";
 import { CoverAuthLayout } from "@/components/auth/CoverAuthLayout";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import {
@@ -30,7 +30,7 @@ import { errMsg } from "@/lib/utils";
 // mostrado"). One page, the bar showing under it, three states decided
 // here on the server (the proxy cannot see onboarding):
 //
-//   no session              → the phone code (PhoneOtpForm)
+//   no session              → phone, Google or email (SignOptions, MESITA-5295)
 //   signed in, not onboarded → the onboarding form
 //   onboarded               → `next`, or Me
 //
@@ -126,12 +126,16 @@ export default async function SignPage({ searchParams }: Params) {
     const identity = user.phone || user.email || null;
     return (
       <div className="scrollbar-thin-dark flex flex-1 flex-col overflow-y-auto px-6 pt-8 pb-8">
-        <OnboardForm initial={initial} next={next} />
+        <OnboardForm
+          initial={initial}
+          next={next}
+          signInPhone={user.phone ? `+${user.phone.replace(/\D/g, "")}` : null}
+        />
         <div className="text-muted-foreground mt-5 flex items-center justify-between gap-3 text-xs">
           <span className="truncate">{identity ?? "Your account"}</span>
           <SignOutButton
             redirectTo={CONSUMER_ROUTES.sign}
-            label="Not you? Use another number"
+            label="Not you? Sign out"
             className="text-muted-foreground hover:text-foreground inline-flex min-h-11 shrink-0 items-center font-semibold underline underline-offset-2 transition"
           />
         </div>
@@ -170,8 +174,9 @@ export default async function SignPage({ searchParams }: Params) {
         </>
       }
     >
-      <PhoneOtpForm
+      <SignOptions
         redirectAfter={consumerAuthDestination(next ?? undefined)}
+        next={next}
       />
     </CoverAuthLayout>
   );

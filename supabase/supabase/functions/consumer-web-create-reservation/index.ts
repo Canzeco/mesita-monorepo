@@ -27,6 +27,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { signInPhone } from "../_shared/sign-in-code.ts";
+import { writeReservation } from "../_shared/reservation-doc.ts";
 import { json, readJson, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
 import { refuseOutsideTestPlace } from "../_shared/test-guest.ts";
@@ -430,11 +431,12 @@ serveJson("consumer-web-create-reservation", async (req) => {
   // MESITA-5295: the callback number rides on the ticket before the call
   // starts (the Reservationist reads reservations.consumer_phone first).
   if (callbackPhone !== undefined) {
-    const { error: phoneErr } = await admin
-      .from("reservations")
-      .update({ consumer_phone: callbackPhone })
-      .eq("id", reservation.id);
-    if (phoneErr) console.error("[consumer-web-create-reservation] consumer_phone:", phoneErr.message);
+    const wrote = await writeReservation(admin, {
+      mode: "update",
+      id: reservation.id,
+      patch: { consumer_phone: callbackPhone },
+    });
+    if (!wrote.ok) console.error("[consumer-web-create-reservation] consumer_phone:", wrote.error);
   }
 
   // Hand off to the Reservationist. It rings now, open or closed

@@ -23,6 +23,9 @@ type Props = {
   onCountryChange: (code: string) => void;
   placeholder?: string;
   required?: boolean;
+  /** "photo" (default): on the sign photo, a white focus ring. "page": on a
+   *  white page (onboarding, Me, MESITA-5295), a hairline and an ink ring. */
+  tone?: "photo" | "page";
 };
 
 export function PhoneInputWithCountry({
@@ -32,11 +35,18 @@ export function PhoneInputWithCountry({
   onCountryChange,
   placeholder = "55 1234 5678",
   required,
+  tone = "photo",
 }: Props) {
   const country: Country = COUNTRY_BY_CODE[countryCode] ?? COUNTRY_BY_CODE.MX;
 
   return (
-    <div className="bg-card text-foreground relative flex h-13 w-full items-stretch overflow-hidden rounded-[14px] border border-transparent transition focus-within:border-white focus-within:ring-2 focus-within:ring-white/40">
+    <div
+      className={
+        tone === "page"
+          ? "bg-card text-foreground border-border focus-within:border-foreground relative flex h-12 w-full items-stretch overflow-hidden rounded-xl border transition"
+          : "bg-card text-foreground relative flex h-13 w-full items-stretch overflow-hidden rounded-[14px] border border-transparent transition focus-within:border-white focus-within:ring-2 focus-within:ring-white/40"
+      }
+    >
       {/* Country picker chip + transparent native select overlaying just
           the chip width. The select is absolutely positioned to the left
           half of the row so the phone input on the right stays clickable. */}
@@ -71,7 +81,7 @@ export function PhoneInputWithCountry({
         placeholder={placeholder}
         required={required}
         autoComplete="tel-national"
-        className="placeholder:text-muted-foreground h-13 min-w-0 flex-1 bg-transparent px-3 text-base outline-none"
+        className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none"
       />
     </div>
   );

@@ -1,0 +1,27 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { consumerAuthDestination } from "@/lib/auth-redirect";
+import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { AUTH_NEXT_COOKIE } from "@/components/auth/auth-ui";
+
+// Continue with Google lands here (MESITA-5295). Google sends `?code=…`; it
+// becomes the session cookie, then post-signin makes the consumers row and
+// routes to onboarding or the guest's `next`. The redirectTo stays the bare
+// /auth/callback (one entry on Supabase's allow-list), so `next` rides in a
+// short cookie the button set, read once and cleared here.
+export async function GET(request: NextRequest) {
+  const { searchParams, origin } = new URL(request.url);
+  const code = searchParams.get("code");
+  const next = request.cookies.get(AUTH_NEXT_COOKIE)?.value;
+
+  let target = `${CONSUMER_ROUTES.sign}?error=google`;
+  if (code) {
+    const supabase = await createServerSupabase();
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) target = consumerAuthDestination(next ? decodeURIComponent(next) : undefined);
+    else console.error("[consumer auth/callback] exchangeCodeForSession:", error.message);
+  }
+  const res = NextResponse.redirect(`${origin}${target}`);
+  res.cookies.delete(AUTH_NEXT_COOKIE);
+  return res;
+}
