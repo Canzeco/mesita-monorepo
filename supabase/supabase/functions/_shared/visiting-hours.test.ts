@@ -1,4 +1,4 @@
-// Visiting hours (MESITA-5287): the conversions into 3-hour block shares.
+// Visiting hours (MESITA-5287, MESITA-5364): the conversions into hourly shares.
 //   deno test supabase/functions/_shared/visiting-hours.test.ts
 
 import { assertEquals } from "jsr:@std/assert@1";
@@ -9,32 +9,33 @@ import {
   shouldReplace,
   visitingTable,
 } from "./visiting-hours.ts";
-import { visitsWeights } from "./local-time.ts";
+import { rushUnits } from "./local-time.ts";
 
 const sum = (share: Record<string, number[]>) => Object.values(share).flat().reduce((a, b) => a + b, 0);
 /** Shares are rounded to 2 decimals, so the week sums to 100 ± 0.5. */
 const near100 = (share: Record<string, number[]>) => Math.abs(sum(share) - 100) <= 0.5;
 
-Deno.test("Google Popular Times → 3-hour block shares summing to 100", () => {
+Deno.test("Google Popular Times → hourly shares summing to 100", () => {
   const share = sharesFromGoogle({
     Mo: [{ hour: 13, occupancyPercent: 50 }, { hour: 14, occupancyPercent: 50 }, { hour: 21, occupancyPercent: 100 }],
     Sa: [{ hour: 1, occupancyPercent: 100 }],
   })!;
   assertEquals(near100(share), true);
-  assertEquals(share.monday, [0, 0, 0, 0, 33.33, 0, 0, 33.33]);
-  assertEquals(share.saturday[0], 33.33); // 01:00 on Saturday is saturday's 00–03 block
+  assertEquals([share.monday[13], share.monday[14], share.monday[21], share.monday[12]], [16.67, 16.67, 33.33, 0]);
+  assertEquals(share.monday.length, 24);
+  assertEquals(share.saturday[1], 33.33); // 01:00 on Saturday is saturday[1]
   assertEquals(sharesFromGoogle(null), null);
   assertEquals(sharesFromGoogle({ Mo: [{ hour: 9, occupancyPercent: 0 }] }), null);
 });
 
-Deno.test("model reply: 8 integers a day, else a failed build", () => {
-  const day = [0, 0, 10, 40, 80, 30, 60, 100];
+Deno.test("model reply: 24 integers a day, else a failed build", () => {
+  const day = [0, 0, 0, 0, 0, 0, 0, 5, 10, 20, 30, 40, 60, 80, 80, 60, 30, 30, 40, 60, 80, 100, 60, 20];
   const ok = Object.fromEntries(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].map((d) => [d, day]));
   assertEquals(near100(sharesFromModel(ok)!), true);
   assertEquals(sharesFromModel({ ...ok, monday: day.slice(1) }), null);
   assertEquals(sharesFromModel({ ...ok, monday: [...day.slice(1), 1.5] }), null);
   assertEquals(sharesFromModel({ ...ok, monday: [...day.slice(1), 101] }), null);
-  const zero = Object.fromEntries(Object.keys(ok).map((d) => [d, new Array(8).fill(0)]));
+  const zero = Object.fromEntries(Object.keys(ok).map((d) => [d, new Array(24).fill(0)]));
   assertEquals(sharesFromModel(zero), null);
 });
 
@@ -46,17 +47,17 @@ Deno.test("a lower source never replaces a higher one; the same source refreshes
   assertEquals(shouldReplace(null, "model"), true);
 });
 
-Deno.test("Timing weights: a flat week is ½ at every open block; a dead open block is 0", () => {
-  const hours = { wednesday: [{ open: "12:00", close: "22:00" }] }; // open blocks 12–15, 15–18, 18–21, 21–24
-  const flat = { share: Object.fromEntries(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].map((d) => [d, new Array(8).fill(1)])) };
-  assertEquals(visitsWeights(hours, flat)!.wednesday.slice(4), [0.5, 0.5, 0.5, 0.5]);
-  const peaked = structuredClone(flat);
-  peaked.share.wednesday = [0, 0, 0, 0, 0, 1, 3, 4];
-  const w = visitsWeights(hours, peaked)!;
-  assertEquals(w.wednesday[4], 0);
-  assertEquals(w.wednesday[7], 1);
-  // Open blocks get no visits at all → no usable table.
-  const empty = structuredClone(flat);
-  empty.share.wednesday = [1, 1, 1, 1, 0, 0, 0, 0];
-  assertEquals(visitsWeights({ wednesday: [{ open: "12:00", close: "22:00" }] }, { share: { ...empty.share, sunday: new Array(8).fill(0), monday: new Array(8).fill(0), tuesday: new Array(8).fill(0), thursday: new Array(8).fill(0), friday: new Array(8).fill(0), saturday: new Array(8).fill(0) } }), null);
+Deno.test("Rush table: 1680 units a week; a flat week is 10 an hour; one hour can hold all 1680; an old 8-a-day table is no table (MESITA-5364)", () => {
+  const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const flat = { share: Object.fromEntries(days.map((d) => [d, new Array(24).fill(1)])) };
+  assertEquals(rushUnits(flat)!.wednesday, new Array(24).fill(10));
+  assertEquals(rushUnits({ share: Object.fromEntries(days.map((d) => [d, new Array(8).fill(1)])) }), null);
+  const zero = { share: Object.fromEntries(days.map((d) => [d, new Array(24).fill(0)])) };
+  assertEquals(rushUnits(zero), null);
+  const one = structuredClone(zero);
+  one.share.friday[0] = 7;
+  const r = rushUnits(one)!;
+  assertEquals(r.friday[0], 1680);
+  assertEquals(Object.values(r).flat().reduce((a, b) => a + b, 0), 1680);
+  assertEquals(rushUnits(null), null);
 });

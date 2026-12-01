@@ -97,8 +97,8 @@ select is(
 -- ━━━ Timing (MESITA-5250) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 -- F is open every hour (00:00–00:00 each day, joined across midnight) with no
--- Visiting hours table: x = 0.5 (MESITA-5294). The others have no hours:
--- x = 0, closed (MESITA-5318), so (0.5)^exponent against F's (0.75)^exponent.
+-- Visiting hours table: Rush 10, Timing 1 (MESITA-5364). The others have no
+-- hours: Rush 0, closed (MESITA-5318), so (1/11)^exponent against F's 1.
 update public.place_profiles
    set hours = (select jsonb_object_agg(d, '[{"open": "00:00", "close": "00:00"}]'::jsonb)
                   from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d),
@@ -121,7 +121,8 @@ select is(
 
 -- The SQL half of the TS/SQL parity: the rows of
 -- functions/_shared/availability.fixtures.ts, in order (a change there is a
--- change here). Visits tables: listed 3-hour blocks weigh 3, every other 1.
+-- change here). Visits tables are hourly: the hours of the listed 3-hour
+-- stretches weigh 3, every other 1.
 select is(
   (select jsonb_agg(round(public.discovery_availability(h::jsonb, z, null, t::timestamptz,
             public.discovery_visit_weights(h::jsonb, v::jsonb))::numeric, 4) order by n)
@@ -139,13 +140,13 @@ select is(
        (11, '{"wednesday":[{"open":"13:00","close":"15:30"},{"open":"16:00","close":"23:00"}]}', 'America/Mexico_City', '2026-12-02T20:00:00Z', null),
        (12, '{}', 'America/Mexico_City', '2026-12-03T00:00:00Z', null),
        (13, '{"saturday":[{"open":"20:00","close":"03:00"}]}', 'America/Tijuana', '2026-11-01T07:30:00Z', null),
-       (14, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,3,3],"thursday":[1,1,1,1,1,1,1,1],"friday":[1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1]}}'),
-       (15, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,3,1,1,1],"thursday":[1,1,1,1,1,1,1,1],"friday":[1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1]}}'),
-       (16, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,1,1],"thursday":[1,1,1,1,1,1,1,1],"friday":[1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1]}}'),
-       (17, '{"thursday":[{"open":"20:00","close":"03:00"}]}', 'America/Mexico_City', '2026-12-04T07:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,1,1],"thursday":[1,1,1,1,1,1,1,1],"friday":[3,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1]}}')
+       (14, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,3,3,3,3,3],"thursday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"friday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}}'),
+       (15, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,1,1,1,1,1,1,3,3,3,1,1,1,1,1,1,1,1,1],"thursday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"friday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}}'),
+       (16, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"thursday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"friday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}}'),
+       (17, '{"thursday":[{"open":"20:00","close":"03:00"}]}', 'America/Mexico_City', '2026-12-04T07:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"thursday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"friday":[3,3,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}}')
      ) v(n, h, z, t, v)),
-  '[0, 0.1506, 0.2029, 0.2901, 0.3276, 0.4479, 0, 0.5, 0.3953, 0.4479, 0.3264, null, 0.4261, 0.6718, 0.2986, 0.4479, 0.5221]'::jsonb,
-  'discovery_availability matches the shared fixtures (MESITA-5287: every usable minute weighs its 3-hour block''s Visiting hours b, ½ with no table): open/opening/closing, last seating, 24/7, midnight join, overnight, split shift, no hours, Tijuana DST, busy and quiet evenings, a flat week, a club after midnight');
+  '[0, 3.0129, 4.0579, 5.8012, 6.5519, 8.9576, 0, 10, 7.9055, 8.9576, 6.5275, null, 8.5218, 25.0814, 8.6487, 8.9576, 16.8034]'::jsonb,
+  'discovery_availability matches the shared fixtures (MESITA-5364: Rush, every usable minute weighs its hour''s Rush units, 10 with no table, uncapped): open/opening/closing, last seating, 24/7, midnight join, overnight, split shift, no hours, Tijuana DST, busy and quiet evenings, a flat week, a club after midnight');
 
 select ok(
   not has_function_privilege('anon', 'public.discovery_availability(jsonb, text, double precision, timestamptz, double precision[])', 'execute')

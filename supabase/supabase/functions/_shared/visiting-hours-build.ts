@@ -33,10 +33,10 @@ export type VisitingBuildOutcome = VisitingSource | "kept" | "none" | "failed";
 const PLACE_COLUMNS =
   "id, google_place_id, name, category, family_keys, description, city, price_level, hours, visiting_hours";
 
-const MODEL_PROMPT = `You estimate WHEN guests visit one restaurant or venue in Mexico, in 3-hour blocks, across a normal week.
-Answer with one JSON object and nothing else: {"monday":[8 integers],"tuesday":[...],"wednesday":[...],"thursday":[...],"friday":[...],"saturday":[...],"sunday":[...]}.
-Each array has exactly 8 integers from 0 to 100, one per 3-hour block of local time on that calendar day: 00–03, 03–06, 06–09, 09–12, 12–15, 15–18, 18–21, 21–24 (so a club's 01:00 on Saturday morning is saturday[0]).
-The numbers are RELATIVE busyness within this place's own week: 100 at its busiest block, 0 when nobody comes or it is closed.
+const MODEL_PROMPT = `You estimate WHEN guests visit one restaurant or venue in Mexico, hour by hour, across a normal week.
+Answer with one JSON object and nothing else: {"monday":[24 integers],"tuesday":[...],"wednesday":[...],"thursday":[...],"friday":[...],"saturday":[...],"sunday":[...]}.
+Each array has exactly 24 integers from 0 to 100, one per hour of local time on that calendar day, starting at 00:00 (index 13 is 13:00–14:00; a club's 01:00 on Saturday morning is saturday[1]).
+The numbers are RELATIVE busyness within this place's own week: 100 at its busiest hour, 0 when nobody comes or it is closed.
 Use what the place is (food, drinks, breakfast, nightlife) and its opening hours. Local habits: breakfast 8–11, comida 14–17, cena 20–23; tacos al pastor and bars peak at night.`;
 
 /** One model estimate from the place's own profile (no reviews: Pato,
@@ -59,7 +59,7 @@ export async function modelShares(admin: SupabaseClient, place: Record<string, u
     key,
     model: enricherModel,
     json: true,
-    maxTokens: 800,
+    maxTokens: 2000,
     messages: [
       { role: "system", content: MODEL_PROMPT },
       { role: "user", content: JSON.stringify(facts) },

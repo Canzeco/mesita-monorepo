@@ -280,69 +280,40 @@ function instantAt(date: string, minutes: number, zone: string): number | null {
   return zonedInstant(day, hhmm, zone)?.getTime() ?? null;
 }
 
-/** b when a place has no Visiting hours table (MESITA-5287): an average
- *  open hour. */
-export const VISITS_UNKNOWN_B = 0.5;
+/** Rush (MESITA-5364, Pato 2026-12-01: "all places have … units of Rush per
+ *  week … if there is no data, each place has evenly 10 rush units … build
+ *  the Rush Table using 1680 Rush Units. one per hour"): the week's budget
+ *  (168 hours × 10) and a normal hour. */
+export const RUSH_WEEK = 1680;
+export const RUSH_NORMAL = 10;
+
+/** Hours per Visiting hours block: 1, so 24 a day (MESITA-5364; 3-hour
+ *  blocks before). The one place the block size lives (visiting-hours.ts and
+ *  the SQL twin follow it). */
+export const VISITS_BLOCK_HOURS = 1;
 
 /**
- * The open hours of the week (MESITA-5287): `open[day][h]` is true when the
- * stored hours have ANY open minute in hour h of that CALENDAR day (an
- * overnight range's after-midnight part is the next day).
+ * The Rush table (MESITA-5364): units per hour of each calendar day (24 a
+ * day), the Visiting hours shares scaled so the week
+ * adds up to RUSH_WEEK. Opening hours are not read here: they gate which
+ * minutes count (availability). Null when the table is unusable or all zero
+ * (every block then reads RUSH_NORMAL).
  */
-export function openHourGrid(week: WeeklyHours): Record<string, boolean[]> {
-  const grid: Record<string, boolean[]> = {};
-  for (const d of DAY_KEYS) grid[d] = new Array(24).fill(false);
-  const mark = (day: string, from: number, to: number) => {
-    for (let h = Math.floor(from / 60); h * 60 < to && h < 24; h++) grid[day][h] = true;
-  };
-  DAY_KEYS.forEach((d, i) => {
-    for (const r of week[d] ?? []) {
-      const o = toMinutes(r?.open);
-      const c = toMinutes(r?.close);
-      if (o === null || c === null) continue;
-      if (o < c) mark(d, o, c);
-      else {
-        mark(d, o, 1440);
-        mark(DAY_KEYS[(i + 1) % 7], 0, c);
-      }
-    }
-  });
-  return grid;
-}
-
-/** Hours per Visiting hours block (MESITA-5287): 8 blocks a day, 00–03 …
- *  21–24. The one place the block size lives (visiting-hours.ts and the SQL
- *  twin follow it). */
-export const VISITS_BLOCK_HOURS = 3;
-
-/**
- * b per 3-hour block of each calendar day (MESITA-5287; block 0 = 00–03 …
- * 7 = 21–24): min(1, share ÷ (2 × mean share over the open blocks)), a block
- * being open when any of its minutes is. An average open block is ½, twice
- * the average or more is 1, a dead open block 0; a flat week is ½ everywhere.
- * Null when the table is unusable or gives the open blocks no visits (Timing
- * then uses ½).
- */
-export function visitsWeights(week: WeeklyHours, visits: unknown): Record<string, number[]> | null {
+export function rushUnits(visits: unknown): Record<string, number[]> | null {
   if (!visits || typeof visits !== "object") return null;
   const share = (visits as { share?: unknown }).share;
   if (!share || typeof share !== "object") return null;
-  const grid = openHourGrid(week);
   let sum = 0;
-  let n = 0;
   const rows: Record<string, number[]> = {};
   for (const d of DAY_KEYS) {
     const row = (share as Record<string, unknown>)[d];
     if (!Array.isArray(row) || row.length !== 24 / VISITS_BLOCK_HOURS) return null;
     rows[d] = row.map((v) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0));
-    for (let b = 0; b < rows[d].length; b++) {
-      if (grid[d].slice(b * VISITS_BLOCK_HOURS, (b + 1) * VISITS_BLOCK_HOURS).some(Boolean)) { sum += rows[d][b]; n++; }
-    }
+    for (const v of rows[d]) sum += v;
   }
-  if (n === 0 || !(sum > 0)) return null;
-  const mean = sum / n;
+  if (!(sum > 0)) return null;
   const out: Record<string, number[]> = {};
-  for (const d of DAY_KEYS) out[d] = rows[d].map((v) => Math.min(1, v / (2 * mean)));
+  for (const d of DAY_KEYS) out[d] = rows[d].map((v) => (v / sum) * RUSH_WEEK);
   return out;
 }
 
@@ -376,13 +347,13 @@ export function availability(
   spans.sort((a, b) => a[0] - b[0]);
 
   const windowMin = AVAILABILITY_WINDOW_MIN;
-  // Visits (MESITA-5287): each usable minute weighs b of its local 3-hour
-  // block; with no usable table every open minute weighs ½.
-  const weights = visitsWeights(week, visits);
+  // Rush (MESITA-5364): each usable minute weighs its local hour's Rush units;
+  // with no usable table every hour is RUSH_NORMAL.
+  const weights = rushUnits(visits);
   const weightAt = (minutesFromNow: number): number => {
-    if (!weights) return VISITS_UNKNOWN_B;
+    if (!weights) return RUSH_NORMAL;
     const p = wallParts(new Date(now + minutesFromNow * 60_000), z);
-    return weights[p.weekday]?.[Math.floor(p.hour / VISITS_BLOCK_HOURS)] ?? VISITS_UNKNOWN_B;
+    return weights[p.weekday]?.[Math.floor(p.hour / VISITS_BLOCK_HOURS)] ?? RUSH_NORMAL;
   };
   let sum = 0;
   const add = (s: number, e: number) => {
@@ -410,6 +381,7 @@ export function availability(
     }
   }
   if (cur) add(cur[0], cur[1]);
-  const x = sum / (1 - Math.pow(2, -windowMin / 60));
-  return Math.min(1, Math.max(0, x));
+  // Rush now: RUSH_NORMAL for an evenly busy place open the whole window; no
+  // cap above it (a club at its peak reads far more).
+  return Math.max(0, sum / (1 - Math.pow(2, -windowMin / 60)));
 }

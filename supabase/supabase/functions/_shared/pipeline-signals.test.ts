@@ -340,10 +340,13 @@ Deno.test("rankModeForChip: near is nearby; all and any family key are popular (
   assertEquals(rankModeForChip("coffee"), "popular");
 });
 
-Deno.test("Timing: (0.5 + 0.5·x)^exp; exponent 0 is off; no hours reads x = 0, closed (MESITA-5250, MESITA-5318)", () => {
-  assertEquals([timingMultiplier(1, 4), timingMultiplier(0, 4), timingMultiplier(null, 2)], [1, 1 / 16, 0.25]);
+Deno.test("Timing: ((1 + R) / 11)^exp, uncapped; exponent 0 is off; no hours reads closed (MESITA-5364, MESITA-5318)", () => {
+  // R = 10 is a normal open block (1); 0 is closed (1/11); a peak is above 1.
+  assertEquals([timingMultiplier(10, 4), timingMultiplier(0, 1)], [1, 1 / 11]);
+  assertAlmostEquals(timingMultiplier(null, 2), 1 / 121, 1e-12);
+  assertAlmostEquals(timingMultiplier(120, 1), 11, 1e-12);
   assertEquals([timingMultiplier(0, 0), timingMultiplier(0, undefined), timingMultiplier(null, 0)], [1, 1, 1]);
   const c = { rating: 4, reviewCount: 100 };
-  const open = recipeScore({ ...c, timingX: 1 }, null, false, 1, { ...ORG, timingExp: 4 }).final;
-  assertEquals(recipeScore({ ...c, timingX: 0 }, null, false, 1, { ...ORG, timingExp: 4 }).final, open / 16);
+  const open = recipeScore({ ...c, timingX: 10 }, null, false, 1, { ...ORG, timingExp: 1 }).final;
+  assertAlmostEquals(recipeScore({ ...c, timingX: 0 }, null, false, 1, { ...ORG, timingExp: 1 }).final, open / 11, 1e-9);
 });
