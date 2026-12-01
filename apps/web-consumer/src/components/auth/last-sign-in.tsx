@@ -2,16 +2,16 @@
 
 import { useSyncExternalStore } from "react";
 
-// "LAST USED" (MESITA-5334, Pato's pick 3A): phone, Google and email each
+// "LAST USED" (MESITA-5334, Pato's pick 3A): phone, Google and Apple each
 // make their own account, so a guest who signed up by phone and later taps
 // Google lands in an empty one. This device remembers the way it last
 // signed in with, and that button wears a small "Last used" tag. Local
 // only: nothing about it is stored on the server.
 
-export type SignWay = "phone" | "google" | "email";
+export type SignWay = "phone" | "google" | "apple";
 
 const KEY = "mesita_last_sign_in";
-const WAYS: readonly SignWay[] = ["phone", "google", "email"];
+const WAYS: readonly SignWay[] = ["phone", "google", "apple"];
 
 function read(): SignWay | null {
   try {
@@ -22,8 +22,8 @@ function read(): SignWay | null {
   }
 }
 
-/** Phone and email call it on a verified code; Google when it leaves for
- *  Google (the round trip ends on the server, which cannot reach this). */
+/** Phone calls it on a verified code; Apple and Google when they leave for
+ *  the provider (the round trip ends on the server, which cannot reach this). */
 export function rememberSignWay(way: SignWay) {
   try {
     window.localStorage.setItem(KEY, way);

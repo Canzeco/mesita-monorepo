@@ -1,65 +1,63 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Mail, Phone } from "lucide-react";
+import { ArrowLeft, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { AUTH_ALT_BUTTON, AUTH_BUTTON_SIZE, AUTH_ERROR_ON_PHOTO, AUTH_PHONE_BUTTON } from "./auth-ui";
-import { EmailOtpForm } from "./EmailOtpForm";
-import { GoogleSignInButton } from "./GoogleSignInButton";
+import { AUTH_BUTTON_SIZE, AUTH_ERROR_ON_PHOTO, AUTH_PHONE_BUTTON } from "./auth-ui";
 import { LastUsedTag, useLastSignWay } from "./last-sign-in";
+import { OAuthSignInButton } from "./OAuthSignInButton";
 import { PhoneOtpForm } from "./PhoneOtpForm";
 
-// THREE WAYS IN, ASKED IN ORDER (MESITA-5334, Pato 2026-11-30: "phone,
-// google, email, and once you click phone, then it asks you the phone
-// number not before"; /plan-design-review 2A, 3A, 5A). The first screen is
-// three equal buttons: Continue with phone (green, the primary), then
-// Google and Email as outlined pills. Phone or Email swaps the buttons IN
-// PLACE for that form (the photo and the quote stay, the field takes focus
-// so the keyboard opens), with "Other ways" to come back; Google leaves for
-// Google's account chooser at once. The button this device last signed in
-// with wears "Last used", so a returning guest does not open a second,
-// empty account by another way.
+// APPLE · GOOGLE · PHONE (MESITA-5404, Pato 2026-12-01: "disable email
+// login for the moment. just use google or phone", then "also enable apple
+// login btw — apple, google, phone"). The first screen is the ways in,
+// stacked in that order: Apple and Google as outlined pills, phone in green.
+// Apple shows only while Supabase's Apple provider is on (`appleOn`, read
+// by the page), so the button never leads to a provider error.
 //
-// Before: the phone field and "Text me the code" sat on the first screen,
-// with Google and Email as a pair under them (MESITA-5295, MESITA-5298).
-// /auth/callback sends a Google sign-in that did not finish back here with
-// ?error=google (MESITA-5339); the choose screen says so once.
-const GOOGLE_FAILED = "Google sign-in didn't finish. Try again, or use your phone or email.";
+// Phone swaps the buttons IN PLACE for its form (the photo and the quote
+// stay, the field takes focus so the keyboard opens), with "Other ways" to
+// come back; Apple and Google leave for the provider at once. The button
+// this device last signed in with wears "Last used", so a returning guest
+// does not open a second, empty account by another way.
+//
+// Before: phone, Google, email (MESITA-5334); email sign-in is gone until
+// it has a real sender (MESITA-5339). /auth/callback sends a provider
+// sign-in that did not finish back here with ?error=oauth; the choose
+// screen says so once.
+const OAUTH_FAILED = "Sign-in didn't finish. Try again, or use another way.";
 
 export function SignOptions({
   redirectAfter,
   next,
-  googleFailed = false,
+  oauthFailed = false,
+  appleOn = false,
 }: {
   redirectAfter: string;
   next: string | null;
-  googleFailed?: boolean;
+  oauthFailed?: boolean;
+  appleOn?: boolean;
 }) {
-  const [way, setWay] = useState<"choose" | "phone" | "email">("choose");
+  const [way, setWay] = useState<"choose" | "phone">("choose");
   const last = useLastSignWay();
   const phoneRef = useRef<HTMLButtonElement>(null);
-  const emailRef = useRef<HTMLButtonElement>(null);
-  // The way just closed, so "Other ways" hands focus back to its button.
-  const returnTo = useRef<"phone" | "email" | null>(null);
+  // Set when the phone form closes, so "Other ways" hands focus back.
+  const returnTo = useRef(false);
 
   useEffect(() => {
     if (way !== "choose" || !returnTo.current) return;
-    (returnTo.current === "phone" ? phoneRef : emailRef).current?.focus();
-    returnTo.current = null;
+    phoneRef.current?.focus();
+    returnTo.current = false;
   }, [way]);
 
-  if (way !== "choose") {
+  if (way === "phone") {
     return (
       <div className="flex flex-col gap-3">
-        {way === "phone" ? (
-          <PhoneOtpForm redirectAfter={redirectAfter} autoFocus />
-        ) : (
-          <EmailOtpForm redirectAfter={redirectAfter} autoFocus />
-        )}
+        <PhoneOtpForm redirectAfter={redirectAfter} autoFocus />
         <button
           type="button"
           onClick={() => {
-            returnTo.current = way;
+            returnTo.current = true;
             setWay("choose");
           }}
           className="inline-flex min-h-11 items-center justify-center gap-1 self-center text-sm font-semibold text-white/70 transition hover:text-white"
@@ -73,11 +71,13 @@ export function SignOptions({
 
   return (
     <div className="flex flex-col gap-3">
-      {googleFailed && (
+      {oauthFailed && (
         <p role="alert" className={AUTH_ERROR_ON_PHOTO}>
-          {GOOGLE_FAILED}
+          {OAUTH_FAILED}
         </p>
       )}
+      {appleOn && <OAuthSignInButton provider="apple" next={next} lastUsed={last === "apple"} />}
+      <OAuthSignInButton provider="google" next={next} lastUsed={last === "google"} />
       <button
         ref={phoneRef}
         type="button"
@@ -87,17 +87,6 @@ export function SignOptions({
         <Phone className="h-[18px] w-[18px]" aria-hidden />
         Continue with phone
         {last === "phone" && <LastUsedTag />}
-      </button>
-      <GoogleSignInButton next={next} lastUsed={last === "google"} />
-      <button
-        ref={emailRef}
-        type="button"
-        onClick={() => setWay("email")}
-        className={cn("relative", AUTH_BUTTON_SIZE, AUTH_ALT_BUTTON)}
-      >
-        <Mail className="h-[18px] w-[18px]" aria-hidden />
-        Continue with email
-        {last === "email" && <LastUsedTag />}
       </button>
     </div>
   );

@@ -4,9 +4,9 @@ import { consumerAuthDestination } from "@/lib/auth-redirect";
 import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
 import { AUTH_NEXT_COOKIE } from "@/components/auth/auth-ui";
 
-// Continue with Google lands here (MESITA-5295). Google sends `?code=…`; it
-// becomes the session cookie, then post-signin makes the consumers row and
-// routes to onboarding or the guest's `next`. The redirectTo stays the bare
+// Continue with Apple or Google lands here (MESITA-5295, MESITA-5404). The
+// provider sends `?code=…`; it becomes the session cookie, then post-signin
+// makes the consumers row and routes to onboarding or the guest's `next`. The redirectTo stays the bare
 // /auth/callback (one entry on Supabase's allow-list), so `next` rides in a
 // short cookie the button set, read once and cleared here.
 export async function GET(request: NextRequest) {
@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const next = request.cookies.get(AUTH_NEXT_COOKIE)?.value;
 
-  let target = `${CONSUMER_ROUTES.sign}?error=google`;
+  let target = `${CONSUMER_ROUTES.sign}?error=oauth`;
   if (code) {
     const supabase = await createServerSupabase();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
