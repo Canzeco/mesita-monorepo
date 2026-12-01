@@ -205,7 +205,7 @@ function PdfPageCanvas({
         // doesn't take a style prop and this needs a dynamic aspect ratio).
         <div
           aria-hidden
-          className="bg-muted w-full animate-pulse rounded-xl"
+          className="bg-bone w-full rounded-xl"
           style={{ aspectRatio: `1 / ${aspect}` }}
         />
       ) : null}

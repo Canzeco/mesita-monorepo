@@ -69,7 +69,7 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   reservation: () => <ReservationPageLoading />,
   reservationReschedule: () => <ReservationPageLoading />,
   pay: () => <PayLoading />,
-  payPick: () => <PayLoading />,
+  payPick: () => <PayCodeLoading />,
   payCode: () => <PayCodeLoading />,
   payPlace: () => <PayPlaceLoading />,
   payBill: () => <PayTabLoading />,

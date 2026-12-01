@@ -13,12 +13,12 @@ export default function PlaceOfferLoading() {
     <div className="bg-card flex h-full min-h-0 flex-1 flex-col" aria-busy>
       <TicketHeader title="Offer" onClose={() => goBack(router)} />
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-4">
-        <div className="bg-muted h-14 w-1/2 rounded-2xl" />
-        <div className="bg-muted h-20 w-full rounded-2xl" />
-        <div className="bg-muted h-48 w-full rounded-2xl" />
+        <div className="bg-bone h-14 w-1/2 rounded-2xl" />
+        <div className="bg-bone h-20 w-full rounded-2xl" />
+        <div className="bg-bone h-48 w-full rounded-2xl" />
       </div>
       <div className="border-border flex shrink-0 flex-col gap-3 border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="bg-muted h-12 w-full rounded-xl" />
+        <div className="bg-bone h-12 w-full rounded-xl" />
       </div>
     </div>
   );

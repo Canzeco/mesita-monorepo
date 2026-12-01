@@ -65,8 +65,8 @@ export function PlaceSocialList({ placeId }: { placeId: string }) {
       <ul className={CARD} aria-busy data-place-social="loading">
         {[0, 1, 2].map((i) => (
           <li key={i} className="flex items-center gap-3 p-4">
-            <span className="bg-muted h-11 w-11 shrink-0 animate-pulse rounded-full" />
-            <span className="bg-muted h-4 flex-1 animate-pulse rounded" />
+            <span className="bg-bone h-11 w-11 shrink-0 rounded-full" />
+            <span className="bg-bone h-4 flex-1 rounded" />
           </li>
         ))}
       </ul>

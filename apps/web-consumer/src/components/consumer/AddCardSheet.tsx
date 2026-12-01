@@ -190,10 +190,10 @@ export function AddCardFields({ form }: { form: AddCard }) {
       <div className="min-h-[180px]" aria-busy={phase.kind === "loading"}>
         {phase.kind === "loading" ? (
           <div className="flex flex-col gap-3" aria-hidden>
-            <div className="bg-muted h-12 w-full animate-pulse rounded-xl" />
+            <div className="bg-bone h-12 w-full rounded-xl" />
             <div className="flex gap-3">
-              <div className="bg-muted h-12 flex-1 animate-pulse rounded-xl" />
-              <div className="bg-muted h-12 flex-1 animate-pulse rounded-xl" />
+              <div className="bg-bone h-12 flex-1 rounded-xl" />
+              <div className="bg-bone h-12 flex-1 rounded-xl" />
             </div>
           </div>
         ) : null}
