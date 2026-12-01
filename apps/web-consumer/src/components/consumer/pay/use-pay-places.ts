@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { apiListPayPlacesBatched, PAY_BATCH_DEFAULT, type PayPlace } from "@/lib/api/wallet";
+import { apiListPayPlacesBatched, apiListPayPlacesPage, PAY_BATCH_DEFAULT, type PayDoor, type PayPlace } from "@/lib/api/wallet";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 
 /** The places the guest can pay at now (consumer-web-list-pay-places,
@@ -50,4 +50,69 @@ export function usePayPlaces(at: { lat: number; lng: number } | null): {
 
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
   return { places, batch, failed, loading, refresh };
+}
+
+/** ONE BATCH AT A TIME (MESITA-5312, Pato: "when i load or open the buy
+ *  credits page or pay page i feel that you are actually loading all the
+ *  instances and that is wrong"): the door's first page (its lane's Batch
+ *  size, Admin › Discovery › Lanes) when the list opens, the next on
+ *  `more`. A new door or location starts over. Nothing is read while `door`
+ *  is null (the list is closed). */
+export function usePayPlacePages(
+  at: { lat: number; lng: number } | null,
+  door: PayDoor | null,
+): {
+  places: PayPlace[] | null;
+  hasMore: boolean;
+  failed: boolean;
+  more: () => void;
+  refresh: () => void;
+} {
+  const getSupabase = useLazyBrowserSupabase();
+  const atKey = at ? `${at.lat},${at.lng}` : "";
+  const [nonce, setNonce] = useState(0);
+  const listKey = `${nonce}:${door ?? ""}:${atKey}`;
+  // Pages belong to the list they were read for; another key reads as empty.
+  const [state, setState] = useState<{ key: string; places: PayPlace[]; next: number | null; failed: boolean } | null>(null);
+  const [want, setWant] = useState<{ key: string; offset: number }>({ key: listKey, offset: 0 });
+  const offset = want.key === listKey ? want.offset : 0;
+  const mine = state?.key === listKey ? state : null;
+
+  useEffect(() => {
+    if (!door) return;
+    let cancelled = false;
+    void apiListPayPlacesPage(getSupabase(), at, door, offset)
+      .then((r) => {
+        if (cancelled) return;
+        setState((prev) => {
+          const kept = prev?.key === listKey && offset > 0 ? prev.places : [];
+          const seen = new Set(kept.map((p) => p.place_id));
+          return { key: listKey, places: [...kept, ...r.places.filter((p) => !seen.has(p.place_id))], next: r.nextOffset, failed: false };
+        });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setState((prev) => (prev?.key === listKey ? { ...prev, failed: true } : { key: listKey, places: [], next: null, failed: true }));
+      });
+    return () => {
+      cancelled = true;
+    };
+    // getSupabase is a new function each render; `at` is keyed by listKey.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listKey, offset]);
+
+  const next = mine?.next ?? null;
+  const more = useCallback(() => {
+    if (next !== null) setWant((w) => (w.key === listKey && w.offset >= next ? w : { key: listKey, offset: next }));
+  }, [listKey, next]);
+  const refresh = useCallback(() => setNonce((n) => n + 1), []);
+  const failed = mine?.failed === true && mine.places.length === 0;
+  return {
+    places: mine && !failed ? mine.places : null,
+    // A page in flight past the last one read: the foot waits for it.
+    hasMore: next !== null && offset < next,
+    failed,
+    more,
+    refresh,
+  };
 }

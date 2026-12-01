@@ -69,7 +69,7 @@ export const LANE_KEYS = RECIPE_KEYS;
 /** The lanes (MESITA-5176: Nearby Organic, Nearby Premier, Popular Organic,
  *  Popular Premier, then Pay). Mirrors RECIPE_ROWS in
  *  _shared/discovery-config.ts. */
-export const RECIPE_ROWS = ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay"] as const;
+export const RECIPE_ROWS = ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"] as const;
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
@@ -89,7 +89,7 @@ export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "pop
 export const isPremierRow = (row: string) =>
   row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
 /** Home and Map keep Offers exponent at 0. Pay and Prepay edit it. */
-export const offersOpen = (row: RecipeRow) => row === "pay";
+export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits";
 
 /**
  * The stored signal numbers (MESITA-3083): Proximity's half distance (km)
@@ -263,6 +263,7 @@ export const DEFAULT_RECIPES: Recipes = {
   map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 1, batch: 10 },
   mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 1, batch: 10 },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
+  credits: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
 };
 
 /** Mirrors DEFAULT_MIX. */
@@ -433,6 +434,9 @@ function bounds(raw: unknown, fallback: number, b: { min: number; max: number; d
 function fallbackRow(r: Record<string, unknown>, row: RecipeRow): unknown {
   if (row === "map") return r.popular;
   if (row === "mapPremier") return r.popularPremier ?? r.premier;
+  // Buy Credits split from Pay Bill (MESITA-5312): it reads Pay's row
+  // until its migration or the next save writes its own.
+  if (row === "credits") return r.pay;
   return isPremierRow(row) ? r.premier : undefined;
 }
 

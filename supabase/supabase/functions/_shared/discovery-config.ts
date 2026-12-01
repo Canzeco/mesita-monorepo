@@ -158,7 +158,7 @@ export type SignalParams = {
  *  `prepay` row is dropped by the next save. The twelve rows before
  *  them (`catalogNearbyOrganic` … `mapFamilyInorganic`) are dropped by
  *  migration 20261129080000 and by the next save. */
-export const RECIPE_ROWS = ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay"] as const;
+export const RECIPE_ROWS = ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"] as const;
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
@@ -183,7 +183,7 @@ export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "pop
 export const isPremierRow = (row: string) =>
   row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
 /** Home and Map keep Offers exponent at 0. Pay edits it. */
-export const offersOpen = (row: RecipeRow) => row === "pay";
+export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits";
 
 /** The recipe table (Pato, 2026-11-29). Foursquare factor is always 1.
  *  Nearby is short (half at 500 m, exponent 4), Popular long (half at 5 km,
@@ -197,6 +197,7 @@ export const DEFAULT_RECIPES: Recipes = {
   map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 1, batch: 10 },
   mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 1, batch: 10 },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
+  credits: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
 };
 
 /** A lane's batch when a caller's row has none (MESITA-4517). */
@@ -791,6 +792,9 @@ function reportedParam(
 function fallbackRow(r: Record<string, unknown>, row: RecipeRow): unknown {
   if (row === "map") return r.popular;
   if (row === "mapPremier") return r.popularPremier ?? r.premier;
+  // Buy Credits split from Pay Bill (MESITA-5312): it reads Pay's row
+  // until its migration or the next save writes its own.
+  if (row === "credits") return r.pay;
   return isPremierRow(row) ? r.premier : undefined;
 }
 

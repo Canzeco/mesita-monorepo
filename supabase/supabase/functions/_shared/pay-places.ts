@@ -139,3 +139,42 @@ export function payPlaces(
   out.sort((a, b) => (a.credit !== b.credit ? (a.credit ? -1 : 1) : nearest(a, b)));
   return out.slice(0, PAY_PLACES_LIMIT).map(({ credit: _credit, ...p }) => p).sort(nearest);
 }
+
+// ── One batch per request (MESITA-5312) ────────────────────────────────────
+//
+// Pato, 2026-11-30: "when i load or open the buy credits page or pay page i
+// feel that you are actually loading all the instances and that is wrong".
+// With a `door` the answer is ONE page of the door's order, its lane's Batch
+// size long; the list asks for the next page as its foot comes into view.
+
+/** The page that asked: Pay Bill (lane `pay`) or Buy Credits (lane `credits`). */
+export type PayDoor = "pay" | "credits";
+
+/** `door` from the body: absent is the old whole answer (older phone builds
+ *  and the phone's in-list search read every place). */
+export function readDoor(b: Record<string, unknown>): PayDoor | null {
+  return b.door === "pay" || b.door === "credits" ? b.door : null;
+}
+
+/** `offset` from the body: a whole number from 0, anything else 0. */
+export function readOffset(b: Record<string, unknown>): number {
+  const n = b.offset;
+  return typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+/** THE DOOR SETS THE ORDER (MESITA-5207, moved from the web list so a page
+ *  of it is stable): from Pay Bill the places the guest holds credit at
+ *  lead; from Buy Credits the places that sell credits. Then the list's own
+ *  order (nearest, then by name). Stable. */
+export function orderForDoor(list: PayPlace[], door: PayDoor, sellers: ReadonlySet<string>): PayPlace[] {
+  const lead = (p: PayPlace) => (door === "pay" ? p.available_cents > 0 : sellers.has(p.place_id)) ? 0 : 1;
+  return list.map((p, i) => ({ p, i })).sort((a, b) => lead(a.p) - lead(b.p) || a.i - b.i).map(({ p }) => p);
+}
+
+/** One page: `batch` places from `offset`, and where the next page starts
+ *  (null at the end). */
+export function pageOf<T>(list: T[], offset: number, batch: number): { page: T[]; next_offset: number | null } {
+  const page = list.slice(offset, offset + batch);
+  const end = offset + page.length;
+  return { page, next_offset: end < list.length ? end : null };
+}

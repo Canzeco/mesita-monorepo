@@ -496,6 +496,37 @@ export async function apiListPayPlacesBatched(
   }
 }
 
+/** The page that asked (MESITA-5312): Pay Bill reads lane `pay`, Buy
+ *  Credits lane `credits`. */
+export type PayDoor = "pay" | "credits";
+
+/** ONE PAGE OF A DOOR'S LIST (MESITA-5312, Pato: "you are actually loading
+ *  all the instances and that is wrong"): `batch` places from `offset`, in
+ *  the door's order (the server's), and where the next page starts (null at
+ *  the end). */
+export async function apiListPayPlacesPage(
+  client: SupabaseClient,
+  at: { lat: number; lng: number } | null,
+  door: PayDoor,
+  offset: number,
+): Promise<{ places: PayPlace[]; batch: number; nextOffset: number | null }> {
+  try {
+    const r = await invokeEF<{ places: PayPlace[]; batch?: number; next_offset?: number | null }>(
+      client,
+      "consumer-web-list-pay-places",
+      at ? { lat: at.lat, lng: at.lng, door, offset } : { door, offset },
+    );
+    const batch = typeof r.batch === "number" && Number.isFinite(r.batch) && r.batch >= 1 ? Math.floor(r.batch) : PAY_BATCH_DEFAULT;
+    const places = r.places ?? [];
+    // An older function answers every place and no next_offset: one page then.
+    const nextOffset = typeof r.next_offset === "number" && r.next_offset > offset ? r.next_offset : null;
+    return { places, batch, nextOffset };
+  } catch (e) {
+    if (at && (e as { code?: string }).code === "bad_location") return await apiListPayPlacesPage(client, null, door, offset);
+    throw e;
+  }
+}
+
 /** One tap's request id. A retry of the same place and amount keeps it (the
  *  server replays it to the payment that went through); a new place or
  *  amount mints a fresh one, since the server reads a kept id with another

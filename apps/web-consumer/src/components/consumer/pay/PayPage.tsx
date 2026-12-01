@@ -14,7 +14,6 @@ import { PlacePhoto } from "./pay-common";
 import { roundLocation, usePayLocation, type Loc } from "./pay-location";
 import { useActiveLocation } from "@/lib/active-location";
 import { useUserLocation } from "@/lib/use-user-location";
-import { usePayPlaces } from "./use-pay-places";
 import { useOpenBill } from "./use-open-bill";
 import type { GuestBill } from "@/lib/api/pay-bill";
 import { PayHeader } from "./PayHeader";
@@ -76,28 +75,21 @@ export function PayPage({
   const fix = useUserLocation();
   const point = chosen ?? fix;
   const loc: Loc = point ? { state: "on", at: roundLocation(point) } : phone;
-  const { places, batch, failed: placesFailed, refresh: refreshPlaces } = usePayPlaces(loc.state === "on" ? loc.at : null);
+  // The places are read by the list itself, one batch at a time and only
+  // while it is open (MESITA-5312); the page under it reads none.
   // The guest's one open bill (MESITA-4823); undefined while it is read.
   const bill = useOpenBill();
 
-  // Nearest first; a place with no distance goes last.
-  const sorted =
-    places &&
-    [...places].sort((x, y) => (x.distance_m === null ? 1 : y.distance_m === null ? -1 : x.distance_m - y.distance_m));
   const [walletReady, setWalletReady] = useState(false);
   const onWalletReady = useCallback(() => setWalletReady(true), []);
-  const allReady = walletReady && (places !== null || placesFailed) && bill !== undefined;
+  const allReady = walletReady && bill !== undefined;
   const [shown, setShown] = useState(false);
   if (allReady && !shown) setShown(true);
 
   const list = {
-    places: sorted,
-    batch,
-    failed: placesFailed,
     loc,
     onUseLocation: askLocation,
     onNotNow: notNow,
-    onRefresh: refreshPlaces,
   };
 
   return (
@@ -133,7 +125,7 @@ export function PayPage({
         </section>
       </div>
       <PlaceModal open={modal !== null} door={door} onClose={closeModal}>
-        <PlaceList {...list} door={door} onPick={(id, voucher) => pick(prepayPath(id, voucher))} onPay={(id) => pick(payCodePath(id))} />
+        <PlaceList {...list} door={door} open={modal !== null} onPick={(id, voucher) => pick(prepayPath(id, voucher))} onPay={(id) => pick(payCodePath(id))} />
       </PlaceModal>
     </>
   );
