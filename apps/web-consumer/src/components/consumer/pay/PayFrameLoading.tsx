@@ -1,5 +1,6 @@
 import { Screen } from "@/components/consumer/nav/Screen";
 import { GuestPayLoading } from "./GuestPayLoading";
+import { PayBillLoading } from "./PayBillLoading";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { PayHeader } from "./PayHeader";
 import { TicketsShortcut } from "./TicketsShortcut";
@@ -39,12 +40,13 @@ export function PayFrameLoading({ body = "list" }: { body?: "list" | "bill" | "p
       </div>
     );
   }
-  // A bill or a receipt: the pushed page's own frame (Screen, MESITA-3647),
-  // white, its header as itself and one spinner (MESITA-3997). Both wear the
-  // boxed ‹ (MESITA-4068).
+  // A bill: PayTabScreen's ticket header (MESITA-5319). A receipt: the
+  // pushed page's own frame (Screen, MESITA-3647), white, its header as
+  // itself (MESITA-4068). Both bodies 16px in.
+  if (body === "bill") return <PayBillLoading />;
   return (
     <Screen title="Pay" flush paper>
-      <div className="flex min-h-0 flex-1 flex-col px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <GuestPayLoading />
       </div>
     </Screen>

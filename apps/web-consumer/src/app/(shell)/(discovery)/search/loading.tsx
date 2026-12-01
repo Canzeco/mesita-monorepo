@@ -9,13 +9,14 @@ import {
   RAIL_FLOAT_CLASS,
 } from "@/components/consumer/search/search-catalog-overlays";
 import { cn } from "@/lib/utils";
+import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
 
 // /search Suspense fallback: SearchClient's frame, block for block (Pato,
 // MESITA-2701: "the placeholders must be similar to the page you are
 // loading, like the sizes"). The map under MapVeil with SearchHeader on its
 // top edge: the 48px bar with AI inside it, white and floating (MESITA-4799),
-// then the floating 32px chip row (Menu,
-// Popular and the families, all pills; MESITA-4829). Then the spinner on the cross, and the carousel floating
+// then the floating 32px chip row (Menu, All
+// and the families, all pills; MESITA-4829, 5199). Then the spinner on the cross, and the carousel floating
 // over the map's foot (MESITA-2670): the same veil and the same first-load
 // row (skeleton pages) the mounted page draws until its
 // tiles and catalog land, so nothing moves on arrival.
@@ -55,9 +56,11 @@ export default function SearchLoading() {
           <div className="flex items-center gap-2 overflow-hidden pt-1 pl-3">
             <ControlSkeleton token={CHIP} label="Menu" />
             <div className="flex items-center gap-2 py-2 pr-3">
-              <ControlSkeleton token={CHIP} label="Popular" />
-              {["Coffee", "Breakfast", "Brunch", "Bakery"].map((label) => (
-                <ControlSkeleton key={label} token={CHIP} label={label} />
+              {/* The real row (MESITA-5199): All, then the families in
+                  their order, so no pill changes width when it lands. */}
+              <ControlSkeleton token={CHIP} label="All" />
+              {FILTERABLE_PLACE_FAMILIES.slice(0, 5).map((f) => (
+                <ControlSkeleton key={f.key} token={CHIP} label={f.label} />
               ))}
             </div>
           </div>

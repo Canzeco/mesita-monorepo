@@ -67,32 +67,29 @@ export function PlaceSlideOverSkeleton() {
 
 // ── Reservation ──────────────────────────────────────────────────────────
 
-/** ReservationDetailBody (MESITA-4097): the ticket header (photo, place,
- *  day and table size, the time large, the state), the reference
- *  line, the four-step stepper, then View place, Reschedule and Cancel. The
+/** ReservationDetailBody (MESITA-4097): one ticket panel (the header with
+ *  photo, place, day and table size, the time large, the state; the
+ *  stepper; the Reference row), then View place, Reschedule and Cancel. The
  *  route's loading.tsx draws it, and so does reservation-detail-fetch while
  *  the row is fetched, so the two placeholders are one. */
 export function ReservationBodySkeleton() {
   return (
     <div className="flex flex-col gap-4 px-5 pt-5 pb-8">
       <span className="sr-only">Loading reservation</span>
-      {/* The three panels (MESITA-4115): the ticket, its progress, its
-          actions. TicketHeader's bones: photo, place, day, time, state. */}
-      <div aria-hidden className={cn(PANEL_CLASS, "p-4")}>
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-12 w-12 rounded-full" />
-          <div className="flex-1">
-            <Skeleton className="h-6 w-48 max-w-full" />
-            <Skeleton className="mt-2 h-4 w-36" />
+      {/* ONE TICKET PANEL, as the page (MESITA-5215; MESITA-5319): the
+          TicketHeader's bones (photo, place, day, time, state), the stepper,
+          and the Reference row at its foot. Then the actions. */}
+      <div aria-hidden className={cn(PANEL_CLASS, "flex flex-col gap-4 p-4")}>
+        <div>
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-12 w-12 rounded-full" />
+            <div className="flex-1">
+              <Skeleton className="h-6 w-48 max-w-full" />
+              <Skeleton className="mt-2 h-4 w-36" />
+            </div>
           </div>
-        </div>
-        <Skeleton className="mt-4 h-10 w-36" />
-        <Skeleton className="mt-2 h-4 w-20" />
-      </div>
-
-      <div aria-hidden className={cn(PANEL_CLASS, "flex flex-col gap-3 p-4")}>
-        <div className="flex h-5 items-center">
-          <Skeleton className="h-3.5 w-36" />
+          <Skeleton className="mt-4 h-10 w-36" />
+          <Skeleton className="mt-2 h-4 w-20" />
         </div>
         <div className="flex items-center gap-1.5">
           {RESERVATION_FLOW.map((step) => (
@@ -103,6 +100,10 @@ export function ReservationBodySkeleton() {
               </div>
             </div>
           ))}
+        </div>
+        <div className="border-border -mx-4 -mb-4 flex min-h-11 items-center justify-between gap-3 border-t px-4 text-sm">
+          <span className="text-muted-foreground">Reference</span>
+          <Skeleton className="h-3.5 w-20" />
         </div>
       </div>
 
