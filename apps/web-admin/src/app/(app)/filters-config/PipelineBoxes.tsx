@@ -37,7 +37,7 @@ import {
   THead,
   Tr,
 } from "@/components/admin-ui";
-import { SaveRow } from "@/components/admin-ui/config";
+import { KnobState, SaveRow } from "@/components/admin-ui/config";
 import { cn } from "@/components/admin-ui/cn";
 import { useConfigEditor, type ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import { formatShortDate } from "@/lib/format";
@@ -45,6 +45,7 @@ import { getDiscoveryConfig, updateDiscoveryConfig, type DiscoverySlice } from "
 import {
   isOrganicRow,
   isPremierRow,
+  laneScoreWired,
   LANE_KEYS,
   RECIPE_ROWS,
   offersOpen,
@@ -263,6 +264,10 @@ function laneNote(row: RecipeRow, group: string): string {
   return parts.join(" · ");
 }
 
+/** MESITA-5155: Buy Credits and Pay Bill rank by credit (or a seller) then
+ *  distance, never a score; only Batch size reaches them. */
+const SCORE_NOT_WIRED_REASON = "Buy Credits and Pay Bill rank by credit, then distance; only Batch size is read";
+
 // 2 ─ Lanes ────────────────────────────────────────────────────────────────
 //
 // One table (MESITA-4463, Pato: "make ranking view a table"; design review
@@ -294,6 +299,7 @@ const onMapOnly = (row: RecipeRow) =>
 
 /** What the row's numbers do, computed from the row as edited (1A). */
 function recipeEffect(row: RecipeRow, recipe: Recipe): string {
+  if (!laneScoreWired(row)) return "Not wired — only Batch size is read";
   const h = recipe.halfKm;
   const e = recipe.distanceExp;
   // MESITA-5408: Rush now moves little between places. Measured on the live
@@ -348,6 +354,10 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
     if (isOrganicRow(row) && key === "premierExp") return <Fixed>0</Fixed>;
     if (onMapOnly(row) && (key === "halfKm" || key === "distanceExp")) return <Fixed>—</Fixed>;
     if (!offersOpen(row) && key === "offersExp") return <Fixed>0</Fixed>;
+    // MESITA-5155: every number but Batch size is stored and bounded, never
+    // read, on Buy Credits and Pay Bill — read-only so editing never implies
+    // it ranks anything.
+    if (!laneScoreWired(row) && key !== "batch") return <Fixed>{fmtProx(recipe[key] as number)}</Fixed>;
     return (
       <NumberCell
         ariaLabel={`${rowName}, ${label}`}
@@ -397,6 +407,11 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
                   <span className="text-muted-foreground type-meta block font-normal">
                     {laneNote(row, group)}
                   </span>
+                  {!laneScoreWired(row) ? (
+                    <span className="block">
+                      <KnobState kind="not-wired" reason={SCORE_NOT_WIRED_REASON} />
+                    </span>
+                  ) : null}
                 </Td>
                 {LANE_COLUMNS.map(({ key, label }) => (
                   <Td key={key} numeric>
@@ -416,7 +431,9 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
         <div className="flex flex-col gap-3">
         <Meta>
           A lane is one ranked list: the numbers below decide each place&apos;s score in it. How lanes
-          are woven into what a guest sees is the Feeds box. Half distance{" "}
+          are woven into what a guest sees is the Feeds box. Buy Credits and Pay Bill rank by credit
+          (or a seller) then distance, never a score (MESITA-5155): every number below but Batch size
+          is stored and bounded for round-tripping only, so their row shows Not wired. Half distance{" "}
           {RECIPE_BOUNDS.halfKm.min}–{RECIPE_BOUNDS.halfKm.max} km and Distance exponent{" "}
           {RECIPE_BOUNDS.distanceExp.min}–{RECIPE_BOUNDS.distanceExp.max} are left out on the Map: the
           visible circle decides who is on it, never the order. Google exponent{" "}
@@ -424,7 +441,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}; the factor is always 1.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
-          Home and Map stay at 0. Buy Credits and Pay Bill edit it. Timing exponent{" "}
+          Home and Map stay at 0. Buy Credits and Pay Bill show the field, Not wired. Timing exponent{" "}
           {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = ((1 + Rush) / 11) ^ this, where Rush is
           the place&apos;s Rush table read from this hour on its own clock, one week ahead, each hour times its weight
           in the Timing hour weights box. Every place has 1,680 Rush units a week, all on its open hours, spread by its

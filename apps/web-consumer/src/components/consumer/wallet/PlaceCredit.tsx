@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Percent, ChevronRight, Clock3, Gift, QrCode, Store } from "lucide-react";
 import { PushLink } from "@/components/consumer/nav/PushLink";
+import { useT } from "@/i18n/useT";
 import { offerSlides, SizedImg } from "@mesita/place-profile";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -184,6 +185,7 @@ export function PlaceCredit({
   onReread?: () => void;
   onRemove?: (placeId: string) => Promise<void>;
 }) {
+  const t = useT();
   const { card, balance } = row;
   const href = placeHref(row.placeSlug);
   const offers = useMemo(() => offerSlides(balance?.offers), [balance?.offers]);
@@ -348,13 +350,13 @@ export function PlaceCredit({
           <PushLink
             href={payCodePath(row.placeId)}
             className={ROUND}
-            aria-label={spendable > 0 ? `Pay Bill: use ${money(spendable, card.currency)} at the table` : "Pay Bill"}
+            aria-label={spendable > 0 ? t("pay.payBillWithAmount", { amount: money(spendable, card.currency) }) : t("pay.payBill")}
             data-loyalty-card-pay
           >
             <span className={cn(ROUND_FACE, "text-foreground bg-white")}>
               <QrCode className={ROUND_GLYPH} strokeWidth={2.25} aria-hidden />
             </span>
-            Pay Bill
+            {t("pay.payBill")}
           </PushLink>
           {/* Send Gift is its own page (MESITA-4096); it was a sheet here. */}
           {gift === "open" ? (

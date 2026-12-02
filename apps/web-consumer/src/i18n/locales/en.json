@@ -1,0 +1,7 @@
+{
+  "pay": {
+    "prepay": "Prepay",
+    "payBill": "Pay Bill",
+    "payBillWithAmount": "Pay Bill: use {{amount}} at the table"
+  }
+}

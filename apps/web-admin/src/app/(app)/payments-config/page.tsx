@@ -15,10 +15,12 @@ import {
   Th,
   Tr,
 } from "@/components/admin-ui";
-import { getBillOfferStats, getVoucherPrices, type VoucherPriceRow } from "./actions";
+import { getBillOfferStats, getVoucherPrices, getVoucherSales, type VoucherPriceRow } from "./actions";
 import { CashbackDefaultsCard } from "./CashbackDefaultsCard";
 import { PreviewOrderCard } from "./PreviewOrderCard";
 import { BillOfferStatsCard } from "./BillOfferStatsCard";
+import { VoucherSalesCard } from "./VoucherSalesCard";
+import { VoucherDisputeAlertCard } from "./VoucherDisputeAlertCard";
 import { voucherCostLines } from "./package-rules";
 import { OFFERS_FAQS } from "./faqs";
 
@@ -49,7 +51,7 @@ const WHO: Record<string, string> = {
 const wait = (sec: number) => (sec <= 0 ? "At once" : sec % 3600 === 0 ? `${sec / 3600} h` : `${Math.round(sec / 60)} min`);
 
 export default async function PaymentsConfigPage() {
-  const [res, stats] = await Promise.all([getVoucherPrices(), getBillOfferStats()]);
+  const [res, stats, sales] = await Promise.all([getVoucherPrices(), getBillOfferStats(), getVoucherSales()]);
   const rows: VoucherPriceRow[] = res.ok
     ? [...res.vouchers]
         // Only what sells is listed: Welcome is a voucher again (MESITA-5124); no VIP (MESITA-4709).
@@ -59,6 +61,8 @@ export default async function PaymentsConfigPage() {
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
       <PageHeader title="Offers" description="The same rates at every place: four vouchers, each switched on or off by the place. Cashback is off in the MVP. The voucher prices change only in code." />
+      {/* MESITA-5138: the chargeback alert, first — Big ($MX10,000 at +50%) first within it. */}
+      {sales.ok ? <VoucherDisputeAlertCard disputes={sales.disputes} /> : <Notice>Couldn&apos;t load voucher disputes: {sales.error}</Notice>}
       {/* MESITA-3947: the one editable part of Payments, on its own page. */}
       <Link
         href="/payments-config/credits-limit"
@@ -103,6 +107,12 @@ export default async function PaymentsConfigPage() {
         </SectionCard>
       ) : null}
       <BillOfferStatsCard stats={stats} />
+      {/* MESITA-5138: counts and money, Welcome/Small/Medium/Big, by week. */}
+      {sales.ok ? (
+        <VoucherSalesCard weeks={sales.weeks} windowWeeks={sales.window_weeks} />
+      ) : (
+        <Notice>Couldn&apos;t load voucher sales: {sales.error}</Notice>
+      )}
       <SectionCard
           icon={<TicketIcon aria-hidden />}
           title="Vouchers"

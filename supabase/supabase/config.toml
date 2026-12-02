@@ -666,6 +666,11 @@ verify_jwt = true
 [functions.admin-web-get-bill-offer-stats]
 verify_jwt = true
 
+# MESITA-5138: Admin › Offers' voucher sales by size, by week, per place and
+# in total, plus the dispute/chargeback alert; super_admins on the caller.
+[functions.admin-web-get-voucher-sales]
+verify_jwt = true
+
 # MESITA-3947: Admin › Payments › Credits Limit, the read and the one write
 # (a currency's default or a place's own limit); super_admins on the caller.
 [functions.admin-web-get-credits-limit]

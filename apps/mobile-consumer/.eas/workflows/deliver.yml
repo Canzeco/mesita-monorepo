@@ -1,11 +1,10 @@
-# After a merge that touches the app: the same native code gets an update on
-# the preview channel; new native code gets new preview builds.
+# Run by hand only (MESITA-5414: pre-MVP, Pato, 2026-12-01: builds only when
+# he asks, no Expo credits spent on every merge). When run: the same native
+# code gets an update on the preview channel; new native code gets new
+# preview builds.
 name: deliver
 
 on:
-  push:
-    branches: [main]
-    paths: ["apps/mobile-consumer/**"]
   workflow_dispatch: {}
 
 # One at a time with release, the newest waiting: two publishes never race,
