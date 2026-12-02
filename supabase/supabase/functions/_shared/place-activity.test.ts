@@ -276,11 +276,12 @@ Deno.test("an anonymous feed carries the day, never the minute", () => {
   assertEquals(events[0].person.handle, null);
 });
 
-Deno.test("a Public member is their first name, age and sex; a named one carries no age (MESITA-4854)", () => {
+Deno.test("a Public member is their first name, age and sex; a named one carries age only without a photo (MESITA-4854, MESITA-5426)", () => {
   const year = new Date().getUTCFullYear() - 25;
   const open = toPerson(row({ anonymous: true, first_name: null, birth_year: year, sex: "other" }), "z");
   assertEquals([open.name, open.sex, open.age], ["Guest", "other", 25]);
-  assertEquals(toPerson(row({ first_name: "Sofia", birth_year: year, sex: "female" }), "z").age, null);
+  assertEquals(toPerson(row({ first_name: "Sofia", birth_year: year, sex: "female", avatar_url: "https://x/a.jpg" }), "z").age, null);
+  assertEquals(toPerson(row({ first_name: "Sofia", birth_year: year, sex: "female", avatar_url: null }), "z").age, 25);
   const named = toPerson(row({ anonymous: true, first_name: "Sofia", birth_year: year, sex: "female" }), "z");
   assertEquals([named.name, named.age, named.handle], ["Sofia", 25, null]);
   assertEquals(anonymousPerson(row({ anonymous: true, first_name: "Sofia", birth_year: year, sex: "female" })).name, "Guest");

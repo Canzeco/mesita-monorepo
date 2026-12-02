@@ -38,8 +38,9 @@ export type ActivityPerson = {
   name: string;
   /** Adults only (MESITA-4850); null is undisclosed. */
   sex: ShownSex | null;
-  /** A Public member's age, in their face (MESITA-4854); null for a
-   *  member sharing Instagram, and for anyone not surely an adult. */
+  /** The age in a no-photo face: a Public member's (MESITA-4854), and a
+   *  member sharing Instagram with no photo (MESITA-5426: else the face is
+   *  an empty disc); null under a photo, and for anyone not surely an adult. */
   age: number | null;
   avatarUrl: string | null;
   /** The verified Instagram username, without "@" (MESITA-2590 shows it in
@@ -167,7 +168,9 @@ export function toPerson(
   // MESITA-4857),
   // a named one their first name; with no name, age and sex in words. A
   // Public row is the one SQL marks anonymous with a birth year.
-  const age = row.anonymous === true ? shownAge(row.birth_year) : null;
+  // A named member's photo is their face; with no photo, the age/sex face
+  // like everyone's (MESITA-5332, MESITA-5426), never an empty disc.
+  const age = row.anonymous === true || !row.avatar_url ? shownAge(row.birth_year) : null;
   const given = row.first_name?.trim();
   const first = given ||
     (row.birth_year != null ? GUEST_NAME : MEMBER_FALLBACK_NAME);
