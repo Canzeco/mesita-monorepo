@@ -73,7 +73,6 @@ export const ROUTE_MAP = {
   placeGoogle: row("/place/google/:gid", "home", "panel", "home", false),
   placeReserve: row("/place/:id/reserve", "home", "page", "place", false),
   placeOffers: row("/place/:id/offers", "home", "page", "place", false),
-  placeOffer: row("/place/:id/offers/:voucher", "home", "page", "placeOffers", false),
   placeContact: row("/place/:id/contact", "home", "page", "place", false),
   placeReport: row("/place/:id/report", "home", "page", "place", false),
   placeUpgrade: row("/place/:id/upgrade", "home", "page", "place", false),
@@ -94,20 +93,16 @@ export const ROUTE_MAP = {
   gift: row("/me/tickets/gift/:giftId", "me", "page", "meTickets", false),
   pay: row("/pay", "pay", "tab", null),
   // The pay screens own the whole frame: no bar, the header's back is the way out.
-  payPick: row("/pay/pick", "pay", "door", "pay"),
   payCode: row("/pay/code", "pay", "page", "pay", false),
-  payPlace: row("/pay/place/:placeId", "pay", "door", "pay", false),
   payBill: row("/pay/bill/:billId", "pay", "page", "pay", false),
   payReceipt: row("/pay/receipt/:paymentId", "pay", "page", "pay", false),
-  // /wallet forwards to /pay; its children light Pay and land back on it.
-  wallet: row("/wallet", "pay", "door", "pay"),
+  // The Wallet's pages light Pay and land back on it.
   walletPlace: row("/wallet/place/:placeId", "pay", "page", "pay", false),
   walletGift: row("/wallet/gift/:token", "pay", "page", "pay"),
   walletAddCard: row("/wallet/cards/new", "pay", "page", "pay"),
   walletMethods: row("/wallet/methods", "pay", "page", "pay", false),
   // /cards/new stays the add page: a fixed segment beats this param.
   walletCard: row("/wallet/cards/:cardId", "pay", "page", "pay", false),
-  walletBuy: row("/wallet/buy", "pay", "door", "pay"),
   walletSend: row("/wallet/send", "pay", "page", "pay"),
   walletPlaceSend: row("/wallet/place/:placeId/send", "pay", "page", "walletPlace", false),
   share: row("/share", "pay", "page", "pay"),
@@ -117,9 +112,6 @@ export const ROUTE_MAP = {
   meProfile: row("/me/profile", "me", "page", "me"),
   meInstagram: row("/me/instagram", "me", "page", "me"),
   mePhone: row("/me/phone", "me", "page", "me"),
-  meVip: row("/me/vip", "me", "page", "me"),
-  meVipCode: row("/me/vip/code", "me", "page", "meVip"),
-  meVipAgency: row("/me/vip/agency", "me", "page", "meVip"),
   mePlan: row("/me/plan", "me", "page", "me"),
   meGift: row("/me/gift", "me", "page", "me"),
   meSaved: row("/me/saved", "me", "page", "me"),
@@ -143,7 +135,6 @@ export type RouteId = keyof typeof ROUTE_MAP;
 /** Live addresses outside the shell (no bar, no row). */
 export const ENTRY_PATHS = {
   cover: "/",
-  onboard: "/onboard",
 } as const;
 
 /** The address of a row with no params (a tab, a Me page). */

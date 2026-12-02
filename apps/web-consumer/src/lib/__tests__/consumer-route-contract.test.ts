@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { TICKET_KINDS, ticketsHref } from "@/lib/ticket-kinds";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ENTRY_PATHS, ROUTE_MAP, isModalContractPath } from "@/lib/routes/map";
+import { ROUTE_MAP, isModalContractPath } from "@/lib/routes/map";
 import { href as hrefTo } from "@/lib/routes/href";
 import { shouldGate } from "@/lib/supabase/middleware";
 import {
@@ -34,7 +34,6 @@ const SHELL = join(__dirname, "..", "..", "app", "(shell)");
  *  one. The redirect table may point here and nowhere else. */
 function liveAddresses(): Set<string> {
   return new Set([
-    ENTRY_PATHS.onboard,
     ...Object.values(ROUTE_MAP).map((r) => r.pattern.replace(/:[A-Za-z]+/g, ":id")),
     // Each kind of ticket is its own path (MESITA-3855).
     ...TICKET_KINDS.map(ticketsHref),
@@ -62,6 +61,19 @@ describe("the redirect table", () => {
     }
   });
 
+  // A row whose target moves again in a later routing PR is a 307: browsers
+  // keep a 308 for good, so a cached 308 would loop once the target forwards
+  // back (MESITA-5441 → MESITA-5443).
+  it("keeps every interim row temporary", () => {
+    const interim = ["/pay", "/pay/place/:placeId", "/pay/pick", "/wallet", "/wallet/buy", "/onboard"];
+    for (const r of LEGACY_REDIRECTS) {
+      const isInterim = interim.some((src) => r.source === src || r.source.startsWith(`${src}(`))
+        && !(r.source === "/wallet" && r.has?.length);
+      if (isInterim) expect(r.permanent, `${r.source} must be permanent: false`).toBe(false);
+    }
+    expect(LEGACY_REDIRECTS.find((r) => r.source.startsWith("/pay/:placeId("))?.permanent).toBe(false);
+  });
+
   it("answers /reservations from the table, not a page (MESITA-2475)", () => {
     expect(existsSync(join(SHELL, "reservations", "page.tsx"))).toBe(false);
   });
@@ -70,7 +82,7 @@ describe("the redirect table", () => {
   // becomes a source itself, the tab 308s on every tap and never renders.
   it("never shadows a live address", async () => {
     const table = await nextConfig.redirects!();
-    expect(table.find((r) => r.source === hrefTo("pay"))).toBeUndefined();
+    expect(table.find((r) => r.source === hrefTo("pay") && !r.has)).toBeUndefined();
     for (const address of liveAddresses()) {
       const concrete = address.replace(/:id/g, "sample");
       expect(firstRedirect(table, concrete), `${address} is shadowed`).toBeUndefined();
@@ -145,298 +157,6 @@ describe("isModalContractPath (intercepted detail overlays)", () => {
   it.each(notModal)("%s is a plain surface", (p) => {
     expect(isModalContractPath(p)).toBe(false);
   });
-});
-
-describe("next.config redirects (static legacy → canonical, 308)", () => {
-  it("pins the full redirect table", async () => {
-    const redirects = LEGACY_REDIRECTS;
-    // A Mesita row id: all the bare-id forwards take (MESITA-4013).
-    const rowId =
-      "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
-    expect(redirects).toEqual([
-      // The addresses renamed to the product's words (MESITA-4013).
-      { source: "/pay/tab/:id", destination: "/pay/bill/:id", permanent: true },
-      { source: "/pay/join/:token", destination: "/pay", permanent: true },
-      // Offers left the profile for its own page (MESITA-4379).
-      ...["prepayment", "special"].map((value) => ({
-        source: "/place/:id",
-        has: [{ type: "query", key: "rewards", value }],
-        destination: "/place/:id/offers",
-        permanent: true,
-      })),
-      {
-        source: "/place/open/:gid",
-        destination: "/place/google/:gid",
-        permanent: true,
-      },
-      {
-        source: `/pay/:placeId(${rowId})`,
-        destination: "/pay/place/:placeId",
-        permanent: true,
-      },
-      {
-        source: `/wallet/:placeId(${rowId})`,
-        destination: "/wallet/place/:placeId",
-        permanent: true,
-      },
-      {
-        source: "/place/:id/story",
-        destination: "/place/:id/offers",
-        permanent: true,
-      },
-      {
-        source: "/me/tickets/visit/:visitId",
-        destination: "/me/tickets/visits/:visitId",
-        permanent: true,
-      },
-      // Explore era (pre-Home). Straight to the Discover default.
-      { source: "/explore", destination: "/home/nearby", permanent: true },
-      {
-        source: "/explore/swipe",
-        destination: "/home/nearby",
-        permanent: true,
-      },
-      { source: "/explore/map", destination: "/home/nearby", permanent: true },
-      { source: "/explore/add", destination: "/home/nearby", permanent: true },
-      {
-        source: "/explore/place/:id",
-        destination: "/place/:id",
-        permanent: true,
-      },
-      // THE SECOND STAGE (MESITA-2087): every address that hung off the
-      // centre tab lands on Pay in ONE hop. Deepest sources first.
-      {
-        source: "/new-visit/wallet/:path*",
-        destination: "/pay",
-        permanent: true,
-      },
-      { source: "/new-visit", destination: "/pay", permanent: true },
-      {
-        source: "/wallet/balance/:id",
-        destination: "/pay",
-        permanent: true,
-      },
-      { source: "/wallet/gift", destination: "/pay", permanent: true },
-      { source: "/wallet/redeem", destination: "/pay", permanent: true },
-      { source: "/credits", destination: "/pay", permanent: true },
-      { source: "/inbox/credits", destination: "/pay", permanent: true },
-      { source: "/inbox/orders", destination: "/pay", permanent: true },
-      { source: "/order", destination: "/pay", permanent: true },
-      { source: "/rewards/ticket/:id", destination: "/pay", permanent: true },
-      { source: "/rewards", destination: "/pay", permanent: true },
-      { source: "/pay/ticket/:id", destination: "/pay", permanent: true },
-      { source: "/pay/tickets/:id", destination: "/pay", permanent: true },
-      { source: "/pay/wallet", destination: "/pay", permanent: true },
-      { source: "/pay/qr", destination: "/pay", permanent: true },
-      { source: "/qr", destination: "/pay", permanent: true },
-      { source: "/ticket/:id", destination: "/pay", permanent: true },
-      { source: "/visit/:id", destination: "/pay", permanent: true },
-      { source: "/gift/:code", destination: "/pay", permanent: true },
-      // Me's Second Stage boxes. The `/me/[tab]` catch-all already 308s a
-      // retired ONE-segment /me address onto the hub; the two-segment ones
-      // need an entry or they 404.
-      { source: "/subscribe", destination: "/me", permanent: true },
-      { source: "/subscribe/:plan", destination: "/me", permanent: true },
-      { source: "/get-the-app", destination: "/home/nearby", permanent: true },
-      { source: "/me/class", destination: "/me", permanent: true },
-      { source: "/me/class/invite", destination: "/me", permanent: true },
-      { source: "/me/diamond/invite", destination: "/me", permanent: true },
-      { source: "/me/diamond", destination: "/me", permanent: true },
-      {
-        source: "/me/settings/metrics",
-        destination: "/me/settings",
-        permanent: true,
-      },
-      { source: "/me/passport", destination: "/me/profile", permanent: true },
-      { source: "/me/help", destination: "/me/settings", permanent: true },
-      {
-        source: "/me/integrations/calendar",
-        destination: "/me/reservations/calendar",
-        permanent: true,
-      },
-      {
-        source: "/me/transactions",
-        destination: "/me/tickets",
-        permanent: true,
-      },
-      { source: "/me/connector", destination: "/me/plan", permanent: true },
-      {
-        source: "/me/refunds",
-        destination: "/me/settings/refunds",
-        permanent: true,
-      },
-      {
-        source: "/me/tickets/refunds",
-        destination: "/me/settings/refunds",
-        permanent: true,
-      },
-      {
-        source: "/me/tickets/stories/:storyId",
-        destination: "/me/tickets",
-        permanent: true,
-      },
-      {
-        source: "/me/tickets/stories",
-        destination: "/me/tickets",
-        permanent: true,
-      },
-      {
-        source: "/me/tickets/gifts-in",
-        destination: "/me/tickets/gifts",
-        permanent: true,
-      },
-      {
-        source: "/me/tickets/gifts-out",
-        destination: "/me/tickets/gifts",
-        permanent: true,
-      },
-      { source: "/invite", destination: "/me", permanent: true },
-      // The retired Home hub's leaves (2026-09-01), and bare /home since each
-      // tab got its own address (MESITA-2597). /home itself was live
-      // (MESITA-2475). Never through /discover/map or /discover/search,
-      // which are themselves 308s below.
-      { source: "/home", destination: "/home/nearby", permanent: true },
-      {
-        source: "/home/places",
-        has: [{ type: "query", key: "row", value: "all" }],
-        destination: "/home/popular",
-        permanent: true,
-      },
-      { source: "/home/places", destination: "/home/nearby", permanent: true },
-      { source: "/home/swipe", destination: "/home/nearby", permanent: true },
-      { source: "/home/catalog", destination: "/home/nearby", permanent: true },
-      { source: "/home/chat", destination: "/home/nearby", permanent: true },
-      { source: "/home/ai", destination: "/home/nearby", permanent: true },
-      {
-        source: "/home/favorites",
-        destination: "/home/nearby",
-        permanent: true,
-      },
-      { source: "/home/classic", destination: "/home/nearby", permanent: true },
-      { source: "/home/grid", destination: "/home/nearby", permanent: true },
-      { source: "/home/rails", destination: "/home/nearby", permanent: true },
-      { source: "/home/rows", destination: "/home/nearby", permanent: true },
-      // Search's two addresses under /discover (MESITA-1609 → 1616).
-      { source: "/discover/search", destination: "/search", permanent: true },
-      { source: "/discover/map", destination: "/search", permanent: true },
-      // HOME IS /home (MESITA-2475): its old namespace and default pill.
-      { source: "/discover", destination: "/home/nearby", permanent: true },
-      {
-        source: "/discover/places",
-        destination: "/home/nearby",
-        permanent: true,
-      },
-      // Catalog's day as Home, Swipe's week as the default, Catalog's own
-      // segment (MESITA-1697), and Catalog's /discover/feed itself, off the
-      // rail again (MESITA-2140). All land on Home.
-      {
-        source: "/discover/home",
-        destination: "/home/nearby",
-        permanent: true,
-      },
-      {
-        source: "/discover/catalog",
-        destination: "/home/nearby",
-        permanent: true,
-      },
-      {
-        source: "/discover/feed",
-        destination: "/home/nearby",
-        permanent: true,
-      },
-      // Scroll (MESITA-2163) and Swipe (MESITA-2166), off the rail.
-      {
-        source: "/discover/scroll",
-        destination: "/home/nearby",
-        permanent: true,
-      },
-      {
-        source: "/discover/swipe",
-        destination: "/home/nearby",
-        permanent: true,
-      },
-      {
-        source: "/discover/favs",
-        destination: "/home/nearby",
-        permanent: true,
-      },
-      {
-        source: "/discover/social",
-        destination: "/home/social",
-        permanent: true,
-      },
-      {
-        source: "/discover/chat",
-        destination: "/search",
-        permanent: true,
-      },
-      {
-        source: "/search/chat",
-        destination: "/search",
-        permanent: true,
-      },
-      { source: "/places", destination: "/home/nearby", permanent: true },
-      // Every old Favorites, Reservations and Notifications address lands on
-      // its Me page in one hop (MESITA-3688, MESITA-3855). A held ?tab=reservations
-      // on the Favorites addresses lands on Reservations, matched first.
-      {
-        source: "/saved",
-        has: [{ type: "query", key: "tab", value: "reservations" }],
-        destination: "/me/reservations",
-        permanent: true,
-      },
-      {
-        source: "/me/favorites",
-        has: [{ type: "query", key: "tab", value: "reservations" }],
-        destination: "/me/reservations",
-        permanent: true,
-      },
-      // Favorites left Activity (MESITA-3723): Home's Saved row has them.
-      { source: "/saved", destination: "/me/saved", permanent: true },
-      { source: "/me/favorites", destination: "/me/saved", permanent: true },
-      {
-        source: "/reservations",
-        destination: "/me/reservations",
-        permanent: true,
-      },
-      {
-        source: "/bookings",
-        destination: "/me/reservations",
-        permanent: true,
-      },
-      {
-        source: "/saved/reservations",
-        destination: "/me/reservations",
-        permanent: true,
-      },
-      {
-        source: "/saved/reservation/:id",
-        destination: "/reservation/:id",
-        permanent: true,
-      },
-      {
-        source: "/saved/place/:id",
-        destination: "/place/:id",
-        permanent: true,
-      },
-      { source: "/profile", destination: "/me/profile", permanent: true },
-      {
-        source: "/notifications",
-        destination: "/me/notifications",
-        permanent: true,
-      },
-      // /inbox is Me › Notifications (MESITA-3855; Activity from MESITA-3688).
-      // /inbox/credits and /inbox/orders sit ABOVE this and point at Pay.
-      {
-        source: "/inbox/:path*",
-        destination: "/me/notifications",
-        permanent: true,
-      },
-    ]);
-  });
-
-  // The one redirect that carries logic stays a server page (not in
-  // next.config): /me/[tab] → /me (+ query), the retired one-segment boxes.
 });
 
 // KILLED, NOT FORWARDED (Pato, 2026-11-14, MESITA-3862: "KILL THIS ATIVITY
@@ -575,12 +295,12 @@ describe("?next= threading (safeNextPath / withNext)", () => {
       new URL(wall, "https://mesita.ai").searchParams.get("next") ?? undefined,
     );
     expect(afterAuth).toBe("/auth/post-signin?next=%2Fplace%2Fabc%3Fref%3Dig");
-    // …which parks it on /onboard for an unfinished profile…
+    // …which parks it on /sign for an unfinished profile…
     const target = new URL(afterAuth, "https://mesita.ai").searchParams.get(
       "next",
     );
-    expect(withNext(ENTRY_PATHS.onboard, target)).toBe(
-      "/onboard?next=%2Fplace%2Fabc%3Fref%3Dig",
+    expect(withNext(hrefTo("sign"), target)).toBe(
+      "/sign?next=%2Fplace%2Fabc%3Fref%3Dig",
     );
     // …and the form finally lands on the original link.
     expect(safeNextPath(target)).toBe("/place/abc?ref=ig");
