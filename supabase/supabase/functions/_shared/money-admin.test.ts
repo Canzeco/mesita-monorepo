@@ -110,10 +110,35 @@ Deno.test("refundPayment: a credit-only payment makes no Stripe call and goes th
 });
 
 Deno.test("splitPaymentRefund: card + tip first, then credit", () => {
-  const row = { card_cents: 10000, tip_cents: 2000, credit_cents: 5000, refunded_cents: 0, credit_refunded_cents: 0 } as PaymentRow;
+  const row = {
+    card_cents: 10000, tip_cents: 2000, credit_cents: 5000, refunded_cents: 0, credit_refunded_cents: 0, stripe_payment_intent_id: "pi_1",
+  } as PaymentRow;
   assertEquals(splitPaymentRefund(row), { card: 12000, credit: 5000 });
   assertEquals(splitPaymentRefund(row, 13000), { card: 12000, credit: 1000 });
   assertEquals(splitPaymentRefund(row, 99999), { card: 12000, credit: 5000 });
+});
+
+// MESITA-5419: a waiter-led bill paid in credits keeps its table tip in
+// tip_cents with no Stripe charge. Refunding it is credit only, never
+// "The card part has no Stripe charge".
+Deno.test("refundPayment: credits + a table tip, no charge, refunds the credits without Stripe", async () => {
+  const calls: Call[] = [];
+  let stripeCalls = 0;
+  const stripe: StripeCall = () => {
+    stripeCalls++;
+    return Promise.resolve({});
+  };
+  const row: PaymentRow = {
+    id: "py-2", consumer_id: "c-1", place_id: "pl-1", credit_cents: 8000, card_cents: 0, tip_cents: 1000, refunded_cents: 0,
+    credit_refunded_cents: 0, application_fee_cents: 0, fee_collected: "invoice", stripe_account_id: null, stripe_payment_intent_id: null,
+    status: "paid", paid_at: "2026-12-02T00:00:00Z", livemode: false, outside_cents: 0,
+  };
+  assertEquals(paymentNeedsStripe(row), false);
+  assertEquals(splitPaymentRefund(row), { card: 0, credit: 8000 });
+  const r = await refundPayment({ admin: fakeAdmin(calls), stripe, actor: "op" }, row);
+  assertEquals(r.ok, true);
+  assertEquals(stripeCalls, 0);
+  assertEquals(calls.map((c) => c.fn), ["insert:wallet_refund_attempts", "wallet_refund_credit"]);
 });
 
 // MESITA-3545: a bill paid to the waiter refunds whole through
@@ -132,7 +157,7 @@ Deno.test("refundPayment: an outside bill goes to wallet_refund_outside, never S
     status: "paid", paid_at: "2026-11-01T00:00:00Z", livemode: false, outside_cents: 30000,
   };
   assertEquals(paymentNeedsStripe(row), false);
-  assertEquals(paymentNeedsStripe({ ...row, outside_cents: 0 }), true);
+  assertEquals(paymentNeedsStripe({ ...row, outside_cents: 0, stripe_payment_intent_id: "pi_1" }), true);
   const r = await refundPayment({ admin: fakeAdmin(calls), stripe, actor: "op" }, row, 100);
   assertEquals(r.ok, true);
   assertEquals(stripeCalls, 0);

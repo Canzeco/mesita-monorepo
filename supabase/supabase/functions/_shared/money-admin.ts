@@ -86,12 +86,20 @@ export type PaymentRow = {
 export const PAYMENT_COLUMNS =
   "id, consumer_id, place_id, credit_cents, card_cents, tip_cents, refunded_cents, credit_refunded_cents, application_fee_cents, fee_collected, stripe_account_id, stripe_payment_intent_id, status, paid_at, livemode, outside_cents, currency";
 
-/** Whether refunding this payment needs Stripe: a card part (card + tip)
- *  not all back yet. An outside bill never does: its tip was paid at the
- *  table (MESITA-3545). */
+/** What went through a card on this payment: card + tip, but only when a
+ *  Stripe charge exists. A waiter-led bill paid in credits records its tip
+ *  with no charge (it was paid at the table), so its card part is 0
+ *  (MESITA-5419). Pure. */
+export function paymentCardCents(row: PaymentRow): number {
+  return row.stripe_payment_intent_id ? row.card_cents + row.tip_cents : 0;
+}
+
+/** Whether refunding this payment needs Stripe: a card part not all back
+ *  yet. An outside bill never does: its tip was paid at the table
+ *  (MESITA-3545). */
 export function paymentNeedsStripe(row: PaymentRow): boolean {
   if ((row.outside_cents ?? 0) > 0) return false;
-  return row.card_cents + row.tip_cents > row.refunded_cents;
+  return paymentCardCents(row) > row.refunded_cents;
 }
 
 export type RefundResult =
@@ -212,7 +220,7 @@ async function refundBasket(deps: RefundDeps, row: PurchaseRow, rows: PurchaseRo
 /** How a payment refund splits: the card part (card + tip) first, then the
  *  credit part. Pure. */
 export function splitPaymentRefund(row: PaymentRow, amount?: number): { card: number; credit: number } {
-  const cardLeft = row.card_cents + row.tip_cents - row.refunded_cents;
+  const cardLeft = Math.max(0, paymentCardCents(row) - row.refunded_cents);
   const creditLeft = row.credit_cents - row.credit_refunded_cents;
   const want = Math.max(0, Math.min(amount ?? cardLeft + creditLeft, cardLeft + creditLeft));
   const card = Math.min(want, cardLeft);
