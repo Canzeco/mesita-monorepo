@@ -13,8 +13,10 @@
 //     Credits Agreement #loyalty-cards-agreement · signed at an older terms
 //                                            version reads unsigned, "sign the
 //                                            new version"
-//     Credits Limit    #credit-limit
-//     Credits Outstanding #credits-outstanding
+//     Room Left        #credits-room
+//   Credit lines       #credit-lines       · MESITA-5409: the limit is the sum
+//                                            of the place's credit lines
+//                                            (CreditLinesBox)
 //   Offers             #prepaid-vouchers   · ONE TABLE OF FOUR ROWS (Cashback
 //                                            off in the MVP, MESITA-5145): Welcome, Small,
 //                                            Medium, Big (`voucher_*`): each its
@@ -50,6 +52,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { WaiterCodes } from "./WaiterCodes";
+import { CreditLinesBox } from "./CreditLinesBox";
 import { Switch } from "@/components/ui/config";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -173,22 +176,6 @@ function signedOn(c: LoyaltyCardsContract): string {
   return `Signed ${day(c.signed_at)}`;
 }
 
-/** What the Credit Limit box says about where the limit comes from. */
-function limitLine(c: CreditLimit): string {
-  switch (c.tier) {
-    case "none":
-      return "No new credit until Offers are on.";
-    case "credits":
-      return "Credits agreement signed.";
-    case "stripe":
-      return "Credits agreement signed and the Stripe Account takes cards.";
-    case "custom":
-      return "Set by Mesita for this place.";
-    case "default":
-      return `The standard limit in ${CURRENCY_NAME[c.currency] ?? c.currency}.`;
-  }
-}
-
 /** A refusal is the server's answer (it holds a code); no code, or 500
  *  `internal`, leaves the outcome unknown. */
 const refused = (r: { code?: string | null }) => !!r.code && r.code !== "internal";
@@ -214,7 +201,7 @@ export function PaymentsPanel({
   const [receiving, setReceiving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(back === "refresh" ? "The Stripe setup link expired. Open it again." : null);
   const { account, can_edit: canEdit, test_mode: testMode, fee } = initial;
-  // The tier and what guests hold move when Offers flip; refetched then.
+  // The limit and what guests hold move when Offers flip or a line moves; refetched then.
   const [creditLimit, setCreditLimit] = useState<CreditLimit | null>(initial.credit_limit ?? null);
   const copy = accountCopy(account);
   const ready = account.state === "ready";
@@ -239,7 +226,7 @@ export function PaymentsPanel({
   const onSale = sale.on ?? (state.vouchers_on_sale && !atLimit);
 
   /** Everything the server holds now: after an unknown outcome, and to move
-   *  the Credits Limit box once Offers flip. */
+   *  the credit lines box once Offers flip or a line moves. */
   async function refetch(): Promise<PlacePayments | null> {
     const r = await attempt(getPlacePayments(placeId));
     if (!r.ok) return null;
@@ -414,34 +401,6 @@ export function PaymentsPanel({
                 )}
               </div>
             </li>
-            {/* CREDITS LIMIT · CREDITS OUTSTANDING (MESITA-4752). Older servers send no limit: no rows. */}
-            {creditLimit ? (
-              <li id="credit-limit" className={ROW} data-place-state="credit_limit">
-                <div className={TEXT}>
-                  <p className="font-medium">Credits Limit</p>
-                  <p className="text-muted-foreground">{limitLine(creditLimit)}</p>
-                  {creditLimit.next ? (
-                    <p className={BLOCKED}>
-                      {creditLimit.next.step === "credits"
-                        ? step(`Sign the credits agreement → ${wholeMoney(creditLimit.next.limit_cents, creditLimit.currency)}`, "#loyalty-cards-agreement")
-                        : step(`Connect Stripe Account → ${wholeMoney(creditLimit.next.limit_cents, creditLimit.currency)}`, "#stripe-account")}
-                    </p>
-                  ) : null}
-                </div>
-                <p className={cn(VALUE, creditLimit.limit_cents === null && "text-muted-foreground")}>
-                  {creditLimit.limit_cents === null ? "No new credit" : wholeMoney(creditLimit.limit_cents, creditLimit.currency)}
-                </p>
-              </li>
-            ) : null}
-            {creditLimit ? (
-              <li id="credits-outstanding" className={ROW} data-place-state="credits_outstanding">
-                <div className={TEXT}>
-                  <p className="font-medium">Credits Outstanding</p>
-                  <p className="text-muted-foreground">What guests hold here now: your debt, always honoured.</p>
-                </div>
-                <p className={VALUE}>{wholeMoney(creditLimit.outstanding_cents, creditLimit.currency)}</p>
-              </li>
-            ) : null}
             {/* ROOM LEFT (Pato, 2026-11-30, MESITA-5300: "the stock is not
                 unlimited"): what is still free under the limit and how many of
                 each voucher fit in it, each alone. Guests see only Plenty left ·
@@ -464,6 +423,20 @@ export function PaymentsPanel({
         </Card>
       </div>
 
+      {/* CREDIT LINES (MESITA-5409): the limit is the sum of the place's
+          signed lines; the request box, the chain and History. */}
+      <CreditLinesBox
+        placeId={placeId}
+        limit={creditLimit}
+        lines={initial.credit_lines ?? []}
+        catalog={initial.credit_line_catalog}
+        testMode={testMode}
+        onChanged={async () => {
+          const now = await refetch();
+          return now ? { lines: now.credit_lines ?? [], catalog: now.credit_line_catalog } : null;
+        }}
+      />
+
       {/* THE OFFERS (MESITA-5134): five rows, each its fixed rate and price
           and its own switch. The anchor keeps its old name: Monitor's "Turn
           on in Offers" links here (CapabilityOff). */}
@@ -483,7 +456,7 @@ export function PaymentsPanel({
           {anyVoucherOn && !onSale ? (
             <p className={cn(BLOCKED, "border-border border-t px-5 py-3 text-sm sm:px-6")} data-offers-paused>
               {atLimit && creditLimit
-                ? `Voucher sales stopped: guests hold ${wholeMoney(creditLimit.outstanding_cents, creditLimit.currency)} of your credit. Sales resume as they spend it, or ask Mesita to raise your limit.`
+                ? `Voucher sales stopped: guests hold ${wholeMoney(creditLimit.outstanding_cents, creditLimit.currency)} of your credit. Sales resume as they spend it, or request a credit line.`
                 : sale.why === "paused"
                   ? "Mesita paused voucher sales for a moment. Held credit still works."
                   : (
@@ -619,7 +592,9 @@ export function PaymentsPanel({
             <h2 id="hc-agreement-title" className="text-base font-semibold">
               Credits Agreement
             </h2>
-            <p className="text-muted-foreground mt-2">{contract.text ?? "The full agreement will be added before launch."}</p>
+            <div className="text-muted-foreground mt-2 max-h-80 overflow-y-auto whitespace-pre-line" data-agreement-text>
+              {contract.text ?? "Couldn't load the agreement. Reload the page."}
+            </div>
             {/* MESITA-3923: the currency is agreed here, and fixed by the signature. */}
             <p className="mt-2 font-medium" data-agreement-currency>
               Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.
