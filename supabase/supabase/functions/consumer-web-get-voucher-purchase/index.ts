@@ -6,7 +6,8 @@
 // reads as not_found). It never re-runs a buy gate (replaying the buy body
 // would). A purchase still open reads its PaymentIntent on the place's
 // account: succeeded credits it (what was paid at once, the bonus 3 hours
-// later), canceled releases it (_shared/voucher-purchase.ts).
+// later), canceled releases it (_shared/voucher-purchase.ts). Paid re-prices
+// the guest's live bill at the place (MESITA-5422, requoteLiveBill).
 //
 // Body: { purchase_id: uuid }
 // Response: { ok: true, purchase_id, status: processing | requires_action |
@@ -23,6 +24,7 @@ import { purchaseStore } from "../_shared/purchase-pi.ts";
 import { purchaseStatus } from "../_shared/voucher-purchase.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
 import { errorMessage } from "../_shared/errors.ts";
+import { requoteLiveBill } from "../_shared/pay-bill.ts";
 
 serveJson("consumer-web-get-voucher-purchase", async (req) => {
   const ctx = await requireConsumerRequest(req, { suspendedOk: true });
@@ -51,6 +53,8 @@ serveJson("consumer-web-get-voucher-purchase", async (req) => {
   let bonusAt: string | null = null;
   const { data: extra } = await admin.from("wallet_purchases").select("origin").eq("id", row.id).maybeSingle();
   if (status === "paid") {
+    // MESITA-5422: the credit re-prices a bill waiting on this guest here.
+    await requoteLiveBill(admin, user.id, row.place_id);
     const { data } = await admin.from("wallet_entries").select("available_at").eq("purchase_id", row.id).eq("kind", "bonus")
       .gt("amount_cents", 0).maybeSingle();
     bonusAt = (data as { available_at: string | null } | null)?.available_at ?? null;
