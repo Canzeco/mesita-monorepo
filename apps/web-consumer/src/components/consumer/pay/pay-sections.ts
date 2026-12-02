@@ -1,3 +1,4 @@
+import { href } from "@/lib/routes/href";
 // PAY'S TWO BOXES (Pato, 2026-11-21, MESITA-4560: "a card that says payment
 // method, and below a box that says loyalty cards"). TITLES INSIDE, ON WHITE
 // (Pato, 2026-11-21, MESITA-4574: "payment method and loyalty cards each in
@@ -44,7 +45,7 @@ export function readPayModal(v: string | null | undefined): PayModal | null {
   return PAY_MODALS.find((t) => t === v) ?? null;
 }
 export function payModalPath(t: PayModal): string {
-  return `/pay?tab=${t}`;
+  return href("pay", { tab: t });
 }
 /** Each tile's own colour; its modal wears it too. Prepay green
  *  (MESITA-5145), Pay Bill blue (Pato, 2026-11-28, MESITA-5160: "make pay

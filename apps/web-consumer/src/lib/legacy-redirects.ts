@@ -46,23 +46,34 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   { source: "/me/tickets", destination: ticketsHref(), permanent: false },
   // Bare /home and /home/places (no row=all) roll a tab in the proxy
   // (supabase/middleware.ts, homeRollTarget); no row may catch them.
-  // PAGES THAT ONLY FORWARDED ARE ROWS (MESITA-5441). A row is 307
-  // (permanent: false) while its target moves again in MESITA-5443 (Pay to
-  // /wallet); browsers cache a 308 for good. Query rows match an id or a gift
-  // key only, and sit above the plain row of the same source.
-  { source: "/pay", has: [{ type: "query", key: "payment", value: `(?<id>${ROW_ID})` }], destination: "/pay/receipt/:id", permanent: false },
-  { source: "/pay", has: [{ type: "query", key: "tab", value: `(?<id>${ROW_ID})` }], destination: "/pay/bill/:id", permanent: false },
-  { source: "/pay", has: [{ type: "query", key: "place", value: `(?<id>${ROW_ID})` }], destination: "/pay/code?from=:id", permanent: false },
+  // PAY IS /wallet (MESITA-5443): the tab and its money screens. Query rows
+  // match an id (or a gift key) only and sit above the plain row, so
+  // /pay?tab=prepay lands on /wallet?tab=prepay, the Prepay sheet.
+  { source: "/pay", has: [{ type: "query", key: "payment", value: `(?<id>${ROW_ID})` }], destination: "/wallet/receipt/:id", permanent: true },
+  { source: "/pay", has: [{ type: "query", key: "tab", value: `(?<id>${ROW_ID})` }], destination: "/wallet/bill/:id", permanent: true },
+  { source: "/pay", has: [{ type: "query", key: "place", value: `(?<id>${ROW_ID})` }], destination: "/wallet/pay?from=:id", permanent: true },
+  { source: "/pay", destination: "/wallet", permanent: true },
+  { source: "/pay/code", destination: "/wallet/pay", permanent: true },
+  { source: "/pay/bill/:billId", destination: "/wallet/bill/:billId", permanent: true },
+  { source: "/pay/receipt/:paymentId", destination: "/wallet/receipt/:paymentId", permanent: true },
   // Printed table QRs: a place's door opens the QR with that place over it.
-  { source: `/pay/place/:placeId(${ROW_ID})`, destination: "/pay/code?from=:placeId", permanent: false },
-  { source: "/pay/place/:placeId", destination: "/pay/code", permanent: false },
-  { source: "/pay/pick", destination: "/pay/code", permanent: false },
+  { source: `/pay/place/:placeId(${ROW_ID})`, destination: "/wallet/pay?from=:placeId", permanent: true },
+  { source: "/pay/place/:placeId", destination: "/wallet/pay", permanent: true },
+  { source: "/pay/pick", destination: "/wallet/pay", permanent: true },
   // The Wallet's old query shapes: a friend's gift link and a place's card.
+  // They fire only with their query, so the Pay page itself is never shadowed.
   { source: "/wallet", has: [{ type: "query", key: "gift", value: "(?<token>[A-Za-z0-9_-]{1,64})" }], destination: "/wallet/gift/:token", permanent: true },
   { source: "/wallet", has: [{ type: "query", key: "place", value: `(?<id>${ROW_ID})` }], destination: "/wallet/place/:id", permanent: true },
-  { source: "/wallet", destination: "/pay", permanent: false },
   // Buy Credits is the Pay tab's Prepay sheet.
-  { source: "/wallet/buy", destination: "/pay?tab=prepay", permanent: false },
+  { source: "/wallet/buy", destination: "/wallet?tab=prepay", permanent: true },
+  // Payment methods are a Me cell; Integrations sit in Settings.
+  { source: "/wallet/methods", destination: "/me/methods", permanent: true },
+  { source: "/wallet/cards/new", destination: "/me/methods/new", permanent: true },
+  { source: "/wallet/cards/:cardId", destination: "/me/methods/:cardId", permanent: true },
+  { source: "/me/integrations", destination: "/me/settings/integrations", permanent: true },
+  // A ticket's detail sits under its plural list.
+  { source: "/me/tickets/gift/:giftId", destination: "/me/tickets/gifts/:giftId", permanent: true },
+  { source: "/me/tickets/credit/:placeId/:entry", destination: "/me/tickets/credits/:placeId/:entry", permanent: true },
   // A voucher's address is a pick on the place's Offers page (from and
   // rewards ride along in the query).
   { source: "/place/:id/offers/:voucher", destination: "/place/:id/offers?pick=:voucher", permanent: true },
@@ -78,10 +89,10 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   // voucher checkout's return (the voucher checkout's return, until
   // MESITA-4016) all arrive on the old shapes; Next carries
   // the query across.
-  { source: "/pay/tab/:id", destination: "/pay/bill/:id", permanent: true },
+  { source: "/pay/tab/:id", destination: "/wallet/bill/:id", permanent: true },
   // A friend's share of a split bill (MESITA-3695); splitting left with the
   // guest-led tab flow (MESITA-5238).
-  { source: "/pay/join/:token", destination: "/pay", permanent: true },
+  { source: "/pay/join/:token", destination: "/wallet", permanent: true },
   // OFFERS LEFT THE PROFILE (MESITA-4379): it was a sheet over the place at
   // /place/<id>?rewards=prepayment|special. Sent links, the sign-in return
   // and an open tab on an old build land on the page; Next carries the
@@ -99,8 +110,8 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   },
   {
     source: `/pay/:placeId(${ROW_ID})`,
-    destination: "/pay/code?from=:placeId",
-    permanent: false,
+    destination: "/wallet/pay?from=:placeId",
+    permanent: true,
   },
   {
     source: `/wallet/:placeId(${ROW_ID})`,
@@ -142,29 +153,29 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   // hop. Deepest sources first so the intent survives a `:param` rewrite.
   {
     source: "/new-visit/wallet/:path*",
-    destination: "/pay",
+    destination: "/wallet",
     permanent: true,
   },
-  { source: "/new-visit", destination: "/pay", permanent: true },
+  { source: "/new-visit", destination: "/wallet", permanent: true },
   // The old Wallet tab's children and its other spellings land on the
   // Wallet, Pay's second half (MESITA-3698; on /pay from MESITA-3631).
-  { source: "/wallet/balance/:id", destination: "/pay", permanent: true },
-  { source: "/wallet/gift", destination: "/pay", permanent: true },
-  { source: "/wallet/redeem", destination: "/pay", permanent: true },
-  { source: "/credits", destination: "/pay", permanent: true },
-  { source: "/inbox/credits", destination: "/pay", permanent: true },
-  { source: "/inbox/orders", destination: "/pay", permanent: true },
-  { source: "/order", destination: "/pay", permanent: true },
-  { source: "/rewards/ticket/:id", destination: "/pay", permanent: true },
-  { source: "/rewards", destination: "/pay", permanent: true },
-  { source: "/pay/ticket/:id", destination: "/pay", permanent: true },
-  { source: "/pay/tickets/:id", destination: "/pay", permanent: true },
-  { source: "/pay/wallet", destination: "/pay", permanent: true },
-  { source: "/pay/qr", destination: "/pay", permanent: true },
-  { source: "/qr", destination: "/pay", permanent: true },
-  { source: "/ticket/:id", destination: "/pay", permanent: true },
-  { source: "/visit/:id", destination: "/pay", permanent: true },
-  { source: "/gift/:code", destination: "/pay", permanent: true },
+  { source: "/wallet/balance/:id", destination: "/wallet", permanent: true },
+  { source: "/wallet/gift", destination: "/wallet", permanent: true },
+  { source: "/wallet/redeem", destination: "/wallet", permanent: true },
+  { source: "/credits", destination: "/wallet", permanent: true },
+  { source: "/inbox/credits", destination: "/wallet", permanent: true },
+  { source: "/inbox/orders", destination: "/wallet", permanent: true },
+  { source: "/order", destination: "/wallet", permanent: true },
+  { source: "/rewards/ticket/:id", destination: "/wallet", permanent: true },
+  { source: "/rewards", destination: "/wallet", permanent: true },
+  { source: "/pay/ticket/:id", destination: "/wallet", permanent: true },
+  { source: "/pay/tickets/:id", destination: "/wallet", permanent: true },
+  { source: "/pay/wallet", destination: "/wallet", permanent: true },
+  { source: "/pay/qr", destination: "/wallet", permanent: true },
+  { source: "/qr", destination: "/wallet", permanent: true },
+  { source: "/ticket/:id", destination: "/wallet", permanent: true },
+  { source: "/visit/:id", destination: "/wallet", permanent: true },
+  { source: "/gift/:code", destination: "/wallet", permanent: true },
   // Me's Second Stage boxes (MESITA-2087): the class ladder, the Diamond
   // pair and its invite PIN, Plan and the Pro checkout, Visits,
   // Metrics, the Passport, the referral Share deck. The `/me/[tab]`

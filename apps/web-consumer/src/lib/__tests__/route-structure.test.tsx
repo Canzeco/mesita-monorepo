@@ -262,13 +262,12 @@ describe("T5 — exactly one tab lights per surface", () => {
     ["/search", "Search"],
     // The money tab (label Pay again since MESITA-4265) lights for /pay and every
     // money address under it (MESITA-3614).
-    ["/pay", "Pay"],
-    ["/pay/place/p1", "Pay"],
-    ["/pay/bill/t1", "Pay"],
-    ["/pay/receipt/r1", "Pay"],
+    ["/wallet", "Pay"],
+    ["/wallet/pay", "Pay"],
+    ["/wallet/bill/t1", "Pay"],
+    ["/wallet/receipt/r1", "Pay"],
     // The Wallet is Pay's lower half (MESITA-4199): /wallet, its Loyalty Cards,
     // gift links and the Share page light it too.
-    ["/wallet", "Pay"],
     ["/wallet/p1", "Pay"],
     ["/wallet/gift/g1", "Pay"],
     ["/share", "Pay"],
@@ -396,7 +395,7 @@ describe("the bar is Home · Search · Pay · Bookings · Me", () => {
   it("draws five links and no button", async () => {
     const html = await renderNav("/search");
     expect(html.split("<a ").slice(1)).toHaveLength(5);
-    expect(html).not.toContain('href="/wallet"');
+    expect(html).not.toContain('href="/pay"');
     expect(html.split("<button").slice(1)).toHaveLength(0);
   });
 
@@ -675,7 +674,7 @@ describe("T8 — Me's grid is ten cells, every one a live door", () => {
         .filter((c) => c.soon)
         .map((c) => c.title),
     ).toEqual([]);
-    expect(existsSync(join(SHELL, "me", "integrations", "page.tsx"))).toBe(
+    expect(existsSync(join(SHELL, "me", "settings", "integrations", "page.tsx"))).toBe(
       true,
     );
   });
@@ -688,7 +687,7 @@ describe("T8 — Me's grid is ten cells, every one a live door", () => {
       "Friends",
       "Diamond",
       // Cards is back as a live cell (MESITA-4698), not a money door: it
-      // opens the saved ways to pay (/wallet/methods).
+      // opens the saved ways to pay (/me/methods).
       "Metrics",
     ]) {
       expect(gridTitles(), gone).not.toContain(gone);
@@ -847,13 +846,13 @@ describe("T7 — every former url still resolves after the move", () => {
   // match, as Next fires it — and that is why this asserts the destination
   // rather than just the entry.
   it.each([
-    ["/credits", "/pay"],
-    ["/inbox/credits", "/pay"],
-    ["/new-visit/wallet", "/pay"],
-    ["/new-visit/wallet/buy", "/pay"],
-    ["/new-visit/wallet/gift", "/pay"],
-    ["/new-visit/wallet/redeem", "/pay"],
-    ["/new-visit/wallet/balance/bal_1", "/pay"],
+    ["/credits", "/wallet"],
+    ["/inbox/credits", "/wallet"],
+    ["/new-visit/wallet", "/wallet"],
+    ["/new-visit/wallet/buy", "/wallet"],
+    ["/new-visit/wallet/gift", "/wallet"],
+    ["/new-visit/wallet/redeem", "/wallet"],
+    ["/new-visit/wallet/balance/bal_1", "/wallet"],
   ])("keeps %s redirecting straight to %s", async (address, destination) => {
     const redirects = await nextConfig.redirects!();
     const hit = firstRedirect(redirects, address);
@@ -877,56 +876,42 @@ const childDirs = (dir: string) =>
     .sort();
 
 describe("T9 — the money tree, and the Second Stage trees are gone", () => {
-  it("(shell)/pay holds the door, the bill and the receipt, and nothing else", () => {
-    const pay = join(SHELL, "pay");
-    // The Wallet sits in its own group so its loading frame wraps it alone
-    // (MESITA-4606).
-    expect(existsSync(join(pay, "(wallet)", "page.tsx"))).toBe(true);
-    expect(existsSync(join(pay, "loading.tsx"))).toBe(false);
-    expect(childDirs(pay)).toEqual(["(wallet)", "bill", "code", "receipt"]);
-    expect(childDirs(join(pay, "bill"))).toEqual(["[billId]"]);
-    expect(childDirs(join(pay, "receipt"))).toEqual(["[paymentId]"]);
+  it("(shell)/pay is gone: Pay lives at /wallet (MESITA-5443)", () => {
+    expect(existsSync(join(SHELL, "pay"))).toBe(false);
   });
 
-  it("(shell)/wallet holds a place's Loyalty Card, the gift link and Add a card, and nothing else", () => {
+  it("(shell)/wallet holds Pay, its QR, the bill, the receipt, the Loyalty Cards, the gift link and Send, and nothing else", () => {
     const wallet = join(SHELL, "wallet");
-    // /wallet only forwards: a redirect row, not a page (MESITA-5441).
-    expect(existsSync(join(wallet, "page.tsx"))).toBe(false);
-    // Claim Gift's code page left in MESITA-4223: a gift is a link only.
-    // Add a card is its own page since MESITA-4092.
-    // Buy Credits and Send Gift lists, a Loyalty Card's send page (MESITA-4096).
-    // Payment methods, opened from the header's method button (MESITA-4526).
-    expect(childDirs(wallet)).toEqual([
-      "cards",
-      "gift",
-      "methods",
-      "place",
-      "send",
-    ]);
-    expect(existsSync(join(wallet, "methods", "page.tsx"))).toBe(true);
-    expect(existsSync(join(wallet, "send", "page.tsx"))).toBe(true);
-    expect(existsSync(join(wallet, "place", "[placeId]", "send", "page.tsx"))).toBe(true);
-    expect(childDirs(join(wallet, "cards"))).toEqual(["[cardId]", "new"]);
-    expect(existsSync(join(wallet, "cards", "new", "page.tsx"))).toBe(true);
+    // Pay sits in its own group so its loading frame wraps it alone
+    // (MESITA-4606).
+    expect(existsSync(join(wallet, "(pay)", "page.tsx"))).toBe(true);
+    expect(existsSync(join(wallet, "loading.tsx"))).toBe(false);
+    expect(childDirs(wallet)).toEqual(["(pay)", "bill", "gift", "pay", "place", "receipt", "send"]);
+    expect(childDirs(join(wallet, "bill"))).toEqual(["[billId]"]);
+    expect(childDirs(join(wallet, "receipt"))).toEqual(["[paymentId]"]);
     expect(childDirs(join(wallet, "gift"))).toEqual(["[token]"]);
     expect(childDirs(join(wallet, "place"))).toEqual(["[placeId]"]);
+    expect(existsSync(join(wallet, "place", "[placeId]", "send", "page.tsx"))).toBe(true);
+    // Payment methods are a Me cell (MESITA-5443).
+    expect(childDirs(join(SHELL, "me", "methods"))).toEqual(["[cardId]", "new"]);
   });
 
   // A redirect whose source matches a live money address shadows it: the
   // page never renders and every gate stays green.
   it.each([
-    "/pay/bill/00000000-0000-4000-8000-000000000001",
-    "/pay/receipt/00000000-0000-4000-8000-000000000001",
+    "/wallet",
+    "/wallet/pay",
+    "/wallet/bill/00000000-0000-4000-8000-000000000001",
+    "/wallet/receipt/00000000-0000-4000-8000-000000000001",
     "/wallet/place/00000000-0000-4000-8000-000000000001",
     "/wallet/gift/abc",
-    "/wallet/cards/new",
+    "/me/methods/new",
     "/wallet/send",
     "/wallet/place/00000000-0000-4000-8000-000000000001/send",
     // One segment under each tab that is a word, never an id: the bare-id
     // forward (MESITA-4013) must leave it alone.
-    "/pay/bill",
-    "/pay/place",
-    "/pay/receipt",
+    "/wallet/bill",
+    "/wallet/receipt",
     "/wallet/place",
   ])("no redirect shadows %s", async (address) => {
     const redirects = await nextConfig.redirects!();
@@ -937,14 +922,18 @@ describe("T9 — the money tree, and the Second Stage trees are gone", () => {
   // tab left open on an old build, and the voucher checkout's Stripe return
   // (/wallet/<placeId>?prepay=, built by _shared/vouchers.ts).
   it.each([
-    ["/pay/tab/00000000-0000-4000-8000-000000000001", "/pay/bill/:id"],
-    ["/pay/00000000-0000-4000-8000-000000000001", "/pay/code?from=:placeId"],
+    ["/pay/tab/00000000-0000-4000-8000-000000000001", "/wallet/bill/:id"],
+    ["/pay/00000000-0000-4000-8000-000000000001", "/wallet/pay?from=:placeId"],
     // Pages that only forwarded are rows (MESITA-5441); printed table QRs too.
-    ["/pay/place/00000000-0000-4000-8000-000000000001", "/pay/code?from=:placeId"],
-    ["/pay/pick", "/pay/code"],
-    ["/wallet/buy", "/pay?tab=prepay"],
-    ["/pay?tab=00000000-0000-4000-8000-000000000001", "/pay/bill/:id"],
-    ["/pay?tab=prepay", undefined],
+    ["/pay/place/00000000-0000-4000-8000-000000000001", "/wallet/pay?from=:placeId"],
+    ["/pay/pick", "/wallet/pay"],
+    ["/wallet/buy", "/wallet?tab=prepay"],
+    ["/pay?tab=00000000-0000-4000-8000-000000000001", "/wallet/bill/:id"],
+    // Pay moved to /wallet (MESITA-5443): the Prepay sheet's address rides along.
+    ["/pay?tab=prepay", "/wallet"],
+    ["/pay/code", "/wallet/pay"],
+    ["/wallet/methods", "/me/methods"],
+    ["/me/integrations", "/me/settings/integrations"],
     ["/wallet/00000000-0000-4000-8000-000000000001", "/wallet/place/:placeId"],
     ["/place/open/ChIJ123", "/place/google/:gid"],
   ])("%s forwards to %s", async (address, destination) => {
@@ -1063,7 +1052,8 @@ describe("the route map", () => {
     expect(routeFor("/place/p1/report")).toBe("placeReport");
     expect(routeFor("/place/p1/upgrade")).toBe("placeUpgrade");
     expect(routeFor("/place/p1/menu/0")).toBe("placeMenu");
-    expect(routeFor("/pay/bill/t1")).toBe("payBill");
+    expect(routeFor("/wallet/bill/t1")).toBe("payBill");
+    expect(routeFor("/wallet/pay")).toBe("payCode");
     expect(routeFor("/wallet/gift/t1")).toBe("walletGift");
     expect(routeFor("/me/old-box")).toBeNull();
     expect(tabFor("/me/old-box")).toBe("me");
@@ -1088,7 +1078,8 @@ describe("the route map", () => {
     expect(parentHref("/me/plan")).toBe("/me");
     expect(parentHref("/me/instagram")).toBe("/me");
     expect(parentHref("/me/settings/contact")).toBe("/me/settings");
-    expect(parentHref("/pay/receipt/x")).toBe("/pay");
-    expect(parentHref("/wallet/w1")).toBe("/pay");
+    expect(parentHref("/wallet/receipt/x")).toBe("/wallet");
+    expect(parentHref("/wallet/w1")).toBe("/wallet");
+    expect(parentHref("/me/methods/c1")).toBe("/me/methods");
   });
 });

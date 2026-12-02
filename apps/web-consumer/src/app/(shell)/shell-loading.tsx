@@ -12,15 +12,15 @@ import ProfileLoading from "./me/profile/loading";
 import SettingsLoading from "./me/settings/(page)/loading";
 import ContactLoading from "./me/settings/contact/loading";
 import RefundsLoading from "./me/settings/refunds/loading";
-import PayLoading from "./pay/(wallet)/loading";
+import PayLoading from "./wallet/(pay)/loading";
 import GiftLoading from "./me/gift/loading";
 import SavedLoading from "./me/saved/loading";
 import FeedbackLoading from "./me/settings/feedback/loading";
 import ReservationPageLoading from "./reservation/[id]/loading";
 import WalletPlaceLoading from "./wallet/place/[placeId]/loading";
 import WalletGiftLoading from "./wallet/gift/[token]/loading";
-import WalletAddCardLoading from "./wallet/cards/new/loading";
-import WalletMethodsLoading from "./wallet/methods/loading";
+import WalletAddCardLoading from "./me/methods/new/loading";
+import WalletMethodsLoading from "./me/methods/loading";
 import WalletSendLoading from "./wallet/send/loading";
 import WalletPlaceSendLoading from "./wallet/place/[placeId]/send/loading";
 import PlaceReserveLoading from "./place/[id]/reserve/loading";
@@ -29,17 +29,17 @@ import PlaceContactLoading from "./place/[id]/contact/loading";
 import PlaceReportLoading from "./place/[id]/report/loading";
 import PlaceUpgradeLoading from "./place/[id]/upgrade/loading";
 import PlaceMenuLoading from "./place/[id]/menu/[menuId]/loading";
-import PayCodeLoading from "./pay/code/loading";
-import PayTabLoading from "./pay/bill/[billId]/loading";
-import PayReceiptLoading from "./pay/receipt/[paymentId]/loading";
+import PayCodeLoading from "./wallet/pay/loading";
+import PayTabLoading from "./wallet/bill/[billId]/loading";
+import PayReceiptLoading from "./wallet/receipt/[paymentId]/loading";
 import VisitLoading from "./me/tickets/visits/[visitId]/loading";
-import CreditLoading from "./me/tickets/credit/[placeId]/[entry]/loading";
-import GiftTicketLoading from "./me/tickets/gift/[giftId]/loading";
+import CreditLoading from "./me/tickets/credits/[placeId]/[entry]/loading";
+import GiftTicketLoading from "./me/tickets/gifts/[giftId]/loading";
 import NotificationsLoading from "./me/notifications/loading";
 import ReservationsLoading from "./reservations/upcoming/loading";
 import TicketsLoading from "./me/tickets/loading";
 import ShareLoading from "./share/loading";
-import IntegrationsLoading from "./me/integrations/loading";
+import IntegrationsLoading from "./me/settings/integrations/loading";
 import SignLoading from "./sign/loading";
 
 // One frame per screen in the route map (MESITA-3646): a screen without one
@@ -73,9 +73,9 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   payReceipt: () => <PayReceiptLoading />,
   walletPlace: () => <WalletPlaceLoading />,
   walletGift: () => <WalletGiftLoading />,
-  walletAddCard: () => <WalletAddCardLoading />,
-  walletCard: () => <WalletAddCardLoading />,
-  walletMethods: () => <WalletMethodsLoading />,
+  meMethodsNew: () => <WalletAddCardLoading />,
+  meMethod: () => <WalletAddCardLoading />,
+  meMethods: () => <WalletMethodsLoading />,
   walletSend: () => <WalletSendLoading />,
   walletPlaceSend: () => <WalletPlaceSendLoading />,
   visit: () => <VisitLoading />,

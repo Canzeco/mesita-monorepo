@@ -185,7 +185,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     Icon: CreditCard,
     title: "Method",
     summary: "Ways to pay",
-    href: href("walletMethods"),
+    href: href("meMethods"),
   },
   // The Notifications cell wears the red dot (MESITA-3717).
   {

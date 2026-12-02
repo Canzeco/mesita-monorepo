@@ -83,7 +83,7 @@ export function MethodPreview({
   const Icon = way && way.kind !== "card" ? Smartphone : CreditCard;
   const open = () => {
     if (face === "retry") reread();
-    else navigateTo(router, href("walletMethods"), { motion: "drill" });
+    else navigateTo(router, href("meMethods"), { motion: "drill" });
   };
 
   // ONE ROW IN PAY'S PAYMENT METHOD BOX (MESITA-4560, /plan-design-review

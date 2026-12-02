@@ -6,6 +6,7 @@ import { ROUTE_MAP, isModalContractPath } from "@/lib/routes/map";
 import { href as hrefTo } from "@/lib/routes/href";
 import { homeRollTarget, shouldGate } from "@/lib/supabase/middleware";
 import {
+  payPlaceFromNext,
   consumerAuthDestination,
   safeNextPath,
   withNext,
@@ -15,7 +16,8 @@ import {
   consumerNeedsLastName,
 } from "@/lib/consumer-onboarding";
 import { LEGACY_REDIRECTS } from "@/lib/legacy-redirects";
-import { firstRedirect } from "./redirect-resolver";
+import { chain, firstRedirect } from "./redirect-resolver";
+import { signActionFromNext } from "@/lib/sign-intent";
 import nextConfig from "../../../next.config";
 
 // Routing is contract, not implementation detail: five tabs, flat /me,
@@ -67,13 +69,29 @@ describe("the redirect table", () => {
   it("keeps every interim row temporary", () => {
     // Interim rows (MESITA-5441), and a bare address forwarding to its
     // default chip, whose default may change (MESITA-5442).
-    const interim = ["/pay", "/pay/place/:placeId", "/pay/pick", "/wallet", "/wallet/buy", "/onboard", "/reservations", "/me/tickets"];
+    const interim = ["/onboard", "/reservations", "/me/tickets"];
     for (const r of LEGACY_REDIRECTS) {
-      const isInterim = interim.some((src) => r.source === src || r.source.startsWith(`${src}(`))
-        && !(r.source === "/wallet" && r.has?.length);
+      const isInterim = interim.includes(r.source);
       if (isInterim) expect(r.permanent, `${r.source} must be permanent: false`).toBe(false);
     }
-    expect(LEGACY_REDIRECTS.find((r) => r.source.startsWith("/pay/:placeId("))?.permanent).toBe(false);
+  });
+
+  // A printed table QR, scanned signed out: the redirect runs first, so the
+  // wall's `next` is the new shape, and Sign still names the place and the
+  // Pay intent (MESITA-5443).
+  it("keeps a printed QR's place and intent through sign-in", async () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    const table = await nextConfig.redirects!();
+    const landed = chain(table, `/pay?place=${id}`).at(-1)!;
+    expect(landed).toBe(`/wallet/pay?from=${id}&place=${id}`);
+    expect(payPlaceFromNext(landed)).toBe(id);
+    expect(signActionFromNext(landed)).toBe("pay");
+    expect(chain(table, `/pay/place/${id}`).at(-1)).toBe(`/wallet/pay?from=${id}`);
+    expect(chain(table, "/pay?tab=prepay").at(-1)).toBe("/wallet?tab=prepay");
+    expect(chain(table, `/pay?payment=${id}&checkout=s`).at(-1)).toBe(`/wallet/receipt/${id}?payment=${id}&checkout=s`);
+    // A Loyalty Card or Send Gift is not paying.
+    expect(signActionFromNext(`/wallet/place/${id}`)).toBe("plain");
+    expect(signActionFromNext("/wallet/send")).toBe("plain");
   });
 
   // Bare /home and /home/places roll a tab in the proxy (MESITA-5442).
@@ -96,6 +114,7 @@ describe("the redirect table", () => {
   it("never shadows a live address", async () => {
     const table = await nextConfig.redirects!();
     expect(table.find((r) => r.source === hrefTo("pay") && !r.has)).toBeUndefined();
+    expect(hrefTo("pay")).toBe("/wallet");
     for (const address of liveAddresses()) {
       const concrete = address.replace(/:id/g, "sample");
       expect(firstRedirect(table, concrete), `${address} is shadowed`).toBeUndefined();

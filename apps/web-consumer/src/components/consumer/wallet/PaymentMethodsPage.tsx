@@ -105,7 +105,7 @@ export function PaymentMethodsPage() {
         chip={<SavedCardChip brand={card.brand} last4={card.last4} />}
         title={`${brandLabel(card.brand)} •••• ${card.last4}`}
         line={cardLine(card, expired)}
-        href={hrefTo("walletCard", { cardId: card.id })}
+        href={hrefTo("meMethod", { cardId: card.id })}
         onRemove={() => setRemoving(card)}
         radio={
           expired
