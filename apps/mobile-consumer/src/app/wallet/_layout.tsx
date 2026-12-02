@@ -9,6 +9,7 @@ export default function Layout() {
       <Stack.Screen name="send" options={{ title: "Send Gift" }} />
       <Stack.Screen name="place/[id]/index" options={{ title: "Loyalty Card" }} />
       <Stack.Screen name="place/[id]/send" options={{ title: "Send Gift" }} />
+      <Stack.Screen name="place/[id]/buy" options={{ title: "Buy Credits" }} />
     </Stack>
   );
 }

@@ -393,28 +393,98 @@ const cardStepSchema = z.object({
 });
 export type PrepayCardStep = z.infer<typeof cardStepSchema>;
 
-/** Buys one voucher from the bill's Payment step. The same request id never
- *  charges twice (consumer-web-buy-voucher). */
-export function buyBillPrepay(args: {
+type VoucherBuy = {
   placeId: string;
   requestId: string;
   cardId: string;
   voucher: string;
   priceCents: number;
   creditCents: number;
-}): Promise<{ purchaseId: string; card: PrepayCardStep }> {
+};
+
+/** Buys one voucher with a saved card. The same request id never charges
+ *  twice (consumer-web-buy-voucher). `origin` "pay_bill" marks the bill's
+ *  offer; the Offers page sends none (MESITA-5430). */
+export function buyVoucher(args: VoucherBuy & { origin?: "pay_bill" }): Promise<{ purchaseId: string; card: PrepayCardStep }> {
+  const body: Record<string, unknown> = {
+    place_id: args.placeId,
+    request_id: args.requestId,
+    card_pm_id: args.cardId,
+    items: [{ voucher: args.voucher, qty: 1, expected_cents: { price_cents: args.priceCents, credit_cents: args.creditCents } }],
+  };
+  if (args.origin) body.origin = args.origin;
+  return callEdge("consumer-web-buy-voucher", body, z.object({ purchase_id: z.string(), card: cardStepSchema }), {
+    mutation: true,
+  }).then((answer) => ({ purchaseId: answer.purchase_id, card: answer.card }));
+}
+
+/** Buys one voucher from the bill's Payment step. */
+export function buyBillPrepay(args: VoucherBuy): Promise<{ purchaseId: string; card: PrepayCardStep }> {
+  return buyVoucher({ ...args, origin: "pay_bill" });
+}
+
+export type PayCard = { id: string; brand: string; last4: string };
+
+/** The card a purchase uses: the one in use, else the first unexpired. */
+export function payCard(signal?: AbortSignal): Promise<PayCard | null> {
   return callEdge(
-    "consumer-web-buy-voucher",
-    {
-      place_id: args.placeId,
-      request_id: args.requestId,
-      card_pm_id: args.cardId,
-      items: [{ voucher: args.voucher, qty: 1, expected_cents: { price_cents: args.priceCents, credit_cents: args.creditCents } }],
-      origin: "pay_bill",
-    },
-    z.object({ purchase_id: z.string(), card: cardStepSchema }),
-    { mutation: true },
-  ).then((answer) => ({ purchaseId: answer.purchase_id, card: answer.card }));
+    "consumer-web-list-cards",
+    {},
+    z.object({
+      cards: z
+        .array(
+          z.object({
+            id: z.string(),
+            brand: z.string().catch("card"),
+            last4: z.string().catch(""),
+            exp_month: z.number().catch(0),
+            exp_year: z.number().catch(0),
+            in_use: z.boolean().catch(false),
+          }),
+        )
+        .catch([]),
+    }),
+    { signal },
+  ).then((answer) => {
+    const live = answer.cards.filter((card) => !(card.exp_month > 0 && card.exp_year > 0 && new Date(card.exp_year, card.exp_month, 0).getTime() < Date.now()));
+    const card = live.find((c) => c.in_use) ?? live[0];
+    return card ? { id: card.id, brand: card.brand, last4: card.last4 } : null;
+  });
+}
+
+/** The web's BUY_REFUSAL: what a refused buy says. */
+export const BUY_REFUSAL: Record<string, string> = {
+  no_account: "This place isn't taking payments yet.",
+  currency_mismatch: "This place can't sell vouchers in its currency yet.",
+  paused: "Voucher sales are paused for a moment. Try again later.",
+  not_available: "This place doesn't sell that voucher.",
+  not_yet: "This voucher isn't on sale yet.",
+  needs_card_payments: "This voucher arrives with card payments.",
+  welcome_used: "You already had your Welcome voucher here.",
+  welcome_first: "Your first one here is Welcome: +50%.",
+  price_changed: "Prices here changed. Check the new amounts.",
+  voucher_retired: "This voucher isn't sold any more.",
+  not_vip: "This voucher isn't sold any more.",
+  below_minimum: "This amount is below the card minimum.",
+  place_cap: "This place can't take more credit for now. Try again later.",
+  in_progress: "Your purchase is already on its way.",
+  card_required: "Add a card to buy credit.",
+  card_not_found: "That card was removed. Choose another card.",
+  card_declined: "Your card was declined. Nothing was charged. Try another card.",
+  card_needs_auth: "This card needs a bank check we can't show. Try another card.",
+  card_failed: "Couldn't charge the card. Nothing was charged. Try again.",
+  stripe_unreachable: "We couldn't reach the bank. Try again.",
+  closed: "That purchase was cancelled. Tap Pay to start over.",
+  failed: "Couldn't complete the purchase. Try again.",
+};
+
+/** The web's isDefinitiveRefusal (MESITA-4065): a 4xx is the server's answer,
+ *  so the next tap starts a new request id; anything else may have charged,
+ *  so the retry carries the same one. */
+export function isDefinitiveBuyRefusal(status: number | null, code: string | null, firstTry: boolean): boolean {
+  if (code === "card_failed" && firstTry) return true;
+  if (code === "card_failed" || code === "stripe_unreachable" || code === "in_progress") return false;
+  return status !== null && status >= 400 && status < 500;
 }
 
 /** Where a Prepay stands (consumer-web-get-voucher-purchase, read-only). */

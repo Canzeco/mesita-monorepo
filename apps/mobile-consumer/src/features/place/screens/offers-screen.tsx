@@ -12,12 +12,11 @@ import { Text } from "@/components/text";
 import { CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
 import { OFFERS_PAGE_TONE, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
-import { useSession } from "@/features/auth";
+import { useRequireAccount } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
-import { openWebFlow } from "@/lib/open-web-flow";
 import { colors, leading, pressedStyle, radius, space, text, toneFill, tracking, weight } from "@/theme";
 
-import { getPlaceDetail, webOffersUrl } from "../api";
+import { getPlaceDetail } from "../api";
 
 const NAME: Record<VoucherKey, string> = {
   voucher_welcome: "Welcome Bonus",
@@ -128,12 +127,11 @@ function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: Place
   );
 }
 
-/** What this place sells. Paying for one stays on the web: the button opens
- *  it in the in-app browser sheet, pre-picked to the chosen bonus
- *  (MESITA-5113), and refetches here on return. */
+/** What this place sells. Buy opens the native checkout with the guest's saved
+ *  card (MESITA-5430; it was the web in the in-app browser, MESITA-5113). */
 export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: string }) {
   const router = useRouter();
-  const session = useSession();
+  const requireAccount = useRequireAccount();
   const back = () => router.back();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
@@ -175,7 +173,13 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           ) : (
             <Text role="body">{"This offer isn't priced yet."}</Text>
           )}
-          <Button label="Prepay on mesita.ai" onPress={() => void openWebFlow(webOffersUrl(id, asked, session.guestId), () => query.refetch())} />
+          <Button
+            label="Buy Credits"
+            onPress={() => {
+              const path = `/wallet/place/${id}/buy?voucher=${asked}&name=${encodeURIComponent(NAME[asked])}`;
+              if (requireAccount(path)) router.push({ pathname: "/wallet/place/[id]/buy", params: { id, voucher: asked, name: NAME[asked] } });
+            }}
+          />
           <Button kind="secondary" label="All offers" onPress={() => router.setParams({ key: "" })} />
         </ScrollView>
       </View>
@@ -244,7 +248,6 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       </View>
       <Text role="caption" tone="muted">{HOW_IT_WORKS}</Text>
       <Text role="caption" tone="muted">{CREDITS_FOOTER}</Text>
-      <Text role="caption" tone="muted">Prepay happens on the web.</Text>
       </ScrollView>
     </View>
   );
