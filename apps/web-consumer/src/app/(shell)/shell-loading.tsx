@@ -38,7 +38,6 @@ import GiftTicketLoading from "./me/tickets/gifts/[giftId]/loading";
 import NotificationsLoading from "./me/notifications/loading";
 import ReservationsLoading from "./reservations/upcoming/loading";
 import TicketsLoading from "./me/tickets/loading";
-import ShareLoading from "./share/loading";
 import IntegrationsLoading from "./me/settings/integrations/loading";
 import SignLoading from "./sign/loading";
 
@@ -81,7 +80,6 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   visit: () => <VisitLoading />,
   credit: () => <CreditLoading />,
   gift: () => <GiftTicketLoading />,
-  share: () => <ShareLoading />,
   me: () => <MeLoading />,
   sign: () => <SignLoading />,
   meProfile: () => <ProfileLoading />,

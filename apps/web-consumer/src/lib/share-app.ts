@@ -1,10 +1,5 @@
-// SHARING THE APP — the /share page, a bar tab (Pato, 2026-11-14,
-// MESITA-3867: "i actually want a share page … just a button to share in
-// different channels … not really a weird card not something fancy"). One
-// card of rows: WhatsApp, Instagram, Messages, Copy link, More. Still "JUST
-// THE WORD OF MOUTH" (MESITA-3855): no reward, no counter. Share was a bar
-// button with no page for a day (MESITA-3855), and on a computer that only
-// copied; before that a page with a share card (MESITA-2566 → MESITA-3855).
+// SHARING THE APP: the app's share link and card, used by the share sheets
+// and the link previews. No referral reward, no counter.
 //
 // THE LINK IS THE APP'S FRONT DOOR AND NOTHING ELSE: the production address,
 // the sign-in page for a friend and Home for a member. No referral code, no
