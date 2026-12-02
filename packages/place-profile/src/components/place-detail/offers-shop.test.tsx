@@ -207,7 +207,7 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
 });
 
 // Welcome and Small both sell (MESITA-5336; MESITA-5134 hid Small while
-// Welcome sold); "Welcome used" under Small after.
+// Welcome sold); once bought, Welcome stays on show, locked (MESITA-5439).
 describe("Welcome and Small (MESITA-5336)", () => {
   const WELCOME = { price_cents: 10000, bonus_cents: 5000, credit_cents: 15000, available_after_sec: 10800 };
   function mountMoney(money: PlaceMoney) {
@@ -231,17 +231,21 @@ describe("Welcome and Small (MESITA-5336)", () => {
     expect(welcome.querySelector("[data-offer-bonus]")!.textContent).toBe("+50%");
   });
 
-  it("shows Small with Welcome used once Welcome is bought", () => {
+  it("keeps a bought Welcome on show, locked, beside Small", () => {
     mountMoney(MONEY);
-    expect(document.querySelector('[data-voucher="voucher_welcome"]')).toBeNull();
+    const welcome = document.querySelector('[data-voucher="voucher_welcome"]')!;
+    expect(welcome.textContent).toContain("You had yours here");
+    expect(welcome.querySelector("[data-voucher-locked]")).not.toBeNull();
     const small = document.querySelector('[data-voucher="voucher_200"]')!;
     expect(small.textContent).toContain("Get $110");
     expect(small.textContent).toContain("Pay $100");
-    expect(small.textContent).toContain("Welcome used");
+    expect(small.textContent).not.toContain("Welcome used");
   });
 
-  it("hides every voucher while vouchers are not on sale", () => {
+  it("shows the four, locked, while vouchers are not on sale, and keeps the pay bar", () => {
     mountMoney({ ...MONEY, vouchers_on_sale: false });
-    expect(document.querySelector("[data-voucher]")).toBeNull();
+    expect(document.querySelectorAll("[data-voucher]")).toHaveLength(4);
+    expect(document.querySelectorAll("[data-voucher-locked]")).toHaveLength(4);
+    expect(document.querySelector("[data-offers-none]")).toBeNull();
   });
 });

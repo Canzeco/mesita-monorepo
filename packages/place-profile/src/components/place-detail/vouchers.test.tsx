@@ -57,24 +57,20 @@ describe("Vouchers tab", () => {
     expect(render({ ...OFFER, test_mode: false })).not.toContain(TEST_BAND_TEXT);
   });
 
-  // HIDDEN · BLOCKED · AVAILABLE (MESITA-4603): what the place doesn't offer
-  // and a Welcome already had are not on the page.
-  it("hides what the place doesn't offer and a used Welcome; Buy only on `sell`", () => {
+  // THE FOUR, ALWAYS (MESITA-5439, reverses MESITA-4603's hiding): Welcome,
+  // Small, Medium, Big are on every page; what the guest can't buy is locked.
+  it("shows the four always, locking what the server doesn't sell; Buy only on `sell`", () => {
     const html = render({ ...OFFER, test_mode: false }, () => {});
     expect(row(html, "voucher_200")).not.toContain("data-voucher-locked");
     expect(row(html, "voucher_1000")).not.toContain("data-voucher-locked");
-    expect(html).not.toContain('data-voucher="voucher_5000"');
-    expect(html).not.toContain('data-voucher="voucher_welcome"');
-    // An older read: switches on, no `sell`: nothing for sale, nothing shown.
+    expect(row(html, "voucher_5000")).toContain("data-voucher-locked");
+    expect(row(html, "voucher_welcome")).toContain("data-voucher-locked");
+    // An older read: switches on, no `sell`: the four still show, all locked.
     const older = render({ ...placeMoneyFrom({ charges_enabled: true, vouchers: { voucher_200: true } })!, test_mode: false }, () => {});
-    expect(older).not.toContain("data-voucher=");
-    // Test mode too (MESITA-4399): a row the server does not sell never shows.
-    const test = render(OFFER, () => {});
-    expect(row(test, "voucher_1000")).not.toContain("data-voucher-locked");
-    expect(test).not.toContain('data-voucher="voucher_5000"');
-    // A paused sale is not the place's: the row stays, blocked.
+    for (const k of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]) expect(row(older, k)).toContain("data-voucher-locked");
+    // A paused sale reads Paused.
     const paused = render({ ...OFFER, sell: ["voucher_1000"], unavailable: { ...OFFER.unavailable, voucher_200: "paused" } }, () => {});
-    expect(row(paused, "voucher_200")).toContain("data-voucher-locked");
+    expect(row(paused, "voucher_200")).toContain("Paused for now");
   });
 
   it("the green mark is the server's; an older read without it keeps the old rule (MESITA-3408)", () => {
