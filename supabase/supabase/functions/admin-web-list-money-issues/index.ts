@@ -3,7 +3,8 @@
 // MESITA-5413: Admin › Money issues. Lists, in the current Stripe mode:
 //   - purchases and payments in needs_review, stuck in opening/open for more
 //     than 30 minutes, or failed with a Stripe PaymentIntent in the last 30
-//     days (money may have moved), minus the ones already Marked resolved;
+//     days (money may have moved) unless the guest cancelled it, minus the
+//     ones already Marked resolved;
 //   - the nightly reconcile's findings: open first, then cleared in the last
 //     7 days; a finding is never shown cleared by a check that failed;
 //   - each check's latest run, so a check that failed to run shows at the top.
@@ -34,7 +35,10 @@ function issueFilter(nowMs: number): string {
   return [
     "status.eq.needs_review",
     `and(status.in.(opening,open),created_at.lt.${stuckBefore})`,
-    `and(status.eq.failed,stripe_payment_intent_id.not.is.null,created_at.gte.${failedSince})`,
+    // A guest's cancel is written only after Stripe answered canceled
+    // (voucher-purchase.ts cancelPurchase): no money moved, not an issue
+    // (MESITA-5419).
+    `and(status.eq.failed,stripe_payment_intent_id.not.is.null,created_at.gte.${failedSince},or(stripe_error.is.null,stripe_error.neq.guest_cancelled))`,
   ].join(",");
 }
 
