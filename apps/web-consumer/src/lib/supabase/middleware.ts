@@ -28,12 +28,12 @@ import { anonymousBrowseOn } from "@/lib/anonymous-flag";
 //
 // ANONYMOUS MODE (MESITA-4246, Pato 2026-11-17): a visitor with no account
 // opens Home, Search, a place and Social (`isOpenToAnonymous`, the route
-// contract's one list); every other shell address goes to /sign?next=. This
+// map's one list); every other shell address goes to /sign?next=. This
 // is NOT a Supabase anonymous session (MESITA-2137 removed those and
 // production keeps them off): there is no session at all. ANONYMOUS_BROWSE=off
 // puts the whole wall back on the next deploy.
 //
-// Legacy addresses (consumer-route-contract.ts › `legacy`) are NOT listed:
+// Legacy addresses (legacy-redirects.ts) are NOT listed:
 // next.config.ts redirects() 308s them to their canonical destination BEFORE
 // middleware runs, and the destination is walled here. So are the retired
 // /web and /mob surface prefixes (MESITA-3013): one 308 each to the bare path.

@@ -81,7 +81,7 @@ export default async function ConsumerShellLayout({
     : "";
   const supabase = await createServerSupabase();
   // ANONYMOUS MODE (MESITA-4246): Home, Search, a place and Social open
-  // without an account (the route contract's one list). Everything else is
+  // without an account (the route map's one list). Everything else is
   // a member's and sends the visitor to Sign with where they were.
   const openHere = anonymousBrowseOn() && isOpenToAnonymous(pathname);
   // THE TWO OREGON READS RUN TOGETHER (MESITA-2850). A hard load waits on
