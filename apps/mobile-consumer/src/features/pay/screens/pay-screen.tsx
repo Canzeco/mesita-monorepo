@@ -9,10 +9,9 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
 import { useT } from "@/lib/i18n/useT";
-import { openWebFlow } from "@/lib/open-web-flow";
 import { colors, radius, space, text } from "@/theme";
 
-import { listCredits, readPayCode, webSendCreditUrl } from "../api";
+import { listCredits, readPayCode } from "../api";
 import { pendingLine } from "../open-bill";
 import type { PayDoor } from "../places";
 import { needsGuest } from "../visit";
@@ -107,15 +106,12 @@ export function PayScreen({
                   <Text role="numeric">{moneyLabel(row.spendableCents, row.currency)}</Text>
                 </Pressable>
                 {/* THE GIFT BUTTON (MESITA-4520/5112, the web's PlaceActionRow
-                    giftHref): a black box, Send Gift's door. Mobile has no
-                    native send screen, so it opens the web page in the
-                    in-app sheet, then refetches Credits a few times so the
-                    balance catches up once the gift is sent. */}
+                    giftHref): a black box, Send Gift's native page (MESITA-5428). */}
                 {row.canGift ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Send a gift from ${row.name}`}
-                    onPress={() => void openWebFlow(webSendCreditUrl(row.placeId), () => credits.refetch())}
+                    onPress={() => router.push({ pathname: "/wallet/place/[id]/send", params: { id: row.placeId } })}
                     style={styles.giftBox}
                   >
                     <Icon strokeWidth={2} name="gift" size={20} color={colors.onInk} />

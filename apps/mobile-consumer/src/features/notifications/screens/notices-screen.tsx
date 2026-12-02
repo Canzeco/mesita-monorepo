@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useState } from "react";
 import { useRouter } from "expo-router";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
@@ -23,7 +23,7 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   if ("reservationId" in view) router.push({ pathname: "/reservations/[id]", params: { id: view.reservationId } });
   // A ticket that ended (MESITA-5236): Pay's QR, as on the web.
   else if ("payCode" in view) router.push("/pay/code");
-  else void Linking.openURL(`https://mesita.ai/wallet/place/${view.placeId}`);
+  else router.push({ pathname: "/wallet/place/[id]", params: { id: view.placeId } });
 }
 
 async function allowNotices(): Promise<void> {

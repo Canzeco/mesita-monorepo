@@ -8,7 +8,7 @@ export const ROUTE_GROUPS = {
   onboarding: ["onboarding"],
   everyone: ["(tabs)", "categories", "location", "open", "place", "reserve", "reservations", "social"],
   anonymousOnly: ["sign-in", "welcome"],
-  membersOnly: [],
+  membersOnly: ["wallet"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type RootRoute = (typeof ROUTE_GROUPS)[keyof typeof ROUTE_GROUPS][number];
@@ -45,7 +45,7 @@ export const ME_PAGES: readonly string[] = [
  *  instagram stays — it's the live Instagram-claim screen, not VIP (its
  *  route file was named vip-instagram until MESITA-5400, to match the
  *  web's live /me/instagram). */
-const PATHS = [/^\/$/, /^\/search$/, /^\/bookings$/, /^\/me$/, /^\/me\/(profile|phone|class|reservations|notifications|tickets|visit|gift|credit|card|add-card|saved-card|plan|share|settings|contact|feedback|refunds|integrations|calendar|instagram|delete)$/, /^\/pay$/, /^\/pay\/code$/, /^\/pay\/receipt$/, /^\/pay\/gift\/[^/]+$/, /^\/location$/, /^\/open$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|report|offers)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
+const PATHS = [/^\/$/, /^\/search$/, /^\/bookings$/, /^\/me$/, /^\/me\/(profile|phone|class|reservations|notifications|tickets|visit|gift|credit|card|add-card|saved-card|plan|share|settings|contact|feedback|refunds|integrations|calendar|instagram|delete)$/, /^\/pay$/, /^\/pay\/code$/, /^\/pay\/receipt$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/send$/,/^\/location$/, /^\/open$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|report|offers)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
 
 export function isAppPath(path: string): boolean {
   const bare = path.split(/[?#]/)[0].replace(/(.)\/$/, "$1");

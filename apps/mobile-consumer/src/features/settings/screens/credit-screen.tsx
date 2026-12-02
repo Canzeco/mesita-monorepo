@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useRouter } from "expo-router";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
@@ -38,6 +38,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function RefundBody({ credit }: { credit: Credit }) {
+  const router = useRouter();
   const card = credit.refundCard;
   if (!card) return null;
   return (
@@ -59,7 +60,7 @@ function RefundBody({ credit }: { credit: Credit }) {
         {card.original ? <Line label="Original purchase" value={card.original.value} sub={card.original.when} /> : null}
         <Line label="Purchase number" value={card.purchase} />
       </Panel>
-      <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`https://mesita.ai/wallet/place/${credit.placeId}`)}>
+      <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/wallet/place/[id]", params: { id: credit.placeId } })}>
         <Text role="button">Open the Loyalty Card</Text>
       </Pressable>
     </ScrollView>
@@ -122,11 +123,11 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
           <Text role="label" tone="onInk">Pay Bill</Text>
         </Pressable>
       ) : null}
-      <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`https://mesita.ai/wallet/place/${credit.placeId}`)}>
+      <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/wallet/place/[id]", params: { id: credit.placeId } })}>
         <Text role="label">Open the Loyalty Card</Text>
       </Pressable>
       {credit.canGift ? (
-        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`https://mesita.ai/wallet/place/${credit.placeId}/send`)}>
+        <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/wallet/place/[id]/send", params: { id: credit.placeId } })}>
           <Text role="label" tone="muted">Gift credit</Text>
         </Pressable>
       ) : null}

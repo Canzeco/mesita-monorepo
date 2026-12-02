@@ -35,6 +35,7 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   reserve: { headerShown: false, presentation: "modal" },
   reservations: { headerShown: false },
   social: { headerShown: false },
+  wallet: { headerShown: false },
 };
 
 export default function RootLayout() {
