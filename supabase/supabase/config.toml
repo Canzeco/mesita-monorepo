@@ -501,6 +501,11 @@ verify_jwt = false
 [functions.supabase-cron-bill-fees]
 verify_jwt = true
 
+# MESITA-5413: the nightly money check (09:00 UTC).
+# Kill switch: select cron.unschedule('reconcile-wallet');
+[functions.supabase-cron-reconcile-wallet]
+verify_jwt = true
+
 # MESITA-3305 (W2b): the money ledger's backstop, every 5 minutes.
 # Kill switch: select cron.unschedule('settle-wallet');
 [functions.supabase-cron-settle-wallet]
@@ -719,6 +724,19 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.admin-web-reinstate-guest]
+verify_jwt = true
+
+# MESITA-5413: Admin › Money issues.
+[functions.admin-web-list-money-issues]
+verify_jwt = true
+
+[functions.admin-web-retry-settle]
+verify_jwt = true
+
+[functions.admin-web-refund-payment]
+verify_jwt = true
+
+[functions.admin-web-resolve-money-issue]
 verify_jwt = true
 
 # VIP partners (MESITA-2556): add or rename the partners a VIP comes through,
