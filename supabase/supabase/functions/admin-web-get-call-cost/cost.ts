@@ -23,12 +23,6 @@ export function listPrice(tier: string | null): { usd: number; credits: number }
   return key ? PLAN_LIST_PRICES[key] : null;
 }
 
-/** USD → MXN from Frankfurter's ECB rates: a positive number, else null. */
-export function parseMxnPerUsd(body: unknown): number | null {
-  const v = (body as { rates?: { MXN?: unknown } } | null)?.rates?.MXN;
-  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
-}
-
 export type CallCost = {
   calls: number;
   minutes: number;

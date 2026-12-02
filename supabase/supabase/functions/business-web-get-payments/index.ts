@@ -32,13 +32,24 @@
 //                          the one to pay (amount, due, Stripe's page)
 //             stock (MESITA-5300): { room_cents, left: { voucher: n } } | null,
 //             credit_limit: { limit_cents, outstanding_cents, currency,
-//                          tier: none|credits|stripe|custom|default,
-//                          next: { step: credits|stripe, limit_cents } | null }
-//                          MESITA-4732: the Credit Limit box on Offers. The
-//                          tiers are place_credit_limit_info's (one source,
-//                          in this server's Stripe universe); outstanding is
-//                          wallet_place_outstanding, the voucher buy's read.
-//                          null when either read fails.
+//                          tier: credit_lines, next: null, fee_bps,
+//                          fee_line_id }
+//                          MESITA-5409: the limit is the sum of the place's
+//                          live credit lines (place_credit_limit_info, in this
+//                          server's Stripe universe); fee_bps is Mesita's fee
+//                          today and fee_line_id the line it comes from;
+//                          outstanding is wallet_place_outstanding, the
+//                          voucher buy's read. null when either read fails.
+//             credit_lines: CreditLineView[] (_shared/credit-lines.ts), every
+//                          line oldest first, the live ones with seq, used
+//                          and remaining by the chain rule; null on a failed read
+//             credit_line_catalog: { currency, supported, fx, fx_error,
+//                          options: [{ usd_cents, local_cents }], fee, terms,
+//                          can_request, blocked_by, signer } — the request
+//                          box: today's rate, the catalog at it, Mesita's fee
+//                          range and the terms text; blocked_by: not_owner |
+//                          stripe_not_charging | currency_unsupported |
+//                          pending_exists | fx_unavailable | fx_stale | null
 //             instagram_url: the place profile's Instagram link, or null
 //             came_back: { guests, spent_cents, days } | null  MESITA-5069:
 //                          guests who paid with credit here after earning
@@ -61,23 +72,26 @@ import { moneyState } from "../_shared/money-state.ts";
 import { readMoneyConfig } from "../_shared/money-config.ts";
 import { stripeStateOf } from "../_shared/payments.ts";
 import { readCameBack } from "../_shared/came-back.ts";
+import { type CreditLineView, lineViews, readCatalog, readPlaceLines } from "../_shared/credit-lines.ts";
 
 type CreditLimitStep = { step: "credits" | "stripe"; limit_cents: number };
 type CreditLimitView = {
   limit_cents: number | null;
   outstanding_cents: number;
   currency: string;
-  tier: "none" | "credits" | "stripe" | "custom" | "default";
+  tier: "credit_lines";
   next: CreditLimitStep | null;
+  fee_bps: number | null;
+  fee_line_id: string | null;
 };
 
-const CREDIT_LIMIT_TIERS = new Set(["none", "credits", "stripe", "custom", "default"]);
+const CREDIT_LIMIT_TIERS = new Set(["credit_lines"]);
 
 /** MESITA-4732: place_credit_limit_info's jsonb as the Offers page reads it;
  *  null when the place has none (no such place). */
 function creditLimitView(info: unknown, outstandingCents: number, currency: string): CreditLimitView | null {
   if (!info || typeof info !== "object") return null;
-  const row = info as { limit_cents?: unknown; currency?: unknown; tier?: unknown; next?: unknown };
+  const row = info as { limit_cents?: unknown; currency?: unknown; tier?: unknown; next?: unknown; fee_bps?: unknown; fee_line_id?: unknown };
   const tier = String(row.tier ?? "");
   if (!CREDIT_LIMIT_TIERS.has(tier)) return null;
   const next = row.next && typeof row.next === "object" ? row.next as { step?: unknown; limit_cents?: unknown } : null;
@@ -89,6 +103,8 @@ function creditLimitView(info: unknown, outstandingCents: number, currency: stri
     next: next && (next.step === "credits" || next.step === "stripe")
       ? { step: next.step, limit_cents: Number(next.limit_cents ?? 0) }
       : null,
+    fee_bps: row.fee_bps === null || row.fee_bps === undefined ? null : Number(row.fee_bps),
+    fee_line_id: typeof row.fee_line_id === "string" ? row.fee_line_id : null,
   };
 }
 
@@ -201,6 +217,31 @@ serveJson("business-web-get-payments", async (req) => {
   const stock = left && credit_limit?.limit_cents != null
     ? { room_cents: Math.max(credit_limit.limit_cents - credit_limit.outstanding_cents, 0), left }
     : null;
+  // MESITA-5409: the credit lines and the request box.
+  const [lineRows, catalogBase] = await Promise.all([
+    readPlaceLines(admin, placeId, paymentsLivemode()).catch((err) => {
+      console.error(`[business-web-get-payments] place_credit_lines: ${errorMessage(err)}`);
+      return null;
+    }),
+    readCatalog(admin, currency).catch((err) => {
+      console.error(`[business-web-get-payments] credit_line_catalog: ${errorMessage(err)}`);
+      return null;
+    }),
+  ]);
+  const credit_lines: CreditLineView[] | null = lineRows ? lineViews(lineRows, currency, credit_limit?.outstanding_cents ?? 0) : null;
+  const pendingLine = credit_lines?.find((l) => l.state === "pending") ?? null;
+  const blocked_by = !canManage(access.role)
+    ? "not_owner"
+    : !charging
+    ? "stripe_not_charging"
+    : catalogBase && !catalogBase.supported
+    ? "currency_unsupported"
+    : pendingLine
+    ? "pending_exists"
+    : catalogBase?.fx_error?.code ?? (catalogBase ? null : "fx_unavailable");
+  const credit_line_catalog = catalogBase
+    ? { ...catalogBase, can_request: blocked_by === null, blocked_by, signer: { email: user.email } }
+    : null;
   const igRaw = (profileRes.data as { instagram_url?: unknown } | null)?.instagram_url;
   const instagram_url = typeof igRaw === "string" && igRaw.trim() ? igRaw.trim() : null;
   return json({
@@ -214,6 +255,8 @@ serveJson("business-web-get-payments", async (req) => {
     settings,
     currency,
     credit_limit,
+    credit_lines,
+    credit_line_catalog,
     stock,
     instagram_url,
     contract: { ...contract, text: LOYALTY_CARDS_TERMS_TEXT },
