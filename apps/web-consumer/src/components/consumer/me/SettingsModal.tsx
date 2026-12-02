@@ -14,7 +14,7 @@ import {
 import { PhoneRow } from "@/components/consumer/me/PhoneRow";
 import { SettingsFaqs } from "@/components/consumer/me/SettingsFaqs";
 import { Skeleton, SkeletonLine } from "@/components/shared";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { cn } from "@/lib/utils";
 
 // Only rows that do something. Push, Location, Language and Default location
@@ -78,7 +78,7 @@ export function SettingsFrame({
           <SettingsLinkRow
             Icon={Plug}
             tint="muted"
-            href={CONSUMER_ROUTES.mePages.integrations}
+            href={href("meIntegrations")}
             label="Integrations"
             sub="Calendar and MCP"
           />
@@ -123,7 +123,7 @@ export function SettingsModal() {
           <SettingsLinkRow
             Icon={HandCoins}
             tint="muted"
-            href={CONSUMER_ROUTES.mePages.settingsRefunds}
+            href={href("meSettingsRefunds")}
             label="Refunds"
             sub="Money returned to you"
           />
@@ -134,7 +134,7 @@ export function SettingsModal() {
           <SettingsLinkRow
             Icon={MessageSquare}
             tint="muted"
-            href={CONSUMER_ROUTES.mePages.settingsContact}
+            href={href("meSettingsContact")}
             label="Contact"
             sub="Talk to a person"
           />
@@ -142,7 +142,7 @@ export function SettingsModal() {
           <SettingsLinkRow
             Icon={MessageSquareHeart}
             tint="muted"
-            href={CONSUMER_ROUTES.mePages.settingsFeedback}
+            href={href("meSettingsFeedback")}
             label="Send feedback"
             sub="Tell us what to fix"
           />

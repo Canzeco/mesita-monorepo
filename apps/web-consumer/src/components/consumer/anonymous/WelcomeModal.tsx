@@ -6,7 +6,7 @@ import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { PhotoSignCard } from "./PhotoSignCard";
 import { VALUE_LINE } from "@/components/auth/CoverAuthLayout";
 import { useViewer } from "@/lib/identity-context";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 
 // THE WELCOME (MESITA-4246, Pato 2026-11-17: "un modal que flota sobre Home
 // y te dice como usuario anónimo o este, regístrate ... y que te salga la
@@ -73,7 +73,7 @@ export function WelcomeModal() {
         line={VALUE_LINE}
         onSignIn={() => {
           markSeen();
-          router.push(CONSUMER_ROUTES.sign);
+          router.push(href("sign"));
         }}
         secondLabel="Just browse"
         onSecond={markSeen}

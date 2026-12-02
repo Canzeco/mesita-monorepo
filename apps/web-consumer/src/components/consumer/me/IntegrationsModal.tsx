@@ -16,7 +16,7 @@ import { IconChip, RowDivider, SettingsGroup } from "@/components/consumer/me/se
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { AssistantMarksRow } from "@/components/shared/assistant-marks";
 import { CalendarMarksRow } from "@/components/shared/calendar-marks";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 
 const ROW_CLASS = "flex w-full items-center gap-3 px-4 py-3 text-left";
 const MARK_SIZE = 28;
@@ -39,7 +39,7 @@ export function IntegrationsModal() {
     <MeScreen title="Integrations">
       <SettingsGroup>
         <PushLink
-          href={CONSUMER_ROUTES.mePages.reservationsCalendar}
+          href={href("meReservationsCalendar")}
           className={`${ROW_CLASS} hover:bg-muted transition`}
         >
           <RowBody

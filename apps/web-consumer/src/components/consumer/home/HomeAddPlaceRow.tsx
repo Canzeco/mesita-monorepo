@@ -1,7 +1,7 @@
 "use client";
 
 import { Zap } from "lucide-react";
-import { routeHref } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { useOpenPlaceHref } from "@/lib/use-open-place-href";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ export function HomeAddPlaceRow({
       : "";
     // ADD A PLACE SLIDES IN (Pato, 2026-11-30, MESITA-5297): a push like
     // Offers, from the right; it swapped in with no motion before.
-    go(`${routeHref("searchAdd")}${q}`, { motion: "drill" });
+    go(`${href("searchAdd")}${q}`, { motion: "drill" });
   };
   // HALF A PLACE CARD (Pato, 2026-11-30, MESITA-5286: "too tall and actually
   // annoying. make it half its height"): 4:1, half MESITA-5269's 2:1 box; the

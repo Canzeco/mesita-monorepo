@@ -4,7 +4,7 @@ import { CreditCard, Gift, X, type LucideIcon } from "lucide-react";
 
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { PushLink } from "@/components/consumer/nav/PushLink";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 
 // HOW A CREDITS CARD GETS ADDED (Pato, 2026-11-15, MESITA-4088): Wallet's
 // "Add a Credits Card" row opens this centred dialog instead of sending the
@@ -83,7 +83,7 @@ export function AddCreditsCardDialog({
         </ul>
         <div className="border-border flex flex-col gap-1 border-t p-4">
           <PushLink
-            href={CONSUMER_ROUTES.search}
+            href={href("search")}
             onClick={onClose}
             className="bg-foreground text-paper flex h-11 w-full items-center justify-center rounded-xl text-sm font-semibold transition hover:opacity-90"
             data-add-credits-card-find

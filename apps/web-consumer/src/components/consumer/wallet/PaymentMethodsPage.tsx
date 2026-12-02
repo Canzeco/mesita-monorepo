@@ -11,7 +11,7 @@ import { useApplePhone } from "@/components/consumer/pay/MethodPreview";
 import { ApplePayChip, GooglePayChip } from "@/components/consumer/pay/wallet-chips";
 import { apiRemoveCard, apiSetPayMethod, brandLabel, CARD_REFUSAL, expiryLabel, isExpired, MAX_SAVED_CARDS, type PayMethod, type SavedCard } from "@/lib/api/cards";
 import { openAddCardModal } from "@/lib/added-card";
-import { walletCardPath } from "@/lib/consumer-route-contract";
+import { href as hrefTo } from "@/lib/routes/href";
 import { readLastCard, writeLastCard } from "@/lib/guest-pay-draft";
 import { defaultMethod, walletInBrowser } from "@/lib/pay-wallet";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
@@ -105,7 +105,7 @@ export function PaymentMethodsPage() {
         chip={<SavedCardChip brand={card.brand} last4={card.last4} />}
         title={`${brandLabel(card.brand)} •••• ${card.last4}`}
         line={cardLine(card, expired)}
-        href={walletCardPath(card.id)}
+        href={hrefTo("walletCard", { cardId: card.id })}
         onRemove={() => setRemoving(card)}
         radio={
           expired

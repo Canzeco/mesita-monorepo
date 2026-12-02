@@ -19,7 +19,7 @@
 // read. `unknown` (a session whose profile read failed) is not anonymous:
 // its actions go through, only tracking stays quiet (MESITA-4246, E7).
 
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { withNext } from "@/lib/auth-redirect";
 import { signActionFromNext, type SignAction } from "@/lib/sign-intent";
 
@@ -211,7 +211,7 @@ export function takeSignIntent(): SignIntent | null {
 
 /** Where Sign sends an anonymous visitor back to: the page they are on. */
 export function signHref(next: string): string {
-  return withNext(CONSUMER_ROUTES.sign, next);
+  return withNext(href("sign"), next);
 }
 
 // ASK BEFORE SENDING (Pato, 2026-11-17, MESITA-4288: "likes or reservations

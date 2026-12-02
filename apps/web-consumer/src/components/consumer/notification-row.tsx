@@ -1,12 +1,8 @@
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import type { ConsumerNotification } from "@/lib/api/notifications";
 import { money } from "@/lib/api/wallet";
-import {
-  CONSUMER_ROUTES,
-  isRouteId,
-  reservationPath,
-  walletPlacePath,
-} from "@/lib/consumer-route-contract";
+import { isRouteId } from "@/lib/routes/map";
+import { href as hrefTo } from "@/lib/routes/href";
 import { timeAgo } from "@/lib/time-ago";
 import { cn } from "@/lib/utils";
 
@@ -112,13 +108,13 @@ export function NotificationRow({ n }: { n: ConsumerNotification }) {
   const reservationId = payloadString(n.payload, "reservation_id");
   // An ended ticket opens Pay's QR, for the next one (MESITA-5236).
   const href = ticket
-    ? CONSUMER_ROUTES.payCode
+    ? hrefTo("payCode")
     : credit
     ? isRouteId(placeId)
-      ? walletPlacePath(placeId)
-      : CONSUMER_ROUTES.pay
+      ? hrefTo("walletPlace", { placeId: placeId })
+      : hrefTo("pay")
     : isRouteId(reservationId)
-      ? reservationPath(reservationId)
+      ? hrefTo("reservation", { id: reservationId })
       : undefined;
   const when = timeAgo(n.created_at);
   const body = (

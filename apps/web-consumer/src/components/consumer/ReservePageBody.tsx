@@ -14,7 +14,7 @@ import {
   apiListReservations,
   type EFReservationRow,
 } from "@/lib/api/reservations";
-import { reservationPath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { goBack } from "@/lib/navigate";
 import { toReservationItem } from "@/lib/reservations-adapter";
 import { statusLabel, whenLine } from "@/lib/reservation-when";
@@ -57,7 +57,7 @@ function ReservationRow({ row, tz }: { row: EFReservationRow; tz: string | null 
     .join(" · ");
   return (
     <Link
-      href={reservationPath(row.id)}
+      href={href("reservation", { id: row.id })}
       className="border-border hover:bg-muted/50 flex items-center gap-3 border-t px-4 py-3 transition"
     >
       <div className="min-w-0 flex-1">

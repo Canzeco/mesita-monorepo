@@ -75,14 +75,7 @@ import {
   type Wallet,
   type WalletEntry,
 } from "@/lib/api/wallet";
-import {
-  creditEntryPath,
-  giftTicketPath,
-  payCodePath,
-  placePath,
-  walletPlacePath,
-  walletSendPath,
-} from "@/lib/consumer-route-contract";
+import { href, creditEntryHref } from "@/lib/routes/href";
 import { backToCard } from "@/lib/ticket-rows";
 import { giftOfEntry } from "@/lib/gift-ticket";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
@@ -175,7 +168,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
   const [now] = useState(() => Date.now());
   const found = wallet.data ? findEntry(wallet.data, placeId, entryKey).e : undefined;
   const gift = wallet.data && found ? giftOfEntry(wallet.data, found) : null;
-  const forward = gift ? giftTicketPath(gift.gift_id) : null;
+  const forward = gift ? href("gift", { giftId: gift.gift_id }) : null;
   useEffect(() => {
     if (forward) router.replace(forward);
   }, [forward, router]);
@@ -231,7 +224,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
             state="Refunded"
             tone="grey"
             place={place}
-            placeHref={b.place?.id ? placePath(b.place.id) : undefined}
+            placeHref={b.place?.id ? href("place", { id: b.place.id }) : undefined}
             when={when(refund.at)}
             note="Refunded to the card you paid with."
             test={wallet.data.test_mode}
@@ -251,7 +244,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
                 label="Original purchase"
                 sub={when(original.at)}
                 value={m(Math.abs(original.amount_cents))}
-                href={creditEntryPath(placeId, original)}
+                href={creditEntryHref(placeId, original)}
               />
             ) : null}
             <TicketLine
@@ -261,7 +254,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
             />
           </TicketPanel>
           <Link
-            href={walletPlacePath(placeId)}
+            href={href("walletPlace", { placeId: placeId })}
             className="border-border bg-card hover:bg-muted/60 flex h-11 items-center justify-center rounded-full border text-sm font-semibold transition"
           >
             Open the Loyalty Card
@@ -285,7 +278,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
     const [state, tone] = stateOf(e, refund, bought ? bonus : undefined);
     const out = e.kind === "gift_out" || e.kind === "reversal";
     const canGift = wallet.data.can_send === true && b.spendable_cents > 0;
-    const loyaltyCard = { label: "Open the Loyalty Card", href: walletPlacePath(placeId) };
+    const loyaltyCard = { label: "Open the Loyalty Card", href: href("walletPlace", { placeId: placeId }) };
     const received = e.kind === "gift_in";
     const given = e.kind === "gift_out" || e.kind === "gift_back";
     return (
@@ -296,7 +289,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           state={state}
           tone={tone}
           place={place}
-          placeHref={b.place?.id ? placePath(b.place.id) : undefined}
+          placeHref={b.place?.id ? href("place", { id: b.place.id }) : undefined}
           when={when(e.at)}
           note={
             received
@@ -364,7 +357,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
                 label="Refund ticket"
                 sub={when(refund.at)}
                 value={m(refund.refunded_cents ?? Math.abs(refund.amount_cents))}
-                href={creditEntryPath(placeId, refund)}
+                href={creditEntryHref(placeId, refund)}
               />
             ) : null}
             {e.purchase_id ? (
@@ -386,7 +379,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           <TicketActions primary={loyaltyCard} />
         ) : b.spendable_cents > 0 ? (
           // One action (MESITA-5215): Back already returns to the card.
-          <TicketActions primary={{ label: t("pay.payBill"), href: payCodePath(placeId), pay: true }} />
+          <TicketActions primary={{ label: t("pay.payBill"), href: href("payCode", { from: placeId }), pay: true }} />
         ) : (
           <Link
             href={loyaltyCard.href}
@@ -397,7 +390,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
         )}
         {canGift ? (
           <Link
-            href={walletSendPath(placeId)}
+            href={href("walletPlaceSend", { placeId: placeId })}
             className="text-muted-foreground hover:text-foreground -mt-2 self-center py-2 text-sm font-semibold underline-offset-4 transition hover:underline"
           >
             Gift credit

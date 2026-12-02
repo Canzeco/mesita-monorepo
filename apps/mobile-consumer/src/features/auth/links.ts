@@ -65,6 +65,22 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   if (payPlace) return { kind: "path", path: `/pay/code?placeId=${encodeURIComponent(payPlace[1])}` };
   const payBill = bare.match(/^\/pay\/bill\/([^/]+)$/);
   if (payBill) return { kind: "path", path: `/pay/code?billId=${encodeURIComponent(payBill[1])}` };
+  // The web's new addresses (MESITA-5438): Pay at /wallet, Bookings at
+  // /reservations/<chip>, Integrations and ticket chips under Me. Each opens
+  // the native screen its old address opened; the chips come before the
+  // native /reservations/<id> pattern, which would read "past" as an id.
+  if (bare === "/wallet") return { kind: "path", path: `/pay${url.search}` };
+  if (bare === "/wallet/pay") {
+    const from = url.searchParams.get("from");
+    return { kind: "path", path: from ? `/pay/code?placeId=${encodeURIComponent(from)}` : "/pay/code" };
+  }
+  const walletBill = bare.match(/^\/wallet\/bill\/([^/]+)$/);
+  if (walletBill) return { kind: "path", path: `/pay/code?billId=${encodeURIComponent(walletBill[1])}` };
+  const walletReceipt = bare.match(/^\/wallet\/receipt\/([^/]+)$/);
+  if (walletReceipt) return { kind: "path", path: `/pay/receipt?id=${encodeURIComponent(walletReceipt[1])}${url.search ? `&${url.search.slice(1)}` : ""}` };
+  if (/^\/reservations\/(upcoming|past|calendar)$/.test(bare)) return { kind: "path", path: "/reservations" };
+  if (bare === "/me/settings/integrations") return { kind: "path", path: "/me/integrations" };
+  if (/^\/me\/tickets\/(vouchers|visits|gifts|all)$/.test(bare)) return { kind: "path", path: "/me/tickets" };
   const path = bare + url.search;
   if (bare === "/open" || !isAppPath(bare)) return { kind: "path", path: `/open?page=${encodeURIComponent(path)}` };
   return { kind: "path", path };

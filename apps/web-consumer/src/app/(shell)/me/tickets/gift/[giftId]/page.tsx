@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { GiftPage } from "@/components/consumer/activity/GiftPage";
 import { ticketsHref } from "@/lib/ticket-kinds";
-import { isRouteId } from "@/lib/consumer-route-contract";
+import { isRouteId } from "@/lib/routes/map";
 
 export const dynamic = "force-dynamic";
 

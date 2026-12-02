@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { CONSUMER_ROUTES, isRouteId, walletGiftPath, walletPlacePath } from "@/lib/consumer-route-contract";
+import { isRouteId } from "@/lib/routes/map";
+import { href } from "@/lib/routes/href";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +19,11 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : u
 export default async function Page({ searchParams }: { searchParams: Search }) {
   const sp = await searchParams;
   const gift = one(sp.gift);
-  if (gift) redirect(walletGiftPath(gift));
+  if (gift) redirect(href("walletGift", { token: gift }));
   const place = one(sp.place);
-  if (isRouteId(place)) redirect(walletPlacePath(place));
+  if (isRouteId(place)) redirect(href("walletPlace", { placeId: place }));
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(sp)) if (typeof v === "string") q.set(k, v);
   const rest = q.toString();
-  redirect(`${CONSUMER_ROUTES.pay}${rest ? `?${rest}` : ""}`);
+  redirect(`${href("pay")}${rest ? `?${rest}` : ""}`);
 }

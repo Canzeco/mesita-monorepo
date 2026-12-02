@@ -3,7 +3,7 @@
 import { useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ScreenHeader } from "@/components/consumer/nav/Screen";
-import { placePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { goBack } from "@/lib/navigate";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ export function PlaceSubpage({
 }) {
   const router = useRouter();
   const back = useCallback(
-    () => goBack(router, placePath(placeId)),
+    () => goBack(router, href("place", { id: placeId })),
     [router, placeId],
   );
   return (

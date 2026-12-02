@@ -28,10 +28,8 @@ import {
 import { ConsumerIdentityProvider } from "@/lib/identity-context";
 import { ShareLinkTracker } from "@/components/consumer/share/ShareLinkTracker";
 import { consumerCanBrowse } from "@/lib/consumer-onboarding";
-import {
-  CONSUMER_ROUTES,
-  isOpenToAnonymous,
-} from "@/lib/consumer-route-contract";
+import { isOpenToAnonymous } from "@/lib/routes/map";
+import { href as hrefTo } from "@/lib/routes/href";
 import { anonymousBrowseOn } from "@/lib/anonymous-flag";
 import type { Viewer } from "@/lib/anonymous";
 import { withNext } from "@/lib/auth-redirect";
@@ -50,10 +48,10 @@ export const dynamic = "force-dynamic";
 // references here, so the list is BottomNav's hrefs, restated. Share, the
 // fourth slot, is a button with no screen (MESITA-3855).
 const BAR_HREFS = [
-  CONSUMER_ROUTES.home,
-  CONSUMER_ROUTES.search,
-  CONSUMER_ROUTES.pay,
-  CONSUMER_ROUTES.me,
+  hrefTo("home"),
+  hrefTo("search"),
+  hrefTo("pay"),
+  hrefTo("me"),
 ] as const;
 
 // Mandatory onboarding gate for every page inside /(shell).
@@ -114,7 +112,7 @@ export default async function ConsumerShellLayout({
     if (!openHere) {
       redirect(
         authUser
-          ? withNext(CONSUMER_ROUTES.sign, here)
+          ? withNext(hrefTo("sign"), here)
           : clearSessionHref(here),
       );
     }
@@ -162,7 +160,7 @@ export default async function ConsumerShellLayout({
   // A signed-in account that has not finished onboarding is anonymous on an
   // open screen and finishes on Sign for everything else (MESITA-4246).
   if (user && needsOnboarding && !openHere) {
-    redirect(withNext(CONSUMER_ROUTES.sign, here));
+    redirect(withNext(hrefTo("sign"), here));
   }
   const viewer: Viewer =
     !user || needsOnboarding

@@ -35,7 +35,7 @@ import {
 import { normalizeInstagramHandle } from "@/lib/instagram-handle";
 import { SHEET_BODY_CLASS, SHEET_CANCEL_BUTTON_CLASS, SHEET_TITLE_CLASS } from "@/lib/ui-classes";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { PROFILE_KEY, writeCached } from "@/lib/screen-cache";
 import { signHref } from "@/lib/anonymous";
 import { useViewer } from "@/lib/identity-context";
@@ -74,7 +74,7 @@ function useReload() {
 export function InstagramPage() {
   const router = useRouter();
   const viewer = useViewer();
-  const here = CONSUMER_ROUTES.mePages.instagram;
+  const here = href("meInstagram");
   useEffect(() => {
     if (viewer === "anonymous") router.replace(signHref(here));
   }, [viewer, router, here]);

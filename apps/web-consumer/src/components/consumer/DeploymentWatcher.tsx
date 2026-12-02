@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { routeFor, type RouteId } from "@/lib/consumer-route-contract";
+import { type RouteId, routeFor } from "@/lib/routes/map";
 
 // Self-updating guard against deployment skew. The JS a user has in memory is
 // frozen at whenever the page first loaded, so after a new production deploy an

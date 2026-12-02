@@ -3,7 +3,7 @@
 import type { ConsumerProfile } from "@/lib/api/profile";
 import { IdentityModules } from "@/components/consumer/IdentityCard";
 import { useAvatarUpload } from "@/lib/use-avatar-upload";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { INSTAGRAM_CONNECT_LABEL } from "@/lib/consumer-identity";
 import {
   IDENTITY_BAR_BODY_CLASS,
@@ -84,7 +84,7 @@ export function IdentityBar({
     ? {
         label: handle ? `@${handle}` : INSTAGRAM_CONNECT_LABEL,
         connected: !!handle,
-        href: CONSUMER_ROUTES.mePages.instagram,
+        href: href("meInstagram"),
         // MESITA-5296: Verified (black ✓) or Not verified (grey ?, MESITA-5341).
         verified: handle ? Boolean(profile.instagram_proved_at) : undefined,
       }
@@ -117,7 +117,7 @@ export function IdentityBar({
             addPhoto={profile ? addPhoto : undefined}
             // The name box opens Me › Profile, where the name is edited
             // (MESITA-2596).
-            nameHref={CONSUMER_ROUTES.mePages.profile}
+            nameHref={href("meProfile")}
             // The Class is a badge in the name's box (MESITA-4864); none until
             // the profile is read.
             // No badge since MESITA-5083 (Class hidden for now).

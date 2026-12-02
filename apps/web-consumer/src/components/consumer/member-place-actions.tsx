@@ -53,15 +53,7 @@ import {
 } from "@/lib/supabase/browser";
 import { locationSnapshot } from "@/lib/use-user-location";
 import { navigateTo } from "@/lib/navigate";
-import {
-  placeContactPath,
-  placeMenuPath,
-  placeOffersPath,
-  placeReservePath,
-  placeUpgradePath,
-  reservationPath,
-  walletPlacePath,
-} from "@/lib/consumer-route-contract";
+import { href as hrefTo } from "@/lib/routes/href";
 import {
   apiListReservations,
   type EFReservationRow,
@@ -129,9 +121,9 @@ export function useMemberPlaceActions(place: PlaceDetail): {
   // dynamic route prefetches only up to its loading.tsx (no page code, no
   // writes), so the tap paints the grey Reserve frame at once and the page
   // fills in behind it.
-  const reservePath = placeReservePath(place.id);
-  const contactPath = placeContactPath(place.id);
-  const upgradePath = placeUpgradePath(place.id);
+  const reservePath = hrefTo("placeReserve", { id: place.id });
+  const contactPath = hrefTo("placeContact", { id: place.id });
+  const upgradePath = hrefTo("placeUpgrade", { id: place.id });
   useEffect(() => {
     // Contact is open to a signed-out visitor. The member pages prefetch
     // only once they can be opened (MESITA-4443: a dynamic route prefetches
@@ -228,8 +220,8 @@ export function useMemberPlaceActions(place: PlaceDetail): {
     onContact: () => navigateTo(router, contactPath, { motion: "drill" }),
     onShare: () => void sharePlace(place),
     // The full Reserve page (MESITA-3609), not a sheet.
-    onReserve: askOr(placeReservePath(place.id), () =>
-      navigateTo(router, placeReservePath(place.id), { motion: "drill" }),
+    onReserve: askOr(hrefTo("placeReserve", { id: place.id }), () =>
+      navigateTo(router, hrefTo("placeReserve", { id: place.id }), { motion: "drill" }),
     ),
     // The guest's one live table here (MESITA-3640), under the four tiles.
     reservation: live
@@ -238,7 +230,7 @@ export function useMemberPlaceActions(place: PlaceDetail): {
           status: statusLabel(live),
           confirmed: toReservationItem(live).state === "confirmed",
           onOpen: () =>
-            navigateTo(router, reservationPath(live.id), { motion: "drill" }),
+            navigateTo(router, hrefTo("reservation", { id: live.id }), { motion: "drill" }),
         }
       : null,
     onBoost: openUpgrade,
@@ -247,7 +239,7 @@ export function useMemberPlaceActions(place: PlaceDetail): {
         (m) => m.name === item.name && m.url === item.url,
       );
       if (index < 0) return;
-      navigateTo(router, placeMenuPath(place.id, index), { motion: "drill" });
+      navigateTo(router, hrefTo("placeMenu", { id: place.id, menuId: String(index) }), { motion: "drill" });
     },
     onOpenLink,
     // The Social tab (MESITA-3417): this place's activity; a Google-only
@@ -259,13 +251,13 @@ export function useMemberPlaceActions(place: PlaceDetail): {
     // /place/<id>/offers, which slides in over the profile; Back uncovers
     // it. It was a full-screen sheet over this screen (MESITA-3412).
     onOpenRewards: (section: RewardsSection) => {
-      const href = placeOffersPath(place.id, section);
+      const href = hrefTo("placeOffers", { id: place.id }, { rewards: section });
       askOr(href, () => navigateTo(router, href, { motion: "drill" }))();
     },
     // THE CREDITS BOX (MESITA-5142): the guest's Loyalty Card here, the
     // Wallet's own page; signed out, Sign first, as Offers does.
-    onOpenCredits: askOr(walletPlacePath(place.id), () =>
-      navigateTo(router, walletPlacePath(place.id), { motion: "drill" }),
+    onOpenCredits: askOr(hrefTo("walletPlace", { placeId: place.id }), () =>
+      navigateTo(router, hrefTo("walletPlace", { placeId: place.id }), { motion: "drill" }),
     ),
   };
 

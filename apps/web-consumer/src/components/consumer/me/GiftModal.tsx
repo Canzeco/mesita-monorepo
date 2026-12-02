@@ -13,7 +13,7 @@ import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { CreditsRow, RowsSkeleton, WalletPanelList } from "@/components/consumer/wallet/WalletLists";
 import { useWallet } from "@/components/consumer/wallet/use-wallet";
-import { CONSUMER_ROUTES, walletSendPath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 
 export function GiftModal() {
   const { credits, failed, reread } = useWallet();
@@ -35,7 +35,7 @@ export function GiftModal() {
         <EmptyState
           icon={Gift}
           title="Nothing to gift yet"
-          action={{ label: "Find a place", href: CONSUMER_ROUTES.search }}
+          action={{ label: "Find a place", href: href("search") }}
         />
       ) : (
         <WalletPanelList title="Your credit">
@@ -43,7 +43,7 @@ export function GiftModal() {
             <CreditsRow
               key={r.placeId}
               card={r.card}
-              href={walletSendPath(r.placeId)}
+              href={href("walletPlaceSend", { placeId: r.placeId })}
               eager={i < 4}
             />
           ))}

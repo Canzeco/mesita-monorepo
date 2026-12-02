@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { withNext, safeNextPath } from "@/lib/auth-redirect";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 
 // ONBOARDING LIVES ON SIGN NOW (MESITA-4246): phone, code and the profile on
 // one page with the bar showing. /onboard forwards there with its `next`, by
@@ -15,5 +15,5 @@ export default async function ConsumerOnboardPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   const next = safeNextPath((await searchParams).next);
-  redirect(withNext(CONSUMER_ROUTES.sign, next));
+  redirect(withNext(href("sign"), next));
 }

@@ -36,7 +36,7 @@ import { Gift } from "lucide-react";
 import { Screen } from "@/components/consumer/nav/Screen";
 import { payModalPath } from "@/components/consumer/pay/pay-sections";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { walletSendPath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { placeHref } from "@/lib/place-route";
 import { useWallet } from "./use-wallet";
 import { AddCreditsCardDialog } from "./AddCreditsCardDialog";
@@ -110,7 +110,7 @@ export function SendGiftPage() {
               key={r.placeId}
               card={r.card}
               gone={r.balance.place === null}
-              href={walletSendPath(r.placeId)}
+              href={href("walletPlaceSend", { placeId: r.placeId })}
               eager={i < 4}
             />
           )),

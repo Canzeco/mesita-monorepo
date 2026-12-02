@@ -26,7 +26,7 @@ import { ChevronRight, Gift, Undo2 } from "lucide-react";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { money, type GiftPerson, type GiftTicket } from "@/lib/api/wallet";
-import { CONSUMER_ROUTES, giftTicketPath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { giftHoldUntil, giftState, giftStatus } from "@/lib/gift-ticket";
 import { STATUS_BOX_CLASS, STATUS_TONE_CLASS } from "@/lib/ticket-status";
 import { timeAgo } from "@/lib/time-ago";
@@ -213,7 +213,7 @@ export function GiftTicketRow({
   return (
     <li className="relative">
       <PushLink
-        href={giftTicketPath(g.gift_id)}
+        href={href("gift", { giftId: g.gift_id })}
         aria-label={`Gift, ${money(g.amount_cents, g.currency)} at ${place}, ${who}, ${state.label}`}
         className="hover:bg-muted/40 active:bg-muted/60 absolute inset-0 transition"
         data-gift-ticket={g.status}
@@ -279,7 +279,7 @@ export function GiftTickets({
       <EmptyState
         icon={Gift}
         title="No gifts yet"
-        action={{ label: "Send Gift", href: CONSUMER_ROUTES.mePages.gift }}
+        action={{ label: "Send Gift", href: href("meGift") }}
       />
     );
   }

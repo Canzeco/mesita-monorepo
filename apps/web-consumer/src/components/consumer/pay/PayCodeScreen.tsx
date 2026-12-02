@@ -28,7 +28,7 @@ import {
 } from "@/lib/api/pay-bill";
 import { apiListVisits } from "@/lib/api/tab";
 import { money, type PayPlace, WALLET_CACHE_KEY } from "@/lib/api/wallet";
-import { CONSUMER_ROUTES, payBillPath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { navigateTo } from "@/lib/navigate";
 import { fetchCached, invalidateCached } from "@/lib/screen-cache";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
@@ -235,7 +235,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
           invalidateCached(WALLET_CACHE_KEY);
           invalidateCached("activity-visits");
           void fetchCached("activity-visits", () => apiListVisits(getSupabase())).catch(() => {});
-          navigateTo(router, payBillPath(shown.attempt_id), { replace: true });
+          navigateTo(router, href("payBill", { billId: shown.attempt_id }), { replace: true });
         }
       }
       setBill(shown);
@@ -428,7 +428,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
 
   // CLOSE LANDS ON PAY (Pato, 2026-11-26, MESITA-5033). Picking a place
   // replaces the consumer page under this screen, so Back can miss it.
-  const leave = () => navigateTo(router, CONSUMER_ROUTES.pay, { replace: true, motion: "pop" });
+  const leave = () => navigateTo(router, href("pay"), { replace: true, motion: "pop" });
   // THE COUNTER, ON TOP OF THE STEP BAR (Pato, MESITA-5290). Before a scan a
   // grey label; from the scan the live count (black, amber in its last
   // minute); once the clock no longer matters, the outcome in its box.
@@ -794,7 +794,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         {bill.state === "confirming" ? <p className="text-muted-foreground mt-1 text-sm">{bill.checking ? CHECKING_LINE : CONFIRMING_LINE}</p> : null}
       </PaySection>,
       bill.state === "paid" && bill.attempt_id ? (
-        <button type="button" className={QUIET_BUTTON_CLASS} onClick={() => navigateTo(router, payBillPath(bill.attempt_id ?? ""), { replace: true })}>
+        <button type="button" className={QUIET_BUTTON_CLASS} onClick={() => navigateTo(router, href("payBill", { billId: bill.attempt_id ?? "" }), { replace: true })}>
           See receipt
         </button>
       ) : null,
@@ -904,7 +904,7 @@ export function PayCodeLoading() {
   const router = useRouter();
   return (
     <div className="bg-card flex h-full min-h-0 flex-1 flex-col">
-      <TicketHeader title="Your QR" onClose={() => navigateTo(router, CONSUMER_ROUTES.pay, { replace: true, motion: "pop" })} closeLabel="Close" />
+      <TicketHeader title="Your QR" onClose={() => navigateTo(router, href("pay"), { replace: true, motion: "pop" })} closeLabel="Close" />
       <div className="flex flex-1 flex-col px-4 py-4">
         <Skeleton className="min-h-0 w-full flex-1 rounded-2xl" aria-hidden />
       </div>

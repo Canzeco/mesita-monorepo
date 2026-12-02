@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { consumerAuthDestination } from "@/lib/auth-redirect";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { AUTH_NEXT_COOKIE } from "@/components/auth/auth-ui";
 
 // Continue with Apple or Google lands here (MESITA-5295, MESITA-5404). The
@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const next = request.cookies.get(AUTH_NEXT_COOKIE)?.value;
 
-  let target = `${CONSUMER_ROUTES.sign}?error=oauth`;
+  let target = `${href("sign")}?error=oauth`;
   if (code) {
     const supabase = await createServerSupabase();
     const { error } = await supabase.auth.exchangeCodeForSession(code);

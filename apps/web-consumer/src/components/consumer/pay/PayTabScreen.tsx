@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CONSUMER_ROUTES, payCodePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { goBack, navigateTo } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { locationSnapshot } from "@/lib/use-user-location";
@@ -75,9 +75,9 @@ export function PayTabScreen({ start }: { start: TabStart }) {
               getSupabase={getSupabase}
               // Done lands on Pay itself, never the list to pay again (Pato,
               // MESITA-4892: "redirect me to the MAIN pay page").
-              onDone={() => navigateTo(router, CONSUMER_ROUTES.pay, { replace: true, motion: "none" })}
+              onDone={() => navigateTo(router, href("pay"), { replace: true, motion: "none" })}
               onPayAgain={(placeId) =>
-                navigateTo(router, payCodePath(placeId), { replace: true })
+                navigateTo(router, href("payCode", { from: placeId }), { replace: true })
               }
               placeFor={(id) => places?.find((p) => p.place_id === id) ?? null}
               registerBack={registerBack}

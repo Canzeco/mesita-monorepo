@@ -4,7 +4,7 @@ import {
   PlaceSlideOverSkeleton,
   ReservationSlideOverSkeleton,
 } from "@/components/consumer/overlay/DetailSkeletons";
-import { routeFor } from "@/lib/consumer-route-contract";
+import { routeFor } from "@/lib/routes/map";
 import { GeneratingPlaceScreen } from "@/components/consumer/GeneratingPlace";
 import { SlideOverShell } from "@/components/consumer/overlay/SlideOverShell";
 

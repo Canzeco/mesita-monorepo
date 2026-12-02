@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { isPremierPlace, SizedImage, type OfferInput } from "@mesita/place-profile";
 import type { Place } from "@/lib/api/places";
-import { placeOffersPath, placeReservePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import {
   cardPhoto,
   isGoogleOnlyPlace,
@@ -179,8 +179,8 @@ export function RailCard({
             hours={place.hours}
             timezone={place.timezone}
             reservable={reservable}
-            reserveHref={placeReservePath(place.slug || place.id)}
-            offerHref={placeOffersPath(place.slug || place.id, "prepayment")}
+            reserveHref={href("placeReserve", { id: place.slug || place.id })}
+            offerHref={href("placeOffers", { id: place.slug || place.id }, { rewards: "prepayment" })}
             className="pointer-events-auto gap-2"
           />
           <div className="pointer-events-auto">

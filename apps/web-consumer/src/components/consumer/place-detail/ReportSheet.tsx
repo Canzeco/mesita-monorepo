@@ -17,7 +17,7 @@ import {
 } from "@/lib/api/reports";
 import { isMesitaPlaceId } from "@/lib/api/activity";
 import type { PlaceDetail } from "@/lib/place-detail";
-import { placePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { goBack } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
@@ -40,7 +40,7 @@ import { cn, errMsg } from "@/lib/utils";
 export function PlaceReportPage({ place }: { place: PlaceDetail }) {
   const router = useRouter();
   const back = useCallback(
-    () => goBack(router, placePath(place.id)),
+    () => goBack(router, href("place", { id: place.id })),
     [router, place.id],
   );
   return (

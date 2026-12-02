@@ -6,7 +6,7 @@ import { goBack } from "@/lib/navigate";
 import { useKeptScroll } from "@/lib/use-kept-scroll";
 import { PlaceProfile } from "@mesita/place-profile";
 import type { PlaceDetail } from "@/lib/place-detail";
-import { rollHomePath } from "@/lib/consumer-route-contract";
+import { rollHomePath } from "@/lib/routes/map";
 import { useMeasuredPlace } from "@/lib/place-distance";
 import { usePlaceScore } from "@/lib/place-score";
 import { useMemberPlaceActions } from "./member-place-actions";

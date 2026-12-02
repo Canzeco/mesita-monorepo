@@ -1,4 +1,4 @@
-import { placePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 
 // Every word that is (or was) a route segment, so a place slug can never mint
 // a URL that collides with one. `swipe` and `catalog` stay after MESITA-1697
@@ -31,5 +31,5 @@ export function toCanonicalPlaceHrefOrNull(idOrSlug: string): string | null {
 }
 
 export function placeHref(idOrSlug: string): string {
-  return placePath(idOrSlug);
+  return href("place", { id: idOrSlug });
 }

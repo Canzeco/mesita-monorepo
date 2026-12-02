@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CONSUMER_ROUTES, placeOffersPath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { navigateTo } from "@/lib/navigate";
 import { BadgePercent, Banknote, ChevronRight, CircleCheck, HandCoins, Loader2, PenLine, Wallet, XCircle } from "lucide-react";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -180,7 +180,7 @@ export function GuestTabView({
   const router = useRouter();
   const live = !signed && !ended && !confirming;
   useEffect(() => {
-    if (live) navigateTo(router, CONSUMER_ROUTES.payCode, { replace: true, motion: "none" });
+    if (live) navigateTo(router, href("payCode"), { replace: true, motion: "none" });
   }, [live, router]);
   // Confirm only: the header's X asks to cancel; the other states keep Back.
   const signing = !done && !confirming;
@@ -314,7 +314,7 @@ export function GuestTabView({
           {prepay && PREPAY_NAME[prepay.voucher] ? (
             <button
               type="button"
-              onClick={() => navigateTo(router, placeOffersPath(tab.place.id, "prepayment"), { motion: "drill" })}
+              onClick={() => navigateTo(router, href("placeOffers", { id: tab.place.id }, { rewards: "prepayment" }), { motion: "drill" })}
               className="flex w-full shrink-0 items-center gap-3 rounded-2xl bg-[#00D66F]/15 px-4 py-3 text-left text-neutral-950"
               data-guest-prepay-tip
             >

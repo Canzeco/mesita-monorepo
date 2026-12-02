@@ -48,7 +48,7 @@ import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { apiGetTab, type GuestTab, type GuestVisit, type TabRead } from "@/lib/api/tab";
 import { money } from "@/lib/api/wallet";
-import { payCodePath, payReceiptPath, placePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { readCached } from "@/lib/screen-cache";
 import { toast } from "@/lib/toast";
@@ -248,7 +248,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
         value={m(card)}
         state={s}
         tone={tone}
-        href={cardPart && cardPart.paid_at ? payReceiptPath(cardPart.id) : undefined}
+        href={cardPart && cardPart.paid_at ? href("payReceipt", { paymentId: cardPart.id }) : undefined}
         strong
       />,
     );
@@ -268,7 +268,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
         value={m(cash)}
         state={s}
         tone={tone}
-        href={cashPart && cashPart.paid_at ? payReceiptPath(cashPart.id) : undefined}
+        href={cashPart && cashPart.paid_at ? href("payReceipt", { paymentId: cashPart.id }) : undefined}
         strong
       />,
     );
@@ -320,7 +320,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
         state={state[0]}
         tone={state[1]}
         place={placeName}
-        placeHref={placePath(tab.place.id)}
+        placeHref={href("place", { id: tab.place.id })}
         when={when(tab.paid_at ?? opened)}
         note={showReceipt ? null : "Nothing was charged."}
         test={tab.test_mode}
@@ -381,7 +381,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
           (MESITA-5309: a Paid visit wore "Pay Bill"). A paid, expired or
           cancelled visit has nothing left to do; the place is the link
           under the photo. */}
-      {open ? <TicketActions primary={{ label: t("pay.payBill"), href: payCodePath(tab.place.id), pay: true }} /> : null}
+      {open ? <TicketActions primary={{ label: t("pay.payBill"), href: href("payCode", { from: tab.place.id }), pay: true }} /> : null}
     </TicketPage>
   );
 }

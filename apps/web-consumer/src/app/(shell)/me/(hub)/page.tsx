@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { ProfileClient } from "../ProfileClient";
 
 // /me is the hub — identity header + DestTiles that Link to /me/<box>
@@ -21,7 +21,7 @@ export default async function MePage({
 }) {
   const sp = await searchParams;
   if (sp.settings != null || sp.tab === "settings") {
-    redirect(CONSUMER_ROUTES.mePages.settings);
+    redirect(href("meSettings"));
   }
   return <ProfileClient />;
 }

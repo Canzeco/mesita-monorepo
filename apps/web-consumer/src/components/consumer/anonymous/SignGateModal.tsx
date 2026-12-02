@@ -12,11 +12,7 @@ import {
   subscribeSignGate,
   type SignGateReason,
 } from "@/lib/anonymous";
-import {
-  isAtRoute,
-  isOpenToAnonymous,
-  shellRoots,
-} from "@/lib/consumer-route-contract";
+import { isAtRoute, isOpenToAnonymous, shellRoots } from "@/lib/routes/map";
 
 // SIGN IN FIRST, ASKED NOT FORCED (Pato, 2026-11-17, MESITA-4288: "i want to
 // reserve, or to save a place, or to click an offer. show another

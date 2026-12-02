@@ -9,7 +9,7 @@ import {
   OVERLAY_EASE,
   useOverlayPresence,
 } from "@/components/consumer/overlay/overlay-presence";
-import { isModalContractPath } from "@/lib/consumer-route-contract";
+import { isModalContractPath } from "@/lib/routes/map";
 import { markPanelExit } from "@/lib/navigate";
 
 // THE detail-modal chrome: a full-height panel that pushes in from the right

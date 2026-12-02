@@ -14,11 +14,7 @@ import { useHydrated } from "@/components/consumer/console-layout";
 import { GuestHintWarningDialog } from "@/components/consumer/GuestHintWarningDialog";
 import { usePlaceVouchers } from "@/components/consumer/member-place-actions";
 import { money } from "@/lib/api/wallet";
-import {
-  placePath,
-  payCodePath,
-  walletPlacePath,
-} from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { goBack, navigateTo } from "@/lib/navigate";
 import { useKeptScroll } from "@/lib/use-kept-scroll";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
@@ -99,9 +95,9 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
   // the Loyalty Card; otherwise the Loyalty Card replaces Offers.
   const vouchers = usePlaceVouchers(fetched.id);
   const finish = useCallback(() => {
-    if (fromPay) goBack(router, payCodePath(fetched.id));
-    else if (fromWallet) goBack(router, walletPlacePath(fetched.id));
-    else navigateTo(router, walletPlacePath(fetched.id), { replace: true, motion: "push" });
+    if (fromPay) goBack(router, href("payCode", { from: fetched.id }));
+    else if (fromWallet) goBack(router, href("walletPlace", { placeId: fetched.id }));
+    else navigateTo(router, href("walletPlace", { placeId: fetched.id }), { replace: true, motion: "push" });
   }, [router, fromPay, fromWallet, fetched.id]);
   const { load, loadCards } = vouchers;
   useEffect(() => {
@@ -110,7 +106,7 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
   }, [load, loadCards]);
 
   const back = useCallback(
-    () => goBack(router, fromPay ? payCodePath(fetched.id) : fromWallet ? walletPlacePath(fetched.id) : placePath(fetched.id)),
+    () => goBack(router, fromPay ? href("payCode", { from: fetched.id }) : fromWallet ? href("walletPlace", { placeId: fetched.id }) : href("place", { id: fetched.id })),
     [router, fromPay, fromWallet, fetched.id],
   );
   const place: PlaceDetail = vouchers.money ? { ...fetched, money: vouchers.money } : fetched;
@@ -134,7 +130,7 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
   const actions: PlaceActions = {
     // MESITA-4699: Checkout's purple Pay Bill (MESITA-4710), a push to this
     // place's bill; Back returns here.
-    onPay: () => navigateTo(router, payCodePath(fetched.id), { motion: "drill" }),
+    onPay: () => navigateTo(router, href("payCode", { from: fetched.id }), { motion: "drill" }),
     onBuyVoucher: handleBuyVoucher,
     onOfferOpened: vouchers.opened,
     onOffersDone: finish,

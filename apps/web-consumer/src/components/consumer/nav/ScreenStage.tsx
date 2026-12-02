@@ -14,7 +14,7 @@ import {
   noteTraverse,
   takePanelExit,
 } from "@/lib/navigate";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 
 // THE STAGE EVERY SCREEN STANDS ON (MESITA-3644). The shell's body (the
 // screen, the tab placeholder and the @modal host) sits in one React
@@ -69,7 +69,7 @@ export function ScreenStage({ children }: { children: React.ReactNode }) {
       const now = currentEntryIndex();
       const forward = now !== null && shown !== null && now > shown;
       // A Wallet modal opening or closing is not a new screen (MESITA-4846).
-      const walletModal = shownPath === CONSUMER_ROUTES.pay && window.location.pathname === CONSUMER_ROUTES.pay;
+      const walletModal = shownPath === href("pay") && window.location.pathname === href("pay");
       const skip = takePanelExit() || browserAnimated || walletModal;
       browserAnimated = false;
       if (skip) return;

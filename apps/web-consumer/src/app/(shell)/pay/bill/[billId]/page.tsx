@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { PayTabScreen } from "@/components/consumer/pay/PayTabScreen";
-import { CONSUMER_ROUTES, isRouteId } from "@/lib/consumer-route-contract";
+import { isRouteId } from "@/lib/routes/map";
+import { href } from "@/lib/routes/href";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,6 @@ export const dynamic = "force-dynamic";
 // (pay_tabs, the EF bodies), so the id is handed on as `tabId` (MESITA-4013).
 export default async function Page({ params }: { params: Promise<{ billId: string }> }) {
   const { billId } = await params;
-  if (!isRouteId(billId)) redirect(CONSUMER_ROUTES.pay);
+  if (!isRouteId(billId)) redirect(href("pay"));
   return <PayTabScreen start={{ kind: "tab", tabId: billId }} />;
 }

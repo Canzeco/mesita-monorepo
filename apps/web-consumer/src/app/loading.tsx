@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { BottomNav } from "@/components/consumer/BottomNav";
 import { MobileFrame } from "@/components/consumer/MobileFrame";
 import { LoadingFill } from "@/components/shared";
-import { CONSUMER_ROUTES, isAtRoute } from "@/lib/consumer-route-contract";
+import { isAtRoute, ENTRY_PATHS } from "@/lib/routes/map";
 import { ShellLoadingFor } from "./(shell)/shell-loading";
 
 // The wait before a route's own loading.tsx can mount: the shell layout is
@@ -36,7 +36,7 @@ function fill() {
 export default async function RootLoading() {
   const bare = (await headers()).get("x-pathname") ?? "/";
   if (bare === "/" || bare.startsWith("/auth")) return fill();
-  if (isAtRoute(bare, CONSUMER_ROUTES.onboard)) {
+  if (isAtRoute(bare, ENTRY_PATHS.onboard)) {
     return <MobileFrame>{fill()}</MobileFrame>;
   }
   return shellChrome(<ShellLoadingFor bare={bare} />);

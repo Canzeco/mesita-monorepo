@@ -1,4 +1,4 @@
-import { isPlaceReservePath } from "@/lib/consumer-route-contract";
+import { isPlaceReservePath } from "@/lib/routes/map";
 import { safeNextPath } from "@/lib/auth-redirect";
 
 // WHY THE VISITOR IS ON SIGN (MESITA-4246, design C2). Read from `next`, so

@@ -12,7 +12,7 @@ import {
 import { Screen } from "@/components/consumer/nav/Screen";
 import { Panel } from "@/components/shared/Panel";
 import { WALLET_CACHE_KEY } from "@/lib/api/wallet";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { goBack, safeReturn } from "@/lib/navigate";
 import { invalidateCached } from "@/lib/screen-cache";
 import { toast } from "@/lib/toast";
@@ -37,7 +37,7 @@ export function AddCardPage() {
       if (params.has(PICK_PARAM)) handOverAddedCard(id);
       toast.success("Card saved.");
       invalidateCached(WALLET_CACHE_KEY);
-      goBack(router, back ?? CONSUMER_ROUTES.pay);
+      goBack(router, back ?? href("pay"));
     },
   });
   return (

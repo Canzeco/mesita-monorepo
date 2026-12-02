@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { placePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 
 export const dynamic = "force-dynamic";
 
@@ -20,5 +20,5 @@ export default async function PlaceOfferTicketPage({
     if ((k === "from" || k === "rewards") && typeof v === "string") q.set(k, v);
   }
   q.set("pick", decodeURIComponent(voucher));
-  redirect(`${placePath(id)}/offers?${q.toString()}`);
+  redirect(`${href("place", { id: id })}/offers?${q.toString()}`);
 }

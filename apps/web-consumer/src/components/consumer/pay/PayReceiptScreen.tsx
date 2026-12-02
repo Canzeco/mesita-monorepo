@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { ReceiptText } from "lucide-react";
 import { EFError } from "@/lib/api/_invoke";
 import { apiGetPayment, type PayProof } from "@/lib/api/wallet";
-import { payReceiptPath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { goBack, replaceAddress } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
@@ -37,7 +37,7 @@ export function PayReceiptScreen({ paymentId }: { paymentId: string }) {
     let cancelled = false;
     const params = new URLSearchParams(window.location.search);
     // The Stripe return is read once: a reload is the receipt, not a replay.
-    if (params.has(CHECKOUT_PARAM)) replaceAddress(payReceiptPath(paymentId));
+    if (params.has(CHECKOUT_PARAM)) replaceAddress(href("payReceipt", { paymentId: paymentId }));
     const read = apiGetPayment(getSupabase(), paymentId);
     void read
       .then((p) => {

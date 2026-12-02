@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Skeleton } from "@/components/shared";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { PhoneCard } from "@/components/consumer/me/PhoneCard";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { signHref } from "@/lib/anonymous";
 import { useViewer } from "@/lib/identity-context";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
@@ -21,7 +21,7 @@ const LINE = "Optional. Only you and Mesita see it.";
 export function PhonePage() {
   const router = useRouter();
   const viewer = useViewer();
-  const here = CONSUMER_ROUTES.mePages.phone;
+  const here = href("mePhone");
   useEffect(() => {
     if (viewer === "anonymous") router.replace(signHref(here));
   }, [viewer, router, here]);

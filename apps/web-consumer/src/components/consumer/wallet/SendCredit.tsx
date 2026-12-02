@@ -21,7 +21,7 @@ import {
   money,
   WALLET_CACHE_KEY,
 } from "@/lib/api/wallet";
-import { CONSUMER_ROUTES, walletPlacePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { goBack, navigateTo } from "@/lib/navigate";
 import { invalidateCached } from "@/lib/screen-cache";
 import { placeHref } from "@/lib/place-route";
@@ -96,7 +96,7 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
 
   // No Loyalty Card here: the send list is the nearest true screen.
   useEffect(() => {
-    if (credits && !row) navigateTo(router, CONSUMER_ROUTES.walletSend, { replace: true });
+    if (credits && !row) navigateTo(router, href("walletSend"), { replace: true });
   }, [credits, row, router]);
 
   if (!wallet && failed) {
@@ -152,7 +152,7 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
   const over = typed !== null && typed > spendableCents;
 
   function done() {
-    goBack(router, walletPlacePath(placeId));
+    goBack(router, href("walletPlace", { placeId: placeId }));
   }
 
   async function send() {

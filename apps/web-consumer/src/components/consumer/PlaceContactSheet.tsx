@@ -13,7 +13,7 @@ import {
 } from "@/components/consumer/me/settings-rows";
 import type { PlaceDetail } from "@/lib/place-detail";
 import { isMesitaPlaceId } from "@/lib/api/activity";
-import { placeReportPath } from "@/lib/consumer-route-contract";
+import { href as hrefTo } from "@/lib/routes/href";
 
 // Contact, a page at /place/<id>/contact (MESITA-4111). It was a sheet over
 // the profile. Lists only the mediums this place actually exposes and reuses
@@ -129,7 +129,7 @@ export function PlaceContactPage({ place }: { place: PlaceDetail }) {
             <SettingsLinkRow
               Icon={Flag}
               tint="muted"
-              href={placeReportPath(place.id)}
+              href={hrefTo("placeReport", { id: place.id })}
               label="Report"
               sub="Something wrong with this place"
             />
