@@ -5,8 +5,8 @@
 //                 died MESITA-2925; Main §10, MESITA-3586):
 //                 Created · Pulsing (Google active) · Enriching · Enriched ·
 //                 Premier · Disabled.
-//   PLACE STATES (12)  What the business decides (Main §10): Owned · Plan ·
-//                 Billing · Stripe · Reservations · Loyalty Cards Agreement ·
+//   PLACE STATES  What the business decides (Main §10): Owned ·
+//                 Stripe · Reservations · Loyalty Cards Agreement ·
 //                 Loyalty Cards · Cash Payments · Mesita Payments ·
 //                 Mesita Prepayments. Words and calculation are
 //                 @mesita/place-profile's place-states.ts, shared with

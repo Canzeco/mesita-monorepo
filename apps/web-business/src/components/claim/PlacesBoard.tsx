@@ -60,7 +60,7 @@ export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSup
   return (
     <div className="flex flex-col gap-6">
       <Card className="flex flex-col gap-4">
-        <BoxTitle title="Selected" sub="The place the menu works on: its Profile, Reviews, Premier and Settings." />
+        <BoxTitle title="Selected" sub="The place the menu works on: its Profile, Reviews, Premier and Settings. Guests upgrade a place to Premier; Mesita never charges it." />
         {selected ? (
           <div className="bg-muted/50 flex items-center gap-4 rounded-2xl p-4">
             <Thumb photo={selected.photo} size="size-16" />

@@ -30,7 +30,7 @@ const settings = (o: Partial<PaymentSettings> = {}): PaymentSettings => ({
   guest_check: false,
   ...o,
 });
-const base = { codeSet: false, feeHold: false, feeOverdue: false, reservations: false, contract: { signed: true, signed_at: "2026-11-09T00:00:00Z", terms_version: "draft-2026-11" } };
+const base = { codeSet: false, reservations: false, contract: { signed: true, signed_at: "2026-11-09T00:00:00Z", terms_version: "draft-2026-11" } };
 
 describe("place states", () => {
   it("reads Owned's three values: an owner wins over a pending claim", () => {
@@ -48,11 +48,6 @@ describe("place states", () => {
     expect(stripeState(acct({ payouts_enabled: false }))).toBe("Payouts paused");
     expect(stripeState(acct({ requirements_due: 2 }))).toBe("Action needed");
     expect(stripeState(acct())).toBe("Connected");
-  });
-
-  it("reads Billing Past due on an unpaid fee invoice", () => {
-    expect(moneyPlaceStates({ ...base, account: acct(), settings: settings() }).billing.chip).toBe("Paid up");
-    expect(moneyPlaceStates({ ...base, feeHold: true, account: acct(), settings: settings() }).billing.chip).toBe("Past due");
   });
 
   it("takes cash with Cash Payments and the waiter's code, no Stripe needed", () => {

@@ -18,7 +18,7 @@ const fraunces = Fraunces({
 
 export const metadata: Metadata = {
   title: { default: "Mesita", template: "%s · Mesita" },
-  description: "Run your place's Mesita profile and Premier.",
+  description: "Run your place's Mesita profile. Guests can upgrade it to Premier.",
   robots: { index: false, follow: false },
 };
 

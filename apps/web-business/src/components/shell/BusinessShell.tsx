@@ -15,7 +15,7 @@
 //   └───────────────────────────────────────────────┘  Money, Settings,
 //                                                      Admin (staff), All
 //   …
-//   Account   — at the foot: email, sign-out, What you pay
+//   Account   — at the foot: email, sign-out
 //
 // The place's pages sit in two labelled groups (Pato: "if you use boxes it's
 // clearer to understand"). No colour (Pato, MESITA-3148, reversing

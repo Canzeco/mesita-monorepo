@@ -66,12 +66,10 @@ export { moneyState, NOT_YET_SELLABLE, type MoneyState, type MoneyVoucherKey, ty
 export { billOfferRequestId, pickBillOffer, retryBillOffer, BILL_OFFER_NEVER, type BillOffer, type BillOfferKey } from "./bill-offer";
 export { MONEY_CODES, type MoneyCode } from "./money-codes";
 export {
-  FREE_PLAN,
   moneyPlaceStates,
   ownedChip,
   ownedState,
   PLACE_STATE_ROWS,
-  planName,
   STRIPE_STATES,
   stripeState,
   type MoneyPlaceStates,

@@ -75,9 +75,9 @@ export const RANKING_FAQS: readonly Faq[] = [
     q: "What does Premier do to the score?",
     a: (
       <p>
-        Premier is the place&apos;s plan: 1 with no plan, 2 for Pro, 3 for Max. Its weight in the score is
-        Premier ^ Premier exponent, so exponent 2 reads 1 · 4 · 9. The Organic lanes keep exponent 0, so a plan
-        never moves them.
+        Premier is the place&apos;s level from a guest Upgrade: 1 with none, 2 for Pro, 3 for Max. Its weight in the
+        score is Premier ^ Premier exponent, so exponent 2 reads 1 · 4 · 9. The Organic lanes keep exponent 0, so an
+        Upgrade never moves them.
       </p>
     ),
   },

@@ -19,7 +19,7 @@ import { formatAbsoluteUtc } from "@/lib/format";
 //   Profile States      Created · Pulsing · Enriching · Enriched · Premier ·
 //                         Disabled (Selected died, MESITA-2925). A place is
 //                         enriching or enriched. There is no step ladder.
-//   Place States        Owned · Plan · Billing · Stripe · Reservations · Cash
+//   Place States        Owned · Stripe · Reservations · Cash
 //                         Payments · Mesita Payments
 //                         · Mesita Prepayments (MESITA-3588, Main §10).
 //   Links Found         Google · Instagram · Facebook · Foursquare · Uber

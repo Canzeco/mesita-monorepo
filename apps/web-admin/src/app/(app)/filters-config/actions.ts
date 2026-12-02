@@ -83,9 +83,7 @@ export type DiscoverySlice =
   | "nameIdle"
   | "nameAdmin"
   // Name's Minimum Popularity (MESITA-3086): only the Name box writes it.
-  | "nameFloor"
-  // Premier's monthly prices (MESITA-3043): only the Premier Prices box.
-  | "premier";
+  | "nameFloor";
 
 /** The `map` keys the Map display card owns (MESITA-4454): reload timing
  *  since MESITA-5267. */
@@ -195,7 +193,6 @@ export async function updateDiscoveryConfig(
     },
     deep: keys.has("deep") ? config.deep : live.config.deep,
     chat: keys.has("chat") ? config.chat : live.config.chat,
-    premier: keys.has("premier") ? config.premier : live.config.premier,
     social: keys.has("social") ? config.social : live.config.social,
   };
   const r = await efInvoke<{ config: unknown; updatedAt: string | null }>(

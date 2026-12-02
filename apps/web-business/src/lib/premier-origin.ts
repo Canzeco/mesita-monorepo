@@ -1,5 +1,5 @@
-// Where a place's Upgrade came from (Refill until MESITA-3175, Boost until MESITA-3199), in the words Billing and Premier
-// both use (MESITA-3166, Design D9). Never a guest's name.
+// Where a place's Upgrade came from (Refill until MESITA-3175, Boost until MESITA-3199), in the words Premier
+// uses (MESITA-3166, Design D9). Never a guest's name.
 
 export type RefillOrigin = "mesita" | "guest";
 

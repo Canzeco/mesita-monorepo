@@ -200,172 +200,33 @@ export async function transferOwner(placeId: string, managerId: string): Promise
 
 // ── Premier ─────────────────────────────────────────────────────────────
 
-export type BoostTier = "boost_2x" | "boost_5x";
-export type BoostInterval = "month" | "year";
+/** One run of guest Upgrade days, running or queued (MESITA-5423: a place
+ *  never buys a plan; guests upgrade it, or Mesita gives it days). */
+export type PremierUpgrade = { tier: number; starts_at: string; ends_at: string; origin: RefillOrigin };
 
-export type PremierQuote = {
-  price_cents: number;
-  charge_cents: number;
-  credit_cents: number;
-  extra_days: number;
-  new_ends_at: string | null;
-  renews_at: string | null;
-  kind: "buy" | "change" | "resume" | "blocked";
-  blocked_by: "taken" | "charging" | null;
-  checkout: "payment" | "setup" | "none";
-  covered: boolean;
-};
-
+/** The place's Premier, read-only (business-web-get-premier). */
 export type PlacePremier = {
   role: "owner" | "superadmin";
-  tier: number;
-  manual: { tier: number; ends_at: string; source?: string } | null;
-  paid: { tier: number; ends_at: string; renews: boolean; by_you: boolean } | null;
-  renewing: boolean;
-  viewer: "payer" | "former_payer" | "stranger" | null;
-  can_resume: boolean;
-  mine: {
-    id: string;
-    tier: number;
-    interval: BoostInterval;
-    status: "open" | "ready";
-    pending: number | null;
-    has_card: boolean;
-    checkout: string | null;
-  } | null;
-  /** Yearly only since MESITA-3285. */
-  quotes: Record<BoostTier, { year: PremierQuote }> | null;
-  outcome?: string;
+  /** The level guests see now: 0 none, 1 Pro, 2 Max. */
+  level: number;
+  /** Running and queued Upgrade days, in run order. */
+  upgrades: PremierUpgrade[];
   /** How often an ad slot showed this place, and how often a guest opened it (MESITA-4460). */
-  ads?: { impressions: number; taps: number };
+  ads: { impressions: number; taps: number };
 };
 
-export async function getPremier(placeId: string, sessionId?: string | null): Promise<Result<PlacePremier>> {
-  const r = await efInvoke<PlacePremier>("business-web-get-premier", {
-    place_id: placeId,
-    ...(sessionId ? { session_id: sessionId } : {}),
-  });
+export async function getPremier(placeId: string): Promise<Result<PlacePremier>> {
+  const r = await efInvoke<PlacePremier>("business-web-get-premier", { place_id: placeId });
   if (!r.ok) return fail(r);
-  return { ok: true, data: r.data };
-}
-
-// ── Billing (MESITA-3128; what runs and what is charged next, MESITA-3166) ──
-
-type Rank = 1 | 2;
-
-export type PlaceBilling = {
-  /** The place's time zone and today's date there; every date is drawn in it. */
-  timezone: string;
-  today: string;
-  /** When the server made this view; the timeline starts here. */
-  now: string;
-  /** Who pays the place's Premier: you, someone else on the team, or nobody. */
-  payer: "you" | "team" | null;
-  /** The level now; `until` is null at 0 or while a subscription renews it;
-   *  `days_left` only within 7 days. */
-  level: { tier: 0 | Rank; until: string | null; days_left: number | null };
-  /** Running and queued Refill days, in run order. */
-  refill: Array<{ id: string; tier: Rank; origin: RefillOrigin; starts_at: string; ends_at: string; state: "running" | "next" }>;
-  subscription: {
-    tier: Rank;
-    interval: BoostInterval;
-    amount_cents: number;
-    state: "running" | "paused" | "waiting" | "charging";
-    next_charge_at: string | null;
-    next_charge_cents: number;
-    resumes_at: string | null;
-    early_start: boolean;
-  } | null;
-  moved: { from: string; to: string; days: number; origin: RefillOrigin; granted_at: string } | null;
-  keep: { tier: Rank; ends_at: string; price_cents: number } | null;
-  /** YYYY-MM-DD in the place's time zone, per tier. */
-  subscribe_from: Partial<Record<Rank, string>>;
-  /** The payer's own card; only ever sent to the payer. */
-  card: { brand: string; last4: string; exp_month: number; exp_year: number } | null;
-  card_expires_before_charge: boolean;
-  /** The caller's own saved cards at Stripe (MESITA-3185). */
-  cards: Array<{ id: string; brand: string; last4: string; exp_month: number; exp_year: number; in_use: boolean }>;
-  charges: Array<{
-    id: string;
-    at: string;
-    tier: number;
-    interval: BoostInterval;
-    starts_at: string;
-    ends_at: string;
-    amount_cents: number;
-    status: "paid" | "declined" | "charging";
-    /** Stripe's receipt page; only for a charge the caller paid. */
-    receipt_url?: string | null;
-  }>;
-};
-
-export async function getBilling(placeId: string): Promise<Result<PlaceBilling>> {
-  const r = await efInvoke<PlaceBilling & { ok: true }>("business-web-get-billing", { place_id: placeId });
-  if (!r.ok) return fail(r);
-  const data = r.data;
-  // The EF before MESITA-3166 (live until its redeploy, ~5 min after the
-  // app): no schedule to draw, so say so rather than draw half a page.
-  if (!data.level || !data.timezone) return { ok: false, error: "Billing is updating. Try again in a few minutes." };
   return {
     ok: true,
-    data: { ...data, refill: data.refill ?? [], subscribe_from: data.subscribe_from ?? {}, cards: data.cards ?? [], charges: data.charges ?? [] },
+    data: {
+      role: r.data.role,
+      level: typeof r.data.level === "number" ? r.data.level : 0,
+      upgrades: Array.isArray(r.data.upgrades) ? r.data.upgrades : [],
+      ads: { impressions: Number(r.data.ads?.impressions) || 0, taps: Number(r.data.ads?.taps) || 0 },
+    },
   };
-}
-
-// ── What you pay (MESITA-3130) ─────────────────────────────────────────
-
-/** One Premier subscription the caller pays, on any place, run or not. */
-export type MySubscription = {
-  id: string;
-  place_id: string;
-  name: string | null;
-  photo: string | null;
-  tier: BoostTier;
-  interval: BoostInterval;
-  amount_cents: number;
-  /** The end of the paid period; it renews then when `renews`. */
-  ends_at: string | null;
-  renews: boolean;
-  pending: { tier: BoostTier; interval: BoostInterval | null } | null;
-  /** Whether you still run the place (its Billing page opens for you). */
-  runs_place: boolean;
-};
-
-export async function listBilling(sessionId?: string | null): Promise<Result<{ subscriptions: MySubscription[]; outcome?: string }>> {
-  const r = await efInvoke<{ subscriptions: MySubscription[]; outcome?: string }>(
-    "business-web-list-billing",
-    sessionId ? { session_id: sessionId } : {},
-  );
-  if (!r.ok) return fail(r);
-  return { ok: true, data: { subscriptions: r.data.subscriptions ?? [], outcome: r.data.outcome } };
-}
-
-/** Stop renewing a subscription you pay, by its id; no place access needed. */
-export async function stopMyPremier(backingId: string): Promise<Result<null>> {
-  const r = await efInvoke<{ ok: true }>("business-web-cancel-premier", { backing_id: backingId });
-  if (!r.ok) return fail(r);
-  return { ok: true, data: null };
-}
-
-export async function startPremier(input: {
-  placeId: string;
-  tier?: BoostTier;
-  interval?: BoostInterval;
-  updateCard?: boolean;
-  returnUrl: string;
-}): Promise<Result<{ url: string | null; outcome?: string }>> {
-  const body = input.updateCard
-    ? { place_id: input.placeId, kind: "update_card", return_url: input.returnUrl }
-    : { place_id: input.placeId, tier: input.tier, interval: input.interval, return_url: input.returnUrl };
-  const r = await efInvoke<{ url: string | null; outcome?: string }>("business-web-start-premier", body);
-  if (!r.ok) return fail(r);
-  return { ok: true, data: { url: r.data.url ?? null, outcome: r.data.outcome } };
-}
-
-export async function cancelPremier(placeId: string, asPlace: boolean): Promise<Result<null>> {
-  const r = await efInvoke<{ ok: true }>("business-web-cancel-premier", { place_id: placeId, as_place: asPlace });
-  if (!r.ok) return fail(r);
-  return { ok: true, data: null };
 }
 
 // ── Claim requests (Mesita staff) ────────────────────────────────────────────
@@ -478,9 +339,6 @@ export type PlacePayments = {
   staff_codes: StaffCode[];
   /** MESITA-3946: credit guests hold here now; null when the read failed. */
   credits_balance: { available_cents: number; pending_cents: number } | null;
-  /** Mesita's fee invoice (MESITA-3461): hold = card payments are off until
-   *  it is paid; invoice = the one to pay, on Stripe's page. */
-  fee: PlaceFee;
   /** MESITA-4502: cash amounts waiting for Received. Not tickets. */
   cash_due?: { attempt_id: string; cash_cents: number; credit_cents?: number; guest_label: string; created_at: string }[];
   /** MESITA-5134: the package every place runs (the `cashback_defaults`
@@ -562,11 +420,6 @@ function readCreditLimit(v: unknown): CreditLimit | null {
 }
 
 
-export type PlaceFee = {
-  hold: boolean;
-  invoice: null | { amount_cents: number; currency: string; due_at: string | null; url: string | null; overdue: boolean };
-};
-
 /** The Stripe account as Stripe last said it stands, and every switch. */
 export async function getPlacePayments(placeId: string): Promise<Result<PlacePayments>> {
   const r = await efInvoke<PlacePayments>("business-web-get-payments", { place_id: placeId });
@@ -589,7 +442,6 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
             pending_cents: Number(r.data.credits_balance.pending_cents) || 0,
           }
         : null,
-      fee: { hold: r.data.fee?.hold === true, invoice: r.data.fee?.invoice ?? null },
       cash_due: Array.isArray(r.data.cash_due) ? r.data.cash_due : [],
       package: readPackage((r.data as { cashback?: unknown }).cashback),
       catalog: readCatalog((r.data as { catalog?: unknown }).catalog),

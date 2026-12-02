@@ -200,7 +200,7 @@ export function PaymentsPanel({
   // The cash row being marked received (MESITA-4900: one request per tap).
   const [receiving, setReceiving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(back === "refresh" ? "The Stripe setup link expired. Open it again." : null);
-  const { account, can_edit: canEdit, test_mode: testMode, fee } = initial;
+  const { account, can_edit: canEdit, test_mode: testMode } = initial;
   // The limit and what guests hold move when Offers flip or a line moves; refetched then.
   const [creditLimit, setCreditLimit] = useState<CreditLimit | null>(initial.credit_limit ?? null);
   const copy = accountCopy(account);
@@ -218,7 +218,7 @@ export function PaymentsPanel({
   const anyVoucherOn = OFFER_KEYS.some((k) => settings[k]);
   // The same rule the server sells by (money-state, one source), read from
   // what is saved: "paused" is about the live place.
-  const state = moneyState({ ...settings, has_place_code: true }, { charges_enabled: account.charges_enabled, fee_hold: fee.hold }, null);
+  const state = moneyState({ ...settings, has_place_code: true }, { charges_enabled: account.charges_enabled }, null);
   // The one Prepay flag (MESITA-5134): the server's, with the pause and the
   // Credits Limit folded in; an older server's read falls back to the rule.
   const [sale, setSale] = useState({ on: initial.vouchers_on_sale, why: initial.vouchers_paused });
@@ -329,20 +329,6 @@ export function PaymentsPanel({
   return (
     <>
       {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail="Stripe sandbox: guests pay with Stripe's test cards, no real money moves." /> : null}
-      {fee.hold ? (
-        <p className={cn(ERROR_BOX_CLASS, "flex flex-wrap items-center justify-between gap-3")} data-fee-hold>
-          <span>
-            Mesita&apos;s invoice
-            {fee.invoice ? ` of ${moneyLabel(fee.invoice.amount_cents, fee.invoice.currency)}` : ""} is unpaid, so card payments and vouchers are off.
-            They come back on by themselves once it is paid.
-          </span>
-          {fee.invoice?.url ? (
-            <a className={cn(PILL_BUTTON_CLASS, "shrink-0")} href={fee.invoice.url} target="_blank" rel="noreferrer">
-              Pay invoice
-            </a>
-          ) : null}
-        </p>
-      ) : null}
 
       {/* OFFERS SETUP: ONE BOX, the two steps as rows in order (Pato,
           2026-11-28, MESITA-5146: "merge these two into same box"). The rows

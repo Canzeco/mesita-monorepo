@@ -191,7 +191,7 @@ export const WELCOME_USED = "Welcome used";
 /** One tag per state, objective: where it stands for this guest at this place. */
 function tag(reason: VoucherReason | undefined): string {
   if (!reason) return "Available here";
-  if (reason === "off" || reason === "needs_account" || reason === "needs_loyalty_cards" || reason === "needs_billing") return "Not at this place yet";
+  if (reason === "off" || reason === "needs_account" || reason === "needs_loyalty_cards") return "Not at this place yet";
   if (reason === "paused") return "Paused for a moment";
   if (reason === "used") return "You had yours here";
   if (reason === "needs_visit") return "One per visit";
@@ -350,7 +350,7 @@ function offerRules(money: PlaceDetail["money"], guest: PlaceActions["guest"]) {
     if (money?.vouchers_on_sale === false && money?.vouchers_paused !== "limit") return "hidden";
     const reason = unavailable[k];
     // The place doesn't offer it (switched off, no account, Loyalty Cards
-    // off, billing past due, card payments off, not yet sellable): gone.
+    // off, card payments off, not yet sellable): gone.
     if (reason !== undefined && !GUEST_SIDE_REASONS.has(reason)) return "hidden";
     // Welcome is once per place: once had, it is never shown again.
     if (k === "voucher_welcome" && reason === "used") return "hidden";

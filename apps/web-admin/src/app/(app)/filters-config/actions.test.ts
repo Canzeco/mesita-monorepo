@@ -133,7 +133,6 @@ function editedEverywhere(live: DiscoveryConfig): DiscoveryConfig {
     },
     deep: { limit: 9, minSimilarity: 0.3 },
     chat: { prompt: "Be brief." },
-    premier: { yearlyCents: { boost_2x: 15000, boost_5x: 200000 } },
   };
 }
 
@@ -381,7 +380,7 @@ describe("the Name boxes", () => {
 
 describe("the cards' slices", () => {
   it("are the saving cards, each with its own slices, none shared; catalogPipeline is gone", () => {
-    expect(Object.keys(BOX_SLICES)).toEqual(["searchbars", "lanes", "feeds", "mapDisplay", "social", "scoreOverlay", "premier"]);
+    expect(Object.keys(BOX_SLICES)).toEqual(["searchbars", "lanes", "feeds", "mapDisplay", "social", "scoreOverlay"]);
     const all: string[] = Object.values(BOX_SLICES).flat();
     expect(new Set(all).size).toBe(all.length);
     expect(all).not.toContain("catalogPipeline");
@@ -398,25 +397,5 @@ describe("Minimum Popularity lives on Name and only the Searchbars card writes i
     expect(coerceConfig(srv.stored).name.popularityFloor).toBe(want);
     // No card writes the Map's retired root any more.
     expect(map(srv.stored).popularityRoot).toBe(0.2);
-  });
-});
-
-// Money (MESITA-3043): a stale copy of the prices on any other card must never
-// overwrite what the operator set on Premier Prices.
-describe("Premier's prices: only the Premier Prices slice writes them", () => {
-  it.each(Object.entries(BOX_SLICES))("the %s card", async (box, slices) => {
-    const srv = server(storedBlob());
-    const live = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(live), [...slices]);
-    const want = box === "premier" ? { boost_2x: 15000, boost_5x: 200000 } : live.premier.yearlyCents;
-    expect(coerceConfig(srv.stored).premier.yearlyCents).toEqual(want);
-  });
-
-  it("the Premier Prices slice writes nothing else", async () => {
-    const srv = server(storedBlob());
-    const live = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.premier]);
-    const after = coerceConfig(srv.stored);
-    expect({ ...after, premier: live.premier }).toEqual(live);
   });
 });

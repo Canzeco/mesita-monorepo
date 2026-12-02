@@ -171,17 +171,8 @@ export type GeneralConfig = {
   // `minReviews` retired (MESITA-2702), `map.googleMinReviews` too (MESITA-2721).
 };
 
-/** Mirrors PremierConfig in _shared/discovery-config.ts (MESITA-3043):
- *  each plan's yearly price, whole US cents; plans are sold yearly only
- *  (MESITA-3285). */
-export type PremierTier = "boost_2x" | "boost_5x";
-export type PremierConfig = { yearlyCents: Record<PremierTier, number> };
-export const PREMIER_TIERS: readonly PremierTier[] = ["boost_2x", "boost_5x"];
-/** Mirrors PREMIER_YEARLY_CENTS_* in _shared/discovery-config.ts. */
-export const PREMIER_YEARLY_CENTS_MIN = 100;
-export const PREMIER_YEARLY_CENTS_MAX = 10_000_000;
-/** Mirrors PREMIER_YEARLY_CENTS in _shared/boost.ts (Pro $99, Max $999 a year). */
-export const DEFAULT_PREMIER: PremierConfig = { yearlyCents: { boost_2x: 9900, boost_5x: 99900 } };
+// `premier`, the business plan prices (MESITA-3043), retired with the plans
+// (MESITA-5423): Mesita never bills a place. A stored key is ignored.
 
 export type DiscoveryConfig = {
   params: SignalParams;
@@ -190,7 +181,6 @@ export type DiscoveryConfig = {
   name: NameConfig;
   deep: DeepConfig;
   chat: { prompt: string };
-  premier: PremierConfig;
   /** Home › Social (MESITA-4572). Mirrors SocialConfig. */
   social: SocialConfig;
 };
@@ -421,7 +411,6 @@ export const DEFAULT_CONFIG: DiscoveryConfig = {
   name: DEFAULT_NAME,
   deep: DEFAULT_DEEP,
   chat: { prompt: "" },
-  premier: DEFAULT_PREMIER,
   social: DEFAULT_SOCIAL,
 };
 
@@ -560,7 +549,6 @@ export function coerceConfig(raw: unknown): DiscoveryConfig {
         ? (r.chat as { prompt: string }).prompt.slice(0, CHAT_PROMPT_MAX)
         : DEFAULT_CONFIG.chat.prompt,
     },
-    premier: coercePremier(r.premier),
     social: {
       latestEvents: bounds((r.social as { latestEvents?: unknown } | undefined)?.latestEvents, DEFAULT_SOCIAL.latestEvents, {
         min: SOCIAL_LATEST_EVENTS_MIN,
@@ -569,18 +557,6 @@ export function coerceConfig(raw: unknown): DiscoveryConfig {
       }),
     },
   };
-}
-
-/** Mirrors `normalizePremierConfig`: whole cents, clamped, default per plan. */
-function coercePremier(raw: unknown): PremierConfig {
-  const m = ((raw ?? {}) as { yearlyCents?: Record<string, unknown> }).yearlyCents ?? {};
-  const yearlyCents = {} as Record<PremierTier, number>;
-  for (const tier of PREMIER_TIERS) {
-    yearlyCents[tier] = Math.round(
-      num(m[tier], DEFAULT_PREMIER.yearlyCents[tier], PREMIER_YEARLY_CENTS_MIN, PREMIER_YEARLY_CENTS_MAX),
-    );
-  }
-  return { yearlyCents };
 }
 
 function coerceGeneral(raw: unknown): GeneralConfig {

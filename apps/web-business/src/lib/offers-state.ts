@@ -17,12 +17,12 @@ export function prepaymentsOn(settings: PaymentSettings, takesCards: boolean): b
   return Boolean(settings.prepayments && settings.stripe_payments && takesCards);
 }
 
-/** Guests can buy a voucher now: Accept Prepayments on, no fee hold, one voucher on. */
+/** Guests can buy a voucher now: Accept Prepayments on, one voucher on. */
 export function vouchersLive(p: PlacePayments): boolean {
   // MESITA-5134: the server's one Prepay flag when it sends one.
   if (typeof p.vouchers_on_sale === "boolean") return p.vouchers_on_sale;
   const s = p.settings;
-  return prepaymentsOn(s, stripeTakesCards(p)) && !p.fee.hold && OFFERED_VOUCHER_KEYS.some((k) => Boolean(s[k]));
+  return prepaymentsOn(s, stripeTakesCards(p)) && OFFERED_VOUCHER_KEYS.some((k) => Boolean(s[k]));
 }
 
 /** MESITA-5134: the package Mesita ships (the `cashback_defaults` seed), in
