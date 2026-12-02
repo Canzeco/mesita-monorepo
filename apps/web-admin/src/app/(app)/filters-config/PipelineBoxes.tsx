@@ -302,11 +302,10 @@ function recipeEffect(row: RecipeRow, recipe: Recipe): string {
   if (!laneScoreWired(row)) return "Not wired — only Batch size is read";
   const h = recipe.halfKm;
   const e = recipe.distanceExp;
-  // MESITA-5408: Rush now moves little between places. Measured on the live
-  // places, a place with busy hours near reads about 12 and one closed for
-  // the rest of the day about 9.
+  // MESITA-5421: measured on the live places, a typical place open now reads
+  // Rush now about 1.4 and one closed for now about 0.7.
   const t = recipe.timingExp > 0
-    ? ` · busy soon (Rush 12) ×${fmtProx(Math.pow(13 / 11, recipe.timingExp))} · closed today (Rush 9) ×${fmtProx(Math.pow(10 / 11, recipe.timingExp))}`
+    ? ` · open now (1.4) ×${fmtProx(Math.pow(1.4, recipe.timingExp))} · closed now (0.7) ×${fmtProx(Math.pow(0.7, recipe.timingExp))}`
     : "";
   if (onMapOnly(row)) return `No distance on the Map${t}`;
   if (h == null || e == null) return `No distance${t}`;
@@ -442,13 +441,12 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
           Home and Map stay at 0. Buy Credits and Pay Bill show the field, Not wired. Timing exponent{" "}
-          {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = ((1 + Rush) / 11) ^ this, where Rush is
-          the place&apos;s Rush table read from this hour on its own clock, one week ahead, each hour times its weight
-          in the Timing hour weights box. Every place has 1,680 Rush units a week, all on its open hours, spread by its
-          Visiting hours (evenly with no table); 24/7 reads 10. Rush moves little between places, about 9 to 12, so the
-          exponent is large. No hours reads as closed. 0 is off. Effect: where Proximity is ½, its value at 2 km, what
-          a place with busy hours near (Rush 12) gets and what a place closed for the rest of today (Rush 9) keeps.
-          Rush 10 is × 1.
+          {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = Rush now ^ this. Rush now is
+          the average of the six periods in the Timing periods box, read from this hour on the place&apos;s own clock:
+          open now, then its Rush over the next 1, 8, 27, 64 and 125 hours. Every place has 1,680 Rush units a week,
+          all on its open hours, spread by its Visiting hours (evenly with no table), and an average hour reads 1. No
+          hours reads as closed. 0 is off. Effect: where Proximity is ½, its value at 2 km, what a typical place open
+          now (Rush now 1.4) gets and what one closed for now (0.7) keeps. Rush now 1 is × 1.
         </Meta>
         </div>
       </Collapsible>
