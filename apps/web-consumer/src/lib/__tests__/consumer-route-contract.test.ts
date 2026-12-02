@@ -2,12 +2,8 @@ import { existsSync } from "node:fs";
 import { TICKET_KINDS, ticketsHref } from "@/lib/ticket-kinds";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  CONSUMER_ROUTES,
-  isModalContractPath,
-  placePath,
-  reservationPath,
-} from "@/lib/consumer-route-contract";
+import { ENTRY_PATHS, ROUTE_MAP, isModalContractPath } from "@/lib/routes/map";
+import { href as hrefTo } from "@/lib/routes/href";
 import { shouldGate } from "@/lib/supabase/middleware";
 import {
   consumerAuthDestination,
@@ -19,6 +15,7 @@ import {
   consumerNeedsLastName,
 } from "@/lib/consumer-onboarding";
 import { LEGACY_REDIRECTS } from "@/lib/legacy-redirects";
+import { firstRedirect } from "./redirect-resolver";
 import nextConfig from "../../../next.config";
 
 // Routing is contract, not implementation detail: five tabs, flat /me,
@@ -33,285 +30,35 @@ import nextConfig from "../../../next.config";
 
 const SHELL = join(__dirname, "..", "..", "app", "(shell)");
 
-type Redirect = {
-  source: string;
-  destination: string;
-  has?: Array<{ type: string; key?: string; value?: string }>;
-};
-
-/** Next's matcher, reduced to what this table uses: `:name` is ONE segment,
- *  `:name*` is ZERO OR MORE (path-to-regexp's `*` modifier — `/inbox/:path*`
- *  catches bare `/inbox` too, which is why an exact `/inbox` row beneath it
- *  would never fire and why "exactly one entry" is the wrong invariant; it is
- *  also why the live /wallet's rows are `/wallet/:tab`, never `:path*`). */
-function matches(source: string, address: string): boolean {
-  const re = source
-    .split("/")
-    .slice(1)
-    .map((seg) =>
-      /^:[A-Za-z]+\*$/.test(seg)
-        ? "(?:/[^/]+)*"
-        : /^:[A-Za-z]+$/.test(seg)
-          ? "/[^/]+"
-          : /^:[A-Za-z]+\(.+\)$/.test(seg)
-            ? // `:name(regex)`: one segment that must match the group.
-              `/(?:${seg.slice(seg.indexOf("(") + 1, -1)})`
-            : `/${seg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
-    )
-    .join("");
-  return new RegExp(`^${re}$`).test(address);
-}
-
-/** The entry Next would fire for `address` — the FIRST match, as it does. */
-function firstRedirect(
-  table: Redirect[],
-  address: string,
-): Redirect | undefined {
-  // A row with `has` fires only when the address holds that query, as Next
-  // fires it; these sample addresses hold none (MESITA-4379's
-  // `/place/:id?rewards=` rows must not read as shadowing the place).
-  const [path, query = ""] = address.split("?");
-  const held = new URLSearchParams(query);
-  return table.find(
-    (r) =>
-      matches(r.source, path!) &&
-      (r.has ?? []).every((h) => h.key !== undefined && held.get(h.key) === h.value),
-  );
-}
-
-/** A legacy prefix (`/visit/`) stands for a `:param` entry; give it a sample
- *  id so the matcher can see it. A plain address is itself. */
-function sampleAddress(legacy: string): string {
-  return legacy.endsWith("/") ? `${legacy}sample` : legacy;
-}
-
-/** Every address the contract says RENDERS, with `:id` where a page takes
+/** Every address the route map says RENDERS, with `:id` where a page takes
  *  one. The redirect table may point here and nowhere else. */
 function liveAddresses(): Set<string> {
   return new Set([
-    CONSUMER_ROUTES.onboard,
-    CONSUMER_ROUTES.search,
-    CONSUMER_ROUTES.home,
-    CONSUMER_ROUTES.homePopular,
-    CONSUMER_ROUTES.homeSocial,
-    CONSUMER_ROUTES.pay,
-    `${CONSUMER_ROUTES.payPlace.prefix}:id`,
-    `${CONSUMER_ROUTES.payBill.prefix}:id`,
-    `${CONSUMER_ROUTES.payReceipt.prefix}:id`,
-    CONSUMER_ROUTES.wallet,
-    `${CONSUMER_ROUTES.walletPlace.prefix}:id`,
-    `${CONSUMER_ROUTES.walletGift.prefix}:token`,
-    CONSUMER_ROUTES.share,
-    CONSUMER_ROUTES.me,
+    ENTRY_PATHS.onboard,
+    ...Object.values(ROUTE_MAP).map((r) => r.pattern.replace(/:[A-Za-z]+/g, ":id")),
     // Each kind of ticket is its own path (MESITA-3855).
     ...TICKET_KINDS.map(ticketsHref),
-    `${CONSUMER_ROUTES.visit.prefix}:id`,
-    `${CONSUMER_ROUTES.credit.prefix}:id/:id`,
-    `${CONSUMER_ROUTES.gift.prefix}:id`,
-    ...Object.values(CONSUMER_ROUTES.mePages),
-    `${CONSUMER_ROUTES.place.prefix}:id`,
-    // A place's Offers page, where its retired Story page lands (MESITA-4641).
-    `${CONSUMER_ROUTES.place.prefix}:id/offers`,
-    `${CONSUMER_ROUTES.placeGoogle.prefix}:id`,
-    `${CONSUMER_ROUTES.reservation.prefix}:id`,
   ]);
 }
 
-describe("CONSUMER_ROUTES (canonical surface map)", () => {
-  it("pins the exact canonical route map", () => {
-    expect(CONSUMER_ROUTES).toEqual({
-      onboard: "/onboard",
-      // The Sign tab (MESITA-4246): sign-in and onboarding on one page.
-      sign: "/sign",
-      // Search's OWN top-level route (MESITA-1616) — not nested under
-      // /discover. See the legacy block below for the /discover/search entry
-      // that replaced it as a redirect source.
-      search: "/search",
-      // HOME IS THREE TABS, EACH AN ADDRESS (MESITA-2597, MESITA-5436). Bare
-      // /home, /home/places and /discover are in the legacy block now.
-      home: "/home/nearby",
-      homePopular: "/home/popular",
-      homeSocial: "/home/social",
-      place: { prefix: "/place/" },
-      placeGoogle: { prefix: "/place/google/" },
-      reservation: { prefix: "/reservation/" },
-      // The Pay tab; each money object has its address under it (MESITA-3614).
-      pay: "/pay",
-      // Pay Bill's place picker (MESITA-4232).
-      payPick: "/pay/pick",
-      payCode: "/pay/code",
-      payPlace: { prefix: "/pay/place/" },
-      payBill: { prefix: "/pay/bill/" },
-      // A friend's share of a split bill (MESITA-3695).
-      payReceipt: { prefix: "/pay/receipt/" },
-      // Under Me › Tickets (MESITA-3855).
-      visit: { prefix: "/me/tickets/visits/" },
-      credit: { prefix: "/me/tickets/credit/" },
-      gift: { prefix: "/me/tickets/gift/" },
-      // Pay's second half (MESITA-3698).
-      wallet: "/wallet",
-      walletPlace: { prefix: "/wallet/place/" },
-      walletGift: { prefix: "/wallet/gift/" },
-      // Add a card, its own page (MESITA-4092).
-      walletAddCard: "/wallet/cards/new",
-      walletMethods: "/wallet/methods",
-      // Buy Credits and Send Gift pick a place first (MESITA-4096).
-      walletBuy: "/wallet/buy",
-      walletSend: "/wallet/send",
-      // No Activity tab (MESITA-3855). Share is a page again (MESITA-3867).
-      share: "/share",
-      // The Me hub and its boxes, each a route. NO diamond / diamondInvite /
-      // settingsMetrics / visits — those are redirect sources in `legacy`
-      // below.
-      me: "/me",
-      mePages: {
-        profile: "/me/profile",
-        instagram: "/me/instagram",
-        phone: "/me/phone",
-        vip: "/me/vip",
-        vipCode: "/me/vip/code",
-        vipAgency: "/me/vip/agency",
-        plan: "/me/plan",
-        gift: "/me/gift",
-        // Activity's chips as Me's pages (MESITA-3855).
-        notifications: "/me/notifications",
-        reservations: "/me/reservations",
-        reservationsCalendar: "/me/reservations/calendar",
-        tickets: "/me/tickets",
-        settings: "/me/settings",
-        settingsContact: "/me/settings/contact",
-        settingsRefunds: "/me/settings/refunds",
-        settingsFeedback: "/me/settings/feedback",
-        integrations: "/me/integrations",
-        // Saved, a page of its own again (MESITA-5373).
-        saved: "/me/saved",
-      },
-      legacy: {
-        profile: "/profile",
-        invite: "/invite",
-        homeRoot: "/home",
-        homePlaces: "/home/places",
-        homeAi: "/home/ai",
-        homeClassic: "/home/classic",
-        homeGrid: "/home/grid",
-        homeRails: "/home/rails",
-        homeRows: "/home/rows",
-        discover: "/discover",
-        discoverPlaces: "/discover/places",
-        discoverSearch: "/discover/search",
-        discoverMap: "/discover/map",
-        discoverHome: "/discover/home",
-        discoverCatalog: "/discover/catalog",
-        discoverScroll: "/discover/scroll",
-        discoverSwipe: "/discover/swipe",
-        discoverFavs: "/discover/favs",
-        discoverSocial: "/discover/social",
-        discoverChat: "/discover/chat",
-        // Ask AI left its page for a popup over Search (MESITA-4480).
-        searchChat: "/search/chat",
-        places: "/places",
-        // The Second Stage tab and everything under it. All land on `pay`.
-        newVisit: "/new-visit",
-        newVisitWallet: "/new-visit/wallet",
-        visitPrefix: "/visit/",
-        walletBalancePrefix: "/wallet/balance/",
-        walletGiftTab: "/wallet/gift",
-        // Claim Gift's code page; a gift is a link only (MESITA-4223).
-        walletRedeem: "/wallet/redeem",
-        credits: "/credits",
-        inboxCredits: "/inbox/credits",
-        order: "/order",
-        inboxOrders: "/inbox/orders",
-        giftClaimPrefix: "/gift/",
-        rewards: "/rewards",
-        rewardsTicketPrefix: "/rewards/ticket/",
-        payTicketPrefix: "/pay/ticket/",
-        payTicketsPrefix: "/pay/tickets/",
-        payWallet: "/pay/wallet",
-        payQr: "/pay/qr",
-        ticketPrefix: "/ticket/",
-        qr: "/qr",
-        // The bill and the Google place before MESITA-4013.
-        payTabPrefix: "/pay/tab/",
-        payJoinPrefix: "/pay/join/",
-        placeOpenPrefix: "/place/open/",
-        meTicketsVisitPrefix: "/me/tickets/visit/",
-        // Me's Second Stage boxes. All land on `me` (Metrics on Settings,
-        // the Passport on Profile).
-        meClass: "/me/class",
-        meClassInvite: "/me/class/invite",
-        meDiamond: "/me/diamond",
-        meDiamondInvite: "/me/diamond/invite",
-        meSettingsMetrics: "/me/settings/metrics",
-        mePassport: "/me/passport",
-        meHelp: "/me/help",
-        meIntegrationsCalendar: "/me/integrations/calendar",
-        meTransactions: "/me/transactions",
-        meConnector: "/me/connector",
-        meRefunds: "/me/refunds",
-        meTicketsGiftsIn: "/me/tickets/gifts-in",
-        meTicketsGiftsOut: "/me/tickets/gifts-out",
-        meTicketsRefunds: "/me/tickets/refunds",
-        placeStory: "/place/:id/story",
-        meTicketsStories: "/me/tickets/stories",
-        meTicketsStoryPrefix: "/me/tickets/stories/",
-        subscribe: "/subscribe/premium",
-        getTheApp: "/get-the-app",
-        discoverFeed: "/discover/feed",
-        notifications: "/notifications",
-        inboxMine: "/inbox/my-activity",
-        inboxGlobal: "/inbox/global-activity",
-        inboxMineTab: "/inbox/mine",
-        inboxGlobalTab: "/inbox/global",
-        reservations: "/reservations",
-        bookings: "/bookings",
-        savedReservations: "/saved/reservations",
-        saved: "/saved",
-        // Me's Favorites page (MESITA-2565 → MESITA-3688).
-        meFavorites: "/me/favorites",
-        // No /activity: killed (MESITA-3862). No /share: live (MESITA-3867).
-        savedReservationPrefix: "/saved/reservation/",
-        savedPlacePrefix: "/saved/place/",
-      },
-    });
-  });
-
-  // Nothing in the legacy block may be a live address: a redirect whose
-  // source is a page shadows the page, and every gate stays green.
-  it("names no live address in the legacy block", () => {
+describe("the redirect table", () => {
+  // Every retired address a guest could still hold (a bookmark, an old push,
+  // a printed QR) is a source in legacy-redirects.ts and nothing else, and it
+  // lands on a page the route map says renders.
+  it("names no live address as a source", () => {
     const live = liveAddresses();
-    for (const [key, value] of Object.entries(CONSUMER_ROUTES.legacy)) {
-      const address = value.endsWith("/") ? `${value}:id` : value;
-      expect(live.has(address), `legacy.${key} = ${value} is a live page`).toBe(
-        false,
-      );
+    for (const r of LEGACY_REDIRECTS) {
+      if (r.has?.length) continue; // fires only with its query; the page itself is not shadowed
+      const address = r.source.replace(/:[A-Za-z]+(\([^)]*\))?\*?/g, ":id");
+      expect(live.has(address), `${r.source} is a live page`).toBe(false);
     }
   });
-});
 
-describe("the legacy block and the redirect table are one set", () => {
-  // Every retired address a guest could still hold — a bookmark, an old push,
-  // a QR printed last month — is caught by next.config and lands, in ONE hop,
-  // on a page the contract says renders. FIRST match, as Next fires it: the
-  // `/inbox/:path*` catch-all also covers `/inbox/credits`, and the specific
-  // entry wins only because it sits above — the full-table pin below holds
-  // that order.
-  it("catches every legacy address and lands it on a live page", async () => {
-    const table = await nextConfig.redirects!();
+  it("lands every source on a live page", () => {
     const live = liveAddresses();
-
-    for (const [key, value] of Object.entries(CONSUMER_ROUTES.legacy)) {
-      const hit = firstRedirect(table, sampleAddress(value));
-      expect(hit, `legacy.${key} (${value}) has no redirect`).toBeDefined();
-
-      // One hop: the destination renders. (`:id` on both sides lines up — a
-      // param destination is a param page; a `?tab=` query picks a tab of
-      // the page, MESITA-2521.)
-      const dest = hit!.destination.split("?")[0].replace(/:[A-Za-z]+/g, ":id");
-      expect(
-        live.has(dest),
-        `legacy.${key} → ${hit!.destination} is not a page`,
-      ).toBe(true);
+    for (const r of LEGACY_REDIRECTS) {
+      const dest = r.destination.split("?")[0]!.replace(/:[A-Za-z]+\*?/g, ":id");
+      expect(live.has(dest), `${r.source} → ${r.destination} is not a page`).toBe(true);
     }
   });
 
@@ -319,70 +66,29 @@ describe("the legacy block and the redirect table are one set", () => {
     expect(existsSync(join(SHELL, "reservations", "page.tsx"))).toBe(false);
   });
 
-  // The other direction: every SOURCE the table catches is spoken for in the
-  // contract, so a retired address cannot be forwarded by a stray entry nobody
-  // can find from the route map. Sources with a `:param` are checked by their
-  // prefix; the `:path*` catch-alls stand for the exact entries beside them.
-  it("every redirect source is a legacy address, or a Home/Explore-era alias", async () => {
-    const table = LEGACY_REDIRECTS;
-    const legacy = Object.values(CONSUMER_ROUTES.legacy) as string[];
-    // Addresses that predate the contract's legacy block and are pinned by
-    // value in the table test below rather than by key.
-    const ALIASES = ["/explore", "/home/", "/subscribe", "/inbox", "/saved/"];
-    // The two bare place ids renamed by MESITA-4013 (/pay/<placeId>,
-    // /wallet/<placeId>): a `:param(regex)` that takes a Mesita id only, so
-    // they have no prefix the legacy block could name.
-    const BARE_PLACE_IDS = ["/pay/:placeId(", "/wallet/:placeId("];
-    // A live page's old query ask (MESITA-4379: the place's `?rewards=` is
-    // the Offers page now). Fires only with that query (`has`), so the page
-    // itself is never shadowed (the shadow test above).
-    const QUERY_ASKS = ["/place/:id"];
-    const spokenFor = (source: string, has?: unknown[]) => {
-      if (BARE_PLACE_IDS.some((b) => source.startsWith(b))) return true;
-      if (has?.length && QUERY_ASKS.includes(source)) return true;
-      const exact = source.replace(/\/:[A-Za-z]+\*?$/, "/");
-      if (legacy.includes(source)) return true;
-      if (source.includes(":") && legacy.includes(exact)) return true;
-      if (source.includes(":") && legacy.includes(exact.replace(/\/$/, "")))
-        return true;
-      return ALIASES.some((a) =>
-        a.endsWith("/")
-          ? source.startsWith(a)
-          : source === a || source.startsWith(`${a}/`),
-      );
-    };
-    expect(
-      table.filter((r) => !spokenFor(r.source, r.has)).map((r) => r.source),
-    ).toEqual([]);
-  });
-
-  // Pay is the ONE live address every Second Stage spelling lands on. If it
-  // ever becomes a source itself, the tab 308s on every tap and the page
-  // never renders — and nothing but this line notices.
-  it("never lists /pay, a tab, as a redirect source", async () => {
+  // Pay is the address every Second Stage spelling lands on. If it ever
+  // becomes a source itself, the tab 308s on every tap and never renders.
+  it("never shadows a live address", async () => {
     const table = await nextConfig.redirects!();
-    expect(table.find((r) => r.source === CONSUMER_ROUTES.pay)).toBeUndefined();
-    expect(firstRedirect(table, CONSUMER_ROUTES.pay)).toBeUndefined();
-    // Every live address, in fact.
+    expect(table.find((r) => r.source === hrefTo("pay"))).toBeUndefined();
     for (const address of liveAddresses()) {
-      const concrete = address.replace(/:id$/, "sample");
-      expect(
-        firstRedirect(table, concrete),
-        `${address} is shadowed`,
-      ).toBeUndefined();
+      const concrete = address.replace(/:id/g, "sample");
+      expect(firstRedirect(table, concrete), `${address} is shadowed`).toBeUndefined();
     }
   });
 });
 
 describe("path helpers", () => {
   it("builds detail paths from ids/slugs", () => {
-    expect(placePath("abc-123")).toBe("/place/abc-123");
-    expect(reservationPath("r1")).toBe("/reservation/r1");
+    expect(hrefTo("place", { id: "abc-123" })).toBe("/place/abc-123");
+    expect(hrefTo("reservation", { id: "r1" })).toBe("/reservation/r1");
   });
 
   it("keeps every Me box page out of the modal contract", () => {
-    for (const href of Object.values(CONSUMER_ROUTES.mePages)) {
-      expect(isModalContractPath(href), href).toBe(false);
+    for (const [id, r] of Object.entries(ROUTE_MAP)) {
+      if (!id.startsWith("me")) continue;
+      const address = r.pattern.replace(/:[A-Za-z]+/g, "sample");
+      expect(isModalContractPath(address), address).toBe(false);
     }
   });
 });
@@ -873,7 +579,7 @@ describe("?next= threading (safeNextPath / withNext)", () => {
     const target = new URL(afterAuth, "https://mesita.ai").searchParams.get(
       "next",
     );
-    expect(withNext(CONSUMER_ROUTES.onboard, target)).toBe(
+    expect(withNext(ENTRY_PATHS.onboard, target)).toBe(
       "/onboard?next=%2Fplace%2Fabc%3Fref%3Dig",
     );
     // …and the form finally lands on the original link.

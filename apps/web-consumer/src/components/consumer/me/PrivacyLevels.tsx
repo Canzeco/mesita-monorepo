@@ -11,7 +11,7 @@ import {
   type ConsumerProfile,
   type SocialLevel,
 } from "@/lib/api/profile";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { navigateTo } from "@/lib/navigate";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
@@ -77,7 +77,7 @@ export function PrivacyLevels({
     setOpen(false);
     if (next === level) return;
     if (next === "instagram" && !profile.instagram_handle) {
-      navigateTo(router, CONSUMER_ROUTES.mePages.instagram, { motion: "drill" });
+      navigateTo(router, href("meInstagram"), { motion: "drill" });
       return;
     }
     setSaving(next);

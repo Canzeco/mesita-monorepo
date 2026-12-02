@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { apiFetchPlaceDetail } from "@/lib/api/places";
-import { rollHomePath } from "@/lib/consumer-route-contract";
+import { rollHomePath } from "@/lib/routes/map";
 import { toCanonicalPlaceHrefOrNull } from "@/lib/place-route";
 import { createServerSupabase } from "@/lib/supabase/server";
 

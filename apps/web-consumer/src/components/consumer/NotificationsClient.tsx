@@ -9,7 +9,7 @@ import {
   fetchConsumerNotifications,
   type ConsumerNotification,
 } from "@/lib/api/notifications";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { markNotificationsSeen } from "@/lib/notifications-seen";
 import {
   NotificationRow,
@@ -110,7 +110,7 @@ export function NotificationsList() {
         <EmptyState
           icon={Bell}
           title="Nothing new yet"
-          action={{ label: "Find a place", href: CONSUMER_ROUTES.home }}
+          action={{ label: "Find a place", href: href("home") }}
         />
       )}
     </div>

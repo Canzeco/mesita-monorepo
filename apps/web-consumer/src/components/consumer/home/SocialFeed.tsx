@@ -141,7 +141,7 @@ import { approxFollowers } from "@/lib/consumer-identity";
 import { useServerProfile, useViewer } from "@/lib/identity-context";
 import { trackEvent } from "@/lib/analytics/track";
 import { openSignGate } from "@/lib/anonymous";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href as hrefTo } from "@/lib/routes/href";
 
 // Re-exported: the rounding lives with the identity model (MESITA-2574).
 export { approxFollowers };
@@ -1429,7 +1429,7 @@ function SocialFeedBody() {
         onTab={(t) => {
           const e = cardEvent ?? shownCard;
           if (e)
-            router.replace(cardHref(CONSUMER_ROUTES.homeSocial, e, t), {
+            router.replace(cardHref(hrefTo("homeSocial"), e, t), {
               scroll: false,
             });
         }}
@@ -1440,7 +1440,7 @@ function SocialFeedBody() {
 
   const openPerson = (it: ActivityFeedItem) => {
     // Signed out, the sign modal — never the profile (Pato, MESITA-4325).
-    const href = cardHref(CONSUMER_ROUTES.homeSocial, it, "viewed");
+    const href = cardHref(hrefTo("homeSocial"), it, "viewed");
     if (signedOut) {
       openSignGate(href, null);
       return;
@@ -1474,7 +1474,7 @@ function SocialFeedBody() {
         icon={Lock}
         title={title}
         description={description}
-        action={fix ? { label: fix, href: CONSUMER_ROUTES.mePages.profile } : undefined}
+        action={fix ? { label: fix, href: hrefTo("meProfile") } : undefined}
       />
     );
   }

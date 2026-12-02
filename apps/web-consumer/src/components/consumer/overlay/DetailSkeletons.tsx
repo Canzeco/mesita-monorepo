@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/shared";
 import { ReservationDetailModalShell } from "@/components/consumer/ReservationDetailModalShell";
 import { ReservationPageFrame } from "@/components/consumer/ReservationPageFrame";
 import { useSlideOverClose } from "@/components/consumer/overlay/SlideOverShell";
-import { rollHomePath } from "@/lib/consumer-route-contract";
+import { rollHomePath } from "@/lib/routes/map";
 import { RESERVATION_FLOW } from "@/lib/reservation-state";
 import { cn } from "@/lib/utils";
 

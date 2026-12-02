@@ -23,7 +23,7 @@ import {
 import { toReservationItem } from "@/lib/reservations-adapter";
 import type { ReservationItem } from "@/lib/reservation-types";
 import { placeHref } from "@/lib/place-route";
-import { placeReservePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { stateMeta } from "@/lib/reservation-state";
 import { resolveSlot, weeklyHoursFrom } from "@/lib/reservation-slots";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
@@ -113,7 +113,7 @@ export function ReservationActions({
           but View place. */}
       {stateMeta(r.state).spent ? (
         <PushLink
-          href={placeReservePath(r.projectId)}
+          href={href("placeReserve", { id: r.projectId })}
           className="hover:bg-muted flex items-center justify-between gap-3 px-4 py-3 transition"
           data-book-again
         >

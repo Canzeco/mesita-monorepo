@@ -9,7 +9,7 @@ import { offerSlides, SizedImg } from "@mesita/place-profile";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { canRemoveLoyaltyCard, money } from "@/lib/api/wallet";
-import { creditEntryPath, payCodePath, payReceiptPath, walletSendPath } from "@/lib/consumer-route-contract";
+import { href as hrefTo, creditEntryHref } from "@/lib/routes/href";
 import { placeHref } from "@/lib/place-route";
 import { nextAvailableMs, shouldReread } from "@/lib/wallet-countdown";
 import { type EntryGroup, groupKeys, splitEntries } from "@/lib/wallet-entries";
@@ -99,8 +99,8 @@ const CREDIT_PAGE = new Set(["prepay", "voucher", "bonus", "gift_out", "gift_in"
 /** Where a row opens: a paid bill's receipt, a credit movement's page, or
  *  nothing (extra credit, a bill's refund: their bill's row is the receipt). */
 function entryHref(placeId: string, g: EntryGroup): string | null {
-  if (g.kind === "spend") return g.payment_id ? payReceiptPath(g.payment_id) : null;
-  if (CREDIT_PAGE.has(g.kind) || (g.kind === "reversal" && g.purchase_id)) return creditEntryPath(placeId, g);
+  if (g.kind === "spend") return g.payment_id ? hrefTo("payReceipt", { paymentId: g.payment_id }) : null;
+  if (CREDIT_PAGE.has(g.kind) || (g.kind === "reversal" && g.purchase_id)) return creditEntryHref(placeId, g);
   return null;
 }
 
@@ -348,7 +348,7 @@ export function PlaceCredit({
             </PushLink>
           ) : null}
           <PushLink
-            href={payCodePath(row.placeId)}
+            href={hrefTo("payCode", { from: row.placeId })}
             className={ROUND}
             aria-label={spendable > 0 ? t("pay.payBillWithAmount", { amount: money(spendable, card.currency) }) : t("pay.payBill")}
             data-loyalty-card-pay
@@ -360,7 +360,7 @@ export function PlaceCredit({
           </PushLink>
           {/* Send Gift is its own page (MESITA-4096); it was a sheet here. */}
           {gift === "open" ? (
-            <PushLink href={walletSendPath(row.placeId)} className={ROUND} data-send-credit-open>
+            <PushLink href={hrefTo("walletPlaceSend", { placeId: row.placeId })} className={ROUND} data-send-credit-open>
               <span className={cn(ROUND_FACE, "text-foreground bg-white")}>
                 <Gift className={ROUND_GLYPH} strokeWidth={2.25} aria-hidden />
               </span>

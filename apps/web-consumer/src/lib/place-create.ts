@@ -7,7 +7,7 @@ import type {
   PlaceCreatePayment,
   StartPlaceCreateAnswer,
 } from "@/lib/api/place-create";
-import { routeHref } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { placeHref } from "@/lib/place-route";
 
 /** "US$1", "US$1.50": dollars, never a bare "$" (it reads as pesos in
@@ -68,7 +68,7 @@ export function paidConfirmStep(answer: StartPlaceCreateAnswer): PaidConfirmStep
 /** Where Stripe returns: Add a place's done page; the server appends
  *  `?place_create=<row_id>` (and `&cancel=1` on cancel). */
 export function placeCreateReturnUrl(origin: string): string {
-  return `${origin}${routeHref("searchAddDone")}`;
+  return `${origin}${href("searchAddDone")}`;
 }
 
 /** Ask again every 2 s for up to 30 s (contract). */

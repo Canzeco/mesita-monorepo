@@ -61,10 +61,7 @@ import {
 } from "@/lib/api/reservations";
 import { apiListVisits, type GuestVisit } from "@/lib/api/tab";
 import { apiGetWallet, WALLET_CACHE_KEY, type Wallet } from "@/lib/api/wallet";
-import {
-  CONSUMER_ROUTES,
-  reservationPath,
-} from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { ticketsHref, type TicketKind } from "@/lib/ticket-kinds";
 import { reportError } from "@/lib/report-error";
 import { toReservationItem } from "@/lib/reservations-adapter";
@@ -126,7 +123,7 @@ function reservationRows(rows: EFReservationRow[], nowMs: number): Row[] {
       big: "",
       line: join(item.when, `${item.partySize} ${item.partySize === 1 ? "person" : "people"}`),
       dim: passed || item.state === "cancelled" || item.state === "failed",
-      href: reservationPath(row.id),
+      href: href("reservation", { id: row.id }),
     };
   });
 }
@@ -194,24 +191,24 @@ const EMPTY: Record<
 > = {
   reservations: {
     title: "No reservations yet",
-    action: { label: "Find a place", href: CONSUMER_ROUTES.home },
+    action: { label: "Find a place", href: href("home") },
   },
   all: {
     title: "No tickets yet",
-    action: { label: "Pay", href: CONSUMER_ROUTES.payCode },
+    action: { label: "Pay", href: href("payCode") },
   },
   visits: {
     title: "No visits yet",
-    action: { label: "Pay", href: CONSUMER_ROUTES.payCode },
+    action: { label: "Pay", href: href("payCode") },
   },
   vouchers: {
     title: "No vouchers yet",
-    action: { label: "Find a place", href: CONSUMER_ROUTES.search },
+    action: { label: "Find a place", href: href("search") },
   },
   // One Gifts list (MESITA-4036); GiftTickets draws its own empty state.
   gifts: {
     title: "No gifts yet",
-    action: { label: "Send Gift", href: CONSUMER_ROUTES.mePages.gift },
+    action: { label: "Send Gift", href: href("meGift") },
   },
   // Refunds' words since MESITA-3771, kept (MESITA-3782).
   refunds: {
@@ -307,7 +304,7 @@ const EMPTY_HALF: Record<
 > = {
   upcoming: {
     title: "No upcoming reservations",
-    action: { label: "Find a place", href: CONSUMER_ROUTES.home },
+    action: { label: "Find a place", href: href("home") },
   },
   past: {
     title: "No past reservations",
@@ -317,7 +314,7 @@ const EMPTY_HALF: Record<
 export function ReservationsPage() {
   const reservations = useReservations();
   // THE CHIP IS THE PATH, as Tickets' is (MESITA-3811).
-  const pathname = usePathname() ?? CONSUMER_ROUTES.mePages.reservations;
+  const pathname = usePathname() ?? href("meReservations");
   const half: BookingsTab = pathname.endsWith("/past")
     ? "past"
     : pathname.endsWith("/calendar")
@@ -332,8 +329,8 @@ export function ReservationsPage() {
       null,
       "",
       k === "upcoming"
-        ? CONSUMER_ROUTES.mePages.reservations
-        : `${CONSUMER_ROUTES.mePages.reservations}/${k}`,
+        ? href("meReservations")
+        : `${href("meReservations")}/${k}`,
     );
   return (
     // FLUSH (Pato, 2026-11-21, MESITA-4608: "i don't want a reservations
@@ -471,7 +468,7 @@ export function TicketsPage() {
   // THE TAB IS THE PATH (as Activity's chip was, MESITA-3811):
   // /me/tickets is Visits, /me/tickets/<kind> the others (MESITA-3893). The
   // kind page turns unknown names away.
-  const pathname = usePathname() ?? CONSUMER_ROUTES.mePages.tickets;
+  const pathname = usePathname() ?? href("meTickets");
   const kind = ticketTabOf(pathname.split("/")[3]);
   // A tab tap rewrites the address in place: no navigation, so no loading
   // frame between tabs; Next keeps usePathname in step (MESITA-3811).

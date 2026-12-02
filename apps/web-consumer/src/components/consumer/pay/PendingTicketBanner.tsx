@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ChevronRight, ReceiptText } from "lucide-react";
 import { money } from "@/lib/api/wallet";
-import { barShowsOn, CONSUMER_ROUTES, isAtRoute } from "@/lib/consumer-route-contract";
+import { barShowsOn, isAtRoute } from "@/lib/routes/map";
+import { href as hrefTo } from "@/lib/routes/href";
 import { useOpenBill } from "./use-open-bill";
 
 // THE TICKET IN PROGRESS, ON EVERY TAB (MESITA-3906, Pato: "what happens if
@@ -23,12 +24,12 @@ import { useOpenBill } from "./use-open-bill";
 export function PendingTicketBanner() {
   const pathname = usePathname() ?? "/";
   // /pay draws it in the page (OpenBillPanel); the bill's screens are it.
-  const onPay = isAtRoute(pathname, CONSUMER_ROUTES.pay);
+  const onPay = isAtRoute(pathname, hrefTo("pay"));
   // MESITA-4823: one open bill, read when the app opens, each time the guest
   // leaves Pay, and when the app comes back to the front.
   const bill = useOpenBill(!onPay);
   if (onPay || !barShowsOn(pathname) || !bill) return null;
-  const href = CONSUMER_ROUTES.payCode;
+  const href = hrefTo("payCode");
   const name = bill.place.name;
   const what =
     bill.state === "sent" ? "Bill to review" : bill.quote ? `Pay ${money(bill.quote.outside_cents, bill.currency)}` : "Waiting for the waiter";

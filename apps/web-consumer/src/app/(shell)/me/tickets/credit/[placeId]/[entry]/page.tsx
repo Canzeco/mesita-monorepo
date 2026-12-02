@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { CreditEntry } from "@/components/consumer/activity/CreditEntry";
 import { ticketsHref } from "@/lib/ticket-kinds";
-import { isRouteId } from "@/lib/consumer-route-contract";
+import { isRouteId } from "@/lib/routes/map";
 
 export const dynamic = "force-dynamic";
 

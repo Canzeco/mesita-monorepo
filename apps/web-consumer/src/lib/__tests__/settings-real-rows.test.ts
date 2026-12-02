@@ -28,7 +28,7 @@ describe("Settings", () => {
 
   it("keeps Phone, Contact, Sign out, Terms and Privacy", () => {
     expect(SETTINGS).toContain("<PhoneRow />");
-    expect(SETTINGS).toContain("settingsContact");
+    expect(SETTINGS).toContain("meSettingsContact");
     expect(SETTINGS).toContain("<SignOutButton");
     expect(SETTINGS).toContain("MESITA_TERMS_URL");
     expect(SETTINGS).toContain("MESITA_PRIVACY_URL");

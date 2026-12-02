@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { PayPage } from "@/components/consumer/pay/PayPage";
-import { isRouteId, payCodePath, payReceiptPath, payBillPath } from "@/lib/consumer-route-contract";
+import { isRouteId } from "@/lib/routes/map";
+import { href } from "@/lib/routes/href";
 
 export const dynamic = "force-dynamic";
 
@@ -21,12 +22,12 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
   const payment = one(sp.payment);
   if (isRouteId(payment)) {
     const checkout = one(sp.checkout);
-    redirect(`${payReceiptPath(payment)}${checkout ? `?checkout=${encodeURIComponent(checkout)}` : ""}`);
+    redirect(`${href("payReceipt", { paymentId: payment })}${checkout ? `?checkout=${encodeURIComponent(checkout)}` : ""}`);
   }
   const tab = one(sp.tab);
-  if (isRouteId(tab)) redirect(payBillPath(tab));
+  if (isRouteId(tab)) redirect(href("payBill", { billId: tab }));
   const place = one(sp.place);
-  if (isRouteId(place)) redirect(payCodePath(place));
+  if (isRouteId(place)) redirect(href("payCode", { from: place }));
   // ?tab= names the open modal (MESITA-4846); the page reads it itself. An id
   // there is an old bill reload, forwarded above.
   return <PayPage />;

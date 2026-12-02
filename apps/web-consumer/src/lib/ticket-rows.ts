@@ -6,13 +6,7 @@
 
 import { ENTRY_LABEL, money, type Wallet, type WalletEntry } from "@/lib/api/wallet";
 import type { GuestVisit } from "@/lib/api/tab";
-import {
-  payReceiptPath,
-  payBillPath,
-  creditEntryPath,
-  visitPath,
-  walletPlacePath,
-} from "@/lib/consumer-route-contract";
+import { href as hrefTo, creditEntryHref } from "@/lib/routes/href";
 import { visitMoment } from "@/lib/time-ago";
 import { bonusLandsWords } from "@mesita/place-profile/lib/offers";
 import type { TicketKind } from "@/lib/ticket-kinds";
@@ -167,7 +161,7 @@ export function visitRows(
     // An open bill is the live pay screen; a finished one is its one-page
     // summary (MESITA-3770: "the live workflow and the output must be
     // different").
-    const href = open ? payBillPath(v.tab_id) : visitPath(v.tab_id);
+    const href = open ? hrefTo("payBill", { billId: v.tab_id }) : hrefTo("visit", { visitId: v.tab_id });
     const f = visitFacts(v.part_payment_ids, facts);
     return {
       key: `v-${v.tab_id}`,
@@ -242,7 +236,7 @@ export function walletRows(w: Wallet): Row[] {
     const place = b.place?.name ?? "A Mesita place";
     const photo = b.place?.photo ?? null;
     const cur = b.currency;
-    const href = walletPlacePath(b.place_id);
+    const href = hrefTo("walletPlace", { placeId: b.place_id });
     const byPayment = new Map<string, WalletEntry[]>();
     const bonuses = b.entries.filter((e) => e.kind === "bonus");
     const usedBonus = new Set<WalletEntry>();
@@ -318,7 +312,7 @@ export function walletRows(w: Wallet): Row[] {
           line: join(ENTRY_LABEL[e.kind] ?? e.kind, bonus && bonusWords(bonus, cur, refunded)),
           // On the place's own card the title already says Voucher.
           sub: join(bonus && bonusWords(bonus, cur, refunded)),
-          href: creditEntryPath(b.place_id, e),
+          href: creditEntryHref(b.place_id, e),
         });
         return;
       }
@@ -346,7 +340,7 @@ export function walletRows(w: Wallet): Row[] {
           big: money(backToCard(all), cur),
           money: true,
           line: "Back to your card",
-          href: creditEntryPath(b.place_id, e),
+          href: creditEntryHref(b.place_id, e),
         });
         return;
       }
@@ -373,13 +367,13 @@ export function walletRows(w: Wallet): Row[] {
         money: true,
         line: e.pending ? `Bonus ${landsWhen(e.available_at)}` : "Bonus",
         sub: e.pending ? `Lands ${landsWhen(e.available_at)}` : "",
-        href: creditEntryPath(b.place_id, e),
+        href: creditEntryHref(b.place_id, e),
       });
     }
 
     for (const [id, g] of byPayment)
       out.push(
-        paymentRow(`p-${id}`, place, photo, cur, g, id, payReceiptPath(id)),
+        paymentRow(`p-${id}`, place, photo, cur, g, id, hrefTo("payReceipt", { paymentId: id })),
       );
   }
 

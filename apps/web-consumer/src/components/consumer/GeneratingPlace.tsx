@@ -25,7 +25,7 @@ import { goBack } from "@/lib/navigate";
 import { Sparkles } from "lucide-react";
 import { PlaceTopBar } from "@mesita/place-profile";
 import { useSlideOverClose } from "@/components/consumer/overlay/SlideOverShell";
-import { rollHomePath } from "@/lib/consumer-route-contract";
+import { rollHomePath } from "@/lib/routes/map";
 import { PRIMARY_BUTTON_CLASS, SHEET_TITLE_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 

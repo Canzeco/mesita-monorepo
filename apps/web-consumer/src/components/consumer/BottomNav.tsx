@@ -16,14 +16,8 @@ import { SizedImg } from "@mesita/place-profile";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
 import { useViewer } from "@/lib/identity-context";
 import { cn } from "@/lib/utils";
-import {
-  CONSUMER_ROUTES,
-  barShowsOn,
-  isHomeTabPath,
-  rollHomePath,
-  tabFor,
-  type ConsumerTab,
-} from "@/lib/consumer-route-contract";
+import { type ConsumerTab, barShowsOn, isHomeTabPath, rollHomePath, tabFor } from "@/lib/routes/map";
+import { href } from "@/lib/routes/href";
 import { trackEvent } from "@/lib/analytics/track";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { setPendingTab, usePendingTab } from "@/lib/pending-tab";
@@ -88,19 +82,19 @@ const ITEMS: Item[] = [
     // same on server and client; a tap rolls the tab and goes straight to
     // it (Pato, MESITA-5436: "don't load home/places and then try to
     // redirect").
-    href: CONSUMER_ROUTES.home,
+    href: href("home"),
     Icon: MesitaMark,
     label: "Home",
     tab: "home",
   },
   {
-    href: CONSUMER_ROUTES.search,
+    href: href("search"),
     Icon: Search,
     label: "Search",
     tab: "search",
   },
   {
-    href: CONSUMER_ROUTES.pay,
+    href: href("pay"),
     Icon: QrCode,
     // Pay (MESITA-4265, Pato: "Pay in bottom menu, wallet in header"): the
     // bar says the verb, the page header says "Mesita Wallet" (MESITA-4252).
@@ -110,14 +104,14 @@ const ITEMS: Item[] = [
     tab: "pay",
   },
   {
-    href: CONSUMER_ROUTES.mePages.reservations,
+    href: href("meReservations"),
     // The same glyph as Me's Reservations box and Tickets' reservation rows.
     Icon: CalendarCheck,
     label: "Bookings",
     tab: "bookings",
   },
   {
-    href: CONSUMER_ROUTES.me,
+    href: href("me"),
     Icon: User,
     label: "Me",
     tab: "me",
@@ -133,7 +127,7 @@ const ANONYMOUS_ITEMS: Item[] = [
   ITEMS[0]!,
   ITEMS[1]!,
   {
-    href: CONSUMER_ROUTES.sign,
+    href: href("sign"),
     Icon: User,
     label: "Sign",
     tab: "me",
@@ -205,7 +199,7 @@ export function BottomNav() {
                   active && "bg-primary text-primary-foreground",
                 )}
               >
-                {item.href === CONSUMER_ROUTES.me && avatarUrl ? (
+                {item.href === href("me") && avatarUrl ? (
                   <SizedImg
                     src={avatarUrl}
                     size="thumb"
@@ -236,7 +230,7 @@ export function BottomNav() {
           );
           // The tab you are on does nothing: no push, no light, no load.
           // Home is any of its three tabs (MESITA-5436).
-          const isHome = item.href === CONSUMER_ROUTES.home;
+          const isHome = item.href === href("home");
           const here = isHome
             ? isHomeTabPath(pathname)
             : pathname === item.href;

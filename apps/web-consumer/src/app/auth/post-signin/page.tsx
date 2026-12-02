@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { decodeShareClaim, SHARE_COOKIE } from "@/lib/share-code";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { apiConsumerSigninPhone } from "@/lib/api/auth";
-import { CONSUMER_ROUTES, rollHomePath } from "@/lib/consumer-route-contract";
+import { rollHomePath } from "@/lib/routes/map";
+import { href } from "@/lib/routes/href";
 import { safeNextPath, withNext } from "@/lib/auth-redirect";
 import { errMsg } from "@/lib/utils";
 import { clearSessionHref, isTransientAuthError } from "@/lib/stale-session";
@@ -61,7 +62,7 @@ export default async function PostSigninPage({
   // back off the (shell) gate with the destination already lost.
   if (!consumerResult?.onboarded) {
     // Onboarding is Sign's second step now (MESITA-4246).
-    redirect(withNext(CONSUMER_ROUTES.sign, explicitNext));
+    redirect(withNext(href("sign"), explicitNext));
   }
   redirect(explicitNext ?? rollHomePath());
 }

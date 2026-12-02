@@ -18,7 +18,8 @@ import { AUTH_BUTTON_SIZE } from "@/components/auth/auth-ui";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { PhonePill, PhoneVerify } from "@/components/consumer/me/PhoneVerify";
 import { Spinner } from "@/components/shared";
-import { CONSUMER_ROUTES, rollHomePath } from "@/lib/consumer-route-contract";
+import { rollHomePath } from "@/lib/routes/map";
+import { href } from "@/lib/routes/href";
 import { safeNextPath } from "@/lib/auth-redirect";
 import { birthYearOptions, CONSUMER_SEXES, tidyName, type ConsumerSex } from "@/lib/consumer-onboarding";
 import { PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
@@ -542,7 +543,7 @@ function OnboardSteps({
               onSubmitCapture={() => clearDraft(userId)}
             >
               <SignOutButton
-                redirectTo={CONSUMER_ROUTES.sign}
+                redirectTo={href("sign")}
                 label="Not you? Sign out"
                 className="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-white/70 underline underline-offset-2 transition hover:text-white"
               />

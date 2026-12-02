@@ -8,7 +8,7 @@ import { apiRemoveCard, CARD_REFUSAL, type SavedCard } from "@/lib/api/cards";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { goBack } from "@/lib/navigate";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { CardBody } from "./MethodSheet";
 import { useWallet } from "./use-wallet";
 
@@ -27,7 +27,7 @@ export function CardMethodPage({ cardId }: { cardId: string }) {
       toast.success("Card removed.");
       setGone(true);
       reread();
-      goBack(router, CONSUMER_ROUTES.walletMethods);
+      goBack(router, href("walletMethods"));
     } catch (err) {
       const code = err instanceof EFError ? err.code : null;
       toast.error((code && CARD_REFUSAL[code]) || "Something went wrong. Try again.");

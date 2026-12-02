@@ -11,7 +11,7 @@ import { readLastCard } from "@/lib/guest-pay-draft";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { useWallet } from "@/components/consumer/wallet/use-wallet";
 import { navigateTo } from "@/lib/navigate";
-import { walletMethodsPath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { PILL, WIDE } from "./header-pill";
 import { PAY_ROW, PAY_ROW_TEXT, PAY_THUMB } from "./pay-sections";
 import { cn } from "@/lib/utils";
@@ -83,7 +83,7 @@ export function MethodPreview({
   const Icon = way && way.kind !== "card" ? Smartphone : CreditCard;
   const open = () => {
     if (face === "retry") reread();
-    else navigateTo(router, walletMethodsPath(), { motion: "drill" });
+    else navigateTo(router, href("walletMethods"), { motion: "drill" });
   };
 
   // ONE ROW IN PAY'S PAYMENT METHOD BOX (MESITA-4560, /plan-design-review

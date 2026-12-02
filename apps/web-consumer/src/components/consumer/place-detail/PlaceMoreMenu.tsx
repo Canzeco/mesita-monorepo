@@ -6,7 +6,7 @@ import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { isMesitaPlaceId } from "@/lib/api/activity";
 import { businessClaimHref } from "@/lib/business-url";
-import { placeReportPath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import type { PlaceDetail } from "@/lib/place-detail";
 
 // THE THREE DOTS ARE BACK (Pato, 2026-11-21, MESITA-4621: "where are the
@@ -64,7 +64,7 @@ export function usePlaceMoreMenu(place: PlaceDetail): {
           </a>
         </li>
         <li>
-          <PushLink href={placeReportPath(place.id)} onClick={close} className={ROW}>
+          <PushLink href={href("placeReport", { id: place.id })} onClick={close} className={ROW}>
             <Row
               icon={<Flag className="h-5 w-5" strokeWidth={2} aria-hidden />}
               label="Report"

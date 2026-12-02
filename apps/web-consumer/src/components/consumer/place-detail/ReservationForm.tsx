@@ -34,10 +34,7 @@ import { toReservationItem } from "@/lib/reservations-adapter";
 import { Panel } from "@/components/shared/Panel";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { PlacePhotoMark } from "@/components/consumer/wallet/PlaceCredit";
-import {
-  CONSUMER_ROUTES,
-  reservationPath,
-} from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { trackEvent } from "@/lib/analytics/track";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { cn, errMsg, guestNoun } from "@/lib/utils";
@@ -489,7 +486,7 @@ export function ReservationForm({
         <div className="border-border -mx-4 flex shrink-0 flex-col gap-2 border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {doneId && (
             <PushLink
-              href={reservationPath(doneId)}
+              href={href("reservation", { id: doneId })}
               className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center rounded-full text-base font-semibold transition active:scale-[0.99]"
             >
               View reservation
@@ -720,7 +717,7 @@ export function ReservationForm({
               <>
                 {" "}
                 <PushLink
-                  href={CONSUMER_ROUTES.mePages.plan}
+                  href={href("mePlan")}
                   className="font-semibold underline"
                   data-reserve-see-pro=""
                 >
@@ -745,7 +742,7 @@ export function ReservationForm({
               Change it
             </button>
             <PushLink
-              href={reservationPath(existing.id)}
+              href={href("reservation", { id: existing.id })}
               className="border-border bg-card hover:bg-muted inline-flex h-14 w-full items-center justify-center rounded-full border text-base font-semibold transition"
             >
               Cancel it

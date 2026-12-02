@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { routeFor, type RouteId } from "@/lib/consumer-route-contract";
+import { type RouteId, routeFor } from "@/lib/routes/map";
 import { GeneratingPlaceScreen } from "@/components/consumer/GeneratingPlace";
 import { HomeLoadingFrame } from "@/components/consumer/home/HomeLoadingFrame";
 import { PlacePageSkeleton } from "@/components/consumer/overlay/DetailSkeletons";

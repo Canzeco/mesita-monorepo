@@ -21,7 +21,7 @@ import {
 import { apiGetGiftPreview, apiGetPayPlaceName } from "@/lib/api/auth";
 import { apiFetchConsumerProfile } from "@/lib/api/profile";
 import { birthYearOf, consumerCanBrowse } from "@/lib/consumer-onboarding";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { signIntentFromNext } from "@/lib/sign-intent";
 import { isTransientAuthError } from "@/lib/stale-session";
 import { errMsg } from "@/lib/utils";
@@ -104,7 +104,7 @@ export default async function SignPage({ searchParams }: Params) {
       );
       failed = true;
     }
-    if (onboarded) redirect(next ?? CONSUMER_ROUTES.me);
+    if (onboarded) redirect(next ?? href("me"));
     if (failed) {
       return (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
@@ -114,8 +114,8 @@ export default async function SignPage({ searchParams }: Params) {
           <a
             href={
               params.next
-                ? `${CONSUMER_ROUTES.sign}?next=${encodeURIComponent(next ?? "")}`
-                : CONSUMER_ROUTES.sign
+                ? `${href("sign")}?next=${encodeURIComponent(next ?? "")}`
+                : href("sign")
             }
             className="text-foreground min-h-11 font-semibold underline underline-offset-2"
           >

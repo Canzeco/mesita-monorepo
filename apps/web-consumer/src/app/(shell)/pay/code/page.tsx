@@ -1,5 +1,5 @@
 import { PayCodeScreen } from "@/components/consumer/pay/PayCodeScreen";
-import { isRouteId } from "@/lib/consumer-route-contract";
+import { isRouteId } from "@/lib/routes/map";
 
 export const dynamic = "force-dynamic";
 

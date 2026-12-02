@@ -7,7 +7,7 @@ import { AddCreditsCardDialog } from "./AddCreditsCardDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { photoUrl } from "@mesita/place-profile";
 import { Screen } from "@/components/consumer/nav/Screen";
-import { CONSUMER_ROUTES, walletPlacePath, walletSendPath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { navigateTo } from "@/lib/navigate";
 import { toast } from "@/lib/toast";
 import { PlaceActionRow } from "@/components/consumer/pay/PlaceActionRow";
@@ -158,7 +158,7 @@ export function WalletSection({
   const [gift, setGift] = useState(giftToken);
   const closeGift = useCallback(() => {
     setGift(null);
-    navigateTo(router, CONSUMER_ROUTES.pay, { replace: true });
+    navigateTo(router, href("pay"), { replace: true });
   }, [router]);
 
   // Saved cards come with the Wallet's read; null means Stripe failed.
@@ -242,8 +242,8 @@ export function WalletSection({
                   pending={!gone && row.balance.pending_cents > 0 ? money(row.balance.pending_cents, row.card.currency) : null}
                   disabled={gone}
                   placeId={row.placeId}
-                  giftHref={!gone && wallet?.can_send === true && row.card.available_cents > 0 ? walletSendPath(row.placeId) : null}
-                  onOpen={() => navigateTo(router, walletPlacePath(row.placeId), { motion: "drill" })}
+                  giftHref={!gone && wallet?.can_send === true && row.card.available_cents > 0 ? href("walletPlaceSend", { placeId: row.placeId }) : null}
+                  onOpen={() => navigateTo(router, href("walletPlace", { placeId: row.placeId }), { motion: "drill" })}
                 />
               );
             })

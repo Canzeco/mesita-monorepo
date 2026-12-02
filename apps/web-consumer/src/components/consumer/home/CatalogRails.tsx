@@ -104,7 +104,7 @@ import { useOpenGooglePlace } from "@/lib/use-open-google-place";
 import { useCardSaveShare } from "@/lib/use-card-save-share";
 import { readSavedPlacePreviews, useSavedPlaces } from "@/lib/saved-places";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { EmptyState, Spinner } from "@/components/shared";
 import { CategoriesModal } from "./CategoriesModal";
 import { RemoveSavedDialog } from "@/components/consumer/RemoveSavedDialog";
@@ -267,11 +267,11 @@ export function isEveryFamily(chip: string): boolean {
 // Places and [Social] add an icon"): a storefront for the places, people
 // for Social, in the word's own colour.
 export const HOME_TABS = [
-  { key: "places", label: "Places", href: CONSUMER_ROUTES.home, Icon: Store },
+  { key: "places", label: "Places", href: href("home"), Icon: Store },
   {
     key: "social",
     label: "Social",
-    href: CONSUMER_ROUTES.homeSocial,
+    href: href("homeSocial"),
     Icon: Users,
   },
 ] as const;
@@ -280,23 +280,23 @@ export type HomeTab = (typeof HOME_TABS)[number]["key"];
 /** The tab a Home address shows: Social at its own address, Places
  *  anywhere else under Home. */
 export function homeTabOf(pathname: string): HomeTab {
-  return pathname === CONSUMER_ROUTES.homeSocial ? "social" : "places";
+  return pathname === href("homeSocial") ? "social" : "places";
 }
 
 /** THE LENS IS THE ADDRESS (Pato, 2026-12-02, MESITA-5436: "directly load
  *  home/nearby or home/popular"): Popular at /home/popular, Nearby at
  *  /home/nearby, none elsewhere (Social keeps the last one). */
 export function homeLensOf(pathname: string): Lens | null {
-  if (pathname === CONSUMER_ROUTES.homePopular) return ALL_CHIP;
-  if (pathname === CONSUMER_ROUTES.home) return NEAR_CHIP;
+  if (pathname === href("homePopular")) return ALL_CHIP;
+  if (pathname === href("home")) return NEAR_CHIP;
   return null;
 }
 
 /** A lens's own address. */
 export function homeLensPath(lens: Lens): string {
   return lens === ALL_CHIP
-    ? CONSUMER_ROUTES.homePopular
-    : CONSUMER_ROUTES.home;
+    ? href("homePopular")
+    : href("home");
 }
 
 /** The Places tab's left column, top to bottom (MESITA-2519): Saved, the
@@ -418,7 +418,7 @@ export function CatalogRails() {
   const hereKey = here ? `${here.lat},${here.lng}` : "none";
   // The tab is the address (MESITA-2597); this component lives in Home's
   // layout, so the chip, the pool and the scroll survive a tab switch.
-  const pathname = usePathname() ?? CONSUMER_ROUTES.home;
+  const pathname = usePathname() ?? href("home");
   const tab = homeTabOf(pathname);
   const router = useRouter();
   // The top bar's feed (MESITA-5176) is the address (MESITA-5436), so the
@@ -823,7 +823,7 @@ export function CatalogRails() {
     if (key === SOCIAL_CHIP) {
       if (tab !== "social") {
         trackEvent(supabase, "home_mode_view", { mode: SOCIAL_LABEL });
-        router.replace(CONSUMER_ROUTES.homeSocial, { scroll: false });
+        router.replace(href("homeSocial"), { scroll: false });
       } else toTop();
       return;
     }

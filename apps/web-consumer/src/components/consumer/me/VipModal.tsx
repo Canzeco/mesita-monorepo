@@ -12,7 +12,7 @@ import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { apiFetchConsumerProfile, type ConsumerProfile } from "@/lib/api/profile";
 import { apiRedeemVipCode } from "@/lib/api/vip";
 import { signHref } from "@/lib/anonymous";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href as hrefTo } from "@/lib/routes/href";
 import { useViewer } from "@/lib/identity-context";
 import { goBack } from "@/lib/navigate";
 import { PROFILE_KEY, writeCached } from "@/lib/screen-cache";
@@ -30,7 +30,7 @@ import { groupVipCode, isVip, VIP_CODE_LENGTH, vipCodeDigits, vipRedeemUi, type 
 // there, with subpages: upgrade via instagram, upgrade via manual … do you have
 // a modeling agency? activate your models"). The server decides every outcome.
 
-const HERE = CONSUMER_ROUTES.mePages.vipCode;
+const HERE = hrefTo("meVipCode");
 
 export function VipFrame({ children }: { children: ReactNode }) {
   return <MeScreen title="Class">{children}</MeScreen>;
@@ -113,7 +113,7 @@ function useSignedIn(here: string) {
 }
 
 export function VipModal() {
-  useSignedIn(CONSUMER_ROUTES.mePages.vip);
+  useSignedIn(hrefTo("meVip"));
   const { data: profile } = useConsumerProfile();
   const vip = isVip(profile);
   return (
@@ -128,26 +128,26 @@ export function VipModal() {
             <section className="flex flex-col gap-3">
               <h3 className="text-base font-semibold">Upgrade to VIP</h3>
               <div className="grid grid-cols-2 gap-3">
-                <WayBox href={CONSUMER_ROUTES.mePages.instagram} Icon={Instagram} title="Instagram" sub="More than 5,000 followers" tone="bg-[#FFD9E6]" way="instagram" />
-                <WayBox href={CONSUMER_ROUTES.mePages.vipCode} Icon={Ticket} title="Invitation code" sub="12 digits" tone="bg-[#FBE9B7]" way="code" />
+                <WayBox href={hrefTo("meInstagram")} Icon={Instagram} title="Instagram" sub="More than 5,000 followers" tone="bg-[#FFD9E6]" way="instagram" />
+                <WayBox href={hrefTo("meVipCode")} Icon={Ticket} title="Invitation code" sub="12 digits" tone="bg-[#FBE9B7]" way="code" />
               </div>
             </section>
           </>
         ) : null}
         {profile && vip ? (
           <>
-            <PushLink href={CONSUMER_ROUTES.home} className={cn(PRIMARY_BUTTON_CLASS, "flex items-center justify-center")} data-vip-explore>
+            <PushLink href={hrefTo("home")} className={cn(PRIMARY_BUTTON_CLASS, "flex items-center justify-center")} data-vip-explore>
               Explore places
             </PushLink>
             {profile.instagram_handle ? (
               <SettingsGroup>
-                <SettingsLinkRow Icon={Instagram} tint="muted" href={CONSUMER_ROUTES.mePages.instagram} label="Instagram" sub={`@${profile.instagram_handle}`} />
+                <SettingsLinkRow Icon={Instagram} tint="muted" href={hrefTo("meInstagram")} label="Instagram" sub={`@${profile.instagram_handle}`} />
               </SettingsGroup>
             ) : null}
           </>
         ) : null}
         <PushLink
-          href={CONSUMER_ROUTES.mePages.vipAgency}
+          href={hrefTo("meVipAgency")}
           className={cn("flex min-h-20 items-center gap-4 rounded-2xl bg-[#D6ECFF] p-4 transition hover:brightness-95", INK)}
           data-vip-way="people"
         >
@@ -165,7 +165,7 @@ export function VipModal() {
 
 /** Class › Upgrade manually (/me/vip/code): the invitation code. */
 export function VipCodePage() {
-  useSignedIn(CONSUMER_ROUTES.mePages.vipCode);
+  useSignedIn(hrefTo("meVipCode"));
   const router = useRouter();
   const getSupabase = useLazyBrowserSupabase();
   const { data: profile } = useConsumerProfile();
@@ -194,7 +194,7 @@ export function VipCodePage() {
         // The profile refreshes on its own within minutes.
       }
       toast.success(ui.text);
-      goBack(router, CONSUMER_ROUTES.mePages.vip);
+      goBack(router, hrefTo("meVip"));
       return;
     }
     setSaid(ui);
@@ -280,7 +280,7 @@ function codesMail(group: (typeof GROUPS)[number]): string {
  *  get, and the email that asks for codes. An operator issues them, one per
  *  person (Admin › VIP). */
 export function VipAgencyPage() {
-  useSignedIn(CONSUMER_ROUTES.mePages.vipAgency);
+  useSignedIn(hrefTo("meVipAgency"));
   const [picked, setPicked] = useState<(typeof GROUPS)[number] | null>(null);
   return (
     <MeScreen title="Bring your people">

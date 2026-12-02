@@ -15,7 +15,7 @@ import { apiSuggestPlacesWithIdle, type PlacePrediction } from "@/lib/api/places
 import { money, type PayPlace } from "@/lib/api/wallet";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
-import { placeOffersPath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { PlacePhoto } from "./pay-common";
 import { PAY_FILL, type PayModal } from "./pay-sections";
 import type { Loc } from "./pay-location";
@@ -77,7 +77,7 @@ export function placeWhere(p: Pick<PayPlace, "distance_m" | "address">): string 
 
 /** The place's Offers, the picked voucher chosen there when the guest can buy it. */
 export function prepayPath(placeId: string, pick: string | null): string {
-  const base = placeOffersPath(placeId, "prepayment");
+  const base = href("placeOffers", { id: placeId }, { rewards: "prepayment" });
   return pick ? `${base}${base.includes("?") ? "&" : "?"}pick=${encodeURIComponent(pick)}` : base;
 }
 

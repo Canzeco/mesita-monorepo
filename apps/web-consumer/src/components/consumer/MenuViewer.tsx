@@ -25,7 +25,7 @@ import {
   type MenuNutrition,
 } from "@mesita/place-profile/lib/nutrition";
 import { useRouter } from "next/navigation";
-import { placePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { goBack } from "@/lib/navigate";
 import type { PlaceDetail } from "@/lib/place-detail";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,7 @@ export function PlaceMenuPage({
 }) {
   const router = useRouter();
   const back = useCallback(
-    () => goBack(router, placePath(place.id)),
+    () => goBack(router, href("place", { id: place.id })),
     [router, place.id],
   );
   const index = /^\d+$/.test(menuId) ? Number(menuId) : -1;

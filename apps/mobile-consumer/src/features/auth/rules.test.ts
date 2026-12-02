@@ -88,6 +88,19 @@ describe("links", () => {
     ["https://mesita.ai/pay/receipt/pay_1", "/pay/receipt?id=pay_1"],
     ["https://mesita.ai/pay/place/9", "/pay/code?placeId=9"],
     ["https://mesita.ai/pay/bill/bill_1", "/pay/code?billId=bill_1"],
+    // The web's new addresses (MESITA-5438) open what their old twins opened.
+    ["https://mesita.ai/wallet", "/pay"],
+    ["https://mesita.ai/wallet?tab=prepay", "/pay?tab=prepay"],
+    ["https://mesita.ai/wallet/pay?from=9&place=9", "/pay/code?placeId=9"],
+    ["https://mesita.ai/wallet/pay", "/pay/code"],
+    ["https://mesita.ai/wallet/bill/bill_1", "/pay/code?billId=bill_1"],
+    ["https://mesita.ai/wallet/receipt/pay_1?checkout=s", "/pay/receipt?id=pay_1&checkout=s"],
+    ["https://mesita.ai/reservations/upcoming", "/reservations"],
+    ["https://mesita.ai/reservations/past", "/reservations"],
+    ["https://mesita.ai/reservations/calendar", "/reservations"],
+    ["https://mesita.ai/reservations/9", "/reservations/9"],
+    ["https://mesita.ai/me/settings/integrations", "/me/integrations"],
+    ["https://mesita.ai/me/tickets/visits", "/me/tickets"],
   ])("%s opens %s", (address, to) => {
     expect(path(address)).toEqual({ kind: "path", path: to });
   });

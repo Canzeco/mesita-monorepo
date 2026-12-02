@@ -20,7 +20,7 @@ import {
   type CalendarKind,
   subscribeUrl,
 } from "@/lib/api/calendar";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { writeCached } from "@/lib/screen-cache";
 import { toast } from "@/lib/toast";
 import { syncedLabel, useCalendarFeeds } from "@/lib/use-calendar-feeds";
@@ -91,7 +91,7 @@ export function KeepInCalendar() {
           ))}
           <p className="text-muted-foreground type-label">
             Moves and cancellations update there on their own.{" "}
-            <PushLink href={CONSUMER_ROUTES.mePages.reservationsCalendar} className="underline underline-offset-2">
+            <PushLink href={href("meReservationsCalendar")} className="underline underline-offset-2">
               Calendars
             </PushLink>
           </p>

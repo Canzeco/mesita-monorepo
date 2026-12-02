@@ -3,18 +3,11 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  CONSUMER_ROUTES,
-  isModalContractPath,
-  ROUTE_MAP,
-  routeFor,
-  tabFor,
-  parentHref,
-  type RouteId,
-} from "@/lib/consumer-route-contract";
+import { ROUTE_MAP, type RouteId, isModalContractPath, isOpenToAnonymous, parentHref, routeFor, tabFor } from "@/lib/routes/map";
+import { href as hrefTo } from "@/lib/routes/href";
 import { shouldGate } from "@/lib/supabase/middleware";
-import { isOpenToAnonymous } from "@/lib/consumer-route-contract";
 import { LEGACY_REDIRECTS } from "@/lib/legacy-redirects";
+import { chain, sampleFor } from "./redirect-resolver";
 import { TICKET_KINDS } from "@/lib/ticket-kinds";
 import {
   ME_HUB_GRID,
@@ -239,21 +232,13 @@ describe("T4 — every redirect destination resolves", () => {
 
   it("terminates every chain in at most two hops", async () => {
     const redirects = await nextConfig.redirects!();
-    const bySource = new Map(redirects.map((r) => [r.source, r.destination]));
-
-    for (const [source] of bySource) {
-      let cur = source;
-      const seen = new Set<string>([cur]);
-      let hops = 0;
-      while (bySource.has(cur) && hops < 5) {
-        cur = bySource.get(cur)!;
-        hops += 1;
-        expect(seen.has(cur), `redirect cycle at ${source}`).toBe(false);
-        seen.add(cur);
-      }
+    for (const row of redirects) {
+      const path = chain(redirects, sampleFor(row));
+      const shown = path.join(" → ");
+      expect(new Set(path).size, `redirect cycle: ${shown}`).toBe(path.length);
       expect(
-        hops,
-        `redirect chain too long from ${source}`,
+        path.length - 1,
+        `redirect chain too long: ${shown}; re-point ${row.source} to ${path[path.length - 1]}`,
       ).toBeLessThanOrEqual(2);
     }
   });
@@ -432,7 +417,7 @@ describe("the bar is Home · Search · Pay · Bookings · Me", () => {
   it("draws five links and no button", async () => {
     const html = await renderNav("/search");
     expect(html.split("<a ").slice(1)).toHaveLength(5);
-    expect(html).not.toContain(`href="${CONSUMER_ROUTES.wallet}"`);
+    expect(html).not.toContain(`href="${hrefTo("wallet")}"`);
     expect(html.split("<button").slice(1)).toHaveLength(0);
   });
 
@@ -451,11 +436,11 @@ describe("the bar is Home · Search · Pay · Bookings · Me", () => {
       (m) => m[1],
     );
     expect(hrefs).toEqual([
-      CONSUMER_ROUTES.home,
-      CONSUMER_ROUTES.search,
-      CONSUMER_ROUTES.pay,
-      CONSUMER_ROUTES.mePages.reservations,
-      CONSUMER_ROUTES.me,
+      hrefTo("home"),
+      hrefTo("search"),
+      hrefTo("pay"),
+      hrefTo("meReservations"),
+      hrefTo("me"),
     ]);
     const redirects = await nextConfig.redirects!();
     expect(
@@ -515,9 +500,9 @@ describe("T5b — Home's header and Search's header", () => {
   // keeps its state; the pages only claim the addresses. /home and
   // /home/places are one-hop redirects to Nearby. No pane of Home is Soon.
   it("Home is /home/nearby, /home/popular and /home/social; /home and /home/places 308 to Nearby (MESITA-5436)", async () => {
-    expect(CONSUMER_ROUTES.home).toBe("/home/nearby");
-    expect(CONSUMER_ROUTES.homePopular).toBe("/home/popular");
-    expect(CONSUMER_ROUTES.homeSocial).toBe("/home/social");
+    expect(hrefTo("home")).toBe("/home/nearby");
+    expect(hrefTo("homePopular")).toBe("/home/popular");
+    expect(hrefTo("homeSocial")).toBe("/home/social");
     const pages = new Set(allPages().map(pageUrl));
     expect(pages).toContain("/home/nearby");
     expect(pages).toContain("/home/popular");
@@ -528,8 +513,8 @@ describe("T5b — Home's header and Search's header", () => {
     expect(pages).not.toContain("/discover");
     expect(pages).not.toContain("/discover/places");
     const redirects = await nextConfig.redirects!();
-    expect(redirects.find((r) => r.source === "/home")?.destination).toBe(CONSUMER_ROUTES.home);
-    expect(redirects.find((r) => r.source === "/home/places" && !r.has)?.destination).toBe(CONSUMER_ROUTES.home);
+    expect(redirects.find((r) => r.source === "/home")?.destination).toBe(hrefTo("home"));
+    expect(redirects.find((r) => r.source === "/home/places" && !r.has)?.destination).toBe(hrefTo("home"));
     const layout = readFileSync(
       join(SHELL, "(discovery)", "home", "layout.tsx"),
       "utf8",
@@ -562,7 +547,7 @@ describe("T5b — Home's header and Search's header", () => {
       const hop = (await nextConfig.redirects!()).find(
         (r) => r.source === source,
       );
-      expect(hop?.destination, source).toBe(CONSUMER_ROUTES.search);
+      expect(hop?.destination, source).toBe(hrefTo("search"));
     }
     expect(
       existsSync(join(SHELL, "(discovery)", "discover", "chat", "page.tsx")),
@@ -583,7 +568,7 @@ describe("T5b — Home's header and Search's header", () => {
         (r) => r.source === `/discover/${seg}`,
       );
       expect(hop?.destination).toBe(
-        seg === "social" ? CONSUMER_ROUTES.homeSocial : CONSUMER_ROUTES.home,
+        seg === "social" ? hrefTo("homeSocial") : hrefTo("home"),
       );
       expect(
         existsSync(join(SHELL, "(discovery)", "discover", seg, "page.tsx")),
@@ -596,12 +581,12 @@ describe("T5b — Home's header and Search's header", () => {
     const bare = (await nextConfig.redirects!()).find(
       (r) => r.source === "/discover",
     );
-    expect(bare?.destination).toBe(CONSUMER_ROUTES.home);
+    expect(bare?.destination).toBe(hrefTo("home"));
     expect(existsSync(join(SHELL, "(discovery)", "discover"))).toBe(false);
     const hop = (await nextConfig.redirects!()).find(
       (r) => r.source === "/places",
     );
-    expect(hop?.destination).toBe(CONSUMER_ROUTES.home);
+    expect(hop?.destination).toBe(hrefTo("home"));
     expect(existsSync(join(SHELL, "(discovery)", "places", "page.tsx"))).toBe(
       false,
     );
@@ -1029,10 +1014,10 @@ describe("T9 — the money tree, and the Second Stage trees are gone", () => {
   it("keeps /pay itself out of the redirect table", async () => {
     const redirects = await nextConfig.redirects!();
     expect(
-      redirects.find((r) => r.source === CONSUMER_ROUTES.pay),
+      redirects.find((r) => r.source === hrefTo("pay")),
     ).toBeUndefined();
     expect(
-      redirects.find((r) => matches(r.source, CONSUMER_ROUTES.pay)),
+      redirects.find((r) => matches(r.source, hrefTo("pay"))),
     ).toBeUndefined();
   });
 });
@@ -1124,7 +1109,9 @@ describe("the route map", () => {
     expect(parentHref("/place/p1/menu/0")).toBe("/place/p1");
     expect(parentHref("/reservation/r1")).toBe("/me/reservations");
     expect(parentHref("/me/tickets/visits/t1")).toBe("/me/tickets");
-    expect(parentHref("/me/plan")).toBe("/me/settings");
+    // Plan and Instagram are Me cells: a cold Back lands on Me.
+    expect(parentHref("/me/plan")).toBe("/me");
+    expect(parentHref("/me/instagram")).toBe("/me");
     expect(parentHref("/me/settings/contact")).toBe("/me/settings");
     expect(parentHref("/pay/receipt/x")).toBe("/pay");
     expect(parentHref("/wallet/w1")).toBe("/pay");

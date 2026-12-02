@@ -9,7 +9,7 @@ import { report } from "@/lib/report";
 
 // THE DRAWN BAR (Pato, 2026-11-28, MESITA-5102): JavaScript tabs with
 // Mesita's own bar, not the system's glass one. CONSUMER_TABS (generated,
-// sync-brand-mobile.ts, MESITA-5109, from consumer-route-contract.ts's
+// sync-brand-mobile.ts, MESITA-5109, from routes/map.ts's
 // ConsumerTab) is the web bar's own tab list, in order — Home · Search ·
 // Pay · Bookings · Me. The chrome below (the expo-router segment name, the
 // label, the icon) has no web equivalent and stays hand-set; CHROME's keys
@@ -27,7 +27,7 @@ const CHROME: Record<ConsumerTabId, TabItem> = {
 for (const tab of CONSUMER_TABS) {
   if (!CHROME[tab]) {
     throw new Error(
-      `tab-bar: the web added "${tab}" to ConsumerTab (consumer-route-contract.ts) with no mobile chrome for it — add it to CHROME in app/(tabs)/_layout.tsx.`,
+      `tab-bar: the web added "${tab}" to ConsumerTab (routes/map.ts) with no mobile chrome for it — add it to CHROME in app/(tabs)/_layout.tsx.`,
     );
   }
 }

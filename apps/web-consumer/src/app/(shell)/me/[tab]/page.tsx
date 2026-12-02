@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 
 export const dynamic = "force-dynamic";
 
@@ -24,5 +24,5 @@ export default async function LegacyMeTabPage({
     }
   }
   const query = qs.toString();
-  redirect(`${CONSUMER_ROUTES.me}${query ? `?${query}` : ""}`);
+  redirect(`${href("me")}${query ? `?${query}` : ""}`);
 }

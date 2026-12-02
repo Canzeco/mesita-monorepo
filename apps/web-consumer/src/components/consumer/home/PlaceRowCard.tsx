@@ -11,7 +11,7 @@ import {
   placePlaceholder,
 } from "@/lib/place-placeholder";
 import { cn } from "@/lib/utils";
-import { placeOffersPath, placeReservePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import type { LiveTable } from "@/lib/use-live-reservations";
 import { CardActions } from "@/components/consumer/place-card";
 import { cardOfferBoxes, PlaceBannerRow, PremierPill, listCardReservable } from "@/components/consumer/offer-button";
@@ -328,8 +328,8 @@ export function PlaceRowCard({
             reservable={reservable}
             reserveLabel={table && !google ? (table.confirmed ? "Booked" : "Booking") : undefined}
             reserveDetail={table?.when}
-            reserveHref={placeReservePath(place.slug || place.id)}
-            offerHref={placeOffersPath(place.slug || place.id, "prepayment")}
+            reserveHref={href("placeReserve", { id: place.slug || place.id })}
+            offerHref={href("placeOffers", { id: place.slug || place.id }, { rewards: "prepayment" })}
             className="pointer-events-auto gap-2"
           />
           <div className="pointer-events-auto">

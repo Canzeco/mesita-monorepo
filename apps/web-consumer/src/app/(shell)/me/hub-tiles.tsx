@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Instagram } from "@/components/shared/instagram-icon";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { DestGrid, type DestShape } from "./profile-sections";
 
 // ─── Me's ten cells and the page they sit on ─────────────────────────────────
@@ -151,7 +151,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     Icon: UserRound,
     title: "Profile",
     summary: "Name and photo",
-    href: CONSUMER_ROUTES.mePages.profile,
+    href: href("meProfile"),
   },
   // SAVED, ITS OWN PAGE (Pato, 2026-12-01, MESITA-5373: "when i click
   // saved, saved must has its own page"). A shortcut to Home on its ❤️ Saved
@@ -160,7 +160,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     Icon: Heart,
     title: "Saved",
     summary: "Places you saved",
-    href: CONSUMER_ROUTES.mePages.saved,
+    href: href("meSaved"),
   },
   // PHONE, ITS OWN CELL AND PAGE (Pato, 2026-11-30, MESITA-5346: "phone
   // must be a modal on its own"): beside Instagram, the two contact facts.
@@ -168,7 +168,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     Icon: Phone,
     title: "Phone",
     summary: "Add and verify",
-    href: CONSUMER_ROUTES.mePages.phone,
+    href: href("mePhone"),
   },
   // INSTAGRAM BACK (MESITA-5223; beside Profile since MESITA-2080, gone with
   // MESITA-4863). The handle is also under the name in the header.
@@ -176,7 +176,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     Icon: Instagram,
     title: "Instagram",
     summary: "Your account",
-    href: CONSUMER_ROUTES.mePages.instagram,
+    href: href("meInstagram"),
   },
   // METHOD (Pato, 2026-11-29, MESITA-5223; "Card" since MESITA-4742): the
   // saved card, Apple Pay and Google Pay (/wallet/methods), which buy
@@ -185,28 +185,28 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     Icon: CreditCard,
     title: "Method",
     summary: "Ways to pay",
-    href: CONSUMER_ROUTES.walletMethods,
+    href: href("walletMethods"),
   },
   // The Notifications cell wears the red dot (MESITA-3717).
   {
     Icon: Bell,
     title: "Notifications",
     summary: "Bookings and updates",
-    href: CONSUMER_ROUTES.mePages.notifications,
+    href: href("meNotifications"),
   },
   // Every transaction: Visit, Voucher, Gift, Refund (MESITA-3885).
   {
     Icon: Ticket,
     title: "Tickets",
     summary: "Every transaction",
-    href: CONSUMER_ROUTES.mePages.tickets,
+    href: href("meTickets"),
   },
   // PLAN (MESITA-3870): Free or Mesita One. A GEM, NOT A CARD (MESITA-4706).
   {
     Icon: Gem,
     title: "Plan",
     summary: "Free or Mesita One",
-    href: CONSUMER_ROUTES.mePages.plan,
+    href: href("mePlan"),
   },
 ];
 
@@ -216,7 +216,7 @@ export const ME_HUB_SETTINGS: HubTile = {
   Icon: SettingsIcon,
   title: "Settings",
   summary: "Language, account",
-  href: CONSUMER_ROUTES.mePages.settings,
+  href: href("meSettings"),
 };
 
 // NO GIFT BOX (Pato, 2026-11-21, MESITA-4523: "remove gift from here"):

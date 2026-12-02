@@ -1,13 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
-import {
-  CONSUMER_ROUTES,
-  isAtRoute,
-  isOpenToAnonymous,
-  rollHomePath,
-  shellRoots,
-} from "@/lib/consumer-route-contract";
+import { isAtRoute, isOpenToAnonymous, rollHomePath, shellRoots } from "@/lib/routes/map";
+import { href } from "@/lib/routes/href";
 import { anonymousBrowseOn } from "@/lib/anonymous-flag";
 
 // Routing rules. Two passes:
@@ -55,14 +50,11 @@ const PROTECTED_PREFIXES: string[] = [
   // /reservation, /pay, /wallet, /me, /share. Read from the route
   // map (MESITA-3646), so a new screen is walled the day it lands.
   ...shellRoots(),
-  // RETIRED, still walled: middleware runs before next.config's 308, so
-  // gating these keeps a signed-out visitor's `next` pointing at what they
-  // asked for. /inbox forwards to Me (MESITA-1626); /saved, /bookings and
-  // /reservations forward under Me (MESITA-2521, MESITA-2561).
+  // Retired first segments whose legacy-redirects.ts rows land under Me.
   "/inbox",
-  CONSUMER_ROUTES.legacy.saved,
-  CONSUMER_ROUTES.legacy.bookings,
-  CONSUMER_ROUTES.legacy.reservations,
+  "/saved",
+  "/bookings",
+  "/reservations",
 ];
 
 // Routes where a signed-in visitor should be bounced through post-signin.
@@ -157,7 +149,7 @@ export async function updateSupabaseSession(request: NextRequest) {
   // Signed-out wall (phone OTP), now the Sign tab (MESITA-4246).
   if (shouldGate(pathname) && !registered) {
     const signInUrl = request.nextUrl.clone();
-    signInUrl.pathname = CONSUMER_ROUTES.sign;
+    signInUrl.pathname = href("sign");
     signInUrl.search = `?next=${encodeURIComponent(
       pathname + request.nextUrl.search,
     )}`;
@@ -170,7 +162,7 @@ export async function updateSupabaseSession(request: NextRequest) {
     const dest = request.nextUrl.clone();
     const incoming = request.nextUrl.searchParams.get("next");
     // Home rolls its tab here, one hop (MESITA-5436).
-    dest.pathname = incoming ? CONSUMER_ROUTES.sign : rollHomePath();
+    dest.pathname = incoming ? href("sign") : rollHomePath();
     dest.search = incoming ? `?next=${encodeURIComponent(incoming)}` : "";
     return redirectKeepingSession(dest);
   }

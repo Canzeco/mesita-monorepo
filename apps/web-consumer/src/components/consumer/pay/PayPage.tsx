@@ -7,7 +7,7 @@ import Link from "next/link";
 import { ChevronRight, Wallet as WalletIcon, X } from "lucide-react";
 import { money } from "@/lib/api/wallet";
 import { cn } from "@/lib/utils";
-import { CONSUMER_ROUTES, payCodePath } from "@/lib/consumer-route-contract";
+import { href as hrefTo } from "@/lib/routes/href";
 import { hasInAppBack, lastMoveWasTraverse, navigateTo, noteTraverse, replaceAddress } from "@/lib/navigate";
 import { LocalSheet } from "@/components/consumer/overlay/LocalOverlay";
 import { PlacePhoto } from "./pay-common";
@@ -54,7 +54,7 @@ export function PayPage({
   // The last tile opened: the list keeps its title and order while it slides away.
   const [door, setDoor] = useState<PayModal>("pay");
   if (modal && modal !== door) setDoor(modal);
-  const openQr = () => navigateTo(router, CONSUMER_ROUTES.payCode, { motion: "drill" });
+  const openQr = () => navigateTo(router, hrefTo("payCode"), { motion: "drill" });
   const openModal = (m: PayModal) => {
     if (openNow() === m) return;
     noteTraverse(false);
@@ -64,7 +64,7 @@ export function PayPage({
   const closeModal = () => {
     if (openNow() === null) return;
     if (hasInAppBack()) router.back();
-    else replaceAddress(CONSUMER_ROUTES.pay);
+    else replaceAddress(hrefTo("pay"));
   };
   // THE PICK TAKES THE LIST'S PLACE (Pato, 2026-11-24, MESITA-4896: "if i press
   // x, redirect to main pay page, not to the second page"): ✕, Back and Done
@@ -127,7 +127,7 @@ export function PayPage({
         </section>
       </div>
       <PlaceModal open={modal !== null} door={door} onClose={closeModal}>
-        <PlaceList {...list} door={door} open={modal !== null} onPick={(id, voucher) => pick(prepayPath(id, voucher))} onPay={(id) => pick(payCodePath(id))} />
+        <PlaceList {...list} door={door} open={modal !== null} onPick={(id, voucher) => pick(prepayPath(id, voucher))} onPay={(id) => pick(hrefTo("payCode", { from: id }))} />
       </PlaceModal>
     </>
   );
@@ -194,7 +194,7 @@ function OpenBillPanel({ bill }: { bill: GuestBill }) {
   const line = `${bill.state === "sent" ? "Bill to review" : "Pay at the place"} · ${left}`;
   const amount = bill.quote ? bill.quote.outside_cents : (bill.bill_cents ?? 0) + bill.tip_cents;
   return (
-    <Link href={CONSUMER_ROUTES.payCode} className={PENDING_ROW} data-pay-open-bill>
+    <Link href={hrefTo("payCode")} className={PENDING_ROW} data-pay-open-bill>
       <PlacePhoto place={{ photo: bill.place.photo_url, name: bill.place.name }} className="h-8 w-8" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-base font-semibold">{bill.place.name ?? "Your bill"}</span>

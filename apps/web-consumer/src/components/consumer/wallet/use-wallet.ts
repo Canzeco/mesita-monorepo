@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiGetWallet, WALLET_CACHE_KEY, type Wallet, type WalletBalance } from "@/lib/api/wallet";
 import { writeCached } from "@/lib/screen-cache";
-import { walletPlacePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import type { WalletCardModel } from "./WalletCard";
@@ -60,7 +60,7 @@ function creditRow(b: WalletBalance): CreditRow {
       pending_cents: b.pending_cents,
       hasBalance: true,
       // Every card opens its Loyalty Card page: history, Pay here, Fund, Gift.
-      tap: { kind: "link", href: walletPlacePath(b.place_id) },
+      tap: { kind: "link", href: href("walletPlace", { placeId: b.place_id }) },
     },
   };
 }

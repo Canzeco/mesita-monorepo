@@ -8,7 +8,7 @@
 // re-ran the shell's two Oregon reads, so a slow tap became the slowest
 // possible navigation.
 
-import { isModalContractPath, parentHref } from "./consumer-route-contract";
+import { isModalContractPath, parentHref } from "@/lib/routes/map";
 
 type NavOptions = { transitionTypes?: string[] };
 

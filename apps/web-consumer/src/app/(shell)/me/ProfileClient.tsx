@@ -4,7 +4,7 @@ import { useConsumerProfile } from "@/lib/use-consumer-profile";
 import { DestTile, type TileState } from "./profile-sections";
 import { MeHubFrame } from "./hub-tiles";
 import { IdentityBar } from "./IdentityBar";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { useUnseenNotificationCount } from "@/components/consumer/use-unseen-notifications";
 import {
   useReservations,
@@ -78,13 +78,13 @@ export function ProfileClient() {
   const billsOpen = (visits.data?.visits ?? []).filter((v) => isOpenVisit(v) && isTicketVisit(v)).length;
   const noLastName = !!profile && !profile.last_name?.trim();
   const states: Record<string, TileState> = {
-    [CONSUMER_ROUTES.mePages.notifications]: {
+    [href("meNotifications")]: {
       count: unseen,
       countTone: "red",
       label: unseen ? `${unseen} new` : undefined,
     },
     // One bubble per box: a pick waiting outranks the plain count.
-    [CONSUMER_ROUTES.mePages.reservations]: mustPick
+    [href("meReservations")]: mustPick
       ? {
           count: mustPick,
           countTone: "red",
@@ -95,12 +95,12 @@ export function ProfileClient() {
           countTone: "ink",
           label: upcoming ? `${upcoming} upcoming` : undefined,
         },
-    [CONSUMER_ROUTES.mePages.tickets]: {
+    [href("meTickets")]: {
       count: billsOpen,
       countTone: "red",
       label: billsOpen ? `${billsOpen} open` : undefined,
     },
-    [CONSUMER_ROUTES.mePages.profile]: {
+    [href("meProfile")]: {
       count: noLastName ? 1 : 0,
       countTone: "red",
       label: noLastName ? "add your last name" : undefined,

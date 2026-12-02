@@ -35,7 +35,7 @@ import {
   type GiftTicket,
   type Wallet,
 } from "@/lib/api/wallet";
-import { walletPlacePath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { findGift, GIFT_STEPS, giftHoldUntil, giftState, giftStatus, giftStep, readyIn } from "@/lib/gift-ticket";
 import { goBack, navigateTo } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
@@ -77,7 +77,7 @@ function GiftHero({ g }: { g: GiftTicket }) {
       state={state.label}
       tone={tone}
       place={g.place?.name ?? "A Mesita place"}
-      placeHref={walletPlacePath(g.place_id)}
+      placeHref={href("walletPlace", { placeId: g.place_id })}
     />
   );
 }
@@ -158,7 +158,7 @@ function GiftTicketSteps({ g, reread }: { g: GiftTicket; reread: () => void }) {
   else if (g.role === "sender" && g.status === "open")
     bottom = <TakeBack g={g} onDone={reread} trigger={(open) => footer({ label: "Take back", onClick: open })} />;
   else if (g.role === "recipient" && g.status === "claimed")
-    bottom = footer({ label: "Open the Loyalty Card", onClick: () => navigateTo(router, walletPlacePath(g.place_id), { motion: "drill" }) });
+    bottom = footer({ label: "Open the Loyalty Card", onClick: () => navigateTo(router, href("walletPlace", { placeId: g.place_id }), { motion: "drill" }) });
   else bottom = footer({ label: "Done", onClick: close });
 
   return (

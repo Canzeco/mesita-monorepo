@@ -17,7 +17,7 @@ import { CheckCircle2, Info, XCircle } from "lucide-react";
 import { Spinner } from "@/components/shared";
 import { Screen } from "@/components/consumer/nav/Screen";
 import { apiGetPlaceCreate } from "@/lib/api/place-create";
-import { routeHref } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { goBack, navigateTo } from "@/lib/navigate";
 import {
   placeCreateReturnView,
@@ -80,7 +80,7 @@ export function PlaceCreateReturn({
   }, [supabase, rowId, cancelled]);
 
   const toSearch = () =>
-    navigateTo(router, routeHref("search"), { replace: true });
+    navigateTo(router, href("search"), { replace: true });
 
   const missing = !rowId;
   const view: Shown = missing
@@ -91,7 +91,7 @@ export function PlaceCreateReturn({
     <Screen
       title="Add a place"
       scrolls
-      onBack={() => goBack(router, routeHref("search"))}
+      onBack={() => goBack(router, href("search"))}
     >
       <div
         className="flex flex-col items-center px-6 pt-16 pb-10 text-center"

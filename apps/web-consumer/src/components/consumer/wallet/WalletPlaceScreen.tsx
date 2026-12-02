@@ -8,7 +8,7 @@ import { CreditsHowItWorks } from "@mesita/place-profile";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { EFError } from "@/lib/api/_invoke";
 import { apiRemoveLoyaltyCard } from "@/lib/api/wallet";
-import { CONSUMER_ROUTES, walletSendPath } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { goBack, navigateTo } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
@@ -36,7 +36,7 @@ export function WalletPlaceScreen({ placeId }: { placeId: string }) {
   const params = useSearchParams();
   const startGift = params?.get("gift") === "1";
   useEffect(() => {
-    if (startGift) navigateTo(router, walletSendPath(placeId), { replace: true });
+    if (startGift) navigateTo(router, href("walletPlaceSend", { placeId: placeId }), { replace: true });
   }, [startGift, router, placeId]);
   const getSupabase = useLazyBrowserSupabase();
   const { wallet, failed, credits, reread, confirming } = useWallet();
@@ -47,7 +47,7 @@ export function WalletPlaceScreen({ placeId }: { placeId: string }) {
   // purchase here is still confirming: a first one brings the card with it
   // (MESITA-3617).
   useEffect(() => {
-    if (credits && !row && !confirming) navigateTo(router, CONSUMER_ROUTES.pay, { replace: true });
+    if (credits && !row && !confirming) navigateTo(router, href("pay"), { replace: true });
   }, [credits, row, confirming, router]);
 
   // Remove from Wallet (MESITA-3605): a pinned $0 Loyalty Card leaves, and so

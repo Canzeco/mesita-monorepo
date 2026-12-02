@@ -2,7 +2,7 @@ import { ChevronRight, ReceiptText, Ticket } from "lucide-react";
 
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { HEADER_PILL } from "@/components/consumer/search/header-classes";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { href } from "@/lib/routes/href";
 import { cn } from "@/lib/utils";
 import { PILL, WIDE } from "./header-pill";
 
@@ -41,7 +41,7 @@ export function TicketsShortcut({
   if (icon) {
     return (
       <PushLink
-        href={CONSUMER_ROUTES.mePages.tickets}
+        href={href("meTickets")}
         className="bg-muted text-foreground hover:bg-foreground/15 flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1 text-base font-semibold"
         data-tickets-shortcut
       >
@@ -56,7 +56,7 @@ export function TicketsShortcut({
   }
   return (
     <PushLink
-      href={CONSUMER_ROUTES.mePages.tickets}
+      href={href("meTickets")}
       className={
         wide
           ? WIDE
