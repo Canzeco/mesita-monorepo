@@ -137,6 +137,7 @@ export function CreditLineRow({
   room,
   currency,
   flow,
+  mark = true,
 }: {
   rowCase: CreditLineRowCase;
   lines: CreditLineView[];
@@ -145,6 +146,8 @@ export function CreditLineRow({
   room: { over: boolean; cents: number } | null;
   currency: string;
   flow: UseCreditLines;
+  /** The 36px tile; off when the row sits in the Credits card under its own header. */
+  mark?: boolean;
 }) {
   const value = room ? (room.over ? `Over by ${money(room.cents, currency)}` : `${money(room.cents, currency)} left`) : "—";
   const button =
@@ -164,9 +167,11 @@ export function CreditLineRow({
   return (
     <li id="credit-lines" className={cn(ROW, STACK)} data-place-state="credit_lines" data-credit-case={rowCase.case}>
       <div className={cn("flex items-center gap-4", STACK_TEXT)}>
-        <span className={MARK}>
-          <HandCoinsIcon size={20} weight="bold" aria-hidden />
-        </span>
+        {mark ? (
+          <span className={MARK}>
+            <HandCoinsIcon size={20} weight="bold" aria-hidden />
+          </span>
+        ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div>
             <p className="font-medium">Credit line</p>

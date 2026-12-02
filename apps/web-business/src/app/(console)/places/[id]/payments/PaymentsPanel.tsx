@@ -44,19 +44,17 @@ import { moneyState, TestBand } from "@mesita/place-profile";
 import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowSquareOutIcon,
-  CheckCircleIcon,
-  FileTextIcon,
+  HandCoinsIcon,
   ReceiptIcon,
   StripeLogoIcon,
   TicketIcon,
-  WalletIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { WaiterCodes } from "./WaiterCodes";
 import { CreditLineRow, useCreditLines } from "./CreditLineRow";
 import { CreditLinesTable } from "./CreditLinesTable";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
-import { ACTION, CONTROLS, MARK, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VALUE } from "./rows";
+import { ACTION, CONTROLS, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VALUE } from "./rows";
 import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
@@ -257,9 +255,6 @@ export function PaymentsPanel({
     now: flow.openedAt,
     formatDay: day,
   });
-  // Ready = setup done: Stripe, the agreement and a live line; selling out
-  // keeps it, being over the limit does not.
-  const setupReady = modulesOn && !!room && !room.over;
 
   /** One offer's switch: one key a call (MESITA-5134). */
   async function setOffer(key: OfferKey, enabled: boolean) {
@@ -323,13 +318,6 @@ export function PaymentsPanel({
     </header>
   );
   const line = (text: React.ReactNode) => <p className="text-muted-foreground">{text}</p>;
-  const tick = (done: boolean, label: string) =>
-    done ? (
-      <span className="text-foreground inline-flex items-center gap-1 text-sm font-semibold" data-step-done>
-        <CheckCircleIcon size={16} weight="fill" aria-hidden /> {label}
-      </span>
-    ) : null;
-
   /** The one missing step, linked to the box that does it. */
   const step = (text: string, href: string) => (
     <a className="underline underline-offset-2" href={href}>
@@ -343,56 +331,55 @@ export function PaymentsPanel({
     <>
       {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail="Stripe sandbox: guests pay with test cards." /> : null}
 
-      {/* OFFERS SETUP: ONE BOX, the two steps as rows in order (Pato,
-          2026-11-28, MESITA-5146: "merge these two into same box"). The rows
-          keep their anchors: #stripe-account is the Stripe row, and
-          #credits-account is the whole box. */}
+      {/* STRIPE (MESITA-5440, Pato 2026-12-02: "one for stripe other for
+          credits"; reverses MESITA-5146's one box). Its own card: getting
+          paid, for offers and for card payments in Visit Checkout. */}
+      <div id="stripe-account" className="scroll-mt-24">
+        <Card className={SECTION}>
+          <header className={cn("flex scroll-mt-24 items-center gap-4 px-5 py-4 text-sm sm:px-6", STACK)} data-place-state="stripe">
+            <div className={cn("flex items-center gap-4", STACK_TEXT)}>
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#635BFF] text-white">
+                <StripeLogoIcon size={20} weight="bold" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-sans text-base font-semibold">Stripe</h2>
+                <p className="text-muted-foreground sm:truncate">
+                  {ready
+                    ? [account.country ? COUNTRY[account.country] ?? account.country : null, copy.line].filter(Boolean).join(" · ")
+                    : copy.line}
+                </p>
+              </div>
+            </div>
+            <div className={CONTROLS}>
+              <p className={cn(VALUE, !ready && "text-muted-foreground")}>{STAGE_LABEL[stage]}</p>
+              {copy.button ? (
+                // Stripe's purple in every state (Pato, 2026-11-24, MESITA-4885).
+                <button
+                  type="button"
+                  className={cn(ACTION, "bg-[#635BFF] text-white hover:bg-[#5249e6] hover:opacity-100")}
+                  disabled={pending}
+                  onClick={() => void stripe()}
+                >
+                  {busy === "stripe" ? "Opening…" : copy.button}
+                  {ready && busy !== "stripe" ? <ArrowSquareOutIcon size={16} weight="bold" aria-hidden /> : null}
+                </button>
+              ) : null}
+            </div>
+          </header>
+        </Card>
+      </div>
+
+      {/* CREDITS (MESITA-5440): what guests can prepay here and how much, the
+          agreement and the credit line as rows, the lines behind one closed
+          row. #credits-account is the whole card. */}
       <div id="credits-account" className="scroll-mt-24">
         <Card className={SECTION}>
-          {head(WalletIcon, "Offers Setup", { line: tick(setupReady, "Ready") })}
+          {head(HandCoinsIcon, "Credits", { line: line("What guests can prepay here, and how much.") })}
           <ul className={ROWS}>
-            <li id="stripe-account" className={cn(ROW, STACK)} data-place-state="stripe">
-              <div className={cn("flex items-center gap-4", STACK_TEXT)}>
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#635BFF] text-white">
-                  <StripeLogoIcon size={20} weight="bold" aria-hidden />
-                </span>
-                {/* TWO LINES, the other rows' height (Pato, 2026-11-29,
-                    MESITA-5173: "it must be same height as other boxes"). The
-                    state on the right already says it takes cards. */}
-                <div className="min-w-0">
-                  <p className="font-medium">Stripe Account</p>
-                  <p className="text-muted-foreground sm:truncate">
-                    {ready
-                      ? [account.country ? COUNTRY[account.country] ?? account.country : null, copy.line].filter(Boolean).join(" · ")
-                      : copy.line}
-                  </p>
-                </div>
-              </div>
-              <div className={CONTROLS}>
-                <p className={cn(VALUE, !ready && "text-muted-foreground")}>{STAGE_LABEL[stage]}</p>
-                {copy.button ? (
-                  // Stripe's purple in every state (Pato, 2026-11-24, MESITA-4885).
-                  <button
-                    type="button"
-                    className={cn(ACTION, "bg-[#635BFF] text-white hover:bg-[#5249e6] hover:opacity-100")}
-                    disabled={pending}
-                    onClick={() => void stripe()}
-                  >
-                    {busy === "stripe" ? "Opening…" : copy.button}
-                    {ready && busy !== "stripe" ? <ArrowSquareOutIcon size={16} weight="bold" aria-hidden /> : null}
-                  </button>
-                ) : null}
-              </div>
-            </li>
             <li id="loyalty-cards-agreement" className={cn(ROW, STACK)} data-place-state="loyalty_cards_contract">
-              <div className={cn("flex items-center gap-4", STACK_TEXT)}>
-                <span className={MARK}>
-                  <FileTextIcon size={20} weight="bold" aria-hidden />
-                </span>
-                <div className="min-w-0">
-                  <p className="font-medium">Credits Agreement</p>
-                  <p className="text-muted-foreground">{resign ? "A new version is ready to sign." : "Your agreement with Mesita to run credits."}</p>
-                </div>
+              <div className={STACK_TEXT}>
+                <p className="font-medium">Agreement</p>
+                <p className="text-muted-foreground">{resign ? "A new version is ready to sign." : "Your agreement with Mesita to run credits."}</p>
               </div>
               <div className={CONTROLS}>
                 <p className={cn(VALUE, !contract.signed && "text-muted-foreground")}>
@@ -406,10 +393,10 @@ export function PaymentsPanel({
                 )}
               </div>
             </li>
-            {/* CREDIT LINE (MESITA-5409, one step row since MESITA-5432): the
-                limit is the sum of the place's lines; the room left is its
-                value, the eight cases of creditLineCase its grey line. */}
-            <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} />
+            {/* CREDIT LINE (MESITA-5409; a row since MESITA-5432): the limit is
+                the sum of the place's lines; the room left is its value, the
+                eight cases of creditLineCase its grey line. */}
+            <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} mark={false} />
           </ul>
           <CreditLinesTable lines={lines} />
           <footer className={FOOT}>
