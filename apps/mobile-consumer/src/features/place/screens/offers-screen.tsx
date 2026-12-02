@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
@@ -105,8 +106,10 @@ function creditParts(box: PlaceMoney | undefined): { ready: string; pending: str
  *  guest's credits here, and an "Offers" pill at the right. */
 function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: PlaceDetail | null; moneyBox?: PlaceMoney }) {
   const credit = creditParts(moneyBox);
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.top}>
+    // Under the status bar, never behind it (MESITA-5435).
+    <View style={[styles.top, { minHeight: 64 + insets.top, paddingTop: space.sm + insets.top }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.iconBtn}>
         <Icon strokeWidth={2.25} name="arrow-left" size={22} color={colors.onInk} />
       </Pressable>

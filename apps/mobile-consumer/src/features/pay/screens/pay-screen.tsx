@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
@@ -32,6 +33,7 @@ export function PayScreen({
 }) {
   const t = useT();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const location = useActiveLocation();
   const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
   // The places are read by the sheet, one batch at a time, only while it is
@@ -76,7 +78,8 @@ export function PayScreen({
 
   return (
     <View style={styles.page}>
-      <View style={styles.head}>
+      {/* Under the status bar, never behind it (MESITA-5435). */}
+      <View style={[styles.head, { height: HEADER_HEIGHT + insets.top, paddingTop: insets.top }]}>
         <Text role="wordmark">Mesita</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Tickets" onPress={onTickets} style={styles.tickets}>
           <Icon strokeWidth={2.25} name="ticket" size={18} />
