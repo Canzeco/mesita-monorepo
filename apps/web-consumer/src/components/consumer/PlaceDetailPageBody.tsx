@@ -6,7 +6,7 @@ import { goBack } from "@/lib/navigate";
 import { useKeptScroll } from "@/lib/use-kept-scroll";
 import { PlaceProfile } from "@mesita/place-profile";
 import type { PlaceDetail } from "@/lib/place-detail";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { rollHomePath } from "@/lib/consumer-route-contract";
 import { useMeasuredPlace } from "@/lib/place-distance";
 import { usePlaceScore } from "@/lib/place-score";
 import { useMemberPlaceActions } from "./member-place-actions";
@@ -15,7 +15,7 @@ import { usePlaceMoreMenu } from "./place-detail/PlaceMoreMenu";
 
 export function PlaceDetailPageBody({
   place: fetched,
-  fallbackHref = CONSUMER_ROUTES.home,
+  fallbackHref,
 }: {
   place: PlaceDetail;
   fallbackHref?: string;
@@ -28,9 +28,10 @@ export function PlaceDetailPageBody({
   // Enriching once this view starts the run (MESITA-2952).
   const { place, ready, actions, sheets } =
     useMemberPlaceActions(scored);
-  // Back where you came from, or Home on a cold open (lib/navigate.ts).
+  // Back where you came from, or Home on a cold open (lib/navigate.ts),
+  // its tab rolled at the tap (MESITA-5436).
   const onBack = useCallback(
-    () => goBack(router, fallbackHref),
+    () => goBack(router, fallbackHref ?? rollHomePath()),
     [fallbackHref, router],
   );
   // Back from a page pushed over the place (Offers, Reserve) finds it

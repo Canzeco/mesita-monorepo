@@ -42,7 +42,7 @@ Errors go to stderr as TYPE: what happened, then the command that fixes it:
 // The routes a pair can name, as the phone and the web each call them. A wave
 // adds its screens here; :id is a place's id.
 const ROUTES = [
-  { key: "/", phone: "/", web: "/home/places" },
+  { key: "/", phone: "/", web: "/home/nearby" },
   { key: "/search", phone: "/search", web: "/search" },
   { key: "/pay", phone: "/pay", web: "/pay" },
   { key: "/bookings", phone: "/bookings", web: "/me/reservations" },

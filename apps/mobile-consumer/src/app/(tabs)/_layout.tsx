@@ -2,6 +2,7 @@ import { Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
 
 import { TabBar, TabBarBoundary, type TabItem } from "@/components/tab-bar";
 import { useGate, useMyProfile } from "@/features/auth";
+import { useActiveLocation } from "@/features/discovery";
 import { useUnseenCount } from "@/features/notifications";
 import { CONSUMER_TABS, type ConsumerTabId } from "@/generated/route-map";
 import { report } from "@/lib/report";
@@ -52,10 +53,16 @@ function Bar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const avatarUrl = useMyProfile().data?.avatarUrl ?? null;
   const unseen = useUnseenCount(member);
   const items = member ? MEMBER : ANONYMOUS;
+  const { rollLens } = useActiveLocation();
   const focused = state.routes[state.index];
-  const press = (route: { key: string }, isFocused: boolean) => {
+  const press = (route: { key: string; name: string }, isFocused: boolean) => {
     const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-    if (!isFocused && !event.defaultPrevented) navigateToTab(route.key);
+    if (isFocused || event.defaultPrevented) return;
+    // HOME FROM ANOTHER TAB ROLLS ITS LENS FIRST (MESITA-5436, the web's
+    // rollHomePath): Nearby 50%, Popular 25%, Social 25%, landing straight
+    // on it. A tap on Home while on Home keeps its lens.
+    if (route.name === CHROME.home.route) rollLens();
+    navigateToTab(route.key);
   };
   return (
     <TabBarBoundary

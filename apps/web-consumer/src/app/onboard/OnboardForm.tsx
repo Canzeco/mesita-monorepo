@@ -18,7 +18,7 @@ import { AUTH_BUTTON_SIZE } from "@/components/auth/auth-ui";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { PhonePill, PhoneVerify } from "@/components/consumer/me/PhoneVerify";
 import { Spinner } from "@/components/shared";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { CONSUMER_ROUTES, rollHomePath } from "@/lib/consumer-route-contract";
 import { safeNextPath } from "@/lib/auth-redirect";
 import { birthYearOptions, CONSUMER_SEXES, tidyName, type ConsumerSex } from "@/lib/consumer-onboarding";
 import { PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
@@ -191,7 +191,8 @@ function OnboardSteps({
 
   function finish() {
     clearDraft(userId);
-    router.push(safeNextPath(next) ?? CONSUMER_ROUTES.home);
+    // Home rolls its tab and loads it directly (MESITA-5436).
+    router.push(safeNextPath(next) ?? rollHomePath());
     router.refresh();
   }
 

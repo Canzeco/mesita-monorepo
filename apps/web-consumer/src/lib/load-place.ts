@@ -1,8 +1,8 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { apiFetchPlaceDetail } from "@/lib/api/places";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
-import { placeGoneHref, toCanonicalPlaceHrefOrNull } from "@/lib/place-route";
+import { rollHomePath } from "@/lib/consumer-route-contract";
+import { toCanonicalPlaceHrefOrNull } from "@/lib/place-route";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // ONE PLACE READ FOR EVERY PLACE ROUTE (MESITA-3648). The full place page,
@@ -21,8 +21,9 @@ export const readPlaceOnce = cache(async (id: string) =>
 
 /** The place an /place/<id> address names, or a redirect Home. */
 export async function loadPlaceOrLeave(id: string) {
-  if (!toCanonicalPlaceHrefOrNull(id)) redirect(CONSUMER_ROUTES.home);
+  if (!toCanonicalPlaceHrefOrNull(id)) redirect(rollHomePath());
   const place = await readPlaceOnce(id);
-  if (!place) redirect(placeGoneHref(CONSUMER_ROUTES.home, id));
+  // Home rolls its tab, never Social, with the notice (MESITA-5436).
+  if (!place) redirect(rollHomePath({ gone: id }));
   return place;
 }

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { decodeShareClaim, SHARE_COOKIE } from "@/lib/share-code";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { apiConsumerSigninPhone } from "@/lib/api/auth";
-import { CONSUMER_ROUTES } from "@/lib/consumer-route-contract";
+import { CONSUMER_ROUTES, rollHomePath } from "@/lib/consumer-route-contract";
 import { safeNextPath, withNext } from "@/lib/auth-redirect";
 import { errMsg } from "@/lib/utils";
 import { clearSessionHref, isTransientAuthError } from "@/lib/stale-session";
@@ -13,7 +13,8 @@ import { clearSessionHref, isTransientAuthError } from "@/lib/stale-session";
 //   1. Call the consumer post-sign-in EF (stamps app_metadata.role,
 //      lazy-creates the profile row).
 //   2. Decide where to send the user — /onboard if the profile row is
-//      missing required fields, Home (/home/places) otherwise.
+//      missing required fields, Home otherwise: a rolled tab, in one hop
+//      (MESITA-5436).
 //
 // Why a dedicated server page: it runs server-side with the session
 // cookie, so the EF call carries the freshly-issued JWT and any errors
@@ -62,5 +63,5 @@ export default async function PostSigninPage({
     // Onboarding is Sign's second step now (MESITA-4246).
     redirect(withNext(CONSUMER_ROUTES.sign, explicitNext));
   }
-  redirect(explicitNext ?? CONSUMER_ROUTES.home);
+  redirect(explicitNext ?? rollHomePath());
 }

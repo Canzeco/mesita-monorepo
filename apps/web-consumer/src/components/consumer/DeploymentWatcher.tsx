@@ -32,6 +32,7 @@ const LOADED_SHA = process.env.NEXT_PUBLIC_BUILD_SHA ?? "dev";
 // there waits until the guest is back on one of these.
 const BROWSE: ReadonlySet<RouteId> = new Set<RouteId>([
   "home",
+  "homePopular",
   "homeSocial",
   "search",
   "place",
