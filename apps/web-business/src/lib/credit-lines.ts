@@ -50,7 +50,7 @@ export type CreditLineCatalog = {
   terms: { version: string; text: string };
   can_request: boolean;
   blocked_by: CreditLineBlock | null;
-  signer: { email: string | null };
+  signer: { name: string | null; email: string | null };
 };
 
 const STATES: readonly CreditLineState[] = ["pending", "live", "rejected", "withdrawn", "ended"];

@@ -129,7 +129,7 @@ export async function usdRate(
   const today = isoDate(now);
   if (quote === "USD") return { ok: true, quote, rate: "1.00000000", rate_date: today, source: "identity" };
   if (!fxSupported(quote)) {
-    return { ok: false, code: "currency_unsupported", status: 409, error: `Credit requests aren't available in ${quote} yet` };
+    return { ok: false, code: "currency_unsupported", status: 409, error: `Credit lines aren't available in ${quote} yet` };
   }
 
   let stored: FxRow | null;
@@ -180,7 +180,7 @@ export async function usdRate(
   }
   if (!row) return unavailable("Exchange rate unavailable, try again later");
   if (daysBetween(row.rate_date, today) > FX_STALE_DAYS) {
-    return { ok: false, code: "fx_stale", status: 503, error: "The newest exchange rate is too old, try again later", retry_after_s: FX_RETRY_AFTER_S };
+    return { ok: false, code: "fx_stale", status: 503, error: "Exchange rate unavailable, try again later", retry_after_s: FX_RETRY_AFTER_S };
   }
   const rate = normRate(row.rate);
   if (!rate) return unavailable("Exchange rate unavailable, try again later");

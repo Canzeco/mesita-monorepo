@@ -108,6 +108,13 @@ function creditLimitView(info: unknown, outstandingCents: number, currency: stri
   };
 }
 
+/** MESITA-5409: "Signing as <owner name>": the Google profile's name. */
+function signerName(meta: unknown): string | null {
+  const m = (meta ?? {}) as { full_name?: unknown; name?: unknown };
+  const n = typeof m.full_name === "string" ? m.full_name : typeof m.name === "string" ? m.name : "";
+  return n.trim() || null;
+}
+
 serveJson("business-web-get-payments", async (req) => {
   const ctx = await requireBusinessRequest(req);
   if (ctx instanceof Response) return ctx;
@@ -240,7 +247,7 @@ serveJson("business-web-get-payments", async (req) => {
     ? "pending_exists"
     : catalogBase?.fx_error?.code ?? (catalogBase ? null : "fx_unavailable");
   const credit_line_catalog = catalogBase
-    ? { ...catalogBase, can_request: blocked_by === null, blocked_by, signer: { email: user.email } }
+    ? { ...catalogBase, can_request: blocked_by === null, blocked_by, signer: { name: signerName(user.raw?.user_metadata), email: user.email } }
     : null;
   const igRaw = (profileRes.data as { instagram_url?: unknown } | null)?.instagram_url;
   const instagram_url = typeof igRaw === "string" && igRaw.trim() ? igRaw.trim() : null;

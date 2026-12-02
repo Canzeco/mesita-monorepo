@@ -14,7 +14,7 @@
 //                                            version reads unsigned, "sign the
 //                                            new version"
 //     Room Left        #credits-room
-//   Credit lines       #credit-lines       · MESITA-5409: the limit is the sum
+//     Credit lines     #credit-lines       · MESITA-5409: the limit is the sum
 //                                            of the place's credit lines
 //                                            (CreditLinesBox)
 //   Offers             #prepaid-vouchers   · ONE TABLE OF FOUR ROWS (Cashback
@@ -420,22 +420,21 @@ export function PaymentsPanel({
               </li>
             ) : null}
           </ul>
+          {/* CREDIT LINES (MESITA-5409): the limit is the sum of the place's
+              signed lines; the request box, the chain and History. */}
+          <CreditLinesBox
+            placeId={placeId}
+            limit={creditLimit}
+            lines={initial.credit_lines ?? []}
+            catalog={initial.credit_line_catalog}
+            testMode={testMode}
+            onChanged={async () => {
+              const now = await refetch();
+              return now ? { lines: now.credit_lines ?? [], catalog: now.credit_line_catalog } : null;
+            }}
+          />
         </Card>
       </div>
-
-      {/* CREDIT LINES (MESITA-5409): the limit is the sum of the place's
-          signed lines; the request box, the chain and History. */}
-      <CreditLinesBox
-        placeId={placeId}
-        limit={creditLimit}
-        lines={initial.credit_lines ?? []}
-        catalog={initial.credit_line_catalog}
-        testMode={testMode}
-        onChanged={async () => {
-          const now = await refetch();
-          return now ? { lines: now.credit_lines ?? [], catalog: now.credit_line_catalog } : null;
-        }}
-      />
 
       {/* THE OFFERS (MESITA-5134): five rows, each its fixed rate and price
           and its own switch. The anchor keeps its old name: Monitor's "Turn

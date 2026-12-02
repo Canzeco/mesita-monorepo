@@ -66,7 +66,7 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
   if (!deps.isOwner) return fail("not_owner", "Only the owner can request a credit line");
   if (!deps.stripeCharging) return fail("stripe_not_charging", "Connect Stripe first");
   if (!inCatalog(req.usd_cents)) return fail("amount_not_in_catalog", "Pick US$1,000, US$10,000 or US$100,000");
-  if (!fxSupported(deps.currency)) return fail("currency_unsupported", `Credit requests aren't available in ${deps.currency} yet`);
+  if (!fxSupported(deps.currency)) return fail("currency_unsupported", `Credit lines aren't available in ${deps.currency} yet`);
   const pending = await deps.pending();
   if (pending) return fail("pending_exists", "A request is already waiting for Mesita", { line_id: pending.id });
 

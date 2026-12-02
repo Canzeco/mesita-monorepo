@@ -1,6 +1,6 @@
 "use client";
 
-// Offers › Credit lines (MESITA-5409, Pato 2026-12-01). A place sells credit
+// Offers › Offers Setup › Credit lines (MESITA-5409, Pato 2026-12-01). A place sells credit
 // only up to the sum of its credit lines. A line is requested in US dollars
 // (US$1,000 · 10,000 · 100,000) once Stripe takes payments, converted at the
 // ECB rate of the day and frozen when the owner sends it; sending signs it.
@@ -14,7 +14,6 @@
 
 import { useState } from "react";
 import { CaretDownIcon, CaretUpIcon, HandCoinsIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
-import { Card } from "@/components/shell/Page";
 import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { day } from "@/lib/format";
@@ -142,7 +141,7 @@ export function CreditLinesBox({
         return null; // its own line with the Contact link
       case "fx_unavailable":
       case "fx_stale":
-        return "Today's exchange rate isn't available. Try again in a few minutes.";
+        return "Exchange rate unavailable, try again later";
       default:
         return null;
     }
@@ -151,7 +150,7 @@ export function CreditLinesBox({
   const sub = [
     `Limit ${money(total, currency)}`,
     `Outstanding ${money(outstanding, currency)}`,
-    limit?.fee_bps != null ? `Fee today ${bpsPct(limit.fee_bps)}${feeLine?.seq ? ` (from credit line #${feeLine.seq})` : ""}` : null,
+    limit?.fee_bps != null ? `Fee today ${bpsPct(limit.fee_bps)}${feeLine?.seq ? ` (from line #${feeLine.seq})` : ""}` : null,
   ].filter(Boolean).join(" · ");
 
   const row = (l: CreditLineView, inHistory: boolean) => {
@@ -216,8 +215,8 @@ export function CreditLinesBox({
   };
 
   return (
-    <div id="credit-lines" className="scroll-mt-24">
-      <Card className="flex flex-col overflow-hidden p-0 sm:p-0">
+    // Inside the Offers Setup box (Pato's "Credit lines explained", §6), after its rows.
+    <section id="credit-lines" className="border-border flex scroll-mt-24 flex-col border-t">
         <header className="flex items-center gap-4 px-5 py-4 text-sm sm:px-6" data-place-state="credit_lines">
           <span className="bg-muted text-foreground grid size-9 shrink-0 place-items-center rounded-lg">
             <HandCoinsIcon size={20} weight="bold" aria-hidden />
@@ -278,7 +277,7 @@ export function CreditLinesBox({
             </div>
           ) : catalog?.blocked_by === "currency_unsupported" ? (
             <p className="text-muted-foreground">
-              {`Credit requests aren't available in ${currency} yet. `}
+              {`Credit lines aren't available in ${currency} yet. `}
               <a className="underline underline-offset-2" href={SUPPORT}>Contact Mesita</a>
             </p>
           ) : !opening ? (
@@ -335,7 +334,7 @@ export function CreditLinesBox({
                   <p className="text-muted-foreground">Pick an amount.</p>
                 )
               ) : (
-                <p className={AMBER}>{catalog.fx_error?.error ?? "Today's exchange rate isn't available. Try again in a few minutes."}</p>
+                <p className={AMBER}>{catalog.fx_error?.error ?? "Exchange rate unavailable, try again later"}</p>
               )}
               <p className="text-muted-foreground text-xs">
                 {`Mesita fee: ${bpsPct(catalog.fee.min_bps)}–${bpsPct(catalog.fee.max_bps)} of each voucher's price (not the bonus); ${bpsPct(catalog.fee.fee_bps)} today; changes inside the range with 30 days' notice.`}
@@ -349,7 +348,7 @@ export function CreditLinesBox({
                 </div>
               ) : null}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-muted-foreground text-xs">{`Signing as ${catalog.signer.email ?? "the owner"}. Sending signs it; if Mesita approves, it's live at once.`}</p>
+                <p className="text-muted-foreground text-xs">{`Signing as ${catalog.signer.name ?? catalog.signer.email ?? "the owner"}. Sending signs it; if Mesita approves, it's live at once.`}</p>
                 <button
                   type="button"
                   className={PILL_BUTTON_CLASS}
@@ -396,7 +395,6 @@ export function CreditLinesBox({
           <p>Your lines fill oldest first; what guests spend frees the newest first.</p>
           <p>Credit guests hold is your debt and stays honoured, whatever happens to a line.</p>
         </footer>
-      </Card>
-    </div>
+    </section>
   );
 }
