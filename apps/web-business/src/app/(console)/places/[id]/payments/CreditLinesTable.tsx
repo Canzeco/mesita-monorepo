@@ -87,11 +87,11 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
 
   return (
     <details className="border-border group border-t text-sm">
-      <summary className="text-muted-foreground flex cursor-pointer list-none items-center gap-4 py-3 pr-5 pl-[4.5rem] sm:pr-6 sm:pl-[4.75rem] [&::-webkit-details-marker]:hidden">
+      <summary className="text-muted-foreground flex cursor-pointer list-none items-center gap-4 py-3 pr-5 pl-5 sm:pr-6 sm:pl-6 [&::-webkit-details-marker]:hidden">
         <span className="flex-1">{summary}</span>
         <CaretDownIcon size={16} className="transition group-open:rotate-180" aria-hidden />
       </summary>
-      <div className="pr-5 pb-4 pl-[4.5rem] sm:pr-6 sm:pl-[4.75rem]">
+      <div className="pr-5 pb-4 pl-5 sm:pr-6 sm:pl-6">
         {live.length > 0 ? <p className="text-muted-foreground mb-2">Sales use the oldest line first.</p> : null}
         <table className="w-full border-collapse">
           <thead>
