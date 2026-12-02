@@ -1,9 +1,7 @@
-import Link from "next/link";
-import { CaretRightIcon, CoinsIcon, GaugeIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
+import { CoinsIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
   FaqCard,
-  FOCUS_RING_CLASS,
   Notice,
   PageContainer,
   PageHeader,
@@ -17,6 +15,7 @@ import {
 } from "@/components/admin-ui";
 import { getBillOfferStats, getVoucherPrices, getVoucherSales, type VoucherPriceRow } from "./actions";
 import { CashbackDefaultsCard } from "./CashbackDefaultsCard";
+import { FeeRangeCard } from "./FeeRangeCard";
 import { PreviewOrderCard } from "./PreviewOrderCard";
 import { BillOfferStatsCard } from "./BillOfferStatsCard";
 import { VoucherSalesCard } from "./VoucherSalesCard";
@@ -63,19 +62,8 @@ export default async function PaymentsConfigPage() {
       <PageHeader title="Offers" description="The same rates at every place: four vouchers, each switched on or off by the place. Cashback is off in the MVP. The voucher prices change only in code." />
       {/* MESITA-5138: the chargeback alert, first — Big ($MX10,000 at +50%) first within it. */}
       {sales.ok ? <VoucherDisputeAlertCard disputes={sales.disputes} /> : <Notice>Couldn&apos;t load voucher disputes: {sales.error}</Notice>}
-      {/* MESITA-3947: the one editable part of Payments, on its own page. */}
-      <Link
-        href="/payments-config/credits-limit"
-        className={`group block rounded-2xl ${FOCUS_RING_CLASS}`}
-        data-admin-credits-limit-link
-      >
-        <SectionCard
-          icon={<GaugeIcon aria-hidden />}
-          title="Credits Limit"
-          subtitle="The most credit each place may owe its guests: a default per currency, a place's own limit, and who is close to it."
-          right={<CaretRightIcon className="text-muted-foreground group-hover:text-foreground h-4 w-4" aria-hidden />}
-        />
-      </Link>
+      {/* MESITA-5409: Mesita's fee range (Credits Limit is now Manage › Credit lines). */}
+      <FeeRangeCard initial={res.ok ? res.fee_range : null} />
       {/* MESITA-4698: Stage 1 of a place's Offers; editable since MESITA-4700. */}
       <CashbackDefaultsCard initial={res.ok ? res.cashback_defaults : null} />
       {/* THE PREVIEW ORDER (MESITA-5134; editable since MESITA-5158): Home's
@@ -118,7 +106,7 @@ export default async function PaymentsConfigPage() {
           title="Vouchers"
           subtitle={
             res.ok
-              ? `A place sells vouchers in its own currency (${res.currencies.join(", ")}). Mesita's fee: ${res.fee_bps / 100}% of the price.`
+              ? `A place sells vouchers in its own currency (${res.currencies.join(", ")}). Mesita's fee today: ${res.fee_bps / 100}% of the price (see Mesita's fee below).`
               : undefined
           }
         >

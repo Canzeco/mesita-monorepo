@@ -5,11 +5,12 @@
 // place's risk signals (account age, Stripe charging, current limit,
 // outstanding, 30-day voucher sales, 90-day refunds and disputes) from one
 // query (admin_credit_lines). Also the places Grant credit line can target:
-// every place with a Stripe account (name, currency, limit). super_admins only.
+// every place with a Stripe account (name, currency, limit, outstanding).
+// super_admins only.
 //
 // Body: { status?: "pending" }  pending = the badge's read: the summary only
 // Response: { ok: true, test_mode, pending: { count, oldest_signed_at },
-//             lines?: [...], places?: [{ place_id, place_name, currency }] }
+//             lines?: [...], places?: [{ place_id, place_name, currency, limit_cents, outstanding_cents }] }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/http.ts";
@@ -43,18 +44,26 @@ serveJson("admin-web-list-credit-lines", async (req) => {
     .map((l) => ({ ...l, fx_rate: l.fx_rate === null ? null : rate4(String(l.fx_rate)) }));
   const pending = lines.filter((l) => l.status === "pending").sort((a, b) => a.signed_at.localeCompare(b.signed_at));
   const ids = ((accountsRes.data ?? []) as { place_id: string }[]).map((a) => a.place_id);
-  const [profilesRes, placeRowsRes] = ids.length
+  // The "All places" tab and Grant's picker: every place with a Stripe
+  // account in this mode, with its limit and outstanding in one batched read.
+  const [profilesRes, roomRes] = ids.length
     ? await Promise.all([
       ctx.admin.from("place_profiles").select("id, name, google_name").in("id", ids),
-      ctx.admin.from("places").select("id, currency").in("id", ids),
+      ctx.admin.rpc("place_credit_room_batch", { p_place_ids: ids, p_livemode: livemode }),
     ])
     : [{ data: [], error: null }, { data: [], error: null }];
   if (profilesRes.error) return json({ ok: false, error: `place_profiles: ${profilesRes.error.message}` }, 500);
-  if (placeRowsRes.error) return json({ ok: false, error: `places: ${placeRowsRes.error.message}` }, 500);
+  if (roomRes.error) return json({ ok: false, error: `place_credit_room_batch: ${roomRes.error.message}` }, 500);
   const nameOf = new Map(((profilesRes.data ?? []) as { id: string; name: string | null; google_name: string | null }[])
     .map((p) => [p.id, p.name || p.google_name || ""]));
-  const places = ((placeRowsRes.data ?? []) as { id: string; currency: string }[])
-    .map((p) => ({ place_id: p.id, place_name: nameOf.get(p.id) ?? "", currency: p.currency.toUpperCase() }))
+  const places = ((roomRes.data ?? []) as { place_id: string; currency: string; outstanding_cents: number; limit_cents: number | null }[])
+    .map((p) => ({
+      place_id: p.place_id,
+      place_name: nameOf.get(p.place_id) ?? "",
+      currency: p.currency.toUpperCase(),
+      limit_cents: p.limit_cents === null ? null : Number(p.limit_cents),
+      outstanding_cents: Number(p.outstanding_cents),
+    }))
     .sort((a, b) => a.place_name.localeCompare(b.place_name));
   return json({
     ok: true,

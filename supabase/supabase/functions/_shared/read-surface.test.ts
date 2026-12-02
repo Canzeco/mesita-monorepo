@@ -300,7 +300,6 @@ const PLACES_READ_ALLOWLIST = [
   // decides whether a found place is this payment's own, and the slug the
   // return screen opens. Errors throw.
   "_shared/place-create-payment.ts",
-  "admin-web-list-credit-lines/index.ts", // currency of each place with a Stripe account, Grant credit line's picker (MESITA-5409)
 ];
 
 Deno.test("PLACE ROW READ: no new raw reader of places outside the allowlist", async () => {

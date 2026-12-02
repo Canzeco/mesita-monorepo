@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import type { Icon } from "@phosphor-icons/react";
 import { ShieldCheckIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { BILLING_TEST_PARENT } from "@/app/(app)/billing-test/nav";
@@ -17,6 +18,7 @@ import { SECURITY_PARENT } from "@/app/(app)/security/nav";
 import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
 import { MONEY_ISSUES_PARENT } from "@/app/(app)/money-issues/nav";
+import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/nav";
 import {
   CREATION_PARENT,
   UPRICH_PARENT,
@@ -74,6 +76,7 @@ export const MANAGE_NAV: NavItem[] = [
   CONSUMERS_PARENT,
   MANAGERS_PARENT,
   MONEY_ISSUES_PARENT,
+  CREDIT_LINES_PARENT,
 ];
 
 // Configurations — six rows. Models, then Atlas (the Mesita Families,
@@ -167,9 +170,12 @@ function NavLink({
   Icon: RowIcon,
   active,
   onNavigate,
+  badge,
 }: NavItem & {
   active: boolean;
   onNavigate?: () => void;
+  /** MESITA-5409: a short count beside the label ("3 · oldest 2d"). */
+  badge?: string | null;
 }) {
   return (
     <Link
@@ -187,12 +193,34 @@ function NavLink({
         <RowIcon size={20} weight={active ? "fill" : "regular"} aria-hidden />
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
+      {badge ? (
+        <span className="bg-background/15 text-background shrink-0 rounded-full px-2 py-0.5 text-xs font-medium">{badge}</span>
+      ) : null}
     </Link>
   );
 }
 
+/** MESITA-5409: Credit lines' pending badge, re-read on every navigation. */
+function useCreditLinesBadge(pathname: string): string | null {
+  const [badge, setBadge] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/credit-lines-badge", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((b: { ok?: boolean; count?: number; oldest_signed_at?: string | null }) => {
+        if (live && b.ok) setBadge(creditLinesBadge(b.count ?? 0, b.oldest_signed_at ?? null));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [pathname]);
+  return badge;
+}
+
 export function Sidebar({ onNavigate }: SidebarProps) {
   const pathname = usePathname();
+  const creditBadge = useCreditLinesBadge(pathname);
 
   // Width is the shell's call, so the rail fills its column. Only the groups
   // scroll, so Account stays reachable on a short window; `-mx-1 px-1` keeps
@@ -221,6 +249,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                   {...item}
                   active={isNavActive(pathname, item.href)}
                   onNavigate={onNavigate}
+                  badge={item.href === CREDIT_LINES_PARENT.href ? creditBadge : null}
                 />
               ))}
             </div>
