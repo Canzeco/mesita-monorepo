@@ -11,7 +11,7 @@ import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
-import { OFFERS_PAGE_TONE, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, offerLockWord, OFFERS_PAGE_TONE, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -205,30 +205,38 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {moneyBox?.test_mode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
       {moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit" ? <Text role="strong">This place has sold all its credit for now.</Text> : null}
-      {sell.length === 0 ? <Text role="body">This place has no offers right now.</Text> : (
+      {(
         // TILES (MESITA-5360, the web's: Pato, 2026-12-01, "i do prefer d"):
         // two columns of white cards in the server's order. The offer's
         // colour is the tile's top, with the name and "+N%" big; under it
         // "Get $150", "Pay $100", then the rule or the stock word.
+        // THE FOUR, ALWAYS (Pato, 2026-12-02, MESITA-5439, the web's): Welcome,
+        // Small, Medium, Big on every page; one the guest can't buy is a grey,
+        // locked tile with its reason. VIP shows only where it sells.
         <View style={styles.grid} testID="offers-list">
-          {sell.map((key) => {
+          {[...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k))].map((key) => {
             const line = moneyBox?.catalog[key];
             const currency = moneyBox?.currency ?? "mxn";
             const words = line ? prepayRowWords(line, currency) : null;
             const fill = toneFill(OFFERS_PAGE_TONE[key]);
             const stock = stockWord(moneyBox, key);
+            const lock = offerLockWord(moneyBox, key);
+            const blocked = lock !== null;
+            const top = blocked ? { bg: colors.bone, ink: colors.muted } : fill;
             return (
               <Pressable
                 key={key}
                 accessibilityRole="button"
-                accessibilityLabel={SHORT[key]}
+                accessibilityLabel={blocked ? `${SHORT[key]}, ${lock}` : SHORT[key]}
+                accessibilityState={{ disabled: blocked }}
+                disabled={blocked}
                 onPress={() => router.setParams({ key })}
                 style={({ pressed }) => [styles.tile, pressed && pressedStyle]}
                 testID={`voucher-${key}`}
               >
-                <View style={[styles.tileTop, { backgroundColor: fill.bg }]}>
-                  <Text style={[styles.name, { color: fill.ink }]}>{SHORT[key]}</Text>
-                  <Text style={[styles.bonusWords, { color: fill.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
+                <View style={[styles.tileTop, { backgroundColor: top.bg }]}>
+                  <Text style={[styles.name, { color: top.ink }]}>{SHORT[key]}</Text>
+                  <Text style={[styles.bonusWords, { color: top.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
                 </View>
                 <View style={styles.body}>
                   {/* The whole credit, always (MESITA-5333). */}
@@ -236,8 +244,19 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                     {words ? words.get : UNREAD}
                   </Text>
                   <Text style={styles.foot}>{words ? words.pay : UNREAD}</Text>
-                  {RULE[key] ? <Text style={styles.foot}>{RULE[key]}</Text> : null}
-                  {stock ? <Text style={[styles.foot, stock.tone === "wait" && styles.few]}>{stock.text}</Text> : null}
+                  {blocked ? (
+                    lock === "Sold out" ? <Text style={styles.foot}>{lock}</Text> : (
+                      <View style={styles.lockRow}>
+                        <Icon name="lock" size={14} strokeWidth={2.5} color={colors.ink} />
+                        <Text style={[styles.foot, styles.few]}>{lock}</Text>
+                      </View>
+                    )
+                  ) : (
+                    <>
+                      {RULE[key] ? <Text style={styles.foot}>{RULE[key]}</Text> : null}
+                      {stock ? <Text style={[styles.foot, stock.tone === "wait" && styles.few]}>{stock.text}</Text> : null}
+                    </>
+                  )}
                 </View>
               </Pressable>
             );
@@ -281,5 +300,6 @@ const styles = StyleSheet.create({
   deal: { ...text.xl, lineHeight: text.xl.fontSize * leading.tight, fontWeight: weight.bold, letterSpacing: text.xl.fontSize * tracking.tight, color: colors.ink, fontVariant: ["tabular-nums"] },
   foot: { ...text.sm, color: colors.muted, fontVariant: ["tabular-nums"] },
   few: { fontWeight: weight.bold, color: colors.ink },
+  lockRow: { flexDirection: "row", alignItems: "center", gap: space.xs },
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
 });

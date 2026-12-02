@@ -3,7 +3,7 @@
 // track are components/place-detail/offer-slides.tsx.
 
 import type { RewardsSection } from "../rewards-section";
-import { PREVIEW_ORDER, type MoneyVoucherKey } from "../money-state";
+import { PREVIEW_ORDER, type MoneyVoucherKey, type VoucherReason } from "../money-state";
 import type { VoucherCatalogLine } from "../place-detail";
 import { moneyLabel } from "./money";
 
@@ -99,6 +99,39 @@ export function previewOrder(order: readonly string[] | null | undefined): Money
   }
   for (const k of PREVIEW_ORDER) if (!out.includes(k)) out.push(k);
   return out;
+}
+
+/** THE FOUR, ALWAYS (Pato, 2026-12-02, MESITA-5439: "display always the four
+ *  offers, even if not offered by the business or if stock out or whatever,
+ *  always display, but displaying doesn't mean enabled"): Welcome, Small,
+ *  Medium, Big are drawn on every Offers page, web and phone; one the guest
+ *  can't buy is a locked tile with offerLockWord, never a missing one. VIP
+ *  keeps its own rule. Reverses MESITA-4603's "hide what the place doesn't
+ *  offer". */
+export const ALWAYS_SHOWN: readonly MoneyVoucherKey[] = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
+
+/** The money read an offer's lock needs (PlaceMoney's fields). */
+export type OfferLockInput = {
+  sell: readonly string[];
+  unavailable: Partial<Record<string, VoucherReason>>;
+  vouchers_on_sale?: boolean | null;
+  vouchers_paused?: "off" | "stripe" | "paused" | "limit" | null;
+  stock?: Partial<Record<string, { state: "plenty" | "few" | "sold_out" }>> | null;
+};
+
+/** Why this guest can't buy `key` here now, in one or two words; null when
+ *  they can. Sold out first (MESITA-5300), then the guest's own reasons, then
+ *  the place's. No read at all: the place doesn't sell yet. */
+export function offerLockWord(m: OfferLockInput | null | undefined, key: MoneyVoucherKey): string | null {
+  if (!m) return "Not at this place yet";
+  if ((m.vouchers_on_sale === false && m.vouchers_paused === "limit") || m.stock?.[key]?.state === "sold_out") return "Sold out";
+  if (m.vouchers_on_sale !== false && m.sell.includes(key)) return null;
+  const reason = m.unavailable[key];
+  if (reason === "used") return "You had yours here";
+  if (reason === "welcome_first") return "Welcome first";
+  if (reason === "needs_visit") return "One per visit";
+  if (reason === "paused" || m.vouchers_paused === "paused" || m.vouchers_paused === "stripe") return "Paused for now";
+  return "Not at this place yet";
 }
 
 /** Prepay is on sale here: the server's flag when it sent one, else `sell`. */

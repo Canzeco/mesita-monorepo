@@ -8,7 +8,7 @@ import { isCardExpired, type PayCards } from "../../pay-cards";
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { cn } from "../../lib/cn";
 import { CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
-import { bonusAfterSec, bonusLandsWords, bonusWaitWords, OFFERS_PAGE_TONE, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
+import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, OFFERS_PAGE_TONE, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 import { usePlaceProfileT } from "../../i18n";
@@ -185,8 +185,6 @@ function priceValue(line: VoucherCatalogLine | undefined, currency: string): str
  *  says it in numbers (prepaySplitWords). */
 export const READY_LINE = "Use it right away · bonus in 3 hours";
 
-/** Under Small once this guest's Welcome here is bought. */
-export const WELCOME_USED = "Welcome used";
 
 /** One tag per state, objective: where it stands for this guest at this place. */
 function tag(reason: VoucherReason | undefined): string {
@@ -343,6 +341,9 @@ function offerRules(money: PlaceDetail["money"], guest: PlaceActions["guest"]) {
   // AVAILABLE, JUST BLOCKED"). Reverses MESITA-4220's
   // "every voucher, locked or not". Docs › Credits has the table.
   const show = (k: MoneyVoucherKey): OfferShow => {
+    // THE FOUR, ALWAYS (Pato, 2026-12-02, MESITA-5439): Welcome, Small,
+    // Medium and Big are never hidden; not buyable reads blocked.
+    if (ALWAYS_SHOWN.includes(k)) return buyable(k) ? "available" : "blocked";
     // PREPAY ONLY WHILE ON SALE (MESITA-5134): the server's flag; false
     // hides every voucher row (Stripe paused, or the credits limit reached).
     // SOLD OUT STAYS ON SHOW (MESITA-5300): the place sold all its credit,
@@ -356,14 +357,16 @@ function offerRules(money: PlaceDetail["money"], guest: PlaceActions["guest"]) {
     if (k === "voucher_welcome" && reason === "used") return "hidden";
     return buyable(k) ? "available" : "blocked";
   };
-  // Welcome already bought here: Small says so under its deal.
-  const welcomeUsed = unavailable.voucher_welcome === "used";
   // MESITA-5300: the stock word and how many fit (the basket cap otherwise).
   const soldOutAll = money?.vouchers_on_sale === false && money?.vouchers_paused === "limit";
   const stockOf = (k: MoneyVoucherKey): { state: "plenty" | "few" | "sold_out"; max_qty: number } | null =>
     soldOutAll ? { state: "sold_out", max_qty: 0 } : (money?.stock?.[k] ?? null);
   const maxQty = (k: MoneyVoucherKey) => Math.min(BASKET_MAX[k], stockOf(k)?.max_qty ?? BASKET_MAX[k]);
-  return { unavailable, dim, guestLock, buyable, show, welcomeUsed, stockOf, maxQty, soldOutAll };
+  // Why a blocked offer is locked, in a word or two (MESITA-5439), the
+  // phone's words too (lib/offers).
+  const lockWord = (k: MoneyVoucherKey): string =>
+    guestLock(k) ? offerStatus(k, false, guestLock(k), unavailable[k]).text.replace(/\.$/, "") : (offerLockWord(money, k) ?? tag(unavailable[k]));
+  return { unavailable, dim, guestLock, buyable, show, stockOf, maxQty, soldOutAll, lockWord };
 }
 
 /** How a voucher stands on the Offers page for this guest (MESITA-4603). */
@@ -423,13 +426,12 @@ function listedProducts(): Product[] {
 /** The vouchers in the Offers page's order, Welcome · VIP · Small · Medium ·
  *  Big (MESITA-4645). */
 export function voucherOffers(money: PlaceDetail["money"], guest?: PlaceActions["guest"]): VoucherOffer[] {
-  const { unavailable, dim, guestLock, buyable, show } = offerRules(money, guest);
+  const { dim, buyable, show, lockWord } = offerRules(money, guest);
   const catalog = money?.catalog ?? {};
   const currency = money?.currency ?? "mxn";
   return listedProducts().filter((p) => show(p.key) !== "hidden").map((p) => {
     const line = catalog[p.key];
     const can = buyable(p.key);
-    const status = offerStatus(p.key, can, guestLock(p.key), unavailable[p.key]);
     return {
       key: p.key,
       title: p.name,
@@ -440,7 +442,7 @@ export function voucherOffers(money: PlaceDetail["money"], guest?: PlaceActions[
       ready: READY_IN,
       buyable: can,
       dimmed: !can && dim,
-      why: can ? null : status.text.replace(/\.$/, ""),
+      why: can ? null : lockWord(p.key),
     };
   });
 }
@@ -930,7 +932,7 @@ function PrepaySection({
   onQty: (k: MoneyVoucherKey, n: number) => void;
   onPay: () => void;
 }) {
-  const { loading, dim, guestLock, buyable, unavailable, catalog, currency, stockOf, maxQty } = co;
+  const { loading, dim, buyable, catalog, currency, stockOf, maxQty } = co;
   const t = usePlaceProfileT();
   // MESITA-5300: the place sold all its credit; the rows stay, each Sold out.
   const notice = co.notice ?? (co.soldOutAll ? "This place has sold all its credit for now." : null);
@@ -986,12 +988,12 @@ function PrepaySection({
                 const stock = stockOf(p.key);
                 const soldOut = stock?.state === "sold_out";
                 const blocked = !loading && !can;
-                const why = blocked && !soldOut ? offerStatus(p.key, false, guestLock(p.key), unavailable[p.key]).text : "";
+                const why = blocked && !soldOut ? co.lockWord(p.key) : "";
                 // The rule and the stock word (MESITA-5300): Welcome keeps "Only
                 // one per guest"; the others say Few left, and nothing while there
                 // is plenty (Pato, 2026-12-01, MESITA-5362: "Yes, drop it").
                 const stockWord = stock?.state === "few" ? "Few left" : "";
-                const rules = [p.key === "voucher_200" && co.welcomeUsed ? WELCOME_USED : "", p.brief, p.key === "voucher_welcome" ? "" : stockWord].filter(Boolean);
+                const rules = [p.brief, p.key === "voucher_welcome" ? "" : stockWord].filter(Boolean);
                 const n = basket[p.key] ?? 0;
                 return (
                   // A TILE (Pato, 2026-12-01, MESITA-5360: "i do prefer d" of the
@@ -1068,9 +1070,10 @@ function PrepaySection({
         // NO COUNT UNTIL SOMETHING IS PICKED (Pato, 2026-11-23, MESITA-4763),
         // BUT THE BUTTON STAYS, PURPLE SINCE MESITA-4840 (Pato, 2026-11-24, MESITA-4828: "keep the
         // black button at the bottom but say select an offer"): an empty
-        // basket draws the button alone, where a voucher can be bought.
+        // basket draws the button alone, ALWAYS, even with nothing to buy
+        // (Pato, 2026-12-02, MESITA-5439: "display checkout even if not available").
         if (count === 0) {
-          if (loading || !co.live || !products.some((p) => buyable(p.key))) return null;
+          if (loading || !co.live) return null;
           return (
             <div className="bg-card border-border sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-offer-pay-bar>
               <button type="button" disabled className="flex h-12 w-full items-center justify-center rounded-full bg-[#00D66F] text-base font-semibold text-neutral-950 opacity-60" data-offer-select>
