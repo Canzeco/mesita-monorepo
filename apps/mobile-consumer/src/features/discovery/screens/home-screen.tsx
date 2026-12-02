@@ -37,7 +37,7 @@ import {
   type Lens,
 } from "../families";
 import { useActiveLocation } from "../location-context";
-import { PAGE, shareUrl, type CatalogPlace, type Point } from "../model";
+import { PAGE, roundAt, shareUrl, type CatalogPlace, type Point } from "../model";
 import type { CatalogRank } from "../api";
 import {
   useCachedRank,
@@ -412,9 +412,7 @@ function Body({
           {/* ADD A PLACE CLOSES EACH BATCH (MESITA-5257, MESITA-5283, the
             web's CatalogRails): after every page of ranked places, before
             the next loads, and after the last row once nothing is left. */}
-          {rank &&
-          ((index + 1) % PAGE === 0 ||
-            (index + 1 === state.places.length && !props.more)) ? (
+          {rank && closesBatch(rank, state.places, index, props.more) ? (
             <View style={styles.addRow}>
               <AddPlaceRow
                 tall
@@ -430,6 +428,19 @@ function Body({
 }
 
 /** A failed pull keeps the old list; this line says so (MESITA-5170). */
+/** Whether row `i` closes a batch round (MESITA-5429, the web's
+ *  closesBatch): the next row sits in a later round, or it is the last row
+ *  loaded. An older EF with no rounds: every PAGE rows, and the last row
+ *  once nothing is left. */
+function closesBatch(rank: CatalogRank, places: readonly CatalogPlace[], i: number, more: boolean): boolean {
+  const rounds = rank.weaves.length > 0;
+  if (i + 1 === places.length) return !more || rounds;
+  if (!rounds) return (i + 1) % PAGE === 0;
+  const here = roundAt(rank.order.indexOf(places[i].id), rank.weaves);
+  const next = roundAt(rank.order.indexOf(places[i + 1].id), rank.weaves);
+  return here !== null && next !== null && here !== next;
+}
+
 function RefreshFailed() {
   return (
     <Text style={styles.refreshFailed} testID="refresh-failed">

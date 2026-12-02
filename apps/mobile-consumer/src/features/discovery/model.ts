@@ -76,10 +76,35 @@ export type CatalogPlace = {
 
 export const PAGE = 20;
 
-/** The ranked ids of one page after the first. */
-export function pageIds(order: readonly string[], firstPage: number, page: number): string[] {
-  const from = firstPage + (page - 1) * PAGE;
-  return order.slice(from, from + PAGE);
+/** Where batch round `page` (0 = the first screen) starts and ends in
+ *  `order` (MESITA-5429, the web's `pageEnd`): a round is every lane's Batch
+ *  size woven, so every page is one round. With no rounds (an older EF):
+ *  the first page, then pages of PAGE. */
+function roundSpan(weaves: readonly number[], firstPage: number, page: number): [number, number] {
+  if (weaves.length === 0) {
+    const from = page === 0 ? 0 : firstPage + (page - 1) * PAGE;
+    return [from, page === 0 ? firstPage : from + PAGE];
+  }
+  let from = 0;
+  for (let i = 0; i < page && i < weaves.length; i++) from += weaves[i];
+  return [from, page < weaves.length ? from + weaves[page] : from];
+}
+
+/** The ranked ids of one page after the first: the next batch round. */
+export function pageIds(order: readonly string[], weaves: readonly number[], firstPage: number, page: number): string[] {
+  const [from, to] = roundSpan(weaves, firstPage, page);
+  return order.slice(from, to);
+}
+
+/** The batch round of `order` position `at`, or null with no rounds. */
+export function roundAt(at: number, weaves: readonly number[]): number | null {
+  if (weaves.length === 0 || at < 0) return null;
+  let end = 0;
+  for (let i = 0; i < weaves.length; i++) {
+    end += weaves[i];
+    if (at < end) return i;
+  }
+  return weaves.length;
 }
 
 /** Each place once, whatever the pages repeat. */

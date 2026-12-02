@@ -66,8 +66,12 @@ test("saving shows at once and unsaving takes it back", () => {
 
 test("pages walk the whole order once", () => {
   const order = Array.from({ length: 20 + PAGE + 5 }, (_, i) => String(i));
-  expect([...order.slice(0, 20), ...pageIds(order, 20, 1), ...pageIds(order, 20, 2)]).toEqual(order);
-  expect(pageIds(order, 20, 3)).toEqual([]);
+  expect([...order.slice(0, 20), ...pageIds(order, [], 20, 1), ...pageIds(order, [], 20, 2)]).toEqual(order);
+  expect(pageIds(order, [], 20, 3)).toEqual([]);
+  // Batch rounds (MESITA-5429): every page is the next round.
+  expect(pageIds(order, [12, 12, 21], 12, 1)).toEqual(order.slice(12, 24));
+  expect(pageIds(order, [12, 12, 21], 12, 2)).toEqual(order.slice(24));
+  expect(pageIds(order, [12, 12, 21], 12, 3)).toEqual([]);
   const p = PLACE;
   expect(uniquePlaces([[p], [p, { ...p, id: "b" }]]).map((x) => x.id)).toEqual(["a", "b"]);
 });

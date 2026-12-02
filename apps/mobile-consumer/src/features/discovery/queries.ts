@@ -70,11 +70,11 @@ export function useCatalog(location: ActiveLocation | null, question: Question, 
         return { rank, places: rank.places };
       }
       const { rank, page } = pageParam;
-      const fill = pageIds(rank.order, rank.places.length, page);
+      const fill = pageIds(rank.order, rank.weaves, rank.places.length, page);
       return { rank, places: await fillCatalog(point, question, rank, fill, signal) };
     },
     getNextPageParam: (last, _pages, { page }): PageParam | undefined =>
-      pageIds(last.rank.order, last.rank.places.length, page + 1).length > 0
+      pageIds(last.rank.order, last.rank.weaves, last.rank.places.length, page + 1).length > 0
         ? { page: page + 1, rank: last.rank }
         : undefined,
   });
