@@ -192,7 +192,7 @@ export function PaymentsPanel({
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
   const [agreeing, setAgreeing] = useState(false);
   const [askingOff, setAskingOff] = useState<OfferKey | null>(null);
-  const [busy, setBusy] = useState<OfferKey | "stripe" | "contract" | "guest_check" | null>(null);
+  const [busy, setBusy] = useState<OfferKey | "stripe" | "contract" | null>(null);
   // The cash row being marked received (MESITA-4900: one request per tap).
   const [receiving, setReceiving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(back === "refresh" ? "The Stripe setup link expired. Open it again." : null);
@@ -283,17 +283,6 @@ export function PaymentsPanel({
     } finally {
       setBusy(null);
     }
-  }
-
-  /** "Is this your guest?" (MESITA-5271): a waiter step, nothing about money. */
-  async function setGuestCheck(enabled: boolean) {
-    setBusy("guest_check");
-    setError(null);
-    const r = await attempt(setPlacePayment(placeId, "guest_check", enabled));
-    setBusy(null);
-    if (r.ok) return setSettings(r.data);
-    setError(r.error);
-    if (!refused(r)) void refetch();
   }
 
   async function agree() {
@@ -554,24 +543,6 @@ export function PaymentsPanel({
           {/* WAITER CODES, one per waiter (MESITA-5218), inside this box (Pato,
               2026-11-29, MESITA-5173). Configuration only: the code's name is on
               the visit (MESITA-4890: "just to configure, not to monitor"). */}
-          {/* CHECK THE GUEST (Pato, MESITA-5271): "Is this your guest?" is a step
-              of its own only where the owner turns it on; Off, the waiter goes
-              from the code to the bill. */}
-          <div className={cn(ROW, "border-border border-t")} data-place-state="guest_check">
-            <div className={TEXT}>
-              <p className="font-medium">Check the guest</p>
-              <p className="text-muted-foreground">Before the bill, the waiter sees the guest&apos;s photo and name and confirms it&apos;s them.</p>
-            </div>
-            <p className={cn(VALUE, !settings.guest_check && "text-muted-foreground")} aria-live="polite">
-              {busy === "guest_check" ? "Saving…" : settings.guest_check ? "On" : "Off"}
-            </p>
-            <Switch
-              on={settings.guest_check === true}
-              pending={pending}
-              onClick={() => void setGuestCheck(!settings.guest_check)}
-              label={`Check the guest: ${settings.guest_check ? "on" : "off"}`}
-            />
-          </div>
           <WaiterCodes placeId={placeId} initialCodes={initial.staff_codes} canEdit={canEdit} onError={setError} />
           <footer className={FOOT} data-waiter-charge>
             <p>Credit a guest holds here pays the bill first; the tip is always paid by card or cash.</p>
