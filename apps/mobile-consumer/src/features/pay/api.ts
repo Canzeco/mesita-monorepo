@@ -118,13 +118,6 @@ export function listCredits(signal?: AbortSignal): Promise<Credit[]> {
   );
 }
 
-/** Send Gift's web page for a place's credit (MESITA-4520, MESITA-3771):
- *  mobile has no native send screen yet, so the gift button opens this in
- *  the in-app browser sheet. */
-export function webSendCreditUrl(placeId: string): string {
-  return `https://mesita.ai/wallet/place/${placeId}/send`;
-}
-
 // ── A friend's gift link (MESITA-5387, the web's GiftClaimSheet) ────────────
 // /wallet/gift/<token> and its short /g/<token> open this native screen
 // instead of bouncing to the in-app browser. Both reading and taking a link

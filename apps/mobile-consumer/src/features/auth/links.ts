@@ -40,6 +40,9 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // claim screen, never the in-app browser.
   const gift = bare.match(/^\/wallet\/gift\/([^/]+)$/) ?? bare.match(/^\/g\/([^/]+)$/);
   if (gift) return { kind: "path", path: `/pay/gift/${gift[1]}${url.search}` };
+  // The web's Me › Gift is the card picker (MESITA-5428); mobile's /me/gift
+  // is one gift's ticket, opened with an id.
+  if (bare === "/me/gift" && !url.searchParams.has("id")) return { kind: "path", path: "/wallet/send" };
   // A Google-only place, by its Google id (MESITA-5400): Search already
   // generates one from a tap on a googleOnly result (GenerateSheet), so the
   // address hands it the id and Search opens the same sheet on mount.

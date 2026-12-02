@@ -1,0 +1,73 @@
+import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { Pressable, StyleSheet, View } from "react-native";
+
+import { moneyLabel } from "@/generated/shared/lib/money";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
+import { Icon } from "@/components/icon";
+import { Screen } from "@/components/screen";
+import { Skeleton } from "@/components/skeleton";
+import { Text } from "@/components/text";
+import { colors, pressedStyle, radius, space } from "@/theme";
+
+import { getWallet, WALLET_KEY } from "../api";
+import { Mark } from "./loyalty-card-screen";
+
+// SEND GIFT'S PICKER (the web's /wallet/send, SendGiftPage, and Me › Gift,
+// GiftModal; MESITA-5428): a banner saying the task, then the guest's Loyalty
+// Cards; a row opens that card's Send Gift page.
+
+export function SendPickerScreen() {
+  const router = useRouter();
+  const wallet = useQuery({ queryKey: WALLET_KEY, queryFn: ({ signal }) => getWallet(signal) });
+
+  let body;
+  if (wallet.isError && !wallet.data) {
+    body = <ErrorState title="Couldn't load your Wallet" message="Check your connection and try again." onRetry={() => void wallet.refetch()} />;
+  } else if (!wallet.data) {
+    body = [0, 1, 2].map((i) => <Skeleton key={i} style={styles.bone} />);
+  } else if (!wallet.data.canSend) {
+    body = <EmptyState icon="gift" title="Sending credit isn't open yet" />;
+  } else if (wallet.data.cards.length === 0) {
+    body = <EmptyState icon="gift" title="No Loyalty Cards yet" message="Buy credits at a place first." action={{ label: "Buy Credits", onPress: () => router.replace("/pay") }} />;
+  } else {
+    body = wallet.data.cards.map((card) => (
+      <Pressable
+        key={card.placeId}
+        accessibilityRole="button"
+        accessibilityLabel={`Send a gift from ${card.name}`}
+        onPress={() => router.push(`/wallet/place/${card.placeId}/send`)}
+        style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+      >
+        <Mark card={card} size={40} />
+        <Text role="strong" numberOfLines={1} style={styles.flex}>{card.name}</Text>
+        <View style={styles.balance}>
+          <Text role="numeric">{moneyLabel(card.spendableCents, card.currency)}</Text>
+        </View>
+        <Icon name="chevron-right" size={16} color={colors.muted} />
+      </Pressable>
+    ));
+  }
+
+  return (
+    <Screen>
+      <View style={styles.banner} accessibilityRole="text">
+        <View style={styles.bannerMark}>
+          <Icon name="gift" size={16} strokeWidth={2.5} />
+        </View>
+        <Text role="strong" tone="onInk">Choose a card to send from</Text>
+      </View>
+      {body}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  banner: { flexDirection: "row", alignItems: "center", gap: space.md, backgroundColor: colors.ink, borderRadius: radius.xl, paddingHorizontal: space.lg, paddingVertical: space.md },
+  bannerMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 64, backgroundColor: colors.paper, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md },
+  balance: { backgroundColor: colors.fill, borderRadius: radius.full, paddingHorizontal: space.md, paddingVertical: space.xs },
+  bone: { height: 64, borderRadius: radius.xl },
+});

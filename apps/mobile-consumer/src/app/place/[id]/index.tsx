@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Linking } from "react-native";
+
 
 import { useGate } from "@/features/auth";
 import { useActiveLocation, useSaved, useToggleSaved, type CatalogPlace } from "@/features/discovery";
@@ -29,9 +29,9 @@ export default function Route() {
       onSave={() => toggle.mutate({ place: saved.data?.places.find((row) => row.id === placeId) ?? stub(placeId), on: !on })}
       onReserve={() => router.push({ pathname: "/reserve/[placeId]", params: { placeId } })}
       onOffers={() => go("offers")}
-      // The Loyalty Card lives on the web, as Me › Credit opens it; signed
-      // out, Credits goes where Offers goes (MESITA-5142).
-      onCredits={() => (member ? void Linking.openURL(`https://mesita.ai/wallet/place/${placeId}`) : go("offers"))}
+      // The native Loyalty Card (MESITA-5428); signed out, Credits goes where
+      // Offers goes (MESITA-5142).
+      onCredits={() => (member ? router.push({ pathname: "/wallet/place/[id]", params: { id: placeId } }) : go("offers"))}
       onMenu={() => go("menu")}
       onOpenMenu={(index) => router.push({ pathname: "/place/[id]/menu", params: { id: placeId, index: String(index) } })}
       onContact={() => go("contact")}

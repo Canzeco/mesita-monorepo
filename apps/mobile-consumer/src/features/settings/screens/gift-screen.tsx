@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
@@ -136,7 +136,7 @@ export function GiftScreen({ id }: { id: string }) {
     : gift.sender.you && gift.status === "open"
       ? { label: busy ? "Taking it back…" : "Take back", onPress: takeBack }
       : gift.recipient?.you && gift.status === "claimed"
-        ? { label: "Open the Loyalty Card", onPress: () => void Linking.openURL(`https://mesita.ai/wallet/place/${gift.placeId}`) }
+        ? { label: "Open the Loyalty Card", onPress: () => router.push({ pathname: "/wallet/place/[id]", params: { id: gift.placeId } }) }
         : { label: "Done", onPress: () => backToTickets(router, "gifts") };
   return (
     <View style={styles.fill}>
