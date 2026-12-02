@@ -88,9 +88,9 @@ describe("Vouchers tab", () => {
     expect(pesos(22000, "mxn")).toBe("$220.00MX");
     expect(pesos(120000, "mxn")).toBe("$1,200.00MX");
     expect(pesos(1050, "mxn")).toBe("$10.50MX");
-    expect(row(render(OFFER), "voucher_1000").replace(/<[^>]+>/g, "")).toContain("Pay $1,000Get $1,150");
+    expect(row(render(OFFER), "voucher_1000").replace(/<[^>]+>/g, "")).toContain("Get $1,150Pay $1,000");
     expect(row(render(OFFER), "voucher_1000")).toContain("+15%");
-    expect(row(render(OFFER), "voucher_200").replace(/<[^>]+>/g, "")).toContain("Pay $100Get $110");
+    expect(row(render(OFFER), "voucher_200").replace(/<[^>]+>/g, "")).toContain("Get $110Pay $100");
   });
 
   it("the pending time is the server's; a bad one is no time (MESITA-4224)", () => {
