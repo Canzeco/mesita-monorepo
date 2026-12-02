@@ -89,6 +89,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # The contract-drops step below reads HEAD^1, the PR's base: on a
+          # pull_request HEAD is the merge commit, so depth 2 holds both trees.
+          fetch-depth: 2
 
       - name: Install Deno
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
@@ -125,6 +129,16 @@ jobs:
             echo "supabase functions deploy aborts on the first one, deploying nothing after it."
             exit 1
           fi
+
+      # The Supabase integration applies a merge's migrations minutes before it
+      # redeploys the functions, so the base tree's functions run against the
+      # new schema meanwhile (MESITA-2828, MESITA-5427). Fails an added
+      # migration that drops, renames or tightens what they still use. Rule:
+      # supabase/CLAUDE.md#contract-drops.
+      - name: Drops ship after the code that stops using them (MESITA-5427)
+        if: github.event_name == 'pull_request'
+        working-directory: ${{ github.workspace }}/supabase
+        run: deno task contract-drops --base HEAD^1 --head HEAD
 
   # Full type-check of every edge function against its remote (jsr/npm/https)
   # imports. Blocking: the `check` job above resolves the same remote imports,
