@@ -1730,8 +1730,9 @@ select throws_ok(
   'two Upgrade rows of one place never overlap'
 );
 
--- When the days end, the cron puts the level back to none.
-update public.place_manual_premier set starts_at = now() - interval '2 days', ends_at = now() - interval '1 day'
+-- When the days end, the cron puts the level back to none. Both rows move
+-- back by the same 400 days, so they stay back to back and never overlap.
+update public.place_manual_premier set starts_at = starts_at - interval '400 days', ends_at = ends_at - interval '400 days'
  where place_id = '00000000-0000-4000-8000-000000002995';
 select recompute_due_place_boosts();
 
