@@ -101,7 +101,6 @@ export const ROUTE_MAP = {
   walletGift: row("/wallet/gift/:token", "pay", "page", "pay"),
   walletSend: row("/wallet/send", "pay", "page", "pay"),
   walletPlaceSend: row("/wallet/place/:placeId/send", "pay", "page", "walletPlace", false),
-  share: row("/share", "pay", "page", "pay"),
   me: row("/me", "me", "tab", null),
   // Sign holds Me's slot while the visitor is anonymous.
   sign: row("/sign", "me", "tab", null),

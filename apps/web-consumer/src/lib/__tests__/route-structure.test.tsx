@@ -270,7 +270,6 @@ describe("T5 — exactly one tab lights per surface", () => {
     // gift links and the Share page light it too.
     ["/wallet/p1", "Pay"],
     ["/wallet/gift/g1", "Pay"],
-    ["/share", "Pay"],
     // Activity's chips are Me's pages (MESITA-3855): they and a ticket light
     // Me. Reservations are the Bookings tab (MESITA-5055).
     ["/me/notifications", "Me"],

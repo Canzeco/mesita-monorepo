@@ -248,8 +248,8 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   // NO /activity ADDRESS REDIRECTS ANYWHERE (Pato, 2026-11-14, MESITA-3862:
   // "KILL THIS ATIVITY LINK"). Activity folded into Me (MESITA-3855); its
   // own addresses are gone, not forwarded. Never add one back here.
-  // NO /share HERE: it is a live tab again (MESITA-3867); a redirect from it
-  // would shadow the page (route-structure pins that no tab is shadowed).
+  // /share had no link left (MESITA-5444, Pato's gate answer): Me.
+  { source: "/share", destination: "/me", permanent: true },
   { source: "/invite", destination: "/me", permanent: true },
   // The retired Home hub's leaves (2026-09-01). /home ITSELF went to Places
   // when each tab got its own address (MESITA-2597), and to Nearby since

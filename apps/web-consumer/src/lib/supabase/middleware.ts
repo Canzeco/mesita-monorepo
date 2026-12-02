@@ -47,7 +47,7 @@ import { anonymousBrowseOn } from "@/lib/anonymous-flag";
 
 const PROTECTED_PREFIXES: string[] = [
   // Every first segment a shell screen lives under: /home, /search, /place,
-  // /reservation, /pay, /wallet, /me, /share. Read from the route
+  // /reservation, /reservations, /wallet, /me. Read from the route
   // map (MESITA-3646), so a new screen is walled the day it lands.
   ...shellRoots(),
   // Retired first segments whose legacy-redirects.ts rows land elsewhere.
