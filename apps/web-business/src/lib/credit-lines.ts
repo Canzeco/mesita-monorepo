@@ -77,3 +77,147 @@ export function headline(limitCents: number, outstandingCents: number): { over: 
 }
 
 export const bpsPct = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`;
+
+/** MX$18,000 · US$1,000: whole units where whole (MESITA-5432: the one
+ *  formatter for the Credit line row, its table and the request dialog). */
+export function money(cents: number, currency: string): string {
+  const cur = currency.toUpperCase();
+  const whole = Math.round(cents) % 100 === 0;
+  const n = new Intl.NumberFormat("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(cents / 100);
+  const sym = cur === "USD" ? "US$" : cur === "MXN" ? "MX$" : cur === "CAD" ? "CA$" : `${cur} `;
+  return `${sym}${n}`;
+}
+
+/** The ECB date in words, "28 Nov" (a bare YYYY-MM-DD only; every other date
+ *  on the page uses `day()`). */
+export function shortDay(isoDate: string | null): string {
+  if (!isoDate) return "";
+  const d = new Date(`${isoDate}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+// ── After a send (MESITA-5432) ─────────────────────────────────────────
+// What the request dialog does with the server's answer, as one pure
+// decision so the money path is tested without a browser. `code: null` is
+// attempt()'s "no answer": the server may or may not have acted, so the same
+// request_id is kept and a retry replays it (the EF is idempotent on it).
+
+export type SendResult =
+  | { ok: true }
+  | { ok: false; error: string; code: string | null; extra?: Record<string, unknown> | null };
+
+export type AfterSend = {
+  /** Close the dialog. */
+  close: boolean;
+  /** Take a fresh request_id for the next send. */
+  newRequestId: boolean;
+  /** Refetch the page's payments. */
+  refresh: boolean;
+  /** Shown inside the dialog. */
+  dialogError: string | null;
+  /** Shown in the page's sticky alert. */
+  pageError: string | null;
+};
+
+export function afterSend(r: SendResult): AfterSend {
+  if (r.ok) return { close: true, newRequestId: true, refresh: true, dialogError: null, pageError: null };
+  if (r.code === "rate_changed" && r.extra) {
+    return { close: false, newRequestId: true, refresh: true, dialogError: r.error, pageError: null };
+  }
+  if (r.code === "pending_exists") {
+    return { close: true, newRequestId: false, refresh: true, dialogError: null, pageError: r.error };
+  }
+  if (r.code === "request_id_conflict") {
+    return { close: false, newRequestId: true, refresh: true, dialogError: r.error, pageError: null };
+  }
+  if (r.code === null) {
+    return { close: false, newRequestId: false, refresh: true, dialogError: r.error, pageError: null };
+  }
+  return { close: false, newRequestId: false, refresh: false, dialogError: r.error, pageError: null };
+}
+
+// ── The Credit line row (MESITA-5432) ──────────────────────────────────
+// Which of the eight cases the row is in: its one grey line, an optional
+// link, and its one action. First matching case wins (the plan's table).
+
+export type CreditLineAction = "none" | "request" | "request_more" | "withdraw";
+
+export type CreditLineRowCase = {
+  case: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  line: string;
+  link: { href: string; label: string } | null;
+  action: CreditLineAction;
+};
+
+export type CreditLineCaseInputs = {
+  limit: { limit_cents: number | null; outstanding_cents: number; fee_bps: number | null } | null;
+  lines: CreditLineView[];
+  catalog: CreditLineCatalog | null;
+  currency: string;
+  /** Stripe takes cards in the server's mode (the panel's one source). */
+  takesCards: boolean;
+  /** The Credits Agreement is signed at the current version. */
+  agreementSigned: boolean;
+  /** The page's open time; "recent" is measured against it, never the clock. */
+  now: number;
+  /** Formats a timestamp the app's way (`day()`). */
+  formatDay: (iso: string | null) => string;
+};
+
+const WEEK_MS = 7 * 86_400_000;
+const SUPPORT = "mailto:support@mesita.ai?subject=Credit%20line";
+
+export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
+  const owner = i.catalog?.blocked_by !== "not_owner";
+  const live = i.lines.some((l) => l.state === "live");
+  const pending = i.lines.find((l) => l.state === "pending") ?? null;
+  const stripe = !i.takesCards || i.catalog?.blocked_by === "stripe_not_charging";
+  const signed = i.lines.filter((l) => l.kind === "signed");
+  const latestSigned = signed.slice().sort((a, b) => Date.parse(b.signed_at) - Date.parse(a.signed_at))[0] ?? null;
+  const lastRejected = latestSigned?.state === "rejected";
+  const usd = (l: CreditLineView) => (l.usd_cents !== null ? money(l.usd_cents, "USD") : money(l.local_cents, l.currency));
+
+  if (i.limit === null) return { case: 1, line: "Couldn't read your limit. Reload the page.", link: null, action: "none" };
+  if (i.catalog?.supported === false) {
+    return { case: 2, line: `Credit lines aren't available in ${i.currency.toUpperCase()} yet.`, link: { href: SUPPORT, label: "Contact Mesita" }, action: "none" };
+  }
+  if (stripe) {
+    return owner
+      ? { case: 3, line: "", link: { href: "#stripe-account", label: "Connect Stripe first" }, action: "none" }
+      : { case: 3, line: "The owner needs to connect Stripe.", link: null, action: "none" };
+  }
+  if (!i.agreementSigned && !live) {
+    return { case: 4, line: "", link: { href: "#loyalty-cards-agreement", label: "Sign the Credits Agreement first" }, action: "none" };
+  }
+
+  const fee = i.limit.fee_bps != null ? ` · Mesita fee ${bpsPct(i.limit.fee_bps)}` : "";
+  const usage = live && i.limit.limit_cents != null
+    ? `${money(i.limit.outstanding_cents, i.currency)} of ${money(i.limit.limit_cents, i.currency)} used${fee}`
+    : "";
+
+  if (i.catalog === null) {
+    return { case: 5, line: live ? `${usage} · Reload to request more` : "Couldn't load credit line options. Reload the page.", link: null, action: "none" };
+  }
+  if (!live && pending) {
+    return { case: 6, line: `${usd(pending)} sent ${i.formatDay(pending.signed_at)} · waiting for Mesita`, link: null, action: owner ? "withdraw" : "none" };
+  }
+  if (!live) {
+    const base = owner ? "No credit line yet. Request one to start selling vouchers." : "No credit line yet. The owner can request one.";
+    return { case: 7, line: lastRejected ? `${base} · Last request not approved` : base, link: null, action: owner ? "request" : "none" };
+  }
+
+  const approved = signed
+    .filter((l) => l.state === "live" && l.decided_at && i.now - Date.parse(l.decided_at) < WEEK_MS)
+    .sort((a, b) => Date.parse(b.decided_at!) - Date.parse(a.decided_at!))[0] ?? null;
+  const suffix = pending
+    ? ` · ${usd(pending)} waiting for Mesita`
+    : approved
+      ? ` · ${money(approved.local_cents, approved.currency)} added ${i.formatDay(approved.decided_at)}`
+      : lastRejected
+        ? " · Last request not approved"
+        : !owner
+          ? " · The owner can request more"
+          : "";
+  return { case: 8, line: `${usage}${suffix}`, link: null, action: !owner ? "none" : pending ? "withdraw" : "request_more" };
+}
