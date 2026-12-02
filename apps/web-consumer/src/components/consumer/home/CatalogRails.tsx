@@ -75,7 +75,9 @@ import {
   apiListAreaPool,
   type AreaPool,
   mergeFilledPlaces,
+  pageEnd,
   type Place,
+  roundAt,
 } from "@/lib/api/places";
 import { EFError } from "@/lib/api/_invoke";
 import {
@@ -303,6 +305,17 @@ export function placesChips(): { key: string; label: string; emoji: string }[] {
 /** The Catalog's page size when the server names none (MESITA-2909). Pages
  *  come from the server now (MESITA-3044): the next one appends on scroll. */
 export const PLACES_PAGE = 20;
+
+/** Whether row `i` closes a batch round (MESITA-5429): the next row sits in
+ *  a later round, or it is the last row loaded. An older EF with no rounds:
+ *  every `pageSize` rows, and the last row once nothing is left. */
+function closesBatch(pool: AreaPool, list: readonly Place[], i: number, hasMore: boolean): boolean {
+  if (i + 1 === list.length) return !hasMore || Boolean(pool.weaves);
+  if (!pool.weaves) return (i + 1) % (pool.pageSize ?? PLACES_PAGE) === 0;
+  const here = roundAt(pool.order.indexOf(list[i].id), pool.weaves);
+  const next = roundAt(pool.order.indexOf(list[i + 1].id), pool.weaves);
+  return here !== null && next !== null && here !== next;
+}
 
 /** Pull to reload (MESITA-5351): a pull past PULL_AT px (half the finger's
  *  travel) reloads; the band never grows past PULL_MAX. A wheel gesture
@@ -558,7 +571,8 @@ export function CatalogRails() {
       return;
     const key = requestKey;
     const start = asked;
-    const ids = pool.order.slice(start, start + (pool.pageSize ?? PLACES_PAGE));
+    // The next batch round (MESITA-5429): each lane's Batch size, every page.
+    const ids = pool.order.slice(start, pageEnd(start, pool.weaves, pool.pageSize ?? PLACES_PAGE));
     const rankedFrom = pool.rankedFrom;
     const askedOrder = pool.order;
     const adSet = new Set(pool.adIds);
@@ -1147,9 +1161,7 @@ export function CatalogRails() {
               MESITA-5283: "batch, mesita ad, load next batch"): after every
               page of ranked places, before the next page loads, and after the
               last row once nothing is left to load. */}
-            {ranked &&
-            ((i + 1) % (ranked.pageSize ?? PLACES_PAGE) === 0 ||
-              (i + 1 === list.length && !hasMore)) ? (
+            {ranked && closesBatch(ranked, list, i, hasMore) ? (
               <HomeAddPlaceRow at={here} />
             ) : null}
           </Fragment>

@@ -162,6 +162,9 @@ export const rankSchema = z.object({
   order: z.array(z.string()),
   adIds: ids,
   laneOf: z.record(z.string(), z.string()).catch({}),
+  /** Each batch round's length in `order` (MESITA-5429): every later page
+   *  is the next round. Empty from an older EF: pages of PAGE. */
+  weaves: z.array(z.number().int().positive()).catch([]),
   places: z.array(placeSchema),
   /** Each page-1 id's rank before the shuffle, for the score label (it can
    *  exceed the page size: the first screen draws from deeper weaves). */

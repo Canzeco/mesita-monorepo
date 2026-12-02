@@ -392,8 +392,12 @@ export type AreaOrigin = { lat: number; lng: number };
 export type AreaPool = {
   kind: "point" | "none";
   places: Place[];
-  /** Tiles per page, the operator's `map.catalogPageSize` (MESITA-2909). */
+  /** The first batch round's length (`weaves[0]`). */
   pageSize?: number;
+  /** Each batch round's length, in `order` (MESITA-5429): a round is every
+   *  lane's Batch size woven, and each later page is the next round. Absent
+   *  from an older EF: pages of `pageSize`. */
+  weaves?: number[];
   /** Every ranked id, best first (MESITA-3057): the server ranks once and
    *  Home fills cards by id from here. An older EF sends none, and the pool
    *  is then its own order: complete as returned. */
@@ -465,6 +469,7 @@ export async function apiListAreaPool(
     places?: Place[];
     location?: { kind?: "point" | "none" };
     pageSize?: number;
+    weaves?: unknown;
     order?: unknown;
     lanes?: unknown;
     adIds?: unknown;
@@ -510,6 +515,7 @@ export async function apiListAreaPool(
     kind: data.location?.kind ?? (rankedFrom ? "point" : "none"),
     places,
     ...(pageSize !== null ? { pageSize } : {}),
+    ...(order ? readWeaves(data.weaves) : {}),
     // No `order` (an older EF): the answer is the whole list.
     order: order ?? places.map((p) => p.id),
     // The first page covers `order[0, pageSize)`: an id pass 2 did not
@@ -525,6 +531,35 @@ export async function apiListAreaPool(
       : {}),
     ...(typeof data.showScores === "boolean" ? { showScores: data.showScores } : {}),
   };
+}
+
+/** `weaves` as positive integer lengths; anything else = none. */
+function readWeaves(raw: unknown): { weaves?: number[] } {
+  if (!Array.isArray(raw) || raw.length === 0) return {};
+  return raw.every((n) => typeof n === "number" && Number.isInteger(n) && n > 0) ? { weaves: raw as number[] } : {};
+}
+
+/** Where the page that starts at `asked` ends (MESITA-5429): the end of the
+ *  batch round `asked` falls in, so every page is one round, each lane's
+ *  Batch size; past the rounds, or with none, `asked + fallback`. */
+export function pageEnd(asked: number, weaves: readonly number[] | undefined, fallback: number): number {
+  let end = 0;
+  for (const w of weaves ?? []) {
+    end += w;
+    if (end > asked) return end;
+  }
+  return asked + Math.max(1, fallback);
+}
+
+/** The batch round of `order` position `at` (0-based), or null with no rounds. */
+export function roundAt(at: number, weaves: readonly number[] | undefined): number | null {
+  if (!weaves || weaves.length === 0 || at < 0) return null;
+  let end = 0;
+  for (let i = 0; i < weaves.length; i++) {
+    end += weaves[i];
+    if (at < end) return i;
+  }
+  return weaves.length;
 }
 
 /** `laneOf` as id → lane key; anything else is dropped. */
