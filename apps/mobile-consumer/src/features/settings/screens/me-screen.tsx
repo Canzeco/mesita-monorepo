@@ -10,9 +10,11 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useMyProfile, useSession, type Profile } from "@/features/auth";
 import { useAvatarUpload } from "@/features/identity";
-import { listNotices } from "@/features/notifications";
+import { useUnseenCount } from "@/features/notifications";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, pressedStyle, radius, space } from "@/theme";
+
+import { listTickets } from "../hub";
 
 export type MeState =
   | { kind: "anonymous" }
@@ -51,7 +53,9 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   const member = useSession().guestId !== null;
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
-  const notices = useQuery({ queryKey: ["notices"], queryFn: ({ signal }) => listNotices(signal), enabled: member });
+  const unseen = useUnseenCount(member);
+  // The same read as Tickets, by the same key: a box and its page share it.
+  const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal), enabled: member });
 
   const state = (): MeState => {
     if (!member) return { kind: "anonymous" };
@@ -60,8 +64,15 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
     return profile.isError ? { kind: "error", ...copy } : { kind: "loading" };
   };
 
+  // THE BOXES SHOW THEIR STATE (the web's MESITA-3885): a number where
+  // something waits for the guest. Notifications: unseen; Tickets: open
+  // bills; Profile: 1 while Last name is empty (reservations need it).
+  // A read not landed yet, or failed, leaves its box plain.
+  const open = new Set(["waiting_bill", "billed", "paying"]);
   const badges: Partial<Record<keyof MeNav, number>> = {
-    onNotifications: notices.data?.length ?? 0,
+    onNotifications: unseen,
+    onTickets: tickets.data?.filter((t) => open.has(t.status)).length ?? 0,
+    onProfile: profile.data && !profile.data.lastName?.trim() ? 1 : 0,
   };
 
   return <MeView state={state()} signIn={signIn} nav={nav} badges={badges} onRetry={() => void profile.refetch()} />;
