@@ -82,9 +82,6 @@ export type PlaceStatesInput = {
   settings: PlaceStatesSettings | null;
   contract: { signed: boolean } | null;
   codeSet: boolean;
-  /** Mesita's fee invoice unpaid (MESITA-3461): cards are off until paid. */
-  feeHold: boolean;
-  feeOverdue: boolean;
   reservations: boolean | null;
 };
 
@@ -92,7 +89,6 @@ export type PlaceStatesInput = {
 export type PlaceStateValue = { on: boolean; chip: string };
 
 export type MoneyPlaceStates = {
-  billing: PlaceStateValue;
   stripe: PlaceStateValue;
   reservations: PlaceStateValue;
   loyaltyCardsContract: PlaceStateValue;
@@ -107,14 +103,12 @@ export function moneyPlaceStates(i: PlaceStatesInput): MoneyPlaceStates {
   const money = s
     ? moneyState(
         { ...s, has_place_code: i.codeSet },
-        i.account ? { charges_enabled: i.account.charges_enabled, fee_hold: i.feeHold } : null,
+        i.account ? { charges_enabled: i.account.charges_enabled } : null,
         null,
       )
     : null;
   const stripe = stripeState(i.account);
-  const pastDue = i.feeHold || i.feeOverdue;
   return {
-    billing: { on: !pastDue, chip: pastDue ? "Past due" : "Paid up" },
     stripe: { on: stripe === "Connected", chip: stripe },
     reservations: i.reservations == null ? { on: false, chip: "?" } : onOff(i.reservations),
     loyaltyCardsContract: i.contract
@@ -124,15 +118,6 @@ export function moneyPlaceStates(i: PlaceStatesInput): MoneyPlaceStates {
     cashPayments: onOff(money?.cash === true),
     mesitaPrepayments: onOff((money?.sell.length ?? 0) > 0),
   };
-}
-
-/** Plan (MESITA-3174): Free · Pro · Max, the subscription the place pays.
- *  Rank 1 = Pro (Premier 2X), 2 = Max (Premier 5X); 0 or none is Free. */
-export const FREE_PLAN = "Free";
-const PLAN_BY_RANK: Record<number, string> = { 1: "Pro", 2: "Max" };
-
-export function planName(rank: number | null | undefined): string {
-  return (rank && PLAN_BY_RANK[rank]) || FREE_PLAN;
 }
 
 /** Owned (Main §10): three values. `owned` = a live owner seat (MESITA-3158:
@@ -159,8 +144,8 @@ export function ownedChip(owned: OwnedState): PlaceStateValue {
 /** The Place States rows of Main §10, in the order both apps print them. */
 export const PLACE_STATE_ROWS = [
   { key: "owned", label: "Owned" },
-  { key: "plan", label: "Plan" },
-  { key: "billing", label: "Billing" },
+  // MESITA-5423: Plan and Billing left the list: Mesita never bills a place
+  // (no plan, no fee invoice); a place's Premier is the Profile's Premier.
   { key: "stripe", label: "Stripe Account" },
   { key: "reservations", label: "Reservations" },
   // MESITA-5347: Loyalty Cards (Cashback, off since MESITA-5145) and App

@@ -13,11 +13,6 @@
 //              Popularity floor is the quality cut (MESITA-2721).
 //   chat       The Chat Agent's system prompt. Blank → memo_config, then the
 //              in-code persona (memo-prompt.ts).
-//   premier    Premier's yearly prices per plan, in US cents (MESITA-3043, yearly
-//              since MESITA-3285; code constants until then). Read by every Premier quote
-//              (premier-flow.ts) and Billing's Keep line; the Premier Prices
-//              box edits it. A top-level key, not `params.premier`: `params`
-//              is the signal numbers, and the Catalog box saves all of it.
 //
 // RETIRED WITH THE SWIPE DECK (MESITA-2328): `weights`, `weightsByMode`,
 // `engines`, the `swipe` slice and the deck's shape numbers on `params`. The
@@ -118,7 +113,6 @@ import {
   STARS_POWER_MIN,
 } from "./pipeline-signals.ts";
 import { errorMessage } from "./errors.ts";
-import { PREMIER_TIERS, PREMIER_YEARLY_CENTS, type PremierPrices } from "./boost.ts";
 
 /**
  * The stored signal numbers (MESITA-3083): Proximity's half distance (km)
@@ -395,22 +389,6 @@ export type GeneralConfig = {
   // (MESITA-2721): both dropped on the next Save, never renamed.
 };
 
-/**
- * Premier's prices (MESITA-3043): the yearly price of each plan in US
- * cents, whole; plans are sold yearly only (MESITA-3285, `yearlyCents`
- * replaced `monthlyCents`, which was never set live). A price is stored on
- * the pledge when bought, so a change reaches new purchases and plan
- * changes, never a renewal already promised.
- */
-export type PremierConfig = { yearlyCents: PremierPrices };
-
-/** Bounds of one yearly price, in cents: $1 (over Stripe's 50-cent floor)
- *  to $100,000. */
-export const PREMIER_YEARLY_CENTS_MIN = 100;
-export const PREMIER_YEARLY_CENTS_MAX = 10_000_000;
-
-export const DEFAULT_PREMIER: PremierConfig = { yearlyCents: PREMIER_YEARLY_CENTS };
-
 export type DiscoveryConfig = {
   params: SignalParams;
   general: GeneralConfig;
@@ -418,7 +396,6 @@ export type DiscoveryConfig = {
   name: NameConfig;
   deep: DeepConfig;
   chat: { prompt: string };
-  premier: PremierConfig;
   /** Home › Social (MESITA-4572): how many of the newest events near the
    *  guest the all-places feed shows before it ends. */
   social: SocialConfig;
@@ -581,23 +558,9 @@ export const DISCOVERY_DEFAULTS: DiscoveryConfig = {
   name: DEFAULT_NAME,
   deep: DEFAULT_DEEP,
   chat: { prompt: "" },
-  premier: DEFAULT_PREMIER,
   social: DEFAULT_SOCIAL,
 };
 
-/** Every plan's price, whole cents, clamped; a missing or invalid one reads
- *  its default, and a retired tier (`boost_10x`) drops on the next save. */
-export function normalizePremierConfig(raw: unknown): PremierConfig {
-  const r = (raw ?? {}) as Record<string, unknown>;
-  const m = (r.yearlyCents ?? {}) as Record<string, unknown>;
-  const yearlyCents = {} as PremierPrices;
-  for (const tier of PREMIER_TIERS) {
-    yearlyCents[tier] = Math.round(
-      num(m[tier], DEFAULT_PREMIER.yearlyCents[tier], PREMIER_YEARLY_CENTS_MIN, PREMIER_YEARLY_CENTS_MAX),
-    );
-  }
-  return { yearlyCents };
-}
 
 export function normalizeDeepConfig(raw: unknown): DeepConfig {
   const r = (raw ?? {}) as Record<string, unknown>;
@@ -910,7 +873,8 @@ export function normalizeSignalParams(raw: unknown, onClamp?: OnClamp): SignalPa
  * Tolerant read: any missing or invalid key falls back to its default, and
  * the top-level blob is rebuilt key by key, so a retired top-level key
  * (`weights`, `weightsByMode`, `engines`, `swipe`, MESITA-2328; `filters`,
- * MESITA-2337; the rails engine's `catalog`, MESITA-2923) is dropped on the
+ * MESITA-2337; the rails engine's `catalog`, MESITA-2923; `premier`, the
+ * business plan prices, MESITA-5423) is ignored on read and dropped on the
  * next save rather than lingering in jsonb forever.
  *
  * Under `params` and `map` the raw object is spread first and the typed keys
@@ -934,7 +898,6 @@ export function normalizeDiscoveryConfig(raw: unknown, onClamp?: OnClamp): Disco
         asRecord(r.chat).prompt,
       ),
     },
-    premier: normalizePremierConfig(r.premier),
     social: normalizeSocialConfig(r.social),
   };
 }
@@ -1030,21 +993,4 @@ export function laneBatch(recipe: Recipe): number {
 /** The mix, or its defaults on a cfg that predates it. */
 export function mixFor(cfg: { params: Partial<Pick<SignalParams, "mix">> }): MixParams {
   return cfg.params?.mix ?? DEFAULT_MIX;
-}
-
-/**
- * Premier's yearly prices for a quote that becomes a charge (MESITA-3043).
- * Unlike `loadDiscoveryConfig` this never falls back on a failed read: a
- * guest shown or charged a default the operator replaced would be paying a
- * price nobody set, so the caller answers 500 instead.
- */
-export async function loadPremierPrices(admin: SupabaseClient): Promise<PremierPrices> {
-  const { data, error } = await admin
-    .from("app_config")
-    .select("discovery_config")
-    .eq("id", 1)
-    .maybeSingle();
-  if (error) throw new Error(`premier_prices: ${error.message}`);
-  const raw = (data?.discovery_config ?? {}) as Record<string, unknown>;
-  return normalizePremierConfig(raw.premier).yearlyCents;
 }

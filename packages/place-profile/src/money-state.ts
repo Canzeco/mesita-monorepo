@@ -21,9 +21,8 @@
 // 2026-11-22: "only vouchers are sold in advance with Mesita"), and with it
 // CARD_BILL_PAY_LIVE: a bill is paid with credit and the rest outside (cash
 // or the place's own terminal). Card, Apple Pay and Google Pay buy vouchers.
-// Three blind spots on purpose, because the list rows cannot see them: the
-// admin pause, the guest's own limits and the fee hold (MESITA-3461) do not turn the
-// mark off.
+// Two blind spots on purpose, because the list rows cannot see them: the
+// admin pause and the guest's own limits do not turn the mark off.
 
 export const MONEY_VOUCHER_KEYS = [
   // WELCOME IS BACK (Pato, 2026-11-22, MESITA-4645: "RETURN THE WELCOME
@@ -70,10 +69,8 @@ export type MoneySettings = {
   has_place_code?: boolean;
 } & Record<MoneyVoucherKey, boolean>;
 
-/** The place's connected account as the ledger last saw it; null = none.
- *  `fee_hold` (MESITA-3461): Mesita's fee invoice is unpaid, so cards are
- *  off until it is paid; absent reads no hold. */
-export type MoneyAccount = { charges_enabled: boolean; fee_hold?: boolean } | null;
+/** The place's connected account as the ledger last saw it; null = none. */
+export type MoneyAccount = { charges_enabled: boolean } | null;
 
 /** The guest's balance at the place; null = no account or nothing there. */
 export type MoneyBalance = { spendable_cents: number } | null;
@@ -84,8 +81,6 @@ export type VoucherReason =
   | "needs_account"
   /** Loyalty Cards is Off here (MESITA-3589): no new credits, so no voucher. */
   | "needs_loyalty_cards"
-  /** Mesita's fee invoice is unpaid (MESITA-3461): Billing is Past due. */
-  | "needs_billing"
   | "not_yet"
   | "needs_card_payments"
   | "needs_instagram"
@@ -171,12 +166,10 @@ export type MoneyState = {
 
 export function moneyState(settings: MoneySettings, account: MoneyAccount, balance: MoneyBalance): MoneyState {
   const charges = account?.charges_enabled === true;
-  const billingDue = account?.fee_hold === true;
   // Mesita Payments (MESITA-3396) needs the account too. Absent means on.
-  // An unpaid fee invoice (MESITA-3461) holds cards off without touching it.
   // Accept Stripe Payments (MESITA-3946) is over both card products.
   const stripe = settings.stripe_payments !== false;
-  const cards = charges && !billingDue && stripe && settings.pay_cards !== false;
+  const cards = charges && stripe && settings.pay_cards !== false;
   const loyaltyCards = settings.loyalty_cards === true;
   const cash = settings.cash_payments === true;
   // Mesita Prepayments (MESITA-3597). Absent means on, as pay_cards.
@@ -188,7 +181,6 @@ export function moneyState(settings: MoneySettings, account: MoneyAccount, balan
   for (const key of MONEY_VOUCHER_KEYS) {
     if (settings[key] !== true || !prepayments) unavailable[key] = "off";
     else if (!charges) unavailable[key] = "needs_account";
-    else if (billingDue) unavailable[key] = "needs_billing";
     else if (NOT_YET_SELLABLE[key]) unavailable[key] = NOT_YET_SELLABLE[key];
     else sell.push(key);
   }

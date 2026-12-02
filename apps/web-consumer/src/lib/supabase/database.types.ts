@@ -1332,102 +1332,6 @@ export type Database = {
           },
         ]
       }
-      place_backings: {
-        Row: {
-          amount_cents: number
-          billing_interval: string
-          checkout_kind: string | null
-          consumer_id: string | null
-          created_at: string
-          currency: string
-          early_start: boolean
-          ended_at: string | null
-          ended_reason: string | null
-          id: string
-          livemode: boolean
-          notice_dismissed_at: string | null
-          pending_amount_cents: number | null
-          pending_interval: string | null
-          pending_tier: string | null
-          place_id: string
-          queued_at: string
-          quoted_credit_cents: number
-          quoted_period_id: string | null
-          status: string
-          stripe_checkout_session_id: string | null
-          stripe_payment_method_id: string | null
-          tier: string
-          updated_at: string
-        }
-        Insert: {
-          amount_cents: number
-          billing_interval: string
-          checkout_kind?: string | null
-          consumer_id?: string | null
-          created_at?: string
-          currency?: string
-          early_start?: boolean
-          ended_at?: string | null
-          ended_reason?: string | null
-          id?: string
-          livemode?: boolean
-          notice_dismissed_at?: string | null
-          pending_amount_cents?: number | null
-          pending_interval?: string | null
-          pending_tier?: string | null
-          place_id: string
-          queued_at?: string
-          quoted_credit_cents?: number
-          quoted_period_id?: string | null
-          status?: string
-          stripe_checkout_session_id?: string | null
-          stripe_payment_method_id?: string | null
-          tier: string
-          updated_at?: string
-        }
-        Update: {
-          amount_cents?: number
-          billing_interval?: string
-          checkout_kind?: string | null
-          consumer_id?: string | null
-          created_at?: string
-          currency?: string
-          early_start?: boolean
-          ended_at?: string | null
-          ended_reason?: string | null
-          id?: string
-          livemode?: boolean
-          notice_dismissed_at?: string | null
-          pending_amount_cents?: number | null
-          pending_interval?: string | null
-          pending_tier?: string | null
-          place_id?: string
-          queued_at?: string
-          quoted_credit_cents?: number
-          quoted_period_id?: string | null
-          status?: string
-          stripe_checkout_session_id?: string | null
-          stripe_payment_method_id?: string | null
-          tier?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "place_backings_consumer_id_fkey"
-            columns: ["consumer_id"]
-            isOneToOne: false
-            referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "place_backings_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       place_cashback_settings: {
         Row: {
           big_bonus_bps: number
@@ -1854,114 +1758,6 @@ export type Database = {
         }
         Relationships: []
       }
-      place_fee_invoices: {
-        Row: {
-          amount_cents: number
-          created_at: string
-          currency: string
-          due_at: string | null
-          hosted_invoice_url: string | null
-          id: string
-          livemode: boolean
-          paid_at: string | null
-          place_id: string
-          status: string
-          stripe_customer_id: string | null
-          stripe_error: string | null
-          stripe_invoice_id: string | null
-          updated_at: string
-        }
-        Insert: {
-          amount_cents: number
-          created_at?: string
-          currency: string
-          due_at?: string | null
-          hosted_invoice_url?: string | null
-          id?: string
-          livemode: boolean
-          paid_at?: string | null
-          place_id: string
-          status?: string
-          stripe_customer_id?: string | null
-          stripe_error?: string | null
-          stripe_invoice_id?: string | null
-          updated_at?: string
-        }
-        Update: {
-          amount_cents?: number
-          created_at?: string
-          currency?: string
-          due_at?: string | null
-          hosted_invoice_url?: string | null
-          id?: string
-          livemode?: boolean
-          paid_at?: string | null
-          place_id?: string
-          status?: string
-          stripe_customer_id?: string | null
-          stripe_error?: string | null
-          stripe_invoice_id?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "place_fee_invoices_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      place_fee_lines: {
-        Row: {
-          amount_cents: number
-          created_at: string
-          id: string
-          invoice_id: string
-          payment_id: string | null
-          purchase_id: string | null
-        }
-        Insert: {
-          amount_cents: number
-          created_at?: string
-          id?: string
-          invoice_id: string
-          payment_id?: string | null
-          purchase_id?: string | null
-        }
-        Update: {
-          amount_cents?: number
-          created_at?: string
-          id?: string
-          invoice_id?: string
-          payment_id?: string | null
-          purchase_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "place_fee_lines_invoice_id_fkey"
-            columns: ["invoice_id"]
-            isOneToOne: false
-            referencedRelation: "place_fee_invoices"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "place_fee_lines_payment_id_fkey"
-            columns: ["payment_id"]
-            isOneToOne: false
-            referencedRelation: "wallet_payments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "place_fee_lines_purchase_id_fkey"
-            columns: ["purchase_id"]
-            isOneToOne: false
-            referencedRelation: "wallet_purchases"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       place_invites: {
         Row: {
           accepted_at: string | null
@@ -2240,9 +2036,6 @@ export type Database = {
           created_at: string
           details_submitted: boolean
           disabled_reason: string | null
-          fee_customer_id: string | null
-          fee_hold: boolean
-          fee_hold_at: string | null
           google_pay_domain_at: string | null
           last_event_created: number | null
           livemode: boolean
@@ -2260,9 +2053,6 @@ export type Database = {
           created_at?: string
           details_submitted?: boolean
           disabled_reason?: string | null
-          fee_customer_id?: string | null
-          fee_hold?: boolean
-          fee_hold_at?: string | null
           google_pay_domain_at?: string | null
           last_event_created?: number | null
           livemode?: boolean
@@ -2280,9 +2070,6 @@ export type Database = {
           created_at?: string
           details_submitted?: boolean
           disabled_reason?: string | null
-          fee_customer_id?: string | null
-          fee_hold?: boolean
-          fee_hold_at?: string | null
           google_pay_domain_at?: string | null
           last_event_created?: number | null
           livemode?: boolean
@@ -2357,93 +2144,6 @@ export type Database = {
             foreignKeyName: "place_payment_settings_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: true
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      place_premier_periods: {
-        Row: {
-          backing_id: string | null
-          billing_interval: string
-          charged_cents: number
-          covered_until: string | null
-          created_at: string
-          credit_cents: number
-          cut_from: string | null
-          ends_at: string
-          extra_days: number
-          granted_by: string | null
-          id: string
-          livemode: boolean
-          place_id: string
-          price_cents: number
-          remaining_at_cover_sec: number | null
-          starts_at: string
-          status: string
-          stripe_checkout_session_id: string | null
-          stripe_payment_intent_id: string | null
-          tier: number
-          updated_at: string
-        }
-        Insert: {
-          backing_id?: string | null
-          billing_interval: string
-          charged_cents?: number
-          covered_until?: string | null
-          created_at?: string
-          credit_cents?: number
-          cut_from?: string | null
-          ends_at: string
-          extra_days?: number
-          granted_by?: string | null
-          id?: string
-          livemode?: boolean
-          place_id: string
-          price_cents?: number
-          remaining_at_cover_sec?: number | null
-          starts_at: string
-          status: string
-          stripe_checkout_session_id?: string | null
-          stripe_payment_intent_id?: string | null
-          tier: number
-          updated_at?: string
-        }
-        Update: {
-          backing_id?: string | null
-          billing_interval?: string
-          charged_cents?: number
-          covered_until?: string | null
-          created_at?: string
-          credit_cents?: number
-          cut_from?: string | null
-          ends_at?: string
-          extra_days?: number
-          granted_by?: string | null
-          id?: string
-          livemode?: boolean
-          place_id?: string
-          price_cents?: number
-          remaining_at_cover_sec?: number | null
-          starts_at?: string
-          status?: string
-          stripe_checkout_session_id?: string | null
-          stripe_payment_intent_id?: string | null
-          tier?: number
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "place_premier_periods_backing_id_fkey"
-            columns: ["backing_id"]
-            isOneToOne: false
-            referencedRelation: "place_backings"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "place_premier_periods_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
             referencedRelation: "places"
             referencedColumns: ["id"]
           },
@@ -4122,7 +3822,6 @@ export type Database = {
           credit_refunded_cents: number
           currency: string
           expires_at: string | null
-          fee_billed_cents: number
           fee_collected: string
           fee_refunded_cents: number
           held_at: string | null
@@ -4164,7 +3863,6 @@ export type Database = {
           credit_refunded_cents?: number
           currency: string
           expires_at?: string | null
-          fee_billed_cents?: number
           fee_collected?: string
           fee_refunded_cents?: number
           held_at?: string | null
@@ -4206,7 +3904,6 @@ export type Database = {
           credit_refunded_cents?: number
           currency?: string
           expires_at?: string | null
-          fee_billed_cents?: number
           fee_collected?: string
           fee_refunded_cents?: number
           held_at?: string | null
@@ -4269,7 +3966,6 @@ export type Database = {
           consumer_id: string | null
           created_at: string
           currency: string
-          fee_billed_cents: number
           fee_collected: string
           fee_refunded_cents: number
           id: string
@@ -4299,7 +3995,6 @@ export type Database = {
           consumer_id?: string | null
           created_at?: string
           currency: string
-          fee_billed_cents?: number
           fee_collected?: string
           fee_refunded_cents?: number
           id?: string
@@ -4329,7 +4024,6 @@ export type Database = {
           consumer_id?: string | null
           created_at?: string
           currency?: string
-          fee_billed_cents?: number
           fee_collected?: string
           fee_refunded_cents?: number
           id?: string
@@ -5196,30 +4890,6 @@ export type Database = {
         Args: { fallback: string; google_types: Json; stored: string[] }
         Returns: string[]
       }
-      place_fee_claim: {
-        Args: {
-          p_currency: string
-          p_livemode: boolean
-          p_min_cents: number
-          p_period: string
-          p_place_id: string
-          p_threshold_cents: number
-        }
-        Returns: Json
-      }
-      place_fee_invoice_set: {
-        Args: {
-          p_customer_id?: string
-          p_due_at?: string
-          p_error?: string
-          p_invoice_id: string
-          p_paid_at?: string
-          p_status: string
-          p_stripe_invoice_id?: string
-          p_url?: string
-        }
-        Returns: Json
-      }
       place_guest_face: { Args: { p_consumer_id: string }; Returns: Json }
       place_invite_accept: {
         Args: { p_consumer_id: string; p_email: string }
@@ -5371,41 +5041,6 @@ export type Database = {
         }
         Returns: Json
       }
-      premier_begin_renewal: { Args: { p_place_id: string }; Returns: Json }
-      premier_claim: {
-        Args: {
-          p_backing_id: string
-          p_charged_cents: number
-          p_checkout_session_id: string
-          p_credit_cents: number
-          p_extra_days: number
-          p_interval: string
-          p_livemode: boolean
-          p_payment_intent_id: string
-          p_price_cents: number
-          p_quoted_period_id: string
-          p_status: string
-          p_tier: string
-        }
-        Returns: Json
-      }
-      premier_cover_paid: { Args: { p_place_id: string }; Returns: undefined }
-      premier_early_window: {
-        Args: { p_place_id: string; p_tier: number }
-        Returns: boolean
-      }
-      premier_end_mesita_days: {
-        Args: { p_by: string; p_place_id: string }
-        Returns: Json
-      }
-      premier_interval_end: {
-        Args: { p_extra_days: number; p_interval: string; p_start: string }
-        Returns: string
-      }
-      premier_make_payer: {
-        Args: { p_backing_id: string; p_payment_method: string }
-        Returns: Json
-      }
       premier_manual_tier: { Args: { p_place_id: string }; Returns: number }
       premier_refill_check: {
         Args: { p_days: number; p_place_id: string; p_tier: number }
@@ -5420,19 +5055,6 @@ export type Database = {
         Args: { p_new_id: string; p_new_len: string; p_place_id: string }
         Returns: undefined
       }
-      premier_run_end: {
-        Args: { p_place_id: string; p_tier: number }
-        Returns: string
-      }
-      premier_settle: {
-        Args: {
-          p_outcome: string
-          p_payment_intent_id: string
-          p_period_id: string
-        }
-        Returns: Json
-      }
-      premier_tier_rank: { Args: { p_tier: string }; Returns: number }
       recompute_due_place_boosts: { Args: never; Returns: number }
       recompute_place_boost: { Args: { p_place_id: string }; Returns: number }
       record_premier_ad: {

@@ -74,14 +74,12 @@ Deno.test("cash (MESITA-3589, MESITA-4485): Cash Payments needs the switch, not 
   assertEquals(moneyState({ ...cash, cash_payments: false }, null, null).cash, false);
 });
 
-Deno.test("each voucher is its own switch: Cashback (loyalty_cards) never gates it; Billing paid up does (MESITA-5134)", () => {
+Deno.test("each voucher is its own switch: Cashback (loyalty_cards) never gates it (MESITA-5134)", () => {
   const noCashback = moneyState({ ...allOn, loyalty_cards: false }, can, null);
   assertEquals(noCashback.sell.includes("voucher_200"), true);
   assertEquals(noCashback.vouchers_on_sale, true);
   assertEquals(moneyState({ ...off, loyalty_cards: true }, can, null).vouchers_on_sale, false, "Cashback alone sells no voucher");
   assertEquals(moneyState({ ...off, prepayments: true, voucher_5000: true }, can, null).preview_voucher, "voucher_5000");
-  assertEquals(moneyState(allOn, { charges_enabled: true, fee_hold: true }, null).unavailable.voucher_200, "needs_billing");
-  assertEquals(moneyState(allOn, { charges_enabled: true, fee_hold: true }, null).sell, []);
 });
 
 Deno.test("Loyalty Cards Off never stops a guest spending what they hold", () => {
@@ -110,13 +108,4 @@ Deno.test("pay: both with a balance and an account, credit with a balance only, 
   assertEquals(moneyState(off, can, { spendable_cents: 0 }).pay, "card");
   assertEquals(moneyState(off, can, null).pay, "card");
   assertEquals(moneyState(off, null, null).pay, "none");
-});
-
-Deno.test("fee_hold (MESITA-3461): an unpaid fee invoice turns cards and (MESITA-3589) vouchers off, credit still pays", () => {
-  const held = moneyState(allOn, { charges_enabled: true, fee_hold: true }, { spendable_cents: 100 });
-  assertEquals(held.pay, "credit");
-  assertEquals(held.sell.includes("voucher_200"), false);
-  assertEquals(held.unavailable.voucher_200, "needs_billing");
-  assertEquals(moneyState(allOn, { charges_enabled: true, fee_hold: true }, null).pay, "none");
-  assertEquals(moneyState(allOn, { charges_enabled: true, fee_hold: false }, null).pay, "card");
 });

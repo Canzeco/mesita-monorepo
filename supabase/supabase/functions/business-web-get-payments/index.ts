@@ -19,7 +19,6 @@
 //             code_set,    whether the place has a code
 //             staff_codes: [{ id, name, code }] (who manages the place
 //                          only, else []; MESITA-5218: one per waiter),
-//             fee: { hold, invoice },
 //             cashback: { returning_bps, welcome_bonus_bps, small_bonus_bps, … }
 //                          the package every place gives (MESITA-5134)
 //             catalog: { voucher_*: { price_cents, bonus_cents, credit_cents,
@@ -27,9 +26,6 @@
 //                          place's currency (MESITA-5134)
 //             vouchers_on_sale, vouchers_paused: off|stripe|paused|limit|null
 //                          the one Prepay flag and why not (the banner)
-//             fee: Mesita's fee invoice (MESITA-3461):
-//                          hold = cards are off until it is paid; invoice =
-//                          the one to pay (amount, due, Stripe's page)
 //             stock (MESITA-5300): { room_cents, left: { voucher: n } } | null,
 //             credit_limit: { limit_cents, outstanding_cents, currency,
 //                          tier: credit_lines, next: null, fee_bps,
@@ -61,7 +57,6 @@ import { requireBusinessRequest } from "../_shared/request.ts";
 import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { accountView, LOYALTY_CARDS_TERMS_TEXT, readAccount, readContract, readSettings, refreshAccount } from "../_shared/payments.ts";
-import { FEE_INVOICE_COLUMNS, type FeeInvoiceRow, feeView } from "../_shared/fee-billing.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
 import { errorMessage } from "../_shared/errors.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
@@ -148,15 +143,6 @@ serveJson("business-web-get-payments", async (req) => {
   const { data: codeRows, error: codeErr } = await admin.from("place_waiters").select("id, name, code, created_at")
     .eq("place_id", placeId).is("removed_at", null).order("created_at", { ascending: true });
   if (codeErr) return json({ ok: false, error: `place_waiters: ${codeErr.message}` }, 500);
-  const { data: invoices, error: feeErr } = await admin
-    .from("place_fee_invoices")
-    .select(FEE_INVOICE_COLUMNS)
-    .eq("place_id", placeId)
-    .eq("livemode", paymentsLivemode())
-    .in("status", ["open", "uncollectible"])
-    .order("created_at", { ascending: true })
-    .limit(10);
-  if (feeErr) return json({ ok: false, error: `place_fee_invoices: ${feeErr.message}` }, 500);
   // CREDITS BALANCE (MESITA-3946, Pato: "Credits Balance"): the credit guests
   // hold here now, Available + Pending, the sum Operations › Money shows. An
   // empty window keeps place_money_summary to that sum; a failed read is null.
@@ -175,7 +161,6 @@ serveJson("business-web-get-payments", async (req) => {
     ? null
     : { available_cents: Number(sum.available_cents ?? 0), pending_cents: Number(sum.pending_cents ?? 0) };
   // No Staff QR any more (MESITA-3734): the waiter code is the one staff key.
-  const hold = account?.livemode === paymentsLivemode() && account?.fee_hold === true;
   const { data: dueRows } = await admin.from("guest_pay_attempts")
     .select("id, cash_cents, credit_cents, guest_label, created_at")
     .eq("place_id", placeId)
@@ -209,7 +194,7 @@ serveJson("business-web-get-payments", async (req) => {
   // guest's own rule (moneyState, the pause and the Credits Limit).
   const catalog = catalogLines(currency.toLowerCase(), voucherBonusFrom(cashback));
   const charging = stripeStateOf(account, paymentsLivemode()) === "charging";
-  const state = moneyState(settings, { charges_enabled: charging, fee_hold: charging && account?.fee_hold === true }, null);
+  const state = moneyState(settings, { charges_enabled: charging }, null);
   const config = await readMoneyConfig(admin);
   const sale = vouchersOnSale(
     state,
@@ -273,7 +258,6 @@ serveJson("business-web-get-payments", async (req) => {
       : [],
     credits_balance,
     came_back,
-    fee: feeView(hold, (invoices ?? []) as FeeInvoiceRow[], Date.now()),
     cash_due: (dueRows ?? []).map((row) => ({
       attempt_id: row.id,
       cash_cents: row.cash_cents,

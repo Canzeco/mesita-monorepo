@@ -11,7 +11,7 @@
 // (`places.boost_tier`), read-only here. Disabled is read-only too: Enable
 // and Disable are buttons in Special actions (MESITA-3159).
 //
-// What the business decides (Owned, Plan, Billing, Stripe, Reservations and
+// What the business decides (Owned, Stripe, Reservations and
 // the payment states) is Place States, PlaceStatesCard.tsx (MESITA-3588).
 //
 // This file renders Profile States. `StateRow` is the shared row shape.

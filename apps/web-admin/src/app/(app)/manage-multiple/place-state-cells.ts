@@ -2,7 +2,7 @@
 // (MESITA-3595, Pato: "List all the states discussed in admin too"):
 //
 //   Profile  Created · Pulsing · Enriching · Enriched · Premier · Disabled
-//   Place    Owned · Plan · Billing · Stripe · Reservations · Loyalty Cards
+//   Place    Owned · Stripe · Reservations · Loyalty Cards
 //            Contract · Loyalty Cards · Cash Payments · Mesita Payments
 //            · Mesita Prepayments
 //
@@ -16,7 +16,6 @@ import {
   ownedChip,
   PLACE_STATE_ROWS,
   type OwnedState,
-  planName,
   type PlaceStateKey,
   type PlaceStatesAccount,
   type PlaceStatesSettings,
@@ -30,20 +29,17 @@ import { factOn, type Row } from "./mesita-search-facts";
  *  _shared/place-states-read.ts). */
 export type PlaceStatesFacts = {
   owned: OwnedState | null;
-  plan_rank: number | null;
   payments: {
     account: PlaceStatesAccount;
     settings: PlaceStatesSettings;
     contract: { signed: boolean };
     code_set: boolean;
-    fee_hold: boolean;
-    fee_overdue: boolean;
   } | null;
 };
 
 const UNKNOWN: PlaceStateValue = { on: false, chip: "?" };
 
-/** The twelve Place States chips for one place, in Business's words. */
+/** The Place States chips for one place, in Business's words. */
 export function placeStateChips(hit: PlaceHit): Record<PlaceStateKey, PlaceStateValue> {
   const f = hit.place_states ?? null;
   const p = f?.payments ?? null;
@@ -52,16 +48,11 @@ export function placeStateChips(hit: PlaceHit): Record<PlaceStateKey, PlaceState
     settings: p?.settings ?? null,
     contract: p?.contract ?? null,
     codeSet: p?.code_set === true,
-    feeHold: p?.fee_hold === true,
-    feeOverdue: p?.fee_overdue === true,
     reservations: typeof hit.reservations_enabled === "boolean" ? hit.reservations_enabled : null,
   });
   const money = (v: PlaceStateValue) => (p ? v : UNKNOWN);
-  const rank = f?.plan_rank;
   return {
     owned: f?.owned == null ? UNKNOWN : ownedChip(f.owned),
-    plan: rank == null ? UNKNOWN : { on: rank > 0, chip: planName(rank) },
-    billing: money(m.billing),
     stripe: money(m.stripe),
     reservations: m.reservations,
     loyaltyCardsContract: money(m.loyaltyCardsContract),

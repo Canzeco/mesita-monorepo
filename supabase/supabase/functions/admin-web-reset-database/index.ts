@@ -18,7 +18,7 @@
 //      account including the operator's, and nothing can re-grant admin
 //      afterwards because granting runs through checkSuperAdmin (MESITA-1192).
 //   4. In SQL (MESITA-3590, MESITA-4995): open LIVE money (a payment, purchase,
-//      Premier charge, checkout, fee invoice, tab or waiter's charge not yet
+//      Premier Upgrade purchase, tab or waiter's charge not yet
 //      final, and livemode) or any live Stripe row refuses the wipe. Test-mode
 //      money does not. The result lists what blocks it and this EF answers
 //      409 without purging files.

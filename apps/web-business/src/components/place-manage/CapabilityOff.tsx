@@ -20,16 +20,13 @@ export type CapabilityOffState = { line: string; anchor: OffersAnchor };
 
 /** Why a Monitor page has nothing new to show, or null when it is on. */
 export function monitorCapabilityOff(kind: "vouchers" | "payouts", p: PlacePayments): CapabilityOffState | null {
-  const s = p.settings;
   if (kind === "payouts") {
     return stripeTakesCards(p) ? null : { line: "Stripe isn't connected", anchor: "stripe-account" };
   }
   // Vouchers: the same rule Offers draws (offers-state): Accept Prepayments
-  // on, the Stripe Account taking cards, no fee hold, and Small, Medium or Big on.
+  // on, the Stripe Account taking cards, and Small, Medium or Big on.
   if (vouchersLive(p)) return null;
-  return p.fee.hold && s.prepayments
-    ? { line: "Prepaid vouchers are off until Mesita's invoice is paid", anchor: "prepaid-vouchers" }
-    : { line: "Prepaid vouchers are off", anchor: "prepaid-vouchers" };
+  return { line: "Prepaid vouchers are off", anchor: "prepaid-vouchers" };
 }
 
 function offersHref(placeId: string, anchor: OffersAnchor): string {

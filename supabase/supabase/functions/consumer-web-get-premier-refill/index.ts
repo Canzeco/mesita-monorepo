@@ -2,7 +2,7 @@
 //
 // MESITA-3168: a place's Premier as the place screen's Premier tab shows it —
 // its level, the Refill days running and queued (who gave them: Mesita, a
-// code, a guest), the Subscription period running, and the two Refill packs
+// code, a guest), and the two Refill packs
 // with what each would do now (`available`, `code`, `notice`). For a
 // signed-in guest it first settles their own open purchases on this place
 // with Stripe (paid → days added, expired → closed); with `session_id`
@@ -17,7 +17,8 @@
 // Response: { ok: true, level: 0 | 1 | 2, signed_in: boolean,
 //             owner: "none" | "you" | "other",
 //             refill: [{ tier, starts_at, ends_at, source: "admin" | "code" | "purchase" }],
-//             subscription: { tier, ends_at } | null,
+//             subscription: null  (always: a place never buys a plan,
+//                          MESITA-5423; kept for older app builds),
 //             packs: [{ tier, days, price_cents, currency, available, code?, notice? }],
 //             purchase?: { status, line, tier, ends_at } | null }
 // purchase.status: open · expired · paid · granted · refunded · refund_needed.
@@ -99,7 +100,7 @@ serveJson("consumer-web-get-premier-refill", async (req) => {
 
   // ── The place's Premier now ─────────────────────────────────────────────
   const nowIso = new Date().toISOString();
-  const [checks, rowsRes, periodRes, managersRes] = await Promise.all([
+  const [checks, rowsRes, managersRes] = await Promise.all([
     Promise.all(([1, 2] as RefillTier[]).map((t) => checkRefill(admin, placeId, t))),
     admin
       .from("place_manual_premier")
@@ -108,19 +109,9 @@ serveJson("consumer-web-get-premier-refill", async (req) => {
       .gt("ends_at", nowIso)
       .order("starts_at", { ascending: true })
       .limit(50),
-    admin
-      .from("place_premier_periods")
-      .select("tier, starts_at, ends_at")
-      .eq("place_id", placeId)
-      .eq("status", "paid")
-      .lte("starts_at", nowIso)
-      .gt("ends_at", nowIso)
-      .order("starts_at", { ascending: false })
-      .limit(1),
     admin.from("place_managers").select(MANAGER_COLUMNS).eq("place_id", placeId).is("revoked_at", null),
   ]);
   if (rowsRes.error) return json({ ok: false, error: `refill: ${rowsRes.error.message}` }, 500);
-  if (periodRes.error) return json({ ok: false, error: `subscription: ${periodRes.error.message}` }, 500);
   if (managersRes.error) return json({ ok: false, error: `managers: ${managersRes.error.message}` }, 500);
   if (checks[0].result !== "ok" && checks[0].code === "not_found") {
     return json({ ok: false, code: "not_found", error: "This place isn't on Mesita yet." }, 404);
@@ -129,7 +120,6 @@ serveJson("consumer-web-get-premier-refill", async (req) => {
   // A zero-length row is an ended grant kept for replay: never shown.
   const refill = ((rowsRes.data ?? []) as Array<{ tier: number; starts_at: string; ends_at: string; source: string }>)
     .filter((r) => r.ends_at > r.starts_at);
-  const period = ((periodRes.data ?? []) as Array<{ tier: number; ends_at: string }>)[0] ?? null;
   const seats = ((managersRes.data ?? []) as unknown as ManagerRow[]).filter((r) => isLiveManager(r));
   const owner = user && seats.some((r) => r.consumer_id === user.id)
     ? "you"
@@ -143,7 +133,7 @@ serveJson("consumer-web-get-premier-refill", async (req) => {
     signed_in: user != null,
     owner,
     refill,
-    subscription: period ? { tier: period.tier, ends_at: period.ends_at } : null,
+    subscription: null,
     packs: ([1, 2] as RefillTier[]).map((tier, i) => {
       const c = checks[i];
       const notice = refillNotice(c, tier);

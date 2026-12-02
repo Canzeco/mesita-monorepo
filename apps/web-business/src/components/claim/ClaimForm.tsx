@@ -81,7 +81,7 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
   if (outcome === "verified" || outcome === "already_owner") {
     return (
       <Panel icon={CheckCircle2} tone="done" title="You run this place on Mesita">
-        <p className="text-muted-foreground max-w-xs text-sm">Its profile, reviews, Premier and settings are yours to manage.</p>
+        <p className="text-muted-foreground max-w-xs text-sm">Its profile, reviews and settings are yours to manage. Guests can upgrade it to Premier.</p>
         <Link href={placeTabHref(place.id, "profile")} className={PRIMARY}>
           Open the profile
         </Link>

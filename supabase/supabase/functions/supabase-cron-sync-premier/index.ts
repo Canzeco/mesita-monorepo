@@ -1,18 +1,14 @@
 // Supabase Edge Function — supabase-cron-sync-premier (internal)
 //
-// MESITA-2995 / MESITA-3092: keeps Premier periods true to Stripe. pg_cron
-// calls it every 5 minutes (job `sync-premier`):
-//   1. Checkouts a payer never came back from are settled through the same
-//      confirmPledge as business-web-get-premier (a paid one starts its period);
-//   2. charges in flight are settled (held payments captured, renewals asked
-//      again with the same key; past 24 h cancelled and declined);
-//   3. every place's subscription whose period ended is renewed: one charge
-//      to the payer's card; a decline ends the subscription (R6);
-//   4. Refill packs a guest bought and never came back for (MESITA-3168) are
-//      settled through the same settleRefillPurchase as
-//      consumer-web-get-premier-refill: paid → days added, expired → closed,
-//      refused → refunded in TEST or left refund_needed;
-//   5. tiers are recomputed (also its own pg_cron job, recompute-premier).
+// MESITA-3168: keeps guest Upgrade days true to Stripe. pg_cron calls it
+// every 5 minutes (job `sync-premier`):
+//   1. Refill packs a guest bought and never came back for are settled
+//      through the same settleRefillPurchase as consumer-web-get-premier-refill:
+//      paid → days added, expired → closed, refused → refunded in TEST or
+//      left refund_needed;
+//   2. tiers are recomputed (also its own pg_cron job, recompute-premier).
+// The business plan's steps (left Checkouts, charges in flight, renewals)
+// left with the plans (MESITA-5423): Mesita never bills a place.
 //
 // There is no Stripe webhook: the EF name is the ACL and no caller prefix is
 // Stripe's (Rules §2), so Mesita polls.
@@ -23,15 +19,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/http.ts";
 import { requireInternalRequest } from "../_shared/request.ts";
-import {
-  type Period,
-  PERIOD_COLUMNS,
-  type Pledge,
-  PLEDGE_COLUMNS,
-} from "../_shared/boost.ts";
 import { PURCHASE_COLUMNS, type RefillPurchase, settleRefillPurchase } from "../_shared/premier-purchase.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/stripe.ts";
-import { confirmPledge, renewPlace, settleCharging } from "../_shared/boost-writes.ts";
 
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 500;
@@ -49,67 +38,10 @@ serveJson("supabase-cron-sync-premier", async (req) => {
   if (!key) return json({ ok: true, skipped: "no_stripe_key" });
   const stripe = stripeClient(key);
   const livemode = boostLivemode();
-  const counts = { checkouts: 0, settled: 0, renewed: 0, refills: 0, failed: 0 };
+  const counts = { refills: 0, failed: 0 };
 
-  // 1. Checkouts left behind.
+  // 1. Refill packs left behind.
   const older = new Date(Date.now() - CHECKOUT_GRACE_MS).toISOString();
-  const { data: open, error: openErr } = await admin
-    .from("place_backings")
-    .select(PLEDGE_COLUMNS)
-    .not("checkout_kind", "is", null)
-    .not("stripe_checkout_session_id", "is", null)
-    .in("status", ["open", "ready"])
-    .lt("updated_at", older)
-    .order("updated_at", { ascending: true })
-    .limit(limit);
-  if (openErr) return json({ ok: false, error: `checkouts_read: ${openErr.message}` }, 500);
-  for (const pledge of (open ?? []) as Pledge[]) {
-    try {
-      const outcome = await confirmPledge(admin, stripe, pledge, livemode);
-      if (outcome !== "pending" && outcome !== "none") counts.checkouts++;
-    } catch (err) {
-      counts.failed++;
-      console.error("[supabase-cron-sync-premier] checkout", pledge.id, err);
-    }
-  }
-
-  // 2. Charges in flight.
-  const { data: charging, error: chErr } = await admin
-    .from("place_premier_periods")
-    .select(PERIOD_COLUMNS)
-    .eq("status", "charging")
-    .order("created_at", { ascending: true })
-    .limit(limit);
-  if (chErr) return json({ ok: false, error: `charging_read: ${chErr.message}` }, 500);
-  for (const period of (charging ?? []) as Period[]) {
-    try {
-      if ((await settleCharging(admin, stripe, period)) !== "unknown") counts.settled++;
-    } catch (err) {
-      counts.failed++;
-      console.error("[supabase-cron-sync-premier] settle", period.id, err);
-    }
-  }
-
-  // 3. Renewals: every place with a subscription.
-  const { data: lined, error: lineErr } = await admin
-    .from("place_backings")
-    .select("place_id")
-    .eq("status", "ready")
-    .not("stripe_payment_method_id", "is", null)
-    .limit(5000);
-  if (lineErr) return json({ ok: false, error: `line_read: ${lineErr.message}` }, 500);
-  const places = [...new Set((lined ?? []).map((r: { place_id: string }) => r.place_id))].slice(0, limit);
-  for (const placeId of places) {
-    try {
-      const r = await renewPlace(admin, stripe, placeId);
-      if (r === "paid") counts.renewed++;
-    } catch (err) {
-      counts.failed++;
-      console.error("[supabase-cron-sync-premier] renew", placeId, err);
-    }
-  }
-
-  // 4. Refill packs left behind.
   const { data: packs, error: packErr } = await admin
     .from("premier_refill_purchases")
     .select(PURCHASE_COLUMNS)
@@ -129,7 +61,7 @@ serveJson("supabase-cron-sync-premier", async (req) => {
     }
   }
 
-  // 5. Tiers follow time.
+  // 2. Tiers follow time.
   const { error: recErr } = await admin.rpc("recompute_due_place_boosts");
   if (recErr) console.error("[supabase-cron-sync-premier] recompute", recErr.message);
 

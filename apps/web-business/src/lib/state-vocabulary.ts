@@ -18,7 +18,7 @@
 //                 Pay · Mesita Credits (MESITA-2115). Nobody holds, proves,
 //                 pays or redeems yet.
 //                 They came back as PLACE STATES (MESITA-3588, Main §10):
-//                 what the business decides — Owned · Plan · Billing ·
+//                 what the business decides — Owned ·
 //                 Stripe Account · Reservations · Cash Payments ·
 //                 Mesita Payments · Mesita Prepayments, with
 //                 Loyalty Cards (never "Mesita Credits": credits are the

@@ -191,7 +191,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
                 {busy === "invite" ? "Inviting…" : "Invite"}
               </button>
             </form>
-            <p className="text-muted-foreground">Editors change the profile. The owner also runs Premier and the team.</p>
+            <p className="text-muted-foreground">Editors change the profile. The owner also runs the team.</p>
           </li>
         ) : null}
         {error ? <li className={`${ROW} text-destructive`}>{error}</li> : null}

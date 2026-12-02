@@ -18,7 +18,6 @@
 // endpoint runs requireInternalCaller, and internal-callers.test.ts holds
 // this list to the code and to verify_jwt = true:
 //   admin-web-repick-families
-//   supabase-cron-bill-fees
 //   supabase-cron-reconcile-wallet
 //   supabase-cron-refresh-instagram-token
 //   supabase-cron-retry-reservations

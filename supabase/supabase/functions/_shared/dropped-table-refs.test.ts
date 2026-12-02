@@ -95,15 +95,21 @@ const DROPPED_TABLES = [
   "organizations",
   "partner_memberships",
   "place_api_keys",
+  // The business plan (pledges, paid periods) and Mesita's fee invoice left
+  // whole with MESITA-5423: Mesita never bills a place.
+  "place_backings",
   // The discount product (MESITA-3202) left whole with MESITA-3299.
   "place_charges",
   "place_code_tries",
   "place_codes",
+  "place_fee_invoices",
+  "place_fee_lines",
   "place_field_proposals",
   "place_guest_customers",
   "place_members",
   "place_name_history",
   "place_plans",
+  "place_premier_periods",
   "place_rewards",
   "place_strikes",
   "place_subscriptions",

@@ -88,9 +88,6 @@ export const BOX_SLICES = {
   mapDisplay: ["mapDisplay"],
   social: ["social"],
   scoreOverlay: ["scoreOverlay"],
-  // No box writes Premier's prices since MESITA-3828; the slice stays so
-  // actions.test.ts keeps proving no other box can overwrite them.
-  premier: ["premier"],
 } as const satisfies Record<string, readonly DiscoverySlice[]>;
 
 /** "12×", "1,250×", "≈9.8M×": a ratio, readable at any size. */

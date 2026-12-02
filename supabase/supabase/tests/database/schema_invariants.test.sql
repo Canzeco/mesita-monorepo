@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(219);
+select plan(194);
 
 -- ━━━ public.profiles — the join every audience reads ━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -1658,26 +1658,45 @@ select ok(
   'no dead app_config key survives'
 );
 
--- ━━━ MESITA-2995 — Premier's line: one payer per period ━━━
--- Money: the tier a place holds is the paid period covering now (or a charge
--- in flight for up to an hour); two periods never overlap; an upgrade cuts
--- the running period and a capture that then fails gives its end back; a
--- grant is a period nobody paid for; no client reads or writes any of it.
+-- ━━━ MESITA-2995 / MESITA-5423 — Premier: Upgrade days only ━━━
+-- A place is never billed (MESITA-5423): its level is the running Upgrade
+-- days' tier (place_manual_premier, bought by a guest or given by Mesita).
+-- The business plan (pledges, paid periods) and Mesita's fee invoice are gone;
+-- no client reads or writes what is left.
 select ok(
-  (select relrowsecurity from pg_class where oid = 'public.place_backings'::regclass)
-    and (select relrowsecurity from pg_class where oid = 'public.place_premier_periods'::regclass)
-    and (select relrowsecurity from pg_class where oid = 'public.premier_customers'::regclass)
-    and not has_table_privilege('anon', 'public.place_backings', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.place_backings', 'INSERT')
-    and not has_table_privilege('anon', 'public.place_premier_periods', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.place_premier_periods', 'SELECT')
+  (select relrowsecurity from pg_class where oid = 'public.premier_customers'::regclass)
     and not has_table_privilege('authenticated', 'public.premier_customers', 'SELECT')
-    and not has_function_privilege('authenticated', 'public.premier_claim(uuid, uuid, text, text, integer, integer, integer, integer, text, text, text, boolean)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.premier_add_days(uuid, smallint, integer, text, text, text)', 'EXECUTE')
     and (select relrowsecurity from pg_class where oid = 'public.place_manual_premier'::regclass)
     and not has_table_privilege('anon', 'public.place_manual_premier', 'SELECT')
     and not has_table_privilege('authenticated', 'public.place_manual_premier', 'SELECT'),
-  'Premier pledges, periods, Manual Premier and customers are EF-only; the premier_* RPCs are service-role only'
+  'Upgrade days and Premier customers are EF-only; premier_add_days is service-role only'
+);
+
+select is_empty(
+  $$select t from unnest(array[
+      'public.place_backings', 'public.place_premier_periods',
+      'public.place_fee_invoices', 'public.place_fee_lines'
+    ]) t
+    where to_regclass(t) is not null
+    union all
+    select f from unnest(array[
+      'public.premier_claim(uuid, uuid, text, text, integer, integer, integer, integer, text, text, text, boolean)',
+      'public.premier_settle(uuid, text, text)', 'public.premier_make_payer(uuid, text)',
+      'public.premier_begin_renewal(uuid)', 'public.premier_end_mesita_days(uuid, text)',
+      'public.premier_tier_rank(text)', 'public.place_fee_claim(uuid, boolean, text, integer, integer, interval)'
+    ]) f
+    where to_regprocedure(f) is not null$$,
+  'the business plan and the fee invoice are dropped, tables and RPCs (MESITA-5423)'
+);
+
+select is_empty(
+  $$select table_name || '.' || column_name from information_schema.columns
+     where table_schema = 'public'
+       and (table_name, column_name) in (('place_payment_accounts', 'fee_hold'), ('place_payment_accounts', 'fee_hold_at'),
+                                         ('place_payment_accounts', 'fee_customer_id'), ('wallet_payments', 'fee_billed_cents'),
+                                         ('wallet_purchases', 'fee_billed_cents'))$$,
+  'no fee hold, fee customer or billed fee column survives (MESITA-5423)'
 );
 
 select has_column(
@@ -1695,317 +1714,53 @@ select premier_add_days('00000000-0000-4000-8000-000000002995', 2::smallint, 30,
 select is(
   (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
   2::smallint,
-  'Refill days, nothing paid: Premier 5X at once'
+  'Upgrade days: Premier Max at once'
 );
 
 select is(
   premier_add_days('00000000-0000-4000-8000-000000002995', 1::smallint, 1, 'admin', 'probe@mesita.ai', 'probe-2995-b') ->> 'result',
   'ok',
-  'a second Refill queues behind the running one instead of being refused'
-);
-
-select throws_ok(
-  $$insert into public.place_premier_periods (place_id, tier, billing_interval, starts_at, ends_at, status)
-    values ('00000000-0000-4000-8000-000000002995', 2, 'month', now(), now() + interval '1 day', 'paid'),
-           ('00000000-0000-4000-8000-000000002995', 1, 'month', now(), now() + interval '2 days', 'paid')$$,
-  '23P01', null,
-  'two paid periods of one place never overlap'
+  'a second Upgrade queues behind the running one instead of being refused'
 );
 
 select throws_ok(
   $$insert into public.place_manual_premier (place_id, tier, starts_at, ends_at)
     values ('00000000-0000-4000-8000-000000002995', 1, now(), now() + interval '1 day')$$,
   '23P01', null,
-  'two Manual Premier rows of one place never overlap'
+  'two Upgrade rows of one place never overlap'
 );
 
-select throws_ok(
-  $$insert into public.place_premier_periods (place_id, tier, billing_interval, starts_at, ends_at, status)
-    values ('00000000-0000-4000-8000-000000002995', 1, 'month', now(), now() - interval '1 day', 'replaced')$$,
-  '23514', null,
-  'a period never ends before it starts'
-);
-
-select premier_end_mesita_days('00000000-0000-4000-8000-000000002995', 'probe@mesita.ai');
-
-select is(
-  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
-  0::smallint,
-  'End Mesita days ends the tier now'
-);
-
--- ━━━ MESITA-3041 — Premier is two plans: 10X is refused everywhere ━━━
-select is(
-  premier_add_days('00000000-0000-4000-8000-000000002995', 3::smallint, 1, 'admin', 'probe@mesita.ai', 'probe-2995-c') ->> 'code',
-  'tier_invalid',
-  'Refill takes tier 1 (2X) or 2 (5X), never 3'
-);
-
-select throws_ok(
-  $$update public.places set boost_tier = 3 where id = '00000000-0000-4000-8000-000000002995'$$,
-  '23514', null,
-  'places.boost_tier stops at 2 (5X)'
-);
-
-select is(
-  (select count(*)::int from pg_constraint
-    where conname in ('place_backings_tier_check', 'place_backings_pending_tier_check',
-                      'place_premier_periods_tier_check', 'places_boost_tier_check')
-      and pg_get_constraintdef(oid) !~ '10x|<= 3'),
-  4,
-  'the four tier checks exist by name and none allows 10X'
-);
-
-select is(premier_tier_rank(null), null::smallint, 'premier_tier_rank(NULL) is NULL: the backer line orders without throwing');
-
-select throws_ok(
-  $$select premier_tier_rank('boost_10x')$$,
-  'P0001', null,
-  'premier_tier_rank raises on a tier it does not know, never a silent NULL'
-);
-
--- A paying pledge claims a period; a second pledge quoting "nothing runs" is stale.
-insert into auth.users (id) values ('00000000-0000-4000-8000-0000000c2995');
-insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000c2995');
-insert into public.place_backings (id, place_id, consumer_id, tier, billing_interval, amount_cents, status)
-values ('00000000-0000-4000-8000-0000000b2995', '00000000-0000-4000-8000-000000002995',
-        '00000000-0000-4000-8000-0000000c2995', 'boost_2x', 'month', 1000, 'ready');
-insert into public.place_backings (id, place_id, tier, billing_interval, amount_cents, status)
-values ('00000000-0000-4000-8000-0000000b2996', '00000000-0000-4000-8000-000000002995',
-        'boost_5x', 'month', 5000, 'open');
-
-select is(
-  premier_claim('00000000-0000-4000-8000-0000000b2995', null, 'boost_2x', 'month', 1000, 0, 0, 1000,
-                'pi_probe_1', 'cs_probe_1', 'paid', false) ->> 'result',
-  'started',
-  'the first pledge claims a period'
-);
-
-select is(
-  premier_claim('00000000-0000-4000-8000-0000000b2995', null, 'boost_2x', 'month', 1000, 0, 0, 1000,
-                'pi_probe_1', 'cs_probe_1', 'paid', false) ->> 'result',
-  'settled',
-  'confirming the same payment twice claims nothing twice'
-);
-
-select is(
-  premier_claim('00000000-0000-4000-8000-0000000b2996', null, 'boost_5x', 'month', 5000, 0, 0, 5000,
-                'pi_probe_2', 'cs_probe_2', 'charging', false) ->> 'reason',
-  'taken',
-  'a stranger''s Checkout is stale once the place has a subscription (MESITA-3092: one per place)'
-);
-
-select throws_ok(
-  $$insert into public.place_backings (place_id, consumer_id, tier, billing_interval, amount_cents, status)
-    values ('00000000-0000-4000-8000-000000002995', '00000000-0000-4000-8000-0000000c2995', 'boost_5x', 'month', 5000, 'open')$$,
-  '23505', null,
-  'one live pledge per guest per place'
-);
-
--- The payer's own upgrade cuts the running 2X; its capture fails; the 2X
--- gets its end back and the subscription stands (MESITA-3092 F6).
-select premier_settle(
-  ((premier_claim('00000000-0000-4000-8000-0000000b2995',
-     (select id from public.place_premier_periods
-       where place_id = '00000000-0000-4000-8000-000000002995' and status = 'paid'),
-     'boost_5x', 'month', 5000, 500, 0, 4500, 'pi_probe_3', 'cs_probe_3', 'charging', false)) ->> 'period_id')::uuid,
-  'declined', 'pi_probe_3');
-
-select is(
-  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
-  1::smallint,
-  'a failed upgrade capture gives the cut period its end back: still Premier 2X'
-);
-
-select is(
-  (select status from public.place_backings where id = '00000000-0000-4000-8000-0000000b2995'),
-  'ready',
-  'a payer''s own declined upgrade keeps their subscription (only a renewal ends it)'
-);
-
--- A charge in flight holds the tier for an hour, not longer.
-update public.place_premier_periods set status = 'ended', ends_at = starts_at
+-- When the days end, the cron puts the level back to none. Both rows move
+-- back by the same 400 days, so they stay back to back and never overlap.
+update public.place_manual_premier set starts_at = starts_at - interval '400 days', ends_at = ends_at - interval '400 days'
  where place_id = '00000000-0000-4000-8000-000000002995';
-insert into public.place_premier_periods (place_id, backing_id, tier, billing_interval, starts_at, ends_at, status)
-values ('00000000-0000-4000-8000-000000002995', '00000000-0000-4000-8000-0000000b2995', 2, 'month',
-        now() - interval '2 hours', now() + interval '28 days', 'charging');
 select recompute_due_place_boosts();
 
 select is(
   (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
   0::smallint,
-  'a charge still unknown after an hour holds no tier'
+  'with no Upgrade days running the place has no Premier level'
 );
 
--- ━━━ MESITA-3091 / MESITA-3163 fixtures: a guest's paid 2X, a waiting pledge ━━━
--- The Refill engine's own cases live in premier_refill.test.sql.
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000003092', 'Refill Guest Paid'),
-  ('00000000-0000-4000-8000-000000003093', 'Refill Waiting');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000003092', 'mesita-3092-probe', 'active', 'ready', 'USD'),
-  ('00000000-0000-4000-8000-000000003093', 'mesita-3093-probe', 'active', 'ready', 'USD');
-insert into public.place_premier_periods (place_id, tier, billing_interval, starts_at, ends_at, status)
-values ('00000000-0000-4000-8000-000000003092', 1, 'month', now() - interval '1 day', now() + interval '29 days', 'paid');
-insert into public.place_backings (place_id, tier, billing_interval, amount_cents, status, stripe_payment_method_id) values
-  ('00000000-0000-4000-8000-000000003093', 'boost_2x', 'month', 1000, 'ready', 'pm_probe_3093');
-select premier_add_days('00000000-0000-4000-8000-000000003093', 2::smallint, 30, 'admin', 'probe@mesita.ai', 'probe-3093');
-
--- ━━━ MESITA-3091: Manual and Paid are separate; the level is the higher ━━━
--- …003092 holds a guest's paid 2X; Manual 5X on top makes the place 5X.
-select premier_add_days('00000000-0000-4000-8000-000000003092', 2::smallint, 30, 'admin', 'probe@mesita.ai', 'probe-3092');
-
+-- ━━━ MESITA-3041 — Premier is two levels: 10X is refused everywhere ━━━
 select is(
-  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000003092'),
-  2::smallint,
-  'Manual 5X over a paid 2X: the place is 5X (the higher of the two)'
-);
-
--- Paying for a level Manual already gives is stale under the lock.
-insert into public.place_backings (id, place_id, tier, billing_interval, amount_cents, status)
-values ('00000000-0000-4000-8000-0000000b3092', '00000000-0000-4000-8000-000000003092',
-        'boost_5x', 'month', 10000, 'open');
-
-select is(
-  premier_claim('00000000-0000-4000-8000-0000000b3092', null, 'boost_5x', 'month', 10000, 0, 0, 10000,
-                'pi_probe_3092', 'cs_probe_3092b', 'charging', false) ->> 'reason',
-  'covered',
-  'a claim at or below the running Manual level is stale: nothing is charged'
-);
-
--- …003093's waiting 2X pledge is covered by the Manual 5X granted above.
-select is(
-  premier_begin_renewal('00000000-0000-4000-8000-000000003093') ->> 'reason',
-  'covered',
-  'no renewal charge while Manual covers the pledge''s level'
-);
-
--- ━━━ MESITA-3092: one Paid subscription per place; a declined renewal ends it ━━━
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000003097', 'One Payer Probe'),
-  ('00000000-0000-4000-8000-000000003098', 'Cover Probe'),
-  ('00000000-0000-4000-8000-000000003099', 'Dormant Probe');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000003097', 'mesita-3097-probe', 'active', 'ready', 'USD'),
-  ('00000000-0000-4000-8000-000000003098', 'mesita-3098-probe', 'active', 'ready', 'USD'),
-  ('00000000-0000-4000-8000-000000003099', 'mesita-3099-probe', 'active', 'ready', 'USD');
-
-select throws_ok(
-  $$insert into public.place_backings (place_id, tier, billing_interval, amount_cents, status)
-    values ('00000000-0000-4000-8000-000000002995', 'boost_5x', 'month', 10000, 'ready')$$,
-  '23505', null,
-  'one ready subscription per place: a second is refused'
+  premier_add_days('00000000-0000-4000-8000-000000002995', 3::smallint, 1, 'admin', 'probe@mesita.ai', 'probe-2995-c') ->> 'code',
+  'tier_invalid',
+  'Upgrade days take tier 1 (Pro) or 2 (Max), never 3'
 );
 
 select throws_ok(
-  $$insert into public.place_backings (place_id, tier, billing_interval, amount_cents, status)
-    values ('00000000-0000-4000-8000-000000003097', 'boost_2x', 'month', 1000, 'failed')$$,
+  $$update public.places set boost_tier = 3 where id = '00000000-0000-4000-8000-000000002995'$$,
   '23514', null,
-  'the backup line''s `failed` status is retired'
-);
-
-select throws_ok(
-  $$update public.place_backings set status = 'ended' where id = '00000000-0000-4000-8000-0000000b2995'$$,
-  '23514', null,
-  'an ended pledge always says why'
-);
-
-insert into public.place_backings (id, place_id, tier, billing_interval, amount_cents, status) values
-  ('00000000-0000-4000-8000-0000000a3097', '00000000-0000-4000-8000-000000003097', 'boost_2x', 'month', 1000, 'open'),
-  ('00000000-0000-4000-8000-0000000b3097', '00000000-0000-4000-8000-000000003097', 'boost_2x', 'month', 1000, 'open'),
-  ('00000000-0000-4000-8000-0000000c3097', '00000000-0000-4000-8000-000000003097', 'boost_2x', 'month', 1000, 'open'),
-  ('00000000-0000-4000-8000-0000000d3097', '00000000-0000-4000-8000-000000003097', 'boost_2x', 'month', 1000, 'open');
-
-select is(
-  premier_make_payer('00000000-0000-4000-8000-0000000a3097', 'pm_probe_a') ->> 'result',
-  'ready',
-  'premier_make_payer makes a pledge the place''s subscription'
+  'places.boost_tier stops at 2 (Max)'
 );
 
 select is(
-  premier_make_payer('00000000-0000-4000-8000-0000000b3097', 'pm_probe_b') -> 'detach',
-  '["pm_probe_a"]'::jsonb,
-  'a second payer takes over: the first one''s card comes back to be detached'
-);
-
-select is(
-  (select status || ':' || ended_reason from public.place_backings where id = '00000000-0000-4000-8000-0000000a3097'),
-  'ended:taken_over',
-  'the first subscription ended `taken_over`; exactly one stands'
-);
-
-insert into public.place_premier_periods (id, place_id, tier, billing_interval, starts_at, ends_at, status)
-values ('00000000-0000-4000-8000-0000000e3097', '00000000-0000-4000-8000-000000003097', 1, 'month',
-        now(), now() + interval '1 month', 'charging');
-
-select is(
-  premier_make_payer('00000000-0000-4000-8000-0000000c3097', 'pm_probe_c') ->> 'result',
-  'charging',
-  'nobody becomes the payer while another charge is in flight'
-);
-
-update public.place_premier_periods set status = 'declined', ends_at = starts_at
- where id = '00000000-0000-4000-8000-0000000e3097';
-update public.place_backings set status = 'ended', ended_reason = 'left', ended_at = now()
- where id = '00000000-0000-4000-8000-0000000c3097';
-
--- R6: the subscription's renewal is declined: it ends, and so does Premier.
-select is(
-  premier_settle(
-    (premier_begin_renewal('00000000-0000-4000-8000-000000003097') ->> 'period_id')::uuid,
-    'declined', null) ->> 'ended_reason',
-  'declined',
-  'a declined renewal ends the subscription at once (R6)'
-);
-
-select is(
-  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000003097'),
-  0::smallint,
-  'after a declined renewal the place is not Premier'
-);
-
--- R5: a first purchase whose charge is declined leaves nothing.
-select is(
-  premier_settle(
-    (premier_claim('00000000-0000-4000-8000-0000000d3097', null, 'boost_2x', 'month', 1000, 0, 0, 1000,
-                   'pi_probe_d3097', 'cs_probe_d3097', 'charging', false) ->> 'period_id')::uuid,
-    'declined', 'pi_probe_d3097') ->> 'ended_reason',
-  'checkout_failed',
-  'a declined first purchase ends its pledge; nothing is left running (R5)'
-);
-
--- F2: Manual 5X over a paid 2X pauses it: the 20 paid days left run after.
-insert into public.place_premier_periods (id, place_id, tier, billing_interval, starts_at, ends_at, price_cents, status)
-values ('00000000-0000-4000-8000-0000000e3098', '00000000-0000-4000-8000-000000003098', 1, 'month',
-        now() - interval '10 days', now() + interval '20 days', 1000, 'paid');
-select premier_add_days('00000000-0000-4000-8000-000000003098', 2::smallint, 30, 'admin', 'probe@mesita.ai', 'probe-3098');
-
-select ok(
-  (select abs(extract(epoch from p.ends_at - (m.ends_at + interval '20 days'))) < 60
-     from public.place_premier_periods p, public.place_manual_premier m
-    where p.id = '00000000-0000-4000-8000-0000000e3098'
-      and m.place_id = '00000000-0000-4000-8000-000000003098'),
-  'Manual over the paid level moves the paid end out by the paid days left'
-);
-
-select premier_end_mesita_days('00000000-0000-4000-8000-000000003098', 'probe@mesita.ai');
-
-select ok(
-  (select ends_at > now() + interval '1 month' and covered_until <= now()
-     from public.place_premier_periods where id = '00000000-0000-4000-8000-0000000e3098'),
-  'an early Manual end keeps the moved end (a gift) and records when the cover stopped'
-);
-
--- F7: covered longer than one interval with nothing paid: the subscription ends.
-insert into public.place_backings (id, place_id, tier, billing_interval, amount_cents, status, stripe_payment_method_id, queued_at)
-values ('00000000-0000-4000-8000-0000000a3099', '00000000-0000-4000-8000-000000003099', 'boost_2x', 'month', 1000,
-        'ready', 'pm_probe_3099', now() - interval '40 days');
-select premier_add_days('00000000-0000-4000-8000-000000003099', 2::smallint, 30, 'admin', 'probe@mesita.ai', 'probe-3099');
-
-select is(
-  premier_begin_renewal('00000000-0000-4000-8000-000000003099') ->> 'reason',
-  'dormant',
-  'a subscription Manual covered for over an interval ends instead of charging later'
+  (select count(*)::int from pg_constraint
+    where conname = 'places_boost_tier_check'
+      and pg_get_constraintdef(oid) !~ '10x|<= 3'),
+  1,
+  'the tier check exists by name and does not allow 10X'
 );
 
 -- ━━━ Google categories (MESITA-2827, MESITA-2836); families are stored (MESITA-2891) ━━━

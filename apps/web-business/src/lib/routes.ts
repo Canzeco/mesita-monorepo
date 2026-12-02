@@ -5,7 +5,7 @@
 //   /                       sign in (Google)
 //   /auth/post-signin       routes a fresh session to its place or Places
 //   /places                 the place switcher: search, Claim, the places you run
-//   /account                your Google account and What you pay
+//   /account                your Google account
 //   /claim/<id>             claim one place (deep link: "Is this your business?")
 //   /places/<id>/<tab>      one place's page
 //
@@ -46,15 +46,6 @@ export const GENERAL_SECTIONS: readonly PlaceTab[] = ["reservations", "settings"
 export function placeTabHref(placeId: string, tab: PlaceTab): string {
   const base = `/places/${encodeURIComponent(placeId)}`;
   return GENERAL_SECTIONS.includes(tab) ? `${base}/general#${tab}` : `${base}/${tab}`;
-}
-
-/** A place's Premier page, optionally scrolled to its plans with one picked.
- *  The plans and their Stripe Checkout live here since MESITA-3620 (Billing
- *  folded in; cards are Stripe Checkout's, never the app's). */
-export function premierHref(placeId: string, plans?: { plan?: "boost_2x" | "boost_5x" | null }): string {
-  const base = placeTabHref(placeId, "premier");
-  if (!plans) return base;
-  return `${base}${plans.plan ? `?plan=${plans.plan}` : ""}#plans`;
 }
 
 /** Claim one place; `added` says Mesita just added it from Google. */
