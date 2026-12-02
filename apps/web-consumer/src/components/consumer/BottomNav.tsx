@@ -71,7 +71,7 @@ type Item = {
   Icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   label: string;
   /** The tab this item is. Which screens light it is ROUTE_MAP's `tab`
-   *  (lib/consumer-route-contract.ts, MESITA-3646): a place lights Home, a
+   *  (lib/routes/map.ts, MESITA-3646): a place lights Home, a
    *  Loyalty Card Pay, a reservation Bookings, a ticket Me. */
   tab: ConsumerTab;
 };
