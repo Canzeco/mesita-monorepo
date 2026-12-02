@@ -1,8 +1,8 @@
 // Supabase Edge Function — consumer-web-buy-voucher
 //
 // MESITA-3303: a signed-in guest buys one voucher at a place. One Stripe
-// Checkout on the place's own connected account (a direct charge; Mesita's
-// fee is the application fee), one `opening` row in wallet_purchases under
+// Checkout on the place's own connected account (a direct charge, no
+// application fee: Mesita invoices its fee to the place, MESITA-3461), one `opening` row in wallet_purchases under
 // the guest's request_id, then the row reads `open` with its session. The
 // credit lands when Stripe says paid: on the next Wallet read today, on the
 // webhook receiver or the cron from W2b. Stripe stays in test mode until

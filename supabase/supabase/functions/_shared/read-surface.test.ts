@@ -274,6 +274,9 @@ const PROFILES_READ_ALLOWLIST = [
   // every place that sold or disputed a voucher, for the table and the
   // alert.
   "admin-web-get-voucher-sales/index.ts",
+  // Admin › Money issues (MESITA-5413): id and name of each place with a
+  // stuck or failed purchase or payment, for the table.
+  "admin-web-list-money-issues/index.ts",
 ];
 
 Deno.test("PROFILES READ: no new raw reader of profiles outside the allowlist", async () => {

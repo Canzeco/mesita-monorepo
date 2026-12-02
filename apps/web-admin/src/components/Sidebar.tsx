@@ -16,6 +16,7 @@ import { FAMILIES_PARENT } from "@/app/(app)/families/nav";
 import { SECURITY_PARENT } from "@/app/(app)/security/nav";
 import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
+import { MONEY_ISSUES_PARENT } from "@/app/(app)/money-issues/nav";
 import {
   CREATION_PARENT,
   UPRICH_PARENT,
@@ -72,6 +73,7 @@ export const MANAGE_NAV: NavItem[] = [
   MANAGE_RESERVATIONS_PARENT,
   CONSUMERS_PARENT,
   MANAGERS_PARENT,
+  MONEY_ISSUES_PARENT,
 ];
 
 // Configurations — six rows. Models, then Atlas (the Mesita Families,
