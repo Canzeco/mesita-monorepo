@@ -15,7 +15,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
 import { readCustomer } from "../_shared/boost.ts";
-import { listCards, premierCards, readPayMethod } from "../_shared/cards.ts";
+import { listCards, NO_CARD_IN_USE, readPayMethod } from "../_shared/cards.ts";
 import { errorMessage } from "../_shared/errors.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
 
@@ -32,7 +32,7 @@ serveJson("consumer-web-list-cards", async (req) => {
   const key = paymentsStripeKey();
   if (!key) return json({ ok: false, error: "Cards are not available right now" }, 503);
   try {
-    const cards = await listCards(stripeClient(key), customer, await premierCards(admin, userId));
+    const cards = await listCards(stripeClient(key), customer, NO_CARD_IN_USE);
     return json({ ok: true, test_mode: !livemode, cards, pay_method: await payMethodRead });
   } catch (err) {
     console.error("[consumer-web-list-cards]", JSON.stringify({ error: errorMessage(err) }));

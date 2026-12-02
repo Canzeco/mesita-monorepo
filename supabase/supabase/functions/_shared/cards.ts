@@ -11,8 +11,9 @@
 // never sees the number). The list and the remove read Stripe itself: no
 // card row is stored in Postgres.
 //
-// A card a live Premier pledge renews with is "in use": it lists, and
-// remove refuses it (the payer changes it on the Premier screen).
+// A card a live Premier pledge renewed with was "in use" (remove refused it).
+// Nothing renews on a saved card since MESITA-5423 (a place is never billed),
+// so every read passes NO_CARD_IN_USE and `in_use` stays false on the wire.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readCustomer } from "./boost.ts";
@@ -92,21 +93,8 @@ export async function readPayMethod(admin: SupabaseClient, consumerId: string): 
   return payMethodOf((data as { pay_method?: unknown } | null)?.pay_method);
 }
 
-/** Cards a live Premier pledge of this guest renews with (open or ready). */
-export async function premierCards(admin: SupabaseClient, consumerId: string): Promise<Set<string>> {
-  const { data, error } = await admin
-    .from("place_backings")
-    .select("stripe_payment_method_id")
-    .eq("consumer_id", consumerId)
-    .in("status", ["open", "ready"])
-    .not("stripe_payment_method_id", "is", null);
-  if (error) throw new Error(`premier_cards_read: ${error.message}`);
-  return new Set(
-    ((data ?? []) as { stripe_payment_method_id: string | null }[])
-      .map((r) => r.stripe_payment_method_id)
-      .filter((v): v is string => !!v),
-  );
-}
+/** No saved card is in use: nothing renews on one since MESITA-5423. */
+export const NO_CARD_IN_USE: ReadonlySet<string> = new Set();
 
 /** The guest's saved cards for the Wallet's one read (MESITA-3814,
  *  consumer-web-get-wallet `with_cards`): [] with no customer yet, null when
@@ -118,7 +106,7 @@ export async function readSavedCards(admin: SupabaseClient, consumerId: string, 
     if (!customer) return [];
     const key = paymentsStripeKey();
     if (!key) return null;
-    return await listCards(stripeClient(key), customer, await premierCards(admin, consumerId));
+    return await listCards(stripeClient(key), customer, NO_CARD_IN_USE);
   } catch (err) {
     console.error("[readSavedCards]", JSON.stringify({ error: errorMessage(err) }));
     return null;

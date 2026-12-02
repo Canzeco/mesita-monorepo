@@ -1,13 +1,13 @@
 // Stripe, for every function that moves money: which key and universe
 // (test or live) a call runs in, the one HTTP client, and the return-address
-// guard for Checkout. Premier (boost.ts), payments, vouchers, the Pay card
-// part and the fee invoices all call Stripe through here (MESITA-3612).
+// guard for Checkout. Premier (boost.ts), payments, vouchers and the Pay
+// card part all call Stripe through here (MESITA-3612).
 //
 // Two universes, two switches (MESITA-3279):
 //   STRIPE_MODE           Premier, on Mesita's own account
 //   PAYMENTS_STRIPE_MODE  money on places' connected accounts: vouchers, the
-//                         Pay card part, the waiter's charge, the
-//                         5% fee invoices, refunds, close-out
+//                         Pay card part, the waiter's charge,
+//                         refunds, close-out
 // so taking Premier live cannot take payments live by accident, and the other
 // way round. Same platform account and the same keys. A value other than
 // exactly `live` is test; live without STRIPE_ALLOW_LIVE=true is refused, and
