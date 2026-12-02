@@ -277,8 +277,9 @@ describe("T5 — exactly one tab lights per surface", () => {
     ["/me/notifications", "Me"],
     ["/me/tickets/vouchers", "Me"],
     ["/me/tickets/visits/t1", "Me"],
-    ["/me/reservations", "Bookings"],
-    ["/me/reservations/past", "Bookings"],
+    ["/reservations/upcoming", "Bookings"],
+    ["/reservations/past", "Bookings"],
+    ["/reservations/calendar", "Bookings"],
     ["/reservation/r1", "Bookings"],
     ["/me", "Me"],
   ];
@@ -417,7 +418,7 @@ describe("the bar is Home · Search · Pay · Bookings · Me", () => {
       hrefTo("home"),
       hrefTo("search"),
       hrefTo("pay"),
-      hrefTo("meReservations"),
+      hrefTo("reservationsUpcoming"),
       hrefTo("me"),
     ]);
     const redirects = await nextConfig.redirects!();
@@ -477,7 +478,7 @@ describe("T5b — Home's header and Search's header", () => {
   // home/social"). CatalogRails is mounted by Home's LAYOUT, so a tab switch
   // keeps its state; the pages only claim the addresses. /home and
   // /home/places are one-hop redirects to Nearby. No pane of Home is Soon.
-  it("Home is /home/nearby, /home/popular and /home/social; /home and /home/places 308 to Nearby (MESITA-5436)", async () => {
+  it("Home is /home/nearby, /home/popular and /home/social; bare /home and /home/places roll in the proxy (MESITA-5442)", async () => {
     expect(hrefTo("home")).toBe("/home/nearby");
     expect(hrefTo("homePopular")).toBe("/home/popular");
     expect(hrefTo("homeSocial")).toBe("/home/social");
@@ -491,8 +492,10 @@ describe("T5b — Home's header and Search's header", () => {
     expect(pages).not.toContain("/discover");
     expect(pages).not.toContain("/discover/places");
     const redirects = await nextConfig.redirects!();
-    expect(redirects.find((r) => r.source === "/home")?.destination).toBe(hrefTo("home"));
-    expect(redirects.find((r) => r.source === "/home/places" && !r.has)?.destination).toBe(hrefTo("home"));
+    // No row catches them, so the proxy's roll (homeRollTarget) answers.
+    expect(firstRedirect(redirects, "/home")).toBeUndefined();
+    expect(firstRedirect(redirects, "/home/places")).toBeUndefined();
+    expect(firstRedirect(redirects, "/home/places?row=all")?.destination).toBe(hrefTo("homePopular"));
     const layout = readFileSync(
       join(SHELL, "(discovery)", "home", "layout.tsx"),
       "utf8",
@@ -591,12 +594,12 @@ describe("T6 — Activity's chips are Me's pages (MESITA-3855)", () => {
   it("Me opens Notifications and Tickets, and nothing under /activity", () => {
     const hrefs = ME_HUB_GRID.map((c) => c.href);
     expect(hrefs.filter((h) => h.startsWith("/activity"))).toEqual([]);
-    for (const page of ["notifications", "tickets"]) {
+    for (const page of ["notifications", "tickets/visits"]) {
       expect(hrefs, page).toContain(`/me/${page}`);
       expect(existsSync(join(SHELL, "me", page, "page.tsx")), page).toBe(true);
     }
     // Reservations is the bar's Bookings tab, not a Me box (MESITA-5220).
-    expect(existsSync(join(SHELL, "me", "reservations", "page.tsx"))).toBe(true);
+    expect(existsSync(join(SHELL, "reservations", "upcoming", "page.tsx"))).toBe(true);
     expect(existsSync(join(SHELL, "activity"))).toBe(false);
     expect(ME).not.toContain("SAVED_TAB_HREF");
     expect(ME).not.toMatch(/<(AlertsModal|VisitsModal|BookingsModal)\b/);
@@ -823,7 +826,7 @@ describe("T7 — every former url still resolves after the move", () => {
     // Home, where Saved lives (MESITA-3723).
     ["/saved", "/me/saved"],
     ["/me/favorites", "/me/saved"],
-    ["/saved/reservations", "/me/reservations"],
+    ["/saved/reservations", "/reservations/upcoming"],
     ["/saved/reservation/:id", "/reservation/:id"],
     ["/saved/place/:id", "/place/:id"],
   ])(
@@ -1079,8 +1082,8 @@ describe("the route map", () => {
   it("lands a cold Back on the parent, with the parent's params filled", () => {
     expect(parentHref("/place/p1/reserve")).toBe("/place/p1");
     expect(parentHref("/place/p1/menu/0")).toBe("/place/p1");
-    expect(parentHref("/reservation/r1")).toBe("/me/reservations");
-    expect(parentHref("/me/tickets/visits/t1")).toBe("/me/tickets");
+    expect(parentHref("/reservation/r1")).toBe("/reservations/upcoming");
+    expect(parentHref("/me/tickets/visits/t1")).toBe("/me/tickets/visits");
     // Plan and Instagram are Me cells: a cold Back lands on Me.
     expect(parentHref("/me/plan")).toBe("/me");
     expect(parentHref("/me/instagram")).toBe("/me");

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROUTE_MAP, isModalContractPath } from "@/lib/routes/map";
 import { href as hrefTo } from "@/lib/routes/href";
-import { shouldGate } from "@/lib/supabase/middleware";
+import { homeRollTarget, shouldGate } from "@/lib/supabase/middleware";
 import {
   consumerAuthDestination,
   safeNextPath,
@@ -65,13 +65,26 @@ describe("the redirect table", () => {
   // keep a 308 for good, so a cached 308 would loop once the target forwards
   // back (MESITA-5441 → MESITA-5443).
   it("keeps every interim row temporary", () => {
-    const interim = ["/pay", "/pay/place/:placeId", "/pay/pick", "/wallet", "/wallet/buy", "/onboard"];
+    // Interim rows (MESITA-5441), and a bare address forwarding to its
+    // default chip, whose default may change (MESITA-5442).
+    const interim = ["/pay", "/pay/place/:placeId", "/pay/pick", "/wallet", "/wallet/buy", "/onboard", "/reservations", "/me/tickets"];
     for (const r of LEGACY_REDIRECTS) {
       const isInterim = interim.some((src) => r.source === src || r.source.startsWith(`${src}(`))
         && !(r.source === "/wallet" && r.has?.length);
       if (isInterim) expect(r.permanent, `${r.source} must be permanent: false`).toBe(false);
     }
     expect(LEGACY_REDIRECTS.find((r) => r.source.startsWith("/pay/:placeId("))?.permanent).toBe(false);
+  });
+
+  // Bare /home and /home/places roll a tab in the proxy (MESITA-5442).
+  it("rolls bare Home to one of its tabs, keeping the query", () => {
+    expect(homeRollTarget("/home", "", 0.1)).toBe("/home/nearby");
+    expect(homeRollTarget("/home", "", 0.6)).toBe("/home/popular");
+    expect(homeRollTarget("/home/places", "", 0.9)).toBe("/home/social");
+    // A dead place's notice never rolls Social, and other keys ride along.
+    expect(homeRollTarget("/home", "?gone=abc&row=pizza", 0.9)).toBe("/home/popular?gone=abc&row=pizza");
+    expect(homeRollTarget("/home/nearby", "", 0.1)).toBeNull();
+    expect(homeRollTarget("/search", "", 0.1)).toBeNull();
   });
 
   it("answers /reservations from the table, not a page (MESITA-2475)", () => {

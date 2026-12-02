@@ -28,9 +28,9 @@ export const TICKET_KINDS = ["vouchers", "visits", "gifts"] as const;
 
 export type TicketKind = (typeof TICKET_KINDS)[number];
 
-/** `/me/tickets`, or one kind's chip at `/me/tickets/<kind>`. */
-export function ticketsHref(kind?: TicketKind): string {
-  return kind ? `/me/tickets/${kind}` : "/me/tickets";
+/** One kind's chip at `/me/tickets/<kind>`; Visits, the default, with none. */
+export function ticketsHref(kind: TicketKind = "visits"): string {
+  return `/me/tickets/${kind}`;
 }
 
 /** Whether `value` names a kind. */

@@ -38,9 +38,9 @@ const BROWSE: ReadonlySet<RouteId> = new Set<RouteId>([
   "place",
   "me",
   "meNotifications",
-  "meReservations",
-  "meReservationsPast",
-  "meTickets",
+  "reservationsUpcoming",
+  "reservationsPast",
+  "meTicketsVisits",
   "meTicketsKind",
 ]);
 

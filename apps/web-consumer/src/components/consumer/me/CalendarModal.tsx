@@ -1,6 +1,6 @@
 "use client";
 
-// Bookings' Calendar tab, /me/reservations/calendar (MESITA-5201, Pato: "for
+// Bookings' Calendar chip, /reservations/calendar (MESITA-5201, Pato: "for
 // calendar don't create an extra page"; its own page /me/integrations/calendar
 // before, MESITA-3954). Connected state MESITA-4041, Pato:
 // "actually put toggles or something … to understand that calendar is

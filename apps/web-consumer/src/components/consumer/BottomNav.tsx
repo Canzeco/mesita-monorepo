@@ -30,7 +30,7 @@ import { useUnseenNotificationCount } from "./use-unseen-notifications";
 //
 //   Home · Search · Pay · Bookings · Me
 //
-// BOOKINGS IS THE RESERVATIONS LIST, /me/reservations (Upcoming | Past),
+// BOOKINGS IS THE RESERVATIONS LIST, /reservations/<chip>,
 // now a tab root; a reservation's panel lights it too. It was a page under
 // Me from MESITA-3855. Four tabs before (MESITA-4199: "merge pay and wallet
 // into one page ... call that page Pay").
@@ -104,7 +104,7 @@ const ITEMS: Item[] = [
     tab: "pay",
   },
   {
-    href: href("meReservations"),
+    href: href("reservationsUpcoming"),
     // The same glyph as Me's Reservations box and Tickets' reservation rows.
     Icon: CalendarCheck,
     label: "Bookings",

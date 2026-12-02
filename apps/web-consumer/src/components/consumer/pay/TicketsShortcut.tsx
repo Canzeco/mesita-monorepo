@@ -41,7 +41,7 @@ export function TicketsShortcut({
   if (icon) {
     return (
       <PushLink
-        href={href("meTickets")}
+        href={href("meTicketsVisits")}
         className="bg-muted text-foreground hover:bg-foreground/15 flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1 text-base font-semibold"
         data-tickets-shortcut
       >
@@ -56,7 +56,7 @@ export function TicketsShortcut({
   }
   return (
     <PushLink
-      href={href("meTickets")}
+      href={href("meTicketsVisits")}
       className={
         wide
           ? WIDE

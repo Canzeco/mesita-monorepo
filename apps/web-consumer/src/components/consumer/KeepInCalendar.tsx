@@ -91,7 +91,7 @@ export function KeepInCalendar() {
           ))}
           <p className="text-muted-foreground type-label">
             Moves and cancellations update there on their own.{" "}
-            <PushLink href={href("meReservationsCalendar")} className="underline underline-offset-2">
+            <PushLink href={href("reservationsCalendar")} className="underline underline-offset-2">
               Calendars
             </PushLink>
           </p>

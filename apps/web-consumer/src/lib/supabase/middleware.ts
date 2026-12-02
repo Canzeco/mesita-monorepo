@@ -62,6 +62,27 @@ const PROTECTED_PREFIXES: string[] = [
 // removed once external callers (landing page) were updated to `/`.
 const SIGNED_IN_BOUNCE = new Set(["/"]);
 
+/** Where a bare `/home` or `/home/places` lands: a rolled tab (Nearby 50%,
+ *  Popular 25%, Social 25%; `gone` never rolls Social), every other query key
+ *  kept. Null for any other address. `/home/places?row=all` never gets here:
+ *  its legacy row sends it to Popular first. */
+export function homeRollTarget(
+  pathname: string,
+  search: string,
+  roll: number = Math.random(),
+): string | null {
+  if (pathname !== "/home" && pathname !== "/home/places") return null;
+  const held = new URLSearchParams(search);
+  const gone = held.get("gone") ?? undefined;
+  held.delete("gone");
+  const target = rollHomePath({ gone }, roll);
+  const [path, query = ""] = target.split("?");
+  const merged = new URLSearchParams(query);
+  for (const [k, v] of held) merged.append(k, v);
+  const qs = merged.toString();
+  return qs ? `${path}?${qs}` : path!;
+}
+
 // Exported for the route-contract test suite (gate matrix).
 export function shouldGate(
   pathname: string,
@@ -144,6 +165,19 @@ export async function updateSupabaseSession(request: NextRequest) {
       redirected.cookies.set(cookie);
     }
     return redirected;
+  }
+
+  // Bare /home and /home/places roll a tab, open to every visitor
+  // (MESITA-5442). A 307 that no cache keeps, so every visit rolls again.
+  const rolled = homeRollTarget(pathname, request.nextUrl.search);
+  if (rolled) {
+    const dest = request.nextUrl.clone();
+    const [rolledPath, rolledQuery = ""] = rolled.split("?");
+    dest.pathname = rolledPath!;
+    dest.search = rolledQuery ? `?${rolledQuery}` : "";
+    const res = redirectKeepingSession(dest);
+    res.headers.set("Cache-Control", "no-store");
+    return res;
   }
 
   // Signed-out wall (phone OTP), now the Sign tab (MESITA-4246).

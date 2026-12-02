@@ -25,7 +25,7 @@
 //   Home      home       /home/nearby (rolled, below)    "Home"
 //   Search    search     /search                         "Search"
 //   Pay       pay        /pay                            "Pay"
-//   Bookings  bookings   /me/reservations                "Bookings"
+//   Bookings  bookings   /reservations/upcoming          "Bookings"
 //   Me        me         /me (/sign while anonymous)     "Me"
 
 /** The bar's tabs, in order. Keep this a literal union on one declaration:
@@ -79,7 +79,7 @@ export const ROUTE_MAP = {
   // One stored menu file; menuId is its index in products.menu.
   placeMenu: row("/place/:id/menu/:menuId", "home", "page", "place", false),
   // Reached from a place and from Bookings; Back lands on Bookings.
-  reservation: row("/reservation/:id", "bookings", "panel", "meReservations"),
+  reservation: row("/reservation/:id", "bookings", "panel", "reservationsUpcoming"),
   reservationReschedule: row(
     "/reservation/:id/reschedule",
     "bookings",
@@ -87,10 +87,10 @@ export const ROUTE_MAP = {
     "reservation",
     false,
   ),
-  visit: row("/me/tickets/visits/:visitId", "me", "page", "meTickets"),
+  visit: row("/me/tickets/visits/:visitId", "me", "page", "meTicketsVisits"),
   // A voucher, bonus, refund or gift movement: <entry> is <kind>.<ms>.
-  credit: row("/me/tickets/credit/:placeId/:entry", "me", "page", "meTickets"),
-  gift: row("/me/tickets/gift/:giftId", "me", "page", "meTickets", false),
+  credit: row("/me/tickets/credit/:placeId/:entry", "me", "page", "meTicketsVisits"),
+  gift: row("/me/tickets/gift/:giftId", "me", "page", "meTicketsVisits", false),
   pay: row("/pay", "pay", "tab", null),
   // The pay screens own the whole frame: no bar, the header's back is the way out.
   payCode: row("/pay/code", "pay", "page", "pay", false),
@@ -116,11 +116,15 @@ export const ROUTE_MAP = {
   meGift: row("/me/gift", "me", "page", "me"),
   meSaved: row("/me/saved", "me", "page", "me"),
   meNotifications: row("/me/notifications", "me", "page", "me"),
-  // Bookings' list: Upcoming, then its Past and Calendar chips.
-  meReservations: row("/me/reservations", "bookings", "tab", null),
-  meReservationsPast: row("/me/reservations/past", "bookings", "tab", null),
-  meReservationsCalendar: row("/me/reservations/calendar", "bookings", "tab", null),
-  meTickets: row("/me/tickets", "me", "page", "me"),
+  // Bookings' list, one address per chip: Upcoming (the default), Past,
+  // Calendar. Bare /reservations forwards to Upcoming. A reservation's own
+  // page stays /reservation/<id>: a (.)reservations/[id] panel would catch
+  // /reservations/past, since Next runs intercepts before real pages.
+  reservationsUpcoming: row("/reservations/upcoming", "bookings", "tab", null),
+  reservationsPast: row("/reservations/past", "bookings", "tab", null),
+  reservationsCalendar: row("/reservations/calendar", "bookings", "tab", null),
+  // Tickets opens on Visits; bare /me/tickets forwards there.
+  meTicketsVisits: row("/me/tickets/visits", "me", "page", "me"),
   // One kind of ticket: the same page, its chip picked.
   meTicketsKind: row("/me/tickets/:kind", "me", "page", "me"),
   meSettings: row("/me/settings", "me", "page", "me"),
@@ -183,7 +187,7 @@ const TAB_ROOT: Record<ConsumerTab, RouteId> = {
   home: "home",
   search: "search",
   pay: "pay",
-  bookings: "meReservations",
+  bookings: "reservationsUpcoming",
   me: "me",
 };
 
