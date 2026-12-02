@@ -13,6 +13,9 @@ export function signActionFromNext(raw: string | null | undefined): SignAction {
   if (!next) return "plain";
   const path = next.split(/[?#]/)[0]!;
   if (path.startsWith("/wallet/gift/") || /[?&]gift=/.test(next)) return "gift";
+  // Pay's money screens (MESITA-5443), and their /pay spellings from an old
+  // link. A Loyalty Card or Send Gift under /wallet is not paying.
+  if (/^\/wallet(\/pay|\/bill\/[^/]+|\/receipt\/[^/]+)?\/?$/.test(path)) return "pay";
   if (path === "/pay" || path.startsWith("/pay/")) return "pay";
   if (isPlaceReservePath(path)) return "reserve";
   // Offers is its own page since MESITA-4379; `?rewards=` on the place is

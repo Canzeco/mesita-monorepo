@@ -24,7 +24,7 @@
 //   label     tab key    tab address                     nav_tab_tap value
 //   Home      home       /home/nearby (rolled, below)    "Home"
 //   Search    search     /search                         "Search"
-//   Pay       pay        /pay                            "Pay"
+//   Pay       pay        /wallet                         "Pay"
 //   Bookings  bookings   /reservations/upcoming          "Bookings"
 //   Me        me         /me (/sign while anonymous)     "Me"
 
@@ -89,20 +89,16 @@ export const ROUTE_MAP = {
   ),
   visit: row("/me/tickets/visits/:visitId", "me", "page", "meTicketsVisits"),
   // A voucher, bonus, refund or gift movement: <entry> is <kind>.<ms>.
-  credit: row("/me/tickets/credit/:placeId/:entry", "me", "page", "meTicketsVisits"),
-  gift: row("/me/tickets/gift/:giftId", "me", "page", "meTicketsVisits", false),
-  pay: row("/pay", "pay", "tab", null),
+  credit: row("/me/tickets/credits/:placeId/:entry", "me", "page", "meTicketsVisits"),
+  gift: row("/me/tickets/gifts/:giftId", "me", "page", "meTicketsVisits", false),
+  pay: row("/wallet", "pay", "tab", null),
   // The pay screens own the whole frame: no bar, the header's back is the way out.
-  payCode: row("/pay/code", "pay", "page", "pay", false),
-  payBill: row("/pay/bill/:billId", "pay", "page", "pay", false),
-  payReceipt: row("/pay/receipt/:paymentId", "pay", "page", "pay", false),
+  payCode: row("/wallet/pay", "pay", "page", "pay", false),
+  payBill: row("/wallet/bill/:billId", "pay", "page", "pay", false),
+  payReceipt: row("/wallet/receipt/:paymentId", "pay", "page", "pay", false),
   // The Wallet's pages light Pay and land back on it.
   walletPlace: row("/wallet/place/:placeId", "pay", "page", "pay", false),
   walletGift: row("/wallet/gift/:token", "pay", "page", "pay"),
-  walletAddCard: row("/wallet/cards/new", "pay", "page", "pay"),
-  walletMethods: row("/wallet/methods", "pay", "page", "pay", false),
-  // /cards/new stays the add page: a fixed segment beats this param.
-  walletCard: row("/wallet/cards/:cardId", "pay", "page", "pay", false),
   walletSend: row("/wallet/send", "pay", "page", "pay"),
   walletPlaceSend: row("/wallet/place/:placeId/send", "pay", "page", "walletPlace", false),
   share: row("/share", "pay", "page", "pay"),
@@ -131,7 +127,12 @@ export const ROUTE_MAP = {
   meSettingsContact: row("/me/settings/contact", "me", "page", "meSettings"),
   meSettingsRefunds: row("/me/settings/refunds", "me", "page", "meSettings"),
   meSettingsFeedback: row("/me/settings/feedback", "me", "page", "meSettings"),
-  meIntegrations: row("/me/integrations", "me", "page", "meSettings"),
+  meIntegrations: row("/me/settings/integrations", "me", "page", "meSettings"),
+  // Payment methods, a Me cell: the saved card, Apple Pay, Google Pay.
+  meMethods: row("/me/methods", "me", "page", "me", false),
+  // /methods/new stays the add page: a fixed segment beats this param.
+  meMethodsNew: row("/me/methods/new", "me", "page", "meMethods"),
+  meMethod: row("/me/methods/:cardId", "me", "page", "meMethods", false),
 } as const satisfies Record<string, RouteRow>;
 
 export type RouteId = keyof typeof ROUTE_MAP;

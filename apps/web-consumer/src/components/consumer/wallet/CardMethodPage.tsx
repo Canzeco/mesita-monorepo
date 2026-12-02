@@ -27,7 +27,7 @@ export function CardMethodPage({ cardId }: { cardId: string }) {
       toast.success("Card removed.");
       setGone(true);
       reread();
-      goBack(router, href("walletMethods"));
+      goBack(router, href("meMethods"));
     } catch (err) {
       const code = err instanceof EFError ? err.code : null;
       toast.error((code && CARD_REFUSAL[code]) || "Something went wrong. Try again.");

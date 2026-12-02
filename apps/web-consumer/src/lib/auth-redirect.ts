@@ -50,10 +50,13 @@ export function withNext(
 }
 
 const UUID = "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})";
-/** The table QR's shapes: the printed /pay?place=<id>, the door it forwards
- *  to, /pay/place/<id>, and that door's address before MESITA-4013,
- *  /pay/<id>. */
+/** The table QR's shapes: /wallet/pay?from=<id>, where a scan lands, and the
+ *  older spellings an old link may still carry: the printed /pay?place=<id>,
+ *  /pay/place/<id> and /pay/<id>. */
 const PAY_PLACE_NEXT = [
+  // The QR with a place over it (MESITA-5443): where every shape below
+  // lands before the sign-in wall sees it.
+  new RegExp(`^/wallet/pay\\?(?:.*&)?from=${UUID}(?:&|$)`, "i"),
   new RegExp(`^/pay\\?(?:.*&)?place=${UUID}(?:&|$)`, "i"),
   new RegExp(`^/pay/place/${UUID}(?:[/?#]|$)`, "i"),
   new RegExp(`^/pay/${UUID}(?:[/?#]|$)`, "i"),
