@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
@@ -42,10 +43,17 @@ const TABS = ["Overview", "Reviews", "Social", "Menu"] as const;
 type Tab = (typeof TABS)[number];
 
 export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; center?: { lat: number; lng: number } | null }) {
+  const insets = useSafeAreaInsets();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
-  if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
+  if (query.isError) {
+    return (
+      <View style={[styles.fill, { paddingTop: insets.top }]}>
+        <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />
+      </View>
+    );
+  }
   if (!query.data) {
     return (
       <View style={styles.gone}>
@@ -57,6 +65,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
 }
 
 export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact, onReport, onReserve, onOffers, onCredits, onBack, saved, onSave }: Nav & { place: PlaceDetail; center?: { lat: number; lng: number } | null }) {
+  const insets = useSafeAreaInsets();
   const width = useWindowDimensions().width;
   const [tab, setTab] = useState<Tab>("Overview");
   const [photo, setPhoto] = useState(0);
@@ -90,7 +99,8 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
       {/* THE TOP BAR, drawn, never the system's (MESITA-5102): 56pt, the
           name left-aligned next to the chevron, the dots open a drawn More
           sheet (PlaceTopBar.tsx; MESITA-5111). */}
-      <View style={styles.top}>
+      {/* Under the status bar, never behind it (MESITA-5435). */}
+      <View style={[styles.top, { height: 56 + insets.top, paddingTop: insets.top }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.iconBtn}>
           <Icon strokeWidth={2.25} name="arrow-left" size={22} />
         </Pressable>
