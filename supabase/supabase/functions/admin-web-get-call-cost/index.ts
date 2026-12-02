@@ -11,9 +11,10 @@
 //   plan     /v1/user/subscription: USD per credit = invoice ÷ credit limit,
 //            else the tier's list price
 //   answer   Σ credits ÷ Σ minutes, × USD per credit (cost.ts)
-//   pesos    USD → MXN from Frankfurter (ECB rates, no key), so the card reads
-//            in pesos (MESITA-4235, Pato: "use pesos not only eleven labs
-//            credits"); null when the rate cannot be read
+//   pesos    USD → MXN, the ECB rate through _shared/fx.ts (MESITA-5409, one
+//            rate source with credit lines), so the card reads in pesos
+//            (MESITA-4235, Pato: "use pesos not only eleven labs credits");
+//            null when the rate cannot be read
 //
 // ElevenLabs only: the Twilio phone line bills apart.
 //
@@ -23,17 +24,13 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/http.ts";
 import { requireAdminRequest } from "../_shared/request.ts";
 import { resolveElevenLabsKey } from "../_shared/elevenlabs.ts";
-import { type CallRow, callCost, parseMxnPerUsd } from "./cost.ts";
+import { type CallRow, callCost } from "./cost.ts";
+import { fxStore, usdRate } from "../_shared/fx.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-const FX = "https://api.frankfurter.dev/v1/latest?base=USD&symbols=MXN";
-
-async function mxnPerUsd(): Promise<number | null> {
-  try {
-    const res = await fetch(FX, { signal: AbortSignal.timeout(5_000) });
-    return res.ok ? parseMxnPerUsd(await res.json()) : null;
-  } catch {
-    return null;
-  }
+async function mxnPerUsd(admin: SupabaseClient): Promise<number | null> {
+  const fx = await usdRate(fxStore(admin), "MXN");
+  return fx.ok ? Number(fx.rate) : null;
 }
 
 const EL = "https://api.elevenlabs.io";
@@ -104,7 +101,7 @@ serveJson("admin-web-get-call-cost", async (req) => {
   const [lists, sub, fx] = await Promise.all([
     Promise.all(agentIds.map((id) => agentCalls(key, id, sinceUnix))),
     elGet(key, "/v1/user/subscription"),
-    mxnPerUsd(),
+    mxnPerUsd(ctx.admin),
   ]);
   const failed = lists.find((l) => !l.ok);
   if (failed && !failed.ok) return json({ ok: false, error: `ElevenLabs conversations: ${failed.error}` }, 502);

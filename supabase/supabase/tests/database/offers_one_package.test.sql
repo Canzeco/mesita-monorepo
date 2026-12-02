@@ -143,6 +143,12 @@ select is(pg_temp.order_with(1), 'on,off', 'with it, the place that offers somet
 
 -- ━━━ The Credits Limit counts money in flight, under one lock ━━━━━━━━━━━━━━
 
+-- MESITA-5409: the buy reads its limit from the place's credit lines.
+insert into public.place_credit_lines (place_id, livemode, request_id, currency, fx_source, local_cents,
+                                       fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at)
+values ('00000000-0000-4000-8000-000000015134', false, gen_random_uuid(), 'MXN', 'manual', 5000000, 500, 500, 500,
+        'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now());
+
 select is(
   public.wallet_open_purchase(
     jsonb_build_object('consumer_id', '00000000-0000-4000-8000-0000000a5134', 'place_id', '00000000-0000-4000-8000-000000015134',

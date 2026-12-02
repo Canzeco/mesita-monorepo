@@ -8,6 +8,8 @@ import { efInvoke } from "@/lib/supabase-ef";
 import type { RefillOrigin } from "@/lib/premier-origin";
 import type { CustomerCursor, CustomersPage, MonitorCursor, MonitorFilter, MonitorKind, MonitorPage, PayoutsAnswer } from "@/lib/monitor";
 
+import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
+
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; code?: string | null };
 
 function fail(r: { error: string; code: string | null }): { ok: false; error: string; code: string | null } {
@@ -494,9 +496,13 @@ export type PlacePayments = {
    *  absent from an older server. */
   vouchers_on_sale?: boolean;
   vouchers_paused?: "off" | "stripe" | "paused" | "limit" | null;
-  /** MESITA-4732: the place's credit limit and the step that raises it;
-   *  older servers lack it (null: the Credit Limit box hides). */
+  /** MESITA-5409: the limit (Σ live credit lines), what guests hold and
+   *  Mesita's fee today; null when the read failed (the box hides). */
   credit_limit: CreditLimit | null;
+  /** MESITA-5409: every credit line, oldest first; null from an older server. */
+  credit_lines: CreditLineView[] | null;
+  /** MESITA-5409: the request box (today's rate, the catalog, the fee, the terms). */
+  credit_line_catalog: CreditLineCatalog | null;
 };
 
 /** MESITA-5134: the one package, in basis points. `returning_bps` is the
@@ -529,29 +535,29 @@ function readCatalog(v: unknown): PlacePayments["catalog"] {
   return out;
 }
 
-/** MESITA-4732: own admin-set limit ("custom") wins; MXN places step
- *  none → credits (MX$10,000) → stripe (MX$50,000); others keep "default". */
+/** MESITA-5409: the limit is the sum of the place's live credit lines
+ *  (tier credit_lines); fee_bps is Mesita's fee today and fee_line_id the
+ *  line it comes from (null: the Admin fee, or 5% with carried-over lines). */
 export type CreditLimit = {
   limit_cents: number | null;
   outstanding_cents: number;
   currency: string;
-  tier: "none" | "credits" | "stripe" | "custom" | "default";
-  next: { step: "credits" | "stripe"; limit_cents: number } | null;
+  tier: "credit_lines";
+  fee_bps: number | null;
+  fee_line_id: string | null;
 };
 
 function readCreditLimit(v: unknown): CreditLimit | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
-  const tiers = ["none", "credits", "stripe", "custom", "default"] as const;
-  const tier = tiers.find((t) => t === o.tier);
-  if (!tier) return null;
-  const n = o.next as Record<string, unknown> | null | undefined;
+  if (o.tier !== "credit_lines") return null;
   return {
     limit_cents: typeof o.limit_cents === "number" ? o.limit_cents : null,
     outstanding_cents: Number(o.outstanding_cents) || 0,
     currency: typeof o.currency === "string" ? o.currency.toUpperCase() : "MXN",
-    tier,
-    next: n && (n.step === "credits" || n.step === "stripe") && typeof n.limit_cents === "number" ? { step: n.step, limit_cents: n.limit_cents } : null,
+    tier: "credit_lines",
+    fee_bps: typeof o.fee_bps === "number" ? o.fee_bps : null,
+    fee_line_id: typeof o.fee_line_id === "string" ? o.fee_line_id : null,
   };
 }
 
@@ -590,8 +596,33 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
       ...(typeof r.data.vouchers_on_sale === "boolean" ? { vouchers_on_sale: r.data.vouchers_on_sale } : {}),
       ...(["off", "stripe", "paused", "limit", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
       credit_limit: readCreditLimit(r.data.credit_limit),
+      credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
+      credit_line_catalog: readCreditLineCatalog((r.data as { credit_line_catalog?: unknown }).credit_line_catalog),
     },
   };
+}
+
+/** MESITA-5409: sends (signs) a credit line request. Idempotent on
+ *  requestId. A refusal keeps the server's code and its extra fields
+ *  (rate_changed carries fx_rate, fx_date and local_cents). */
+export async function requestCreditLine(
+  placeId: string,
+  requestId: string,
+  usdCents: number,
+  fxDate: string | null,
+): Promise<{ ok: true; data: CreditLineView } | { ok: false; error: string; code: string | null; extra: Record<string, unknown> | null }> {
+  const r = await efInvoke<{ line: CreditLineView }>("business-web-request-credit-line", {
+    place_id: placeId, request_id: requestId, usd_cents: usdCents, fx_date: fxDate,
+  });
+  if (!r.ok) return { ok: false, error: r.error, code: r.code, extra: r.data && typeof r.data === "object" ? (r.data as Record<string, unknown>) : null };
+  return { ok: true, data: r.data.line };
+}
+
+/** MESITA-5409: withdraws a request still waiting for Mesita. */
+export async function withdrawCreditLine(placeId: string, lineId: string): Promise<Result<true>> {
+  const r = await efInvoke<Record<string, unknown>>("business-web-withdraw-credit-line", { place_id: placeId, line_id: lineId });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: true };
 }
 
 // ── Monitor lists (MESITA-4538) ─────────────────────────

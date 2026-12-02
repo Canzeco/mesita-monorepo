@@ -198,6 +198,7 @@ const PLACE_PROFILE_READ_ALLOWLIST = [
   "supabase-edgefunc-place-reservation-call/index.ts",
   "supabase-edgefunc-sync-foursquare/index.ts", // ids of places with no Foursquare link, keyset by id, for the backfill (MESITA-4544)
   "supabase-edgefunc-deep-update-places/index.ts", // ids keyset by id, then each one's Rush table source, for the Deep Update run (MESITA-5369)
+  "admin-web-list-credit-lines/index.ts", // name of each place with a Stripe account, Grant credit line's picker (MESITA-5409)
 ];
 
 Deno.test("PLACE PROFILE READ: no new raw reader of place_profiles outside the allowlist", async () => {

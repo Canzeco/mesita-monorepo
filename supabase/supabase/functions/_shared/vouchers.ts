@@ -449,11 +449,11 @@ export async function voucherOffer(
  *  logged and reads null (the page still offers; the buy door re-checks). */
 export async function readCreditRoom(admin: SupabaseClient, placeId: string, currency: string, livemode: boolean): Promise<CreditRoom> {
   try {
-    const [outstandingCents, limitCents] = await Promise.all([
+    const [outstandingCents, terms] = await Promise.all([
       readPlaceOutstanding(admin, placeId, currency, livemode),
-      readPlaceCreditLimit(admin, placeId),
+      readPlaceCreditTerms(admin, placeId, livemode),
     ]);
-    return { outstandingCents, limitCents };
+    return { outstandingCents, limitCents: terms.limitCents };
   } catch (err) {
     console.error("[vouchers] credit_room_read", JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }));
     return null;
@@ -749,11 +749,10 @@ export function voucherName(k: MoneyVoucherKey, currency: string = MONEY_CURRENC
 export type PurchaseRow = { id: string; status: string; stripe_checkout_session_id: string | null };
 
 /** Would this buy push the place past its Credits Limit (MESITA-3947)? Pure.
- *  `limitCents` is place_credit_limit: the place's own limit, else its
- *  currency's default (Admin › Payments › Credits Limit). It binds in both
- *  universes; it replaced the MX$20,000 test-mode cap of MESITA-3305. A
- *  null limit (no default for the currency) refuses: fail closed. A basket
- *  (MESITA-3841) counts every unit's credit, bonus included. */
+ *  `limitCents` is the sum of the place's live credit lines in this
+ *  livemode (MESITA-5409, place_credit_limit_info). A null limit (no such
+ *  place) refuses: fail closed. A basket (MESITA-3841) counts every unit's
+ *  credit, bonus included. */
 export function overCreditLimit(
   outstandingCents: number,
   voucher: MoneyVoucherKey | readonly MoneyVoucherKey[],
@@ -767,12 +766,23 @@ export function overCreditLimit(
   return outstandingCents + keys.reduce((sum, k) => sum + lines[k].credit_cents, 0) > limitCents;
 }
 
-/** The place's Credits Limit in cents, null when neither its own nor its
- *  currency's default exists. */
-export async function readPlaceCreditLimit(admin: SupabaseClient, placeId: string): Promise<number | null> {
-  const { data, error } = await admin.rpc("place_credit_limit", { p_place_id: placeId });
-  if (error) throw new Error(`place_credit_limit: ${error.message}`);
-  return data === null || data === undefined ? null : Number(data);
+/** MESITA-5409: the place's limit (Σ its live credit lines) and Mesita's fee
+ *  for it, in one livemode, from place_credit_limit_info. limitCents null =
+ *  no such place (the buy refuses); feeBps falls back to the constant. */
+export async function readPlaceCreditTerms(
+  admin: SupabaseClient,
+  placeId: string,
+  livemode: boolean,
+): Promise<{ limitCents: number | null; feeBps: number }> {
+  const { data, error } = await admin.rpc("place_credit_limit_info", { p_place_id: placeId, p_livemode: livemode });
+  if (error) throw new Error(`place_credit_limit_info: ${error.message}`);
+  const info = (data ?? null) as { limit_cents?: unknown; fee_bps?: unknown } | null;
+  const limit = info?.limit_cents;
+  const fee = Number(info?.fee_bps);
+  return {
+    limitCents: limit === null || limit === undefined ? null : Number(limit),
+    feeBps: Number.isInteger(fee) && fee >= 0 && fee <= 2000 ? fee : MESITA_FEE_BPS_VOUCHER,
+  };
 }
 
 /** The place's outstanding credit, Available plus Pending, every guest. */
@@ -816,11 +826,12 @@ export async function openPurchaseRow(
   },
 ): Promise<{ ok: true; duplicate: false; purchaseId: string } | { ok: true; duplicate: true } | BuyRefusal> {
   const followers = args.followers ?? [];
-  const [outstanding, limit, rates] = await Promise.all([
+  const [outstanding, terms, rates] = await Promise.all([
     readPlaceOutstanding(admin, args.place.id, args.currency, args.livemode),
-    readPlaceCreditLimit(admin, args.place.id),
+    readPlaceCreditTerms(admin, args.place.id, args.livemode),
     readCashbackRates(admin, args.place.id),
   ]);
+  const limit = terms.limitCents;
   const bonus = voucherBonusFrom(rates);
   const lines = catalogLines(args.currency, bonus);
   // MESITA-5300: the basket as a whole does not fit the place's room.
@@ -835,7 +846,8 @@ export async function openPurchaseRow(
     stripe_account_id: args.account.stripe_account_id,
     voucher: k,
     bonus_cents: lines[k].bonus_cents,
-    application_fee_cents: voucherFeeCents(k, args.currency),
+    // MESITA-5409: the place's fee, priced before the lock (the limit is re-read inside it).
+    application_fee_cents: voucherFeeCents(k, args.currency, terms.feeBps),
     pay_source: args.paySource === "express" ? "express" : "card",
     pay_with: args.paySource === "express" ? "express" : null,
   });
@@ -870,10 +882,11 @@ export async function recheckLimitAtSettle(admin: SupabaseClient, purchaseId: st
     const { data, error } = await admin.from("wallet_purchases").select("place_id, currency, livemode").eq("id", purchaseId).maybeSingle();
     if (error || !data) return false;
     const row = data as { place_id: string; currency: string; livemode: boolean };
-    const [outstanding, limit] = await Promise.all([
+    const [outstanding, terms] = await Promise.all([
       readPlaceOutstanding(admin, row.place_id, row.currency, row.livemode),
-      readPlaceCreditLimit(admin, row.place_id),
+      readPlaceCreditTerms(admin, row.place_id, row.livemode),
     ]);
+    const limit = terms.limitCents;
     const over = settledOverLimit(outstanding, limit);
     if (over) {
       console.error("[vouchers] settled_over_limit", JSON.stringify({ purchase_id: purchaseId, place_id: row.place_id, outstanding_cents: outstanding, limit_cents: limit }));

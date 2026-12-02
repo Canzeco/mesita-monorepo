@@ -10,10 +10,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/http.ts";
 import { requireAdminRequest } from "../_shared/request.ts";
-import { MESITA_FEE_BPS_VOUCHER, UNSUPPORTED_COUNTRIES, VOUCHER_CATALOG, VOUCHER_CURRENCY_LIST, VOUCHER_PRICE_CENTS, VOUCHER_SIZES, voucherBonusBps, voucherBonusCents } from "../_shared/money.ts";
+import { UNSUPPORTED_COUNTRIES, VOUCHER_CATALOG, VOUCHER_CURRENCY_LIST, VOUCHER_PRICE_CENTS, VOUCHER_SIZES, voucherBonusBps, voucherBonusCents } from "../_shared/money.ts";
 import { MONEY_VOUCHER_KEYS, NOT_YET_SELLABLE } from "../_shared/money-state.ts";
 import { readCashbackDefaults, readPreviewOrder, voucherBonusFrom } from "../_shared/cashback.ts";
 import { errorMessage } from "../_shared/errors.ts";
+import { readFeeTerms } from "../_shared/credit-lines.ts";
 
 serveJson("admin-web-get-voucher-prices", async (req) => {
   const ctx = await requireAdminRequest(req);
@@ -54,5 +55,7 @@ serveJson("admin-web-get-voucher-prices", async (req) => {
     big: r.small * VOUCHER_SIZES.voucher_5000.multiplier,
     selling: r.code.toLowerCase() in VOUCHER_PRICE_CENTS,
   }));
-  return json({ ok: true, currencies, fee_bps: MESITA_FEE_BPS_VOUCHER, vouchers, currency_list, unsupported: UNSUPPORTED_COUNTRIES, cashback_defaults, preview_order });
+  // MESITA-5409: Mesita's fee today and its range (Admin › Offers edits them).
+  const fee = await readFeeTerms(ctx.admin);
+  return json({ ok: true, currencies, fee_bps: fee.fee_bps, fee_range: fee, vouchers, currency_list, unsupported: UNSUPPORTED_COUNTRIES, cashback_defaults, preview_order });
 });

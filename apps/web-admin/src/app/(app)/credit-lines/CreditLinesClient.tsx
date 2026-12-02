@@ -1,0 +1,358 @@
+"use client";
+
+// Manage › Credit lines (MESITA-5409, Pato 2026-12-01: places request a
+// credit line once Stripe charges; Mesita approves or rejects it here, with
+// no second signature).
+//
+// Lines tab: Pending first (Approve · Reject, a row expands to the risk
+// signals), then Live lines (End, note required), then History (rejected,
+// withdrawn, ended), then Grant credit line, the escape hatch. All places tab:
+// every place with a Stripe account and its limit (it replaces Credits Limit).
+
+import { Fragment, useState } from "react";
+import { ClockIcon, HandCoinsIcon, ListChecksIcon, PlusCircleIcon, StorefrontIcon } from "@phosphor-icons/react";
+import {
+  Button,
+  Chip,
+  ChoicePill,
+  ConfirmDialog,
+  EmptyState,
+  Notice,
+  SectionCard,
+  SelectField,
+  TBody,
+  TextAreaField,
+  TextField,
+  THead,
+  Table,
+  Td,
+  Th,
+  Tr,
+} from "@/components/admin-ui";
+import { formatDateTime, formatShortDate } from "@/lib/format";
+import { decideCreditLine, grantCreditLine, listCreditLines, type AdminCreditLine, type CreditLinesData } from "./actions";
+
+function money(cents: number | null, currency: string): string {
+  if (cents === null) return "—";
+  try {
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase(), currencyDisplay: "narrowSymbol" }).format(cents / 100)
+      .replace(/^\$/, currency.toUpperCase() === "USD" ? "US$" : currency.toUpperCase() === "MXN" ? "MX$" : "$");
+  } catch {
+    return `${(cents / 100).toFixed(2)} ${currency.toUpperCase()}`;
+  }
+}
+
+const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`;
+
+function ageDays(iso: string): string {
+  const d = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
+  return d < 1 ? "today" : d === 1 ? "1 day" : `${d} days`;
+}
+
+function source(l: AdminCreditLine): string {
+  if (l.fx_source === "legacy") return "Carried over";
+  if (l.fx_source === "manual") return "Granted";
+  if (l.fx_source === "identity") return "USD";
+  return `${l.fx_rate} (ECB, ${l.fx_date ? formatShortDate(l.fx_date) : "?"})`;
+}
+
+/** Why Approve is off, or null. */
+function approveBlock(l: AdminCreditLine): string | null {
+  if (!l.stripe_charging) return "Stripe doesn't charge in this mode";
+  if (l.place_currency !== l.currency) return `The place's currency is ${l.place_currency} now`;
+  return null;
+}
+
+type Ask =
+  | { action: "approve" | "reject" | "end"; line: AdminCreditLine }
+  | { action: "grant"; placeId: string; placeName: string; currency: string; cents: number; limit: number | null };
+
+export function CreditLinesClient({
+  initial,
+  loadError,
+  initialTab,
+}: {
+  initial: CreditLinesData | null;
+  loadError: string | null;
+  initialTab: "lines" | "all";
+}) {
+  const [data, setData] = useState(initial);
+  const [tab, setTab] = useState(initialTab);
+  const [open, setOpen] = useState<string | null>(null);
+  const [asking, setAsking] = useState<Ask | null>(null);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [grantPlace, setGrantPlace] = useState("");
+  const [grantAmount, setGrantAmount] = useState("");
+  const [grantNote, setGrantNote] = useState("");
+
+  const reload = async () => {
+    const next = await listCreditLines();
+    if (next.ok) setData(next);
+  };
+
+  const lines = data?.lines ?? [];
+  const pending = lines.filter((l) => l.status === "pending");
+  const live = lines.filter((l) => l.status === "approved" && !l.ended_at);
+  const history = lines.filter((l) => l.status === "rejected" || l.status === "withdrawn" || l.ended_at);
+
+  const confirm = async () => {
+    if (!asking) return;
+    setError(null);
+    setBusy(true);
+    try {
+      if (asking.action === "grant") {
+        const r = await grantCreditLine(asking.placeId, asking.cents, grantNote.trim());
+        if (!r.ok) return setError(r.error);
+        setDone(`Granted. ${asking.placeName}'s limit is ${money(r.limit_after_cents, asking.currency)}.`);
+        setGrantAmount("");
+        setGrantNote("");
+      } else {
+        if (asking.action === "end" && !note.trim()) return setError("Write a note saying why the line ends.");
+        const r = await decideCreditLine(asking.line.id, asking.action, note.trim() || null);
+        if (!r.ok) return setError(r.error);
+        const word = asking.action === "approve" ? "Approved" : asking.action === "reject" ? "Rejected" : "Ended";
+        setDone(`${word}. ${asking.line.place_name}'s limit: ${money(r.limit_before_cents, asking.line.currency)} → ${money(r.limit_after_cents, asking.line.currency)}.`);
+      }
+      setAsking(null);
+      setNote("");
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const details = (l: AdminCreditLine) => (
+    <Tr>
+      <Td colSpan={8} className="bg-muted/40">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
+          <dt className="text-muted-foreground">Account age</dt>
+          <dd>{ageDays(l.place_created_at)}</dd>
+          <dt className="text-muted-foreground">Voucher sales, 30 days</dt>
+          <dd>{money(l.sales_30d_cents, l.place_currency)}</dd>
+          <dt className="text-muted-foreground">Outstanding / limit</dt>
+          <dd>{`${money(l.outstanding_cents, l.place_currency)} / ${money(l.limit_cents, l.place_currency)}`}</dd>
+          <dt className="text-muted-foreground">Refunds · disputes, 90 days</dt>
+          <dd>{`${l.refunds_90d} · ${l.disputes_90d}`}</dd>
+          <dt className="text-muted-foreground">Fee disclosed</dt>
+          <dd>{`${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}, ${pct(l.fee_bps)} at signing`}</dd>
+          <dt className="text-muted-foreground">Terms</dt>
+          <dd>{l.terms_version}</dd>
+          <dt className="text-muted-foreground">Signed by</dt>
+          <dd>{l.signed_by_email ?? "—"}</dd>
+          <dt className="text-muted-foreground">Note</dt>
+          <dd>{l.end_note ?? l.decision_note ?? "—"}</dd>
+        </dl>
+      </Td>
+    </Tr>
+  );
+
+  const table = (list: AdminCreditLine[], kind: "pending" | "live" | "history") =>
+    list.length === 0 ? (
+      <EmptyState>{kind === "pending" ? "No requests waiting." : kind === "live" ? "No live credit lines." : "Nothing yet."}</EmptyState>
+    ) : (
+      <Table className="min-w-[900px]">
+        <THead>
+          <Tr>
+            <Th>Place</Th>
+            <Th numeric>US$ / local</Th>
+            <Th>Rate (date)</Th>
+            <Th>Signed</Th>
+            <Th>Stripe</Th>
+            <Th numeric>Current limit</Th>
+            <Th numeric>Outstanding / limit</Th>
+            <Th numeric>{kind === "history" ? "Status" : "Decide"}</Th>
+          </Tr>
+        </THead>
+        <TBody>
+          {list.map((l) => {
+            const block = approveBlock(l);
+            return (
+              <Fragment key={l.id}>
+                <Tr>
+                  <Td className="font-semibold">
+                    <div>{l.place_name || l.place_id}</div>
+                    <Button tone="ghost" size="sm" className="-ml-3" onClick={() => setOpen(open === l.id ? null : l.id)}>
+                      {open === l.id ? "Hide details" : "Risk and details"}
+                    </Button>
+                  </Td>
+                  <Td numeric>
+                    <div>{l.usd_cents === null ? "—" : money(l.usd_cents, "USD")}</div>
+                    <div className="text-muted-foreground text-xs">{money(l.local_cents, l.currency)}</div>
+                  </Td>
+                  <Td className="whitespace-nowrap">{source(l)}</Td>
+                  <Td className="whitespace-nowrap">{formatDateTime(l.signed_at)}</Td>
+                  <Td>{l.stripe_charging ? <Chip tone="success">Charging</Chip> : <Chip tone="warning">Not charging</Chip>}</Td>
+                  <Td numeric>{money(l.limit_cents, l.place_currency)}</Td>
+                  <Td numeric className="whitespace-nowrap">
+                    {l.limit_cents ? `${Math.round((l.outstanding_cents / l.limit_cents) * 100)}%` : "—"}
+                  </Td>
+                  <Td numeric>
+                    {kind === "pending" ? (
+                      <div className="flex justify-end gap-2">
+                        <Button size="sm" disabled={!!block} title={block ?? undefined} onClick={() => { setError(null); setNote(""); setAsking({ action: "approve", line: l }); }}>Approve</Button>
+                        <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "reject", line: l }); }}>Reject</Button>
+                      </div>
+                    ) : kind === "live" ? (
+                      <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "end", line: l }); }}>End</Button>
+                    ) : (
+                      <Chip tone="neutral">{l.ended_at ? `Ended ${formatShortDate(l.ended_at)}` : l.status === "rejected" ? "Rejected" : "Withdrawn"}</Chip>
+                    )}
+                    {kind === "pending" && block ? <div className="text-muted-foreground mt-1 text-xs">{block}</div> : null}
+                  </Td>
+                </Tr>
+                {open === l.id ? details(l) : null}
+              </Fragment>
+            );
+          })}
+        </TBody>
+      </Table>
+    );
+
+  const grantTarget = data?.places.find((p) => p.place_id === grantPlace) ?? null;
+  const grantCents = Math.round(Number(grantAmount.replace(/,/g, "")) * 100);
+  const grantValid = !!grantTarget && Number.isFinite(grantCents) && grantCents > 0 && grantNote.trim().length > 0;
+
+  const askBody = () => {
+    if (!asking) return null;
+    if (asking.action === "grant") {
+      return (
+        <p className="text-sm">
+          {`${asking.placeName}: a granted line of ${money(asking.cents, asking.currency)}, live at once. The limit goes from ${money(asking.limit, asking.currency)} to ${money((asking.limit ?? 0) + asking.cents, asking.currency)}. It never changes the place's fee.`}
+        </p>
+      );
+    }
+    const l = asking.line;
+    if (asking.action === "approve") {
+      const others = live.filter((x) => x.place_id === l.place_id && (x.fx_source === "ecb" || x.fx_source === "identity"));
+      const newest = others.sort((a, b) => b.signed_at.localeCompare(a.signed_at))[0];
+      const moves = newest && (newest.fee_min_bps !== l.fee_min_bps || newest.fee_max_bps !== l.fee_max_bps);
+      return (
+        <div className="flex flex-col gap-2 text-sm">
+          <p>{`${l.place_name}: ${money(l.local_cents, l.currency)} (${l.usd_cents === null ? "" : `${money(l.usd_cents, "USD")} at ${l.fx_rate}`}), live at once. New total limit: ${money((l.limit_cents ?? 0) + l.local_cents, l.currency)}. Fee range ${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}.`}</p>
+          {moves ? <Notice tone="warning">{`This line moves the place's fee range from ${pct(newest.fee_min_bps)}–${pct(newest.fee_max_bps)} to ${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}.`}</Notice> : null}
+        </div>
+      );
+    }
+    if (asking.action === "reject") {
+      return (
+        <div className="flex flex-col gap-2 text-sm">
+          <p>{`${l.place_name}'s request for ${money(l.local_cents, l.currency)} is rejected. The place sees your note.`}</p>
+          <TextAreaField label="Note (optional)" rows={3} maxLength={500} value={note} onChange={setNote} />
+        </div>
+      );
+    }
+    const after = (l.limit_cents ?? 0) - l.local_cents;
+    return (
+      <div className="flex flex-col gap-2 text-sm">
+        <p>{`Limit drops from ${money(l.limit_cents, l.currency)} to ${money(after, l.currency)}; new sales above ${money(after, l.currency)} are refused. Credit already sold stays honoured.`}</p>
+        <TextAreaField label="Note (the place sees it)" rows={3} maxLength={500} value={note} onChange={setNote} />
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {loadError ? <Notice>{`Couldn't load credit lines: ${loadError}`}</Notice> : null}
+      {done ? <Notice>{done}</Notice> : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <ChoicePill active={tab === "lines"} onClick={() => setTab("lines")}>Credit lines</ChoicePill>
+        <ChoicePill active={tab === "all"} onClick={() => setTab("all")}>All places</ChoicePill>
+        {data?.test_mode ? <Chip tone="neutral">Test mode</Chip> : null}
+      </div>
+
+      {tab === "lines" ? (
+        <>
+          <SectionCard icon={<ClockIcon aria-hidden />} title="Pending" subtitle="Approve is live at once. Approve re-checks that the place's Stripe account charges and its currency is the line's.">
+            <div className="mt-4">{data ? table(pending, "pending") : <EmptyState>{"Couldn't load the list. Reload the page."}</EmptyState>}</div>
+          </SectionCard>
+          <SectionCard icon={<HandCoinsIcon aria-hidden />} title="Live" subtitle="Each place's lines fill oldest first. Ending one drops the limit at once.">
+            <div className="mt-4">{data ? table(live, "live") : null}</div>
+          </SectionCard>
+          <SectionCard icon={<ListChecksIcon aria-hidden />} title="History" subtitle="Rejected, withdrawn and ended lines.">
+            <div className="mt-4">{data ? table(history, "history") : null}</div>
+          </SectionCard>
+          <SectionCard icon={<PlusCircleIcon aria-hidden />} title="Grant credit line" subtitle="Any amount in the place's own currency, live at once. It never changes the place's fee. A note is required.">
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <SelectField label="Place" value={grantPlace} onChange={setGrantPlace}>
+                <option value="">Choose a place</option>
+                {(data?.places ?? []).map((p) => (
+                  <option key={p.place_id} value={p.place_id}>{`${p.place_name || p.place_id} (${p.currency})`}</option>
+                ))}
+              </SelectField>
+              <TextField label={`Amount${grantTarget ? ` (${grantTarget.currency})` : ""}`} inputMode="decimal" value={grantAmount} onChange={setGrantAmount} placeholder="10,000" />
+              <TextField label="Note" value={grantNote} onChange={setGrantNote} maxLength={500} placeholder="Why" />
+            </div>
+            <div className="mt-4 flex justify-end">
+              <Button
+                disabled={!grantValid}
+                onClick={() => {
+                  if (!grantTarget) return;
+                  setError(null);
+                  setAsking({ action: "grant", placeId: grantTarget.place_id, placeName: grantTarget.place_name, currency: grantTarget.currency, cents: grantCents, limit: grantTarget.limit_cents });
+                }}
+              >
+                Grant credit line
+              </Button>
+            </div>
+          </SectionCard>
+        </>
+      ) : (
+        <SectionCard icon={<StorefrontIcon aria-hidden />} title="All places" subtitle="Every place with a Stripe account in this mode: its limit (the sum of its live lines) and the credit its guests hold.">
+          <div className="mt-4">
+            {(data?.places ?? []).length === 0 ? (
+              <EmptyState>No place has a Stripe account in this mode.</EmptyState>
+            ) : (
+              <Table className="min-w-[640px]">
+                <THead>
+                  <Tr>
+                    <Th>Place</Th>
+                    <Th>Currency</Th>
+                    <Th numeric>Limit</Th>
+                    <Th numeric>Outstanding</Th>
+                    <Th numeric>Used</Th>
+                  </Tr>
+                </THead>
+                <TBody>
+                  {[...(data?.places ?? [])]
+                    .sort((a, b) => b.outstanding_cents - a.outstanding_cents)
+                    .map((p) => {
+                      const used = p.limit_cents ? Math.round((p.outstanding_cents / p.limit_cents) * 100) : null;
+                      return (
+                        <Tr key={p.place_id}>
+                          <Td className="font-semibold">{p.place_name || p.place_id}</Td>
+                          <Td>{p.currency}</Td>
+                          <Td numeric>{money(p.limit_cents, p.currency)}</Td>
+                          <Td numeric>{money(p.outstanding_cents, p.currency)}</Td>
+                          <Td numeric>{used === null ? (p.outstanding_cents > 0 ? <Chip tone="danger">Over</Chip> : "—") : used >= 80 ? <Chip tone={used > 100 ? "danger" : "warning"}>{`${used}%`}</Chip> : `${used}%`}</Td>
+                        </Tr>
+                      );
+                    })}
+                </TBody>
+              </Table>
+            )}
+          </div>
+        </SectionCard>
+      )}
+
+      <ConfirmDialog
+        open={asking !== null}
+        busy={busy}
+        error={error}
+        danger={asking?.action === "end" || asking?.action === "reject"}
+        title={
+          asking?.action === "approve" ? "Approve this credit line?"
+            : asking?.action === "reject" ? "Reject this request?"
+            : asking?.action === "end" ? "End this credit line?"
+            : "Grant a credit line?"
+        }
+        body={askBody()}
+        confirmLabel={asking?.action === "approve" ? "Approve" : asking?.action === "reject" ? "Reject" : asking?.action === "end" ? "End line" : "Grant"}
+        onConfirm={confirm}
+        onCancel={() => setAsking(null)}
+      />
+    </>
+  );
+}

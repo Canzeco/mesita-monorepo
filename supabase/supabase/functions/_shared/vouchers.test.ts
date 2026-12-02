@@ -199,8 +199,10 @@ function fakeAdmin(opts: {
   followerError?: { code: string; message: string };
   existing?: Record<string, unknown> | null;
   outstanding?: number;
-  /** place_credit_limit; undefined = MX$100,000, the MXN default. */
+  /** place_credit_limit_info's limit_cents; undefined = MX$100,000. */
   limit?: number | null;
+  /** place_credit_limit_info's fee_bps (MESITA-5409); undefined = 500. */
+  feeBps?: number;
   /** The place's saved offers row (MESITA-4764); undefined = none, the defaults. */
   rates?: Record<string, number> | null;
   /** wallet_open_purchase's answer; undefined = ok with ROW. */
@@ -212,7 +214,13 @@ function fakeAdmin(opts: {
   const opens: Fake["opens"] = [];
   const admin = {
     rpc: (name: string, args: Record<string, unknown>) => {
-      if (name === "place_credit_limit") return Promise.resolve({ data: opts.limit === undefined ? LIMIT : opts.limit, error: null });
+      if (name === "place_credit_limit_info") {
+        assertEquals(typeof args.p_livemode, "boolean");
+        return Promise.resolve({
+          data: { limit_cents: opts.limit === undefined ? LIMIT : opts.limit, fee_bps: opts.feeBps ?? 500, tier: "credit_lines" },
+          error: null,
+        });
+      }
       if (name === "wallet_open_purchase") {
         // MESITA-5134: the check and the rows in one locked call.
         opens.push(args);
@@ -547,4 +555,20 @@ Deno.test("offer stock: plenty, few, sold out; capped by the basket", () => {
   // A null limit refuses every buy, so nothing fits; an unknown room says nothing.
   assertEquals(offerStock({ outstandingCents: 0, limitCents: null }, lines)?.voucher_200?.state, "sold_out");
   assertEquals(offerStock(null, lines), null);
+});
+
+Deno.test("MESITA-5409: the fee is the place's (place_credit_limit_info.fee_bps), on the price only, rounded down", async () => {
+  const fake = fakeAdmin({ feeBps: 1000 });
+  const r = await openPurchaseRow(fake.admin, BUY);
+  assertEquals(r.ok, true);
+  const lead = fake.opens[0].p_lead as Record<string, unknown>;
+  assertEquals(lead.application_fee_cents, voucherFeeCents("voucher_200", "mxn", 1000));
+  assertEquals(lead.application_fee_cents, Math.floor((lead.amount_cents as number) * 1000 / 10000));
+});
+
+Deno.test("MESITA-5409: a place with no credit line (limit 0) cannot sell", async () => {
+  const fake = fakeAdmin({ limit: 0 });
+  const r = await openPurchaseRow(fake.admin, BUY);
+  assertEquals(r.ok, false);
+  assertEquals(fake.opens.length, 0);
 });

@@ -676,12 +676,16 @@ verify_jwt = true
 [functions.admin-web-get-voucher-sales]
 verify_jwt = true
 
-# MESITA-3947: Admin › Payments › Credits Limit, the read and the one write
-# (a currency's default or a place's own limit); super_admins on the caller.
-[functions.admin-web-get-credits-limit]
+# MESITA-5409: Admin › Manage › Credit lines (replaces Credits Limit): the
+# list and badge, approve · reject · end, and Grant credit line;
+# super_admins on the caller.
+[functions.admin-web-list-credit-lines]
 verify_jwt = true
 
-[functions.admin-web-save-credits-limit]
+[functions.admin-web-decide-credit-line]
+verify_jwt = true
+
+[functions.admin-web-grant-credit-line]
 verify_jwt = true
 
 # MESITA-4700: the cashback defaults on Admin › Offers.
@@ -897,6 +901,13 @@ verify_jwt = true
 
 # Business › Payments (MESITA-3296): the Stripe account and the money switches.
 [functions.business-web-get-payments]
+verify_jwt = true
+
+# MESITA-5409: a place requests (signs) a credit line, or withdraws a pending one.
+[functions.business-web-request-credit-line]
+verify_jwt = true
+
+[functions.business-web-withdraw-credit-line]
 verify_jwt = true
 
 [functions.business-web-set-payment]

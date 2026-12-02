@@ -21,9 +21,14 @@ export type CurrencyRow = { code: string; country: string; small: number; big: n
 
 export type { CashbackDefaults } from "./package-rules";
 
+/** MESITA-5409: Mesita's voucher fee today and the range new credit lines disclose. */
+export type FeeRange = { min_bps: number; max_bps: number; fee_bps: number };
+
 export type VoucherPrices = {
   currencies: string[];
   fee_bps: number;
+  /** Null from an Edge Function before MESITA-5409: the card stays read-only. */
+  fee_range: FeeRange | null;
   vouchers: VoucherPriceRow[];
   currency_list: CurrencyRow[];
   unsupported: { region: string; why: string }[];
@@ -46,7 +51,7 @@ function previewOrderOf(v: unknown): string[] | null {
 export async function getVoucherPrices(): Promise<ActionResult<VoucherPrices>> {
   const r = await efInvoke<VoucherPrices>("admin-web-get-voucher-prices", {});
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, currencies: r.data.currencies ?? [], fee_bps: r.data.fee_bps ?? 0, vouchers: r.data.vouchers ?? [], currency_list: r.data.currency_list ?? [], unsupported: r.data.unsupported ?? [], cashback_defaults: readDefaults(r.data.cashback_defaults), preview_order: previewOrderOf(r.data.preview_order) };
+  return { ok: true, currencies: r.data.currencies ?? [], fee_bps: r.data.fee_bps ?? 0, fee_range: r.data.fee_range ?? null, vouchers: r.data.vouchers ?? [], currency_list: r.data.currency_list ?? [], unsupported: r.data.unsupported ?? [], cashback_defaults: readDefaults(r.data.cashback_defaults), preview_order: previewOrderOf(r.data.preview_order) };
 }
 
 /** MESITA-5145: the Pay Bill offer's last 30 days (admin-web-get-bill-offer-stats).
@@ -115,6 +120,21 @@ export async function savePreviewOrder(order: string[]): Promise<ActionResult<{ 
     return { ok: false, error: "Not saved: the server is still updating. Try again in a few minutes." };
   }
   return { ok: true, preview_order: saved };
+}
+
+/** MESITA-5409: saves the fee range alone (the package stays as saved).
+ *  out_of_range names the input and its bounds. */
+export async function saveFeeRange(f: FeeRange): Promise<ActionResult<{ fee_range: FeeRange }>> {
+  const r = await efInvoke<{ cashback_defaults: { voucher_fee_min_bps?: number; voucher_fee_max_bps?: number; voucher_fee_bps?: number } }>(
+    "admin-web-save-cashback-defaults",
+    { voucher_fee_min_bps: f.min_bps, voucher_fee_max_bps: f.max_bps, voucher_fee_bps: f.fee_bps },
+  );
+  if (!r.ok) return { ok: false, error: r.error };
+  const d = r.data.cashback_defaults ?? {};
+  if (d.voucher_fee_bps !== f.fee_bps || d.voucher_fee_min_bps !== f.min_bps || d.voucher_fee_max_bps !== f.max_bps) {
+    return { ok: false, error: "Not saved: the server is still updating. Try again in a few minutes." };
+  }
+  return { ok: true, fee_range: f };
 }
 
 // ── Voucher sales by week, and the dispute alert (MESITA-5138) ─────────────

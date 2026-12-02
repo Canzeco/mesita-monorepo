@@ -201,8 +201,11 @@ export function voucherBonusCents(key: MoneyVoucherKey, currency: string = MONEY
   return bps(voucherPriceCents(key, currency) ?? 0, voucherBonusBps(key, bonus));
 }
 
-export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY): number {
-  return bps(voucherPriceCents(key, currency) ?? 0, MESITA_FEE_BPS_VOUCHER);
+/** Mesita's fee on one voucher: floor(price × fee_bps / 10000), the price
+ *  only, never the bonus. MESITA-5409: fee_bps is the place's
+ *  (place_credit_limit_info.fee_bps); the constant is only the fallback. */
+export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, feeBps: number = MESITA_FEE_BPS_VOUCHER): number {
+  return bps(voucherPriceCents(key, currency) ?? 0, feeBps);
 }
 
 /** The best bonus among the vouchers a place sells now, as a whole percent

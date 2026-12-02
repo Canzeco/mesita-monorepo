@@ -1,0 +1,111 @@
+// A place's credit line request, signed by sending it (MESITA-5409).
+//
+// The order is fixed: the request_id replay first (a replay returns the
+// stored line; a changed payload is request_id_conflict), then owner, Stripe,
+// catalog, currency, one pending, and the rate last. Pure over its deps so
+// every guard is tested without a database (credit-line-request.test.ts).
+
+import { type CreditLineErrorCode, type CreditLineRequest, type CreditLineRow, inCatalog } from "./credit-lines.ts";
+import { type FxError, type FxRate, fxSupported, localCents, rate4 } from "./fx.ts";
+
+export type RequestDeps = {
+  /** The line this place already stored under request_id, if any. */
+  byRequestId(requestId: string): Promise<CreditLineRow | null>;
+  /** owner or Mesita staff (canManage) */
+  isOwner: boolean;
+  /** place_payment_accounts charges_enabled in this livemode */
+  stripeCharging: boolean;
+  /** places.currency, upper case */
+  currency: string;
+  pending(): Promise<CreditLineRow | null>;
+  rate(currency: string): Promise<FxRate | FxError>;
+  /** Inserts the pending line; "pending_exists" / "replay" when a unique index refuses it. */
+  insert(row: NewLine): Promise<CreditLineRow | "pending_exists" | "replay">;
+  terms: { version: string; sha256: string };
+  fee: { min_bps: number; max_bps: number; fee_bps: number };
+  signer: { id: string; email: string | null };
+  livemode: boolean;
+};
+
+export type NewLine = {
+  request_id: string;
+  livemode: boolean;
+  usd_cents: number;
+  currency: string;
+  fx_rate: string;
+  fx_date: string;
+  fx_source: "ecb" | "identity";
+  local_cents: number;
+  fee_min_bps: number;
+  fee_max_bps: number;
+  fee_bps: number;
+  terms_version: string;
+  text_sha256: string;
+  status: "pending";
+  signed_by: string;
+  signed_by_email: string | null;
+};
+
+export type RequestOutcome =
+  | { ok: true; replay: boolean; line: CreditLineRow }
+  | { ok: false; code: CreditLineErrorCode; error: string; extra?: Record<string, unknown> };
+
+const fail = (code: CreditLineErrorCode, error: string, extra?: Record<string, unknown>): RequestOutcome =>
+  ({ ok: false, code, error, ...(extra ? { extra } : {}) });
+
+const usd = (cents: number) => `US$${(cents / 100).toLocaleString("en-US")}`;
+
+export async function requestCreditLine(deps: RequestDeps, req: CreditLineRequest): Promise<RequestOutcome> {
+  const stored = await deps.byRequestId(req.request_id);
+  if (stored) {
+    if (stored.usd_cents === req.usd_cents && stored.livemode === deps.livemode) return { ok: true, replay: true, line: stored };
+    return fail("request_id_conflict", `This request was already sent for ${stored.usd_cents === null ? "another amount" : usd(stored.usd_cents)}`, {
+      line_id: stored.id, usd_cents: stored.usd_cents,
+    });
+  }
+  if (!deps.isOwner) return fail("not_owner", "Only the owner can request a credit line");
+  if (!deps.stripeCharging) return fail("stripe_not_charging", "Connect Stripe first");
+  if (!inCatalog(req.usd_cents)) return fail("amount_not_in_catalog", "Pick US$1,000, US$10,000 or US$100,000");
+  if (!fxSupported(deps.currency)) return fail("currency_unsupported", `Credit lines aren't available in ${deps.currency} yet`);
+  const pending = await deps.pending();
+  if (pending) return fail("pending_exists", "A request is already waiting for Mesita", { line_id: pending.id });
+
+  const fx = await deps.rate(deps.currency);
+  if (!fx.ok) return fail(fx.code, fx.error, fx.retry_after_s ? { retry_after_s: fx.retry_after_s } : undefined);
+  const local = localCents(req.usd_cents, fx.rate);
+  if (req.fx_date !== null && req.fx_date !== fx.rate_date && fx.source !== "identity") {
+    return fail("rate_changed", `The rate changed to ${rate4(fx.rate)}. Review and send again`, {
+      fx_rate: rate4(fx.rate), fx_date: fx.rate_date, local_cents: local,
+    });
+  }
+
+  const row: NewLine = {
+    request_id: req.request_id,
+    livemode: deps.livemode,
+    usd_cents: req.usd_cents,
+    currency: deps.currency,
+    fx_rate: fx.rate,
+    fx_date: fx.rate_date,
+    fx_source: fx.source,
+    local_cents: local,
+    fee_min_bps: deps.fee.min_bps,
+    fee_max_bps: deps.fee.max_bps,
+    fee_bps: deps.fee.fee_bps,
+    terms_version: deps.terms.version,
+    text_sha256: deps.terms.sha256,
+    status: "pending",
+    signed_by: deps.signer.id,
+    signed_by_email: deps.signer.email,
+  };
+  const inserted = await deps.insert(row);
+  if (inserted === "pending_exists") {
+    const now = await deps.pending();
+    return fail("pending_exists", "A request is already waiting for Mesita", now ? { line_id: now.id } : undefined);
+  }
+  if (inserted === "replay") {
+    const again = await deps.byRequestId(req.request_id);
+    if (again && again.usd_cents === req.usd_cents) return { ok: true, replay: true, line: again };
+    return fail("request_id_conflict", "This request was already sent for another amount", again ? { line_id: again.id } : undefined);
+  }
+  return { ok: true, replay: false, line: inserted };
+}

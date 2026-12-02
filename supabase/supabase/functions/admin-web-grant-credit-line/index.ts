@@ -1,0 +1,47 @@
+// Supabase Edge Function — admin-web-grant-credit-line
+//
+// MESITA-5409: Admin › Manage › Credit lines "Grant credit line", the escape
+// hatch: an approved line of any amount in the place's own currency, written
+// in the same table so the chain and limit rules hold (fx_source manual, no
+// US$, no rate). Note required. It copies the fee terms of the place's newest
+// signed line and never moves the place's fee. In this server's Stripe mode.
+// super_admins only.
+//
+// Body: { place_id, local_cents: integer > 0, note: string (1–500) }
+// Response: { ok: true, line_id, limit_before_cents, limit_after_cents }
+// Errors: bad_request 400 · bad_amount 400 · note_required 400 · not_found 404
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { json, readJson, serveJson } from "../_shared/http.ts";
+import { requireAdminRequest } from "../_shared/request.ts";
+import { isUuid } from "../_shared/place-id.ts";
+import { paymentsLivemode } from "../_shared/stripe.ts";
+import { creditLineError } from "../_shared/credit-lines.ts";
+
+serveJson("admin-web-grant-credit-line", async (req) => {
+  const ctx = await requireAdminRequest(req);
+  if (ctx instanceof Response) return ctx;
+  const bodyRes = await readJson<Record<string, unknown>>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const { place_id: placeId, local_cents: cents, note } = bodyRes.body;
+  if (!isUuid(placeId)) return creditLineError("bad_request", "place_id must be a Mesita place id");
+  if (typeof cents !== "number" || !Number.isInteger(cents) || cents <= 0) {
+    return creditLineError("bad_amount", "The amount must be a whole number of cents above zero");
+  }
+  if (typeof note !== "string" || !note.trim() || note.trim().length > 500) {
+    return creditLineError("note_required", "Write a note (up to 500 characters) saying why");
+  }
+  const { data, error } = await ctx.admin.rpc("admin_grant_credit_line", {
+    p_place_id: placeId, p_livemode: paymentsLivemode(), p_local_cents: cents, p_note: note,
+    p_admin: ctx.user.id, p_admin_email: ctx.user.email,
+  });
+  if (error) return json({ ok: false, error: `admin_grant_credit_line: ${error.message}` }, 500);
+  const res = (data ?? {}) as { ok?: boolean; code?: string; line_id?: string; limit_before_cents?: number; limit_after_cents?: number };
+  if (!res.ok) {
+    if (res.code === "not_found") return creditLineError("not_found", "Place not found");
+    if (res.code === "bad_amount") return creditLineError("bad_amount", "The amount is out of range");
+    return creditLineError("note_required", "Write a note (up to 500 characters) saying why");
+  }
+  console.log("[admin-web-grant-credit-line]", JSON.stringify({ place_id: placeId, line_id: res.line_id, local_cents: cents, by: ctx.user.id }));
+  return json({ ok: true, line_id: res.line_id, limit_before_cents: res.limit_before_cents, limit_after_cents: res.limit_after_cents });
+});

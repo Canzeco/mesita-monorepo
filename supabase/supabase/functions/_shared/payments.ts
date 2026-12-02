@@ -125,14 +125,21 @@ export async function readSettings(admin: SupabaseClient, placeId: string): Prom
  *  Mesita sets one package for every place, within ceilings (each voucher
  *  bonus at most +50 %, cashback at most 10 %, the cashback_defaults CHECKs);
  *  a change applies to vouchers bought after it, never to credit already
- *  held. `draft-2026-11` was v1. The text is still a placeholder: a lawyer's
- *  text replaces it and bumps the version again. */
-export const LOYALTY_CARDS_TERMS_VERSION = "package-2026-11";
-/** The exact text the owner is shown and agrees to (a placeholder until the
- *  lawyer's text; Pato, 2026-11-09: "JUST MAKE AN AGREE MODAL EXPLAINING
- *  NOTHING"). Its sha256 is stored with the signature. */
-export const LOYALTY_CARDS_TERMS_TEXT =
-  "Mesita sets one package of offers for every place on Mesita, within these ceilings: any voucher bonus at most +50%, cashback at most 10%. A change applies to vouchers bought after it, never to credit guests already hold. You pay the bonus in food: guests spend their credit here. The full agreement will be added before launch.";
+ *  held. `draft-2026-11` was v1. v3, `package-2026-12` (MESITA-5409): the
+ *  placeholder sentence is gone; the agreement says how credit lines bound
+ *  what a place may sell. A place signed at v2 re-signs (offers on stay on). */
+export const LOYALTY_CARDS_TERMS_VERSION = "package-2026-12";
+/** The exact text the owner is shown and agrees to. Its sha256 is stored
+ *  with the signature; a new text is a new version. */
+export const LOYALTY_CARDS_TERMS_TEXT = [
+  "Mesita credits agreement (version package-2026-12).",
+  "1. Offers. Mesita sets one package of offers for every place on Mesita, within these ceilings: any voucher bonus at most +50%, cashback at most 10%. A change applies to vouchers bought after it, never to credit guests already hold. You turn each offer on or off.",
+  "2. Your guests' credit is your debt. Credit guests buy here is owed by your place. You honour it for in-person visits here, at its full value, and it never expires. You pay the bonus in food: guests spend their credit here.",
+  "3. Credit lines. You sell credit only up to the total of your approved credit lines. You request a line once your Stripe account takes payments; each line states its own terms and Mesita's fee range, and you sign it when you send it.",
+  "4. Payments. Guests pay through your Stripe account. Refunds and card disputes are carried by it.",
+  "5. Currency. Your credits run in your place's currency, fixed when you sign.",
+  "6. Ending. You can turn offers off at any time. Credit already sold stays owed and honoured.",
+].join("\n\n");
 
 export async function sha256Hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
