@@ -263,7 +263,7 @@ serveJson("admin-web-search-places", async (req) => {
       stripe_state: stripeState.get(id) ?? null,
       // Reservations (Main §10): the guest Reserve CTA's switch.
       reservations_enabled: typeof v.reservations_enabled === "boolean" ? v.reservations_enabled : null,
-      // Place States (MESITA-3595): owned · plan_rank · payments, each null
+      // Place States (MESITA-3595): owned · payments, each null
       // when its read failed.
       place_states: placeStates.get(id) ?? null,
       // Missing when the read failed — the table says "?", never a false 0.

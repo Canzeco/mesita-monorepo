@@ -21,12 +21,10 @@ import {
   normalizeMix,
   normalizeRecipes,
   normalizeSignalParams,
-  PREMIER_YEARLY_CENTS_MAX,
-  PREMIER_YEARLY_CENTS_MIN,
   recipeFor,
   SIGNAL_PARAM_BOUNDS,
 } from "./discovery-config.ts";
-import { PREMIER_FACTOR, PREMIER_YEARLY_CENTS } from "./boost.ts";
+import { PREMIER_FACTOR } from "./boost.ts";
 
 const CATALOG_SRC = Deno.readTextFileSync(
   new URL(
@@ -89,9 +87,10 @@ const LIVE_BLOB_2026_10_18 = {
 };
 
 // The rails engine's `catalog` section retired with it (MESITA-2923).
-// `premier` joined with MESITA-3043 (Premier's prices).
-const LIVE_KEYS = ["chat", "deep", "general", "map", "name", "params", "premier", "social"];
-const RETIRED_KEYS = ["weights", "weightsByMode", "engines", "swipe", "filters", "catalog"];
+// `premier` (Premier's prices, MESITA-3043) retired with the business plans
+// (MESITA-5423): Mesita never bills a place.
+const LIVE_KEYS = ["chat", "deep", "general", "map", "name", "params", "social"];
+const RETIRED_KEYS = ["weights", "weightsByMode", "engines", "swipe", "filters", "catalog", "premier"];
 
 Deno.test("the live blob loads: the retired keys drop, every live value stands", () => {
   const cfg = normalizeDiscoveryConfig(LIVE_BLOB_2026_10_18);
@@ -413,33 +412,12 @@ Deno.test("map.selectedFactor retired with Selected (MESITA-2925): a stored key 
 });
 
 
-// ── Premier's prices (MESITA-3043): money, so pinned both ways ──────────────
+// ── Premier's prices retired (MESITA-5423) ───────────────────────────────────
 
-Deno.test("Premier prices: unset reads today's constants; set ones are whole clamped cents; a retired tier drops", () => {
-  assertEquals(normalizeDiscoveryConfig({}).premier.yearlyCents, PREMIER_YEARLY_CENTS);
-  assertEquals(normalizeDiscoveryConfig({ premier: "x" }).premier.yearlyCents, PREMIER_YEARLY_CENTS);
-  const set = normalizeDiscoveryConfig({
-    premier: { yearlyCents: { boost_2x: "1500.4", boost_5x: 999_999_999, boost_10x: 20000 } },
-  }).premier.yearlyCents;
-  assertEquals(set, { boost_2x: 1500, boost_5x: PREMIER_YEARLY_CENTS_MAX });
-  const low = normalizeDiscoveryConfig({ premier: { yearlyCents: { boost_2x: 1, boost_5x: null } } }).premier.yearlyCents;
-  // Never under Stripe's 50-cent floor.
-  assertEquals(low.boost_2x, PREMIER_YEARLY_CENTS_MIN);
-  assert(PREMIER_YEARLY_CENTS_MIN >= 50);
-});
-
-Deno.test("Premier prices: the admin twin mirrors the bounds and the defaults", () => {
-  const constant = (name: string) => {
-    const m = CATALOG_SRC.match(new RegExp(`export const ${name} = ([0-9_.]+);`));
-    assert(m, `catalog.ts has no ${name}`);
-    return Number(m[1].replaceAll("_", ""));
-  };
-  assertEquals(constant("PREMIER_YEARLY_CENTS_MIN"), PREMIER_YEARLY_CENTS_MIN);
-  assertEquals(constant("PREMIER_YEARLY_CENTS_MAX"), PREMIER_YEARLY_CENTS_MAX);
-  const m = CATALOG_SRC.match(
-    /export const DEFAULT_PREMIER: PremierConfig = \{ yearlyCents: \{ boost_2x: (\d+), boost_5x: (\d+) \} \};/,
-  );
-  assertEquals(m ? { boost_2x: Number(m[1]), boost_5x: Number(m[2]) } : null, PREMIER_YEARLY_CENTS);
+Deno.test("a stored `premier` key (the business plan prices) is ignored on read, never a failure", () => {
+  const cfg = normalizeDiscoveryConfig({ premier: { yearlyCents: { boost_2x: 9900, boost_5x: 99900 } }, chat: { prompt: "Be Memo." } });
+  assertEquals("premier" in cfg, false);
+  assertEquals(cfg.chat.prompt, "Be Memo.");
 });
 
 // ── Discovery ranking v2 (MESITA-4454): recipes, mix, unknown keys ──────────

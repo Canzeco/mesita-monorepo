@@ -336,17 +336,11 @@ verify_jwt = true
 [functions.admin-web-list-reservations]
 verify_jwt = true
 
-# Premier (MESITA-3092; Boost MESITA-2789, Spotlight MESITA-1998): one Paid
-# subscription per place (its one ready pledge, sold by the Business app); a
-# declined renewal ends it. place_premier_periods holds the paid stretches;
-# places.boost_tier follows them and Premier Refill days. No webhook:
-# supabase-cron-sync-premier polls Stripe every 5 minutes.
-# admin-web-get-place-premier is Single Place › Premier (read);
-# admin-web-grant-place-premier is Manage Multiple › Refill (refill,
-# end_mesita_days, MESITA-3163) and removes a pledge.
+# Premier (MESITA-2925): a place is never billed (MESITA-5423); its level
+# (places.boost_tier) comes only from guest Upgrade days (place_manual_premier).
 # MESITA-3168: a guest buys a 30-day Refill pack (start = Checkout, get = the
-# Premier tab's read, settling on return); the guest Subscription's four
-# consumer-web-* Premier doors retired.
+# Premier tab's read, settling on return). No webhook:
+# supabase-cron-sync-premier polls Stripe every 5 minutes.
 [functions.consumer-web-start-premier-refill]
 verify_jwt = true
 
@@ -496,11 +490,6 @@ verify_jwt = false
 [functions.stripe-connect-receive-event]
 verify_jwt = false
 
-# MESITA-3461: Mesita's fee billed to places, every hour.
-# Kill switch: select cron.unschedule('bill-fees');
-[functions.supabase-cron-bill-fees]
-verify_jwt = true
-
 # MESITA-5413: the nightly money check (09:00 UTC).
 # Kill switch: select cron.unschedule('reconcile-wallet');
 [functions.supabase-cron-reconcile-wallet]
@@ -529,13 +518,6 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.supabase-edgefunc-start-agent-enrich]
-verify_jwt = true
-
-[functions.admin-web-grant-place-premier]
-verify_jwt = true
-
-# Manage › Premier (MESITA-3011): every place's Premier standing, read.
-[functions.admin-web-list-premier]
 verify_jwt = true
 
 [functions.consumer-web-list-activity]
@@ -857,22 +839,6 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.business-web-get-premier]
-verify_jwt = true
-
-# MESITA-3128: a place's Billing page — its paid Premier, the payer's card
-# (Stripe, for the payer only) and every charge.
-[functions.business-web-get-billing]
-verify_jwt = true
-
-# MESITA-3130: what the caller pays on every place (Account › What you pay),
-# read by consumer_id only, so a payer who lost the place still sees it.
-[functions.business-web-list-billing]
-verify_jwt = true
-
-[functions.business-web-start-premier]
-verify_jwt = true
-
-[functions.business-web-cancel-premier]
 verify_jwt = true
 
 [functions.business-web-list-verifications]

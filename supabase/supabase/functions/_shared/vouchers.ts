@@ -223,7 +223,7 @@ export function offerFrom(i: OfferInput): VoucherOffer {
   const usable = !!i.account && i.account.livemode === i.livemode && i.account.charges_enabled;
   const state = moneyState(
     { ...i.settings, has_place_code: i.hasPlaceCode === true },
-    { charges_enabled: usable, fee_hold: usable && i.account?.fee_hold === true },
+    { charges_enabled: usable },
     i.balance ? { spendable_cents: i.balance.spendable_cents } : null,
   );
   const unavailable = { ...state.unavailable };
@@ -469,7 +469,6 @@ export const REFUSAL_FOR: Record<VoucherReason, { code: MoneyCode; error: string
   off: { code: "not_available", error: "This place does not sell that voucher" },
   needs_account: { code: "no_account", error: "This place has not connected payments yet" },
   needs_loyalty_cards: { code: "not_available", error: "This place doesn't accept prepayments" },
-  needs_billing: { code: "not_available", error: "This place doesn't accept prepayments right now" },
   not_yet: { code: "not_yet", error: "This voucher is not on sale yet" },
   needs_card_payments: { code: "needs_card_payments", error: "This voucher needs card payments, which are not on yet" },
   needs_instagram: { code: "needs_instagram", error: "This voucher needs the Instagram connection, which is not on yet" },

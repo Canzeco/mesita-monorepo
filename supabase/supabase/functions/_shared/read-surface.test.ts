@@ -245,8 +245,6 @@ const PROFILES_READ_ALLOWLIST = [
   "business-web-get-place-enrichment/index.ts",
   // Premier (MESITA-2925, was Boost MESITA-1998): name, state and tier of the place a guest backs.
   "_shared/boost.ts",
-  // Manage › Premier (MESITA-3011): id, name and tier of every active place.
-  "admin-web-list-premier/index.ts",
   // Wallet (MESITA-3097): the prepay place's state, currency and switch; the name and photo of each place a guest holds money at.
   "_shared/wallet.ts",
   // VIP partners (MESITA-2556): a partner venue's id by Google Place ID, and its name for the list.
@@ -260,8 +258,6 @@ const PROFILES_READ_ALLOWLIST = [
   // The claim call (MESITA-3127): the listing phone it dials, and the state.
   "business-web-call-place-code/index.ts",
   "business-web-list-verifications/index.ts",
-  // What you pay (MESITA-3130): the name and photo of each place the caller pays Premier for.
-  "business-web-list-billing/index.ts",
   // The Pay tab's list (MESITA-3457): name, state, currency, coordinates and
   // tier of the places a guest holds credit at or can pay by card.
   "consumer-web-list-pay-places/index.ts",

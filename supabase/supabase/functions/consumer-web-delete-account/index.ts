@@ -6,8 +6,7 @@
 // `_shared/delete-history-free.ts` — history → `consumers.deleted_at` + auth
 // tombstone (phone/email freed for a new uid); history-free → delete auth
 // (consumers cascades). Self-contained: verifies the JWT, then writes via
-// the service role. Does NOT call any other Edge Function. First it ends
-// the guest's Boost subscriptions in Stripe (MESITA-1998).
+// the service role. Does NOT call any other Edge Function.
 //
 // Local:  supabase functions serve consumer-web-delete-account
 // Deploy: supabase functions deploy consumer-web-delete-account
@@ -16,8 +15,6 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
 import { deleteConsumerAccount } from "../_shared/delete-history-free.ts";
-import { boostStripeKey, stripeClient } from "../_shared/stripe.ts";
-import { endConsumerPledges } from "../_shared/boost-writes.ts";
 import { closeGuard } from "./guard.ts";
 
 serveJson("consumer-web-delete-account", async (req) => {
@@ -57,15 +54,6 @@ serveJson("consumer-web-delete-account", async (req) => {
     },
   });
   if (!guard.ok) return json(guard.body, guard.status);
-
-  // Premier (MESITA-2995): settle any charge in flight and take every pledge
-  // out of its line (cards detached) before the account goes, or a renewal
-  // could still charge a deleted member.
-  const key = boostStripeKey();
-  const stopped = await endConsumerPledges(admin, userId, key ? stripeClient(key) : null);
-  if (!stopped.ok) {
-    return json({ ok: false, error: stopped.error }, 502);
-  }
 
   const closed = await deleteConsumerAccount(admin, userId);
   if (!closed.ok) {
