@@ -188,17 +188,6 @@ export async function createPlace(googlePlaceId: string): Promise<CreatePlaceRes
   }
 }
 
-/** mesita.ai's Offers page for a place, pre-picked to one bonus (MESITA-5113:
- *  the phone has no charge screen, so its button opens this in the in-app
- *  browser sheet, carrying the guest's choice as the web's own `pick` param
- *  (OffersPageBody.tsx). `appGuestId`, the phone's signed-in guest, lets the
- *  web warn before charging if its own signed-in guest differs (the
- *  guest-hint warning). */
-export function webOffersUrl(placeId: string, voucherKey: string, appGuestId: string | null = null): string {
-  const params = new URLSearchParams({ pick: voucherKey });
-  if (appGuestId) params.set("appGuest", appGuestId);
-  return `https://mesita.ai/place/${placeId}/offers?${params.toString()}`;
-}
 
 /** mesita.ai's Add flow (the web's /search/add), leaning to the map's point. */
 export function webAddUrl(near: { lat: number; lng: number } | null = null, q = ""): string {
