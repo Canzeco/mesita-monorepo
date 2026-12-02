@@ -14,21 +14,17 @@ insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3168'
 insert into public.place_profiles (id, google_name) values
   ('00000000-0000-4000-8000-000000316800', 'Pack Open'),
   ('00000000-0000-4000-8000-000000316801', 'Pack Archived'),
-  ('00000000-0000-4000-8000-000000316802', 'Pack Disabled'),
-  ('00000000-0000-4000-8000-000000316803', 'Pack Paid 5X');
+  ('00000000-0000-4000-8000-000000316802', 'Pack Disabled');
 insert into public.places (id, slug, state, content_state, currency) values
   ('00000000-0000-4000-8000-000000316800', 'mesita-316800-probe', 'active', 'ready', 'USD'),
   ('00000000-0000-4000-8000-000000316801', 'mesita-316801-probe', 'archived', 'ready', 'USD'),
-  ('00000000-0000-4000-8000-000000316802', 'mesita-316802-probe', 'paused', 'ready', 'USD'),
-  ('00000000-0000-4000-8000-000000316803', 'mesita-316803-probe', 'active', 'ready', 'USD');
-insert into public.place_premier_periods (place_id, tier, billing_interval, starts_at, ends_at, status) values
-  ('00000000-0000-4000-8000-000000316803', 2, 'month', now() - interval '1 day', now() + interval '29 days', 'paid');
+  ('00000000-0000-4000-8000-000000316802', 'mesita-316802-probe', 'paused', 'ready', 'USD');
 
 insert into public.premier_refill_purchases (id, consumer_id, place_id, tier, days, amount_cents, stripe_checkout_session_id) values
   ('00000000-0000-4000-8000-0000000b3168', '00000000-0000-4000-8000-0000000a3168',
    '00000000-0000-4000-8000-000000316800', 2, 30, 15000, 'cs_test_3168_a'),
   ('00000000-0000-4000-8000-0000000c3168', '00000000-0000-4000-8000-0000000a3168',
-   '00000000-0000-4000-8000-000000316803', 1, 30, 1500, 'cs_test_3168_b');
+   '00000000-0000-4000-8000-000000316801', 1, 30, 1500, 'cs_test_3168_b');
 
 -- ━━━ EF-only ━━━
 select ok(
@@ -49,8 +45,8 @@ select is(premier_refill_check('00000000-0000-4000-8000-000000316801', 1::smalli
   'an archived place is refused');
 select is(premier_refill_check('00000000-0000-4000-8000-000000316802', 1::smallint, 30) ->> 'code', 'unlisted',
   'a Disabled place is refused unlisted');
-select is(premier_refill_check('00000000-0000-4000-8000-000000316803', 1::smallint, 30) ->> 'code', 'paid_higher',
-  'a 2X pack under a paid 5X is refused paid_higher');
+select is(premier_refill_check('00000000-0000-4000-8000-000000316800', 1::smallint, 367) ->> 'code', 'days_invalid',
+  'a pack over 366 days is refused (no paid plan refuses one since MESITA-5423)');
 select is(premier_refill_check('00000000-0000-4000-8000-0000000fffff', 1::smallint, 30) ->> 'code', 'not_found',
   'an unknown place is refused not_found');
 
@@ -77,12 +73,12 @@ select is((select count(*)::int from public.place_manual_premier where place_id 
   'and adds nothing');
 
 -- ━━━ Settle: refused stays paid for the refund ━━━
-select is(premier_refill_settle('00000000-0000-4000-8000-0000000c3168', 'pi_test_3168_b') ->> 'code', 'paid_higher',
+select is(premier_refill_settle('00000000-0000-4000-8000-0000000c3168', 'pi_test_3168_b') ->> 'code', 'archived',
   'a pack the place can no longer take is refused at settle');
 select ok(
-  (select status = 'paid' and refusal_code = 'paid_higher' from public.premier_refill_purchases
+  (select status = 'paid' and refusal_code = 'archived' from public.premier_refill_purchases
     where id = '00000000-0000-4000-8000-0000000c3168')
-    and not exists (select 1 from public.place_manual_premier where place_id = '00000000-0000-4000-8000-000000316803'),
+    and not exists (select 1 from public.place_manual_premier where place_id = '00000000-0000-4000-8000-000000316801'),
   'it stays paid with its refusal and adds no days'
 );
 

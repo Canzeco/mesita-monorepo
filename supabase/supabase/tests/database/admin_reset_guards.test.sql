@@ -22,15 +22,17 @@ insert into public.places (id, slug, state, content_state, currency) values
 
 -- ━━━ open money refuses ━━━
 
-insert into public.place_fee_invoices (id, place_id, livemode, currency, amount_cents, status)
-  values ('00000000-0000-4000-8000-0000000f3590', '00000000-0000-4000-8000-000000013590', true, 'usd', 500, 'open');
+-- An open live Upgrade checkout (the fee invoice that stood here left with
+-- MESITA-5423).
+insert into public.premier_refill_purchases (id, place_id, tier, days, amount_cents, livemode, status)
+  values ('00000000-0000-4000-8000-0000000f3590', '00000000-0000-4000-8000-000000013590', 1, 30, 1500, true, 'open');
 -- A tab past its expiry is dead (tabs expire lazily) and must not block.
 insert into public.pay_tabs (id, place_id, token_hash, currency, expires_at, status)
   values ('00000000-0000-4000-8000-0000000a3590', '00000000-0000-4000-8000-000000013590', repeat('a', 64), 'mxn', now() - interval '1 minute', 'waiting_bill');
 
 create temp table r1 as select public.admin_reset_database() as r;
 
-select is((select r->>'ok' from r1), 'false', 'an open live fee invoice refuses the reset');
+select is((select r->>'ok' from r1), 'false', 'an open live Upgrade checkout refuses the reset');
 select ok((select r->'refused' from r1) ? 'open_money', 'the refusal names open_money');
 select ok(
   not (select r->'open_money' from r1) @> '[{"table": "pay_tabs", "id": "00000000-0000-4000-8000-0000000a3590"}]'::jsonb,
@@ -38,7 +40,7 @@ select ok(
 );
 select ok(
   (select r->'open_money' from r1)
-    @> '[{"table": "place_fee_invoices", "id": "00000000-0000-4000-8000-0000000f3590", "status": "open"}]'::jsonb,
+    @> '[{"table": "premier_refill_purchases", "id": "00000000-0000-4000-8000-0000000f3590", "status": "open"}]'::jsonb,
   'the refusal lists the open row by table, id and status'
 );
 select ok(
@@ -47,7 +49,7 @@ select ok(
 );
 
 -- An open tab (before its expiry) blocks too.
-update public.place_fee_invoices set status = 'paid', livemode = false, paid_at = now() where id = '00000000-0000-4000-8000-0000000f3590';
+update public.premier_refill_purchases set status = 'expired', livemode = false where id = '00000000-0000-4000-8000-0000000f3590';
 insert into public.pay_tabs (id, place_id, token_hash, currency, expires_at, status, livemode)
   values ('00000000-0000-4000-8000-0000000b3590', '00000000-0000-4000-8000-000000013590', repeat('b', 64), 'mxn', now() + interval '10 minutes', 'waiting_bill', true);
 select ok(
@@ -68,24 +70,24 @@ select ok(
 update public.wallet_refund_attempts set status = 'failed' where id = '00000000-0000-4000-8000-000000113590';
 update public.wallet_purchases set livemode = false where id = '00000000-0000-4000-8000-000000103590';
 
--- A ready pledge with a change-plan Checkout in flight blocks too.
-insert into public.place_backings (id, place_id, tier, billing_interval, amount_cents, status, stripe_checkout_session_id, checkout_kind, livemode)
-  values ('00000000-0000-4000-8000-000000123590', '00000000-0000-4000-8000-000000013590', 'boost_2x', 'month', 500, 'ready', 'cs_test3590', 'change', true);
+-- An open live voucher Checkout blocks too (the business plan's pledge leg
+-- left with MESITA-5423).
+insert into public.wallet_purchases (id, place_id, amount_cents, currency, stripe_account_id, status, livemode)
+  values ('00000000-0000-4000-8000-000000123590', '00000000-0000-4000-8000-000000013590', 10000, 'mxn', 'acct_test3590', 'open', true);
 select ok(
-  public.admin_reset_database()->'open_money' @> '[{"table": "place_backings", "id": "00000000-0000-4000-8000-000000123590", "status": "ready:change"}]'::jsonb,
-  'a ready pledge with a Checkout in flight refuses the reset'
+  public.admin_reset_database()->'open_money' @> '[{"table": "wallet_purchases", "id": "00000000-0000-4000-8000-000000123590", "status": "open"}]'::jsonb,
+  'an open live voucher Checkout refuses the reset'
 );
-update public.place_backings set stripe_checkout_session_id = null, checkout_kind = null, livemode = false
- where id = '00000000-0000-4000-8000-000000123590';
+update public.wallet_purchases set livemode = false where id = '00000000-0000-4000-8000-000000123590';
 
 -- ━━━ a live row in any livemode table refuses ━━━
 
-update public.place_fee_invoices set livemode = true where id = '00000000-0000-4000-8000-0000000f3590';
+update public.premier_refill_purchases set livemode = true where id = '00000000-0000-4000-8000-0000000f3590';
 select ok(
-  public.admin_reset_database()->'livemode_rows' @> '[{"table": "place_fee_invoices", "id": "00000000-0000-4000-8000-0000000f3590"}]'::jsonb,
-  'a live fee invoice refuses the reset'
+  public.admin_reset_database()->'livemode_rows' @> '[{"table": "premier_refill_purchases", "id": "00000000-0000-4000-8000-0000000f3590"}]'::jsonb,
+  'a live Upgrade purchase, even an expired one, refuses the reset'
 );
-update public.place_fee_invoices set livemode = false where id = '00000000-0000-4000-8000-0000000f3590';
+update public.premier_refill_purchases set livemode = false where id = '00000000-0000-4000-8000-0000000f3590';
 
 -- ━━━ a live Stripe row refuses ━━━
 
@@ -112,13 +114,13 @@ insert into auth.flow_state (id, user_id, provider_type, authentication_method)
   values ('00000000-0000-4000-8000-0000000d3590', '00000000-0000-4000-8000-0000000e3590', 'google', 'oauth'),
          ('00000000-0000-4000-8000-0000000d3591', null, 'google', 'oauth');
 
-update public.place_fee_invoices
-   set status = 'open', livemode = false, paid_at = null
+update public.premier_refill_purchases
+   set status = 'open', livemode = false
  where id = '00000000-0000-4000-8000-0000000f3590';
 
 create temp table r3 as select public.admin_reset_database() as r;
 
-select is((select r->>'ok' from r3), 'true', 'an open test-mode invoice does not block the reset');
+select is((select r->>'ok' from r3), 'true', 'an open test-mode Upgrade checkout does not block the reset');
 select ok(
   not exists (select 1 from public.places where id = '00000000-0000-4000-8000-000000013590'),
   'the reset wiped the probe place'
