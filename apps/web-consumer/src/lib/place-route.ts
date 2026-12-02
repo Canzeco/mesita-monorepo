@@ -33,15 +33,3 @@ export function toCanonicalPlaceHrefOrNull(idOrSlug: string): string | null {
 export function placeHref(idOrSlug: string): string {
   return placePath(idOrSlug);
 }
-
-// Fallback href for a place-detail route whose place resolved to null
-// (consumer-web-get-place 404 — a deleted / reset-away row, a stale
-// localStorage favorite, an old bookmark).
-//
-// The bounce is deliberate: a dead id has nothing to show, so the guest lands
-// somewhere real. What was missing is the REASON — the
-// `gone` param carries the dead id to <PlaceGoneNotice />, which states what
-// happened and prunes the id so the same tile can't bounce us twice.
-export function placeGoneHref(fallback: string, idOrSlug: string): string {
-  return `${fallback}?gone=${encodeURIComponent(idOrSlug)}`;
-}

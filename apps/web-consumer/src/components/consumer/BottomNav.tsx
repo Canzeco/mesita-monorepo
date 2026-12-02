@@ -19,6 +19,8 @@ import { cn } from "@/lib/utils";
 import {
   CONSUMER_ROUTES,
   barShowsOn,
+  isHomeTabPath,
+  rollHomePath,
   tabFor,
   type ConsumerTab,
 } from "@/lib/consumer-route-contract";
@@ -82,8 +84,10 @@ type Item = {
 
 const ITEMS: Item[] = [
   {
-    // Home lands on Places and lights on both its tabs, /home/places and
-    // /home/social (MESITA-2597).
+    // Home lights on its three tabs (MESITA-2597). The href is Nearby, the
+    // same on server and client; a tap rolls the tab and goes straight to
+    // it (Pato, MESITA-5436: "don't load home/places and then try to
+    // redirect").
     href: CONSUMER_ROUTES.home,
     Icon: MesitaMark,
     label: "Home",
@@ -231,13 +235,17 @@ export function BottomNav() {
             </>
           );
           // The tab you are on does nothing: no push, no light, no load.
-          const here = pathname === item.href;
+          // Home is any of its three tabs (MESITA-5436).
+          const isHome = item.href === CONSUMER_ROUTES.home;
+          const here = isHome
+            ? isHomeTabPath(pathname)
+            : pathname === item.href;
           const down = (event: PointerEvent) => {
             if (event.button !== 0) return;
             pushedByPointer.current = true;
             if (!here && pending !== item.href) {
               setPendingTab(item.href, pathname);
-              router.push(item.href);
+              router.push(isHome ? rollHomePath() : item.href);
             }
             // Analytics leaves after the navigation request, never before it.
             window.setTimeout(
@@ -247,11 +255,18 @@ export function BottomNav() {
           };
           const click = (event: MouseEvent) => {
             // detail is 0 for a keyboard click: let Link navigate.
-            if (pushedByPointer.current && event.detail > 0) {
-              event.preventDefault();
-            }
+            const byPointer = pushedByPointer.current && event.detail > 0;
             pushedByPointer.current = false;
-            if (here) event.preventDefault();
+            if (byPointer || here) {
+              event.preventDefault();
+              return;
+            }
+            // A keyboard Home rolls too (MESITA-5436); a modified click
+            // (a new browser tab) keeps the plain href.
+            if (isHome && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+              event.preventDefault();
+              router.push(rollHomePath());
+            }
           };
           return (
             <Link

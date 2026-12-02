@@ -1,4 +1,4 @@
-// /home/places and /home/social Suspense fallback (Pato, MESITA-2701: "the
+// /home/nearby, /home/popular and /home/social Suspense fallback (Pato, MESITA-2701: "the
 // placeholders must be similar to the page you are loading, like the
 // sizes"). It draws NOTHING, on purpose: this boundary sits INSIDE
 // home/layout.tsx, under the header and CatalogRails, and both pages render

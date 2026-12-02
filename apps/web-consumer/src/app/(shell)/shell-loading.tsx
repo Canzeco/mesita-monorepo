@@ -49,6 +49,7 @@ import SignLoading from "./sign/loading";
 // is a type error, never a blank card.
 const FRAMES: Record<RouteId, () => ReactNode> = {
   home: () => <HomeLoadingFrame />,
+  homePopular: () => <HomeLoadingFrame />,
   homeSocial: () => <HomeLoadingFrame />,
   homeSocialPerson: () => <HomeLoadingFrame />,
   search: () => <SearchLoading />,

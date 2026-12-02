@@ -291,7 +291,8 @@ describe("T5 — exactly one tab lights per surface", () => {
   }
 
   const MATRIX: [string, string][] = [
-    ["/home/places", "Home"],
+    ["/home/nearby", "Home"],
+    ["/home/popular", "Home"],
     ["/home/social", "Home"],
     ["/search/chat", "Search"],
     ["/place/abc", "Home"],
@@ -508,30 +509,33 @@ describe("T5b — Home's header and Search's header", () => {
     expect(existsSync(join(SHELL, "@modal", "(.)search"))).toBe(false);
   });
 
-  // Home is two tabs, each an address (Pato, MESITA-2597: "we should have
-  // home/places and home/social"). CatalogRails is mounted by Home's LAYOUT,
-  // so a tab switch keeps its state; the pages only claim the addresses.
-  // No pane of Home is Soon.
-  it("Home is /home/places and /home/social; bare /home 308s to Places (MESITA-2597)", async () => {
-    expect(CONSUMER_ROUTES.home).toBe("/home/places");
+  // Home is three tabs, each an address (MESITA-2597; Nearby and Popular
+  // since MESITA-5436, Pato: "directly load home/nearby or home/popular or
+  // home/social"). CatalogRails is mounted by Home's LAYOUT, so a tab switch
+  // keeps its state; the pages only claim the addresses. /home and
+  // /home/places are one-hop redirects to Nearby. No pane of Home is Soon.
+  it("Home is /home/nearby, /home/popular and /home/social; /home and /home/places 308 to Nearby (MESITA-5436)", async () => {
+    expect(CONSUMER_ROUTES.home).toBe("/home/nearby");
+    expect(CONSUMER_ROUTES.homePopular).toBe("/home/popular");
     expect(CONSUMER_ROUTES.homeSocial).toBe("/home/social");
     const pages = new Set(allPages().map(pageUrl));
-    expect(pages).toContain("/home/places");
-    expect(pages).not.toContain("/home/rows");
+    expect(pages).toContain("/home/nearby");
+    expect(pages).toContain("/home/popular");
     expect(pages).toContain("/home/social");
+    expect(pages).not.toContain("/home/places");
+    expect(pages).not.toContain("/home/rows");
     expect(pages).not.toContain("/home");
     expect(pages).not.toContain("/discover");
     expect(pages).not.toContain("/discover/places");
-    const bare = (await nextConfig.redirects!()).find(
-      (r) => r.source === "/home",
-    );
-    expect(bare?.destination).toBe(CONSUMER_ROUTES.home);
+    const redirects = await nextConfig.redirects!();
+    expect(redirects.find((r) => r.source === "/home")?.destination).toBe(CONSUMER_ROUTES.home);
+    expect(redirects.find((r) => r.source === "/home/places" && !r.has)?.destination).toBe(CONSUMER_ROUTES.home);
     const layout = readFileSync(
       join(SHELL, "(discovery)", "home", "layout.tsx"),
       "utf8",
     );
     expect(layout).toContain("<CatalogRails />");
-    for (const tab of ["places", "social"]) {
+    for (const tab of ["nearby", "popular", "social"]) {
       const page = readFileSync(
         join(SHELL, "(discovery)", "home", tab, "page.tsx"),
         "utf8",

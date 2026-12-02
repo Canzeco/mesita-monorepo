@@ -40,16 +40,21 @@ export const CONSUMER_ROUTES = {
   // the one search bar + Filters. `/discover/search` and `/discover/map` are
   // redirect SOURCES for the bookmarks those addresses shipped under.
   search: "/search",
-  // HOME — two tabs, each its own address (Pato, MESITA-2597: "we should
-  // have home/places and home/social"): Places, the catalog, is where every
-  // "go Home" lands; Social is the activity feed. Bare /home and every older
-  // Home address 308 to Places in one hop. They were one page at /home with
-  // the tab in client state (MESITA-2475, MESITA-2517).
+  // HOME — three tabs, each its own address (Pato, 2026-12-02, MESITA-5436:
+  // "directly load home/nearby or home/popular or home/social. But don't
+  // load home/places and then try to redirect"): Nearby and Popular are the
+  // catalog's two lenses, Social the activity feed. A "go Home" rolls one
+  // first (rollHomePath) and loads it in one hop. `home` is Nearby, the
+  // canonical, SSR-safe address. Bare /home, /home/places (the rolling page
+  // of MESITA-5345) and every older Home address 308 to Nearby. Two tabs,
+  // /home/places and /home/social, since MESITA-2597; one page at /home
+  // with the tab in client state before (MESITA-2475, MESITA-2517).
   //
   // THE SWIPE ENGINE IS GONE (MESITA-2328): its EF, its ranking library and
   // its `discovery_config.swipe` slice retired together. The stored key was
   // dropped by the normalizers, never renamed.
-  home: "/home/places",
+  home: "/home/nearby",
+  homePopular: "/home/popular",
   homeSocial: "/home/social",
   place: {
     prefix: "/place/",
@@ -203,6 +208,9 @@ export const CONSUMER_ROUTES = {
     invite: "/invite",
     // Home's one page, until each tab got its own address (MESITA-2597).
     homeRoot: "/home",
+    // Places, the page that rolled a lens and redirected (MESITA-5345),
+    // until each lens got its own address (MESITA-5436).
+    homePlaces: "/home/places",
     // The AI mode's route before it was named for what it does.
     homeAi: "/home/ai",
     // The trial Places tabs, 1.0 · 2.0 · 4.0 (MESITA-3658…3680), retired
@@ -488,6 +496,34 @@ export function placeGooglePath(googlePlaceId: string): string {
   return `${CONSUMER_ROUTES.placeGoogle.prefix}${encodeURIComponent(googlePlaceId)}`;
 }
 
+/** HOME OPENS ON A ROLL (Pato, MESITA-5345: "Nearby 50%, Popular 25%,
+ *  Social 25%"): every "go Home" rolls here and goes straight to the rolled
+ *  tab (MESITA-5436), so a lens left open before never comes back by itself.
+ *  A dead place's `gone` (PlaceGoneNotice, MESITA-4917) rides along and
+ *  never rolls Social: its notice prunes the places list. */
+export function rollHomePath(
+  opts: { gone?: string } = {},
+  roll: number = Math.random(),
+): string {
+  const { gone } = opts;
+  const path =
+    roll < 0.5
+      ? CONSUMER_ROUTES.home
+      : roll < 0.75 || gone
+        ? CONSUMER_ROUTES.homePopular
+        : CONSUMER_ROUTES.homeSocial;
+  return gone ? `${path}?gone=${encodeURIComponent(gone)}` : path;
+}
+
+/** One of Home's three tab addresses (MESITA-5436). */
+export function isHomeTabPath(pathname: string): boolean {
+  return (
+    pathname === CONSUMER_ROUTES.home ||
+    pathname === CONSUMER_ROUTES.homePopular ||
+    pathname === CONSUMER_ROUTES.homeSocial
+  );
+}
+
 // ─── THE ROUTE MAP (MESITA-3646) ───────────────────────────────────────────
 //
 // One row per live screen inside the shell, and the ONLY place that says
@@ -531,7 +567,9 @@ const row = (
 ): RouteRow => ({ pattern, tab, kind, parent, bar });
 
 export const ROUTE_MAP = {
-  home: row("/home/places", "home", "tab", null),
+  // Home's three tabs (MESITA-5436): Nearby, Popular, Social.
+  home: row("/home/nearby", "home", "tab", null),
+  homePopular: row("/home/popular", "home", "tab", null),
   homeSocial: row("/home/social", "home", "tab", null),
   // A member's card (MESITA-4113). The event names them (place, kind, at);
   // there is no member id (MESITA-2460).
@@ -749,6 +787,7 @@ export function parentHref(pathname: string): string {
 // rows, never /place/:id.
 const OPEN_ROUTES: ReadonlySet<RouteId> = new Set<RouteId>([
   "home",
+  "homePopular",
   "homeSocial",
   "search",
   "place",

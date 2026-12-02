@@ -60,7 +60,7 @@ describe("the edge wall", () => {
   );
 
   // Anonymous mode (MESITA-4246): browsing needs no session.
-  it.each(["/home/places", "/home/social", "/search", "/place/abc", "/sign"])(
+  it.each(["/home/nearby", "/home/popular", "/home/social", "/search", "/place/abc", "/sign"])(
     "%s opens for a signed-out visitor",
     async (path) => {
       const res = await visit(path);
@@ -69,7 +69,8 @@ describe("the edge wall", () => {
   );
 
   it("a signed-out / opens Home, or Sign when it carries a next", async () => {
-    expect(location(await visit("/")).pathname).toBe("/home/places");
+    // Home rolls its tab on the way, one hop (MESITA-5436).
+    expect(["/home/nearby", "/home/popular", "/home/social"]).toContain(location(await visit("/")).pathname);
     const res = await visit("/?next=%2Fpay");
     expect(location(res).pathname).toBe("/sign");
     expect(location(res).searchParams.get("next")).toBe("/pay");

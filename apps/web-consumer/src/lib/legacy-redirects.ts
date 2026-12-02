@@ -9,8 +9,8 @@
 //
 // A REDIRECT WHOSE SOURCE IS A LIVE ROUTE SHADOWS IT ENTIRELY — the page
 // never renders and typecheck, build and the whole vitest suite stay green.
-// Nothing here may name /home/places, /home/social, /pay, /wallet, /search,
-// /me or any live /me/<box>. Pay and Wallet have live children
+// Nothing here may name /home/nearby, /home/popular, /home/social, /pay,
+// /wallet, /search, /me or any live /me/<box>. Pay and Wallet have live children
 // (/pay/place/<placeId>, /pay/bill/<id>, /pay/receipt/<id>,
 // /wallet/place/<placeId>, /wallet/gift/<token>), so their old children are
 // listed by name, never as a `:param` that would swallow a live one. The
@@ -86,14 +86,14 @@ export const LEGACY_REDIRECTS: Redirect[] = [
     permanent: true,
   },
   // Explore era (pre-Home). Straight to the Discover default.
-  { source: "/explore", destination: "/home/places", permanent: true },
+  { source: "/explore", destination: "/home/nearby", permanent: true },
   {
     source: "/explore/swipe",
-    destination: "/home/places",
+    destination: "/home/nearby",
     permanent: true,
   },
-  { source: "/explore/map", destination: "/home/places", permanent: true },
-  { source: "/explore/add", destination: "/home/places", permanent: true },
+  { source: "/explore/map", destination: "/home/nearby", permanent: true },
+  { source: "/explore/add", destination: "/home/nearby", permanent: true },
   {
     source: "/explore/place/:id",
     destination: "/place/:id",
@@ -139,7 +139,7 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   { source: "/subscribe", destination: "/me", permanent: true },
   { source: "/subscribe/:plan", destination: "/me", permanent: true },
   // /web's anonymous "Get the app" screen (MESITA-2137): Home, behind the wall.
-  { source: "/get-the-app", destination: "/home/places", permanent: true },
+  { source: "/get-the-app", destination: "/home/nearby", permanent: true },
   // No Class page (MESITA-4709).
   { source: "/me/class", destination: "/me", permanent: true },
   { source: "/me/class/invite", destination: "/me", permanent: true },
@@ -207,59 +207,68 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   // would shadow the page (route-structure pins that no tab is shadowed).
   { source: "/invite", destination: "/me", permanent: true },
   // The retired Home hub's leaves (2026-09-01). /home ITSELF went to Places
-  // when each tab got its own address (MESITA-2597); /home/social is live
-  // again. NOTHING HERE MAY CHAIN THROUGH /discover/map OR /discover/search —
-  // both are themselves 308s.
-  { source: "/home", destination: "/home/places", permanent: true },
-  { source: "/home/swipe", destination: "/home/places", permanent: true },
-  { source: "/home/catalog", destination: "/home/places", permanent: true },
-  { source: "/home/chat", destination: "/home/places", permanent: true },
-  { source: "/home/ai", destination: "/home/places", permanent: true },
-  { source: "/home/favorites", destination: "/home/places", permanent: true },
+  // when each tab got its own address (MESITA-2597), and to Nearby since
+  // MESITA-5436; /home/social is live again. NOTHING HERE MAY CHAIN
+  // THROUGH /discover/map OR /discover/search — both are themselves 308s.
+  { source: "/home", destination: "/home/nearby", permanent: true },
+  // PLACES ROLLED A LENS AND REDIRECTED (MESITA-5345); each lens is its own
+  // address now (MESITA-5436). Its old ?row=all (Popular) keeps its lens.
+  {
+    source: "/home/places",
+    has: [{ type: "query", key: "row", value: "all" }],
+    destination: "/home/popular",
+    permanent: true,
+  },
+  { source: "/home/places", destination: "/home/nearby", permanent: true },
+  { source: "/home/swipe", destination: "/home/nearby", permanent: true },
+  { source: "/home/catalog", destination: "/home/nearby", permanent: true },
+  { source: "/home/chat", destination: "/home/nearby", permanent: true },
+  { source: "/home/ai", destination: "/home/nearby", permanent: true },
+  { source: "/home/favorites", destination: "/home/nearby", permanent: true },
   // The trial Places tabs (MESITA-3658…3680), retired when 1.0 became
   // Places again (MESITA-3684).
-  { source: "/home/classic", destination: "/home/places", permanent: true },
-  { source: "/home/grid", destination: "/home/places", permanent: true },
-  { source: "/home/rails", destination: "/home/places", permanent: true },
+  { source: "/home/classic", destination: "/home/nearby", permanent: true },
+  { source: "/home/grid", destination: "/home/nearby", permanent: true },
+  { source: "/home/rails", destination: "/home/nearby", permanent: true },
   // Places 3.0's own tab is Places since MESITA-3789.
-  { source: "/home/rows", destination: "/home/places", permanent: true },
+  { source: "/home/rows", destination: "/home/nearby", permanent: true },
   // Search's two addresses under /discover (MESITA-1609 → MESITA-1616),
   // straight to the canonical /search. T7 pins both.
   { source: "/discover/search", destination: "/search", permanent: true },
   { source: "/discover/map", destination: "/search", permanent: true },
   // HOME IS /home (Pato, MESITA-2475). Its old namespace and default pill.
-  { source: "/discover", destination: "/home/places", permanent: true },
-  { source: "/discover/places", destination: "/home/places", permanent: true },
+  { source: "/discover", destination: "/home/nearby", permanent: true },
+  { source: "/discover/places", destination: "/home/nearby", permanent: true },
   // Catalog's day as Home, Swipe's week as the default, Catalog's own
   // segment (MESITA-1697). Every retired Home address forwards to Home.
-  { source: "/discover/home", destination: "/home/places", permanent: true },
+  { source: "/discover/home", destination: "/home/nearby", permanent: true },
   {
     source: "/discover/catalog",
-    destination: "/home/places",
+    destination: "/home/nearby",
     permanent: true,
   },
   // CATALOG LEFT HOME'S RAIL AGAIN (MESITA-2140).
   {
     source: "/discover/feed",
-    destination: "/home/places",
+    destination: "/home/nearby",
     permanent: true,
   },
   // SCROLL (MESITA-2163) AND SWIPE (MESITA-2166) LEFT HOME'S RAIL: Home is
   // Places · Social (MESITA-2401).
   {
     source: "/discover/scroll",
-    destination: "/home/places",
+    destination: "/home/nearby",
     permanent: true,
   },
   {
     source: "/discover/swipe",
-    destination: "/home/places",
+    destination: "/home/nearby",
     permanent: true,
   },
   // FAVORITES LEFT HOME'S RAIL FOR THE PLACES COLUMN (MESITA-2383).
   {
     source: "/discover/favs",
-    destination: "/home/places",
+    destination: "/home/nearby",
     permanent: true,
   },
   // SOCIAL WAS A PAGE (MESITA-2442), THEN A PANE OF HOME (MESITA-2474), AND
@@ -282,7 +291,7 @@ export const LEGACY_REDIRECTS: Redirect[] = [
     permanent: true,
   },
   // THE PLACES TEST TAB DIED (MESITA-2405).
-  { source: "/places", destination: "/home/places", permanent: true },
+  { source: "/places", destination: "/home/nearby", permanent: true },
   // EVERY OLD ADDRESS OF FAVORITES, RESERVATIONS AND NOTIFICATIONS LANDS ON
   // ITS ME PAGE IN ONE HOP (Activity's chip from MESITA-3688, Me's page
   // again since MESITA-3855; /me/reservations and /me/notifications are live

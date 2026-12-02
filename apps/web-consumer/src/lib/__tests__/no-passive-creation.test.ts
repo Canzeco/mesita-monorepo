@@ -170,7 +170,8 @@ describe("no passive creation: a Mesita Place is minted only on an explicit open
       "app/(shell)/place/google/[gid]/page.tsx",
       "app/(shell)/@modal/(.)place/google/[gid]/page.tsx",
       "app/(shell)/(discovery)/home/layout.tsx",
-      "app/(shell)/(discovery)/home/places/page.tsx",
+      "app/(shell)/(discovery)/home/nearby/page.tsx",
+      "app/(shell)/(discovery)/home/popular/page.tsx",
       "components/consumer/home/PlaceRowCard.tsx",
       "app/(shell)/(discovery)/home/social/page.tsx",
     ]) {

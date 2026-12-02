@@ -257,11 +257,12 @@ export function isEveryFamily(chip: string): boolean {
   return chip === EVERY_CHIP || chip === ALL_CHIP || chip === NEAR_CHIP;
 }
 
-/** Home's two tabs, each its own address (Pato, MESITA-2597). PLACES IS
+/** Home's tabs, each its own address (Pato, MESITA-2597). PLACES IS
  *  ONE VIEW (Pato, MESITA-3789: "remove places 1.0 and remake places 3.0 to
  *  just places"): the emoji rail beside rows of photo · facts, at
- *  /home/places, where every "go Home" lands. Places 1.0's family column and
- *  big tiles are gone; /home/rows is a legacy address. */
+ *  /home/nearby and /home/popular, one address per lens (MESITA-5436).
+ *  Places 1.0's family column and big tiles are gone; /home/rows and
+ *  /home/places are legacy addresses. */
 // AN ICON BESIDE EACH WORD (Pato, 2026-11-18, MESITA-4346: "maybe in
 // Places and [Social] add an icon"): a storefront for the places, people
 // for Social, in the word's own colour.
@@ -280,6 +281,22 @@ export type HomeTab = (typeof HOME_TABS)[number]["key"];
  *  anywhere else under Home. */
 export function homeTabOf(pathname: string): HomeTab {
   return pathname === CONSUMER_ROUTES.homeSocial ? "social" : "places";
+}
+
+/** THE LENS IS THE ADDRESS (Pato, 2026-12-02, MESITA-5436: "directly load
+ *  home/nearby or home/popular"): Popular at /home/popular, Nearby at
+ *  /home/nearby, none elsewhere (Social keeps the last one). */
+export function homeLensOf(pathname: string): Lens | null {
+  if (pathname === CONSUMER_ROUTES.homePopular) return ALL_CHIP;
+  if (pathname === CONSUMER_ROUTES.home) return NEAR_CHIP;
+  return null;
+}
+
+/** A lens's own address. */
+export function homeLensPath(lens: Lens): string {
+  return lens === ALL_CHIP
+    ? CONSUMER_ROUTES.homePopular
+    : CONSUMER_ROUTES.home;
 }
 
 /** The Places tab's left column, top to bottom (MESITA-2519): Saved, the
@@ -401,12 +418,17 @@ export function CatalogRails() {
   const hereKey = here ? `${here.lat},${here.lng}` : "none";
   // The tab is the address (MESITA-2597); this component lives in Home's
   // layout, so the chip, the pool and the scroll survive a tab switch.
-  const tab = homeTabOf(usePathname() ?? CONSUMER_ROUTES.home);
+  const pathname = usePathname() ?? CONSUMER_ROUTES.home;
+  const tab = homeTabOf(pathname);
   const router = useRouter();
-  // HOME OPENS ON NEARBY (Pato, MESITA-4467: "the default must be nearby
-  // not popular"); Popular before. With no location Nearby asks for it.
-  // The top bar's feed (MESITA-5176).
-  const [lens, setLens] = useState<Lens>(NEAR_CHIP);
+  // The top bar's feed (MESITA-5176) is the address (MESITA-5436), so the
+  // first paint already shows the rolled lens. Social shows none: the last
+  // lens stays, for the rows a family tapped there opens. With no location
+  // Nearby asks for it.
+  const pathLens = homeLensOf(pathname);
+  const [lastLens, setLastLens] = useState<Lens>(pathLens ?? NEAR_CHIP);
+  if (pathLens && pathLens !== lastLens) setLastLens(pathLens);
+  const lens: Lens = pathLens ?? lastLens;
   // The families row's choice: All, Saved or one family.
   const [chip, setChip] = useState<string>(EVERY_CHIP);
   // The last row that reads a pool (MESITA-2438): Saved and the Social tab
@@ -421,14 +443,8 @@ export function CatalogRails() {
   if (rowAsk !== lastRowAsk) {
     setLastRowAsk(rowAsk);
     if (rowAsk === SAVED_CHIP) setChip(SAVED_CHIP);
-    // HOME OPENS ON NEARBY (MESITA-4808): the page sends ?row=near, every
-    // family; the top bar tapped from Social sends ?row=near or ?row=all.
-    if (rowAsk === NEAR_CHIP || rowAsk === ALL_CHIP) {
-      setLens(rowAsk);
-      setChip(EVERY_CHIP);
-      setPoolChip(EVERY_CHIP);
-    }
-    // A family tapped from Social keeps the lens (MESITA-5176).
+    // A family tapped from Social, or kept across a lens switch, keeps the
+    // lens (MESITA-5176, MESITA-5436).
     if (rowAsk && familyKeySet.has(rowAsk)) {
       setChip(rowAsk);
       setPoolChip(rowAsk);
@@ -780,9 +796,10 @@ export function CatalogRails() {
   const selectFamily = (key: string) => {
     if (tab === "social") {
       // Back to the rows with this one asked (MESITA-4758).
-      router.replace(`${CONSUMER_ROUTES.home}?row=${encodeURIComponent(key)}`, {
-        scroll: false,
-      });
+      router.replace(
+        `${homeLensPath(lens)}?row=${encodeURIComponent(key)}`,
+        { scroll: false },
+      );
     }
     if (chip === key && tab !== "social") return;
     const c = chips.find((x) => x.key === key);
@@ -811,9 +828,6 @@ export function CatalogRails() {
       return;
     }
     if (key !== NEAR_CHIP && key !== ALL_CHIP) return;
-    if (tab === "social") {
-      router.replace(`${CONSUMER_ROUTES.home}?row=${key}`, { scroll: false });
-    }
     if (lens === key && tab !== "social") {
       chipScroll.delete(slot);
       toTop();
@@ -822,14 +836,27 @@ export function CatalogRails() {
     trackEvent(supabase, "home_mode_view", {
       mode: key === NEAR_CHIP ? NEAR_LABEL : TOP_LABEL,
     });
-    keepScroll();
+    if (tab !== "social") keepScroll();
+    // From Social, the rows open on every family (MESITA-4808); Saved is
+    // not a feed, so a lens tapped over it shows that feed's rows.
+    const next =
+      tab === "social"
+        ? EVERY_CHIP
+        : chip === SAVED_CHIP
+          ? poolChip
+          : chip;
     // The segment's list opens at its top.
-    chipScroll.delete(
-      chip === SAVED_CHIP ? `${key}|${poolChip}` : `${key}|${chip}`,
+    chipScroll.delete(`${key}|${next}`);
+    setChip(next);
+    setPoolChip(next);
+    // THE LENS IS THE ADDRESS (MESITA-5436): the family rides along.
+    const path = homeLensPath(key);
+    router.replace(
+      familyKeySet.has(next)
+        ? `${path}?row=${encodeURIComponent(next)}`
+        : path,
+      { scroll: false },
     );
-    setLens(key);
-    // Saved is not a feed: a lens tapped over it shows that feed's rows.
-    if (chip === SAVED_CHIP) setChip(poolChip);
   };
   // A row's offset returns with it; a row seen for the first time starts
   // at the top. Only the DOM is touched, never state.

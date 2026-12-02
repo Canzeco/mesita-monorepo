@@ -6,7 +6,8 @@ import { CatalogRails } from "@/components/consumer/home/CatalogRails";
 // layout above, so Search (its own bottom tab) never gets it over its map
 // (MESITA-1616).
 //
-// The tabs are addresses, /home/places and /home/social (MESITA-2597), and
+// The tabs are addresses, /home/nearby, /home/popular and /home/social
+// (MESITA-2597, MESITA-5436), and
 // CatalogRails is mounted HERE rather than in either page: a layout survives
 // sibling navigation, so switching tabs keeps the chosen family, the pool and
 // the Places scroll. CatalogRails reads the tab from the path; the pages

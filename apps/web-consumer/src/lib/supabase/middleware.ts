@@ -5,6 +5,7 @@ import {
   CONSUMER_ROUTES,
   isAtRoute,
   isOpenToAnonymous,
+  rollHomePath,
   shellRoots,
 } from "@/lib/consumer-route-contract";
 import { anonymousBrowseOn } from "@/lib/anonymous-flag";
@@ -168,7 +169,8 @@ export async function updateSupabaseSession(request: NextRequest) {
   if (!registered && pathname === "/" && anonymousBrowseOn()) {
     const dest = request.nextUrl.clone();
     const incoming = request.nextUrl.searchParams.get("next");
-    dest.pathname = incoming ? CONSUMER_ROUTES.sign : CONSUMER_ROUTES.home;
+    // Home rolls its tab here, one hop (MESITA-5436).
+    dest.pathname = incoming ? CONSUMER_ROUTES.sign : rollHomePath();
     dest.search = incoming ? `?next=${encodeURIComponent(incoming)}` : "";
     return redirectKeepingSession(dest);
   }

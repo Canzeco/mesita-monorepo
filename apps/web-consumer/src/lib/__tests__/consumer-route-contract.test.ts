@@ -92,6 +92,7 @@ function liveAddresses(): Set<string> {
     CONSUMER_ROUTES.onboard,
     CONSUMER_ROUTES.search,
     CONSUMER_ROUTES.home,
+    CONSUMER_ROUTES.homePopular,
     CONSUMER_ROUTES.homeSocial,
     CONSUMER_ROUTES.pay,
     `${CONSUMER_ROUTES.payPlace.prefix}:id`,
@@ -126,9 +127,10 @@ describe("CONSUMER_ROUTES (canonical surface map)", () => {
       // /discover. See the legacy block below for the /discover/search entry
       // that replaced it as a redirect source.
       search: "/search",
-      // HOME IS TWO TABS, EACH AN ADDRESS (Pato, MESITA-2597). Bare /home,
-      // /discover and /discover/places are in the legacy block now.
-      home: "/home/places",
+      // HOME IS THREE TABS, EACH AN ADDRESS (MESITA-2597, MESITA-5436). Bare
+      // /home, /home/places and /discover are in the legacy block now.
+      home: "/home/nearby",
+      homePopular: "/home/popular",
       homeSocial: "/home/social",
       place: { prefix: "/place/" },
       placeGoogle: { prefix: "/place/google/" },
@@ -188,6 +190,7 @@ describe("CONSUMER_ROUTES (canonical surface map)", () => {
         profile: "/profile",
         invite: "/invite",
         homeRoot: "/home",
+        homePlaces: "/home/places",
         homeAi: "/home/ai",
         homeClassic: "/home/classic",
         homeGrid: "/home/grid",
@@ -395,7 +398,8 @@ describe("isModalContractPath (intercepted detail overlays)", () => {
     "/",
     "/onboard",
     "/home",
-    "/home/places",
+    "/home/nearby",
+    "/home/popular",
     "/home/social",
     "/discover/places",
     "/discover/social",
@@ -480,14 +484,14 @@ describe("next.config redirects (static legacy → canonical, 308)", () => {
         permanent: true,
       },
       // Explore era (pre-Home). Straight to the Discover default.
-      { source: "/explore", destination: "/home/places", permanent: true },
+      { source: "/explore", destination: "/home/nearby", permanent: true },
       {
         source: "/explore/swipe",
-        destination: "/home/places",
+        destination: "/home/nearby",
         permanent: true,
       },
-      { source: "/explore/map", destination: "/home/places", permanent: true },
-      { source: "/explore/add", destination: "/home/places", permanent: true },
+      { source: "/explore/map", destination: "/home/nearby", permanent: true },
+      { source: "/explore/add", destination: "/home/nearby", permanent: true },
       {
         source: "/explore/place/:id",
         destination: "/place/:id",
@@ -527,7 +531,7 @@ describe("next.config redirects (static legacy → canonical, 308)", () => {
       // need an entry or they 404.
       { source: "/subscribe", destination: "/me", permanent: true },
       { source: "/subscribe/:plan", destination: "/me", permanent: true },
-      { source: "/get-the-app", destination: "/home/places", permanent: true },
+      { source: "/get-the-app", destination: "/home/nearby", permanent: true },
       { source: "/me/class", destination: "/me", permanent: true },
       { source: "/me/class/invite", destination: "/me", permanent: true },
       { source: "/me/diamond/invite", destination: "/me", permanent: true },
@@ -585,28 +589,35 @@ describe("next.config redirects (static legacy → canonical, 308)", () => {
       // tab got its own address (MESITA-2597). /home itself was live
       // (MESITA-2475). Never through /discover/map or /discover/search,
       // which are themselves 308s below.
-      { source: "/home", destination: "/home/places", permanent: true },
-      { source: "/home/swipe", destination: "/home/places", permanent: true },
-      { source: "/home/catalog", destination: "/home/places", permanent: true },
-      { source: "/home/chat", destination: "/home/places", permanent: true },
-      { source: "/home/ai", destination: "/home/places", permanent: true },
+      { source: "/home", destination: "/home/nearby", permanent: true },
       {
-        source: "/home/favorites",
-        destination: "/home/places",
+        source: "/home/places",
+        has: [{ type: "query", key: "row", value: "all" }],
+        destination: "/home/popular",
         permanent: true,
       },
-      { source: "/home/classic", destination: "/home/places", permanent: true },
-      { source: "/home/grid", destination: "/home/places", permanent: true },
-      { source: "/home/rails", destination: "/home/places", permanent: true },
-      { source: "/home/rows", destination: "/home/places", permanent: true },
+      { source: "/home/places", destination: "/home/nearby", permanent: true },
+      { source: "/home/swipe", destination: "/home/nearby", permanent: true },
+      { source: "/home/catalog", destination: "/home/nearby", permanent: true },
+      { source: "/home/chat", destination: "/home/nearby", permanent: true },
+      { source: "/home/ai", destination: "/home/nearby", permanent: true },
+      {
+        source: "/home/favorites",
+        destination: "/home/nearby",
+        permanent: true,
+      },
+      { source: "/home/classic", destination: "/home/nearby", permanent: true },
+      { source: "/home/grid", destination: "/home/nearby", permanent: true },
+      { source: "/home/rails", destination: "/home/nearby", permanent: true },
+      { source: "/home/rows", destination: "/home/nearby", permanent: true },
       // Search's two addresses under /discover (MESITA-1609 → 1616).
       { source: "/discover/search", destination: "/search", permanent: true },
       { source: "/discover/map", destination: "/search", permanent: true },
       // HOME IS /home (MESITA-2475): its old namespace and default pill.
-      { source: "/discover", destination: "/home/places", permanent: true },
+      { source: "/discover", destination: "/home/nearby", permanent: true },
       {
         source: "/discover/places",
-        destination: "/home/places",
+        destination: "/home/nearby",
         permanent: true,
       },
       // Catalog's day as Home, Swipe's week as the default, Catalog's own
@@ -614,33 +625,33 @@ describe("next.config redirects (static legacy → canonical, 308)", () => {
       // rail again (MESITA-2140). All land on Home.
       {
         source: "/discover/home",
-        destination: "/home/places",
+        destination: "/home/nearby",
         permanent: true,
       },
       {
         source: "/discover/catalog",
-        destination: "/home/places",
+        destination: "/home/nearby",
         permanent: true,
       },
       {
         source: "/discover/feed",
-        destination: "/home/places",
+        destination: "/home/nearby",
         permanent: true,
       },
       // Scroll (MESITA-2163) and Swipe (MESITA-2166), off the rail.
       {
         source: "/discover/scroll",
-        destination: "/home/places",
+        destination: "/home/nearby",
         permanent: true,
       },
       {
         source: "/discover/swipe",
-        destination: "/home/places",
+        destination: "/home/nearby",
         permanent: true,
       },
       {
         source: "/discover/favs",
-        destination: "/home/places",
+        destination: "/home/nearby",
         permanent: true,
       },
       {
@@ -658,7 +669,7 @@ describe("next.config redirects (static legacy → canonical, 308)", () => {
         destination: "/search",
         permanent: true,
       },
-      { source: "/places", destination: "/home/places", permanent: true },
+      { source: "/places", destination: "/home/nearby", permanent: true },
       // Every old Favorites, Reservations and Notifications address lands on
       // its Me page in one hop (MESITA-3688, MESITA-3855). A held ?tab=reservations
       // on the Favorites addresses lands on Reservations, matched first.
@@ -761,7 +772,7 @@ describe("middleware auth wall (shouldGate)", () => {
   ];
   // ANONYMOUS MODE (MESITA-4246): Home, Social, Search, a place and Sign
   // open with no session. The kill switch walls them again.
-  const openToAnonymous = ["/home/places", "/home/social", "/search", "/place/abc", "/sign"];
+  const openToAnonymous = ["/home/nearby", "/home/popular", "/home/social", "/search", "/place/abc", "/sign"];
 
   it.each(openToAnonymous)("%s is open to an anonymous visitor", (p) => {
     expect(shouldGate(p)).toBe(false);

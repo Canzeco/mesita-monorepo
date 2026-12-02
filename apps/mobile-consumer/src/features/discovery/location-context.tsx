@@ -14,6 +14,9 @@ type Value = {
   /** Home's top bar: Nearby at first (MESITA-5176). */
   lens: Lens;
   selectLens: (lens: Lens) => void;
+  /** Rolls Home's lens again, every family (MESITA-5436): the bar's Home
+   *  tapped from another tab lands straight on the roll. */
+  rollLens: () => void;
   /** The last ranked lens: a family tapped on Social goes back to it. */
   rankLens: RankLens;
   /** Home's family row (All, Saved or a family); the Categories window
@@ -52,6 +55,16 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     setLens(next);
     if (next !== "social") setRankLens(next);
   }, []);
+  // GO HOME ROLLS FIRST (Pato, 2026-12-02, MESITA-5436, the web's
+  // rollHomePath): set before Home shows, so it never paints the old lens.
+  // The web's Home opens fresh on every family, so this does too.
+  const rollLens = useCallback(() => {
+    const next = openingLens();
+    setLens(next);
+    setRankLens(next === "social" ? "nearby" : next);
+    setChip("all");
+    setPoolChip("all");
+  }, []);
   // A family (or Saved) leaves Social for the last ranked lens: the feed
   // has no families, so the tap would show nothing otherwise.
   const selectChip = useCallback(
@@ -83,7 +96,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     setLocation(next);
     plain.set(NAME, JSON.stringify(next)).catch(() => undefined);
   }, []);
-  return <Context value={{ location, choose, lens, selectLens, rankLens, chip, selectChip, pool, mapChip, selectMapChip }}>{children}</Context>;
+  return <Context value={{ location, choose, lens, selectLens, rollLens, rankLens, chip, selectChip, pool, mapChip, selectMapChip }}>{children}</Context>;
 }
 
 export function useActiveLocation(): Value {
