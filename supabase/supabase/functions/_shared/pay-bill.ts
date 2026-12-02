@@ -603,3 +603,17 @@ export function billRefusal(r: Record<string, unknown>): { status: number; body:
   const { ok: _ok, ...detail } = r;
   return { status, body: { ...detail, ok: false, code, error } };
 }
+
+/** MESITA-5422: credit that lands while a bill waits (a Prepay bought from
+ *  the bill's box) re-prices the guest's live, sent bill at that place at
+ *  once (pay_bill_requote, the same quote pay_bill_accept takes), so both
+ *  screens show what is left and the guest's first Pay goes through.
+ *  Best-effort: a failure is logged and the next tap re-quotes anyway. */
+export async function requoteLiveBill(admin: SupabaseClient, consumerId: string, placeId: string): Promise<number> {
+  const { data, error } = await admin.rpc("pay_bill_requote", { p_consumer_id: consumerId, p_place_id: placeId });
+  if (error) {
+    console.error("[pay-bill] requote", JSON.stringify({ consumer_id: consumerId, place_id: placeId, error: error.message }));
+    return 0;
+  }
+  return typeof data === "number" ? data : 0;
+}

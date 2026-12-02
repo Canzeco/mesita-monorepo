@@ -5,7 +5,8 @@
 // the place's account FIRST and releases the row only when Stripe says
 // canceled, so the guest never pays the bill twice. A PaymentIntent that
 // already succeeded answers credited (the credit is written now, once, and
-// applies to the bill); one the bank is still processing answers 409
+// applies to the bill, re-priced at once, MESITA-5422); one the bank is
+// still processing answers 409
 // in_progress. Only the signed-in guest's own purchase. Money code: pinned
 // by _shared/voucher-purchase.test.ts.
 //
@@ -22,6 +23,7 @@ import { purchaseStore } from "../_shared/purchase-pi.ts";
 import { cancelPurchase } from "../_shared/voucher-purchase.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
 import { errorMessage } from "../_shared/errors.ts";
+import { requoteLiveBill } from "../_shared/pay-bill.ts";
 
 serveJson("consumer-web-cancel-voucher", async (req) => {
   const ctx = await requireConsumerRequest(req, { suspendedOk: true });
@@ -53,5 +55,7 @@ serveJson("consumer-web-cancel-voucher", async (req) => {
   if (res.result === "in_progress") {
     return json({ ok: false, code: "in_progress", error: "Your bank is still confirming. Wait a moment." }, 409);
   }
+  // MESITA-5422: credited applies to the bill now, on both screens.
+  if (res.result === "credited") await requoteLiveBill(admin, user.id, lead.place_id);
   return json({ ok: true, purchase_id: row.id, result: res.result });
 });
