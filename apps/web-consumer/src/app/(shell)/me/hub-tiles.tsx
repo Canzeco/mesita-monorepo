@@ -199,7 +199,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     Icon: Ticket,
     title: "Tickets",
     summary: "Every transaction",
-    href: href("meTickets"),
+    href: href("meTicketsVisits"),
   },
   // PLAN (MESITA-3870): Free or Mesita One. A GEM, NOT A CARD (MESITA-4706).
   {

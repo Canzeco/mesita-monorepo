@@ -9,7 +9,7 @@
 //   /me/notifications   events: NotificationsList, one size of row; the
 //                       big "Next up" ticket above it left in MESITA-4053
 //                       (a booking row's View opens the reservation)
-//   /me/reservations    Upcoming, then Past
+//   /reservations/*     Bookings: Upcoming, Past, Calendar
 //   /me/tickets         every ticket under the day it happened, newest
 //                       first; a waiter's bill still open sits above them in
 //                       its own "Open now" card with its button (MESITA-3865).
@@ -275,14 +275,10 @@ export function NotificationsPage() {
   );
 }
 
-/** /me/reservations: Upcoming, then Past. */
-/** Reservations' two halves (MESITA-3888, Pato: "Reservation divide by
- *  Upcoming and Past, two subpages"): /me/reservations is Upcoming,
- *  /me/reservations/past is Past. */
+/** Bookings' chips, one address each: /reservations/upcoming,
+ *  /reservations/past, /reservations/calendar. */
 type ReservationHalf = "upcoming" | "past";
-/** Bookings' three tabs: Calendar is one like Upcoming and Past (Pato,
- *  2026-11-29, MESITA-5201: "for calendar don't create an extra page"),
- *  /me/reservations/calendar. */
+/** Bookings' three chips. */
 type BookingsTab = ReservationHalf | "calendar";
 
 const BOOKINGS_TABS: ReadonlyArray<{
@@ -314,7 +310,7 @@ const EMPTY_HALF: Record<
 export function ReservationsPage() {
   const reservations = useReservations();
   // THE CHIP IS THE PATH, as Tickets' is (MESITA-3811).
-  const pathname = usePathname() ?? href("meReservations");
+  const pathname = usePathname() ?? href("reservationsUpcoming");
   const half: BookingsTab = pathname.endsWith("/past")
     ? "past"
     : pathname.endsWith("/calendar")
@@ -329,8 +325,10 @@ export function ReservationsPage() {
       null,
       "",
       k === "upcoming"
-        ? href("meReservations")
-        : `${href("meReservations")}/${k}`,
+        ? href("reservationsUpcoming")
+        : k === "past"
+          ? href("reservationsPast")
+          : href("reservationsCalendar"),
     );
   return (
     // FLUSH (Pato, 2026-11-21, MESITA-4608: "i don't want a reservations
@@ -466,9 +464,9 @@ export function RefundsPage() {
 /** /me/tickets and /me/tickets/<kind>: every transaction, one chip per kind. */
 export function TicketsPage() {
   // THE TAB IS THE PATH (as Activity's chip was, MESITA-3811):
-  // /me/tickets is Visits, /me/tickets/<kind> the others (MESITA-3893). The
-  // kind page turns unknown names away.
-  const pathname = usePathname() ?? href("meTickets");
+  // /me/tickets/<kind>, Visits by default. The kind page turns unknown names
+  // away.
+  const pathname = usePathname() ?? href("meTicketsVisits");
   const kind = ticketTabOf(pathname.split("/")[3]);
   // A tab tap rewrites the address in place: no navigation, so no loading
   // frame between tabs; Next keeps usePathname in step (MESITA-3811).
@@ -476,7 +474,7 @@ export function TicketsPage() {
     window.history.replaceState(
       null,
       "",
-      k === "visits" ? ticketsHref() : ticketsHref(k),
+      ticketsHref(k),
     );
   // EDGE TO EDGE, THE STRIP FIXED (Pato, 2026-11-21, MESITA-4595: "when
   // scrolling, keep menu 4 options fixed … don't put margins nor broders on

@@ -39,7 +39,7 @@ export function IntegrationsModal() {
     <MeScreen title="Integrations">
       <SettingsGroup>
         <PushLink
-          href={href("meReservationsCalendar")}
+          href={href("reservationsCalendar")}
           className={`${ROW_CLASS} hover:bg-muted transition`}
         >
           <RowBody

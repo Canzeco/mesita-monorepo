@@ -37,6 +37,15 @@ const ROW_ID =
   "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
 export const LEGACY_REDIRECTS: Redirect[] = [
+  // BOOKINGS IS /reservations/<chip> (MESITA-5442). A reservation's own page
+  // stays /reservation/<id>.
+  { source: "/me/reservations", destination: "/reservations/upcoming", permanent: true },
+  { source: "/me/reservations/past", destination: "/reservations/past", permanent: true },
+  { source: "/me/reservations/calendar", destination: "/reservations/calendar", permanent: true },
+  // Bare /me/tickets is Tickets' default chip, Visits: a 307.
+  { source: "/me/tickets", destination: ticketsHref(), permanent: false },
+  // Bare /home and /home/places (no row=all) roll a tab in the proxy
+  // (supabase/middleware.ts, homeRollTarget); no row may catch them.
   // PAGES THAT ONLY FORWARDED ARE ROWS (MESITA-5441). A row is 307
   // (permanent: false) while its target moves again in MESITA-5443 (Pay to
   // /wallet); browsers cache a 308 for good. Query rows match an id or a gift
@@ -182,7 +191,7 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   // Calendar's own page became Bookings' Calendar tab (MESITA-5201).
   {
     source: "/me/integrations/calendar",
-    destination: "/me/reservations/calendar",
+    destination: "/reservations/calendar",
     permanent: true,
   },
   // Me › Transactions became Activity (MESITA-3631) and is Me › Tickets
@@ -235,7 +244,6 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   // when each tab got its own address (MESITA-2597), and to Nearby since
   // MESITA-5436; /home/social is live again. NOTHING HERE MAY CHAIN
   // THROUGH /discover/map OR /discover/search — both are themselves 308s.
-  { source: "/home", destination: "/home/nearby", permanent: true },
   // PLACES ROLLED A LENS AND REDIRECTED (MESITA-5345); each lens is its own
   // address now (MESITA-5436). Its old ?row=all (Popular) keeps its lens.
   {
@@ -244,7 +252,6 @@ export const LEGACY_REDIRECTS: Redirect[] = [
     destination: "/home/popular",
     permanent: true,
   },
-  { source: "/home/places", destination: "/home/nearby", permanent: true },
   { source: "/home/swipe", destination: "/home/nearby", permanent: true },
   { source: "/home/catalog", destination: "/home/nearby", permanent: true },
   { source: "/home/chat", destination: "/home/nearby", permanent: true },
@@ -329,7 +336,7 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   ...["/saved", "/me/favorites"].map((source) => ({
     source,
     has: [{ type: "query" as const, key: "tab", value: "reservations" }],
-    destination: "/me/reservations",
+    destination: "/reservations/upcoming",
     permanent: true,
   })),
   // Favorites left Activity (MESITA-3723): the hearts are Home's Saved row
@@ -337,21 +344,10 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   // /me/saved is a live page again (MESITA-5373); the other two land on it.
   { source: "/saved", destination: "/me/saved", permanent: true },
   { source: "/me/favorites", destination: "/me/saved", permanent: true },
-  {
-    source: "/reservations",
-    destination: "/me/reservations",
-    permanent: true,
-  },
-  {
-    source: "/bookings",
-    destination: "/me/reservations",
-    permanent: true,
-  },
-  {
-    source: "/saved/reservations",
-    destination: "/me/reservations",
-    permanent: true,
-  },
+  // Bare /reservations is Bookings' default chip: a 307 (a default may change).
+  { source: "/reservations", destination: "/reservations/upcoming", permanent: false },
+  { source: "/bookings", destination: "/reservations/upcoming", permanent: true },
+  { source: "/saved/reservations", destination: "/reservations/upcoming", permanent: true },
   {
     source: "/saved/reservation/:id",
     destination: "/reservation/:id",

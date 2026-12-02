@@ -36,7 +36,7 @@ import VisitLoading from "./me/tickets/visits/[visitId]/loading";
 import CreditLoading from "./me/tickets/credit/[placeId]/[entry]/loading";
 import GiftTicketLoading from "./me/tickets/gift/[giftId]/loading";
 import NotificationsLoading from "./me/notifications/loading";
-import ReservationsLoading from "./me/reservations/loading";
+import ReservationsLoading from "./reservations/upcoming/loading";
 import TicketsLoading from "./me/tickets/loading";
 import ShareLoading from "./share/loading";
 import IntegrationsLoading from "./me/integrations/loading";
@@ -92,10 +92,10 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   meGift: () => <GiftLoading />,
   meSaved: () => <SavedLoading />,
   meNotifications: () => <NotificationsLoading />,
-  meReservations: () => <ReservationsLoading />,
-  meReservationsPast: () => <ReservationsLoading />,
-  meReservationsCalendar: () => <ReservationsLoading />,
-  meTickets: () => <TicketsLoading />,
+  reservationsUpcoming: () => <ReservationsLoading />,
+  reservationsPast: () => <ReservationsLoading />,
+  reservationsCalendar: () => <ReservationsLoading />,
+  meTicketsVisits: () => <TicketsLoading />,
   meTicketsKind: () => <TicketsLoading />,
   meSettings: () => <SettingsLoading />,
   meSettingsContact: () => <ContactLoading />,

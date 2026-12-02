@@ -84,7 +84,7 @@ export function ProfileClient() {
       label: unseen ? `${unseen} new` : undefined,
     },
     // One bubble per box: a pick waiting outranks the plain count.
-    [href("meReservations")]: mustPick
+    [href("reservationsUpcoming")]: mustPick
       ? {
           count: mustPick,
           countTone: "red",
@@ -95,7 +95,7 @@ export function ProfileClient() {
           countTone: "ink",
           label: upcoming ? `${upcoming} upcoming` : undefined,
         },
-    [href("meTickets")]: {
+    [href("meTicketsVisits")]: {
       count: billsOpen,
       countTone: "red",
       label: billsOpen ? `${billsOpen} open` : undefined,
