@@ -1,0 +1,108 @@
+"use client";
+
+// Request a credit line (MESITA-5409; a dialog since MESITA-5432, in the same
+// shell as the Credits Agreement dialog). Sending signs the request at the
+// rate shown, frozen when sent; Mesita approves or rejects it.
+
+import { useEffect, useRef, useState } from "react";
+import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
+import { cn } from "@/lib/utils";
+import { bpsPct, money, shortDay, type CreditLineCatalog } from "@/lib/credit-lines";
+import { QUIET } from "./rows";
+import type { UseCreditLines } from "./CreditLineRow";
+
+export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: CreditLineCatalog; currency: string; flow: UseCreditLines }) {
+  const [showTerms, setShowTerms] = useState(false);
+  const firstChip = useRef<HTMLButtonElement>(null);
+  const sending = flow.busy === "send";
+  const option = catalog.options.find((o) => o.usd_cents === flow.usd) ?? null;
+
+  // Focus the first amount on open; give focus back to the opener on close.
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    firstChip.current?.focus();
+    return () => opener?.focus();
+  }, []);
+
+  const close = () => {
+    if (!sending) flow.cancel();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={close}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="credit-request-title"
+        className="bg-background flex max-h-[90vh] w-full max-w-sm flex-col gap-4 rounded-2xl p-6 text-sm shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.key === "Escape" && close()}
+        data-credit-request-box
+      >
+        <h2 id="credit-request-title" className="text-base font-semibold">
+          Request a credit line
+        </h2>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Amount">
+          {catalog.options.map((o, i) => (
+            <button
+              key={o.usd_cents}
+              ref={i === 0 ? firstChip : undefined}
+              type="button"
+              role="radio"
+              aria-checked={flow.usd === o.usd_cents}
+              disabled={sending}
+              className={cn(PILL_BUTTON_CLASS, "h-10 px-3.5 text-sm", flow.usd === o.usd_cents ? "" : QUIET)}
+              onClick={() => flow.pick(o.usd_cents)}
+            >
+              {money(o.usd_cents, "USD")}
+            </button>
+          ))}
+        </div>
+        {catalog.fx ? (
+          option ? (
+            <div data-credit-preview>
+              <p className="text-base font-semibold">{`= ${money(option.local_cents, currency)}`}</p>
+              {catalog.fx.source === "identity" ? null : (
+                <p className="text-muted-foreground">{`${Number(catalog.fx.rate).toFixed(4)} ${currency} per USD (ECB, ${shortDay(catalog.fx.rate_date)}), frozen when you send.`}</p>
+              )}
+            </div>
+          ) : (
+            <p className="text-muted-foreground">Pick an amount.</p>
+          )
+        ) : (
+          <p className="text-destructive">{catalog.fx_error?.error ?? "Exchange rate unavailable, try again later"}</p>
+        )}
+        <p className="text-muted-foreground">
+          {`Mesita fee: ${bpsPct(catalog.fee.min_bps)}–${bpsPct(catalog.fee.max_bps)} of each voucher's price (not the bonus); ${bpsPct(catalog.fee.fee_bps)} today; changes inside the range with 30 days' notice.`}
+        </p>
+        <button type="button" className="self-start underline underline-offset-2" aria-expanded={showTerms} onClick={() => setShowTerms((v) => !v)}>
+          {showTerms ? "Hide terms" : "Read terms"}
+        </button>
+        {showTerms ? (
+          <div className="bg-muted/40 border-border max-h-[40vh] overflow-y-auto rounded-lg border p-3 text-xs whitespace-pre-line" data-credit-terms>
+            {catalog.terms.text}
+          </div>
+        ) : null}
+        <p className="text-muted-foreground">{`Signing as ${catalog.signer.name ?? catalog.signer.email ?? "the owner"}. If Mesita approves, it's live at once.`}</p>
+        {flow.dialogError ? (
+          <p role="alert" className="text-destructive">
+            {flow.dialogError}
+          </p>
+        ) : null}
+        <div className="flex justify-end gap-2">
+          <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-sm", QUIET)} disabled={sending} onClick={close}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-sm")}
+            disabled={!option || !catalog.fx || sending || !catalog.can_request}
+            onClick={() => void flow.send()}
+          >
+            {sending ? "Sending…" : "Sign and send"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

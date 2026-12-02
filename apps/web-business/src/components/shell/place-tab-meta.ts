@@ -47,7 +47,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon; sub: 
   premier: { label: "Premier", icon: MegaphoneIcon, sub: "Ad spots on Home and the Map. Marked as an ad." },
   // Offers (MESITA-4530, Pato: "rename payment pages to offers"); the URL stays
   // /payments, where Stripe returns.
-  payments: { label: "Offers", icon: TagIcon, sub: "Each offer on or off at Mesita's rates, after Stripe, the credits agreement and a credit line." },
+  payments: { label: "Offers", icon: TagIcon, sub: "Set up once, then turn on the offers you want." },
   general: { label: "General", icon: GearIcon, sub: "Reservations and Settings." },
   reservations: { label: "Reservations", icon: CalendarCheckIcon, sub: "Whether guests can ask for a table here." },
   // Every product, current and future (MESITA-3238; was Soon, MESITA-3197). The

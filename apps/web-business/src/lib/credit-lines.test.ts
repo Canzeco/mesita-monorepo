@@ -1,0 +1,103 @@
+// Credit lines (MESITA-5432): the money decisions behind the Offers Setup
+// row and the request dialog. A money flow under the MVP test rule: which
+// action a place is offered, and whether a retry replays or renews the
+// signed request.
+import { describe, expect, it } from "vitest";
+import { afterSend, creditLineCase, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
+
+describe("afterSend", () => {
+  it("success closes, refreshes and takes a new request id", () => {
+    expect(afterSend({ ok: true })).toEqual({ close: true, newRequestId: true, refresh: true, dialogError: null, pageError: null });
+  });
+  it("rate_changed with the new rate refreshes the preview and renews the id", () => {
+    const a = afterSend({ ok: false, error: "The rate changed", code: "rate_changed", extra: { fx_rate: "18.1" } });
+    expect(a).toMatchObject({ close: false, newRequestId: true, refresh: true, dialogError: "The rate changed" });
+  });
+  it("rate_changed without the new rate is a plain refusal that keeps the id", () => {
+    expect(afterSend({ ok: false, error: "x", code: "rate_changed", extra: null })).toMatchObject({ newRequestId: false, refresh: false, close: false });
+  });
+  it("pending_exists closes the dialog and reports on the page", () => {
+    expect(afterSend({ ok: false, error: "Already waiting", code: "pending_exists" })).toEqual({
+      close: true, newRequestId: false, refresh: true, dialogError: null, pageError: "Already waiting",
+    });
+  });
+  it("no answer keeps the id so a retry replays the same signed request", () => {
+    expect(afterSend({ ok: false, error: "Mesita didn't answer.", code: null })).toEqual({
+      close: false, newRequestId: false, refresh: true, dialogError: "Mesita didn't answer.", pageError: null,
+    });
+  });
+  it("request_id_conflict renews the id so the next send is not refused again", () => {
+    expect(afterSend({ ok: false, error: "Conflict", code: "request_id_conflict" })).toMatchObject({ newRequestId: true, refresh: true, close: false });
+  });
+  it("any other refusal keeps the id and stays open", () => {
+    expect(afterSend({ ok: false, error: "No", code: "amount_not_in_catalog" })).toEqual({
+      close: false, newRequestId: false, refresh: false, dialogError: "No", pageError: null,
+    });
+  });
+});
+
+const NOW = Date.parse("2026-12-02T12:00:00Z");
+const line = (o: Partial<CreditLineView>): CreditLineView => ({
+  id: "l1", seq: 1, state: "live", kind: "legacy", usd_cents: null, currency: "MXN", local_cents: 5_000_000,
+  fx_rate: null, fx_date: null, fx_source: "legacy", fee_min_bps: 500, fee_max_bps: 500, fee_bps: 500,
+  terms_version: "legacy-2026-12", signed_at: "2026-11-29T12:00:00Z", signed_by_email: null, decided_at: "2026-11-29T12:00:00Z",
+  decision_note: null, ended_at: null, end_note: null, used_cents: 3_535_600, remaining_cents: 1_464_400, ...o,
+});
+const catalog = (o: Partial<CreditLineCatalog> = {}): CreditLineCatalog => ({
+  currency: "MXN", supported: true, fx: { rate: "18.0000", rate_date: "2026-11-28", source: "ecb" }, fx_error: null,
+  options: [{ usd_cents: 100_000, local_cents: 1_800_000 }], fee: { min_bps: 200, max_bps: 1000, fee_bps: 500 },
+  terms: { version: "credit-2026-12", text: "Terms" }, can_request: true, blocked_by: null, signer: { name: "Pat", email: null }, ...o,
+});
+const base = (o: Partial<CreditLineCaseInputs> = {}): CreditLineCaseInputs => ({
+  limit: { limit_cents: 5_000_000, outstanding_cents: 3_535_600, fee_bps: 500 },
+  lines: [line({})], catalog: catalog(), currency: "MXN", takesCards: true, agreementSigned: true, now: NOW,
+  formatDay: (iso) => (iso ? iso.slice(0, 10) : ""), ...o,
+});
+const pending = line({ id: "p1", seq: null, state: "pending", kind: "signed", usd_cents: 1_000_000, local_cents: 18_000_000, signed_at: "2026-12-02T10:00:00Z", decided_at: null });
+
+describe("creditLineCase", () => {
+  it("1: an unreadable limit offers nothing", () => {
+    expect(creditLineCase(base({ limit: null }))).toMatchObject({ case: 1, action: "none" });
+  });
+  it("2: an unsupported currency links to Mesita and offers nothing", () => {
+    expect(creditLineCase(base({ catalog: catalog({ supported: false }) }))).toMatchObject({ case: 2, action: "none", link: { label: "Contact Mesita" } });
+  });
+  it("3: Stripe not charging sends the owner to Stripe; a non-owner gets words only", () => {
+    expect(creditLineCase(base({ takesCards: false }))).toMatchObject({ case: 3, action: "none", link: { href: "#stripe-account" } });
+    expect(creditLineCase(base({ catalog: catalog({ blocked_by: "stripe_not_charging" }) }))).toMatchObject({ case: 3 });
+    expect(creditLineCase(base({ takesCards: false, catalog: catalog({ blocked_by: "not_owner" }) }))).toMatchObject({ case: 3, line: "The owner needs to connect Stripe.", link: null });
+  });
+  it("4: an unsigned agreement with no live line offers nothing", () => {
+    expect(creditLineCase(base({ agreementSigned: false, lines: [] }))).toMatchObject({ case: 4, action: "none" });
+  });
+  it("an outdated agreement with a live line keeps the usage line and Request more", () => {
+    expect(creditLineCase(base({ agreementSigned: false }))).toMatchObject({ case: 8, action: "request_more" });
+  });
+  it("5: no catalog offers nothing, but a live line keeps its usage", () => {
+    expect(creditLineCase(base({ catalog: null }))).toMatchObject({ case: 5, action: "none" });
+    expect(creditLineCase(base({ catalog: null })).line).toContain("MX$35,356 of MX$50,000 used");
+  });
+  it("6: a pending request with no live line offers Withdraw to the owner only", () => {
+    expect(creditLineCase(base({ lines: [pending] }))).toMatchObject({ case: 6, action: "withdraw" });
+    expect(creditLineCase(base({ lines: [pending], catalog: catalog({ blocked_by: "not_owner" }) }))).toMatchObject({ case: 6, action: "none" });
+  });
+  it("7: no line offers Request to the owner, nothing to anyone else", () => {
+    expect(creditLineCase(base({ lines: [] }))).toMatchObject({ case: 7, action: "request" });
+    expect(creditLineCase(base({ lines: [], catalog: catalog({ blocked_by: "not_owner" }) }))).toMatchObject({ case: 7, action: "none" });
+  });
+  it("8: a live line shows its usage and Request more", () => {
+    const c = creditLineCase(base());
+    expect(c).toMatchObject({ case: 8, action: "request_more" });
+    expect(c.line).toBe("MX$35,356 of MX$50,000 used · Mesita fee 5%");
+  });
+  it("8: a live line with a pending request offers Withdraw, even though the server blocks with pending_exists", () => {
+    const c = creditLineCase(base({ lines: [line({}), pending], catalog: catalog({ blocked_by: "pending_exists" }) }));
+    expect(c).toMatchObject({ case: 8, action: "withdraw" });
+    expect(c.line).toContain("US$10,000 waiting for Mesita");
+  });
+  it("8: a signed line approved this week is a suffix; a non-owner gets no button", () => {
+    const fresh = line({ id: "s1", seq: 2, kind: "signed", usd_cents: 1_000_000, local_cents: 18_000_000, decided_at: "2026-12-01T12:00:00Z", signed_at: "2026-12-01T10:00:00Z" });
+    expect(creditLineCase(base({ lines: [line({}), fresh] })).line).toContain("MX$180,000 added 2026-12-01");
+    expect(creditLineCase(base({ catalog: catalog({ blocked_by: "not_owner" }) }))).toMatchObject({ case: 8, action: "none" });
+  });
+});

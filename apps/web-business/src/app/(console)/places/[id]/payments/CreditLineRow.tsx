@@ -1,0 +1,196 @@
+"use client";
+
+// Offers › Offers Setup › Credit line (MESITA-5409, made one row in
+// MESITA-5432). A place sells credit only up to the sum of its credit lines.
+// The row is the third setup step: one grey line (which of the eight cases in
+// `creditLineCase`), the room left as its value, one thin bar, one button.
+// `useCreditLines` owns the request and withdraw flow; the page owns the
+// server snapshot (limit, lines, catalog) and refetches it as one.
+
+import { useState } from "react";
+import { HandCoinsIcon } from "@phosphor-icons/react/dist/ssr";
+import { cn } from "@/lib/utils";
+import { attempt } from "@/lib/attempt";
+import { requestCreditLine, withdrawCreditLine } from "@/lib/business-api";
+import { afterSend, money, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
+import { ACTION, CONTROLS, MARK, QUIET, ROW, STACK, STACK_TEXT, VALUE } from "./rows";
+
+const newRequestId = () => crypto.randomUUID();
+/** The codes the dialog and page already explain; anything else gets an id
+ *  so a report can be traced. */
+const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "currency_unsupported"]);
+
+export type UseCreditLines = {
+  /** The page's open time: "recent" is measured against it, never the clock. */
+  openedAt: number;
+  busy: "send" | "withdraw" | null;
+  usd: number | null;
+  pick: (usdCents: number) => void;
+  open: boolean;
+  openDialog: () => void;
+  cancel: () => void;
+  dialogError: string | null;
+  send: () => Promise<void>;
+  withdraw: () => Promise<void>;
+};
+
+export function useCreditLines({
+  placeId,
+  lines,
+  catalog,
+  refetch,
+  onPageError,
+}: {
+  placeId: string;
+  lines: CreditLineView[];
+  catalog: CreditLineCatalog | null;
+  /** Refetch the page's payments; null when the read failed. */
+  refetch: () => Promise<unknown | null>;
+  onPageError: (message: string) => void;
+}): UseCreditLines {
+  const [openedAt] = useState(() => Date.now());
+  const [busy, setBusy] = useState<"send" | "withdraw" | null>(null);
+  const [usd, setUsd] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
+  const [dialogError, setDialogError] = useState<string | null>(null);
+  const [requestId, setRequestId] = useState(newRequestId);
+  const pendingLine = lines.find((l) => l.state === "pending") ?? null;
+
+  // A kept request id never meets a different amount (request_id_conflict).
+  function pick(usdCents: number) {
+    if (usdCents !== usd) setRequestId(newRequestId());
+    setUsd(usdCents);
+  }
+
+  function openDialog() {
+    setDialogError(null);
+    setOpen(true);
+  }
+
+  function cancel() {
+    setOpen(false);
+    setUsd(null);
+    setRequestId(newRequestId());
+  }
+
+  async function send() {
+    const option = catalog?.options.find((o) => o.usd_cents === usd) ?? null;
+    if (!catalog || !option) return;
+    setBusy("send");
+    setDialogError(null);
+    const r = await attempt(requestCreditLine(placeId, requestId, option.usd_cents, catalog.fx?.rate_date ?? null));
+    setBusy(null);
+    const next = afterSend(r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code, extra: "extra" in r ? r.extra : null });
+    const traced = (msg: string) => (!r.ok && (r.code === null || !KNOWN.has(r.code)) ? `${msg} (request ${requestId.slice(0, 8)})` : msg);
+    if (next.newRequestId) setRequestId(newRequestId());
+    if (next.close) {
+      setOpen(false);
+      setUsd(null);
+    }
+    if (next.dialogError) setDialogError(traced(next.dialogError));
+    if (next.pageError) onPageError(traced(next.pageError));
+    if (next.refresh) {
+      const now = await refetch();
+      if (!now && r.ok) onPageError("Saved. Reload the page to see it.");
+    }
+  }
+
+  async function withdraw() {
+    if (!pendingLine) return;
+    setBusy("withdraw");
+    const r = await attempt(withdrawCreditLine(placeId, pendingLine.id));
+    setBusy(null);
+    // The outcome of a failed withdraw is unknown: show what the server holds first.
+    const now = await refetch();
+    if (!r.ok) return onPageError(!r.code || !KNOWN.has(r.code) ? `${r.error} (line ${pendingLine.id.slice(0, 8)})` : r.error);
+    if (!now) onPageError("Saved. Reload the page to see it.");
+  }
+
+  return { openedAt, busy, usd, pick, open, openDialog, cancel, dialogError, send, withdraw };
+}
+
+/** One bar across the whole limit: a segment per live line, oldest first,
+ *  used filling ink from the left, a red cap past the limit. */
+function Bar({ lines, limitCents, outstandingCents }: { lines: CreditLineView[]; limitCents: number; outstandingCents: number }) {
+  const live = lines.filter((l) => l.state === "live").sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
+  // Past the 20th line the rest is one segment.
+  const shown = live.length > 20
+    ? [...live.slice(0, 19), live.slice(19).reduce((s, l) => ({ ...s, local_cents: s.local_cents + l.local_cents, used_cents: s.used_cents + l.used_cents }))]
+    : live;
+  const over = Math.max(outstandingCents - limitCents, 0);
+  return (
+    <div className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden>
+      {shown.map((l) => (
+        <div key={l.id} className="bg-muted min-w-1 overflow-hidden" style={{ flexGrow: l.local_cents, flexBasis: 0 }}>
+          <div className="bg-foreground h-full" style={{ width: `${l.local_cents > 0 ? Math.min(100, (l.used_cents / l.local_cents) * 100) : 0}%` }} />
+        </div>
+      ))}
+      {over > 0 ? <div className="bg-destructive min-w-1" style={{ flexGrow: over, flexBasis: 0 }} /> : null}
+    </div>
+  );
+}
+
+export function CreditLineRow({
+  rowCase,
+  lines,
+  limit,
+  room,
+  currency,
+  flow,
+}: {
+  rowCase: CreditLineRowCase;
+  lines: CreditLineView[];
+  limit: { limit_cents: number | null; outstanding_cents: number } | null;
+  /** headline(limit, outstanding) when the limit is readable and a line is live. */
+  room: { over: boolean; cents: number } | null;
+  currency: string;
+  flow: UseCreditLines;
+}) {
+  const value = room ? (room.over ? `Over by ${money(room.cents, currency)}` : `${money(room.cents, currency)} left`) : "—";
+  const button =
+    rowCase.action === "request" ? (
+      <button type="button" className={ACTION} disabled={flow.busy !== null} onClick={flow.openDialog}>
+        Request
+      </button>
+    ) : rowCase.action === "request_more" ? (
+      <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={flow.openDialog}>
+        Request more
+      </button>
+    ) : rowCase.action === "withdraw" ? (
+      <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={() => void flow.withdraw()}>
+        {flow.busy === "withdraw" ? "Withdrawing…" : "Withdraw"}
+      </button>
+    ) : null;
+  return (
+    <li id="credit-lines" className={cn(ROW, STACK)} data-place-state="credit_lines" data-credit-case={rowCase.case}>
+      <div className={cn("flex items-center gap-4", STACK_TEXT)}>
+        <span className={MARK}>
+          <HandCoinsIcon size={20} weight="bold" aria-hidden />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div>
+            <p className="font-medium">Credit line</p>
+            <p className="text-muted-foreground">
+              {rowCase.line}
+              {rowCase.link ? (
+                <>
+                  {rowCase.line ? " " : null}
+                  <a className="underline underline-offset-2" href={rowCase.link.href}>
+                    {rowCase.link.label}
+                  </a>
+                </>
+              ) : null}
+            </p>
+          </div>
+          {room && limit?.limit_cents != null ? <Bar lines={lines} limitCents={limit.limit_cents} outstandingCents={limit.outstanding_cents} /> : null}
+        </div>
+      </div>
+      <div className={CONTROLS}>
+        <p className={cn(VALUE, !room && "text-muted-foreground", room?.over && "text-destructive")} data-credit-value>
+          {value}
+        </p>
+        {button}
+      </div>
+    </li>
+  );
+}
