@@ -15,15 +15,15 @@ const MIX: readonly [string, string, string][] = [
 // Rush on a Wednesday at 13:00, no Visiting hours table: the place's 1,680
 // units split evenly over its open hours, read one week ahead through the
 // hour weights (MESITA-5408, local-time.ts availability), and the Timing it
-// gives at Popular's exponent (4) and Nearby's (16).
+// gives at Popular's exponent (4) and Nearby's (8, MESITA-5417).
 const TIMING_X: readonly [string, string, string, string][] = [
-  ["Lunch place, open 12:00–17:00", "12.2", "× 2.05", "× 17.7"],
-  ["Opens 14:00, closes 23:00", "11.0", "× 1.40", "× 3.84"],
-  ["Open 09:00–15:00", "10.5", "× 1.20", "× 2.07"],
-  ["Open 08:00–24:00", "10.4", "× 1.16", "× 1.81"],
+  ["Lunch place, open 12:00–17:00", "12.2", "× 2.05", "× 4.21"],
+  ["Opens 14:00, closes 23:00", "11.0", "× 1.40", "× 1.96"],
+  ["Open 09:00–15:00", "10.5", "× 1.20", "× 1.44"],
+  ["Open 08:00–24:00", "10.4", "× 1.16", "× 1.35"],
   ["Open around the clock", "10.0", "× 1.00", "× 1.00"],
-  ["Dinner place, opens 19:00", "9.7", "× 0.90", "× 0.66"],
-  ["Club, Friday and Saturday nights only", "9.4", "× 0.80", "× 0.41"],
+  ["Dinner place, opens 19:00", "9.7", "× 0.90", "× 0.81"],
+  ["Club, Friday and Saturday nights only", "9.4", "× 0.80", "× 0.64"],
 ];
 
 // Which screen reads which lane (the How ranking works card's list until
@@ -305,7 +305,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
               <th className="pr-6 text-left font-medium">Place</th>
               <th className="pr-6 text-left font-medium">Rush</th>
               <th className="pr-6 text-left font-medium">Timing at exponent 4</th>
-              <th className="text-left font-medium">Timing at exponent 16</th>
+              <th className="text-left font-medium">Timing at exponent 8</th>
             </tr>
           </thead>
           <tbody>
@@ -329,8 +329,8 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
         <p>
           It sets how hard Rush moves the score. Rush itself moves little: a place open now reads about 10% above
           one that is closed. The exponent stretches that gap, so it is a large number: at 4 (Popular and the Map) a
-          place closed for the rest of today keeps about × 0.7, and at 16 (Nearby) about × 0.2. High values grow fast:
-          a club open only two nights reads Rush 20 on those nights, × 15 at 4 and × 52,000 at 16. 0 turns Timing
+          place closed for the rest of today keeps about × 0.7, and at 8 (Nearby) about × 0.5. High values grow fast:
+          a club open only two nights reads Rush 20 on those nights, × 15 at 4 and × 230 at 8. 0 turns Timing
           off.
         </p>
         <p>
