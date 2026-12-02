@@ -1,65 +1,68 @@
-// Timing's hour weights (MESITA-5408). Pato, 2026-12-01: "Put that array in
-// Discovery, visible, in a new box … save the array and display its values."
-// Read only: the 168 values are stored in the code and the database
-// (catalog.ts TIMING_HOUR_WEIGHTS, the twin of the server's and of
-// public.discovery_timing_weights()), so the box has no Save.
+// Timing's periods (MESITA-5421; the 168 hour weights of MESITA-5408 before).
+// Read only: the periods are fixed in the code and the database (catalog.ts
+// TIMING_PERIOD_HOURS, the twin of the server's and of
+// public.discovery_timing_periods()), so the box has no Save.
 
 import { Clock } from "lucide-react";
 import { SectionCard } from "@/components/admin-ui";
-import { TIMING_HOUR_WEIGHTS } from "./catalog";
+import { TIMING_OPEN_NOW, TIMING_PERIOD_HOURS } from "./catalog";
 
-const HOURS = Array.from({ length: 24 }, (_, h) => h);
-const DAYS = Array.from({ length: TIMING_HOUR_WEIGHTS.length / 24 }, (_, d) => d);
-const TOTAL = TIMING_HOUR_WEIGHTS.reduce((a, b) => a + b, 0);
-const share = (from: number, to: number) =>
-  `${((TIMING_HOUR_WEIGHTS.slice(from, to).reduce((a, b) => a + b, 0) / TOTAL) * 100).toFixed(1)}%`;
+const COUNT = 1 + TIMING_PERIOD_HOURS.length;
+
+/** One row per period: p0 is this hour, then each span starts where the last ended. */
+const ROWS: readonly { name: string; ahead: string; hours: number; reads: string }[] = [
+  { name: "p0", ahead: "now", hours: 1, reads: `Open this minute: ${TIMING_OPEN_NOW}. Closed: 0` },
+  ...TIMING_PERIOD_HOURS.map((hours, i) => {
+    const from = 1 + TIMING_PERIOD_HOURS.slice(0, i).reduce((a, b) => a + b, 0);
+    const to = from + hours - 1;
+    return {
+      name: `p${i + 1}`,
+      ahead: hours === 1 ? `+${from}` : `+${from} to +${to}`,
+      hours,
+      reads: to >= 168 ? "Average Rush, cycling past the end of the week" : hours === 1 ? "Rush of that hour" : "Average Rush",
+    };
+  }),
+];
 
 export function TimingWeightsBox() {
   return (
     <SectionCard
       id="s-timing"
       icon={<Clock />}
-      title="Timing hour weights"
-      subtitle="How much each hour ahead counts when Timing reads a place's Rush table. 168 values, one per hour of the week ahead."
+      title="Timing periods"
+      subtitle="How Timing reads a place's Rush table from this hour: six periods, each worth the same."
       className="scroll-mt-20"
     >
       <div className="mt-4 flex flex-col gap-3">
         <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
-          Timing = ((1 + Σ weight × Rush ÷ Σ weights) / 11) ^ Timing exponent
+          Timing = (average of p0 … p{COUNT - 1}) ^ Timing exponent
         </code>
-        <div className="overflow-x-auto pb-2">
-          <table className="text-xs tabular-nums">
-            <thead>
-              <tr className="text-muted-foreground">
-                <th className="pr-4 text-left font-medium whitespace-nowrap">Hours ahead</th>
-                {HOURS.map((h) => (
-                  <th key={h} className="px-1.5 text-right font-medium">
-                    +{h}
-                  </th>
-                ))}
+        <table className="w-fit text-xs tabular-nums">
+          <thead>
+            <tr className="text-muted-foreground">
+              <th className="pr-6 text-left font-medium">Period</th>
+              <th className="pr-6 text-left font-medium">Hours ahead</th>
+              <th className="pr-6 text-right font-medium">Hours</th>
+              <th className="pr-6 text-left font-medium">Reads</th>
+              <th className="text-right font-medium">Worth</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ROWS.map((r) => (
+              <tr key={r.name}>
+                <th className="text-muted-foreground pr-6 text-left font-medium">{r.name}</th>
+                <td className="pr-6 whitespace-nowrap">{r.ahead}</td>
+                <td className="pr-6 text-right">{r.hours}</td>
+                <td className="pr-6">{r.reads}</td>
+                <td className="text-right">1/{COUNT}</td>
               </tr>
-            </thead>
-            <tbody>
-              {DAYS.map((d) => (
-                <tr key={d}>
-                  <th className="text-muted-foreground pr-4 text-left font-medium whitespace-nowrap">
-                    {d === 0 ? "Now" : `+${d} d`}
-                  </th>
-                  {HOURS.map((h) => (
-                    <td key={h} className="px-1.5 text-right">
-                      {TIMING_HOUR_WEIGHTS[d * 24 + h].toFixed(2)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
         <p className="text-muted-foreground text-xs">
-          Row &quot;Now&quot;, column +0 is this hour; each row is one more day ahead. This hour is {share(0, 1)} of
-          the week&apos;s weight, the first day {share(0, 24)}, the other six days {share(24, TIMING_HOUR_WEIGHTS.length)}.
-          The values are fixed in the code and the database; each lane&apos;s Timing exponent, in Lanes, sets how hard
-          Timing moves the score.
+          Rush is read with an average hour of the week as 1, so a result of 1 leaves the score as it is. p0 is the
+          same Open or Closed the guest sees on the card. The periods are fixed in the code and the database; each
+          lane&apos;s Timing exponent, in Lanes, sets how hard Timing moves the score.
         </p>
       </div>
     </SectionCard>

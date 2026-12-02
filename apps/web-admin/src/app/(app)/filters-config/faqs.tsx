@@ -12,18 +12,18 @@ const MIX: readonly [string, string, string][] = [
   ["30 days or more", "80%", "20%"],
 ];
 
-// Rush on a Wednesday at 13:00, no Visiting hours table: the place's 1,680
-// units split evenly over its open hours, read one week ahead through the
-// hour weights (MESITA-5408, local-time.ts availability), and the Timing it
-// gives at Popular's exponent (4) and Nearby's (8, MESITA-5417).
+// Rush now on a Wednesday at 13:00, no Visiting hours table: the place's
+// 1,680 units split evenly over its open hours, read through the six periods
+// (MESITA-5421, local-time.ts availability), and the Timing it gives at
+// Popular's exponent (0.5) and Nearby's (3).
 const TIMING_X: readonly [string, string, string, string][] = [
-  ["Lunch place, open 12:00–17:00", "12.2", "× 2.05", "× 4.21"],
-  ["Opens 14:00, closes 23:00", "11.0", "× 1.40", "× 1.96"],
-  ["Open 09:00–15:00", "10.5", "× 1.20", "× 1.44"],
-  ["Open 08:00–24:00", "10.4", "× 1.16", "× 1.35"],
-  ["Open around the clock", "10.0", "× 1.00", "× 1.00"],
-  ["Dinner place, opens 19:00", "9.7", "× 0.90", "× 0.81"],
-  ["Club, Friday and Saturday nights only", "9.4", "× 0.80", "× 0.64"],
+  ["Lunch place, open 12:00–17:00", "1.83", "× 1.35", "× 6.12"],
+  ["Open 09:00–15:00", "1.50", "× 1.22", "× 3.35"],
+  ["Opens 14:00, closes 23:00", "1.37", "× 1.17", "× 2.56"],
+  ["Open 08:00–24:00", "1.32", "× 1.15", "× 2.33"],
+  ["Open around the clock", "1.17", "× 1.08", "× 1.59"],
+  ["Dinner place, opens 19:00", "0.89", "× 0.94", "× 0.70"],
+  ["Club, Friday and Saturday nights only", "0.47", "× 0.69", "× 0.11"],
 ];
 
 // Which screen reads which lane (the How ranking works card's list until
@@ -279,33 +279,31 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           reads 10 an hour.
         </p>
         <p>
-          Timing then reads that table from <strong>this hour, one whole week ahead</strong>, on the place&apos;s own
-          clock. Each hour&apos;s Rush is multiplied by that hour&apos;s weight (the Timing hour weights box), and the
-          sum is divided by the sum of the weights:
+          Timing then reads that table from <strong>this hour</strong>, on the place&apos;s own clock, in six periods
+          (the Timing periods box). Each period is worth the same, 1/6:
         </p>
         <ul className="list-disc space-y-1 pl-5">
-          <li>A closed hour counts 0. An open hour counts its Rush units.</li>
-          <li>Sooner counts more: this hour weighs 1.00, four hours ahead 0.53, a day ahead 0.28.</li>
-          <li>The rest of the week always counts a little: the last hour still weighs 0.15.</li>
-          <li>It reads by the hour: a place counts as open for the whole of any hour it is open in.</li>
-          <li>A place with no opening hours reads Rush 0, closed all the time.</li>
+          <li>p0, now: 2 when the place is open this minute, 0 when it is closed. It is the Open or Closed on the card.</li>
+          <li>p1 to p5: its average Rush over the next 1, 8, 27, 64 and 125 hours. The last one cycles past the end of the week.</li>
+          <li>Rush is read with an average hour of the week as 1 (10 units).</li>
+          <li>A place with no opening hours reads as always closed and ranks last.</li>
         </ul>
         <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
-          Timing = ((1 + Rush) / 11) ^ Timing exponent
+          Timing = Rush now ^ Timing exponent
         </code>
         <p>
-          The whole score is multiplied by Timing, and the exponent is applied once, at the end. Rush 10, a place
-          evenly busy and open all week, is × 1. Because every place holds the same 1,680 units and the whole week
-          counts, Rush stays close to 10 for almost every place; the exponent is what spreads them. On a Wednesday at
-          13:00, for places with no Visiting hours table (a place open fewer hours holds more units in each):
+          Rush now is the average of the six periods. The whole score is multiplied by Timing, and the exponent is
+          applied once, at the end. Rush now 1 is × 1. A typical place reads about 1.4 while it is open and about 0.7
+          while it is closed. On a Wednesday at 13:00, for places with no Visiting hours table (a place open fewer
+          hours holds more units in each):
         </p>
         <table className="w-fit text-xs tabular-nums">
           <thead>
             <tr className="text-foreground">
               <th className="pr-6 text-left font-medium">Place</th>
-              <th className="pr-6 text-left font-medium">Rush</th>
-              <th className="pr-6 text-left font-medium">Timing at exponent 4</th>
-              <th className="text-left font-medium">Timing at exponent 8</th>
+              <th className="pr-6 text-left font-medium">Rush now</th>
+              <th className="pr-6 text-left font-medium">Timing at exponent 0.5</th>
+              <th className="text-left font-medium">Timing at exponent 3</th>
             </tr>
           </thead>
           <tbody>
@@ -327,11 +325,10 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          It sets how hard Rush moves the score. Rush itself moves little: a place open now reads about 10% above
-          one that is closed. The exponent stretches that gap, so it is a large number: at 4 (Popular and the Map) a
-          place closed for the rest of today keeps about × 0.7, and at 8 (Nearby) about × 0.5. High values grow fast:
-          a club open only two nights reads Rush 20 on those nights, × 15 at 4 and × 230 at 8. 0 turns Timing
-          off.
+          It sets how hard Rush now moves the score. Nearby is 3: a guest there is going out now, so a typical open
+          place gets about × 2.7 and a closed one keeps about × 0.3. Popular and the Map are 0.5: there Timing only
+          breaks ties between similar places (about × 1.2 open, × 0.8 closed), so the best places stay on top even
+          when they open later. 0 turns Timing off.
         </p>
         <p>
           Buy Credits and Pay Bill stay 0: guests often pay right before closing, and Timing would push the place

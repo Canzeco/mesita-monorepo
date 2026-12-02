@@ -36,9 +36,9 @@ export type Recipe = {
   foursquareExponent: number;
   premierExp: number;
   offersExp: number;
-  /** Timing exponent (MESITA-5250, MESITA-5408): score × ((1 + Rush now) /
-   *  11)^this, Rush now the place's Rush table read from this hour one week
-   *  ahead, each hour times its TIMING_HOUR_WEIGHTS value. 0 = off. */
+  /** Timing exponent (MESITA-5250, MESITA-5421): score × Rush now ^ this,
+   *  Rush now the average of six periods read from this hour (an average
+   *  hour = 1). 0 = off. */
   timingExp: number;
   /** A lane's batch per weave (MESITA-4517); the Map's lanes too since
    *  MESITA-5151. The type keeps null: a row stored before then reads 10. */
@@ -231,22 +231,16 @@ export const PREMIER_EXP_MIN = 0;
 export const PREMIER_EXP_MAX = 2;
 export const OFFERS_EXP_MIN = 0;
 export const OFFERS_EXP_MAX = 2;
-/** Timing's hour weights (MESITA-5408), hand-built with Pato: index 0 is this
- *  hour, 167 the last hour of the week, one row per day. ADMIN TWIN of
- *  local-time.ts TIMING_HOUR_WEIGHTS and public.discovery_timing_weights();
- *  timing-weights.test.ts pins the three equal. Shown, not edited. */
-// prettier-ignore
-export const TIMING_HOUR_WEIGHTS: readonly number[] = [
-  1.00, 0.96, 0.82, 0.66, 0.53, 0.45, 0.40, 0.37, 0.35, 0.34, 0.33, 0.32, 0.31, 0.31, 0.30, 0.30, 0.30, 0.29, 0.29, 0.29, 0.29, 0.28, 0.28, 0.28,
-  0.27, 0.27, 0.27, 0.27, 0.27, 0.27, 0.27, 0.27, 0.26, 0.26, 0.26, 0.26, 0.26, 0.26, 0.26, 0.26, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
-  0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.23, 0.23, 0.23, 0.23, 0.23, 0.23, 0.23, 0.23, 0.22, 0.22, 0.22, 0.22, 0.22, 0.22, 0.22, 0.22,
-  0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20,
-  0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18,
-  0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16,
-  0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15,
-];
+/** Timing's periods (MESITA-5421), designed with Pato: hours in each period
+ *  after this hour, p1 to p5 (the cubes 1 to 5); p0 is this hour, read as
+ *  open or closed. ADMIN TWIN of local-time.ts TIMING_PERIOD_HOURS and
+ *  public.discovery_timing_periods(); timing-weights.test.ts pins them
+ *  equal. Shown, not edited. */
+export const TIMING_PERIOD_HOURS: readonly number[] = [1, 8, 27, 64, 125];
+/** What p0 reads when the place is open this minute, in average hours. */
+export const TIMING_OPEN_NOW = 2;
 export const TIMING_EXP_MIN = 0;
-export const TIMING_EXP_MAX = 40;
+export const TIMING_EXP_MAX = 10;
 export const FOURSQUARE_FACTOR_MIN = 0;
 export const FOURSQUARE_FACTOR_MAX = 5;
 export const FOURSQUARE_EXPONENT_MIN = 0;
@@ -281,12 +275,12 @@ export const MIX_BOUNDS = {
 
 /** The recipe table (Pato, 2026-11-29). Mirrors DEFAULT_RECIPES. */
 export const DEFAULT_RECIPES: Recipes = {
-  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 8, batch: 10 },
-  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 8, batch: 10 },
-  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 },
-  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 },
-  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 },
-  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 },
+  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 3, batch: 10 },
+  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 3, batch: 10 },
+  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
+  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
+  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
+  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
   pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
   credits: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
 };

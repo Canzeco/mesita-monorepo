@@ -96,8 +96,8 @@ select is(
 -- ━━━ Timing (MESITA-5250) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 -- F is open every hour (00:00–00:00 each day, joined across midnight) with no
--- Visiting hours table: Rush 10, Timing 1 (MESITA-5364). The others have no
--- hours: Rush 0, closed (MESITA-5318), so (1/11)^exponent against F's 1.
+-- Visiting hours table: Rush now (2 + 5) / 6 (MESITA-5421). The others have no
+-- hours: closed (MESITA-5318), so 0.01^exponent against F's 1.17^exponent.
 update public.place_profiles
    set hours = (select jsonb_object_agg(d, '[{"open": "00:00", "close": "00:00"}]'::jsonb)
                   from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d),
@@ -114,7 +114,7 @@ select is(
     p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
     p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
     p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
-    p_organic_timing_exp => 80) -> 'ids'),
+    p_organic_timing_exp => 10) -> 'ids'),
   'FADEBC',
   'a large organic Timing exponent lifts the one open place, far F, to the top');
 
@@ -144,8 +144,8 @@ select is(
        (16, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"thursday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"friday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}}'),
        (17, '{"thursday":[{"open":"20:00","close":"03:00"}]}', 'America/Mexico_City', '2026-12-04T07:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"thursday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"friday":[3,3,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}}')
      ) v(n, h, z, t, v)),
-  '[6.4865, 32.1081, 15.4595, 15.4595, 34.3351, 18.7676, 11.7375, 10, 19.0811, 24.0309, 24.6054, null, 20.8803, 26.955, 14.1622, 18.7676, 23.052]'::jsonb,
-  'discovery_availability matches the shared fixtures (MESITA-5408: Rush now, the Rush table read from this hour one week ahead, each hour times discovery_timing_weights(), over the weights'' sum): closed, opening, closing, 24/7, midnight join, overnight, split shift, no hours, Tijuana on its own clock, busy and quiet evenings, a flat week, a club after midnight');
+  '[0.224, 9.849, 4.0573, 4.0573, 7.924, 4.0573, 0.5573, 1.1667, 4.4948, 5.5573, 5.8073, null, 5.0573, 6.3907, 2.7448, 4.0573, 7.0189]'::jsonb,
+  'discovery_availability matches the shared fixtures (MESITA-5421: Rush now, the average of six periods from this hour, open now 2 then the Rush of the next 1, 8, 27, 64 and 125 hours): closed, opening, closing, 24/7, midnight join, overnight, split shift, no hours, Tijuana on its own clock, busy and quiet evenings, a flat week, a club after midnight');
 
 select ok(
   not has_function_privilege('anon', 'public.discovery_availability(jsonb, text, double precision, timestamptz, double precision[])', 'execute')
@@ -153,6 +153,8 @@ select ok(
   and not has_function_privilege('anon', 'public.discovery_visit_weights(jsonb, jsonb)', 'execute')
   and to_regprocedure('public.discovery_availability(jsonb, text, double precision, timestamptz)') is null
   and to_regprocedure('public.discovery_open_now(jsonb, text, double precision, timestamptz)') is null
+  and to_regprocedure('public.discovery_timing_weights()') is null
+  and not has_function_privilege('anon', 'public.discovery_timing_periods()', 'execute')
   and to_regprocedure('public.discovery_peak(jsonb, text[], text, double precision, timestamptz)') is null
   and not exists (select 1 from information_schema.columns
                     where table_schema = 'public' and table_name = 'profiles' and column_name = 'peak_hours'),

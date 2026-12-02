@@ -244,44 +244,40 @@ export function isOpenAt(
   return false;
 }
 
-// ─── Rush now (Timing; MESITA-5250, MESITA-5364, MESITA-5408) ───────────────
+// ─── Rush now (Timing; MESITA-5250, MESITA-5364, MESITA-5421) ───────────────
 //
-// Pato, 2026-12-01 (MESITA-5408): "(weights array * current time array) *
-// exponent … the exponent must be computed at the end". Rush now is the
-// place's Rush table read from THIS hour on its own clock, one whole week
-// ahead, each hour times its hour weight:
+// Designed with Pato, 2026-12-02 (MESITA-5421). Rush now is the average of
+// six periods read from THIS hour on the place's own clock, each worth 1/6:
 //
-//   Rush now = Σ TIMING_HOUR_WEIGHTS[i] × Rush[(this hour + i) mod 168]
-//              ÷ Σ TIMING_HOUR_WEIGHTS
+//   p0  now             open this minute: TIMING_OPEN_NOW; closed: 0
+//   p1  +1              the Rush of the next hour
+//   p2  +2 … +9         the average Rush of the next 8 hours
+//   p3  +10 … +36       of the next 27
+//   p4  +37 … +100      of the next 64
+//   p5  +101 … +225     of the next 125, cycling past the end of the week
 //
-// A weighted average of the table, so a place evenly busy and open all week
-// reads RUSH_NORMAL. By the hour, not the minute: an hour counts as open when
-// the place is open any minute of it (the Rush table's own rule). The lane's
-// Timing exponent is applied afterwards (pipeline-signals.ts
-// timingMultiplier), never per hour.
+// Rush is read with an average hour of the week as 1 (the table's units ÷
+// RUSH_NORMAL). p0 is the card's own Open or Closed (isOpenAt, to the
+// minute), so the ranking and the card never disagree; it reads 2 because a
+// typical open hour holds about twice the average hour. The lane's Timing
+// exponent is applied afterwards (pipeline-signals.ts timingMultiplier),
+// never per hour.
 //
 // Null when the place has no open hour. The SQL twin is
-// public.discovery_availability, with the weights in
-// public.discovery_timing_weights(); the parity fixtures and
+// public.discovery_availability, with the period lengths in
+// public.discovery_timing_periods(); the parity fixtures and
 // timing-weights.test.ts pin them together.
 
 /**
- * How much each hour ahead counts, hand-built with Pato (MESITA-5408): index
- * 0 is this hour, 167 the last hour of the week. 1.00 now, a fast fall over
- * the next six hours, then a slow fall all week that never drops below 0.15.
- * One row per day. Twins: public.discovery_timing_weights() and the admin's
- * catalog.ts TIMING_HOUR_WEIGHTS.
+ * Hours in each period after this hour, p1 … p5: the cubes 1³ … 5³ (Pato:
+ * "first block is 1**3, second block is next 2**3, and so on"). p0 is this
+ * hour. Twins: public.discovery_timing_periods() and the admin's catalog.ts
+ * TIMING_PERIOD_HOURS.
  */
-// deno-fmt-ignore
-export const TIMING_HOUR_WEIGHTS: readonly number[] = [
-  1.00, 0.96, 0.82, 0.66, 0.53, 0.45, 0.40, 0.37, 0.35, 0.34, 0.33, 0.32, 0.31, 0.31, 0.30, 0.30, 0.30, 0.29, 0.29, 0.29, 0.29, 0.28, 0.28, 0.28,
-  0.27, 0.27, 0.27, 0.27, 0.27, 0.27, 0.27, 0.27, 0.26, 0.26, 0.26, 0.26, 0.26, 0.26, 0.26, 0.26, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
-  0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.23, 0.23, 0.23, 0.23, 0.23, 0.23, 0.23, 0.23, 0.22, 0.22, 0.22, 0.22, 0.22, 0.22, 0.22, 0.22,
-  0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.21, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20,
-  0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18,
-  0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16,
-  0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15,
-];
+export const TIMING_PERIOD_HOURS: readonly number[] = [1, 8, 27, 64, 125];
+
+/** What p0 reads when the place is open this minute, in average hours. */
+export const TIMING_OPEN_NOW = 2;
 
 /** Rush (MESITA-5364, Pato 2026-12-01: "all places have … units of Rush per
  *  week … if there is no data, each place has evenly 10 rush units … build
@@ -368,12 +364,17 @@ export function availability(
   const now = wallParts(at, zoneOr(zone));
   const day = DAY_KEYS.indexOf(now.weekday as (typeof DAY_KEYS)[number]);
   const from = (day < 0 ? 0 : day) * 24 + now.hour;
-  let sum = 0;
-  let weights = 0;
-  TIMING_HOUR_WEIGHTS.forEach((w, i) => {
-    const h = (from + i) % 168;
-    sum += w * (rush[DAY_KEYS[Math.floor(h / 24)]]?.[h % 24] ?? 0);
-    weights += w;
-  });
-  return Math.max(0, sum / weights);
+  const rushAt = (ahead: number) => {
+    const h = (from + ahead) % 168;
+    return (rush[DAY_KEYS[Math.floor(h / 24)]]?.[h % 24] ?? 0) / RUSH_NORMAL;
+  };
+  let sum = isOpenAt(hours, now.weekday, now.hour * 60 + now.minute) === true ? TIMING_OPEN_NOW : 0;
+  let ahead = 1;
+  for (const span of TIMING_PERIOD_HOURS) {
+    let part = 0;
+    for (let j = 0; j < span; j++) part += rushAt(ahead + j);
+    sum += part / span;
+    ahead += span;
+  }
+  return sum / (1 + TIMING_PERIOD_HOURS.length);
 }
