@@ -15,11 +15,13 @@ if (!(name in VARIANTS)) {
 }
 const variant = VARIANTS[name as keyof typeof VARIANTS];
 
-// Public Google Maps keys, restricted to the app's ids (MESITA-4944). Until
-// they exist the map is blank; the native code is the same either way.
+// Public Google Maps keys (MESITA-4944). One key serves both platforms: Expo's
+// EXPO_PUBLIC_GMP_KEY, Google Cloud's EXPO_GMP_KEY (MESITA-5415); a
+// per-platform key, if one is ever set, wins. Without any the map is blank.
+const gmpKey = process.env.EXPO_PUBLIC_GMP_KEY;
 const mapsKeys = {
-  iosGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY || "unset",
-  androidGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY || "unset",
+  iosGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY || gmpKey || "unset",
+  androidGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY || gmpKey || "unset",
 };
 
 const PROJECT_ID = "e1be2458-e8f7-4626-9828-51eee49bc592";
