@@ -5,7 +5,8 @@ import { Skeleton } from "@/components/shared/Skeleton";
 import { PayHeader } from "./PayHeader";
 import { TicketsShortcut } from "./TicketsShortcut";
 import { PAY_ROW, PAY_THUMB } from "./pay-sections";
-import { MARK_WORD, Tile } from "./PayTiles";
+import { MARK_WORD } from "./PayTiles";
+import { Tile } from "./PayTile";
 import { Wallet as WalletIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
