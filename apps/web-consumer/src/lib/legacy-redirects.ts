@@ -37,6 +37,31 @@ const ROW_ID =
   "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
 export const LEGACY_REDIRECTS: Redirect[] = [
+  // PAGES THAT ONLY FORWARDED ARE ROWS (MESITA-5441). A row is 307
+  // (permanent: false) while its target moves again in MESITA-5443 (Pay to
+  // /wallet); browsers cache a 308 for good. Query rows match an id or a gift
+  // key only, and sit above the plain row of the same source.
+  { source: "/pay", has: [{ type: "query", key: "payment", value: `(?<id>${ROW_ID})` }], destination: "/pay/receipt/:id", permanent: false },
+  { source: "/pay", has: [{ type: "query", key: "tab", value: `(?<id>${ROW_ID})` }], destination: "/pay/bill/:id", permanent: false },
+  { source: "/pay", has: [{ type: "query", key: "place", value: `(?<id>${ROW_ID})` }], destination: "/pay/code?from=:id", permanent: false },
+  // Printed table QRs: a place's door opens the QR with that place over it.
+  { source: `/pay/place/:placeId(${ROW_ID})`, destination: "/pay/code?from=:placeId", permanent: false },
+  { source: "/pay/place/:placeId", destination: "/pay/code", permanent: false },
+  { source: "/pay/pick", destination: "/pay/code", permanent: false },
+  // The Wallet's old query shapes: a friend's gift link and a place's card.
+  { source: "/wallet", has: [{ type: "query", key: "gift", value: "(?<token>[A-Za-z0-9_-]{1,64})" }], destination: "/wallet/gift/:token", permanent: true },
+  { source: "/wallet", has: [{ type: "query", key: "place", value: `(?<id>${ROW_ID})` }], destination: "/wallet/place/:id", permanent: true },
+  { source: "/wallet", destination: "/pay", permanent: false },
+  // Buy Credits is the Pay tab's Prepay sheet.
+  { source: "/wallet/buy", destination: "/pay?tab=prepay", permanent: false },
+  // A voucher's address is a pick on the place's Offers page (from and
+  // rewards ride along in the query).
+  { source: "/place/:id/offers/:voucher", destination: "/place/:id/offers?pick=:voucher", permanent: true },
+  // No VIP yet: its pages land on Me.
+  { source: "/me/vip", destination: "/me", permanent: true },
+  { source: "/me/vip/:page(code|agency)", destination: "/me", permanent: true },
+  // Onboarding is part of /sign; `next` rides along.
+  { source: "/onboard", destination: "/sign", permanent: false },
   // THE ADDRESSES SAY THE PRODUCT'S WORDS (MESITA-4013). The bill was
   // /pay/tab/<id> ("tab" is the bar's word); a Google place opened at
   // /place/open/<gid>; pay-at-a-place and a Loyalty Card were a bare place id
@@ -65,8 +90,8 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   },
   {
     source: `/pay/:placeId(${ROW_ID})`,
-    destination: "/pay/place/:placeId",
-    permanent: true,
+    destination: "/pay/code?from=:placeId",
+    permanent: false,
   },
   {
     source: `/wallet/:placeId(${ROW_ID})`,

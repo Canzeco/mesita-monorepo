@@ -30,7 +30,10 @@ import { groupVipCode, isVip, VIP_CODE_LENGTH, vipCodeDigits, vipRedeemUi, type 
 // there, with subpages: upgrade via instagram, upgrade via manual … do you have
 // a modeling agency? activate your models"). The server decides every outcome.
 
-const HERE = hrefTo("meVipCode");
+// Parked: these addresses are retired (legacy-redirects.ts sends them to Me),
+// so they are not ROUTE_MAP rows. Re-add the rows when VIP comes back.
+const PARKED = { vip: "/me/vip", code: "/me/vip/code", agency: "/me/vip/agency" } as const;
+const HERE = PARKED.code;
 
 export function VipFrame({ children }: { children: ReactNode }) {
   return <MeScreen title="Class">{children}</MeScreen>;
@@ -113,7 +116,7 @@ function useSignedIn(here: string) {
 }
 
 export function VipModal() {
-  useSignedIn(hrefTo("meVip"));
+  useSignedIn(PARKED.vip);
   const { data: profile } = useConsumerProfile();
   const vip = isVip(profile);
   return (
@@ -129,7 +132,7 @@ export function VipModal() {
               <h3 className="text-base font-semibold">Upgrade to VIP</h3>
               <div className="grid grid-cols-2 gap-3">
                 <WayBox href={hrefTo("meInstagram")} Icon={Instagram} title="Instagram" sub="More than 5,000 followers" tone="bg-[#FFD9E6]" way="instagram" />
-                <WayBox href={hrefTo("meVipCode")} Icon={Ticket} title="Invitation code" sub="12 digits" tone="bg-[#FBE9B7]" way="code" />
+                <WayBox href={PARKED.code} Icon={Ticket} title="Invitation code" sub="12 digits" tone="bg-[#FBE9B7]" way="code" />
               </div>
             </section>
           </>
@@ -147,7 +150,7 @@ export function VipModal() {
           </>
         ) : null}
         <PushLink
-          href={hrefTo("meVipAgency")}
+          href={PARKED.agency}
           className={cn("flex min-h-20 items-center gap-4 rounded-2xl bg-[#D6ECFF] p-4 transition hover:brightness-95", INK)}
           data-vip-way="people"
         >
@@ -165,7 +168,7 @@ export function VipModal() {
 
 /** Class › Upgrade manually (/me/vip/code): the invitation code. */
 export function VipCodePage() {
-  useSignedIn(hrefTo("meVipCode"));
+  useSignedIn(PARKED.code);
   const router = useRouter();
   const getSupabase = useLazyBrowserSupabase();
   const { data: profile } = useConsumerProfile();
@@ -194,7 +197,7 @@ export function VipCodePage() {
         // The profile refreshes on its own within minutes.
       }
       toast.success(ui.text);
-      goBack(router, hrefTo("meVip"));
+      goBack(router, PARKED.vip);
       return;
     }
     setSaid(ui);
@@ -280,7 +283,7 @@ function codesMail(group: (typeof GROUPS)[number]): string {
  *  get, and the email that asks for codes. An operator issues them, one per
  *  person (Admin › VIP). */
 export function VipAgencyPage() {
-  useSignedIn(hrefTo("meVipAgency"));
+  useSignedIn(PARKED.agency);
   const [picked, setPicked] = useState<(typeof GROUPS)[number] | null>(null);
   return (
     <MeScreen title="Bring your people">

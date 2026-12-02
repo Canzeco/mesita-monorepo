@@ -7,7 +7,7 @@ import { ROUTE_MAP, type RouteId, isModalContractPath, isOpenToAnonymous, parent
 import { href as hrefTo } from "@/lib/routes/href";
 import { shouldGate } from "@/lib/supabase/middleware";
 import { LEGACY_REDIRECTS } from "@/lib/legacy-redirects";
-import { chain, sampleFor } from "./redirect-resolver";
+import { chain, firstRedirect, sampleFor } from "./redirect-resolver";
 import { TICKET_KINDS } from "@/lib/ticket-kinds";
 import {
   ME_HUB_GRID,
@@ -77,28 +77,6 @@ function pageUrl(page: string): string {
       .filter((seg) => seg && !seg.startsWith("(") && !seg.startsWith("@"))
       .join("/")
   );
-}
-
-/** Next's matcher, reduced to what this table uses: `:name` is ONE segment,
- *  `:name*` ZERO OR MORE (path-to-regexp's `*` modifier). The contract test
- *  carries the same eight lines; the two files cannot share a helper without
- *  a module that exists only for tests. */
-function matches(source: string, address: string): boolean {
-  const re = source
-    .split("/")
-    .slice(1)
-    .map((seg) =>
-      /^:[A-Za-z]+\*$/.test(seg)
-        ? "(?:/[^/]+)*"
-        : /^:[A-Za-z]+$/.test(seg)
-          ? "/[^/]+"
-          : /^:[A-Za-z]+\(.+\)$/.test(seg)
-            ? // `:name(regex)`: one segment that must match the group.
-              `/(?:${seg.slice(seg.indexOf("(") + 1, -1)})`
-            : `/${seg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
-    )
-    .join("");
-  return new RegExp(`^${re}$`).test(address);
 }
 
 // ── T1 — the auth wall is STRUCTURAL ────────────────────────────────────────
@@ -346,7 +324,7 @@ describe("T5 — exactly one tab lights per surface", () => {
     // tab again (MESITA-3867).
   ])("%s is a redirect source that resolves in one hop", async (address) => {
     const redirects = await nextConfig.redirects!();
-    const hit = redirects.find((r) => matches(r.source, address));
+    const hit = firstRedirect(redirects, address);
     expect(hit, `${address} has no redirect`).toBeDefined();
     const pages = new Set(
       allPages().map((p) => pageUrl(p).replace(/\[[^\]]+\]/g, ":id")),
@@ -417,7 +395,7 @@ describe("the bar is Home · Search · Pay · Bookings · Me", () => {
   it("draws five links and no button", async () => {
     const html = await renderNav("/search");
     expect(html.split("<a ").slice(1)).toHaveLength(5);
-    expect(html).not.toContain(`href="${hrefTo("wallet")}"`);
+    expect(html).not.toContain('href="/wallet"');
     expect(html.split("<button").slice(1)).toHaveLength(0);
   });
 
@@ -444,7 +422,7 @@ describe("the bar is Home · Search · Pay · Bookings · Me", () => {
     ]);
     const redirects = await nextConfig.redirects!();
     expect(
-      hrefs.filter((h) => redirects.some((r) => matches(r.source, h))),
+      hrefs.filter((h) => firstRedirect(redirects, h)),
     ).toEqual([]);
     const pages = new Set(allPages().map(pageUrl));
     for (const href of hrefs) expect(pages, href).toContain(href);
@@ -875,7 +853,7 @@ describe("T7 — every former url still resolves after the move", () => {
     ["/new-visit/wallet/balance/bal_1", "/pay"],
   ])("keeps %s redirecting straight to %s", async (address, destination) => {
     const redirects = await nextConfig.redirects!();
-    const hit = redirects.find((r) => matches(r.source, address));
+    const hit = firstRedirect(redirects, address);
     expect(hit, `${address} redirect was removed`).toBeDefined();
     expect(hit!.destination).toBe(destination);
   });
@@ -902,28 +880,20 @@ describe("T9 — the money tree, and the Second Stage trees are gone", () => {
     // (MESITA-4606).
     expect(existsSync(join(pay, "(wallet)", "page.tsx"))).toBe(true);
     expect(existsSync(join(pay, "loading.tsx"))).toBe(false);
-    expect(childDirs(pay)).toEqual([
-      "(wallet)",
-      "bill",
-      "code",
-      "pick",
-      "place",
-      "receipt",
-    ]);
+    expect(childDirs(pay)).toEqual(["(wallet)", "bill", "code", "receipt"]);
     expect(childDirs(join(pay, "bill"))).toEqual(["[billId]"]);
-    expect(childDirs(join(pay, "place"))).toEqual(["[placeId]"]);
     expect(childDirs(join(pay, "receipt"))).toEqual(["[paymentId]"]);
   });
 
   it("(shell)/wallet holds a place's Loyalty Card, the gift link and Add a card, and nothing else", () => {
     const wallet = join(SHELL, "wallet");
-    expect(existsSync(join(wallet, "page.tsx"))).toBe(true);
+    // /wallet only forwards: a redirect row, not a page (MESITA-5441).
+    expect(existsSync(join(wallet, "page.tsx"))).toBe(false);
     // Claim Gift's code page left in MESITA-4223: a gift is a link only.
     // Add a card is its own page since MESITA-4092.
     // Buy Credits and Send Gift lists, a Loyalty Card's send page (MESITA-4096).
     // Payment methods, opened from the header's method button (MESITA-4526).
     expect(childDirs(wallet)).toEqual([
-      "buy",
       "cards",
       "gift",
       "methods",
@@ -931,7 +901,6 @@ describe("T9 — the money tree, and the Second Stage trees are gone", () => {
       "send",
     ]);
     expect(existsSync(join(wallet, "methods", "page.tsx"))).toBe(true);
-    expect(existsSync(join(wallet, "buy", "page.tsx"))).toBe(true);
     expect(existsSync(join(wallet, "send", "page.tsx"))).toBe(true);
     expect(existsSync(join(wallet, "place", "[placeId]", "send", "page.tsx"))).toBe(true);
     expect(childDirs(join(wallet, "cards"))).toEqual(["[cardId]", "new"]);
@@ -943,14 +912,11 @@ describe("T9 — the money tree, and the Second Stage trees are gone", () => {
   // A redirect whose source matches a live money address shadows it: the
   // page never renders and every gate stays green.
   it.each([
-    "/pay/pick",
-    "/pay/place/00000000-0000-4000-8000-000000000001",
     "/pay/bill/00000000-0000-4000-8000-000000000001",
     "/pay/receipt/00000000-0000-4000-8000-000000000001",
     "/wallet/place/00000000-0000-4000-8000-000000000001",
     "/wallet/gift/abc",
     "/wallet/cards/new",
-    "/wallet/buy",
     "/wallet/send",
     "/wallet/place/00000000-0000-4000-8000-000000000001/send",
     // One segment under each tab that is a word, never an id: the bare-id
@@ -961,7 +927,7 @@ describe("T9 — the money tree, and the Second Stage trees are gone", () => {
     "/wallet/place",
   ])("no redirect shadows %s", async (address) => {
     const redirects = await nextConfig.redirects!();
-    expect(redirects.find((r) => matches(r.source, address))).toBeUndefined();
+    expect(firstRedirect(redirects, address)).toBeUndefined();
   });
 
   // The addresses before MESITA-4013 still land, in one hop: a sent link, a
@@ -969,12 +935,18 @@ describe("T9 — the money tree, and the Second Stage trees are gone", () => {
   // (/wallet/<placeId>?prepay=, built by _shared/vouchers.ts).
   it.each([
     ["/pay/tab/00000000-0000-4000-8000-000000000001", "/pay/bill/:id"],
-    ["/pay/00000000-0000-4000-8000-000000000001", "/pay/place/:placeId"],
+    ["/pay/00000000-0000-4000-8000-000000000001", "/pay/code?from=:placeId"],
+    // Pages that only forwarded are rows (MESITA-5441); printed table QRs too.
+    ["/pay/place/00000000-0000-4000-8000-000000000001", "/pay/code?from=:placeId"],
+    ["/pay/pick", "/pay/code"],
+    ["/wallet/buy", "/pay?tab=prepay"],
+    ["/pay?tab=00000000-0000-4000-8000-000000000001", "/pay/bill/:id"],
+    ["/pay?tab=prepay", undefined],
     ["/wallet/00000000-0000-4000-8000-000000000001", "/wallet/place/:placeId"],
     ["/place/open/ChIJ123", "/place/google/:gid"],
   ])("%s forwards to %s", async (address, destination) => {
     const redirects = await nextConfig.redirects!();
-    expect(redirects.find((r) => matches(r.source, address))?.destination).toBe(
+    expect(firstRedirect(redirects, address)?.destination).toBe(
       destination,
     );
   });
@@ -988,7 +960,7 @@ describe("T9 — the money tree, and the Second Stage trees are gone", () => {
       .map((r) => r.pattern),
   )("no redirect shadows the tab %s", async (address) => {
     const redirects = await nextConfig.redirects!();
-    expect(redirects.find((r) => matches(r.source, address))).toBeUndefined();
+    expect(firstRedirect(redirects, address)).toBeUndefined();
   });
 
   it("no Second Stage route tree exists", () => {
@@ -1014,10 +986,10 @@ describe("T9 — the money tree, and the Second Stage trees are gone", () => {
   it("keeps /pay itself out of the redirect table", async () => {
     const redirects = await nextConfig.redirects!();
     expect(
-      redirects.find((r) => r.source === hrefTo("pay")),
+      redirects.find((r) => r.source === hrefTo("pay") && !r.has),
     ).toBeUndefined();
     expect(
-      redirects.find((r) => matches(r.source, hrefTo("pay"))),
+      firstRedirect(redirects, hrefTo("pay")),
     ).toBeUndefined();
   });
 });

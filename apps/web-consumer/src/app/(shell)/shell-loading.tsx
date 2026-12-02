@@ -13,7 +13,6 @@ import SettingsLoading from "./me/settings/(page)/loading";
 import ContactLoading from "./me/settings/contact/loading";
 import RefundsLoading from "./me/settings/refunds/loading";
 import PayLoading from "./pay/(wallet)/loading";
-import WalletLoading from "./wallet/loading";
 import GiftLoading from "./me/gift/loading";
 import SavedLoading from "./me/saved/loading";
 import FeedbackLoading from "./me/settings/feedback/loading";
@@ -25,13 +24,11 @@ import WalletMethodsLoading from "./wallet/methods/loading";
 import WalletSendLoading from "./wallet/send/loading";
 import WalletPlaceSendLoading from "./wallet/place/[placeId]/send/loading";
 import PlaceReserveLoading from "./place/[id]/reserve/loading";
-import PlaceOfferLoading from "./place/[id]/offers/[voucher]/loading";
 import PlaceOffersLoading from "./place/[id]/offers/loading";
 import PlaceContactLoading from "./place/[id]/contact/loading";
 import PlaceReportLoading from "./place/[id]/report/loading";
 import PlaceUpgradeLoading from "./place/[id]/upgrade/loading";
 import PlaceMenuLoading from "./place/[id]/menu/[menuId]/loading";
-import PayPlaceLoading from "./pay/place/[placeId]/loading";
 import PayCodeLoading from "./pay/code/loading";
 import PayTabLoading from "./pay/bill/[billId]/loading";
 import PayReceiptLoading from "./pay/receipt/[paymentId]/loading";
@@ -63,7 +60,6 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
     </div>
   ),
   placeReserve: () => <PlaceReserveLoading />,
-  placeOffer: () => <PlaceOfferLoading />,
   placeOffers: () => <PlaceOffersLoading />,
   placeContact: () => <PlaceContactLoading />,
   placeReport: () => <PlaceReportLoading />,
@@ -72,19 +68,14 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   reservation: () => <ReservationPageLoading />,
   reservationReschedule: () => <ReservationPageLoading />,
   pay: () => <PayLoading />,
-  payPick: () => <PayCodeLoading />,
   payCode: () => <PayCodeLoading />,
-  payPlace: () => <PayPlaceLoading />,
   payBill: () => <PayTabLoading />,
   payReceipt: () => <PayReceiptLoading />,
-  // The Wallet, pushed from Pay (MESITA-3726).
-  wallet: () => <WalletLoading />,
   walletPlace: () => <WalletPlaceLoading />,
   walletGift: () => <WalletGiftLoading />,
   walletAddCard: () => <WalletAddCardLoading />,
   walletCard: () => <WalletAddCardLoading />,
   walletMethods: () => <WalletMethodsLoading />,
-  walletBuy: () => <PayLoading />,
   walletSend: () => <WalletSendLoading />,
   walletPlaceSend: () => <WalletPlaceSendLoading />,
   visit: () => <VisitLoading />,
@@ -97,9 +88,6 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   meInstagram: () => <InstagramLoading />,
   mePhone: () => <PhoneLoading />,
   // MESITA-5296: the VIP pages redirect to Me.
-  meVip: () => <MeLoading />,
-  meVipCode: () => <MeLoading />,
-  meVipAgency: () => <MeLoading />,
   mePlan: () => <PlanLoading />,
   meGift: () => <GiftLoading />,
   meSaved: () => <SavedLoading />,
