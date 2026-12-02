@@ -45,6 +45,7 @@ import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowSquareOutIcon,
   CheckCircleIcon,
+  FileTextIcon,
   ReceiptIcon,
   StripeLogoIcon,
   TicketIcon,
@@ -52,7 +53,11 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { WaiterCodes } from "./WaiterCodes";
-import { CreditLinesBox } from "./CreditLinesBox";
+import { CreditLineRow, useCreditLines } from "./CreditLineRow";
+import { CreditLinesTable } from "./CreditLinesTable";
+import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
+import { ACTION, CONTROLS, MARK, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VALUE } from "./rows";
+import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -80,20 +85,11 @@ import {
 import { attempt } from "@/lib/attempt";
 
 /** ONE LAYOUT FOR EVERY BOX (Pato, 2026-11-24, MESITA-4885: "more standarized
- *  … prettier and cleaner … same sections, same params"). A box is a header
- *  (mark, title, line, its one control), rows, then an optional footer. A row
- *  is text left and its value or controls right, all ending on one edge; on a
- *  phone, controls (not plain values) drop under the text. */
-const ROW = "flex scroll-mt-24 items-center gap-4 px-5 py-3 text-sm sm:px-6 sm:min-h-17";
-const STACK = "flex-wrap gap-y-2.5 sm:flex-nowrap";
-const TEXT = "min-w-0 flex-1";
-const STACK_TEXT = "min-w-0 basis-full sm:basis-0 sm:flex-1";
-const CONTROLS = "flex w-full shrink-0 items-center justify-between gap-4 sm:w-auto sm:justify-end";
-const VALUE = "shrink-0 text-right font-semibold whitespace-nowrap tabular-nums";
-const ROWS = "divide-border border-border divide-y border-t";
-const ACTION = cn(PILL_BUTTON_CLASS, "h-10 shrink-0 px-4 text-sm whitespace-nowrap");
+ *  … prettier and cleaner … same sections, same params"): the row classes in
+ *  ./rows, shared with the Credit line row (MESITA-5432). A box is a header
+ *  (mark, title, line, its one control), rows, then an optional footer. */
 const FOOT = "border-border bg-muted/40 text-muted-foreground space-y-1 border-t px-5 py-3 text-xs sm:px-6";
-const BLOCKED = "text-xs text-amber-800 dark:text-amber-300";
+const BLOCKED = "text-sm text-amber-800 dark:text-amber-300";
 const SECTION = "flex flex-col overflow-hidden p-0 sm:p-0";
 
 // THE FIVE ROWS (MESITA-5134), in this order. The voucher prices are the
@@ -151,7 +147,7 @@ const COUNTRY: Record<string, string> = {
 };
 
 /** The quiet grey pill (Cancel in the dialogs). */
-const QUIET_PILL_CLASS = "bg-muted text-foreground hover:bg-muted/70 hover:opacity-100";
+const QUIET_PILL_CLASS = QUIET;
 
 function accountCopy(a: PaymentAccount): { line: string; button: string | null; open: boolean } {
   switch (a.state) {
@@ -166,7 +162,7 @@ function accountCopy(a: PaymentAccount): { line: string; button: string | null; 
         open: false,
       };
     case "ready":
-      return { line: a.payouts_enabled ? "Ready: payments and payouts." : "Ready for payments. Payouts are still being set up.", button: "Open Stripe", open: true };
+      return { line: a.payouts_enabled ? "Payments and payouts on" : "Payouts still being set up", button: "Open Stripe", open: true };
   }
 }
 
@@ -203,6 +199,11 @@ export function PaymentsPanel({
   const { account, can_edit: canEdit, test_mode: testMode } = initial;
   // The limit and what guests hold move when Offers flip or a line moves; refetched then.
   const [creditLimit, setCreditLimit] = useState<CreditLimit | null>(initial.credit_limit ?? null);
+  // One owner for the server snapshot (MESITA-5432): refetch() moves the
+  // limit, the stock, the lines and the request catalog together.
+  const [stock, setStock] = useState(initial.stock ?? null);
+  const [lines, setLines] = useState<CreditLineView[]>(initial.credit_lines ?? []);
+  const [catalog, setCatalog] = useState<CreditLineCatalog | null>(initial.credit_line_catalog);
   const copy = accountCopy(account);
   const ready = account.state === "ready";
   const stage: StripeStage = account.stage ?? (ready ? "connected" : account.state === "none" ? "none" : "onboarding");
@@ -232,10 +233,33 @@ export function PaymentsPanel({
     if (!r.ok) return null;
     setSettings(r.data.settings);
     setCreditLimit(r.data.credit_limit ?? null);
+    setStock(r.data.stock ?? null);
+    setLines(r.data.credit_lines ?? []);
+    setCatalog(r.data.credit_line_catalog);
     setSale({ on: r.data.vouchers_on_sale, why: r.data.vouchers_paused });
     if (r.data.contract) setContract(r.data.contract);
     return r.data;
   }
+
+  // Step 3, the credit line (MESITA-5432): `room` is the one usage number the
+  // value, the bar, the Ready tick and the offer counts read (named so: `head`
+  // is the card-header renderer below).
+  const live = lines.some((l) => l.state === "live");
+  const room = creditLimit?.limit_cents != null && live ? headline(creditLimit.limit_cents, creditLimit.outstanding_cents) : null;
+  const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
+  const rowCase = creditLineCase({
+    limit: creditLimit,
+    lines,
+    catalog,
+    currency,
+    takesCards,
+    agreementSigned: contract.signed,
+    now: flow.openedAt,
+    formatDay: day,
+  });
+  // Ready = setup done: Stripe, the agreement and a live line; selling out
+  // keeps it, being over the limit does not.
+  const setupReady = modulesOn && !!room && !room.over;
 
   /** One offer's switch: one key a call (MESITA-5134). */
   async function setOffer(key: OfferKey, enabled: boolean) {
@@ -312,7 +336,7 @@ export function PaymentsPanel({
   const line = (text: React.ReactNode) => <p className="text-muted-foreground">{text}</p>;
   const tick = (done: boolean, label: string) =>
     done ? (
-      <span className="text-foreground inline-flex items-center gap-1 text-xs font-semibold" data-step-done>
+      <span className="text-foreground inline-flex items-center gap-1 text-sm font-semibold" data-step-done>
         <CheckCircleIcon size={16} weight="fill" aria-hidden /> {label}
       </span>
     ) : null;
@@ -328,7 +352,7 @@ export function PaymentsPanel({
 
   return (
     <>
-      {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail="Stripe sandbox: guests pay with Stripe's test cards, no real money moves." /> : null}
+      {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail="Stripe sandbox: guests pay with test cards." /> : null}
 
       {/* OFFERS SETUP: ONE BOX, the two steps as rows in order (Pato,
           2026-11-28, MESITA-5146: "merge these two into same box"). The rows
@@ -336,7 +360,7 @@ export function PaymentsPanel({
           #credits-account is the whole box. */}
       <div id="credits-account" className="scroll-mt-24">
         <Card className={SECTION}>
-          {head(WalletIcon, "Offers Setup", { line: tick(modulesOn, "Ready") })}
+          {head(WalletIcon, "Offers Setup", { line: tick(setupReady, "Ready") })}
           <ul className={ROWS}>
             <li id="stripe-account" className={cn(ROW, STACK)} data-place-state="stripe">
               <div className={cn("flex items-center gap-4", STACK_TEXT)}>
@@ -350,8 +374,8 @@ export function PaymentsPanel({
                   <p className="font-medium">Stripe Account</p>
                   <p className="text-muted-foreground sm:truncate">
                     {ready
-                      ? [account.country ? COUNTRY[account.country] ?? account.country : null, testMode ? "Sandbox" : "Live", copy.line].filter(Boolean).join(" · ")
-                      : `${copy.line}${testMode ? " Sandbox." : ""}`}
+                      ? [account.country ? COUNTRY[account.country] ?? account.country : null, copy.line].filter(Boolean).join(" · ")
+                      : copy.line}
                   </p>
                 </div>
               </div>
@@ -371,54 +395,37 @@ export function PaymentsPanel({
                 ) : null}
               </div>
             </li>
-            <li id="loyalty-cards-agreement" className={cn(ROW, !contract.signed && STACK)} data-place-state="loyalty_cards_contract">
-              <div className={contract.signed ? TEXT : STACK_TEXT}>
-                <p className="font-medium">Credits Agreement</p>
-                <p className="text-muted-foreground">
-                  {resign ? "The credits agreement changed: sign the new version." : "Your agreement with Mesita to run credits here."}
-                </p>
+            <li id="loyalty-cards-agreement" className={cn(ROW, STACK)} data-place-state="loyalty_cards_contract">
+              <div className={cn("flex items-center gap-4", STACK_TEXT)}>
+                <span className={MARK}>
+                  <FileTextIcon size={20} weight="bold" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-medium">Credits Agreement</p>
+                  <p className="text-muted-foreground">{resign ? "A new version is ready to sign." : "Your agreement with Mesita to run credits."}</p>
+                </div>
               </div>
-              <div className={contract.signed ? undefined : CONTROLS}>
-                <p className={cn(VALUE, !contract.signed && "text-muted-foreground")}>{contract.signed ? signedOn(contract) : resign ? "New version" : "Not signed"}</p>
+              <div className={CONTROLS}>
+                <p className={cn(VALUE, !contract.signed && "text-muted-foreground")}>
+                  {contract.signed ? signedOn(contract) : resign && contract.signed_at ? signedOn(contract) : "Not signed"}
+                </p>
                 {contract.signed ? null : (
-                  <button type="button" className={ACTION} disabled={pending} onClick={() => setAgreeing(true)}>
-                    {resign ? "Sign the new version" : "Sign the credits agreement"}
+                  // Ink only when it is the next step (Stripe first), grey before.
+                  <button type="button" className={cn(ACTION, !takesCards && QUIET)} disabled={pending} onClick={() => setAgreeing(true)}>
+                    Sign
                   </button>
                 )}
               </div>
             </li>
-            {/* ROOM LEFT (Pato, 2026-11-30, MESITA-5300: "the stock is not
-                unlimited"): what is still free under the limit and how many of
-                each voucher fit in it, each alone. Guests see only Plenty left ·
-                Few left · Sold out. */}
-            {creditLimit && initial.stock ? (
-              <li id="credits-room" className={ROW} data-place-state="credits_room">
-                <div className={TEXT}>
-                  <p className="font-medium">Room Left</p>
-                  <p className="text-muted-foreground">
-                    {OFFER_ROWS.filter((r) => initial.stock?.left[r.key] !== undefined)
-                      .map((r) => `${initial.stock!.left[r.key]} ${r.name}`)
-                      .join(" · ")}
-                    {" "}fit now. All offers share it.
-                  </p>
-                </div>
-                <p className={VALUE}>{wholeMoney(initial.stock.room_cents, creditLimit.currency)}</p>
-              </li>
-            ) : null}
+            {/* CREDIT LINE (MESITA-5409, one step row since MESITA-5432): the
+                limit is the sum of the place's lines; the room left is its
+                value, the eight cases of creditLineCase its grey line. */}
+            <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} />
           </ul>
-          {/* CREDIT LINES (MESITA-5409): the limit is the sum of the place's
-              signed lines; the request box, the chain and History. */}
-          <CreditLinesBox
-            placeId={placeId}
-            limit={creditLimit}
-            lines={initial.credit_lines ?? []}
-            catalog={initial.credit_line_catalog}
-            testMode={testMode}
-            onChanged={async () => {
-              const now = await refetch();
-              return now ? { lines: now.credit_lines ?? [], catalog: now.credit_line_catalog } : null;
-            }}
-          />
+          <CreditLinesTable lines={lines} />
+          <footer className={FOOT}>
+            <p>Credit your guests already hold is always honored.</p>
+          </footer>
         </Card>
       </div>
 
@@ -472,7 +479,13 @@ export function PaymentsPanel({
                   <div className={STACK_TEXT}>
                     <p className="font-medium">{r.name}</p>
                     <p className="text-muted-foreground">{deal}</p>
-                    <p className="text-muted-foreground text-xs">{r.note}</p>
+                    <p className="text-muted-foreground">
+                      {r.note}
+                      {/* How many of this voucher fit in the room left on the
+                          credit line, each alone (MESITA-5300; Room Left row
+                          folded in here, MESITA-5432). */}
+                      {room && stock?.left[r.key] !== undefined ? (stock.left[r.key] === 0 ? " · Sold out" : ` · room for ${stock.left[r.key]}`) : null}
+                    </p>
                   </div>
                   <div className={CONTROLS}>
                     <p className={cn(VALUE, !isOn && "text-muted-foreground")} aria-live="polite">
@@ -491,6 +504,7 @@ export function PaymentsPanel({
           </ul>
           <footer className={FOOT}>
             <p>You pay the bonus in food: guests spend their credit here.</p>
+            <p>All offers draw on the same credit line.</p>
             <p>Guests can spend what they paid right away; the bonus lands 3 hours later.</p>
             <p>Stripe pays you when a voucher sells, minus its card fee and Mesita&apos;s.</p>
           </footer>
@@ -595,6 +609,7 @@ export function PaymentsPanel({
           </div>
         </div>
       ) : null}
+      {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
       {askingOff ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={() => setAskingOff(null)} onKeyDown={(e) => e.key === "Escape" && setAskingOff(null)}>
           <div
