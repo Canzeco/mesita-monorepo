@@ -11,7 +11,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { anonClient } from "../_shared/core/auth.ts";
-import { readCards } from "../_shared/place-activity-read.ts";
+import { readCards } from "../_shared/social/place-activity-read.ts";
 
 serveJson("consumer-web-list-saved-places", async (req) => {
   const ctx = await requireConsumerRequest(req);

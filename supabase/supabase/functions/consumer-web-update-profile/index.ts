@@ -8,17 +8,17 @@
 // Self-contained: the consumer door verifies the JWT; own DB writes via the service role.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { phoneVerified } from "../_shared/sign-in-code.ts";
-import { photoAskWaitMinutes, photoYesAllowed } from "../_shared/instagram-photo.ts";
+import { phoneVerified } from "../_shared/consumers/sign-in-code.ts";
+import { photoAskWaitMinutes, photoYesAllowed } from "../_shared/social/instagram-photo.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { clean } from "../_shared/core/input.ts";
-import { writeConsumer } from "../_shared/consumer-doc.ts";
+import { writeConsumer } from "../_shared/consumers/consumer-doc.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { savePhotoSizes } from "../_shared/places/photo-sizes.ts";
-import { instagramPictureUrl, storeInstagramPhoto } from "../_shared/instagram-photo-store.ts";
+import { instagramPictureUrl, storeInstagramPhoto } from "../_shared/social/instagram-photo-store.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
-import { accountDeletedResponse, isDeletedConsumer } from "../_shared/delete-history-free.ts";
+import { accountDeletedResponse, isDeletedConsumer } from "../_shared/consumers/delete-history-free.ts";
 import {
   buildProfilePatch,
   AVATAR_BUCKET,

@@ -16,7 +16,7 @@
 // written by the same RPCs the Connect receiver calls, with the cumulative
 // amount, so the receiver's later delivery of the same refund is a no-op.
 
-import { TOMBSTONE_EMAIL_DOMAIN } from "./tombstone-email.ts";
+import { TOMBSTONE_EMAIL_DOMAIN } from "./consumers/tombstone-email.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "./integrations/stripe/stripe.ts";
 import { errorMessage } from "./core/errors.ts";

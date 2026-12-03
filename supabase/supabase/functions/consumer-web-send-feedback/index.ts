@@ -4,7 +4,7 @@
 // place (Settings › Your account › Send feedback). Every send is its own row
 // in public.app_feedback; admin reads them on Activity › Feedback.
 //
-// Body: { note: string }   trimmed, 1–1000 characters (_shared/app-feedback.ts)
+// Body: { note: string }   trimmed, 1–1000 characters (_shared/consumers/app-feedback.ts)
 // Response: { ok: true }
 // Errors: 400 note_required / too long · 429 too_much_feedback (10 in the last
 //         hour from this guest)
@@ -16,7 +16,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { parseAppFeedback } from "../_shared/app-feedback.ts";
+import { parseAppFeedback } from "../_shared/consumers/app-feedback.ts";
 
 const HOURLY_CAP = 10;
 

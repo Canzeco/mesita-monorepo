@@ -25,7 +25,7 @@ import {
   type SectionWriteContext,
   writeSectionColumn,
 } from "./config-section-base.ts";
-import { normalizeDiscoveryConfig } from "./discovery-config.ts";
+import { normalizeDiscoveryConfig } from "./discovery/discovery-config.ts";
 import { writeDiscoverySection } from "./config-section-discovery.ts";
 import { normalizeEnrichmentConfig } from "./enrich/enrichment-config.ts";
 import { writeEnricherSection } from "./config-section-enricher.ts";

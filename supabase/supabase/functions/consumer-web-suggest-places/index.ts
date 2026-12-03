@@ -26,7 +26,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { classifyCaller } from "../_shared/core/auth.ts";
-import { runConsumerNamePipeline } from "../_shared/name-pipeline.ts";
+import { runConsumerNamePipeline } from "../_shared/discovery/name-pipeline.ts";
 import { runLocationAnchor, runPlacePreview } from "./handlers.ts";
 
 type Body = {

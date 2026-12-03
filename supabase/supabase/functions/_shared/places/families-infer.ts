@@ -13,7 +13,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { PlaceFamily } from "./categories.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
-import { isRestaurantType, placeFamilies } from "../sourcing.ts";
+import { isRestaurantType, placeFamilies } from "../discovery/sourcing.ts";
 
 export const FAMILIES_MIN = 1;
 /** One number with the editor's cap and the trigger's literal (MESITA-2893). */

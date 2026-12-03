@@ -10,7 +10,7 @@
 // (MESITA-2612). Nothing else about the friend
 // leaves the server. The receiver is null until someone takes the gift.
 
-import { MEMBER_FALLBACK_NAME } from "./place-activity.ts";
+import { MEMBER_FALLBACK_NAME } from "./social/place-activity.ts";
 
 export type GiftRow = {
   id: string;

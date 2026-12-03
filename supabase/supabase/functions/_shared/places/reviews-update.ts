@@ -11,7 +11,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { foursquareServiceKey, syncFoursquare } from "../enrich/foursquare-places.ts";
 import { writePlace } from "./place-doc.ts";
 import { runPlaceSync } from "../enrich/place-sync-run.ts";
-import { buildVisitingHours } from "../visiting-hours-build.ts";
+import { buildVisitingHours } from "../discovery/visiting-hours-build.ts";
 
 export type ReviewsUpdateResult =
   | { ok: true; synced: Awaited<ReturnType<typeof runPlaceSync>> }

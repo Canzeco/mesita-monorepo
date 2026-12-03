@@ -1,4 +1,4 @@
-import { capPresentation } from "../presentation-cap.ts";
+import { capPresentation } from "../discovery/presentation-cap.ts";
 
 export type ProfileResult = {
   /** Mesita Zone (MESITA-2937): filtered by the caller through pickZone. */

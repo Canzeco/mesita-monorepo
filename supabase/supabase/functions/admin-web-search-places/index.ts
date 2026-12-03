@@ -35,7 +35,7 @@ import {
   reviewFoundFromRow,
 } from "../_shared/enrich/review-found.ts";
 import { CRENUP_LABELS_IN_ORDER, CRENUP_TOTAL } from "../_shared/enrich/crenup-ladder.ts";
-import { fetchPlaceProfileStatsMany } from "../_shared/place-activity-stats.ts";
+import { fetchPlaceProfileStatsMany } from "../_shared/social/place-activity-stats.ts";
 import {
   operatorFunctionStates,
   type EnrichmentMap,

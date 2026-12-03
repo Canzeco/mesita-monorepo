@@ -8,14 +8,14 @@
 // service role, never calls another Edge Function.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { phoneVerified } from "../_shared/sign-in-code.ts";
-import { type SocialFacts, socialLevel, socialLock } from "../_shared/social-level.ts";
+import { phoneVerified } from "../_shared/consumers/sign-in-code.ts";
+import { type SocialFacts, socialLevel, socialLock } from "../_shared/social/social-level.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { isCanonicalConsumerCode, writeConsumer } from "../_shared/consumer-doc.ts";
+import { isCanonicalConsumerCode, writeConsumer } from "../_shared/consumers/consumer-doc.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
-import { readInstagramDmConfig } from "../_shared/instagram-dm.ts";
-import { isInstagramCopy, photoCopyEnabled, photoState } from "../_shared/instagram-photo.ts";
+import { readInstagramDmConfig } from "../_shared/social/instagram-dm.ts";
+import { isInstagramCopy, photoCopyEnabled, photoState } from "../_shared/social/instagram-photo.ts";
 
 function instagramPhotoState(c: Record<string, unknown>, uid: string, supabaseUrl: string) {
   const avatar = (c.avatar_url as string | null) ?? null;
@@ -31,7 +31,7 @@ function instagramPhotoState(c: Record<string, unknown>, uid: string, supabaseUr
 import {
   accountDeletedResponse,
   isDeletedConsumer,
-} from "../_shared/delete-history-free.ts";
+} from "../_shared/consumers/delete-history-free.ts";
 
 serveJson("consumer-web-get-profile", async (req) => {
   const ctx = await requireConsumerRequest(req, { methods: ["GET", "POST"], suspendedOk: true });

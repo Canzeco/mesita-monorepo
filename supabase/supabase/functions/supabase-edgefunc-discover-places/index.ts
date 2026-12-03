@@ -30,12 +30,12 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { readGooglePlacesKey } from "../_shared/integrations/google/google-places.ts";
-import { parseCldrRegionCode } from "../_shared/sourcing.ts";
+import { parseCldrRegionCode } from "../_shared/discovery/sourcing.ts";
 import {
   loadDiscoveryConfig,
   type MapConfig,
-} from "../_shared/discovery-config.ts";
-import { evaluatePlaceForMap } from "../_shared/map-engine.ts";
+} from "../_shared/discovery/discovery-config.ts";
+import { evaluatePlaceForMap } from "../_shared/discovery/map-engine.ts";
 import {
   fetchPlaceLiteById,
   MAX_RESULTS_PER_QUERY,

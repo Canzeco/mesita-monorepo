@@ -20,7 +20,7 @@ import {
   SAVED_LOCATIONS_MAX,
   type SavedLocationRow,
   toWire,
-} from "../_shared/saved-locations.ts";
+} from "../_shared/consumers/saved-locations.ts";
 
 serveJson("consumer-web-list-saved-locations", async (req) => {
   const ctx = await requireConsumerRequest(req);

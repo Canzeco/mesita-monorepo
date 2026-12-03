@@ -3,7 +3,7 @@
 // Authenticated. Closes the caller's own consumer account. Tickets are NEVER
 // wiped here (Atlas §C / MESITA-1250): reservation rows stay so ON DELETE
 // RESTRICT remains honest. THE blessed door is
-// `_shared/delete-history-free.ts` — history → `consumers.deleted_at` + auth
+// `_shared/consumers/delete-history-free.ts` — history → `consumers.deleted_at` + auth
 // tombstone (phone/email freed for a new uid); history-free → delete auth
 // (consumers cascades). Self-contained: verifies the JWT, then writes via
 // the service role. Does NOT call any other Edge Function.
@@ -14,7 +14,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { deleteConsumerAccount } from "../_shared/delete-history-free.ts";
+import { deleteConsumerAccount } from "../_shared/consumers/delete-history-free.ts";
 import { closeGuard } from "./guard.ts";
 
 serveJson("consumer-web-delete-account", async (req) => {

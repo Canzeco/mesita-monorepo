@@ -38,9 +38,9 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { maskEmail, maskPhone } from "../_shared/place-verification.ts";
 import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "../_shared/place-access.ts";
-import { businessNameItems } from "../_shared/name-pipeline.ts";
+import { businessNameItems } from "../_shared/discovery/name-pipeline.ts";
 import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../_shared/integrations/google/google-places.ts";
-import { loadDiscoveryConfig } from "../_shared/discovery-config.ts";
+import { loadDiscoveryConfig } from "../_shared/discovery/discovery-config.ts";
 import { LISTED_STATES } from "../_shared/places/place-state.ts";
 
 type Row = {

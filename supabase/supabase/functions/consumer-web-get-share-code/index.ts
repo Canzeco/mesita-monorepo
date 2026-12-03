@@ -2,7 +2,7 @@
 //
 // MESITA-5060: the signed-in guest's share code, made on first ask. Every
 // link the guest shares carries it (?s=<code>) so the opens and the new
-// guests it brings can be counted (_shared/share-codes.ts).
+// guests it brings can be counted (_shared/social/share-codes.ts).
 //
 // Body: {}
 // Response: { ok: true, code: string }
@@ -10,7 +10,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { ensureShareCode } from "../_shared/share-codes.ts";
+import { ensureShareCode } from "../_shared/social/share-codes.ts";
 
 serveJson("consumer-web-get-share-code", async (req) => {
   const ctx = await requireConsumerRequest(req);

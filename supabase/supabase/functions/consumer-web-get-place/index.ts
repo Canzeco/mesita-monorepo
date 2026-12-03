@@ -16,7 +16,7 @@ import { withFamilyKeys } from "../_shared/places/place-family-keys.ts";
 import { familyChips } from "../_shared/places/catalog-families.ts";
 import { anonymousReviews } from "../_shared/places/anonymous-reviews.ts";
 import { resolvePlaceTags } from "../_shared/places/tags.ts";
-import { fetchPlaceProfileStats } from "../_shared/place-activity-stats.ts";
+import { fetchPlaceProfileStats } from "../_shared/social/place-activity-stats.ts";
 import {
   loadRequestThreshold,
   placeRequestState,

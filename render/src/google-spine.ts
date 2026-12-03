@@ -311,7 +311,7 @@ export async function describeFromFacts(
 export const PRESENTATION_MAX = 2000;
 
 // Cut at the last full sentence, never mid-word (MESITA-2641). The twin of
-// supabase/_shared/presentation-cap.ts; Render is its own package and cannot
+// supabase/_shared/discovery/presentation-cap.ts; Render is its own package and cannot
 // import it, so the two change together.
 const SENTENCE_END = /[.!?…](?=[\s"”'’)\]]|$)/g;
 const MIN_KEEP = 0.4;

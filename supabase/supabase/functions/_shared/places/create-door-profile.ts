@@ -20,7 +20,7 @@ import {
 import { openaiChat } from "../enrich/enrich-config.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
 import { loadEnrichmentConfig, stageFieldLimits } from "../enrich/enrichment-config.ts";
-import { capPresentation } from "../presentation-cap.ts";
+import { capPresentation } from "../discovery/presentation-cap.ts";
 import { loadModelsConfig } from "../core/models-config.ts";
 import {
   RESERVATIONS_RULE,

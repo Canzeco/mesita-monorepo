@@ -1,7 +1,7 @@
 // Supabase Edge Function — consumer-web-start-plan
 //
 // MESITA-3870. Me › Plan's Upgrade: a Stripe Checkout for Pro, $2 a month
-// (_shared/guest-plan.ts), billed on the guest's own Premier customer in
+// (_shared/consumers/guest-plan.ts), billed on the guest's own Premier customer in
 // Premier's Stripe universe (test until Pato flips STRIPE_MODE). Nothing is
 // granted here; consumer-web-get-plan grants Pro when Checkout returns paid.
 //
@@ -22,7 +22,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { ensureCustomer } from "../_shared/boost-writes.ts";
-import { effectivePlan, findBlockingSubscription, PLAN_COLUMNS, type PlanRow, planCheckoutParams, syncPlan } from "../_shared/guest-plan.ts";
+import { effectivePlan, findBlockingSubscription, PLAN_COLUMNS, type PlanRow, planCheckoutParams, syncPlan } from "../_shared/consumers/guest-plan.ts";
 
 serveJson("consumer-web-start-plan", async (req) => {
   const ctx = await requireConsumerRequest(req);

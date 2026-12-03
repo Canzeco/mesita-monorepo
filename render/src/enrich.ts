@@ -97,7 +97,7 @@ export function isPermanentlyClosed(details: { businessStatus?: string }): boole
 // summary vector. The stored Presentation is the write's: it infers the
 // families and tags from the saved row on every run and synthesizes the
 // Presentation, falling back to Google's summary (pitch/story, capped at the
-// same 2000 as _shared/presentation-cap.ts). A listing Google calls permanently
+// same 2000 as _shared/discovery/presentation-cap.ts). A listing Google calls permanently
 // closed stops right after Details, before any paid step. Anything else short
 // of a finished profile throws before the write. Places itself never supplies
 // the review list: it returns five.

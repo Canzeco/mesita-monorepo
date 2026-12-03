@@ -59,7 +59,7 @@
 //
 // One capability, nothing else (Pato: "only that capability for the moment").
 // The server decides it all (consumer-web-get-plan, -start-plan,
-// -cancel-plan; supabase/functions/_shared/guest-plan.ts): Upgrade opens
+// -cancel-plan; supabase/functions/_shared/consumers/guest-plan.ts): Upgrade opens
 // Stripe Checkout and comes back here with ?plan=<session>, which the read
 // confirms. No Plan pill in the header (MESITA-3830 took it out; the grid's
 // Plan tile is the door).

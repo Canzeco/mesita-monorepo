@@ -3,7 +3,7 @@
 // Super-admin only. Builds Visiting hours for ready places that have none:
 // Google Popular Times through one Apify run with no reviews and no images,
 // else an Enricher-model estimate
-// (_shared/visiting-hours-build.ts). An explicit admin action, so it runs
+// (_shared/discovery/visiting-hours-build.ts). An explicit admin action, so it runs
 // whatever the Deep Update switch says. Four places at a time; stops after
 // 100 seconds. A place that fails is not retried in the same call.
 //
@@ -13,7 +13,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { buildVisitingHours } from "../_shared/visiting-hours-build.ts";
+import { buildVisitingHours } from "../_shared/discovery/visiting-hours-build.ts";
 import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
 const BUDGET_MS = 100_000;

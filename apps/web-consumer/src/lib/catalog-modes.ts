@@ -42,7 +42,7 @@ export type RankMode = "nearby" | "popular";
  *  (`all`, a family key) → popular, what a family alone asks since
  *  MESITA-5181. Stored chip keys are never renamed.
  *  TWIN of `rankModeForChip` in
- *  supabase/supabase/functions/_shared/pipeline-signals.ts (this app cannot
+ *  supabase/supabase/functions/_shared/discovery/pipeline-signals.ts (this app cannot
  *  import _shared; `catalog-modes.test.ts` pins the two bodies equal). */
 export function rankModeForChip(key: string): RankMode {
   if (key === "near") return "nearby";

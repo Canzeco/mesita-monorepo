@@ -2,7 +2,7 @@
 //
 // Stateless OpenAI turn (MESITA-1337): the client resends the full thread on
 // every message. THE CHAT AGENT SITS ABOVE THE PIPELINES (MESITA-2327,
-// MESITA-2339): before the model answers, `_shared/chat-agent.ts` reads the
+// MESITA-2339): before the model answers, `_shared/discovery/chat-agent.ts` reads the
 // guest's intent once and calls the pipelines it needs — Name for a place
 // they name, Area (ready Mesita places around their location) for families or
 // "near me", Deep for a qualitative need — and hands the model those places
@@ -21,22 +21,22 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { classifyCaller } from "../_shared/core/auth.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { type DiscoveryConfig, loadDiscoveryConfig } from "../_shared/discovery-config.ts";
-import { deepDepsFor, runDeepPipeline } from "../_shared/deep-pipeline.ts";
-import { areaMesitaPlaces } from "../_shared/area-pipeline.ts";
-import { nameGooglePlaces } from "../_shared/name-pipeline.ts";
+import { type DiscoveryConfig, loadDiscoveryConfig } from "../_shared/discovery/discovery-config.ts";
+import { deepDepsFor, runDeepPipeline } from "../_shared/discovery/deep-pipeline.ts";
+import { areaMesitaPlaces } from "../_shared/discovery/area-pipeline.ts";
+import { nameGooglePlaces } from "../_shared/discovery/name-pipeline.ts";
 import {
   type ChatPipelines,
   type ChatPlace,
   chatContextForModel,
   extractChatIntent,
   runChatAgent,
-} from "../_shared/chat-agent.ts";
-import { resolveMemoSystemPrompt } from "../_shared/memo-prompt.ts";
-import { createMemoData } from "../_shared/memo-data.ts";
+} from "../_shared/discovery/chat-agent.ts";
+import { resolveMemoSystemPrompt } from "../_shared/discovery/memo-prompt.ts";
+import { createMemoData } from "../_shared/discovery/memo-data.ts";
 import { DEFAULT_MODELS_CONFIG } from "../_shared/core/models-config.ts";
-import { completeChatTurn, sanitizeChatHistory } from "../_shared/memo-openai-turn.ts";
-import { toPlainText } from "../_shared/memo-text.ts";
+import { completeChatTurn, sanitizeChatHistory } from "../_shared/discovery/memo-openai-turn.ts";
+import { toPlainText } from "../_shared/discovery/memo-text.ts";
 
 type MemoBody = {
   query?: string;

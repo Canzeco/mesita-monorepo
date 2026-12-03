@@ -11,7 +11,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { nonBlank } from "../_shared/core/input.ts";
-import { toPlan } from "../_shared/place-activity.ts";
+import { toPlan } from "../_shared/social/place-activity.ts";
 import { authEmails, personName, readAllPages } from "../_shared/people.ts";
 
 const SELECT =

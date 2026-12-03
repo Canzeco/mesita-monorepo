@@ -1,6 +1,6 @@
 import { assertEquals, assertAlmostEquals } from "jsr:@std/assert@1";
 import { explainPlaceScores } from "./place-scores.ts";
-import { foursquareBoost, googlePopularity } from "../pipeline-signals.ts";
+import { foursquareBoost, googlePopularity } from "../discovery/pipeline-signals.ts";
 
 const BASE = {
   rating: 4,

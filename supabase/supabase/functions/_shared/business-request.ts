@@ -4,8 +4,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "./core/auth.ts";
-import { writeConsumer } from "./consumer-doc.ts";
-import { isDeletedConsumer } from "./delete-history-free.ts";
+import { writeConsumer } from "./consumers/consumer-doc.ts";
+import { isDeletedConsumer } from "./consumers/delete-history-free.ts";
 
 /** The caller's consumers row, created on first sign-in (an owner is a guest
  *  account: Premier's payer FK and place_managers point at consumers). A

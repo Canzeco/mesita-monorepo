@@ -114,7 +114,7 @@ Deno.test("Me › Plan's Pro number equals the Pro cap the server enforces", asy
 // Pro's price (MESITA-3870): the page prints PRO_PRICE_CENTS from plan-perks.ts,
 // the Checkout charges guest-plan.ts's. One number.
 Deno.test("Me › Plan's Pro price equals the price Checkout charges", async () => {
-  const { PRO_PRICE_CENTS } = await import("./guest-plan.ts");
+  const { PRO_PRICE_CENTS } = await import("./consumers/guest-plan.ts");
   const perks = await read("lib/plan-perks.ts");
   const m = perks.match(/export const PRO_PRICE_CENTS\s*=\s*(\d+)\s*;/);
   if (!m) throw new Error("`export const PRO_PRICE_CENTS = <integer>;` not found in plan-perks.ts");

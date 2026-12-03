@@ -25,7 +25,7 @@ import {
   SAVED_LOCATIONS_MAX,
   type SavedLocationRow,
   toWire,
-} from "../_shared/saved-locations.ts";
+} from "../_shared/consumers/saved-locations.ts";
 
 type Body = { op?: string; location?: unknown; front?: boolean; id?: unknown };
 

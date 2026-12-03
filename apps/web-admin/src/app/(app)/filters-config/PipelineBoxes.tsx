@@ -219,7 +219,7 @@ const Meta = ({ children }: { children: React.ReactNode }) => (
 );
 
 // ── The recipe arithmetic (M1, MESITA-4454) ───────────────────────────────
-// Mirrors proximityFromDistance in _shared/pipeline-signals.ts; the helper lines under each row are computed
+// Mirrors proximityFromDistance in _shared/discovery/pipeline-signals.ts; the helper lines under each row are computed
 // from that row's own numbers.
 
 /** Proximity at d km: 1 ÷ (1 + (d ÷ Half distance)^Distance exponent). */

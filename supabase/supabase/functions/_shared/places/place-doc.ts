@@ -66,7 +66,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isNullableString, nullable } from "../core/doc-schema.ts";
 import { GoogleReviewsSchema, PopularTimesSchema } from "./place-jsonb-schemas.ts";
 import { EnrichmentMapSchema } from "./schema-catalog.ts";
-import { VisitingHoursSchema } from "../visiting-hours.ts";
+import { VisitingHoursSchema } from "../discovery/visiting-hours.ts";
 // ── PlaceProfileRow — the full `place_profiles` row shape ──────────────────────────────────
 
 /** How a guest reaches the place on Reservations (Pato 2026-08-25). */

@@ -26,7 +26,7 @@
 // Deploy: supabase functions deploy consumer-web-create-reservation
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { signInPhone } from "../_shared/sign-in-code.ts";
+import { signInPhone } from "../_shared/consumers/sign-in-code.ts";
 import { writeReservation } from "../_shared/reservation-doc.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
@@ -56,7 +56,7 @@ import {
   slotInHours,
 } from "../_shared/reservation-hours.ts";
 import { fromPlaceIdRow } from "../_shared/places/place-id.ts";
-import { accountDeletedResponse, isDeletedConsumer } from "../_shared/delete-history-free.ts";
+import { accountDeletedResponse, isDeletedConsumer } from "../_shared/consumers/delete-history-free.ts";
 import { isPlaceProfileReady } from "../_shared/places/place-state.ts";
 import {
   RESERVATIONS_OFF_CODE,
@@ -68,7 +68,7 @@ import {
   RESERVATION_LIMIT_CODE,
   RESERVATION_LIMIT_MESSAGE,
 } from "../_shared/reservation-cap.ts";
-import { effectivePlan, needsRefresh, PLAN_COLUMNS, type PlanRow, syncPlan } from "../_shared/guest-plan.ts";
+import { effectivePlan, needsRefresh, PLAN_COLUMNS, type PlanRow, syncPlan } from "../_shared/consumers/guest-plan.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 type Body = {
@@ -313,7 +313,7 @@ serveJson("consumer-web-create-reservation", async (req) => {
     (settingsRow?.reservations_config as { unlimitedReservations?: unknown } | null)
       ?.unlimitedReservations === true;
 
-  // Pro is paid by subscription (MESITA-3870, _shared/guest-plan.ts): a
+  // Pro is paid by subscription (MESITA-3870, _shared/consumers/guest-plan.ts): a
   // paid period that ran out is read back from Stripe once before the
   // plan's cap applies, so a renewal Stripe already charged never blocks.
   let cap: number | null = null;

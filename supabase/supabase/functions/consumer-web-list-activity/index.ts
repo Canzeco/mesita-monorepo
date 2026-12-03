@@ -64,9 +64,9 @@ import {
   feedEvents,
   isMesitaPlaceId,
   nearYou,
-} from "../_shared/place-activity.ts";
-import { type Card, readCards, readViewer, withInstagramProof } from "../_shared/place-activity-read.ts";
-import { loadDiscoveryConfig, NO_SCREEN_RADIUS_KM } from "../_shared/discovery-config.ts";
+} from "../_shared/social/place-activity.ts";
+import { type Card, readCards, readViewer, withInstagramProof } from "../_shared/social/place-activity-read.ts";
+import { loadDiscoveryConfig, NO_SCREEN_RADIUS_KM } from "../_shared/discovery/discovery-config.ts";
 import { finiteOrNull } from "../_shared/core/input.ts";
 
 const PAGE_ITEMS = 20;

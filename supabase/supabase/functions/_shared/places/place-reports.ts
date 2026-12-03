@@ -8,7 +8,7 @@
 // and at most 500 characters; an empty note is no note, except for `other`,
 // which needs one (a "Something else" with no words says nothing).
 
-import { isMesitaPlaceId } from "../place-activity.ts";
+import { isMesitaPlaceId } from "../social/place-activity.ts";
 import { isUuid } from "./place-id.ts";
 
 export const PLACE_REPORT_REASONS = [

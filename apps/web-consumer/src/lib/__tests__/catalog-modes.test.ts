@@ -109,14 +109,14 @@ describe("rankModeForChip twin (DX-c)", () => {
     expect(rankModeForChip("coffee")).toBe("popular");
   });
 
-  it("has the same body as _shared/pipeline-signals.ts", () => {
+  it("has the same body as _shared/discovery/pipeline-signals.ts", () => {
     const body = (src: string) => {
       const at = src.indexOf("export function rankModeForChip(");
       expect(at).toBeGreaterThan(-1);
       return src.slice(at, src.indexOf("\n}\n", at) + 2);
     };
     const shared = readFileSync(
-      join(__dirname, "../../../../../supabase/supabase/functions/_shared/pipeline-signals.ts"),
+      join(__dirname, "../../../../../supabase/supabase/functions/_shared/discovery/pipeline-signals.ts"),
       "utf8",
     );
     const here = readFileSync(join(__dirname, "../catalog-modes.ts"), "utf8");

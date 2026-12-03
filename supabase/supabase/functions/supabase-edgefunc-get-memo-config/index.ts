@@ -1,7 +1,7 @@
 // Supabase Edge Function — supabase-edgefunc-get-memo-config (internal caller)
 //
 // Memo's own configuration, served to Memo. The endpoint that makes up Memo's
-// entire data surface (see _shared/memo-data.ts); Memo itself holds no database
+// entire data surface (see _shared/discovery/memo-data.ts); Memo itself holds no database
 // client.
 //
 // Slices of the `app_config` singleton in ONE read:
@@ -26,8 +26,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { loadModelsConfig } from "../_shared/core/models-config.ts";
-import { normalizeMemoConfig } from "../_shared/memo-config.ts";
-import { normalizeDiscoveryConfig } from "../_shared/discovery-config.ts";
+import { normalizeMemoConfig } from "../_shared/discovery/memo-config.ts";
+import { normalizeDiscoveryConfig } from "../_shared/discovery/discovery-config.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 
 serveJson("supabase-edgefunc-get-memo-config", async (req) => {

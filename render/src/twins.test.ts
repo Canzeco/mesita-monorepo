@@ -60,7 +60,7 @@ test("twin: default image prompts match _shared/enrich/enrichment-config.ts", ()
   assert.equal(knobs.imageSortingPrompt, fixture.imagePrompts.sorting);
 });
 
-test("twin: capPresentation and PRESENTATION_MAX match _shared/presentation-cap.ts", () => {
+test("twin: capPresentation and PRESENTATION_MAX match _shared/discovery/presentation-cap.ts", () => {
   assert.equal(PRESENTATION_MAX, fixture.presentation.max);
   for (const c of fixture.presentation.cases) {
     assert.equal(capPresentation(build(c.text)), build(c.expected), c.note);

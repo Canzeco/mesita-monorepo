@@ -13,7 +13,7 @@
 // signed CDN link).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { claimIsLive } from "../_shared/instagram-claim.ts";
+import { claimIsLive } from "../_shared/social/instagram-claim.ts";
 import {
   DM_REPLY,
   type DmProfile,
@@ -21,10 +21,10 @@ import {
   META_GRAPH_VERSION,
   profileFields,
   readDmProfile,
-} from "../_shared/instagram-dm.ts";
-import { shouldCopyPhoto } from "../_shared/instagram-photo.ts";
-import { storeInstagramPhoto } from "../_shared/instagram-photo-store.ts";
-import { readInstagramPhotoFacts } from "../_shared/consumer-doc.ts";
+} from "../_shared/social/instagram-dm.ts";
+import { shouldCopyPhoto } from "../_shared/social/instagram-photo.ts";
+import { storeInstagramPhoto } from "../_shared/social/instagram-photo-store.ts";
+import { readInstagramPhotoFacts } from "../_shared/consumers/consumer-doc.ts";
 
 const GRAPH = `https://graph.instagram.com/${META_GRAPH_VERSION}`;
 const PROFILE_TIMEOUT_MS = 10_000;

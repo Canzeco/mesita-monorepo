@@ -32,8 +32,8 @@ import {
   readInstagramDmConfig,
   signatureIsValid,
   verifyHandshake,
-} from "../_shared/instagram-dm.ts";
-import { photoCopyEnabled } from "../_shared/instagram-photo.ts";
+} from "../_shared/social/instagram-dm.ts";
+import { photoCopyEnabled } from "../_shared/social/instagram-photo.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { serveJson } from "../_shared/core/http.ts";
 import { handleDm } from "./handle.ts";

@@ -169,7 +169,7 @@ verify_jwt = true
 # --- Memo's data surface (the agent holds NO database client) ---
 #
 # Memo reads Mesita ONLY through the endpoint below, called via
-# _shared/memo-data.ts from consumer-web-ask-memo. It owns its SELECT and
+# _shared/discovery/memo-data.ts from consumer-web-ask-memo. It owns its SELECT and
 # returns a fixed shape, so Memo's reach is a closed set you can enumerate
 # instead of an open service-role query capability. Read-only — there is
 # deliberately no write endpoint here to add a tool for. MESITA-2136 retired
@@ -353,7 +353,7 @@ verify_jwt = true
 verify_jwt = true
 
 # MESITA-3870: the guest Plan, sold — Pro $2/month by Stripe subscription
-# (_shared/guest-plan.ts). get = Me › Plan's read (and Checkout's return),
+# (_shared/consumers/guest-plan.ts). get = Me › Plan's read (and Checkout's return),
 # start = Upgrade (Checkout, or the renewal back on), cancel = stop renewing.
 [functions.consumer-web-get-plan]
 verify_jwt = true
