@@ -1,5 +1,5 @@
 // Phone sign-in by SMS (MESITA-3405). Supabase Auth makes the code and
-// checks it; its Send SMS hook (supabase-auth-send-sms) hands us the code
+// checks it; its Send SMS hook (webhook-auth-sms-send) hands us the code
 // and we text it (MESITA-4318: the call path is gone). Pure helpers plus
 // the one Twilio Messages call.
 

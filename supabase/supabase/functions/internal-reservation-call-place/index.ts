@@ -15,7 +15,7 @@
 //
 // CALLS END BY MESSAGE (MESITA-3618): a run PLACES one call, saves its
 // conversation_id on the ticket and returns. It never watches the call. How
-// the call ended arrives from eleven-webhook-post-call (or the retry cron's
+// the call ended arrives from webhook-elevenlabs-post-call (or the retry cron's
 // one read of a call still owed after 10 min) and
 // _shared/reservations/reservation-call-outcome.ts applies it — so a crash mid-call can
 // neither lose a yes nor redial the place.

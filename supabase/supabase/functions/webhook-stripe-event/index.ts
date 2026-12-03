@@ -1,4 +1,4 @@
-// Supabase Edge Function — stripe-connect-receive-event
+// Supabase Edge Function — webhook-stripe-event
 //
 // MESITA-3305 (W2b): Stripe's Connect webhook, the primary settlement path
 // for the money ledger. Stripe posts the events of every connected account
@@ -27,14 +27,14 @@ import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
 import { handleConnectEvent, isConnectEvent, MAX_BODY_BYTES, verifyStripeSignature } from "../_shared/wallet/connect-events.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
-serveJson("stripe-connect-receive-event", async (req) => {
+serveJson("webhook-stripe-event", async (req) => {
   if (req.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
 
   const envRes = readEFEnv();
   if (!envRes.ok) return envRes.response;
   const secret = (Deno.env.get("STRIPE_CONNECT_WEBHOOK_SECRET") ?? "").trim();
   if (!secret) {
-    console.error("[stripe-connect-receive-event] not_configured");
+    console.error("[webhook-stripe-event] not_configured");
     return json({ ok: false, code: "not_configured", error: "STRIPE_CONNECT_WEBHOOK_SECRET is not set" }, 503);
   }
 
@@ -47,7 +47,7 @@ serveJson("stripe-connect-receive-event", async (req) => {
 
   const verdict = await verifyStripeSignature(raw, req.headers.get("stripe-signature"), secret, Math.floor(Date.now() / 1000));
   if (!verdict.ok) {
-    console.error(`[stripe-connect-receive-event] ${verdict.code}`);
+    console.error(`[webhook-stripe-event] ${verdict.code}`);
     return json({ ok: false, code: verdict.code, error: verdict.code === "stale_event" ? "Signature older than 5 minutes" : "Bad signature" }, 400);
   }
 

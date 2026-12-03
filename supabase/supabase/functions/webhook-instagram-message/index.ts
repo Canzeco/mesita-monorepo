@@ -1,4 +1,4 @@
-// Supabase Edge Function — meta-instagram-receive-message (caller: Meta)
+// Supabase Edge Function — webhook-instagram-message (caller: Meta)
 //
 // MESITA-2575, MESITA-4858. Meta's Instagram messaging webhook. A guest proves
 // their Instagram account by sending Mesita's account the one-time code from
@@ -33,7 +33,7 @@ function text(body: string, status: number): Response {
   return new Response(body, { status, headers: { "Content-Type": "text/plain" } });
 }
 
-serveJson("meta-instagram-receive-message", async (req) => {
+serveJson("webhook-instagram-message", async (req) => {
   const cfg = readInstagramDmConfig();
   if (!cfg) return text("Instagram messaging is not set up", 503);
 

@@ -4,7 +4,7 @@
 // permission."
 //
 // Nothing here reads Instagram on its own. The picture is copied only inside
-// the DM check (meta-instagram-receive-message), only after it proves the
+// the DM check (webhook-instagram-message), only after it proves the
 // account, only with the guest's yes (consumers.use_instagram_photo), only for
 // a guest who is surely an adult, and only while INSTAGRAM_PHOTO_COPY=on. That
 // flag stays off until a `decision:` records that Meta's Instagram Platform

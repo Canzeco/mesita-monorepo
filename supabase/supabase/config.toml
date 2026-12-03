@@ -84,7 +84,7 @@ content_path = "./supabase/templates/email-code.html"
 
 # Phone — Twilio Programmable Messaging (NOT Twilio Verify). Since MESITA-3405
 # the cloud texts the code through the Send SMS hook below
-# (supabase-auth-send-sms), which keeps it so "Call me with the code" can say
+# (webhook-auth-sms-send), which keeps it so "Call me with the code" can say
 # it, and sends it through the same Messaging Service (+16282784122).
 # [auth.sms.twilio] is what Auth uses with the hook off (this local stack).
 # Consumers (beside Google and email) + staff sign in here; businesses +
@@ -103,12 +103,12 @@ message_service_sid = "env(TWILIO_MESSAGE_SERVICE_SID)"
 auth_token = "env(TWILIO_AUTH_TOKEN)"
 
 # MESITA-3405: on in the cloud (Management API: hook_send_sms_enabled, its
-# uri https://yjalywfzdelacdzccpgb.supabase.co/functions/v1/supabase-auth-send-sms,
+# uri https://yjalywfzdelacdzccpgb.supabase.co/functions/v1/webhook-auth-sms-send,
 # its secret = the SEND_SMS_HOOK_SECRET EF secret). Off on the local stack,
 # which has no Twilio keys or hook secret.
 [auth.hook.send_sms]
 enabled = false
-uri = "http://host.docker.internal:54321/functions/v1/supabase-auth-send-sms"
+uri = "http://host.docker.internal:54321/functions/v1/webhook-auth-sms-send"
 
 # OAuth. Google is ON in the cloud (client in the dashboard): Business and
 # Admin sign in with it, and consumers can Continue with Google (MESITA-3777).
@@ -204,7 +204,7 @@ verify_jwt = false
 # does not check one: the function checks Meta's X-Hub-Signature-256 against
 # META_IG_APP_SECRET (and the GET handshake against META_IG_VERIFY_TOKEN),
 # and answers 503 until every META_IG_* secret is set.
-[functions.meta-instagram-receive-message]
+[functions.webhook-instagram-message]
 verify_jwt = false
 
 # --- Consumer ---
@@ -482,7 +482,7 @@ verify_jwt = false
 # holds no Supabase JWT; the signature on the raw body with
 # STRIPE_CONNECT_WEBHOOK_SECRET is the gate (503 not_configured until Pato
 # sets it). The `stripe` actor of Rules §2.
-[functions.stripe-connect-receive-event]
+[functions.webhook-stripe-event]
 verify_jwt = false
 
 # MESITA-5413: the nightly money check (09:00 UTC).
@@ -760,12 +760,12 @@ verify_jwt = true
 # (post_call_transcription + call_initiation_failure). verify_jwt = false:
 # ElevenLabs holds no Supabase JWT; its HMAC (ElevenLabs-Signature over the
 # raw body, ELEVENLABS_WEBHOOK_SECRET) is the gate, 503 until Pato sets it.
-[functions.eleven-webhook-post-call]
+[functions.webhook-elevenlabs-post-call]
 verify_jwt = false
 
 # MESITA-3405: Supabase Auth's Send SMS hook. Auth signs the call itself
 # (SEND_SMS_HOOK_SECRET), so no JWT. Cloud points auth.hook.send_sms at it.
-[functions.supabase-auth-send-sms]
+[functions.webhook-auth-sms-send]
 verify_jwt = false
 
 # --- Twilio ---

@@ -1,4 +1,4 @@
-// eleven-webhook-post-call · applying a finished call (MESITA-5448): the
+// webhook-elevenlabs-post-call · applying a finished call (MESITA-5448): the
 // outcome through reservation-call-outcome.ts, then the place-notes rewrite
 // past the response.
 
@@ -11,7 +11,7 @@ import { phoneTail, placesByCallerLine } from "./agent-tools.ts";
 import { callerNumber, placeCallKind, updatePlaceNotes } from "../places/place-notes.ts";
 import { rowPlaceId } from "../places/place-id.ts";
 
-const FN = "eleven-webhook-post-call";
+const FN = "webhook-elevenlabs-post-call";
 
 /**
  * Place notes (MESITA-3955): a finished call WITH A PLACE (a1 out; a3 in when

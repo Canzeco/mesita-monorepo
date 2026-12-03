@@ -1,5 +1,5 @@
 // Copy an Instagram profile picture into a guest's avatar (MESITA-5233),
-// shared by the DM check (meta-instagram-receive-message) and the guest's own
+// shared by the DM check (webhook-instagram-message) and the guest's own
 // "Use my Instagram photo" (consumer-web-update-profile, MESITA-5342). The
 // copy is `consumer-avatars/<uid>/instagram-photo-<ms>.<ext>`.
 

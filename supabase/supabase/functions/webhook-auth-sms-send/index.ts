@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-auth-send-sms
+// Supabase Edge Function — webhook-auth-sms-send
 //
 // MESITA-3405. Supabase Auth's Send SMS hook: Auth makes the sign-in code
 // and calls this instead of texting it itself. We text it through the same
@@ -37,7 +37,7 @@ function hookTargetPhone(payload: {
   return signInPhone(payload.user?.phone) ?? changing;
 }
 
-serveJson("supabase-auth-send-sms", async (req) => {
+serveJson("webhook-auth-sms-send", async (req) => {
   if (req.method !== "POST") return hookError(405, "POST only");
   const secret = Deno.env.get("SEND_SMS_HOOK_SECRET");
   if (!secret) return hookError(500, "SMS hook is not configured");
@@ -62,9 +62,9 @@ serveJson("supabase-auth-send-sms", async (req) => {
 
   const sms = await sendSignInSms(phone, code);
   if (!sms.ok) {
-    console.error(JSON.stringify({ fn: "supabase-auth-send-sms", outcome: "sms_failed", error: sms.error }));
+    console.error(JSON.stringify({ fn: "webhook-auth-sms-send", outcome: "sms_failed", error: sms.error }));
     return hookError(sms.status >= 400 && sms.status < 500 ? 422 : 502, sms.error);
   }
-  console.log(JSON.stringify({ fn: "supabase-auth-send-sms", outcome: "sent", message_sid: sms.sid }));
+  console.log(JSON.stringify({ fn: "webhook-auth-sms-send", outcome: "sent", message_sid: sms.sid }));
   return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
 });
