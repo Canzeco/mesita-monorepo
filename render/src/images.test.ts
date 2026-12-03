@@ -77,6 +77,26 @@ test("vision off keeps gather order and does not call the model", async () => {
   );
 });
 
+test("a photo judged black never lands on the profile, even under the keep count", async () => {
+  let ranked = "";
+  const fetchImpl: typeof fetch = async (_input, init) => {
+    const body = JSON.parse(String(init?.body ?? "{}")) as { messages?: { content?: unknown }[] };
+    const content = body.messages?.[0]?.content;
+    if (Array.isArray(content)) {
+      const url = (content[1] as { image_url?: { url?: string } }).image_url?.url;
+      const verdict = url === B ? "black\nKIND: other\nWHY: event flyer" : "white\nKIND: room";
+      return Response.json({ choices: [{ message: { content: `VERDICT: ${verdict}` } }] });
+    }
+    ranked = String(content);
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ order: [1, 0] }) } }] });
+  };
+  assert.deepEqual(await rankGoogle([A, B, C], "sk-test", fetchImpl), [C, A]);
+  assert.doesNotMatch(ranked, /event flyer/);
+  const allBlack: typeof fetch = async () =>
+    Response.json({ choices: [{ message: { content: "VERDICT: black" } }] });
+  assert.deepEqual(await rankGoogle([A, B], "sk-test", allBlack), [A, B]);
+});
+
 test("the saved analysis prompt is what vision is told", async () => {
   let told = "";
   const knobs = {
