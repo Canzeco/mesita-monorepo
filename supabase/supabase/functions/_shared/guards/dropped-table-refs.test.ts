@@ -106,6 +106,7 @@ const DROPPED_TABLES = [
   "place_fee_lines",
   "place_field_proposals",
   "place_guest_customers",
+  "place_managers", // renamed place_members (MESITA-5450)
   "place_name_history",
   "place_payment_settings", // MESITA-5450: a place is places + four 1:1 tables; the views are gone
   "place_plans",

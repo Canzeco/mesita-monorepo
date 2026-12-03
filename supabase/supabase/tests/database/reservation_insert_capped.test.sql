@@ -9,7 +9,7 @@ select plan(7);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a4139');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a4139');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000014139', 'mesita-4139-probe-one', 'active', 'generating', 'MXN', 'Cap Probe One'),
   ('00000000-0000-4000-8000-000000024139', 'mesita-4139-probe-two', 'active', 'generating', 'MXN', 'Cap Probe Two');
 update public.place_google set google_name = 'Cap Probe One' where place_id = '00000000-0000-4000-8000-000000014139';

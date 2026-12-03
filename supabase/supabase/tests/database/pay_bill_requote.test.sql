@@ -8,7 +8,7 @@ select plan(10);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-000000015422');
 insert into public.consumers (id, first_name) values ('00000000-0000-4000-8000-000000015422', 'Guest');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-00000a015422', 'mesita-5422-a', 'active', 'generating', 'MXN', 'Requote Place'),
   ('00000000-0000-4000-8000-00000a025422', 'mesita-5422-b', 'active', 'generating', 'MXN', 'Other Place');
 update public.place_google set google_name = 'Requote Place' where place_id = '00000000-0000-4000-8000-00000a015422';

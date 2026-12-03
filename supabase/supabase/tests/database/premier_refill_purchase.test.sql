@@ -11,7 +11,7 @@ select plan(14);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3168');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3168');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000316800', 'mesita-316800-probe', 'active', 'ready', 'USD', 'Pack Open'),
   ('00000000-0000-4000-8000-000000316801', 'mesita-316801-probe', 'archived', 'ready', 'USD', 'Pack Archived'),
   ('00000000-0000-4000-8000-000000316802', 'mesita-316802-probe', 'paused', 'ready', 'USD', 'Pack Disabled');

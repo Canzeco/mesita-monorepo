@@ -19,7 +19,7 @@ insert into public.consumers (id, first_name, birth_year, avatar_url) values
   ('00000000-0000-4000-8000-0000000d5226', 'Cata', 1992, null),
   ('00000000-0000-4000-8000-0000000e5226', 'Dani', 1991, null),
   ('00000000-0000-4000-8000-0000000f5226', 'Eli', 1993, null);
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000005226', 'mesita-5226-probe', 'active', 'generating', 'MXN', 'Likers Probe');
 update public.place_google set google_name = 'Likers Probe' where place_id = '00000000-0000-4000-8000-000000005226';
 

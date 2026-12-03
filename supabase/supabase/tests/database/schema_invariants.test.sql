@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(191);
+select plan(194);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -40,7 +40,7 @@ declare verdict text;
 begin
   begin
     execute format('set local role %I', role_name);
-    perform p.id, p.slug, p.state, p.content_state, p.currency, p.name, p.photos, p.lat, p.lng,
+    perform p.id, p.slug, p.status, p.content_status, p.currency, p.name, p.photos, p.lat, p.lng,
             g.google_name, g.google_stars_overall, f.foursquare_popularity, e.enriched_at,
             s.reservations_enabled, s.prepay_enabled
        from public.places p
@@ -266,6 +266,12 @@ select is_empty(
   'every place has its four 1:1 rows (places_children_init)'
 );
 
+-- MESITA-5450 4d: the place's three statuses are named status, content_status
+-- and business_status; the old names are JSON fields only (the place door maps them).
+select hasnt_column('public', 'places', 'state', 'places.state is now places.status');
+select hasnt_column('public', 'places', 'content_state', 'places.content_state is now places.content_status');
+select hasnt_column('public', 'places', 'business_state', 'places.business_state is now places.business_status');
+
 -- ━━━ Wave 0 — place secrets stay off the publishable key ━━━━━━━━━━━━━━━━━━━
 
 select ok(
@@ -307,23 +313,23 @@ select is_empty(
   'anon and authenticated have no SELECT on existing PIN / CFDI / legal-identity columns'
 );
 
--- Re-pointed from places.plan, which MESITA-2091 dropped. `state` is the
+-- Re-pointed from places.plan, which MESITA-2091 dropped. `status` is the
 -- column RLS filters on AND the view projects, so losing its grant breaks
 -- the guest browse twice over.
 select ok(
-  has_column_privilege('anon', 'public.places', 'state', 'SELECT'),
+  has_column_privilege('anon', 'public.places', 'status', 'SELECT'),
   'anon keeps SELECT on places.state (RLS filters on it)'
 );
 
 -- Every place column a guest screen reads is client-readable: the ones the
 -- profiles view used to project, now read straight off places (MESITA-5450).
 select is_empty(
-  $$select c from unnest(array['id', 'slug', 'name', 'state', 'content_state', 'currency', 'boost_tier',
+  $$select c from unnest(array['id', 'slug', 'name', 'status', 'content_status', 'currency', 'boost_tier',
                                'lat', 'lng', 'address', 'timezone', 'zone', 'city', 'category', 'category_label',
                                'price_level', 'family_keys', 'tags', 'phone', 'hours', 'closes_at', 'pitch',
                                'story', 'description', 'photos', 'profile_photo', 'menus', 'menu_pdf_url',
                                'menu_pdf_name', 'products', 'website_url', 'instagram_url', 'facebook_url',
-                               'whatsapp_url', 'opentable_url', 'uber_eats_url', 'business_state',
+                               'whatsapp_url', 'opentable_url', 'uber_eats_url', 'business_status',
                                'business_state_at', 'request_count', 'created_at', 'updated_at']) c
      where not has_column_privilege('anon', 'public.places', c, 'SELECT')
         or not has_column_privilege('authenticated', 'public.places', c, 'SELECT')$$,
@@ -959,7 +965,7 @@ select throws_ok(
 );
 
 
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-0000000fa111', 'mesita-1857-probe', 'active', 'generating', 'MXN', 'Family Probe');
 update public.place_google set google_name = 'Family Probe' where place_id = '00000000-0000-4000-8000-0000000fa111';
 
@@ -1615,7 +1621,7 @@ select has_column(
   'places carries boost_tier'
 );
 
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000002995', 'mesita-2995-probe', 'active', 'generating', 'USD', 'Premier Probe');
 update public.place_google set google_name = 'Premier Probe' where place_id = '00000000-0000-4000-8000-000000002995';
 
@@ -1675,7 +1681,7 @@ select is(
 
 -- ━━━ Google categories (MESITA-2827, MESITA-2836); families are stored (MESITA-2891) ━━━
 
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000002790', 'mesita-2790-probe', 'active', 'ready', 'MXN', 'Families Probe');
 update public.place_google set google_name = 'Families Probe' where place_id = '00000000-0000-4000-8000-000000002790';
 
@@ -1729,7 +1735,7 @@ select ok(
   'the enriching sweep is scheduled and active'
 );
 
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000002804', 'mesita-2804-enriched', 'active', 'generating', 'USD', 'Unstick Enriched Probe'),
   ('00000000-0000-4000-8000-000000002805', 'mesita-2804-never', 'active', 'generating', 'USD', 'Unstick Never Probe');
 update public.place_google set google_name = 'Unstick Enriched Probe' where place_id = '00000000-0000-4000-8000-000000002804';
@@ -1739,7 +1745,7 @@ update public.place_enrichment set enriched_at = null where place_id = '00000000
 
 do $$ begin perform public.unstick_enriching_places(); end $$;
 select is(
-  (select content_state::text from public.places where id = '00000000-0000-4000-8000-000000002804'),
+  (select content_status::text from public.places where id = '00000000-0000-4000-8000-000000002804'),
   'generating',
   'a place enriching for less than the bound is left alone (a live run is never swept)'
 );
@@ -1751,12 +1757,12 @@ select cmp_ok(
   'the forced sweep resets the stuck places'
 );
 select is(
-  (select content_state::text from public.places where id = '00000000-0000-4000-8000-000000002804'),
+  (select content_status::text from public.places where id = '00000000-0000-4000-8000-000000002804'),
   'ready',
   'a stuck place enriched before goes back to ready'
 );
 select is(
-  (select content_state::text from public.places where id = '00000000-0000-4000-8000-000000002805'),
+  (select content_status::text from public.places where id = '00000000-0000-4000-8000-000000002805'),
   'failed',
   'a stuck place never enriched goes to failed'
 );
@@ -1764,7 +1770,7 @@ select is(
 -- MESITA-3024: guest feedback is append-only. Two reports from one guest on
 -- one place are two rows; the reason CHECK takes wrong_links and nothing
 -- unknown; the hourly flood cap has its (consumer_id, created_at) index.
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000003024', 'mesita-3024-probe', 'active', 'ready', 'USD', 'Feedback Probe');
 update public.place_google set google_name = 'Feedback Probe' where place_id = '00000000-0000-4000-8000-000000003024';
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000c3024');

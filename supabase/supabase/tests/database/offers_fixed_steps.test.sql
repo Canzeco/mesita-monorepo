@@ -25,7 +25,7 @@ update public.consumers
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000d4747');
 insert into public.consumers (id, instagram_verified_at, instagram_followers_count)
 values ('00000000-0000-4000-8000-0000000d4747', now(), 500);
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000014717', 'mesita-4717-probe', 'active', 'generating', 'MXN', 'Steps Probe');
 update public.place_google set google_name = 'Steps Probe' where place_id = '00000000-0000-4000-8000-000000014717';
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)

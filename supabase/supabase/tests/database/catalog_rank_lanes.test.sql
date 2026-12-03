@@ -10,36 +10,36 @@ create extension if not exists pgtap with schema public;
 
 select plan(25);
 
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000445401', 'mesita-4454-a', 'active', 'ready', 'MXN', 'Lanes A'),
   ('00000000-0000-4000-8000-000000445402', 'mesita-4454-b', 'active', 'ready', 'MXN', 'Lanes B'),
   ('00000000-0000-4000-8000-000000445403', 'mesita-4454-c', 'active', 'ready', 'MXN', 'Lanes C'),
   ('00000000-0000-4000-8000-000000445404', 'mesita-4454-d', 'active', 'ready', 'MXN', 'Lanes D'),
   ('00000000-0000-4000-8000-000000445405', 'mesita-4454-e', 'active', 'ready', 'MXN', 'Lanes E'),
   ('00000000-0000-4000-8000-000000445406', 'mesita-4454-f', 'active', 'ready', 'MXN', 'Lanes F');
-update public.places set family_keys = array['tacos'], lat = 25.670, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445401';
+update public.places set family_keys = array['tacos'], lat = 25.670, lng = -100.30, business_status = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445401';
 update public.place_google set google_name = 'Lanes A', google_stars_overall = 4.5, google_review_count = 1000 where place_id = '00000000-0000-4000-8000-000000445401';
 update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445401';
-update public.places set family_keys = array['tacos'], lat = 25.671, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445402';
+update public.places set family_keys = array['tacos'], lat = 25.671, lng = -100.30, business_status = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445402';
 update public.place_google set google_name = 'Lanes B', google_stars_overall = 4.0, google_review_count = 0 where place_id = '00000000-0000-4000-8000-000000445402';
 update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445402';
-update public.places set family_keys = array['coffee'], lat = 25.672, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445403';
+update public.places set family_keys = array['coffee'], lat = 25.672, lng = -100.30, business_status = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445403';
 update public.place_google set google_name = 'Lanes C', google_stars_overall = null, google_review_count = 50 where place_id = '00000000-0000-4000-8000-000000445403';
 update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445403';
-update public.places set family_keys = array['dinner'], lat = 25.679, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445404';
+update public.places set family_keys = array['dinner'], lat = 25.679, lng = -100.30, business_status = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445404';
 update public.place_google set google_name = 'Lanes D', google_stars_overall = 4.0, google_review_count = 100 where place_id = '00000000-0000-4000-8000-000000445404';
 update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445404';
-update public.places set family_keys = array['dinner'], lat = 25.688, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445405';
+update public.places set family_keys = array['dinner'], lat = 25.688, lng = -100.30, business_status = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445405';
 update public.place_google set google_name = 'Lanes E', google_stars_overall = 4.8, google_review_count = 500 where place_id = '00000000-0000-4000-8000-000000445405';
 update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445405';
-update public.places set family_keys = array['coffee'], lat = 26.120, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445406';
+update public.places set family_keys = array['coffee'], lat = 26.120, lng = -100.30, business_status = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445406';
 update public.place_google set google_name = 'Lanes F', google_stars_overall = 4.6, google_review_count = 300 where place_id = '00000000-0000-4000-8000-000000445406';
 update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445406';
 update public.places set boost_tier = 1
  where id in ('00000000-0000-4000-8000-000000445404', '00000000-0000-4000-8000-000000445406');
 update public.places set boost_tier = 2 where id = '00000000-0000-4000-8000-000000445405';
 -- The seed's places leave the ranked set, so counts are the fixture's own.
-update public.places set content_state = 'generating'
+update public.places set content_status = 'generating'
  where id::text not like '00000000-0000-4000-8000-0000004454%';
 
 -- One call shape: the recipe rows above.

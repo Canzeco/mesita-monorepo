@@ -7,17 +7,17 @@ create extension if not exists pgtap with schema public;
 select plan(25);
 
 -- Other ready places would join these cohorts. This file's places only.
-update public.places set content_state = 'generating'
+update public.places set content_status = 'generating'
  where id::text not like '00000000-0000-4000-8000-0000004514%';
 
 -- The places' facts, one row each (MESITA-5494: they span three tables).
 create temp table review_growth_places (
   id uuid, google_name text, google_place_id text, city text, family_keys text[], enrichment_sources jsonb,
-  lat numeric, lng numeric, google_stars_overall numeric, google_review_count integer, business_state text
+  lat numeric, lng numeric, google_stars_overall numeric, google_review_count integer, business_status text
 ) on commit drop;
 insert into review_growth_places
   (id, google_name, google_place_id, city, family_keys, enrichment_sources, lat, lng,
-   google_stars_overall, google_review_count, business_state)
+   google_stars_overall, google_review_count, business_status)
 values
   ('00000000-0000-4000-8000-000000451401', 'Flat',    'g-401', 'Edgeville', array['tacos'],    '{}'::jsonb, 25.70, -100.30, 4.0,  10, 'OPERATIONAL'),
   ('00000000-0000-4000-8000-000000451402', 'Down',    'g-402', 'Edgeville', array['tacos'],    '{}'::jsonb, 25.71, -100.30, 4.0,  10, 'OPERATIONAL'),
@@ -46,8 +46,8 @@ values
   ('00000000-0000-4000-8000-000000451425', 'Peer7',   'g-425', 'Rankton',     array['dinner'],'{}'::jsonb, 25.57, -100.31, 5.0, 200, 'OPERATIONAL'),
   ('00000000-0000-4000-8000-000000451426', 'Cold',    'g-426', 'Rankton',     array['dinner'],'{}'::jsonb, 25.50, -100.31, 4.0, 100, 'OPERATIONAL');
 
-insert into public.places (id, slug, state, content_state, currency, name, city, family_keys, lat, lng, business_state)
-select id, 'mesita-4514-' || right(id::text, 2), 'active', 'ready', 'MXN', google_name, city, family_keys, lat, lng, business_state
+insert into public.places (id, slug, status, content_status, currency, name, city, family_keys, lat, lng, business_status)
+select id, 'mesita-4514-' || right(id::text, 2), 'active', 'ready', 'MXN', google_name, city, family_keys, lat, lng, business_status
   from review_growth_places;
 update public.place_google g
    set google_name = f.google_name, google_place_id = f.google_place_id,

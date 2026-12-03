@@ -16,7 +16,7 @@ insert into auth.users (id) values
 insert into public.consumers (id) values
   ('00000000-0000-4000-8000-0000000a3582'),
   ('00000000-0000-4000-8000-0000000b3582');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000013582', 'mesita-3582-loyalty-card-probe', 'active', 'generating', 'MXN', 'Loyalty Card Probe');
 update public.place_google set google_name = 'Loyalty Card Probe' where place_id = '00000000-0000-4000-8000-000000013582';
 

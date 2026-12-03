@@ -21,7 +21,7 @@ insert into auth.users (id) values
 insert into public.consumers (id) values
   ('00000000-0000-4000-8000-0000000a4789'),
   ('00000000-0000-4000-8000-0000000b4789');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000014789', 'mesita-5072-probe', 'active', 'generating', 'MXN', 'One Line Probe');
 update public.place_google set google_name = 'One Line Probe' where place_id = '00000000-0000-4000-8000-000000014789';
 -- A parked place row saying 10% (Small at +20%): never read since MESITA-5134.

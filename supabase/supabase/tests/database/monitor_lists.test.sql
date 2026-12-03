@@ -17,7 +17,7 @@ insert into auth.users (id, email) values
 insert into public.consumers (id, full_name) values
   ('00000000-0000-4000-8000-0000000a4538', null),
   ('00000000-0000-4000-8000-0000000b4538', 'Ana Ruiz');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000014538', 'mesita-4538-monitor', 'active', 'generating', 'MXN', 'Monitor Probe'),
   ('00000000-0000-4000-8000-000000024538', 'mesita-4538-other', 'active', 'generating', 'MXN', 'Other Monitor');
 update public.place_google set google_name = 'Monitor Probe' where place_id = '00000000-0000-4000-8000-000000014538';
