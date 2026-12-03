@@ -5,7 +5,7 @@ import { commitBody, stopEnrichingBody, writePlaceUrl } from "./write-place.ts";
 test("the write URL is the one enrichment function", () => {
   assert.equal(
     writePlaceUrl("https://yjalywfzdelacdzccpgb.supabase.co/"),
-    "https://yjalywfzdelacdzccpgb.supabase.co/functions/v1/enricher-edgefunc-write-place",
+    "https://yjalywfzdelacdzccpgb.supabase.co/functions/v1/internal-enricher-place-write",
   );
 });
 

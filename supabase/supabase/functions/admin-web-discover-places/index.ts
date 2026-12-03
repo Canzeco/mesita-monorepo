@@ -1,7 +1,7 @@
 // Supabase Edge Function — admin-web-discover-places (product caller)
 //
 // Thin facade for the admin bulk-search UI. Gates the request to
-// super_admins, then forwards the query batch to the supabase-edgefunc-discover-places
+// super_admins, then forwards the query batch to the internal-places-discover
 // internal caller for the actual Google fan-out + Mesita enrichment.
 //
 // Auth: caller's JWT email must be in public.super_admins. verify_jwt = true
@@ -43,7 +43,7 @@ serveJson("admin-web-discover-places", async (req) => {
   const result = await invokeInternalCaller(
     env,
     "admin-web-discover-places",
-    "supabase-edgefunc-discover-places",
+    "internal-places-discover",
     {
       queries: body.queries,
       placeIds: body.placeIds,

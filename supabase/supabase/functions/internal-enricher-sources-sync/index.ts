@@ -1,4 +1,4 @@
-// Supabase Edge Function — enricher-edgefunc-sync-sources
+// Supabase Edge Function — internal-enricher-sources-sync
 //
 // The same Sync the Reviews button persists, returned to Render and not
 // written. Render folds the patch into the draft and commits once.
@@ -15,7 +15,7 @@ type Body = {
   facebookUrl?: unknown;
 };
 
-serveJson("enricher-edgefunc-sync-sources", async (req) => {
+serveJson("internal-enricher-sources-sync", async (req) => {
   const ctx = requireEnrichWriteRequest(req);
   if (ctx instanceof Response) return ctx;
 

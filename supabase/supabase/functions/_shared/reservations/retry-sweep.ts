@@ -1,6 +1,6 @@
 // cron-reservations-retry · the sweep (MESITA-5448): every step the
 // cron runs, in its load-bearing order (see the function's header), then the
-// wakes that hand due errands back to supabase-edgefunc-place-reservation-call.
+// wakes that hand due errands back to internal-reservation-call-place.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -231,7 +231,7 @@ export async function sweepReservations(
       const res = await invokeInternalCaller(
         env,
         "cron-reservations-retry",
-        "supabase-edgefunc-place-reservation-call",
+        "internal-reservation-call-place",
         intent === "book" ? { reservation_id: id } : { reservation_id: id, intent },
       );
       if (res.ok) woken++;

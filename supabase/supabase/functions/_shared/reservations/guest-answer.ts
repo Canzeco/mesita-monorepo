@@ -236,7 +236,7 @@ export async function recordGuestAnswer(
   const fired = await invokeInternalCaller(
     env,
     "eleven-a2-confirm-reservation",
-    "supabase-edgefunc-place-reservation-call",
+    "internal-reservation-call-place",
     { reservation_id: ticket.id },
   );
 

@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · mode "calls".
+// internal-reservationist-sync · mode "calls".
 //
 // List recent conversations — read-only.
 

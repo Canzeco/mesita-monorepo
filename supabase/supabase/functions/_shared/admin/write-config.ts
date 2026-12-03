@@ -17,7 +17,7 @@
 // updated_at. Neither adds `updated_by`: the caller owns the patch.
 //
 // The one writer of public.app_config (MESITA-5448): besides the door, the
-// raw agents_config write supabase-edgefunc-sync-reservationist runs lives
+// raw agents_config write internal-reservationist-sync runs lives
 // here too (writeAgentsConfig, below).
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json, jsonError } from "../core/http.ts";
@@ -110,7 +110,7 @@ export async function writeAppConfig(
 /**
  * The Reservationist sync's raw write of agents_config (ids + prompt hash).
  * No `.select()` and no conditional guard: the same statement
- * supabase-edgefunc-sync-reservationist ran inline before MESITA-5448.
+ * internal-reservationist-sync ran inline before MESITA-5448.
  */
 export async function writeAgentsConfig(
   admin: SupabaseClient,

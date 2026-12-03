@@ -6,7 +6,7 @@
 //
 // The page edits two stores (MESITA-2126 remake):
 //   app_config.models_config      memo.model (Discovery chat).
-//                                 Read by supabase-edgefunc-get-memo-config.
+//                                 Read by internal-memo-config-get.
 //   app_config.enrichment_config  enrichSynthesisQuality · enrichVisionQuality ·
 //                                 enrichPerplexityPreset (the Enricher). Saved as a
 //                                 PATCH through the enricher section.

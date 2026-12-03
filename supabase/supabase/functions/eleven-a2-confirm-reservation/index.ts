@@ -9,7 +9,7 @@
 // place already said yes). A datetime — the guest picking one of the place's
 // alternatives OR proposing something entirely new ("mejor mañana a las 9") —
 // moves reserved_at, returns the ticket to pending and RE-FIRES the Booker
-// (supabase-edgefunc-place-reservation-call) so the place gets the follow-up call:
+// (internal-reservation-call-place) so the place gets the follow-up call:
 // consumer ⇒ agent ⇒ business, double calls until both sides match. Partial
 // input is fine — a missing date or time defaults from the current reservation.
 // Capped at 2 negotiation rounds; past the cap the ticket parks in-app

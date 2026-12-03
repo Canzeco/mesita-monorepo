@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · the mode dispatch (MESITA-5448):
+// internal-reservationist-sync · the mode dispatch (MESITA-5448):
 // loads only the context stage the mode needs, then runs it.
 
 import { json } from "../../../core/http.ts";

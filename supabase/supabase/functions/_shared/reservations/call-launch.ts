@@ -1,4 +1,4 @@
-// supabase-edgefunc-place-reservation-call · the launchers (MESITA-5448).
+// internal-reservation-call-place · the launchers (MESITA-5448).
 //
 // Everything the engine does after its door and body check: loads the ticket,
 // gates the intent, resolves numbers and agents, then one launch<Intent> per

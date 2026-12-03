@@ -1,7 +1,7 @@
 // _shared/reservations/reservationist/index.test.ts
 //
 // The graphs and knowledge docs are pushed LIVE to ElevenLabs by
-// supabase-edgefunc-sync-reservationist. A dangling edge is a broken phone
+// internal-reservationist-sync. A dangling edge is a broken phone
 // agent no build catches, and a wrong fact is said out loud on a call — so
 // this pins the wiring and the facts the money and naming rules depend on.
 

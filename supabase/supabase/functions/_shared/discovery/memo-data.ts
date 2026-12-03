@@ -3,7 +3,7 @@
 // THE INVARIANT: Memo reads Mesita data through closed, named paths only, and
 // no other Memo code path touches Postgres:
 //
-//   config()       → supabase-edgefunc-get-memo-config (this client)
+//   config()       → internal-memo-config-get (this client)
 //   the pipelines  → consumer-web-ask-memo runs the Chat Agent above them
 //                    (MESITA-2327, MESITA-2339) with one client, used only
 //                    by `loadDiscoveryConfig` and each pipeline module's own
@@ -87,7 +87,7 @@ export function createMemoData(
         greeting?: unknown;
         instructions?: unknown;
         model?: unknown;
-      }>("supabase-edgefunc-get-memo-config", {});
+      }>("internal-memo-config-get", {});
 
       const greeting = typeof data?.greeting === "string"
         ? data.greeting.trim()

@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-edgefunc-start-smoke-enrich (internal caller)
+// Supabase Edge Function — internal-smoke-enrich-start (internal caller)
 //
 // MESITA-2803: starts ONE real Enrich run on the fixture place
 // (_shared/enrich/smoke-enrich.ts), so a pipeline check needs no admin press. The
@@ -11,7 +11,7 @@
 // key pg_cron already uses (no new secret):
 //
 //   select net.http_post(
-//     url := 'https://yjalywfzdelacdzccpgb.supabase.co/functions/v1/supabase-edgefunc-start-smoke-enrich',
+//     url := 'https://yjalywfzdelacdzccpgb.supabase.co/functions/v1/internal-smoke-enrich-start',
 //     headers := jsonb_build_object(
 //       'Content-Type', 'application/json',
 //       'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
@@ -31,9 +31,9 @@ import { requireInternalRequest } from "../_shared/core/request.ts";
 import { startSmokeEnrich } from "../_shared/enrich/smoke-enrich.ts";
 import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
-const SOURCE = "supabase-edgefunc-start-smoke-enrich";
+const SOURCE = "internal-smoke-enrich-start";
 
-serveJson("supabase-edgefunc-start-smoke-enrich", async (req) => {
+serveJson("internal-smoke-enrich-start", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, callerName } = ctx;

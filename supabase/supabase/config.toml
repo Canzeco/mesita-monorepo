@@ -148,13 +148,13 @@ verify_jwt = true
 # Internal-only (supabase-edgefunc caller). verify_jwt = true so the gateway
 # verifies the service_role JWT signature; requireInternalCaller then checks
 # role=service_role.
-[functions.supabase-edgefunc-discover-places]
+[functions.internal-places-discover]
 verify_jwt = true
 
 # Reservationist "attempt 1": places the outbound reservation call via ElevenLabs
 # Convai. Internal-only; invoked by consumer-web-create-reservation right after it
 # inserts the pending reservation row.
-[functions.supabase-edgefunc-place-reservation-call]
+[functions.internal-reservation-call-place]
 verify_jwt = true
 
 # Wakes reservations parked by the engine: a venue that doesn't answer gets
@@ -180,21 +180,21 @@ verify_jwt = true
 # Chat persona writes stay on admin-web-update-config's `discovery` section.
 # MESITA-4544: links places to Foursquare (or refreshes linked venues'
 # popularity) in batches; internal-only, service-role bearer.
-[functions.supabase-edgefunc-sync-foursquare]
+[functions.internal-foursquare-sync]
 verify_jwt = true
 
 # MESITA-5369: Deep Update on a batch of places (runReviewsUpdate), for an
 # agent run over every place; internal-only, service-role bearer.
-[functions.supabase-edgefunc-deep-update-places]
+[functions.internal-places-deep-update]
 verify_jwt = true
 
-[functions.supabase-edgefunc-get-memo-config]
+[functions.internal-memo-config-get]
 verify_jwt = true
 
 # Render posts the finished place here. The gateway does not check a JWT:
 # the function compares Authorization to ENRICH_WRITE_KEY. Render does not
 # hold the service-role key.
-[functions.enricher-edgefunc-write-place]
+[functions.internal-enricher-place-write]
 verify_jwt = false
 
 # --- Meta (MESITA-2575) ---
@@ -238,7 +238,7 @@ verify_jwt = false
 # decision — the concierge answers signed-out visitors. Each message is one
 # stateless OpenAI turn over the thread the client resends; it reads no auth,
 # no catalog and no profile, and holds no database client. Greeting, persona
-# and model come from supabase-edgefunc-get-memo-config.
+# and model come from internal-memo-config-get.
 [functions.consumer-web-ask-memo]
 verify_jwt = false
 
@@ -509,10 +509,10 @@ verify_jwt = true
 [functions.cron-instagram-token-refresh]
 verify_jwt = true
 
-[functions.supabase-edgefunc-start-smoke-enrich]
+[functions.internal-smoke-enrich-start]
 verify_jwt = true
 
-[functions.supabase-edgefunc-start-agent-enrich]
+[functions.internal-agent-enrich-start]
 verify_jwt = true
 
 [functions.consumer-web-list-activity]
@@ -530,7 +530,7 @@ verify_jwt = true
 verify_jwt = true
 
 # Reservations Agent (the consumer's half; the engine is
-# supabase-edgefunc-place-reservation-call above).
+# internal-reservation-call-place above).
 [functions.consumer-web-create-reservation]
 verify_jwt = true
 
@@ -581,7 +581,7 @@ verify_jwt = true
 verify_jwt = true
 
 # Enrichment asks for the same Sync and does not write here.
-[functions.enricher-edgefunc-sync-sources]
+[functions.internal-enricher-sources-sync]
 verify_jwt = false
 
 # Configurations › Atlas. Read-only taxonomy lists.
@@ -732,7 +732,7 @@ verify_jwt = true
 # --- ElevenLabs Reservationist ---
 
 # Pushes the four agents (_shared/reservations/reservationist/) to ElevenLabs.
-[functions.supabase-edgefunc-sync-reservationist]
+[functions.internal-reservationist-sync]
 verify_jwt = true
 
 # The agents' tools — gateway accepts the project anon JWT; each EF still

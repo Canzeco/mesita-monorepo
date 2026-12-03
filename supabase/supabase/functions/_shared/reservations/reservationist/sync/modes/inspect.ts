@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · mode "inspect".
+// internal-reservationist-sync · mode "inspect".
 //
 // Read-only: each fleet agent read back from ElevenLabs and compared with
 // _shared/reservations/reservationist/ — prompt hash (repo, stored, live), attached tools,

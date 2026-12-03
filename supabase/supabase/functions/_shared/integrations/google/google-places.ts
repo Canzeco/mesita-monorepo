@@ -5,7 +5,7 @@
 // google-places-errors.ts; re-exported here so existing imports keep working.
 //
 // Autocomplete / Text Search / Place Details live in `_shared/suggest-places.ts`,
-// `supabase-edgefunc-discover-places`, and related product EFs that import here.
+// `internal-places-discover`, and related product EFs that import here.
 
 import { json } from "../../core/http.ts";
 import { googleFetch } from "./google-fetch.ts";

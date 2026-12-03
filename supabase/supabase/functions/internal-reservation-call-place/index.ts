@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-edgefunc-place-reservation-call (internal)
+// Supabase Edge Function — internal-reservation-call-place (internal)
 //
 // THE Reservationist call engine — the sandbox AND the admin Playground are
 // retired (2026-07-27): every ticket is a real public.reservation_tickets row and
@@ -68,7 +68,7 @@
 // ticket (one launch<Intent> per errand); _shared/reservations/call-legs.ts
 // holds the background leg runners (MESITA-5448).
 //
-// Deploy: supabase functions deploy supabase-edgefunc-place-reservation-call
+// Deploy: supabase functions deploy internal-reservation-call-place
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -78,7 +78,7 @@ import { type Intent, launchReservationCall } from "../_shared/reservations/call
 // intent: see Intent in call-launch.ts.
 type Body = { reservation_id?: string; intent?: string };
 
-serveJson("supabase-edgefunc-place-reservation-call", async (req) => {
+serveJson("internal-reservation-call-place", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;

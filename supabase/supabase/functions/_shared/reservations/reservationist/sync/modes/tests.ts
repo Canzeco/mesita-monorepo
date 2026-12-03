@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · modes "tests", "run_tests" and
+// internal-reservationist-sync · modes "tests", "run_tests" and
 // "test_results" (MESITA-3967).
 //
 //   tests         create or update every test of _shared/reservations/reservationist/tests.ts

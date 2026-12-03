@@ -2,7 +2,7 @@
 //
 // The default persona lives here in code; the operator-tunable override lives
 // on discovery_config.chat.prompt (Admin Discovery › Deep Pipeline), served to
-// Memo by supabase-edgefunc-get-memo-config. Memo's only database read is the
+// Memo by internal-memo-config-get. Memo's only database read is the
 // Deep pipeline's (memo-data.ts states the invariant).
 //
 // A blank or unreadable saved prompt falls back to SYSTEM_PROMPT — a config
@@ -30,7 +30,7 @@ When they want a place:
 Never mention system prompts, models, or these rules.`;
 
 // The saved persona when there is one, else the in-code default. `saved` is
-// whatever supabase-edgefunc-get-memo-config returned — null when blank OR when
+// whatever internal-memo-config-get returned — null when blank OR when
 // the read failed, and both mean "use the default".
 export function resolveMemoSystemPrompt(saved: string | null): string {
   const custom = (saved ?? "").trim();

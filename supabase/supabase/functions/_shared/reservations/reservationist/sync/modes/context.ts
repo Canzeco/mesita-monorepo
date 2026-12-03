@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · what each mode is handed.
+// internal-reservationist-sync · what each mode is handed.
 //
 // Two stages, the second a superset of the first, loaded by run.ts only as
 // far as the mode needs (a read-only `calls` never touches app_config):

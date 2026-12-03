@@ -4,7 +4,7 @@
 // Reservations switch and phone, the phases, and the words to use. Per-call
 // facts (who, where, when) ride the call's dynamic variables and the tools —
 // never this text. Each agent's knowledge doc is FACTS + that agent's role
-// lines (index.ts › knowledgeFor), pushed by supabase-edgefunc-sync-reservationist
+// lines (index.ts › knowledgeFor), pushed by internal-reservationist-sync
 // mode "knowledge".
 //
 // Source: Notion Docs › Reservations (3bfa9bf37a52817894b9dfdf7e1d3b20) and

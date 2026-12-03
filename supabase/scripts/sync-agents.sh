@@ -36,7 +36,7 @@ AGENT_TESTS="${AGENT_TESTS:-}"
 PROJECT_REF="${PROJECT_REF:-yjalywfzdelacdzccpgb}"
 WAIT_SECS="${WAIT_SECS:-1500}"
 TEST_WAIT_SECS="${TEST_WAIT_SECS:-600}"
-FN_URL="https://${PROJECT_REF}.supabase.co/functions/v1/supabase-edgefunc-sync-reservationist"
+FN_URL="https://${PROJECT_REF}.supabase.co/functions/v1/internal-reservationist-sync"
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 here="$(cd "$(dirname "$0")" && pwd)"

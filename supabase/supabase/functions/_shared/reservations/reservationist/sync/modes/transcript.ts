@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · mode "transcript".
+// internal-reservationist-sync · mode "transcript".
 //
 // Replay one conversation turn by turn with every tool call — read-only.
 

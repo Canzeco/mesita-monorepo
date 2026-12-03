@@ -24,15 +24,15 @@
 //   cron-wallet-settle
 //   cron-place-creates-sync
 //   cron-premier-sync
-//   supabase-edgefunc-deep-update-places
-//   supabase-edgefunc-discover-places
-//   supabase-edgefunc-get-memo-config
-//   supabase-edgefunc-place-reservation-call
-//   supabase-edgefunc-start-agent-enrich
-//   supabase-edgefunc-start-smoke-enrich
-//   supabase-edgefunc-sync-foursquare
-//   supabase-edgefunc-sync-reservationist
-// enricher-edgefunc-write-place and enricher-edgefunc-sync-sources are not on
+//   internal-places-deep-update
+//   internal-places-discover
+//   internal-memo-config-get
+//   internal-reservation-call-place
+//   internal-agent-enrich-start
+//   internal-smoke-enrich-start
+//   internal-foursquare-sync
+//   internal-reservationist-sync
+// internal-enricher-place-write and internal-enricher-sources-sync are not on
 // it: Render calls them with ENRICH_WRITE_KEY on verify_jwt = false, so this
 // role check must never guard them (see the invariant below).
 // admin-web-repick-families is the one admin EF on the list: it takes a
@@ -142,7 +142,7 @@ export function requireInternalCaller(
 export async function invokeInternalCaller<T = unknown>(
   env: EFEnv,
   callerName: string, // who the product caller is, e.g. "consumer-web-create-reservation"
-  internalName: string, // who we're calling, e.g. "supabase-edgefunc-place-reservation-call"
+  internalName: string, // who we're calling, e.g. "internal-reservation-call-place"
   body: unknown,
 ): Promise<
   | { ok: true; data: T }

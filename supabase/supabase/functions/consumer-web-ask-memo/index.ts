@@ -9,7 +9,7 @@
 // as context (`places` on the wire; `related` stays the follow-up chips the
 // client renders as strings). It never calls a source itself. Passive:
 // nothing here writes. Greeting / prompt / model come from
-// supabase-edgefunc-get-memo-config (which reads discovery_config.chat).
+// internal-memo-config-get (which reads discovery_config.chat).
 //
 // Members only since MESITA-4246: no session (or the project key) is a 401
 // `auth_required`, a broken session a 401 `session_invalid`.

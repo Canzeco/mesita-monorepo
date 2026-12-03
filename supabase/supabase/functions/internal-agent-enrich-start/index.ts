@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-edgefunc-start-agent-enrich (internal caller)
+// Supabase Edge Function — internal-agent-enrich-start (internal caller)
 //
 // MESITA-3242: starts a real Enrich on up to 10 places named by Google place
 // id (_shared/enrich/agent-enrich.ts), so an agent can re-enrich the places a Links
@@ -11,7 +11,7 @@
 // key pg_cron already uses (no new secret):
 //
 //   select net.http_post(
-//     url := 'https://yjalywfzdelacdzccpgb.supabase.co/functions/v1/supabase-edgefunc-start-agent-enrich',
+//     url := 'https://yjalywfzdelacdzccpgb.supabase.co/functions/v1/internal-agent-enrich-start',
 //     headers := jsonb_build_object(
 //       'Content-Type', 'application/json',
 //       'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
@@ -31,9 +31,9 @@ import { requireInternalRequest } from "../_shared/core/request.ts";
 import { startAgentEnrich } from "../_shared/enrich/agent-enrich.ts";
 import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
-const SOURCE = "supabase-edgefunc-start-agent-enrich";
+const SOURCE = "internal-agent-enrich-start";
 
-serveJson("supabase-edgefunc-start-agent-enrich", async (req) => {
+serveJson("internal-agent-enrich-start", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, callerName } = ctx;

@@ -10,7 +10,7 @@
 // window_from/window_to (the guest's time window, MESITA-3957; empty = exact)
 // and seating ("adentro" · "afuera" · "en la barra"; empty = no preference).
 // `venue_*` and "cancelled_by_venue" are wire keys the engine sends; they
-// change only together with the engine (supabase-edgefunc-place-reservation-call).
+// change only together with the engine (internal-reservation-call-place).
 //
 // Engine truth this graph encodes: an ANSWERED call that ends without
 // a1_report_outcome goes terminal on an analysis guess, so every spoken

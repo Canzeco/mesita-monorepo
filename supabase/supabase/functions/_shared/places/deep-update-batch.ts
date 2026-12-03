@@ -1,4 +1,4 @@
-// Deep Update on a batch of places, for supabase-edgefunc-deep-update-places:
+// Deep Update on a batch of places, for internal-places-deep-update:
 // runReviewsUpdate or the Rush table alone per place, or a timing-only measure
 // of one Rush method (MESITA-5448).
 
@@ -77,7 +77,7 @@ export async function runDeepUpdateBatch(
   const failed = results.filter((r) => !r.ok);
   const next = ids.length > 0 ? ids[ids.length - 1] : null;
   const done = ids.length < limit;
-  console.log(JSON.stringify({ fn: "supabase-edgefunc-deep-update-places", event: "batch", callerName, after, asked: ids.length, failed: failed.length, rush, done }));
+  console.log(JSON.stringify({ fn: "internal-places-deep-update", event: "batch", callerName, after, asked: ids.length, failed: failed.length, rush, done }));
   return json({
     ok: true,
     done,

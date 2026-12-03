@@ -20,7 +20,7 @@ export async function fetchDraftSync(
   }
   try {
     const res = await fetchImpl(
-      `${supabaseUrl.replace(/\/$/, "")}/functions/v1/enricher-edgefunc-sync-sources`,
+      `${supabaseUrl.replace(/\/$/, "")}/functions/v1/internal-enricher-sources-sync`,
       {
         method: "POST",
         headers: {

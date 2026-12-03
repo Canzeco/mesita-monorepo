@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · mode "prune".
+// internal-reservationist-sync · mode "prune".
 //
 // Delete the agents that LEFT the fleet (MESITA-3986, MESITA-3988): a key that
 // app_config.agents_config.agents still names but FLEET no longer has, or a

@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · mode "fleet".
+// internal-reservationist-sync · mode "fleet".
 //
 // Make the four live agents match _shared/reservations/reservationist/ on EVERY run:
 // upsert the nine tools, then push each agent's name, first message, prompt,

@@ -17,7 +17,7 @@ export function runCost(ledger: CostLedger, startedAt: string): RunCost {
   return { startedAt, pricesReadOn: PRICES_READ_ON, usd: ledger.totalUsd(), steps: ledger.byStep() };
 }
 
-const WRITE_FUNCTION = "enricher-edgefunc-write-place";
+const WRITE_FUNCTION = "internal-enricher-place-write";
 
 export function writePlaceUrl(supabaseUrl: string): string {
   return `${supabaseUrl.replace(/\/$/, "")}/functions/v1/${WRITE_FUNCTION}`;
