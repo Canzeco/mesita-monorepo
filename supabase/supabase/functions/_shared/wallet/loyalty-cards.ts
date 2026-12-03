@@ -84,6 +84,19 @@ export async function inWallet(
   return { ok: true, in_wallet: (!!pin.data && on.on.has(placeId)) || (entry.data ?? []).length > 0 };
 }
 
+/** Pins the place's card; a pin already there is left alone (no row back). */
+export async function pinLoyaltyCard(admin: SupabaseClient, consumerId: string, placeId: string) {
+  return await admin
+    .from("wallet_loyalty_cards")
+    .upsert({ consumer_id: consumerId, place_id: placeId }, { onConflict: "consumer_id,place_id", ignoreDuplicates: true })
+    .select("place_id");
+}
+
+/** Takes the guest's pin on this place off. */
+export async function unpinLoyaltyCard(admin: SupabaseClient, consumerId: string, placeId: string) {
+  return await admin.from("wallet_loyalty_cards").delete().eq("consumer_id", consumerId).eq("place_id", placeId);
+}
+
 /** The guest's money at a place in this universe, every entry summed (Pending
  *  included). A pin on a place where this is not zero cannot be removed. */
 export async function balanceAt(

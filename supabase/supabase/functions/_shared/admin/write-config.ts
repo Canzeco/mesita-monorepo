@@ -15,6 +15,10 @@
 // Both helpers take the column list verbatim so a section can select or patch
 // whatever it owns — the enricher touches two columns, models wants no
 // updated_at. Neither adds `updated_by`: the caller owns the patch.
+//
+// The one writer of public.app_config (MESITA-5448): besides the door, the
+// raw agents_config write supabase-edgefunc-sync-reservationist runs lives
+// here too (writeAgentsConfig, below).
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json, jsonError } from "../core/http.ts";
 
@@ -101,4 +105,19 @@ export async function writeAppConfig(
     };
   }
   return { ok: true, row: data as unknown as AppConfigRow };
+}
+
+/**
+ * The Reservationist sync's raw write of agents_config (ids + prompt hash).
+ * No `.select()` and no conditional guard: the same statement
+ * supabase-edgefunc-sync-reservationist ran inline before MESITA-5448.
+ */
+export async function writeAgentsConfig(
+  admin: SupabaseClient,
+  next: unknown,
+) {
+  return await admin
+    .from("app_config")
+    .update({ agents_config: next })
+    .eq("id", 1);
 }

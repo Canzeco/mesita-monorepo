@@ -22,7 +22,8 @@
 // a key.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { type StripeCall, StripeError } from "./stripe.ts";
+import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { updateAccountByStripeId } from "./payments.ts";
 
 /** Registered on every account. The app is served on mesita.ai. */
 export const EXPRESS_DOMAINS = ["mesita.ai", "www.mesita.ai"] as const;
@@ -152,7 +153,7 @@ export async function stampDomains(
     google_pay_domain_at: wallets.google_pay ? (before?.google_pay_domain_at ?? nowIso) : null,
     pm_domains_checked_at: nowIso,
   };
-  const { error } = await admin.from("place_payment_accounts").update(next).eq("stripe_account_id", accountId);
+  const { error } = await updateAccountByStripeId(admin, accountId, next);
   if (error) throw new Error(`pm_domain_stamp: ${error.message}`);
   return next;
 }

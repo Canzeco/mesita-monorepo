@@ -23,12 +23,15 @@ import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { PREMIER_CURRENCY } from "../_shared/premier/boost.ts";
 import {
   checkRefill,
+  expireOpenRefill,
+  insertRefillPurchase,
   parseRefillStart,
   REFILL_PACK_CENTS,
   REFILL_PACK_DAYS,
   REFILL_REFUSED,
   refillCheckoutParams,
   refillNotice,
+  setRefillSession,
 } from "../_shared/premier/premier-purchase.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { ensureCustomer } from "../_shared/premier/boost-writes.ts";
@@ -56,19 +59,15 @@ serveJson("consumer-web-start-premier-refill", async (req) => {
   const stripe = stripeClient(key);
   const livemode = boostLivemode();
 
-  const { data: row, error: insertErr } = await admin
-    .from("premier_refill_purchases")
-    .insert({
-      consumer_id: userId,
-      place_id: start.placeId,
-      tier: start.tier,
-      days: REFILL_PACK_DAYS,
-      amount_cents: REFILL_PACK_CENTS[start.tier],
-      currency: PREMIER_CURRENCY,
-      livemode,
-    })
-    .select("id")
-    .single();
+  const { data: row, error: insertErr } = await insertRefillPurchase(admin, {
+    consumer_id: userId,
+    place_id: start.placeId,
+    tier: start.tier,
+    days: REFILL_PACK_DAYS,
+    amount_cents: REFILL_PACK_CENTS[start.tier],
+    currency: PREMIER_CURRENCY,
+    livemode,
+  });
   if (insertErr || !row) return json({ ok: false, error: `purchase_insert: ${insertErr?.message ?? "no row"}` }, 500);
   const purchaseId = row.id as string;
 
@@ -95,10 +94,7 @@ serveJson("consumer-web-start-premier-refill", async (req) => {
     // is a payment nobody can grant: retried once, then the session is
     // expired and no url is sent.
     for (let attempt = 0; attempt < 2; attempt++) {
-      const { error } = await admin
-        .from("premier_refill_purchases")
-        .update({ stripe_checkout_session_id: sessionId, updated_at: new Date().toISOString() })
-        .eq("id", purchaseId);
+      const { error } = await setRefillSession(admin, purchaseId, sessionId);
       if (!error) {
         const notice = refillNotice(check, start.tier);
         return json({ ok: true, url: session.url, ...(notice ? { notice } : {}) });
@@ -113,8 +109,7 @@ serveJson("consumer-web-start-premier-refill", async (req) => {
   } catch (err) {
     console.error("[consumer-web-start-premier-refill]", err);
   }
-  await admin.from("premier_refill_purchases").update({ status: "expired", updated_at: new Date().toISOString() })
-    .eq("id", purchaseId).eq("status", "open");
+  await expireOpenRefill(admin, purchaseId);
   const requestId = crypto.randomUUID();
   console.error("[consumer-web-start-premier-refill] checkout_failed", JSON.stringify({ request_id: requestId, purchase_id: purchaseId }));
   return json({ ok: false, error: "Couldn't open checkout. Try again.", request_id: requestId }, 502);

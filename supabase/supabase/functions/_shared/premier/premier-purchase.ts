@@ -240,6 +240,29 @@ export async function settleRefillPurchase(
   return await moveFromPaid(admin, purchase.id, "refunded");
 }
 
+/** A new refill purchase row; answers its id. */
+export async function insertRefillPurchase(admin: SupabaseClient, row: Record<string, unknown>) {
+  return await admin
+    .from("premier_refill_purchases")
+    .insert(row)
+    .select("id")
+    .single();
+}
+
+/** Stores the Checkout session the purchase settles through. */
+export async function setRefillSession(admin: SupabaseClient, id: string, sessionId: string) {
+  return await admin
+    .from("premier_refill_purchases")
+    .update({ stripe_checkout_session_id: sessionId, updated_at: new Date().toISOString() })
+    .eq("id", id);
+}
+
+/** open → expired when the Checkout never opened (the start door's fallback). */
+export async function expireOpenRefill(admin: SupabaseClient, id: string) {
+  return await admin.from("premier_refill_purchases").update({ status: "expired", updated_at: new Date().toISOString() })
+    .eq("id", id).eq("status", "open");
+}
+
 async function expire(admin: SupabaseClient, id: string): Promise<boolean> {
   const { data, error } = await admin
     .from("premier_refill_purchases")

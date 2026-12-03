@@ -16,6 +16,7 @@ import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { readSettings } from "../_shared/business/payments.ts";
+import { pinLoyaltyCard } from "../_shared/wallet/loyalty-cards.ts";
 
 serveJson("consumer-web-add-loyalty-card", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to add a card" });
@@ -34,10 +35,7 @@ serveJson("consumer-web-add-loyalty-card", async (req) => {
     return json({ ok: false, code: "loyalty_cards_off", error: "This place doesn't use Loyalty Cards." }, 409);
   }
 
-  const { data, error } = await admin
-    .from("wallet_loyalty_cards")
-    .upsert({ consumer_id: user.id, place_id: placeId }, { onConflict: "consumer_id,place_id", ignoreDuplicates: true })
-    .select("place_id");
+  const { data, error } = await pinLoyaltyCard(admin, user.id, placeId);
   if (error) return json({ ok: false, error: `loyalty_cards: ${error.message}` }, 500);
   const already = (data ?? []).length === 0;
   console.log("[consumer-web-add-loyalty-card]", JSON.stringify({ outcome: already ? "already" : "added" }));

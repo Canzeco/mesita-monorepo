@@ -12,7 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { balanceAt } from "../_shared/wallet/loyalty-cards.ts";
+import { balanceAt, unpinLoyaltyCard } from "../_shared/wallet/loyalty-cards.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 
@@ -31,7 +31,7 @@ serveJson("consumer-web-remove-loyalty-card", async (req) => {
   if (bal.cents !== 0) {
     return json({ ok: false, code: "has_credit", error: "This card has credit, so it stays in your Wallet" }, 409);
   }
-  const { error } = await admin.from("wallet_loyalty_cards").delete().eq("consumer_id", userId).eq("place_id", placeId);
+  const { error } = await unpinLoyaltyCard(admin, userId, placeId);
   if (error) return json({ ok: false, error: `loyalty_cards: ${error.message}` }, 500);
   console.log("[consumer-web-remove-loyalty-card]", JSON.stringify({ outcome: "removed" }));
   return json({ ok: true });

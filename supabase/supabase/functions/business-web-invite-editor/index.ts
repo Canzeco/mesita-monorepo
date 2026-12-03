@@ -13,6 +13,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { insertInvite } from "../_shared/business/place-invites.ts";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,11 +36,7 @@ serveJson("business-web-invite-editor", async (req) => {
   if (!canManage(access.role)) return ownerOnly();
   if (email === user.emailLower) return json({ ok: false, code: "self", error: "You are already on this place's team" }, 400);
 
-  const { data, error } = await admin
-    .from("place_invites")
-    .insert({ place_id: placeId, email, invited_by: access.role === "superadmin" ? null : user.id })
-    .select("id, email, created_at")
-    .single();
+  const { data, error } = await insertInvite(admin, { place_id: placeId, email, invited_by: access.role === "superadmin" ? null : user.id });
   if (error) {
     if (error.code === "23505") return json({ ok: false, code: "already_invited", error: "That email is already invited" }, 409);
     return json({ ok: false, error: error.message }, 500);

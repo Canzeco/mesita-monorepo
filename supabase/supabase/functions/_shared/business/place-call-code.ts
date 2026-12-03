@@ -1,6 +1,8 @@
 // The claim call (MESITA-3127). Mesita's own 6-digit code, said twice by a
 // Twilio call to the place's listing phone from the place-facing line (the
 // Reservationist's, which already dials places). Only a hash is stored.
+// The one writer of place_verification_codes (MESITA-5448); a wrong try is
+// counted inside the place_take_code_try RPC.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";
@@ -46,6 +48,12 @@ export async function storeCode(admin: SupabaseClient, placeId: string, consumer
 /** Drops the code when its call never went out. */
 export async function dropCode(admin: SupabaseClient, placeId: string, consumerId: string) {
   return await admin.from("place_verification_codes").delete().eq("place_id", placeId).eq("consumer_id", consumerId);
+}
+
+/** Spends the code that matched: only one request can delete the row. */
+export async function spendCode(admin: SupabaseClient, placeId: string, consumerId: string, codeHash: string) {
+  return await admin.from("place_verification_codes").delete()
+    .eq("place_id", placeId).eq("consumer_id", consumerId).eq("code_hash", codeHash).select("place_id");
 }
 
 /** The listing phone as E.164 (`+` and digits), or null when it can't be one. */

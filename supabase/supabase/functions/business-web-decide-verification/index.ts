@@ -13,7 +13,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessSuperAdmin } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { boundedText, VERIFICATION_DAYS } from "../_shared/business/place-verification.ts";
+import { boundedText, rejectVerificationRequest, VERIFICATION_DAYS } from "../_shared/business/place-verification.ts";
+import { revokeManagerByStaff } from "../_shared/business/place-managers.ts";
 import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
 const SOURCE = "business-web-decide-verification";
@@ -31,13 +32,7 @@ serveJson("business-web-decide-verification", async (req) => {
 
   if (decision === "revoke") {
     if (!isUuid(managerId)) return json({ ok: false, error: "manager_id is required" }, 400);
-    const { data, error } = await admin
-      .from("place_managers")
-      .update({ revoked_at: new Date().toISOString(), revoked_by: user.emailLower, note, updated_at: new Date().toISOString() })
-      .eq("id", managerId)
-      .is("revoked_at", null)
-      .select("place_id, consumer_id")
-      .maybeSingle();
+    const { data, error } = await revokeManagerByStaff(admin, managerId, user.emailLower, note);
     if (error) return json({ ok: false, error: error.message }, 500);
     if (!data) return json({ ok: false, error: "Not found or already revoked" }, 404);
     await recordAdminOperatorEvent(admin, {
@@ -75,13 +70,7 @@ serveJson("business-web-decide-verification", async (req) => {
     if (error) return json({ ok: false, error: error.message }, 500);
     if (!data) return json({ ok: false, code: "not_pending", error: "This request was already decided" }, 409);
   } else {
-    const { data, error } = await admin
-      .from("place_verification_requests")
-      .update({ status: "rejected", decided_at: new Date().toISOString(), reviewer_email: user.emailLower, decision_note: note })
-      .eq("id", request.id)
-      .eq("status", "pending")
-      .select("id")
-      .maybeSingle();
+    const { data, error } = await rejectVerificationRequest(admin, request.id, user.emailLower, note);
     if (error) return json({ ok: false, error: error.message }, 500);
     if (!data) return json({ ok: false, code: "not_pending", error: "This request was already decided" }, 409);
   }

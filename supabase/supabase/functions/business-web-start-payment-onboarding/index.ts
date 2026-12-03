@@ -20,7 +20,6 @@ import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/pl
 import { isUuid } from "../_shared/places/place-id.ts";
 import {
   accountCreateParams,
-  ACCOUNT_COLUMNS,
   type AccountRow,
   CONNECT_CONTROLLER,
   CONNECT_CONTROLLER_NO_DASHBOARD,
@@ -29,6 +28,7 @@ import {
   isDashboardPairRefusal,
   readAccount,
   snapshotFromStripe,
+  upsertAccount,
 } from "../_shared/business/payments.ts";
 import { isAllowedReturnUrl, paymentsLivemode, paymentsStripeKey, stripeClient, StripeError } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
@@ -95,7 +95,7 @@ serveJson("business-web-start-payment-onboarding", async (req) => {
         });
       }
       const row = { place_id: placeId, stripe_account_id: String(created.id), ...snapshotFromStripe(created, livemode) };
-      const { data, error } = await admin.from("place_payment_accounts").upsert(row).select(ACCOUNT_COLUMNS).single();
+      const { data, error } = await upsertAccount(admin, row);
       if (error) return json({ ok: false, error: `place_payment_accounts: ${error.message}` }, 500);
       account = data as AccountRow;
     }

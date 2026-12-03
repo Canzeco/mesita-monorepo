@@ -16,7 +16,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { VERIFICATION_DAYS } from "../_shared/business/place-verification.ts";
 import { timingSafeEqual } from "../_shared/core/timing-safe-equal.ts";
-import { CODE_TRIES, hashCode } from "../_shared/business/place-call-code.ts";
+import { CODE_TRIES, hashCode, spendCode } from "../_shared/business/place-call-code.ts";
 
 const EXPIRED = { ok: false, code: "expired", error: "This code ended. Call the place again for a new one." };
 
@@ -53,8 +53,7 @@ serveJson("business-web-check-place-code", async (req) => {
   }
 
   // Spend the code first: only one request can delete the row.
-  const { data: spent, error: delErr } = await admin.from("place_verification_codes").delete()
-    .eq("place_id", placeId).eq("consumer_id", user.id).eq("code_hash", hash).select("place_id");
+  const { data: spent, error: delErr } = await spendCode(admin, placeId, user.id, hash);
   if (delErr) return json({ ok: false, error: delErr.message }, 500);
   if (!spent || spent.length === 0) return json(EXPIRED, 410);
 

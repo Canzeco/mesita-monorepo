@@ -8,11 +8,15 @@
 // Σ earlier, 0, local_i), so redemption empties the newest line first. It is
 // computed, never stored (SQL: place_credit_line_chain; chainLevels is its
 // twin here, for the screens and tests).
+//
+// The one writer of place_credit_lines (MESITA-5448): insertCreditLine and
+// withdrawCreditLine.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { MESITA_FEE_BPS_VOUCHER } from "../wallet/money.ts";
 import { type FxError, type FxRate, fxStore, fxSupported, localCents, rate4, usdRate } from "./fx.ts";
+import type { NewLine } from "./credit-line-request.ts";
 
 /** US$1,000 · US$10,000 · US$100,000, in cents. Nothing else is requestable. */
 export const CREDIT_LINE_CATALOG_USD_CENTS = [100_000, 1_000_000, 10_000_000] as const;
@@ -188,6 +192,20 @@ export async function readPlaceLines(admin: SupabaseClient, placeId: string, liv
     .eq("place_id", placeId).eq("livemode", livemode).order("signed_at", { ascending: true }).order("id", { ascending: true });
   if (error) throw new Error(`place_credit_lines: ${error.message}`);
   return (data ?? []) as CreditLineRow[];
+}
+
+/** Inserts a signed pending line (business-web-request-credit-line); 23505 on a unique index. */
+export async function insertCreditLine(admin: SupabaseClient, placeId: string, row: NewLine) {
+  return await admin.from("place_credit_lines").insert({ place_id: placeId, ...row })
+    .select(CREDIT_LINE_COLUMNS).single();
+}
+
+/** pending → withdrawn (business-web-withdraw-credit-line); an empty list when it was not pending. */
+export async function withdrawCreditLine(admin: SupabaseClient, lineId: string, placeId: string, decidedBy: string) {
+  return await admin.from("place_credit_lines")
+    .update({ status: "withdrawn", decided_at: new Date().toISOString(), decided_by: decidedBy })
+    .eq("id", lineId).eq("place_id", placeId).eq("status", "pending")
+    .select("id");
 }
 
 export type FeeTerms = { min_bps: number; max_bps: number; fee_bps: number };

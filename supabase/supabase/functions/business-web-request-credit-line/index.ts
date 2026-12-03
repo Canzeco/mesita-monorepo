@@ -33,6 +33,7 @@ import {
   CREDIT_LINE_COLUMNS,
   type CreditLineRow,
   creditLineError,
+  insertCreditLine,
   lineViews,
   parseCreditLineRequest,
   readCreditTerms,
@@ -81,8 +82,7 @@ serveJson("business-web-request-credit-line", async (req) => {
       .eq("place_id", placeId).eq("livemode", livemode).eq("status", "pending").maybeSingle()),
     rate: (cur) => usdRate(fxStore(admin), cur),
     insert: async (row) => {
-      const { data, error } = await admin.from("place_credit_lines").insert({ place_id: placeId, ...row })
-        .select(CREDIT_LINE_COLUMNS).single();
+      const { data, error } = await insertCreditLine(admin, placeId, row);
       if (error?.code === "23505") return error.message.includes("one_pending") ? "pending_exists" : "replay";
       if (error) throw new Error(`place_credit_lines: ${error.message}`);
       return data as CreditLineRow;

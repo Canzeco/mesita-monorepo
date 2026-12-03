@@ -13,6 +13,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readCheckoutSession } from "./checkout-session.ts";
 import { VOUCHER_CATALOG } from "./money.ts";
 import { purchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
+import { expireOpenPurchase } from "./purchases.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 
@@ -167,11 +168,7 @@ export async function settlePurchase(
 }
 
 async function expirePurchase(admin: SupabaseClient, id: string): Promise<void> {
-  const { error } = await admin
-    .from("wallet_purchases")
-    .update({ status: "expired", updated_at: new Date().toISOString() })
-    .eq("id", id)
-    .in("status", ["opening", "open"]);
+  const { error } = await expireOpenPurchase(admin, id);
   if (error) throw new Error(`wallet_expire: ${error.message}`);
 }
 

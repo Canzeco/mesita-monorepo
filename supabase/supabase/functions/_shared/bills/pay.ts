@@ -191,3 +191,12 @@ export async function markProofSeen(
   const row = data as { id: string; proof_seen_at: string | null } | null;
   return { ok: true, seenAt: row?.proof_seen_at ?? null, paymentId: row?.id ?? null };
 }
+
+/** Admin › Money issues "Retry settle": needs_review → open with its tries
+ *  reset, only while never paid. */
+export async function reopenPaymentForRetry(admin: SupabaseClient, id: string) {
+  return await admin.from("wallet_payments")
+    .update({ status: "open", settle_tries: 0, stripe_error: null })
+    .eq("id", id).eq("status", "needs_review").is("paid_at", null)
+    .select("id").maybeSingle();
+}

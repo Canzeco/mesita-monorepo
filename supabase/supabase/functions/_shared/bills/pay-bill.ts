@@ -39,6 +39,7 @@ import { callTabRpc } from "./tab.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 import { staffDeviceHash } from "./staff.ts";
 import { checkScanToken } from "./scan-token.ts";
+import { insertConsumerNotification } from "../reservations/reservation-notification.ts";
 
 /** A ticket's whole life (MESITA-5236). The older names stay for callers
  *  that still pass a window; the database ignores it now. */
@@ -447,7 +448,7 @@ export function endedOf(by: Exclude<EndBy, "guest">): { ended: "waiter" | "timer
 async function tellGuest(admin: SupabaseClient, b: BillRow, by: Exclude<EndBy, "guest">) {
   const places = await readWalletPlaces(admin, [b.place_id]);
   const place = places.ok ? places.places.get(b.place_id) : undefined;
-  const { error } = await admin.from("consumer_notifications").insert({
+  const { error } = await insertConsumerNotification(admin, {
     consumer_id: b.consumer_id,
     kind: "ticket_ended",
     payload: {

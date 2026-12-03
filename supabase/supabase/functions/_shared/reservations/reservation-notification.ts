@@ -84,14 +84,17 @@ export function reservationNotificationRow(
   return { consumer_id: n.consumerId, kind: "reservation", payload };
 }
 
+/** One Me › Notifications row, as given; answers PostgREST's { error }. */
+export async function insertConsumerNotification(admin: SupabaseClient, row: Record<string, unknown>) {
+  return await admin.from("consumer_notifications").insert(row);
+}
+
 export async function notifyReservationOutcome(
   admin: SupabaseClient,
   n: ReservationNotice,
 ): Promise<void> {
   try {
-    const { error } = await admin
-      .from("consumer_notifications")
-      .insert(reservationNotificationRow(n));
+    const { error } = await insertConsumerNotification(admin, reservationNotificationRow(n));
     if (error) {
       console.error(
         `[reservation-notification] ${n.outcome} for ${n.reservationId} not written: ${error.message}`,

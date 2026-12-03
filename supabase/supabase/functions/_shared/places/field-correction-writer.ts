@@ -12,6 +12,7 @@ import {
   mergeFieldPin,
   readFieldPins,
 } from "../enrich/enrich-corrections.ts";
+import { writePlaceEnrichmentSources } from "./place-doc.ts";
 
 export async function persistBusinessFieldPins(
   admin: SupabaseClient,
@@ -47,10 +48,7 @@ export async function persistBusinessFieldPins(
     : {};
   const sources = carryFieldPins(baseSources, pins);
 
-  const { error: writeErr } = await admin
-    .from("place_profiles")
-    .update({ enrichment_sources: sources })
-    .eq("id", placeId);
+  const { error: writeErr } = await writePlaceEnrichmentSources(admin, placeId, sources);
   if (writeErr) return { ok: false, error: writeErr.message };
   return { ok: true };
 }

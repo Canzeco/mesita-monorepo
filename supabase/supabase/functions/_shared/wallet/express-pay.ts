@@ -2,7 +2,7 @@
 // the line the Apple Pay / Google Pay sheet shows.
 
 import type { ExpressWallet } from "./money-config.ts";
-import type { WalletDomains } from "../integrations/stripe/pm-domains.ts";
+import type { WalletDomains } from "../business/pm-domains.ts";
 
 /** The wallet sheet's line is at most this long. */
 export const EXPRESS_LABEL_MAX = 60;

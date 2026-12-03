@@ -3,6 +3,9 @@
 // operator?".
 //
 // Re-exported from auth.ts so callers import it from there.
+//
+// The one writer of public.super_admins (MESITA-5448): the grant upsert
+// (admin-web-grant-admin) and the user_id backfill below both live here.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "./auth.ts";
@@ -29,13 +32,31 @@ export async function checkSuperAdmin(
   if (saRow.user_id == null) {
     // Fire-and-forget; the next call picks up the backfilled uuid. Target
     // the matched row by its email PK.
-    void admin
-      .from("super_admins")
-      .update({ user_id: user.id })
-      .eq("email", saRow.email)
-      .is("user_id", null);
+    void backfillSuperAdminUserId(admin, saRow.email, user.id);
   }
   return true;
+}
+
+/** The backfill statement, returned unawaited exactly as checkSuperAdmin
+ *  built it inline before (MESITA-5448 moved it here, behaviour unchanged). */
+function backfillSuperAdminUserId(admin: SupabaseClient, email: string, userId: string) {
+  return admin
+    .from("super_admins")
+    .update({ user_id: userId })
+    .eq("email", email)
+    .is("user_id", null);
+}
+
+/** Add (or refresh the note of) an email on the allowlist; the email is the key. */
+export async function grantSuperAdmin(
+  admin: SupabaseClient,
+  row: { email: string; note: string | null; added_by: string },
+) {
+  return await admin
+    .from("super_admins")
+    .upsert(row, { onConflict: "email" })
+    .select("email, note, created_at, added_by")
+    .single();
 }
 
 // 403s unless the caller is in `public.super_admins`. The 401 for "no

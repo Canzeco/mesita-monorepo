@@ -82,6 +82,8 @@ import { reservationAgentId, resolveElevenLabsKey } from "../_shared/integration
 import { alternativesToSpeech, normalizeAlternatives } from "../_shared/reservations/reservation-alternatives.ts";
 import { type ReservationLegVars, seatingEs, windowEdges } from "../_shared/reservations/reservation-legs.ts";
 import {
+  claimBookingLeg,
+  claimNoticeLeg,
   type ReservationAttempt,
   type ReservationPatch,
   validateReservationPatch,
@@ -218,12 +220,7 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
   if (!noticeClaimValidated.ok) {
     return json({ ok: false, error: noticeClaimValidated.error }, 500);
   }
-  const { data: claimed } = await admin
-    .from("reservation_tickets")
-    .update(noticeClaimValidated.patch)
-    .eq("id", reservationId)
-    .in("notice_state", ["pending", "scheduled"])
-    .select("id");
+  const { data: claimed } = await claimNoticeLeg(admin, reservationId, noticeClaimValidated.patch);
   if (!claimed?.length) return json({ ok: true, skipped: "notice already claimed" });
   // A place RELEASE speaks about the OLD slot — the one the place is still
   // holding — not the ticket's new ask. That includes a guest who cancelled
@@ -477,13 +474,7 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
   if (!bookClaimValidated.ok) {
     return json({ ok: false, error: bookClaimValidated.error }, 500);
   }
-  const { data: bookClaim } = await admin
-    .from("reservation_tickets")
-    .update(bookClaimValidated.patch)
-    .eq("id", reservationId)
-    .eq("state", "pending")
-    .or("attempts_state.is.null,attempts_state.neq.running")
-    .select("id");
+  const { data: bookClaim } = await claimBookingLeg(admin, reservationId, bookClaimValidated.patch);
   if (!bookClaim?.length) {
     return json({ ok: true, skipped: "booking already claimed" });
   }

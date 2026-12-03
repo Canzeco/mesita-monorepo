@@ -5,7 +5,11 @@
 //
 // MESITA-3093's code channel (Twilio Verify to the listing phone, `phone_code`)
 // writes the same rows when it ships; until then it does not exist.
+//
+// The one writer of place_verification_requests (MESITA-5448); approval
+// closes a request inside the place_verification_approve RPC.
 
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";
 
 /** How long a verification lasts before the guest proves it again. */
@@ -39,4 +43,23 @@ export function boundedText(v: unknown, max: number): string | null | undefined 
   const t = v.trim();
   if (!t) return null;
   return t.length > max ? undefined : t;
+}
+
+/** The pending request row (business-web-request-verification); 23505 when one is already pending. */
+export function insertVerificationRequest(
+  admin: SupabaseClient,
+  row: { place_id: string; consumer_id: string; name: string; role: string; contact: string; note: string | null },
+) {
+  return admin.from("place_verification_requests").insert(row);
+}
+
+/** Rejects a request still pending (business-web-decide-verification); null data when already decided. */
+export async function rejectVerificationRequest(admin: SupabaseClient, requestId: string, reviewerEmail: string | null, note: string | null) {
+  return await admin
+    .from("place_verification_requests")
+    .update({ status: "rejected", decided_at: new Date().toISOString(), reviewer_email: reviewerEmail, decision_note: note })
+    .eq("id", requestId)
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
 }

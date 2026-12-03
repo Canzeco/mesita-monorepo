@@ -7,6 +7,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { savePushToken } from "../_shared/consumers/push-tokens.ts";
 
 function text(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
@@ -23,10 +24,7 @@ serveJson("consumer-web-register-push", async (req) => {
   const installId = text(bodyRes.body.install_id, 80);
   const token = text(bodyRes.body.token, 200);
   if (!installId || !token || testGuest) return json({ ok: true });
-  const { error } = await admin.from("consumer_push_tokens").upsert(
-    { consumer_id: user.id, install_id: installId, token, updated_at: new Date().toISOString() },
-    { onConflict: "consumer_id,install_id" },
-  );
+  const { error } = await savePushToken(admin, user.id, installId, token);
   if (error) return json({ ok: false, error: "unavailable" }, 500);
   return json({ ok: true });
 });

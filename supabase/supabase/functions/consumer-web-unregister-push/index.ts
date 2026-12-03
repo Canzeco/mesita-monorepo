@@ -7,6 +7,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { deletePushToken } from "../_shared/consumers/push-tokens.ts";
 
 serveJson("consumer-web-unregister-push", async (req) => {
   const ctx = await requireConsumerRequest(req);
@@ -16,11 +17,7 @@ serveJson("consumer-web-unregister-push", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const installId = typeof bodyRes.body.install_id === "string" ? bodyRes.body.install_id.trim() : "";
   if (!installId || installId.length > 80 || testGuest) return json({ ok: true });
-  const { error } = await admin
-    .from("consumer_push_tokens")
-    .delete()
-    .eq("consumer_id", user.id)
-    .eq("install_id", installId);
+  const { error } = await deletePushToken(admin, user.id, installId);
   if (error) return json({ ok: false, error: "unavailable" }, 500);
   return json({ ok: true });
 });

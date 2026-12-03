@@ -27,6 +27,8 @@ import { type BatchRow, settleConfigFrom, settleRow } from "../_shared/bills/set
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { retryDecision } from "../_shared/admin/money-issues.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
+import { reopenPurchaseForRetry } from "../_shared/wallet/purchases.ts";
+import { reopenPaymentForRetry } from "../_shared/bills/pay.ts";
 
 serveJson("admin-web-retry-settle", async (req) => {
   const ctx = await requireAdminRequest(req);
@@ -58,10 +60,9 @@ serveJson("admin-web-retry-settle", async (req) => {
     return json({ ok: false, code: decision.code, status: decision.status, error: `Retry settle can't run on a ${decision.status} row. Use Refund or Mark resolved.` }, 409);
   }
   if (decision.reopen) {
-    const { data: reopened, error: rErr } = await admin.from(table)
-      .update({ status: "open", settle_tries: 0, stripe_error: null })
-      .eq("id", id).eq("status", "needs_review").is("paid_at", null)
-      .select("id").maybeSingle();
+    const { data: reopened, error: rErr } = kind === "purchase"
+      ? await reopenPurchaseForRetry(admin, id)
+      : await reopenPaymentForRetry(admin, id);
     if (rErr) return json({ ok: false, error: `${table}_reopen: ${rErr.message}` }, 500);
     if (!reopened) return json({ ok: false, code: "status_not_retryable", status: "changed", error: "The row changed while you looked at it. Reload." }, 409);
     row.status = "open";
