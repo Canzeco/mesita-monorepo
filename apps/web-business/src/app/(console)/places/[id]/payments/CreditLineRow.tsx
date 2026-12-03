@@ -1,7 +1,7 @@
 "use client";
 
-// Offers › Offers Setup › Credit line (MESITA-5409, made one row in
-// MESITA-5432). A place sells credit only up to the sum of its credit lines.
+// Credit › Credit line (MESITA-5409, made one row in MESITA-5432; on its
+// own Credit page since MESITA-5460). A place sells credit only up to the sum of its credit lines.
 // The row is the third setup step: one grey line (which of the eight cases in
 // `creditLineCase`), the room left as its value, one thin bar, one button.
 // `useCreditLines` owns the request and withdraw flow; the page owns the

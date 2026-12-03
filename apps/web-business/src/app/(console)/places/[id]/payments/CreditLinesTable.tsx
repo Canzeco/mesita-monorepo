@@ -1,7 +1,7 @@
 "use client";
 
-// Offers › Offers Setup › the lines (MESITA-5432): one closed row under the
-// three steps; open, a table of the live lines (oldest first) and their
+// Credit › the lines (MESITA-5432; Credit page since MESITA-5460): one
+// closed row under the Credit line row; open, a table of the live lines (oldest first) and their
 // history. A row's Line cell opens its rate, terms and disclosed fee range.
 // A pending request shows only on the Credit line row.
 

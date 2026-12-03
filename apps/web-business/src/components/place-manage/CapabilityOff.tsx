@@ -14,7 +14,7 @@ import { placeTabHref } from "@/lib/routes";
 import { MonitorCard } from "./MonitorList";
 
 /** The Offers boxes a Monitor page can point at (ids on /places/<id>/payments). */
-export type OffersAnchor = "credits-account" | "stripe-account" | "visit-checkout" | "prepaid-vouchers" | "credit-limit";
+export type OffersAnchor = "stripe-account" | "visit-checkout" | "prepaid-vouchers";
 
 export type CapabilityOffState = { line: string; anchor: OffersAnchor };
 

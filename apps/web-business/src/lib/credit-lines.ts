@@ -163,6 +163,9 @@ export type CreditLineCaseInputs = {
   now: number;
   /** Formats a timestamp the app's way (`day()`). */
   formatDay: (iso: string | null) => string;
+  /** Where "Connect Stripe first" goes: the Stripe card on Offers, a page
+   *  away from the Credit page (MESITA-5460). */
+  stripeHref?: string;
 };
 
 const WEEK_MS = 7 * 86_400_000;
@@ -184,7 +187,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   }
   if (stripe) {
     return owner
-      ? { case: 3, line: "", link: { href: "#stripe-account", label: "Connect Stripe first" }, action: "none" }
+      ? { case: 3, line: "", link: { href: i.stripeHref ?? "#stripe-account", label: "Connect Stripe first" }, action: "none" }
       : { case: 3, line: "The owner needs to connect Stripe.", link: null, action: "none" };
   }
   if (!i.agreementSigned && !live) {

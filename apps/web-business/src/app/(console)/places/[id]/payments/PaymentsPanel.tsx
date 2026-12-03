@@ -5,25 +5,20 @@
 // are Mesita's, the same at every place (Welcome +50% at
 // MX$100, Small +10% at MX$100, Medium +15% at MX$1,000, Big +50% at
 // MX$10,000); a place tunes none of them, it turns EACH offer on or off.
-// One page: Offers Setup (one box, its rows in order), then the offers:
-//   Offers Setup       #credits-account    · ONE BOX (Pato, 2026-11-28,
-//                                            MESITA-5146), four rows:
-//     Stripe Account   #stripe-account     · "Connect Stripe" until it takes
+// One page, three cards and a shortcut (MESITA-5440 split the setup box;
+// MESITA-5460 moved the credit half to its own page, Pato 2026-12-02:
+// "separate offers and credit / but in offers keep a shortcut"):
+//   Stripe             #stripe-account     · "Connect Stripe" until it takes
 //                                            cards in the server's mode
-//     Credits Agreement #loyalty-cards-agreement · signed at an older terms
-//                                            version reads unsigned, "sign the
-//                                            new version"
-//     Room Left        #credits-room
-//     Credit lines     #credit-lines       · MESITA-5409: the limit is the sum
-//                                            of the place's credit lines
-//                                            (CreditLinesBox)
+//   Credit shortcut    #credits-account    · room left and the agreement, one
+//                                            link to the Credit page
 //   Offers             #prepaid-vouchers   · ONE TABLE OF FOUR ROWS (Cashback
 //                                            off in the MVP, MESITA-5145): Welcome, Small,
 //                                            Medium, Big (`voucher_*`): each its
 //                                            fixed rate and price, "Off" or
 //                                            "N%", and its own switch, disabled
-//                                            until steps 1 and 2 are done; the
-//                                            paused banner over it
+//                                            until Stripe and the agreement are
+//                                            done; the paused banner over it
 //   Visit Checkout     #visit-checkout     · cash waiting for Received; the
 //                                            waiter codes, one per waiter
 //                                            (name + Mesita's random 6 digits),
@@ -32,14 +27,15 @@
 // while it saves; a refusal (a code from the server) leaves it where it was
 // and shows the server's sentence; an unknown outcome (no answer, or 500
 // `internal`) never turns it back by assumption: the page refetches what the
-// server holds and retries at most once. Off asks first. Agree, the Stripe
-// button and cash Received are actions too. Never "Mesita Pay" (Pato,
+// server holds and retries at most once. Off asks first. The Stripe button
+// and cash Received are actions too. Never "Mesita Pay" (Pato,
 // 2026-11-10). A guest's credit is the place's debt: an offer Off stops new
 // credit, never what guests hold. The owner and Mesita staff change these;
 // the server refuses anyone else and repeats each rule. Configuration only
 // (MESITA-3596): the money and its log live on Monitor.
 
 import { useState } from "react";
+import Link from "next/link";
 import { moneyState, TestBand } from "@mesita/place-profile";
 import type { Icon } from "@phosphor-icons/react";
 import {
@@ -51,17 +47,13 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { WaiterCodes } from "./WaiterCodes";
-import { CreditLineRow, useCreditLines } from "./CreditLineRow";
-import { CreditLinesTable } from "./CreditLinesTable";
-import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
 import { ACTION, CONTROLS, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VALUE } from "./rows";
-import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
+import { headline, money, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { placeTabHref, returnUrl } from "@/lib/routes";
 import { OFFER_KEYS, type OfferKey, PACKAGE_SEED, stripeTakesCards } from "@/lib/offers-state";
-import { day } from "@/lib/format";
 import { ticketWhen } from "@/lib/ticket-desk";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
@@ -77,7 +69,6 @@ import {
   type StripeStage,
   receiveGuestCash,
   setPlacePayment,
-  signLoyaltyCardsContract,
   startPaymentOnboarding,
 } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
@@ -122,12 +113,6 @@ function wholeMoney(cents: number, currency: string): string {
 
 const pct = (bps: number) => `${bps / 100}%`;
 
-/** The currency's name in the plural (MESITA-3913). */
-const CURRENCY_NAME: Record<string, string> = {
-  MXN: "Mexican pesos", USD: "US dollars", CAD: "Canadian dollars", EUR: "euros", GBP: "pounds sterling",
-  BRL: "Brazilian reais", COP: "Colombian pesos", CLP: "Chilean pesos", PEN: "Peruvian soles", JPY: "Japanese yen",
-};
-
 /** The Stripe Account's seven values, in the owner's words. */
 const STAGE_LABEL: Record<StripeStage, string> = {
   none: "Not connected",
@@ -164,12 +149,6 @@ function accountCopy(a: PaymentAccount): { line: string; button: string | null; 
   }
 }
 
-function signedOn(c: LoyaltyCardsContract): string {
-  if (!c.signed_at) return "Signed";
-  // One fixed zone: the server and the browser print the same day.
-  return `Signed ${day(c.signed_at)}`;
-}
-
 /** A refusal is the server's answer (it holds a code); no code, or 500
  *  `internal`, leaves the outcome unknown. */
 const refused = (r: { code?: string | null }) => !!r.code && r.code !== "internal";
@@ -188,9 +167,8 @@ export function PaymentsPanel({
   const currency = initial.currency ?? "MXN";
   const pkg: OffersPackage = initial.package ?? PACKAGE_SEED;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
-  const [agreeing, setAgreeing] = useState(false);
   const [askingOff, setAskingOff] = useState<OfferKey | null>(null);
-  const [busy, setBusy] = useState<OfferKey | "stripe" | "contract" | null>(null);
+  const [busy, setBusy] = useState<OfferKey | "stripe" | null>(null);
   // The cash row being marked received (MESITA-4900: one request per tap).
   const [receiving, setReceiving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(back === "refresh" ? "The Stripe setup link expired. Open it again." : null);
@@ -201,7 +179,6 @@ export function PaymentsPanel({
   // limit, the stock, the lines and the request catalog together.
   const [stock, setStock] = useState(initial.stock ?? null);
   const [lines, setLines] = useState<CreditLineView[]>(initial.credit_lines ?? []);
-  const [catalog, setCatalog] = useState<CreditLineCatalog | null>(initial.credit_line_catalog);
   const copy = accountCopy(account);
   const ready = account.state === "ready";
   const stage: StripeStage = account.stage ?? (ready ? "connected" : account.state === "none" ? "none" : "onboarding");
@@ -209,8 +186,8 @@ export function PaymentsPanel({
   // Step 1: the Stripe Account takes cards in the server's mode (the door
   // checks that mode; the database guard accepts either).
   const takesCards = stripeTakesCards(initial);
-  // Step 2: signed at the current terms version (the server reads an older
-  // signature as unsigned and keeps its version, MESITA-5134 uc2a).
+  // Step 2, on the Credit page: signed at the current terms version (the
+  // server reads an older signature as unsigned, MESITA-5134 uc2a).
   const resign = !contract.signed && (contract.outdated ?? !!contract.terms_version);
   // Both modules active: only then can an offer switch on.
   const modulesOn = takesCards && contract.signed;
@@ -233,28 +210,17 @@ export function PaymentsPanel({
     setCreditLimit(r.data.credit_limit ?? null);
     setStock(r.data.stock ?? null);
     setLines(r.data.credit_lines ?? []);
-    setCatalog(r.data.credit_line_catalog);
     setSale({ on: r.data.vouchers_on_sale, why: r.data.vouchers_paused });
     if (r.data.contract) setContract(r.data.contract);
     return r.data;
   }
 
-  // Step 3, the credit line (MESITA-5432): `room` is the one usage number the
-  // value, the bar, the Ready tick and the offer counts read (named so: `head`
-  // is the card-header renderer below).
+  // The credit line's room left (MESITA-5432): the shortcut's value and the
+  // offer counts read it. The lines themselves live on the Credit page.
   const live = lines.some((l) => l.state === "live");
   const room = creditLimit?.limit_cents != null && live ? headline(creditLimit.limit_cents, creditLimit.outstanding_cents) : null;
-  const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
-  const rowCase = creditLineCase({
-    limit: creditLimit,
-    lines,
-    catalog,
-    currency,
-    takesCards,
-    agreementSigned: contract.signed,
-    now: flow.openedAt,
-    formatDay: day,
-  });
+  const creditHref = placeTabHref(placeId, "credits");
+  const pendingLine = lines.some((l) => l.state === "pending");
 
   /** One offer's switch: one key a call (MESITA-5134). */
   async function setOffer(key: OfferKey, enabled: boolean) {
@@ -278,17 +244,6 @@ export function PaymentsPanel({
     } finally {
       setBusy(null);
     }
-  }
-
-  async function agree() {
-    setBusy("contract");
-    setError(null);
-    const r = await attempt(signLoyaltyCardsContract(placeId));
-    setBusy(null);
-    setAgreeing(false);
-    if (!r.ok) return setError(r.error);
-    setContract(r.data);
-    void refetch();
   }
 
   async function stripe() {
@@ -325,7 +280,7 @@ export function PaymentsPanel({
     </a>
   );
   // Why the switches can't turn on, in step order.
-  const blocked = modulesOn ? null : !takesCards ? step("Connect Stripe first", "#stripe-account") : step("Sign the credits agreement first", "#loyalty-cards-agreement");
+  const blocked = modulesOn ? null : !takesCards ? step("Connect Stripe first", "#stripe-account") : step("Sign the Credits Agreement first", `${creditHref}#loyalty-cards-agreement`);
 
   return (
     <>
@@ -369,39 +324,35 @@ export function PaymentsPanel({
         </Card>
       </div>
 
-      {/* CREDITS (MESITA-5440): what guests can prepay here and how much, the
-          agreement and the credit line as rows, the lines behind one closed
-          row. #credits-account is the whole card. */}
+      {/* CREDIT SHORTCUT (MESITA-5460, Pato: "in offers keep a shortcut to
+          the credits page"): the room left and the agreement in one row, one
+          quiet link to the Credit page, where both are done. */}
       <div id="credits-account" className="scroll-mt-24">
         <Card className={SECTION}>
-          {head(HandCoinsIcon, "Credits", { line: line("What guests can prepay here, and how much.") })}
-          <ul className={ROWS}>
-            <li id="loyalty-cards-agreement" className={cn(ROW, STACK)} data-place-state="loyalty_cards_contract">
-              <div className={STACK_TEXT}>
-                <p className="font-medium">Agreement</p>
-                <p className="text-muted-foreground">{resign ? "A new version is ready to sign." : "Your agreement with Mesita to run credits."}</p>
-              </div>
-              <div className={CONTROLS}>
-                <p className={cn(VALUE, !contract.signed && "text-muted-foreground")}>
-                  {contract.signed ? signedOn(contract) : resign && contract.signed_at ? signedOn(contract) : "Not signed"}
-                </p>
-                {contract.signed ? null : (
-                  // Ink only when it is the next step (Stripe first), grey before.
-                  <button type="button" className={cn(ACTION, !takesCards && QUIET)} disabled={pending} onClick={() => setAgreeing(true)}>
-                    Sign
-                  </button>
-                )}
-              </div>
-            </li>
-            {/* CREDIT LINE (MESITA-5409; a row since MESITA-5432): the limit is
-                the sum of the place's lines; the room left is its value, the
-                eight cases of creditLineCase its grey line. */}
-            <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} mark={false} />
-          </ul>
-          <CreditLinesTable lines={lines} />
-          <footer className={FOOT}>
-            <p>Credit your guests already hold is always honored.</p>
-          </footer>
+          {head(HandCoinsIcon, "Credit", {
+            state: "credit_shortcut",
+            line: line(
+              <>
+                {room ? (
+                  <span className={cn("font-semibold", room.over ? "text-destructive" : "text-foreground")}>
+                    {room.over ? `Over by ${money(room.cents, currency)}` : `${money(room.cents, currency)} left`}
+                  </span>
+                ) : null}
+                {[
+                  room ? "" : null,
+                  pendingLine ? "Request waiting for Mesita" : live ? null : "No credit line yet",
+                  contract.signed ? "Agreement signed" : resign ? "New agreement to sign" : "Agreement not signed",
+                ]
+                  .filter((x) => x !== null)
+                  .join(" · ")}
+              </>,
+            ),
+            control: (
+              <Link href={creditHref} className={cn(ACTION, QUIET)}>
+                Open
+              </Link>
+            ),
+          })}
         </Card>
       </div>
 
@@ -423,8 +374,12 @@ export function PaymentsPanel({
           {/* PAUSED: a voucher on, vouchers not on sale. Held credit keeps working. */}
           {anyVoucherOn && !onSale ? (
             <p className={cn(BLOCKED, "border-border border-t px-5 py-3 text-sm sm:px-6")} data-offers-paused>
-              {atLimit && creditLimit
-                ? `Voucher sales stopped: guests hold ${wholeMoney(creditLimit.outstanding_cents, creditLimit.currency)} of your credit. Sales resume as they spend it, or request a credit line.`
+              {atLimit && creditLimit ? (
+                <>
+                  Voucher sales stopped: guests hold {wholeMoney(creditLimit.outstanding_cents, creditLimit.currency)} of your credit. Sales resume as they spend it, or{" "}
+                  {step("request a credit line", `${creditHref}#credit-lines`)}.
+                </>
+              )
                 : sale.why === "paused"
                   ? "Mesita paused voucher sales for a moment. Held credit still works."
                   : (
@@ -537,37 +492,6 @@ export function PaymentsPanel({
         </Card>
       </div>
 
-      {agreeing ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={() => !pending && setAgreeing(false)} onKeyDown={(e) => e.key === "Escape" && !pending && setAgreeing(false)}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="hc-agreement-title"
-            className="bg-background w-full max-w-sm rounded-2xl p-6 text-sm shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="hc-agreement-title" className="text-base font-semibold">
-              Credits Agreement
-            </h2>
-            <div className="text-muted-foreground mt-2 max-h-80 overflow-y-auto whitespace-pre-line" data-agreement-text>
-              {contract.text ?? "Couldn't load the agreement. Reload the page."}
-            </div>
-            {/* MESITA-3923: the currency is agreed here, and fixed by the signature. */}
-            <p className="mt-2 font-medium" data-agreement-currency>
-              Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.
-            </p>
-            <div className="mt-6 flex justify-end gap-2">
-              <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET_PILL_CLASS)} autoFocus disabled={busy === "contract"} onClick={() => setAgreeing(false)}>
-                Cancel
-              </button>
-              <button type="button" className={PILL_BUTTON_CLASS} disabled={busy === "contract"} onClick={() => void agree()}>
-                {busy === "contract" ? "Signing…" : "Agree"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-      {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
       {askingOff ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={() => setAskingOff(null)} onKeyDown={(e) => e.key === "Escape" && setAskingOff(null)}>
           <div
