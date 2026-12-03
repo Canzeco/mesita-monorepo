@@ -9,7 +9,7 @@ import { VOUCHER_SIZES, type VoucherSize } from "./package-rules";
 // Small, Medium and Big voucher sales, per place and in total, by week —
 // how the team learns whether the fixed package (Admin › Offers'
 // CashbackDefaultsCard, above) is the right one. Server-grouped by
-// admin-web-get-voucher-sales; nothing here computes a total.
+// admin-voucher-sales-get; nothing here computes a total.
 
 const SIZE_NAME: Record<VoucherSize, string> = { welcome: "Welcome", small: "Small", medium: "Medium", big: "Big" };
 

@@ -3,7 +3,7 @@
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
 
-/** One reservation ticket as admin-web-list-reservations returns it. */
+/** One reservation ticket as admin-reservations-list returns it. */
 export type AdminReservation = {
   id: string;
   reserved_at: string;
@@ -31,11 +31,11 @@ export type ListReservationsResult = ActionResult<{
   capped: boolean;
 }>;
 
-/** Every reservation ticket, newest first (admin-web-list-reservations,
+/** Every reservation ticket, newest first (admin-reservations-list,
  *  MESITA-3960). Read-only. */
 export async function listReservations(): Promise<ListReservationsResult> {
   const r = await efInvoke<{ reservations?: AdminReservation[]; capped?: boolean }>(
-    "admin-web-list-reservations",
+    "admin-reservations-list",
     {},
   );
   if (!r.ok) return { ok: false, error: r.error };

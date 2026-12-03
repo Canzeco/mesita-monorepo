@@ -1,7 +1,7 @@
 "use server";
 
 // Server action for the Billing Test page. Thin wrapper over
-// admin-web-check-api-health via the Result-style efInvoke (never throws) —
+// admin-api-health-check via the Result-style efInvoke (never throws) —
 // same contract as the config-page actions.
 //
 // The vendor API keys live in Supabase Edge Function secrets and nowhere else,
@@ -18,7 +18,7 @@ import { coerceResults, type ProbeResult } from "./catalog";
 export async function getApifyUsage(
   days: ApifyWindow,
 ): Promise<ActionResult<{ usage: ApifyUsage }>> {
-  const r = await efInvoke<unknown>("admin-web-get-apify-usage", { days });
+  const r = await efInvoke<unknown>("admin-apify-usage-get", { days });
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, usage: coerceApifyUsage(r.data) };
 }
@@ -37,7 +37,7 @@ export async function runApiHealthProbes(
   providers: string[],
 ): Promise<RunProbesResult> {
   const r = await efInvoke<{ checkedAt?: string; results?: unknown }>(
-    "admin-web-check-api-health",
+    "admin-api-health-check",
     { providers },
   );
 

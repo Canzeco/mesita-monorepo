@@ -6,7 +6,7 @@
 // shown at the top"). Home's card, Search, the Wallet and the place screen
 // show ONE voucher: the first in this order that the place sells to the guest
 // (Welcome and Small both sell since MESITA-5336). One order for every place, saved on the package row
-// (cashback_defaults.preview_order) through admin-web-save-cashback-defaults.
+// (cashback_defaults.preview_order) through admin-cashback-defaults-save.
 // Read-only until the server sends an order (the minutes after a deploy, before
 // the Edge Functions update).
 

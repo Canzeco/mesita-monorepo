@@ -1,8 +1,8 @@
-// admin-web-get-families is the Families page door. Super-admin only,
+// admin-families-get is the Families page door. Super-admin only,
 // and it builds the map instead of copying the taxonomy into the client.
 import { assert, assertStringIncludes } from "jsr:@std/assert@1";
 
-const DOOR = new URL("../../admin-web-get-families/index.ts", import.meta.url);
+const DOOR = new URL("../../admin-families-get/index.ts", import.meta.url);
 
 function codeOnly(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");

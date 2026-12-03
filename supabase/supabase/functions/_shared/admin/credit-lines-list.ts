@@ -1,5 +1,5 @@
 // Admin › Manage › Credit lines and its sidebar badge (MESITA-5409), served by
-// admin-web-list-credit-lines (moved out of its index.ts, MESITA-5448).
+// admin-credit-lines-list (moved out of its index.ts, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";

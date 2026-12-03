@@ -1,4 +1,4 @@
-// admin-web-check-api-health · run the probes (MESITA-5448): one isolated
+// admin-api-health-check · run the probes (MESITA-5448): one isolated
 // probe per provider, concurrently, each turned into one ProbeResult.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

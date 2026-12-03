@@ -10,7 +10,7 @@
 // TWO NAME PIPELINES SHARE THIS MODULE (MESITA-2922), one entry each:
 // `runConsumerNamePipeline` (consumer Search, consumer-web-suggest-places)
 // and `runAdminNamePipeline` (admin Manage Single Place,
-// admin-web-suggest-places, mode deep). The Google fetchers, gate and stamp
+// admin-places-suggest, mode deep). The Google fetchers, gate and stamp
 // (name-pipeline-google.ts) and the merge below are one code path for both.
 //
 // Fast: Google Autocomplete only. Cap min(googleCount, count) — the two
@@ -257,7 +257,7 @@ export function runAdminNamePipeline(
   env: EFEnv,
   args: NamePipelineArgs,
 ): Promise<Response> {
-  return runNamePipeline(env, "admin-web-suggest-places", args, ADMIN_NAME_SHAPE);
+  return runNamePipeline(env, "admin-places-suggest", args, ADMIN_NAME_SHAPE);
 }
 
 /** Admin's Name caps: Autocomplete rows for `fast`, places only, Google's order. */

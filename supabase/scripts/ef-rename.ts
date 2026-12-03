@@ -37,6 +37,8 @@ if (pairs.length === 0) Deno.exit(0);
 const git = new Deno.Command("git", { args: ["ls-files", "-z"], cwd: REPO, stdout: "piped" }).outputSync();
 const files = new TextDecoder().decode(git.stdout).split("\0").filter(Boolean)
   .filter((f) => !f.startsWith("supabase/supabase/migrations/"))
+  // Its fixtures are made-up slugs whose prefix relations are the test.
+  .filter((f) => !f.endsWith("_shared/guards/leftover-efs.test.ts"))
   .filter((f) => !/(^|\/)(node_modules|pnpm-lock\.yaml|package-lock\.json|deno\.lock)/.test(f))
   .filter((f) => /\.(ts|tsx|js|mjs|cjs|json|md|ya?ml|sh|toml|sql|txt|html|css)$/.test(f));
 

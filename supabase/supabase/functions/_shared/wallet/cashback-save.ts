@@ -1,5 +1,5 @@
 // THE PACKAGE's save (MESITA-5134, MESITA-5409), served by
-// admin-web-save-cashback-defaults (moved out of its index.ts, MESITA-5448).
+// admin-cashback-defaults-save (moved out of its index.ts, MESITA-5448).
 // The one writer of cashback_defaults.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -16,7 +16,7 @@ import { readFeeInput, readFeeTerms } from "../business/credit-lines.ts";
 
 function internal(where: string, err: unknown): Response {
   const requestId = crypto.randomUUID();
-  console.error("[admin-web-save-cashback-defaults] internal", JSON.stringify({ request_id: requestId, where, error: errorMessage(err) }));
+  console.error("[admin-cashback-defaults-save] internal", JSON.stringify({ request_id: requestId, where, error: errorMessage(err) }));
   return json({
     ok: false,
     code: "internal",
@@ -67,6 +67,6 @@ export async function saveCashbackDefaults(
     }
     return internal("cashback_defaults", error.message);
   }
-  console.log("[admin-web-save-cashback-defaults]", JSON.stringify({ ...input.rates, preview_order: order.order, fee: fee.fee, by }));
+  console.log("[admin-cashback-defaults-save]", JSON.stringify({ ...input.rates, preview_order: order.order, fee: fee.fee, by }));
   return json({ ok: true, cashback_defaults: data });
 }

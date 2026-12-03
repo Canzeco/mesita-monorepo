@@ -3,9 +3,9 @@
 // Four jsonb columns on the public.app_config singleton, one per admin console
 // page, reached through exactly two edge functions (MESITA-1724):
 //
-//   POST admin-web-get-config     { }                  -> the Crenup payload
+//   POST admin-config-get     { }                  -> the Crenup payload
 //                                 { section: "<key>" } -> that section
-//   POST admin-web-update-config  { section: "<key>", … }
+//   POST admin-config-update  { section: "<key>", … }
 //
 // Both are thin dispatchers: CORS, method, env, auth, super-admin, look the
 // section up here, delegate. Everything a section does that is not "read the
@@ -110,7 +110,7 @@ function lookup(key: string): ConfigSection | null {
   return Object.hasOwn(CONFIG_SECTIONS, key) ? CONFIG_SECTIONS[key] : null;
 }
 
-/** `{ section: "<key>" }` on admin-web-get-config. */
+/** `{ section: "<key>" }` on admin-config-get. */
 export function readConfigSection(
   admin: SupabaseClient,
   key: string,
@@ -120,7 +120,7 @@ export function readConfigSection(
   return (section.read ?? readSectionColumn)(admin, section);
 }
 
-/** `{ section: "<key>", … }` on admin-web-update-config. */
+/** `{ section: "<key>", … }` on admin-config-update. */
 export function writeConfigSection(
   ctx: SectionWriteContext,
   key: string,

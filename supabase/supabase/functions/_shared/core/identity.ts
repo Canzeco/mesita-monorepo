@@ -1,4 +1,4 @@
-// Who the caller is, for admin-web-get-identity and business-web-get-identity
+// Who the caller is, for admin-identity-get and business-web-get-identity
 // (MESITA-5448): their email and whether it is on public.super_admins.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

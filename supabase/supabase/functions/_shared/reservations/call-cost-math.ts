@@ -1,4 +1,4 @@
-// The arithmetic of admin-web-get-call-cost (MESITA-4043), pure so it is
+// The arithmetic of admin-call-cost-get (MESITA-4043), pure so it is
 // tested without ElevenLabs. Moved from the function folder (MESITA-5448).
 
 export type CallRow = { cost: number; seconds: number };

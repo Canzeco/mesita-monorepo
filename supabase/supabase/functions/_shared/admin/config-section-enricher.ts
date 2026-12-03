@@ -31,7 +31,7 @@
 // super-admin). enrichment_triggers stays its own column, and this is the one
 // section whose write touches two.
 //
-// There is deliberately no `enricher` READ override: admin-web-get-config's
+// There is deliberately no `enricher` READ override: admin-config-get's
 // no-section payload is what the Crenup page loads, and it returns
 // enrichment_config, enrichment_triggers and their meta together.
 import { jsonError, jsonOk } from "../core/http.ts";

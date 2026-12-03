@@ -1,5 +1,5 @@
 // The reset's two halves — the DB wipe through admin_reset_database(), then a
-// budgeted storage purge — served by admin-web-reset-database (moved out of
+// budgeted storage purge — served by admin-database-reset (moved out of
 // its index.ts, MESITA-5448). The guards before it stay in the index.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -33,7 +33,7 @@ export async function resetDatabase(admin: SupabaseClient, input: { storageOnly:
   // --- Then collect the media the wipe orphaned, for one budget's worth. ---
   const purge = await purgeStorageObjects(admin);
   if (purge.error) {
-    console.error("[admin-web-reset-database] storage_purge:", purge.error);
+    console.error("[admin-database-reset] storage_purge:", purge.error);
   }
 
   return json({

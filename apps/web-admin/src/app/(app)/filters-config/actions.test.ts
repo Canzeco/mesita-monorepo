@@ -7,7 +7,7 @@
 // already happened once: three boxes all wrote the `map` slice. Live config
 // data loss, so pinned here: nothing about a lost field fails a type check.
 //
-// `server` below stands in for admin-web-update-config: it lays the sent
+// `server` below stands in for admin-config-update: it lays the sent
 // blob over the stored one the way `mergeDiscoveryWrite` does (top-level keys
 // replace, `params` and `map` merge one level down), refuses a stale
 // `expectedUpdatedAt` with 409 `config_conflict`, and stamps every write.
@@ -52,7 +52,7 @@ function storedBlob(): Blob {
 function server(initial: Blob, opts: { olderBuild?: boolean; oldLanes?: boolean } = {}) {
   const state = { stored: initial, updatedAt: "2026-11-19T10:00:00.000Z", n: 0, sent: [] as Blob[] };
   mockInvoke.mockImplementation(async (fn: string, body: unknown) => {
-    if (fn === "admin-web-get-config") {
+    if (fn === "admin-config-get") {
       return { ok: true, status: 200, data: { config: state.stored, updatedAt: state.updatedAt } };
     }
     const b = body as { config: Blob; expectedUpdatedAt?: string };

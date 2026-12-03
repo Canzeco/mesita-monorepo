@@ -50,7 +50,7 @@
 // the MESITA-1602 failure again. `places` is still live and stays recycled.
 //
 // MESITA-2144 — the residue cut. `place_name_history` goes IN ahead of its
-// drop: admin-web-search-places lost its free-text mode, the only reader, so
+// drop: admin-places-search lost its free-text mode, the only reader, so
 // the table can leave the schema once that Edge Function has redeployed.
 
 import { assertEquals } from "jsr:@std/assert@1";

@@ -8,8 +8,8 @@
 // This file used to be a generic wrapper with no callers, written against the
 // day the scattered config writers would be migrated onto it (MESITA-1248 was
 // expected to restructure app_config first). MESITA-1724 is that migration:
-// twenty edge functions collapsed into admin-web-get-config +
-// admin-web-update-config, dispatching through _shared/admin/config-sections.ts,
+// twenty edge functions collapsed into admin-config-get +
+// admin-config-update, dispatching through _shared/admin/config-sections.ts,
 // which reads and writes here.
 //
 // Both helpers take the column list verbatim so a section can select or patch

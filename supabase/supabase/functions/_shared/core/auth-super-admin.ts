@@ -5,13 +5,13 @@
 // Re-exported from auth.ts so callers import it from there.
 //
 // The one writer of public.super_admins (MESITA-5448): the grant upsert
-// (admin-web-grant-admin) and the user_id backfill below both live here.
+// (admin-admin-grant) and the user_id backfill below both live here.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "./auth.ts";
 import { json } from "./http.ts";
 
-// The allowlist is keyed by email, its PK: admin-web-grant-admin writes an
+// The allowlist is keyed by email, its PK: admin-admin-grant writes an
 // email and nothing else identifies an operator. A session without one (a
 // phone-only consumer) can never be on it, so it costs no lookup.
 export async function checkSuperAdmin(

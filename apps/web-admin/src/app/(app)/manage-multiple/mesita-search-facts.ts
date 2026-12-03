@@ -11,7 +11,7 @@ export type Row = { key: string; googleId: string | null; hit: PlaceHit | null }
 // The trailing branch used to `return false`, which meant a fact added to
 // GENERAL_STATE_FACTS compiled, rendered "no" on every row, and said so with
 // total confidence — a silent wrong answer with nothing to catch it. Owned
-// (MESITA-1608) is exactly that case here: admin-web-search-places reads the
+// (MESITA-1608) is exactly that case here: admin-places-search reads the
 // `profiles` view, which carries no claim column, so this table genuinely
 // does not know. It says so.
 export function factOn(

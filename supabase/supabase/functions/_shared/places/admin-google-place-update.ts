@@ -238,7 +238,7 @@ export async function runGooglePlaceUpdate(
   patch.source_sync = {
     ...priorSync,
     lastGoogleUpdateAt: now,
-    lastGoogleUpdateVia: "admin-web-update-place-google",
+    lastGoogleUpdateVia: "admin-place-google-update",
   };
 
   const snapshot = reviewSnapshotFromPatch(patch, googlePlaceId, now);

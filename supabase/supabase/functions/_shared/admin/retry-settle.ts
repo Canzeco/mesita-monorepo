@@ -1,5 +1,5 @@
 // Admin › Money issues "Retry settle" (MESITA-5413), served by
-// admin-web-retry-settle (moved out of its index.ts, MESITA-5448).
+// admin-settle-retry (moved out of its index.ts, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -67,7 +67,7 @@ export async function retrySettle(
     console.log("money_issue_retry_settle", JSON.stringify({ kind, id, reopened: decision.reopen, outcome, by: ctx.userId }));
     return json({ ok: true, outcome });
   } catch (e) {
-    console.error("[admin-web-retry-settle]", JSON.stringify({ kind, id, error: errorMessage(e) }));
+    console.error("[admin-settle-retry]", JSON.stringify({ kind, id, error: errorMessage(e) }));
     return json({ ok: false, code: "stripe_error", error: `Stripe didn't answer: ${errorMessage(e)}. Try again.` }, 502);
   }
 }

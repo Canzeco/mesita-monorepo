@@ -89,7 +89,7 @@ type SettingsResponse = AtlasConfigResponse & { crenupPromptsMeta: CrenupPrompt[
 type GetSettingsResult = ActionResult<{ data: SettingsResponse }>;
 
 export async function getAtlasSettings(): Promise<GetSettingsResult> {
-  const r = await efInvoke<SettingsResponse>("admin-web-get-config", {});
+  const r = await efInvoke<SettingsResponse>("admin-config-get", {});
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, data: r.data };
 }
@@ -140,7 +140,7 @@ export async function updateAtlasConfig(patch: {
   consumerCreateStartsPerIpHour?: number;
 }): Promise<UpdateAtlasConfigResult> {
   const r = await efInvoke<AtlasConfigResponse>(
-    "admin-web-update-config",
+    "admin-config-update",
     { section: "enricher", ...patch },
   );
   if (!r.ok) return { ok: false, error: r.error };

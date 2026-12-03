@@ -1,4 +1,4 @@
-// admin-web-get-call-cost · what a reservation-call minute costs (MESITA-5448):
+// admin-call-cost-get · what a reservation-call minute costs (MESITA-5448):
 // the agents' ElevenLabs conversations and plan, priced in USD and pesos.
 
 import { json } from "../core/http.ts";

@@ -4,8 +4,8 @@
 // Functions via the Result-style efInvoke (never throws) — same contract as
 // the other config pages' actions.
 //
-// Backed by the `discovery` section of admin-web-get-config /
-// admin-web-update-config, which read and write the discovery_config jsonb on
+// Backed by the `discovery` section of admin-config-get /
+// admin-config-update, which read and write the discovery_config jsonb on
 // the public.app_config singleton. No client ever touches the DB.
 //
 // THE WRITE (MESITA-4454). Each card saves only its own slices, laid over a
@@ -36,7 +36,7 @@ type GetDiscoveryConfigResult = ActionResult<{
 
 export async function getDiscoveryConfig(): Promise<GetDiscoveryConfigResult> {
   const r = await efInvoke<{ config: unknown; updatedAt: string | null }>(
-    "admin-web-get-config",
+    "admin-config-get",
     { section: "discovery" },
   );
   if (!r.ok) return { ok: false, error: r.error };
@@ -196,7 +196,7 @@ export async function updateDiscoveryConfig(
     social: keys.has("social") ? config.social : live.config.social,
   };
   const r = await efInvoke<{ config: unknown; updatedAt: string | null }>(
-    "admin-web-update-config",
+    "admin-config-update",
     {
       section: "discovery",
       config: next,

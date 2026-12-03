@@ -8,7 +8,7 @@
 //
 // The Place chips come from @mesita/place-profile's place-states.ts, the
 // calculation Business › Admin's Place States card reads, over the raw facts
-// admin-web-search-places ships per row. A group whose read failed reads "?",
+// admin-places-search ships per row. A group whose read failed reads "?",
 // never a false no.
 
 import {
@@ -25,7 +25,7 @@ import type { PlaceHit } from "./actions";
 import { GENERAL_STATE_FACTS, premierTierChip } from "@/lib/state-vocabulary";
 import { factOn, type Row } from "./mesita-search-facts";
 
-/** What admin-web-search-places ships as `place_states` (see
+/** What admin-places-search ships as `place_states` (see
  *  _shared/places/place-states-read.ts). */
 export type PlaceStatesFacts = {
   owned: OwnedState | null;

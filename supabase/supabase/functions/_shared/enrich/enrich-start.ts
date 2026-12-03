@@ -1,6 +1,6 @@
 // Starting an Enrich run. Render runs every Enrich: one place starts enrich
 // single place, a list starts enrich multiple places, and Render decides how
-// many run at once. Two callers start one: admin Enrich (admin-web-enrich-place)
+// many run at once. Two callers start one: admin Enrich (admin-place-enrich)
 // and the guest vote door at its threshold (place-requests.ts).
 //
 // Before Render is called each place is claimed: marked enriching (content_state

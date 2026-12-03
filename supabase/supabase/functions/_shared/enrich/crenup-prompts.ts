@@ -9,7 +9,7 @@
 // time someone edited the real one; there is no copy here to drift.
 //
 // Same contract as `enrichmentTriggersMeta` (enrich-triggers.ts): CODE-DEFINED
-// here, shipped by `admin-web-get-config`, rendered by a console that keeps no
+// here, shipped by `admin-config-get`, rendered by a console that keeps no
 // copy of the list.
 //
 // READ-ONLY, deliberately. These are not `app_config` knobs — editing a prompt

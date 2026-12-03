@@ -74,9 +74,9 @@ function world() {
       // Dependabot fails the closes check by design: 13 of the 20 newest runs on 2026-10-18.
       "closes.yml": { main: [] as Run[], prs: [...Array(13)].map(() => run("failure", "Bot")).concat([...Array(7)].map(() => run("success"))) },
     } as Record<string, { main: Run[]; prs: Run[] }>,
-    folders: ["admin-web-get-config", "internal-enricher-sources-sync"],
+    folders: ["admin-config-get", "internal-enricher-sources-sync"],
     cloud: [
-      { slug: "admin-web-get-config", version: 447, updated_at: T + 360_000, status: "ACTIVE" },
+      { slug: "admin-config-get", version: 447, updated_at: T + 360_000, status: "ACTIVE" },
       // MESITA-2388's R2.0: imports _shared for types only, so the integration left it alone.
       { slug: "internal-enricher-sources-sync", version: 68, updated_at: T - 1_582_000, status: "ACTIVE" },
     ],
@@ -88,7 +88,7 @@ function world() {
         time: T,
         changed: [`${F}/_shared/firecrawl-search.ts`, `${F}/_shared/guards/leftover-efs.test.ts`],
         files: {
-          [`${F}/admin-web-get-config/index.ts`]: 'import { serve } from "jsr:@std/http@1";\nimport {\n  search,\n} from "../_shared/firecrawl-search.ts";\n',
+          [`${F}/admin-config-get/index.ts`]: 'import { serve } from "jsr:@std/http@1";\nimport {\n  search,\n} from "../_shared/firecrawl-search.ts";\n',
           [`${F}/internal-enricher-sources-sync/index.ts`]: 'import type { Hit } from "../_shared/firecrawl-search.ts";\nimport { write } from "./write.ts";\n',
           [`${F}/internal-enricher-sources-sync/write.ts`]: "export const write = 1;\n",
           [`${F}/_shared/firecrawl-search.ts`]: "export const search = 1;\n",
@@ -240,7 +240,7 @@ const CASES: [string, (w: World) => void, string][] = [
     w.deletedAt["admin-web-old"] = "2026-10-05T00:00:00Z";
   }, "PA-EF-DRIFT:admin-web-old"],
   ["a folder on main that is not deployed", (w) => w.folders.push("consumer-web-new"), "PA-EF-DRIFT:consumer-web-new"],
-  ["a function whose bundle changed and did not redeploy", (w) => (w.cloud[0].updated_at = T - 60_000), "PA-EF-DRIFT:admin-web-get-config"],
+  ["a function whose bundle changed and did not redeploy", (w) => (w.cloud[0].updated_at = T - 60_000), "PA-EF-DRIFT:admin-config-get"],
   ["a bot PR open over 7 days", (w) => (w.openPrs[0].created_at = "2026-10-11T00:00:00Z"), "PA-BOT-PR:2400"],
   // MESITA-2759: an admin Reset emptied the table and Create refused most restaurants.
   ["an empty catalog_membership in the cloud", (w) => (w.membership = []), "PA-MEMBERSHIP-DRIFT:empty"],
@@ -319,7 +319,7 @@ Deno.test("a function imported for types only did not change when its import did
   const lag = await efDeploy(ioFor(world()), "fcd50288ec53743c98bce2e3778dd18aea060fe1");
   assertEquals(lag.ok, true);
   assertEquals(lag.lines.length, 2, lag.lines.join("\n"));
-  assertStringIncludes(lag.lines[1], "admin-web-get-config: version 447");
+  assertStringIncludes(lag.lines[1], "admin-config-get: version 447");
 });
 
 Deno.test("--ef-deploy fails on a changed function that did not redeploy", async () => {
@@ -327,7 +327,7 @@ Deno.test("--ef-deploy fails on a changed function that did not redeploy", async
   w.cloud[0].updated_at = T - 60_000;
   const r = await efDeploy(ioFor(w), "fcd50288ec53743c98bce2e3778dd18aea060fe1");
   assertEquals(r.ok, false);
-  assertStringIncludes(r.lines.join("\n"), "admin-web-get-config: version 447, updated 2026-10-18T21:44:26.000Z, NOT redeployed since the merge");
+  assertStringIncludes(r.lines.join("\n"), "admin-config-get: version 447, updated 2026-10-18T21:44:26.000Z, NOT redeployed since the merge");
 });
 
 Deno.test("windows: a retired slug inside 10 days, a folder or a merge under an hour, too few PR runs are notes", async () => {

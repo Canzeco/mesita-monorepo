@@ -4,8 +4,8 @@
 // Functions via the Result-style efInvoke (never throws) — same contract as the
 // other config pages.
 //
-// models_config: the `models` section of admin-web-get-config /
-// admin-web-update-config (whole blob). The Enricher's three picks live on
+// models_config: the `models` section of admin-config-get /
+// admin-config-update (whole blob). The Enricher's three picks live on
 // enrichment_config and go through the `enricher` section as a PATCH of only
 // the changed fields (MESITA-2126). Tiers are normalized here, on the way in
 // and on the way out, so a stored legacy "high" never reaches the page and
@@ -29,7 +29,7 @@ import {
 
 export async function getModelsConfig(): Promise<ActionResult<{ data: ModelsConfig }>> {
   const r = await efInvoke<{ config: unknown }>(
-    "admin-web-get-config",
+    "admin-config-get",
     { section: "models" },
   );
   if (!r.ok) return { ok: false, error: r.error };
@@ -41,7 +41,7 @@ export async function updateModelsConfig(
   config: ModelsConfig,
 ): Promise<ActionResult<{ data: ModelsConfig }>> {
   const r = await efInvoke<{ config: unknown }>(
-    "admin-web-update-config",
+    "admin-config-update",
     { section: "models", config },
   );
   if (!r.ok) return { ok: false, error: r.error };
@@ -66,7 +66,7 @@ function toSettings(d: AtlasModelFields): EnricherModelSettings {
 export async function getEnricherModelSettings(): Promise<
   ActionResult<{ data: EnricherModelSettings }>
 > {
-  const r = await efInvoke<AtlasModelFields>("admin-web-get-config", {});
+  const r = await efInvoke<AtlasModelFields>("admin-config-get", {});
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, data: toSettings(r.data) };
 }

@@ -32,7 +32,7 @@ export const ALLOWED_EVENTS: ReadonlySet<string> = new Set([
   "location_gate_chosen",
   // MESITA-5145 — the Pay Bill offer: the box shown (once per bill id), and
   // its Not now. Each carries place_id, voucher and bill_id; Admin's
-  // admin-web-get-bill-offer-stats counts distinct bill_id. Bought is
+  // admin-bill-offer-stats-get counts distinct bill_id. Bought is
   // counted from wallet_purchases.origin, never a client event.
   "pay_bill_offer_shown",
   "pay_bill_offer_dismissed",

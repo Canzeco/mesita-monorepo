@@ -1,4 +1,4 @@
-// Admin › Money issues' list (MESITA-5413), served by admin-web-list-money-issues
+// Admin › Money issues' list (MESITA-5413), served by admin-money-issues-list
 // (moved out of its index.ts, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -97,7 +97,7 @@ export async function listMoneyIssues(admin: SupabaseClient): Promise<Response> 
       checks: [...latest.values()],
     });
   } catch (e) {
-    console.error("[admin-web-list-money-issues]", errorMessage(e));
+    console.error("[admin-money-issues-list]", errorMessage(e));
     return json({ ok: false, error: errorMessage(e) }, 500);
   }
 }

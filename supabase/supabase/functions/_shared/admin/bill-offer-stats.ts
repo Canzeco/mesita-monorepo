@@ -1,4 +1,4 @@
-// admin-web-get-bill-offer-stats' pure half (MESITA-5145): the Pay Bill
+// admin-bill-offer-stats-get' pure half (MESITA-5145): the Pay Bill
 // offer's last 30 days from the rows the door reads. Tested by bill-offer-stats.test.ts.
 
 export const DAY_MS = 24 * 60 * 60 * 1000;

@@ -1,4 +1,4 @@
-// admin-web-build-visiting-hours · the Visiting hours backfill (MESITA-5448):
+// admin-visiting-hours-build · the Visiting hours backfill (MESITA-5448):
 // ready places with no table, four at a time inside a 100-second budget.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -52,7 +52,7 @@ export async function buildMissingVisitingHours(
     outcome: "succeeded",
     placeId: null,
     actorUserId: user.id,
-    source: "admin-web-build-visiting-hours",
+    source: "admin-visiting-hours-build",
     detail: { kind: "visiting_hours", built, failed, none, remaining },
   });
   return json({ ok: true, built, failed, none, remaining });

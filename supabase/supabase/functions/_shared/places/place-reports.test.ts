@@ -1,7 +1,7 @@
 // Guards what consumer-web-report-place may write into public.place_reports
 // (MESITA-2684): only a Mesita place, only a reason the table's CHECK allows,
 // and a note that fits its 1–500 character CHECK. MESITA-3024: `other` needs
-// a note, admin-web-list-place-reports lists one place or all of them and
+// a note, admin-place-reports-list lists one place or all of them and
 // nothing in between, and the two apps label exactly these reasons.
 import { assertEquals } from "jsr:@std/assert@1";
 

@@ -1,5 +1,5 @@
 // Admin › Manage › Consumers and Managers (MESITA-5386): the pure half and
-// the shared reads of admin-web-list-consumers and admin-web-list-managers.
+// the shared reads of admin-consumers-list and admin-members-list.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { nonBlank } from "../core/input.ts";

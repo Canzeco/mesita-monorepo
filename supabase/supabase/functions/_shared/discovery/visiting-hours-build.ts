@@ -1,5 +1,5 @@
 // Building one place's Visiting hours (MESITA-5287). Deep Update
-// (reviews-update.ts) and the admin backfill (admin-web-build-visiting-hours)
+// (reviews-update.ts) and the admin backfill (admin-visiting-hours-build)
 // call buildVisitingHours; the pure conversions live in visiting-hours.ts.
 //
 //   google      the Popular Times Deep Update's own review scrape returned

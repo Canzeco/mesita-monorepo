@@ -1,4 +1,4 @@
-// admin-web-get-voucher-sales' pure half (MESITA-5138): how many Welcome,
+// admin-voucher-sales-get' pure half (MESITA-5138): how many Welcome,
 // Small, Medium and Big vouchers sold, and for how much, per place and in
 // total, by week — the numbers the team reads to learn whether the fixed
 // voucher rates (Rules the package: Welcome +50%, Small +10%, Medium +15%,

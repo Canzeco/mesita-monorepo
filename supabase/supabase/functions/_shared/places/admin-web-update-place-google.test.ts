@@ -10,7 +10,7 @@ const read = async (path: string) => code(await Deno.readTextFile(new URL(path, 
 // The body is shared since MESITA-3157; both doors run only it.
 const HANDLER = await read("./google-update-handler.ts");
 const DOORS = {
-  "admin-web-update-place-google": await read("../../admin-web-update-place-google/index.ts"),
+  "admin-place-google-update": await read("../../admin-place-google-update/index.ts"),
   "business-web-update-place-google": await read("../../business-web-update-place-google/index.ts"),
 };
 

@@ -16,7 +16,7 @@
 //                    loadModelsConfig defaults it).
 //
 // Read side for Memo. Greeting still has no editor (memo_config.greeting).
-// The Chat persona writes through admin-web-update-config's `discovery` section
+// The Chat persona writes through admin-config-update's `discovery` section
 // (discovery_config.chat.prompt).
 //
 // Naming: actor-origin-verb-noun → supabase · edgefunc · get · memo-config.

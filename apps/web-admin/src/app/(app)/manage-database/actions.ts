@@ -83,7 +83,7 @@ async function invokeReset(
   confirm: string,
   storageOnly: boolean,
 ): Promise<ResetResult> {
-  const r = await efInvoke<ResetResponse>("admin-web-reset-database", {
+  const r = await efInvoke<ResetResponse>("admin-database-reset", {
     confirm,
     ...(storageOnly ? { storageOnly: true } : {}),
   });

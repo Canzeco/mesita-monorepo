@@ -54,7 +54,7 @@ export type CreditLinesData = {
 type Result<T> = ({ ok: true } & T) | { ok: false; error: string; code?: string | null };
 
 export async function listCreditLines(): Promise<Result<CreditLinesData>> {
-  const r = await efInvoke<Partial<CreditLinesData>>("admin-web-list-credit-lines", {});
+  const r = await efInvoke<Partial<CreditLinesData>>("admin-credit-lines-list", {});
   if (!r.ok) return { ok: false, error: r.error };
   return {
     ok: true,
@@ -72,11 +72,11 @@ export async function decideCreditLine(
   action: "approve" | "reject" | "end",
   note: string | null,
 ): Promise<Result<LimitMove>> {
-  const r = await efInvoke<LimitMove>("admin-web-decide-credit-line", { line_id: lineId, action, note });
+  const r = await efInvoke<LimitMove>("admin-credit-line-decide", { line_id: lineId, action, note });
   return r.ok ? { ok: true, ...r.data } : { ok: false, error: r.error, code: r.code };
 }
 
 export async function grantCreditLine(placeId: string, localCents: number, note: string): Promise<Result<LimitMove>> {
-  const r = await efInvoke<LimitMove>("admin-web-grant-credit-line", { place_id: placeId, local_cents: localCents, note });
+  const r = await efInvoke<LimitMove>("admin-credit-line-grant", { place_id: placeId, local_cents: localCents, note });
   return r.ok ? { ok: true, ...r.data } : { ok: false, error: r.error, code: r.code };
 }

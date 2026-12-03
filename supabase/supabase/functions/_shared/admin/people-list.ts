@@ -1,5 +1,5 @@
 // Admin › Manage › Consumers and Managers (MESITA-5386): the two lists, served by
-// admin-web-list-consumers and admin-web-list-managers (moved out of their
+// admin-consumers-list and admin-members-list (moved out of their
 // index.ts, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

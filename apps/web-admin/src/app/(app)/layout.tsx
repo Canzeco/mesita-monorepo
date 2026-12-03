@@ -36,7 +36,7 @@ export default async function AppLayout({
     whoami,
   ] = await Promise.all([
     supabase.auth.getUser(),
-    efInvoke<{ email: string | null; isSuperAdmin: boolean }>("admin-web-get-identity", {}),
+    efInvoke<{ email: string | null; isSuperAdmin: boolean }>("admin-identity-get", {}),
   ]);
   if (!user) redirect("/");
 

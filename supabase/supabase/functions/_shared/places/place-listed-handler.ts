@@ -1,4 +1,4 @@
-// List or unlist a place (places.state active ↔ paused) — the body behind admin-web-set-place-listed (web-admin lists) and business-web-set-place-listed
+// List or unlist a place (places.state active ↔ paused) — the body behind admin-place-listed-set (web-admin lists) and business-web-set-place-listed
 // (web-business, the place page), MESITA-3104. Both doors open with
 // requireAdminRequest (super_admins); the EF name is the caller.
 
