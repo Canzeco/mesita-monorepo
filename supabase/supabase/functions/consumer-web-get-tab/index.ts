@@ -23,7 +23,7 @@
 // guest's own guest tab before its window ends, and the older QR stops
 // working. A plain read never re-mints.
 // Response: { ok: true, tab: { tab_id, place, status, currency, bill_cents,
-//             tip_suggested_cents, bill_version, ticket, waiter_name,
+//             tip_suggested_cents, bill_version, ticket,
 //             spendable_cents, rates: { cash_available }, credit_cents,
 //             cash_bill_cents, cash_tip_cents, cash_due_cents,
 //             cash_received_cents, card_bill_cents, card_tip_cents (0 since

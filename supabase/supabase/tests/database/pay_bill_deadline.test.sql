@@ -14,8 +14,6 @@ insert into public.places (id, slug, state, content_state, currency) values
   ('00000000-0000-4000-8000-000000025236', 'mesita-5236-b', 'active', 'generating', 'MXN');
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000015236', 'acct_test_5236', false, true);
-insert into public.place_waiters (id, place_id, name, lookup_hash)
-values ('00000000-0000-4000-8000-0000000e5236', '00000000-0000-4000-8000-000000015236', 'W', repeat(md5('w5236'), 2));
 
 -- A new guest with MX$220 of credit (or none) and an opened ticket; p_send
 -- sends it too.
@@ -39,8 +37,7 @@ begin
   perform public.pay_guest_code_set(g, h);
   o := public.pay_bill_open(h, null, pl, 'mxn', false, repeat('d', 64));
   if p_send then
-    perform public.pay_bill_send((o->>'bill_id')::uuid, pl, 0, p_bill, 0, repeat('d', 64), 15, now(),
-      '00000000-0000-4000-8000-0000000e5236', 'W');
+    perform public.pay_bill_send((o->>'bill_id')::uuid, pl, 0, p_bill, 0, repeat('d', 64), 15, now());
   end if;
   select * into b from public.pay_bills where id = (o->>'bill_id')::uuid;
   return b;
@@ -59,19 +56,19 @@ insert into s select 'one', pg_temp.ticket(1, false, false);
 select is((select (b).deadline_at from s where k = 'one'), now() + interval '10 minutes', 'a ticket has ten minutes from the scan');
 select is((select (b).expires_at from s where k = 'one'), now() + interval '10 minutes', 'and expires_at is the same clock');
 select is((public.pay_bill_send((select (b).id from s where k = 'one'), '00000000-0000-4000-8000-000000015236', 0, 50000, 0,
-  repeat('d', 64), 15, now() + interval '3 minutes', null, null)->>'deadline_at')::timestamptz, now() + interval '10 minutes', 'Send does not move it');
+  repeat('d', 64), 15, now() + interval '3 minutes')->>'deadline_at')::timestamptz, now() + interval '10 minutes', 'Send does not move it');
 select is((public.pay_bill_decline((select (b).id from s where k = 'one'), (select (b).consumer_id from s where k = 'one'), 1, false,
   now() + interval '4 minutes')->>'outcome'), 'declined', 'the guest declines');
 select is((pg_temp.row((select (b).id from s where k = 'one'))).deadline_at, now() + interval '10 minutes', 'Decline does not move it');
 select is((public.pay_bill_send((select (b).id from s where k = 'one'), '00000000-0000-4000-8000-000000015236', 1, 40000, 0,
-  repeat('d', 64), 15, now() + interval '10 minutes', null, null)->>'code'), 'ended', 'a send past the clock is refused');
+  repeat('d', 64), 15, now() + interval '10 minutes')->>'code'), 'ended', 'a send past the clock is refused');
 
 -- ── Nothing confirms past the clock ──
 insert into s select 'late', pg_temp.ticket(2, true, true, 10000);
 select is((public.pay_bill_accept((select (b).id from s where k = 'late'), (select (b).consumer_id from s where k = 'late'), 1,
   repeat('a', 64), 10, now() + interval '10 minutes')->>'code'), 'ended', 'Pay past the clock is refused');
 select is((pg_temp.row((select (b).id from s where k = 'late'))).status, 'sent', 'and writes nothing: the ending is the poll''s or the cron''s');
-select is((public.pay_bill_receive((select (b).id from s where k = 'late'), '00000000-0000-4000-8000-000000015236', 1, repeat('d', 64), null,
+select is((public.pay_bill_receive((select (b).id from s where k = 'late'), '00000000-0000-4000-8000-000000015236', 1, repeat('d', 64),
   now() + interval '11 minutes')->>'code'), 'ended', 'Receive past the clock is refused');
 
 -- ── The ✕: either side, any live state, once ──
@@ -95,7 +92,7 @@ select is((pg_temp.row((select (b).id from s where k = 't'))).ended_by, 'timer',
 
 -- ── After the waiter's Receive the cash taken is still said ──
 insert into s select 'rc', pg_temp.ticket(6, false, true);
-select is((public.pay_bill_receive((select (b).id from s where k = 'rc'), '00000000-0000-4000-8000-000000015236', 1, repeat('d', 64), null)->>'outcome'), 'ready', 'the waiter taps Receive first');
+select is((public.pay_bill_receive((select (b).id from s where k = 'rc'), '00000000-0000-4000-8000-000000015236', 1, repeat('d', 64))->>'outcome'), 'ready', 'the waiter taps Receive first');
 select is((public.pay_bill_end((select (b).id from s where k = 'rc'), 'guest', null, (select (b).consumer_id from s where k = 'rc'))->>'outcome'), 'ended', 'the guest''s ✕ still ends it');
 select is((select coalesce(received_version, -1)::text || ':' || took_cents from public.pay_bills where id = (select (b).id from s where k = 'rc')),
   '-1:50000', 'Receive is cleared, what was taken is kept for "give it back"');
@@ -111,7 +108,7 @@ select is((public.pay_guest_claim_end((select (v->>'attempt_id')::uuid from r wh
   || (public.pay_guest_finish_release((select (v->>'attempt_id')::uuid from r where k = 'acc'), 'rejected')->>'outcome'), 'claimedreleased', 'the hold is released');
 select is((public.pay_bill_end((select (b).id from s where k = 'a'), 'waiter', '00000000-0000-4000-8000-000000015236', null)->>'outcome'), 'ended', 'then who ended it is written');
 select is((select status || ':' || ended_by from public.pay_bills where id = (select (b).id from s where k = 'a')), 'accepted:waiter', 'the row stays accepted, tied to its attempt');
-select is((public.pay_bill_receive((select (b).id from s where k = 'a'), '00000000-0000-4000-8000-000000015236', 1, repeat('d', 64), null)->>'code'), 'ended', 'Receive on an ended ticket confirms nothing');
+select is((public.pay_bill_receive((select (b).id from s where k = 'a'), '00000000-0000-4000-8000-000000015236', 1, repeat('d', 64))->>'code'), 'ended', 'Receive on an ended ticket confirms nothing');
 
 -- ── Who is still there ──
 insert into s select 'seen', pg_temp.ticket(8, false, false);
@@ -127,7 +124,7 @@ select is((public.pay_bill_seen((select (b).id from s where k = 'seen'), 'guest'
 insert into s select 'turn', pg_temp.ticket(9, false, false);
 select public.pay_bill_seen((select (b).id from s where k = 'turn'), 'guest', 60, now());
 select public.pay_bill_send((select (b).id from s where k = 'turn'), '00000000-0000-4000-8000-000000015236', 0, 50000, 0,
-  repeat('d', 64), 15, now() + interval '4 minutes', '00000000-0000-4000-8000-0000000e5236', 'W');
+  repeat('d', 64), 15, now() + interval '4 minutes');
 select is((public.pay_bill_seen((select (b).id from s where k = 'turn'), 'waiter', 180, now() + interval '4 minutes 10 seconds')->>'left'), null::text,
   'a guest who locked the phone while the waiter typed is not gone at Send');
 select is((public.pay_bill_seen((select (b).id from s where k = 'turn'), 'waiter', 180, now() + interval '7 minutes 30 seconds')->>'left'), 'guest',

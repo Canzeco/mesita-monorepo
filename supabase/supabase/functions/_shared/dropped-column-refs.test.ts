@@ -252,6 +252,15 @@ const VIP_SPLIT_DROPPED_COLUMNS = {
   pay_tabs: ["parent_tab_id", "split_at", "split_ways", "origin"],
 } as const satisfies Record<string, readonly string[]>;
 
+/** MESITA-5467 — waiter codes are gone (Pato, 2026-12-02):
+ *  20261203020000_drop_waiter_codes.sql. pay_tabs.waiter_name waits for the
+ *  bills merge (MESITA-5452). */
+const WAITER_CODE_DROPPED_COLUMNS = {
+  pay_bills: ["waiter_id", "received_waiter_id", "waiter_name", "wrong_codes"],
+  pay_tabs: ["waiter_id"],
+  pay_guest_codes: ["wrong_codes"],
+} as const satisfies Record<string, readonly string[]>;
+
 /** Every dropping table's columns, all cuts merged. */
 const DROPPED_BY_TABLE = new Map<string, Set<string>>();
 for (
@@ -266,6 +275,7 @@ for (
     DEAD_GUEST_DROPPED_COLUMNS,
     DISCOUNT_DROPPED_COLUMNS,
     VIP_SPLIT_DROPPED_COLUMNS,
+    WAITER_CODE_DROPPED_COLUMNS,
   ]
 ) {
   for (const [table, cols] of Object.entries(list)) {

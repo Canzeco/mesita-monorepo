@@ -21,7 +21,6 @@ function tab(i: number, extra: Record<string, unknown> = {}) {
     bill_cents: 30000,
     tip_cents: 0,
     ticket: `T${i}`,
-    waiter_name: "Ana",
     paid_at: FUTURE,
     expires_at: FUTURE,
     created_at: FUTURE,

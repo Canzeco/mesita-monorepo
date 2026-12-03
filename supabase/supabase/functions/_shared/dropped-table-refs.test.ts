@@ -117,6 +117,7 @@ const DROPPED_TABLES = [
   "place_verifications",
   "place_visit_codes",
   "place_visits",
+  "place_waiters",
   "plans",
   "playground_reservations",
   "premier_code_attempts",

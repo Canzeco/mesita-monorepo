@@ -10,7 +10,7 @@
 // Response: { ok: true, visits: [{ tab_id, place: { id, name, slug,
 //             photo_url }, status, currency, bill_cents, tip_cents, ticket,
 //             cashback_cents,
-//             waiter_name, created_at, paid_at, expires_at,
+//             created_at, paid_at, expires_at,
 //             part_payment_ids }], truncated }
 //   `truncated`: more than 50 tabs exist (the app shows "50+").
 //   `part_payment_ids`: every payment of that tab, any status; the app keeps
