@@ -1,17 +1,17 @@
--- MESITA-3305 — W2b: the card part of a payment. wallet_hold_payment holds
--- the credit part and replays by request_id; wallet_settle_payment turns the
--- hold into the spend, once; wallet_release_payment frees
--- the hold without an entry; wallet_refund_payment attributes refunds card
--- first then tip and reverses no credit (MESITA-4194); a needs_review
--- row that was never paid is outside every balance and wallet_reopen_settle
--- sends it back to the cron; the settle-wallet job exists; nobody but the
--- service role runs any of it.
+-- MESITA-3305 — W2b: the card part of a payment. An open mixed payment holds
+-- its credit part; wallet_settle_payment turns the hold into the spend, once;
+-- wallet_release_payment frees the hold without an entry;
+-- wallet_refund_payment attributes refunds card first then tip and reverses
+-- no credit (MESITA-4194); a needs_review row that was never paid is outside
+-- every balance and the settle batch; the settle-wallet job exists; nobody
+-- but the service role runs any of it. (The hold, open and reopen writers
+-- were dropped in MESITA-5457; the fixture below writes the row they wrote.)
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(35);
+select plan(25);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3305'),
@@ -42,12 +42,10 @@ select has_column('public', 'wallet_payments', 'tip_refunded_cents', 'payments a
 select has_column('public', 'stripe_connect_events', 'processed_at', 'events record when their work committed');
 
 select ok(
-  not has_function_privilege('authenticated', 'public.wallet_hold_payment(uuid, uuid, integer, integer, integer, text, boolean, uuid, text, text, text, integer, timestamptz)', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.wallet_settle_payment(uuid, text)', 'EXECUTE')
+  not has_function_privilege('anon', 'public.wallet_settle_payment(uuid, text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_release_payment(uuid, text, text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_settle_batch(integer)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.wallet_give_up(text, uuid, text)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.wallet_reopen_settle(text, uuid)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_place_outstanding(uuid, text, boolean)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.place_charges_sweep()', 'EXECUTE'),
   'client roles cannot run any W2b function'
@@ -89,64 +87,22 @@ select throws_ok(
 
 -- ━━━ The hold ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
--- MX$20 from credit, MX$5 by card, a MX$10 tip, fee 25.
+-- MX$20 from credit, MX$5 by card, a MX$10 tip, fee 25: the row a Pay
+-- Checkout opens, its session taken.
+insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, credit_cents, card_cents, tip_cents,
+                                    currency, status, stripe_account_id, application_fee_cents, request_id, ticket,
+                                    proof_token, livemode, expires_at, stripe_checkout_session_id)
+values ('00000000-0000-4000-8000-0000000c3305', '00000000-0000-4000-8000-0000000a3305',
+        '00000000-0000-4000-8000-000000013305', 2500, 2000, 500, 1000, 'mxn', 'open', 'acct_test_3305', 25,
+        '00000000-0000-4000-8000-00000000a001', 'T-7', 'aaaaaaaaaaaaaaaaaaaaa1', false,
+        now() + interval '31 minutes', 'cs_card_3305');
 create temp table hold as
-  select wallet_hold_payment('00000000-0000-4000-8000-0000000a3305', '00000000-0000-4000-8000-000000013305', 2000, 500, 1000,
-                             'MXN', false, '00000000-0000-4000-8000-00000000a001', 'aaaaaaaaaaaaaaaaaaaaa1', 'T-7',
-                             'acct_test_3305', 25, now() + interval '31 minutes') as r;
-
-select is((select r ->> 'outcome' from hold), 'held', 'the credit part is held');
-
-select is(
-  (select status || ':' || amount_cents || ':' || credit_cents || ':' || card_cents || ':' || tip_cents
-          || ':' || application_fee_cents || ':' || currency || ':' || coalesce(paid_at::text, 'unpaid')
-     from public.wallet_payments where id = (select (r ->> 'payment_id')::uuid from hold)),
-  'opening:2500:2000:500:1000:25:mxn:unpaid',
-  'the row is opening with every part and the fee, and no paid_at'
-);
+  select jsonb_build_object('payment_id', '00000000-0000-4000-8000-0000000c3305') as r;
 
 select is(
   (select spendable_cents from wallet_balance('00000000-0000-4000-8000-0000000a3305', '00000000-0000-4000-8000-000000013305', 'mxn', false)),
   20000,
   'the hold takes MX$20 of the MX$220 out of spendable'
-);
-
-select is(
-  wallet_hold_payment('00000000-0000-4000-8000-0000000a3305', '00000000-0000-4000-8000-000000013305', 2000, 500, 1000,
-                      'MXN', false, '00000000-0000-4000-8000-00000000a001', 'aaaaaaaaaaaaaaaaaaaaa2', null,
-                      'acct_test_3305', 25, now() + interval '31 minutes') ->> 'outcome',
-  'in_progress',
-  'the same tap again while the Checkout is open answers in_progress'
-);
-
-select is(
-  wallet_hold_payment('00000000-0000-4000-8000-0000000a3305', '00000000-0000-4000-8000-000000013305', 3000, 500, 0,
-                      'MXN', false, '00000000-0000-4000-8000-00000000a001', 'aaaaaaaaaaaaaaaaaaaaa3', null,
-                      'acct_test_3305', 25, now() + interval '31 minutes') ->> 'code',
-  'taken',
-  'the same request_id with another amount is taken'
-);
-
-select is(
-  wallet_hold_payment('00000000-0000-4000-8000-0000000a3305', '00000000-0000-4000-8000-000000013305', 30000, 500, 0,
-                      'MXN', false, '00000000-0000-4000-8000-00000000a002', 'aaaaaaaaaaaaaaaaaaaaa4', null,
-                      'acct_test_3305', 25, now() + interval '31 minutes'),
-  '{"ok": false, "code": "insufficient", "spendable_cents": 20000}'::jsonb,
-  'more credit than spendable is insufficient, counting the hold'
-);
-
-select is(
-  wallet_hold_payment('00000000-0000-4000-8000-0000000a3305', '00000000-0000-4000-8000-000000013305', 2000, 0, 0,
-                      'MXN', false, '00000000-0000-4000-8000-00000000a003', 'aaaaaaaaaaaaaaaaaaaaa5', null,
-                      'acct_test_3305', 0, now() + interval '31 minutes') ->> 'code',
-  'amount_required',
-  'a hold needs a card part (credit-only is wallet_pay_credit)'
-);
-
-select is(
-  wallet_open_payment((select (r ->> 'payment_id')::uuid from hold), 'cs_card_3305') ->> 'ok',
-  'true',
-  'the row takes its session and reads open'
 );
 
 -- ━━━ Settling ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -223,7 +179,7 @@ select is(
   'the same cumulative amount again applies nothing'
 );
 
--- ━━━ The cron''s give-up and the operator''s reopen ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ The cron''s give-up ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, credit_cents, card_cents, currency, status,
                                     stripe_account_id, stripe_checkout_session_id, request_id, settle_tries)
@@ -253,25 +209,6 @@ select is(
   (select count(*)::int from wallet_settle_batch(10) where id = '00000000-0000-4000-8000-0000000f3305'),
   0,
   'and the batch no longer hands it out'
-);
-
-select is(
-  wallet_reopen_settle('payment', '00000000-0000-4000-8000-0000000f3305'),
-  '{"ok": true, "outcome": "reopened"}'::jsonb,
-  'the operator reopens it'
-);
-
-select is(
-  (select status || ':' || settle_tries || ':' || coalesce(stripe_error, 'none')
-     from public.wallet_payments where id = '00000000-0000-4000-8000-0000000f3305'),
-  'open:0:none',
-  'back to open with zero tries, so the next tick re-reads it'
-);
-
-select is(
-  wallet_reopen_settle('payment', '00000000-0000-4000-8000-0000000e3305') ->> 'code',
-  'not_reopenable',
-  'a paid, refunded row is not the cron''s to re-read'
 );
 
 select is(

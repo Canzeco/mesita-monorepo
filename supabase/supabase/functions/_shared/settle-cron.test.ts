@@ -53,7 +53,7 @@ Deno.test("a 60-row fixture drains in two ticks of 50 and 10; every row settled 
       }
       if (name === "wallet_settle_payment") settled.push(String(args.p_payment_id));
       if (name === "wallet_credit_purchase") settled.push(String(args.p_purchase_id));
-      if (name === "place_charges_sweep") return { data: 0 };
+      if (name === "wallet_expire_outside") return { data: 0 };
       return { data: { ok: true, outcome: name === "wallet_credit_purchase" ? "credited" : "paid" } };
     },
     table: () => ({ data: null, count: 0 }),
@@ -75,7 +75,7 @@ Deno.test("no row starts past the deadline; those left are counted, not touched"
   const fake = fakeAdmin({
     rpc: (name) => {
       if (name === "wallet_settle_batch") return { data: Array.from({ length: 6 }, (_, i) => row(i + 1)) };
-      if (name === "place_charges_sweep") return { data: 0 };
+      if (name === "wallet_expire_outside") return { data: 0 };
       return { data: { ok: true, outcome: "paid" } };
     },
     table: () => ({ data: null, count: 0 }),
@@ -109,7 +109,7 @@ Deno.test("a Stripe 404 gives up at once with Stripe's code; any other Stripe er
 
   const down: StripeCall = () => Promise.reject(new StripeError("checkout/sessions/cs_x", "api_error", "", 503, "down"));
   const fake2 = fakeAdmin({
-    rpc: (name) => name === "wallet_settle_batch" ? { data: [row(4)] } : name === "place_charges_sweep" ? { data: 0 } : { data: { ok: true } },
+    rpc: (name) => name === "wallet_settle_batch" ? { data: [row(4)] } : name === "wallet_expire_outside" ? { data: 0 } : { data: { ok: true } },
     table: () => ({ data: null, count: 0 }),
   });
   const r = await runSettleTick({ admin: fake2.client, stripe: down, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
@@ -142,13 +142,13 @@ Deno.test("an expired session releases a payment's hold once and ends a purchase
   assertEquals((upd?.payload as { status: string }).status, "expired");
 });
 
-Deno.test("the tick sweeps the waiter's charges and reports the needs_review count", async () => {
+Deno.test("the tick expires outside bills and reports the needs_review count", async () => {
   const fake = fakeAdmin({
-    rpc: (name) => name === "wallet_settle_batch" ? { data: [] } : name === "place_charges_sweep" ? { data: 3 } : { data: { ok: true } },
+    rpc: (name) => name === "wallet_settle_batch" ? { data: [] } : name === "wallet_expire_outside" ? { data: 3 } : { data: { ok: true } },
     table: (op) => ({ data: null, count: op.table === "wallet_payments" ? 2 : 1 }),
   });
   const r = await runSettleTick({ admin: fake.client, stripe: paidStripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
-  assertEquals(r.charges_swept, 3);
+  assertEquals(r.outside_expired, 3);
   assertEquals(r.needs_review_total, 3);
 });
 

@@ -3,7 +3,7 @@
 -- nothing owed still takes both taps, releases free the credit.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(92);
+select plan(89);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a4823'), ('00000000-0000-4000-8000-0000000b4823'), ('00000000-0000-4000-8000-0000000f4823');
@@ -208,10 +208,6 @@ select is((select count(*)::int from public.place_waiters where place_id = '0000
 select lives_ok($$insert into public.place_waiters (place_id, name, code, lookup_hash) select '00000000-0000-4000-8000-000000034823', 'Ana', case when code = '111222' then '111223' else '111222' end, repeat('9', 64) from public.place_waiters where place_id = '00000000-0000-4000-8000-000000034823'$$, 'a place holds a code per waiter');
 select throws_ok($$insert into public.place_waiters (place_id, name, code, lookup_hash) select place_id, 'Luis', code, repeat('8', 64) from public.place_waiters where place_id = '00000000-0000-4000-8000-000000034823' and name = 'Ana'$$, '23505', null, 'never the same code twice in a place');
 select public.pay_guest_code_set('00000000-0000-4000-8000-0000000f4823', repeat('5', 64), p_place_id => '00000000-0000-4000-8000-000000034823');
-select is(public.waiter_name_required(repeat('5', 64), null), false, 'no name is asked until the owner turns it on');
-update public.place_waiters set name_required = true where place_id = '00000000-0000-4000-8000-000000034823';
-select is(public.waiter_name_required(repeat('5', 64), null), true, 'and then it is');
-select is(public.waiter_name_required(repeat('4', 64), null), false, 'an unknown QR answers nothing');
 select ok(not has_function_privilege('authenticated', 'public.place_staff_code_start(uuid)', 'execute'), 'clients never make one');
 select is((select count(*)::int from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000034823'), 0, 'it turns no payment on');
 

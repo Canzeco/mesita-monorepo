@@ -18,8 +18,8 @@
 //     canceled; a purchase paid with a saved card (MESITA-3552) the same
 //   a stored expires_at in the past that Stripe reports expired: settled
 //     once (released) and not re-read
-//   place_charges_sweep expires outside bills (wallet_expire_outside); the
-//     waiter's charge table it once swept is gone (MESITA-5353)
+//   wallet_expire_outside expires outside bills (MESITA-5457: called
+//     directly; place_charges_sweep only wrapped it)
 //   each tick logs the needs_review count with console.error
 //   Pending credit that turned Available writes one Me › Notifications row
 //     per guest, place and ready time (wallet_notify_ready_credit,
@@ -100,7 +100,7 @@ export type TickReport = {
   rows: number;
   outcomes: Record<RowOutcome, number>;
   needs_review_total: number;
-  charges_swept: number;
+  outside_expired: number;
   /** credit_ready notifications written this tick (MESITA-3293). */
   credit_ready_notified: number;
   ms: number;
@@ -227,10 +227,10 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
   };
   await Promise.all(Array.from({ length: Math.max(1, Math.min(cfg.settle_concurrency, rows.length || 1)) }, worker));
 
-  let swept = 0;
-  const sweep = await deps.admin.rpc("place_charges_sweep");
-  if (sweep.error) console.error("[settle-cron] place_charges_sweep", sweep.error.message);
-  else swept = Number(sweep.data ?? 0);
+  let expired = 0;
+  const sweep = await deps.admin.rpc("wallet_expire_outside");
+  if (sweep.error) console.error("[settle-cron] wallet_expire_outside", sweep.error.message);
+  else expired = Number(sweep.data ?? 0);
 
   // MESITA-3707, MESITA-3843: guest tabs past their ten-minute window close
   // (nothing unsigned is spent; held credit and cards are released).
@@ -294,5 +294,5 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
   const needsReview = (p.count ?? 0) + (y.count ?? 0);
   if (needsReview > 0) console.error("[settle-cron] needs_review", JSON.stringify({ count: needsReview }));
 
-  return { rows: rows.length, outcomes, needs_review_total: needsReview, charges_swept: swept, credit_ready_notified: notified, ms: deps.now() - started };
+  return { rows: rows.length, outcomes, needs_review_total: needsReview, outside_expired: expired, credit_ready_notified: notified, ms: deps.now() - started };
 }

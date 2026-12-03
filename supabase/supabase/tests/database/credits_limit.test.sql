@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(45);
+select plan(44);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5409');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5409');
@@ -78,11 +78,6 @@ select ok(
     and not has_function_privilege('authenticated', 'public.admin_credit_lines(boolean)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.admin_decide_credit_line(uuid, text, text, uuid)', 'EXECUTE'),
   'the limit, chain, decide, grant and list functions are service-role only');
-
-select ok(
-  not has_function_privilege('service_role', 'public.admin_set_place_credit_limit(uuid, bigint)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.admin_set_place_credit_limit(uuid, bigint)', 'EXECUTE'),
-  'the old override''s writer is revoked from every role');
 
 select ok(
   exists (select 1 from public.admin_reset_preserve where table_name = 'credit_terms')
