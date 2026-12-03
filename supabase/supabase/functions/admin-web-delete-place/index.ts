@@ -24,13 +24,7 @@ import {
   serveJson,
 } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { readAdminPlace } from "../_shared/places/admin-place.ts";
-import { writePlace } from "../_shared/places/place-doc.ts";
-import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
-
-/** The terminal state — reserved by admin-web-set-place-listed's own
- *  comment, never written by the listed toggle. */
-const ARCHIVED_STATE = "archived";
+import { archivePlace } from "../_shared/places/place-archive.ts";
 
 type Body = { placeId?: unknown; projectId?: unknown };
 
@@ -46,62 +40,5 @@ serveJson("admin-web-delete-place", async (req) => {
   const placeId = readPlaceIdAlias(body);
   if (!placeId) return json({ ok: false, error: "placeId is required" }, 400);
 
-  const { data: current, error: readCurrent } = await admin
-    .from("places")
-    .select("state")
-    .eq("id", placeId)
-    .maybeSingle();
-  if (readCurrent) {
-    return json({ ok: false, error: `state_read: ${readCurrent.message}` }, 500);
-  }
-  if (!current) return json({ ok: false, error: "Place not found" }, 404);
-
-  const currentState = (current as { state: string | null }).state ?? "";
-
-  // Already archived — report success without a write, so a double-click
-  // cannot log a second archive event for the same place.
-  if (currentState === ARCHIVED_STATE) {
-    const readBack = await readAdminPlace(admin, placeId);
-    if (!readBack.ok) return readBack.response;
-    const place = readBack.place;
-    return json({ ok: true, state: ARCHIVED_STATE, place });
-  }
-
-  const updRes = await writePlace(admin, {
-    table: "places",
-    mode: "update",
-    id: placeId,
-    patch: { state: ARCHIVED_STATE },
-    select: "id",
-    selectMode: "maybeSingle",
-  });
-  if (!updRes.ok) {
-    return json({ ok: false, error: `state_update: ${updRes.error}` }, 500);
-  }
-  if (!updRes.row) return json({ ok: false, error: "Place not found" }, 404);
-
-  console.log(
-    JSON.stringify({
-      event: "place_archived",
-      place: placeId,
-      from: currentState,
-      to: ARCHIVED_STATE,
-      actor: user.email ?? user.id,
-    }),
-  );
-
-  await recordAdminOperatorEvent(admin, {
-    verb: "edit",
-    outcome: "succeeded",
-    placeId,
-    actorUserId: user.id,
-    source: "admin-web-delete-place",
-    detail: { action: "archive", from: currentState },
-  });
-
-  const readBack = await readAdminPlace(admin, placeId);
-  if (!readBack.ok) return readBack.response;
-  const place = readBack.place;
-
-  return json({ ok: true, state: ARCHIVED_STATE, place });
+  return archivePlace(admin, user, placeId);
 });

@@ -27,17 +27,8 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { type ActivityRow, toPerson } from "../_shared/social/place-activity.ts";
 import { isCustomerKey } from "../_shared/business/monitor.ts";
-
-const PAGE = 30;
-const ANONYMOUS_PERSON = {
-  name: "Anonymous user",
-  avatarUrl: null,
-  handle: null,
-  followers: 0,
-  instagram: false,
-} as const;
+import { listPlaceViewsLog } from "../_shared/business/place-views-log.ts";
 
 serveJson("business-web-list-place-views-log", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -56,27 +47,5 @@ serveJson("business-web-list-place-views-log", async (req) => {
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
 
-  const { data, error } = await admin.rpc("place_views_log", {
-    p_place_id: placeId,
-    p_before: typeof before === "string" ? before : null,
-    p_limit: PAGE + 1,
-    p_customer: customer ?? null,
-  });
-  if (error) return json({ ok: false, error: `place_views_log: ${error.message}` }, 500);
-
-  const rows = (data ?? []) as Array<Omit<ActivityRow, "consumer_id"> & { consumer_id: string | null; customer?: string | null }>;
-  const page = rows.slice(0, PAGE);
-  const events = page.map((row) => {
-    if (row.consumer_id == null) {
-      return { kind: row.kind, at: row.created_at, customer: null, person: ANONYMOUS_PERSON };
-    }
-    const { name, avatarUrl, handle, followers, instagram } = toPerson({ ...row, consumer_id: row.consumer_id }, user.id);
-    return {
-      kind: row.kind,
-      at: row.created_at,
-      customer: row.customer ?? null,
-      person: { name, avatarUrl, handle, followers, instagram },
-    };
-  });
-  return json({ ok: true, events, next: rows.length > PAGE ? page[page.length - 1].created_at : null });
+  return await listPlaceViewsLog(admin, user.id, { placeId, before, customer });
 });

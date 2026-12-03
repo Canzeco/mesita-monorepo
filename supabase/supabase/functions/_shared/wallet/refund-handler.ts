@@ -1,0 +1,181 @@
+// The one refund flow behind admin-web-refund-payment and
+// business-web-refund-payment (MESITA-5448): read the row, check its Stripe
+// mode, run the caller's refusal, refund. Each caller keeps its own door.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { json } from "../core/http.ts";
+import { errorMessage } from "../core/errors.ts";
+import {
+  PAYMENT_COLUMNS,
+  paymentNeedsStripe,
+  type PaymentRow,
+  PURCHASE_COLUMNS,
+  type PurchaseRow,
+  type RefundResult,
+  refundPayment,
+  refundPurchase,
+} from "./money-admin.ts";
+import { purchasesByPaymentIntent } from "./purchase-pi.ts";
+import { creditStillOwed, spentShortfall } from "../admin/money-issues.ts";
+import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+
+export type RefundKind = "purchase" | "payment";
+export type RefundRow = PurchaseRow & PaymentRow;
+
+export type RefundOptions = {
+  /** Business: only this place's rows (the read filters by it and re-checks it). */
+  placeId?: string;
+  /** Business: a partial refund; admin refunds in full. */
+  amountCents?: number;
+  /** Admin: Stripe must be configured before the row is read. Business: only
+   *  a row that needs Stripe asks, after the row checks. */
+  stripeUpFront: boolean;
+  /** The 409 error for a row of the other Stripe mode ("That row…" / "This row…"). */
+  otherModeError: string;
+  /** The caller's refusal for this row (admin credit_spent, business final_payment). */
+  refuse: (row: RefundRow) => Promise<Response | null>;
+  /** Admin: a throw from the refusal on answers 502 refund_pending_unknown,
+   *  logged under this tag. Business lets it throw. */
+  catchUnknownAs?: string;
+  /** The caller's log line and reply for the refund's result. */
+  reply: (result: RefundResult) => Response;
+};
+
+export async function handleRefund(
+  deps: { admin: SupabaseClient; actor: string },
+  input: { kind: RefundKind; id: string },
+  options: RefundOptions,
+): Promise<Response> {
+  const { admin } = deps;
+  const { kind, id } = input;
+  const key = paymentsStripeKey();
+  if (options.stripeUpFront && !key) {
+    return json({ ok: false, code: "not_configured", error: "Stripe is not configured" }, 503);
+  }
+  const livemode = paymentsLivemode();
+  const table = kind === "purchase" ? "wallet_purchases" : "wallet_payments";
+  let query = admin
+    .from(table)
+    // Widened to string: the literal union is too complex for the client's types.
+    .select((kind === "purchase" ? PURCHASE_COLUMNS : PAYMENT_COLUMNS) as string)
+    .eq("id", id);
+  if (options.placeId !== undefined) query = query.eq("place_id", options.placeId);
+  const { data, error } = await query.maybeSingle();
+  if (error) return json({ ok: false, error: `${table}: ${error.message}` }, 500);
+  if (!data) return json({ ok: false, code: "gone", error: "No such row" }, 404);
+  const row = data as unknown as RefundRow;
+  if (options.placeId !== undefined && row.place_id !== options.placeId) {
+    return json({ ok: false, code: "gone", error: "No such row" }, 404);
+  }
+  if (row.livemode !== livemode) {
+    return json({ ok: false, code: "not_configured", error: options.otherModeError }, 409);
+  }
+
+  const refund = async (): Promise<Response> => {
+    const refused = await options.refuse(row);
+    if (refused) return refused;
+    const stripeDeps = { admin, stripe: key ? stripeClient(key) : null, actor: deps.actor };
+    // An outside bill (MESITA-3545) never needs Stripe: its tip was paid at the table.
+    const needsStripe = kind === "purchase" || paymentNeedsStripe(row);
+    if (needsStripe && !stripeDeps.stripe) {
+      return json({ ok: false, code: "not_configured", error: "Stripe is not configured" }, 503);
+    }
+    const stripe = stripeDeps.stripe ?? (() => Promise.reject(new Error("stripe not configured")));
+    const result: RefundResult = kind === "purchase"
+      ? await refundPurchase({ ...stripeDeps, stripe }, row, options.amountCents)
+      : await refundPayment({ ...stripeDeps, stripe }, row, options.amountCents);
+    return options.reply(result);
+  };
+
+  if (options.catchUnknownAs === undefined) return await refund();
+  try {
+    return await refund();
+  } catch (e) {
+    console.error(options.catchUnknownAs, JSON.stringify({ kind, id, error: errorMessage(e) }));
+    return json({ ok: false, code: "refund_pending_unknown", error: `The refund may or may not have gone through: ${errorMessage(e)}. Reload before trying again.` }, 502);
+  }
+}
+
+// ── admin-web-refund-payment ────────────────────────────────────────────
+
+/** A purchase whose credit the guest already spent, even in part, is refused:
+ *  a full reversal would push the guest's balance below zero. */
+export function refuseSpentCredit(admin: SupabaseClient, kind: RefundKind) {
+  return async (row: RefundRow): Promise<Response | null> => {
+    if (kind === "purchase") {
+      // The whole basket refunds together (refundPurchase), so check every row of it.
+      const rows = row.stripe_payment_intent_id
+        ? await purchasesByPaymentIntent<PurchaseRow>(admin, row.stripe_payment_intent_id, PURCHASE_COLUMNS)
+        : [row];
+      const ids = (rows.length > 0 ? rows : [row]).map((r) => r.id);
+      const { data: entries, error: eErr } = await admin.from("wallet_entries").select("kind, amount_cents").in("purchase_id", ids);
+      if (eErr) throw new Error(`wallet_entries: ${eErr.message}`);
+      const owed = creditStillOwed((entries ?? []) as { kind: string; amount_cents: number }[]);
+      if (owed > 0 && row.consumer_id) {
+        const { data: bal, error: bErr } = await admin.rpc("wallet_balance", {
+          p_consumer_id: row.consumer_id, p_place_id: row.place_id, p_currency: row.currency, p_livemode: row.livemode,
+        });
+        if (bErr) throw new Error(`wallet_balance: ${bErr.message}`);
+        const b = (Array.isArray(bal) ? bal[0] : bal) as { available_cents: number; pending_cents: number } | null;
+        const spent = spentShortfall(owed, b ?? { available_cents: 0, pending_cents: 0 });
+        if (spent > 0) {
+          return json({
+            ok: false,
+            code: "credit_spent",
+            spent_cents: spent,
+            currency: row.currency,
+            error: "The guest already spent part of this credit, so a full refund would leave them below zero. Settle it with the guest, then Mark resolved.",
+          }, 409);
+        }
+      }
+    }
+    return null;
+  };
+}
+
+/** Admin's answer: the whole result; logged only when it refunded. */
+export function adminRefundReply(kind: RefundKind, id: string, by: string) {
+  return (result: RefundResult): Response => {
+    if (!result.ok) {
+      const status = result.code === "refund_failed" ? 502 : 409;
+      return json(result, status);
+    }
+    console.log("money_issue_refund", JSON.stringify({ kind, id, by, ...result }));
+    return json(result);
+  };
+}
+
+// ── business-web-refund-payment ─────────────────────────────────────────
+
+/** MESITA-3843: a guest's bill the waiter signed is final in Mesita. */
+export function refuseSignedBill(admin: SupabaseClient, kind: RefundKind, id: string) {
+  return async (): Promise<Response | null> => {
+    if (kind === "payment") {
+      const { data: link } = await admin.from("wallet_payments").select("tab_id").eq("id", id).maybeSingle();
+      const tabId = (link as { tab_id: string | null } | null)?.tab_id ?? null;
+      if (tabId) {
+        const { data: tab } = await admin.from("pay_tabs").select("verified_at").eq("id", tabId).maybeSingle();
+        const t = tab as { verified_at: string | null } | null;
+        if (t?.verified_at) {
+          return json({ ok: false, code: "final_payment", error: "Signed payments can't be undone." }, 409);
+        }
+      }
+    }
+    return null;
+  };
+}
+
+/** The owner's answer: every outcome logged, the error shaped. */
+export function ownerRefundReply(kind: RefundKind, id: string, placeId: string, actor: string) {
+  return (res: RefundResult): Response => {
+    console.log(
+      "money_refund_owner",
+      JSON.stringify({ kind, id, place_id: placeId, actor, ok: res.ok, ...(res.ok ? {} : { code: res.code }) }),
+    );
+    if (!res.ok) {
+      const status = res.code === "refund_failed" ? 502 : 409;
+      return json({ ok: false, code: res.code, stripe_code: res.stripe_code ?? null, error: res.error }, status);
+    }
+    return json(res);
+  };
+}

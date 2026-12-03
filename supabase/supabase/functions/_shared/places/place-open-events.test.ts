@@ -30,9 +30,10 @@ Deno.test("record: a ledger error never throws into the open", async () => {
 });
 
 Deno.test("the create EF logs every exit: existing, refused (switch, quota), failed, created", async () => {
-  const src = await Deno.readTextFile(
-    new URL("../../consumer-web-create-place/index.ts", import.meta.url),
-  );
+  // consumer-web-create-place runs handleCreatePlace (lookup, then the gate)
+  // with consumerCreateGate (MESITA-5448): read them in that order.
+  const src = await Deno.readTextFile(new URL("./create-place-handler.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./create-place-gates.ts", import.meta.url));
   for (const needle of [
     'outcome: "existing", placeId: placeIdOf(existing)',
     'outcome: "refused", code: "create_on_open_off"',

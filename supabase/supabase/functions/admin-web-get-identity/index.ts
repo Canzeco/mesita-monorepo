@@ -17,7 +17,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { jsonOk, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
-import { checkSuperAdmin, getAuthedUser } from "../_shared/core/auth.ts";
+import { getAuthedUser } from "../_shared/core/auth.ts";
+import { callerIdentity } from "../_shared/core/identity.ts";
 
 serveJson("admin-web-get-identity", async (req) => {
   const ctx = openRequest(req);
@@ -26,7 +27,5 @@ serveJson("admin-web-get-identity", async (req) => {
   const authRes = await getAuthedUser(req, env);
   if (!authRes.ok) return authRes.response;
 
-  const isSuperAdmin = await checkSuperAdmin(admin, authRes.user);
-
-  return jsonOk({ email: authRes.user.email, isSuperAdmin });
+  return jsonOk(await callerIdentity(admin, authRes.user));
 });

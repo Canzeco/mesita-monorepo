@@ -22,29 +22,14 @@
 // MESITA-4766: the Stories list (MESITA-4732) went with Instagram Stories.
 // Credits rows carry the cashback line (reason).
 
+
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
-import { readBoostPlace } from "../_shared/premier/boost.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
-import { isCustomerKey, maskMonitorRow, MONITOR_KINDS } from "../_shared/business/monitor.ts";
-import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./analytics.ts";
-
-const DEFAULT_TIMEZONE = "America/Mexico_City";
-const PAGE = 1000;
-
-function usableTimezone(timezone: string | null | undefined): string {
-  if (!timezone) return DEFAULT_TIMEZONE;
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
-    return timezone;
-  } catch {
-    return DEFAULT_TIMEZONE;
-  }
-}
+import { isCustomerKey, MONITOR_KINDS } from "../_shared/business/monitor.ts";
+import { listMonitor } from "../_shared/business/monitor-list.ts";
 
 serveJson("business-web-list-place-monitor", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -74,106 +59,5 @@ serveJson("business-web-list-place-monitor", async (req) => {
     return json({ ok: false, code: "owner_only", error: "Only the place's owner sees these" }, 403);
   }
 
-  const placeRes = await readBoostPlace(admin, b.place_id);
-  if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
-
-  const livemode = paymentsLivemode();
-  const wantsAnalytics = !before && b.customer == null && b.id == null && (b.kind === "visits" || b.kind === "vouchers" || b.kind === "gifts");
-  const analyticsP = wantsAnalytics ? readAnalytics(admin, b.place_id, livemode, b.kind as "visits" | "vouchers" | "gifts") : null;
-  const { data, error } = await admin.rpc("place_monitor_list", {
-    p_place_id: b.place_id,
-    p_livemode: livemode,
-    p_kind: b.kind,
-    p_customer: b.customer ?? null,
-    p_id: b.id ?? null,
-    p_before: before ? { rank: Number(before.rank), at: before.at, id: before.id } : null,
-  });
-  if (error) {
-    console.error(`[monitor] kind=${b.kind} place=${b.place_id} error=${error.message}`);
-    return json({ ok: false, error: `place_monitor_list: ${error.message}` }, 500);
-  }
-
-  const analytics = analyticsP ? await analyticsP : null;
-  if (analytics && "error" in analytics) {
-    console.error(`[monitor] analytics kind=${b.kind} place=${b.place_id} error=${analytics.error}`);
-    return json({ ok: false, error: `analytics: ${analytics.error}` }, 500);
-  }
-
-  const s = (data ?? {}) as { rows?: Array<Record<string, unknown>>; next?: unknown };
-  return json({
-    ok: true,
-    test_mode: !livemode,
-    kind: b.kind,
-    timezone: usableTimezone(placeRes.place?.timezone),
-    rows: (s.rows ?? []).map(maskMonitorRow),
-    next: s.next ?? null,
-    ...(analytics ? { analytics: analytics.value } : {}),
-  });
+  return await listMonitor(admin, { place_id: b.place_id, kind: b.kind, customer: b.customer, id: b.id }, before);
 });
-
-/** Every raw row the list shows, in pages. Same filters as place_monitor_list. */
-async function readAll<T>(
-  query: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
-): Promise<{ rows: T[] } | { error: string }> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await query(from, from + PAGE - 1);
-    if (error) return { error: error.message };
-    const page = (data ?? []) as T[];
-    rows.push(...page);
-    if (page.length < PAGE) return { rows };
-  }
-}
-
-async function readAnalytics(
-  admin: SupabaseClient,
-  placeId: string,
-  livemode: boolean,
-  kind: "visits" | "vouchers" | "gifts",
-): Promise<{ value: unknown } | { error: string }> {
-  const now = Date.now();
-  if (kind === "gifts") {
-    const r = await readAll<GiftRow & { id: string; created_at: string }>(
-      (from, to) =>
-        admin
-          .from("wallet_gifts")
-          .select("id, sender_id, recipient_id, created_at, status, amount_cents")
-          .eq("place_id", placeId)
-          .eq("livemode", livemode)
-          .order("created_at")
-          .order("id")
-          .range(from, to),
-    );
-    if ("error" in r) return r;
-    return { value: synthesizeGifts(r.rows.map((g) => ({ ...g, at: g.created_at })), now) };
-  }
-  if (kind === "visits") {
-    // place_visit_rows is the one rule for which bills are Visits (MESITA-4682).
-    const r = await readAll<{ consumer_id: string | null; at: string; status: string; bill_cents: number | null; tip_cents: number | null }>(
-      (from, to) =>
-        admin
-          .rpc("place_visit_rows", { p_place_id: placeId, p_livemode: livemode })
-          .order("at")
-          .order("id")
-          .range(from, to),
-    );
-    if ("error" in r) return r;
-    const rows: VisitRow[] = r.rows
-      .map((t) => ({ consumer_id: t.consumer_id, at: t.at, status: t.status, bill_cents: t.bill_cents, tip_cents: t.tip_cents }));
-    return { value: synthesizeVisits(rows, now) };
-  }
-  const r = await readAll<VoucherRow & { paid_at: string }>(
-    (from, to) =>
-      admin
-        .from("wallet_purchases")
-        .select("id, consumer_id, paid_at, amount_cents, bonus_cents, refunded_cents")
-        .eq("place_id", placeId)
-        .eq("livemode", livemode)
-        .not("paid_at", "is", null)
-        .order("paid_at")
-        .order("id")
-        .range(from, to),
-  );
-  if ("error" in r) return r;
-  return { value: synthesizeVouchers(r.rows.map((v) => ({ ...v, at: v.paid_at })), now) };
-}

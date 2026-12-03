@@ -6,7 +6,7 @@ import { assertEquals, assertStringIncludes } from "jsr:@std/assert";
 
 Deno.test("discover-places named IDs run evaluatePlaceForMap", async () => {
   const src = await Deno.readTextFile(
-    new URL("../../supabase-edgefunc-discover-places/index.ts", import.meta.url),
+    new URL("./discover-places.ts", import.meta.url),
   );
   assertEquals(src.includes("They skip quality filters"), false);
   assertStringIncludes(src, "evaluatePlaceForMap(map");

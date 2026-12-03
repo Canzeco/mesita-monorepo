@@ -37,13 +37,11 @@ describe("the write boxes never reach verify, partner or plan", () => {
 
 describe("Mesita Search returns the whole catalog too", () => {
   it("walks the catalog in the EF — paged, batched by a cursor, and honest about the total", () => {
-    const ef = readFileSync(
-      join(
-        here,
-        "../../../../../../supabase/supabase/functions/admin-web-search-places/index.ts",
-      ),
-      "utf8",
-    );
+    // The door parses the body; the catalog read lives in its module (MESITA-5448).
+    const ef = [
+      "../../../../../../supabase/supabase/functions/admin-web-search-places/index.ts",
+      "../../../../../../supabase/supabase/functions/_shared/admin/place-search.ts",
+    ].map((p) => readFileSync(join(here, p), "utf8")).join("\n");
     expect(ef).toContain("all?: unknown");
     expect(ef).toContain("bodyRes.body.all === true");
     // Pages, because PostgREST caps one response at db.max_rows.

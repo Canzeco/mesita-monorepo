@@ -17,11 +17,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { ensureConsumer } from "../_shared/business/business-request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { isLiveManager, managerRow } from "../_shared/business/place-access.ts";
-import { boundedText, insertVerificationRequest } from "../_shared/business/place-verification.ts";
-import { phoneDigits } from "../_shared/core/phone.ts";
-
-const REQUESTS_PER_DAY = 3;
+import { requestVerification } from "../_shared/business/place-verification.ts";
 
 serveJson("business-web-request-verification", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -39,60 +35,5 @@ serveJson("business-web-request-verification", async (req) => {
     return json({ ok: false, code: "no_account", error: "Sign in with your phone number to claim a place" }, 400);
   }
 
-  const { data: place, error: placeErr } = await admin
-    .from("profiles")
-    .select("id, state")
-    .eq("id", placeId)
-    .maybeSingle();
-  if (placeErr) return json({ ok: false, error: placeErr.message }, 500);
-  if (!place || (place.state !== "active" && place.state !== "paused")) {
-    return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
-  }
-
-  try {
-    const row = await managerRow(admin, placeId, user.id);
-    if (isLiveManager(row)) return json({ ok: true, outcome: "already_owner" });
-  } catch (err) {
-    return json({ ok: false, error: String(err) }, 500);
-  }
-
-  const { data: pending } = await admin
-    .from("place_verification_requests")
-    .select("id")
-    .eq("place_id", placeId)
-    .eq("consumer_id", user.id)
-    .eq("status", "pending")
-    .maybeSingle();
-  if (pending) return json({ ok: true, outcome: "already_pending" });
-
-  const name = boundedText(bodyRes.body.name, 80);
-  const role = boundedText(bodyRes.body.role, 80);
-  const contact = boundedText(bodyRes.body.contact, 40);
-  const note = boundedText(bodyRes.body.note, 500);
-  if (name === undefined || role === undefined || contact === undefined || note === undefined) {
-    return json({ ok: false, code: "invalid", error: "Name and role are 80 characters at most, the WhatsApp number 40, the note 500" }, 400);
-  }
-  if (!name || !role || !contact) return json({ ok: true, outcome: "needs_details" });
-  if (phoneDigits(contact).length < 7) {
-    return json({ ok: false, code: "invalid_contact", error: "Write a WhatsApp number we can reach you at" }, 400);
-  }
-
-  const since = new Date(Date.now() - 86_400_000).toISOString();
-  const { count, error: countErr } = await admin
-    .from("place_verification_requests")
-    .select("id", { count: "exact", head: true })
-    .eq("consumer_id", user.id)
-    .gte("created_at", since);
-  if (countErr) return json({ ok: false, error: countErr.message }, 500);
-  if ((count ?? 0) >= REQUESTS_PER_DAY) {
-    return json({ ok: false, code: "too_many_requests", error: "You can send three requests a day. Try again tomorrow." }, 429);
-  }
-
-  const { error } = await insertVerificationRequest(admin, { place_id: placeId, consumer_id: user.id, name, role, contact, note });
-  if (error) {
-    if (error.code === "23505") return json({ ok: true, outcome: "already_pending" });
-    return json({ ok: false, error: error.message }, 500);
-  }
-  console.log(JSON.stringify({ fn: "business-web-request-verification", place_id: placeId, outcome: "pending" }));
-  return json({ ok: true, outcome: "pending" });
+  return await requestVerification(admin, user.id, placeId, bodyRes.body);
 });

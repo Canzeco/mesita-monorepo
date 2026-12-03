@@ -11,6 +11,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";
+import { json } from "../core/http.ts";
+import { isLiveManager, managerRow } from "./place-access.ts";
 
 /** How long a verification lasts before the guest proves it again. */
 export const VERIFICATION_DAYS = 365;
@@ -62,4 +64,74 @@ export async function rejectVerificationRequest(admin: SupabaseClient, requestId
     .eq("status", "pending")
     .select("id")
     .maybeSingle();
+}
+
+const REQUESTS_PER_DAY = 3;
+
+/** "This is my place" for a signed-in guest with an account
+ *  (business-web-request-verification, MESITA-3103; moved from its index.ts,
+ *  MESITA-5448): the place, already-owner, already-pending, the details, three
+ *  a day, then the pending row. */
+export async function requestVerification(
+  admin: SupabaseClient,
+  userId: string,
+  placeId: string,
+  body: Record<string, unknown>,
+): Promise<Response> {
+  const { data: place, error: placeErr } = await admin
+    .from("profiles")
+    .select("id, state")
+    .eq("id", placeId)
+    .maybeSingle();
+  if (placeErr) return json({ ok: false, error: placeErr.message }, 500);
+  if (!place || (place.state !== "active" && place.state !== "paused")) {
+    return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
+  }
+
+  try {
+    const row = await managerRow(admin, placeId, userId);
+    if (isLiveManager(row)) return json({ ok: true, outcome: "already_owner" });
+  } catch (err) {
+    return json({ ok: false, error: String(err) }, 500);
+  }
+
+  const { data: pending } = await admin
+    .from("place_verification_requests")
+    .select("id")
+    .eq("place_id", placeId)
+    .eq("consumer_id", userId)
+    .eq("status", "pending")
+    .maybeSingle();
+  if (pending) return json({ ok: true, outcome: "already_pending" });
+
+  const name = boundedText(body.name, 80);
+  const role = boundedText(body.role, 80);
+  const contact = boundedText(body.contact, 40);
+  const note = boundedText(body.note, 500);
+  if (name === undefined || role === undefined || contact === undefined || note === undefined) {
+    return json({ ok: false, code: "invalid", error: "Name and role are 80 characters at most, the WhatsApp number 40, the note 500" }, 400);
+  }
+  if (!name || !role || !contact) return json({ ok: true, outcome: "needs_details" });
+  if (phoneDigits(contact).length < 7) {
+    return json({ ok: false, code: "invalid_contact", error: "Write a WhatsApp number we can reach you at" }, 400);
+  }
+
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const { count, error: countErr } = await admin
+    .from("place_verification_requests")
+    .select("id", { count: "exact", head: true })
+    .eq("consumer_id", userId)
+    .gte("created_at", since);
+  if (countErr) return json({ ok: false, error: countErr.message }, 500);
+  if ((count ?? 0) >= REQUESTS_PER_DAY) {
+    return json({ ok: false, code: "too_many_requests", error: "You can send three requests a day. Try again tomorrow." }, 429);
+  }
+
+  const { error } = await insertVerificationRequest(admin, { place_id: placeId, consumer_id: userId, name, role, contact, note });
+  if (error) {
+    if (error.code === "23505") return json({ ok: true, outcome: "already_pending" });
+    return json({ ok: false, error: error.message }, 500);
+  }
+  console.log(JSON.stringify({ fn: "business-web-request-verification", place_id: placeId, outcome: "pending" }));
+  return json({ ok: true, outcome: "pending" });
 }
