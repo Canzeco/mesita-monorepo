@@ -8,8 +8,8 @@
 // a Mesita card shows.
 
 import { placeFamilies } from "./sourcing.ts";
-import { priceLevelFromGoogle } from "./enrich-google-basics-normalizers.ts";
-import type { GoogleHit } from "./google-listing.ts";
+import { priceLevelFromGoogle } from "./enrich/enrich-google-basics-normalizers.ts";
+import type { GoogleHit } from "./places/google-listing.ts";
 
 /** `sports_bar` → "Sports bar": the fallback when Google sends no label. */
 export function humanizeGoogleType(

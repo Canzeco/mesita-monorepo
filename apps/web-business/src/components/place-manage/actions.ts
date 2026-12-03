@@ -134,7 +134,7 @@ export type AdminPlace = {
   embedding?: string | number[] | null;
   embedding_source_text?: string | null;
   // ── State, super-admin overview only (MESITA-1186) ───────────────────────
-  // Computed by the place read (business-web-get-place) off _shared/place-state.ts — the
+  // Computed by the place read (business-web-get-place) off _shared/places/place-state.ts — the
   // same helpers admin-web-search-places uses for the Single Place table, so
   // the box and the table can never disagree. Absent (undefined) means the
   // payload predates them; the box renders "?" rather than a false "no".

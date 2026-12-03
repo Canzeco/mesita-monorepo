@@ -9,8 +9,8 @@
 // only check that runs before deploy.
 //
 // The allowed writers:
-//   · _shared/save-place.ts            — Create seeds `name` from google_name
-//   · _shared/place-name-door.ts       — the Description step's inference,
+//   · _shared/places/save-place.ts            — Create seeds `name` from google_name
+//   · _shared/places/place-name-door.ts       — the Description step's inference,
 //                                        gate D2 (machine-owned values only)
 //   · admin-web-update-place/build-update.ts — the operator's edit
 //
@@ -106,10 +106,10 @@ function placeWriteCalls(src: string): string[] {
 
 /** The three writers of the Mesita name (MESITA-2828). */
 const NAME_WRITERS = new Set([
-  "_shared/save-place.ts",
-  "_shared/place-name-door.ts",
+  "_shared/places/save-place.ts",
+  "_shared/places/place-name-door.ts",
   // The operator's edit: the whitelist builds `update.name` (MESITA-2982).
-  "_shared/place-update.ts",
+  "_shared/places/place-update.ts",
 ]);
 
 Deno.test("only Create, the name door and the operator's save write place_profiles.name", async () => {
@@ -135,13 +135,13 @@ Deno.test("only Create, the name door and the operator's save write place_profil
     offenders,
     [],
     `place_profiles.name is the Mesita name: Create seeds it, the name door ` +
-      `(_shared/place-name-door.ts) lands the Description step's inference, ` +
+      `(_shared/places/place-name-door.ts) lands the Description step's inference, ` +
       `admin-web-update-place takes the operator's edit. Nothing else writes it.\n` +
       offenders.join("\n"),
   );
   // The door itself must still be a writer, or the guard is scanning nothing.
   assertEquals(
-    seenWriters.has("_shared/place-name-door.ts"),
+    seenWriters.has("_shared/places/place-name-door.ts"),
     true,
     "the name door no longer writes `name:` — the scan has gone blind",
   );
@@ -155,7 +155,7 @@ Deno.test("only Create, the name door and the operator's save write place_profil
 // "enrich" (a whole subsystem's worth) silently widens the Enricher scan to
 // EVERY edge function. The observed damage was two innocent files reported as
 // offenders: `business-web-update-place/index.ts` (admin-web-update-place since
-// MESITA-2090) and `_shared/save-place.ts`,
+// MESITA-2090) and `_shared/places/save-place.ts`,
 // both operator-initiated writers, which is exactly what mesita_name is FOR.
 // An agent trusting that local run either wastes a cycle or "fixes" a real
 // writer. CI never caught it because CI checks out at a clean path.
@@ -220,7 +220,7 @@ Deno.test("the Enricher reaches the Mesita name only through the door", async ()
   assertEquals(
     offenders,
     [],
-    `the Mesita name may only be written through _shared/place-name-door.ts ` +
+    `the Mesita name may only be written through _shared/places/place-name-door.ts ` +
       `(gate D2: blank / google-copy / the door's own last value). A raw write ` +
       `in an enrich path would reintroduce the sticky-sync clobber.\n` +
       offenders.join("\n"),

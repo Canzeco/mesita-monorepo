@@ -30,21 +30,21 @@ const fixture = JSON.parse(
   readFileSync(new URL("../../supabase/supabase/functions/_shared/guards/render-twins.fixture.json", import.meta.url), "utf8"),
 ) as Fixture;
 
-test("twin: resolverInput matches _shared/enrich-channel-discovery.ts", () => {
+test("twin: resolverInput matches _shared/enrich/enrich-channel-discovery.ts", () => {
   for (const c of fixture.resolverInput) assert.equal(resolverInput(c.place, c.candidates), c.expected);
 });
 
-test("twin: weeklyHoursFromPeriods matches _shared/enrich-google-hours.ts", () => {
+test("twin: weeklyHoursFromPeriods matches _shared/enrich/enrich-google-hours.ts", () => {
   for (const c of fixture.hours) {
     assert.deepEqual(weeklyHoursFromPeriods(c.periods ?? undefined), c.expected, JSON.stringify(c.periods));
   }
 });
 
-test("twin: closesAtFromHours matches _shared/enrich-google-hours.ts", () => {
+test("twin: closesAtFromHours matches _shared/enrich/enrich-google-hours.ts", () => {
   for (const c of fixture.closesAt) assert.equal(closesAtFromHours(c.lines), c.expected, JSON.stringify(c.lines));
 });
 
-test("twin: priceLevelFromGoogle matches _shared/enrich-google-basics-normalizers.ts", () => {
+test("twin: priceLevelFromGoogle matches _shared/enrich/enrich-google-basics-normalizers.ts", () => {
   for (const c of fixture.priceLevel) {
     assert.equal(priceLevelFromGoogle(c.value ?? undefined, c.range ?? undefined), c.expected, JSON.stringify(c));
   }
@@ -54,7 +54,7 @@ test("twin: vectorLiteral matches _shared/integrations/openai/embeddings-vector.
   for (const c of fixture.vectorLiteral) assert.equal(vectorLiteral(c.values), c.expected);
 });
 
-test("twin: default image prompts match _shared/enrichment-config.ts", () => {
+test("twin: default image prompts match _shared/enrich/enrichment-config.ts", () => {
   const knobs = defaultImageKnobs();
   assert.equal(knobs.imageAnalysisPrompt, fixture.imagePrompts.analysis);
   assert.equal(knobs.imageSortingPrompt, fixture.imagePrompts.sorting);

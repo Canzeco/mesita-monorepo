@@ -13,7 +13,7 @@
 // first 40% (one huge sentence), cut at the last word instead and close with
 // "…", still inside the ceiling. Never a mid-word cut.
 
-import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
+import { ENRICH_FIELD_LIMITS } from "./enrich/enrich-field-limits.ts";
 
 const SENTENCE_END = /[.!?…](?=[\s"”'’)\]]|$)/g;
 const MIN_KEEP = 0.4;

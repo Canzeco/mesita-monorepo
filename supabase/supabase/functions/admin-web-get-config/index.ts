@@ -25,9 +25,9 @@ import { readConfigSection } from "../_shared/config-sections.ts";
 import {
   enrichmentTriggersMeta,
   normalizeEnrichmentTriggers,
-} from "../_shared/enrich-triggers.ts";
-import { normalizeEnrichmentConfig } from "../_shared/enrichment-config.ts";
-import { crenupPromptsMeta } from "../_shared/crenup-prompts.ts";
+} from "../_shared/enrich/enrich-triggers.ts";
+import { normalizeEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
+import { crenupPromptsMeta } from "../_shared/enrich/crenup-prompts.ts";
 
 serveJson("admin-web-get-config", async (req) => {
   const ctx = await requireAdminRequest(req);

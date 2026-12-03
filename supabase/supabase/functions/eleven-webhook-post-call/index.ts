@@ -34,8 +34,8 @@ import {
 } from "../_shared/reservation-call-outcome.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { phoneTail, placesByCallerLine } from "../_shared/agent-tools.ts";
-import { callerNumber, placeCallKind, updatePlaceNotes } from "../_shared/place-notes.ts";
-import { rowPlaceId } from "../_shared/place-id.ts";
+import { callerNumber, placeCallKind, updatePlaceNotes } from "../_shared/places/place-notes.ts";
+import { rowPlaceId } from "../_shared/places/place-id.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 const FN = "eleven-webhook-post-call";

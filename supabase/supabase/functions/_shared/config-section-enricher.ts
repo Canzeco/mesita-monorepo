@@ -37,8 +37,8 @@
 import { jsonError, jsonOk } from "./core/http.ts";
 import { readAppConfig, writeAppConfig } from "./write-config.ts";
 import type { ConfigSection, SectionWriteContext } from "./config-section-base.ts";
-import { normalizeEnrichmentTriggers } from "./enrich-triggers.ts";
-import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
+import { normalizeEnrichmentTriggers } from "./enrich/enrich-triggers.ts";
+import { ENRICH_FIELD_LIMITS } from "./enrich/enrich-field-limits.ts";
 import {
   CONSUMER_CREATE_PRICE_CENTS_MAX,
   CONSUMER_CREATE_PRICE_CENTS_MIN,
@@ -49,8 +49,8 @@ import {
   PRESENTATION_LIMIT_MIN,
   UPDATE_EVERY_VIEWS_MAX,
   normalizeEnrichmentConfig,
-} from "./enrichment-config.ts";
-import { funnelLockError, intInRange } from "./atlas-config-validate.ts";
+} from "./enrich/enrichment-config.ts";
+import { funnelLockError, intInRange } from "./enrich/atlas-config-validate.ts";
 
 const GOOGLE_REVIEWS_MAX = ENRICH_FIELD_LIMITS.googleReviews.max;
 const INSTAGRAM_MAX = 30;

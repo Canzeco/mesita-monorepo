@@ -474,7 +474,7 @@ export function hitsFromFirecrawl(payload: unknown): Hit[] {
 }
 
 // The console's own wording: buildResolverInput in
-// supabase/.../_shared/enrich-channel-discovery.ts renders this same message,
+// supabase/.../_shared/enrich/enrich-channel-discovery.ts renders this same message,
 // pinned by twins.test.ts, so admin Enrichment shows what Perplexity receives.
 export function resolverBackground(context: string): string {
   const text = context.trim();

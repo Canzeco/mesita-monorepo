@@ -111,7 +111,7 @@ export async function CrenupPage({ view }: { view: CrenupView }) {
       }
       settingsUpdatedAt={settings.ok ? settings.data.updatedAt : null}
       settingsLoadError={settings.ok ? null : settings.error}
-      // Read-only, straight from `_shared/crenup-prompts.ts`. No fallback: a
+      // Read-only, straight from `_shared/enrich/crenup-prompts.ts`. No fallback: a
       // prompt the console invented would be worse than one it cannot show.
       prompts={settings.ok ? (settings.data.crenupPromptsMeta ?? []) : []}
     />

@@ -54,9 +54,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
 import { eventPoint, isActivityKind, isMesitaPlaceId } from "../_shared/place-activity.ts";
-import { applyPlaceRequest } from "../_shared/place-requests.ts";
-import { runGooglePlaceUpdate } from "../_shared/admin-google-place-update.ts";
-import { runReviewsUpdate } from "../_shared/reviews-update.ts";
+import { applyPlaceRequest } from "../_shared/places/place-requests.ts";
+import { runGooglePlaceUpdate } from "../_shared/places/admin-google-place-update.ts";
+import { runReviewsUpdate } from "../_shared/places/reviews-update.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 
 type Body = {

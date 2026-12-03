@@ -1,7 +1,7 @@
 // Supabase Edge Function — business-web-get-place
 //
 // MESITA-3103. The place as the Business app's profile editor paints it: the
-// same one read as admin's Single Place (`_shared/place-overview.ts`). Whoever
+// same one read as admin's Single Place (`_shared/places/place-overview.ts`). Whoever
 // runs the place gets the profile; a super-admin also gets the internal
 // fields (embedding, Enrich ladder, Profile Stats, owners and requests).
 // Anyone else: 404.
@@ -19,11 +19,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { isUuid } from "../_shared/place-id.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 import { requirePlaceAccess } from "../_shared/place-access.ts";
-import { buildPlaceOverview } from "../_shared/place-overview.ts";
-import { loadPlaceScores } from "../_shared/place-scores.ts";
-import { anonymousReviews } from "../_shared/anonymous-reviews.ts";
+import { buildPlaceOverview } from "../_shared/places/place-overview.ts";
+import { loadPlaceScores } from "../_shared/places/place-scores.ts";
+import { anonymousReviews } from "../_shared/places/anonymous-reviews.ts";
 import { stripeStateByPlace } from "../_shared/payments.ts";
 import { boostLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { startTimer } from "../_shared/core/timing.ts";

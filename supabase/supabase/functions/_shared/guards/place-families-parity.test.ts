@@ -3,7 +3,7 @@
 // THE FAMILY VOCABULARY HAS THREE COPIES, AND NOTHING TYPE-CHECKS BETWEEN THEM.
 //
 //   · public.place_families            — the catalog (pinned by pgTAP)
-//   · _shared/place-taxonomy.ts        — the EF twin, `FAMILIES`
+//   · _shared/places/place-taxonomy.ts        — the EF twin, `FAMILIES`
 //   · apps/web-consumer/src/lib/place-families.ts
 //
 // There was a fourth, apps/mobile-consumer, until MESITA-2089 deleted that
@@ -51,7 +51,7 @@
 // `super_categor` outside the migration ledger.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { FAMILIES } from "../place-taxonomy.ts";
+import { FAMILIES } from "../places/place-taxonomy.ts";
 
 const REPO_ROOT = new URL("../../../../../", import.meta.url);
 const WEB_FAMILIES = new URL("apps/web-consumer/src/lib/place-families.ts", REPO_ROOT);
@@ -98,7 +98,7 @@ Deno.test("web ships the SAME families as the DB twin", async () => {
   assertEquals(
     web,
     db,
-    "apps/web-consumer/src/lib/place-families.ts disagrees with _shared/place-taxonomy.ts",
+    "apps/web-consumer/src/lib/place-families.ts disagrees with _shared/places/place-taxonomy.ts",
   );
 });
 

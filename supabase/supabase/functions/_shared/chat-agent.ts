@@ -25,8 +25,8 @@
 // Text Search, because Google's name is canonical (MESITA-2896). Every step fails soft: a failed intent read falls back to
 // Deep, a failed pipeline contributes nothing. Nothing here writes.
 
-import { CATALOG_FAMILIES, CATALOG_FAMILY_SLUGS } from "./catalog-families.ts";
-import { OPENAI_URL } from "./enrich-config.ts";
+import { CATALOG_FAMILIES, CATALOG_FAMILY_SLUGS } from "./places/catalog-families.ts";
+import { OPENAI_URL } from "./enrich/enrich-config.ts";
 import { openaiParams } from "./integrations/openai/openai-params.ts";
 import { familyGate } from "./area-score.ts";
 import type { ChatTurn } from "./memo-openai-turn.ts";

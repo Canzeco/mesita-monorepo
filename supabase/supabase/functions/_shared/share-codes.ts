@@ -6,7 +6,7 @@
 // (share_signups). Pure rules first, then the two database steps.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { isUuid } from "./place-id.ts";
+import { isUuid } from "./places/place-id.ts";
 import { resolvePlaceRef } from "./share-place-ref.ts";
 
 /** How long an opened link can still credit the account it leads to. */

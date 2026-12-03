@@ -2,8 +2,8 @@
 // A finished place carries content_state "ready". Anything else is refused
 // before a row is touched, so a place is enriched or it is not.
 
-import type { PhotoAnalysis } from "../_shared/photo-analysis.ts";
-import { readPhotoAnalyses } from "../_shared/photo-analysis.ts";
+import type { PhotoAnalysis } from "../_shared/enrich/photo-analysis.ts";
+import { readPhotoAnalyses } from "../_shared/enrich/photo-analysis.ts";
 import { readTaskSteps, type TaskSteps } from "./steps.ts";
 
 export type EnrichmentCommit =

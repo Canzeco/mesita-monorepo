@@ -3,7 +3,7 @@
 // MESITA-1048.
 
 import type { WeeklyHours } from "./core/local-time.ts";
-import { withFamilyKeys } from "./place-family-keys.ts";
+import { withFamilyKeys } from "./places/place-family-keys.ts";
 
 // Shape of a candidate place row: the public place projection. `embedding`
 // is the one internal column a pool could carry; stripInternal drops it

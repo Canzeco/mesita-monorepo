@@ -37,12 +37,12 @@ import {
   existingFromDuplicate,
   findPlaceByGooglePlaceId,
   openedExistingPlace,
-} from "../_shared/create-place.ts";
-import { consumeConsumerCreateQuota } from "../_shared/create-quota.ts";
-import { type PlaceOpenRecord, recordPlaceOpen } from "../_shared/place-open-events.ts";
-import { normalizeEnrichmentConfig } from "../_shared/enrichment-config.ts";
+} from "../_shared/places/create-place.ts";
+import { consumeConsumerCreateQuota } from "../_shared/places/create-quota.ts";
+import { type PlaceOpenRecord, recordPlaceOpen } from "../_shared/places/place-open-events.ts";
+import { normalizeEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
 import { readAppConfig } from "../_shared/write-config.ts";
-import { applyPlaceRequest } from "../_shared/place-requests.ts";
+import { applyPlaceRequest } from "../_shared/places/place-requests.ts";
 
 const CALLER = "business-web-create-place";
 

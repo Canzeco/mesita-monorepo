@@ -56,7 +56,7 @@ import {
   type GeneralGateQuery,
 } from "./discovery-general-gate.ts";
 import { clearsPopularityFloor } from "./pipeline-signals.ts";
-import type { GoogleHit } from "./google-listing.ts";
+import type { GoogleHit } from "./places/google-listing.ts";
 import {
   attachMesitaCards,
   fetchAutocomplete,

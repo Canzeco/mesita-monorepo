@@ -6,7 +6,7 @@ import type { CrenupPrompt } from "./actions";
 
 // The prompt disclosure exists so an operator can read what a model is TOLD.
 // Two ways it could fail them: showing a prompt that is not the one being sent
-// (covered in supabase `_shared/crenup-prompts.test.ts`, where the constants
+// (covered in supabase `_shared/enrich/crenup-prompts.test.ts`, where the constants
 // live), and LOOKING editable when it is not. This file pins the second.
 
 const SCOUT: CrenupPrompt = {

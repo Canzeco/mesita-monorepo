@@ -26,7 +26,7 @@ import { GENERAL_STATE_FACTS, premierTierChip } from "@/lib/state-vocabulary";
 import { factOn, type Row } from "./mesita-search-facts";
 
 /** What admin-web-search-places ships as `place_states` (see
- *  _shared/place-states-read.ts). */
+ *  _shared/places/place-states-read.ts). */
 export type PlaceStatesFacts = {
   owned: OwnedState | null;
   payments: {

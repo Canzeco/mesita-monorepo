@@ -4,11 +4,11 @@ import { join } from "node:path";
 import { ENRICHER_TIER_MODELS, normalizeTier } from "./synthesis-quality";
 
 // The backend's tier→model map, read from the supabase package. The supabase
-// side pins the same pair (_shared/enrich-tiers.test.ts); this half runs when
+// side pins the same pair (_shared/enrich/enrich-tiers.test.ts); this half runs when
 // only web-admin changes.
 const BACKEND = join(
   __dirname,
-  "../../../../supabase/supabase/functions/_shared/enrich-config.ts",
+  "../../../../supabase/supabase/functions/_shared/enrich/enrich-config.ts",
 );
 
 describe("ENRICHER_TIER_MODELS", () => {

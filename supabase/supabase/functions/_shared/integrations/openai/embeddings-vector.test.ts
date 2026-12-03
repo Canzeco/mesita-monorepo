@@ -5,7 +5,7 @@ import {
   composeEmbeddingBlurb,
   countWords,
   MAX_BLURB_WORDS,
-} from "../../place-embeddings.ts";
+} from "../../places/place-embeddings.ts";
 import {
   placeEmbeddingFacts,
   type EmbeddablePlace,

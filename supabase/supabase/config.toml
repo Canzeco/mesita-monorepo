@@ -563,7 +563,7 @@ verify_jwt = true
 verify_jwt = true
 
 # LIVE admin create path — seeds the minimal 'generating' place in-process
-# (_shared/save-place.ts); Render runs the enrichment. Operator JWT +
+# (_shared/places/save-place.ts); Render runs the enrichment. Operator JWT +
 # super_admins allowlist.
 [functions.admin-web-check-api-health]
 verify_jwt = true

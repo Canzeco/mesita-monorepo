@@ -12,7 +12,7 @@
 //   4. refund_pending rows: the refund again (no cap; `refund_failed` from
 //      the 3rd failure);
 //   5. one `[place-create] hour` line: Checkouts started, paid, expired.
-// Every move is _shared/place-create-payment.ts's.
+// Every move is _shared/places/place-create-payment.ts's.
 //
 // Body: { limit?: number }  (default 100, max 500)
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
@@ -21,7 +21,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { supabasePlaceCreateDb, supabasePlaceDeps, sweepPlaceCreates } from "../_shared/place-create-payment.ts";
+import { supabasePlaceCreateDb, supabasePlaceDeps, sweepPlaceCreates } from "../_shared/places/place-create-payment.ts";
 
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 500;

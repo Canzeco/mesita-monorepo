@@ -14,7 +14,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY, usdText } from "./boost.ts";
 import { readCheckoutSession } from "./checkout-session.ts";
-import { isUuid } from "./place-id.ts";
+import { isUuid } from "./places/place-id.ts";
 import { isAllowedReturnUrl, type StripeCall } from "./integrations/stripe/stripe.ts";
 
 export type RefillTier = 1 | 2;

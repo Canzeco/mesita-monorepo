@@ -11,7 +11,7 @@
 // read from the Supabase CLI into this process and never printed.
 
 import { placeFamilies } from "../../supabase/functions/_shared/sourcing.ts";
-import { mainGoogleCategory } from "../../supabase/functions/_shared/families-infer.ts";
+import { mainGoogleCategory } from "../../supabase/functions/_shared/places/families-infer.ts";
 
 type KeyPlace = {
   place_id: string;

@@ -73,7 +73,7 @@ import { premierTierChip, stateBoolChip } from "@/lib/state-vocabulary";
 //              can go stale after that write.
 //
 // Created arrives computed on the super-admin overview payload
-// (admin-web-get-overview → _shared/place-state.ts), the same helper the
+// (admin-web-get-overview → _shared/places/place-state.ts), the same helper the
 // Single Place table uses, so the box and the table can never disagree.
 
 export function StateCard({ place }: { place: AdminPlace }) {

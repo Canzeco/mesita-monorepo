@@ -9,7 +9,7 @@
 // and a Stripe Checkout `payment` on Mesita's own account, card only. Nothing
 // is created here: consumer-web-get-place-create (Checkout's return) or
 // supabase-cron-sync-place-creates creates once Stripe says paid
-// (_shared/place-create-payment.ts owns every move).
+// (_shared/places/place-create-payment.ts owns every move).
 //
 // Body: { google_place_id: string, name?: string, return_url: string }
 // Response (HTTP 200 unless noted):
@@ -24,14 +24,14 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { ensureCustomer } from "../_shared/boost-writes.ts";
-import { loadEnrichmentConfig } from "../_shared/enrichment-config.ts";
+import { loadEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
 import {
   clientIp,
   ipKeyOf,
   startPlaceCreate,
   supabasePlaceCreateDb,
   supabasePlaceDeps,
-} from "../_shared/place-create-payment.ts";
+} from "../_shared/places/place-create-payment.ts";
 
 serveJson("consumer-web-start-place-create", async (req) => {
   const ctx = await requireConsumerRequest(req);

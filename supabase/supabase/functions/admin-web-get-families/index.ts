@@ -12,10 +12,10 @@ import { requireAdminRequest } from "../_shared/core/request.ts";
 import {
   fetchGoogleCategories,
   fetchPlaceFamilies,
-} from "../_shared/categories.ts";
-import { buildFamiliesMap } from "../_shared/families-map.ts";
-import { fetchPlaceTags } from "../_shared/tags.ts";
-import { fieldLimitsView, loadEnrichmentConfig } from "../_shared/enrichment-config.ts";
+} from "../_shared/places/categories.ts";
+import { buildFamiliesMap } from "../_shared/places/families-map.ts";
+import { fetchPlaceTags } from "../_shared/places/tags.ts";
+import { fieldLimitsView, loadEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
 
 serveJson("admin-web-get-families", async (req) => {
   const ctx = await requireAdminRequest(req);

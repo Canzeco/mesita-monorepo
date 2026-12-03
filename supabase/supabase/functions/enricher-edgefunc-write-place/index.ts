@@ -12,23 +12,23 @@
 //
 // Around the commit (MESITA-2420): a field a person pinned is withheld, so
 // an Enrich writes around a correction instead of over it; the Mesita Name
-// the synthesis inferred lands through _shared/place-name-door.ts; and each
+// the synthesis inferred lands through _shared/places/place-name-door.ts; and each
 // step the run bought is stamped from what landed (./steps.ts). What the run
 // spent, per step, is stored as one place_enrichment_runs row (./run-cost.ts).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireEnrichWriteRequest } from "../_shared/core/request.ts";
-import { validateProfilePatch, writePlace } from "../_shared/place-doc.ts";
-import { mirrorPlacePhotos, saveGalleryAnalyses } from "../_shared/store-place-images.ts";
-import { pairedAnalyses } from "../_shared/photo-analysis.ts";
-import { activeFieldPins, readFieldPins, stripPinnedColumns } from "../_shared/enrich-corrections.ts";
-import { readOperatorFields, stripOperatorFields } from "../_shared/operator-fields.ts";
-import { applyInferredPlaceName } from "../_shared/place-name-door.ts";
-import { reportCrenupSteps, stepFailed } from "../_shared/crenup-report.ts";
+import { validateProfilePatch, writePlace } from "../_shared/places/place-doc.ts";
+import { mirrorPlacePhotos, saveGalleryAnalyses } from "../_shared/places/store-place-images.ts";
+import { pairedAnalyses } from "../_shared/enrich/photo-analysis.ts";
+import { activeFieldPins, readFieldPins, stripPinnedColumns } from "../_shared/enrich/enrich-corrections.ts";
+import { readOperatorFields, stripOperatorFields } from "../_shared/places/operator-fields.ts";
+import { applyInferredPlaceName } from "../_shared/places/place-name-door.ts";
+import { reportCrenupSteps, stepFailed } from "../_shared/enrich/crenup-report.ts";
 import { enrichmentCommit, enrichmentConflicts } from "./commit.ts";
 import { fillAtlasProfile } from "./synthesize-profile.ts";
-import { withoutFoundFlags } from "../_shared/profile-patch-found.ts";
+import { withoutFoundFlags } from "../_shared/places/profile-patch-found.ts";
 import { galleryFromPatch, patchWithoutGallery } from "./photos.ts";
 import { closedListingPatch, contentStateAfterStop, enrichmentStop } from "./stop.ts";
 import { enrichStepOutcomes } from "./steps.ts";

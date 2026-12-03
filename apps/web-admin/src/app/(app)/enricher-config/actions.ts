@@ -17,7 +17,7 @@ export type PerplexityPreset =
   | "advanced-deep-research";
 
 // ─── Crenup prompts (read-only) ────────────────────────────────────────────
-// The prompt TEXT is CODE-DEFINED in supabase `_shared/crenup-prompts.ts`,
+// The prompt TEXT is CODE-DEFINED in supabase `_shared/enrich/crenup-prompts.ts`,
 // which imports the very constants the pipeline sends, and arrives as
 // `crenupPromptsMeta`. The console keeps no copy — a second copy drifts the
 // first time someone edits the real prompt.

@@ -9,7 +9,7 @@
 // sees the link once, and a lost link is taken back and sent again.
 
 import { isProofToken } from "./proof.ts";
-import { isUuid } from "./place-id.ts";
+import { isUuid } from "./places/place-id.ts";
 import { MAX_PAYMENT_INPUT_CENTS } from "./money.ts";
 import type { MoneyCode } from "./money-codes.ts";
 

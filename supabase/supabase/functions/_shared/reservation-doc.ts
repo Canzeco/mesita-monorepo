@@ -103,7 +103,7 @@ import {
   remapPlaceIdIdent,
   remapPlaceIdSelect,
   toPlaceIdPatch,
-} from "./place-id.ts";
+} from "./places/place-id.ts";
 import { isNullableString } from "./core/doc-schema.ts";
 
 // ── ReservationDoc — the full row shape ─────────────────────────────────────

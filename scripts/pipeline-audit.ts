@@ -482,7 +482,7 @@ async function checkMembership(io: Io): Promise<Omit<CheckResult, "check">> {
   const allowed = Object.keys(GOOGLE_TYPE_SUPER).filter(admits).sort();
   if (cloud.size === 0) {
     return {
-      findings: [{ code: "PA-MEMBERSHIP-DRIFT:empty", detail: `the cloud table is empty (the code map allows ${allowed.length} Google types), so every Google category reads as not allowed and every new place is refused: reseed it from the types _shared/catalog-families.ts admits` }],
+      findings: [{ code: "PA-MEMBERSHIP-DRIFT:empty", detail: `the cloud table is empty (the code map allows ${allowed.length} Google types), so every Google category reads as not allowed and every new place is refused: reseed it from the types _shared/places/catalog-families.ts admits` }],
       notes: [],
     };
   }
@@ -503,7 +503,7 @@ async function checkMembership(io: Io): Promise<Omit<CheckResult, "check">> {
       const parts: string[] = [];
       if (offAdmitted.length > 0) parts.push(`switched off but the gate admits ${few(offAdmitted)}`);
       if (notAllowed.length > 0) parts.push(`in the table but the gate refuses ${few(notAllowed)}`);
-      findings.push({ code: "PA-MEMBERSHIP-DRIFT:gate", detail: `${parts.join("; ")}: Search shows a place Create refuses, or Create mints one Search hides — move the type in _shared/catalog-families.ts and insert or delete its catalog_membership row in the same migration PR` });
+      findings.push({ code: "PA-MEMBERSHIP-DRIFT:gate", detail: `${parts.join("; ")}: Search shows a place Create refuses, or Create mints one Search hides — move the type in _shared/places/catalog-families.ts and insert or delete its catalog_membership row in the same migration PR` });
     }
   }
   return { findings, notes: [] };

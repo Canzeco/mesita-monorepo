@@ -1,28 +1,28 @@
 // The one enrichment commit fills the Presentation and the Mesita tags
 // (MESITA-2836: the Description step writes only Mesita fields), and hands back the Mesita Name the same synthesis inferred,
-// which lands only through _shared/place-name-door.ts (MESITA-2790: every
+// which lands only through _shared/places/place-name-door.ts (MESITA-2790: every
 // Mesita field is inferred on every Enrich). The classifiers live in _shared.
 // This module only decides which of those results may land, then the write
 // commits them with the rest. The Scout's read, when the run bought one, is the
 // SERP slot; Google's own summary is the fallback.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { loadEnrichConfig } from "../_shared/enrich-config.ts";
-import { loadEnrichmentConfig, stageFieldLimits } from "../_shared/enrichment-config.ts";
+import { loadEnrichConfig } from "../_shared/enrich/enrich-config.ts";
+import { loadEnrichmentConfig, stageFieldLimits } from "../_shared/enrich/enrichment-config.ts";
 import {
   applyProfileToUpdate,
   synthesizeProfile,
   synthesisModelFor,
-} from "../_shared/enrich-synthesis.ts";
-import { findAddressComponent } from "../_shared/enrich-google-basics-normalizers.ts";
+} from "../_shared/enrich/enrich-synthesis.ts";
+import { findAddressComponent } from "../_shared/enrich/enrich-google-basics-normalizers.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 
 // The one sentence-safe cap (MESITA-2641); re-exported for this EF's callers
 // and its test.
 export { capPresentation } from "../_shared/presentation-cap.ts";
 import { capPresentation } from "../_shared/presentation-cap.ts";
-import { fetchPlaceTags, pickVocabularyTags } from "../_shared/tags.ts";
-import { fetchPlaceFamilies } from "../_shared/categories.ts";
+import { fetchPlaceTags, pickVocabularyTags } from "../_shared/places/tags.ts";
+import { fetchPlaceFamilies } from "../_shared/places/categories.ts";
 import {
   familiesToStore,
   familyHintLine,
@@ -31,8 +31,8 @@ import {
   mainGoogleCategory,
   settleRestaurants,
   pickFamilies,
-} from "../_shared/families-infer.ts";
-import { pickZone } from "../_shared/zone-infer.ts";
+} from "../_shared/places/families-infer.ts";
+import { pickZone } from "../_shared/places/zone-infer.ts";
 
 export function reviewQuotes(value: unknown): string {
   if (!Array.isArray(value)) return "";

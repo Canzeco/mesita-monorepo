@@ -24,9 +24,9 @@ import {
   serveJson,
 } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { readAdminPlace } from "../_shared/admin-place.ts";
-import { writePlace } from "../_shared/place-doc.ts";
-import { recordAdminOperatorEvent } from "../_shared/admin-operator-events.ts";
+import { readAdminPlace } from "../_shared/places/admin-place.ts";
+import { writePlace } from "../_shared/places/place-doc.ts";
+import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
 /** The terminal state — reserved by admin-web-set-place-listed's own
  *  comment, never written by the listed toggle. */

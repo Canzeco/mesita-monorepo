@@ -8,7 +8,7 @@ import { invokeEF } from "./_invoke";
 
 /** The reasons, in the sheet's order, with the note box's prompt for each.
  *  The keys are the CHECK on place_reports.reason
- *  (supabase/.../_shared/place-reports.ts, which pins this list). */
+ *  (supabase/.../_shared/places/place-reports.ts, which pins this list). */
 export const PLACE_REPORT_REASONS = [
   { key: "closed", label: "Permanently closed", prompt: "Anything to add? (optional)" },
   { key: "wrong_info", label: "Wrong information", prompt: "What's wrong? (optional)" },

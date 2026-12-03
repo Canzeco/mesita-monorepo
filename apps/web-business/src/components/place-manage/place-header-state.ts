@@ -6,7 +6,7 @@ export function isEnriching(state: PlaceEnrichmentState | null): boolean {
   return (state?.content_state ?? null) === "generating";
 }
 
-/** Same predicate as `_shared/place-state.ts::isPlaceListed`: only `active`
+/** Same predicate as `_shared/places/place-state.ts::isPlaceListed`: only `active`
  *  is reachable. */
 const LISTED_STATES = ["active"] as const;
 

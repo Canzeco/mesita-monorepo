@@ -97,7 +97,7 @@ import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { stripInternal } from "../_shared/place-pool-shape.ts";
 import type { PlaceProfileRow } from "../_shared/place-pool-shape.ts";
-import { PLACE_CARD_COLUMNS } from "../_shared/place-columns.ts";
+import { PLACE_CARD_COLUMNS } from "../_shared/places/place-columns.ts";
 import {
   CATALOG_PAGE_SIZE_MAX,
   loadDiscoveryConfigWithMeta,
@@ -114,10 +114,10 @@ import {
   selectCatalogPool,
 } from "../_shared/area-pipeline.ts";
 import { readRankMode, readSeedPoint, readShuffleSeed } from "../_shared/catalog-request.ts";
-import { readGuestFamilyKeys } from "../_shared/place-taxonomy.ts";
+import { readGuestFamilyKeys } from "../_shared/places/place-taxonomy.ts";
 import { withVouchersUpTo } from "../_shared/payments.ts";
 import { readRecentLikers, withLikes } from "../_shared/place-likers.ts";
-import { isUuid } from "../_shared/place-id.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 import { demoteSeen, readSeen } from "./seen.ts";
 
 type Body = {

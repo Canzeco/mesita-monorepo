@@ -24,8 +24,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
-import { type FoursquareTrace, syncFoursquare } from "../_shared/foursquare-places.ts";
-import { isUuid } from "../_shared/place-id.ts";
+import { type FoursquareTrace, syncFoursquare } from "../_shared/enrich/foursquare-places.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 
 const LIMIT_DEFAULT = 25;
 const LIMIT_MAX = 60;

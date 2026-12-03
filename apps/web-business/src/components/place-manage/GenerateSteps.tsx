@@ -3,7 +3,7 @@
 // The create steps (MESITA-3140), the consumer app's Generate line
 // (web-consumer GeneratingPlace, MESITA-2935): a new place takes about ten
 // seconds, measured (6.6–12.9 s), so the line names the step the create is
-// on. The steps are the create run's own (_shared/create-place.ts) and
+// on. The steps are the create run's own (_shared/places/create-place.ts) and
 // advance on a timer, never past the last.
 
 import { useEffect, useState } from "react";

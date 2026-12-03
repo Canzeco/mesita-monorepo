@@ -125,7 +125,7 @@ export function KnobElsewhere({ children }: { children: React.ReactNode }) {
 /**
  * What one model is actually TOLD, rendered read-only.
  *
- * The text arrives on `crenupPromptsMeta` from supabase `_shared/crenup-prompts.ts`,
+ * The text arrives on `crenupPromptsMeta` from supabase `_shared/enrich/crenup-prompts.ts`,
  * which imports the same constants and builders the pipeline calls — so what an
  * operator reads here is what the vendor receives, and there is no copy to drift.
  *

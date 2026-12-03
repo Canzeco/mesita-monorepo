@@ -2,7 +2,7 @@
 //
 // Super-admin only. Update Reviews for one place, from Manage Multiple's
 // Update Reviews box: Google stars and count, the Apify review list,
-// Instagram and Facebook followers (`_shared/reviews-update.ts`, one body
+// Instagram and Facebook followers (`_shared/places/reviews-update.ts`, one body
 // with the Business app's Reviews Sync and the every-N-views trigger).
 // Audited as an operator "update" event.
 //
@@ -12,8 +12,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, readPlaceIdAlias, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { runReviewsUpdate } from "../_shared/reviews-update.ts";
-import { recordAdminOperatorEvent } from "../_shared/admin-operator-events.ts";
+import { runReviewsUpdate } from "../_shared/places/reviews-update.ts";
+import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
 serveJson("admin-web-update-place-reviews", async (req) => {
   const ctx = await requireAdminRequest(req, "Only admins can update reviews.");

@@ -24,7 +24,7 @@
 // reservation document type (ReservationDoc) and its patch-key set, the
 // write-door patches that `toPlaceIdPatch` translates on the way in, and the
 // JSONB `payload` blobs on consumer_notifications that apps/web-consumer
-// reads. `_shared/place-id.ts` is the one seam where the two names meet. So
+// reads. `_shared/places/place-id.ts` is the one seam where the two names meet. So
 // this guard matches only where a name reaches PostgREST as a COLUMN: a
 // select's column list, and a filter's column argument. Everything else is
 // the wire format doing its job.
@@ -47,7 +47,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 const RETIRED_COLUMNS = ["project_id", "house_credits"] as const;
 
 /** Names this guard cannot judge: the seam itself, and this file. */
-const EXEMPT = ["_shared/place-id.ts", "_shared/guards/renamed-column-refs.test.ts"];
+const EXEMPT = ["_shared/places/place-id.ts", "_shared/guards/renamed-column-refs.test.ts"];
 
 /** Filter methods whose FIRST argument is a column name. */
 const COLUMN_FIRST_ARG =
@@ -184,6 +184,6 @@ Deno.test("no Edge Function names a retired column in a query", () => {
     [],
     `These name a column the schema no longer has and will throw 42703 at runtime:\n  ${
       offenders.join("\n  ")
-    }\n\nThe live column is place_id. Select it and, if the caller must keep speaking project_id on the wire, remap the row through _shared/place-id.ts's fromPlaceIdRow().`,
+    }\n\nThe live column is place_id. Select it and, if the caller must keep speaking project_id on the wire, remap the row through _shared/places/place-id.ts's fromPlaceIdRow().`,
   );
 });

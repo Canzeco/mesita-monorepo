@@ -3,8 +3,8 @@
 // rows, and whether the viewer sees other members' full handles.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { PLACE_CARD_COLUMNS } from "./place-columns.ts";
-import { type PlaceCategoryRow, withFamilyKeysList } from "./place-family-keys.ts";
+import { PLACE_CARD_COLUMNS } from "./places/place-columns.ts";
+import { type PlaceCategoryRow, withFamilyKeysList } from "./places/place-family-keys.ts";
 import { type ActivityRow, cleanHandle, seesHandles } from "./place-activity.ts";
 import { readSocialStanding } from "./consumer-doc.ts";
 import { socialBlocked } from "./social-level.ts";

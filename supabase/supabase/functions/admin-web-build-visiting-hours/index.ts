@@ -14,7 +14,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { buildVisitingHours } from "../_shared/visiting-hours-build.ts";
-import { recordAdminOperatorEvent } from "../_shared/admin-operator-events.ts";
+import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
 const BUDGET_MS = 100_000;
 const CONCURRENCY = 4;

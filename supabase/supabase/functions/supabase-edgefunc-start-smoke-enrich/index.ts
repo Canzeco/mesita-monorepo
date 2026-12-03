@@ -1,7 +1,7 @@
 // Supabase Edge Function — supabase-edgefunc-start-smoke-enrich (internal caller)
 //
 // MESITA-2803: starts ONE real Enrich run on the fixture place
-// (_shared/smoke-enrich.ts), so a pipeline check needs no admin press. The
+// (_shared/enrich/smoke-enrich.ts), so a pipeline check needs no admin press. The
 // body is ignored: it cannot pick a place, and one call is at most one run.
 // It refuses when the fixture is missing (404), changed in the last hour
 // (429), or already enriching (409, the claim from MESITA-2805). Nothing
@@ -28,8 +28,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
-import { startSmokeEnrich } from "../_shared/smoke-enrich.ts";
-import { recordAdminOperatorEvent } from "../_shared/admin-operator-events.ts";
+import { startSmokeEnrich } from "../_shared/enrich/smoke-enrich.ts";
+import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
 const SOURCE = "supabase-edgefunc-start-smoke-enrich";
 

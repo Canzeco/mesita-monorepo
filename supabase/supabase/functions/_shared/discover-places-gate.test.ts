@@ -14,7 +14,7 @@ Deno.test("discover-places named IDs run evaluatePlaceForMap", async () => {
 });
 
 Deno.test("createMinimalPlace gates every caller on Discovery Map", async () => {
-  const src = await Deno.readTextFile(new URL("./create-place.ts", import.meta.url));
+  const src = await Deno.readTextFile(new URL("./places/create-place.ts", import.meta.url));
   assertEquals(src.includes("admin/business callers pass nothing"), false);
   assertEquals(src.includes("sourcingChannel"), false);
   assertStringIncludes(src, "evaluatePlaceForMap");

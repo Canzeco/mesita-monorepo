@@ -3,7 +3,7 @@
 // page. They stay in the catalog. An empty fresh set leaves the page as
 // ranked: a guest who has seen everything still gets a page.
 
-import { isUuid } from "../_shared/place-id.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 
 /** How many seen ids a request may send. */
 export const SEEN_CAP = 40;

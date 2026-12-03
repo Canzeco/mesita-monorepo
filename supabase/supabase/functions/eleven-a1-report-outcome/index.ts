@@ -33,7 +33,7 @@
 // documented and implemented as retryable (voicemail, IVR, "call back later").
 // Firing on those would burn the cooldown window on a channel that isn't
 // actually broken. The trigger buys only the Google refetch, which runs past
-// the response (_shared/google-refetch.ts, MESITA-2420): the agent is mid-call
+// the response (_shared/enrich/google-refetch.ts, MESITA-2420): the agent is mid-call
 // and does not wait on Google. Best-effort: a refetch failure never fails the
 // caller's outcome report.
 //
@@ -46,8 +46,8 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { cleanNote, placeNames, staleRunReply, ticketByCode } from "../_shared/agent-tools.ts";
 import { normalizeAlternatives } from "../_shared/reservation-alternatives.ts";
 import { writeReservation } from "../_shared/reservation-doc.ts";
-import { loadEnrichmentTriggers, subprocessesFor } from "../_shared/enrich-triggers.ts";
-import { refetchGoogleAfterWrongNumber } from "../_shared/google-refetch.ts";
+import { loadEnrichmentTriggers, subprocessesFor } from "../_shared/enrich/enrich-triggers.ts";
+import { refetchGoogleAfterWrongNumber } from "../_shared/enrich/google-refetch.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { judgeReportedTime } from "../_shared/reservation-legs.ts";

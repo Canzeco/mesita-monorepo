@@ -23,11 +23,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
-import { runReviewsUpdate } from "../_shared/reviews-update.ts";
+import { runReviewsUpdate } from "../_shared/places/reviews-update.ts";
 import { buildVisitingHours, modelShares } from "../_shared/visiting-hours-build.ts";
-import { gatherGoogleMaps } from "../_shared/enrich-google.ts";
+import { gatherGoogleMaps } from "../_shared/enrich/enrich-google.ts";
 import { sharesFromGoogle } from "../_shared/visiting-hours.ts";
-import { isUuid } from "../_shared/place-id.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 
 const LIMIT_DEFAULT = 4;
 const LIMIT_MAX = 8;
