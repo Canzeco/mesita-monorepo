@@ -112,9 +112,9 @@ export function settingsFromRow(row: Partial<Record<PaymentKey, unknown>> | null
 }
 
 export async function readSettings(admin: SupabaseClient, placeId: string): Promise<PaymentSettings> {
-  const { data, error } = await admin.from("place_payment_settings").select(SETTINGS_COLUMNS)
+  const { data, error } = await admin.from("place_settings").select(SETTINGS_COLUMNS)
     .eq("place_id", placeId).maybeSingle();
-  if (error) throw new Error(`place_payment_settings: ${error.message}`);
+  if (error) throw new Error(`place_settings: ${error.message}`);
   return settingsFromRow(data as Partial<Record<PaymentKey, unknown>> | null);
 }
 
@@ -338,7 +338,7 @@ export async function withVouchersUpTo<T extends { id: string }>(
   // BUYING PAUSED SELLS NOTHING (autoplan eng E3, MESITA-4207): the admin
   // console's kill switch empties every row's offers, as offerFrom does.
   const [settingsRes, charging, config, previewOrder, room] = await Promise.all([
-    admin.from("place_payment_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
+    admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
     chargesEnabledByPlace(admin, ids, paymentsLivemode()),
     readMoneyConfig(admin),
     // Never throws: a failed read is the fixed order (MESITA-5158).
