@@ -5,7 +5,7 @@
 // places.is_test_place, shows in nobody's Social (consumer_social_level) and
 // counts in no place's views.
 //
-// Every consumer-web-* function has one rule here (test-guest.test.ts walks
+// Every consumer-* function has one rule here (test-guest.test.ts walks
 // the folder). Only a rule other than "open" costs the flag read.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

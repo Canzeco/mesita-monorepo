@@ -1,6 +1,6 @@
 "use server";
 
-// Server actions for Reservations Config. Thin wrappers over the admin-web-*
+// Server actions for Reservations Config. Thin wrappers over the admin-*
 // Edge Functions via the Result-style efInvoke (never throws) — same contract as
 // the Sourcing / Memo / Atlas config actions.
 //

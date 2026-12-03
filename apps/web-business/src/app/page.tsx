@@ -10,7 +10,7 @@ import { safeNextPath } from "@/lib/safe-next";
 // The Business app's front door, a landing before sign-in (Pato, MESITA-3663:
 // "generate also the pre-auth landing for the business console"). Google
 // accounts only (Pato, 2026-11-02, MESITA-3105): owners and Mesita staff both
-// sign in with Google, and every business-web-* door refuses any other
+// sign in with Google, and every business-* door refuses any other
 // session (`google_only`).
 //
 //   no session → the landing, its buttons all Google sign-in.

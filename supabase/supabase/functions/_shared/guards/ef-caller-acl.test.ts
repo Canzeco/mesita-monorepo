@@ -1,7 +1,7 @@
 // THE EF NAME IS THE ACL (root CLAUDE.md): `actor-web-verb-noun`, exactly
 // one caller per endpoint — the app named by `actor`. Nothing enforced that
 // until now (MESITA-1600, found because web-business had four live calls
-// into `admin-web-*`, correctly gated server-side but silently lying about
+// into `admin-*`, correctly gated server-side but silently lying about
 // who's allowed to call them). Same failure class as the migration ledger
 // (MESITA-1594) and the mobile freeze (MESITA-1599): a convention written
 // down as prose that no CI job reads is a convention that will drift.
@@ -59,7 +59,7 @@ const ACTOR_APPS: Record<string, readonly string[]> = {
  * existed the day this test landed. Each is `efName:strayApp`. Fixing one
  * — reroute the caller, or rename the EF if it legitimately serves both
  * consoles — removes its line here in the same PR. The eight
- * `admin-web-*:web-business` entries left with that app (MESITA-2089).
+ * `admin-*:web-business` entries left with that app (MESITA-2089).
  */
 const GRANDFATHERED_VIOLATIONS = new Set<string>([]);
 

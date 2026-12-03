@@ -1,7 +1,7 @@
 // The pay_tabs row as the live pay doors read it (MESITA-3559, MESITA-3695).
 // MESITA-5239: the guest-led tab flow is gone; what is left is the guest's
 // read of a tab (consumer-bill-get), its tokens, callTabRpc and the
-// refusals that the bill and visit-web-* doors answer with.
+// refusals that the bill and service-* doors answer with.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { mintProofToken, tabUrl } from "./proof.ts";

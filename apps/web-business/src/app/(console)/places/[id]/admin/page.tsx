@@ -13,7 +13,7 @@ export const metadata = { title: "Admin" };
 // Mesita staff only (MESITA-3103, MESITA-3104). The data is staff-only at the
 // source: business-place-get adds the internal fields only for a
 // super-admin, and every door these cards write through is a
-// business-web-* EF that refuses anyone else. This page also 404s for an
+// business-* EF that refuses anyone else. This page also 404s for an
 // owner so the view is never drawn empty.
 export default async function AdminPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

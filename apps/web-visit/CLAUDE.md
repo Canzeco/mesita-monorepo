@@ -4,5 +4,5 @@
 
 - No sign-in. `/proof/<token>`: the token is the key (MESITA-3304).
 - From `@mesita/place-profile`, plain `lib/*` modules only.
-- **Edge Functions:** `visit-web-*` only. Every rule and peso is the server's.
+- **Edge Functions:** `service-*` only. Every rule and peso is the server's.
 - Light theme, no index by search engines.

@@ -1,4 +1,4 @@
-// requireAdminRequest is the one opening every admin-web-* EF runs before it
+// requireAdminRequest is the one opening every admin-* EF runs before it
 // touches operator data (MESITA-2982). These pin each failure reply — status
 // and body, byte for byte what the inline sequence returned — and the
 // success shape.
@@ -184,7 +184,7 @@ Deno.test("a super-admin gets env, the service-role client and the user", async 
   });
 });
 
-// ─── business-web-*: Google accounts only (MESITA-3105) ─────────────
+// ─── business-*: Google accounts only (MESITA-3105) ─────────────
 
 // deno-lint-ignore no-explicit-any
 const u = (emailLower: string | null, app_metadata: Record<string, unknown>) => ({ emailLower, raw: { app_metadata } as any });
