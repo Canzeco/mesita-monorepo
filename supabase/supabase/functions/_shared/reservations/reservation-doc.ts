@@ -8,7 +8,7 @@
 // no `.delete(`/`.upsert(` anywhere — every write is insert or update. 28
 // write call sites across 10 files:
 //   _shared/reservations/agent-tools.ts (cancelTicket, 1 site — 4 callers share it),
-//   eleven-a1-report-outcome (1), eleven-a2-confirm-reservation (4),
+//   agent-booker-outcome-report (1), agent-confirmer-reservation-confirm (4),
 //   consumer-web-create-reservation (1 insert), consumer-mcp/index.ts
 //   (1 insert; retired in MESITA-2090), consumer-web-update-reservation (1),
 //   consumer-web-confirm-reservation (2) — 11 sites routed through
@@ -71,9 +71,9 @@
 // WHAT THIS VALIDATOR DELIBERATELY DOES NOT DO: couple `state` to
 // `reported_verdict`/`alternatives`/`outcome_note` in one invariant. Per this
 // issue's own landmine note, those three are written mid-call by
-// eleven-a1-report-outcome WITHOUT flipping state (state transitions are
+// agent-booker-outcome-report WITHOUT flipping state (state transitions are
 // owned by internal-reservation-call-place) — but OTHER legitimate patches
-// (eleven-a2-confirm-reservation, consumer-web-update-reservation's
+// (agent-confirmer-reservation-confirm, consumer-web-update-reservation's
 // reschedule reset, and business-web-confirm-reservation until MESITA-2090
 // retired it) DO set state and
 // reported_verdict together in the same write. There is no single rule that

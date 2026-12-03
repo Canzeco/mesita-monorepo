@@ -3,7 +3,7 @@
 // Authenticated guest accepts the place's confirmation, or picks one of the
 // place's structured alternatives, without an a2 phone call (MESITA-787
 // app-only notify). Mirrors the accept / on-the-spot paths of
-// eleven-a2-confirm-reservation under consumer ownership.
+// agent-confirmer-reservation-confirm under consumer ownership.
 //
 // Body:
 //   { reservation_id: uuid }

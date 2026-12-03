@@ -1,4 +1,4 @@
-// Supabase Edge Function — eleven-a4-cancel-reservation (vendor caller)
+// Supabase Edge Function — agent-place-reservation-cancel (vendor caller)
 //
 // Caller = eleven-a4: the business INBOUND line. A verified place cancels a
 // booking at ITS OWN place ("we're closed that night") — scope re-verified
@@ -14,14 +14,14 @@
 // Me › Notifications row is written here too (outcome place_cancelled).
 // Auth: anon bearer + x-agent-secret.
 //
-// Deploy: supabase functions deploy eleven-a4-cancel-reservation
+// Deploy: supabase functions deploy agent-place-reservation-cancel
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { type CancelBody, cancelForPlaceLine } from "../_shared/reservations/place-lane.ts";
 
-serveJson("eleven-a4-cancel-reservation", async (req) => {
+serveJson("agent-place-reservation-cancel", async (req) => {
   const ctx = await requireAgentRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;

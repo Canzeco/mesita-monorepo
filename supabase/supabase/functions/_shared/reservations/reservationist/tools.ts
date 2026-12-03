@@ -1,6 +1,6 @@
 // The webhook tools the four agents call, one Edge Function each
 // (caller family eleven-a1-* … eleven-a4-*, plus the shared
-// eleven-agent-get-reservation). Every tool is a plain HTTPS webhook: the anon
+// agent-reservation-get). Every tool is a plain HTTPS webhook: the anon
 // key passes the gateway, x-agent-secret is the app lock.
 //
 // Identity and keys are BOUND to dynamic variables so the LLM never types
@@ -51,7 +51,7 @@ type ToolSpec = { name: ToolName; description: string; ef: string; schema: Recor
 const SPECS: ToolSpec[] = [
   {
     name: "a1_report_outcome",
-    ef: "eleven-a1-report-outcome",
+    ef: "agent-booker-outcome-report",
     description:
       "Registra el resultado de esta llamada con el restaurante, una sola vez, antes de despedirte. declined: el restaurante te dijo que no hay lugar. unreachable: nunca llegaste con alguien que pueda reservar (buzón, conmutador sin salida, «llame más tarde»); Mesita reintenta. wrong_number: contestaron y no es este restaurante.",
     schema: body("Resultado de la llamada con el restaurante.", ["reference_code", "verdict"], {
@@ -96,7 +96,7 @@ const SPECS: ToolSpec[] = [
   },
   {
     name: "a2_confirm_reservation",
-    ef: "eleven-a2-confirm-reservation",
+    ef: "agent-confirmer-reservation-confirm",
     description:
       "Registra la respuesta del comensal. Sin cambios: acepta tal cual. Con new_date y/o new_time: eligió una opción del restaurante o propuso otra fecha u hora. Si regresa confirmed_on_the_spot=true la mesa ya quedó confirmada; si regresa parked=true, Mesita le confirma por la app.",
     schema: body("Confirmación o cambio pedido por el comensal.", ["reference_code"], {
@@ -109,7 +109,7 @@ const SPECS: ToolSpec[] = [
   },
   {
     name: "a2_cancel_reservation",
-    ef: "eleven-a2-cancel-reservation",
+    ef: "agent-confirmer-reservation-cancel",
     description: "Cancela la reservación porque el comensal ya no la quiere.",
     schema: body("Cancelación pedida por el comensal.", ["reference_code"], {
       reference_code: REFERENCE_CODE_BOUND,
@@ -122,7 +122,7 @@ const SPECS: ToolSpec[] = [
   // the guest lanes (MESITA-4022). The workflow calls place first, then guest.
   {
     name: "inbound_identify_place",
-    ef: "eleven-inbound-identify-caller",
+    ef: "agent-caller-identify",
     description:
       "Primer paso de toda llamada entrante: reconoce si el número desde el que llaman es de un lugar en Mesita. Regresa el lugar, sus notas y sus reservaciones próximas (y, si el número también es de un comensal, sus datos). Si no es de un lugar, falla. No pidas ningún dato antes.",
     schema: body("Reconocer un lugar por el número que llama.", ["caller_phone", "expect"], {
@@ -132,7 +132,7 @@ const SPECS: ToolSpec[] = [
   },
   {
     name: "inbound_identify_guest",
-    ef: "eleven-inbound-identify-caller",
+    ef: "agent-caller-identify",
     description:
       "Reconoce si el número desde el que llaman es de un comensal en Mesita. Regresa su nombre y sus reservaciones. Si el número no es de nadie, falla. No pidas ningún dato antes.",
     schema: body("Reconocer un comensal por el número que llama.", ["caller_phone", "expect"], {
@@ -142,7 +142,7 @@ const SPECS: ToolSpec[] = [
   },
   {
     name: "a3_cancel_reservation",
-    ef: "eleven-a3-cancel-reservation",
+    ef: "agent-guest-reservation-cancel",
     description:
       "Cancela una reservación del comensal verificado. Ubícala por lugar y fecha en la conversación y toma su código de las reservaciones de la verificación; el comensal no tiene que decir ningún código.",
     schema: body("Cancelación de una reservación propia.", ["caller_phone", "reference_code"], {
@@ -154,7 +154,7 @@ const SPECS: ToolSpec[] = [
 
   {
     name: "a4_find_reservation",
-    ef: "eleven-a4-find-reservation",
+    ef: "agent-place-reservation-find",
     description:
       "Busca una reservación del lugar verificado con lo que digan: el nombre al que está (aunque se haya oído mal), el día, la hora y/o las personas — pasa todo lo que tengas, aunque sea un solo dato. Si dictan un código de 8 dígitos, pásalo. Solo encuentra reservaciones de este lugar. Regresa las más parecidas, la mejor primero, con su código para usarlo en otras herramientas.",
     schema: body("Búsqueda tolerante dentro del lugar del llamante.", ["caller_phone"], {
@@ -180,7 +180,7 @@ const SPECS: ToolSpec[] = [
   },
   {
     name: "a4_cancel_reservation",
-    ef: "eleven-a4-cancel-reservation",
+    ef: "agent-place-reservation-cancel",
     description:
       "Cancela una reservación del lugar verificado porque ya no pueden recibirla. Toma su código de las reservaciones que regresó la verificación o la búsqueda; el lugar no tiene que decir ningún código. Mesita le avisa al comensal.",
     schema: body("Cancelación desde el lugar.", ["caller_phone", "reference_code"], {
@@ -191,7 +191,7 @@ const SPECS: ToolSpec[] = [
   },
   {
     name: "a4_change_reservation",
-    ef: "eleven-a4-change-reservation",
+    ef: "agent-place-reservation-change",
     description:
       "Le propone al comensal un cambio que pide el lugar verificado en una de sus reservaciones confirmadas: otra hora (y, si la dicen, otro día) y/o otro número de personas. No cambia nada todavía: el comensal acepta o rechaza en la app; si no acepta, la reservación sigue como estaba y Mesita le avisa al lugar. Toma el código de las reservaciones que regresó la búsqueda.",
     schema: body("Cambio que pide el lugar.", ["caller_phone", "reference_code"], {
@@ -214,7 +214,7 @@ const SPECS: ToolSpec[] = [
   },
   {
     name: "get_reservation",
-    ef: "eleven-agent-get-reservation",
+    ef: "agent-reservation-get",
     description:
       "Busca una reservación solo por su código de 8 dígitos, dictado por quien llama. Nunca por nombre: un nombre no prueba que la reservación sea de quien llama. Regresa lugar, fecha, hora, personas, estado y a nombre de quién. No regresa teléfonos.",
     schema: body("El código de 8 dígitos que dictaron.", ["reference_code"], {

@@ -1,4 +1,4 @@
-// Supabase Edge Function — eleven-agent-get-reservation (vendor caller)
+// Supabase Edge Function — agent-reservation-get (vendor caller)
 //
 // Naming: caller-verb-words. Caller = eleven-agent — the ElevenLabs
 // Reservationist calling home MID-CONVERSATION as a server tool (webhook on the
@@ -21,7 +21,7 @@
 //   2. `x-agent-secret` header must match app_config.agents_config.toolSecret
 //      (timing-safe). Stored in the DB, not EF env, so it rotates with SQL.
 //
-// Deploy: supabase functions deploy eleven-agent-get-reservation
+// Deploy: supabase functions deploy agent-reservation-get
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -58,7 +58,7 @@ async function searchReservations(admin: SupabaseClient, code: string): Promise<
   return rows.map((r) => speakable(r, placeName.get(r.place_id)?.name ?? "", placeName.get(r.place_id)?.zone ?? placeZone(null)));
 }
 
-serveJson("eleven-agent-get-reservation", async (req) => {
+serveJson("agent-reservation-get", async (req) => {
   // Lock 2 (lock 1 is the gateway's verify_jwt): the shared tool secret.
   const ctx = await requireAgentRequest(req);
   if (ctx instanceof Response) return ctx;

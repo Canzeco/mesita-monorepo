@@ -1,5 +1,5 @@
 // Who is calling Mesita's one number: a place's line, a guest's account, or
-// both (eleven-inbound-identify-caller, MESITA-5448).
+// both (agent-caller-identify, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";

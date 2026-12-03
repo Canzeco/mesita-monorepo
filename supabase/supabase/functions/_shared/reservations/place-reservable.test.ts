@@ -67,7 +67,7 @@ Deno.test("the engine dials through dialNumber, never by reservation_channel", a
 for (const [ef, write] of [
   ["_shared/reservations/reservation-book.ts", "reservation_insert_capped"], // consumer-web-create-reservation
   ["_shared/reservations/reservation-reschedule.ts", "writeReservation(admin"], // consumer-web-update-reservation
-  ["_shared/reservations/guest-answer.ts", "const rounds ="], // eleven-a2-confirm-reservation
+  ["_shared/reservations/guest-answer.ts", "const rounds ="], // agent-confirmer-reservation-confirm
 ] as const) {
   Deno.test(`${ef} refuses a place that is not reservable before it writes`, async () => {
     const src = await Deno.readTextFile(new URL(`../../${ef.endsWith(".ts") ? ef : `${ef}/index.ts`}`, import.meta.url));

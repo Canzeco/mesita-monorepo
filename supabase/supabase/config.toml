@@ -737,23 +737,23 @@ verify_jwt = true
 
 # The agents' tools — gateway accepts the project anon JWT; each EF still
 # requires x-agent-secret (see _shared/reservations/agent-tools.ts).
-[functions.eleven-a1-report-outcome]
+[functions.agent-booker-outcome-report]
 verify_jwt = true
-[functions.eleven-a2-cancel-reservation]
+[functions.agent-confirmer-reservation-cancel]
 verify_jwt = true
-[functions.eleven-a2-confirm-reservation]
+[functions.agent-confirmer-reservation-confirm]
 verify_jwt = true
-[functions.eleven-a3-cancel-reservation]
+[functions.agent-guest-reservation-cancel]
 verify_jwt = true
-[functions.eleven-a4-cancel-reservation]
+[functions.agent-place-reservation-cancel]
 verify_jwt = true
-[functions.eleven-a4-change-reservation]
+[functions.agent-place-reservation-change]
 verify_jwt = true
-[functions.eleven-a4-find-reservation]
+[functions.agent-place-reservation-find]
 verify_jwt = true
-[functions.eleven-agent-get-reservation]
+[functions.agent-reservation-get]
 verify_jwt = true
-[functions.eleven-inbound-identify-caller]
+[functions.agent-caller-identify]
 verify_jwt = true
 
 # MESITA-3618: how a reservation call ends. ElevenLabs' post-call webhook

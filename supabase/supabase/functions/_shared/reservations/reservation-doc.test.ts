@@ -73,7 +73,7 @@ Deno.test("validateReservationPatch: accepts every reported_verdict value, and n
 });
 
 Deno.test("validateReservationPatch: accepts the a1-report-outcome write shape (verdict + alternatives + note, no state)", () => {
-  // This is the exact shape eleven-a1-report-outcome writes — proof the
+  // This is the exact shape agent-booker-outcome-report writes — proof the
   // validator does NOT force state to travel alongside these fields.
   const res = validateReservationPatch({
     reported_verdict: "counter_offer",
@@ -84,7 +84,7 @@ Deno.test("validateReservationPatch: accepts the a1-report-outcome write shape (
 });
 
 Deno.test("validateReservationPatch: accepts state and reported_verdict set together", () => {
-  // The OTHER legitimate truth: eleven-a2-confirm-reservation DOES set both
+  // The OTHER legitimate truth: agent-confirmer-reservation-confirm DOES set both
   // in one patch (as business-web-confirm-reservation did until MESITA-2090
   // retired it). No invariant
   // should forbid this combination either.

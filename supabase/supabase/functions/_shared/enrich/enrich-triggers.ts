@@ -225,7 +225,7 @@ export const TRIGGER_META: Record<
     blurb:
       "A wrong number fires this — the only failure verdict that is unambiguous, " +
       "terminal evidence the stored channel is stale (MESITA-1189). Emitted from " +
-      "eleven-a1-report-outcome on verdict==='wrong_number' only; declined and " +
+      "agent-booker-outcome-report on verdict==='wrong_number' only; declined and " +
       "counter_offer mean the channel worked, unreachable is retryable.",
     staged: false,
   },

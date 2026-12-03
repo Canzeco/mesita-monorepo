@@ -1,4 +1,4 @@
-// a1's mid-call report of what the place said (eleven-a1-report-outcome,
+// a1's mid-call report of what the place said (agent-booker-outcome-report,
 // MESITA-5448): the ticket write and the wrong-number Google refetch.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -140,18 +140,18 @@ async function emitOnReservationFailed(
     if (subprocesses.length === 0) return; // trigger disabled in the matrix
 
     const result = await refetchGoogleAfterWrongNumber(admin, projectId, {
-      seededBy: "eleven-a1-report-outcome",
+      seededBy: "agent-booker-outcome-report",
       subprocesses,
       cooldownHours: triggers.on_reservation_failed.cooldownHours,
     });
     if (!result.ran && result.reason === "error") {
-      console.error(`[eleven-a1-report-outcome] Google refetch: ${result.error ?? "failed"}`);
+      console.error(`[agent-booker-outcome-report] Google refetch: ${result.error ?? "failed"}`);
     }
   } catch (err) {
     // Enrichment is a side effect of reporting a wrong number, never a
     // condition of it — log and let the outcome write stand.
     console.error(
-      `[eleven-a1-report-outcome] Google refetch: ${errorMessage(err)}`,
+      `[agent-booker-outcome-report] Google refetch: ${errorMessage(err)}`,
     );
   }
 }

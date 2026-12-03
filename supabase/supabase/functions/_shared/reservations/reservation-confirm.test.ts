@@ -1,5 +1,5 @@
 // Pins the on-the-spot confirm both doors write (reservation state is a
-// data-loss class): eleven-a2-confirm-reservation on the phone, and
+// data-loss class): agent-confirmer-reservation-confirm on the phone, and
 // consumer-web-confirm-reservation in the app. The literals below are the
 // patches each door wrote before the shared builder (MESITA-2981).
 

@@ -10,7 +10,7 @@
 // for one booking.
 //
 // Structured entries make the distinction decidable, which is what lets
-// eleven-a2-confirm-reservation confirm on the spot (see matchesOffer).
+// agent-confirmer-reservation-confirm confirm on the spot (see matchesOffer).
 //
 // Legacy rows hold plain strings. Everything here accepts both shapes.
 

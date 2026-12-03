@@ -4,7 +4,7 @@
 // The guest is told in the app and accepts the change."
 //
 //   1 · the place calls Mesita's line; a3 finds the table and proposes the
-//       change (eleven-a4-change-reservation → judgeProposal + proposePatch).
+//       change (agent-place-reservation-change → judgeProposal + proposePatch).
 //       The table keeps its own time and size; the guest gets a
 //       Me › Notifications row (outcome change_proposed).
 //   2 · the guest answers in the app (consumer-web-confirm-reservation,

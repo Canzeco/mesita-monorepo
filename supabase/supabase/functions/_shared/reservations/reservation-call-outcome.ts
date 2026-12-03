@@ -23,7 +23,7 @@
 // second delivery, or the webhook racing the cron, changes nothing.
 //
 // The outcome rules are the ones the poller applied (same codes, same
-// patches): a1's reported_verdict (eleven-a1-report-outcome, mid-call)
+// patches): a1's reported_verdict (agent-booker-outcome-report, mid-call)
 // outranks the post-call analysis; a platform kill (error 1002) parks on the
 // outage clock without charging the attempt; a guest-side voicemail on a
 // cancel notice earns one more rung. What changed is only the guest call
@@ -669,7 +669,7 @@ function decideBooking(
   }
   if (verdict === "counter_offer") {
     // The ticket STAYS pending; the guest hears the options and their pick
-    // (eleven-a2-confirm-reservation) re-fires the engine.
+    // (agent-confirmer-reservation-confirm) re-fires the engine.
     setResult("counter_offer");
     return {
       patch: {

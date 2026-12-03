@@ -2,7 +2,7 @@
 // times" and "both sides agree" — the rules three doors share.
 //
 //   a round        the guest asks for a slot the place hasn't offered
-//                  (eleven-a2-confirm-reservation) or reschedules in the app
+//                  (agent-confirmer-reservation-confirm) or reschedules in the app
 //                  (consumer-web-update-reservation): the place is called
 //                  again. Each round starts FRESH call attempts — before
 //                  this, round 1's two spent attempts made round 2 end the
