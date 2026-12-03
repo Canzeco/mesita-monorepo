@@ -6,7 +6,7 @@
 // wrong person's table).
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { dialable } from "./elevenlabs.ts";
+import { dialable } from "./integrations/elevenlabs/elevenlabs.ts";
 import {
   accentTolerantPattern,
   codeLookupKey,

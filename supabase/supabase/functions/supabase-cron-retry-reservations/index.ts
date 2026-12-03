@@ -67,7 +67,7 @@ import {
 import { placeZone } from "../_shared/core/local-time.ts";
 import { keepOriginalPatch } from "../_shared/reservation-change.ts";
 
-import { fetchConversation, resolveElevenLabsKey } from "../_shared/elevenlabs.ts";
+import { fetchConversation, resolveElevenLabsKey } from "../_shared/integrations/elevenlabs/elevenlabs.ts";
 import {
   applyCallResult,
   AWAITING,

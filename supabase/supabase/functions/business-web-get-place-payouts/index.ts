@@ -18,7 +18,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/place-access.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { readAccount } from "../_shared/payments.ts";
-import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { readPayouts, readPayoutsAnalytics } from "../_shared/monitor.ts";
 
 serveJson("business-web-get-place-payouts", async (req) => {

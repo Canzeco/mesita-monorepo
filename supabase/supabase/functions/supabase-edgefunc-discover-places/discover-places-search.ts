@@ -2,8 +2,8 @@ import {
   GOOGLE_PLACES_DETAILS_BASE,
   GOOGLE_PLACES_TEXT_SEARCH_URL,
   googleErrorFromResponse,
-} from "../_shared/google-places.ts";
-import { googleFetch } from "../_shared/google-fetch.ts";
+} from "../_shared/integrations/google/google-places.ts";
+import { googleFetch } from "../_shared/integrations/google/google-fetch.ts";
 import { applyPlacesCallerRegion } from "../_shared/sourcing.ts";
 
 const PAGE_SIZE = 20;

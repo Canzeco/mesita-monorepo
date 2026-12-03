@@ -19,7 +19,7 @@ import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { isGiftToken } from "../_shared/gift.ts";
 import { openGiftToken } from "../_shared/gift-seal.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("consumer-web-get-gift-link", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to see your gift" });

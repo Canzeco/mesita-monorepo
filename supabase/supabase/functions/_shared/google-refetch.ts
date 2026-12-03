@@ -24,7 +24,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { reportCrenupSteps, stepDone, stepFailed, type StepOutcome } from "./crenup-report.ts";
 import { activeFieldPins, readFieldPins, stripPinnedColumns, type FieldPins } from "./enrich-corrections.ts";
 import { fetchGoogleBasics } from "./enrich-google-basics.ts";
-import { googlePlacesKeyOrNull } from "./google-places.ts";
+import { googlePlacesKeyOrNull } from "./integrations/google/google-places.ts";
 import { closeEnrichmentRun, openEnrichmentRun } from "./enrich-runs.ts";
 import type { SubprocessKey } from "./enrich-triggers.ts";
 import { phoneDigits } from "./core/phone.ts";

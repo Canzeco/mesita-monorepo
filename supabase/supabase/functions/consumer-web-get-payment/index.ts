@@ -34,7 +34,7 @@ import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { paymentView, readPayment, readPlaceMarks } from "../_shared/pay.ts";
 import { settlePayment } from "../_shared/settle-payment.ts";
-import { paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 /** How long one read waits on Stripe for the session. */
 const SETTLE_BUDGET_MS = 3000;

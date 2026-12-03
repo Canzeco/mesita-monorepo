@@ -25,7 +25,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
-import { loadModelsConfig } from "../_shared/models-config.ts";
+import { loadModelsConfig } from "../_shared/core/models-config.ts";
 import { normalizeMemoConfig } from "../_shared/memo-config.ts";
 import { normalizeDiscoveryConfig } from "../_shared/discovery-config.ts";
 import { errorMessage } from "../_shared/core/errors.ts";

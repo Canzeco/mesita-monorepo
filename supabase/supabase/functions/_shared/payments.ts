@@ -21,7 +21,7 @@ import { type CashbackRates, type PreviewOrderKey, readCashbackRatesMany, readPr
 import { errorMessage } from "./core/errors.ts";
 import { type VoucherBonusBps, voucherBonusBps, voucherBonusCents, voucherPriceCents, vouchersUpToPct } from "./money.ts";
 import { chunked, ID_CHUNK } from "./core/postgrest.ts";
-import { paymentsLivemode, type StripeCall } from "./stripe.ts";
+import { paymentsLivemode, type StripeCall } from "./integrations/stripe/stripe.ts";
 
 // ── Settings ───────────────────────────────────────────────────────────────
 

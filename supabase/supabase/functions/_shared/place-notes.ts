@@ -17,7 +17,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { openaiChat } from "./enrich-config.ts";
-import { loadModelsConfig } from "./models-config.ts";
+import { loadModelsConfig } from "./core/models-config.ts";
 
 /** The notes' hard length limit. The table allows 1500; the model is asked
  *  for less and the result is cut here, so a long answer never fails a write. */

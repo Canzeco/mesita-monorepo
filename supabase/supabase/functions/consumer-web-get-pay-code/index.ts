@@ -24,7 +24,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { readWalletPlaces } from "../_shared/wallet.ts";
 import { callTabRpc } from "../_shared/tab.ts";
 import { billState, guestBillView, hashPayCode, mintPayCode, readBill, readBillAttempt, readGuestActiveBill, readTyping, seeBill } from "../_shared/pay-bill.ts";

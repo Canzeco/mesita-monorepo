@@ -1,11 +1,11 @@
-// deno test supabase/functions/_shared/embeddings-vector.test.ts
+// deno test supabase/functions/_shared/integrations/openai/embeddings-vector.test.ts
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import {
   clampToWordLimit,
   composeEmbeddingBlurb,
   countWords,
   MAX_BLURB_WORDS,
-} from "./place-embeddings.ts";
+} from "../../place-embeddings.ts";
 import {
   placeEmbeddingFacts,
   type EmbeddablePlace,

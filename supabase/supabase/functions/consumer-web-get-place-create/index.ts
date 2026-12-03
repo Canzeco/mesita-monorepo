@@ -17,7 +17,7 @@ import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { isUuid } from "../_shared/place-id.ts";
-import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { loadEnrichmentConfig } from "../_shared/enrichment-config.ts";
 import {
   advanceForPoll,

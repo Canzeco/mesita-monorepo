@@ -9,7 +9,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type AttemptRow, attemptAsTab, captureAttemptHold, endAttempt, phaseOf } from "./guest-attempt.ts";
-import { type StripeCall, StripeError } from "./stripe.ts";
+import { type StripeCall, StripeError } from "./integrations/stripe/stripe.ts";
 
 type Rpc = { fn: string; args: Record<string, unknown> };
 

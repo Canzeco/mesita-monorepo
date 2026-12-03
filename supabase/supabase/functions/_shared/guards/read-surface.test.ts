@@ -288,7 +288,7 @@ const PLACES_READ_ALLOWLIST = [
   "_shared/place-listed-handler.ts",
   "consumer-web-create-reservation/index.ts",
   "_shared/place-scores.ts", // boost_tier for the Premier row of the Profile Scores box (MESITA-4515)
-  "_shared/test-guest.ts", // is_test_place only, error logged and refused (MESITA-4931)
+  "_shared/core/test-guest.ts", // is_test_place only, error logged and refused (MESITA-4931)
   "_shared/share-place-ref.ts", // id only, by id or slug, for a share link's counts (MESITA-5060)
   // A paid add (MESITA-5180): creation_payment_id (not on the profiles view)
   // decides whether a found place is this payment's own, and the slug the
@@ -348,7 +348,7 @@ const CONSUMER_READ_ALLOWLIST = [
   // Writes go through the consumer_set_pay_method RPC.
   "_shared/cards.ts",
   // The guest door (MESITA-4931): is_test_guest only, error logged.
-  "_shared/test-guest.ts",
+  "_shared/core/test-guest.ts",
   // Social's Verified mark (MESITA-5296): ids whose instagram_proved_at is
   // set, for the rows a Social EF already holds. Read-only, error logged
   // (a failed read shows Not verified).

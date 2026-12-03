@@ -4,7 +4,7 @@
 // charge for the bill.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
-import { type StripeCall, StripeError } from "./stripe.ts";
+import { type StripeCall, StripeError } from "./integrations/stripe/stripe.ts";
 import { cancelPurchase, intentStatus, purchaseStatus, storedStatus } from "./voucher-purchase.ts";
 
 const ID = "33333333-3333-4333-8333-333333333333";

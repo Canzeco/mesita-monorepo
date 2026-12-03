@@ -19,7 +19,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { refuseOutsideTestPlace } from "../_shared/test-guest.ts";
+import { refuseOutsideTestPlace } from "../_shared/core/test-guest.ts";
 import {
   matchesOffer,
   normalizeAlternatives,

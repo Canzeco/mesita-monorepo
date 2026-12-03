@@ -13,7 +13,7 @@ import {
   fetchPlacePreview,
   readGooglePlacesKey,
   stripPlacesPrefix,
-} from "../_shared/google-places.ts";
+} from "../_shared/integrations/google/google-places.ts";
 
 /**
  * Selection-time anchor read for a picked Location (consumed by the map

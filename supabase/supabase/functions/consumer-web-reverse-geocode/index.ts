@@ -40,8 +40,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { getOptionalAuthedUser } from "../_shared/core/auth.ts";
-import { readGooglePlacesKey } from "../_shared/google-places.ts";
-import { googleFetch } from "../_shared/google-fetch.ts";
+import { readGooglePlacesKey } from "../_shared/integrations/google/google-places.ts";
+import { googleFetch } from "../_shared/integrations/google/google-fetch.ts";
 import {
   cacheKey,
   geocodeStatus,
@@ -56,7 +56,7 @@ import {
   readPrecision,
   reverseGeocodeUrl,
   snapPoint,
-} from "../_shared/reverse-geocode.ts";
+} from "../_shared/integrations/google/reverse-geocode.ts";
 
 /** What one snapped point answers. Null = Google had none. */
 type Answer = {

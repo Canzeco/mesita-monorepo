@@ -7,7 +7,7 @@ import { classifySession } from "./checkout-session.ts";
 import { settlePayment } from "./settle-payment.ts";
 import { fakeAdmin } from "./testing/fake-admin.ts";
 import { WALLET_CHECKOUT_TTL_SEC } from "./wallet.ts";
-import type { StripeCall } from "./stripe.ts";
+import type { StripeCall } from "./integrations/stripe/stripe.ts";
 
 const ROW = "00000000-0000-4000-8000-0000000d3305";
 const T0 = Date.parse("2026-11-08T12:00:00Z");

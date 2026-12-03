@@ -6,7 +6,7 @@
 import { finiteOrNull } from "../_shared/core/input.ts";
 
 // Every Apify actor Mesita calls, in the order the page lists them. Keep in
-// step with APIFY_ACTORS in _shared/apify.ts and the actors in render/src.
+// step with APIFY_ACTORS in _shared/integrations/apify/apify.ts and the actors in render/src.
 export const SCRAPERS = [
   {
     key: "googleMaps",

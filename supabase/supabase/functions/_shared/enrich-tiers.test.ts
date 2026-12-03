@@ -12,7 +12,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { QUALITY_MODEL, visionModelFor } from "./enrich-config.ts";
 import { normalizeEnrichmentConfig } from "./enrichment-config.ts";
 import { synthesisModelFor } from "./enrich-synthesis.ts";
-import { DEFAULT_MODELS_CONFIG } from "./models-config.ts";
+import { DEFAULT_MODELS_CONFIG } from "./core/models-config.ts";
 
 const ADMIN_TYPES = new URL(
   "../../../../apps/web-admin/src/lib/synthesis-quality.ts",

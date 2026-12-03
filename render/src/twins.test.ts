@@ -50,7 +50,7 @@ test("twin: priceLevelFromGoogle matches _shared/enrich-google-basics-normalizer
   }
 });
 
-test("twin: vectorLiteral matches _shared/embeddings-vector.ts", () => {
+test("twin: vectorLiteral matches _shared/integrations/openai/embeddings-vector.ts", () => {
   for (const c of fixture.vectorLiteral) assert.equal(vectorLiteral(c.values), c.expected);
 });
 
@@ -67,7 +67,7 @@ test("twin: capPresentation and PRESENTATION_MAX match _shared/presentation-cap.
   }
 });
 
-test("twin: openaiParams matches _shared/openai-params.ts (MESITA-3945)", () => {
+test("twin: openaiParams matches _shared/integrations/openai/openai-params.ts (MESITA-3945)", () => {
   for (const c of fixture.openaiParams) {
     assert.deepEqual(openaiParams(c.model, { temperature: c.temperature, maxTokens: c.maxTokens }), c.expected, c.model);
   }

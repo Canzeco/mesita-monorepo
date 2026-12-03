@@ -43,7 +43,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "./core/http.ts";
 import { adminClient, type EFEnv } from "./core/auth.ts";
-import { readGooglePlacesKey } from "./google-places.ts";
+import { readGooglePlacesKey } from "./integrations/google/google-places.ts";
 import {
   type DiscoveryConfig,
   type GeneralConfig,

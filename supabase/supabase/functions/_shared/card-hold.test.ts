@@ -8,7 +8,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { cancelReleasedHolds, captureHeldCard, settleByPaymentIntent } from "./settle-payment.ts";
-import { type StripeCall, StripeError } from "./stripe.ts";
+import { type StripeCall, StripeError } from "./integrations/stripe/stripe.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 type Rpc = { fn: string; args: Record<string, unknown> };

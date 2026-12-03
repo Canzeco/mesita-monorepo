@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { familyChips, NO_FAMILY_TYPES, RETIRED_RAIL_TYPES } from "./catalog-families.ts";
 import { placeFamilies, familiesForGoogleType } from "./sourcing.ts";
-import { GOOGLE_TYPE_SUPER } from "./google-type-super.ts";
+import { GOOGLE_TYPE_SUPER } from "./integrations/google/google-type-super.ts";
 
 Deno.test("not social: no gym, court, studio, salon or barber sits in a family (MESITA-2468, kept by MESITA-2888)", () => {
   for (const t of NO_FAMILY_TYPES) {

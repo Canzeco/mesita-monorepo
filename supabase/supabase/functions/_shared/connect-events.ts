@@ -32,10 +32,10 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { snapshotFromStripe } from "./payments.ts";
 import { purchasesByPaymentIntent, purchaseStore, recordPayWith, spreadGone } from "./purchase-pi.ts";
-import { registerAndStamp } from "./pm-domains.ts";
+import { registerAndStamp } from "./integrations/stripe/pm-domains.ts";
 import { cancelReleasedHolds, releasePayment, settlePaidPayment, SIGN_WINDOW } from "./settle-payment.ts";
 import { timingSafeEqual } from "./core/timing-safe-equal.ts";
-import { type StripeCall } from "./stripe.ts";
+import { type StripeCall } from "./integrations/stripe/stripe.ts";
 import { fromStripeAmount } from "./money.ts";
 import { availableAtFor, type CreditPart } from "./wallet.ts";
 import { recheckLimitAtSettle } from "./vouchers.ts";

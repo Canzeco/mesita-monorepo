@@ -41,7 +41,7 @@ import {
   type EnrichmentMap,
   type FunctionState,
 } from "../_shared/schema-catalog.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { isUuid } from "../_shared/place-id.ts";
 
 type Body = {

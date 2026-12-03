@@ -22,7 +22,7 @@
 // one fixed order (spreadGone), the receiver and the refund doors alike.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { type StripeCall, StripeError } from "./stripe.ts";
+import { type StripeCall, StripeError } from "./integrations/stripe/stripe.ts";
 
 /** How long an in-app voucher PaymentIntent may sit unfinished (a 3-D
  *  Secure check the guest left) before it is cancelled and the row

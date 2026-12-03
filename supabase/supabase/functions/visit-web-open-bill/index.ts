@@ -13,7 +13,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { MONEY_CURRENCY } from "../_shared/money.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { callTabRpc } from "../_shared/tab.ts";
 import { billRefusal, billStaff, hashPayCode, readOpenBy } from "../_shared/pay-bill.ts";

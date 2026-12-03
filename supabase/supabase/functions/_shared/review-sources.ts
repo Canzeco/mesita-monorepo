@@ -10,13 +10,13 @@ import {
   apifyActorError,
   instagramHandleFromUrl,
   runApifyActor,
-} from "./apify.ts";
+} from "./integrations/apify/apify.ts";
 import { isDeadIgStub } from "./enrich-instagram-match.ts";
 import {
   GOOGLE_PLACES_DETAILS_BASE,
   readGooglePlacesKey,
-} from "./google-places.ts";
-import { googleFetch } from "./google-fetch.ts";
+} from "./integrations/google/google-places.ts";
+import { googleFetch } from "./integrations/google/google-fetch.ts";
 import { numOf } from "./core/parse-utils.ts";
 import { errorMessage } from "./core/errors.ts";
 

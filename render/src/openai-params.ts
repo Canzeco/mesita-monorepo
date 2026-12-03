@@ -5,7 +5,7 @@
 // cheap new options (gpt-6-luna, gpt-5.6-luna, gpt-5.4-nano) run with none.
 // Older models (gpt-4o, gpt-4o-mini, gpt-4.1*) keep temperature and max_tokens.
 //
-// Twin: supabase/supabase/functions/_shared/openai-params.ts, pinned by
+// Twin: supabase/supabase/functions/_shared/integrations/openai/openai-params.ts, pinned by
 // that package's render-twins.fixture.json (twins.test.ts here).
 
 export function isReasoningModel(model: string): boolean {

@@ -3,11 +3,11 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { fromFileUrl, join } from "jsr:@std/path@1";
-import { json, servedHandler } from "./core/http.ts";
-import { consumerOrAnonymousRequest, requireConsumerRequest } from "./core/request.ts";
+import { json, servedHandler } from "./http.ts";
+import { consumerOrAnonymousRequest, requireConsumerRequest } from "./request.ts";
 import { refuseOutsideTestPlace, TEST_GUEST_RULES, type TestGuestRule } from "./test-guest.ts";
 
-const FUNCTIONS = fromFileUrl(new URL("..", import.meta.url));
+const FUNCTIONS = fromFileUrl(new URL("../..", import.meta.url));
 const ENV = {
   SUPABASE_URL: "https://stub.supabase.co",
   SUPABASE_ANON_KEY: "anon-key",

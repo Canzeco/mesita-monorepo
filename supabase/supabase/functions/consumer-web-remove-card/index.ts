@@ -17,7 +17,7 @@ import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { readCustomer } from "../_shared/boost.ts";
 import { NO_CARD_IN_USE, removeCheck } from "../_shared/cards.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
-import { paymentsLivemode, paymentsStripeKey, stripeClient, StripeError } from "../_shared/stripe.ts";
+import { paymentsLivemode, paymentsStripeKey, stripeClient, StripeError } from "../_shared/integrations/stripe/stripe.ts";
 
 const PM_ID = /^pm_[A-Za-z0-9]{6,64}$/;
 

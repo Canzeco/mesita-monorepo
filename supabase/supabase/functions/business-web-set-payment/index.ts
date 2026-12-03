@@ -43,7 +43,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/place-access.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { isOfferSwitchKey, isPaymentKey, needsStripe, readAccount, readContract, readSettings, stripeStateOf } from "../_shared/payments.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { anyOfferOn, guardRefusal, NEEDS_STRIPE, offerGate, offerPatch, retiredKey } from "./offers.ts";
 

@@ -9,7 +9,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { type PurchaseCardRow, type PurchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { ownCard } from "./tab-card.ts";
 import { runVoucherCard, threeDSecureFor, voucherBuyGate } from "./voucher-card.ts";
-import { type StripeCall, StripeError } from "./stripe.ts";
+import { type StripeCall, StripeError } from "./integrations/stripe/stripe.ts";
 
 type Call = { method: string; path: string; params?: Record<string, unknown>; opts?: Record<string, unknown> };
 

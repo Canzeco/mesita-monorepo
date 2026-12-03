@@ -16,7 +16,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
-import { paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { endAttempt, readAttemptById } from "../_shared/guest-attempt.ts";
 
 serveJson("consumer-web-cancel-tab", async (req) => {

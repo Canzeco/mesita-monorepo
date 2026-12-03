@@ -17,7 +17,7 @@ import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { readCustomer } from "../_shared/boost.ts";
 import { listCards, NO_CARD_IN_USE, readPayMethod } from "../_shared/cards.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
-import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("consumer-web-list-cards", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to see your cards" });

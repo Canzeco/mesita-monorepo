@@ -29,7 +29,7 @@ import {
   refundPayment,
   refundPurchase,
 } from "../_shared/money-admin.ts";
-import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("business-web-refund-payment", async (req) => {
   const ctx = await requireBusinessRequest(req);

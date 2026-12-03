@@ -5,7 +5,7 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { availableAtFor, balancesOf, creditTimesFor, classifySession, type OpenPurchase, settleAll, settlePurchase } from "./wallet.ts";
-import { type StripeCall } from "./stripe.ts";
+import { type StripeCall } from "./integrations/stripe/stripe.ts";
 
 const PURCHASE = "00000000-0000-4000-8000-0000000a3097";
 

@@ -32,7 +32,7 @@ import {
 } from "../_shared/money-admin.ts";
 import { purchasesByPaymentIntent } from "../_shared/purchase-pi.ts";
 import { creditStillOwed, spentShortfall } from "../_shared/money-issues.ts";
-import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 
 serveJson("admin-web-refund-payment", async (req) => {

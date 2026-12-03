@@ -41,7 +41,7 @@ import {
   type RefillTier,
   settleRefillPurchase,
 } from "../_shared/premier-purchase.ts";
-import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("consumer-web-get-premier-refill", async (req) => {
   const ctx = openRequest(req);

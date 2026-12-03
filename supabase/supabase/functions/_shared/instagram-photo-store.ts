@@ -4,7 +4,7 @@
 // copy is `consumer-avatars/<uid>/instagram-photo-<ms>.<ext>`.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { APIFY_ACTORS, runApifyActor } from "./apify.ts";
+import { APIFY_ACTORS, runApifyActor } from "./integrations/apify/apify.ts";
 import { writeConsumer } from "./consumer-doc.ts";
 import { AVATAR_BUCKET, avatarObjectPath, checkPhotoUrl, downloadPhoto, isInstagramCopy } from "./instagram-photo.ts";
 import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "./photo-sizes.ts";

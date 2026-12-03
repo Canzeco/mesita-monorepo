@@ -23,8 +23,8 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { descriptionSimilarity } from "./pipeline-signals.ts";
 import type { DeepConfig, GeneralConfig } from "./discovery-config.ts";
-import { embedSingle } from "./embeddings-http.ts";
-import { resolveEmbeddingModel } from "./embeddings.ts";
+import { embedSingle } from "./integrations/openai/embeddings-http.ts";
+import { resolveEmbeddingModel } from "./integrations/openai/embeddings.ts";
 
 /** A query shorter than this is not a description of anything. */
 export const DEEP_MIN_QUERY = 3;

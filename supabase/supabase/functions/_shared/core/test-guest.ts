@@ -9,7 +9,7 @@
 // the folder). Only a rule other than "open" costs the flag read.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "./core/http.ts";
+import { json } from "./http.ts";
 
 /** open        the test guest is like anyone
  *  buy · pay · credit   refused at the door

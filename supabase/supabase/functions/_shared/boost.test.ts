@@ -5,7 +5,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { premierFactor } from "./area-score.ts";
-import { boostLivemode, boostStripeKey, isAllowedReturnUrl, paymentsLivemode, paymentsStripeKey } from "./stripe.ts";
+import { boostLivemode, boostStripeKey, isAllowedReturnUrl, paymentsLivemode, paymentsStripeKey } from "./integrations/stripe/stripe.ts";
 
 Deno.test("return urls: mesita.ai and Mesita previews only, never a foreign vercel.app (MESITA-4395)", () => {
   assertEquals(isAllowedReturnUrl("https://mesita.ai/pay"), true);

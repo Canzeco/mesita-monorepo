@@ -13,8 +13,8 @@ import { type PurchaseCardRow, type PurchaseStore, recordPayWith, settlePurchase
 import { expressBodyGate, runVoucherCard } from "./voucher-card.ts";
 import { expressLabel, expressWalletsFor } from "./express-pay.ts";
 import { moneyConfigFrom } from "./money-config.ts";
-import { DOMAIN_RECHECK_MS, walletDomainsForSetup } from "./pm-domains.ts";
-import type { StripeCall } from "./stripe.ts";
+import { DOMAIN_RECHECK_MS, walletDomainsForSetup } from "./integrations/stripe/pm-domains.ts";
+import type { StripeCall } from "./integrations/stripe/stripe.ts";
 
 type Call = { method: string; path: string; params?: Record<string, unknown>; opts?: Record<string, unknown> };
 

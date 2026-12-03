@@ -5,8 +5,8 @@
 // name a place sees passes maskGuest; the email never leaves the server.
 
 import { maskGuest } from "./money-admin.ts";
-import type { StripeCall } from "./stripe.ts";
-import { StripeError } from "./stripe.ts";
+import type { StripeCall } from "./integrations/stripe/stripe.ts";
+import { StripeError } from "./integrations/stripe/stripe.ts";
 
 export const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments", "credits"] as const;
 export type MonitorKind = (typeof MONITOR_KINDS)[number];
