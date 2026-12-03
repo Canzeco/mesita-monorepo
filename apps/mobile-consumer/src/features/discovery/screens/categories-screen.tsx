@@ -8,8 +8,8 @@ import { FamilyChip } from "../components/family-chip";
 import { chipsFor, homeChips, isSpecial, type Chip, type ChipKey } from "../families";
 import { useActiveLocation } from "../location-context";
 
-/** Every family, five across, under the special lists: Saved, an upright
- *  line, then the specials (the web's CategoriesModal). */
+/** Every family, five across, under the specials (the web's
+ *  CategoriesModal). No Saved here (MESITA-5463): it is Me › Saved. */
 export function CategoriesScreen({
   onClose,
   home = true,
@@ -22,11 +22,10 @@ export function CategoriesScreen({
   // Home's window writes Home's chip; Search's writes the map's own.
   const chip = home ? context.chip : context.mapChip;
   const selectChip = home ? context.selectChip : context.selectMapChip;
-  // Home's window: Saved | All, then the families; Nearby, Popular and
+  // Home's window: All, then the families; Nearby, Popular and
   // Social live in Home's top bar (MESITA-5176). Search's: All, then the
   // families (MESITA-5199).
   const chips = home ? homeChips(member) : chipsFor();
-  const saved = chips.filter((c) => c.key === "saved");
   const families = chips.filter((c) => !isSpecial(c.key));
   // Rows of five equal columns, 2 apart: the web's grid-cols-5 gap-x-0.5.
   const rows = Array.from({ length: Math.ceil(families.length / 5) }, (_, i) => families.slice(i * 5, i * 5 + 5));
@@ -41,10 +40,8 @@ export function CategoriesScreen({
     <Window title="Categories" label="Categories" onClose={onClose}>
       <ScrollView>
         <View style={styles.specials}>
-          {/* Two groups, a line after Saved when it is there (MESITA-5131):
-              Saved | All on Home, Nearby Popular on Search. */}
-          {saved.map(draw)}
-          {saved.length > 0 ? <View style={styles.upright} /> : null}
+          {/* All on Home, Nearby Popular on Search; Saved left the window
+              (Pato, 2026-12-02, MESITA-5463). */}
           {chips.filter((c) => isSpecial(c.key) && c.key !== "saved").map(draw)}
         </View>
         <View style={styles.rule} />
@@ -65,7 +62,6 @@ export function CategoriesScreen({
 
 const styles = StyleSheet.create({
   specials: { flexDirection: "row", justifyContent: "center", paddingHorizontal: 6, paddingTop: 12 },
-  upright: { width: 1, marginHorizontal: 6, marginVertical: 4, backgroundColor: colors.border },
   rule: { height: 1, marginTop: 12, marginHorizontal: 20, backgroundColor: colors.border },
   grid: { rowGap: 12, paddingHorizontal: 6, paddingTop: 12, paddingBottom: 16 },
   gridRow: { flexDirection: "row", columnGap: 2 },

@@ -24,7 +24,6 @@ export function CategoriesModal({
   open,
   onClose,
   lead,
-  saved,
   specials,
   children,
 }: {
@@ -32,9 +31,6 @@ export function CategoriesModal({
   onClose: () => void;
   /** Social, its own group at the left (Home only). */
   lead?: ReactNode;
-  /** Saved, its own group after Social (Home only; none for an anonymous
-   *  visitor). */
-  saved?: ReactNode;
   /** Nearby and Popular as circles, the same as the families. */
   specials: ReactNode;
   /** The family tiles, drawn by Home's row so both look the same. */
@@ -75,15 +71,14 @@ export function CategoriesModal({
         {/* THREE GROUPS (Pato, 2026-11-28, MESITA-5131: "divide this with
             other line. Social | Saved | Nearby Popular. Fams below"): Saved
             is its own group, the same upright line after it as after Social.
-            A group that is absent brings no line. */}
+            A group that is absent brings no line. Saved left the window
+            (Pato, 2026-12-02, MESITA-5463); it lives on Me. */}
         <div
           className="flex shrink-0 justify-center px-1.5 pt-3 [&>button]:w-16 [&>button]:shrink-0"
           data-places-menu-specials
         >
           {lead}
           {lead ? <span aria-hidden className={GROUP_LINE} /> : null}
-          {saved}
-          {saved ? <span aria-hidden className={GROUP_LINE} /> : null}
           {specials}
         </div>
         <hr className="border-border mx-5 mt-3 shrink-0" data-places-menu-divider />
