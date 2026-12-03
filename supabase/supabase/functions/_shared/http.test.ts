@@ -5,6 +5,8 @@ import {
   readJson,
   readJsonOr,
   rejectUnlessMethods,
+  servedHandler,
+  WARM_HEADER,
   withJsonErrors,
 } from "./http.ts";
 
@@ -153,4 +155,18 @@ Deno.test("withJsonErrors passes a normal response through", async () => {
   const res = await handler(new Request("https://x"));
   assertEquals(res.status, 201);
   assertEquals(await res.text(), "hi");
+});
+
+// MESITA-5468: the keep-warm ping is answered before the handler, so it never
+// reaches auth or reads anything.
+Deno.test("a keep-warm ping answers 204 without running the handler", async () => {
+  let ran = false;
+  const served = servedHandler("business-web-get-payments", () => {
+    ran = true;
+    return jsonOk({ secret: true });
+  });
+  const res = await served(new Request("https://x", { method: "POST", headers: { [WARM_HEADER]: "1" } }));
+  assertEquals(res.status, 204);
+  assertEquals(await res.text(), "");
+  assertEquals(ran, false);
 });
