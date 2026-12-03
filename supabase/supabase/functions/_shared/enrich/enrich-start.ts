@@ -168,7 +168,7 @@ export type EnrichStart =
 /** The answer when every place asked for has an owner (MESITA-3934). */
 export const OWNED_NOT_ENRICHED = "This place has an owner: Enrich runs only on places with no owner.";
 
-/** Places with a live owner (place_managers role owner). Enrich never runs on
+/** Places with a live owner (place_members role owner). Enrich never runs on
  *  them (Pato, MESITA-3934: "enrich must only run on not owned places"); the
  *  owner's profile is theirs. Update still runs. */
 export function ownedPlaceIds(
@@ -228,7 +228,7 @@ export async function startEnrichment(
   }
 
   const { data: owners, error: ownerErr } = await admin
-    .from("place_managers")
+    .from("place_members")
     .select("place_id, expires_at, revoked_at")
     .in("place_id", placeIds)
     .eq("role", "owner")

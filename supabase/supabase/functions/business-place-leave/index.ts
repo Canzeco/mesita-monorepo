@@ -24,11 +24,11 @@ serveJson("business-place-leave", async (req) => {
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
 
-  const mine = await admin.from("place_managers").select("id, role").eq("place_id", placeId).eq("consumer_id", user.id)
+  const mine = await admin.from("place_members").select("id, role").eq("place_id", placeId).eq("consumer_id", user.id)
     .is("revoked_at", null).maybeSingle();
   if (mine.error) return json({ ok: false, error: mine.error.message }, 500);
   if ((mine.data as { role?: string } | null)?.role === "owner") {
-    const others = await admin.from("place_managers").select("id", { count: "exact", head: true }).eq("place_id", placeId)
+    const others = await admin.from("place_members").select("id", { count: "exact", head: true }).eq("place_id", placeId)
       .is("revoked_at", null).neq("consumer_id", user.id);
     if (others.error) return json({ ok: false, error: others.error.message }, 500);
     if ((others.count ?? 0) > 0) {

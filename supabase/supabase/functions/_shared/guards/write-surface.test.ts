@@ -216,7 +216,7 @@ const ONE_WRITER: Record<string, string> = {
   place_payment_accounts: "_shared/business/payments.ts",
   place_verification_codes: "_shared/business/place-call-code.ts",
   place_invites: "_shared/business/place-invites.ts",
-  place_managers: "_shared/business/place-managers.ts",
+  place_members: "_shared/business/place-managers.ts",
   place_verification_requests: "_shared/business/place-verification.ts",
   consumers: "_shared/consumers/consumer-doc.ts",
   guest_pay_attempts: "_shared/consumers/delete-history-free.ts",

@@ -23,65 +23,32 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(193);
+select plan(191);
 
--- ━━━ public.profiles — the join every audience reads ━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
-select has_view(
-  'public', 'profiles',
-  'public.profiles exists (places ⋈ its 1:1 tables; every client read lands here)'
-);
+select hasnt_view('public', 'profiles', 'the profiles view is gone (readers use _shared/places/place-read.ts)');
+select hasnt_view('public', 'place_profiles', 'the place_profiles view is gone');
+select hasnt_view('public', 'place_payment_settings', 'the place_payment_settings view is gone (place_settings)');
+select hasnt_table('public', 'place_profiles_5450_backup', 'the pre-split backup is gone (MESITA-5450 4d)');
 
--- MESITA-599. A SECURITY DEFINER view runs RLS as its owner (postgres), so
--- losing this reloption hands anon every row of every place, listed or not.
-select ok(
-  exists (
-    select 1 from pg_class
-     where oid = 'public.profiles'::regclass
-       and 'security_invoker=true' = any (reloptions)
-  ),
-  'public.profiles keeps security_invoker = true (without it anon reads rows RLS should hide)'
-);
-
--- DROP VIEW discards grants. Every rebuild has to re-grant, and one that
--- forgets 401s consumer browse in production while CI stays green.
-select ok(
-  has_table_privilege('anon', 'public.profiles', 'SELECT'),
-  'anon keeps SELECT on public.profiles (consumer browse 401s without it)'
-);
-
-select ok(
-  has_table_privilege('authenticated', 'public.profiles', 'SELECT'),
-  'authenticated keeps SELECT on public.profiles'
-);
-
-select ok(
-  has_table_privilege('service_role', 'public.profiles', 'SELECT'),
-  'service_role keeps SELECT on public.profiles (every EF reads through it)'
-);
-
--- MESITA-1704: the three checks above passed for a full day while `profiles`
--- was 42501 for every guest. A privilege on a VIEW says the role may reach it;
--- a `security_invoker` view then re-checks the role against everything its
--- BODY touches, and nothing above can see the body. The column that did it was
--- a derived one reading a tenant table above the place — neither half of which
--- a client role held — and the consumer app answered "permission denied for
--- table places" in a red band over the Search map. That tenant layer is gone
--- (MESITA-1892), and the column that tripped it (`mesita_pay_enabled`) went
--- with the First Stage cut (MESITA-2091), but the lesson is about the NEXT
--- derived column, not that one, so the probe stays. It reads every column
--- the view takes from `places` (the column-granted half) plus one generated
--- `place_profiles` column, so a lost column grant fails here by name.
---
--- So: run the read. This is the only assertion in the file that proves the
--- guest browse works rather than that a privilege bit is set.
-create or replace function pg_temp.client_role_reads_profiles(role_name text)
+-- MESITA-1704: a privilege bit is not a read. Run the read every guest
+-- browse runs, as each client role: the place and its public 1:1 columns.
+create or replace function pg_temp.client_role_reads_places(role_name text)
 returns text language plpgsql as $probe$
 declare verdict text;
 begin
   begin
     execute format('set local role %I', role_name);
-    perform id, slug, state, content_state, currency, name from public.profiles limit 1;
+    perform p.id, p.slug, p.state, p.content_state, p.currency, p.name, p.photos, p.lat, p.lng,
+            g.google_name, g.google_stars_overall, f.foursquare_popularity, e.enriched_at,
+            s.reservations_enabled, s.prepay_enabled
+       from public.places p
+       join public.place_google g on g.place_id = p.id
+       join public.place_foursquare f on f.place_id = p.id
+       join public.place_enrichment e on e.place_id = p.id
+       join public.place_settings s on s.place_id = p.id
+      limit 1;
     reset role;
     verdict := 'OK';
   exception when others then
@@ -92,22 +59,13 @@ begin
 end $probe$;
 
 select is(
-  pg_temp.client_role_reads_profiles('anon'), 'OK',
-  'anon can actually READ public.profiles (not just hold a privilege on it)'
+  pg_temp.client_role_reads_places('anon'), 'OK',
+  'anon can actually READ a place and its public 1:1 columns'
 );
 
 select is(
-  pg_temp.client_role_reads_profiles('authenticated'), 'OK',
-  'authenticated can actually READ public.profiles'
-);
-
--- The views are read-only since MESITA-5450 4c2: no INSTEAD OF trigger is
--- left on either, so a stray write fails loudly instead of landing somewhere.
-select is_empty(
-  $$select tgname from pg_trigger
-     where tgrelid in ('public.profiles'::regclass, 'public.place_profiles'::regclass)
-       and not tgisinternal$$,
-  'profiles and place_profiles carry no write trigger (read-only views)'
+  pg_temp.client_role_reads_places('authenticated'), 'OK',
+  'authenticated can actually READ a place and its public 1:1 columns'
 );
 
 select ok(
@@ -354,37 +312,27 @@ select is_empty(
 -- the guest browse twice over.
 select ok(
   has_column_privilege('anon', 'public.places', 'state', 'SELECT'),
-  'anon keeps SELECT on places.state (profiles invoker reads it; RLS filters on it)'
+  'anon keeps SELECT on places.state (RLS filters on it)'
 );
 
--- The set IS the claim, so it is derived, not typed: every `places` column the
--- `profiles` body references, read straight out of the view's rewrite rule. A
--- hand-listed column (`state`, above) can only catch the loss of a column
--- someone already thought of; this catches the NEXT one added to the view,
--- which is how MESITA-1704 happened. Failing here names the column instead of
--- letting Postgres blame the whole table in production.
+-- Every place column a guest screen reads is client-readable: the ones the
+-- profiles view used to project, now read straight off places (MESITA-5450).
 select is_empty(
-  $$select a.attname
-      from pg_depend d
-      join pg_rewrite r
-        on r.oid = d.objid and d.classid = 'pg_rewrite'::regclass
-      join pg_attribute a
-        on a.attrelid = d.refobjid and a.attnum = d.refobjsubid
-     where r.ev_class = 'public.profiles'::regclass
-       and d.refobjid = 'public.places'::regclass
-       and d.refobjsubid > 0
-       and (
-         not has_column_privilege('anon', 'public.places', a.attname, 'SELECT')
-         or not has_column_privilege(
-           'authenticated', 'public.places', a.attname, 'SELECT'
-         )
-       )$$,
-  'every places column the profiles view reads is client-readable (a security_invoker view is only as readable as its body)'
+  $$select c from unnest(array['id', 'slug', 'name', 'state', 'content_state', 'currency', 'boost_tier',
+                               'lat', 'lng', 'address', 'timezone', 'zone', 'city', 'category', 'category_label',
+                               'price_level', 'family_keys', 'tags', 'phone', 'hours', 'closes_at', 'pitch',
+                               'story', 'description', 'photos', 'profile_photo', 'menus', 'menu_pdf_url',
+                               'menu_pdf_name', 'products', 'website_url', 'instagram_url', 'facebook_url',
+                               'whatsapp_url', 'opentable_url', 'uber_eats_url', 'business_state',
+                               'business_state_at', 'request_count', 'created_at', 'updated_at']) c
+     where not has_column_privilege('anon', 'public.places', c, 'SELECT')
+        or not has_column_privilege('authenticated', 'public.places', c, 'SELECT')$$,
+  'every public places column is client-readable (anon and authenticated)'
 );
 
 select ok(
-  has_table_privilege('anon', 'public.place_profiles', 'SELECT'),
-  'anon keeps table SELECT on public.place_profiles (Approach D is unimplementable)'
+  has_table_privilege('anon', 'public.place_google', 'SELECT'),
+  'anon keeps table SELECT on public.place_google (RLS decides the rows)'
 );
 
 select ok(
@@ -469,7 +417,7 @@ select is_empty(
 
 select is_empty(
   $$select 1 from information_schema.columns
-     where table_schema = 'public' and table_name = 'place_profiles'
+     where table_schema = 'public' and table_name in ('places', 'place_google', 'place_foursquare', 'place_enrichment', 'place_settings')
        and column_name in ('tiktok_url', 'tripadvisor_url', 'yelp_url', 'resy_url', 'didi_food_url', 'x_url', 'threads_url', 'reddit_url')$$,
   'dead place URL columns are gone (MESITA-4569 added five)'
 );
@@ -480,10 +428,10 @@ select is_empty(
 select ok(
   (
     select count(*) from information_schema.columns
-     where table_schema = 'public' and table_name = 'profiles'
+     where table_schema = 'public' and table_name in ('places', 'place_google', 'place_foursquare', 'place_enrichment', 'place_settings')
        and column_name in ('tiktok_url', 'tripadvisor_url', 'yelp_url', 'requires_story', 'resy_url', 'didi_food_url', 'x_url', 'threads_url', 'reddit_url')
   ) = 0,
-  'profiles no longer projects the dummy leftover or dropped link columns'
+  'no place table carries the dummy leftover or dropped link columns'
 );
 
 select ok(
@@ -863,10 +811,10 @@ select has_function(
 select ok(
   exists (
     select 1 from information_schema.columns
-     where table_schema = 'public' and table_name = 'profiles'
+     where table_schema = 'public' and table_name = 'places'
        and column_name = 'request_count'
   ),
-  'public.profiles exposes request_count'
+  'places carries request_count'
 );
 
 -- MESITA-2420. A vote at the threshold starts an Enrich run on Render, and the
@@ -956,11 +904,9 @@ select ok(
      where table_schema = 'public' and table_name = 'places'
        and column_name = 'family_keys'
   ) and exists (
-    select 1 from information_schema.columns
-     where table_schema = 'public' and table_name = 'profiles'
-       and column_name = 'family_keys'
+    select 1 from pg_proc where proname = 'place_family_keys'
   ),
-  'places.family_keys is stored and exposed on public.profiles'
+  'places.family_keys is stored, and place_family_keys answers it for readers'
 );
 
 -- ━━━ MESITA-1857 — the rename, proved by CALLING, not by looking ━━━━━━━━━━━
@@ -1052,10 +998,10 @@ select throws_ok(
 );
 
 select is(
-  (select family_keys from public.profiles
+  (select public.place_family_keys(family_keys, null::jsonb, null::text) from public.places
     where id = '00000000-0000-4000-8000-0000000fa111'),
   array['dinner', 'coffee']::text[],
-  'the view reads the stored Mesita Families (MESITA-2891)'
+  'readers get the stored Mesita Families (MESITA-2891)'
 );
 
 update public.places set family_keys = null
@@ -1088,8 +1034,8 @@ select col_not_null(
 );
 
 select has_column(
-  'public', 'profiles', 'google_tags',
-  'profiles exposes google_tags'
+  'public', 'place_google', 'google_tags',
+  'place_google carries google_tags'
 );
 
 update public.places
@@ -1097,7 +1043,7 @@ update public.places
  where id = '00000000-0000-4000-8000-0000000fa111';
 
 select is(
-  (select family_keys from public.profiles
+  (select public.place_family_keys(family_keys, null::jsonb, null::text) from public.places
     where id = '00000000-0000-4000-8000-0000000fa111'),
   array['undefined']::text[],
   'a category no longer decides families: none stored reads as Undefined (MESITA-2891)'
@@ -1325,8 +1271,9 @@ select is_empty(
       'credit_gifts', 'credit_ledger', 'credit_lots', 'favorites', 'managers',
       'membership_plans', 'partner_memberships', 'place_api_keys',
       'place_field_proposals', 'place_guest_customers',
-      -- place_payment_accounts is back (MESITA-3296: the place's Stripe account).
-      'place_members', 'place_plans', 'place_strikes',
+      -- place_payment_accounts is back (MESITA-3296: the place's Stripe account);
+      -- place_members is back as the renamed place_managers (MESITA-5450).
+      'place_plans', 'place_strikes',
       'place_subscriptions', 'place_verifications', 'stripe_events',
       'ticket_check_events', 'ticket_reports', 'ticket_reviews',
       'visit_ticket_payments', 'visit_tickets'
@@ -1348,7 +1295,7 @@ select is_empty(
            'check_pin', 'reward_lane_pending_review_at', 'claimed_by', 'claimed_at',
            'claim_reviewed_at', 'claim_reviewed_by', 'partnered', 'legal_name', 'rfc',
            'stripe_billing_customer_id'))
-         or (table_name = 'place_profiles' and column_name in (
+         or (table_name in ('places', 'place_google', 'place_foursquare', 'place_enrichment', 'place_settings') and column_name in (
            'whatsapp_pr_urls', 'instagram_pr_urls', 'google_business_url',
            'google_visitor_count', 'mesita_stars_overall', 'mesita_stars_food',
            'mesita_stars_service', 'mesita_stars_ambience', 'mesita_stars_value',
@@ -1356,14 +1303,14 @@ select is_empty(
            'order_channel', 'order_target', 'orders_enabled', 'mesita_pay_enabled',
            'credits_enabled', 'pickup_orders_enabled', 'delivery_orders_enabled'))
        )$$,
-  'places and place_profiles keep no Second Stage column (plan, listing, rates, strikes, claims, fiscal identity, Mesita reviews, orders, Pay, Credits)'
+  'the place tables keep no Second Stage column (plan, listing, rates, strikes, claims, fiscal identity, Mesita reviews, orders, Pay, Credits)'
 );
 
--- The view half of the same claim. `currency` is deliberately NOT here: it
--- still formats the consumer price range.
+-- The other half of the same claim, on the 1:1 tables. `currency` is
+-- deliberately NOT here: it still formats the consumer price range.
 select is_empty(
   $$select column_name from information_schema.columns
-     where table_schema = 'public' and table_name = 'profiles'
+     where table_schema = 'public' and table_name in ('place_google', 'place_foursquare', 'place_enrichment', 'place_settings')
        and column_name in (
          'listing_type', 'plan', 'fiscal_type', 'segmentation_basic_enabled',
          'segmentation_advanced_enabled', 'welcome_free_rate', 'welcome_premium_rate',
@@ -1376,20 +1323,20 @@ select is_empty(
          'mesita_stars_value', 'mesita_review_count', 'mesita_visitor_count',
          'description_es', 'order_channel', 'order_target', 'orders_enabled',
          'mesita_pay_enabled')$$,
-  'public.profiles projects no Second Stage column'
+  'the 1:1 place tables carry no Second Stage column'
 );
 
 -- ━━━ MESITA-2926 — Selected is gone ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 -- MESITA-2707 stored Mesita Selected on `places`; MESITA-2925 replaced it with
 -- Official and MESITA-2926 dropped the column and its slot in the view.
 select hasnt_column('public', 'places', 'selected', 'places.selected retired (MESITA-2926)');
-select hasnt_column('public', 'profiles', 'selected', 'profiles.selected retired (MESITA-2926)');
+select hasnt_column('public', 'place_settings', 'selected', 'place_settings has no selected (MESITA-2926)');
 
 -- ━━━ MESITA-2959 — mesita_categories is gone ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 -- Nothing read or wrote it since 20261027060000 (families are stored on
 -- family_keys); MESITA-2959 dropped the column and its slot in the view.
 select hasnt_column('public', 'places', 'mesita_categories', 'places.mesita_categories retired (MESITA-2959)');
-select hasnt_column('public', 'profiles', 'mesita_categories', 'profiles.mesita_categories retired (MESITA-2959)');
+select hasnt_column('public', 'place_google', 'mesita_categories', 'place_google has no mesita_categories (MESITA-2959)');
 
 -- Function bodies are strings, so every one of these would have survived its
 -- tables and 42P01'd on its next call.
@@ -1525,12 +1472,12 @@ select is(
   (select count(*)::bigint from information_schema.columns
     where table_schema = 'public'
       and (table_name, column_name) in (
-        ('place_profiles', 'vibe'), ('place_profiles', 'email'),
-        ('place_profiles', 'country'), ('place_profiles', 'details'),
-        ('place_profiles', 'editorial_summary'), ('place_profiles', 'established_year'),
-        ('place_profiles', 'executive_chef'), ('place_profiles', 'facebook_rating'),
-        ('place_profiles', 'enrich_every_days'), ('place_profiles', 'enrich_mode'),
-        ('place_profiles', 'enrich_next_at'),
+        ('places', 'vibe'), ('places', 'email'),
+        ('places', 'country'), ('places', 'details'),
+        ('places', 'editorial_summary'), ('places', 'established_year'),
+        ('places', 'executive_chef'), ('places', 'facebook_rating'),
+        ('places', 'enrich_every_days'), ('places', 'enrich_mode'),
+        ('places', 'enrich_next_at'),
         ('consumer_notifications', 'state'), ('consumer_notifications', 'resolved_at'),
         ('consumers', 'country'), ('super_admins', 'phone'),
         ('place_tags', 'section'), ('reservation_tickets', 'completed_at'))),
@@ -1664,8 +1611,8 @@ select is_empty(
 );
 
 select has_column(
-  'public', 'profiles', 'boost_tier',
-  'public.profiles projects places.boost_tier'
+  'public', 'places', 'boost_tier',
+  'places carries boost_tier'
 );
 
 insert into public.places (id, slug, state, content_state, currency, name) values
@@ -1740,8 +1687,8 @@ update public.place_google
  where place_id = '00000000-0000-4000-8000-000000002790';
 
 select is(
-  (select array[p.category, f.family_keys::text]
-     from public.places p join public.profiles f on f.id = p.id
+  (select array[p.category, public.place_family_keys(p.family_keys, null::jsonb, null::text)::text]
+     from public.places p
     where p.id = '00000000-0000-4000-8000-000000002790'),
   (select array[g.google_types ->> 0, '{undefined}']
      from public.place_google g where g.place_id = '00000000-0000-4000-8000-000000002790'),
@@ -1769,8 +1716,8 @@ select is(
 
 select hasnt_column('public', 'place_google', 'google_primary_type',
   'place_google has no google_primary_type: google_types[0] is the primary');
-select hasnt_column('public', 'profiles', 'google_primary_type',
-  'profiles has no google_primary_type');
+select hasnt_column('public', 'places', 'google_primary_type',
+  'places has no google_primary_type');
 
 -- ━━━ MESITA-2804: a place left enriching by a dead run is put back ━━━━━━━━━
 -- Last in the file on purpose: the forced sweep below resets EVERY probe

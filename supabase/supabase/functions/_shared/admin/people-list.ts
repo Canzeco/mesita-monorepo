@@ -38,7 +38,7 @@ export async function listConsumers(admin: SupabaseClient): Promise<Response> {
           >
       ),
       readAllPages<{ consumer_id: string }>((from, to) =>
-        admin.from("place_managers").select("consumer_id").is("revoked_at", null).order("id").range(from, to)
+        admin.from("place_members").select("consumer_id").is("revoked_at", null).order("id").range(from, to)
       ),
       authEmails(admin),
     ]);
@@ -88,7 +88,7 @@ export async function listManagers(admin: SupabaseClient): Promise<Response> {
   try {
     [rows, emails] = await Promise.all([
       readAllPages<ManagerRaw>((from, to) =>
-        admin.from("place_managers").select(MANAGER_SELECT).is("revoked_at", null)
+        admin.from("place_members").select(MANAGER_SELECT).is("revoked_at", null)
           .order("created_at", { ascending: false }).order("id").range(from, to) as unknown as PromiseLike<
             { data: ManagerRaw[] | null; error: { message: string } | null }
           >

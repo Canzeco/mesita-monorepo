@@ -43,7 +43,7 @@ export async function listBusinessPlaces(
 
   if (consumerId) {
     const [rows, reqs] = await Promise.all([
-      admin.from("place_managers").select(MANAGER_COLUMNS).eq("consumer_id", user.id).is("revoked_at", null),
+      admin.from("place_members").select(MANAGER_COLUMNS).eq("consumer_id", user.id).is("revoked_at", null),
       admin.from("place_verification_requests")
         .select("place_id, status, decision_note, created_at, decided_at")
         .eq("consumer_id", user.id)

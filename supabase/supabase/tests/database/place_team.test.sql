@@ -32,16 +32,16 @@ select place_verification_approve('00000000-0000-4000-8000-000000003120', '00000
 select place_verification_approve('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120', 'review', 365);
 
 select is(
-  (select role from public.place_managers where consumer_id = '00000000-0000-4000-8000-0000000a3120' and revoked_at is null),
+  (select role from public.place_members where consumer_id = '00000000-0000-4000-8000-0000000a3120' and revoked_at is null),
   'owner', 'the first approved claim becomes the owner'
 );
 select is(
-  (select role from public.place_managers where consumer_id = '00000000-0000-4000-8000-0000000b3120' and revoked_at is null),
+  (select role from public.place_members where consumer_id = '00000000-0000-4000-8000-0000000b3120' and revoked_at is null),
   'editor', 'a later approved claim joins as an editor'
 );
 
 select throws_ok(
-  $$update public.place_managers set role = 'owner' where consumer_id = '00000000-0000-4000-8000-0000000b3120'$$,
+  $$update public.place_members set role = 'owner' where consumer_id = '00000000-0000-4000-8000-0000000b3120'$$,
   '23505', null,
   'a place has one owner'
 );
@@ -52,7 +52,7 @@ values ('00000000-0000-4000-8000-000000003120', 'cook@example.com', '00000000-00
 
 select is(place_invite_accept(' Cook@Example.com ', '00000000-0000-4000-8000-0000000c3120'), 1, 'the invited email takes its invite');
 select is(
-  (select role || '/' || method from public.place_managers where consumer_id = '00000000-0000-4000-8000-0000000c3120' and revoked_at is null),
+  (select role || '/' || method from public.place_members where consumer_id = '00000000-0000-4000-8000-0000000c3120' and revoked_at is null),
   'editor/invite', 'an accepted invite is an editor row'
 );
 select is(place_invite_accept('cook@example.com', '00000000-0000-4000-8000-0000000c3120'), 0, 'a spent invite is not taken twice');
@@ -60,11 +60,11 @@ select is(place_invite_accept('cook@example.com', '00000000-0000-4000-8000-00000
 -- Transfer: the owner hands the place to an editor; the old owner stays an editor.
 select ok(
   place_transfer_owner('00000000-0000-4000-8000-000000003120',
-    (select id from public.place_managers where consumer_id = '00000000-0000-4000-8000-0000000b3120' and revoked_at is null)),
+    (select id from public.place_members where consumer_id = '00000000-0000-4000-8000-0000000b3120' and revoked_at is null)),
   'the owner can hand the place to an editor'
 );
 select is(
-  (select string_agg(role, ',' order by consumer_id) from public.place_managers
+  (select string_agg(role, ',' order by consumer_id) from public.place_members
     where place_id = '00000000-0000-4000-8000-000000003120' and revoked_at is null),
   'editor,owner,editor', 'after a transfer there is still exactly one owner'
 );

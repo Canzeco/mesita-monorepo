@@ -2,7 +2,7 @@
 // it; hiding a link is never the gate.
 //
 //   superadmin  the caller's email is in public.super_admins (any place)
-//   owner       the caller's live place_managers row for this place has
+//   owner       the caller's live place_members row for this place has
 //               role owner (one per place, MESITA-3120): team, Premier money
 //   editor      a live row with role editor: profile; sees Premier
 //   (live = revoked_at null; expires_at is 'infinity' since MESITA-3179)
@@ -51,13 +51,13 @@ export async function managerRow(
   consumerId: string,
 ): Promise<ManagerRow | null> {
   const { data, error } = await admin
-    .from("place_managers")
+    .from("place_members")
     .select(MANAGER_COLUMNS)
     .eq("place_id", placeId)
     .eq("consumer_id", consumerId)
     .is("revoked_at", null)
     .maybeSingle();
-  if (error) throw new Error(`place_managers: ${error.message}`);
+  if (error) throw new Error(`place_members: ${error.message}`);
   return (data as ManagerRow | null) ?? null;
 }
 
@@ -172,13 +172,13 @@ export async function listPlaceOwners(
   placeId: string,
 ): Promise<{ owners: OwnerView[]; pending: PendingRequestView[] }> {
   const [rows, reqs] = await Promise.all([
-    admin.from("place_managers").select(MANAGER_COLUMNS).eq("place_id", placeId).is("revoked_at", null)
+    admin.from("place_members").select(MANAGER_COLUMNS).eq("place_id", placeId).is("revoked_at", null)
       .order("verified_at", { ascending: false }),
     admin.from("place_verification_requests")
       .select("id, place_id, consumer_id, name, role, contact, note, created_at")
       .eq("place_id", placeId).eq("status", "pending").order("created_at", { ascending: true }),
   ]);
-  if (rows.error) console.error("[place-access] place_managers:", rows.error.message);
+  if (rows.error) console.error("[place-access] place_members:", rows.error.message);
   if (reqs.error) console.error("[place-access] place_verification_requests:", reqs.error.message);
   return await shapeOwners(
     admin,

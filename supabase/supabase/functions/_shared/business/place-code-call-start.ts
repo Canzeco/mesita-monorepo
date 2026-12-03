@@ -33,7 +33,7 @@ export async function callPlaceCode(
   // Someone else holds the owner seat (MESITA-3155): no code, no call. The
   // claim modal shows their masked email and offers Report to Mesita.
   const { data: seats, error: seatErr } = await admin
-    .from("place_managers")
+    .from("place_members")
     .select(MANAGER_COLUMNS)
     .eq("place_id", placeId)
     .eq("role", "owner")

@@ -30,7 +30,7 @@ serveJson("consumer-account-delete", async (req) => {
   const guard = await closeGuard({
     managesPlace: async () => {
       const { count, error } = await admin
-        .from("place_managers")
+        .from("place_members")
         .select("id", { count: "exact", head: true })
         .eq("consumer_id", userId)
         .is("revoked_at", null);

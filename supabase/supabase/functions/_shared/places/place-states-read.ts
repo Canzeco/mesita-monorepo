@@ -76,7 +76,7 @@ export async function readPlaceStatesFacts(
     admin.from("loyalty_cards_contracts").select("place_id").in("place_id", ids).is("ended_at", null)
       .eq("terms_version", LOYALTY_CARDS_TERMS_VERSION),
     admin
-      .from("place_managers")
+      .from("place_members")
       .select("place_id, role, expires_at, revoked_at")
       .in("place_id", ids)
       .eq("role", "owner")
@@ -89,7 +89,7 @@ export async function readPlaceStatesFacts(
     ["place_payment_accounts", accounts],
     ["place_settings", settings],
     ["loyalty_cards_contracts", contracts],
-    ["place_managers", managers],
+    ["place_members", managers],
     ["place_verification_requests", claims],
   ] as const) {
     if (res.error) fail(name, n, res.error.message);

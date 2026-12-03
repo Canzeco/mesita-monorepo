@@ -24,7 +24,7 @@ Deno.test("an existing place answers before the quota; the quota runs before the
   assert(GATE.includes("consumeConsumerCreateQuota(admin"), "the gate meters the quota");
 });
 
-Deno.test("a create never writes place_managers", () => {
-  assert(!code.includes("place_managers"), "created ≠ owned");
+Deno.test("a create never writes place_members", () => {
+  assert(!code.includes("place_members"), "created ≠ owned");
   assert(!code.includes("place_verification_approve"), "no auto-approval");
 });

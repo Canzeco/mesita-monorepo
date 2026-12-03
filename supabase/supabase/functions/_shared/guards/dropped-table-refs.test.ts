@@ -106,10 +106,12 @@ const DROPPED_TABLES = [
   "place_fee_lines",
   "place_field_proposals",
   "place_guest_customers",
-  "place_members",
   "place_name_history",
+  "place_payment_settings", // MESITA-5450: a place is places + four 1:1 tables; the views are gone
   "place_plans",
   "place_premier_periods",
+  "place_profiles", // MESITA-5450: a place is places + four 1:1 tables; the views are gone
+  "place_profiles_5450_backup", // MESITA-5450: a place is places + four 1:1 tables; the views are gone
   "place_rewards",
   "place_strikes",
   "place_subscriptions",
@@ -123,6 +125,7 @@ const DROPPED_TABLES = [
   "premier_code_attempts",
   "premier_code_redemptions",
   "premier_codes",
+  "profiles", // MESITA-5450: a place is places + four 1:1 tables; the views are gone
   "project_invites",
   "project_members",
   "project_plans",
@@ -188,7 +191,7 @@ const MUST_COVER = [
 /** Recycled: vacated once, then recreated. Must never re-enter the list.
  *  `place_payment_accounts` is back a second time (MESITA-3296: Business ›
  *  Payments connects the place's Stripe account). */
-const LIVE_AGAIN = ["places", "place_payment_accounts"] as const;
+const LIVE_AGAIN = ["places", "place_payment_accounts", "place_members"] as const;
 
 const FUNCTIONS_DIR = new URL("../../", import.meta.url).pathname;
 
@@ -244,7 +247,9 @@ Deno.test("no Edge Function queries a table the schema no longer has", () => {
     // look exactly like the thing being hunted. Mirrors that file's SELF list.
     if (
       path.endsWith("dropped-table-refs.test.ts") ||
-      path.endsWith("no-organization-layer.test.ts")
+      path.endsWith("no-organization-layer.test.ts") ||
+      // Its scanner fixtures are code-shaped strings naming the old place views.
+      path.endsWith("dropped-column-refs.test.ts")
     ) continue;
     const src = Deno.readTextFileSync(path);
     for (const table of DROPPED_TABLES) {

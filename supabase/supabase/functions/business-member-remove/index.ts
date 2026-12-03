@@ -38,7 +38,7 @@ serveJson("business-member-remove", async (req) => {
     return json({ ok: true });
   }
 
-  const row = await admin.from("place_managers").select("id, role").eq("id", managerId).eq("place_id", placeId)
+  const row = await admin.from("place_members").select("id, role").eq("id", managerId).eq("place_id", placeId)
     .is("revoked_at", null).maybeSingle();
   if (row.error) return json({ ok: false, error: row.error.message }, 500);
   if (!row.data) return json({ ok: false, code: "not_found", error: "Member not found" }, 404);
