@@ -26,10 +26,10 @@ values ('00000000-0000-4000-8000-000000014728', 'acct_test_4728', false, true);
 -- A MX$50,000 bill (MX$49,000 by card, MX$1,000 cash) plus a MX$1,000 tip
 -- that never earns; the first bill here (one Cashback line, MESITA-5124).
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, card_bill_cents, cash_bill_cents, cashback_bps)
+                             paid_at, card_bill_cents, cash_bill_cents, cashback_bps)
 values ('00000000-0000-4000-8000-0000000d4728', '00000000-0000-4000-8000-000000014728',
         '00000000-0000-4000-8000-0000000a4728', repeat('d', 64), 'mxn', now() + interval '1 day', 'paid', 5000000, 100000,
-        'waiter', now(), 4900000, 100000, 500);
+        now(), 4900000, 100000, 500);
 
 select is(
   (select amount_cents from public.wallet_entries where tab_id = '00000000-0000-4000-8000-0000000d4728' and kind = 'cashback'),
@@ -38,10 +38,10 @@ select ok(not has_function_privilege('authenticated', 'public.visit_cashback_cap
 
 -- A second bill the same day, half paid with credit.
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, card_bill_cents, cash_bill_cents, cashback_bps)
+                             paid_at, card_bill_cents, cash_bill_cents, cashback_bps)
 values ('00000000-0000-4000-8000-0000000e4728', '00000000-0000-4000-8000-000000014728',
         '00000000-0000-4000-8000-0000000a4728', repeat('e', 64), 'mxn', now() + interval '1 day', 'paid', 40000, 0,
-        'waiter', now() + interval '1 minute', 20000, 0, 500);
+        now() + interval '1 minute', 20000, 0, 500);
 
 select is(
   (select count(*)::int from public.wallet_entries where tab_id = '00000000-0000-4000-8000-0000000e4728' and kind = 'cashback'),

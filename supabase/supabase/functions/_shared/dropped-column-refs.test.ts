@@ -172,6 +172,8 @@ const LIVE_ELSEWHERE: Record<string, readonly string[]> = {
   section: ["place_categories"],
   state: ["places", "profiles", "reservation_tickets"],
   plan: ["consumers"],
+  // MESITA-5458: pay_tabs.origin left; a Pay Bill purchase still records it.
+  origin: ["wallet_purchases"],
 };
 
 /** Dropped by a cut, then added back by a later migration. The cut lists stay
@@ -229,6 +231,27 @@ const DISCOUNT_DROPPED_COLUMNS = {
   place_waiters: ["no_code"],
 } as const satisfies Record<string, readonly string[]>;
 
+/** MESITA-5458 — VIP and split bills are gone (Pato, 2026-12-02):
+ *  20261203003000_drop_vip_and_split_bills.sql. */
+const VIP_SPLIT_DROPPED_COLUMNS = {
+  consumers: [
+    "guest_class",
+    "guest_class_set_at",
+    "guest_class_set_by",
+    "guest_class_note",
+    "vip_partner_id",
+    "vip_invited_at",
+    "vip_invitation_code_id",
+    "instagram_vip_status",
+    "instagram_vip_checked_at",
+  ],
+  consumer_instagram_claims: ["vip_check"],
+  place_payment_settings: ["voucher_vip"],
+  cashback_defaults: ["returning_vip_bps", "welcome_vip_bps"],
+  place_cashback_settings: ["returning_vip_bps", "welcome_vip_bps"],
+  pay_tabs: ["parent_tab_id", "split_at", "split_ways", "origin"],
+} as const satisfies Record<string, readonly string[]>;
+
 /** Every dropping table's columns, all cuts merged. */
 const DROPPED_BY_TABLE = new Map<string, Set<string>>();
 for (
@@ -242,6 +265,7 @@ for (
     STORIES_DROPPED_COLUMNS,
     DEAD_GUEST_DROPPED_COLUMNS,
     DISCOUNT_DROPPED_COLUMNS,
+    VIP_SPLIT_DROPPED_COLUMNS,
   ]
 ) {
   for (const [table, cols] of Object.entries(list)) {

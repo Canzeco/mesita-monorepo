@@ -159,6 +159,10 @@ const DROPPED_TABLES = [
   "venue_tags",
   "venue_verifications",
   "venues",
+  // VIP left whole with MESITA-5458.
+  "vip_invitation_attempts",
+  "vip_invitation_codes",
+  "vip_partners",
   "visit_member_tries",
   "visit_ticket_payments",
   "visit_tickets",
