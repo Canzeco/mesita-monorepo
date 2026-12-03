@@ -26,6 +26,7 @@ import { loadEnrichConfig, visionModelFor, type EnrichConfig } from "./enrich-co
 import { buildScoutInput, SCOUT_INSTRUCTIONS } from "./enrich-serp.ts";
 import { writePlace } from "../places/place-doc.ts";
 import { isLiveManager } from "../business/place-access.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 const WORKFLOW = "mesita-monorepo";
 const RENDER_TASK_RUNS = "https://api.render.com/v1/task-runs";
@@ -211,9 +212,7 @@ export async function startEnrichment(
   if (placeIds.length > ENRICH_MAX_PLACES) {
     return { ok: false, status: 400, error: `At most ${ENRICH_MAX_PLACES} places per enrich call.` };
   }
-  const { data: places, error: placeErr } = await admin
-    .from("place_profiles")
-    .select(["id", "google_place_id", "instagram_url", "facebook_url", ...SAVED_KEYS].join(", "))
+  const { data: places, error: placeErr } = await readPlaces(admin, ["id", "google_place_id", "instagram_url", "facebook_url", ...SAVED_KEYS].join(", "), { raw: true })
     .in("id", placeIds);
   if (placeErr) return { ok: false, status: 500, error: `places: ${placeErr.message}` };
   const rows = new Map((places ?? []).map((row) => {
@@ -268,9 +267,7 @@ export async function startEnrichment(
     return { ok: false, status: 409, error: ALREADY_ENRICHING, blocked: "enriching" };
   }
 
-  const { data: stamps, error: stampErr } = await admin
-    .from("place_profiles")
-    .select("id, updated_at")
+  const { data: stamps, error: stampErr } = await readPlaces(admin, "id, updated_at", { raw: true })
     .in("id", started);
   if (stampErr) return { ok: false, status: 500, error: stampErr.message };
   const updatedAt = new Map((stamps ?? []).map((row) => [row.id as string, (row.updated_at ?? null) as string | null]));
@@ -301,16 +298,14 @@ export async function startEnrichment(
   });
   if (!res.ok) {
     const detail = await res.text();
-    // content_state lives on places, enriched_at on place_profiles: the
-    // profiles view carries both.
+    // content_state lives on places, enriched_at on place_enrichment: the
+    // shared reader carries both.
     await Promise.all(started.map(async (id) => {
-      const { data, error } = await admin
-        .from("profiles")
-        .select("content_state, enriched_at")
+      const { data, error } = await readPlaces(admin, "content_state, enriched_at")
         .eq("id", id)
         .maybeSingle();
       if (error || !data) return;
-      const next = contentStateAfterRefusal(data);
+      const next = contentStateAfterRefusal(data as { content_state: unknown; enriched_at: unknown });
       if (!next) return;
       await writePlace(admin, { mode: "update", id, patch: { content_state: next } });
     }));

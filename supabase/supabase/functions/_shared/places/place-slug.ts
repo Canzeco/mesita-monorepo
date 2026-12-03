@@ -1,6 +1,7 @@
 // Place URL slug generation + uniqueness check (service-role client).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { readPlaces } from "./place-read.ts";
 
 export function slugify(input: string): string {
   return input
@@ -17,7 +18,7 @@ export async function ensureUniqueSlug(
 ): Promise<string> {
   let candidate = base || `place-${Date.now()}`;
   for (let i = 0; i < 5; i += 1) {
-    const { data } = await admin.from("profiles").select("id").eq("slug", candidate)
+    const { data } = await readPlaces(admin, "id").eq("slug", candidate)
       .maybeSingle();
     if (!data) return candidate;
     candidate = `${base}-${Math.random().toString(36).slice(2, 6)}`;

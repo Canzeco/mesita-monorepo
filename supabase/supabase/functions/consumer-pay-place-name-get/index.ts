@@ -16,6 +16,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { anonClient } from "../_shared/core/auth.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
+import { readPlaces } from "../_shared/places/place-read.ts";
 
 serveJson("consumer-pay-place-name-get", async (req) => {
   const ctx = openRequest(req);
@@ -26,9 +27,7 @@ serveJson("consumer-pay-place-name-get", async (req) => {
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
 
-  const { data, error } = await anonClient(env)
-    .from("profiles")
-    .select("name")
+  const { data, error } = await readPlaces(anonClient(env), "name")
     .eq("id", placeId)
     .maybeSingle();
   if (error) return json({ ok: false, error: error.message }, 500);

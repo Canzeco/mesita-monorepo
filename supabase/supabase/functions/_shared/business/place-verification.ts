@@ -13,6 +13,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";
 import { json } from "../core/http.ts";
 import { isLiveManager, managerRow } from "./place-access.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 /** How long a verification lasts before the guest proves it again. */
 export const VERIFICATION_DAYS = 365;
@@ -78,9 +79,7 @@ export async function requestVerification(
   placeId: string,
   body: Record<string, unknown>,
 ): Promise<Response> {
-  const { data: place, error: placeErr } = await admin
-    .from("profiles")
-    .select("id, state")
+  const { data: place, error: placeErr } = await readPlaces(admin, "id, state")
     .eq("id", placeId)
     .maybeSingle();
   if (placeErr) return json({ ok: false, error: placeErr.message }, 500);

@@ -34,6 +34,7 @@ import {
   isPlaceProfileReady,
   isPlaceRequested,
 } from "./place-state.ts";
+import { readPlaces } from "./place-read.ts";
 
 export const REQUEST_THRESHOLD_MIN = 0;
 export const REQUEST_THRESHOLD_MAX = 100;
@@ -171,9 +172,7 @@ export async function applyPlaceRequest(
   | { ok: true; state: PlaceRequestState; enriching: boolean; updateDue: boolean; reviewsUpdateDue: boolean }
   | { ok: false; status: number; error: string; code?: string }
 > {
-  const { data: place, error: placeErr } = await admin
-    .from("profiles")
-    .select("id, state, content_state, google_place_id, request_count, enriched_at")
+  const { data: place, error: placeErr } = await readPlaces(admin, "id, state, content_state, google_place_id, request_count, enriched_at")
     .eq("id", opts.placeId)
     .maybeSingle();
   if (placeErr) {

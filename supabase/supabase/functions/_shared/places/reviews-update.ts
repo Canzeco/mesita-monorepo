@@ -12,15 +12,14 @@ import { foursquareServiceKey, syncFoursquare } from "../enrich/foursquare-place
 import { writePlace } from "./place-doc.ts";
 import { runPlaceSync } from "../enrich/place-sync-run.ts";
 import { buildVisitingHours } from "../discovery/visiting-hours-build.ts";
+import { readPlaces } from "./place-read.ts";
 
 export type ReviewsUpdateResult =
   | { ok: true; synced: Awaited<ReturnType<typeof runPlaceSync>> }
   | { ok: false; status: number; error: string };
 
 export async function runReviewsUpdate(admin: SupabaseClient, placeId: string): Promise<ReviewsUpdateResult> {
-  const { data, error } = await admin
-    .from("place_profiles")
-    .select("id, google_place_id, instagram_url, facebook_url")
+  const { data, error } = await readPlaces(admin, "id, google_place_id, instagram_url, facebook_url", { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   if (error) return { ok: false, status: 500, error: error.message };

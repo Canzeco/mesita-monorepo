@@ -21,6 +21,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { writePlace } from "./place-doc.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
 import { readOperatorFields } from "./operator-fields.ts";
+import { readPlaces } from "./place-read.ts";
 
 export type PlaceNameDoorResult = {
   wrote: boolean;
@@ -42,9 +43,7 @@ export async function applyInferredPlaceName(
   const candidate = norm(candidateRaw).slice(0, max);
   if (!candidate) return { wrote: false, reason: "empty" };
 
-  const { data, error } = await admin
-    .from("place_profiles")
-    .select("name, enrichment_sources")
+  const { data, error } = await readPlaces(admin, "name, enrichment_sources", { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   if (error || !data) return { wrote: false, reason: "read_failed" };

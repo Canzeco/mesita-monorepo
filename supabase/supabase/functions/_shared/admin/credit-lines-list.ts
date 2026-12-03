@@ -5,6 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { rate4 } from "../business/fx.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 type Line = { status: string; signed_at: string; fx_rate: string | number | null; [k: string]: unknown };
 
@@ -33,7 +34,7 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
   // account in this mode, with its limit and outstanding in one batched read.
   const [profilesRes, roomRes] = ids.length
     ? await Promise.all([
-      admin.from("place_profiles").select("id, name, google_name").in("id", ids),
+      readPlaces(admin, "id, name, google_name", { raw: true }).in("id", ids),
       admin.rpc("place_credit_room_batch", { p_place_ids: ids, p_livemode: livemode }),
     ])
     : [{ data: [], error: null }, { data: [], error: null }];

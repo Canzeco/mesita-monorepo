@@ -5,6 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
 import { type DisputeInput, type SoldVoucher, voucherDisputes, voucherSalesByWeek, WINDOW_WEEKS } from "./voucher-sales.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 const PAGE = 1000;
 /** A ceiling on any one read, so a runaway table never times the page out;
@@ -38,7 +39,7 @@ async function readPlaceNames(admin: SupabaseClient, placeIds: readonly string[]
   const ids = [...new Set(placeIds)];
   for (let i = 0; i < ids.length; i += 500) {
     const chunk = ids.slice(i, i + 500);
-    const { data, error } = await admin.from("profiles").select("id, name").in("id", chunk);
+    const { data, error } = await readPlaces(admin, "id, name").in("id", chunk);
     if (error) throw new Error(`places_read: ${error.message}`);
     for (const row of (data ?? []) as { id: string; name: string | null }[]) names.set(row.id, row.name ?? row.id);
   }

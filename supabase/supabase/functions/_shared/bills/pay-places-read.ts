@@ -12,6 +12,7 @@ import { type Coords, matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, typ
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { laneBatch, loadDiscoveryConfig, recipeRow } from "../discovery/discovery-config.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 const PROFILE_COLUMNS = "id, name, profile_photo, address, state, currency, lat, lng, boost_tier";
 
@@ -73,12 +74,12 @@ export async function listPayPlaces(
 
   // Every active place (MESITA-4986: All places is the catalog), plus a
   // closed place where this guest still holds credit or that charges cards.
-  const activeRes = await admin.from("profiles").select(PROFILE_COLUMNS).eq("state", "active").limit(1000);
+  const activeRes = await readPlaces(admin, PROFILE_COLUMNS).eq("state", "active").limit(1000);
   if (activeRes.error) return fail("places", activeRes.error.message);
   const active = (activeRes.data ?? []) as ProfileRow[];
   const activeIds = new Set(active.map((p) => p.id));
   const extraIds = [...new Set([...balances.map((b) => b.place_id), ...charging])].filter((id) => !activeIds.has(id));
-  const extras = await readIn<ProfileRow>(extraIds, (some) => admin.from("profiles").select(PROFILE_COLUMNS).in("id", some));
+  const extras = await readIn<ProfileRow>(extraIds, (some) => readPlaces(admin, PROFILE_COLUMNS).in("id", some) as unknown as PromiseLike<{ data: ProfileRow[] | null; error: { message: string } | null }>);
   if (extras.error) return fail("places", extras.error);
   const profiles = [...active, ...extras.rows];
   const ids = profiles.map((p) => p.id);

@@ -26,6 +26,7 @@ import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { fetchPlaceProfileStats } from "../social/place-activity-stats.ts";
 import { familyChips } from "./catalog-families.ts";
 import { listPlaceOwners } from "../business/place-access.ts";
+import { readPlaces } from "./place-read.ts";
 
 // The Embeddings card (MESITA-720) reads these. Never part of the public
 // column set: a heavy field only staff screens need.
@@ -56,16 +57,10 @@ export async function buildPlaceOverview(
   // rebuilding the view's two INSTEAD OF triggers).
   const [placeRow, enrichmentRow, categories, families, tags, requestThreshold, assetsRow, profileStats] =
     await Promise.all([
-      admin
-        .from("profiles")
-        .select(
-          PLACE_PROFILE_COLUMNS + (internal ? PLACE_ADMIN_EMBEDDING_COLUMNS : "") + PLACE_ADMIN_STATE_COLUMNS,
-        )
+      readPlaces(admin, PLACE_PROFILE_COLUMNS + (internal ? PLACE_ADMIN_EMBEDDING_COLUMNS : "") + PLACE_ADMIN_STATE_COLUMNS,)
         .eq("id", placeId)
         .maybeSingle(),
-      admin
-        .from("place_profiles")
-        .select("enrichment, google_found, instagram_found, facebook_found, enrichment_sources, profile_photo, foursquare_details, foursquare_details_at")
+      readPlaces(admin, "enrichment, google_found, instagram_found, facebook_found, enrichment_sources, profile_photo, foursquare_details, foursquare_details_at", { raw: true })
         .eq("id", placeId)
         .maybeSingle(),
       fetchPlaceCategories(admin),

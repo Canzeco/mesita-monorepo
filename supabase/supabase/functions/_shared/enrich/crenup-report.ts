@@ -57,6 +57,7 @@ import {
   type FunctionStateMap,
 } from "../places/schema-catalog.ts";
 import { writePlace } from "../places/place-doc.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 // Direct INSERT into place_enrichment_events (the admin feed). Best-effort: a
 // beacon failure never breaks the caller. Moved here from the retired
@@ -181,9 +182,7 @@ async function mergeEnrichmentMap(
   placeId: string,
   stamped: Partial<Record<StampableCrenupStep, StepOutcome>>,
 ): Promise<void> {
-  const { data, error: readError } = await admin
-    .from("place_profiles")
-    .select("enrichment")
+  const { data, error: readError } = await readPlaces(admin, "enrichment", { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   if (readError) {

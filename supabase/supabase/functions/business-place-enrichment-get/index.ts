@@ -21,6 +21,7 @@ import {
   serveJson,
 } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
+import { readPlaces } from "../_shared/places/place-read.ts";
 
 type Body = { projectId?: string; placeId?: string };
 
@@ -38,9 +39,7 @@ serveJson("business-place-enrichment-get", async (req) => {
   if (!placeId) return jsonError("Missing placeId", 400);
 
   // The profiles view carries both content_state (places) and enriched_at.
-  const placeRes = await admin
-    .from("profiles")
-    .select("content_state, enriched_at")
+  const placeRes = await readPlaces(admin, "content_state, enriched_at")
     .eq("id", placeId)
     .maybeSingle();
   if (placeRes.error) {

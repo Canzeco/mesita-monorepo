@@ -28,6 +28,7 @@ import {
 } from "../places/schema-catalog.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { isUuid } from "../places/place-id.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 // ALL mode. PostgREST caps one response at db.max_rows (1000), so a batch
 // is walked in pages rather than asked for in a single limit. ALL_MAX_ROWS
@@ -61,9 +62,7 @@ export async function searchPlaces(
     // Page by id — unique, so a page boundary can neither drop nor repeat a
     // place the way a shared `updated_at` or `name` could. The batch is
     // sorted by name below; the console sorts the assembled run again.
-    const { count, error: countErr } = await admin
-      .from("profiles")
-      .select("id", { count: "exact", head: true });
+    const { count, error: countErr } = await readPlaces(admin, "id", { count: "exact", head: true });
     if (countErr) return json({ ok: false, error: `search_failed: ${countErr.message}` }, 500);
     total = count ?? 0;
     const after = input.after;
@@ -74,9 +73,7 @@ export async function searchPlaces(
     // later batch nor be read twice.
     let cursor = typeof after === "string" ? after : null;
     while (rows.length < ALL_MAX_ROWS) {
-      let q = admin
-        .from("profiles")
-        .select(cols)
+      let q = readPlaces(admin, cols)
         .order("id", { ascending: true })
         .limit(Math.min(ALL_PAGE_SIZE, ALL_MAX_ROWS - rows.length));
       if (cursor) q = q.gt("id", cursor);
@@ -97,9 +94,7 @@ export async function searchPlaces(
       })
     );
   } else {
-    const { data, error } = await admin
-      .from("profiles")
-      .select(cols)
+    const { data, error } = await readPlaces(admin, cols)
       .in("google_place_id", googlePlaceIds)
       .limit(limit);
     if (error) return json({ ok: false, error: `search_failed: ${error.message}` }, 500);
@@ -139,9 +134,7 @@ export async function searchPlaces(
   const livemode = paymentsLivemode();
   for (const idPart of chunked(ids, ID_CHUNK)) {
     const [enrichmentRes, states] = await Promise.all([
-      admin
-        .from("place_profiles")
-        .select("id, enrichment, google_found, instagram_found, facebook_found")
+      readPlaces(admin, "id, enrichment, google_found, instagram_found, facebook_found", { raw: true })
         .in("id", idPart),
       readPlaceStatesFacts(admin, idPart, livemode),
     ]);

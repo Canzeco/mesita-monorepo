@@ -8,6 +8,7 @@ import { type PlaceCategoryRow, withFamilyKeysList } from "../places/place-famil
 import { type ActivityRow, cleanHandle, seesHandles } from "./place-activity.ts";
 import { readSocialStanding } from "../consumers/consumer-doc.ts";
 import { socialBlocked } from "./social-level.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 export type Card = Record<string, unknown> & { id: string; lat?: number | null; lng?: number | null };
 
@@ -18,7 +19,7 @@ export async function readCards(
   ids: string[],
 ): Promise<{ ok: true; cards: Map<string, Card> } | { ok: false; error: string }> {
   if (ids.length === 0) return { ok: true, cards: new Map() };
-  const { data, error } = await anon.from("profiles").select(PLACE_CARD_COLUMNS).in("id", ids);
+  const { data, error } = await readPlaces(anon, PLACE_CARD_COLUMNS).in("id", ids);
   if (error) return { ok: false, error: `cards: ${error.message}` };
   const rows = withFamilyKeysList(
     (data ?? []) as unknown as Array<Card & PlaceCategoryRow>,

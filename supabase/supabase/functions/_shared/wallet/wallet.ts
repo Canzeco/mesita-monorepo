@@ -16,6 +16,7 @@ import { purchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { expireOpenPurchase } from "./purchases.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 export { classifySession } from "./checkout-session.ts";
 
@@ -283,8 +284,7 @@ export function balancesOf(
   return out;
 }
 
-// ── Place reads (kept last: the write-surface scan reads 2000 characters
-// after a `.from("profiles")`) ─────────────────────────────────────────────
+// ── Place reads (through the shared place reader, MESITA-5450) ─────────────
 
 export type VoucherPlace = {
   id: string;
@@ -301,9 +301,7 @@ export async function readVoucherPlace(
   admin: SupabaseClient,
   placeId: string,
 ): Promise<{ ok: true; place: VoucherPlace | null } | { ok: false; error: string }> {
-  const { data, error } = await admin
-    .from("profiles")
-    .select("id, name, state, currency, boost_tier")
+  const { data, error } = await readPlaces(admin, "id, name, state, currency, boost_tier")
     .eq("id", placeId)
     .maybeSingle();
   if (error) return { ok: false, error: `place_read: ${error.message}` };
@@ -331,9 +329,7 @@ export async function readWalletPlaces(
 ): Promise<{ ok: true; places: Map<string, WalletPlace> } | { ok: false; error: string }> {
   const places = new Map<string, WalletPlace>();
   if (ids.length === 0) return { ok: true, places };
-  const { data, error } = await admin
-    .from("profiles")
-    .select("id, slug, name, profile_photo, boost_tier")
+  const { data, error } = await readPlaces(admin, "id, slug, name, profile_photo, boost_tier")
     .in("id", ids);
   if (error) return { ok: false, error: `places: ${error.message}` };
   // The round photo is the profile picture (MESITA-3528): the view answers

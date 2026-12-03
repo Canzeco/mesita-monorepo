@@ -6,6 +6,7 @@ import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { buildVisitingHours } from "./visiting-hours-build.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 const BUDGET_MS = 100_000;
 const CONCURRENCY = 4;
@@ -16,9 +17,7 @@ export async function buildMissingVisitingHours(
   user: AuthedUser,
   limit: number,
 ): Promise<Response> {
-  const { data, error } = await admin
-    .from("profiles")
-    .select("id")
+  const { data, error } = await readPlaces(admin, "id")
     .eq("state", "active")
     .eq("content_state", "ready")
     .is("visiting_hours", null)

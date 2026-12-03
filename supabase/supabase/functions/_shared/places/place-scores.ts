@@ -10,6 +10,7 @@ import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { FAMILIES } from "./place-taxonomy.ts";
 import { foursquareBoost, googlePopularity, premierBoost } from "../discovery/pipeline-signals.ts";
 import { establishedBase, fetchGrowthTerms, growthWeight, type GrowthTerm } from "../discovery/review-growth.ts";
+import { readPlaces } from "./place-read.ts";
 
 export type ScoreRow = {
   label: string;
@@ -140,9 +141,7 @@ export async function loadPlaceScores(admin: SupabaseClient, placeId: string): P
   // Wave 1 (MESITA-5466): the profile row, the tier and the discovery config
   // need nothing from each other.
   const [profileRes, tierRow, cfg] = await Promise.all([
-    admin
-      .from("place_profiles")
-      .select("google_stars_overall, google_review_count, google_place_id, foursquare_popularity, foursquare_url")
+    readPlaces(admin, "google_stars_overall, google_review_count, google_place_id, foursquare_popularity, foursquare_url", { raw: true })
       .eq("id", placeId)
       .maybeSingle(),
     admin.from("places").select("boost_tier").eq("id", placeId).maybeSingle(),

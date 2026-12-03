@@ -11,6 +11,7 @@ import { businessNameItems } from "../discovery/name-pipeline.ts";
 import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../integrations/google/google-places.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { LISTED_STATES } from "../places/place-state.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 type Row = {
   id: string;
@@ -87,7 +88,7 @@ export async function findPlaces(
 
   // The deep link: one Mesita place by id.
   if (isUuid(body.place_id)) {
-    const { data, error } = await admin.from("profiles").select(SELECT).eq("id", body.place_id).in("state", ["active", "paused"]).limit(1);
+    const { data, error } = await readPlaces(admin, SELECT).eq("id", body.place_id).in("state", ["active", "paused"]).limit(1);
     if (error) return json({ ok: false, error: error.message }, 500);
     const rows = (data ?? []) as Row[];
     const states = await myStates(admin, user.id, rows.map((r) => r.id));
@@ -117,9 +118,7 @@ export async function findPlaces(
   if (q.length === 0) {
     const cfg = await loadDiscoveryConfig(admin);
     if (!cfg.name.admin.emptyQuery) return json({ ok: true, places: [] });
-    const { data, error } = await admin
-      .from("profiles")
-      .select(SELECT)
+    const { data, error } = await readPlaces(admin, SELECT)
       .in("state", [...LISTED_STATES])
       .order("google_review_count", { ascending: false, nullsFirst: false })
       .limit(MAX_ROWS);
@@ -149,7 +148,7 @@ export async function findPlaces(
   const mesitaIds = items.map((i) => i.mesitaId).filter((id): id is string => !!id);
   const byId = new Map<string, Row>();
   if (mesitaIds.length > 0) {
-    const { data, error } = await admin.from("profiles").select(SELECT).in("id", mesitaIds).in("state", ["active", "paused"]);
+    const { data, error } = await readPlaces(admin, SELECT).in("id", mesitaIds).in("state", ["active", "paused"]);
     if (error) return json({ ok: false, error: error.message }, 500);
     for (const r of (data ?? []) as Row[]) byId.set(r.id, r);
   }

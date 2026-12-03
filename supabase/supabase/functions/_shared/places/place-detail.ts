@@ -19,6 +19,7 @@ import { voucherOffer } from "../wallet/vouchers.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { placeCashbackFor } from "../wallet/cashback.ts";
 import { readReservable } from "../reservations/place-reservable.ts";
+import { readPlaces } from "./place-read.ts";
 
 // The Reviews tab's "Leave a review on Google" button (MESITA-2916) needs
 // Google's place id: the write-review form takes no `?cid=`. This EF only;
@@ -42,9 +43,7 @@ export async function getPlaceDetail(
   // Round one asks what needs nothing: the row, the caller, the threshold.
   // Round two asks what needs the row's id.
   const [rowRes, { user }, threshold] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select(PLACE_PROFILE_COLUMNS + GOOGLE_REVIEW_FORM_COLUMN)
+    readPlaces(supabase, PLACE_PROFILE_COLUMNS + GOOGLE_REVIEW_FORM_COLUMN)
       .eq(column, idOrSlug)
       .maybeSingle(),
     getOptionalAuthedUser(req, env),

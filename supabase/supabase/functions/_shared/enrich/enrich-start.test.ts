@@ -148,7 +148,7 @@ function fakeAdmin(enriching: Set<string>) {
           enriching.add(q.id);
           return { data: { id: q.id }, error: null };
         }
-        if (table === "place_profiles") {
+        if (table === "places" && q.op === "select") {
           return {
             data: q.ids.map((id) => ({
               id,

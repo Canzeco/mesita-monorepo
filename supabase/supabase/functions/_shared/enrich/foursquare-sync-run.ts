@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { type FoursquareTrace, syncFoursquare } from "./foursquare-places.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 const PARALLEL = 4;
 
@@ -25,7 +26,7 @@ export async function runFoursquareSync(
   }
   const { after, limit, linked } = input;
 
-  let q = admin.from("place_profiles").select("id").order("id", { ascending: true }).limit(limit);
+  let q = readPlaces(admin, "id", { raw: true }).order("id", { ascending: true }).limit(limit);
   if (after !== null) q = q.gt("id", after as string);
   if (!linked) q = q.is("foursquare_place_id", null).is("foursquare_url", null);
   const { data, error } = await q;

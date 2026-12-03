@@ -13,6 +13,7 @@ import {
   readFieldPins,
 } from "../enrich/enrich-corrections.ts";
 import { writePlaceEnrichmentSources } from "./place-doc.ts";
+import { readPlaces } from "./place-read.ts";
 
 export async function persistBusinessFieldPins(
   admin: SupabaseClient,
@@ -22,9 +23,7 @@ export async function persistBusinessFieldPins(
   const fields = correctableFieldsInPatch(patch);
   if (fields.length === 0) return { ok: true };
 
-  const { data: row, error: readErr } = await admin
-    .from("place_profiles")
-    .select("enrichment_sources")
+  const { data: row, error: readErr } = await readPlaces(admin, "enrichment_sources", { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   if (readErr) return { ok: false, error: readErr.message };

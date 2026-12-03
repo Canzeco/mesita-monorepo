@@ -57,6 +57,7 @@ const DOORS = [
   "_shared/places/place-doc.ts",
   "_shared/consumers/consumer-doc.ts",
   "_shared/places/place-id.ts",
+  "_shared/places/place-read.ts", // THE place reader since MESITA-5450 4c: places plus its 1:1 tables
 ];
 
 function relativeToFunctions(file: URL): string {
@@ -166,112 +167,15 @@ Deno.test("RESERVATION READ: no new raw reader of reservation_tickets outside th
   );
 });
 
-const PLACE_PROFILE_READ_ALLOWLIST = [
-  "_shared/reservations/agent-tools.ts",
-  "_shared/places/place-name-door.ts",
-  "_shared/enrich/crenup-report.ts",
-  "_shared/places/field-correction-writer.ts", // read enrichment_sources before pin merge (MESITA-2029)
-  "_shared/places/operator-fields.ts", // read enrichment_sources before the operator-mark merge (MESITA-2829)
-  "_shared/enrich/enrich-start.ts", // the saved profile an Enrich run reads back, and its updated_at (MESITA-2420)
-  "_shared/enrich/google-refetch.ts", // the phone, endpoint and pins the wrong-number refetch compares (MESITA-2420)
-  "_shared/places/admin-google-place-update.ts", // enrichment_sources pins + the gallery length read (MESITA-2794)
-  "_shared/enrich/smoke-enrich.ts", // the smoke fixture's id by its Google id (MESITA-2803)
-  "_shared/enrich/agent-enrich.ts", // the agent Enrich's place ids by Google id (MESITA-3242)
-  "_shared/reservations/reservation-confirm.ts", // lng only, for the on-the-spot confirm's reminder (MESITA-2981)
-  "_shared/reservations/reservation-call-outcome.ts", // hours, lng, name, photos for a finished call's outcome (MESITA-3618)
-  "_shared/admin/place-search.ts", // admin-places-search (MESITA-5448)
-  // The place screen's one read, admin's and the Business app's (MESITA-3103).
-  "_shared/places/place-overview.ts",
-  // The place's raw profile picture pick after a save; the profiles view only
-  // answers it coalesced with the cover (MESITA-3528).
-  "_shared/places/place-update-apply.ts",
-  "_shared/places/reviews-reload.ts", // business-place-reviews-reload (MESITA-5448)
-  "_shared/places/reviews-update.ts", // Update Reviews' links read: google_place_id, instagram_url, facebook_url (MESITA-3159)
-  "_shared/discovery/visiting-hours-build.ts", // the facts a Visiting hours table is built from, and the stored table (MESITA-5287)
-  "_shared/enrich/foursquare-places.ts", // name, coordinates, address and the stored Foursquare id before a match or a popularity-only refresh (MESITA-4515)
-  "_shared/places/place-scores.ts", // stars, review count, Google id and the saved Foursquare score for the Profile Scores box (MESITA-4515)
-  "business-place-update/index.ts", // the links before a save, to run Update Reviews on a change (MESITA-3161)
-  "_shared/business/payments-page.ts", // instagram_url only, the read-only Place Username on Offers (MESITA-4732)
-  "_shared/reservations/place-reservable.ts", // the switch + number gate the Reserve doors share (MESITA-3622)
-  "_shared/reservations/place-lane.ts", // agent-place-reservation-cancel's place check (MESITA-5448)
-  "_shared/reservations/call-launch.ts",
-  "_shared/enrich/foursquare-sync-run.ts", // ids of places with no Foursquare link, keyset by id, for the backfill (MESITA-4544)
-  "_shared/places/deep-update-batch.ts", // ids keyset by id, then each one's Rush table source, for the Deep Update run (MESITA-5369)
-  "_shared/admin/credit-lines-list.ts", // admin-credit-lines-list: name of each place with a Stripe account, Grant credit line's picker (MESITA-5409)
-];
+// The place views have no raw reader: readers go through _shared/places/place-read.ts (MESITA-5450 4c).
+const PLACE_PROFILE_READ_ALLOWLIST: string[] = [];
 
 Deno.test("PLACE PROFILE READ: no new raw reader of place_profiles outside the allowlist", async () => {
   assertRatchet("place_profiles", await findReaders("place_profiles"), PLACE_PROFILE_READ_ALLOWLIST);
 });
 
-const PROFILES_READ_ALLOWLIST = [
-  "_shared/discovery/name-pipeline.ts",
-  // The Name pipeline's Google I/O: the Mesita row a Google hit resolves
-  // onto, and its card (split out of name-pipeline.ts, MESITA-2987).
-  "_shared/discovery/name-pipeline-google.ts",
-  "_shared/places/create-place.ts",
-  // Area's Mesita scope for the Chat Agent: the same pool query the
-  // Map and the Feed run (MESITA-2339).
-  "_shared/discovery/area-pipeline.ts",
-  "_shared/places/place-embeddings.ts",
-  "_shared/places/place-requests.ts",
-  "_shared/places/place-slug.ts",
-  "_shared/places/save-place.ts",
-  // The AdminPlace read-back of set-place-active, set-place-listed and
-  // delete-place (MESITA-2982).
-  "_shared/places/admin-place.ts",
-  // Activity › Feedback (MESITA-3024): place names only, for the admin's list of
-  // guest reports. Read-only, error checked.
-  "_shared/places/place-reports-handler.ts",
-  // Social v1 (MESITA-2442): the place cards behind the feed, a person and
-  // Saved, through the browse view so RLS keeps unlisted places out
-  // (one module since MESITA-3042).
-  "_shared/social/place-activity-read.ts",
-  "_shared/admin/place-search.ts", // admin-places-search (MESITA-5448)
-  // The place screen's one read, admin's and the Business app's (MESITA-3103).
-  "_shared/places/place-overview.ts",
-  "_shared/places/place-update-apply.ts", // the row read back on a Reset-only save (MESITA-2829); both save doors (MESITA-3103)
-  "_shared/places/place-detail.ts", // consumer-place-get (MESITA-5448)
-  "_shared/discovery/catalog-list.ts", // consumer-catalog-list (MESITA-5448)
-  "_shared/discovery/map-list.ts", // consumer-places-list (MESITA-5448)
-  // The Area pool's owned-row lookup by google_place_id, for both views (MESITA-2379).
-  "_shared/discovery/discover-places.ts",
-  // Stop reads content_state and enriched_at, and only to turn enriching off (MESITA-2221).
-  "_shared/enrich/enrich-write.ts",
-  // A refused Enrich start reads content_state and enriched_at to turn enriching off (MESITA-2420).
-  "_shared/enrich/enrich-start.ts",
-  // The Enrichment card's state: content_state and enriched_at (MESITA-2811, MESITA-2424).
-  "business-place-enrichment-get/index.ts",
-  // Premier (MESITA-2925, was Boost MESITA-1998): name, state and tier of the place a guest backs.
-  "_shared/premier/boost.ts",
-  // Wallet (MESITA-3097): the prepay place's state, currency and switch; the name and photo of each place a guest holds money at.
-  "_shared/wallet/wallet.ts",
-  // web-business (MESITA-3103): name and photo of the places a guest runs or
-  // asked to run; the Claim search by name with the listing phone (masked
-  // before it leaves); the phone match; the place names in the review queue.
-  "_shared/business/identity.ts", // business-identity-get (MESITA-5448)
-  "_shared/business/claim-search.ts",
-  "_shared/business/place-verification.ts", // business-verification-request (MESITA-5448)
-  // The claim call (MESITA-3127): the listing phone it dials, and the state.
-  "_shared/business/place-code-call-start.ts",
-  "business-verifications-list/index.ts",
-  // The Pay tab's list (MESITA-3457): name, state, currency, coordinates and
-  // tier of the places a guest holds credit at or can pay by card.
-  "_shared/bills/pay-places-read.ts",
-  // The Pay QR door (MESITA-3526): one place's name, anon client, for the sign-in title.
-  "consumer-pay-place-name-get/index.ts",
-  // A gift link before sign-in (MESITA-4229): one place's name, anon client, for the sign-in title.
-  "_shared/wallet/gift-link-preview.ts",
-  // The Visiting hours backfill (MESITA-5287): ids of ready places with no table.
-  "_shared/discovery/visiting-hours-batch.ts", // admin-visiting-hours-build (MESITA-5448)
-  // Admin › Offers' voucher sales by week (MESITA-5138): id and name of
-  // every place that sold or disputed a voucher, for the table and the
-  // alert.
-  "_shared/admin/voucher-sales-read.ts", // admin-voucher-sales-get (MESITA-5448)
-  // Admin › Money issues (MESITA-5413): id and name of each place with a
-  // stuck or failed purchase or payment, for the table.
-  "_shared/admin/money-issues-list.ts", // admin-money-issues-list (MESITA-5448)
-];
+// The place views have no raw reader: readers go through _shared/places/place-read.ts (MESITA-5450 4c).
+const PROFILES_READ_ALLOWLIST: string[] = [];
 
 Deno.test("PROFILES READ: no new raw reader of profiles outside the allowlist", async () => {
   assertRatchet("profiles", await findReaders("profiles"), PROFILES_READ_ALLOWLIST);
@@ -295,6 +199,7 @@ const PLACES_READ_ALLOWLIST = [
   "_shared/places/place-create-payment.ts",
   "_shared/places/families-repick.ts", // families, texts and operator marks a family re-pick compares (MESITA-4238), with place_google and place_enrichment embedded (MESITA-5494)
   "_shared/places/place-doc.ts", // the write door's own guarded read-back and the category-before-Google read (MESITA-5494)
+  "_shared/places/place-read.ts", // THE place reader (MESITA-5450 4c)
 ];
 
 Deno.test("PLACE ROW READ: no new raw reader of places outside the allowlist", async () => {
@@ -394,11 +299,15 @@ async function findSwallowedReads(): Promise<string[]> {
   for (const { path, text } of await tsSources()) {
     if (DOORS.includes(path)) continue;
     const src = stripLineComments(text);
-    for (const table of DOORED_TABLES) {
-      const from = new RegExp(`\\.from\\(\\s*["'\`]${table}["'\`]\\s*\\)`, "g");
+    const patterns = [
+      ...DOORED_TABLES.map((table) => new RegExp(`\\.from\\(\\s*["'\`]${table}["'\`]\\s*\\)`, "g")),
+      // The shared place reader is a read of places (MESITA-5450 4c).
+      /\breadPlaces\(/g,
+    ];
+    for (const from of patterns) {
       for (const m of src.matchAll(from)) {
         const at = m.index ?? 0;
-        if (!/\.select\s*\(/.test(src.slice(at, at + 900))) continue; // a write, not a read
+        if (from.source !== "\\breadPlaces\\(" && !/\.select\s*\(/.test(src.slice(at, at + 900))) continue; // a write, not a read
 
         // The nearest binding behind this `.from()`. NOT bounded by the
         // previous `{`: the destructure's OWN brace is behind the match, so a

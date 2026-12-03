@@ -14,6 +14,7 @@ import { haversineKm } from "../core/geo.ts";
 import { writePlace } from "../places/place-doc.ts";
 import { openaiChat } from "./enrich-config.ts";
 import { loadModelsConfig } from "../core/models-config.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 const API = "https://places-api.foursquare.com";
 const VERSION = "2025-06-17";
@@ -391,9 +392,7 @@ export async function syncFoursquare(
   const key = foursquareServiceKey();
   if (!key) return { status: "skipped" };
   try {
-    const { data, error } = await admin
-      .from("place_profiles")
-      .select("name, lat, lng, address, foursquare_place_id, foursquare_url, foursquare_popularity")
+    const { data, error } = await readPlaces(admin, "name, lat, lng, address, foursquare_place_id, foursquare_url, foursquare_popularity", { raw: true })
       .eq("id", placeId)
       .maybeSingle();
     if (error || !data) return { status: "preserved", error: error?.message ?? "place missing" };

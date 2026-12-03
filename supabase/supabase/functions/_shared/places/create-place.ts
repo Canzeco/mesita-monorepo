@@ -70,6 +70,7 @@ import { buildVisitingHours } from "../discovery/visiting-hours-build.ts";
 import { runInBackground } from "../core/background.ts";
 import { decideReservations } from "../reservations/infer-place-reservations.ts";
 import { googleMetricsFromDetails, reviewSourcePatch } from "../enrich/review-sources.ts";
+import { readPlaces } from "./place-read.ts";
 /** The Google numbers a create stores: the same patch a Reviews reload
  *  writes (`google_found` + stars + count), built from the Details response
  *  already in hand. Found is true because Details answered; a listing with
@@ -163,9 +164,7 @@ export async function findPlaceByGooglePlaceId(
   admin: SupabaseClient,
   googlePlaceId: string,
 ): Promise<CreatedPlace | null> {
-  const { data, error } = await admin
-    .from("profiles")
-    .select("id, slug, name, state")
+  const { data, error } = await readPlaces(admin, "id, slug, name, state")
     .eq("google_place_id", googlePlaceId)
     .maybeSingle();
   if (error) throw new Error(`profiles lookup failed: ${error.message}`);

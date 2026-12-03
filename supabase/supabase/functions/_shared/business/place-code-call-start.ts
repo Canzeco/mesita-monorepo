@@ -6,6 +6,7 @@ import { json } from "../core/http.ts";
 import { isLiveManager, MANAGER_COLUMNS, managerRow, type ManagerRow } from "./place-access.ts";
 import { maskPhone } from "./place-verification.ts";
 import { CALLS_LIVE, CODE_MINUTES, dropCode, newCode, TEST_CODE, placeCodeCall, storeCode, toE164 } from "./place-call-code.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 /** Calls the place's listing phone with a new code for this caller. */
 export async function callPlaceCode(
@@ -13,9 +14,7 @@ export async function callPlaceCode(
   user: { id: string },
   placeId: string,
 ): Promise<Response> {
-  const { data: place, error: placeErr } = await admin
-    .from("profiles")
-    .select("id, state, phone")
+  const { data: place, error: placeErr } = await readPlaces(admin, "id, state, phone")
     .eq("id", placeId)
     .maybeSingle();
   if (placeErr) return json({ ok: false, error: placeErr.message }, 500);

@@ -29,6 +29,7 @@ import { closeEnrichmentRun, openEnrichmentRun } from "./enrich-runs.ts";
 import type { SubprocessKey } from "./enrich-triggers.ts";
 import { phoneDigits } from "../core/phone.ts";
 import { writePlace } from "../places/place-doc.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 const BUSINESS_STATES = new Set(["OPERATIONAL", "CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY"]);
 
@@ -118,9 +119,7 @@ export async function refetchGoogleAfterWrongNumber(
     env?: { get(name: string): string | undefined };
   },
 ): Promise<RefetchResult> {
-  const { data: place, error: placeErr } = await admin
-    .from("place_profiles")
-    .select("google_place_id, phone, reservation_channel, reservation_target, enrichment_sources")
+  const { data: place, error: placeErr } = await readPlaces(admin, "google_place_id, phone, reservation_channel, reservation_target, enrichment_sources", { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   if (placeErr) return { ran: false, reason: "error", error: placeErr.message };

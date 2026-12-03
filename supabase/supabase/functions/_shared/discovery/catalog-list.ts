@@ -27,6 +27,7 @@ import { withVouchersUpTo } from "../business/payments.ts";
 import { readRecentLikers, withLikes } from "../social/place-likers.ts";
 import { isUuid } from "../places/place-id.ts";
 import { demoteSeen, readSeen } from "./catalog-seen.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 export type CatalogBody = {
   lat?: number;
@@ -180,7 +181,7 @@ export async function listCatalog(
     }, 502);
   };
   const read = (columns: string) =>
-    admin.from("profiles").select(columns).eq("state", "active") as unknown as PoolBuilder;
+    readPlaces(admin, columns).eq("state", "active") as unknown as PoolBuilder;
 
   if (fill !== null) {
     const ids = readFill(fill);

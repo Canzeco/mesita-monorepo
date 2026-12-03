@@ -34,6 +34,7 @@ import { dialNumber } from "./place-reservable.ts";
 import { loadPlaceNotes, notesForCall } from "../places/place-notes.ts";
 import { type GuestCallContext, runCallbackRetry, runCancelNotice, runIntents, runReminder } from "./call-legs.ts";
 import { NOT_BOOKED_STATES } from "./reservation-call-outcome.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 // intent: "book" (default) = the two-leg booking run · "callback_retry" =
 // re-ring the guest on a still-live verdict (leg 3) · "cancel_notice" = tell
@@ -603,9 +604,7 @@ export async function launchReservationCall(
   const bookerAgentId = fleet?.a1?.id?.trim() || reservationAgentId();
   const confirmerAgentId = fleet?.a2?.id?.trim() || reservationAgentId();
 
-  const { data: placeRow } = await admin
-    .from("place_profiles")
-    .select(`name, photos, phone, reservation_target, hours, ${PLACE_ZONE_COLUMNS}`)
+  const { data: placeRow } = await readPlaces(admin, `name, photos, phone, reservation_target, hours, ${PLACE_ZONE_COLUMNS}`, { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   const place = (placeRow ?? null) as PlaceRow | null;

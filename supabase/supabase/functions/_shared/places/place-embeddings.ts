@@ -32,6 +32,7 @@ import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
 import { DEFAULT_MODELS_CONFIG, loadModelsConfig } from "../core/models-config.ts";
 import { writePlace, type PlaceProfilePatch } from "./place-doc.ts";
 import { stepDone, reportCrenupSteps } from "../enrich/crenup-report.ts";
+import { readPlaces } from "./place-read.ts";
 
 /** Fallback when models_config.enricher.model is unset. */
 const DEFAULT_SYNTH_MODEL = DEFAULT_MODELS_CONFIG.enricher.model;
@@ -210,11 +211,7 @@ async function loadEmbeddablePlace(
   admin: SupabaseClient,
   placeId: string,
 ): Promise<EmbeddablePlace | null> {
-  const { data, error } = await admin
-    .from("profiles")
-    .select(
-      "id, name, category, description, zone, city, address, price_level, embedding, embedding_source_text",
-    )
+  const { data, error } = await readPlaces(admin, "id, name, category, description, zone, city, address, price_level, embedding, embedding_source_text",)
     .eq("id", placeId)
     .maybeSingle();
   if (error) {

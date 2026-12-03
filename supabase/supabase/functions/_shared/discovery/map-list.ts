@@ -23,6 +23,7 @@ import {
   stripInternal,
   type PlaceProfileRow,
 } from "./place-pool-shape.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 const MAX_LIMIT = 200;
 
@@ -115,7 +116,7 @@ export async function listMapPlaces(
   let area: Awaited<ReturnType<typeof selectMapPool<PoolRow>>>;
   try {
     area = await selectMapPool<PoolRow>({
-      read: (columns) => supabase.from("profiles").select(columns) as unknown as PoolBuilder,
+      read: (columns) => readPlaces(supabase, columns) as unknown as PoolBuilder,
       cfg,
       center,
       radiusKm,

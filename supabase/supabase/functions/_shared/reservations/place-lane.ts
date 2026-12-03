@@ -25,6 +25,7 @@ import { writeReservation } from "./reservation-doc.ts";
 import { judgeProposal, proposePatch } from "./reservation-change.ts";
 import { notifyReservationOutcome } from "./reservation-notification.ts";
 import { rankTickets, type SearchClues } from "./reservation-search.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 // ── Find (agent-place-reservation-find) ───────────────────────────────────────
 
@@ -156,9 +157,7 @@ export async function cancelForPlaceLine(
   const ticket = await ticketByCode(admin, body.reference_code);
   if (!ticket) return json({ ok: false, error: "reservation not found for that reference_code" }, 404);
 
-  const { data: placeRow } = await admin
-    .from("place_profiles")
-    .select("id, name, photos, phone, reservation_target")
+  const { data: placeRow } = await readPlaces(admin, "id, name, photos, phone, reservation_target", { raw: true })
     .eq("id", ticket.project_id)
     .maybeSingle();
   const place = (placeRow ?? null) as {

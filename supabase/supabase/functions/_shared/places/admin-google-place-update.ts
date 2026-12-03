@@ -10,6 +10,7 @@ import { writePlace } from "./place-doc.ts";
 import { googleTypesPrimaryFirst } from "../integrations/google/google-table-b.ts";
 import { googlePlacesKeyOrNull } from "../integrations/google/google-places.ts";
 import { activeFieldPins, readFieldPins, stripPinnedColumns } from "../enrich/enrich-corrections.ts";
+import { readPlaces } from "./place-read.ts";
 
 const BUSINESS_STATES = new Set(["OPERATIONAL", "CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY"]);
 
@@ -179,9 +180,7 @@ export async function runGooglePlaceUpdate(
 ): Promise<GooglePlaceUpdateResult> {
   const now = opts.now ?? new Date().toISOString();
 
-  const { data: profile, error: profileErr } = await admin
-    .from("place_profiles")
-    .select("google_place_id, enrichment_sources, source_sync")
+  const { data: profile, error: profileErr } = await readPlaces(admin, "google_place_id, enrichment_sources, source_sync", { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   if (profileErr) return { ok: false, status: 500, error: profileErr.message };

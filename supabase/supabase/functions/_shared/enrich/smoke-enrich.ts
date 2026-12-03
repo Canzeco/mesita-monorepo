@@ -9,6 +9,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { startEnrichment } from "./enrich-start.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 /** Taquería Orinoco. A Google id survives a catalog Reset; a place id does not. */
 export const SMOKE_FIXTURE_GOOGLE_PLACE_ID = "ChIJy7PI7Su_YoYR_wlii-N4EVM";
@@ -40,9 +41,7 @@ export async function startSmokeEnrich(
     fetchImpl?: typeof fetch;
   } = {},
 ): Promise<SmokeStart> {
-  const { data: profile, error } = await admin
-    .from("place_profiles")
-    .select("id")
+  const { data: profile, error } = await readPlaces(admin, "id", { raw: true })
     .eq("google_place_id", SMOKE_FIXTURE_GOOGLE_PLACE_ID)
     .maybeSingle();
   if (error) return { ok: false, status: 500, error: `fixture: ${error.message}` };

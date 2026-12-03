@@ -14,6 +14,7 @@ import {
   searchTextWithPagination,
   type PlaceLite,
 } from "./discover-places-search.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 // Batch cap. With concurrency 10 and ~3 pages × ~500ms per query, 200
 // queries land in roughly 30 seconds — comfortably inside the EF timeout
@@ -155,9 +156,7 @@ export async function discoverPlaces(
   if (uniquePlaces.length > 0) {
     try {
       const ids = uniquePlaces.map((p) => p.id);
-      const { data, error } = await admin
-        .from("profiles")
-        .select("google_place_id, created_at, updated_at")
+      const { data, error } = await readPlaces(admin, "google_place_id, created_at, updated_at")
         .in("google_place_id", ids);
       if (error) {
         mesitaLookupError = `Mesita lookup failed: ${error.message}`;

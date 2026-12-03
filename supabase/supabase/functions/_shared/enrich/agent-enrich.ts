@@ -13,6 +13,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { startEnrichment } from "./enrich-start.ts";
 import { smokeCooldownRefusal } from "./smoke-enrich.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 /** The most places one agent start may carry. */
 export const AGENT_ENRICH_MAX = 10;
@@ -82,9 +83,7 @@ export async function startAgentEnrich(
   const broke = firecrawlRefusal(credits);
   if (broke) return { ok: false, status: 402, error: broke, firecrawlCredits: credits };
 
-  const { data: profiles, error } = await admin
-    .from("place_profiles")
-    .select("id, google_place_id")
+  const { data: profiles, error } = await readPlaces(admin, "id, google_place_id", { raw: true })
     .in("google_place_id", parsed.ids);
   if (error) return { ok: false, status: 500, error: `catalog: ${error.message}` };
   const placeByGoogle = new Map<string, string>();

@@ -8,6 +8,7 @@ import { runReviewsUpdate } from "./reviews-update.ts";
 import { buildVisitingHours, modelShares } from "../discovery/visiting-hours-build.ts";
 import { gatherGoogleMaps } from "../enrich/enrich-google.ts";
 import { sharesFromGoogle } from "../discovery/visiting-hours.ts";
+import { readPlaces } from "./place-read.ts";
 
 export async function runDeepUpdateBatch(
   ctx: { admin: SupabaseClient; callerName: string },
@@ -16,16 +17,14 @@ export async function runDeepUpdateBatch(
   const { admin, callerName } = ctx;
   const { after, limit, measure, rushOnly } = input;
 
-  let q = admin.from("place_profiles").select("id").order("id", { ascending: true }).limit(limit);
+  let q = readPlaces(admin, "id", { raw: true }).order("id", { ascending: true }).limit(limit);
   if (after !== null) q = q.gt("id", after as string);
   const { data, error } = await q;
   if (error) return json({ ok: false, code: "read_failed", error: "place read failed" }, 502);
   const ids = ((data ?? []) as Array<{ id: string }>).map((r) => r.id);
 
   if (measure) {
-    const { data: rows, error: rowsError } = await admin
-      .from("place_profiles")
-      .select("id, google_place_id, name, category, family_keys, description, city, price_level, hours")
+    const { data: rows, error: rowsError } = await readPlaces(admin, "id, google_place_id, name, category, family_keys, description, city, price_level, hours", { raw: true })
       .in("id", ids);
     if (rowsError) return json({ ok: false, code: "read_failed", error: "place read failed" }, 502);
     const apifyKey = Deno.env.get("APIFY_KEY")?.trim() ?? "";
@@ -66,7 +65,7 @@ export async function runDeepUpdateBatch(
   }));
 
   const { data: after_rows } = ids.length > 0
-    ? await admin.from("place_profiles").select("id, visiting_hours").in("id", ids)
+    ? await readPlaces(admin, "id, visiting_hours", { raw: true }).in("id", ids)
     : { data: [] };
   const rush = { google: 0, model: 0, none: 0 };
   for (const row of (after_rows ?? []) as Array<{ visiting_hours: { source?: string } | null }>) {

@@ -15,6 +15,7 @@ import { mergeReviewFoundFlags, reviewFoundFromRow } from "../enrich/review-foun
 import { loadGoogleReviewList } from "../enrich/place-sync-run.ts";
 import { runReviewsUpdate } from "./reviews-update.ts";
 import { anonymousReviews } from "./anonymous-reviews.ts";
+import { readPlaces } from "./place-read.ts";
 
 export type SourceName = "google" | "google_reviews" | "instagram" | "facebook" | "sync";
 
@@ -34,11 +35,7 @@ type PlaceRow = {
 
 /** Reloads one source of one place and answers the new numbers and found flags. */
 export async function reloadPlaceReviews(admin: SupabaseClient, placeId: string, source: SourceName): Promise<Response> {
-  const { data, error } = await admin
-    .from("place_profiles")
-    .select(
-      "id, google_place_id, instagram_url, facebook_url, google_stars_overall, google_review_count, instagram_followers_count, facebook_followers, google_found, instagram_found, facebook_found",
-    )
+  const { data, error } = await readPlaces(admin, "id, google_place_id, instagram_url, facebook_url, google_stars_overall, google_review_count, instagram_followers_count, facebook_followers, google_found, instagram_found, facebook_found", { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   if (error) return json({ ok: false, error: error.message }, 500);

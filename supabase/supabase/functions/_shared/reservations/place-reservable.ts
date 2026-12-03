@@ -16,6 +16,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 export const RESERVATIONS_OFF_CODE = "reservations_off";
 
@@ -86,9 +87,7 @@ export async function readReservable(
   admin: SupabaseClient,
   placeId: string,
 ): Promise<{ reservable: boolean; error: string | null; hours: unknown; zone: string }> {
-  const { data, error } = await admin
-    .from("place_profiles")
-    .select(`${RESERVABLE_COLUMNS}, hours, ${PLACE_ZONE_COLUMNS}`)
+  const { data, error } = await readPlaces(admin, `${RESERVABLE_COLUMNS}, hours, ${PLACE_ZONE_COLUMNS}`, { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   const row = (data ?? null) as
