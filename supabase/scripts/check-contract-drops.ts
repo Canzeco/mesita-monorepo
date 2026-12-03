@@ -185,17 +185,13 @@ async function main(argv: string[]): Promise<Result | "help"> {
   if (prs.size) {
     const find = async (pr: number) =>
       lines((await git(["log", baseSha, "-E", `--grep=\\(#${pr}\\)$`, "--format=%H", "-n", "1"])).stdout)[0];
-    let fetched = false;
+    // CI checks out depth 2, so the base tip's parent is missing and
+    // diff-tree on it lists nothing (MESITA-5467: a PR merged as the base tip
+    // read "touched nothing"). Unshallow once before reading any exemption.
+    const shallow = (await git(["rev-parse", "--is-shallow-repository"])).stdout.trim() === "true";
+    if (shallow) await git(["fetch", "--no-tags", "--filter=blob:none", "--unshallow", "origin", baseSha]);
     for (const pr of prs) {
-      let commit = await find(pr);
-      if (!commit && !fetched) {
-        fetched = true;
-        const shallow = (await git(["rev-parse", "--is-shallow-repository"])).stdout.trim() === "true";
-        if (shallow) {
-          await git(["fetch", "--no-tags", "--filter=blob:none", "--unshallow", "origin", baseSha]);
-          commit = await find(pr);
-        }
-      }
+      const commit = await find(pr);
       if (!commit) {
         exemptions[pr] = { ok: false, why: `no commit ending "(#${pr})" is reachable from base ${baseSha.slice(0, 7)} (full history searched)` };
         continue;
