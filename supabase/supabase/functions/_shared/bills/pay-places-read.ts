@@ -87,7 +87,7 @@ export async function listPayPlaces(
 
   const since = new Date(Date.now() - PAID_RECENT_HOURS * 3600_000).toISOString();
   const [settingsRes, paidRes] = await Promise.all([
-    readIn<unknown>(ids, (some) => admin.from("place_payment_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", some)),
+    readIn<unknown>(ids, (some) => admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", some)),
     admin.from("wallet_payments")
       .select("id, place_id, amount_cents, tip_cents, paid_at")
       .eq("consumer_id", userId)

@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(197);
+select plan(193);
 
 -- ━━━ public.profiles — the join every audience reads ━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -101,27 +101,18 @@ select is(
   'authenticated can actually READ public.profiles'
 );
 
--- The INSTEAD OF pair is what makes the view writable. A rebuild that drops
--- the view takes its triggers with it; the functions survive, so the loss is
--- invisible until a write silently affects zero rows.
-select ok(
-  exists (
-    select 1 from pg_trigger
-     where tgrelid = 'public.profiles'::regclass
-       and not tgisinternal
-       and tgname = 'profiles_insert_trg'
-  ),
-  'profiles_insert_trg is still bound (writes through the view are no-ops without it)'
+-- The views are read-only since MESITA-5450 4c2: no INSTEAD OF trigger is
+-- left on either, so a stray write fails loudly instead of landing somewhere.
+select is_empty(
+  $$select tgname from pg_trigger
+     where tgrelid in ('public.profiles'::regclass, 'public.place_profiles'::regclass)
+       and not tgisinternal$$,
+  'profiles and place_profiles carry no write trigger (read-only views)'
 );
 
 select ok(
-  exists (
-    select 1 from pg_trigger
-     where tgrelid = 'public.profiles'::regclass
-       and not tgisinternal
-       and tgname = 'profiles_update_trg'
-  ),
-  'profiles_update_trg is still bound (writes through the view are no-ops without it)'
+  exists (select 1 from pg_trigger where tgrelid = 'public.places'::regclass and tgname = 'places_children_init' and not tgisinternal),
+  'places_children_init is bound (every place gets its four 1:1 rows)'
 );
 
 -- ━━━ places.name — the one stored Mesita name (MESITA-2828; on places since MESITA-5494) ━━━
@@ -1512,55 +1503,6 @@ select throws_ok(
 
 rollback to savepoint before_notification_probe;
 
--- The INSTEAD OF bodies were rewritten without the dropped columns. The
--- trigger checks above prove they are BOUND; this proves they WORK, on both
--- halves of the join — a body that still named a dropped column would
--- compile and then 42703 here.
-savepoint before_profiles_write_probe;
-
-select lives_ok(
-  $$insert into public.profiles (slug, name, state)
-    values ('mesita-2091-probe', 'First Stage Probe', 'active')$$,
-  'an INSERT through public.profiles writes places and its 1:1 rows'
-);
-
-update public.profiles set currency = 'USD', pitch = 'probe'
- where slug = 'mesita-2091-probe';
-
-select is(
-  (select u.currency || '/' || u.pitch
-     from public.places u
-    where u.slug = 'mesita-2091-probe'),
-  'USD/probe'::text,
-  'an UPDATE through public.profiles reaches both halves of the join'
-);
-
--- MESITA-5020: Business › General flips reservations_enabled through this
--- view. The column is on the view, so a body that forgets it is 200 and a
--- no-op — the switch snaps back.
-update public.profiles set reservations_enabled = false
- where slug = 'mesita-2091-probe';
-
-select is(
-  (select p.reservations_enabled
-     from public.places u join public.place_settings p on p.place_id = u.id
-    where u.slug = 'mesita-2091-probe'),
-  false,
-  'the Reservations switch Off sticks when saved through profiles (MESITA-5020)'
-);
-
-update public.profiles set pitch = 'still'
- where slug = 'mesita-2091-probe';
-
-select is(
-  (select p.reservations_enabled
-     from public.places u join public.place_settings p on p.place_id = u.id
-    where u.slug = 'mesita-2091-probe'),
-  false,
-  'a later save of another field leaves the Reservations switch Off (MESITA-5020)'
-);
-
-rollback to savepoint before_profiles_write_probe;
 
 -- ━━━ The schema residue is gone (MESITA-2145) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 --

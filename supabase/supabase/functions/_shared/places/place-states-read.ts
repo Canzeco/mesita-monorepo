@@ -70,7 +70,7 @@ export async function readPlaceStatesFacts(
 
   const [accounts, settings, contracts, managers, claims] = await Promise.all([
     admin.from("place_payment_accounts").select(ACCOUNT_COLUMNS).in("place_id", ids),
-    admin.from("place_payment_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
+    admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
     // Signed only at the current terms version (MESITA-5134): a place signed
     // at an older one reads unsigned until it re-signs.
     admin.from("loyalty_cards_contracts").select("place_id").in("place_id", ids).is("ended_at", null)
@@ -87,7 +87,7 @@ export async function readPlaceStatesFacts(
   const n = ids.length;
   for (const [name, res] of [
     ["place_payment_accounts", accounts],
-    ["place_payment_settings", settings],
+    ["place_settings", settings],
     ["loyalty_cards_contracts", contracts],
     ["place_managers", managers],
     ["place_verification_requests", claims],

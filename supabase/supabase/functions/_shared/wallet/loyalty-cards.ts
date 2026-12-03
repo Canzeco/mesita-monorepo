@@ -15,7 +15,7 @@ export type Pin = { place_id: string; added_at: string };
 async function loyaltyCardsOn(admin: SupabaseClient, placeIds: string[]): Promise<{ ok: true; on: Set<string> } | { ok: false; error: string }> {
   if (placeIds.length === 0) return { ok: true, on: new Set() };
   const { data, error } = await admin
-    .from("place_payment_settings")
+    .from("place_settings")
     .select("place_id")
     .in("place_id", placeIds)
     .eq("loyalty_cards", true);

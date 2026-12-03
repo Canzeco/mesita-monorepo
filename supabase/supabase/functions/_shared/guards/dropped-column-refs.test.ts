@@ -200,6 +200,7 @@ const PRIMARY_TYPE_DROPPED_COLUMNS = {
  *  20261109080000_drop_pay_cash_pay_credits.sql drops their columns. */
 const PAY_WAYS_DROPPED_COLUMNS = {
   place_payment_settings: ["pay_cash", "pay_credits"],
+  place_settings: ["pay_cash", "pay_credits"], // the same table since MESITA-5494
 } as const satisfies Record<string, readonly string[]>;
 
 /** MESITA-4569 — Pato: "deprecate resy, didi, x, threads, reddit … those
@@ -247,6 +248,7 @@ const VIP_SPLIT_DROPPED_COLUMNS = {
   ],
   consumer_instagram_claims: ["vip_check"],
   place_payment_settings: ["voucher_vip"],
+  place_settings: ["voucher_vip"],
   cashback_defaults: ["returning_vip_bps", "welcome_vip_bps"],
   place_cashback_settings: ["returning_vip_bps", "welcome_vip_bps"],
   pay_tabs: ["parent_tab_id", "split_at", "split_ways", "origin"],

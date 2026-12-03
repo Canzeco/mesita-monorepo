@@ -47,7 +47,7 @@ function admin(opts: { paused: boolean; handle: string | null; followers: number
           money_config: { buying_paused: opts.paused },
         });
       }
-      if (table === "place_payment_settings") return query([settings]);
+      if (table === "place_settings") return query([settings]);
       if (table === "place_payment_accounts") {
         return query([{ place_id: PLACE, charges_enabled: true, livemode: false }]);
       }

@@ -153,7 +153,7 @@ export async function readWallet(
     readWalletPlaces(admin, ids),
     chargesEnabledByPlace(admin, ids, livemode),
     ids.length > 0
-      ? admin.from("place_payment_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids)
+      ? admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids)
       : Promise.resolve({ data: [], error: null }),
   ]);
   if (!placesRes.ok) return json({ ok: false, error: placesRes.error }, 500);
