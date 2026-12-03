@@ -25,7 +25,7 @@ import { photoAnalysisMap, photoSourceMap } from "../enrich/photo-analysis.ts";
 import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { fetchPlaceProfileStats } from "../social/place-activity-stats.ts";
 import { familyChips } from "./catalog-families.ts";
-import { listPlaceOwners } from "../place-access.ts";
+import { listPlaceOwners } from "../business/place-access.ts";
 
 // The Embeddings card (MESITA-720) reads these. Never part of the public
 // column set: a heavy field only staff screens need.

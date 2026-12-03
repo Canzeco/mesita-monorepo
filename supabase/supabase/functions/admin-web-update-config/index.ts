@@ -13,7 +13,7 @@
 // caller only had to grow the `section` field.
 //
 // This file is a dispatcher and nothing else: CORS, method, env, auth,
-// super-admin, look the section up in _shared/config-sections.ts, delegate.
+// super-admin, look the section up in _shared/admin/config-sections.ts, delegate.
 // Per-section validation lives in that section's module — the rewards 409 on a
 // stale save, the enricher's image-funnel lock, verification's read-merge-write,
 // the models rebuild — never here.
@@ -26,7 +26,7 @@ import { requireAdminRequest } from "../_shared/core/request.ts";
 import {
   CONFIG_SECTION_KEYS,
   writeConfigSection,
-} from "../_shared/config-sections.ts";
+} from "../_shared/admin/config-sections.ts";
 
 serveJson("admin-web-update-config", async (req) => {
   const ctx = await requireAdminRequest(req);

@@ -26,7 +26,7 @@ import { OFFERS_FAQS } from "./faqs";
 // ADMIN › PAYMENTS (Pato, 2026-11-14, MESITA-3918: "create a new page in
 // Admin called Payments, there create a subsection called Vouchers ... must
 // not be directly configurable but must be visible. like a table for each
-// value"). Every number comes from the server's catalog (_shared/money.ts);
+// value"). Every number comes from the server's catalog (_shared/wallet/money.ts);
 // nothing here writes.
 export const dynamic = "force-dynamic";
 

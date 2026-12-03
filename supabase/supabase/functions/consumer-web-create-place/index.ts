@@ -52,7 +52,7 @@ import {
   recordPlaceOpen,
 } from "../_shared/places/place-open-events.ts";
 import { normalizeEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
-import { readAppConfig } from "../_shared/write-config.ts";
+import { readAppConfig } from "../_shared/admin/write-config.ts";
 import { addVerdict, placesAddedThisMonth } from "../_shared/places/consumer-create-verdict.ts";
 import { paymentRequired } from "../_shared/places/place-create-payment.ts";
 

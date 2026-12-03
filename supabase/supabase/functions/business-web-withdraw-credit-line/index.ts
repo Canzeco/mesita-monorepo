@@ -11,9 +11,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
+import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { creditLineError } from "../_shared/credit-lines.ts";
+import { creditLineError } from "../_shared/business/credit-lines.ts";
 
 serveJson("business-web-withdraw-credit-line", async (req) => {
   const ctx = await requireBusinessRequest(req);

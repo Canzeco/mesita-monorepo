@@ -20,12 +20,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
-import { readBoostPlace } from "../_shared/boost.ts";
+import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { readBoostPlace } from "../_shared/premier/boost.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
-import { maskGuest } from "../_shared/money-admin.ts";
-import { isCustomerKey } from "../_shared/monitor.ts";
+import { maskGuest } from "../_shared/wallet/money-admin.ts";
+import { isCustomerKey } from "../_shared/business/monitor.ts";
 import { synthesizeCustomers } from "./analytics.ts";
 
 serveJson("business-web-list-place-customers", async (req) => {

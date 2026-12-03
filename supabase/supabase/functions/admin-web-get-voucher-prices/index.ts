@@ -10,11 +10,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { UNSUPPORTED_COUNTRIES, VOUCHER_CATALOG, VOUCHER_CURRENCY_LIST, VOUCHER_PRICE_CENTS, VOUCHER_SIZES, voucherBonusBps, voucherBonusCents } from "../_shared/money.ts";
-import { MONEY_VOUCHER_KEYS, NOT_YET_SELLABLE } from "../_shared/money-state.ts";
-import { readCashbackDefaults, readPreviewOrder, voucherBonusFrom } from "../_shared/cashback.ts";
+import { UNSUPPORTED_COUNTRIES, VOUCHER_CATALOG, VOUCHER_CURRENCY_LIST, VOUCHER_PRICE_CENTS, VOUCHER_SIZES, voucherBonusBps, voucherBonusCents } from "../_shared/wallet/money.ts";
+import { MONEY_VOUCHER_KEYS, NOT_YET_SELLABLE } from "../_shared/wallet/money-state.ts";
+import { readCashbackDefaults, readPreviewOrder, voucherBonusFrom } from "../_shared/wallet/cashback.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
-import { readFeeTerms } from "../_shared/credit-lines.ts";
+import { readFeeTerms } from "../_shared/business/credit-lines.ts";
 
 serveJson("admin-web-get-voucher-prices", async (req) => {
   const ctx = await requireAdminRequest(req);

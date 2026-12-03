@@ -5,7 +5,7 @@
 // Connect (Pato, 2026-11-09: "REMEMBER THAT CONTRACT IS INDEPENDENT FROM
 // STRIPE CONNECT"): nothing here reads or needs the place's Stripe account.
 // The record keeps who agreed, when and to which version (v3,
-// package-2026-12 since MESITA-5409, _shared/payments.ts).
+// package-2026-12 since MESITA-5409, _shared/business/payments.ts).
 // Signing never turns Loyalty Cards on: that is the owner's next switch.
 //
 // MESITA-5134, THE CREDITS AGREEMENT v2 (terms_version package-2026-11): a
@@ -26,10 +26,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/place-access.ts";
+import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { readVoucherPlace } from "../_shared/wallet.ts";
-import { LOYALTY_CARDS_TERMS_TEXT, LOYALTY_CARDS_TERMS_VERSION, readContract, sha256Hex } from "../_shared/payments.ts";
+import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
+import { LOYALTY_CARDS_TERMS_TEXT, LOYALTY_CARDS_TERMS_VERSION, readContract, sha256Hex } from "../_shared/business/payments.ts";
 
 serveJson("business-web-sign-loyalty-cards-contract", async (req) => {
   const ctx = await requireBusinessRequest(req);

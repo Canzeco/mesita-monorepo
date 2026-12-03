@@ -12,7 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { balanceAt } from "../_shared/loyalty-cards.ts";
+import { balanceAt } from "../_shared/wallet/loyalty-cards.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 

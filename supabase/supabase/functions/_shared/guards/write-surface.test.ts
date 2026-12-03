@@ -143,7 +143,7 @@ Deno.test("RESERVATION: no new writer of reservation_tickets outside the allowli
 
 // ── CONFIG (app_config) ─────────────────────────────────────────────────
 const CONFIG_ALLOWLIST = [
-  "_shared/write-config.ts", // THE app_config door (MESITA-1724) — every admin config section reads and writes here
+  "_shared/admin/write-config.ts", // THE app_config door (MESITA-1724) — every admin config section reads and writes here
   "supabase-edgefunc-sync-reservationist/index.ts",
 ];
 

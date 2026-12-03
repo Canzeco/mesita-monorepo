@@ -22,10 +22,10 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { readAppConfig } from "../_shared/write-config.ts";
-import { type BatchRow, settleConfigFrom, settleRow } from "../_shared/settle-cron.ts";
+import { readAppConfig } from "../_shared/admin/write-config.ts";
+import { type BatchRow, settleConfigFrom, settleRow } from "../_shared/bills/settle-cron.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { retryDecision } from "../_shared/money-issues.ts";
+import { retryDecision } from "../_shared/admin/money-issues.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 
 serveJson("admin-web-retry-settle", async (req) => {

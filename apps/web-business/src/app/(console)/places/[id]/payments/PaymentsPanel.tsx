@@ -81,7 +81,7 @@ const SECTION = "flex flex-col overflow-hidden p-0 sm:p-0";
 // THE FIVE ROWS (MESITA-5134), in this order. The voucher prices are the
 // server's catalog in the place's currency (MX$100 · 1,000 · 10,000; US$5 ·
 // 50 · 500); an older server without one falls back to BASE, the twin of
-// VOUCHER_PRICE_CENTS in _shared/money.ts (Welcome and Small ×1, Medium ×10,
+// VOUCHER_PRICE_CENTS in _shared/wallet/money.ts (Welcome and Small ×1, Medium ×10,
 // Big ×100). Display only: the guest's buy is priced by the server.
 const BASE: Record<string, number> = { MXN: 100, USD: 5, CAD: 5 };
 type VoucherRowKey = keyof PlacePayments["catalog"];

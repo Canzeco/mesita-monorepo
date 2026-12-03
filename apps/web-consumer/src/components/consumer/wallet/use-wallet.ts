@@ -16,7 +16,7 @@ import type { WalletCardModel } from "./WalletCard";
 // comes from consumer-web-get-wallet only; nothing here adds anything up
 // (MESITA-3098).
 //
-// Checkout comes back with `?prepay=<session>` (_shared/vouchers.ts), on the
+// Checkout comes back with `?prepay=<session>` (_shared/wallet/vouchers.ts), on the
 // Loyalty Card of the place the guest bought at (MESITA-3617): the read credits it, the toast says what the server said, and the parameter
 // is dropped so a reload does not ask again. While the server is still
 // confirming a purchase (`settling`) the screen says so and asks again.

@@ -14,8 +14,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { readVoucherPlace } from "../_shared/wallet.ts";
-import { readSettings } from "../_shared/payments.ts";
+import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
+import { readSettings } from "../_shared/business/payments.ts";
 
 serveJson("consumer-web-add-loyalty-card", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to add a card" });

@@ -1,7 +1,7 @@
 // business-web-set-payment's pure half (MESITA-5134): an offer switch's
 // patch and the SQL guards' words as the owner's step. Tested by offers.test.ts.
 
-import { type ContractView, type OfferSwitchKey, type PaymentSettings, SELLING_VOUCHER_KEYS, type StripeState } from "../_shared/payments.ts";
+import { type ContractView, type OfferSwitchKey, type PaymentSettings, SELLING_VOUCHER_KEYS, type StripeState } from "../_shared/business/payments.ts";
 
 export const NEEDS_STRIPE = { ok: false, code: "needs_stripe", error: "Connect Stripe first: offers need an account that takes cards." };
 export const NEEDS_CONTRACT = { ok: false, code: "needs_contract", error: "Sign the credits agreement first." };

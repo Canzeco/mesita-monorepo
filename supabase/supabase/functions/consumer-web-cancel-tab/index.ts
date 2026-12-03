@@ -17,7 +17,7 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { endAttempt, readAttemptById } from "../_shared/guest-attempt.ts";
+import { endAttempt, readAttemptById } from "../_shared/bills/guest-attempt.ts";
 
 serveJson("consumer-web-cancel-tab", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to pay" });

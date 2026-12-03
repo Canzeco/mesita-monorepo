@@ -11,7 +11,7 @@
 //   plan     /v1/user/subscription: USD per credit = invoice ÷ credit limit,
 //            else the tier's list price
 //   answer   Σ credits ÷ Σ minutes, × USD per credit (cost.ts)
-//   pesos    USD → MXN, the ECB rate through _shared/fx.ts (MESITA-5409, one
+//   pesos    USD → MXN, the ECB rate through _shared/business/fx.ts (MESITA-5409, one
 //            rate source with credit lines), so the card reads in pesos
 //            (MESITA-4235, Pato: "use pesos not only eleven labs credits");
 //            null when the rate cannot be read
@@ -25,7 +25,7 @@ import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { resolveElevenLabsKey } from "../_shared/integrations/elevenlabs/elevenlabs.ts";
 import { type CallRow, callCost } from "./cost.ts";
-import { fxStore, usdRate } from "../_shared/fx.ts";
+import { fxStore, usdRate } from "../_shared/business/fx.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 async function mxnPerUsd(admin: SupabaseClient): Promise<number | null> {

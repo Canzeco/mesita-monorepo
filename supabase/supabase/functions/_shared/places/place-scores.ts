@@ -5,7 +5,7 @@
 // functions Discovery uses. This read does not call Foursquare.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { PREMIER_FACTOR } from "../boost.ts";
+import { PREMIER_FACTOR } from "../premier/boost.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { FAMILIES } from "./place-taxonomy.ts";
 import { foursquareBoost, googlePopularity, premierBoost } from "../discovery/pipeline-signals.ts";

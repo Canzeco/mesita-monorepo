@@ -22,8 +22,8 @@ import {
   settingsFromRow,
   type StripeState,
   stripeStateOf,
-} from "../payments.ts";
-import { isLiveManager } from "../place-access.ts";
+} from "../business/payments.ts";
+import { isLiveManager } from "../business/place-access.ts";
 
 /** What business-web-get-payments returns, minus what the table never
  *  shows (the contract text). */

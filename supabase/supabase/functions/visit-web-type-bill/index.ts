@@ -12,9 +12,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
-import { callTabRpc } from "../_shared/tab.ts";
-import { hashPayCode, readCents, TYPING_STEPS } from "../_shared/pay-bill.ts";
-import { isProofToken } from "../_shared/proof.ts";
+import { callTabRpc } from "../_shared/bills/tab.ts";
+import { hashPayCode, readCents, TYPING_STEPS } from "../_shared/bills/pay-bill.ts";
+import { isProofToken } from "../_shared/bills/proof.ts";
 
 serveJson("visit-web-type-bill", async (req) => {
   const ctx = openRequest(req);

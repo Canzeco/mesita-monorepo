@@ -12,8 +12,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { callTabRpc } from "../_shared/tab.ts";
-import { BILL_ANSWER_MIN, billRefusal, billStaff, readCents } from "../_shared/pay-bill.ts";
+import { callTabRpc } from "../_shared/bills/tab.ts";
+import { BILL_ANSWER_MIN, billRefusal, billStaff, readCents } from "../_shared/bills/pay-bill.ts";
 
 serveJson("visit-web-send-bill", async (req) => {
   const ctx = openRequest(req);

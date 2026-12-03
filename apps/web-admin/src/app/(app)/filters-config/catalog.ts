@@ -93,7 +93,7 @@ export const isPremierRow = (row: string) =>
 export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits";
 
 /** MESITA-5155: Buy Credits and Pay Bill rank by `payPlaces` and
- *  `orderForDoor` (_shared/pay-places.ts) — credit or a seller first, then
+ *  `orderForDoor` (_shared/bills/pay-places.ts) — credit or a seller first, then
  *  distance, never a score. Only `batch` reaches those lists (`laneBatch`,
  *  _shared/discovery/discovery-config.ts); every other number on these two rows is
  *  stored and bounded but read by nothing, so the Lanes box shows them

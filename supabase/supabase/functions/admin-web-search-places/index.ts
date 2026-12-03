@@ -21,7 +21,7 @@ import { requireAdminRequest } from "../_shared/core/request.ts";
 // The id-scoped side read below is walked in chunks: an ALL run can carry
 // far more ids than a 250-id paste, and an `in` list rides in the URL.
 import { chunked, ID_CHUNK } from "../_shared/core/postgrest.ts";
-import { type StripeState } from "../_shared/payments.ts";
+import { type StripeState } from "../_shared/business/payments.ts";
 import { type PlaceStatesFacts, readPlaceStatesFacts } from "../_shared/places/place-states-read.ts";
 import {
   isPlaceEnriched,

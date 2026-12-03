@@ -23,12 +23,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
+import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { readAccount, stripeStateOf } from "../_shared/payments.ts";
+import { readAccount, stripeStateOf } from "../_shared/business/payments.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
-import { readVoucherPlace } from "../_shared/wallet.ts";
-import { fxStore, usdRate } from "../_shared/fx.ts";
+import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
+import { fxStore, usdRate } from "../_shared/business/fx.ts";
 import {
   CREDIT_LINE_COLUMNS,
   type CreditLineRow,
@@ -37,8 +37,8 @@ import {
   parseCreditLineRequest,
   readCreditTerms,
   readFeeTerms,
-} from "../_shared/credit-lines.ts";
-import { requestCreditLine } from "../_shared/credit-line-request.ts";
+} from "../_shared/business/credit-lines.ts";
+import { requestCreditLine } from "../_shared/business/credit-line-request.ts";
 
 serveJson("business-web-request-credit-line", async (req) => {
   const ctx = await requireBusinessRequest(req);

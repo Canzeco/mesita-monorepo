@@ -19,7 +19,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { anonClient } from "../_shared/core/auth.ts";
-import { GIFT_MISS_CAP, giftGuardMiss, giftGuardOpen, giftPreview, type GiftRow, hashGiftToken, isGiftToken } from "../_shared/gift.ts";
+import { GIFT_MISS_CAP, giftGuardMiss, giftGuardOpen, giftPreview, type GiftRow, hashGiftToken, isGiftToken } from "../_shared/wallet/gift.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 
 /** A link's answer changes when someone takes it: never cache it. */

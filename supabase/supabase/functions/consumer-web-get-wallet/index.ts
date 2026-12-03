@@ -40,7 +40,7 @@
 //               currency, created_at, can_share (MESITA-4390) }]: credit links the guest sent that
 //               nobody took yet (already off their balance; take-back-able),
 //             gifts (MESITA-4036): every gift the guest sent or received,
-//               newest first, _shared/wallet-gifts.ts's GiftTicket + place:
+//               newest first, _shared/wallet/wallet-gifts.ts's GiftTicket + place:
 //               status open|claimed|taken_back, role, sender and recipient
 //               ({ name, photo, you }; recipient null until taken), entry,
 //             can_send (MESITA-3292): sending credit is open in this
@@ -54,12 +54,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { type CashbackRates, readCashbackRatesMany, readPreviewOrder } from "../_shared/cashback.ts";
+import { type CashbackRates, readCashbackRatesMany, readPreviewOrder } from "../_shared/wallet/cashback.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
-import { cashbackOffer, chargesEnabledByPlace, listRowMoney, type PaymentKey, SETTINGS_COLUMNS, settingsFromRow } from "../_shared/payments.ts";
-import { readMoneyConfig, sendingOn } from "../_shared/money-config.ts";
-import { readPins, withPins } from "../_shared/loyalty-cards.ts";
-import { MONEY_CURRENCY } from "../_shared/money.ts";
+import { cashbackOffer, chargesEnabledByPlace, listRowMoney, type PaymentKey, SETTINGS_COLUMNS, settingsFromRow } from "../_shared/business/payments.ts";
+import { readMoneyConfig, sendingOn } from "../_shared/wallet/money-config.ts";
+import { readPins, withPins } from "../_shared/wallet/loyalty-cards.ts";
+import { MONEY_CURRENCY } from "../_shared/wallet/money.ts";
 import {
   balanceKey,
   balancesOf,
@@ -68,10 +68,10 @@ import {
   readWalletPlaces,
   settleAll,
   type SettleOutcome,
-} from "../_shared/wallet.ts";
-import { readPayMethod, readSavedCards } from "../_shared/cards.ts";
-import { withGuestOffers } from "../_shared/vouchers.ts";
-import { type GiftEntryRow, giftPeopleIds, type GiftRow, giftTickets, type PersonRow } from "../_shared/wallet-gifts.ts";
+} from "../_shared/wallet/wallet.ts";
+import { readPayMethod, readSavedCards } from "../_shared/wallet/cards.ts";
+import { withGuestOffers } from "../_shared/wallet/vouchers.ts";
+import { type GiftEntryRow, giftPeopleIds, type GiftRow, giftTickets, type PersonRow } from "../_shared/wallet/wallet-gifts.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 /** How long one read waits on Stripe for every open purchase together. */

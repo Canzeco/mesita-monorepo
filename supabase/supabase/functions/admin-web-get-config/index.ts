@@ -21,7 +21,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { jsonError, jsonOk, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { readConfigSection } from "../_shared/config-sections.ts";
+import { readConfigSection } from "../_shared/admin/config-sections.ts";
 import {
   enrichmentTriggersMeta,
   normalizeEnrichmentTriggers,

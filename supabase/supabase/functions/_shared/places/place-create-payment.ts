@@ -23,8 +23,8 @@
 // free path's monthly cap and 24 h quota count only free creates (M2).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { CHECKOUT_TTL_SEC } from "../boost.ts";
-import { toStripeAmount } from "../money.ts";
+import { CHECKOUT_TTL_SEC } from "../premier/boost.ts";
+import { toStripeAmount } from "../wallet/money.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import {
   createMinimalPlace,

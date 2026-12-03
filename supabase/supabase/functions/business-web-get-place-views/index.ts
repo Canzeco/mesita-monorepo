@@ -24,8 +24,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { readBoostPlace } from "../_shared/boost.ts";
-import { requirePlaceAccess } from "../_shared/place-access.ts";
+import { readBoostPlace } from "../_shared/premier/boost.ts";
+import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { synthesizeViews, type ViewEventRow } from "./analytics.ts";
 

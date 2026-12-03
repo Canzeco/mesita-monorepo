@@ -4,7 +4,7 @@
 // have gift oepns, like show the prev list as a prev step … select current
 // and copy or just create new gift"): the sender of an OPEN gift gets its
 // link's key again, opened from wallet_gifts.token_sealed
-// (_shared/gift-seal.ts), so Send Gift can show the same link once more. Only
+// (_shared/wallet/gift-seal.ts), so Send Gift can show the same link once more. Only
 // the sender, only while nobody took it and it was not taken back, only in
 // this payments mode. A gift sent before MESITA-4390 has no sealed key:
 // `token: null`, and it can only be taken back.
@@ -17,8 +17,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { isGiftToken } from "../_shared/gift.ts";
-import { openGiftToken } from "../_shared/gift-seal.ts";
+import { isGiftToken } from "../_shared/wallet/gift.ts";
+import { openGiftToken } from "../_shared/wallet/gift-seal.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("consumer-web-get-gift-link", async (req) => {

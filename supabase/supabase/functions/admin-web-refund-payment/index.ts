@@ -29,9 +29,9 @@ import {
   type RefundResult,
   refundPayment,
   refundPurchase,
-} from "../_shared/money-admin.ts";
-import { purchasesByPaymentIntent } from "../_shared/purchase-pi.ts";
-import { creditStillOwed, spentShortfall } from "../_shared/money-issues.ts";
+} from "../_shared/wallet/money-admin.ts";
+import { purchasesByPaymentIntent } from "../_shared/wallet/purchase-pi.ts";
+import { creditStillOwed, spentShortfall } from "../_shared/admin/money-issues.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 

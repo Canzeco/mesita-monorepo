@@ -22,10 +22,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { addCardCheck, cardSetupIntentParams, listCards } from "../_shared/cards.ts";
+import { addCardCheck, cardSetupIntentParams, listCards } from "../_shared/wallet/cards.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { ensureCustomer } from "../_shared/boost-writes.ts";
+import { ensureCustomer } from "../_shared/premier/boost-writes.ts";
 
 serveJson("consumer-web-add-card", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to save a card" });

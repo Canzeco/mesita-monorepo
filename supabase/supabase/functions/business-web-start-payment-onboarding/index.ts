@@ -1,7 +1,7 @@
 // Supabase Edge Function — business-web-start-payment-onboarding
 //
 // MESITA-3296: Business › Payments, "Connect Stripe". Creates the place's
-// Stripe Connect account if it has none (the posture is _shared/payments.ts:
+// Stripe Connect account if it has none (the posture is _shared/business/payments.ts:
 // the place is the merchant of record and pays Stripe, Stripe bears losses,
 // Mesita never holds the money) and answers a Stripe-hosted onboarding link.
 // Calling it again on an account still onboarding answers a fresh link. The
@@ -16,7 +16,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/place-access.ts";
+import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import {
   accountCreateParams,
@@ -29,11 +29,11 @@ import {
   isDashboardPairRefusal,
   readAccount,
   snapshotFromStripe,
-} from "../_shared/payments.ts";
+} from "../_shared/business/payments.ts";
 import { isAllowedReturnUrl, paymentsLivemode, paymentsStripeKey, stripeClient, StripeError } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
-import { readVoucherPlace } from "../_shared/wallet.ts";
-import { countryForCurrency } from "../_shared/money.ts";
+import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
+import { countryForCurrency } from "../_shared/wallet/money.ts";
 
 serveJson("business-web-start-payment-onboarding", async (req) => {
   const ctx = await requireBusinessRequest(req);

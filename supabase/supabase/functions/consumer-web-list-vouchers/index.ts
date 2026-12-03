@@ -22,11 +22,11 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { getOptionalAuthedUser } from "../_shared/core/auth.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { readVoucherPlace } from "../_shared/wallet.ts";
-import { voucherOffer } from "../_shared/vouchers.ts";
-import { inWallet } from "../_shared/loyalty-cards.ts";
+import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
+import { voucherOffer } from "../_shared/wallet/vouchers.ts";
+import { inWallet } from "../_shared/wallet/loyalty-cards.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
-import { placeCashbackFor } from "../_shared/cashback.ts";
+import { placeCashbackFor } from "../_shared/wallet/cashback.ts";
 
 serveJson("consumer-web-list-vouchers", async (req) => {
   const ctx = openRequest(req);

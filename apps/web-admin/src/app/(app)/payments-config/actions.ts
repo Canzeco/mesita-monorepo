@@ -1,7 +1,7 @@
 "use server";
 
 // Admin › Payments (MESITA-3918): a thin wrapper over admin-web-get-voucher-prices.
-// Read-only: the voucher catalog changes only in code (_shared/money.ts).
+// Read-only: the voucher catalog changes only in code (_shared/wallet/money.ts).
 // The package (cashback_defaults, MESITA-5134) is the one editable part.
 
 import type { ActionResult } from "@/lib/action-result";

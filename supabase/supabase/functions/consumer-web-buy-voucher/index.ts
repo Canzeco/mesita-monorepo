@@ -11,7 +11,7 @@
 // MESITA-3552: with `card_pm_id` (a card saved on the guest's own platform
 // customer, payments mode) there is no Checkout: the card is copied to the
 // place's account and charged there with a PaymentIntent, in one tap
-// (_shared/voucher-card.ts). Every gate below runs the same either way.
+// (_shared/wallet/voucher-card.ts). Every gate below runs the same either way.
 //
 // MESITA-3841: a BASKET. `items: [{ voucher, qty }]` buys several vouchers
 // with ONE charge, all or nothing (the old `voucher` field is a basket of
@@ -84,14 +84,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { readCustomer } from "../_shared/boost.ts";
+import { readCustomer } from "../_shared/premier/boost.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { readAccount } from "../_shared/payments.ts";
-import { readVoucherPlace } from "../_shared/wallet.ts";
-import { ownCard } from "../_shared/tab-card.ts";
-import { expressBodyGate, openVoucherCard, readFollowerVouchers, readRequestRow, runVoucherCard, voucherBuyGate } from "../_shared/voucher-card.ts";
-import { readMoneyConfig } from "../_shared/money-config.ts";
-import { purchaseStore } from "../_shared/purchase-pi.ts";
+import { readAccount } from "../_shared/business/payments.ts";
+import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
+import { ownCard } from "../_shared/bills/tab-card.ts";
+import { expressBodyGate, openVoucherCard, readFollowerVouchers, readRequestRow, runVoucherCard, voucherBuyGate } from "../_shared/wallet/voucher-card.ts";
+import { readMoneyConfig } from "../_shared/wallet/money-config.ts";
+import { purchaseStore } from "../_shared/wallet/purchase-pi.ts";
 import {
   basketUnits,
   buyRefusal,
@@ -100,7 +100,7 @@ import {
   priceChanged,
   sameUnits,
   voucherOffer,
-} from "../_shared/vouchers.ts";
+} from "../_shared/wallet/vouchers.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("consumer-web-buy-voucher", async (req) => {

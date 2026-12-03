@@ -27,8 +27,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { getOptionalAuthedUser } from "../_shared/core/auth.ts";
-import { PREMIER_CURRENCY } from "../_shared/boost.ts";
-import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "../_shared/place-access.ts";
+import { PREMIER_CURRENCY } from "../_shared/premier/boost.ts";
+import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import {
   checkRefill,
@@ -40,7 +40,7 @@ import {
   refillNotice,
   type RefillTier,
   settleRefillPurchase,
-} from "../_shared/premier-purchase.ts";
+} from "../_shared/premier/premier-purchase.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("consumer-web-get-premier-refill", async (req) => {

@@ -1,6 +1,6 @@
 // Supabase Edge Function — consumer-web-get-tab
 //
-// MESITA-3562 (Pay at the table, _shared/tab.ts): the guest's poll of their
+// MESITA-3562 (Pay at the table, _shared/bills/tab.ts): the guest's poll of their
 // tab. One tab row, its payment rows, the guest's spendable credit here and
 // the place's Cash Payments switch. Cheap on purpose: the Pay screen polls it
 // about every 1.5 s while waiting for the bill, backing off, and stops when
@@ -45,14 +45,14 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { readSettings } from "../_shared/payments.ts";
-import { moneyState } from "../_shared/money-state.ts";
-import { readVoucherPlace } from "../_shared/wallet.ts";
-import { readPlaceBalance, voucherOffer } from "../_shared/vouchers.ts";
-import { prepayTip } from "../_shared/prepay-tip.ts";
-import { callTabRpc, guestTabView, hashTabToken, mintTabToken, readTabById, readTabParts, tabUrl } from "../_shared/tab.ts";
+import { readSettings } from "../_shared/business/payments.ts";
+import { moneyState } from "../_shared/wallet/money-state.ts";
+import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
+import { readPlaceBalance, voucherOffer } from "../_shared/wallet/vouchers.ts";
+import { prepayTip } from "../_shared/bills/prepay-tip.ts";
+import { callTabRpc, guestTabView, hashTabToken, mintTabToken, readTabById, readTabParts, tabUrl } from "../_shared/bills/tab.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { attemptAsTab, attemptParts, endAttempt, phaseOf, pollPlacingHold, readAttemptById, readAttemptPayment } from "../_shared/guest-attempt.ts";
+import { attemptAsTab, attemptParts, endAttempt, phaseOf, pollPlacingHold, readAttemptById, readAttemptPayment } from "../_shared/bills/guest-attempt.ts";
 
 serveJson("consumer-web-get-tab", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to pay" });

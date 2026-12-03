@@ -134,7 +134,7 @@ function assertRatchet(table: string, found: string[], allowlist: string[]) {
 
 const RESERVATION_TICKET_READ_ALLOWLIST = [
   "_shared/reservations/agent-tools.ts", // remaps by hand (fromPlaceIdRow) — MESITA-1718 seed
-  "_shared/config-section-reservations.ts", // Needs attention: error checked, columns name no place_id (MESITA-4142)
+  "_shared/admin/config-section-reservations.ts", // Needs attention: error checked, columns name no place_id (MESITA-4142)
   "_shared/reservations/reservation-doc.ts", // THE reservation door (writeReservation)
   // The guest's own ticket for the app's cancel / update / confirm doors,
   // error checked; columns name place_id directly (MESITA-2981).
@@ -244,9 +244,9 @@ const PROFILES_READ_ALLOWLIST = [
   // The Enrichment card's state: content_state and enriched_at (MESITA-2811, MESITA-2424).
   "business-web-get-place-enrichment/index.ts",
   // Premier (MESITA-2925, was Boost MESITA-1998): name, state and tier of the place a guest backs.
-  "_shared/boost.ts",
+  "_shared/premier/boost.ts",
   // Wallet (MESITA-3097): the prepay place's state, currency and switch; the name and photo of each place a guest holds money at.
-  "_shared/wallet.ts",
+  "_shared/wallet/wallet.ts",
   // web-business (MESITA-3103): name and photo of the places a guest runs or
   // asked to run; the Claim search by name with the listing phone (masked
   // before it leaves); the phone match; the place names in the review queue.
@@ -330,8 +330,8 @@ const CONSUMER_READ_ALLOWLIST = [
   // web-business (MESITA-3103): the owner's row, created on first sign-in
   // through writeConsumer; names, phone, handle and member number of owners
   // and requesters for the super-admin review queue. Read-only, error checked.
-  "_shared/business-request.ts",
-  "_shared/place-access.ts",
+  "_shared/business/business-request.ts",
+  "_shared/business/place-access.ts",
   // MESITA-4823: the waiter's screen shows the guest's photo, first name, age
   // and sex ("Is this your guest?"). Read-only, error logged.
   "visit-web-get-bill/index.ts",
@@ -346,7 +346,7 @@ const CONSUMER_READ_ALLOWLIST = [
   // Payment methods (MESITA-4526): the caller's OWN pay_method, the default
   // way to pay. Read-only, error logged (null falls back to the card).
   // Writes go through the consumer_set_pay_method RPC.
-  "_shared/cards.ts",
+  "_shared/wallet/cards.ts",
   // The guest door (MESITA-4931): is_test_guest only, error logged.
   "_shared/core/test-guest.ts",
   // Social's Verified mark (MESITA-5296): ids whose instagram_proved_at is

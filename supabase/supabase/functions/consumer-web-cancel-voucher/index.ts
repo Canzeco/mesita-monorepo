@@ -19,11 +19,11 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { purchaseStore } from "../_shared/purchase-pi.ts";
-import { cancelPurchase } from "../_shared/voucher-purchase.ts";
+import { purchaseStore } from "../_shared/wallet/purchase-pi.ts";
+import { cancelPurchase } from "../_shared/wallet/voucher-purchase.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
-import { requoteLiveBill } from "../_shared/pay-bill.ts";
+import { requoteLiveBill } from "../_shared/bills/pay-bill.ts";
 
 serveJson("consumer-web-cancel-voucher", async (req) => {
   const ctx = await requireConsumerRequest(req, { suspendedOk: true });

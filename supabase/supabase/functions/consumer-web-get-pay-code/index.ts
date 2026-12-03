@@ -1,6 +1,6 @@
 // Supabase Edge Function — consumer-web-get-pay-code
 //
-// MESITA-4823 (waiter-led pay, _shared/pay-bill.ts): the guest's one QR and
+// MESITA-4823 (waiter-led pay, _shared/bills/pay-bill.ts): the guest's one QR and
 // the guest's poll. `mint: true` makes a new QR token (the
 // screen asks when it opens and before they expire); a poll never mints.
 // `bill_id` is the bill the screen already shows; without it, or once it ended
@@ -25,9 +25,9 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
-import { readWalletPlaces } from "../_shared/wallet.ts";
-import { callTabRpc } from "../_shared/tab.ts";
-import { billState, guestBillView, hashPayCode, mintPayCode, readBill, readBillAttempt, readGuestActiveBill, readTyping, seeBill } from "../_shared/pay-bill.ts";
+import { readWalletPlaces } from "../_shared/wallet/wallet.ts";
+import { callTabRpc } from "../_shared/bills/tab.ts";
+import { billState, guestBillView, hashPayCode, mintPayCode, readBill, readBillAttempt, readGuestActiveBill, readTyping, seeBill } from "../_shared/bills/pay-bill.ts";
 
 serveJson("consumer-web-get-pay-code", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to pay" });

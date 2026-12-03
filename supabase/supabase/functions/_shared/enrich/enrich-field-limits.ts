@@ -24,7 +24,7 @@ export const ENRICH_FIELD_LIMITS = {
   // Mirrors app_config.enrichment_config.enrichSaveTotalImages (1–10; DB CHECK 0–10). Set
   // through the `enricher` config section, which is the only writer left now
   // that the admin Enrichment page renders no knobs. Lowering this number is
-  // what lowers the server validator too — _shared/config-section-enricher.ts
+  // what lowers the server validator too — _shared/admin/config-section-enricher.ts
   // derives SAVE_TOTAL_IMAGES_MAX from it rather than restating it. The
   // storage mirror (store-place-images.ts mirrorPlacePhotos) separately copies
   // at most 10 URLs per call — the two are not the same knob.

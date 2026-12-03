@@ -20,7 +20,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { PREMIER_CURRENCY } from "../_shared/boost.ts";
+import { PREMIER_CURRENCY } from "../_shared/premier/boost.ts";
 import {
   checkRefill,
   parseRefillStart,
@@ -29,9 +29,9 @@ import {
   REFILL_REFUSED,
   refillCheckoutParams,
   refillNotice,
-} from "../_shared/premier-purchase.ts";
+} from "../_shared/premier/premier-purchase.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { ensureCustomer } from "../_shared/boost-writes.ts";
+import { ensureCustomer } from "../_shared/premier/boost-writes.ts";
 
 serveJson("consumer-web-start-premier-refill", async (req) => {
   const ctx = await requireConsumerRequest(req);

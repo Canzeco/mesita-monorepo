@@ -589,7 +589,7 @@ export const BACK_LINE_LABEL: Record<string, string> = {
  *  they have none); `you` is the guest reading it. */
 export type GiftPerson = { name: string; photo: string | null; you: boolean };
 
-/** A gift sent or received (MESITA-4036, the server's _shared/wallet-gifts.ts):
+/** A gift sent or received (MESITA-4036, the server's _shared/wallet/wallet-gifts.ts):
  *  open = nobody took it yet, claimed = a friend took it, taken_back = the
  *  sender took it back first. The recipient is null until someone takes it. */
 export type GiftTicket = {

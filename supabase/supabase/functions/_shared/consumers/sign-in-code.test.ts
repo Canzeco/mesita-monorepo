@@ -1,7 +1,7 @@
 // MESITA-3405: the Send SMS hook trusts only Supabase Auth's signature (auth).
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { phoneVerified, signInPhone, verifyHookSignature } from "./sign-in-code.ts";
-import { callTwiml } from "../place-call-code.ts";
+import { callTwiml } from "../business/place-call-code.ts";
 
 const KEY = btoa("a-thirty-two-byte-test-key-12345");
 const SECRET = `v1,whsec_${KEY}`;

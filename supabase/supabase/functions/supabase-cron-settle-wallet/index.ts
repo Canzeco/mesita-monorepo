@@ -15,8 +15,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
-import { readAppConfig } from "../_shared/write-config.ts";
-import { runSettleTick, settleConfigFrom } from "../_shared/settle-cron.ts";
+import { readAppConfig } from "../_shared/admin/write-config.ts";
+import { runSettleTick, settleConfigFrom } from "../_shared/bills/settle-cron.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("supabase-cron-settle-wallet", async (req) => {

@@ -7,7 +7,7 @@ import { bonusWaitWords } from "@/generated/shared/lib/offers";
 import type { BillOffer } from "@/generated/shared/bill-offer";
 
 // The pick, its one retry and the buy's UUIDv5 request id are the shared rule
-// (supabase/supabase/functions/_shared/bill-offer.ts, copied by sync-shared).
+// (supabase/supabase/functions/_shared/bills/bill-offer.ts, copied by sync-shared).
 export { billOfferRequestId, pickBillOffer, retryBillOffer, type BillOffer, type BillOfferKey } from "@/generated/shared/bill-offer";
 
 /** The bill before tip minus the credit the quote already applies. */

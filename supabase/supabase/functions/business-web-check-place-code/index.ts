@@ -14,9 +14,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { VERIFICATION_DAYS } from "../_shared/place-verification.ts";
+import { VERIFICATION_DAYS } from "../_shared/business/place-verification.ts";
 import { timingSafeEqual } from "../_shared/core/timing-safe-equal.ts";
-import { CODE_TRIES, hashCode } from "../_shared/place-call-code.ts";
+import { CODE_TRIES, hashCode } from "../_shared/business/place-call-code.ts";
 
 const EXPIRED = { ok: false, code: "expired", error: "This code ended. Call the place again for a new one." };
 

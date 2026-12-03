@@ -10,8 +10,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "supabase/supabase/functions/_shared/money-state.ts"
-      - "supabase/supabase/functions/_shared/money-codes.ts"
+      - "supabase/supabase/functions/_shared/wallet/money-state.ts"
+      - "supabase/supabase/functions/_shared/wallet/money-codes.ts"
       - "packages/place-profile/src/**"
       - "apps/mobile-consumer/src/generated/**"
       - "scripts/sync-shared.ts"
@@ -38,8 +38,8 @@ jobs:
         with:
           filters: |
             shared:
-              - 'supabase/supabase/functions/_shared/money-state.ts'
-              - 'supabase/supabase/functions/_shared/money-codes.ts'
+              - 'supabase/supabase/functions/_shared/wallet/money-state.ts'
+              - 'supabase/supabase/functions/_shared/wallet/money-codes.ts'
               - 'packages/place-profile/src/**'
               - 'apps/mobile-consumer/src/generated/**'
               - 'scripts/sync-shared.ts'

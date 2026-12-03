@@ -51,7 +51,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { purgeStorageObjects } from "../_shared/storage-purge.ts";
+import { purgeStorageObjects } from "../_shared/admin/storage-purge.ts";
 
 type Body = { confirm?: string; storageOnly?: boolean };
 
