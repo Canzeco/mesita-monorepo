@@ -55,7 +55,7 @@ const DOORED_TABLES = [
 const DOORS = [
   "_shared/reservation-doc.ts",
   "_shared/places/place-doc.ts",
-  "_shared/consumer-doc.ts",
+  "_shared/consumers/consumer-doc.ts",
   "_shared/places/place-id.ts",
 ];
 
@@ -149,7 +149,7 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   "consumer-web-get-calendar-feed/index.ts",
   // Me › Plan's "this month: N of cap" (MESITA-3870): a head-only count by
   // consumer_id, the same count create-reservation's cap runs. No place_id.
-  "_shared/guest-plan.ts",
+  "_shared/consumers/guest-plan.ts",
   "eleven-agent-get-reservation/index.ts",
   "supabase-cron-retry-reservations/index.ts",
   "supabase-edgefunc-place-reservation-call/index.ts",
@@ -188,7 +188,7 @@ const PLACE_PROFILE_READ_ALLOWLIST = [
   "_shared/places/place-update-apply.ts",
   "business-web-reload-place-reviews/index.ts",
   "_shared/places/reviews-update.ts", // Update Reviews' links read: google_place_id, instagram_url, facebook_url (MESITA-3159)
-  "_shared/visiting-hours-build.ts", // the facts a Visiting hours table is built from, and the stored table (MESITA-5287)
+  "_shared/discovery/visiting-hours-build.ts", // the facts a Visiting hours table is built from, and the stored table (MESITA-5287)
   "_shared/enrich/foursquare-places.ts", // name, coordinates, address and the stored Foursquare id before a match or a popularity-only refresh (MESITA-4515)
   "_shared/places/place-scores.ts", // stars, review count, Google id and the saved Foursquare score for the Profile Scores box (MESITA-4515)
   "business-web-update-place/index.ts", // the links before a save, to run Update Reviews on a change (MESITA-3161)
@@ -206,14 +206,14 @@ Deno.test("PLACE PROFILE READ: no new raw reader of place_profiles outside the a
 });
 
 const PROFILES_READ_ALLOWLIST = [
-  "_shared/name-pipeline.ts",
+  "_shared/discovery/name-pipeline.ts",
   // The Name pipeline's Google I/O: the Mesita row a Google hit resolves
   // onto, and its card (split out of name-pipeline.ts, MESITA-2987).
-  "_shared/name-pipeline-google.ts",
+  "_shared/discovery/name-pipeline-google.ts",
   "_shared/places/create-place.ts",
   // Area's Mesita scope for the Chat Agent: the same pool query the
   // Map and the Feed run (MESITA-2339).
-  "_shared/area-pipeline.ts",
+  "_shared/discovery/area-pipeline.ts",
   "_shared/places/place-embeddings.ts",
   "_shared/places/place-requests.ts",
   "_shared/places/place-slug.ts",
@@ -227,7 +227,7 @@ const PROFILES_READ_ALLOWLIST = [
   // Social v1 (MESITA-2442): the place cards behind the feed, a person and
   // Saved, through the browse view so RLS keeps unlisted places out
   // (one module since MESITA-3042).
-  "_shared/place-activity-read.ts",
+  "_shared/social/place-activity-read.ts",
   "admin-web-search-places/index.ts",
   // The place screen's one read, admin's and the Business app's (MESITA-3103).
   "_shared/places/place-overview.ts",
@@ -289,7 +289,7 @@ const PLACES_READ_ALLOWLIST = [
   "consumer-web-create-reservation/index.ts",
   "_shared/places/place-scores.ts", // boost_tier for the Premier row of the Profile Scores box (MESITA-4515)
   "_shared/core/test-guest.ts", // is_test_place only, error logged and refused (MESITA-4931)
-  "_shared/share-place-ref.ts", // id only, by id or slug, for a share link's counts (MESITA-5060)
+  "_shared/social/share-place-ref.ts", // id only, by id or slug, for a share link's counts (MESITA-5060)
   // A paid add (MESITA-5180): creation_payment_id (not on the profiles view)
   // decides whether a found place is this payment's own, and the slug the
   // return screen opens. Errors throw.
@@ -301,7 +301,7 @@ Deno.test("PLACE ROW READ: no new raw reader of places outside the allowlist", a
 });
 
 const CONSUMER_READ_ALLOWLIST = [
-  "_shared/consumer-doc.ts", // THE consumer door
+  "_shared/consumers/consumer-doc.ts", // THE consumer door
   // Manage › Consumers (MESITA-5386): every guest. Read-only.
   "admin-web-list-consumers/index.ts",
   // Single Place › Admin › Reports (MESITA-2686): first name and member
@@ -352,7 +352,7 @@ const CONSUMER_READ_ALLOWLIST = [
   // Social's Verified mark (MESITA-5296): ids whose instagram_proved_at is
   // set, for the rows a Social EF already holds. Read-only, error logged
   // (a failed read shows Not verified).
-  "_shared/place-activity-read.ts",
+  "_shared/social/place-activity-read.ts",
 ];
 
 Deno.test("CONSUMER READ: no new raw reader of consumers outside the allowlist", async () => {

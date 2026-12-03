@@ -4,7 +4,7 @@
 // a handle now, unverified; prove it later with one DM. Nothing here looks the
 // handle up, reads a photo or a follower count, or sends a message. The photo
 // is a permission (MESITA-5233): `usePhoto` records the yes; the picture is
-// copied only at the DM check (_shared/instagram-photo.ts).
+// copied only at the DM check (_shared/social/instagram-photo.ts).
 //
 // Body:
 //   { action: "channel" } → { ok, channel: "dm", account, link, photoCopyLive } | { ok, channel: "off", photoCopyLive: false }
@@ -28,11 +28,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, jsonError, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { CLAIM_CODE_TTL_MS, claimIsLive, makeClaimCode, normalizeHandle, parseUsePhoto } from "../_shared/instagram-claim.ts";
-import { photoCopyEnabled, photoYesAllowed } from "../_shared/instagram-photo.ts";
-import { dmLink, readInstagramDmConfig } from "../_shared/instagram-dm.ts";
-import { disconnectInstagram, readInstagramStatus, readSocialStanding, writeConsumer } from "../_shared/consumer-doc.ts";
-import { socialLock } from "../_shared/social-level.ts";
+import { CLAIM_CODE_TTL_MS, claimIsLive, makeClaimCode, normalizeHandle, parseUsePhoto } from "../_shared/social/instagram-claim.ts";
+import { photoCopyEnabled, photoYesAllowed } from "../_shared/social/instagram-photo.ts";
+import { dmLink, readInstagramDmConfig } from "../_shared/social/instagram-dm.ts";
+import { disconnectInstagram, readInstagramStatus, readSocialStanding, writeConsumer } from "../_shared/consumers/consumer-doc.ts";
+import { socialLock } from "../_shared/social/social-level.ts";
 
 type Body = { action?: string; handle?: unknown; show?: unknown; usePhoto?: unknown };
 

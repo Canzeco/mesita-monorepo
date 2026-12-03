@@ -23,7 +23,7 @@ import { fetchPlaceTags, TAG_FACETS } from "./tags.ts";
 import { reviewFoundFromRow } from "../enrich/review-found.ts";
 import { photoAnalysisMap, photoSourceMap } from "../enrich/photo-analysis.ts";
 import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
-import { fetchPlaceProfileStats } from "../place-activity-stats.ts";
+import { fetchPlaceProfileStats } from "../social/place-activity-stats.ts";
 import { familyChips } from "./catalog-families.ts";
 import { listPlaceOwners } from "../place-access.ts";
 

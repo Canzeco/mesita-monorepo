@@ -9,7 +9,7 @@ import { closesAtFromHours, type GooglePeriod, weeklyHoursFromPeriods } from "..
 import { type GooglePriceRange, priceLevelFromGoogle } from "../enrich/enrich-google-basics-normalizers.ts";
 import { DEFAULT_IMAGE_ANALYSIS_PROMPT, DEFAULT_IMAGE_SORTING_PROMPT } from "../enrich/enrichment-config.ts";
 import { vectorLiteral } from "../integrations/openai/embeddings-vector.ts";
-import { capPresentation } from "../presentation-cap.ts";
+import { capPresentation } from "../discovery/presentation-cap.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
 import { buildResolverInput } from "../enrich/enrich-channel-discovery.ts";
 import { openaiParams } from "../integrations/openai/openai-params.ts";

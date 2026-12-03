@@ -6,10 +6,10 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PREMIER_FACTOR } from "../boost.ts";
-import { loadDiscoveryConfig } from "../discovery-config.ts";
+import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { FAMILIES } from "./place-taxonomy.ts";
-import { foursquareBoost, googlePopularity, premierBoost } from "../pipeline-signals.ts";
-import { establishedBase, fetchGrowthTerms, growthWeight, type GrowthTerm } from "../review-growth.ts";
+import { foursquareBoost, googlePopularity, premierBoost } from "../discovery/pipeline-signals.ts";
+import { establishedBase, fetchGrowthTerms, growthWeight, type GrowthTerm } from "../discovery/review-growth.ts";
 
 export type ScoreRow = {
   label: string;

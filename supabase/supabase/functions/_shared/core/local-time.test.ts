@@ -3,7 +3,7 @@
 //   deno test supabase/functions/_shared/core/local-time.test.ts
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { AVAILABILITY_FIXTURES } from "../availability.fixtures.ts";
+import { AVAILABILITY_FIXTURES } from "../discovery/availability.fixtures.ts";
 import {
   availability,
   isOpenAt,

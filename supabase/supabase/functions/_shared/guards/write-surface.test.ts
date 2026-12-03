@@ -11,7 +11,7 @@
 //     door and that baseline.
 //  2. Guard test 4's refusal half: a hard DELETE on an aggregate's own row,
 //     ratcheted the same way. The visibility half is consumers.deleted_at
-//     plus `_shared/delete-history-free.ts` (MESITA-1250).
+//     plus `_shared/consumers/delete-history-free.ts` (MESITA-1250).
 //
 // Every allowlist is the exact set a findWriters() run finds today, and each
 // test also fails on a STALE entry, so a door migration must prune its line.
@@ -123,7 +123,7 @@ Deno.test("PLACE ROW: no new writer of places outside the allowlist", async () =
 
 // ── CONSUMER (consumers) ─────────────────────────────────────────────────
 const CONSUMER_ALLOWLIST = [
-  "_shared/consumer-doc.ts", // THE consumer door (PR #1157)
+  "_shared/consumers/consumer-doc.ts", // THE consumer door (PR #1157)
 ];
 
 Deno.test("CONSUMER: no new writer of consumers outside the allowlist", async () => {

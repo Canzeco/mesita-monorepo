@@ -3,7 +3,7 @@
 // MESITA-3870. Me › Plan: the guest's plan (Free or Pro), this month's
 // reservations against its cap, and Pro's price. When a Pro subscription is
 // on file it is read back from Stripe first (there is no webhook,
-// _shared/guest-plan.ts), so a renewal or a cancellation shows on open.
+// _shared/consumers/guest-plan.ts), so a renewal or a cancellation shows on open.
 //
 // Body: { session_id?: string, light?: boolean }
 //   session_id  Checkout's return (`?plan=<id>`)
@@ -39,7 +39,7 @@ import {
   sessionOutcome,
   subscriptionOfSession,
   syncPlan,
-} from "../_shared/guest-plan.ts";
+} from "../_shared/consumers/guest-plan.ts";
 import { monthlyReservationCap } from "../_shared/reservation-cap.ts";
 import { planFlags } from "../_shared/plan-flags.ts";
 import { DEFAULT_ZONE, zoneMonthStart } from "../_shared/core/local-time.ts";

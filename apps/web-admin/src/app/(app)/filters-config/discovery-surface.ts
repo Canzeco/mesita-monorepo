@@ -1,4 +1,4 @@
-// ADMIN TWIN of supabase/functions/_shared/discovery-surface.ts (Vercel's
+// ADMIN TWIN of supabase/functions/_shared/discovery/discovery-surface.ts (Vercel's
 // root is apps/web-admin, so the console cannot import the server file).
 // discovery-surface.contract.test.ts pins every shared export equal; the Feed
 // rail facts at the bottom are the console's own.

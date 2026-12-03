@@ -15,7 +15,7 @@
 //
 // ONE REQUEST SHAPE — POST { google: true, lat, lng, bounds, familyKeys }:
 // web Search, THE MAP PIPELINE (Area, MESITA-2302; split from the Catalog by
-// MESITA-2909; `_shared/area-pipeline.ts`). THE MAP IS WHAT THE GUEST SEES
+// MESITA-2909; `_shared/discovery/area-pipeline.ts`). THE MAP IS WHAT THE GUEST SEES
 // (MESITA-2499): `bounds` is the visible map, so the zoom decides how wide
 // the set is — a street close, a city wide. THE SCREEN RADIUS (MESITA-2504):
 // the location is a POINT at the cross (`lat`, `lng`, the sight) inside R =
@@ -79,8 +79,8 @@ import { PLACE_CARD_COLUMNS } from "../_shared/places/place-columns.ts";
 import { withFamilyKeysList } from "../_shared/places/place-family-keys.ts";
 import { readGuestFamilyKeys } from "../_shared/places/place-taxonomy.ts";
 import { withVouchersUpTo } from "../_shared/payments.ts";
-import { loadDiscoveryConfig } from "../_shared/discovery-config.ts";
-import { DISCOVERY_DEFAULTS, NO_SCREEN_RADIUS_KM } from "../_shared/discovery-config.ts";
+import { loadDiscoveryConfig } from "../_shared/discovery/discovery-config.ts";
+import { DISCOVERY_DEFAULTS, NO_SCREEN_RADIUS_KM } from "../_shared/discovery/discovery-config.ts";
 import { decideNearby, wantsGoogleFill } from "../_shared/core/geo.ts";
 import {
   CatalogReadError,
@@ -88,11 +88,11 @@ import {
   type PoolRow,
   screenRadiusKm,
   selectMapPool,
-} from "../_shared/area-pipeline.ts";
+} from "../_shared/discovery/area-pipeline.ts";
 import {
   stripInternal,
   type PlaceProfileRow,
-} from "../_shared/place-pool-shape.ts";
+} from "../_shared/discovery/place-pool-shape.ts";
 
 const MAX_LIMIT = 200;
 

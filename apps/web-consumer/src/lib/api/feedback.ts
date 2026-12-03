@@ -6,7 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { invokeEF } from "./_invoke";
 
-/** The CHECK on app_feedback.note (supabase/.../_shared/app-feedback.ts). */
+/** The CHECK on app_feedback.note (supabase/.../_shared/consumers/app-feedback.ts). */
 export const APP_FEEDBACK_NOTE_MAX = 1000;
 
 export async function apiSendFeedback(

@@ -1,7 +1,7 @@
 // Supabase Edge Function — admin-web-suggest-places (product caller)
 //
 // Manage Single Place name bar. Same Name Deep Search engine as consumer
-// Search (`_shared/name-pipeline.ts`, `runAdminNamePipeline`, mode deep):
+// Search (`_shared/discovery/name-pipeline.ts`, `runAdminNamePipeline`, mode deep):
 // Google Autocomplete + Text Search, one list after dropping overlaps. A mode
 // other than fast or deep is a 400 `unknown_mode`; Google failing on every
 // query a mode ran is a 502 (MESITA-2894).
@@ -12,7 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { runAdminNamePipeline } from "../_shared/name-pipeline.ts";
+import { runAdminNamePipeline } from "../_shared/discovery/name-pipeline.ts";
 
 type Body = {
   input?: string;

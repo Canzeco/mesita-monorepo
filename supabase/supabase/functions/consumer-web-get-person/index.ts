@@ -35,8 +35,8 @@ import {
   isActivityKind,
   isMesitaPlaceId,
   toPerson,
-} from "../_shared/place-activity.ts";
-import { readCards, readViewer, withInstagramProof } from "../_shared/place-activity-read.ts";
+} from "../_shared/social/place-activity.ts";
+import { readCards, readViewer, withInstagramProof } from "../_shared/social/place-activity-read.ts";
 
 const HISTORY_ROWS = 200;
 /** The most cards one read returns when it is paged. */

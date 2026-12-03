@@ -29,7 +29,7 @@ import {
   welcomeGiftStats,
 } from "./pipeline-audit.ts";
 import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/integrations/google/google-type-super.ts";
-import { familiesForGoogleType } from "../supabase/supabase/functions/_shared/sourcing.ts";
+import { familiesForGoogleType } from "../supabase/supabase/functions/_shared/discovery/sourcing.ts";
 
 const repoRoot = dirname(dirname(fromFileUrl(import.meta.url)));
 const NOW = new Date("2026-10-19T15:00:00Z");

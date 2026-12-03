@@ -1,0 +1,64 @@
+// The two reads every Social Edge Function shares (MESITA-3042 split them out
+// of consumer-web-list-activity): the place cards behind a list of activity
+// rows, and whether the viewer sees other members' full handles.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
+import { type PlaceCategoryRow, withFamilyKeysList } from "../places/place-family-keys.ts";
+import { type ActivityRow, cleanHandle, seesHandles } from "./place-activity.ts";
+import { readSocialStanding } from "../consumers/consumer-doc.ts";
+import { socialBlocked } from "./social-level.ts";
+
+export type Card = Record<string, unknown> & { id: string; lat?: number | null; lng?: number | null };
+
+/** Place cards for ids, through the browse view (RLS keeps unlisted places
+ *  out), keyed by id. */
+export async function readCards(
+  anon: SupabaseClient,
+  ids: string[],
+): Promise<{ ok: true; cards: Map<string, Card> } | { ok: false; error: string }> {
+  if (ids.length === 0) return { ok: true, cards: new Map() };
+  const { data, error } = await anon.from("profiles").select(PLACE_CARD_COLUMNS).in("id", ids);
+  if (error) return { ok: false, error: `cards: ${error.message}` };
+  const rows = withFamilyKeysList(
+    (data ?? []) as unknown as Array<Card & PlaceCategoryRow>,
+  ) as unknown as Card[];
+  return { ok: true, cards: new Map(rows.map((r) => [r.id, r])) };
+}
+
+/** What this member may see of others: nothing while they are private
+ *  (socialBlocked, MESITA-4854), else every shared handle (MESITA-4858). An unreadable row is an error, never a guess. */
+export async function readViewer(
+  admin: SupabaseClient,
+  viewerId: string,
+): Promise<{ ok: true; blocked: ReturnType<typeof socialBlocked>; canSee: boolean } | { ok: false; error: string }> {
+  const res = await readSocialStanding(admin, viewerId);
+  if (!res.ok) {
+    console.error("viewer_standing_failed", res.error);
+    return { ok: false, error: "Couldn't load Social" };
+  }
+  return { ok: true, blocked: socialBlocked(res.row), canSee: seesHandles(res.row) };
+}
+
+/** MESITA-5296: marks each row whose member proved their Instagram by DM
+ *  (`consumers.instagram_proved_at`), so the handle wears Verified; every
+ *  other handle is Not verified. A failed read marks none: Not verified is
+ *  the safe side, and the feed still loads. */
+export async function withInstagramProof(
+  admin: SupabaseClient,
+  rows: ActivityRow[],
+): Promise<ActivityRow[]> {
+  const ids = [...new Set(rows.filter((r) => cleanHandle(r.instagram_handle) != null).map((r) => r.consumer_id))];
+  if (ids.length === 0) return rows;
+  const { data, error } = await admin
+    .from("consumers")
+    .select("id")
+    .in("id", ids)
+    .not("instagram_proved_at", "is", null);
+  if (error) {
+    console.error("instagram_proof_read_failed", error.message);
+    return rows;
+  }
+  const proved = new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
+  return rows.map((r) => ({ ...r, instagram_verified: proved.has(r.consumer_id) }));
+}

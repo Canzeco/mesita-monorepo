@@ -1,5 +1,5 @@
 // consumer-web-suggest-places' two selection-time Google reads (MESITA-2987,
-// moved out of _shared/name-pipeline.ts): the Location anchor and the
+// moved out of _shared/discovery/name-pipeline.ts): the Location anchor and the
 // Generate dialog's place preview. One Details call per pick, never per
 // keystroke.
 

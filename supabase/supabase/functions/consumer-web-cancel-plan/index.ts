@@ -12,7 +12,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { PLAN_COLUMNS, type PlanRow, syncPlan } from "../_shared/guest-plan.ts";
+import { PLAN_COLUMNS, type PlanRow, syncPlan } from "../_shared/consumers/guest-plan.ts";
 
 serveJson("consumer-web-cancel-plan", async (req) => {
   const ctx = await requireConsumerRequest(req);

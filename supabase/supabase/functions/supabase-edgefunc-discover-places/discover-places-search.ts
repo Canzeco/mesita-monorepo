@@ -4,7 +4,7 @@ import {
   googleErrorFromResponse,
 } from "../_shared/integrations/google/google-places.ts";
 import { googleFetch } from "../_shared/integrations/google/google-fetch.ts";
-import { applyPlacesCallerRegion } from "../_shared/sourcing.ts";
+import { applyPlacesCallerRegion } from "../_shared/discovery/sourcing.ts";
 
 const PAGE_SIZE = 20;
 const MAX_PAGES = 3;

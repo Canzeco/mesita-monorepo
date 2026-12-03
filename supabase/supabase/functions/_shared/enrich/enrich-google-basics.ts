@@ -160,7 +160,7 @@ export type GoogleBasics = {
 export type GoogleBasicsResult =
   // `primaryType` is the raw Google Places (New) primary type (e.g.
   // "cocktail_bar"). Returned alongside `basics` — NOT inside it — because it's
-  // a sourcing-gate signal (see _shared/sourcing.ts), not a persisted column.
+  // a sourcing-gate signal (see _shared/discovery/sourcing.ts), not a persisted column.
   //
   // `businessStatus` rides alongside for the SAME reason, and the reason is
   // load-bearing rather than stylistic: the research stage does

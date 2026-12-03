@@ -19,8 +19,8 @@ import { errorMessage } from "../_shared/core/errors.ts";
 
 // The one sentence-safe cap (MESITA-2641); re-exported for this EF's callers
 // and its test.
-export { capPresentation } from "../_shared/presentation-cap.ts";
-import { capPresentation } from "../_shared/presentation-cap.ts";
+export { capPresentation } from "../_shared/discovery/presentation-cap.ts";
+import { capPresentation } from "../_shared/discovery/presentation-cap.ts";
 import { fetchPlaceTags, pickVocabularyTags } from "../_shared/places/tags.ts";
 import { fetchPlaceFamilies } from "../_shared/places/categories.ts";
 import {

@@ -2,7 +2,7 @@
 // reservations a month on each plan, and Pro's price.
 //
 // Pinned to RESERVATION_CAP_BY_PLAN (supabase/functions/_shared/
-// reservation-cap.ts) and PRO_PRICE_CENTS (_shared/guest-plan.ts) by
+// reservation-cap.ts) and PRO_PRICE_CENTS (_shared/consumers/guest-plan.ts) by
 // _shared/reservation-cap.test.ts — change them together. The page builds its
 // lines from these constants, never a literal. An operator can still set one
 // guest's own cap (Manage › Guests); the page states the plan's.

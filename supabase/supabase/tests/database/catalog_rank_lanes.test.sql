@@ -118,7 +118,7 @@ select is(
   'a large organic Timing exponent lifts the one open place, far F, to the top');
 
 -- The SQL half of the TS/SQL parity: the rows of
--- functions/_shared/availability.fixtures.ts, in order (a change there is a
+-- functions/_shared/discovery/availability.fixtures.ts, in order (a change there is a
 -- change here). Visits tables are hourly: the hours of the listed 3-hour
 -- stretches weigh 3, every other 1.
 select is(

@@ -1,4 +1,4 @@
-// Discovery config — the console's twin of `_shared/discovery-config.ts`.
+// Discovery config — the console's twin of `_shared/discovery/discovery-config.ts`.
 //
 // Live HTML: ONE page of cards (MESITA-2327; five since MESITA-4454). Source,
 // pipeline, signal and gate facts live in discovery-surface.ts, a tested copy
@@ -95,7 +95,7 @@ export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits"
 /** MESITA-5155: Buy Credits and Pay Bill rank by `payPlaces` and
  *  `orderForDoor` (_shared/pay-places.ts) — credit or a seller first, then
  *  distance, never a score. Only `batch` reaches those lists (`laneBatch`,
- *  _shared/discovery-config.ts); every other number on these two rows is
+ *  _shared/discovery/discovery-config.ts); every other number on these two rows is
  *  stored and bounded but read by nothing, so the Lanes box shows them
  *  read-only with a Not wired state instead of letting the operator believe
  *  they rank anything. */
@@ -162,7 +162,7 @@ export type GeneralConfig = {
   /**
    * The post-Google wipe. Active is `business_state === "OPERATIONAL"` on
    * Mesita, Google's `businessStatus` on a Google-only row. Unknown does not
-   * clear it. Mirrors `_shared/discovery-general-gate.ts`.
+   * clear it. Mirrors `_shared/discovery/discovery-general-gate.ts`.
    */
   requireActive: boolean;
   /** Home draws the temporary score overlay on each row's photo
@@ -191,28 +191,28 @@ export const SOCIAL_LATEST_EVENTS_MIN = 1;
 export const SOCIAL_LATEST_EVENTS_MAX = 500;
 export const DEFAULT_SOCIAL: SocialConfig = { latestEvents: 100 };
 
-/** Mirrors DeepConfig in _shared/discovery-config.ts (MESITA-2327). */
+/** Mirrors DeepConfig in _shared/discovery/discovery-config.ts (MESITA-2327). */
 export type DeepConfig = { limit: number; minSimilarity: number };
 export const DEEP_LIMIT_MIN = 1;
 export const DEEP_LIMIT_MAX = 20;
 export const DEFAULT_DEEP: DeepConfig = { limit: 5, minSimilarity: 0 };
 
-/** Mirrors the Proximity bounds in _shared/pipeline-signals.ts (MESITA-3015, MESITA-3083). */
+/** Mirrors the Proximity bounds in _shared/discovery/pipeline-signals.ts (MESITA-3015, MESITA-3083). */
 export const HALF_KM_MIN = 0.1;
 export const HALF_KM_MAX = 100;
 export const EXPONENT_MIN = 0;
 /** The server's PROXIMITY_EXPONENT_MAX: 10 since MESITA-5331; 5 before. */
 export const EXPONENT_MAX = 10;
-/** Mirrors the Popularity root bounds in _shared/pipeline-signals.ts (MESITA-3083). */
+/** Mirrors the Popularity root bounds in _shared/discovery/pipeline-signals.ts (MESITA-3083). */
 export const POPULARITY_ROOT_MIN = 0.1;
 export const POPULARITY_ROOT_MAX = 1;
 /** Mirrors STARS_POWER_* and SHUFFLE_TEMPERATURE_* in
- *  _shared/pipeline-signals.ts (MESITA-4153). */
+ *  _shared/discovery/pipeline-signals.ts (MESITA-4153). */
 export const STARS_POWER_MIN = 0;
 export const STARS_POWER_MAX = 12;
 export const SHUFFLE_TEMPERATURE_MIN = 0;
 export const SHUFFLE_TEMPERATURE_MAX = 5;
-/** Mirrors the recipe and mix bounds in _shared/pipeline-signals.ts
+/** Mirrors the recipe and mix bounds in _shared/discovery/pipeline-signals.ts
  *  (MESITA-4454). Half distance and Distance exponent are HALF_KM_* and
  *  EXPONENT_*. */
 export const GOOGLE_EXP_MIN = 0;
@@ -282,19 +282,19 @@ export const DEFAULT_MIX: MixParams = {
   growthWeightCap: 0.5,
 };
 
-/** Mirrors MAP_PLACES_SHOWN_* in _shared/discovery-config.ts (MESITA-2713, MESITA-2909). */
+/** Mirrors MAP_PLACES_SHOWN_* in _shared/discovery/discovery-config.ts (MESITA-2713, MESITA-2909). */
 export const MAP_PLACES_SHOWN_MIN = 1;
 export const MAP_PLACES_SHOWN_MAX = 200;
 const MAP_PLACES_SHOWN_DEFAULT = 50;
-/** Mirrors MAP_DOTS_SHOWN_* in _shared/discovery-config.ts (MESITA-3980). */
+/** Mirrors MAP_DOTS_SHOWN_* in _shared/discovery/discovery-config.ts (MESITA-3980). */
 export const MAP_DOTS_SHOWN_MIN = 0;
 export const MAP_DOTS_SHOWN_MAX = 1000;
 const MAP_DOTS_SHOWN_DEFAULT = 200;
-/** Mirrors CATALOG_PAGE_SIZE_* in _shared/discovery-config.ts (MESITA-2909). */
+/** Mirrors CATALOG_PAGE_SIZE_* in _shared/discovery/discovery-config.ts (MESITA-2909). */
 export const CATALOG_PAGE_SIZE_MIN = 5;
 export const CATALOG_PAGE_SIZE_MAX = 100;
 const CATALOG_PAGE_SIZE_DEFAULT = 20;
-/** Mirrors NAME_POPULARITY_FLOOR_* in _shared/discovery-config.ts (MESITA-2714;
+/** Mirrors NAME_POPULARITY_FLOOR_* in _shared/discovery/discovery-config.ts (MESITA-2714;
  *  root units since MESITA-3083; on Name since MESITA-3086). */
 export const NAME_POPULARITY_FLOOR_MIN = 0;
 export const NAME_POPULARITY_FLOOR_MAX = 20;
@@ -303,7 +303,7 @@ const NAME_POPULARITY_FLOOR_DEFAULT = 2.7;
 export const MAP_RELOAD_IDLE_SEC_MIN = 0.5;
 export const MAP_RELOAD_IDLE_SEC_MAX = 10;
 const MAP_RELOAD_IDLE_SEC_DEFAULT = 1.5;
-/** Mirrors MAP_RELOAD_MIN_VIEWPORT_PCT_* in _shared/discovery-config.ts (MESITA-2732). */
+/** Mirrors MAP_RELOAD_MIN_VIEWPORT_PCT_* in _shared/discovery/discovery-config.ts (MESITA-2732). */
 export const MAP_RELOAD_MIN_VIEWPORT_PCT_MIN = 0;
 export const MAP_RELOAD_MIN_VIEWPORT_PCT_MAX = 50;
 const MAP_RELOAD_MIN_VIEWPORT_PCT_DEFAULT = 15;

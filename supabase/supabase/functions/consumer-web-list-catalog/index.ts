@@ -1,7 +1,7 @@
 // Supabase Edge Function — consumer-web-list-catalog (product caller)
 //
 // THE CATALOG PIPELINE (Home's Places; split from Area by MESITA-2909,
-// `_shared/area-pipeline.ts`). Every ready Mesita place (the family row's
+// `_shared/discovery/area-pipeline.ts`). Every ready Mesita place (the family row's
 // families pushed into the read) is gated, scored and ranked in SQL in one
 // statement, no row cap (MESITA-3059), and only the first page of that
 // ranked list keeps its cards (MESITA-3044). Ties break on distance then id.
@@ -95,14 +95,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
-import { stripInternal } from "../_shared/place-pool-shape.ts";
-import type { PlaceProfileRow } from "../_shared/place-pool-shape.ts";
+import { stripInternal } from "../_shared/discovery/place-pool-shape.ts";
+import type { PlaceProfileRow } from "../_shared/discovery/place-pool-shape.ts";
 import { PLACE_CARD_COLUMNS } from "../_shared/places/place-columns.ts";
 import {
   CATALOG_PAGE_SIZE_MAX,
   loadDiscoveryConfigWithMeta,
   type RecipeRow,
-} from "../_shared/discovery-config.ts";
+} from "../_shared/discovery/discovery-config.ts";
 import { decideNearby } from "../_shared/core/geo.ts";
 import {
   areaPoolLogFields,
@@ -112,11 +112,11 @@ import {
   resolveAreaLocation,
   selectCatalogFill,
   selectCatalogPool,
-} from "../_shared/area-pipeline.ts";
-import { readRankMode, readSeedPoint, readShuffleSeed } from "../_shared/catalog-request.ts";
+} from "../_shared/discovery/area-pipeline.ts";
+import { readRankMode, readSeedPoint, readShuffleSeed } from "../_shared/discovery/catalog-request.ts";
 import { readGuestFamilyKeys } from "../_shared/places/place-taxonomy.ts";
 import { withVouchersUpTo } from "../_shared/payments.ts";
-import { readRecentLikers, withLikes } from "../_shared/place-likers.ts";
+import { readRecentLikers, withLikes } from "../_shared/social/place-likers.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { demoteSeen, readSeen } from "./seen.ts";
 

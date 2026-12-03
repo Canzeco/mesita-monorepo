@@ -12,8 +12,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
-import { isPlaceRef, isShareCode, isVisitorId } from "../_shared/share-codes.ts";
-import { resolvePlaceRef } from "../_shared/share-place-ref.ts";
+import { isPlaceRef, isShareCode, isVisitorId } from "../_shared/social/share-codes.ts";
+import { resolvePlaceRef } from "../_shared/social/share-place-ref.ts";
 
 serveJson("consumer-web-track-share-open", async (req) => {
   const ctx = openRequest(req);

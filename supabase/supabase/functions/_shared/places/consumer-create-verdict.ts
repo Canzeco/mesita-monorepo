@@ -13,8 +13,8 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EnrichmentConfig } from "../enrich/enrichment-config.ts";
 import type { PlacePreview } from "../integrations/google/google-places.ts";
-import { loadDiscoveryConfig } from "../discovery-config.ts";
-import { evaluatePlaceForMap } from "../map-engine.ts";
+import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
+import { evaluatePlaceForMap } from "../discovery/map-engine.ts";
 import { mainGoogleCategoryOnMesita } from "./categories.ts";
 import { googleTypesPrimaryFirst } from "../integrations/google/google-table-b.ts";
 

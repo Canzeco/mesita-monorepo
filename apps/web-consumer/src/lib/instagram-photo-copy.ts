@@ -2,7 +2,7 @@
 // holds the identical table in
 // apps/mobile-consumer/src/features/identity/instagram-photo-copy.ts: change
 // both together. The server decides the state (consumer-web-get-profile's
-// instagram_photo_state, _shared/instagram-photo.ts photoState).
+// instagram_photo_state, _shared/social/instagram-photo.ts photoState).
 
 export type InstagramPhotoState =
   | "not_live"
