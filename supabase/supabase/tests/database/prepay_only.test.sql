@@ -61,9 +61,9 @@ select is((select returning_bps from public.cashback_defaults where id), 500, 'i
 
 -- A bill accepted before the switch keeps its frozen rate.
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, card_bill_cents, cash_bill_cents, cashback_bps)
+                             paid_at, card_bill_cents, cash_bill_cents, cashback_bps)
 values ('00000000-0000-4000-8000-0000000e5145', '00000000-0000-4000-8000-000000015145', '00000000-0000-4000-8000-0000000c5145',
-        repeat('e', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0, 'waiter', now(), 10000, 0, 500);
+        repeat('e', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0, now(), 10000, 0, 500);
 select is((select amount_cents from public.wallet_entries where tab_id = '00000000-0000-4000-8000-0000000e5145' and kind = 'cashback'),
   500, 'a tab accepted earlier with a frozen rate still gets its grant');
 

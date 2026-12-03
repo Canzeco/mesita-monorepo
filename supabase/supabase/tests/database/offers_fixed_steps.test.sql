@@ -104,10 +104,10 @@ select is(
 -- ━━━ Pay: cashback 1 hour after the bill, cash and card only ━━━━━━━━━━━━━━━━
 
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, card_bill_cents, cash_bill_cents, cashback_bps)
+                             paid_at, card_bill_cents, cash_bill_cents, cashback_bps)
 values ('00000000-0000-4000-8000-0000000f4717', '00000000-0000-4000-8000-000000014717',
         '00000000-0000-4000-8000-0000000b4717', repeat('d', 64), 'mxn', now() + interval '1 day', 'paid', 30000, 0,
-        'waiter', now(), 10000, 0, 500);
+        now(), 10000, 0, 500);
 
 select is(
   (select available_at from public.wallet_entries where tab_id = '00000000-0000-4000-8000-0000000f4717' and kind = 'cashback'),

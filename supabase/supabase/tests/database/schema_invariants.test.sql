@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(193);
+select plan(194);
 
 -- ━━━ public.profiles — the join every audience reads ━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -384,9 +384,8 @@ select is_empty(
 --
 -- MESITA-2091 dropped classes, consumer plans and their subscriptions. What a
 -- consumer row keeps: who they are, their member number, their Instagram,
--- and the tombstone. MESITA-2553 holds two independent facts: `plan` (free or
--- pro) and `guest_class` (regular or vip), with no ladder and no Stripe link.
--- `guest_class*` does not match the `class\_%` pattern below on purpose.
+-- and the tombstone. MESITA-2553's `plan` (free or premium) stays; its
+-- `guest_class` (regular or vip) left with VIP (MESITA-5458).
 
 select is_empty(
   $$select column_name from information_schema.columns
@@ -672,18 +671,12 @@ select ok(
   'app_feedback is EF-only (RLS on, no client SELECT or INSERT)'
 );
 
--- MESITA-2553: Plan (free/pro) and Class (regular/vip), independent; plain by default.
+-- MESITA-2553: Plan defaults to free.
 select ok(
-  (select generation_expression from information_schema.columns
-    where table_schema = 'public' and table_name = 'consumers'
-      and column_name = 'guest_class') like '%vip_invited_at%'
-    and (select generation_expression from information_schema.columns
-    where table_schema = 'public' and table_name = 'consumers'
-      and column_name = 'guest_class') like '%instagram_proved_at IS NOT NULL%'
-    and (select column_default from information_schema.columns
+  (select column_default from information_schema.columns
     where table_schema = 'public' and table_name = 'consumers'
       and column_name = 'plan') like '''free''%',
-  'consumers.guest_class is an invitation code or a proved Instagram (MESITA-4858), and consumers.plan defaults to free (MESITA-2553)'
+  'consumers.plan defaults to free (MESITA-2553)'
 );
 
 -- MESITA-4659: "Show my handle on Mesita" is nullable with no default (null =
@@ -707,11 +700,13 @@ select ok(
   'consumers.plan is free or premium, never pro (MESITA-2560)'
 );
 
-select ok(
-  exists (select 1 from pg_constraint
-           where conname = 'consumers_guest_class_check'
-             and conrelid = 'public.consumers'::regclass),
-  'consumers.guest_class is regular or vip (MESITA-2553)'
+-- MESITA-5458: VIP is deleted. No guest column, table or function is left.
+select is_empty(
+  $$select column_name from information_schema.columns
+     where table_schema = 'public' and table_name = 'consumers'
+       and (column_name like 'guest\_class%' or column_name like 'vip\_%'
+            or column_name like 'instagram\_vip\_%')$$,
+  'consumers has no guest_class or VIP column (MESITA-5458)'
 );
 
 select is_empty(
@@ -721,20 +716,18 @@ select is_empty(
   'consumers has no diamond column (MESITA-2553 replaced it with guest_class)'
 );
 
-select is(
-  (select count(*)::int from information_schema.columns
-    where table_schema = 'public' and table_name = 'consumers'
-      and column_name in ('guest_class_set_at', 'guest_class_set_by', 'guest_class_note')
-      and column_default is null and is_nullable = 'YES'),
-  3,
-  'the VIP audit columns and note exist, nullable, no default (MESITA-2553)'
+select ok(
+  to_regclass('public.vip_partners') is null
+    and to_regclass('public.vip_invitation_codes') is null
+    and to_regclass('public.vip_invitation_attempts') is null,
+  'the VIP partner, code and attempt tables are gone (MESITA-5458)'
 );
 
-select ok(
-  pg_get_constraintdef((select oid from pg_constraint
-    where conname = 'consumers_guest_class_note_check'
-      and conrelid = 'public.consumers'::regclass)) like '%280%',
-  'the VIP note is at most 280 characters (MESITA-2553)'
+select is_empty(
+  $$select p.oid::regprocedure from pg_proc p
+     where p.pronamespace = 'public'::regnamespace
+       and p.proname in ('admin_remove_vip', 'consumer_redeem_vip_invitation', 'consumer_is_vip_for_money')$$,
+  'the VIP functions are gone (MESITA-5458)'
 );
 
 select ok(
@@ -744,16 +737,28 @@ select ok(
   'a guest''s reservation cap override is null or 0..1000 (MESITA-2555)'
 );
 
--- MESITA-2556: VIP partners are EF-only; a Regular guest holds no partner or end date.
+select is(
+  (select count(*)::int from information_schema.columns
+    where table_schema = 'public'
+      and column_name in ('vip_check', 'voucher_vip', 'returning_vip_bps', 'welcome_vip_bps')),
+  0,
+  'no VIP money column is left: claims, payment settings, cashback rates (MESITA-5458)'
+);
+
+-- MESITA-5458: split bills and waiter tabs are gone; a guest pays one bill
+-- per pay request, once.
 select ok(
-  (select relrowsecurity from pg_class where oid = 'public.vip_partners'::regclass)
-    and not exists (select 1 from pg_policies
-                     where schemaname = 'public' and tablename = 'vip_partners')
-    and not has_table_privilege('anon', 'public.vip_partners', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.vip_partners', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.vip_partners', 'INSERT')
-    and not has_table_privilege('authenticated', 'public.vip_partners', 'UPDATE'),
-  'vip_partners is EF-only (RLS on, no policy, no client grant) (MESITA-2556)'
+  (select count(*) = 0 from information_schema.columns
+    where table_schema = 'public' and table_name = 'pay_tabs'
+      and column_name in ('parent_tab_id', 'split_at', 'split_ways', 'origin'))
+    and not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace
+                     and proname in ('pay_tabs_split_guard', 'pay_tabs_follow_shares', 'pay_tab_left'))
+    and (select indexdef from pg_indexes where schemaname = 'public' and indexname = 'pay_tabs_guest_request')
+          = 'CREATE UNIQUE INDEX pay_tabs_guest_request ON public.pay_tabs USING btree (consumer_id, place_id, pay_request_id)'
+    and pg_get_constraintdef((select oid from pg_constraint where conname = 'pay_tabs_verified_chk'
+                               and conrelid = 'public.pay_tabs'::regclass))
+          = 'CHECK (((verified_at IS NULL) OR (verified_key_hash IS NOT NULL)))',
+  'pay_tabs has no split or origin column; one tab per guest pay request; a verified tab names its key (MESITA-5458)'
 );
 
 select ok(

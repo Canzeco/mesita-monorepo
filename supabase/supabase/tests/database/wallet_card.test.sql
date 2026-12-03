@@ -46,8 +46,7 @@ select ok(
     and not has_function_privilege('authenticated', 'public.wallet_release_payment(uuid, text, text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_settle_batch(integer)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.wallet_give_up(text, uuid, text)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.wallet_place_outstanding(uuid, text, boolean)', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.place_charges_sweep()', 'EXECUTE'),
+    and not has_function_privilege('authenticated', 'public.wallet_place_outstanding(uuid, text, boolean)', 'EXECUTE'),
   'client roles cannot run any W2b function'
 );
 

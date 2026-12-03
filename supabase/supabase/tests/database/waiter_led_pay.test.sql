@@ -33,9 +33,9 @@ values ('00000000-0000-4000-8000-000000014823', 'acct_test_14823', false, true);
 -- MX$300 of credit at the first place: an earlier bill accepted before the
 -- switch, its 10% frozen, still earns it.
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, livemode, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, cash_bill_cents, cashback_bps)
+                             paid_at, cash_bill_cents, cashback_bps)
 values ('00000000-0000-4000-8000-0000000d4823', '00000000-0000-4000-8000-000000014823', '00000000-0000-4000-8000-0000000a4823',
-        repeat('9', 64), 'mxn', false, now(), 'paid', 300000, 0, 'guest', now() - interval '2 days', 300000, 1000);
+        repeat('9', 64), 'mxn', false, now(), 'paid', 300000, 0, now() - interval '2 days', 300000, 1000);
 
 select is((select sum(amount_cents)::int from public.wallet_entries where tab_id = '00000000-0000-4000-8000-0000000d4823'), 30000,
   'a bill accepted with a frozen rate still earns it, with Cashback off (MESITA-5145)');

@@ -1,5 +1,6 @@
 -- MESITA-3306 — W2c: a charge try names its kind. The charge table itself
--- went in MESITA-5353; the sweep stays for wallet_expire_outside.
+-- went in MESITA-5353, its sweep in MESITA-5458 (the settle cron calls
+-- wallet_expire_outside).
 
 begin;
 
@@ -30,11 +31,9 @@ select throws_ok(
   'every writer names the kind'
 );
 
--- ━━━ The sweep (MESITA-5353) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ The charges are gone (MESITA-5353, MESITA-5458) ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
--- place_charges is dropped; the settle cron's sweep still expires outside
--- bills (wallet_expire_outside) and deletes nothing of its own.
-select is(place_charges_sweep(), 0, 'the sweep runs and has no charges to delete');
+select hasnt_function('public', 'place_charges_sweep', 'the charge sweep is gone; the settle cron calls wallet_expire_outside');
 
 select hasnt_table('public', 'place_charges', 'the waiter''s charge table is gone');
 
