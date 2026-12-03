@@ -8,13 +8,20 @@ import { BusinessShell } from "@/components/shell/BusinessShell";
 export const dynamic = "force-dynamic";
 
 export default async function ConsoleLayout({ children }: { children: React.ReactNode }) {
+  // Both at once (MESITA-5466): the session check and the identity read used
+  // to wait for each other. The proxy has already refreshed the session
+  // (getClaims), so the two clients do not race a refresh; the identity read
+  // never throws (Result), and a signed-out caller is still sent away by the
+  // getUser answer before identity is looked at.
   const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [
+    {
+      data: { user },
+    },
+    identity,
+  ] = await Promise.all([supabase.auth.getUser(), getIdentityCached()]);
   if (!user) redirect("/");
 
-  const identity = await getIdentityCached();
   if (!identity.ok && identity.code === "google_only") redirect("/auth/signout?error=google_only");
   const places = identity.ok
     ? identity.data.places.filter((p) => p.state === "owner").map((p) => ({ id: p.place_id, name: p.name, photo: p.photo, role: p.role }))

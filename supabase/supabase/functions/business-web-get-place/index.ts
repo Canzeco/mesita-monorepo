@@ -9,7 +9,9 @@
 // Body: { place_id: uuid }
 // Response: { ok: true, role: "owner" | "superadmin", place, profile,
 //             manager: { method, expires_at, role } | null,
-//             can_sell: boolean | null }  MESITA-3384: the place's Stripe account
+//             can_sell: boolean | null }
+//   place.scores is null for anyone but Mesita staff (MESITA-5466): only the
+//   staff Admin page draws the Scores card, so owners no longer pay its reads.  MESITA-3384: the place's Stripe account
 //               charges in this server's mode (stripeStateOf "charging", the rule
 //               the voucher sale reads); false draws the Connect nudge on
 //               Payments and its dot in the menu; null when the read failed
@@ -24,9 +26,19 @@ import { loadPlaceScores } from "../_shared/place-scores.ts";
 import { anonymousReviews } from "../_shared/anonymous-reviews.ts";
 import { stripeStateByPlace } from "../_shared/payments.ts";
 import { boostLivemode } from "../_shared/stripe.ts";
+import { startTimer } from "../_shared/timing.ts";
+
+/** Who gets the Profile Stats card's scores (MESITA-5466): Mesita staff only,
+ *  the one caller whose screen (Admin › ScoresCard) draws them. Change this
+ *  one line if an owner-facing card ever needs them. */
+function seesScores(role: string): boolean {
+  return role === "superadmin";
+}
 
 serveJson("business-web-get-place", async (req) => {
+  const timer = startTimer("business-web-get-place");
   const ctx = await requireBusinessRequest(req);
+  timer.mark("auth");
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;
 
@@ -36,16 +48,32 @@ serveJson("business-web-get-place", async (req) => {
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
 
   const access = await requirePlaceAccess(admin, user, placeId);
+  timer.mark("access");
   if (access instanceof Response) return access;
 
-  const res = await buildPlaceOverview(admin, placeId, { internal: access.role === "superadmin" });
+  // Everything starts together (MESITA-5466); these used to wait for each
+  // other. Promise.all handles every input, so an early 404/500 from the
+  // overview leaves no unhandled rejection.
+  const [res, stripe, scores] = await Promise.all([
+    buildPlaceOverview(admin, placeId, { internal: access.role === "superadmin" }).then((r) => {
+      timer.mark("overview");
+      return r;
+    }),
+    stripeStateByPlace(admin, [placeId], boostLivemode()),
+    seesScores(access.role)
+      ? loadPlaceScores(admin, placeId)
+        .catch((err) => {
+          console.error("[business-web-get-place] scores:", err);
+          return null;
+        })
+        .then((s) => {
+          timer.mark("scores");
+          return s;
+        })
+      : Promise.resolve(null),
+  ]);
   if (!res.ok) return json({ ok: false, error: res.error }, res.status);
-
-  const stripe = await stripeStateByPlace(admin, [placeId], boostLivemode());
-  const scores = await loadPlaceScores(admin, placeId).catch((err) => {
-    console.error("[business-web-get-place] scores:", err);
-    return null;
-  });
+  timer.log(placeId);
 
   return json({
     ok: true,

@@ -137,35 +137,43 @@ function historySentence(
 
 /** The card for one place. A failed growth read still returns the lifetime score. */
 export async function loadPlaceScores(admin: SupabaseClient, placeId: string): Promise<PlaceScoreCard | null> {
-  const { data, error } = await admin
-    .from("place_profiles")
-    .select("google_stars_overall, google_review_count, google_place_id, foursquare_popularity, foursquare_url")
-    .eq("id", placeId)
-    .maybeSingle();
+  // Wave 1 (MESITA-5466): the profile row, the tier and the discovery config
+  // need nothing from each other.
+  const [profileRes, tierRow, cfg] = await Promise.all([
+    admin
+      .from("place_profiles")
+      .select("google_stars_overall, google_review_count, google_place_id, foursquare_popularity, foursquare_url")
+      .eq("id", placeId)
+      .maybeSingle(),
+    admin.from("places").select("boost_tier").eq("id", placeId).maybeSingle(),
+    loadDiscoveryConfig(admin),
+  ]);
+  const { data, error } = profileRes;
   if (error || !data) return null;
-  const tierRow = await admin.from("places").select("boost_tier").eq("id", placeId).maybeSingle();
-  const cfg = await loadDiscoveryConfig(admin);
   const recipe = cfg.params.recipes.popular;
-  const terms = await fetchGrowthTerms(
-    (args) => admin.rpc("discovery_growth_bases", args),
-    cfg.general.requireActive === true,
-    KNOWN,
-  );
+  // Wave 2: growth terms need the config, the observations the Google id.
+  const googleId = (data as { google_place_id?: string | null }).google_place_id;
+  const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
+  const [terms, obs] = await Promise.all([
+    fetchGrowthTerms(
+      (args) => admin.rpc("discovery_growth_bases", args),
+      cfg.general.requireActive === true,
+      KNOWN,
+    ),
+    googleId
+      ? admin
+        .from("google_review_observations")
+        .select("observed_at, review_count")
+        .eq("place_id", placeId)
+        .eq("google_place_id", googleId)
+        .gte("observed_at", since)
+        .order("observed_at", { ascending: true })
+      : Promise.resolve(null),
+  ]);
   const term = terms.get(placeId);
   let observations: { observed_at: string; review_count: number }[] | null = null;
-  const googleId = (data as { google_place_id?: string | null }).google_place_id;
-  if (googleId) {
-    const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
-    const obs = await admin
-      .from("google_review_observations")
-      .select("observed_at, review_count")
-      .eq("place_id", placeId)
-      .eq("google_place_id", googleId)
-      .gte("observed_at", since)
-      .order("observed_at", { ascending: true });
-    if (!obs.error && Array.isArray(obs.data)) {
-      observations = obs.data as { observed_at: string; review_count: number }[];
-    }
+  if (obs && !obs.error && Array.isArray(obs.data)) {
+    observations = obs.data as { observed_at: string; review_count: number }[];
   }
   const row = data as {
     google_stars_overall: number | null;

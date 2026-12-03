@@ -69,8 +69,18 @@ export async function placeAccess(
   user: AuthedUser,
   placeId: string,
 ): Promise<PlaceAccess | null> {
+  // Both reads start together (MESITA-5466): one round trip instead of two.
+  // The manager read is wasted for Mesita staff (one indexed lookup), and its
+  // error must not reach them: staff wins, so its rejection is handled here
+  // and only rethrown for a caller who is not staff.
+  const managerP = managerRow(admin, placeId, user.id).then(
+    (row) => ({ ok: true as const, row }),
+    (err: unknown) => ({ ok: false as const, err }),
+  );
   if (await checkSuperAdmin(admin, user)) return { role: "superadmin", manager: null };
-  const row = await managerRow(admin, placeId, user.id);
+  const m = await managerP;
+  if (!m.ok) throw m.err;
+  const row = m.row;
   return isLiveManager(row) && row ? { role: row.role === "editor" ? "editor" : "owner", manager: row } : null;
 }
 

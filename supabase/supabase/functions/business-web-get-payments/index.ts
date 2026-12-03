@@ -53,7 +53,8 @@ import { json, readJson, serveJson } from "../_shared/http.ts";
 import { requireBusinessRequest } from "../_shared/request.ts";
 import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
 import { isUuid } from "../_shared/place-id.ts";
-import { accountView, LOYALTY_CARDS_TERMS_TEXT, readAccount, readContract, readSettings, refreshAccount } from "../_shared/payments.ts";
+import { accountForRead, accountView, LOYALTY_CARDS_TERMS_TEXT, readContract, readSettings } from "../_shared/payments.ts";
+import { startTimer } from "../_shared/timing.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
 import { errorMessage } from "../_shared/errors.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
@@ -108,7 +109,9 @@ function signerName(meta: unknown): string | null {
 }
 
 serveJson("business-web-get-payments", async (req) => {
+  const timer = startTimer("business-web-get-payments");
   const ctx = await requireBusinessRequest(req);
+  timer.mark("auth");
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;
 
@@ -118,76 +121,126 @@ serveJson("business-web-get-payments", async (req) => {
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
 
   const access = await requirePlaceAccess(admin, user, placeId);
+  timer.mark("access");
   if (access instanceof Response) return access;
 
-  let account = await readAccount(admin, placeId);
+  // Two waves (MESITA-5466). Each read used to wait for the one before it
+  // (~35 ms each, ~14 of them, plus the Stripe GET): now everything that
+  // needs only the place id starts at once, and the two reads that need the
+  // place's currency start as soon as the place row answers. Failures keep
+  // their old meaning: a read with no catch still rejects into Promise.all
+  // (the 500), a read that had a fallback keeps it. Promise.all attaches a
+  // handler to every input, so nothing is left unhandled on an early 500.
+  // Supabase drops the isolate after the response, so a Stripe snapshot write
+  // still running then is lost; harmless, the next read writes it again.
+  const livemode = paymentsLivemode();
   const key = paymentsStripeKey();
-  if (account && key) {
-    try {
-      account = await refreshAccount(admin, stripeClient(key), account, paymentsLivemode());
-    } catch (err) {
-      // Stripe unreachable, or the account gone from this universe: answer
-      // what the row last said rather than nothing.
-      console.error(`[business-web-get-payments] refresh: ${errorMessage(err)}`);
-    }
-  }
-  const [settings, contract] = await Promise.all([readSettings(admin, placeId), readContract(admin, placeId)]);
+  const now = new Date().toISOString();
+  const accountP = accountForRead(admin, placeId, key ? stripeClient(key) : null, livemode, (err) => {
+    // Stripe unreachable, or the account gone from this universe: answer
+    // what the row last said rather than nothing.
+    console.error(`[business-web-get-payments] refresh: ${errorMessage(err)}`);
+  }).then((a) => {
+    timer.mark("stripe");
+    return a;
+  });
   // MESITA-3913: the one currency of this place's Loyalty Cards.
-  const placeRes = await readVoucherPlace(admin, placeId);
+  const placeP = readVoucherPlace(admin, placeId);
+  // Wave B: the reads keyed on the currency.
+  const waveBP = placeP.then(async (placeRes) => {
+    if (!placeRes.ok) return null;
+    const currency = String(placeRes.place?.currency ?? "MXN").toUpperCase();
+    const [outstanding, catalogBase] = await Promise.all([
+      readPlaceOutstanding(admin, placeId, currency, livemode).catch((err) => {
+        console.error(`[business-web-get-payments] wallet_place_outstanding: ${errorMessage(err)}`);
+        return null;
+      }),
+      readCatalog(admin, currency).catch((err) => {
+        console.error(`[business-web-get-payments] credit_line_catalog: ${errorMessage(err)}`);
+        return null;
+      }),
+    ]);
+    timer.mark("waveB");
+    return { outstanding, catalogBase };
+  });
+  const [
+    account,
+    settings,
+    contract,
+    placeRes,
+    summaryRes,
+    dueRes,
+    cashback,
+    limitRes,
+    profileRes,
+    came_back,
+    config,
+    lineRows,
+    waveB,
+  ] = await Promise.all([
+    accountP,
+    readSettings(admin, placeId),
+    readContract(admin, placeId),
+    placeP,
+    // CREDITS BALANCE (MESITA-3946, Pato: "Credits Balance"): the credit guests
+    // hold here now, Available + Pending, the sum Operations › Money shows. An
+    // empty window keeps place_money_summary to that sum; a failed read is null.
+    admin.rpc("place_money_summary", {
+      p_place_id: placeId,
+      p_from: now,
+      p_to: now,
+      p_livemode: livemode,
+      p_before: null,
+      p_before_id: null,
+    }),
+    admin.from("guest_pay_attempts")
+      .select("id, cash_cents, credit_cents, guest_label, created_at")
+      .eq("place_id", placeId)
+      // A bill the credits cover whole waits for its waiter too (MESITA-4889).
+      .or("status.eq.due,and(status.eq.opening,tender.eq.credits,held_at.not.is.null)")
+      .order("created_at", { ascending: true }),
+    // MESITA-4698: a failed read shows the defaults rather than no page.
+    readCashbackRates(admin, placeId).catch((err) => {
+      console.error(`[business-web-get-payments] cashback: ${errorMessage(err)}`);
+      return { ...CASHBACK_DEFAULTS };
+    }),
+    // MESITA-4732: the Credit Limit box and the read-only Place Username.
+    admin.rpc("place_credit_limit_info", { p_place_id: placeId, p_livemode: livemode }),
+    admin.from("place_profiles").select("instagram_url").eq("id", placeId).maybeSingle(),
+    // MESITA-5069: guests who came back to spend cashback; null when the read fails.
+    readCameBack(admin, placeId, livemode).catch((err) => {
+      console.error(`[business-web-get-payments] came_back: ${errorMessage(err)}`);
+      return null;
+    }),
+    readMoneyConfig(admin),
+    // MESITA-5409: the credit lines and the request box.
+    readPlaceLines(admin, placeId, livemode).catch((err) => {
+      console.error(`[business-web-get-payments] place_credit_lines: ${errorMessage(err)}`);
+      return null;
+    }),
+    waveBP,
+  ]);
+  timer.mark("waveA");
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   const placeRow = placeRes.place;
-  // CREDITS BALANCE (MESITA-3946, Pato: "Credits Balance"): the credit guests
-  // hold here now, Available + Pending, the sum Operations › Money shows. An
-  // empty window keeps place_money_summary to that sum; a failed read is null.
-  const now = new Date().toISOString();
-  const { data: summary, error: sumErr } = await admin.rpc("place_money_summary", {
-    p_place_id: placeId,
-    p_from: now,
-    p_to: now,
-    p_livemode: paymentsLivemode(),
-    p_before: null,
-    p_before_id: null,
-  });
+  const { data: summary, error: sumErr } = summaryRes;
   if (sumErr) console.error(`[business-web-get-payments] place_money_summary: ${sumErr.message}`);
   const sum = (summary ?? null) as { available_cents?: unknown; pending_cents?: unknown } | null;
   const credits_balance = sumErr || !sum
     ? null
     : { available_cents: Number(sum.available_cents ?? 0), pending_cents: Number(sum.pending_cents ?? 0) };
-  const { data: dueRows } = await admin.from("guest_pay_attempts")
-    .select("id, cash_cents, credit_cents, guest_label, created_at")
-    .eq("place_id", placeId)
-    // A bill the credits cover whole waits for its waiter too (MESITA-4889).
-    .or("status.eq.due,and(status.eq.opening,tender.eq.credits,held_at.not.is.null)")
-    .order("created_at", { ascending: true });
-  // MESITA-4698: a failed read shows the defaults rather than no page.
-  const cashback = await readCashbackRates(admin, placeId).catch((err) => {
-    console.error(`[business-web-get-payments] cashback: ${errorMessage(err)}`);
-    return { ...CASHBACK_DEFAULTS };
-  });
-  // MESITA-4732: the Credit Limit box and the read-only Place Username.
+  const dueRows = dueRes.data;
   const currency = String(placeRow?.currency ?? "MXN").toUpperCase();
-  const [limitRes, outstanding, profileRes, came_back] = await Promise.all([
-    admin.rpc("place_credit_limit_info", { p_place_id: placeId, p_livemode: paymentsLivemode() }),
-    readPlaceOutstanding(admin, placeId, currency, paymentsLivemode()).catch((err) => {
-      console.error(`[business-web-get-payments] wallet_place_outstanding: ${errorMessage(err)}`);
-      return null;
-    }),
-    admin.from("place_profiles").select("instagram_url").eq("id", placeId).maybeSingle(),
-    // MESITA-5069: guests who came back to spend cashback; null when the read fails.
-    readCameBack(admin, placeId, paymentsLivemode()).catch((err) => {
-      console.error(`[business-web-get-payments] came_back: ${errorMessage(err)}`);
-      return null;
-    }),
-  ]);
+  const outstanding = waveB?.outstanding ?? null;
+  const catalogBase = waveB?.catalogBase ?? null;
   if (limitRes.error) console.error(`[business-web-get-payments] place_credit_limit_info: ${limitRes.error.message}`);
   if (profileRes.error) console.error(`[business-web-get-payments] place_profiles: ${profileRes.error.message}`);
   const credit_limit = limitRes.error || outstanding === null ? null : creditLimitView(limitRes.data, outstanding, currency);
   // MESITA-5134: the read-only package table and the one Prepay flag, by the
   // guest's own rule (moneyState, the pause and the Credits Limit).
   const catalog = catalogLines(currency.toLowerCase(), voucherBonusFrom(cashback));
-  const charging = stripeStateOf(account, paymentsLivemode()) === "charging";
+  const charging = stripeStateOf(account, livemode) === "charging";
   const state = moneyState(settings, { charges_enabled: charging }, null);
-  const config = await readMoneyConfig(admin);
   const sale = vouchersOnSale(
     state,
     config.buying_paused,
@@ -201,17 +254,6 @@ serveJson("business-web-get-payments", async (req) => {
   const stock = left && credit_limit?.limit_cents != null
     ? { room_cents: Math.max(credit_limit.limit_cents - credit_limit.outstanding_cents, 0), left }
     : null;
-  // MESITA-5409: the credit lines and the request box.
-  const [lineRows, catalogBase] = await Promise.all([
-    readPlaceLines(admin, placeId, paymentsLivemode()).catch((err) => {
-      console.error(`[business-web-get-payments] place_credit_lines: ${errorMessage(err)}`);
-      return null;
-    }),
-    readCatalog(admin, currency).catch((err) => {
-      console.error(`[business-web-get-payments] credit_line_catalog: ${errorMessage(err)}`);
-      return null;
-    }),
-  ]);
   const credit_lines: CreditLineView[] | null = lineRows ? lineViews(lineRows, currency, credit_limit?.outstanding_cents ?? 0) : null;
   const pendingLine = credit_lines?.find((l) => l.state === "pending") ?? null;
   const blocked_by = !canManage(access.role)
@@ -228,6 +270,7 @@ serveJson("business-web-get-payments", async (req) => {
     : null;
   const igRaw = (profileRes.data as { instagram_url?: unknown } | null)?.instagram_url;
   const instagram_url = typeof igRaw === "string" && igRaw.trim() ? igRaw.trim() : null;
+  timer.log(placeId);
   return json({
     ok: true,
     can_edit: canManage(access.role),

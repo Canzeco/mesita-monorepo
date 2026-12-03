@@ -542,6 +542,55 @@ export async function refreshAccount(admin: SupabaseClient, stripe: StripeCall, 
   return { ...row, ...snapshot };
 }
 
+/** How long a live (charging) snapshot is trusted without asking Stripe
+ *  again (MESITA-5466). */
+export const FRESH_SNAPSHOT_MS = 5 * 60_000;
+
+/** A stored row worth answering without a Stripe GET: it charges in this
+ *  server's mode and was written under five minutes ago. Any other state
+ *  (onboarding, restricted, the other universe) is always re-read, so an owner
+ *  back from onboarding sees Stripe's answer at once. `updated_at` is a proxy
+ *  for the last sync: the onboarding upsert and pm-domains also move it, which
+ *  can make a stale live row look fresh for at most five minutes. The row is
+ *  only as fresh as the last Credit/Offers open anyway until the Connect
+ *  receiver (MESITA-3305) lands. Pure. */
+export function isFreshSnapshot(
+  row: { charges_enabled?: unknown; livemode?: unknown; updated_at?: unknown } | null | undefined,
+  livemode: boolean,
+  now: number = Date.now(),
+): boolean {
+  if (stripeStateOf(row, livemode) !== "charging") return false;
+  const at = typeof row?.updated_at === "string" ? Date.parse(row.updated_at) : NaN;
+  if (!Number.isFinite(at)) return false;
+  const age = now - at;
+  return age >= 0 && age < FRESH_SNAPSHOT_MS;
+}
+
+/** The account as Business › Payments and Credit show it (MESITA-5466): the
+ *  stored row, re-read from Stripe unless it is a fresh live snapshot. A
+ *  failed DB read rejects (the caller's 500); a failed Stripe call answers the
+ *  stored row, as before. */
+export async function accountForRead(
+  admin: SupabaseClient,
+  placeId: string,
+  stripe: StripeCall | null,
+  livemode: boolean,
+  onRefreshError: (err: unknown) => void = () => {},
+  now: number = Date.now(),
+): Promise<AccountRow | null> {
+  const { data, error } = await admin.from("place_payment_accounts").select(`${ACCOUNT_COLUMNS}, updated_at`).eq("place_id", placeId).maybeSingle();
+  if (error) throw new Error(`place_payment_accounts: ${error.message}`);
+  if (!data) return null;
+  const { updated_at, ...row } = data as AccountRow & { updated_at?: unknown };
+  if (!stripe || isFreshSnapshot({ ...row, updated_at }, livemode, now)) return row as AccountRow;
+  try {
+    return await refreshAccount(admin, stripe, row as AccountRow, livemode);
+  } catch (err) {
+    onRefreshError(err);
+    return row as AccountRow;
+  }
+}
+
 /** What the hosted onboarding is told before the owner types anything. */
 export function accountCreateParams(args: { placeId: string; country: ConnectCountry; name: string | null; website: string | null; email: string | null }) {
   const profile: Record<string, unknown> = { mcc: "5812" };

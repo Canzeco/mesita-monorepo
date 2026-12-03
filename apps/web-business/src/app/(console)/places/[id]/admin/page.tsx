@@ -17,9 +17,10 @@ export const metadata = { title: "Admin" };
 // owner so the view is never drawn empty.
 export default async function AdminPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const manage = await getManagePlace(id);
+  // Both at once (MESITA-5466). An owner's verifications call is refused by
+  // the Edge Function and wasted; the page is staff-only either way.
+  const [manage, queue] = await Promise.all([getManagePlace(id), listVerifications(id)]);
   if (!manage || manage.role !== "superadmin") notFound();
-  const queue = await listVerifications(id);
 
   return (
     // One masonry, three columns at xl (Pato, MESITA-3159: "keep the three
