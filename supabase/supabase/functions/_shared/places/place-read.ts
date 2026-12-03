@@ -14,7 +14,7 @@
 // invisible place is simply absent, as it was through the views.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { PLACE_COLUMN_TABLE, type PlaceTable } from "./place-doc.ts";
+import { PLACE_COLUMN_TABLE, PLACE_DB_COLUMN, placeDbColumn, type PlaceTable } from "./place-doc.ts";
 
 /** Every readable column's table: the writable ones plus what only Postgres writes. */
 export const PLACE_READ_TABLE: Record<string, PlaceTable> = {
@@ -59,7 +59,7 @@ function tableOf(column: string): PlaceTable {
 /** `google_place_id` → `place_google.google_place_id`; places columns stay bare. */
 export function placeFilterColumn(column: string): string {
   const table = tableOf(column);
-  return table === "places" ? column : `${table}.${column}`;
+  return table === "places" ? placeDbColumn(column) : `${table}.${column}`;
 }
 
 /** The PostgREST select for these columns, plus what the two computed ones need.
@@ -72,7 +72,8 @@ export function placeSelect(columns: string[], opts: PlaceReadOptions = {}, also
     const t = tableOf(c);
     byTable.set(t, [...(byTable.get(t) ?? []), c]);
   }
-  const parts = [...(byTable.get("places") ?? [])];
+  // The renamed columns keep their old names in every row (MESITA-5450 4d).
+  const parts = (byTable.get("places") ?? []).map((c) => (PLACE_DB_COLUMN[c] ? `${c}:${PLACE_DB_COLUMN[c]}` : c));
   if (parts.length === 0) parts.push("id");
   const also = new Set(alsoTables);
   for (const t of CHILDREN) {
@@ -189,7 +190,7 @@ export class PlaceQuery<T = Row[]> implements PromiseLike<Result<T>> {
   order(column: string, options?: { ascending?: boolean; nullsFirst?: boolean }): this {
     const table = tableOf(column);
     this.#tables.add(table);
-    this.#ops.push({ method: "order", args: [table === "places" ? column : `${table}(${column})`, options] });
+    this.#ops.push({ method: "order", args: [table === "places" ? placeDbColumn(column) : `${table}(${column})`, options] });
     return this;
   }
   limit(n: number): this {

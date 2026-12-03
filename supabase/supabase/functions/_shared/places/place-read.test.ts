@@ -4,6 +4,7 @@ import { flattenPlaceRow, placeFilterColumn, placeSelect, readPlaces } from "./p
 
 Deno.test("placeSelect embeds only the 1:1 tables a column needs, !inner", () => {
   assertEquals(placeSelect(["id", "name"]), "id, name");
+  assertEquals(placeSelect(["state", "business_state"]), "state:status, business_state:business_status");
   assertEquals(
     placeSelect(["id", "google_name", "enriched_at"]),
     "id, place_google!inner(google_name), place_enrichment!inner(enriched_at)",
@@ -19,8 +20,10 @@ Deno.test("an unknown column is refused before any query", () => {
   assertThrows(() => placeSelect(["nope"]), Error, "unknown place column nope");
 });
 
-Deno.test("filters name the table that holds the column", () => {
+Deno.test("filters name the table that holds the column, and the renamed columns' database names", () => {
   assertEquals(placeFilterColumn("slug"), "slug");
+  assertEquals(placeFilterColumn("state"), "status");
+  assertEquals(placeFilterColumn("content_state"), "content_status");
   assertEquals(placeFilterColumn("google_place_id"), "place_google.google_place_id");
   assertEquals(placeFilterColumn("reservations_enabled"), "place_settings.reservations_enabled");
 });

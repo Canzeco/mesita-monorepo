@@ -227,7 +227,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   // any more (MESITA-1718, verified against the live catalog).
   const { data: placeRow, error: placeErr } = await admin
     .from("places")
-    .select("id, content_state")
+    .select("id, content_state:content_status")
     .eq("id", placeId)
     .maybeSingle();
   if (placeErr) return json({ ok: false, error: placeErr.message }, 500);

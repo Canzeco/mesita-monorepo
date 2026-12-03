@@ -453,7 +453,7 @@ Deno.test("writePlace: an update reaches each table with only its own columns", 
   assert(res.ok);
   assertEquals(res.row, null);
   assertEquals(calls.map((c) => [c.table, c.op, c.value, c.eq]), [
-    ["places", "update", { name: "Nuevo", state: "active" }, [["id", "place-1"]]],
+    ["places", "update", { name: "Nuevo", status: "active" }, [["id", "place-1"]]],
     ["place_enrichment", "update", { instagram_followers_count: 3000 }, [["place_id", "place-1"]]],
     ["place_settings", "update", { reservations_enabled: false }, [["place_id", "place-1"]]],
     ["place_google", "update", { google_name: "G" }, [["place_id", "place-1"]]],
@@ -479,7 +479,7 @@ Deno.test("writePlace: an insert writes places first, then the 1:1 rows by place
   assert(res.ok, res.ok ? undefined : res.error);
   assertEquals(res.row, { id: "place-1", slug: "cafe-central", state: "active" });
   assertEquals(calls.map((c) => [c.table, c.op, c.value]), [
-    ["places", "insert", { name: "Café Central", slug: "cafe-central", state: "active", content_state: "ready", creation_payment_id: "pay-1" }],
+    ["places", "insert", { name: "Café Central", slug: "cafe-central", status: "active", content_status: "ready", creation_payment_id: "pay-1" }],
     ["place_settings", "update", { payments_enabled: false }],
     ["place_google", "update", { google_place_id: "ChIJ123", google_name: "Café Central" }],
   ]);
@@ -537,7 +537,7 @@ Deno.test("writePlace: a places update can match only while the row is still gen
   });
   assert(res.ok);
   assertEquals(res.row, { content_state: "failed" });
-  assertEquals(calls[0].eq, [["id", "place-1"], ["content_state", "generating"]]);
+  assertEquals(calls[0].eq, [["id", "place-1"], ["content_status", "generating"]]);
 });
 
 Deno.test("writePlace: a guarded update that matches no row writes nothing else", async () => {
@@ -553,7 +553,7 @@ Deno.test("writePlace: a guarded update that matches no row writes nothing else"
   assert(res.ok);
   assertEquals(res.row, null);
   assertEquals(calls.length, 1);
-  assertEquals(calls[0].eq, [["id", "place-1"], ["!content_state", "generating"]]);
+  assertEquals(calls[0].eq, [["id", "place-1"], ["!content_status", "generating"]]);
 });
 
 Deno.test("writePlaceEnrichmentSources writes place_enrichment by place_id", async () => {

@@ -119,5 +119,6 @@ Deno.test("the refetch never stamps enriched_at and never marks the place enrich
   const src = await Deno.readTextFile(new URL("./google-refetch.ts", import.meta.url));
   const code = src.split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
   assertEquals(/enriched_at\s*:/.test(code), false);
-  assertEquals(/content_state\s*:/.test(code), false);
+  // A patch key, not the aliased read `"content_state:content_status"`.
+  assertEquals(/[{,\s]content_state\s*:/.test(code), false);
 });

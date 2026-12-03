@@ -128,7 +128,7 @@ export async function refetchGoogleAfterWrongNumber(
 
   const { data: state, error: stateErr } = await admin
     .from("places")
-    .select("content_state")
+    .select("content_state:content_status")
     .eq("id", placeId)
     .maybeSingle();
   if (stateErr) return { ran: false, reason: "error", error: stateErr.message };

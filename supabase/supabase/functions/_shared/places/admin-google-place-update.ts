@@ -195,7 +195,7 @@ export async function runGooglePlaceUpdate(
 
   const { data: placeRow, error: placeErr } = await admin
     .from("places")
-    .select("content_state")
+    .select("content_state:content_status")
     .eq("id", placeId)
     .maybeSingle();
   if (placeErr) return { ok: false, status: 500, error: placeErr.message };
