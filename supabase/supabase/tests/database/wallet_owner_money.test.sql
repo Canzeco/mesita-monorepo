@@ -23,7 +23,7 @@ insert into auth.users (id, email) values
 insert into public.consumers (id, full_name) values
   ('00000000-0000-4000-8000-0000000a3307', null),
   ('00000000-0000-4000-8000-0000000b3307', 'Ana Ruiz');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000013307', 'mesita-3307-probe', 'active', 'generating', 'MXN', 'Money Probe'),
   ('00000000-0000-4000-8000-000000023307', 'mesita-3307-other', 'active', 'generating', 'MXN', 'Other Probe');
 update public.place_google set google_name = 'Money Probe' where place_id = '00000000-0000-4000-8000-000000013307';
@@ -141,7 +141,7 @@ select is(wallet_refund_credit('00000000-0000-4000-8000-0000000c3307') ->> 'outc
 
 -- ━━━ The cash side (MESITA-3548) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000033548', 'mesita-3548-cash', 'active', 'generating', 'MXN', 'Cash Probe');
 update public.place_google set google_name = 'Cash Probe' where place_id = '00000000-0000-4000-8000-000000033548';
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, status, currency, bill_cents, paid_at, expires_at)

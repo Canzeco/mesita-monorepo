@@ -6,7 +6,7 @@ create extension if not exists pgtap with schema public;
 select plan(70);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f4889');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000014889', 'mesita-4889-d', 'active', 'generating', 'MXN', 'Hand Plain'),
   ('00000000-0000-4000-8000-000000024889', 'mesita-4889-c', 'active', 'generating', 'MXN', 'Hand Cashback'),
   ('00000000-0000-4000-8000-000000034889', 'mesita-4889-n', 'active', 'generating', 'MXN', 'Hand Nothing');

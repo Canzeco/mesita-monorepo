@@ -13,7 +13,7 @@ select plan(44);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5409');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5409');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000015409', 'mesita-5409-lines', 'active', 'generating', 'MXN', 'Lines Probe'),
   ('00000000-0000-4000-8000-000000025409', 'mesita-5409-fee', 'active', 'generating', 'MXN', 'Lines Probe Fee'),
   ('00000000-0000-4000-8000-000000035409', 'mesita-5409-lock', 'active', 'generating', 'MXN', 'Lines Probe Lock');

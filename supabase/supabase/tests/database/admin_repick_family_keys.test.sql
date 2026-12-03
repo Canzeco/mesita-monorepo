@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema public;
 
 select plan(12);
 
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000014238', 'mesita-4238-null', 'active', 'ready', 'MXN', 'Repick Null'),
   ('00000000-0000-4000-8000-000000024238', 'mesita-4238-list', 'active', 'ready', 'MXN', 'Repick List'),
   ('00000000-0000-4000-8000-000000034238', 'mesita-4238-owned', 'active', 'ready', 'MXN', 'Repick Owned'),

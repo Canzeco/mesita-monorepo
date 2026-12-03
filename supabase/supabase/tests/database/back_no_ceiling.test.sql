@@ -12,7 +12,7 @@ insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a4728'),
   ('00000000-0000-4000-8000-0000000c4728');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a4728');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000014728', 'mesita-4728-probe', 'active', 'generating', 'MXN', 'Back Probe');
 update public.place_google set google_name = 'Back Probe' where place_id = '00000000-0000-4000-8000-000000014728';
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)

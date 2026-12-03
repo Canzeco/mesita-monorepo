@@ -10,7 +10,7 @@ create extension if not exists pgtap with schema public;
 
 select plan(20);
 
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000163000', 'mesita-163000-probe', 'active', 'ready', 'USD', 'Refill Stack'),
   ('00000000-0000-4000-8000-000000163001', 'mesita-163001-probe', 'archived', 'ready', 'USD', 'Refill Archived'),
   ('00000000-0000-4000-8000-000000163002', 'mesita-163002-probe', 'paused', 'ready', 'USD', 'Refill Disabled'),

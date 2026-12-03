@@ -14,7 +14,7 @@ select plan(12);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3589'), ('00000000-0000-4000-8000-0000000b3589');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3589');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000013589', 'mesita-3589-probe', 'active', 'generating', 'MXN', 'Place States Probe');
 update public.place_google set google_name = 'Place States Probe' where place_id = '00000000-0000-4000-8000-000000013589';
 -- A Stripe account that takes cards: the vouchers need it

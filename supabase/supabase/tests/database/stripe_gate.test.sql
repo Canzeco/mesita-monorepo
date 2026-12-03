@@ -12,7 +12,7 @@ create extension if not exists pgtap with schema public;
 select plan(13);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000b3599');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000013599', 'mesita-3599-probe', 'active', 'generating', 'MXN', 'Stripe Gate Probe');
 update public.place_google set google_name = 'Stripe Gate Probe' where place_id = '00000000-0000-4000-8000-000000013599';
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)

@@ -21,7 +21,7 @@ insert into public.consumers (id) values
   ('00000000-0000-4000-8000-0000000a5145'),
   ('00000000-0000-4000-8000-0000000b5145'),
   ('00000000-0000-4000-8000-0000000c5145');
-insert into public.places (id, slug, state, content_state, currency, name) values
+insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000015145', 'mesita-5145-probe', 'active', 'generating', 'MXN', 'Prepay Probe'),
   ('00000000-0000-4000-8000-000000025145', 'mesita-5145-unsigned', 'active', 'generating', 'MXN', 'Unsigned Probe');
 update public.place_google set google_name = 'Prepay Probe' where place_id = '00000000-0000-4000-8000-000000015145';

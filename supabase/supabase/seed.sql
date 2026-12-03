@@ -5,7 +5,7 @@
 -- place_foursquare, place_enrichment, place_settings) are created with it by
 -- the places_children_init trigger (MESITA-5494).
 
-insert into public.places (slug, name, category, price_level, state, content_state, closes_at)
+insert into public.places (slug, name, category, price_level, status, content_status, closes_at)
 select
   'casa-luminar-seed', 'Casa Luminar (seed)', 'mediterranean_restaurant', 3, 'active', 'ready', '02:00'
 where not exists (
