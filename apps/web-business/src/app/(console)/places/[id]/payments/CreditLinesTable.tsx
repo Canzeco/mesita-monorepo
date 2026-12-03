@@ -1,12 +1,11 @@
 "use client";
 
-// Credit › the lines (MESITA-5432; Credit page since MESITA-5460): one
-// closed row under the Credit line row; open, a table of the live lines (oldest first) and their
-// history. A row's Line cell opens its rate, terms and disclosed fee range.
+// Credit › the lines (MESITA-5432; Credit page since MESITA-5460; always
+// open since MESITA-5465, Pato: "you have a lot of space more"): a table of
+// the live lines (oldest first) and their history. A row's Line cell opens its rate, terms and disclosed fee range.
 // A pending request shows only on the Credit line row.
 
 import { Fragment, useState } from "react";
-import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { day } from "@/lib/format";
 import { bpsPct, money, shortDay, type CreditLineView } from "@/lib/credit-lines";
@@ -86,12 +85,11 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
   };
 
   return (
-    <details className="border-border group border-t text-sm">
-      <summary className="text-muted-foreground flex cursor-pointer list-none items-center gap-4 py-3 pr-5 pl-5 sm:pr-6 sm:pl-6 [&::-webkit-details-marker]:hidden">
-        <span className="flex-1">{summary}</span>
-        <CaretDownIcon size={16} className="transition group-open:rotate-180" aria-hidden />
-      </summary>
-      <div className="pr-5 pb-4 pl-5 sm:pr-6 sm:pl-6">
+    <section className="border-border border-t px-5 pt-4 pb-4 text-sm sm:px-6" aria-labelledby="credit-lines-title">
+      <div>
+        <h3 id="credit-lines-title" className="font-medium">
+          {summary}
+        </h3>
         {live.length > 0 ? <p className="text-muted-foreground mb-2">Sales use the oldest line first.</p> : null}
         <table className="w-full border-collapse">
           <thead>
@@ -109,6 +107,6 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
           </tbody>
         </table>
       </div>
-    </details>
+    </section>
   );
 }

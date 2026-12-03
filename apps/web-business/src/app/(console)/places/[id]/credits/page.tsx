@@ -14,7 +14,7 @@ export default async function CreditPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const payments = await getPlacePayments(id);
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-8">
+    <div className="flex flex-col gap-4 pb-8">
       {payments.ok ? (
         <CreditsPanel placeId={id} initial={payments.data} />
       ) : (

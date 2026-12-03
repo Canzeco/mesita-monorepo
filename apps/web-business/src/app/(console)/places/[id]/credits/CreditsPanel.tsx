@@ -11,12 +11,11 @@
 
 import { useState } from "react";
 import { TestBand } from "@mesita/place-profile";
-import { HandCoinsIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { CreditLineRow, useCreditLines } from "../payments/CreditLineRow";
 import { CreditLinesTable } from "../payments/CreditLinesTable";
 import { CreditLineRequestDialog } from "../payments/CreditLineRequestDialog";
-import { ACTION, CONTROLS, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VALUE } from "../payments/rows";
+import { ACTION, CONTROLS, QUIET, ROW, STACK, STACK_TEXT, VALUE } from "../payments/rows";
 import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -98,18 +97,8 @@ export function CreditsPanel({ placeId, initial }: { placeId: string; initial: P
       {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail="Stripe sandbox: guests pay with test cards." /> : null}
 
       <Card className="flex flex-col overflow-hidden p-0 sm:p-0">
-        <header className="flex items-center gap-4 px-5 py-4 text-sm sm:px-6">
-          <div className={cn("flex items-center gap-4", TEXT)}>
-            <span className="bg-muted text-foreground grid size-9 shrink-0 place-items-center rounded-lg">
-              <HandCoinsIcon size={20} weight="bold" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <h2 className="font-sans text-base font-semibold">Credit</h2>
-              <p className="text-muted-foreground">What guests can prepay here, and how much.</p>
-            </div>
-          </div>
-        </header>
-        <ul className={ROWS}>
+        {/* No card header since MESITA-5465: the page title says Credit. */}
+        <ul className="divide-border divide-y">
           <li id="loyalty-cards-agreement" className={cn(ROW, STACK)} data-place-state="loyalty_cards_contract">
             <div className={STACK_TEXT}>
               <p className="font-medium">Agreement</p>
