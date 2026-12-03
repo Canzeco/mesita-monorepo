@@ -1,4 +1,4 @@
-// supabase-cron-retry-reservations · the sweep (MESITA-5448): every step the
+// cron-reservations-retry · the sweep (MESITA-5448): every step the
 // cron runs, in its load-bearing order (see the function's header), then the
 // wakes that hand due errands back to supabase-edgefunc-place-reservation-call.
 
@@ -65,7 +65,7 @@ export async function sweepReservations(
   const staleClaim = new Date(Date.now() - STALE_CLAIM_MS).toISOString();
   const failed: Array<{ id: string; intent: string; error: string }> = [];
 
-  const store = supabaseOutcomeStore(admin, env, "supabase-cron-retry-reservations");
+  const store = supabaseOutcomeStore(admin, env, "cron-reservations-retry");
 
   // ── 0 · Offers nobody took: release the place, end the ticket ─────────────
   // Few rows (open counter-offers only); each deadline needs the place's zone.
@@ -230,7 +230,7 @@ export async function sweepReservations(
     for (const id of ids) {
       const res = await invokeInternalCaller(
         env,
-        "supabase-cron-retry-reservations",
+        "cron-reservations-retry",
         "supabase-edgefunc-place-reservation-call",
         intent === "book" ? { reservation_id: id } : { reservation_id: id, intent },
       );

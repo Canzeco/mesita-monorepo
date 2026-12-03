@@ -13,7 +13,7 @@
 //   (1 insert; retired in MESITA-2090), consumer-web-update-reservation (1),
 //   consumer-web-confirm-reservation (2) — 11 sites routed through
 //   writeReservation below; business-web-confirm-reservation (1; retired in
-//   MESITA-2090), supabase-cron-retry-reservations
+//   MESITA-2090), cron-reservations-retry
 //   (3, all bulk/filtered `.in()`/`.lt()` sweeps) — 4 more sites gated
 //   through validateReservationPatch directly (see below for why they don't
 //   use writeReservation); and supabase-edgefunc-place-reservation-call (13 — the
@@ -712,7 +712,7 @@ export type ReservationWriteArgs =
      * {state: "pending"}. For a filter this door doesn't model (`.in(...)`,
      * `.or(...)`, a bulk sweep with no single id), call
      * validateReservationPatch directly and build the query yourself — see
-     * supabase-cron-retry-reservations. */
+     * cron-reservations-retry. */
     match?: Record<string, string>;
     select?: string;
   };

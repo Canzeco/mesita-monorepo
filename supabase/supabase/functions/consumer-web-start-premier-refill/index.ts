@@ -5,7 +5,7 @@
 // first (premier_refill_check, the same refusals premier_add_days would
 // answer); then a purchase row and a Stripe Checkout `payment`, card only.
 // Nothing is granted here: the days land when consumer-web-get-premier-refill
-// (Checkout's return) or supabase-cron-sync-premier sees the Checkout paid.
+// (Checkout's return) or cron-premier-sync sees the Checkout paid.
 //
 // Body: { place_id: uuid, tier: 1 | 2, return_url: string }
 // Response: { ok: true, url: string, notice?: string }

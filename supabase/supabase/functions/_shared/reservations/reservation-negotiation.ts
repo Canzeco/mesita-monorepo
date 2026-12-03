@@ -17,7 +17,7 @@
 //   unanswered    nobody picked by offerDeadline: the place is RELEASED (the
 //                  a1 place notice, call_context "offer_release") and the
 //                  ticket ends like any dead end — terminal, one guest
-//                  notification (supabase-cron-retry-reservations sweeps it).
+//                  notification (cron-reservations-retry sweeps it).
 //
 // A late result from an older round can't land on a newer one: the booking
 // claim rotates run_id and clears the conversation ids

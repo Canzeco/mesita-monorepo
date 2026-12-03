@@ -9,7 +9,7 @@
 // purchase waits as refund_needed for Pato to refund in Stripe (I-7).
 //
 // No webhook: consumer-web-get-premier-refill settles on Checkout's return
-// and supabase-cron-sync-premier sweeps what nobody came back for.
+// and cron-premier-sync sweeps what nobody came back for.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY, usdText } from "./boost.ts";

@@ -12,7 +12,7 @@
 //   new        neither → insert.
 //
 // The insert itself is born scheduled (`createdTicketSchedule`): the minute
-// cron (supabase-cron-retry-reservations) wakes it if the immediate push to
+// cron (cron-reservations-retry) wakes it if the immediate push to
 // the call engine is lost, so no ticket is ever left 'idle' with nothing to
 // move it.
 
