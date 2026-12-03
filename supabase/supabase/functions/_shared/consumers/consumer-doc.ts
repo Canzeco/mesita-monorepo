@@ -34,7 +34,7 @@
 // birthday format, avatar_url's bucket/path shape, and the age gate are
 // deliberately NOT here — they are HTTP-input business rules that need
 // context this validator doesn't have (today's date, the caller's userId),
-// and consumer-web-update-profile/update-profile-fields.ts already owns
+// and _shared/consumers/update-profile-fields.ts already owns
 // them. This validator checks the STORED SHAPE only.
 
 import type { SocialFacts } from "../social/social-level.ts";

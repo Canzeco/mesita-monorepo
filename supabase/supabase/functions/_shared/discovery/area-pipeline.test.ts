@@ -222,6 +222,8 @@ Deno.test("Area never embeds: no Area file calls an embedding or a vector signal
     "./area-score.ts",
     "../../consumer-web-list-places/index.ts",
     "../../consumer-web-list-catalog/index.ts",
+    "./map-list.ts",
+    "./catalog-list.ts",
   ]) {
     const src = await Deno.readTextFile(new URL(file, import.meta.url));
     for (const banned of ["embedSingle", "embeddings-http", "descriptionSimilarity", "searchNearby", "consumeQuota", "lookupOwned"]) {

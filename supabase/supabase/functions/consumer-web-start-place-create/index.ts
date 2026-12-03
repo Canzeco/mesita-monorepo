@@ -22,21 +22,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { boostLivemode, boostStripeKey, isAllowedReturnUrl, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { ensureCustomer } from "../_shared/premier/boost-writes.ts";
-import { loadEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
-import {
-  clientIp,
-  ipKeyOf,
-  startPlaceCreate,
-  supabasePlaceCreateDb,
-  supabasePlaceDeps,
-} from "../_shared/places/place-create-payment.ts";
+import { isAllowedReturnUrl } from "../_shared/integrations/stripe/stripe.ts";
+import { startPlaceCreateCheckout } from "../_shared/places/place-create-checkout.ts";
 
 serveJson("consumer-web-start-place-create", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user, env } = ctx;
+  const { user } = ctx;
   if (user.raw?.is_anonymous === true) {
     return json({ ok: false, code: "sign_in", error: "Sign in to add places to Mesita." });
   }
@@ -54,27 +46,5 @@ serveJson("consumer-web-start-place-create", async (req) => {
     return json({ ok: false, code: "invalid", error: "return_url is not a Mesita address" });
   }
 
-  const config = await loadEnrichmentConfig(admin);
-  const key = boostStripeKey();
-  const stripe = key ? stripeClient(key) : null;
-  const livemode = boostLivemode();
-  const answer = await startPlaceCreate({
-    db: supabasePlaceCreateDb(admin),
-    places: supabasePlaceDeps(admin),
-    stripe,
-    livemode,
-    ensureCustomer: () => {
-      if (!stripe) throw new Error("stripe_unavailable");
-      return ensureCustomer(admin, stripe, user.id, user.email ?? null, livemode);
-    },
-    config: {
-      createOnOpen: config.enrichCreateOnOpenConsumer,
-      paid: config.enrichConsumerCreatePaid,
-      priceCents: config.enrichConsumerCreatePriceCents,
-      startsPerIpHour: config.enrichConsumerCreateStartsPerIpHour,
-    },
-    ipKey: await ipKeyOf(env.serviceKey, clientIp(req.headers)),
-    nowMs: Date.now(),
-  }, { consumerId: user.id, googlePlaceId, name, returnUrl });
-  return json(answer.body, answer.status);
+  return await startPlaceCreateCheckout({ ...ctx, headers: req.headers }, { googlePlaceId, name, returnUrl });
 });

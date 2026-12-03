@@ -3,7 +3,9 @@
 // the best 1000 kept; the client pages the list.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 
-const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+// The index refuses; the rank and fill live in catalog-list.ts (MESITA-5448).
+const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url)) +
+  await Deno.readTextFile(new URL("../_shared/discovery/catalog-list.ts", import.meta.url));
 
 Deno.test("list-catalog: the Catalog's ranking — Proximity × Popularity, no exponents; the half distance is the operator's (MESITA-2722, MESITA-2909)", () => {
   assertEquals(src.includes("areaWeights"), false);

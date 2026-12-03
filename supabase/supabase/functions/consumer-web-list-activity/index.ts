@@ -56,32 +56,15 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
 import { anonClient } from "../_shared/core/auth.ts";
-import { haversineKm } from "../_shared/core/geo.ts";
-import {
-  type ActivityRow,
-  anonymousFeedEvents,
-  type FeedEvent,
-  feedEvents,
-  isMesitaPlaceId,
-  nearYou,
-} from "../_shared/social/place-activity.ts";
-import { type Card, readCards, readViewer, withInstagramProof } from "../_shared/social/place-activity-read.ts";
-import { loadDiscoveryConfig, NO_SCREEN_RADIUS_KM } from "../_shared/discovery/discovery-config.ts";
-import { finiteOrNull } from "../_shared/core/input.ts";
-
-const PAGE_ITEMS = 20;
-const SCAN_ROWS = 50;
-const MAX_SCANS = 6;
-
-type Body = { lat?: number; lng?: number; before?: string; place_id?: string; shown?: number };
+import { isMesitaPlaceId } from "../_shared/social/place-activity.ts";
+import { type ActivityFeedBody, listActivityFeed } from "../_shared/social/activity-feed.ts";
 
 serveJson("consumer-web-list-activity", async (req) => {
   const ctx = await consumerOrAnonymousRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin, user } = ctx;
-  const viewer = user ? "member" : "anonymous";
 
-  const bodyRes = await readJson<Body>(req);
+  const bodyRes = await readJson<ActivityFeedBody>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
   // SIGNED OUT, PAGED BY COUNT (Pato, 2026-11-23, MESITA-4750: "i want to
@@ -98,67 +81,5 @@ serveJson("consumer-web-list-activity", async (req) => {
     return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   }
   const anon = anonClient(env);
-  const lat = finiteOrNull(body.lat);
-  const lng = finiteOrNull(body.lng);
-  const hasPoint = lat != null && lng != null;
-  const seen = user ? await readViewer(admin, user.id) : { ok: true as const, blocked: null, canSee: false };
-  if (!seen.ok) return json({ ok: false, error: seen.error }, 500);
-  // A private member sees nobody (MESITA-4854); the app says why.
-  if (seen.blocked) return json({ ok: true, viewer, items: [], next: null, blocked: seen.blocked });
-  const canSee = seen.canSee;
-  const shown = typeof body.shown === "number" && Number.isFinite(body.shown) ? Math.max(0, Math.floor(body.shown)) : 0;
-  const latest = placeId ? Number.POSITIVE_INFINITY : (await loadDiscoveryConfig(admin)).social.latestEvents;
-  const room = latest - shown;
-  if (room <= 0) return json({ ok: true, viewer, items: [], next: null });
-  const pageItems = Math.min(PAGE_ITEMS, room);
-  const hidden = new Set<string>();
-  if (user) {
-    const blocks = await admin.from("social_blocks").select("blocked_id").eq("consumer_id", user.id);
-    if (blocks.error) console.error("[consumer-web-list-activity] blocks", blocks.error.message);
-    else for (const row of blocks.data ?? []) hidden.add((row as { blocked_id: string }).blocked_id);
-  }
-
-  const items: Array<FeedEvent & { distanceKm: number | null; place: Card }> = [];
-  let cursor = before;
-  // Signed out (MESITA-4750): the events already held are skipped by count.
-  let skip = user ? 0 : shown;
-  for (let scan = 0; scan < MAX_SCANS; scan++) {
-    const feedRes = await admin.rpc("place_activity_feed", {
-      p_limit: SCAN_ROWS,
-      ...(cursor ? { p_before: cursor } : {}),
-      ...(placeId ? { p_place_id: placeId } : {}),
-    });
-    if (feedRes.error) return json({ ok: false, error: `feed: ${feedRes.error.message}` }, 500);
-    // MESITA-5296: Verified or Not verified beside each shown handle.
-    const rawRows = await withInstagramProof(admin, (feedRes.data ?? []) as ActivityRow[]);
-    const rows = user ? rawRows.filter((row) => !hidden.has(row.consumer_id)) : rawRows;
-    const events = user ? feedEvents(rows, user.id, canSee) : anonymousFeedEvents(rows);
-    const cardsRes = await readCards(anon, [...new Set(events.map((e) => e.placeId))]);
-    if (!cardsRes.ok) return json({ ok: false, error: cardsRes.error }, 500);
-    for (const e of events) {
-      const place = cardsRes.cards.get(e.placeId);
-      if (!place) continue;
-      const km = hasPoint
-        ? haversineKm(lat, lng, finiteOrNull(place.lat), finiteOrNull(place.lng))
-        : Number.POSITIVE_INFINITY;
-      const distanceKm = Number.isFinite(km) ? km : null;
-      if (!placeId && !nearYou(distanceKm, NO_SCREEN_RADIUS_KM, hasPoint)) continue;
-      if (skip > 0) {
-        skip--;
-        continue;
-      }
-      items.push({ ...e, distanceKm, place });
-      if (items.length === pageItems) {
-        // The latest-events cap ends the feed here (MESITA-4572). A member's
-        // cursor is this event's time; a signed-out visitor's is the opaque
-        // "more" (MESITA-4750), so no exact time leaves for them.
-        const capped = pageItems === room;
-        return json({ ok: true, viewer, items, next: capped ? null : user ? e.at : "more" });
-      }
-    }
-    // Fewer rows than asked for: the feed ends here.
-    if (rows.length < SCAN_ROWS) return json({ ok: true, viewer, items, next: null });
-    cursor = rows[rows.length - 1].created_at;
-  }
-  return json({ ok: true, viewer, items, next: user ? cursor : null });
+  return await listActivityFeed({ admin, anon, user }, { body, before, placeId });
 });

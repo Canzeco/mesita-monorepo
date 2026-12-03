@@ -76,7 +76,8 @@ Deno.test("deep fails soft: no vector or no pool is an empty answer", async () =
 });
 
 Deno.test("the Chat Agent calls the Deep pipeline, never a source", async () => {
-  const chat = await Deno.readTextFile(new URL("../../consumer-web-ask-memo/index.ts", import.meta.url));
+  const chat = await Deno.readTextFile(new URL("../../consumer-web-ask-memo/index.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./memo-ask.ts", import.meta.url));
   assert(chat.includes("runDeepPipeline("));
   for (const source of [
     'from("profiles")',
@@ -97,7 +98,8 @@ Deno.test("the Chat Agent calls the Deep pipeline, never a source", async () => 
 // ── MESITA-2338: the Chat wire, the persona and Memo's data paths ──────────
 
 Deno.test("Chat keeps `related` as follow-up strings and sends Deep's places as `places`", async () => {
-  const chat = await Deno.readTextFile(new URL("../../consumer-web-ask-memo/index.ts", import.meta.url));
+  const chat = await Deno.readTextFile(new URL("../../consumer-web-ask-memo/index.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./memo-ask.ts", import.meta.url));
   // The client renders each `related` item as a string chip.
   assertEquals(/related:\s*related\b|related:\s*places\b|related:\s*\w+\.map\(/.test(chat), false);
   assert(chat.includes("places: places.map("));
@@ -124,7 +126,8 @@ Deno.test("the persona allows recommending from Deep's list and never contradict
 });
 
 Deno.test("Memo's only database client feeds the config read and the three pipelines", async () => {
-  const chat = await Deno.readTextFile(new URL("../../consumer-web-ask-memo/index.ts", import.meta.url));
+  const chat = await Deno.readTextFile(new URL("../../consumer-web-ask-memo/index.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./memo-ask.ts", import.meta.url));
   // The one client is the door's (MESITA-3612): no second one is made here.
   assertEquals(chat.includes("adminClient("), false);
   assert(chat.includes("const { env, admin } = ctx;") || chat.includes("const { admin, env } = ctx;"));

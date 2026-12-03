@@ -1,12 +1,12 @@
-import { isReservedAvatarName } from "../_shared/social/instagram-photo.ts";
-import { json } from "../_shared/core/http.ts";
-import { signInPhone } from "../_shared/consumers/sign-in-code.ts";
-import { isSocialLevel, levelPatch, type SocialFacts, socialLevel, socialLock } from "../_shared/social/social-level.ts";
+import { isReservedAvatarName } from "../social/instagram-photo.ts";
+import { json } from "../core/http.ts";
+import { signInPhone } from "./sign-in-code.ts";
+import { isSocialLevel, levelPatch, type SocialFacts, socialLevel, socialLock } from "../social/social-level.ts";
 import {
   EMULATED_FOLLOWERS_MAX,
   isEmulatedFollowers,
   REMOVED_FIELD_APPEAR_ANONYMOUS,
-} from "../_shared/consumers/consumer-doc.ts";
+} from "./consumer-doc.ts";
 
 /** Keys a guest can never change from the app (MESITA-2553): Plan is set
  *  by an operator only, and so is the reservation cap override

@@ -118,7 +118,11 @@ Deno.test("uncounted: the handler knows the test guest and stops before it write
     assertEquals(TEST_GUEST_RULES[fn], "uncounted");
     assertEquals((await through(fn, { testGuest: true }, undefined, door)).body.testGuest, true);
     assertEquals((await through(fn, {}, undefined, door)).body.testGuest, false);
-    const src = Deno.readTextFileSync(join(FUNCTIONS, fn, "index.ts"));
+    const src = Deno.readTextFileSync(join(FUNCTIONS, fn, "index.ts")) +
+      // track-activity's write moved to its social module (MESITA-5448).
+      (fn === "consumer-web-track-activity"
+        ? Deno.readTextFileSync(join(FUNCTIONS, "_shared/social/activity-record.ts"))
+        : "");
     const stop = src.search(/if \(testGuest[^)]*\) return json/);
     const write = src.search(/\.from\("place_(activity|shares)"\)\.upsert/);
     assert(stop > 0 && write > stop, fn);

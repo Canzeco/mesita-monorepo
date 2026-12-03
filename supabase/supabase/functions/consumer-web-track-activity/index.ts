@@ -53,27 +53,15 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
-import { eventPoint, isActivityKind, isMesitaPlaceId } from "../_shared/social/place-activity.ts";
-import { applyPlaceRequest } from "../_shared/places/place-requests.ts";
-import { runGooglePlaceUpdate } from "../_shared/places/admin-google-place-update.ts";
-import { runReviewsUpdate } from "../_shared/places/reviews-update.ts";
-import { runInBackground } from "../_shared/core/background.ts";
-
-type Body = {
-  kind?: string;
-  place_id?: string;
-  on?: boolean;
-  quiet?: boolean;
-  lat?: number;
-  lng?: number;
-};
+import { isActivityKind, isMesitaPlaceId } from "../_shared/social/place-activity.ts";
+import { type ActivityBody, recordActivity } from "../_shared/social/activity-record.ts";
 
 serveJson("consumer-web-track-activity", async (req) => {
   const ctx = await consumerOrAnonymousRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin, user, testGuest } = ctx;
 
-  const bodyRes = await readJson<Body>(req);
+  const bodyRes = await readJson<ActivityBody>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const { kind, place_id: placeId } = bodyRes.body;
   if (!isActivityKind(kind)) {
@@ -82,95 +70,8 @@ serveJson("consumer-web-track-activity", async (req) => {
   if (!isMesitaPlaceId(placeId)) {
     return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   }
-  if (!user) {
-    if (kind !== "viewed") {
-      return json({ ok: false, error: "Sign in to save places", code: "sign_in_required" }, 401);
-    }
-    const { error } = await admin
-      .from("place_events")
-      .insert({ consumer_id: null, place_id: placeId, kind: "viewed" });
-    if (error) {
-      const status = error.code === "23503" ? 404 : 500;
-      return json({ ok: false, error: `anonymous_view: ${error.message}` }, status);
-    }
-    return json({ ok: true, kind, on: true, enriching: false });
+  if (!user && kind !== "viewed") {
+    return json({ ok: false, error: "Sign in to save places", code: "sign_in_required" }, 401);
   }
-  const consumerId = user.id;
-  const on = kind === "viewed" ? true : bodyRes.body.on !== false;
-  // The test guest (MESITA-4931): a view is not recorded; a save is quiet, so
-  // only their own Saved list reads it.
-  if (testGuest && kind === "viewed") return json({ ok: true, kind, on, enriching: false });
-  const quiet = kind === "saved" && (testGuest || bodyRes.body.quiet === true);
-  const point = eventPoint(bodyRes.body.lat, bodyRes.body.lng);
-
-  if (on) {
-    const { error } = await admin.from("place_activity").upsert(
-      {
-        consumer_id: consumerId,
-        place_id: placeId,
-        kind,
-        created_at: new Date().toISOString(),
-        quiet,
-        lat: point?.lat ?? null,
-        lng: point?.lng ?? null,
-      },
-      { onConflict: "consumer_id,place_id,kind" },
-    );
-    if (error) {
-      // 23503: the place (or the consumer row) does not exist.
-      const status = error.code === "23503" ? 404 : 500;
-      return json({ ok: false, error: `activity_upsert: ${error.message}` }, status);
-    }
-  } else {
-    const { error } = await admin
-      .from("place_activity")
-      .delete()
-      .eq("consumer_id", consumerId)
-      .eq("place_id", placeId)
-      .eq("kind", kind);
-    if (error) {
-      return json({ ok: false, error: `activity_delete: ${error.message}` }, 500);
-    }
-  }
-
-  let enriching = false;
-  if (kind === "viewed") {
-    const counted = await applyPlaceRequest(admin, {
-      consumerId,
-      placeId,
-      callerName: "consumer-web-track-activity",
-    });
-    if (counted.ok) {
-      enriching = counted.enriching;
-      if (counted.updateDue) {
-        runInBackground(
-          runGooglePlaceUpdate(admin, placeId, { supabaseUrl: env.url }).then((r) => {
-            if (!r.ok) {
-              console.error(
-                `[consumer-web-track-activity] the view's Update did not run: ${r.error}`,
-              );
-            }
-          }),
-        );
-      }
-      // Update Reviews every N views (MESITA-3159), rarer than Google's.
-      if (counted.reviewsUpdateDue) {
-        runInBackground(
-          runReviewsUpdate(admin, placeId).then((r) => {
-            if (!r.ok) {
-              console.error(
-                `[consumer-web-track-activity] the view's Update Reviews did not run: ${r.error}`,
-              );
-            }
-          }),
-        );
-      }
-    } else {
-      console.error(
-        `[consumer-web-track-activity] the view did not count toward Enrich: ${counted.error}`,
-      );
-    }
-  }
-
-  return json(kind === "viewed" ? { ok: true, kind, on, enriching } : { ok: true, kind, on });
+  return await recordActivity({ env, admin, user, testGuest }, { kind, placeId, body: bodyRes.body });
 });

@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { demoteSeen, readSeen } from "./seen.ts";
+import { demoteSeen, readSeen } from "./catalog-seen.ts";
 
 const a = "11111111-1111-4111-8111-111111111111";
 const b = "22222222-2222-4222-8222-222222222222";

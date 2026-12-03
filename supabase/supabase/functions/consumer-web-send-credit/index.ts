@@ -26,12 +26,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { GIFT_CODE_DRAWS, GIFT_MAX_OPEN, giftRefusalStatus, hashGiftToken, mintGiftToken, readSendBody } from "../_shared/wallet/gift.ts";
-import { sealGiftToken } from "../_shared/wallet/gift-seal.ts";
-import { MONEY_CURRENCY } from "../_shared/wallet/money.ts";
-import { readMoneyConfig, sendingOn } from "../_shared/wallet/money-config.ts";
-import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
-import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
+import { readSendBody } from "../_shared/wallet/gift.ts";
+import { sendCredit } from "../_shared/wallet/gift-send.ts";
 
 serveJson("consumer-web-send-credit", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to send credit" });
@@ -45,65 +41,5 @@ serveJson("consumer-web-send-credit", async (req) => {
   if (!parsed.ok) return json({ ok: false, code: parsed.code, error: parsed.error }, parsed.status);
   const input = parsed.input;
 
-  const livemode = paymentsLivemode();
-  const config = await readMoneyConfig(admin);
-  if (!sendingOn(config, livemode)) {
-    return json({ ok: false, code: "not_live", error: "Sending credit isn't open yet" }, 409);
-  }
-
-  const placeRes = await readVoucherPlace(admin, input.placeId);
-  if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
-  if (!placeRes.place) return json({ ok: false, code: "gone", error: "That place isn't here" }, 404);
-  const currency = String(placeRes.place.currency ?? MONEY_CURRENCY).toLowerCase();
-
-  // A short key is drawn at random; one any gift ever had is refused
-  // (code_taken) and drawn again (MESITA-4390).
-  let token = "";
-  let data: unknown = null;
-  let error: { message: string } | null = null;
-  for (let draw = 0; draw < GIFT_CODE_DRAWS; draw++) {
-    token = mintGiftToken();
-    ({ data, error } = await admin.rpc("wallet_send_credit", {
-      p_sender_id: userId,
-      p_place_id: input.placeId,
-      p_amount_cents: input.amountCents,
-      p_currency: currency,
-      p_livemode: livemode,
-      p_request_id: input.requestId,
-      p_token_hash: await hashGiftToken(token),
-      p_max_open: GIFT_MAX_OPEN,
-      p_token_sealed: await sealGiftToken(token, env.serviceKey),
-    }));
-    if (error || (data as { code?: string } | null)?.code !== "code_taken") break;
-  }
-  if (!error && (data as { code?: string } | null)?.code === "code_taken") {
-    error = { message: `no free key after ${GIFT_CODE_DRAWS} draws` };
-  }
-  if (error) {
-    console.error("[consumer-web-send-credit] rpc", error.message);
-    return json({ ok: false, error: "Couldn't send. Try again.", request_id: input.requestId }, 500);
-  }
-  const res = data as {
-    ok: boolean; code?: string; outcome?: string; gift_id?: string; amount_cents?: number;
-    currency?: string; spendable_cents?: number;
-  };
-  console.log("[consumer-web-send-credit]", JSON.stringify({ outcome: res.outcome ?? res.code, place_id: input.placeId }));
-  if (!res.ok) {
-    return json({
-      ok: false,
-      code: res.code,
-      error: res.code === "insufficient" ? "That's more than you can send here" : "Couldn't send that",
-      ...(res.spendable_cents !== undefined ? { spendable_cents: res.spendable_cents } : {}),
-      ...(res.gift_id ? { gift_id: res.gift_id } : {}),
-    }, giftRefusalStatus(res.code));
-  }
-  return json({
-    ok: true,
-    outcome: res.outcome,
-    gift_id: res.gift_id,
-    amount_cents: res.amount_cents,
-    currency: res.currency,
-    token: res.outcome === "sent" ? token : null,
-    test_mode: !livemode,
-  });
+  return await sendCredit(admin, env, userId, input);
 });

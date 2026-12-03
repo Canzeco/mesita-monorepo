@@ -1,0 +1,179 @@
+// consumer-web-ask-memo's turn (MESITA-5448): the memo config, the Chat
+// Agent over the pipelines, the OpenAI answer and the reply, once the index
+// has let a member in and parsed the body.
+
+import { json } from "../core/http.ts";
+import type { EFEnv } from "../core/auth.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { type DiscoveryConfig, loadDiscoveryConfig } from "./discovery-config.ts";
+import { deepDepsFor, runDeepPipeline } from "./deep-pipeline.ts";
+import { areaMesitaPlaces } from "./area-pipeline.ts";
+import { nameGooglePlaces } from "./name-pipeline.ts";
+import {
+  type ChatPipelines,
+  type ChatPlace,
+  chatContextForModel,
+  extractChatIntent,
+  runChatAgent,
+} from "./chat-agent.ts";
+import { resolveMemoSystemPrompt } from "./memo-prompt.ts";
+import { createMemoData } from "./memo-data.ts";
+import { DEFAULT_MODELS_CONFIG } from "../core/models-config.ts";
+import { completeChatTurn, sanitizeChatHistory } from "./memo-openai-turn.ts";
+import { toPlainText } from "./memo-text.ts";
+
+export type MemoBody = {
+  query?: string;
+  history?: unknown;
+  /** The guest's location, when they shared it (Area's anchor). */
+  latitude?: unknown;
+  longitude?: unknown;
+};
+
+function anchorOf(lat: unknown, lng: unknown): { lat: number; lng: number } | null {
+  const a = typeof lat === "number" ? lat : Number.NaN;
+  const b = typeof lng === "number" ? lng : Number.NaN;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  if (Math.abs(a) > 90 || Math.abs(b) > 180) return null;
+  return { lat: a, lng: b };
+}
+
+const CONFIG_CACHE_MS = 30_000;
+const LINE_DROPPED =
+  "Hmm, my line dropped for a second — give it another try in a moment.";
+
+/** One Ask turn: the greeting for an empty query, else Memo's answer. */
+export async function askMemo(
+  ctx: { env: EFEnv; admin: SupabaseClient },
+  body: MemoBody,
+): Promise<Response> {
+  const { env, admin } = ctx;
+  const query = (body.query ?? "").toString().trim();
+
+  const data = createMemoData(env, "consumer-web-ask-memo", {
+    cacheMs: CONFIG_CACHE_MS,
+  });
+  const configPromise = data.config();
+
+  if (query.length === 0) {
+    const cfg = await configPromise;
+    return json({
+      ok: true,
+      greeting: cfg.greeting,
+      answer: "",
+      predictions: [],
+      related: [],
+    });
+  }
+  if (query.length < 2) {
+    return json({ ok: false, error: "Ask me something first." }, 400);
+  }
+
+  const openaiKey = Deno.env.get("OPENAI_KEY") ?? "";
+  const history = sanitizeChatHistory(body.history);
+  const anchor = anchorOf(body.latitude, body.longitude);
+  const modelOf = (c: Awaited<typeof configPromise>) =>
+    (c.model ?? DEFAULT_MODELS_CONFIG.memo.model!).trim();
+  // The memo config and the Chat Agent overlap: the agent needs only the
+  // model name from it, and reads Discovery's config meanwhile.
+  const [cfg, places] = await Promise.all([
+    configPromise,
+    chatPlacesFor(admin, query, history, anchor, openaiKey, configPromise.then(modelOf)),
+  ]);
+  const system = resolveMemoSystemPrompt(cfg.instructions);
+  const context = chatContextForModel(places, { hasAnchor: anchor !== null });
+  const answer = await completeChatTurn({
+    openaiKey,
+    model: modelOf(cfg),
+    system: context ? `${system}\n\n${context}` : system,
+    history,
+    query,
+  });
+
+  return json({
+    ok: true,
+    greeting: cfg.greeting,
+    answer: toPlainText(answer && answer.length > 0 ? answer : LINE_DROPPED),
+    predictions: [],
+    // Follow-up chips: the client renders each item as a string. Memo
+    // suggests none yet.
+    related: [],
+    // The places the pipelines handed Chat this turn, and why.
+    places: places.map((p) => ({ id: p.id, slug: p.slug, name: p.name, why: p.why })),
+  });
+}
+
+const toChatPlace = (why: ChatPlace["why"]) => (row: Record<string, unknown>): ChatPlace => ({
+  id: String(row.id ?? ""),
+  slug: typeof row.slug === "string" ? row.slug : null,
+  name: String(row.name ?? ""),
+  address: typeof row.address === "string" ? row.address : null,
+  familyKeys: Array.isArray(row.family_keys) ? (row.family_keys as string[]) : [],
+  rating: typeof row.google_stars_overall === "number" ? row.google_stars_overall : null,
+  reviewCount: typeof row.google_review_count === "number" ? row.google_review_count : null,
+  about: typeof row.description === "string" ? row.description.slice(0, 280) : null,
+  distanceKm: typeof row.distance_km === "number" ? row.distance_km : null,
+  why,
+});
+
+/** The pipelines Chat may call this turn, over Memo's one database client:
+ *  each reads through its own pipeline module, read-only. */
+function chatPipelines(
+  admin: SupabaseClient,
+  discovery: DiscoveryConfig,
+  anchor: { lat: number; lng: number } | null,
+  openaiKey: string,
+): ChatPipelines {
+  const limit = discovery.deep.limit;
+  return {
+    hasAnchor: anchor !== null,
+    // Google's name is canonical (MESITA-2896): Text Search, kept where
+    // Mesita holds the place.
+    name: async (placeName) =>
+      (await nameGooglePlaces(admin, discovery.map, discovery.general, placeName, anchor, limit))
+        .map((row) => toChatPlace("name")(row as unknown as Record<string, unknown>)),
+    area: async (families) =>
+      ((await areaMesitaPlaces(admin, discovery, { center: anchor, families, limit })) ?? [])
+        .map(toChatPlace("area")),
+    deep: async (text) =>
+      (await runDeepPipeline({ query: text, config: discovery.deep, ...deepDepsFor(admin, discovery.general, openaiKey) }))
+        .places.map((p) => ({
+          id: p.id,
+          slug: p.slug,
+          name: p.name,
+          address: p.address,
+          familyKeys: p.familyKeys,
+          rating: p.rating,
+          reviewCount: p.reviewCount,
+          about: p.about,
+          distanceKm: null,
+          why: "deep" as const,
+        })),
+  };
+}
+
+/** The Chat Agent for this turn. Best effort: any failure leaves Chat
+ *  answering from its prompt alone, never a failed turn. */
+async function chatPlacesFor(
+  admin: SupabaseClient,
+  query: string,
+  history: ReturnType<typeof sanitizeChatHistory>,
+  anchor: { lat: number; lng: number } | null,
+  openaiKey: string,
+  modelPromise: Promise<string>,
+): Promise<ChatPlace[]> {
+  try {
+    const [discovery, model] = await Promise.all([loadDiscoveryConfig(admin), modelPromise]);
+    const result = await runChatAgent(
+      query,
+      () => extractChatIntent({ openaiKey, model, query, history }),
+      chatPipelines(admin, discovery, anchor, openaiKey),
+      // The operator's "Places handed to Chat" caps the whole list.
+      discovery.deep.limit,
+    );
+    return result.places;
+  } catch (err) {
+    console.error("[consumer-web-ask-memo] chat agent:", err instanceof Error ? err.message : err);
+    return [];
+  }
+}

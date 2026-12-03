@@ -232,9 +232,9 @@ const PROFILES_READ_ALLOWLIST = [
   // The place screen's one read, admin's and the Business app's (MESITA-3103).
   "_shared/places/place-overview.ts",
   "_shared/places/place-update-apply.ts", // the row read back on a Reset-only save (MESITA-2829); both save doors (MESITA-3103)
-  "consumer-web-get-place/index.ts",
-  "consumer-web-list-catalog/index.ts",
-  "consumer-web-list-places/index.ts",
+  "_shared/places/place-detail.ts", // consumer-web-get-place (MESITA-5448)
+  "_shared/discovery/catalog-list.ts", // consumer-web-list-catalog (MESITA-5448)
+  "_shared/discovery/map-list.ts", // consumer-web-list-places (MESITA-5448)
   // The Area pool's owned-row lookup by google_place_id, for both views (MESITA-2379).
   "supabase-edgefunc-discover-places/index.ts",
   // Stop reads content_state and enriched_at, and only to turn enriching off (MESITA-2221).
@@ -258,11 +258,11 @@ const PROFILES_READ_ALLOWLIST = [
   "business-web-list-verifications/index.ts",
   // The Pay tab's list (MESITA-3457): name, state, currency, coordinates and
   // tier of the places a guest holds credit at or can pay by card.
-  "consumer-web-list-pay-places/index.ts",
+  "_shared/bills/pay-places-read.ts",
   // The Pay QR door (MESITA-3526): one place's name, anon client, for the sign-in title.
   "consumer-web-get-pay-place-name/index.ts",
   // A gift link before sign-in (MESITA-4229): one place's name, anon client, for the sign-in title.
-  "consumer-web-get-gift-preview/index.ts",
+  "_shared/wallet/gift-link-preview.ts",
   // The Visiting hours backfill (MESITA-5287): ids of ready places with no table.
   "admin-web-build-visiting-hours/index.ts",
   // Admin › Offers' voucher sales by week (MESITA-5138): id and name of
@@ -316,16 +316,16 @@ const CONSUMER_READ_ALLOWLIST = [
   "_shared/reservations/reservation-book.ts",
   // Me › Plan (MESITA-3870): the caller's OWN plan columns (PLAN_COLUMNS),
   // error checked. Writes go through the consumer_plan_sync RPC.
-  "consumer-web-get-plan/index.ts",
-  "consumer-web-start-plan/index.ts",
+  "_shared/consumers/plan-read.ts", // consumer-web-get-plan
+  "_shared/consumers/plan-checkout.ts", // consumer-web-start-plan
   "consumer-web-cancel-plan/index.ts",
   // The Reserve page's list (MESITA-3609): the caller's OWN first and last
   // name, the fallback for tickets booked before the typed name. Read-only,
   // error checked.
   "_shared/reservations/reservation-list.ts",
-  "consumer-web-get-profile/index.ts",
+  "_shared/consumers/profile-read.ts", // consumer-web-get-profile
   "consumer-web-signin-phone/index.ts",
-  "consumer-web-update-profile/index.ts",
+  "_shared/consumers/profile-update.ts", // consumer-web-update-profile
   "_shared/reservations/inbound-caller.ts", // eleven-inbound-identify-caller (MESITA-5448)
   // web-business (MESITA-3103): the owner's row, created on first sign-in
   // through writeConsumer; names, phone, handle and member number of owners
@@ -338,11 +338,11 @@ const CONSUMER_READ_ALLOWLIST = [
   // Tickets › Gifts (MESITA-4036): the first name and photo of each friend a
   // gift went to or came from (every profile is public, MESITA-4690).
   // Read-only, error logged.
-  "consumer-web-get-wallet/index.ts",
+  "_shared/wallet/wallet-read.ts",
   // A gift link's card (MESITA-4363): the sender's first name and photo
   // (a closed account shows nothing; every profile is public, MESITA-4690).
   // Read-only, error logged.
-  "consumer-web-get-gift-preview/index.ts",
+  "_shared/wallet/gift-link-preview.ts",
   // Payment methods (MESITA-4526): the caller's OWN pay_method, the default
   // way to pay. Read-only, error logged (null falls back to the card).
   // Writes go through the consumer_set_pay_method RPC.
