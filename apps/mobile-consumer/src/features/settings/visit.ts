@@ -34,7 +34,7 @@ export type Visit = {
 /** One visit, the same read the web ticket uses. */
 export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null> {
   return callEdge(
-    "consumer-web-get-tab",
+    "consumer-bill-get",
     { tab_id: id },
     z.object({
       tab: z

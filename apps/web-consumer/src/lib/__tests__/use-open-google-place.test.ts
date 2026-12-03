@@ -58,11 +58,11 @@ describe("getOrCreateGooglePlace", () => {
     expect(opened).toMatchObject({ href: "/place/casa", created: false });
     expect(calls).toEqual([
       {
-        fn: "consumer-web-create-place",
+        fn: "consumer-place-create",
         body: { googlePlaceId: "ChIJ-held" },
       },
       // The lists' Mesita card (MESITA-2683): a read, never a second create.
-      { fn: "consumer-web-get-place", body: { id: "u1" } },
+      { fn: "consumer-place-get", body: { id: "u1" } },
     ]);
   });
 
@@ -127,7 +127,7 @@ describe("getOrCreateGooglePlace", () => {
     await expect(getOrCreateGooglePlace(client, "ChIJ-off")).rejects.toThrow();
     expect(calls).toHaveLength(2);
     expect(new Set(calls.map((c) => c.fn))).toEqual(
-      new Set(["consumer-web-create-place"]),
+      new Set(["consumer-place-create"]),
     );
   });
 });

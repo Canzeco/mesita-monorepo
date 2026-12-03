@@ -11,7 +11,7 @@
 // back to /onboard once to add it (4 of 6 live rows when this shipped).
 //
 // The booking gate still checks the last name too, as a backstop:
-// consumer-web-create-reservation enforces it; `consumerNeedsLastName` is how
+// consumer-reservation-create enforces it; `consumerNeedsLastName` is how
 // the booking form asks. The
 // place books the table under the guest's full name and the host system keys
 // on "last name + party size", and
@@ -41,8 +41,8 @@
 // against live data before shipping: 1 consumer, sex already set, 0 bounced.
 //
 // Mirrored by:
-//   • supabase/functions/consumer-web-signin-phone       (routing hint = canBrowse)
-//   • supabase/functions/consumer-web-create-reservation (last name — the REAL booking gate)
+//   • supabase/functions/consumer-phone-signin       (routing hint = canBrowse)
+//   • supabase/functions/consumer-reservation-create (last name — the REAL booking gate)
 // Change one, change all three. The drift alarm for the routing hint lives in
 // __tests__/onboarding-gate.test.ts and greps the EF for the three fields.
 
@@ -78,7 +78,7 @@ export function tidyName(value: string): string {
 
 // ─── Year of birth (MESITA-4302) ────────────────────────────────────────────
 // The floor is by year alone: current year − birth_year >= MIN_SIGNUP_AGE.
-// Off by up to a year, accepted in MESITA-4248. consumer-web-update-profile
+// Off by up to a year, accepted in MESITA-4248. consumer-profile-update
 // enforces the same rule (parseBirthYear).
 
 /** The stored year, or the year of a legacy birthday on an older row. */
@@ -120,7 +120,7 @@ export function isConsumerSex(value: unknown): value is ConsumerSex {
   return CONSUMER_SEXES.some((s) => s.value === value);
 }
 
-/** The signup gate: enough to open the app. Mirrors consumer-web-signin-phone. */
+/** The signup gate: enough to open the app. Mirrors consumer-phone-signin. */
 export function consumerCanBrowse(
   profile: OnboardableProfile | null | undefined,
 ): boolean {
@@ -160,7 +160,7 @@ export const ONBOARD_FIELDS: readonly OnboardField[] = [
  * The one field the reservation flow may still have to ask for. Only the last
  * name on purpose: a profile that fails canBrowse is bounced to /onboard by
  * the (shell) gate and never reaches a booking form, so the only gap a booking
- * surface has to close is this one. consumer-web-create-reservation is the
+ * surface has to close is this one. consumer-reservation-create is the
  * real gate.
  */
 export function consumerNeedsLastName(
@@ -169,5 +169,5 @@ export function consumerNeedsLastName(
   return !profile?.last_name;
 }
 
-/** The EF code consumer-web-create-reservation returns when the gate bites. */
+/** The EF code consumer-reservation-create returns when the gate bites. */
 export const LAST_NAME_REQUIRED_CODE = "last_name_required";

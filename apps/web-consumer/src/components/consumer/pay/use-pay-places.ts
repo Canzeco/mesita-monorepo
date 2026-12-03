@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiListPayPlacesBatched, apiListPayPlacesPage, PAY_BATCH_DEFAULT, type PayDoor, type PayPlace } from "@/lib/api/wallet";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 
-/** The places the guest can pay at now (consumer-web-list-pay-places,
+/** The places the guest can pay at now (consumer-pay-places-list,
  *  nearest first when `at` is known). Read at once, again when `at` arrives,
  *  and on `refresh`. */
 export function usePayPlaces(at: { lat: number; lng: number } | null): {

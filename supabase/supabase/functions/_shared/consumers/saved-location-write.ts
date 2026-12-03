@@ -1,4 +1,4 @@
-// consumer-web-save-location's work past the door and the body read
+// consumer-location-save's work past the door and the body read
 // (MESITA-5448): upsert or remove one of the guest's saved pins. The one
 // writer of saved_locations.
 

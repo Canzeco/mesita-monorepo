@@ -1,4 +1,4 @@
-// consumer-web-start-place-create's work past the door and the body check
+// consumer-place-create-start's work past the door and the body check
 // (MESITA-5448): wires config, Stripe and the address key into startPlaceCreate.
 
 import { json } from "../core/http.ts";

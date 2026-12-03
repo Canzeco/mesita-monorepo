@@ -1,5 +1,5 @@
 // The admin and consumer gates and audit around handleCreatePlace, for
-// admin-place-create and consumer-web-create-place (MESITA-5448).
+// admin-place-create and consumer-place-create (MESITA-5448).
 // Business's gate is _shared/business/create-place-gate.ts.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -90,7 +90,7 @@ export function adminCreateReply(admin: SupabaseClient, actorUserId: string, pla
   };
 }
 
-// ── consumer-web-create-place ───────────────────────────────────────────
+// ── consumer-place-create ───────────────────────────────────────────
 
 /** The consumer app's gates after the lookup, in order: Create on open,
  *  payment, the guest's month, the 24 h quota. Returns the minimum Google
@@ -126,7 +126,7 @@ export async function consumerCreateGate(
   }
 
   // Adding a place costs money (MESITA-5180): while Creation charges, a NEW
-  // place is added only through consumer-web-start-place-create's Checkout;
+  // place is added only through consumer-place-create-start's Checkout;
   // existing places opened free above. Nothing is spent or metered here.
   const pay = paymentRequired({
     paid: creationConfig.enrichConsumerCreatePaid,
@@ -162,7 +162,7 @@ export async function consumerCreateGate(
     admin,
     userId,
     googlePlaceId,
-    "consumer-web-create-place",
+    "consumer-place-create",
     creationConfig.enrichConsumerCreatesPerDay,
     { ownCallerOnly: true },
   );

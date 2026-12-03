@@ -40,7 +40,7 @@ import { cn, errMsg } from "@/lib/utils";
 // and the yellow tag), the terms in small type, then the owner box. Buy and Now
 // share one slot, and a reason a plan can't be bought stays in that plan's
 // row. Every amount, date and refusal is the server's
-// (consumer-web-get-premier-refill); nothing here computes money. Premier is
+// (consumer-premier-refill-get); nothing here computes money. Premier is
 // paid ranking priority: it never verifies the place.
 //
 // EACH ROW IS A CATALOG CARD (Pato, MESITA-3336: "better design for this

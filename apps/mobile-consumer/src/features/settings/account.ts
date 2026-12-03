@@ -7,7 +7,7 @@ const cents = z.coerce.number().catch(0);
 /** Credits the guest still holds, in cents, from the pay list. */
 export async function creditsHeld(signal?: AbortSignal): Promise<number> {
   const answer = await callEdge(
-    "consumer-web-list-pay-places",
+    "consumer-pay-places-list",
     {},
     z.object({
       places: z.array(z.object({ available_cents: cents, pending_cents: cents })).catch([]),
@@ -18,5 +18,5 @@ export async function creditsHeld(signal?: AbortSignal): Promise<number> {
 }
 
 export async function deleteAccount(): Promise<void> {
-  await callEdge("consumer-web-delete-account", {}, z.object({}), { mutation: true });
+  await callEdge("consumer-account-delete", {}, z.object({}), { mutation: true });
 }

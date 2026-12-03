@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-place-reports-list
 //
-// Guest reports (public.place_reports, written by consumer-web-report-place),
+// Guest reports (public.place_reports, written by consumer-place-report),
 // read-only, newest first: the reason, the optional note, when, the guest
 // (first name and member number) and the place (id and name). Reports are
 // append-only (MESITA-3024), so a guest who reported twice shows twice.

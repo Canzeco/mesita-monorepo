@@ -11,7 +11,7 @@
 // new_date is YYYY-MM-DD and new_time HH:mm (24 h), both on the place's own
 // clock; a missing one keeps the table's. Nothing moves yet: the ticket
 // carries the proposal (change_*), the guest gets a Me › Notifications row
-// and answers in the app (consumer-web-confirm-reservation). A decline or no
+// and answers in the app (consumer-reservation-confirm). A decline or no
 // answer keeps the original table and a1 tells the place
 // (_shared/reservations/reservation-change.ts).
 //

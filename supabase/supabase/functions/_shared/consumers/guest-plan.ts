@@ -6,10 +6,10 @@
 // universe (STRIPE_MODE via boostStripeKey; test until Pato flips it), on the
 // guest's premier_customers customer. There is no webhook (the EF name is the
 // ACL): the subscription is read back from Stripe
-//   · on Checkout's return (consumer-web-get-plan with session_id),
-//   · on every open of Me › Plan (consumer-web-get-plan),
+//   · on Checkout's return (consumer-plan-get with session_id),
+//   · on every open of Me › Plan (consumer-plan-get),
 //   · when a reservation finds the paid period over
-//     (consumer-web-create-reservation),
+//     (consumer-reservation-create),
 // and that read is written to consumers.plan + plan_* columns. A renewal
 // therefore lands the first time any of those runs after Stripe charges.
 //

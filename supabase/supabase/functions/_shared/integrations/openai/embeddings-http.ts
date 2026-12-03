@@ -1,5 +1,5 @@
 // Low-level OpenAI embeddings HTTP — used by name-pipeline.ts (embeds
-// the search query), consumer-web-list-catalog (embeds its rail queries) and
+// the search query), consumer-catalog-list (embeds its rail queries) and
 // place-embeddings.ts (On-Update path) so model/dims/request shape cannot
 // drift. No DB imports; safe for either side of the synth↔embed cycle.
 // Default model string mirrors models_config.embeddings.model (MESITA-941/943,

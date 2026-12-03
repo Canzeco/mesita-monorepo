@@ -34,7 +34,7 @@ export async function apiGetPlan(
   sessionId?: string,
   opts: { light?: boolean } = {},
 ): Promise<GuestPlanView> {
-  return await invokeEF<GuestPlanView>(client, "consumer-web-get-plan", {
+  return await invokeEF<GuestPlanView>(client, "consumer-plan-get", {
     ...(sessionId ? { session_id: sessionId } : {}),
     // The reserve form's read skips the Stripe sync (MESITA-4393).
     ...(opts.light ? { light: true } : {}),
@@ -49,7 +49,7 @@ export async function apiStartPlan(
 ): Promise<{ url?: string; resumed?: boolean }> {
   return await invokeEF<{ url?: string; resumed?: boolean }>(
     client,
-    "consumer-web-start-plan",
+    "consumer-plan-start",
     { return_url: returnUrl },
   );
 }
@@ -59,7 +59,7 @@ export async function apiCancelPlan(
 ): Promise<{ paid_until: string | null }> {
   return await invokeEF<{ paid_until: string | null }>(
     client,
-    "consumer-web-cancel-plan",
+    "consumer-plan-cancel",
     {},
   );
 }

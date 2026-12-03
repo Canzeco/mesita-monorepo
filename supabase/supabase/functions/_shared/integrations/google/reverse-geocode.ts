@@ -1,6 +1,6 @@
 // Reverse geocode: the guest's point → the neighbourhood's name (MESITA-2466).
 //
-// consumer-web-reverse-geocode answers Home's location sheet, whose Current
+// consumer-geocode-reverse answers Home's location sheet, whose Current
 // location row reads "Current location · Tecnológico". One Google Geocoding
 // call per snapped point: the point is rounded to 3 decimals (~110 m) first,
 // so a guest who has not moved, or many guests on one block, share one call.

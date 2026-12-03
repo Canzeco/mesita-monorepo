@@ -396,7 +396,7 @@ function readProfile(value: unknown): ProfileRead | null {
 
 // ════════════════════════════════════════════════════════════════════════
 // Mesita staff only (MESITA-3104): the rest of the place page moved here
-// from web-admin's Single Place. Each door is a business-web-* EF that
+// from web-admin's Single Place. Each door is a business-* EF that
 // refuses anyone not in super_admins; hiding the tabs is not the gate.
 // ════════════════════════════════════════════════════════════════════════
 

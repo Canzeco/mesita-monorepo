@@ -103,7 +103,8 @@ describe("no passive creation: a Mesita Place is minted only on an explicit open
     // through the hook, and the opening screen creates.
     expect(importers).toEqual(["lib/use-open-google-place.ts"]);
     const namers = appCode
-      .filter((f) => f.src.includes("consumer-web-create-place"))
+      // The whole name: consumer-place-create-get / -start are other functions.
+      .filter((f) => /["'`]consumer-place-create["'`]/.test(f.src))
       .map((f) => f.path);
     expect(namers).toEqual(["lib/api/place-search.ts"]);
   });
@@ -178,7 +179,7 @@ describe("no passive creation: a Mesita Place is minted only on an explicit open
       const src = code(read(path));
       for (const marker of [
         "apiCreateProject",
-        "consumer-web-create-place",
+        "consumer-place-create",
         "getOrCreateGooglePlace",
         "prefetch",
       ]) {

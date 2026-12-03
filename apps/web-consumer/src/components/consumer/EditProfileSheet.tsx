@@ -30,7 +30,7 @@ import {
 } from "@/lib/consumer-onboarding";
 
 // Full-page identity editor at /me/profile (MESITA-1789). Was a LocalSheet
-// over Me. Writes through consumer-web-update-profile. Email isn't shown or
+// over Me. Writes through consumer-profile-update. Email isn't shown or
 // edited here.
 //
 // NAME, SEX, YEAR OF BIRTH (MESITA-4302, Pato: "Name. Year of birth. Fuck

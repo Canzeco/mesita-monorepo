@@ -1,5 +1,5 @@
 // The guest sends some of their credit at one place as a one-time link
-// (consumer-web-send-credit, MESITA-5448).
+// (consumer-gift-send, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -52,14 +52,14 @@ export async function sendCredit(
     error = { message: `no free key after ${GIFT_CODE_DRAWS} draws` };
   }
   if (error) {
-    console.error("[consumer-web-send-credit] rpc", error.message);
+    console.error("[consumer-gift-send] rpc", error.message);
     return json({ ok: false, error: "Couldn't send. Try again.", request_id: input.requestId }, 500);
   }
   const res = data as {
     ok: boolean; code?: string; outcome?: string; gift_id?: string; amount_cents?: number;
     currency?: string; spendable_cents?: number;
   };
-  console.log("[consumer-web-send-credit]", JSON.stringify({ outcome: res.outcome ?? res.code, place_id: input.placeId }));
+  console.log("[consumer-gift-send]", JSON.stringify({ outcome: res.outcome ?? res.code, place_id: input.placeId }));
   if (!res.ok) {
     return json({
       ok: false,

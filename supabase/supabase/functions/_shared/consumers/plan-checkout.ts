@@ -1,4 +1,4 @@
-// consumer-web-start-plan's work past the door and the body check
+// consumer-plan-start's work past the door and the body check
 // (MESITA-5448): Pro's Stripe Checkout, never sold twice, or the renewal back.
 
 import { json } from "../core/http.ts";
@@ -63,7 +63,7 @@ export async function startPlan(ctx: UserRequest, input: { returnUrl: string }):
     return json({ ok: true, url: session.url });
   } catch (err) {
     const requestId = crypto.randomUUID();
-    console.error("[consumer-web-start-plan] checkout_failed", JSON.stringify({ request_id: requestId, consumer_id: user.id, error: String(err) }));
+    console.error("[consumer-plan-start] checkout_failed", JSON.stringify({ request_id: requestId, consumer_id: user.id, error: String(err) }));
     return json({ ok: false, error: "Couldn't open checkout. Try again.", request_id: requestId }, 502);
   }
 }

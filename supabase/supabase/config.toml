@@ -130,7 +130,7 @@ port = 54327
 backend = "postgres"
 
 # Per-function overrides. Naming rule: <caller>-<origin>-<verb>-<noun> (e.g.
-# admin-place-create, consumer-web-list-places). The closed caller set is
+# admin-place-create, consumer-places-list). The closed caller set is
 # consumer · admin · enricher · eleven · supabase · meta (MESITA-2575: Meta's
 # Instagram webhook).
 # Every function verifies the JWT except the three public consumer ones (the
@@ -142,7 +142,7 @@ backend = "postgres"
 # Runs AFTER the Supabase Auth phone-OTP call lands a session: stamps
 # app_metadata.role and lazy-creates the consumers row. verify_jwt = true
 # gates it to a real session.
-[functions.consumer-web-signin-phone]
+[functions.consumer-phone-signin]
 verify_jwt = true
 
 # Internal-only (supabase-edgefunc caller). verify_jwt = true so the gateway
@@ -152,7 +152,7 @@ verify_jwt = true
 verify_jwt = true
 
 # Reservationist "attempt 1": places the outbound reservation call via ElevenLabs
-# Convai. Internal-only; invoked by consumer-web-create-reservation right after it
+# Convai. Internal-only; invoked by consumer-reservation-create right after it
 # inserts the pending reservation row.
 [functions.internal-reservation-call-place]
 verify_jwt = true
@@ -169,7 +169,7 @@ verify_jwt = true
 # --- Memo's data surface (the agent holds NO database client) ---
 #
 # Memo reads Mesita ONLY through the endpoint below, called via
-# _shared/discovery/memo-data.ts from consumer-web-ask-memo. It owns its SELECT and
+# _shared/discovery/memo-data.ts from consumer-memo-ask. It owns its SELECT and
 # returns a fixed shape, so Memo's reach is a closed set you can enumerate
 # instead of an open service-role query capability. Read-only — there is
 # deliberately no write endpoint here to add a tool for. MESITA-2136 retired
@@ -210,27 +210,27 @@ verify_jwt = false
 # --- Consumer ---
 
 # Public catalog reads. RLS enforces which place states are visible.
-[functions.consumer-web-list-places]
+[functions.consumer-places-list]
 verify_jwt = false
 
-[functions.consumer-web-get-place]
+[functions.consumer-place-get]
 verify_jwt = false
 
 # MESITA-3526: the Pay QR door. Sign-in names the place a scanned table QR
 # points at; the guest has no session yet. Name only, never whether the place
 # takes payments; profiles RLS decides which places answer.
-[functions.consumer-web-get-pay-place-name]
+[functions.consumer-pay-place-name-get]
 verify_jwt = false
 
 # MESITA-4229: a gift link, before sign-in. Sign-in and its link card show an
 # open link's amount and place; the friend has no session yet. Never the
 # sender, the recipient or an id; every other state is one 404 `gone`.
-[functions.consumer-web-get-gift-preview]
+[functions.consumer-gift-preview-get]
 verify_jwt = false
 
 # MESITA-3954: the guest's reservations as an iCal feed. Public: Google,
 # Apple and Outlook fetch it with no session; the token in the URL is the key.
-[functions.consumer-web-get-calendar-feed]
+[functions.public-calendar-feed-get]
 verify_jwt = false
 
 # Memo — the consumer AI concierge (Mesita's third agent, alongside the
@@ -239,78 +239,78 @@ verify_jwt = false
 # stateless OpenAI turn over the thread the client resends; it reads no auth,
 # no catalog and no profile, and holds no database client. Greeting, persona
 # and model come from internal-memo-config-get.
-[functions.consumer-web-ask-memo]
+[functions.consumer-memo-ask]
 verify_jwt = false
 
 # Home › Feed rails, the Area pipeline's Catalog view. JWT required. Reads
 # discovery_config.map, catalog and params.
-[functions.consumer-web-list-catalog]
+[functions.consumer-catalog-list]
 verify_jwt = true
 
 # A guest reports one Premier ad shown or opened (MESITA-4460). Anon is enough.
-[functions.consumer-web-record-premier-ad]
+[functions.consumer-premier-ad-record]
 verify_jwt = true
 
 # Consumer "Add to Mesita": creates the place inline (MESITA-128; MESITA-127
 # dropped the staggered creation queue — only enrichment is scheduled now).
-[functions.consumer-web-create-place]
+[functions.consumer-place-create]
 verify_jwt = true
 
-[functions.consumer-web-suggest-places]
+[functions.consumer-places-suggest]
 verify_jwt = true
 
 # Home's location sheet: the neighbourhood the guest stands in (MESITA-2466).
-[functions.consumer-web-reverse-geocode]
+[functions.consumer-geocode-reverse]
 verify_jwt = true
 
 # The signed-in consumer's own data.
-[functions.consumer-web-get-profile]
+[functions.consumer-profile-get]
 verify_jwt = true
 
-[functions.consumer-web-update-profile]
+[functions.consumer-profile-update]
 verify_jwt = true
 
-[functions.consumer-web-delete-account]
+[functions.consumer-account-delete]
 verify_jwt = true
 
-[functions.consumer-web-claim-instagram]
+[functions.consumer-instagram-claim]
 verify_jwt = true
 
-[functions.consumer-web-list-pay-notifications]
+[functions.consumer-notifications-list]
 verify_jwt = true
 
-[functions.consumer-web-register-push]
+[functions.consumer-push-register]
 verify_jwt = true
 
-[functions.consumer-web-unregister-push]
+[functions.consumer-push-unregister]
 verify_jwt = true
 
 # Product instrumentation (MESITA-1387): one row in consumer_analytics_events
 # per allowlisted event. Every call site sits inside web-consumer's (shell)
 # auth wall, and the handler stamps consumer_id off the session, so the guest
 # must be signed in — this is deliberately not an anonymous analytics beacon.
-[functions.consumer-web-track-event]
+[functions.consumer-event-track]
 verify_jwt = true
 
 # Social v1 (MESITA-2442): saved · viewed · went, written and read back.
-[functions.consumer-web-track-activity]
+[functions.consumer-activity-track]
 verify_jwt = true
 
 # Saved locations follow the guest across devices (MESITA-2400): the guest's
 # own pins, read and written back, keyed by the session's user id.
-[functions.consumer-web-list-saved-locations]
+[functions.consumer-saved-locations-list]
 verify_jwt = true
 
-[functions.consumer-web-save-location]
+[functions.consumer-location-save]
 verify_jwt = true
 
-[functions.consumer-web-report-place]
+[functions.consumer-place-report]
 verify_jwt = true
 
-[functions.consumer-web-report-person]
+[functions.consumer-person-report]
 verify_jwt = true
 
-[functions.consumer-web-block-person]
+[functions.consumer-person-block]
 verify_jwt = true
 
 # Single Place › Admin › Reports (MESITA-2686): one place's guest reports,
@@ -321,7 +321,7 @@ verify_jwt = true
 
 # App feedback (MESITA-3029): Settings › Send feedback writes one row per
 # send to app_feedback; Activity › Feedback reads them (super-admin only).
-[functions.consumer-web-send-feedback]
+[functions.consumer-feedback-send]
 verify_jwt = true
 
 [functions.admin-app-feedback-list]
@@ -336,62 +336,62 @@ verify_jwt = true
 # MESITA-3168: a guest buys a 30-day Refill pack (start = Checkout, get = the
 # Premier tab's read, settling on return). No webhook:
 # cron-premier-sync polls Stripe every 5 minutes.
-[functions.consumer-web-start-premier-refill]
+[functions.consumer-premier-refill-start]
 verify_jwt = true
 
-[functions.consumer-web-get-premier-refill]
+[functions.consumer-premier-refill-get]
 verify_jwt = true
 
 # MESITA-5180: adding a new place costs US$1 (Creation's price). start = the
 # ledger row + Stripe Checkout on Mesita's own account; get = the pricing
 # read and Checkout's return (paid → create past the answer, cancel →
 # expired). cron-place-creates-sync sweeps the rest.
-[functions.consumer-web-start-place-create]
+[functions.consumer-place-create-start]
 verify_jwt = true
 
-[functions.consumer-web-get-place-create]
+[functions.consumer-place-create-get]
 verify_jwt = true
 
 # MESITA-3870: the guest Plan, sold — Pro $2/month by Stripe subscription
 # (_shared/consumers/guest-plan.ts). get = Me › Plan's read (and Checkout's return),
 # start = Upgrade (Checkout, or the renewal back on), cancel = stop renewing.
-[functions.consumer-web-get-plan]
+[functions.consumer-plan-get]
 verify_jwt = true
 
-[functions.consumer-web-start-plan]
+[functions.consumer-plan-start]
 verify_jwt = true
 
-[functions.consumer-web-cancel-plan]
+[functions.consumer-plan-cancel]
 verify_jwt = true
 
-[functions.consumer-web-get-wallet]
+[functions.consumer-wallet-get]
 verify_jwt = true
 
 # MESITA-3457: the Pay tab's list of places a guest can pay at.
-[functions.consumer-web-list-pay-places]
+[functions.consumer-pay-places-list]
 verify_jwt = true
 
 # MESITA-3303: the place screen's Vouchers tab (list, public with an optional
 # session) and the buy (signed in).
-[functions.consumer-web-list-vouchers]
+[functions.consumer-vouchers-list]
 verify_jwt = false
 
-[functions.consumer-web-buy-voucher]
+[functions.consumer-voucher-buy]
 verify_jwt = true
 
 # MESITA-5145: the Pay Bill offer's Prepay, polled while the bill waits on it
 # (status by purchase_id, the guest's own), and "Pay by card instead"
 # (cancels the PaymentIntent first; already succeeded answers credited).
-[functions.consumer-web-get-voucher-purchase]
+[functions.consumer-voucher-purchase-get]
 verify_jwt = true
 
-[functions.consumer-web-cancel-voucher]
+[functions.consumer-voucher-cancel]
 verify_jwt = true
 
 # MESITA-4384: express pay (Apple Pay / Google Pay) on the Offers sheet: what
 # the button needs (signed in), and the admin backfill of payment method
 # domains on every connected account (super-admin; re-run in live at go-live).
-[functions.consumer-web-express-pay-setup]
+[functions.consumer-express-pay-setup]
 verify_jwt = true
 
 [functions.admin-pm-domains-register]
@@ -399,41 +399,41 @@ verify_jwt = true
 
 # MESITA-3523: saved cards on the Wallet's Money rail (signed in): the list,
 # Add (a Stripe setup Checkout) and Remove.
-[functions.consumer-web-list-cards]
+[functions.consumer-cards-list]
 verify_jwt = true
 
-[functions.consumer-web-add-card]
+[functions.consumer-card-add]
 verify_jwt = true
 
-[functions.consumer-web-remove-card]
+[functions.consumer-card-remove]
 verify_jwt = true
 
 # MESITA-3582: pin / unpin a place's Loyalty Card in the Wallet (signed in).
-[functions.consumer-web-add-loyalty-card]
+[functions.consumer-loyalty-card-add]
 verify_jwt = true
 
-[functions.consumer-web-remove-loyalty-card]
+[functions.consumer-loyalty-card-remove]
 verify_jwt = true
 
 # MESITA-3304 (W2a): read a payment back (signed in); the staff page reads
 # and stamps a payment proof by its token (no sign-in on service.mesita.ai:
 # the 128-bit token is the key).
-[functions.consumer-web-get-payment]
+[functions.consumer-payment-get]
 verify_jwt = true
 
 # MESITA-3292: sending credit to a friend at the same place, as a one-time link.
-[functions.consumer-web-send-credit]
+[functions.consumer-gift-send]
 verify_jwt = true
 
-[functions.consumer-web-claim-credit]
+[functions.consumer-gift-claim]
 verify_jwt = true
 
-[functions.consumer-web-take-back-credit]
+[functions.consumer-gift-take-back]
 verify_jwt = true
 
 # MESITA-4390: an open gift's link again, for its sender only (Send Gift's
 # open-gifts step). The key is opened from wallet_gifts.token_sealed.
-[functions.consumer-web-get-gift-link]
+[functions.consumer-gift-link-get]
 verify_jwt = true
 
 [functions.service-proof-get]
@@ -442,21 +442,21 @@ verify_jwt = false
 [functions.service-proof-seen-mark]
 verify_jwt = false
 
-[functions.consumer-web-get-tab]
+[functions.consumer-bill-get]
 verify_jwt = true
 
-[functions.consumer-web-list-visits]
+[functions.consumer-visits-list]
 verify_jwt = true
 
-[functions.consumer-web-cancel-tab]
+[functions.consumer-bill-cancel]
 verify_jwt = true
 
 # MESITA-4823 (waiter-led pay): the guest's QR and answer (signed in); the
 # waiter's side has no sign-in: the staff token (the waiter code) is the gate.
-[functions.consumer-web-get-pay-code]
+[functions.consumer-pay-code-get]
 verify_jwt = true
 
-[functions.consumer-web-answer-bill]
+[functions.consumer-bill-answer]
 verify_jwt = true
 
 [functions.service-sign-in]
@@ -515,39 +515,39 @@ verify_jwt = true
 [functions.internal-agent-enrich-start]
 verify_jwt = true
 
-[functions.consumer-web-list-activity]
+[functions.consumer-activity-list]
 verify_jwt = true
 
 # Social's other reads, one name each (MESITA-3042): one person's events, a
 # place's likes line, the guest's saves.
-[functions.consumer-web-get-person]
+[functions.consumer-person-get]
 verify_jwt = true
 
-[functions.consumer-web-list-place-likes]
+[functions.consumer-place-likes-list]
 verify_jwt = true
 
-[functions.consumer-web-list-saved-places]
+[functions.consumer-saved-places-list]
 verify_jwt = true
 
 # Reservations Agent (the consumer's half; the engine is
 # internal-reservation-call-place above).
-[functions.consumer-web-create-reservation]
+[functions.consumer-reservation-create]
 verify_jwt = true
 
-[functions.consumer-web-list-reservations]
+[functions.consumer-reservations-list]
 verify_jwt = true
 
 # MESITA-3954: Me › Integrations › Calendar — the guest's private feed link.
-[functions.consumer-web-get-calendar-link]
+[functions.consumer-calendar-link-get]
 verify_jwt = true
 
-[functions.consumer-web-cancel-reservation]
+[functions.consumer-reservation-cancel]
 verify_jwt = true
 
-[functions.consumer-web-confirm-reservation]
+[functions.consumer-reservation-confirm]
 verify_jwt = true
 
-[functions.consumer-web-update-reservation]
+[functions.consumer-reservation-update]
 verify_jwt = true
 
 # --- Admin (Supabase Auth + super_admins allowlist) ---
@@ -863,7 +863,7 @@ verify_jwt = true
 verify_jwt = true
 
 # MESITA-4502: the guest's one saved way to pay.
-[functions.consumer-web-set-pay-method]
+[functions.consumer-pay-method-set]
 verify_jwt = true
 
 # The Loyalty Cards Agreement, signed by the owner (MESITA-3589).
@@ -895,13 +895,13 @@ verify_jwt = true
 [functions.business-place-views-log-list]
 verify_jwt = true
 
-[functions.consumer-web-track-place-share]
+[functions.consumer-place-share-track]
 verify_jwt = true
 
 # MESITA-5060: the guest's share code, ?s=<code> on every link they share.
-[functions.consumer-web-get-share-code]
+[functions.consumer-share-code-get]
 verify_jwt = true
 
 # MESITA-5060: a share link was opened. Public: the friend has no account yet.
-[functions.consumer-web-track-share-open]
+[functions.consumer-share-open-track]
 verify_jwt = false

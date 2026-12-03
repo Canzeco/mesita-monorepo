@@ -17,7 +17,7 @@ Deno.test("record: a ledger error never throws into the open", async () => {
     consumerId: "u",
     outcome: "existing",
     placeId: "p",
-    caller: "consumer-web-create-place",
+    caller: "consumer-place-create",
   });
   assertEquals(calls.length, 1);
   const thrower = { from: () => ({ insert: () => { throw new Error("down"); } }) };
@@ -25,12 +25,12 @@ Deno.test("record: a ledger error never throws into the open", async () => {
     googlePlaceId: "g",
     consumerId: null,
     outcome: "failed",
-    caller: "consumer-web-create-place",
+    caller: "consumer-place-create",
   });
 });
 
 Deno.test("the create EF logs every exit: existing, refused (switch, quota), failed, created", async () => {
-  // consumer-web-create-place runs handleCreatePlace (lookup, then the gate)
+  // consumer-place-create runs handleCreatePlace (lookup, then the gate)
   // with consumerCreateGate (MESITA-5448): read them in that order.
   const src = await Deno.readTextFile(new URL("./create-place-handler.ts", import.meta.url)) +
     await Deno.readTextFile(new URL("./create-place-gates.ts", import.meta.url));

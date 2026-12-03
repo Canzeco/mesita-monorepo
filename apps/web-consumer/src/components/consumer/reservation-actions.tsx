@@ -39,7 +39,7 @@ import {
 } from "@mesita/place-profile/lib/place-time";
 
 // Action cluster for reservation detail. The two that MOVE the reservation —
-// reschedule and cancel — are live: each hits its consumer-web-* EF, and a
+// reschedule and cancel — are live: each hits its consumer-* EF, and a
 // reschedule sends it back to `booking` because Mesita has to ask the
 // place again. `onChanged` lets the detail view refetch so the phase, banner
 // and available actions update in place.

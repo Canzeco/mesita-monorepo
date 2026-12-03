@@ -3,7 +3,7 @@
 // Upgrade for a place (Refill until MESITA-3175, Boost until MESITA-3199) — one year of Premier 2X or
 // Premier 5X (MESITA-3386; 3 months until then), paid once, no renewal and no owner check. The recurring Premier
 // Subscription is the Business app's. Every amount, date and line here comes
-// from the server (consumer-web-get-premier-refill): this file never
+// from the server (consumer-premier-refill-get): this file never
 // computes money. Tier on the wire is the integer 1 = 2X, 2 = 5X.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -75,7 +75,7 @@ export type RefillDays = {
 export type PurchaseStatus =
   "open" | "expired" | "paid" | "granted" | "refunded" | "refund_needed";
 
-/** What a Checkout came to (consumer-web-get-premier-refill with
+/** What a Checkout came to (consumer-premier-refill-get with
  *  `session_id`), with the server's one line for the guest. */
 export type RefillPurchase = {
   status: PurchaseStatus;
@@ -112,7 +112,7 @@ export async function apiGetBoost(
   placeId: string,
   sessionId?: string,
 ): Promise<PlaceBoost> {
-  return await invokeEF<PlaceBoost>(client, "consumer-web-get-premier-refill", {
+  return await invokeEF<PlaceBoost>(client, "consumer-premier-refill-get", {
     place_id: placeId,
     ...(sessionId ? { session_id: sessionId } : {}),
   });
@@ -127,7 +127,7 @@ export async function apiStartRefill(
 ): Promise<{ url: string; notice?: string }> {
   return await invokeEF<{ url: string; notice?: string }>(
     client,
-    "consumer-web-start-premier-refill",
+    "consumer-premier-refill-start",
     {
       place_id: input.placeId,
       tier: input.tier,

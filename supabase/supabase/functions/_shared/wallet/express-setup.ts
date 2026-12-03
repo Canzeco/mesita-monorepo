@@ -1,6 +1,6 @@
 // What the Apple Pay / Google Pay button needs before it draws: the buy's
 // place and voucher gates, the kill switch and the wallet domain check
-// (consumer-web-express-pay-setup, MESITA-5448). Writes no purchase rows.
+// (consumer-express-pay-setup, MESITA-5448). Writes no purchase rows.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";

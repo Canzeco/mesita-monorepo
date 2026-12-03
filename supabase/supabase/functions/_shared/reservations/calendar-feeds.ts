@@ -1,7 +1,7 @@
 // The one writer of public.consumer_calendar_feeds (MESITA-5448): the guest's
-// private calendar feed links (consumer-web-get-calendar-link makes and
+// private calendar feed links (consumer-calendar-link-get makes and
 // switches them) and the read stamp a calendar leaves when it fetches its
-// link (consumer-web-get-calendar-feed). Reads stay with their callers.
+// link (public-calendar-feed-get). Reads stay with their callers.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 

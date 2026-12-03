@@ -13,7 +13,7 @@ import { readSupabaseEnv } from "./env";
 //   - Everything else requires a Supabase session; signed-out visitors
 //     bounce to /?next=<path> so a deep link (the consumer app's "Is this
 //     your business?") survives sign-in. The (console) layout
-//     is the wall; the business-web-* EFs decide every place.
+//     is the wall; the business-* EFs decide every place.
 
 const PUBLIC_PATHS = (path: string) =>
   path === "/" || path.startsWith("/auth/") || path === "/api/version";

@@ -1,4 +1,4 @@
-// consumer-web-list-activity's feed (MESITA-5448): the viewer's standing,
+// consumer-activity-list's feed (MESITA-5448): the viewer's standing,
 // the latest-events cap, the blocks, and the page walk over
 // place_activity_feed with the place cards read through the anon client.
 
@@ -47,7 +47,7 @@ export async function listActivityFeed(
   const hidden = new Set<string>();
   if (user) {
     const blocks = await admin.from("social_blocks").select("blocked_id").eq("consumer_id", user.id);
-    if (blocks.error) console.error("[consumer-web-list-activity] blocks", blocks.error.message);
+    if (blocks.error) console.error("[consumer-activity-list] blocks", blocks.error.message);
     else for (const row of blocks.data ?? []) hidden.add((row as { blocked_id: string }).blocked_id);
   }
 

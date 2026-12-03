@@ -8,7 +8,7 @@ import { hereKey } from "@/lib/use-here-name";
 const read = (p: string) => readFileSync(join(__dirname, "..", "..", p), "utf8");
 
 // MESITA-2466: the sheet's Current location row names the neighbourhood,
-// from consumer-web-reverse-geocode; the header oval does not.
+// from consumer-geocode-reverse; the header oval does not.
 describe("Current location names the neighbourhood", () => {
   it("keeps one name per ~110 m cell, the server's own snap", () => {
     expect(hereKey({ lat: 25.651234, lng: -100.289876 })).toBe("25.651,-100.290");
@@ -30,6 +30,6 @@ describe("Current location names the neighbourhood", () => {
     );
     const hook = read("lib/use-here-name.ts");
     expect(hook).toContain("if (!enabled || !coords || !key || readAnswer(key)) return;");
-    expect(read("lib/api/place-search.ts")).toContain('"consumer-web-reverse-geocode"');
+    expect(read("lib/api/place-search.ts")).toContain('"consumer-geocode-reverse"');
   });
 });

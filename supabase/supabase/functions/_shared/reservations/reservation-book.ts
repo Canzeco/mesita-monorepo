@@ -1,4 +1,4 @@
-// The guest books a table: consumer-web-create-reservation's fields, gates,
+// The guest books a table: consumer-reservation-create's fields, gates,
 // capped insert and hand-off to the Reservationist (MESITA-5448).
 
 import { signInPhone } from "../consumers/sign-in-code.ts";
@@ -94,12 +94,12 @@ export function readCreateInput(body: CreateBody): CreateInput | Response {
   }
   // A past slot must never reach the Booker — it would phone a place to ask for
   // a table that has already come and gone. The clients block past slots in the
-  // picker, but this is the real gate: consumer-web-update-reservation has
+  // picker, but this is the real gate: consumer-reservation-update has
   // always rejected past instants and create silently did not.
   if (reservedAt.getTime() < Date.now()) {
     return json({ ok: false, error: "Pick a time in the future." }, 400);
   }
-  // Keep in lock-step with consumer-web-update-reservation (MAX_PARTY=10)
+  // Keep in lock-step with consumer-reservation-update (MAX_PARTY=10)
   // and both consumer UIs — create must not accept sizes update rejects.
   const MAX_PARTY = 10; // MESITA-3613
   const partySize = Math.trunc(Number(body.party_size));
@@ -331,7 +331,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
       try {
         planRow = await syncPlan(admin, stripeClient(stripeKey), consumerId, String(planRow!.plan_stripe_subscription), livemode);
       } catch (err) {
-        console.error("[consumer-web-create-reservation] plan_sync_failed", JSON.stringify({ consumer_id: consumerId, error: String(err) }));
+        console.error("[consumer-reservation-create] plan_sync_failed", JSON.stringify({ consumer_id: consumerId, error: String(err) }));
       }
     }
     cap = monthlyReservationCap({
@@ -442,7 +442,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
       id: reservation.id,
       patch: { consumer_phone: callbackPhone },
     });
-    if (!wrote.ok) console.error("[consumer-web-create-reservation] consumer_phone:", wrote.error);
+    if (!wrote.ok) console.error("[consumer-reservation-create] consumer_phone:", wrote.error);
   }
 
   // Hand off to the Reservationist. It rings now, open or closed
@@ -452,7 +452,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   // minute cron pushes it again (MESITA-3619).
   const call = await invokeInternalCaller(
     env,
-    "consumer-web-create-reservation",
+    "consumer-reservation-create",
     "internal-reservation-call-place",
     { reservation_id: reservation.id },
   );

@@ -8,15 +8,15 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
 const FILES = [
-  "../../consumer-web-list-places/index.ts",
-  "../../consumer-web-list-catalog/index.ts",
+  "../../consumer-places-list/index.ts",
+  "../../consumer-catalog-list/index.ts",
   "./map-list.ts",
   "./catalog-list.ts",
   "./area-pipeline.ts",
   "./area-score.ts",
   "./pipeline-signals.ts",
   "./deep-pipeline.ts",
-  "../../consumer-web-ask-memo/index.ts",
+  "../../consumer-memo-ask/index.ts",
   "./memo-ask.ts",
 ];
 
@@ -29,7 +29,7 @@ for (const file of FILES) {
     for (const write of [".insert(", ".update(", ".upsert(", ".delete(", ".rpc("]) {
       assertEquals(src.includes(write), false, `${file} calls ${write}`);
     }
-    for (const create of ["createPlace", "getOrCreate", "consumer-web-create-place"]) {
+    for (const create of ["createPlace", "getOrCreate", "consumer-place-create"]) {
       assertEquals(src.includes(create), false, `${file} names ${create}`);
     }
   });

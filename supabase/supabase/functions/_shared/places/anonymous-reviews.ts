@@ -1,6 +1,6 @@
 // Guests read Google reviews ANONYMOUSLY (Pato, MESITA-2916: "to minimize
 // legal problems ... don't mention the names"). Only the stars, the comment
-// and the date leave consumer-web-get-place; the author, the reviewer's
+// and the date leave consumer-place-get; the author, the reviewer's
 // photo and every other key stay in the stored jsonb.
 export function anonymousReviews(raw: unknown): Array<Record<string, unknown>> {
   if (!Array.isArray(raw)) return [];

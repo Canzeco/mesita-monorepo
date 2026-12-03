@@ -1,6 +1,6 @@
 // One money path for buying Pro (MESITA-4393): Me › Plan and the reserve
 // flow's Pro step both start Checkout here, each with its own return URL
-// (/me/plan, or the reserve page with ?pro=1). consumer-web-start-plan
+// (/me/plan, or the reserve page with ?pro=1). consumer-plan-start
 // decides everything; this only maps its replies.
 
 import type { SupabaseClient } from "@supabase/supabase-js";

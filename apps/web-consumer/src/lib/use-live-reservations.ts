@@ -1,7 +1,7 @@
 "use client";
 
 // THE GUEST'S LIVE TABLES, BY PLACE (MESITA-4453): one
-// consumer-web-list-reservations read (upcoming = pending or confirmed, slot
+// consumer-reservations-list read (upcoming = pending or confirmed, slot
 // within the 4h grace) for a whole list of places, kept in the screen cache
 // so Home's rows wear their badge at once on the way back. A guest holds at
 // most one live table per place (MESITA-3640). Signed out, or a failed read:

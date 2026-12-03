@@ -1,5 +1,5 @@
 // One of the guest's payments, settled with Stripe first while it is still
-// open, then its proof view (consumer-web-get-payment, MESITA-5448).
+// open, then its proof view (consumer-payment-get, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -48,7 +48,7 @@ export async function readGuestPayment(admin: SupabaseClient, user: { id: string
           }
         }
       } catch (err) {
-        if (!controller.signal.aborted) console.error("[consumer-web-get-payment] settle", JSON.stringify({ payment_id: paymentId, error: String(err) }));
+        if (!controller.signal.aborted) console.error("[consumer-payment-get] settle", JSON.stringify({ payment_id: paymentId, error: String(err) }));
       } finally {
         clearTimeout(timer);
       }

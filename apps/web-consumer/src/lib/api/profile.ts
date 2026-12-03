@@ -112,7 +112,7 @@ export async function apiUpdateConsumerProfile(
 ): Promise<ConsumerProfile> {
   const { consumer } = await invokeEF<{ consumer: ConsumerProfile }>(
     client,
-    "consumer-web-update-profile",
+    "consumer-profile-update",
     input,
   );
   // Every screen that reads the profile sees the saved row at once
@@ -121,14 +121,14 @@ export async function apiUpdateConsumerProfile(
   return consumer;
 }
 
-// consumer-web-get-profile lazily creates the row, so a brand-new account
+// consumer-profile-get lazily creates the row, so a brand-new account
 // reads back successfully (just with null fields).
 export async function apiFetchConsumerProfile(
   client: SupabaseClient,
 ): Promise<{ consumer: ConsumerProfile }> {
   const { consumer } = await invokeEF<{ consumer: ConsumerProfile }>(
     client,
-    "consumer-web-get-profile",
+    "consumer-profile-get",
     {},
   );
   return { consumer };
@@ -142,7 +142,7 @@ export type InstagramChannel =
   | { channel: "dm"; account: string; link: string; photoCopyLive?: boolean }
   | { channel: "off"; photoCopyLive?: boolean };
 
-const CLAIM_EF = "consumer-web-claim-instagram";
+const CLAIM_EF = "consumer-instagram-claim";
 
 export async function apiInstagramChannel(client: SupabaseClient): Promise<InstagramChannel> {
   return await invokeEF<InstagramChannel>(client, CLAIM_EF, { action: "channel" });
@@ -193,12 +193,12 @@ export function dmVerified(status: InstagramDmStatus, handle: string): boolean {
 
 // ─── Account deletion ────────────────────────────────────────────────────
 
-// consumer-web-delete-account: irreversibly closes the caller's account —
+// consumer-account-delete: irreversibly closes the caller's account —
 // Premier pledges ended first, then the account tombstoned or deleted. The
 // session is dead server-side afterwards; callers must locally sign out and
 // hard-navigate.
 export async function apiDeleteConsumerAccount(
   client: SupabaseClient,
 ): Promise<void> {
-  await invokeEF<{ id: string }>(client, "consumer-web-delete-account", {});
+  await invokeEF<{ id: string }>(client, "consumer-account-delete", {});
 }

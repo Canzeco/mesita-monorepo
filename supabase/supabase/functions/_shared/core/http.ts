@@ -66,7 +66,7 @@ export function seenContract(req: Request): number | null {
 /** The 426 for an app older than the minimum, or null. An unset or malformed
  *  minimum refuses nobody; a malformed one says so in the log. */
 function refuseOldApp(fnName: string, req: Request): Response | null {
-  if (!fnName.startsWith("consumer-web-") || req.method === "OPTIONS") return null;
+  if (!fnName.startsWith("consumer-") || req.method === "OPTIONS") return null;
   const seen = seenContract(req);
   if (seen === null) return null;
   // sb-request-id is Supabase's own id for the call, returned to the caller

@@ -1,5 +1,5 @@
 // The Feed's place shape and the helper that makes a row safe to return
-// (consumer-web-list-catalog). Was `recommender-pool-shape.ts` until
+// (consumer-catalog-list). Was `recommender-pool-shape.ts` until
 // MESITA-1048.
 
 import type { WeeklyHours } from "../core/local-time.ts";

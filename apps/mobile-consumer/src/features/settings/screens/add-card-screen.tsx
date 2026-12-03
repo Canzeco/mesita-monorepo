@@ -12,7 +12,7 @@ import { colors, radius, space } from "@/theme";
 import { CARD_REFUSAL, startCardSetup } from "../hub";
 
 // ADD A CARD, NATIVELY (MESITA-5399, the web's AddCardSheet/useAddCard):
-// one SetupIntent on the guest's platform customer (consumer-web-add-card),
+// one SetupIntent on the guest's platform customer (consumer-card-add),
 // Stripe's native CardField takes the number (Mesita never sees it), and
 // confirmSetupIntent runs the bank check inline. Nothing is charged. On
 // success the caller gets the new card's id and the cards list is reread.

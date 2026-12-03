@@ -3,7 +3,7 @@
 // through as literal symbols. Strip the formatting markers but keep the words —
 // and keep emojis, accents (á/ñ), and ¡¿ punctuation untouched.
 //
-// Used by the consumer concierge (consumer-web-ask-memo). The admin
+// Used by the consumer concierge (consumer-memo-ask). The admin
 // playground (admin-web-ask-memo) shared it until MESITA-2090 retired it.
 export function toPlainText(s: string): string {
   return s

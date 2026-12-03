@@ -1,6 +1,6 @@
 // THE DEEP PIPELINE (MESITA-2327): open-ended, qualitative discovery — "an
 // intimate jazz bar for a second date". Its caller is the Chat Agent
-// (consumer-web-ask-memo), which sits above the pipelines and never calls a
+// (consumer-memo-ask), which sits above the pipelines and never calls a
 // source itself.
 //
 //   Sources  Mesita Places Search (the summary embedding) · Mesita Social

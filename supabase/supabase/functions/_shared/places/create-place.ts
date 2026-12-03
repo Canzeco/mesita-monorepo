@@ -42,7 +42,7 @@
 // on_create row had no caller once business create retired (MESITA-2090) and
 // left in MESITA-2151.
 //
-// Callers: admin-place-create and consumer-web-create-place
+// Callers: admin-place-create and consumer-place-create
 // (business-place-create and the consumer-web-schedule-place-creation
 // compat alias were retired in MESITA-2090). All create IMMEDIATELY (MESITA-127/128 dropped the staggered
 // queue); only auth and response shaping differ per EF.

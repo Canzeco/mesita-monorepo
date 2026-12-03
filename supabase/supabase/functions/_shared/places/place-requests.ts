@@ -2,7 +2,7 @@
 //
 // Create mints a viewable profile (content_state ready, enriched_at null).
 // Enriched is `place_profiles.enriched_at`. Every signed-in guest's view of a
-// place counts once (apply_place_request; consumer-web-track-activity on
+// place counts once (apply_place_request; consumer-activity-track on
 // `viewed`, MESITA-2642 — it replaced the guest vote). When request_count
 // reaches the enrichment config's "Enrich after N views"
 // (enrichRequestThreshold) this door starts the same Render run admin Enrich

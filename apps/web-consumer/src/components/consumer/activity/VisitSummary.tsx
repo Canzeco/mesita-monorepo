@@ -37,7 +37,7 @@
 // (pay_tab_grant_cashback); the wait's line counts to its available_at.
 //
 // No green full screen, no live clock: those are for the waiter at
-// the table. One read of consumer-web-get-tab; older reads without the part
+// the table. One read of consumer-bill-get; older reads without the part
 // amounts fall back to the tab's own split.
 
 import { useEffect, useState, type ReactNode } from "react";

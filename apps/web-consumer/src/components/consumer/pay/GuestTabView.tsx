@@ -515,7 +515,7 @@ export function GuestTabView({
           <p className="text-base font-semibold">Cancel this bill?</p>
           {/* WHAT COMES BACK, PART BY PART (MESITA-4106, Pato: "mention that
               you can get your credits back, but that if you paid with money
-              ... your money is gone"). Cancel (consumer-web-cancel-tab mode
+              ... your money is gone"). Cancel (consumer-bill-cancel mode
               "cancel") spends no credit; cash already in the waiter's hand is
               outside Mesita, the one loss. */}
           <ul className="mt-2 flex flex-col gap-1.5 text-sm" data-guest-cancel-parts>

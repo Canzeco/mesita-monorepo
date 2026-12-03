@@ -1,0 +1,45 @@
+// Supabase Edge Function — consumer-premier-refill-get
+//
+// MESITA-3168: a place's Premier as the place screen's Premier tab shows it —
+// its level, the Refill days running and queued (who gave them: Mesita, a
+// code, a guest), and the two Refill packs
+// with what each would do now (`available`, `code`, `notice`). For a
+// signed-in guest it first settles their own open purchases on this place
+// with Stripe (paid → days added, expired → closed); with `session_id`
+// (Checkout's return, `?refill=`) it says what happened to that purchase.
+// Signed out, it is the read alone.
+//
+// `owner` (MESITA-3203) is who runs the place, for the sheet's ownership box:
+// "you" (the caller holds a live seat), "other" (someone else owns it), "none".
+// Never who: every guest reads this, so no name or email leaves here.
+//
+// Body: { place_id: uuid, session_id?: string }
+// Response: { ok: true, level: 0 | 1 | 2, signed_in: boolean,
+//             owner: "none" | "you" | "other",
+//             refill: [{ tier, starts_at, ends_at, source: "admin" | "code" | "purchase" }],
+//             subscription: null  (always: a place never buys a plan,
+//                          MESITA-5423; kept for older app builds),
+//             packs: [{ tier, days, price_cents, currency, available, code?, notice? }],
+//             purchase?: { status, line, tier, ends_at } | null }
+// purchase.status: open · expired · paid · granted · refunded · refund_needed.
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
+import { getOptionalAuthedUser } from "../_shared/core/auth.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
+import { readRefill } from "../_shared/premier/refill-read.ts";
+
+serveJson("consumer-premier-refill-get", async (req) => {
+  const ctx = openRequest(req);
+  if (ctx instanceof Response) return ctx;
+  const { env, admin } = ctx;
+  const { user } = await getOptionalAuthedUser(req, env);
+
+  const bodyRes = await readJson<Record<string, unknown>>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const placeId = bodyRes.body.place_id;
+  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const sessionId = typeof bodyRes.body.session_id === "string" ? bodyRes.body.session_id : null;
+  return await readRefill({ admin, user }, { placeId, sessionId });
+});

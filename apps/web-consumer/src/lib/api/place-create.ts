@@ -1,12 +1,12 @@
 // A NEW PLACE COSTS A PRICE (MESITA-5180, Pato: "it costs one dollar to
 // create or add new place"). Two Edge Functions carry the paid add:
 //
-//   consumer-web-get-place-create    `{}` → the price (for the buttons);
+//   consumer-place-create-get    `{}` → the price (for the buttons);
 //                                    `{ row_id }` → one payment's status
 //                                    (it also moves the payment along);
 //                                    `{ row_id, cancel: true }` → ends an
 //                                    unfinished Checkout.
-//   consumer-web-start-place-create  opens Stripe Checkout for one Google
+//   consumer-place-create-start  opens Stripe Checkout for one Google
 //                                    place, or says why not.
 //
 // Every amount comes from the server; nothing here computes money.
@@ -14,8 +14,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EFError, invokeEF } from "./_invoke";
 
-export const GET_PLACE_CREATE = "consumer-web-get-place-create";
-export const START_PLACE_CREATE = "consumer-web-start-place-create";
+export const GET_PLACE_CREATE = "consumer-place-create-get";
+export const START_PLACE_CREATE = "consumer-place-create-start";
 
 /** What adding a place costs right now. `paid` false: adding is free. */
 export type PlaceCreatePricing = {
@@ -143,7 +143,7 @@ export async function apiStartPlaceCreate(
   }
 }
 
-/** The price a 402 from consumer-web-create-place names, else null. A 402
+/** The price a 402 from consumer-place-create names, else null. A 402
  *  means: this place is new and adding it costs this much. */
 export function paymentRequiredCents(err: unknown): number | null {
   if (!(err instanceof EFError)) return null;

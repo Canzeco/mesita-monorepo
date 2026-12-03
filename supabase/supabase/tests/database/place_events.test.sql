@@ -20,7 +20,7 @@ create function pg_temp.events(p_kind text) returns int language sql as $$
    where place_id = '00000000-0000-4000-8000-000000003219' and kind = p_kind
 $$;
 
--- What consumer-web-track-activity and consumer-web-track-place-share send.
+-- What consumer-activity-track and consumer-place-share-track send.
 create function pg_temp.track(p_kind text, p_at timestamptz, p_quiet boolean default false) returns void language sql as $$
   insert into public.place_activity (consumer_id, place_id, kind, created_at, quiet)
   values ('00000000-0000-4000-8000-0000000a3219', '00000000-0000-4000-8000-000000003219', p_kind, p_at, p_quiet)

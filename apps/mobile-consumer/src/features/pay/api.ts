@@ -64,7 +64,7 @@ export type Credit = { placeId: string; name: string; currency: string; spendabl
 
 export function listPayPlaces(at: { lat: number; lng: number } | null, signal?: AbortSignal): Promise<PayPlace[]> {
   return callEdge(
-    "consumer-web-list-pay-places",
+    "consumer-pay-places-list",
     at ? { lat: at.lat, lng: at.lng } : {},
     z.object({ places: z.array(placeSchema).catch([]) }),
     { signal },
@@ -87,7 +87,7 @@ export function listPayPlacesPage(
   }
   if (args.q.trim().length >= 2) body.q = args.q.trim();
   return callEdge(
-    "consumer-web-list-pay-places",
+    "consumer-pay-places-list",
     body,
     z.object({ places: z.array(placeSchema).catch([]), next_offset: z.number().int().nullish().catch(null) }),
     { signal },
@@ -103,7 +103,7 @@ export function listPayPlacesPage(
  *  while the wallet can send and that card has something to send. */
 export function listCredits(signal?: AbortSignal): Promise<Credit[]> {
   return callEdge(
-    "consumer-web-get-wallet",
+    "consumer-wallet-get",
     {},
     z.object({ can_send: z.boolean().catch(false), balances: z.array(balanceSchema).catch([]) }),
     { signal },
@@ -121,7 +121,7 @@ export function listCredits(signal?: AbortSignal): Promise<Credit[]> {
 // ── A friend's gift link (MESITA-5387, the web's GiftClaimSheet) ────────────
 // /wallet/gift/<token> and its short /g/<token> open this native screen
 // instead of bouncing to the in-app browser. Both reading and taking a link
-// are the one Edge Function, consumer-web-claim-credit: `look: true` only
+// are the one Edge Function, consumer-gift-claim: `look: true` only
 // reads it, its absence takes it.
 
 export type GiftLink = {
@@ -160,7 +160,7 @@ function readGiftLink(row: z.infer<typeof giftLinkSchema>): GiftLink {
 /** What a credit link holds, read without taking it. */
 export function lookGiftLink(token: string, signal?: AbortSignal): Promise<GiftLink> {
   return callEdge(
-    "consumer-web-claim-credit",
+    "consumer-gift-claim",
     { token, look: true },
     z.object({ gift: giftLinkSchema }),
     { signal },
@@ -169,7 +169,7 @@ export function lookGiftLink(token: string, signal?: AbortSignal): Promise<GiftL
 
 export function claimGiftLink(token: string): Promise<{ outcome: "claimed" | "already_claimed"; placeId: string; amountCents: number; currency: string }> {
   return callEdge(
-    "consumer-web-claim-credit",
+    "consumer-gift-claim",
     { token },
     z.object({
       outcome: z.enum(["claimed", "already_claimed"]).catch("claimed" as never),
@@ -286,7 +286,7 @@ export function readPayCode(
   if (args.billId) body.bill_id = args.billId;
   const sent = Date.now();
   return callEdge(
-    "consumer-web-get-pay-code",
+    "consumer-pay-code-get",
     body,
     z.object({
       code: z.object({ url: z.string(), expires_at: z.string() }).nullish().catch(null),
@@ -311,7 +311,7 @@ export function answerBill(
 ): Promise<void> {
   const body: Record<string, string | number> = { bill_id: billId, action };
   if (version !== undefined && (action === "accept" || action === "decline")) body.version = version;
-  return callEdge("consumer-web-answer-bill", body, z.object({ outcome: z.string().optional() }).passthrough(), {
+  return callEdge("consumer-bill-answer", body, z.object({ outcome: z.string().optional() }).passthrough(), {
     mutation: true,
   }).then(() => undefined);
 }
@@ -331,7 +331,7 @@ export type Receipt = {
 
 export function getReceipt(id: string, signal?: AbortSignal): Promise<Receipt> {
   return callEdge(
-    "consumer-web-get-payment",
+    "consumer-payment-get",
     { payment_id: id },
     z.object({
       payment_id: z.string(),
@@ -366,7 +366,7 @@ export function getReceipt(id: string, signal?: AbortSignal): Promise<Receipt> {
 /** The guest's first usable saved card (the only buy method live today). */
 export function firstSavedCard(signal?: AbortSignal): Promise<string | null> {
   return callEdge(
-    "consumer-web-list-cards",
+    "consumer-cards-list",
     {},
     z.object({
       cards: z
@@ -401,7 +401,7 @@ type VoucherBuy = {
 };
 
 /** Buys one voucher with a saved card. The same request id never charges
- *  twice (consumer-web-buy-voucher). `origin` "pay_bill" marks the bill's
+ *  twice (consumer-voucher-buy). `origin` "pay_bill" marks the bill's
  *  offer; the Offers page sends none (MESITA-5430). */
 export function buyVoucher(args: VoucherBuy & { origin?: "pay_bill" }): Promise<{ purchaseId: string; card: PrepayCardStep }> {
   const body: Record<string, unknown> = {
@@ -411,7 +411,7 @@ export function buyVoucher(args: VoucherBuy & { origin?: "pay_bill" }): Promise<
     items: [{ voucher: args.voucher, qty: 1, expected_cents: { price_cents: args.priceCents, credit_cents: args.creditCents } }],
   };
   if (args.origin) body.origin = args.origin;
-  return callEdge("consumer-web-buy-voucher", body, z.object({ purchase_id: z.string(), card: cardStepSchema }), {
+  return callEdge("consumer-voucher-buy", body, z.object({ purchase_id: z.string(), card: cardStepSchema }), {
     mutation: true,
   }).then((answer) => ({ purchaseId: answer.purchase_id, card: answer.card }));
 }
@@ -426,7 +426,7 @@ export type PayCard = { id: string; brand: string; last4: string };
 /** The card a purchase uses: the one in use, else the first unexpired. */
 export function payCard(signal?: AbortSignal): Promise<PayCard | null> {
   return callEdge(
-    "consumer-web-list-cards",
+    "consumer-cards-list",
     {},
     z.object({
       cards: z
@@ -485,10 +485,10 @@ export function isDefinitiveBuyRefusal(status: number | null, code: string | nul
   return status !== null && status >= 400 && status < 500;
 }
 
-/** Where a Prepay stands (consumer-web-get-voucher-purchase, read-only). */
+/** Where a Prepay stands (consumer-voucher-purchase-get, read-only). */
 export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Promise<PrepayStatus> {
   return callEdge(
-    "consumer-web-get-voucher-purchase",
+    "consumer-voucher-purchase-get",
     { purchase_id: purchaseId },
     z.object({ status: z.enum(["processing", "requires_action", "paid", "failed", "expired"]).catch("unknown" as never) }),
     { signal },
@@ -498,15 +498,15 @@ export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Prom
 /** Cancels a Prepay still processing; "credited" when it had just gone through. */
 export function cancelPrepay(purchaseId: string): Promise<"cancelled" | "credited"> {
   return callEdge(
-    "consumer-web-cancel-voucher",
+    "consumer-voucher-cancel",
     { purchase_id: purchaseId },
     z.object({ result: z.enum(["cancelled", "credited"]) }),
     { mutation: true },
   ).then((answer) => answer.result);
 }
 
-/** The bill offer's two events (consumer-web-track-event's allowlist). Never
+/** The bill offer's two events (consumer-event-track's allowlist). Never
  *  blocks the screen. */
 export function trackBillOffer(event: "pay_bill_offer_shown" | "pay_bill_offer_dismissed", payload: { place_id: string; voucher: string; bill_id: string }): void {
-  void callEdge("consumer-web-track-event", { event, payload }, z.object({}).passthrough(), {}).catch(() => undefined);
+  void callEdge("consumer-event-track", { event, payload }, z.object({}).passthrough(), {}).catch(() => undefined);
 }

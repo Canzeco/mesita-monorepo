@@ -1,4 +1,4 @@
-// Guards what consumer-web-send-feedback may write into public.app_feedback
+// Guards what consumer-feedback-send may write into public.app_feedback
 // (MESITA-3029): words, trimmed, within the table's 1–1000 character CHECK.
 import { assertEquals } from "jsr:@std/assert@1";
 

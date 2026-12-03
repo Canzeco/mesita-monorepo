@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { invokeEF } from "@/lib/api/_invoke";
 
 // The events the First Stage fires (MESITA-2087). Add here AND to
-// consumer-web-track-event's allowlist before a call site ships a new one.
+// consumer-event-track's allowlist before a call site ships a new one.
 // Nothing enforces this pairing at compile time, so
 // `analytics-events-paired.test.ts` reads both files, strips the `//`
 // comments, and asserts that every quoted name in this union is one the EF
@@ -57,7 +57,7 @@ export function trackEvent(
   event: AnalyticsEvent,
   payload: Record<string, unknown> = {},
 ): void {
-  void invokeEF<Record<string, never>>(client, "consumer-web-track-event", {
+  void invokeEF<Record<string, never>>(client, "consumer-event-track", {
     event,
     payload,
   }).catch(() => {

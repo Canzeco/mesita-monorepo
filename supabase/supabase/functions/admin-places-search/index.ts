@@ -2,7 +2,7 @@
 //
 // Super-admin place lookup for the admin console. Returns Mesita places by
 // Google Place ID (Mesita Search's paste, the Write box, Manage Single
-// Place); the admin console then drives a place through the admin-web-*
+// Place); the admin console then drives a place through the admin-*
 // place EFs.
 //
 // Two read modes, checked in this order: `all` (the WHOLE catalog, for

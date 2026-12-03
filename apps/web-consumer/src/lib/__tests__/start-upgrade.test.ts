@@ -11,7 +11,7 @@ import { startUpgrade } from "@/lib/start-upgrade";
 
 const client = {} as never;
 const refusal = (code: string) =>
-  new EFError("refused", { fn: "consumer-web-start-plan", code, status: 409 });
+  new EFError("refused", { fn: "consumer-plan-start", code, status: 409 });
 
 describe("startUpgrade", () => {
   beforeEach(() => { startPlan.mockReset(); });

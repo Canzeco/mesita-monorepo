@@ -4,8 +4,8 @@
 // waiter's Receive, in any order, on the same version; the second one spends
 // the credits and grants the cashback.
 //
-//   consumer-web-get-pay-code  pay_guest_code_set   the QR, and the guest's poll
-//   consumer-web-answer-bill   pay_bill_accept | pay_bill_decline | cancel
+//   consumer-pay-code-get  pay_guest_code_set   the QR, and the guest's poll
+//   consumer-bill-answer   pay_bill_accept | pay_bill_decline | cancel
 //   service-sign-in          pay_scan_place       the scan: the QR's place, no code (MESITA-5464)
 //   service-bill-open        pay_bill_open        the scan
 //   service-bill-send        pay_bill_send        the bill, or an edit

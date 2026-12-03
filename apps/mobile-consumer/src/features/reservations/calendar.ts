@@ -28,7 +28,7 @@ export const ROWS: { kind: Kind; label: string; app: string }[] = [
 ];
 
 export function loadCalendars(body: Record<string, unknown>, signal?: AbortSignal) {
-  return callEdge("consumer-web-get-calendar-link", body, answer, { signal, mutation: Object.keys(body).length > 0 });
+  return callEdge("consumer-calendar-link-get", body, answer, { signal, mutation: Object.keys(body).length > 0 });
 }
 
 export function webcal(https: string): string {

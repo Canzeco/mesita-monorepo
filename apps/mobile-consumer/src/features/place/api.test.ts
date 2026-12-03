@@ -12,7 +12,7 @@ beforeEach(() => jest.clearAllMocks());
 test("a 402 payment_required is a trip to mesita.ai, sent once, never a created place", async () => {
   call.mockRejectedValue(
     new EdgeError({
-      fn: "consumer-web-create-place",
+      fn: "consumer-place-create",
       kind: "refusal",
       retry: "after-fix",
       code: "payment_required",
@@ -24,7 +24,7 @@ test("a 402 payment_required is a trip to mesita.ai, sent once, never a created 
   );
   await expect(createPlace("g1")).resolves.toEqual({ kind: "web", priceCents: 100 });
   expect(call).toHaveBeenCalledTimes(1);
-  expect(call.mock.calls[0][0]).toBe("consumer-web-create-place");
+  expect(call.mock.calls[0][0]).toBe("consumer-place-create");
 });
 
 test("an existing place still opens", async () => {

@@ -1,4 +1,4 @@
-// consumer-web-track-activity's write (MESITA-5448): the signed-out view
+// consumer-activity-track's write (MESITA-5448): the signed-out view
 // row, the member's place_activity upsert or delete, and the view's
 // Enrich / Update / Update Reviews counts, once the index has checked the body.
 
@@ -81,7 +81,7 @@ export async function recordActivity(
     const counted = await applyPlaceRequest(admin, {
       consumerId,
       placeId,
-      callerName: "consumer-web-track-activity",
+      callerName: "consumer-activity-track",
     });
     if (counted.ok) {
       enriching = counted.enriching;
@@ -90,7 +90,7 @@ export async function recordActivity(
           runGooglePlaceUpdate(admin, placeId, { supabaseUrl: env.url }).then((r) => {
             if (!r.ok) {
               console.error(
-                `[consumer-web-track-activity] the view's Update did not run: ${r.error}`,
+                `[consumer-activity-track] the view's Update did not run: ${r.error}`,
               );
             }
           }),
@@ -102,7 +102,7 @@ export async function recordActivity(
           runReviewsUpdate(admin, placeId).then((r) => {
             if (!r.ok) {
               console.error(
-                `[consumer-web-track-activity] the view's Update Reviews did not run: ${r.error}`,
+                `[consumer-activity-track] the view's Update Reviews did not run: ${r.error}`,
               );
             }
           }),
@@ -110,7 +110,7 @@ export async function recordActivity(
       }
     } else {
       console.error(
-        `[consumer-web-track-activity] the view did not count toward Enrich: ${counted.error}`,
+        `[consumer-activity-track] the view did not count toward Enrich: ${counted.error}`,
       );
     }
   }

@@ -1,7 +1,7 @@
 // One voucher purchase's state for its guest, and the guest's own cancel
-// (MESITA-5145, the Pay Bill offer): consumer-web-get-voucher-purchase polls
+// (MESITA-5145, the Pay Bill offer): consumer-voucher-purchase-get polls
 // a purchase every 5 seconds while the bill's Pay button waits on it, and
-// consumer-web-cancel-voucher is the bill's "Pay by card instead" after 60
+// consumer-voucher-cancel is the bill's "Pay by card instead" after 60
 // seconds. Neither re-runs a buy gate (replaying the buy body would).
 //
 // Both settle the same way the other paths do (purchase-pi.ts): a

@@ -13,7 +13,7 @@ import type { WalletCardModel } from "./WalletCard";
 //
 // THE WALLET'S MONEY, read once for both Wallet screens (MESITA-3614): the
 // rails at /wallet and a place's Loyalty Card at /wallet/place/<placeId>. Money
-// comes from consumer-web-get-wallet only; nothing here adds anything up
+// comes from consumer-wallet-get only; nothing here adds anything up
 // (MESITA-3098).
 //
 // Checkout comes back with `?prepay=<session>` (_shared/wallet/vouchers.ts), on the

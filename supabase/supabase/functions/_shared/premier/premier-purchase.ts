@@ -8,7 +8,7 @@
 // guest paid) is refunded in TEST; in live, or when the refund fails, the
 // purchase waits as refund_needed for Pato to refund in Stripe (I-7).
 //
-// No webhook: consumer-web-get-premier-refill settles on Checkout's return
+// No webhook: consumer-premier-refill-get settles on Checkout's return
 // and cron-premier-sync sweeps what nobody came back for.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

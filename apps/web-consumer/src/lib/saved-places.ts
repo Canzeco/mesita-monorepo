@@ -223,7 +223,7 @@ function setLocal(placeId: string, saved: boolean): boolean {
 // Forget ONE place — drop it from the saved set and from the preview cache.
 //
 // The surgical counterpart to clearSavedPlacesLocal(): used when a specific id
-// turns out to be dead server-side (consumer-web-get-place 404s on it), so the
+// turns out to be dead server-side (consumer-place-get 404s on it), so the
 // tile that pointed at it stops existing instead of bouncing the guest again.
 // A tile links by slug when it has one, so the dead address may be either.
 // Both stores are keyed by place id — the set drives the row, the preview map

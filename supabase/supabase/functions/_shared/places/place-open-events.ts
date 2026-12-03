@@ -1,5 +1,5 @@
 // The Google-only open ledger (MESITA-2323): every explicit open of a
-// Google-only result through consumer-web-create-place, with its outcome,
+// Google-only result through consumer-place-create, with its outcome,
 // and the summary Configurations › Creation reads.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

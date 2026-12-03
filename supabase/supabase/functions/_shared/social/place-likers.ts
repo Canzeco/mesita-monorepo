@@ -73,7 +73,7 @@ export async function readRecentLikers(
     return likesByPlace((data ?? []) as LikerRow[]);
   } catch (err) {
     console.error(JSON.stringify({
-      fn: "consumer-web-list-catalog",
+      fn: "consumer-catalog-list",
       event: "likes_read_failed",
       ...log,
       message: err instanceof Error ? err.message : String(err),

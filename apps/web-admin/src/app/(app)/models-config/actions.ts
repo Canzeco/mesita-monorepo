@@ -1,6 +1,6 @@
 "use server";
 
-// Server actions for Models Config. Thin wrappers over the admin-web-* Edge
+// Server actions for Models Config. Thin wrappers over the admin-* Edge
 // Functions via the Result-style efInvoke (never throws) — same contract as the
 // other config pages.
 //

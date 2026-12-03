@@ -1,7 +1,7 @@
 // GIFT TICKETS (Pato, 2026-11-15, MESITA-4036: "Unify gifts events in and
 // out. Only one view of gift events. Left side is sender and right side is
 // receiver"): one ticket per wallet_gifts row the guest sent or received,
-// with both people's first name and photo. consumer-web-get-wallet reads the
+// with both people's first name and photo. consumer-wallet-get reads the
 // rows; this module shapes them, so the rules are pinned by
 // wallet-gifts.test.ts.
 //

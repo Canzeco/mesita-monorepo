@@ -1,5 +1,5 @@
 // One tap, one reservation (MESITA-3619) — the two guards in front of
-// consumer-web-create-reservation's insert, kept here so they are provable
+// consumer-reservation-create's insert, kept here so they are provable
 // without a database.
 //
 //   replay     the same request_id from the same guest already made a ticket

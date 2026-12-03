@@ -12,7 +12,7 @@ import { saveAvatar } from "./api";
 // One tap to a profile photo (MESITA-5382, the web's MESITA-4888/4960): the
 // Me hub's avatar opens the native picker, uploads to the same Storage
 // bucket the web writes (consumer-avatars), then patches avatar_url through
-// consumer-web-update-profile — the EF itself refuses any URL that isn't a
+// consumer-profile-update — the EF itself refuses any URL that isn't a
 // public object this account just uploaded (update-profile-fields.ts).
 // Mirrors apps/web-consumer/src/lib/{avatar-upload,use-avatar-upload,image-resize}.ts.
 

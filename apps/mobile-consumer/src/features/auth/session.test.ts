@@ -47,7 +47,7 @@ test("a failed push unregister still signs out and remembers this install", asyn
   nothingLeft();
   expect(getSession().guestId).toBeNull();
   expect(call).toHaveBeenCalledWith(
-    "consumer-web-unregister-push",
+    "consumer-push-unregister",
     expect.objectContaining({ install_id: expect.any(String) }),
     expect.anything(),
     { mutation: true },

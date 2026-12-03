@@ -5,7 +5,7 @@
 // testing happens through the consumer app with config testCall mode ON (the
 // place leg dials the test line instead of a real place). Invoked with
 // { reservation_id } by:
-//   · consumer-web-create-reservation  (guest tapped Reserve)
+//   · consumer-reservation-create  (guest tapped Reserve)
 //   · agent-confirmer-reservation-confirm    (negotiation re-fire: the guest picked
 //     an alternative or proposed a new datetime → fresh Booker call)
 //

@@ -27,5 +27,5 @@ export function notePremierAd(placeId: string, kind: "impression" | "tap"): void
   } catch {
     /* a full store still reports this once */
   }
-  void invokeEF(createBrowserSupabase(), "consumer-web-record-premier-ad", { place_id: placeId, kind }).catch(() => {});
+  void invokeEF(createBrowserSupabase(), "consumer-premier-ad-record", { place_id: placeId, kind }).catch(() => {});
 }

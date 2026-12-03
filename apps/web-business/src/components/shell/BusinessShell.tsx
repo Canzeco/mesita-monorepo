@@ -33,7 +33,7 @@
 // the side menu is the only menu at every width, narrowing to icons below lg.
 //
 // Hiding a row is never the gate: every place door asks the server
-// (business-web-* → place-access) and a stranger gets 404.
+// (business-* → place-access) and a stranger gets 404.
 
 import Link from "next/link";
 import { Outfit } from "next/font/google";

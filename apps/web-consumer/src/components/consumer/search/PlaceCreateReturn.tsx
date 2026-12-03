@@ -2,7 +2,7 @@
 
 // BACK FROM PAYING TO ADD A PLACE (MESITA-5180). Stripe Checkout returns to
 // /search/add/done?place_create=<row_id> (and &cancel=1 when the guest backed
-// out). The page asks consumer-web-get-place-create every 2 s for up to 30 s
+// out). The page asks consumer-place-create-get every 2 s for up to 30 s
 // — each ask also moves the payment along on the server — and says only what
 // the status says (lib/place-create.ts › placeCreateReturnView): created
 // opens the place; refunded says the money is on its way back; still going

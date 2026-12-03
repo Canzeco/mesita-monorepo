@@ -13,7 +13,7 @@ import { PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn, errMsg } from "@/lib/utils";
 
 // SEND FEEDBACK (MESITA-3029): words about the app itself, not a place. One
-// box and Send; it is stored (consumer-web-send-feedback) and lands on admin's
+// box and Send; it is stored (consumer-feedback-send) and lands on admin's
 // Activity › Feedback beside the place reports. A place's problems go through
 // its three dots (ReportSheet). A refused send (4xx) says why here and keeps
 // the words; network, session and server failures are said once, by the

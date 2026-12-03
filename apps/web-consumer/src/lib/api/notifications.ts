@@ -17,7 +17,7 @@ export async function fetchConsumerNotifications(
 ): Promise<ConsumerNotification[]> {
   const data = await invokeEF<ListNotificationsResult>(
     client,
-    "consumer-web-list-pay-notifications",
+    "consumer-notifications-list",
     { limit },
   );
   return data.notifications ?? [];

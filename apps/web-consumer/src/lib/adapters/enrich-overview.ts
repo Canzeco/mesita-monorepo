@@ -1,7 +1,7 @@
 // Overview enrichment for place cards — REAL data only.
 //
 // The discover EFs return the card projection on every row:
-// consumer-web-list-catalog and consumer-web-list-places both select
+// consumer-catalog-list and consumer-places-list both select
 // PLACE_CARD_COLUMNS (every public column but the heavy jsonb ones). So each
 // Place the client receives already carries
 // the raw signal columns — google_stars_overall, google_review_count,

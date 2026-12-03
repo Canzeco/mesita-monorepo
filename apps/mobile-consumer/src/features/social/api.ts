@@ -80,7 +80,7 @@ export type FeedPage = { items: FeedItem[]; next: string | null; blocked: string
 
 export function listFeed(point: { lat: number; lng: number } | null, before?: string, signal?: AbortSignal): Promise<FeedPage> {
   return callEdge(
-    "consumer-web-list-activity",
+    "consumer-activity-list",
     { ...(point ? { lat: point.lat, lng: point.lng } : {}), ...(before ? { before } : {}) },
     z.object({
       items: z.array(itemSchema).catch([]),
@@ -139,7 +139,7 @@ export function getPerson(
   signal?: AbortSignal,
 ): Promise<Person | null> {
   return callEdge(
-    "consumer-web-get-person",
+    "consumer-person-get",
     { place_id: event.placeId, kind: event.kind, at: event.at, first },
     z.object({
       person: z
@@ -193,7 +193,7 @@ export function getPerson(
 export function getPersonCards(placeIds: string[], signal?: AbortSignal): Promise<Map<string, { placeName: string; photo: string | null }>> {
   if (placeIds.length === 0) return Promise.resolve(new Map());
   return callEdge(
-    "consumer-web-get-person",
+    "consumer-person-get",
     { fill: placeIds },
     z.object({
       places: z.array(z.object({ id: z.string(), name: text, photos: z.array(z.string()).catch([]), googleOnly: z.boolean().nullish().catch(null), from_google: z.boolean().nullish().catch(null) })).catch([]),
@@ -214,7 +214,7 @@ export type ReportReason = (typeof REPORT_REASONS)[number]["key"];
 export async function reportPerson(event: { placeId: string; kind: string; at: string }, reason: ReportReason, note: string): Promise<void> {
   const trimmed = note.trim();
   await callEdge(
-    "consumer-web-report-person",
+    "consumer-person-report",
     { place_id: event.placeId, kind: event.kind, at: event.at, reason, ...(trimmed ? { note: trimmed } : {}) },
     z.object({}),
     { mutation: true },
@@ -223,7 +223,7 @@ export async function reportPerson(event: { placeId: string; kind: string; at: s
 
 export async function blockPerson(event: { placeId: string; kind: string; at: string }): Promise<void> {
   await callEdge(
-    "consumer-web-block-person",
+    "consumer-person-block",
     { place_id: event.placeId, kind: event.kind, at: event.at },
     z.object({}),
     { mutation: true },

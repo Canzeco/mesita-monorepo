@@ -40,7 +40,7 @@ export async function apiResolveLocationAnchor(
 ): Promise<LocationAnchor> {
   const { anchor } = await invokeEF<{ anchor: LocationAnchor }>(
     client,
-    "consumer-web-suggest-places",
+    "consumer-places-suggest",
     { anchorPlaceId: placeId },
     "Couldn't open that location right now.",
   );
@@ -75,7 +75,7 @@ export async function apiPreviewGooglePlace(
     addable?: AddVerdict;
   }>(
     client,
-    "consumer-web-suggest-places",
+    "consumer-places-suggest",
     { previewPlaceId: placeId },
     "Couldn't load that place right now.",
   );
@@ -103,7 +103,7 @@ type CreatedProject = {
 /**
  * Create a Google-only search result on Mesita immediately.
  *
- * Calls consumer-web-create-place, which runs Create only (dedupe → Google
+ * Calls consumer-place-create, which runs Create only (dedupe → Google
  * spine → ready row, enriched_at null). Enricher is not queued. The place
  * modal opens on the Enrich vote tab until the Crenup threshold is hit.
  */
@@ -115,7 +115,7 @@ export async function apiCreateProject(
   // platform-wide (MESITA-51 addendum 9).
   return invokeEF<CreatedProject>(
     client,
-    "consumer-web-create-place",
+    "consumer-place-create",
     { googlePlaceId: input.placeId },
     "Couldn't add that place right now.",
   );
@@ -167,7 +167,7 @@ export async function apiReverseGeocode(
   try {
     const res = await invokeEF<{ name?: unknown; areas?: unknown }>(
       client,
-      "consumer-web-reverse-geocode",
+      "consumer-geocode-reverse",
       { lat: point.lat, lng: point.lng },
     );
     const name = typeof res.name === "string" && res.name.trim() ? res.name.trim() : null;
@@ -194,7 +194,7 @@ export async function apiReverseGeocodePin(
 ): Promise<PinNames> {
   const res = await invokeEF<{ suggestedName?: unknown; formattedAddress?: unknown }>(
     client,
-    "consumer-web-reverse-geocode",
+    "consumer-geocode-reverse",
     { lat: point.lat, lng: point.lng, precision: "pin" },
   );
   const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);

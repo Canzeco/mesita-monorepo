@@ -10,7 +10,7 @@ import type { SavedLocation } from "@/lib/saved-locations";
 export async function apiListSavedLocations(client: SupabaseClient): Promise<unknown[]> {
   const { locations } = await invokeEF<{ locations: unknown[] }>(
     client,
-    "consumer-web-list-saved-locations",
+    "consumer-saved-locations-list",
     {},
   );
   return Array.isArray(locations) ? locations : [];
@@ -22,7 +22,7 @@ export async function apiUpsertSavedLocation(
   location: SavedLocation,
   front: boolean,
 ): Promise<void> {
-  await invokeEF(client, "consumer-web-save-location", {
+  await invokeEF(client, "consumer-location-save", {
     op: "upsert",
     front,
     location: {
@@ -42,5 +42,5 @@ export async function apiUpsertSavedLocation(
 }
 
 export async function apiRemoveSavedLocation(client: SupabaseClient, id: string): Promise<void> {
-  await invokeEF(client, "consumer-web-save-location", { op: "remove", id });
+  await invokeEF(client, "consumer-location-save", { op: "remove", id });
 }

@@ -3,12 +3,12 @@
 // door it uses:
 //
 //   door                        callers                     who gets in
-//   openRequest                 visit-web-*, public reads   anyone (POST)
-//   requireConsumerRequest      consumer-web-*              a signed-in guest
-//   consumerOrAnonymousRequest  consumer-web-* (Social)     a guest, or nobody
-//   requireBusinessRequest      business-web-*              a Google sign-in
-//   requireBusinessSuperAdmin   business-web-* (ops only)   ...who is a super-admin
-//   requireAdminRequest         admin-web-*                 a super-admin
+//   openRequest                 service-*, public reads   anyone (POST)
+//   requireConsumerRequest      consumer-*              a signed-in guest
+//   consumerOrAnonymousRequest  consumer-* (Social)     a guest, or nobody
+//   requireBusinessRequest      business-*              a Google sign-in
+//   requireBusinessSuperAdmin   business-* (ops only)   ...who is a super-admin
+//   requireAdminRequest         admin-*                 a super-admin
 //   requireAgentRequest         eleven-*                    x-agent-secret
 //   requireInternalRequest      supabase-cron-*, -edgefunc  a service-role bearer
 //   requireEnrichWriteRequest   enricher-edgefunc-*         ENRICH_WRITE_KEY
@@ -58,7 +58,7 @@ async function withUser(req: Request, ctx: OpenRequest, unauthorized?: Response)
   return { ...ctx, user: authRes.user };
 }
 
-// ─── consumer-web-* ─────────────────────────────────────────────────
+// ─── consumer-* ─────────────────────────────────────────────────
 
 export type ConsumerDoor = {
   /** The 401's words for a guest who isn't signed in: the reply becomes
@@ -104,7 +104,7 @@ export async function requireConsumerRequest(req: Request, door: ConsumerDoor = 
   return await admitGuest(req, ctx, user, door.suspendedOk);
 }
 
-/** A consumer-web-* read an anonymous visitor may also make (MESITA-4246):
+/** A consumer-* read an anonymous visitor may also make (MESITA-4246):
  *  `user` is null for no session or the project key, the 401
  *  `session_invalid` for a broken session (never served as anonymous). */
 export async function consumerOrAnonymousRequest(
@@ -118,7 +118,7 @@ export async function consumerOrAnonymousRequest(
   return await admitGuest(req, ctx, { ...ctx, user: who.user });
 }
 
-// ─── business-web-* ─────────────────────────────────────────────────
+// ─── business-* ─────────────────────────────────────────────────
 //
 // GOOGLE ACCOUNTS ONLY (Pato, 2026-11-02, MESITA-3105): the Business app
 // signs in with Google; a phone session gets 403 `google_only`, so a guest's
@@ -154,7 +154,7 @@ export async function requireBusinessSuperAdmin(req: Request): Promise<UserReque
   return ctx;
 }
 
-// ─── admin-web-* ────────────────────────────────────────────────────
+// ─── admin-* ────────────────────────────────────────────────────
 
 /** A super-admin: 401 with no identity on the session, 403 with
  *  `forbiddenMessage` (default "Not a super-admin") otherwise. */

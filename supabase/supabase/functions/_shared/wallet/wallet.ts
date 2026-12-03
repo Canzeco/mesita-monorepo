@@ -312,7 +312,7 @@ export async function readVoucherPlace(
 
 /** A Wallet card's place. `boost_tier` is Premier's stored tier (the red
  *  mark); `mesita_pay` (the green mark, moneyState's rule) is added by
- *  consumer-web-get-wallet from the place's switches and account
+ *  consumer-wallet-get from the place's switches and account
  *  (MESITA-3514), so the Wallet reads no catalog. */
 export type WalletPlace = {
   id: string;

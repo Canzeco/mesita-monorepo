@@ -1,4 +1,4 @@
-// consumer-web-get-person's person card (MESITA-5448): the member behind one
+// consumer-person-get's person card (MESITA-5448): the member behind one
 // feed event, the viewer's standing and blocks, their events and the first
 // page of place cards read through the anon client.
 

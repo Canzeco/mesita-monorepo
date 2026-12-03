@@ -65,8 +65,8 @@ Deno.test("the engine dials through dialNumber, never by reservation_channel", a
 
 // The EFs are the gates that count. Each must refuse before it writes.
 for (const [ef, write] of [
-  ["_shared/reservations/reservation-book.ts", "reservation_insert_capped"], // consumer-web-create-reservation
-  ["_shared/reservations/reservation-reschedule.ts", "writeReservation(admin"], // consumer-web-update-reservation
+  ["_shared/reservations/reservation-book.ts", "reservation_insert_capped"], // consumer-reservation-create
+  ["_shared/reservations/reservation-reschedule.ts", "writeReservation(admin"], // consumer-reservation-update
   ["_shared/reservations/guest-answer.ts", "const rounds ="], // agent-confirmer-reservation-confirm
 ] as const) {
   Deno.test(`${ef} refuses a place that is not reservable before it writes`, async () => {

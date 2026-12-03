@@ -1,7 +1,7 @@
 // Paid place adds (MESITA-5180, Pato 2026-11-29: "it costs one dollar to
 // create or add new place"). The ONE owner of place_creation_payments state:
 // every move is one conditional UPDATE ... RETURNING through `PlaceCreateDb`,
-// so two runners (Checkout's return in consumer-web-get-place-create, and
+// so two runners (Checkout's return in consumer-place-create-get, and
 // cron-place-creates-sync) racing on one row move it once.
 //
 //   open ──Stripe paid──► paid ──claim──► creating ──ok──► created
@@ -796,7 +796,7 @@ export type StartInput = { consumerId: string; googlePlaceId: string; name: stri
 const refuse = (code: string, error: string, status = 200): StartAnswer => ({ status, body: { ok: false, code, error } });
 const STRIPE_DOWN = "Payments are not available right now.";
 
-/** consumer-web-start-place-create, past auth and parsing. */
+/** consumer-place-create-start, past auth and parsing. */
 export async function startPlaceCreate(deps: StartDeps, input: StartInput): Promise<StartAnswer> {
   const { db, config } = deps;
   if (!config.createOnOpen) return refuse("create_off", "Adding places to Mesita is off right now.");
@@ -950,7 +950,7 @@ async function openCheckout(
 
 // ── The free create's door (C1) ──────────────────────────────────────────
 
-/** consumer-web-create-place's answer for a NEW google_place_id while
+/** consumer-place-create's answer for a NEW google_place_id while
  *  Creation charges: 402 with the price, nothing spent; null when free. */
 export function paymentRequired(config: { paid: boolean; priceCents: number }): StartAnswer | null {
   if (!config.paid) return null;

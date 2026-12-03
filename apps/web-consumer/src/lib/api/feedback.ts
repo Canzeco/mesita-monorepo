@@ -1,5 +1,5 @@
 // Feedback about the app itself, not a place (MESITA-3029): Settings › Your
-// account › Send feedback stores it through consumer-web-send-feedback. Every
+// account › Send feedback stores it through consumer-feedback-send. Every
 // send is its own row; admin reads them on Activity › Feedback. A place's
 // problems go through the place screen's three dots (reports.ts).
 
@@ -13,7 +13,7 @@ export async function apiSendFeedback(
   client: SupabaseClient,
   note: string,
 ): Promise<void> {
-  await invokeEF<Record<string, never>>(client, "consumer-web-send-feedback", {
+  await invokeEF<Record<string, never>>(client, "consumer-feedback-send", {
     note: note.trim(),
   });
 }

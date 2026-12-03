@@ -8,7 +8,7 @@ import { StackIcon, MapPinPlusIcon } from "@phosphor-icons/react/dist/ssr";
 // Creation is Models (read-only) · Create; Enrichment is
 // Enrich · Functions. What may appear in Search lives on Discovery › Map.
 // THE ROUTE PREFIX IS FROZEN: /enricher-config, atlas_* columns,
-// admin-web-*-enricher-config. Bare /enricher-config 308s to Creation.
+// admin-*-enricher-config. Bare /enricher-config 308s to Creation.
 //
 // Icons (MESITA-2716): Creation adds a pin to the map, Enrichment stacks
 // data onto it. They were a wand and refresh arrows.

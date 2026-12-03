@@ -252,7 +252,7 @@ export async function apiFetchNearbyCatalog(
     reloadMinSec?: number;
     reloadIdleSec?: number;
     reloadMinViewportPct?: number;
-  }>(client, "consumer-web-list-places", {
+  }>(client, "consumer-places-list", {
     google: true,
     familyKeys: [...familyKeys],
     lat: center.lat,
@@ -302,7 +302,7 @@ export async function apiFetchPlaceDetail(
     const { place, tags } = await invokeEF<{
       place: Record<string, unknown>;
       tags?: ResolvedTag[];
-    }>(client, "consumer-web-get-place", { id: idOrSlug }, "Place not found");
+    }>(client, "consumer-place-get", { id: idOrSlug }, "Place not found");
     return placeRowToDetail(place, tags);
   } catch (err) {
     if (err instanceof EFError && err.status === 404) return null;
@@ -310,7 +310,7 @@ export async function apiFetchPlaceDetail(
   }
 }
 
-/** One place as a list card (MESITA-2683): the row consumer-web-get-place
+/** One place as a list card (MESITA-2683): the row consumer-place-get
  *  returns, for a list swapping a just-created place's Google card for it.
  *  Null when the place cannot be read; a list then keeps the card it has. */
 export async function apiFetchPlaceCard(
@@ -320,7 +320,7 @@ export async function apiFetchPlaceCard(
   try {
     const { place } = await invokeEF<{ place?: Place }>(
       client,
-      "consumer-web-get-place",
+      "consumer-place-get",
       { id },
       "Place not found",
     );
@@ -477,7 +477,7 @@ export async function apiListAreaPool(
     updatedAt?: unknown;
     rankMode?: unknown;
     showScores?: unknown;
-  }>(client, "consumer-web-list-catalog", {
+  }>(client, "consumer-catalog-list", {
     unified: true,
     ids: true,
     ...(opts.rankMode ? { rankMode: opts.rankMode } : {}),
@@ -598,7 +598,7 @@ export async function apiFillAreaPool(
   const laneOf = Object.fromEntries(
     ids.flatMap((id) => (opts.laneOf?.[id] ? [[id, opts.laneOf[id]] as const] : [])),
   );
-  const data = await invokeEF<{ places?: Place[] }>(client, "consumer-web-list-catalog", {
+  const data = await invokeEF<{ places?: Place[] }>(client, "consumer-catalog-list", {
     unified: true,
     fill: [...ids],
     ...(opts.rankMode ? { rankMode: opts.rankMode } : {}),
@@ -714,7 +714,7 @@ export async function apiSuggestPlacesWithIdle(
   const data = await invokeEF<{
     predictions: PlacePrediction[];
     idleSec?: unknown;
-  }>(client, "consumer-web-suggest-places", {
+  }>(client, "consumer-places-suggest", {
     input: trimmed,
     sessionToken,
     mode,

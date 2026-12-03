@@ -59,17 +59,17 @@ export const consumerSchema = z
 
 /** A read. Answers a suspended guest too. */
 export async function getMyProfile(signal?: AbortSignal): Promise<Profile> {
-  const answer = await callEdge("consumer-web-get-profile", {}, z.object({ consumer: consumerSchema }), { signal });
+  const answer = await callEdge("consumer-profile-get", {}, z.object({ consumer: consumerSchema }), { signal });
   return answer.consumer;
 }
 
 /** A mutation with no request id: it makes the guest's row once and stamps
  *  the role, so running it again changes nothing. */
 export async function recordSignIn(): Promise<{ onboarded: boolean }> {
-  return callEdge("consumer-web-signin-phone", {}, z.object({ onboarded: z.boolean() }), { mutation: true });
+  return callEdge("consumer-phone-signin", {}, z.object({ onboarded: z.boolean() }), { mutation: true });
 }
 
 /** A mutation with no request id: an account already closed answers 410. */
 export async function deleteMyAccount(): Promise<void> {
-  await callEdge("consumer-web-delete-account", {}, z.object({}), { mutation: true });
+  await callEdge("consumer-account-delete", {}, z.object({}), { mutation: true });
 }

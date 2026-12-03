@@ -1,5 +1,5 @@
 // A guest buys a basket of vouchers at one place, on a saved card or express
-// pay, after the body was checked (consumer-web-buy-voucher, MESITA-5448).
+// pay, after the body was checked (consumer-voucher-buy, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -81,7 +81,7 @@ export async function buyVoucher(
       });
       if (!res.ok) return json({ ok: false, code: res.code, error: res.error, ...(res.detail ?? {}) }, res.status);
       if ("express" in res) {
-        console.log("[consumer-web-buy-voucher]", JSON.stringify({ outcome: res.express.status, place_id: placeId, voucher, purchase_id: res.purchase_id, express: true, replay: true }));
+        console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: res.express.status, place_id: placeId, voucher, purchase_id: res.purchase_id, express: true, replay: true }));
         return json({ ok: true, purchase_id: res.purchase_id, express: res.express });
       }
       return json({ ok: true, purchase_id: res.purchase_id, card: res.card });
@@ -137,14 +137,14 @@ export async function buyVoucher(
     });
     if (!card.ok) {
       const detail = "detail" in card && card.detail ? card.detail : {};
-      console.log("[consumer-web-buy-voucher]", JSON.stringify({ outcome: card.code, place_id: placeId, voucher, units: units.length }));
+      console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: card.code, place_id: placeId, voucher, units: units.length }));
       return json({ ok: false, code: card.code, error: card.error, ...detail }, card.status);
     }
     if ("express" in card) {
-      console.log("[consumer-web-buy-voucher]", JSON.stringify({ outcome: card.express.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id, express: true }));
+      console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: card.express.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id, express: true }));
       return json({ ok: true, purchase_id: card.purchase_id, express: card.express });
     }
-    console.log("[consumer-web-buy-voucher]", JSON.stringify({ outcome: card.card.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id }));
+    console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: card.card.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id }));
     return json({ ok: true, purchase_id: card.purchase_id, card: card.card });
   }
 }

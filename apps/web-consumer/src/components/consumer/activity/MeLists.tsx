@@ -19,7 +19,7 @@
 //                       chips All · Visits · Vouchers · Gifts are always
 //                       there (MESITA-3882), Refunds once it holds one; a
 //                       chip narrows the list, /me/tickets/<kind>:
-//     Visits    the guest's tabs (consumer-web-list-visits) AND the
+//     Visits    the guest's tabs (consumer-visits-list) AND the
 //               payments. A payment that paid a tab is written on that
 //               Visit's card (one meal, one ticket); any other payment is
 //               its own ticket

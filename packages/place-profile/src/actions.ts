@@ -85,7 +85,7 @@ export type PlaceActions = {
   /** Retry after the card list failed to load. */
   onRetryPayCards?: () => void;
   /** The Rewards sheet opened: the host refreshes `place.money` (the offer and
-   *  the guest's credit) from consumer-web-list-vouchers. */
+   *  the guest's credit) from consumer-vouchers-list. */
   onLoadVouchers?: () => void;
   /** The host's list-vouchers read has not answered yet (MESITA-3388): the
    *  Rewards rows keep their colour and show a bone where Buy goes. */

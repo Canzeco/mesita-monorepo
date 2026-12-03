@@ -10,7 +10,7 @@ export type Notice = { id: string; kind: string; when: string; place: string; se
 
 export function listNotices(signal?: AbortSignal): Promise<Notice[]> {
   return callEdge(
-    "consumer-web-list-pay-notifications",
+    "consumer-notifications-list",
     { limit: 40 },
     z.object({
       notifications: z

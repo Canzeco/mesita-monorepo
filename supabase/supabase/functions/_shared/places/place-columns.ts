@@ -135,7 +135,7 @@ const PLACE_CARD_EXCLUDED_COLUMNS = new Set([
 // jsonb ones — not a hand-picked subset. Any consumer surface returning
 // MORE THAN ONE place per request (list, search, the Feed) should
 // select this, not PLACE_PUBLIC_COLUMNS; a single-place detail read
-// (consumer-web-get-place) still wants the full projection, heavy columns
+// (consumer-place-get) still wants the full projection, heavy columns
 // included.
 export const PLACE_CARD_COLUMNS_ARRAY: readonly string[] = COLUMNS.filter(
   (c) => !PLACE_CARD_EXCLUDED_COLUMNS.has(c),

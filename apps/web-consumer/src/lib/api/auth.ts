@@ -31,7 +31,7 @@ export async function apiConsumerSigninPhone(
 ): Promise<ConsumerSigninResult> {
   return invokeEF<ConsumerSigninResult>(
     client,
-    "consumer-web-signin-phone",
+    "consumer-phone-signin",
     share ? { share } : {},
   );
 }
@@ -45,7 +45,7 @@ export async function apiGetPayPlaceName(
 ): Promise<string | null> {
   const res = await invokeEF<{ name: string | null }>(
     client,
-    "consumer-web-get-pay-place-name",
+    "consumer-pay-place-name-get",
     { place_id: placeId },
   );
   return res.name;
@@ -82,7 +82,7 @@ export async function apiGetGiftPreview(
       place: { name: string; photo?: string | null } | null;
       sender?: { firstName: string; photo: string | null } | null;
     };
-  }>(client, "consumer-web-get-gift-preview", { token }).then(
+  }>(client, "consumer-gift-preview-get", { token }).then(
     (res) => ({
       claimed: res.gift.status === "claimed",
       amount_cents: res.gift.amount_cents,

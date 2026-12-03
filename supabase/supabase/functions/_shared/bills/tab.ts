@@ -1,7 +1,7 @@
 // The pay_tabs row as the live pay doors read it (MESITA-3559, MESITA-3695).
 // MESITA-5239: the guest-led tab flow is gone; what is left is the guest's
-// read of a tab (consumer-web-get-tab), its tokens, callTabRpc and the
-// refusals that the bill and visit-web-* doors answer with.
+// read of a tab (consumer-bill-get), its tokens, callTabRpc and the
+// refusals that the bill and service-* doors answer with.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { mintProofToken, tabUrl } from "./proof.ts";
@@ -112,7 +112,7 @@ export type TabRow = {
   paid_at: string | null;
   expires_at: string;
   updated_at: string;
-  /** Read only by the guest's list (consumer-web-list-visits). */
+  /** Read only by the guest's list (consumer-visits-list). */
   created_at?: string;
   /** MESITA-3707: when a staff phone verified the tab. */
   verified_at?: string | null;

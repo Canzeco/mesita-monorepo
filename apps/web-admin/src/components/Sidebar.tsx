@@ -54,7 +54,7 @@ const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCir
 // who may operate the console is a record, not a policy blob, and a
 // one-item heading is a subsection we do not want. Label only: the row
 // lists WHO has access, so it is a plural noun. Route, actions and EF
-// names stay `admin-config` / `admin-web-*` — a rename stops at the
+// names stay `admin-config` / `admin-*` — a rename stops at the
 // label. Then widest scope: the backend itself, then the places Mesita
 // lists — MANY at once, then ONE (Pato, MESITA-2084: "Multiple Places /
 // Single Place"). Guests was deleted (MESITA-3846). Single Place is the

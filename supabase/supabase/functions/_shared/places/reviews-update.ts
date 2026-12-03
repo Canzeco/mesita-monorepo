@@ -5,7 +5,7 @@
 // the place in one write. Business' Reviews Sync
 // (business-place-reviews-reload, source "sync"), admin's
 // admin-place-reviews-update and the every-N-views trigger
-// (consumer-web-track-activity) all run this.
+// (consumer-activity-track) all run this.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { foursquareServiceKey, syncFoursquare } from "../enrich/foursquare-places.ts";

@@ -1,6 +1,6 @@
 // A guest's payment as the live doors read it (MESITA-3304, W2a).
 //
-//   consumer-web-get-payment    readPayment → paymentView
+//   consumer-payment-get    readPayment → paymentView
 //   service-proof-get         readProof   → proofView
 //   service-proof-seen-mark   markProofSeen
 //

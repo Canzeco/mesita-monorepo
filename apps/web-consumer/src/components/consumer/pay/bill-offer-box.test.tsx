@@ -238,12 +238,12 @@ describe("the Pay Bill box (MESITA-5145)", () => {
 
   it("says the written lines for the buy door's refusals", async () => {
     // place_cap with no larger voucher under 2x: the box hides with its line.
-    api.buy.mockRejectedValue(new EFError("cap", { fn: "consumer-web-buy-voucher", code: "place_cap", status: 409 }));
+    api.buy.mockRejectedValue(new EFError("cap", { fn: "consumer-voucher-buy", code: "place_cap", status: 409 }));
     await mount(bill());
     await click("[data-bill-offer-prepay]");
     expect(q('[data-bill-offer="error"]')!.textContent).toBe("This place's Prepay limit is reached.");
 
-    api.buy.mockRejectedValue(new EFError("price", { fn: "consumer-web-buy-voucher", code: "price_changed", status: 409, body: { lines: [{ price_cents: 120_000 }] } }));
+    api.buy.mockRejectedValue(new EFError("price", { fn: "consumer-voucher-buy", code: "price_changed", status: 409, body: { lines: [{ price_cents: 120_000 }] } }));
     await mount(bill());
     await click("[data-bill-offer-prepay]");
     expect(host.textContent).toContain("The price changed: $1,200.00MX.");

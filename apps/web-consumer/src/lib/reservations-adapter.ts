@@ -1,4 +1,4 @@
-// Adapter: a consumer-web-list-reservations row → the ReservationItem shape
+// Adapter: a consumer-reservations-list row → the ReservationItem shape
 // the reservation UI speaks. Keeping the mapping in one place means the EF
 // contract and the view model evolve independently.
 //

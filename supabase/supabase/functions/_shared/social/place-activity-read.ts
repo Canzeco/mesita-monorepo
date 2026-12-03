@@ -1,5 +1,5 @@
 // The two reads every Social Edge Function shares (MESITA-3042 split them out
-// of consumer-web-list-activity): the place cards behind a list of activity
+// of consumer-activity-list): the place cards behind a list of activity
 // rows, and whether the viewer sees other members' full handles.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

@@ -3,7 +3,7 @@
 > Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; Notion Docs › Apps describes every page.
 
 - **One kit, no exceptions.** Every page takes its chrome from `@/components/admin-ui` only (light theme, semantic tokens); `pnpm lint` fails anything else. Design map: Notion Docs › Design §C.
-- **Edge Functions:** `admin-web-*` only, through the `Result`-style helper in `src/lib/supabase-ef.ts`.
+- **Edge Functions:** `admin-*` only, through the `Result`-style helper in `src/lib/supabase-ef.ts`.
 - **Config pages** seed on the server, edit in a client form and save through their section's EF; Save waits on `loadError` (`admin-ui/use-config-editor.test.tsx`). A control that saves but changes nothing says so beside itself: `KnobState` reads Enforced, Fallback or Not wired.
 - **Labels:** a label never repeats its section heading, and renaming a label never renames its route, config blob or EF.
 - **Lists only; a place opens in the Business app** (MESITA-3104): every place page (profile, reviews, preview, Premier, internal facts) is `apps/web-business`, reached through `lib/business-url.ts`. Never rebuild a place page here.

@@ -46,7 +46,7 @@ export type Gift = {
 /** One gift from the wallet the Tickets page already reads. */
 export function getGift(id: string, signal?: AbortSignal): Promise<Gift | null> {
   return callEdge(
-    "consumer-web-get-wallet",
+    "consumer-wallet-get",
     {},
     z.object({ gifts: z.array(giftSchema).catch([]) }),
     { signal },
@@ -116,7 +116,7 @@ export function giftState(gift: Gift, now = Date.now()): string {
 
 export function takeBackGift(id: string): Promise<{ amountCents: number; currency: string }> {
   return callEdge(
-    "consumer-web-take-back-credit",
+    "consumer-gift-take-back",
     { gift_id: id },
     z.object({ amount_cents: z.number(), currency: z.string().catch("mxn") }),
     { mutation: true },

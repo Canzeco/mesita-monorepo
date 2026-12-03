@@ -1,4 +1,4 @@
-// The super-admin guard is what stands between an admin-web-* EF and the
+// The super-admin guard is what stands between an admin-* EF and the
 // operator data it serves. These pin requireSuperAdmin's three answers
 // — 401 with no identity on the session, 403 for a caller not in
 // super_admins, ok for one who is — and the lookup itself: by email only,

@@ -1,7 +1,7 @@
 // The Instagram photo switch's words (MESITA-5233), one table. The phone app
 // holds the identical table in
 // apps/mobile-consumer/src/features/identity/instagram-photo-copy.ts: change
-// both together. The server decides the state (consumer-web-get-profile's
+// both together. The server decides the state (consumer-profile-get's
 // instagram_photo_state, _shared/social/instagram-photo.ts photoState).
 
 export type InstagramPhotoState =

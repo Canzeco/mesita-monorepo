@@ -3,7 +3,7 @@
 // MESITA-3103. Who the signed-in caller is to the Business app: email, phone,
 // whether they are a super-admin, and every place they run or asked to run.
 // First call creates their consumers row (an owner is a guest with a phone),
-// exactly as consumer-web-signin-phone does.
+// exactly as consumer-phone-signin does.
 //
 // Body: {}
 // Response: { ok: true, email, phone, isSuperAdmin, hasAccount,

@@ -1,5 +1,5 @@
 // The rich place shape the detail screen renders. `placeRowToDetail`
-// (lib/adapters/place-to-detail.ts) maps a consumer-web-get-place row onto
+// (lib/adapters/place-to-detail.ts) maps a consumer-place-get row onto
 // it; every field is null-safe on the adapter side, so the view never guards
 // against a missing column — an empty list simply hides its box.
 
@@ -25,7 +25,7 @@ export type VoucherCatalogLine = {
   bonus_after_sec?: number;
 };
 
-/** The guest's credit at this place (consumer-web-list-vouchers). */
+/** The guest's credit at this place (consumer-vouchers-list). */
 export type PlaceBalance = {
   available_cents: number;
   pending_cents: number;
@@ -194,7 +194,7 @@ export type PlaceDetail = {
 
   /** Overview's Score box (MESITA-3319), under Stats: the server's ranking
    *  breakdown for this guest's location, as the consumer read it from
-   *  consumer-web-list-catalog for this one place. Absent or null (no
+   *  consumer-catalog-list for this one place. Absent or null (no
    *  location, no answer, admin Preview): no box. The client prints, never
    *  computes. */
   score?: PlaceScore | null;

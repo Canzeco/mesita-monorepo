@@ -1,5 +1,5 @@
 // The guest's side of the waiter-led bill: the answer to a bill
-// (consumer-web-answer-bill) and the QR and poll (consumer-web-get-pay-code),
+// (consumer-bill-answer) and the QR and poll (consumer-pay-code-get),
 // MESITA-5448. The callers checked the body; these throw on a failed read.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -44,7 +44,7 @@ export async function answerBill(
       p_not_mine: action === "not_mine",
     });
   }
-  console.log("[consumer-web-answer-bill]", JSON.stringify({ action, bill_id: billId, outcome: r.ok === true ? r.outcome : r.code }));
+  console.log("[consumer-bill-answer]", JSON.stringify({ action, bill_id: billId, outcome: r.ok === true ? r.outcome : r.code }));
   if (r.ok !== true) {
     const refusal = billRefusal(r);
     return json(refusal.body, refusal.status);

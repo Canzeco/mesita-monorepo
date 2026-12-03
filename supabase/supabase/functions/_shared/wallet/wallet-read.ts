@@ -1,6 +1,6 @@
 // The signed-in guest's Wallet in one read: settle open purchases, balances,
 // gifts, places, offers and (with_cards) saved cards
-// (consumer-web-get-wallet, MESITA-5448).
+// (consumer-wallet-get, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -137,8 +137,8 @@ export async function readWallet(
       admin.from("consumers").select("id, first_name, avatar_url").in("id", giftPeopleIds(gifts)),
       admin.from("wallet_entries").select("gift_id, kind, created_at, available_at").eq("consumer_id", userId).in("gift_id", giftIds),
     ]);
-  if (peopleRes.error) console.error(`[consumer-web-get-wallet] gift people read: ${peopleRes.error.message}`);
-  if (giftEntriesRes.error) console.error(`[consumer-web-get-wallet] gift entries read: ${giftEntriesRes.error.message}`);
+  if (peopleRes.error) console.error(`[consumer-wallet-get] gift people read: ${peopleRes.error.message}`);
+  if (giftEntriesRes.error) console.error(`[consumer-wallet-get] gift entries read: ${giftEntriesRes.error.message}`);
   const giftList = giftTickets(
     gifts,
     ((peopleRes.error ? [] : peopleRes.data) ?? []) as PersonRow[],
@@ -158,7 +158,7 @@ export async function readWallet(
   ]);
   if (!placesRes.ok) return json({ ok: false, error: placesRes.error }, 500);
   const places = placesRes.places;
-  if (settingsRes.error) console.error(`[consumer-web-get-wallet] settings read: ${settingsRes.error.message}`);
+  if (settingsRes.error) console.error(`[consumer-wallet-get] settings read: ${settingsRes.error.message}`);
   // via unknown: a template-string select widens `data` (as in payments.ts).
   const settingRows = ((settingsRes.error ? [] : settingsRes.data) ?? []) as unknown as Array<
     { place_id: string } & Partial<Record<PaymentKey, unknown>>
@@ -183,7 +183,7 @@ export async function readWallet(
   // failed read shows no cashback slide rather than a wrong rate.
   const credits = (id: string) => settingsFromRow(settingsById.get(id) ?? null).loyalty_cards === true;
   const cashbackRates = await readCashbackRatesMany(admin, balances.map((b) => b.place_id)).catch((err) => {
-    console.error("[consumer-web-get-wallet] cashback", errorMessage(err));
+    console.error("[consumer-wallet-get] cashback", errorMessage(err));
     return new Map<string, CashbackRates>();
   });
   // MESITA-4766: the lines, as list rows read them, only where credit is born.
@@ -227,7 +227,7 @@ export async function readWallet(
       amount_cents: g.amount_cents,
       currency: g.currency,
       created_at: g.created_at,
-      // MESITA-4390: its link can be shown again (consumer-web-get-gift-link);
+      // MESITA-4390: its link can be shown again (consumer-gift-link-get);
       // a link sent before then can only be taken back. Never the key itself.
       can_share: Boolean((g as GiftRow & { token_sealed?: string | null }).token_sealed),
     })),

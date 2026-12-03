@@ -4,7 +4,7 @@
 // rather than false negatives". The Reserve form and the Reschedule sheet
 // offer only times inside the place's hours (apps/web-consumer
 // lib/reservation-slots.ts); this is the same rule at the doors that count,
-// consumer-web-create-reservation and consumer-web-update-reservation, since
+// consumer-reservation-create and consumer-reservation-update, since
 // a stale tab or a direct call never sees the form.
 //
 // The rule: the time falls in one of the place's shifts, at most

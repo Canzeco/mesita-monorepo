@@ -65,7 +65,7 @@ test("a draft is checked field by field", () => {
 describe("create account", () => {
   const IG = { handle: "ana", show: true };
   const byFn = (ig: () => Promise<unknown>) =>
-    call.mockImplementation((fn: string) => (fn === "consumer-web-update-profile" ? Promise.resolve({ consumer: saved }) : ig()));
+    call.mockImplementation((fn: string) => (fn === "consumer-profile-update" ? Promise.resolve({ consumer: saved }) : ig()));
 
   test("details and handle saved: the profile is cached and the guest moves on", async () => {
     byFn(() => Promise.resolve({ handle: "ana", photo_saved: null }));

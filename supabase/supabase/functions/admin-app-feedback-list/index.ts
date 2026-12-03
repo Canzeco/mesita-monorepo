@@ -1,7 +1,7 @@
 // Supabase Edge Function — admin-app-feedback-list
 //
 // MESITA-3029: guest feedback about the app itself (public.app_feedback,
-// written by consumer-web-send-feedback), read-only, newest first: the note,
+// written by consumer-feedback-send), read-only, newest first: the note,
 // when, and the guest (first name and member number). Activity › Feedback
 // shows it beside the place reports.
 //

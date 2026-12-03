@@ -1,4 +1,4 @@
-// MESITA-3688 — consumer-web-list-visits: whose tabs, which mode, what leaves.
+// MESITA-3688 — consumer-visits-list: whose tabs, which mode, what leaves.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

@@ -42,7 +42,7 @@ function fakeClient(
   return { calls, client };
 }
 
-const START = "consumer-web-start-place-create";
+const START = "consumer-place-create-start";
 const start = (data: unknown, status = 200) =>
   apiStartPlaceCreate(fakeClient(() => ({ status, data })).client, {
     googlePlaceId: "ChIJ-new",
@@ -162,7 +162,7 @@ describe("a 402 from the free create never creates", () => {
     const err = await getOrCreateGooglePlace(client, "ChIJ-new").catch((e) => e);
     expect(err).toBeInstanceOf(EFError);
     expect(paymentRequiredCents(err)).toBe(100);
-    expect(calls.map((c) => c.fn)).toEqual(["consumer-web-create-place"]);
+    expect(calls.map((c) => c.fn)).toEqual(["consumer-place-create"]);
   });
 
   it("reads no price from other failures", () => {

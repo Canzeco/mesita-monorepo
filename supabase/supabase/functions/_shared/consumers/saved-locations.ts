@@ -1,5 +1,5 @@
 // Saved locations (MESITA-2400): the row ⇄ wire map shared by
-// consumer-web-list-saved-locations and consumer-web-save-location.
+// consumer-saved-locations-list and consumer-location-save.
 //
 // The wire shape is the consumer's own `SavedLocation` (apps/web-consumer
 // src/lib/saved-locations.ts) minus the derived `name`: camelCase, `namedAt`

@@ -79,7 +79,7 @@ export async function apiTrackActivity(
   // A `viewed` says whether the place is mid-Enrich after it (MESITA-2952).
   const res = await invokeEF<{ kind: ActivityKind; on: boolean; enriching?: boolean }>(
     client,
-    "consumer-web-track-activity",
+    "consumer-activity-track",
     {
       kind: input.kind,
       place_id: input.placeId,
@@ -129,7 +129,7 @@ export async function apiListActivityFeed(
 ): Promise<ActivityFeedPage> {
   const { items, next, blocked } = await invokeEF<ActivityFeedPage>(
     client,
-    "consumer-web-list-activity",
+    "consumer-activity-list",
     {
       ...(from ? { lat: from.lat, lng: from.lng } : {}),
       ...(before ? { before } : {}),
@@ -145,7 +145,7 @@ export async function apiSavedActivity(
 ): Promise<{ ids: string[]; places: Place[] }> {
   const { ids, places } = await invokeEF<{ ids: string[]; places: Place[] }>(
     client,
-    "consumer-web-list-saved-places",
+    "consumer-saved-places-list",
     {},
   );
   return { ids, places };
@@ -175,7 +175,7 @@ export async function apiMemberHistory(
   const { person, items } = await invokeEF<{
     person: ActivityPerson | null;
     items: MemberHistoryItem[];
-  }>(client, "consumer-web-get-person", {
+  }>(client, "consumer-person-get", {
     place_id: event.placeId,
     kind: event.kind,
     at: event.at,
@@ -192,7 +192,7 @@ export async function apiMemberHistoryCards(
 ): Promise<Place[]> {
   const { places } = await invokeEF<{ places: Place[] }>(
     client,
-    "consumer-web-get-person",
+    "consumer-person-get",
     { fill: placeIds },
   );
   return places;

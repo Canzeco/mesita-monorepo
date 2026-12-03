@@ -57,7 +57,7 @@ export function readCapOverride(v: unknown): number | null {
     : null;
 }
 
-/** The cap consumer-web-create-reservation enforces for this guest. */
+/** The cap consumer-reservation-create enforces for this guest. */
 export function monthlyReservationCap(
   guest: { plan?: unknown; reservation_cap_override?: unknown } | null | undefined,
 ): number {

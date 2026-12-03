@@ -3,7 +3,7 @@
 //
 //   a round        the guest asks for a slot the place hasn't offered
 //                  (agent-confirmer-reservation-confirm) or reschedules in the app
-//                  (consumer-web-update-reservation): the place is called
+//                  (consumer-reservation-update): the place is called
 //                  again. Each round starts FRESH call attempts — before
 //                  this, round 1's two spent attempts made round 2 end the
 //                  ticket 'unreachable' without dialing. Capped at

@@ -1,5 +1,5 @@
 // The guest's private calendar feed links, made on first ask, reset or
-// switched on/off: consumer-web-get-calendar-link's work (MESITA-5448).
+// switched on/off: consumer-calendar-link-get's work (MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -47,7 +47,7 @@ export async function guestCalendarLinks(
     rows = rows.map((r) => r.calendar === body.calendar ? { ...r, off: !body.on } : r);
   }
 
-  const feed = `${supabaseUrl}/functions/v1/consumer-web-get-calendar-feed?token=`;
+  const feed = `${supabaseUrl}/functions/v1/public-calendar-feed-get?token=`;
   const calendars = Object.fromEntries(
     rows.map((r) => [r.calendar, { url: feed + encodeURIComponent(r.token), last_read_at: r.last_read_at, on: !r.off }]),
   );

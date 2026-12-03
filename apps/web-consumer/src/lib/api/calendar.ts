@@ -30,7 +30,7 @@ export async function apiGetCalendarFeeds(
   opts: { reset?: boolean; set?: { calendar: CalendarKind; on: boolean } } = {},
 ): Promise<CalendarFeeds> {
   const body = opts.reset ? { reset: true } : opts.set ? { calendar: opts.set.calendar, on: opts.set.on } : {};
-  const res = await invokeEF<{ calendars: CalendarFeeds }>(client, "consumer-web-get-calendar-link", body);
+  const res = await invokeEF<{ calendars: CalendarFeeds }>(client, "consumer-calendar-link-get", body);
   return res.calendars;
 }
 

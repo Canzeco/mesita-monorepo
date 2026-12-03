@@ -18,7 +18,7 @@ import {
 // Who the signed-in guest is, for every client surface under the (shell)
 // layout.
 //
-// Seeded ONCE per request by the layout's consumer-web-get-profile read. The
+// Seeded ONCE per request by the layout's consumer-profile-get read. The
 // layout does not re-run on soft navigation, so pages read identity from here
 // instead of calling the profile EF per open — that duplicated fetch was the
 // single biggest chunk of a "tap feels frozen" delay (MESITA-1029 S1).
