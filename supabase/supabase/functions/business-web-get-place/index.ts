@@ -20,11 +20,11 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { requirePlaceAccess } from "../_shared/place-access.ts";
+import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { buildPlaceOverview } from "../_shared/places/place-overview.ts";
 import { loadPlaceScores } from "../_shared/places/place-scores.ts";
 import { anonymousReviews } from "../_shared/places/anonymous-reviews.ts";
-import { stripeStateByPlace } from "../_shared/payments.ts";
+import { stripeStateByPlace } from "../_shared/business/payments.ts";
 import { boostLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { startTimer } from "../_shared/core/timing.ts";
 

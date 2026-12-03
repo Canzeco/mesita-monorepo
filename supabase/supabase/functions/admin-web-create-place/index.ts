@@ -33,7 +33,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { createMinimalPlace } from "../_shared/places/create-place.ts";
 import { normalizeEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
-import { readAppConfig } from "../_shared/write-config.ts";
+import { readAppConfig } from "../_shared/admin/write-config.ts";
 import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
 type Body = { placeId?: string; onOpen?: boolean };

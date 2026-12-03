@@ -15,7 +15,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { requirePlaceAccess } from "../_shared/place-access.ts";
+import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { applyPlaceUpdate } from "../_shared/places/place-update-apply.ts";
 import type { UpdateBody } from "../_shared/places/place-update.ts";
 import { runInBackground } from "../_shared/core/background.ts";

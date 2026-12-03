@@ -32,13 +32,13 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { readAccount } from "../_shared/payments.ts";
-import { readVoucherPlace } from "../_shared/wallet.ts";
-import { readMoneyConfig } from "../_shared/money-config.ts";
-import { basketUnits, buyRefusal, catalogLines, parseBasket, voucherName, voucherOffer } from "../_shared/vouchers.ts";
-import { toStripeAmount } from "../_shared/money.ts";
+import { readAccount } from "../_shared/business/payments.ts";
+import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
+import { readMoneyConfig } from "../_shared/wallet/money-config.ts";
+import { basketUnits, buyRefusal, catalogLines, parseBasket, voucherName, voucherOffer } from "../_shared/wallet/vouchers.ts";
+import { toStripeAmount } from "../_shared/wallet/money.ts";
 import { walletDomainsForSetup } from "../_shared/integrations/stripe/pm-domains.ts";
-import { expressLabel, expressWalletsFor } from "../_shared/express-pay.ts";
+import { expressLabel, expressWalletsFor } from "../_shared/wallet/express-pay.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("consumer-web-express-pay-setup", async (req) => {

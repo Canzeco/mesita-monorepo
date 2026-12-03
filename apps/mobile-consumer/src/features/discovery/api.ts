@@ -19,7 +19,7 @@ const googleOnly = (p: { googleOnly?: boolean; from_google?: boolean }) => p.goo
 
 const percent = z.coerce.number().nullish().catch(null);
 
-/** A list row's offers (_shared/payments.ts ListRowOffers). */
+/** A list row's offers (_shared/business/payments.ts ListRowOffers). */
 const offersSchema = z
   .object({
     sell: z.array(z.string()).catch([]),

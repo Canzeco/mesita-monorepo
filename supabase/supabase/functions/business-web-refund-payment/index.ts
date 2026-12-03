@@ -17,7 +17,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
+import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import {
   PAYMENT_COLUMNS,
@@ -28,7 +28,7 @@ import {
   type RefundResult,
   refundPayment,
   refundPurchase,
-} from "../_shared/money-admin.ts";
+} from "../_shared/wallet/money-admin.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("business-web-refund-payment", async (req) => {

@@ -1,0 +1,661 @@
+// The Stripe Connect receiver's rules (MESITA-3305, W2b). The Edge Function
+// stripe-connect-receive-event is the thin door: it caps the body, checks
+// the secret and the signature, parses, and hands the event here. This
+// module decides what an event means and answers by failure class, so the
+// fixtures in connect-events.test.ts run it with a fake database and a
+// fake Stripe.
+//
+//   the signature     HMAC-SHA256 over `${t}.${raw}` with the endpoint
+//                     secret, constant-time compare, 300-second tolerance
+//   the replay guard  stripe_connect_events: inserted first with
+//                     processed_at null, set when the work committed; a
+//                     duplicate id is a replay (200, ignored); on a 5xx the
+//                     row is deleted, so Stripe's retry runs the work
+//   the answers       200 {ok, ignored: unknown_account | livemode | replay |
+//                     unhandled}; 500 settle_failed {code, event_id, account,
+//                     error} when an RPC or the database failed, so Stripe
+//                     retries; a known account with a completed session that
+//                     names no row of ours is a 500 too
+//   disputes          only a lost charge.dispute.closed moves money: the
+//                     charge's current amount_refunded is read from Stripe
+//                     on the place's account and amount_refunded + the
+//                     disputed amount goes to the same refund RPCs with
+//                     p_reason dispute_lost (MESITA-3460); created, won and
+//                     warning_closed log only
+//   every log line    carries event.id and event.account
+//   a basket          (MESITA-3841) several purchase rows on one PaymentIntent:
+//                     payment_intent.* credits or releases every row; what a
+//                     refund or a lost dispute took is spread over the rows
+//                     in order (spreadGone), each row's cumulative share to
+//                     the refund RPC; a single row reads exactly as before
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { snapshotFromStripe } from "../business/payments.ts";
+import { purchasesByPaymentIntent, purchaseStore, recordPayWith, spreadGone } from "./purchase-pi.ts";
+import { registerAndStamp } from "../integrations/stripe/pm-domains.ts";
+import { cancelReleasedHolds, releasePayment, settlePaidPayment, SIGN_WINDOW } from "../bills/settle-payment.ts";
+import { timingSafeEqual } from "../core/timing-safe-equal.ts";
+import { type StripeCall } from "../integrations/stripe/stripe.ts";
+import { fromStripeAmount } from "./money.ts";
+import { availableAtFor, type CreditPart } from "./wallet.ts";
+import { recheckLimitAtSettle } from "./vouchers.ts";
+import { errorMessage } from "../core/errors.ts";
+
+export const SIGNATURE_TOLERANCE_SEC = 300;
+/** Stripe's events are a few KB; anything past this is not Stripe. */
+export const MAX_BODY_BYTES = 64 * 1024;
+
+export const CONNECT_EVENT_TYPES = [
+  "checkout.session.completed",
+  "checkout.session.expired",
+  "charge.refunded",
+  "charge.dispute.created",
+  "charge.dispute.closed",
+  "account.updated",
+  // MESITA-3568: an in-app card part (Pay at the table) settles by its
+  // PaymentIntent. Pato enables these three on the Connect endpoint.
+  "payment_intent.succeeded",
+  "payment_intent.canceled",
+  "payment_intent.payment_failed",
+  // MESITA-3856: a guest card held for the waiter (manual capture).
+  "payment_intent.amount_capturable_updated",
+] as const;
+
+// ── The signature ──────────────────────────────────────────────────────────
+
+/** `t=...,v1=...,v1=...` → the timestamp and every v1 signature. */
+export function parseSignatureHeader(header: string | null): { t: number; v1: string[] } | null {
+  if (!header) return null;
+  let t: number | null = null;
+  const v1: string[] = [];
+  for (const part of header.split(",")) {
+    const [k, v] = part.trim().split("=", 2);
+    if (k === "t" && /^\d+$/.test(v ?? "")) t = Number(v);
+    else if (k === "v1" && /^[0-9a-f]{64}$/i.test(v ?? "")) v1.push(v.toLowerCase());
+  }
+  return t === null || v1.length === 0 ? null : { t, v1 };
+}
+
+async function hmacHex(secret: string, text: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Signs a raw body the way Stripe does; the tests build fixtures with it. */
+export async function signPayload(secret: string, raw: string, tSec: number): Promise<string> {
+  return `t=${tSec},v1=${await hmacHex(secret, `${tSec}.${raw}`)}`;
+}
+
+export type SignatureVerdict = { ok: true } | { ok: false; code: "bad_signature" | "stale_event" };
+
+/** The gate: a malformed header or no matching v1 is bad_signature; a good
+ *  signature older than the tolerance is stale_event (the body is Stripe's,
+ *  but a replay this old is not trusted). */
+export async function verifyStripeSignature(
+  raw: string,
+  header: string | null,
+  secret: string,
+  nowSec: number,
+  toleranceSec: number = SIGNATURE_TOLERANCE_SEC,
+): Promise<SignatureVerdict> {
+  const parsed = parseSignatureHeader(header);
+  if (!parsed) return { ok: false, code: "bad_signature" };
+  const want = await hmacHex(secret, `${parsed.t}.${raw}`);
+  if (!parsed.v1.some((got) => timingSafeEqual(got, want))) return { ok: false, code: "bad_signature" };
+  if (Math.abs(nowSec - parsed.t) > toleranceSec) return { ok: false, code: "stale_event" };
+  return { ok: true };
+}
+
+// ── The event ──────────────────────────────────────────────────────────────
+
+export type ConnectEvent = {
+  id: string;
+  type: string;
+  account?: string;
+  livemode?: boolean;
+  created?: number;
+  data?: { object?: Record<string, unknown> };
+};
+
+export function isConnectEvent(v: unknown): v is ConnectEvent {
+  const e = v as ConnectEvent | null;
+  return !!e && typeof e === "object" && typeof e.id === "string" && e.id.startsWith("evt_") && typeof e.type === "string";
+}
+
+export type EventAnswer = { status: number; body: Record<string, unknown> };
+
+export type EventDeps = {
+  admin: SupabaseClient;
+  /** Mesita's own key: a disputed charge is read with the place's account
+   *  as Stripe-Account. */
+  stripe: StripeCall;
+  /** The key's universe; an event from the other one is acknowledged and ignored. */
+  livemode: boolean;
+};
+
+function ignored(reason: string): EventAnswer {
+  return { status: 200, body: { ok: true, ignored: reason } };
+}
+
+/** The whole decision for one verified event. */
+export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): Promise<EventAnswer> {
+  const tag = JSON.stringify({ event_id: event.id, account: event.account ?? null, type: event.type });
+  if (typeof event.livemode === "boolean" && event.livemode !== deps.livemode) {
+    console.log("[connect-events] livemode", tag);
+    return ignored("livemode");
+  }
+  if (!(CONNECT_EVENT_TYPES as readonly string[]).includes(event.type)) {
+    console.log("[connect-events] unhandled", tag);
+    return ignored("unhandled");
+  }
+  if (!event.account) {
+    console.log("[connect-events] no_account", tag);
+    return ignored("unknown_account");
+  }
+
+  // The account must be one of ours.
+  const { data: acct, error: acctErr } = await deps.admin
+    .from("place_payment_accounts")
+    .select("place_id, stripe_account_id, livemode, last_event_created")
+    .eq("stripe_account_id", event.account)
+    .maybeSingle();
+  if (acctErr) {
+    console.error("[connect-events] account_read", tag, acctErr.message);
+    return failed(event, "account_read", acctErr.message);
+  }
+  if (!acct) {
+    console.log("[connect-events] unknown_account", tag);
+    return ignored("unknown_account");
+  }
+
+  // The replay guard: inserted before the work, deleted on a failure.
+  const { error: insErr } = await deps.admin.from("stripe_connect_events").insert({
+    id: event.id,
+    account: event.account,
+    type: event.type,
+    created: event.created ?? Math.floor(Date.now() / 1000),
+  });
+  if (insErr) {
+    if (insErr.code === "23505") {
+      console.log("[connect-events] replay", tag);
+      return ignored("replay");
+    }
+    console.error("[connect-events] event_insert", tag, insErr.message);
+    return failed(event, "event_insert", insErr.message);
+  }
+
+  let answer: EventAnswer;
+  try {
+    answer = await dispatch(deps, event, acct as { place_id: string; last_event_created: number | null }, tag);
+  } catch (err) {
+    const message = errorMessage(err);
+    console.error("[connect-events] settle_failed", tag, message);
+    await forget(deps.admin, event.id);
+    return failed(event, "settle_failed", message);
+  }
+  if (answer.status >= 500) {
+    await forget(deps.admin, event.id);
+    return answer;
+  }
+  const { error: doneErr } = await deps.admin.from("stripe_connect_events").update({ processed_at: new Date().toISOString() }).eq("id", event.id);
+  if (doneErr) console.error("[connect-events] processed_at", tag, doneErr.message);
+  console.log("[connect-events] done", tag, JSON.stringify(answer.body));
+  return answer;
+}
+
+async function forget(admin: SupabaseClient, eventId: string): Promise<void> {
+  const { error } = await admin.from("stripe_connect_events").delete().eq("id", eventId);
+  if (error) console.error("[connect-events] event_delete", eventId, error.message);
+}
+
+function failed(event: ConnectEvent, code: string, error: string): EventAnswer {
+  return { status: 500, body: { ok: false, code: "settle_failed", reason: code, event_id: event.id, account: event.account ?? null, error } };
+}
+
+type LedgerRow = { kind: "purchase" | "payment"; id: string };
+
+/** The ledger row a session names: metadata first, the stored session id
+ *  second (a completed event can arrive before the id is stored). */
+async function resolveSession(admin: SupabaseClient, session: Record<string, unknown>): Promise<LedgerRow | null> {
+  const meta = (session.metadata ?? {}) as Record<string, unknown>;
+  if (typeof meta.payment_id === "string") return { kind: "payment", id: meta.payment_id };
+  if (typeof meta.purchase_id === "string") return { kind: "purchase", id: meta.purchase_id };
+  const sessionId = typeof session.id === "string" ? session.id : null;
+  if (!sessionId) return null;
+  const [p, y] = await Promise.all([
+    admin.from("wallet_purchases").select("id").eq("stripe_checkout_session_id", sessionId).maybeSingle(),
+    admin.from("wallet_payments").select("id").eq("stripe_checkout_session_id", sessionId).maybeSingle(),
+  ]);
+  if (p.error) throw new Error(`purchases_read: ${p.error.message}`);
+  if (y.error) throw new Error(`payments_read: ${y.error.message}`);
+  if (p.data) return { kind: "purchase", id: (p.data as { id: string }).id };
+  if (y.data) return { kind: "payment", id: (y.data as { id: string }).id };
+  return null;
+}
+
+/** The ledger row that owns a PaymentIntent: a purchase (a basket's lead,
+ *  MESITA-3841) or a payment. */
+async function rowByPaymentIntent(admin: SupabaseClient, pi: string): Promise<LedgerRow | null> {
+  const [p, y] = await Promise.all([
+    admin.from("wallet_purchases").select("id").eq("stripe_payment_intent_id", pi).is("basket_lead_id", null).maybeSingle(),
+    admin.from("wallet_payments").select("id").eq("stripe_payment_intent_id", pi).maybeSingle(),
+  ]);
+  if (p.error) throw new Error(`purchases_read: ${p.error.message}`);
+  if (y.error) throw new Error(`payments_read: ${y.error.message}`);
+  if (p.data) return { kind: "purchase", id: (p.data as { id: string }).id };
+  if (y.data) return { kind: "payment", id: (y.data as { id: string }).id };
+  return null;
+}
+
+/** The payment a Mesita PaymentIntent pays: metadata.payment_id first,
+ *  then the stored PI id (MESITA-3568). */
+async function paymentForIntent(
+  admin: SupabaseClient,
+  meta: Record<string, unknown>,
+  piId: string,
+): Promise<{ id: string; sessionId: string | null } | null> {
+  const cols = "id, stripe_checkout_session_id";
+  const byMeta = typeof meta.payment_id === "string" && /^[0-9a-f-]{36}$/i.test(meta.payment_id)
+    ? await admin.from("wallet_payments").select(cols).eq("id", meta.payment_id).maybeSingle()
+    : null;
+  if (byMeta?.error) throw new Error(`payments_read: ${byMeta.error.message}`);
+  let data = byMeta?.data ?? null;
+  if (!data) {
+    const byPi = await admin.from("wallet_payments").select(cols).eq("stripe_payment_intent_id", piId).maybeSingle();
+    if (byPi.error) throw new Error(`payments_read: ${byPi.error.message}`);
+    data = byPi.data;
+  }
+  if (!data) return null;
+  const r = data as { id: string; stripe_checkout_session_id: string | null };
+  return { id: r.id, sessionId: r.stripe_checkout_session_id };
+}
+
+function idOfField(v: unknown): string | null {
+  if (typeof v === "string") return v || null;
+  if (v && typeof v === "object") return String((v as { id?: unknown }).id ?? "") || null;
+  return null;
+}
+
+/** What the ledger must count as gone from a charge: Stripe's cumulative
+ *  amount_refunded plus what lost disputes took, never past the charge. */
+function goneCents(charge: Record<string, unknown>, refunded: number, lost: number): number {
+  // Stripe's whole yen back to the ledger's hundredths (MESITA-3923).
+  const cur = typeof charge.currency === "string" ? charge.currency : null;
+  const total = fromStripeAmount(refunded + lost, cur);
+  return typeof charge.amount === "number" ? Math.min(fromStripeAmount(charge.amount, cur), total) : total;
+}
+
+/** The refund RPC for a ledger row; an error or a refusal throws, so the
+ *  event answers 500 and Stripe retries. The RPC is the last write. */
+async function refundRow(
+  admin: SupabaseClient,
+  row: LedgerRow,
+  amount: number,
+  reason?: "dispute_lost",
+): Promise<{ ok?: boolean; outcome?: string; code?: string; status?: string }> {
+  const fn = row.kind === "purchase" ? "wallet_refund_purchase" : "wallet_refund_payment";
+  const idArg = row.kind === "purchase" ? "p_purchase_id" : "p_payment_id";
+  const args: Record<string, unknown> = { [idArg]: row.id, p_amount_refunded: amount };
+  if (reason) args.p_reason = reason;
+  const { data, error } = await admin.rpc(fn, args);
+  if (error) throw new Error(`${fn}: ${error.message}`);
+  const res = data as { ok?: boolean; outcome?: string; code?: string; status?: string } | null;
+  if (!res?.ok) throw new Error(`${fn}: ${res?.code ?? "unknown"}`);
+  return res;
+}
+
+/** What is gone from a charge, on its ledger rows. A payment or a single
+ *  purchase: one RPC, as always. A basket (MESITA-3841): the cumulative gone
+ *  amount spread over its rows in order, one RPC per row with a share. */
+async function refundGone(
+  admin: SupabaseClient,
+  row: LedgerRow,
+  pi: string,
+  gone: number,
+  reason?: "dispute_lost",
+): Promise<{ outcome?: string; status?: string; basket?: number }> {
+  if (row.kind === "purchase") {
+    const rows = await purchasesByPaymentIntent(admin, pi);
+    if (rows.length > 1) {
+      let status: string | undefined;
+      for (const share of spreadGone(rows, gone)) {
+        if (share.cents <= 0) continue;
+        const res = await refundRow(admin, { kind: "purchase", id: share.id }, share.cents, reason);
+        if (share.id === row.id || status === undefined) status = res.status;
+      }
+      return { outcome: "applied", status, basket: rows.length };
+    }
+  }
+  return await refundRow(admin, row, gone, reason);
+}
+
+/** Flags every voucher purchase on this PaymentIntent with Stripe's own
+ *  dispute status, win or lose, open or closed (MESITA-5138) — so Admin
+ *  sees a dispute the moment Stripe opens it, not only once a lost one
+ *  moves money. A basket's followers share the lead's PI and are flagged
+ *  too, like a refund's spread. Never writes a non-voucher (wallet_payments)
+ *  row. A read or write failure throws: the event is retried. */
+async function flagVoucherDispute(admin: SupabaseClient, pi: string, status: string, createdSec: number | undefined): Promise<void> {
+  const rows = await purchasesByPaymentIntent<{ id: string; amount_cents: number; voucher: string | null }>(
+    admin,
+    pi,
+    "id, amount_cents, voucher",
+  );
+  const ids = rows.filter((r) => r.voucher).map((r) => r.id);
+  if (ids.length === 0) return;
+  const disputedAt = typeof createdSec === "number" ? new Date(createdSec * 1000).toISOString() : new Date().toISOString();
+  const { error } = await admin.from("wallet_purchases").update({ dispute_status: status, disputed_at: disputedAt }).in("id", ids);
+  if (error) throw new Error(`voucher_dispute_flag: ${error.message}`);
+}
+
+/** The disputed amount Stripe has closed as lost on a charge (a charge
+ *  carries at most one dispute; the sum is defensive). A read failure
+ *  throws: the event is retried. */
+async function lostDisputeCents(stripe: StripeCall, account: string, chargeId: string): Promise<number> {
+  const list = await stripe("GET", "disputes", { charge: chargeId, limit: 10 }, { stripeAccount: account });
+  const data = Array.isArray(list.data) ? (list.data as Record<string, unknown>[]) : [];
+  return data.reduce((sum, d) => sum + (d.status === "lost" && typeof d.amount === "number" ? d.amount : 0), 0);
+}
+
+function paymentIntentOf(obj: Record<string, unknown>): string | null {
+  const pi = obj.payment_intent;
+  if (typeof pi === "string") return pi;
+  if (pi && typeof pi === "object") return String((pi as { id?: unknown }).id ?? "") || null;
+  return null;
+}
+
+async function dispatch(
+  deps: EventDeps,
+  event: ConnectEvent,
+  acct: { place_id: string; last_event_created: number | null },
+  tag: string,
+): Promise<EventAnswer> {
+  const obj = event.data?.object ?? {};
+  const { admin } = deps;
+
+  switch (event.type) {
+    case "checkout.session.completed": {
+      const row = await resolveSession(admin, obj);
+      if (!row) {
+        // Ours by account, not by any row: Stripe retries while the id is
+        // being stored; the cron is the floor under it.
+        console.error("[connect-events] unresolved_session", tag, String(obj.id ?? ""));
+        return failed(event, "unresolved_session", `no ledger row for ${String(obj.id ?? "")}`);
+      }
+      if (obj.payment_status !== "paid") {
+        console.log("[connect-events] completed_unpaid", tag, row.id);
+        return { status: 200, body: { ok: true, ignored: "unpaid", [`${row.kind}_id`]: row.id } };
+      }
+      const pi = paymentIntentOf(obj);
+      if (row.kind === "payment") {
+        const outcome = await settlePaidPayment(admin, row.id, pi);
+        return { status: 200, body: { ok: true, payment_id: row.id, outcome } };
+      }
+      const { data, error } = await admin.rpc("wallet_credit_purchase", {
+        p_purchase_id: row.id,
+        p_payment_intent: pi,
+        p_available_at: availableAtFromSession(obj, event.created, undefined, "paid"),
+        p_bonus_available_at: availableAtFromSession(obj, event.created, undefined, "bonus"),
+      });
+      if (error) throw new Error(`wallet_credit_purchase: ${error.message}`);
+      const res = data as { ok?: boolean; outcome?: string; code?: string } | null;
+      if (!res?.ok) throw new Error(`wallet_credit_purchase: ${res?.code ?? "unknown"}`);
+      return { status: 200, body: { ok: true, purchase_id: row.id, outcome: res.outcome ?? "credited" } };
+    }
+
+    case "checkout.session.expired": {
+      const row = await resolveSession(admin, obj);
+      if (!row) {
+        console.log("[connect-events] expired_unknown", tag, String(obj.id ?? ""));
+        return { status: 200, body: { ok: true, ignored: "unknown_session" } };
+      }
+      if (row.kind === "payment") {
+        await releasePayment(admin, row.id, "expired");
+        return { status: 200, body: { ok: true, payment_id: row.id, outcome: "expired" } };
+      }
+      const { error } = await admin
+        .from("wallet_purchases")
+        .update({ status: "expired", updated_at: new Date().toISOString() })
+        .eq("id", row.id)
+        .in("status", ["opening", "open"]);
+      if (error) throw new Error(`wallet_expire: ${error.message}`);
+      return { status: 200, body: { ok: true, purchase_id: row.id, outcome: "expired" } };
+    }
+
+    case "charge.refunded": {
+      const pi = paymentIntentOf(obj);
+      const amountRefunded = typeof obj.amount_refunded === "number" ? obj.amount_refunded : null;
+      if (!pi || amountRefunded === null) {
+        console.log("[connect-events] refund_shape", tag);
+        return { status: 200, body: { ok: true, ignored: "refund_shape" } };
+      }
+      const row = await rowByPaymentIntent(admin, pi);
+      if (!row) {
+        console.log("[connect-events] refund_unknown", tag, pi);
+        return { status: 200, body: { ok: true, ignored: "unknown_charge" } };
+      }
+      // A refund after a lost dispute: Stripe's amount_refunded does not
+      // count what the dispute took, so the ledger adds it back, or the
+      // refund would read as already applied (MESITA-3460).
+      const chargeId = idOfField(obj.id);
+      const lost = obj.disputed === true && chargeId ? await lostDisputeCents(deps.stripe, event.account as string, chargeId) : 0;
+      // The refund RPC also writes the refunded share of Mesita's fee
+      // (MESITA-3461): a refunded part is never billed.
+      const res = await refundGone(admin, row, pi, goneCents(obj, amountRefunded, lost));
+      return {
+        status: 200,
+        body: { ok: true, [`${row.kind}_id`]: row.id, outcome: res.outcome ?? "applied", status: res.status ?? null, ...(res.basket ? { basket: res.basket } : {}) },
+      };
+    }
+
+    case "charge.dispute.created":
+    case "charge.dispute.closed": {
+      const disputeStatus = typeof obj.status === "string" ? obj.status : null;
+      const chargeId = idOfField(obj.charge);
+      // MESITA-5138: a dispute object carries its own payment_intent; flag
+      // every voucher purchase sharing it with Stripe's status, whatever it
+      // is — this runs before the early return below, so Admin sees it the
+      // moment it opens, win or lose.
+      const disputePi = paymentIntentOf(obj);
+      if (disputePi && disputeStatus) {
+        await flagVoucherDispute(admin, disputePi, disputeStatus, event.created);
+      }
+      if (event.type === "charge.dispute.created" || disputeStatus !== "lost") {
+        // Opened, won or warning_closed: Stripe holds the money; nothing moves here.
+        console.log("[connect-events] dispute_logged", tag, chargeId ?? "", disputeStatus ?? "");
+        return { status: 200, body: { ok: true, outcome: "dispute_logged", dispute_status: disputeStatus } };
+      }
+      const disputed = typeof obj.amount === "number" ? obj.amount : null;
+      if (!chargeId || disputed === null) {
+        console.log("[connect-events] dispute_shape", tag);
+        return { status: 200, body: { ok: true, ignored: "dispute_shape" } };
+      }
+      // Stripe does not order events: the charge's amount_refunded is read
+      // now, never the stored baseline. A read failure throws (500, retried).
+      const charge = await deps.stripe("GET", `charges/${encodeURIComponent(chargeId)}`, undefined, { stripeAccount: event.account as string });
+      const pi = paymentIntentOf(obj) ?? paymentIntentOf(charge);
+      const row = pi ? await rowByPaymentIntent(admin, pi) : null;
+      if (!row) {
+        console.log("[connect-events] dispute_unmatched", tag, chargeId, pi ?? "");
+        return ignored("dispute_unmatched");
+      }
+      const refunded = typeof charge.amount_refunded === "number" ? charge.amount_refunded : 0;
+      const res = await refundGone(admin, row, pi as string, goneCents(charge, refunded, disputed), "dispute_lost");
+      return {
+        status: 200,
+        body: {
+          ok: true,
+          [`${row.kind}_id`]: row.id,
+          outcome: res.outcome ?? "applied",
+          status: res.status ?? null,
+          reason: "dispute_lost",
+          ...(res.basket ? { basket: res.basket } : {}),
+        },
+      };
+    }
+
+    case "payment_intent.amount_capturable_updated": {
+      // MESITA-3856: the bank held a guest's card. The bill decides: keep it
+      // for the waiter, or (the bill already ended) let it go.
+      const meta = (obj.metadata ?? {}) as Record<string, unknown>;
+      const piId = typeof obj.id === "string" ? obj.id : null;
+      if (meta.mesita_kind !== "wallet_payment" || !piId) return ignored("not_mesita");
+      const row = await paymentForIntent(admin, meta, piId);
+      if (!row) return ignored("unknown_payment");
+      const { data, error } = await admin.rpc("wallet_card_held", { p_payment_id: row.id, p_window: SIGN_WINDOW });
+      if (error) throw new Error(`wallet_card_held: ${error.message}`);
+      const decision = (data as { decision?: string } | null)?.decision ?? "keep";
+      if (decision === "cancel") {
+        await releasePayment(admin, row.id, "failed", "hold_late");
+        await cancelReleasedHolds(admin, deps.stripe, null);
+      }
+      return { status: 200, body: { ok: true, payment_id: row.id, outcome: `held_${decision}` } };
+    }
+
+    case "payment_intent.succeeded":
+    case "payment_intent.canceled":
+    case "payment_intent.payment_failed": {
+      // The place's own sales arrive on the same endpoint: only Mesita's
+      // payments carry mesita_kind; anything else is acknowledged, never a
+      // 500 (Stripe disables an endpoint that keeps failing).
+      const meta = (obj.metadata ?? {}) as Record<string, unknown>;
+      const piId = typeof obj.id === "string" ? obj.id : null;
+      if (meta.mesita_kind === "wallet_voucher" && piId) return await voucherIntent(admin, deps.stripe, event, obj, meta, piId, tag);
+      if (meta.mesita_kind !== "wallet_payment" || !piId) return ignored("not_mesita");
+      const row = await paymentForIntent(admin, meta, piId);
+      if (!row) {
+        console.log("[connect-events] pi_unknown", tag, piId);
+        return ignored("unknown_payment");
+      }
+      if (event.type === "payment_intent.payment_failed") {
+        // A decline leaves the PI requires_payment_method: the guest may try
+        // again; the cron cancels it after ten minutes and frees the credit.
+        const err = (obj.last_payment_error ?? {}) as Record<string, unknown>;
+        console.log("[connect-events] pi_failed", tag, row.id, String(err.code ?? err.decline_code ?? ""));
+        return { status: 200, body: { ok: true, payment_id: row.id, outcome: "payment_failed_logged" } };
+      }
+      if (event.type === "payment_intent.succeeded") {
+        const outcome = await settlePaidPayment(admin, row.id, piId);
+        // A new guest pay has no waiter hold. Close that tab. An old hold
+        // (held_at set) and a cash bill stay for the sign path.
+        const attemptId = typeof meta.attempt_id === "string" ? meta.attempt_id : null;
+        const tabId = typeof meta.tab_id === "string" && meta.tab_id.length > 0 ? meta.tab_id : null;
+        if (attemptId) {
+          const { error } = await admin.rpc("pay_guest_close", { p_attempt_id: attemptId });
+          if (error) throw new Error(`pay_guest_close: ${error.message}`);
+        } else if (tabId) {
+          const { error } = await admin.rpc("pay_tab_guest_settle", { p_tab_id: tabId });
+          if (error) throw new Error(`pay_tab_guest_settle: ${error.message}`);
+        }
+        return { status: 200, body: { ok: true, payment_id: row.id, outcome } };
+      }
+      // Canceled: a Checkout's own PI is checkout.session.expired's to release.
+      if (row.sessionId) return { status: 200, body: { ok: true, payment_id: row.id, ignored: "checkout_owns_it" } };
+      await releasePayment(admin, row.id, "failed", "pi_canceled");
+      return { status: 200, body: { ok: true, payment_id: row.id, outcome: "released" } };
+    }
+
+    case "account.updated": {
+      // Stripe does not order delivery: an older event than the last one
+      // applied is acknowledged and ignored.
+      const created = event.created ?? 0;
+      if (acct.last_event_created !== null && created <= acct.last_event_created) {
+        console.log("[connect-events] account_stale", tag);
+        return { status: 200, body: { ok: true, ignored: "stale_account_event" } };
+      }
+      // livemode is the key's universe, never the event's: the row keeps it.
+      const { livemode: _mode, ...snapshot } = snapshotFromStripe(obj, deps.livemode);
+      const { error } = await admin
+        .from("place_payment_accounts")
+        .update({ ...snapshot, last_event_created: created, updated_at: new Date().toISOString() })
+        .eq("stripe_account_id", event.account as string);
+      if (error) throw new Error(`account_update: ${error.message}`);
+      // MESITA-4384: an account that can charge gets mesita.ai as an Apple
+      // Pay / Google Pay domain. After the snapshot write and never blocking
+      // it: a failure is logged and express-pay-setup repairs it later.
+      if (snapshot.charges_enabled) {
+        await registerAndStamp(admin, deps.stripe, {
+          placeId: acct.place_id,
+          accountId: event.account as string,
+          livemode: deps.livemode,
+        }).catch((err) => console.error("[connect-events] express_domains_failed", JSON.stringify({ place_id: acct.place_id, error: String(err).slice(0, 200) })));
+      }
+      return { status: 200, body: { ok: true, place_id: acct.place_id, outcome: "account_updated" } };
+    }
+  }
+  return ignored("unhandled");
+}
+
+/** A voucher's PaymentIntent (MESITA-3552). A Checkout's own PI carries the
+ *  same metadata: checkout.session.* owns those, so only a purchase with no
+ *  session (bought with a saved card) is settled here. succeeded credits it
+ *  (wallet_credit_purchase, replay-safe); canceled fails it; payment_failed
+ *  is logged (the guest's own tap already released it, or the cron cancels
+ *  it after ten minutes). A basket (MESITA-3841): the PI names the lead;
+ *  every row (the lead and its followers) is credited or released. */
+async function voucherIntent(
+  admin: SupabaseClient,
+  stripe: StripeCall,
+  event: ConnectEvent,
+  obj: Record<string, unknown>,
+  meta: Record<string, unknown>,
+  piId: string,
+  tag: string,
+): Promise<EventAnswer> {
+  const store = purchaseStore(admin);
+  let row = typeof meta.purchase_id === "string" && /^[0-9a-f-]{36}$/i.test(meta.purchase_id) ? await store.read(meta.purchase_id) : null;
+  if (!row) {
+    const byPi = await admin.from("wallet_purchases").select("id").eq("stripe_payment_intent_id", piId).is("basket_lead_id", null).maybeSingle();
+    if (byPi.error) throw new Error(`purchases_read: ${byPi.error.message}`);
+    if (byPi.data) row = await store.read((byPi.data as { id: string }).id);
+  }
+  if (!row) {
+    console.log("[connect-events] voucher_pi_unknown", tag, piId);
+    return ignored("unknown_purchase");
+  }
+  if (row.stripe_checkout_session_id) return { status: 200, body: { ok: true, purchase_id: row.id, ignored: "checkout_owns_it" } };
+  if (event.type === "payment_intent.payment_failed") {
+    const err = (obj.last_payment_error ?? {}) as Record<string, unknown>;
+    console.log("[connect-events] voucher_pi_failed", tag, row.id, String(err.decline_code ?? err.code ?? ""));
+    return { status: 200, body: { ok: true, purchase_id: row.id, outcome: "payment_failed_logged" } };
+  }
+  const followers = await store.followers(row.id);
+  const basket = followers.length > 0 ? { basket: followers.length + 1 } : {};
+  if (event.type === "payment_intent.succeeded") {
+    const outcome = await store.credit(
+      row.id,
+      piId,
+      availableAtFromSession(obj, event.created, undefined, "paid"),
+      availableAtFromSession(obj, event.created, undefined, "bonus"),
+    );
+    for (const f of followers) {
+      await store.credit(
+        f.id,
+        piId,
+        availableAtFromSession(obj, event.created, f.voucher, "paid"),
+        availableAtFromSession(obj, event.created, f.voucher, "bonus"),
+      );
+    }
+    // MESITA-4384: an express purchase's wallet, by the one writer.
+    if (row.pay_source === "express") await recordPayWith(store, stripe, { leadId: row.id, account: event.account as string, pi: obj });
+    // MESITA-5134: the Credits Limit again at settlement. Over it, the
+    // payment is kept (the guest paid) and logged; the next sale is refused.
+    if (outcome === "credited") await recheckLimitAtSettle(admin, row.id);
+    return { status: 200, body: { ok: true, purchase_id: row.id, outcome, ...basket } };
+  }
+  await store.release(row.id, "pi_canceled");
+  for (const f of followers) await store.release(f.id, "pi_canceled");
+  return { status: 200, body: { ok: true, purchase_id: row.id, outcome: "released", ...basket } };
+}
+
+/** When one part of a voucher turns Available, from the charge, here the
+ *  event's time (MESITA-5145: what was paid at once, the bonus 3 hours
+ *  later). It reads the same rule as the read path (wallet.ts
+ *  availableAtFor), so the two never disagree. */
+function availableAtFromSession(session: Record<string, unknown>, createdSec: number | undefined, voucher: string | null | undefined, part: CreditPart): string | null {
+  const meta = (session.metadata ?? {}) as Record<string, unknown>;
+  const key = voucher !== undefined ? voucher : (typeof meta.voucher === "string" ? meta.voucher : null);
+  const base = (createdSec ?? Math.floor(Date.now() / 1000)) * 1000;
+  return availableAtFor(key, base, part);
+}

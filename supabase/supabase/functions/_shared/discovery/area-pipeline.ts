@@ -71,7 +71,7 @@ import {
 } from "./discovery-config.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { finiteOrNull } from "../core/input.ts";
-import { PREMIER_FACTOR } from "../boost.ts";
+import { PREMIER_FACTOR } from "../premier/boost.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
 import { availability, placeZone } from "../core/local-time.ts";
 

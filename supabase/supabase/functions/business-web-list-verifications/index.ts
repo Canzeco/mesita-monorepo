@@ -13,7 +13,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessSuperAdmin } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { listPlaceOwners, shapeOwners } from "../_shared/place-access.ts";
+import { listPlaceOwners, shapeOwners } from "../_shared/business/place-access.ts";
 
 serveJson("business-web-list-verifications", async (req) => {
   const ctx = await requireBusinessSuperAdmin(req);

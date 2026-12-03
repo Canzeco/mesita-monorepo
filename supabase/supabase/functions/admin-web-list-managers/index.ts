@@ -12,7 +12,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { nonBlank } from "../_shared/core/input.ts";
-import { authEmails, personName, readAllPages } from "../_shared/people.ts";
+import { authEmails, personName, readAllPages } from "../_shared/admin/people.ts";
 
 type Raw = {
   id: string;

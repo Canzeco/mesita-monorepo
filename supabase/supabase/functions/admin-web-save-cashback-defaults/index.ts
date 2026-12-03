@@ -39,9 +39,9 @@ import {
   readCashbackDefaults,
   readCashbackInput,
   readPreviewOrderInput,
-} from "../_shared/cashback.ts";
+} from "../_shared/wallet/cashback.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
-import { readFeeInput, readFeeTerms } from "../_shared/credit-lines.ts";
+import { readFeeInput, readFeeTerms } from "../_shared/business/credit-lines.ts";
 
 function internal(where: string, err: unknown): Response {
   const requestId = crypto.randomUUID();

@@ -18,8 +18,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { checkSuperAdmin } from "../_shared/core/auth-super-admin.ts";
-import { ensureConsumer } from "../_shared/business-request.ts";
-import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "../_shared/place-access.ts";
+import { ensureConsumer } from "../_shared/business/business-request.ts";
+import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "../_shared/business/place-access.ts";
 
 type PlaceState = "owner" | "expired" | "pending" | "rejected";
 

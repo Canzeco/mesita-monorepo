@@ -13,8 +13,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
-import { isProofToken } from "../_shared/proof.ts";
-import { proofView, readProof } from "../_shared/pay.ts";
+import { isProofToken } from "../_shared/bills/proof.ts";
+import { proofView, readProof } from "../_shared/bills/pay.ts";
 
 serveJson("visit-web-get-proof", async (req) => {
   const ctx = openRequest(req);

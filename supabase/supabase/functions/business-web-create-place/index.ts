@@ -31,7 +31,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { ensureConsumer } from "../_shared/business-request.ts";
+import { ensureConsumer } from "../_shared/business/business-request.ts";
 import {
   createMinimalPlace,
   existingFromDuplicate,
@@ -41,7 +41,7 @@ import {
 import { consumeConsumerCreateQuota } from "../_shared/places/create-quota.ts";
 import { type PlaceOpenRecord, recordPlaceOpen } from "../_shared/places/place-open-events.ts";
 import { normalizeEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
-import { readAppConfig } from "../_shared/write-config.ts";
+import { readAppConfig } from "../_shared/admin/write-config.ts";
 import { applyPlaceRequest } from "../_shared/places/place-requests.ts";
 
 const CALLER = "business-web-create-place";

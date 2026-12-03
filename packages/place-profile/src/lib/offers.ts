@@ -74,7 +74,7 @@ export type OfferInput = {
 /** THE PREVIEW'S ONE VOUCHER (MESITA-5134, Pato): the purple Prepay
  *  preview (Home's card, the place's chips, the map card, "Prepay N%")
  *  shows ONE voucher's bonus, the first the place sells in the fixed order
- *  Welcome → Medium → Small → Big (PREVIEW_ORDER, _shared/money-state.ts).
+ *  Welcome → Medium → Small → Big (PREVIEW_ORDER, _shared/wallet/money-state.ts).
  *  Null when Prepay is not on sale here. */
 export function previewVoucherOf(
   o: Pick<OfferInput, "sell" | "vouchers_on_sale" | "preview_order"> | null | undefined,

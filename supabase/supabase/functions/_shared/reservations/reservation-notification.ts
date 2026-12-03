@@ -33,7 +33,7 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
  *  credit_ready (Pending credit turned Available, written in SQL by
  *  wallet_notify_ready_credit from the settle cron, MESITA-3293) —
  *  web-consumer's NOTIFICATION_KINDS. */
-// ticket_ended (MESITA-5230): a pay handshake one side left; _shared/pay-bill.ts writes it.
+// ticket_ended (MESITA-5230): a pay handshake one side left; _shared/bills/pay-bill.ts writes it.
 export const CONSUMER_NOTIFICATION_KINDS = [...RESERVATION_NOTIFICATION_KINDS, "credit_ready", "ticket_ended"] as const;
 
 export type ReservationOutcome =

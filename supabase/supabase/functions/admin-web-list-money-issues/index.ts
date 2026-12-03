@@ -19,7 +19,7 @@ import { json, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
-import { findingState, STUCK_MS } from "../_shared/money-issues.ts";
+import { findingState, STUCK_MS } from "../_shared/admin/money-issues.ts";
 
 const LIMIT = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;

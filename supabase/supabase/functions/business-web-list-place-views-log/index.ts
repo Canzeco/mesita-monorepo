@@ -25,10 +25,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { requirePlaceAccess } from "../_shared/place-access.ts";
+import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { type ActivityRow, toPerson } from "../_shared/social/place-activity.ts";
-import { isCustomerKey } from "../_shared/monitor.ts";
+import { isCustomerKey } from "../_shared/business/monitor.ts";
 
 const PAGE = 30;
 const ANONYMOUS_PERSON = {

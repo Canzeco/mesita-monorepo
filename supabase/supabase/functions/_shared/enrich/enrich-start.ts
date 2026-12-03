@@ -25,7 +25,7 @@ import { RESOLVER_INSTRUCTIONS } from "./enrich-channel-discovery.ts";
 import { loadEnrichConfig, visionModelFor, type EnrichConfig } from "./enrich-config.ts";
 import { buildScoutInput, SCOUT_INSTRUCTIONS } from "./enrich-serp.ts";
 import { writePlace } from "../places/place-doc.ts";
-import { isLiveManager } from "../place-access.ts";
+import { isLiveManager } from "../business/place-access.ts";
 
 const WORKFLOW = "mesita-monorepo";
 const RENDER_TASK_RUNS = "https://api.render.com/v1/task-runs";

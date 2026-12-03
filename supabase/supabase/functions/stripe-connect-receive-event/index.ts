@@ -24,7 +24,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
-import { handleConnectEvent, isConnectEvent, MAX_BODY_BYTES, verifyStripeSignature } from "../_shared/connect-events.ts";
+import { handleConnectEvent, isConnectEvent, MAX_BODY_BYTES, verifyStripeSignature } from "../_shared/wallet/connect-events.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("stripe-connect-receive-event", async (req) => {

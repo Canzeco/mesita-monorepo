@@ -33,7 +33,7 @@
 //                          today and fee_line_id the line it comes from;
 //                          outstanding is wallet_place_outstanding, the
 //                          voucher buy's read. null when either read fails.
-//             credit_lines: CreditLineView[] (_shared/credit-lines.ts), every
+//             credit_lines: CreditLineView[] (_shared/business/credit-lines.ts), every
 //                          line oldest first, the live ones with seq, used
 //                          and remaining by the chain rule; null on a failed read
 //             credit_line_catalog: { currency, supported, fx, fx_error,
@@ -51,21 +51,21 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
+import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { accountForRead, accountView, LOYALTY_CARDS_TERMS_TEXT, readContract, readSettings } from "../_shared/payments.ts";
+import { accountForRead, accountView, LOYALTY_CARDS_TERMS_TEXT, readContract, readSettings } from "../_shared/business/payments.ts";
 import { startTimer } from "../_shared/core/timing.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
-import { readVoucherPlace } from "../_shared/wallet.ts";
-import { CASHBACK_DEFAULTS, readCashbackRates } from "../_shared/cashback.ts";
-import { catalogLines, readPlaceOutstanding, vouchersOnSale, vouchersLeft } from "../_shared/vouchers.ts";
-import { voucherBonusFrom } from "../_shared/cashback.ts";
-import { moneyState } from "../_shared/money-state.ts";
-import { readMoneyConfig } from "../_shared/money-config.ts";
-import { stripeStateOf } from "../_shared/payments.ts";
-import { readCameBack } from "../_shared/came-back.ts";
-import { type CreditLineView, lineViews, readCatalog, readPlaceLines } from "../_shared/credit-lines.ts";
+import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
+import { CASHBACK_DEFAULTS, readCashbackRates } from "../_shared/wallet/cashback.ts";
+import { catalogLines, readPlaceOutstanding, vouchersOnSale, vouchersLeft } from "../_shared/wallet/vouchers.ts";
+import { voucherBonusFrom } from "../_shared/wallet/cashback.ts";
+import { moneyState } from "../_shared/wallet/money-state.ts";
+import { readMoneyConfig } from "../_shared/wallet/money-config.ts";
+import { stripeStateOf } from "../_shared/business/payments.ts";
+import { readCameBack } from "../_shared/business/came-back.ts";
+import { type CreditLineView, lineViews, readCatalog, readPlaceLines } from "../_shared/business/credit-lines.ts";
 
 type CreditLimitStep = { step: "credits" | "stripe"; limit_cents: number };
 type CreditLimitView = {

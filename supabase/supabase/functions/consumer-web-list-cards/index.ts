@@ -1,7 +1,7 @@
 // Supabase Edge Function — consumer-web-list-cards
 //
 // MESITA-3523: the signed-in guest's saved cards, read from Stripe (their
-// platform customer, _shared/cards.ts). A guest with no customer yet has no
+// platform customer, _shared/wallet/cards.ts). A guest with no customer yet has no
 // cards and gets none created by a read.
 //
 // Body: {}
@@ -14,8 +14,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { readCustomer } from "../_shared/boost.ts";
-import { listCards, NO_CARD_IN_USE, readPayMethod } from "../_shared/cards.ts";
+import { readCustomer } from "../_shared/premier/boost.ts";
+import { listCards, NO_CARD_IN_USE, readPayMethod } from "../_shared/wallet/cards.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 

@@ -24,7 +24,7 @@ import {
   recipeFor,
   SIGNAL_PARAM_BOUNDS,
 } from "./discovery-config.ts";
-import { PREMIER_FACTOR } from "../boost.ts";
+import { PREMIER_FACTOR } from "../premier/boost.ts";
 
 const CATALOG_SRC = Deno.readTextFileSync(
   new URL(

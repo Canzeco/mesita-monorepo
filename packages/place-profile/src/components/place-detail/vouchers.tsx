@@ -409,7 +409,7 @@ export function readyClock(iso: string, now = new Date()): string {
 }
 
 /** THE MOST OF ONE VOUCHER IN A BASKET (MESITA-4647): the server's own caps
- *  (`_shared/vouchers.ts` BASKET_MAX_QTY 5; BASKET_ONE_ONLY Welcome
+ *  (`_shared/wallet/vouchers.ts` BASKET_MAX_QTY 5; BASKET_ONE_ONLY Welcome
  *  and, since MESITA-5134, Big: MX$15,000 of credit each against a place's
  *  MX$50,000 limit). The server refuses past them whatever this says. */
 export const BASKET_MAX: Record<MoneyVoucherKey, number> = {

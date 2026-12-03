@@ -12,7 +12,7 @@ import { json, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { nonBlank } from "../_shared/core/input.ts";
 import { toPlan } from "../_shared/social/place-activity.ts";
-import { authEmails, personName, readAllPages } from "../_shared/people.ts";
+import { authEmails, personName, readAllPages } from "../_shared/admin/people.ts";
 
 const SELECT =
   "id, code, full_name, first_name, last_name, phone, instagram_handle, instagram_verified_at, plan, is_test_guest, created_at";

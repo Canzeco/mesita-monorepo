@@ -20,7 +20,7 @@ import {
   walkScoringRows,
 } from "./area-pipeline.ts";
 import { DISCOVERY_DEFAULTS } from "./discovery-config.ts";
-import { PREMIER_FACTOR } from "../boost.ts";
+import { PREMIER_FACTOR } from "../premier/boost.ts";
 import { readRankMode, readSeedPoint, readShuffleSeed } from "./catalog-request.ts";
 import { shuffleWeaves } from "./pipeline-signals.ts";
 

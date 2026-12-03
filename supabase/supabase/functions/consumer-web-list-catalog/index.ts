@@ -115,7 +115,7 @@ import {
 } from "../_shared/discovery/area-pipeline.ts";
 import { readRankMode, readSeedPoint, readShuffleSeed } from "../_shared/discovery/catalog-request.ts";
 import { readGuestFamilyKeys } from "../_shared/places/place-taxonomy.ts";
-import { withVouchersUpTo } from "../_shared/payments.ts";
+import { withVouchersUpTo } from "../_shared/business/payments.ts";
 import { readRecentLikers, withLikes } from "../_shared/social/place-likers.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { demoteSeen, readSeen } from "./seen.ts";

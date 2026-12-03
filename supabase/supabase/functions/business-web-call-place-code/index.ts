@@ -5,7 +5,7 @@
 // into business-web-check-place-code. 3 calls per place and 5 per guest a
 // rolling day (place_take_verification_send). Refuses `claimed` while
 // someone else holds the owner seat (MESITA-3155).
-// Calls are OFF while we test (MESITA-3594; CALLS_LIVE in _shared/place-call-code.ts). With it false, no call goes out:
+// Calls are OFF while we test (MESITA-3594; CALLS_LIVE in _shared/business/place-call-code.ts). With it false, no call goes out:
 // the code would be TEST_CODE and the reply would say `test: true`.
 //
 // Body: { place_id: uuid }
@@ -15,11 +15,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { ensureConsumer } from "../_shared/business-request.ts";
+import { ensureConsumer } from "../_shared/business/business-request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { isLiveManager, MANAGER_COLUMNS, managerRow, type ManagerRow } from "../_shared/place-access.ts";
-import { maskPhone } from "../_shared/place-verification.ts";
-import { CALLS_LIVE, CODE_MINUTES, dropCode, newCode, TEST_CODE, placeCodeCall, storeCode, toE164 } from "../_shared/place-call-code.ts";
+import { isLiveManager, MANAGER_COLUMNS, managerRow, type ManagerRow } from "../_shared/business/place-access.ts";
+import { maskPhone } from "../_shared/business/place-verification.ts";
+import { CALLS_LIVE, CODE_MINUTES, dropCode, newCode, TEST_CODE, placeCodeCall, storeCode, toE164 } from "../_shared/business/place-call-code.ts";
 
 serveJson("business-web-call-place-code", async (req) => {
   const ctx = await requireBusinessRequest(req);

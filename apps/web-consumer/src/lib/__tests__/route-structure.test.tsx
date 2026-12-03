@@ -917,7 +917,7 @@ describe("T9 — the money tree, and the Second Stage trees are gone", () => {
 
   // The addresses before MESITA-4013 still land, in one hop: a sent link, a
   // tab left open on an old build, and the voucher checkout's Stripe return
-  // (/wallet/<placeId>?prepay=, built by _shared/vouchers.ts).
+  // (/wallet/<placeId>?prepay=, built by _shared/wallet/vouchers.ts).
   it.each([
     ["/pay/tab/00000000-0000-4000-8000-000000000001", "/wallet/bill/:id"],
     ["/pay/00000000-0000-4000-8000-000000000001", "/wallet/pay?from=:placeId"],

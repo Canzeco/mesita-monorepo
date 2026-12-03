@@ -14,7 +14,7 @@
 //             amount_cents, currency, token: string | null, test_mode }
 //   token is the link's key; a replay (already_sent) answers null. Its hash
 //   is what a claim checks; since MESITA-4390 the key is also stored sealed
-//   (_shared/gift-seal.ts) so consumer-web-get-gift-link can show it to the
+//   (_shared/wallet/gift-seal.ts) so consumer-web-get-gift-link can show it to the
 //   sender again while the gift is open. A link only since MESITA-4223
 //   (MESITA-3737's 12-digit code is gone). The client builds the link:
 //   <its host>/g/<token> since MESITA-4390 (a 6-character key; a key any
@@ -26,11 +26,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { GIFT_CODE_DRAWS, GIFT_MAX_OPEN, giftRefusalStatus, hashGiftToken, mintGiftToken, readSendBody } from "../_shared/gift.ts";
-import { sealGiftToken } from "../_shared/gift-seal.ts";
-import { MONEY_CURRENCY } from "../_shared/money.ts";
-import { readMoneyConfig, sendingOn } from "../_shared/money-config.ts";
-import { readVoucherPlace } from "../_shared/wallet.ts";
+import { GIFT_CODE_DRAWS, GIFT_MAX_OPEN, giftRefusalStatus, hashGiftToken, mintGiftToken, readSendBody } from "../_shared/wallet/gift.ts";
+import { sealGiftToken } from "../_shared/wallet/gift-seal.ts";
+import { MONEY_CURRENCY } from "../_shared/wallet/money.ts";
+import { readMoneyConfig, sendingOn } from "../_shared/wallet/money-config.ts";
+import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("consumer-web-send-credit", async (req) => {

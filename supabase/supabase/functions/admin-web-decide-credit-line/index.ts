@@ -18,7 +18,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { type CreditLineErrorCode, creditLineError } from "../_shared/credit-lines.ts";
+import { type CreditLineErrorCode, creditLineError } from "../_shared/business/credit-lines.ts";
 
 const ACTIONS = new Set(["approve", "reject", "end"]);
 const MESSAGES: Partial<Record<CreditLineErrorCode, string>> = {

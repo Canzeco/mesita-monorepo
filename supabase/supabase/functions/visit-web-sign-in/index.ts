@@ -2,7 +2,7 @@
 //
 // MESITA-5464: no waiter codes. The waiter scans the guest's live QR (or
 // reopens a bill it started) and goes straight to the bill: this answers a
-// scan token for that QR's place (_shared/scan-token.ts). The guest's own Pay
+// scan token for that QR's place (_shared/bills/scan-token.ts). The guest's own Pay
 // is the check on every bill.
 //
 // Body: { token | bill_id }
@@ -13,10 +13,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
-import { readVoucherPlace } from "../_shared/wallet.ts";
-import { callTabRpc } from "../_shared/tab.ts";
-import { hashPayCode, readSignInBy } from "../_shared/pay-bill.ts";
-import { mintScanToken } from "../_shared/scan-token.ts";
+import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
+import { callTabRpc } from "../_shared/bills/tab.ts";
+import { hashPayCode, readSignInBy } from "../_shared/bills/pay-bill.ts";
+import { mintScanToken } from "../_shared/bills/scan-token.ts";
 
 serveJson("visit-web-sign-in", async (req) => {
   const ctx = openRequest(req);

@@ -2,7 +2,7 @@
 // Payment view's one optional box. No React, no network: the words, the error
 // lines, the Pay button's label, once-per-bill and the processing lock, so the
 // tests read them bare. The pick, its one retry and the buy's UUIDv5 request id
-// are the shared rule (supabase/supabase/functions/_shared/bill-offer.ts,
+// are the shared rule (supabase/supabase/functions/_shared/bills/bill-offer.ts,
 // copied into the package by sync-shared); the phone's twin of this module is
 // apps/mobile-consumer/src/features/pay/bill-offer.ts.
 

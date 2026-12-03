@@ -20,9 +20,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { callTabRpc, hashTabToken, mintTabToken } from "../_shared/tab.ts";
+import { callTabRpc, hashTabToken, mintTabToken } from "../_shared/bills/tab.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { BILL_PAY_MIN, billRefusal, endTicket, readBill } from "../_shared/pay-bill.ts";
+import { BILL_PAY_MIN, billRefusal, endTicket, readBill } from "../_shared/bills/pay-bill.ts";
 
 serveJson("consumer-web-answer-bill", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to pay" });

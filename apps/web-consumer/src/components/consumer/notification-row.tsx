@@ -16,7 +16,7 @@ export const RESERVATION_KINDS: ReadonlySet<string> = new Set([
 // wallet_notify_ready_credit writes one per guest, place and ready time.
 export const CREDIT_READY_KIND = "credit_ready";
 
-// A pay handshake one side left (MESITA-5230): _shared/pay-bill.ts ends the
+// A pay handshake one side left (MESITA-5230): _shared/bills/pay-bill.ts ends the
 // ticket and writes one per bill.
 export const TICKET_ENDED_KIND = "ticket_ended";
 

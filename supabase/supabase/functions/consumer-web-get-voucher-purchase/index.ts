@@ -6,7 +6,7 @@
 // reads as not_found). It never re-runs a buy gate (replaying the buy body
 // would). A purchase still open reads its PaymentIntent on the place's
 // account: succeeded credits it (what was paid at once, the bonus 3 hours
-// later), canceled releases it (_shared/voucher-purchase.ts). Paid re-prices
+// later), canceled releases it (_shared/wallet/voucher-purchase.ts). Paid re-prices
 // the guest's live bill at the place (MESITA-5422, requoteLiveBill).
 //
 // Body: { purchase_id: uuid }
@@ -20,11 +20,11 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { purchaseStore } from "../_shared/purchase-pi.ts";
-import { purchaseStatus } from "../_shared/voucher-purchase.ts";
+import { purchaseStore } from "../_shared/wallet/purchase-pi.ts";
+import { purchaseStatus } from "../_shared/wallet/voucher-purchase.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
-import { requoteLiveBill } from "../_shared/pay-bill.ts";
+import { requoteLiveBill } from "../_shared/bills/pay-bill.ts";
 
 serveJson("consumer-web-get-voucher-purchase", async (req) => {
   const ctx = await requireConsumerRequest(req, { suspendedOk: true });

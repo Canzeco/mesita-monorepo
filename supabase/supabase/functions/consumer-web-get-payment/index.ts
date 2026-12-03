@@ -32,8 +32,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { paymentView, readPayment, readPlaceMarks } from "../_shared/pay.ts";
-import { settlePayment } from "../_shared/settle-payment.ts";
+import { paymentView, readPayment, readPlaceMarks } from "../_shared/bills/pay.ts";
+import { settlePayment } from "../_shared/bills/settle-payment.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 /** How long one read waits on Stripe for the session. */
