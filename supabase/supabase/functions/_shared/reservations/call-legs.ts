@@ -9,7 +9,7 @@
 //
 // A runner PLACES one call, saves its conversation_id on the ticket and
 // returns (MESITA-3618). It never watches the call: how the call ended
-// arrives by message — eleven-webhook-post-call, or the cron's one read of a
+// arrives by message — webhook-elevenlabs-post-call, or the cron's one read of a
 // call still owed after 10 min — and _shared/reservations/reservation-call-outcome.ts
 // applies it. A placed call is never redialed by a crash.
 
@@ -808,7 +808,7 @@ export async function runIntents(input: {
       }
 
       // Placed. attempts_state stays 'running' and the conversation id is the
-      // join key: the outcome arrives by message (eleven-webhook-post-call,
+      // join key: the outcome arrives by message (webhook-elevenlabs-post-call,
       // or the cron's one read after 10 min) and
       // _shared/reservations/reservation-call-outcome.ts applies it. Never redialed.
       entry.conversation_id = call.conversationId;

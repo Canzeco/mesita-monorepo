@@ -6,7 +6,7 @@
 // it must be a summary of all the calls."
 //
 // One row per place in place_reservation_notes. After a finished call with
-// the place (a1 out, a4 in), eleven-webhook-post-call hands the transcript
+// the place (a1 out, a4 in), webhook-elevenlabs-post-call hands the transcript
 // here: a model REWRITES the notes from the old notes plus the transcript,
 // under PLACE_NOTES_MAX_CHARS. The next call reads them (a1: the call variable
 // venue_notes; a4: its caller check).

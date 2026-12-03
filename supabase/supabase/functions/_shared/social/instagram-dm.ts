@@ -1,5 +1,5 @@
 // Instagram by DM (MESITA-2575): the pure half of
-// meta-instagram-receive-message and the DM side of
+// webhook-instagram-message and the DM side of
 // consumer-web-claim-instagram. The guest sends Mesita's Instagram account
 // their one-time code; Meta's webhook carries the message to us with the
 // sender's Instagram-scoped id (IGSID), and Meta's User Profile API returns

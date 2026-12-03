@@ -49,7 +49,7 @@ const ACTOR_APPS: Record<string, readonly string[]> = {
   // `validate` (web-validate) and `gift` (the public gift page). The closed
   // caller set is consumer · admin · business · visit · enricher · eleven ·
   // supabase · meta · stripe (MESITA-3305: the Connect webhook receiver,
-  // `stripe-connect-receive-event`, signature-gated, no app calls it).
+  // `webhook-stripe-event`, signature-gated, no app calls it).
   // Re-adding an actor with an app takes an entry here — the second test
   // below fails on a *-web-* prefix with none.
 };

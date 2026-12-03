@@ -1,4 +1,4 @@
-// Supabase Edge Function — eleven-webhook-post-call
+// Supabase Edge Function — webhook-elevenlabs-post-call
 //
 // MESITA-3618: how a reservation call ENDS. ElevenLabs posts here when a
 // conversation finishes (post_call_transcription) or when an outbound call
@@ -32,11 +32,11 @@ import {
 } from "../_shared/reservations/reservation-call-outcome.ts";
 import { applyPostCallEvent } from "../_shared/reservations/call-webhook.ts";
 
-const FN = "eleven-webhook-post-call";
+const FN = "webhook-elevenlabs-post-call";
 // A transcript of a long call is big; anything past this is not ours.
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
-serveJson("eleven-webhook-post-call", async (req) => {
+serveJson("webhook-elevenlabs-post-call", async (req) => {
   if (req.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
 
   const envRes = readEFEnv();

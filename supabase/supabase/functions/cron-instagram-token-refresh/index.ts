@@ -4,7 +4,7 @@
 // long-lived user token lasts 60 days; pg_cron calls this weekly (job
 // `refresh-instagram-token`), it asks Meta for a fresh one with the current
 // token (the stored one, else the META_IG_ACCESS_TOKEN seed) and stores it in
-// public.meta_instagram_token, which meta-instagram-receive-message reads
+// public.meta_instagram_token, which webhook-instagram-message reads
 // first. Meta refuses a token younger than 24 h; that answer is logged and
 // the stored token stays.
 //

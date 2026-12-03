@@ -33,7 +33,7 @@
 //   3b · owed      claims stuck > 10 min whose call WAS placed (a
 //                  conversation id is on the ticket) are never redialed:
 //                  the conversation is read ONCE per sweep and applied
-//                  through the same door as eleven-webhook-post-call
+//                  through the same door as webhook-elevenlabs-post-call
 //                  (_shared/reservations/reservation-call-outcome.ts). Still live after
 //                  30 min → given up (a1: its reported verdict, else
 //                  unresolved). Works with no webhook secret set; the webhook

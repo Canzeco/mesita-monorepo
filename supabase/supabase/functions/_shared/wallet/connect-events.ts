@@ -1,5 +1,5 @@
 // The Stripe Connect receiver's rules (MESITA-3305, W2b). The Edge Function
-// stripe-connect-receive-event is the thin door: it caps the body, checks
+// webhook-stripe-event is the thin door: it caps the body, checks
 // the secret and the signature, parses, and hands the event here. This
 // module decides what an event means and answers by failure class, so the
 // fixtures in connect-events.test.ts run it with a fake database and a

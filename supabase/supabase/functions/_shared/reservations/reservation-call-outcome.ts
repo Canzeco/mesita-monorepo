@@ -3,7 +3,7 @@
 // conversation_id on the ticket and returns: it no longer watches the call.
 // The outcome arrives by message, through one door with two callers:
 //
-//   eleven-webhook-post-call          ElevenLabs posts the finished
+//   webhook-elevenlabs-post-call          ElevenLabs posts the finished
 //                                     conversation (post_call_transcription)
 //                                     or a call that never connected
 //                                     (call_initiation_failure).

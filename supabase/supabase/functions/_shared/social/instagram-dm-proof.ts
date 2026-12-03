@@ -1,5 +1,5 @@
 // One DM with a code, end to end (MESITA-2575, MESITA-4858, MESITA-5233), and
-// the webhook's message loop around it (meta-instagram-receive-message,
+// the webhook's message loop around it (webhook-instagram-message,
 // MESITA-5448). Kept out of index.ts so a test can run the whole path with fakes.
 //
 //   claim (code, created_at, consumer_id)
