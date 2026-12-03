@@ -5,7 +5,7 @@
 // Business Searchbar Pipeline, the way the consumer app's Add a place searches).
 // A place Mesita holds opens its claim form; a Google listing Mesita doesn't
 // hold yet says "Not on Mesita yet" and Add and claim adds it
-// (business-web-create-place), then opens the same claim form. Adding a
+// (business-place-create), then opens the same claim form. Adding a
 // place grants nothing: Mesita still reviews the claim.
 // The same field heads Places (MESITA-3126), and it is the same for everyone,
 // Mesita staff included (Pato, MESITA-3142: "you need to verify a place

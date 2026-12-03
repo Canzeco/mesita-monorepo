@@ -1,4 +1,4 @@
-// business-web-list-place-customers' page (MESITA-5448): one page of a
+// business-place-customers-list' page (MESITA-5448): one page of a
 // place's customers, and on the first unfiltered load the analytics of all.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

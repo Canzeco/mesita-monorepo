@@ -1,5 +1,5 @@
 // The place page's one read (MESITA-2180): `_shared/places/place-overview.ts`,
-// served by business-web-get-place since the whole place page moved to the
+// served by business-place-get since the whole place page moved to the
 // Business app (MESITA-3104; admin-web-get-overview retired). The door lets
 // in whoever runs the place and Mesita staff, and only staff get the
 // internal fields.
@@ -9,7 +9,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
 const SRC = await Deno.readTextFile(
-  new URL("../../business-web-get-place/index.ts", import.meta.url),
+  new URL("../../business-place-get/index.ts", import.meta.url),
 );
 // The read moved to a shared module (MESITA-3103); its shape claims follow it.
 const READ_SRC = await Deno.readTextFile(new URL("./place-overview.ts", import.meta.url));

@@ -1,4 +1,4 @@
-// business-web-set-payment's pure half (MESITA-5134): an offer switch's
+// business-payment-set's pure half (MESITA-5134): an offer switch's
 // patch and the SQL guards' words as the owner's step. Tested by payment-offers.test.ts (moved from the function folder, MESITA-5448).
 
 import { type ContractView, type OfferSwitchKey, type PaymentSettings, SELLING_VOUCHER_KEYS, type StripeState } from "./payments.ts";

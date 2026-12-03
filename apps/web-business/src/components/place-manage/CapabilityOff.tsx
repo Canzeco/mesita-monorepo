@@ -3,7 +3,7 @@
 // "Turn on in Offers", to that box on Offers. No pitch, no fake rows. When the
 // page still has past rows, they show with one quiet line above instead.
 //
-// What counts as off is read from business-web-get-payments, the same answer
+// What counts as off is read from business-payments-get, the same answer
 // the Offers page draws; a failed read never blocks a page (no line shows).
 
 import Link from "next/link";

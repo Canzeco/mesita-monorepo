@@ -1,4 +1,4 @@
-// Sending a credit line request (business-web-request-credit-line, MESITA-5409;
+// Sending a credit line request (business-credit-line-request, MESITA-5409;
 // wired here from its index.ts, MESITA-5448): the reads, requestCreditLine's
 // deps over place_credit_lines, the log line and the reply.
 
@@ -67,7 +67,7 @@ export async function sendCreditLineRequest(
 
   if (!outcome.ok) return creditLineError(outcome.code, outcome.error, outcome.extra);
   if (!outcome.replay) {
-    console.log("[business-web-request-credit-line]", JSON.stringify({
+    console.log("[business-credit-line-request]", JSON.stringify({
       place_id: placeId, line_id: outcome.line.id, usd_cents: outcome.line.usd_cents,
       local_cents: outcome.line.local_cents, fx_date: outcome.line.fx_date, livemode, by: user.id,
     }));

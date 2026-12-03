@@ -4,15 +4,15 @@
 // Reviews, Enable, Disable… edit is too vague"). The five writes Mesita
 // staff run on one place, one row each, one button each:
 //
-//   Enrich          the whole Enricher run (business-web-enrich-place)
+//   Enrich          the whole Enricher run (business-place-enrich)
 //   Update Google   Google's factuals, never the photos, pins kept
-//                   (business-web-update-place-google); also runs by itself
+//                   (business-place-google-update); also runs by itself
 //                   every N views (admin › Uprich)
 //   Update Reviews  the Reviews Sync: Google stars, the Apify review list,
 //                   Instagram and Facebook followers
-//                   (business-web-reload-place-reviews, source "sync"); also
+//                   (business-place-reviews-reload, source "sync"); also
 //                   every N views, far less often
-//   Enable/Disable  guest visibility, places.state (business-web-set-place-listed);
+//   Enable/Disable  guest visibility, places.state (business-place-listed-set);
 //                   Disable is confirmed
 //
 // No Upgrade row: Mesita gives no Premier (MESITA-3938, Pato: "They do need

@@ -21,7 +21,7 @@
 //                                            done; the paused banner over it
 //   Visit Checkout     #visit-checkout     · cash waiting for Received; no
 //                                            waiter codes since MESITA-5464
-// A SWITCH SAVES AT ONCE (business-web-set-payment, one key a call): pending
+// A SWITCH SAVES AT ONCE (business-payment-set, one key a call): pending
 // while it saves; a refusal (a code from the server) leaves it where it was
 // and shows the server's sentence; an unknown outcome (no answer, or 500
 // `internal`) never turns it back by assumption: the page refetches what the

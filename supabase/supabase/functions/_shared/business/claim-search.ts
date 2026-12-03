@@ -1,4 +1,4 @@
-// business-web-find-place's search (MESITA-5448): the Claim screen's one
+// business-place-find's search (MESITA-5448): the Claim screen's one
 // Mesita place, Google preview, empty-query preliminaries and Name pipeline rows.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

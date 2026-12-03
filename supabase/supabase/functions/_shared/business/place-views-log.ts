@@ -1,4 +1,4 @@
-// Business › Views' log page (business-web-list-place-views-log, MESITA-5448):
+// Business › Views' log page (business-place-views-log-list, MESITA-5448):
 // the place_views_log rows shaped as events, a signed-out open as "Anonymous user".
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

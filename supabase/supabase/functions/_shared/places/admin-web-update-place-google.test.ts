@@ -11,7 +11,7 @@ const read = async (path: string) => code(await Deno.readTextFile(new URL(path, 
 const HANDLER = await read("./google-update-handler.ts");
 const DOORS = {
   "admin-place-google-update": await read("../../admin-place-google-update/index.ts"),
-  "business-web-update-place-google": await read("../../business-web-update-place-google/index.ts"),
+  "business-place-google-update": await read("../../business-place-google-update/index.ts"),
 };
 
 Deno.test("the Google update body is super-admin only", () => {

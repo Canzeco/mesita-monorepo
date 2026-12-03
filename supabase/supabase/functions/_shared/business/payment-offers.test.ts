@@ -1,5 +1,5 @@
 // MESITA-5134 (Pato's spec change, 2026-11-28: "each offer is its own
-// per-place switch"): the business-web-set-payment door's pure half. Money
+// per-place switch"): the business-payment-set door's pure half. Money
 // and the place's live config, so pinned.
 import { assertEquals } from "jsr:@std/assert@1";
 import { contractViewOf, LOYALTY_CARDS_TERMS_VERSION, OFFER_SWITCH_KEYS, type PaymentSettings, settingsFromRow, type StripeState } from "./payments.ts";

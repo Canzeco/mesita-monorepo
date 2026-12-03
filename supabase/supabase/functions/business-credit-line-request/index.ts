@@ -1,0 +1,47 @@
+// Supabase Edge Function — business-credit-line-request
+//
+// MESITA-5409: Business › Offers "Request a credit line". Sending signs it:
+// the ECB rate of the day, its date and source and the local amount are
+// frozen on the row (place_credit_lines, status pending) together with
+// Mesita's fee range today and the terms version and sha256. Mesita approves
+// or rejects it in Admin › Manage › Credit lines. Idempotent on request_id.
+//
+// Owner (or Mesita staff) only; the place's Stripe account must charge in
+// this server's mode; US$1,000 · 10,000 · 100,000 only; one pending request
+// per place per mode.
+//
+// Body: { place_id, request_id: uuid, usd_cents, fx_date?: "YYYY-MM-DD" }
+//   fx_date is the rate date the box previewed; a different server rate date
+//   answers rate_changed with the new rate so the box refreshes.
+// Response: { ok: true, replay, line: CreditLineView }
+// Errors (code · HTTP): bad_request 400 · not_owner 403 · stripe_not_charging
+//   409 · amount_not_in_catalog 400 · currency_unsupported 409 ·
+//   pending_exists 409 (line_id) · fx_unavailable 503 (retry_after_s) ·
+//   fx_stale 503 · rate_changed 409 (fx_rate, fx_date, local_cents) ·
+//   request_id_conflict 409 (line_id, usd_cents)
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { readJson, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
+import { creditLineError, parseCreditLineRequest } from "../_shared/business/credit-lines.ts";
+import { sendCreditLineRequest } from "../_shared/business/credit-line-send.ts";
+
+serveJson("business-credit-line-request", async (req) => {
+  const ctx = await requireBusinessRequest(req);
+  if (ctx instanceof Response) return ctx;
+  const { admin, user } = ctx;
+
+  const bodyRes = await readJson<Record<string, unknown>>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const placeId = bodyRes.body.place_id;
+  if (!isUuid(placeId)) return creditLineError("bad_request", "place_id must be a Mesita place id");
+  const parsed = parseCreditLineRequest(bodyRes.body);
+  if ("code" in parsed) return creditLineError(parsed.code, parsed.error);
+
+  const access = await requirePlaceAccess(admin, user, placeId);
+  if (access instanceof Response) return access;
+
+  return await sendCreditLineRequest(admin, { placeId, user, isOwner: canManage(access.role) }, parsed);
+});

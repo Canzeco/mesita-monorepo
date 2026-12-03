@@ -1,4 +1,4 @@
-// "Connect Stripe" (business-web-start-payment-onboarding, MESITA-3296; moved
+// "Connect Stripe" (business-payment-onboarding-start, MESITA-3296; moved
 // from its index.ts, MESITA-5448): the account's country, then the Connect
 // account (created once per place and mode) and a Stripe-hosted onboarding link.
 
@@ -55,7 +55,7 @@ export async function startPaymentOnboarding(
     // An account from the other universe is unreachable with this key: it is
     // replaced, and the old row's id stays in the log.
     if (account && account.livemode !== livemode) {
-      console.warn(`[business-web-start-payment-onboarding] ${placeId}: replacing ${account.stripe_account_id} (other mode)`);
+      console.warn(`[business-payment-onboarding-start] ${placeId}: replacing ${account.stripe_account_id} (other mode)`);
       account = null;
     }
     if (!account) {
@@ -71,7 +71,7 @@ export async function startPaymentOnboarding(
         });
       } catch (err) {
         if (!(err instanceof StripeError) || !isDashboardPairRefusal(err.message)) throw err;
-        console.warn(`[business-web-start-payment-onboarding] Stripe refused Express with the place paying (${version}); creating with no dashboard`);
+        console.warn(`[business-payment-onboarding-start] Stripe refused Express with the place paying (${version}); creating with no dashboard`);
         created = await stripe("POST", "accounts", { ...params, controller: CONNECT_CONTROLLER_NO_DASHBOARD }, {
           idempotencyKey: `connect:${placeId}:${livemode ? "live" : "test"}:none`,
         });
@@ -95,7 +95,7 @@ export async function startPaymentOnboarding(
     return json({ ok: true, url: String(link.url) });
   } catch (err) {
     // Stripe's words go to the log; the owner reads one sentence.
-    console.error(`[business-web-start-payment-onboarding] ${placeId}: ${errorMessage(err)}`);
+    console.error(`[business-payment-onboarding-start] ${placeId}: ${errorMessage(err)}`);
     if (err instanceof StripeError) {
       return json({ ok: false, code: "stripe", error: "Stripe couldn't open the setup right now. Try again in a minute." }, 502);
     }

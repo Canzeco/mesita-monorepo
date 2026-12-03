@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-place-create (admin caller / LIVE admin create path)
 //
-// The admin-app equivalent of business-web-create-place (retired,
+// The admin-app equivalent of business-place-create (retired,
 // MESITA-2090): an admin operator
 // passes a Google Places `placeId` and gets back the ugly profile (Create
 // 1–4, content_state ready, enriched_at null). Enricher is NOT queued —
@@ -14,13 +14,13 @@
 // never gated.
 //
 // Roles are simple now: admins create from the admin app via THIS function.
-// business-web-create-place retired with web-business (MESITA-2090).
+// business-place-create retired with web-business (MESITA-2090).
 //
 // Gating: operator JWT → the admin allowlist (requireSuperAdmin checks the
 // public.super_admins table — that table IS the admin allowlist; this is the
 // same gate every other admin-* EF uses).
 //
-// Difference vs the retired business-web-create-place: NO managers upsert — an
+// Difference vs the retired business-place-create: NO managers upsert — an
 // admin creates an UNOWNED listing. Ownership landed only when a business
 // claimed it and admin-web-decide-verification approved, and both doors were
 // retired in MESITA-2090.

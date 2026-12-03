@@ -3,7 +3,7 @@
 // reviews from apify"): the Reviews Sync — Google stars and count, the Apify
 // review list, Instagram and Facebook followers (runPlaceSync) — written to
 // the place in one write. Business' Reviews Sync
-// (business-web-reload-place-reviews, source "sync"), admin's
+// (business-place-reviews-reload, source "sync"), admin's
 // admin-place-reviews-update and the every-N-views trigger
 // (consumer-web-track-activity) all run this.
 

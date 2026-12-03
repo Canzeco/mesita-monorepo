@@ -3,8 +3,8 @@
 // Profile's Photos box (MESITA-3504, Pato 2026-11-08: "where is the box to
 // configure Photos? Return it."). The gallery a guest swipes, hero first:
 // add, reorder, remove. An added photo is stored at once
-// (business-web-upload-place-photo) but reaches the gallery only when the
-// page's one Save sends `photos` (business-web-update-place), so Discard
+// (business-place-photo-upload) but reaches the gallery only when the
+// page's one Save sends `photos` (business-place-update), so Discard
 // drops it like any other edit.
 //
 // A saved gallery sticks (MESITA-3513, Pato: "make them stick"): it is an

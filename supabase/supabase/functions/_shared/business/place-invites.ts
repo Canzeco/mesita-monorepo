@@ -4,7 +4,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-/** A new invite (business-web-invite-editor); 23505 when the email is already invited. */
+/** A new invite (business-editor-invite); 23505 when the email is already invited. */
 export async function insertInvite(admin: SupabaseClient, row: { place_id: string; email: string; invited_by: string | null }) {
   return await admin
     .from("place_invites")
@@ -13,7 +13,7 @@ export async function insertInvite(admin: SupabaseClient, row: { place_id: strin
     .single();
 }
 
-/** Cancels an open invite (business-web-remove-member): not accepted, not already revoked. */
+/** Cancels an open invite (business-member-remove): not accepted, not already revoked. */
 export async function revokeInvite(admin: SupabaseClient, inviteId: string, placeId: string, now: string) {
   return await admin.from("place_invites").update({ revoked_at: now })
     .eq("id", inviteId).eq("place_id", placeId).is("accepted_at", null).is("revoked_at", null).select("id").maybeSingle();

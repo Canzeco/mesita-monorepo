@@ -1,7 +1,7 @@
 // Update for one place (MESITA-2737): refresh its Google factuals, never the
 // gallery (MESITA-3931). Respects field pins; does not enqueue Enrich; audited via source_sync and an
 // operator event. Super-admin only. The body of admin-place-google-update
-// and, from the Business app's Admin page, business-web-update-place-google
+// and, from the Business app's Admin page, business-place-google-update
 // (MESITA-3157), as enrich-place-handler.ts is for Enrich.
 
 import { json, readJson, readPlaceIdAlias } from "../core/http.ts";

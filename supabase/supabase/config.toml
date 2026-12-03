@@ -577,7 +577,7 @@ verify_jwt = true
 
 # The place page's Reviews Sync (web-business since MESITA-3104; was
 # admin-web-reload-place-reviews). Not a second fetch path.
-[functions.business-web-reload-place-reviews]
+[functions.business-place-reviews-reload]
 verify_jwt = true
 
 # Enrichment asks for the same Sync and does not write here.
@@ -620,7 +620,7 @@ verify_jwt = true
 [functions.admin-place-reviews-update]
 verify_jwt = true
 
-[functions.business-web-get-place-enrichment]
+[functions.business-place-enrichment-get]
 verify_jwt = true
 
 [functions.admin-place-listed-set]
@@ -779,87 +779,87 @@ verify_jwt = false
 # MESITA-3103: web-business, the place's own console. Every door opens with
 # a session; place doors then ask place-access (a live place_managers row or
 # super_admins), and the two queue doors are super-admin only.
-[functions.business-web-get-identity]
+[functions.business-identity-get]
 verify_jwt = true
 
-[functions.business-web-create-place]
+[functions.business-place-create]
 verify_jwt = true
 
-[functions.business-web-get-team]
+[functions.business-team-get]
 verify_jwt = true
 
-[functions.business-web-invite-editor]
+[functions.business-editor-invite]
 verify_jwt = true
 
-[functions.business-web-remove-member]
+[functions.business-member-remove]
 verify_jwt = true
 
-[functions.business-web-transfer-owner]
+[functions.business-owner-transfer]
 verify_jwt = true
 
-[functions.business-web-find-place]
+[functions.business-place-find]
 verify_jwt = true
 
-[functions.business-web-request-verification]
+[functions.business-verification-request]
 verify_jwt = true
 
 # MESITA-3127: the claim call — a Twilio call to the listing phone says a
 # 6-digit code; check spends it and writes the guest in.
-[functions.business-web-call-place-code]
+[functions.business-place-code-call]
 verify_jwt = true
 
-[functions.business-web-check-place-code]
+[functions.business-place-code-check]
 verify_jwt = true
 
-[functions.business-web-get-place]
+[functions.business-place-get]
 verify_jwt = true
 
-[functions.business-web-update-place]
+[functions.business-place-update]
 verify_jwt = true
 
 # MESITA-3504: Profile's Photos box uploads one photo (multipart).
-[functions.business-web-upload-place-photo]
+[functions.business-place-photo-upload]
 verify_jwt = true
 
-[functions.business-web-get-premier]
+[functions.business-premier-get]
 verify_jwt = true
 
-[functions.business-web-list-verifications]
+[functions.business-verifications-list]
 verify_jwt = true
 
-[functions.business-web-decide-verification]
+[functions.business-verification-decide]
 verify_jwt = true
 
-[functions.business-web-leave-place]
+[functions.business-place-leave]
 verify_jwt = true
 
 # MESITA-3104: the rest of the place page moved to web-business; these three
 # share their bodies with the admin list pages (_shared/*-handler.ts).
-[functions.business-web-set-place-listed]
+[functions.business-place-listed-set]
 verify_jwt = true
 
-[functions.business-web-enrich-place]
+[functions.business-place-enrich]
 verify_jwt = true
 
-[functions.business-web-update-place-google]
+[functions.business-place-google-update]
 verify_jwt = true
 
 # Business › Payments (MESITA-3296): the Stripe account and the money switches.
-[functions.business-web-get-payments]
+[functions.business-payments-get]
 verify_jwt = true
 
 # MESITA-5409: a place requests (signs) a credit line, or withdraws a pending one.
-[functions.business-web-request-credit-line]
+[functions.business-credit-line-request]
 verify_jwt = true
 
-[functions.business-web-withdraw-credit-line]
+[functions.business-credit-line-withdraw]
 verify_jwt = true
 
-[functions.business-web-set-payment]
+[functions.business-payment-set]
 verify_jwt = true
 
 # MESITA-4502: mark a guest cash amount received. Signed-in business user. No waiter code.
-[functions.business-web-receive-cash]
+[functions.business-cash-receive]
 verify_jwt = true
 
 # MESITA-4502: the guest's one saved way to pay.
@@ -867,32 +867,32 @@ verify_jwt = true
 verify_jwt = true
 
 # The Loyalty Cards Agreement, signed by the owner (MESITA-3589).
-[functions.business-web-sign-loyalty-cards-contract]
+[functions.business-loyalty-cards-contract-sign]
 verify_jwt = true
 
-[functions.business-web-list-place-monitor]
+[functions.business-place-monitor-list]
 verify_jwt = true
 
-[functions.business-web-list-place-customers]
+[functions.business-place-customers-list]
 verify_jwt = true
 
-[functions.business-web-get-place-payouts]
+[functions.business-place-payouts-get]
 verify_jwt = true
 
-[functions.business-web-refund-payment]
+[functions.business-payment-refund]
 verify_jwt = true
 
-[functions.business-web-start-payment-onboarding]
+[functions.business-payment-onboarding-start]
 verify_jwt = true
 
-[functions.business-web-open-payment-dashboard]
+[functions.business-payment-dashboard-open]
 verify_jwt = true
 
 # MESITA-3206: Business Views, and the share it counts.
-[functions.business-web-get-place-views]
+[functions.business-place-views-get]
 verify_jwt = true
 
-[functions.business-web-list-place-views-log]
+[functions.business-place-views-log-list]
 verify_jwt = true
 
 [functions.consumer-web-track-place-share]

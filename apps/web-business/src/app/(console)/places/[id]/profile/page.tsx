@@ -2,7 +2,7 @@
 // drops a draft; its last card is Google Reviews (MESITA-3403, one column like
 // the rest). The place layout already 404s a place the caller may not open.
 // This page reads nothing (MESITA-5466): it used to re-read
-// business-web-get-place on every click from a sibling page (a click is a new
+// business-place-get on every click from a sibling page (a click is a new
 // request, where the layout's request cache does not reach) only to repeat
 // that 404, ~1 s for nothing.
 export default function ProfilePage() {

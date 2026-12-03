@@ -1,0 +1,48 @@
+// Supabase Edge Function — business-payment-onboarding-start
+//
+// MESITA-3296: Business › Payments, "Connect Stripe". Creates the place's
+// Stripe Connect account if it has none (the posture is _shared/business/payments.ts:
+// the place is the merchant of record and pays Stripe, Stripe bears losses,
+// Mesita never holds the money) and answers a Stripe-hosted onboarding link.
+// Calling it again on an account still onboarding answers a fresh link. The
+// owner and Mesita staff only: the account is the place's own Stripe
+// relationship. Test mode until Pato flips PAYMENTS_STRIPE_MODE; agents never do.
+//
+// No charge is made here, ever: this is the account layer only.
+//
+// Body: { place_id: uuid, return_url: string, country?: MX|US }
+// Response: { ok: true, url: string }
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
+import { isConnectCountry } from "../_shared/business/payments.ts";
+import { isAllowedReturnUrl } from "../_shared/integrations/stripe/stripe.ts";
+import { connectCountryFor, startPaymentOnboarding } from "../_shared/business/connect-onboarding.ts";
+
+serveJson("business-payment-onboarding-start", async (req) => {
+  const ctx = await requireBusinessRequest(req);
+  if (ctx instanceof Response) return ctx;
+  const { admin, user } = ctx;
+
+  const bodyRes = await readJson<Record<string, unknown>>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const { place_id: placeId, return_url: returnUrl } = bodyRes.body;
+  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const resolved = await connectCountryFor(admin, placeId, bodyRes.body.country);
+  if (resolved instanceof Response) return resolved;
+  const { country } = resolved;
+  if (typeof returnUrl !== "string" || !isAllowedReturnUrl(returnUrl)) {
+    return json({ ok: false, error: "return_url is not a Mesita address" }, 400);
+  }
+  // Permanent on the account Stripe is about to create, so checked first.
+  if (!isConnectCountry(country)) return json({ ok: false, code: "invalid", error: "Stripe doesn't take accounts in this place's country yet" }, 400);
+
+  const access = await requirePlaceAccess(admin, user, placeId);
+  if (access instanceof Response) return access;
+  if (!canManage(access.role)) return ownerOnly();
+
+  return await startPaymentOnboarding(admin, { placeId, user }, { country, returnUrl });
+});

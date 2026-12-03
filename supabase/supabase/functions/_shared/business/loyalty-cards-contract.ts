@@ -1,4 +1,4 @@
-// Signing the credits agreement (business-web-sign-loyalty-cards-contract,
+// Signing the credits agreement (business-loyalty-cards-contract-sign,
 // MESITA-3589 / MESITA-5134; moved from its index.ts, MESITA-5448). The one
 // writer of loyalty_cards_contracts.
 
@@ -52,7 +52,7 @@ export async function signLoyaltyCardsContract(
     if (resignErr && resignErr.code !== "23505") {
       return json({ ok: false, error: `loyalty_cards_contract_resign: ${resignErr.message}` }, 500);
     }
-    console.log("[business-web-sign-loyalty-cards-contract]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: LOYALTY_CARDS_TERMS_VERSION, from: existing.terms_version }));
+    console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: LOYALTY_CARDS_TERMS_VERSION, from: existing.terms_version }));
     return json({ ok: true, outcome: resignErr ? "already_signed" : "resigned", contract: await readContract(admin, placeId) });
   }
 
@@ -61,6 +61,6 @@ export async function signLoyaltyCardsContract(
   if (error && error.code !== "23505") {
     return json({ ok: false, error: `loyalty_cards_contracts: ${error.message}` }, 500);
   }
-  console.log("[business-web-sign-loyalty-cards-contract]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: LOYALTY_CARDS_TERMS_VERSION }));
+  console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: LOYALTY_CARDS_TERMS_VERSION }));
   return json({ ok: true, outcome: error ? "already_signed" : "signed", contract: await readContract(admin, placeId) });
 }

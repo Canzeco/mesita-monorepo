@@ -1,4 +1,4 @@
-// business-web-create-place's gate and reply around handleCreatePlace
+// business-place-create's gate and reply around handleCreatePlace
 // (MESITA-5448): the owner's consumers row and the 24 h quota before any
 // Google spend; after a create, the add counts toward Enrich.
 
@@ -12,7 +12,7 @@ import { readAppConfig } from "../admin/write-config.ts";
 import { applyPlaceRequest } from "../places/place-requests.ts";
 import { type CreatedOk, type OpenLog, placeIdOf } from "../places/create-place-handler.ts";
 
-const CALLER = "business-web-create-place";
+const CALLER = "business-place-create";
 
 export async function businessCreateGate(
   admin: SupabaseClient,

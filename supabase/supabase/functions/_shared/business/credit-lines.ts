@@ -194,13 +194,13 @@ export async function readPlaceLines(admin: SupabaseClient, placeId: string, liv
   return (data ?? []) as CreditLineRow[];
 }
 
-/** Inserts a signed pending line (business-web-request-credit-line); 23505 on a unique index. */
+/** Inserts a signed pending line (business-credit-line-request); 23505 on a unique index. */
 export async function insertCreditLine(admin: SupabaseClient, placeId: string, row: NewLine) {
   return await admin.from("place_credit_lines").insert({ place_id: placeId, ...row })
     .select(CREDIT_LINE_COLUMNS).single();
 }
 
-/** pending → withdrawn (business-web-withdraw-credit-line); an empty list when it was not pending. */
+/** pending → withdrawn (business-credit-line-withdraw); an empty list when it was not pending. */
 export async function withdrawCreditLine(admin: SupabaseClient, lineId: string, placeId: string, decidedBy: string) {
   return await admin.from("place_credit_lines")
     .update({ status: "withdrawn", decided_at: new Date().toISOString(), decided_by: decidedBy })

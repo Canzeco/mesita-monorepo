@@ -1,4 +1,4 @@
-// One review source reloaded by one click (business-web-reload-place-reviews,
+// One review source reloaded by one click (business-place-reviews-reload,
 // MESITA-2189; moved out of its index.ts, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -63,7 +63,7 @@ export async function reloadPlaceReviews(admin: SupabaseClient, placeId: string,
       google_review_count: numberOr(synced.patch.google_review_count, place.google_review_count),
       instagram_followers_count: numberOr(synced.patch.instagram_followers_count, place.instagram_followers_count),
       facebook_followers: numberOr(synced.patch.facebook_followers, place.facebook_followers),
-      // Anonymous, as business-web-get-place answers them (MESITA-3145).
+      // Anonymous, as business-place-get answers them (MESITA-3145).
       google_reviews: synced.patch.google_reviews === undefined ? undefined : anonymousReviews(synced.patch.google_reviews),
       source_sync: synced.patch.source_sync,
     });

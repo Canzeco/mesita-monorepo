@@ -1,6 +1,6 @@
 // MONITOR LISTS (MESITA-4538, Pato: "SIMPLE LISTS … the lists have ids and
 // those ids redirect to other tickets across the Monitor subpages").
-// Shared by business-web-list-place-monitor, -list-place-customers and
+// Shared by business-place-monitor-list, -list-place-customers and
 // -get-place-payouts: request parsing, masking, and the payouts read. Every
 // name a place sees passes maskGuest; the email never leaves the server.
 

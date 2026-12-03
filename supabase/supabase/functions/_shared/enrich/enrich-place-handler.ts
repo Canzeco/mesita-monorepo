@@ -1,4 +1,4 @@
-// Start the full Enrich for one or more places — the body behind admin-place-enrich (web-admin lists) and business-web-enrich-place
+// Start the full Enrich for one or more places — the body behind admin-place-enrich (web-admin lists) and business-place-enrich
 // (web-business, the place page), MESITA-3104. Both doors open with
 // requireAdminRequest (super_admins); the EF name is the caller.
 

@@ -10,7 +10,7 @@
 // stops anything. Pro and Max are the guest Upgrade's levels; guests see them
 // marked Ad (package law).
 //
-// Every level, date and count is the server's (business-web-get-premier).
+// Every level, date and count is the server's (business-premier-get).
 
 import { PremierRosette } from "@mesita/place-profile";
 import type { PlacePremier } from "@/lib/business-api";

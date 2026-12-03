@@ -1,6 +1,6 @@
 // The raw Place States inputs (Main §10, MESITA-3586) for MANY places at
 // once, for the admin console's tables (MESITA-3595). Business › Admin reads
-// the same facts one place at a time through business-web-get-payments and
+// the same facts one place at a time through business-payments-get and
 // -get-team; this reads them for a page of ids in one
 // query per table, never one per place. The chips themselves are computed
 // in the browser by @mesita/place-profile's moneyPlaceStates, the one
@@ -25,7 +25,7 @@ import {
 } from "../business/payments.ts";
 import { isLiveManager } from "../business/place-access.ts";
 
-/** What business-web-get-payments returns, minus what the table never
+/** What business-payments-get returns, minus what the table never
  *  shows (the contract text). */
 export type PaymentsFacts = {
   account: AccountView;

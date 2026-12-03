@@ -43,7 +43,7 @@
 // left in MESITA-2151.
 //
 // Callers: admin-place-create and consumer-web-create-place
-// (business-web-create-place and the consumer-web-schedule-place-creation
+// (business-place-create and the consumer-web-schedule-place-creation
 // compat alias were retired in MESITA-2090). All create IMMEDIATELY (MESITA-127/128 dropped the staggered
 // queue); only auth and response shaping differ per EF.
 

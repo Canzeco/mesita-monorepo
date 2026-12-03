@@ -1,4 +1,4 @@
-// List or unlist a place (places.state active ↔ paused) — the body behind admin-place-listed-set (web-admin lists) and business-web-set-place-listed
+// List or unlist a place (places.state active ↔ paused) — the body behind admin-place-listed-set (web-admin lists) and business-place-listed-set
 // (web-business, the place page), MESITA-3104. Both doors open with
 // requireAdminRequest (super_admins); the EF name is the caller.
 
@@ -18,7 +18,7 @@ const UNLISTED_STATE = "paused";
 /** Where a re-list lands. */
 const LISTED_STATE = "active";
 
-/** The reply, as business-web-get-place answers it: no reviewer name or photo (MESITA-4905). */
+/** The reply, as business-place-get answers it: no reviewer name or photo (MESITA-4905). */
 function withAnonymousReviews(place: unknown) {
   const p = place as Record<string, unknown>;
   return { ...p, google_reviews: anonymousReviews(p.google_reviews) };
