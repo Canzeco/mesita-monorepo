@@ -1,6 +1,6 @@
 // The place lane's ticket tools: a place on Mesita's line finds, moves or
-// cancels its own tables (eleven-a4-find-reservation, eleven-a4-change-reservation,
-// eleven-a4-cancel-reservation; MESITA-5448).
+// cancels its own tables (agent-place-reservation-find, agent-place-reservation-change,
+// agent-place-reservation-cancel; MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
@@ -26,7 +26,7 @@ import { judgeProposal, proposePatch } from "./reservation-change.ts";
 import { notifyReservationOutcome } from "./reservation-notification.ts";
 import { rankTickets, type SearchClues } from "./reservation-search.ts";
 
-// ── Find (eleven-a4-find-reservation) ───────────────────────────────────────
+// ── Find (agent-place-reservation-find) ───────────────────────────────────────
 
 /** The closest tickets at the caller's place(s), best first; `tail` is 10 digits. */
 export async function findForPlaceLine(
@@ -71,7 +71,7 @@ export async function findForPlaceLine(
   });
 }
 
-// ── Change (eleven-a4-change-reservation) ───────────────────────────────────
+// ── Change (agent-place-reservation-change) ───────────────────────────────────
 
 export type ChangeBody = {
   caller_phone?: unknown;
@@ -139,7 +139,7 @@ export async function proposeChangeForPlaceLine(
   });
 }
 
-// ── Cancel (eleven-a4-cancel-reservation) ───────────────────────────────────
+// ── Cancel (agent-place-reservation-cancel) ───────────────────────────────────
 
 export type CancelBody = {
   caller_phone?: unknown;
@@ -193,7 +193,7 @@ export async function cancelForPlaceLine(
     placeName: place?.name ?? null,
     placePhotos: place?.photos ?? null,
   });
-  await fireCancelNotice(env, "eleven-a4-cancel-reservation", ticket.id);
+  await fireCancelNotice(env, "agent-place-reservation-cancel", ticket.id);
 
   return json({
     ok: true,

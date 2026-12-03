@@ -1,5 +1,5 @@
 // a2's record of the guest's answer and the negotiation loop it drives
-// (eleven-a2-confirm-reservation, MESITA-5448).
+// (agent-confirmer-reservation-confirm, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
@@ -235,7 +235,7 @@ export async function recordGuestAnswer(
   // engine acks early; its run updates the ticket as it goes.
   const fired = await invokeInternalCaller(
     env,
-    "eleven-a2-confirm-reservation",
+    "agent-confirmer-reservation-confirm",
     "internal-reservation-call-place",
     { reservation_id: ticket.id },
   );

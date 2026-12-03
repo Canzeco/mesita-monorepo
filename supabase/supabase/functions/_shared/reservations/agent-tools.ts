@@ -8,7 +8,7 @@
 //   eleven-a4-*  b inbound   — a business calls Mesita (support / changes)
 //
 // Endpoints stay THIN — one capability per EF, auth + data shaping here.
-// Auth (two locks, same as eleven-agent-get-reservation): gateway verify_jwt
+// Auth (two locks, same as agent-reservation-get): gateway verify_jwt
 // via the anon-key bearer, then `x-agent-secret` matched timing-safe against
 // app_config.agents_config.toolSecret (rotatable with SQL).
 //
@@ -244,7 +244,7 @@ function asTickets(rows: unknown): TicketRow[] {
 /**
  * Place id → name and zone (the zone the agents speak its times in,
  * MESITA-3626). `fallback` stands in for a place with no name: the a3 tools
- * say "(sin nombre)", eleven-agent-get-reservation sends "".
+ * say "(sin nombre)", agent-reservation-get sends "".
  */
 export async function placeNames(
   admin: SupabaseClient,

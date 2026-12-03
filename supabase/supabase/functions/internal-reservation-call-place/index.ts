@@ -6,7 +6,7 @@
 // place leg dials the test line instead of a real place). Invoked with
 // { reservation_id } by:
 //   · consumer-web-create-reservation  (guest tapped Reserve)
-//   · eleven-a2-confirm-reservation    (negotiation re-fire: the guest picked
+//   · agent-confirmer-reservation-confirm    (negotiation re-fire: the guest picked
 //     an alternative or proposed a new datetime → fresh Booker call)
 //
 // ACK-EARLY: validates + marks attempts_state='running', then the leg runs in
@@ -31,7 +31,7 @@
 //     call due now and kicks this engine with intent callback_retry (leg 3's
 //     launcher). Skipped when the ticket has no guest number. On a
 //     counter-offer the ticket STAYS pending — the guest's pick lands through
-//     eleven-a2-confirm-reservation, which re-fires this engine (≤2 rounds).
+//     agent-confirmer-reservation-confirm, which re-fires this engine (≤2 rounds).
 //
 // RETRIES ARE OPEN-HOURS AWARE (no longer seconds apart): a no-answer parks
 // the ticket with attempts_state='scheduled' + next_attempt_at — +5 min if the

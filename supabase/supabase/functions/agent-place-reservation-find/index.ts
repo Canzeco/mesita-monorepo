@@ -1,4 +1,4 @@
-// Supabase Edge Function — eleven-a4-find-reservation (vendor caller)
+// Supabase Edge Function — agent-place-reservation-find (vendor caller)
 //
 // Caller = eleven-a3's place lane (a4 merged into a3, MESITA-3974). Finds a
 // reservation at the CALLER'S OWN place by whatever the place says: the name
@@ -14,7 +14,7 @@
 // (places.phone or the reservation_target endpoint), and only that place's
 // book is searched. Auth: anon bearer + x-agent-secret.
 //
-// Deploy: supabase functions deploy eleven-a4-find-reservation
+// Deploy: supabase functions deploy agent-place-reservation-find
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
@@ -23,7 +23,7 @@ import { phoneTail } from "../_shared/reservations/agent-tools.ts";
 import { findForPlaceLine } from "../_shared/reservations/place-lane.ts";
 import type { SearchClues } from "../_shared/reservations/reservation-search.ts";
 
-serveJson("eleven-a4-find-reservation", async (req) => {
+serveJson("agent-place-reservation-find", async (req) => {
   const ctx = await requireAgentRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;

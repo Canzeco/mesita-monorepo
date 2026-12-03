@@ -89,7 +89,7 @@ Deno.test("TRIGGER_META: exactly the rows some code reads are marked live", () =
   //                 follower refresh / the re-embed (MESITA-1188). It is the
   //                 one reader that WITHHOLDS work instead of scheduling it,
   //                 which is why it is live without being an emitter.
-  //   on_reservation_failed — eleven-a1-report-outcome resolves it and runs
+  //   on_reservation_failed — agent-booker-outcome-report resolves it and runs
   //                 the Google-only refetch (_shared/enrich/google-refetch.ts,
   //                 MESITA-2420) on a "wrong_number" verdict, the one
   //                 terminal, unambiguous signal the stored channel is stale
@@ -172,7 +172,7 @@ Deno.test("on_update: turning one cell off leaves the other side effect alone", 
 });
 
 Deno.test("on_reservation_failed: buys google only, NOT links (MESITA-1189)", () => {
-  // eleven-a1-report-outcome resolves this on a wrong_number verdict. Links
+  // agent-booker-outcome-report resolves this on a wrong_number verdict. Links
   // rediscovery finds website/Instagram/Facebook URLs, never a phone number
   // (enrich-channel-discovery.ts), and the reservation selector has been
   // phone-only since MESITA-842 — so a links purchase here has no causal path

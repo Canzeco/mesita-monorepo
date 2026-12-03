@@ -1,4 +1,4 @@
-// Supabase Edge Function — eleven-a2-confirm-reservation (vendor caller)
+// Supabase Edge Function — agent-confirmer-reservation-confirm (vendor caller)
 //
 // Caller = eleven-a2: the b2c OUTBOUND Confirmer — the agent leg that calls
 // the human guest. Records the guest's answer and DRIVES THE NEGOTIATION LOOP:
@@ -17,14 +17,14 @@
 // call attempts (MESITA-3630, _shared/reservations/reservation-negotiation.ts).
 // Auth: anon bearer + x-agent-secret (see _shared/reservations/agent-tools.ts).
 //
-// Deploy: supabase functions deploy eleven-a2-confirm-reservation
+// Deploy: supabase functions deploy agent-confirmer-reservation-confirm
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { type GuestAnswerBody, recordGuestAnswer } from "../_shared/reservations/guest-answer.ts";
 
-serveJson("eleven-a2-confirm-reservation", async (req) => {
+serveJson("agent-confirmer-reservation-confirm", async (req) => {
   const ctx = await requireAgentRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;

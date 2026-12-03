@@ -1,14 +1,15 @@
-// Supabase Edge Function — eleven-a2-cancel-reservation (vendor caller)
+// Supabase Edge Function — agent-guest-reservation-cancel (vendor caller)
 //
-// Caller = eleven-a2: the b2c OUTBOUND Confirmer. On the confirmation call the
-// guest may simply cancel — this records it:
+// Caller = eleven-a3: the consumer INBOUND line. Cancels the caller's own
+// ticket — ownership is re-verified server-side against the caller's phone
+// number (never the LLM's word):
 //
-//   { reference_code, reason? }
+//   { caller_phone, reference_code, reason? }
 //
-// state → cancelled, cancelled_by = consumer (it is the guest's decision,
-// captured by the agent). Auth: anon bearer + x-agent-secret.
+// The ticket's consumer phone must be the same line as caller_phone, else 403.
+// cancelled_by = consumer. Auth: anon bearer + x-agent-secret.
 //
-// Deploy: supabase functions deploy eleven-a2-cancel-reservation
+// Deploy: supabase functions deploy agent-guest-reservation-cancel
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
@@ -16,37 +17,38 @@ import { requireAgentRequest } from "../_shared/core/request.ts";
 import {
   cancelAsGuest,
   cleanNote,
-  staleRunReply,
+  guestOwnsTicket,
   ticketByCode,
 } from "../_shared/reservations/agent-tools.ts";
 
-serveJson("eleven-a2-cancel-reservation", async (req) => {
+serveJson("agent-guest-reservation-cancel", async (req) => {
   const ctx = await requireAgentRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;
 
   const body = await readJsonOr<{
+    caller_phone?: unknown;
     reference_code?: unknown;
     reason?: unknown;
-    run_id?: unknown;
   }>(req, {});
+
   const ticket = await ticketByCode(admin, body.reference_code);
   if (!ticket) return json({ ok: false, error: "reservation not found for that reference_code" }, 404);
-  // Stale-run guard: a call from an orphaned run writes nothing.
-  const stale = staleRunReply(body, ticket);
-  if (stale) return stale;
-
+  if (!guestOwnsTicket(ticket, body.caller_phone)) {
+    return json({
+      ok: false,
+      error: "caller number does not match this reservation's guest",
+    }, 403);
+  }
   if (ticket.state === "cancelled") {
     return json({ ok: true, already: true, reference_code: ticket.reference_code });
   }
 
-  // A CONFIRMED table is being walked away from — the place is holding it and
-  // must hear (Docs › Reservations §B leg 5), as does an open counter-offer
-  // (MESITA-3630). Other pending tickets owe nothing.
+  // Leg 5: a confirmed table means the place is holding it — it must hear.
   const res = await cancelAsGuest(
     admin,
     env,
-    "eleven-a2-cancel-reservation",
+    "agent-guest-reservation-cancel",
     ticket,
     cleanNote(body.reason),
   );

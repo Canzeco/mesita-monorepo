@@ -1,4 +1,4 @@
-// Supabase Edge Function — eleven-a1-report-outcome (vendor caller)
+// Supabase Edge Function — agent-booker-outcome-report (vendor caller)
 //
 // Caller = eleven-a1: the c2b OUTBOUND Booker — the agent leg that calls the
 // place on the guest's behalf. Mid-call it reports what the place actually
@@ -37,14 +37,14 @@
 // and does not wait on Google. Best-effort: a refetch failure never fails the
 // caller's outcome report.
 //
-// Deploy: supabase functions deploy eleven-a1-report-outcome
+// Deploy: supabase functions deploy agent-booker-outcome-report
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { type ReportBody, reportPlaceOutcome, VERDICTS } from "../_shared/reservations/place-call-report.ts";
 
-serveJson("eleven-a1-report-outcome", async (req) => {
+serveJson("agent-booker-outcome-report", async (req) => {
   const ctx = await requireAgentRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;

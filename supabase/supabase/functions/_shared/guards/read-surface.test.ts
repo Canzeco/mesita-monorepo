@@ -150,7 +150,7 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   // Me › Plan's "this month: N of cap" (MESITA-3870): a head-only count by
   // consumer_id, the same count create-reservation's cap runs. No place_id.
   "_shared/consumers/guest-plan.ts",
-  "eleven-agent-get-reservation/index.ts",
+  "agent-reservation-get/index.ts",
   "_shared/reservations/retry-sweep.ts",
   "_shared/reservations/call-launch.ts",
   // The ticket a finished call belongs to, by conversation id; columns name
@@ -194,7 +194,7 @@ const PLACE_PROFILE_READ_ALLOWLIST = [
   "business-web-update-place/index.ts", // the links before a save, to run Update Reviews on a change (MESITA-3161)
   "_shared/business/payments-page.ts", // instagram_url only, the read-only Place Username on Offers (MESITA-4732)
   "_shared/reservations/place-reservable.ts", // the switch + number gate the Reserve doors share (MESITA-3622)
-  "_shared/reservations/place-lane.ts", // eleven-a4-cancel-reservation's place check (MESITA-5448)
+  "_shared/reservations/place-lane.ts", // agent-place-reservation-cancel's place check (MESITA-5448)
   "_shared/reservations/call-launch.ts",
   "_shared/enrich/foursquare-sync-run.ts", // ids of places with no Foursquare link, keyset by id, for the backfill (MESITA-4544)
   "_shared/places/deep-update-batch.ts", // ids keyset by id, then each one's Rush table source, for the Deep Update run (MESITA-5369)
@@ -326,7 +326,7 @@ const CONSUMER_READ_ALLOWLIST = [
   "_shared/consumers/profile-read.ts", // consumer-web-get-profile
   "consumer-web-signin-phone/index.ts",
   "_shared/consumers/profile-update.ts", // consumer-web-update-profile
-  "_shared/reservations/inbound-caller.ts", // eleven-inbound-identify-caller (MESITA-5448)
+  "_shared/reservations/inbound-caller.ts", // agent-caller-identify (MESITA-5448)
   // web-business (MESITA-3103): the owner's row, created on first sign-in
   // through writeConsumer; names, phone, handle and member number of owners
   // and requesters for the super-admin review queue. Read-only, error checked.
@@ -440,7 +440,7 @@ const SWALLOWED_TODAY = [
   "_shared/reservations/reservation-places.ts",
   "_shared/places/save-place.ts",
   "_shared/reservations/place-lane.ts",
-  "eleven-agent-get-reservation/index.ts",
+  "agent-reservation-get/index.ts",
   "_shared/reservations/retry-sweep.ts",
   "_shared/reservations/call-launch.ts",
 ];

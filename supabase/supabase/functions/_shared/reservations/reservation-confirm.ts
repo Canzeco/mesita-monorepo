@@ -1,5 +1,5 @@
 // The guest takes one of the place's OWN offers — the on-the-spot confirm
-// that eleven-a2-confirm-reservation (on the phone) and
+// that agent-confirmer-reservation-confirm (on the phone) and
 // consumer-web-confirm-reservation (in the app) share. The place already
 // said that slot is free, so the ticket confirms without another place call.
 // What differs per door stays a parameter: the date/time trim, the guest's

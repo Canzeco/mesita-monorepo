@@ -1,4 +1,4 @@
-// Supabase Edge Function — eleven-inbound-identify-caller (vendor caller)
+// Supabase Edge Function — agent-caller-identify (vendor caller)
 //
 // Caller = the inbound reservation agent (fleet key a3): anyone phones
 // Mesita's one number. THE GATE for every inbound conversation (MESITA-3974):
@@ -28,7 +28,7 @@
 // Replaces eleven-a3-verify-caller and eleven-a4-verify-caller.
 // Auth: anon bearer + x-agent-secret.
 //
-// Deploy: supabase functions deploy eleven-inbound-identify-caller
+// Deploy: supabase functions deploy agent-caller-identify
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
@@ -36,7 +36,7 @@ import { requireAgentRequest } from "../_shared/core/request.ts";
 import { phoneTail } from "../_shared/reservations/agent-tools.ts";
 import { identifyCaller } from "../_shared/reservations/inbound-caller.ts";
 
-serveJson("eleven-inbound-identify-caller", async (req) => {
+serveJson("agent-caller-identify", async (req) => {
   const ctx = await requireAgentRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;

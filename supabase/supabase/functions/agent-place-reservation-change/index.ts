@@ -1,4 +1,4 @@
-// Supabase Edge Function — eleven-a4-change-reservation (vendor caller)
+// Supabase Edge Function — agent-place-reservation-change (vendor caller)
 //
 // Caller = eleven-a3's place lane (a4 merged into a3, MESITA-3974). A place
 // that calls Mesita's line about one of its CONFIRMED tables asks to move it
@@ -19,14 +19,14 @@
 // place, and another place's code reads as not found. Auth: anon bearer +
 // x-agent-secret.
 //
-// Deploy: supabase functions deploy eleven-a4-change-reservation
+// Deploy: supabase functions deploy agent-place-reservation-change
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { type ChangeBody, proposeChangeForPlaceLine } from "../_shared/reservations/place-lane.ts";
 
-serveJson("eleven-a4-change-reservation", async (req) => {
+serveJson("agent-place-reservation-change", async (req) => {
   const ctx = await requireAgentRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;

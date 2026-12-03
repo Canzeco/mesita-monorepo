@@ -15,7 +15,7 @@
 // the booking form asks. The
 // place books the table under the guest's full name and the host system keys
 // on "last name + party size", and
-// when the restaurant calls back, eleven-agent-get-reservation finds the
+// when the restaurant calls back, agent-reservation-get finds the
 // booking by fuzzy first/last match. A first-name-only profile books a table
 // nobody can find — so the last name is still REQUIRED, just asked where the
 // guest can see why.
@@ -61,7 +61,7 @@ type OnboardableProfile = {
 // Two fields since MESITA-4312 (Pato: "firt name and last name", then "Yes,
 // split it" for onboarding); MESITA-4302's one Name box split on the first
 // space is gone. Both are required: the booking needs a last name (the host
-// system keys on it; eleven-agent-get-reservation matches first + last).
+// system keys on it; agent-reservation-get matches first + last).
 
 /** The two stored halves as one line ("Patricio Canseco"). */
 export function joinName(

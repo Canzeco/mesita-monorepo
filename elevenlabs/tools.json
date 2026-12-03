@@ -8,7 +8,7 @@
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/eleven-a1-report-outcome",
+        "url": "SUPABASE_URL/functions/v1/agent-booker-outcome-report",
         "method": "POST",
         "request_headers": {
           "Authorization": "Bearer ANON_KEY",
@@ -97,7 +97,7 @@
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/eleven-a2-confirm-reservation",
+        "url": "SUPABASE_URL/functions/v1/agent-confirmer-reservation-confirm",
         "method": "POST",
         "request_headers": {
           "Authorization": "Bearer ANON_KEY",
@@ -145,7 +145,7 @@
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/eleven-a2-cancel-reservation",
+        "url": "SUPABASE_URL/functions/v1/agent-confirmer-reservation-cancel",
         "method": "POST",
         "request_headers": {
           "Authorization": "Bearer ANON_KEY",
@@ -185,7 +185,7 @@
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/eleven-inbound-identify-caller",
+        "url": "SUPABASE_URL/functions/v1/agent-caller-identify",
         "method": "POST",
         "request_headers": {
           "Authorization": "Bearer ANON_KEY",
@@ -222,7 +222,7 @@
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/eleven-inbound-identify-caller",
+        "url": "SUPABASE_URL/functions/v1/agent-caller-identify",
         "method": "POST",
         "request_headers": {
           "Authorization": "Bearer ANON_KEY",
@@ -259,7 +259,7 @@
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/eleven-a3-cancel-reservation",
+        "url": "SUPABASE_URL/functions/v1/agent-guest-reservation-cancel",
         "method": "POST",
         "request_headers": {
           "Authorization": "Bearer ANON_KEY",
@@ -300,7 +300,7 @@
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/eleven-a4-find-reservation",
+        "url": "SUPABASE_URL/functions/v1/agent-place-reservation-find",
         "method": "POST",
         "request_headers": {
           "Authorization": "Bearer ANON_KEY",
@@ -352,7 +352,7 @@
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/eleven-a4-cancel-reservation",
+        "url": "SUPABASE_URL/functions/v1/agent-place-reservation-cancel",
         "method": "POST",
         "request_headers": {
           "Authorization": "Bearer ANON_KEY",
@@ -393,7 +393,7 @@
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/eleven-a4-change-reservation",
+        "url": "SUPABASE_URL/functions/v1/agent-place-reservation-change",
         "method": "POST",
         "request_headers": {
           "Authorization": "Bearer ANON_KEY",
@@ -446,7 +446,7 @@
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/eleven-agent-get-reservation",
+        "url": "SUPABASE_URL/functions/v1/agent-reservation-get",
         "method": "POST",
         "request_headers": {
           "Authorization": "Bearer ANON_KEY",
