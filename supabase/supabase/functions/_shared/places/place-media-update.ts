@@ -20,7 +20,7 @@ const MENU_NAME_MAX = 80;
 export const GALLERY_MAX = ENRICH_FIELD_LIMITS.photos.max;
 const PLACE_IMAGES_BUCKET = "place-images";
 
-/** Where Profile's uploads for this place live (business-web-upload-place-photo). */
+/** Where Profile's uploads for this place live (business-place-photo-upload). */
 export function businessPhotoPrefix(supabaseUrl: string, placeId: string): string {
   return `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${PLACE_IMAGES_BUCKET}/business/${placeId}/`;
 }

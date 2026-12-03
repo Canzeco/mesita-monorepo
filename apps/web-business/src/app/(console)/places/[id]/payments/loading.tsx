@@ -1,4 +1,4 @@
-// Offers while business-web-get-payments answers (MESITA-3600): the five
+// Offers while business-payments-get answers (MESITA-3600): the five
 // boxes, a header and its rows (MESITA-4885), in the page's own column.
 export default function PaymentsLoading() {
   return (

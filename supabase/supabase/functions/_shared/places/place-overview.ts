@@ -1,5 +1,5 @@
 // The one read the place screen paints from (MESITA-2180), shared by
-// admin-web-get-overview (super-admin, web-admin) and business-web-get-place
+// admin-web-get-overview (super-admin, web-admin) and business-place-get
 // (whoever runs the place, or a super-admin, web-business) since MESITA-3103.
 //
 // One round trip: the place row, its enrichment map, Profile Stats (guests

@@ -1,4 +1,4 @@
-// business-web-call-place-code's call (MESITA-5448): the place checks, the
+// business-place-code-call's call (MESITA-5448): the place checks, the
 // daily call slot, the stored code and the Twilio call that says it.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -64,16 +64,16 @@ export async function callPlaceCode(
   if (codeErr) return json({ ok: false, error: codeErr.message }, 500);
 
   if (!CALLS_LIVE) {
-    console.log(JSON.stringify({ fn: "business-web-call-place-code", place_id: placeId, outcome: "test_code" }));
+    console.log(JSON.stringify({ fn: "business-place-code-call", place_id: placeId, outcome: "test_code" }));
     return json({ ok: true, outcome: "calling", masked_phone: maskPhone(place.phone), minutes: CODE_MINUTES, test: true });
   }
 
   const call = await placeCodeCall(to, code);
   if (!call.ok) {
-    console.error(JSON.stringify({ fn: "business-web-call-place-code", place_id: placeId, outcome: "call_failed", error: call.error }));
+    console.error(JSON.stringify({ fn: "business-place-code-call", place_id: placeId, outcome: "call_failed", error: call.error }));
     await dropCode(admin, placeId, user.id);
     return json({ ok: false, code: "call_failed", error: "We couldn't call this place. Ask Mesita to check by hand." }, 502);
   }
-  console.log(JSON.stringify({ fn: "business-web-call-place-code", place_id: placeId, outcome: "calling", call_sid: call.sid }));
+  console.log(JSON.stringify({ fn: "business-place-code-call", place_id: placeId, outcome: "calling", call_sid: call.sid }));
   return json({ ok: true, outcome: "calling", masked_phone: maskPhone(place.phone), minutes: CODE_MINUTES, test: false });
 }

@@ -1,5 +1,5 @@
 // The one refund flow behind admin-payment-refund and
-// business-web-refund-payment (MESITA-5448): read the row, check its Stripe
+// business-payment-refund (MESITA-5448): read the row, check its Stripe
 // mode, run the caller's refusal, refund. Each caller keeps its own door.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -145,7 +145,7 @@ export function adminRefundReply(kind: RefundKind, id: string, by: string) {
   };
 }
 
-// ── business-web-refund-payment ─────────────────────────────────────────
+// ── business-payment-refund ─────────────────────────────────────────
 
 /** MESITA-3843: a guest's bill the waiter signed is final in Mesita. */
 export function refuseSignedBill(admin: SupabaseClient, kind: RefundKind, id: string) {

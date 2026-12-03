@@ -1,4 +1,4 @@
-// business-web-create-place (MESITA-3112): an owner's "Add and claim" spends
+// business-place-create (MESITA-3112): an owner's "Add and claim" spends
 // Google money only after the per-person quota, and a create never grants the
 // place (created ≠ owned; the claim review does that).
 import { assert } from "jsr:@std/assert@1";
@@ -7,7 +7,7 @@ import { assert } from "jsr:@std/assert@1";
 // businessCreateGate as the gate (MESITA-5448).
 const strip = (src: string) => src.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
 const read = (path: string) => Deno.readTextFile(new URL(path, import.meta.url)).then(strip);
-const INDEX = await read("../../business-web-create-place/index.ts");
+const INDEX = await read("../../business-place-create/index.ts");
 const HANDLER = await read("../places/create-place-handler.ts");
 const GATE = await read("./create-place-gate.ts");
 const code = INDEX + HANDLER + GATE;

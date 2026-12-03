@@ -4,7 +4,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-/** Super-admin revoke (business-web-decide-verification): the live row, with the reviewer and note. */
+/** Super-admin revoke (business-verification-decide): the live row, with the reviewer and note. */
 export async function revokeManagerByStaff(admin: SupabaseClient, managerId: string, revokedBy: string | null, note: string | null) {
   return await admin
     .from("place_managers")
@@ -15,7 +15,7 @@ export async function revokeManagerByStaff(admin: SupabaseClient, managerId: str
     .maybeSingle();
 }
 
-/** The caller leaves a place (business-web-leave-place): their own live row, revoked by "self". */
+/** The caller leaves a place (business-place-leave): their own live row, revoked by "self". */
 export async function revokeOwnManager(admin: SupabaseClient, placeId: string, consumerId: string) {
   return await admin
     .from("place_managers")
@@ -27,7 +27,7 @@ export async function revokeOwnManager(admin: SupabaseClient, placeId: string, c
     .maybeSingle();
 }
 
-/** The owner (or staff) removes an editor (business-web-remove-member). */
+/** The owner (or staff) removes an editor (business-member-remove). */
 export async function revokeMember(admin: SupabaseClient, managerId: string, revokedBy: string, now: string) {
   return await admin.from("place_managers")
     .update({ revoked_at: now, revoked_by: revokedBy, updated_at: now })

@@ -1,4 +1,4 @@
-// business-web-decide-verification's decision (MESITA-5448): revoke a manager,
+// business-verification-decide's decision (MESITA-5448): revoke a manager,
 // or approve / reject a pending request, and log it in admin_operator_events.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -7,7 +7,7 @@ import { rejectVerificationRequest, VERIFICATION_DAYS } from "./place-verificati
 import { revokeManagerByStaff } from "./place-managers.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 
-const SOURCE = "business-web-decide-verification";
+const SOURCE = "business-verification-decide";
 
 /** One checked decision by a super-admin. */
 export async function decideVerification(

@@ -5,7 +5,7 @@ import { efInvoke } from "@/lib/supabase-ef";
 // ════════════════════════════════════════════════════════════════════════
 // The profile editor's two server actions (MESITA-3103). The editor moved
 // here from web-admin's Single Place; it reads and saves through the
-// Business app's own doors: business-web-get-place and business-web-update-
+// Business app's own doors: business-place-get and business-web-update-
 // place. Both ask the server who the caller is to the place (a live owner
 // row, or a super-admin) before anything else: the EF name is the ACL, and
 // the place gate is place-access.
@@ -38,7 +38,7 @@ export type AdminMenuItem = {
   nutrition?: MenuNutrition | null;
 };
 
-// The full place row, from business-web-get-place (the same read as admin).
+// The full place row, from business-place-get (the same read as admin).
 // Typed loosely — the editor only touches the known fields below.
 export type AdminPlace = {
   id: string;
@@ -134,7 +134,7 @@ export type AdminPlace = {
   embedding?: string | number[] | null;
   embedding_source_text?: string | null;
   // ── State, super-admin overview only (MESITA-1186) ───────────────────────
-  // Computed by the place read (business-web-get-place) off _shared/places/place-state.ts — the
+  // Computed by the place read (business-place-get) off _shared/places/place-state.ts — the
   // same helpers admin-places-search uses for the Single Place table, so
   // the box and the table can never disagree. Absent (undefined) means the
   // payload predates them; the box renders "?" rather than a false "no".
@@ -157,7 +157,7 @@ export type AdminPlace = {
    *  description · tags · family_keys. Enrich skips them until the row's
    *  Reset clears the mark. */
   operator_fields?: string[];
-  /** Unique members who viewed / saved (business-web-get-place). */
+  /** Unique members who viewed / saved (business-place-get). */
   profile_stats?: { viewed?: number; saved?: number };
   /** Votes required before Enrich starts. Settings `enrichRequestThreshold`. */
   request_threshold?: number;
@@ -205,7 +205,7 @@ export async function getPlaceAndRole(
     profile?: unknown;
     manager?: { method: string; expires_at: string; role: "owner" | "editor" } | null;
     can_sell?: boolean | null;
-  }>("business-web-get-place", { place_id: placeId });
+  }>("business-place-get", { place_id: placeId });
   if (!r.ok) return { ok: false, error: r.error, code: r.code, status: r.status };
   const place = r.data.place ?? null;
   if (!place || place.id !== placeId) {
@@ -241,7 +241,7 @@ export async function updatePlace(
   const r = await efInvoke<{
     place: AdminPlace;
     familyStored?: unknown;
-  }>("business-web-update-place", patch);
+  }>("business-place-update", patch);
   if (!r.ok) {
     return {
       ok: false,
@@ -259,7 +259,7 @@ export async function updatePlace(
 }
 
 // ── Profile vocabulary ───────────────────────────────────────────────────
-// Arrives on business-web-get-place, the one profile read. Family and
+// Arrives on business-place-get, the one profile read. Family and
 // Category are already resolved there. The editor does not fetch them.
 
 export type PlaceTagOption = {
@@ -420,7 +420,7 @@ export async function reloadPlaceReviews(
   placeId: string,
   source: ReviewsReloadSource,
 ): Promise<Result<ReviewsReloadPayload>> {
-  const r = await efInvoke<ReviewsReloadPayload>("business-web-reload-place-reviews", { placeId, source });
+  const r = await efInvoke<ReviewsReloadPayload>("business-place-reviews-reload", { placeId, source });
   if (!r.ok) return { ok: false, error: r.error, code: r.code };
   return {
     ok: true,
@@ -462,7 +462,7 @@ export async function setPlaceListed(
   listed: boolean,
 ): Promise<Result<AdminPlace>> {
   const r = await efInvoke<{ place: AdminPlace; listed?: boolean }>(
-    "business-web-set-place-listed",
+    "business-place-listed-set",
     {
       placeId,
       listed,
@@ -478,17 +478,17 @@ export async function setPlaceListed(
   };
 }
 
-/** Start the full Enrich for this place (business-web-enrich-place). */
+/** Start the full Enrich for this place (business-place-enrich). */
 export async function enrichPlace(placeId: string): Promise<Result<true>> {
-  const r = await efInvoke<{ enrichmentTriggered?: boolean }>("business-web-enrich-place", { placeId });
+  const r = await efInvoke<{ enrichmentTriggered?: boolean }>("business-place-enrich", { placeId });
   if (!r.ok) return { ok: false, error: r.error, code: r.code };
   return { ok: true, data: true };
 }
 
-/** Update this place's Google data (business-web-update-place-google,
+/** Update this place's Google data (business-place-google-update,
  *  MESITA-3157): factuals, never the photos (MESITA-3931); respects pins; no Enrich. */
 export async function updatePlaceGoogle(placeId: string): Promise<Result<{ updatedAt: string | null }>> {
-  const r = await efInvoke<{ updatedAt?: string }>("business-web-update-place-google", { placeId });
+  const r = await efInvoke<{ updatedAt?: string }>("business-place-google-update", { placeId });
   if (!r.ok) return { ok: false, error: r.error, code: r.code };
   return { ok: true, data: { updatedAt: r.data.updatedAt ?? null } };
 }
@@ -509,7 +509,7 @@ export async function getPlaceEnrichment(
   placeId: string,
 ): Promise<Result<PlaceEnrichment>> {
   const r = await efInvoke<PlaceEnrichment>(
-    "business-web-get-place-enrichment",
+    "business-place-enrichment-get",
     // Wire key stays `projectId` — this EF's MESITA-26 alias base.
     { projectId: placeId },
   );
@@ -523,7 +523,7 @@ export async function getPlaceEnrichment(
 /** Profile's Photos box (MESITA-3504): store one photo for this place and get
  *  its URL. The gallery changes only when Profile saves `photos`. */
 export async function uploadPlacePhoto(form: FormData): Promise<Result<{ url: string }>> {
-  const r = await efInvoke<{ url: string }>("business-web-upload-place-photo", form);
+  const r = await efInvoke<{ url: string }>("business-place-photo-upload", form);
   if (!r.ok) return { ok: false, error: r.error, code: r.code };
   return { ok: true, data: { url: r.data.url } };
 }

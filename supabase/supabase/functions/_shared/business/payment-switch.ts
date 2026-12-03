@@ -1,4 +1,4 @@
-// One Business › Payments switch set (business-web-set-payment, MESITA-3296;
+// One Business › Payments switch set (business-payment-set, MESITA-3296;
 // moved from its index.ts, MESITA-5448). The one writer of place_payment_settings.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -13,7 +13,7 @@ const OFFERS_ON = { ok: false, code: "offers_on", error: "Turn the offers off fi
 /** 500 with an id the owner can send; the Postgres text stays in the log. */
 function internal(where: string, err: unknown): Response {
   const requestId = crypto.randomUUID();
-  console.error("[business-web-set-payment] internal", JSON.stringify({ request_id: requestId, where, error: errorMessage(err) }));
+  console.error("[business-payment-set] internal", JSON.stringify({ request_id: requestId, where, error: errorMessage(err) }));
   return json({
     ok: false,
     code: "internal",

@@ -1,4 +1,4 @@
-// business-web-get-payments' page read (MESITA-5448): Business › Payments,
+// business-payments-get' page read (MESITA-5448): Business › Payments,
 // every read of the place's money in two waves, and the reply.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -83,7 +83,7 @@ export async function readPaymentsPage(
   const accountP = accountForRead(admin, placeId, key ? stripeClient(key) : null, livemode, (err) => {
     // Stripe unreachable, or the account gone from this universe: answer
     // what the row last said rather than nothing.
-    console.error(`[business-web-get-payments] refresh: ${errorMessage(err)}`);
+    console.error(`[business-payments-get] refresh: ${errorMessage(err)}`);
   }).then((a) => {
     timer.mark("stripe");
     return a;
@@ -96,11 +96,11 @@ export async function readPaymentsPage(
     const currency = String(placeRes.place?.currency ?? "MXN").toUpperCase();
     const [outstanding, catalogBase] = await Promise.all([
       readPlaceOutstanding(admin, placeId, currency, livemode).catch((err) => {
-        console.error(`[business-web-get-payments] wallet_place_outstanding: ${errorMessage(err)}`);
+        console.error(`[business-payments-get] wallet_place_outstanding: ${errorMessage(err)}`);
         return null;
       }),
       readCatalog(admin, currency).catch((err) => {
-        console.error(`[business-web-get-payments] credit_line_catalog: ${errorMessage(err)}`);
+        console.error(`[business-payments-get] credit_line_catalog: ${errorMessage(err)}`);
         return null;
       }),
     ]);
@@ -145,7 +145,7 @@ export async function readPaymentsPage(
       .order("created_at", { ascending: true }),
     // MESITA-4698: a failed read shows the defaults rather than no page.
     readCashbackRates(admin, placeId).catch((err) => {
-      console.error(`[business-web-get-payments] cashback: ${errorMessage(err)}`);
+      console.error(`[business-payments-get] cashback: ${errorMessage(err)}`);
       return { ...CASHBACK_DEFAULTS };
     }),
     // MESITA-4732: the Credit Limit box and the read-only Place Username.
@@ -153,13 +153,13 @@ export async function readPaymentsPage(
     admin.from("place_profiles").select("instagram_url").eq("id", placeId).maybeSingle(),
     // MESITA-5069: guests who came back to spend cashback; null when the read fails.
     readCameBack(admin, placeId, livemode).catch((err) => {
-      console.error(`[business-web-get-payments] came_back: ${errorMessage(err)}`);
+      console.error(`[business-payments-get] came_back: ${errorMessage(err)}`);
       return null;
     }),
     readMoneyConfig(admin),
     // MESITA-5409: the credit lines and the request box.
     readPlaceLines(admin, placeId, livemode).catch((err) => {
-      console.error(`[business-web-get-payments] place_credit_lines: ${errorMessage(err)}`);
+      console.error(`[business-payments-get] place_credit_lines: ${errorMessage(err)}`);
       return null;
     }),
     waveBP,
@@ -168,7 +168,7 @@ export async function readPaymentsPage(
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   const placeRow = placeRes.place;
   const { data: summary, error: sumErr } = summaryRes;
-  if (sumErr) console.error(`[business-web-get-payments] place_money_summary: ${sumErr.message}`);
+  if (sumErr) console.error(`[business-payments-get] place_money_summary: ${sumErr.message}`);
   const sum = (summary ?? null) as { available_cents?: unknown; pending_cents?: unknown } | null;
   const credits_balance = sumErr || !sum
     ? null
@@ -177,8 +177,8 @@ export async function readPaymentsPage(
   const currency = String(placeRow?.currency ?? "MXN").toUpperCase();
   const outstanding = waveB?.outstanding ?? null;
   const catalogBase = waveB?.catalogBase ?? null;
-  if (limitRes.error) console.error(`[business-web-get-payments] place_credit_limit_info: ${limitRes.error.message}`);
-  if (profileRes.error) console.error(`[business-web-get-payments] place_profiles: ${profileRes.error.message}`);
+  if (limitRes.error) console.error(`[business-payments-get] place_credit_limit_info: ${limitRes.error.message}`);
+  if (profileRes.error) console.error(`[business-payments-get] place_profiles: ${profileRes.error.message}`);
   const credit_limit = limitRes.error || outstanding === null ? null : creditLimitView(limitRes.data, outstanding, currency);
   // MESITA-5134: the read-only package table and the one Prepay flag, by the
   // guest's own rule (moneyState, the pause and the Credits Limit).

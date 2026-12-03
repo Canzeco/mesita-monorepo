@@ -1,4 +1,4 @@
-// business-web-get-place-views' read (MESITA-5448): views, likes, shares, the
+// business-place-views-get' read (MESITA-5448): views, likes, shares, the
 // chart's days and the analytics synthesized from every raw view event.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

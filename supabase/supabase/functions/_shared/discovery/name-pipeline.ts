@@ -295,7 +295,7 @@ export function businessNameItems(
   env: EFEnv,
   args: NamePipelineArgs,
 ): ReturnType<typeof nameLaneItems> {
-  return nameLaneItems(env, "business-web-find-place", args, BUSINESS_NAME_SHAPE);
+  return nameLaneItems(env, "business-place-find", args, BUSINESS_NAME_SHAPE);
 }
 
 /**

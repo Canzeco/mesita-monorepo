@@ -1,4 +1,4 @@
-// Premier while business-web-get-premier answers (MESITA-3638, 5338; read-only
+// Premier while business-premier-get answers (MESITA-3638, 5338; read-only
 // since MESITA-5423): the one card at its real shape, the level block, then
 // the Upgrade table's header and two rows, so nothing jumps.
 export default function PremierLoading() {

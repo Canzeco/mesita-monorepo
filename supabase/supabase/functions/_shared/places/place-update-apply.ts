@@ -1,5 +1,5 @@
 // One profile save, two doors (MESITA-3103): admin-web-update-place (a
-// super-admin in web-admin) and business-web-update-place (whoever runs the
+// super-admin in web-admin) and business-place-update (whoever runs the
 // place, or a super-admin, in web-business). The body was admin-web-update-
 // place's; it moved here so both EFs run the same validation, writes, pins,
 // operator-field marks, embedding refresh and ledger row.
@@ -259,7 +259,7 @@ export async function applyPlaceUpdate(
     },
   });
 
-  // As business-web-get-place answers them: no reviewer name or photo (MESITA-4905).
+  // As business-place-get answers them: no reviewer name or photo (MESITA-4905).
   if ("google_reviews" in place) place.google_reviews = anonymousReviews(place.google_reviews);
 
   return json({ ok: true, place, familyStored });

@@ -98,7 +98,7 @@ export const MONEY_CODES = [
   "offers_on",
   "invalid_package",
   "internal",
-  // business-web-set-payment's answers (MESITA-3589), listed since MESITA-5134
+  // business-payment-set's answers (MESITA-3589), listed since MESITA-5134
   "needs_contract",
   "needs_stripe",
   "needs_loyalty_cards",

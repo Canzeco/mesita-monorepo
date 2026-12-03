@@ -1,4 +1,4 @@
-// business-web-get-identity's places (MESITA-5448): the caller's open team
+// business-identity-get's places (MESITA-5448): the caller's open team
 // invites are taken first, then every place they run or asked to run, with
 // its name and photo, owners first.
 
@@ -37,7 +37,7 @@ export async function listBusinessPlaces(
 
   if (consumerId && user.emailLower) {
     const accepted = await admin.rpc("place_invite_accept", { p_email: user.emailLower, p_consumer_id: consumerId });
-    if (accepted.error) console.error("[business-web-get-identity] place_invite_accept:", accepted.error.message);
+    if (accepted.error) console.error("[business-identity-get] place_invite_accept:", accepted.error.message);
   }
 
   if (consumerId) {

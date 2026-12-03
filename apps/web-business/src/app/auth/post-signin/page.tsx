@@ -5,7 +5,7 @@ import { getIdentity } from "@/lib/business-api";
 import { NEXT_COOKIE, safeNextPath } from "@/lib/safe-next";
 import { PLACES, placeTabHref } from "@/lib/routes";
 
-// Where every sign-in lands (MESITA-3103). business-web-get-identity creates
+// Where every sign-in lands (MESITA-3103). business-identity-get creates
 // the owner's account on a first Google sign-in, then we route:
 //   a deep link (`next`, or the cookie the Google path parked) → there;
 //   one place they run → its profile;

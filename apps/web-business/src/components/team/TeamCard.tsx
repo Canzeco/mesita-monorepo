@@ -6,7 +6,7 @@
 // One owner and its editors, per place (no organization layer). Everyone on
 // the team sees it; the owner (and Mesita staff) invite editors by Google
 // email, remove them, cancel invites and hand the place to an editor. Staff
-// alone can revoke the owner (business-web-decide-verification), the door
+// alone can revoke the owner (business-verification-decide), the door
 // Admin's owner list had. The server enforces every rule; this only draws.
 
 import { useCallback, useEffect, useState } from "react";

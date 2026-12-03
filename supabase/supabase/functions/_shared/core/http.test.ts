@@ -161,7 +161,7 @@ Deno.test("withJsonErrors passes a normal response through", async () => {
 // reaches auth or reads anything.
 Deno.test("a keep-warm ping answers 204 without running the handler", async () => {
   let ran = false;
-  const served = servedHandler("business-web-get-payments", () => {
+  const served = servedHandler("business-payments-get", () => {
     ran = true;
     return jsonOk({ secret: true });
   });

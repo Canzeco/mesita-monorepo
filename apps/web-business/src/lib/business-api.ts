@@ -41,7 +41,7 @@ export type Identity = {
 };
 
 export async function getIdentity(): Promise<Result<Identity>> {
-  const r = await efInvoke<Identity & { ok: true }>("business-web-get-identity", {});
+  const r = await efInvoke<Identity & { ok: true }>("business-identity-get", {});
   if (!r.ok) return fail(r);
   const { email, phone, isSuperAdmin, hasAccount, places } = r.data;
   return { ok: true, data: { email, phone, isSuperAdmin, hasAccount, places: places ?? [] } };
@@ -68,7 +68,7 @@ export type FoundPlace = {
 export type ClaimablePlace = FoundPlace & { id: string };
 
 export async function findPlaces(input: { q?: string; placeId?: string; sessionToken?: string }): Promise<Result<FoundPlace[]>> {
-  const r = await efInvoke<{ places: FoundPlace[] }>("business-web-find-place", {
+  const r = await efInvoke<{ places: FoundPlace[] }>("business-place-find", {
     q: input.q,
     place_id: input.placeId,
     sessionToken: input.sessionToken,
@@ -92,14 +92,14 @@ export type GooglePreview = {
 };
 
 export async function previewGooglePlace(googlePlaceId: string): Promise<Result<GooglePreview>> {
-  const r = await efInvoke<{ preview: GooglePreview }>("business-web-find-place", { preview_place_id: googlePlaceId });
+  const r = await efInvoke<{ preview: GooglePreview }>("business-place-find", { preview_place_id: googlePlaceId });
   if (!r.ok) return fail(r);
   return { ok: true, data: r.data.preview };
 }
 
 /** Adds a Google listing to Mesita (get-or-create); the id to claim. */
 export async function createPlace(googlePlaceId: string): Promise<Result<{ placeId: string; created: boolean; enriching: boolean }>> {
-  const r = await efInvoke<{ created: boolean; enriching?: boolean; place: { id: string } }>("business-web-create-place", { googlePlaceId });
+  const r = await efInvoke<{ created: boolean; enriching?: boolean; place: { id: string } }>("business-place-create", { googlePlaceId });
   if (!r.ok) return fail(r);
   // `enriching`: the add started Enrich (MESITA-3140).
   return { ok: true, data: { placeId: r.data.place.id, created: r.data.created === true, enriching: r.data.enriching === true } };
@@ -114,7 +114,7 @@ export async function requestVerification(input: {
   contact?: string;
   note?: string;
 }): Promise<Result<ClaimOutcome>> {
-  const r = await efInvoke<{ outcome: ClaimOutcome }>("business-web-request-verification", {
+  const r = await efInvoke<{ outcome: ClaimOutcome }>("business-verification-request", {
     place_id: input.placeId,
     name: input.name,
     role: input.role,
@@ -131,7 +131,7 @@ export async function callPlaceCode(
   placeId: string,
 ): Promise<Result<{ outcome: "calling" | "already_owner"; maskedPhone: string | null; minutes: number; test: boolean }>> {
   const r = await efInvoke<{ outcome: "calling" | "already_owner"; masked_phone?: string | null; minutes?: number; test?: boolean }>(
-    "business-web-call-place-code",
+    "business-place-code-call",
     { place_id: placeId },
   );
   if (!r.ok) return fail(r);
@@ -143,13 +143,13 @@ export async function callPlaceCode(
 
 /** The code the call said. `tries_left` comes back on a wrong code. */
 export async function checkPlaceCode(placeId: string, code: string): Promise<Result<"verified">> {
-  const r = await efInvoke<{ outcome: "verified" }>("business-web-check-place-code", { place_id: placeId, code });
+  const r = await efInvoke<{ outcome: "verified" }>("business-place-code-check", { place_id: placeId, code });
   if (!r.ok) return fail(r);
   return { ok: true, data: "verified" };
 }
 
 export async function leavePlace(placeId: string): Promise<Result<null>> {
-  const r = await efInvoke<{ ok: true }>("business-web-leave-place", { place_id: placeId });
+  const r = await efInvoke<{ ok: true }>("business-place-leave", { place_id: placeId });
   if (!r.ok) return fail(r);
   return { ok: true, data: null };
 }
@@ -171,19 +171,19 @@ export type TeamInvite = { id: string; email: string; created_at: string };
 export type Team = { role: "owner" | "editor" | "superadmin"; members: TeamMember[]; invites: TeamInvite[] };
 
 export async function getTeam(placeId: string): Promise<Result<Team>> {
-  const r = await efInvoke<Team & { ok: true }>("business-web-get-team", { place_id: placeId });
+  const r = await efInvoke<Team & { ok: true }>("business-team-get", { place_id: placeId });
   if (!r.ok) return fail(r);
   return { ok: true, data: { role: r.data.role, members: r.data.members ?? [], invites: r.data.invites ?? [] } };
 }
 
 export async function inviteEditor(placeId: string, email: string): Promise<Result<TeamInvite>> {
-  const r = await efInvoke<{ invite: TeamInvite }>("business-web-invite-editor", { place_id: placeId, email });
+  const r = await efInvoke<{ invite: TeamInvite }>("business-editor-invite", { place_id: placeId, email });
   if (!r.ok) return fail(r);
   return { ok: true, data: r.data.invite };
 }
 
 export async function removeMember(placeId: string, target: { managerId?: string; inviteId?: string }): Promise<Result<null>> {
-  const r = await efInvoke<{ ok: true }>("business-web-remove-member", {
+  const r = await efInvoke<{ ok: true }>("business-member-remove", {
     place_id: placeId,
     manager_id: target.managerId,
     invite_id: target.inviteId,
@@ -193,7 +193,7 @@ export async function removeMember(placeId: string, target: { managerId?: string
 }
 
 export async function transferOwner(placeId: string, managerId: string): Promise<Result<null>> {
-  const r = await efInvoke<{ ok: true }>("business-web-transfer-owner", { place_id: placeId, manager_id: managerId });
+  const r = await efInvoke<{ ok: true }>("business-owner-transfer", { place_id: placeId, manager_id: managerId });
   if (!r.ok) return fail(r);
   return { ok: true, data: null };
 }
@@ -204,7 +204,7 @@ export async function transferOwner(placeId: string, managerId: string): Promise
  *  never buys a plan; guests upgrade it, or Mesita gives it days). */
 export type PremierUpgrade = { tier: number; starts_at: string; ends_at: string; origin: RefillOrigin };
 
-/** The place's Premier, read-only (business-web-get-premier). */
+/** The place's Premier, read-only (business-premier-get). */
 export type PlacePremier = {
   role: "owner" | "superadmin";
   /** The level guests see now: 0 none, 1 Pro, 2 Max. */
@@ -216,7 +216,7 @@ export type PlacePremier = {
 };
 
 export async function getPremier(placeId: string): Promise<Result<PlacePremier>> {
-  const r = await efInvoke<PlacePremier>("business-web-get-premier", { place_id: placeId });
+  const r = await efInvoke<PlacePremier>("business-premier-get", { place_id: placeId });
   if (!r.ok) return fail(r);
   return {
     ok: true,
@@ -262,7 +262,7 @@ export type PendingRequest = {
 
 export async function listVerifications(placeId?: string): Promise<Result<{ owners: OwnerView[]; pending: PendingRequest[] }>> {
   const r = await efInvoke<{ owners: OwnerView[]; pending: PendingRequest[] }>(
-    "business-web-list-verifications",
+    "business-verifications-list",
     placeId ? { place_id: placeId } : {},
   );
   if (!r.ok) return fail(r);
@@ -275,7 +275,7 @@ export async function decideVerification(
   const body = "managerId" in input
     ? { manager_id: input.managerId, decision: "revoke", note: input.note }
     : { request_id: input.requestId, decision: input.decision, note: input.note };
-  const r = await efInvoke<{ ok: true }>("business-web-decide-verification", body);
+  const r = await efInvoke<{ ok: true }>("business-verification-decide", body);
   if (!r.ok) return fail(r);
   return { ok: true, data: null };
 }
@@ -417,7 +417,7 @@ function readCreditLimit(v: unknown): CreditLimit | null {
 
 /** The Stripe account as Stripe last said it stands, and every switch. */
 export async function getPlacePayments(placeId: string): Promise<Result<PlacePayments>> {
-  const r = await efInvoke<PlacePayments>("business-web-get-payments", { place_id: placeId });
+  const r = await efInvoke<PlacePayments>("business-payments-get", { place_id: placeId });
   if (!r.ok) return fail(r);
   return {
     ok: true,
@@ -456,7 +456,7 @@ export async function requestCreditLine(
   usdCents: number,
   fxDate: string | null,
 ): Promise<{ ok: true; data: CreditLineView } | { ok: false; error: string; code: string | null; extra: Record<string, unknown> | null }> {
-  const r = await efInvoke<{ line: CreditLineView }>("business-web-request-credit-line", {
+  const r = await efInvoke<{ line: CreditLineView }>("business-credit-line-request", {
     place_id: placeId, request_id: requestId, usd_cents: usdCents, fx_date: fxDate,
   });
   if (!r.ok) return { ok: false, error: r.error, code: r.code, extra: r.data && typeof r.data === "object" ? (r.data as Record<string, unknown>) : null };
@@ -465,7 +465,7 @@ export async function requestCreditLine(
 
 /** MESITA-5409: withdraws a request still waiting for Mesita. */
 export async function withdrawCreditLine(placeId: string, lineId: string): Promise<Result<true>> {
-  const r = await efInvoke<Record<string, unknown>>("business-web-withdraw-credit-line", { place_id: placeId, line_id: lineId });
+  const r = await efInvoke<Record<string, unknown>>("business-credit-line-withdraw", { place_id: placeId, line_id: lineId });
   if (!r.ok) return fail(r);
   return { ok: true, data: true };
 }
@@ -481,7 +481,7 @@ export async function listMonitor(
   filter: MonitorFilter = {},
   before?: MonitorCursor,
 ): Promise<Result<MonitorPage>> {
-  const r = await efInvoke<MonitorPage>("business-web-list-place-monitor", {
+  const r = await efInvoke<MonitorPage>("business-place-monitor-list", {
     place_id: placeId,
     kind,
     ...(filter.customer ? { customer: filter.customer } : {}),
@@ -494,7 +494,7 @@ export async function listMonitor(
 
 /** Monitor › Customers: guests with money rows here, what the place owes each. */
 export async function listCustomers(placeId: string, customer?: string | null, before?: CustomerCursor): Promise<Result<CustomersPage>> {
-  const r = await efInvoke<CustomersPage>("business-web-list-place-customers", {
+  const r = await efInvoke<CustomersPage>("business-place-customers-list", {
     place_id: placeId,
     ...(customer ? { customer } : {}),
     ...(before ? { before } : {}),
@@ -505,7 +505,7 @@ export async function listCustomers(placeId: string, customer?: string | null, b
 
 /** Payouts to the place's bank, read live from Stripe. */
 export async function getPayouts(placeId: string, before?: string | null): Promise<Result<PayoutsAnswer>> {
-  const r = await efInvoke<PayoutsAnswer>("business-web-get-place-payouts", {
+  const r = await efInvoke<PayoutsAnswer>("business-place-payouts-get", {
     place_id: placeId,
     ...(before ? { before } : {}),
   });
@@ -524,7 +524,7 @@ export async function refundPlaceMoneyRow(
   row: { kind: "voucher" | "payment"; id: string },
   amountCents: number | null,
 ): Promise<Result<MoneyRefund>> {
-  const r = await efInvoke<MoneyRefund>("business-web-refund-payment", {
+  const r = await efInvoke<MoneyRefund>("business-payment-refund", {
     place_id: placeId,
     kind: row.kind === "voucher" ? "purchase" : "payment",
     id: row.id,
@@ -539,7 +539,7 @@ export async function refundPlaceMoneyRow(
 
 /** One switch: a way to pay or one voucher. Returns every switch as it now stands. */
 export async function receiveGuestCash(placeId: string, attemptId: string, amountCents: number): Promise<Result<{ outcome: string }>> {
-  const r = await efInvoke<{ outcome: string }>("business-web-receive-cash", {
+  const r = await efInvoke<{ outcome: string }>("business-cash-receive", {
     place_id: placeId,
     attempt_id: attemptId,
     amount_cents: amountCents,
@@ -555,28 +555,28 @@ export async function receiveGuestCash(placeId: string, attemptId: string, amoun
  *  carries its code; 500 `internal` (or no answer, code null) means the
  *  outcome is unknown. */
 export async function setPlacePayment(placeId: string, key: PaymentKey, enabled: boolean): Promise<Result<PaymentSettings>> {
-  const r = await efInvoke<{ settings: PaymentSettings }>("business-web-set-payment", { place_id: placeId, key, enabled });
+  const r = await efInvoke<{ settings: PaymentSettings }>("business-payment-set", { place_id: placeId, key, enabled });
   if (!r.ok) return fail(r);
   return { ok: true, data: r.data.settings };
 }
 
 /** The owner agrees to the Loyalty Cards Agreement (MESITA-3589). */
 export async function signLoyaltyCardsContract(placeId: string): Promise<Result<LoyaltyCardsContract>> {
-  const r = await efInvoke<{ contract: LoyaltyCardsContract }>("business-web-sign-loyalty-cards-contract", { place_id: placeId });
+  const r = await efInvoke<{ contract: LoyaltyCardsContract }>("business-loyalty-cards-contract-sign", { place_id: placeId });
   if (!r.ok) return fail(r);
   return { ok: true, data: r.data.contract };
 }
 
 /** Creates the place's Stripe account if it has none and answers Stripe's hosted setup. */
 export async function startPaymentOnboarding(placeId: string, returnUrl: string): Promise<Result<{ url: string }>> {
-  const r = await efInvoke<{ url: string }>("business-web-start-payment-onboarding", { place_id: placeId, return_url: returnUrl });
+  const r = await efInvoke<{ url: string }>("business-payment-onboarding-start", { place_id: placeId, return_url: returnUrl });
   if (!r.ok) return fail(r);
   return { ok: true, data: { url: r.data.url } };
 }
 
 /** A one-time link into the place's Stripe dashboard. */
 export async function openPaymentDashboard(placeId: string): Promise<Result<{ url: string }>> {
-  const r = await efInvoke<{ url: string }>("business-web-open-payment-dashboard", { place_id: placeId });
+  const r = await efInvoke<{ url: string }>("business-payment-dashboard-open", { place_id: placeId });
   if (!r.ok) return fail(r);
   return { ok: true, data: { url: r.data.url } };
 }
@@ -609,7 +609,7 @@ export type PlaceViews = {
 const NO_ANALYTICS: PlaceViewsAnalytics = { views: 0, anonymous: 0, viewers: 0, returning: 0, views7d: 0, views30d: 0, viewers30d: 0 };
 
 export async function getPlaceViews(placeId: string): Promise<Result<PlaceViews>> {
-  const r = await efInvoke<PlaceViews>("business-web-get-place-views", { place_id: placeId });
+  const r = await efInvoke<PlaceViews>("business-place-views-get", { place_id: placeId });
   if (!r.ok) return fail(r);
   const { views, likes, shares, timezone, days, analytics } = r.data;
   return {
@@ -638,7 +638,7 @@ export type PlaceViewEvent = {
 export type PlaceViewsLog = { events: PlaceViewEvent[]; next: string | null };
 
 export async function listPlaceViewsLog(placeId: string, before?: string, customer?: string | null): Promise<Result<PlaceViewsLog>> {
-  const r = await efInvoke<PlaceViewsLog>("business-web-list-place-views-log", {
+  const r = await efInvoke<PlaceViewsLog>("business-place-views-log-list", {
     place_id: placeId,
     ...(before ? { before } : {}),
     ...(customer ? { customer } : {}),

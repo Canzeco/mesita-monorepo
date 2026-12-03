@@ -2,7 +2,7 @@
 //
 // MESITA-5413 (named by MESITA-3307): Admin › Money issues "Refund". Pato
 // refunds one voucher purchase or one payment of any place, in full, through
-// the same path as the owner's business-web-refund-payment (money-admin.ts
+// the same path as the owner's business-payment-refund (money-admin.ts
 // refundPurchase / refundPayment): each Stripe refund is keyed by a
 // wallet_refund_attempts row (Idempotency-Key) with Stripe-Account, and the
 // ledger is written by the same RPCs the Connect receiver calls.

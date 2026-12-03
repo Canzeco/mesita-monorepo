@@ -1,4 +1,4 @@
-// business-web-get-place's Profile Stats scores (MESITA-5448): read only for
+// business-place-get's Profile Stats scores (MESITA-5448): read only for
 // Mesita staff, a failed read is null.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -17,7 +17,7 @@ export function readStaffScores(admin: SupabaseClient, placeId: string, role: st
   return seesScores(role)
     ? loadPlaceScores(admin, placeId)
       .catch((err) => {
-        console.error("[business-web-get-place] scores:", err);
+        console.error("[business-place-get] scores:", err);
         return null;
       })
       .then((s) => {

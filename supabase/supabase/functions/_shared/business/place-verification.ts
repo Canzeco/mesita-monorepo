@@ -47,7 +47,7 @@ export function boundedText(v: unknown, max: number): string | null | undefined 
   return t.length > max ? undefined : t;
 }
 
-/** The pending request row (business-web-request-verification); 23505 when one is already pending. */
+/** The pending request row (business-verification-request); 23505 when one is already pending. */
 export function insertVerificationRequest(
   admin: SupabaseClient,
   row: { place_id: string; consumer_id: string; name: string; role: string; contact: string; note: string | null },
@@ -55,7 +55,7 @@ export function insertVerificationRequest(
   return admin.from("place_verification_requests").insert(row);
 }
 
-/** Rejects a request still pending (business-web-decide-verification); null data when already decided. */
+/** Rejects a request still pending (business-verification-decide); null data when already decided. */
 export async function rejectVerificationRequest(admin: SupabaseClient, requestId: string, reviewerEmail: string | null, note: string | null) {
   return await admin
     .from("place_verification_requests")
@@ -69,7 +69,7 @@ export async function rejectVerificationRequest(admin: SupabaseClient, requestId
 const REQUESTS_PER_DAY = 3;
 
 /** "This is my place" for a signed-in guest with an account
- *  (business-web-request-verification, MESITA-3103; moved from its index.ts,
+ *  (business-verification-request, MESITA-3103; moved from its index.ts,
  *  MESITA-5448): the place, already-owner, already-pending, the details, three
  *  a day, then the pending row. */
 export async function requestVerification(
@@ -132,6 +132,6 @@ export async function requestVerification(
     if (error.code === "23505") return json({ ok: true, outcome: "already_pending" });
     return json({ ok: false, error: error.message }, 500);
   }
-  console.log(JSON.stringify({ fn: "business-web-request-verification", place_id: placeId, outcome: "pending" }));
+  console.log(JSON.stringify({ fn: "business-verification-request", place_id: placeId, outcome: "pending" }));
   return json({ ok: true, outcome: "pending" });
 }

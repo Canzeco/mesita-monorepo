@@ -4,15 +4,15 @@
 import { assert } from "jsr:@std/assert@1";
 
 const DOORS = [
-  "business-web-invite-editor",
-  "business-web-remove-member",
-  "business-web-transfer-owner",
+  "business-editor-invite",
+  "business-member-remove",
+  "business-owner-transfer",
   // Owners refund their own place's rows (MESITA-3381).
-  "business-web-refund-payment",
+  "business-payment-refund",
   // Monitor lists and payouts (MESITA-4538): owner and staff only.
-  "business-web-list-place-monitor",
-  "business-web-list-place-customers",
-  "business-web-get-place-payouts",
+  "business-place-monitor-list",
+  "business-place-customers-list",
+  "business-place-payouts-get",
 ];
 
 const WRITES = [".insert(", ".update(", ".delete(", ".upsert(", ".rpc("];

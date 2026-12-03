@@ -1,5 +1,5 @@
 // The one create-place flow behind admin-place-create,
-// business-web-create-place and consumer-web-create-place (MESITA-5448).
+// business-place-create and consumer-web-create-place (MESITA-5448).
 // Each caller keeps its own door; its gates, audit and reply come in as options.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

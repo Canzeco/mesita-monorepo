@@ -3,7 +3,7 @@
 // "This is my place" (MESITA-3103; works since MESITA-3127). Two ways in:
 //   1. Get a call at the place — when the listing has a phone. A Twilio call
 //      to that phone says a 6-digit code; the right code makes you run the
-//      place at once (business-web-call-place-code → -check-place-code).
+//      place at once (business-place-code-call → -check-place-code).
 //      Calls are live (MESITA-3400). Were they off, the server would answer
 //      `test` and the code step would say 123456.
 //   A place someone else already owns (MESITA-3155) shows neither: it says

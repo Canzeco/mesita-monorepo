@@ -1,4 +1,4 @@
-// business-web-list-place-monitor's page (MESITA-5448): one page of a Monitor
+// business-place-monitor-list's page (MESITA-5448): one page of a Monitor
 // list at one place, and on the first unfiltered page its analytics.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

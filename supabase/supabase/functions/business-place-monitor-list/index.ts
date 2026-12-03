@@ -1,0 +1,63 @@
+// Supabase Edge Function — business-place-monitor-list
+//
+// MESITA-4538: Business › Monitor's plain lists. One page of visits,
+// vouchers, gifts, payments or credits (the credit ledger) at one place,
+// newest first, each row with the ids of the rows it relates to. The owner
+// and Mesita staff only; an editor gets 403. The universe is
+// PAYMENTS_STRIPE_MODE's. Guests are per-place keys and masked names; the
+// email and the member id never leave this function.
+//
+// Body: { place_id, kind: visits|vouchers|gifts|payments|credits,
+//         customer?: key, id?: uuid, before?: { rank, at, id } }
+// Response: { ok, test_mode, kind, timezone, rows, next, analytics? }
+//
+// MESITA-4677 (Pato: "add analytics to visits and vouchers too"; gifts since
+// MESITA-5368): on the first, unfiltered page of visits, vouchers or gifts,
+// `analytics` is synthesized here from every raw row (place_visit_rows,
+// wallet_purchases, wallet_gifts; the same rows the list shows), read in pages. Nothing is stored (Rules §2).
+//
+// MESITA-4682: Visits rows carry how each bill was settled (card, credit,
+// outside) and split tables; Payments lists Stripe card charges only.
+//
+// MESITA-4766: the Stories list (MESITA-4732) went with Instagram Stories.
+// Credits rows carry the cashback line (reason).
+
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
+import { isCustomerKey, MONITOR_KINDS } from "../_shared/business/monitor.ts";
+import { listMonitor } from "../_shared/business/monitor-list.ts";
+
+serveJson("business-place-monitor-list", async (req) => {
+  const ctx = await requireBusinessRequest(req);
+  if (ctx instanceof Response) return ctx;
+  const { admin, user } = ctx;
+
+  const bodyRes = await readJson<Record<string, unknown>>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const b = bodyRes.body;
+  if (!isUuid(b.place_id)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  if (typeof b.kind !== "string" || !(MONITOR_KINDS as readonly string[]).includes(b.kind)) {
+    return json({ ok: false, error: "kind must be visits, vouchers, gifts, payments or credits" }, 400);
+  }
+  if (b.customer != null && !isCustomerKey(b.customer)) return json({ ok: false, error: "customer must be a customer key" }, 400);
+  if (b.id != null && !isUuid(b.id)) return json({ ok: false, error: "id must be a uuid" }, 400);
+  const before = (b.before ?? null) as { rank?: unknown; at?: unknown; id?: unknown } | null;
+  if (
+    before &&
+    (typeof before.at !== "string" || Number.isNaN(Date.parse(before.at)) || !isUuid(before.id) || !Number.isInteger(Number(before.rank)))
+  ) {
+    return json({ ok: false, error: "before must be { rank, at, id }" }, 400);
+  }
+
+  const access = await requirePlaceAccess(admin, user, b.place_id);
+  if (access instanceof Response) return access;
+  if (!canManage(access.role)) {
+    return json({ ok: false, code: "owner_only", error: "Only the place's owner sees these" }, 403);
+  }
+
+  return await listMonitor(admin, { place_id: b.place_id, kind: b.kind, customer: b.customer, id: b.id }, before);
+});

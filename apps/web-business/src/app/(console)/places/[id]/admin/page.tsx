@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin" };
 
 // Mesita staff only (MESITA-3103, MESITA-3104). The data is staff-only at the
-// source: business-web-get-place adds the internal fields only for a
+// source: business-place-get adds the internal fields only for a
 // super-admin, and every door these cards write through is a
 // business-web-* EF that refuses anyone else. This page also 404s for an
 // owner so the view is never drawn empty.

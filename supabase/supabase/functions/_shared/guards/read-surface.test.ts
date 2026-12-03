@@ -186,12 +186,12 @@ const PLACE_PROFILE_READ_ALLOWLIST = [
   // The place's raw profile picture pick after a save; the profiles view only
   // answers it coalesced with the cover (MESITA-3528).
   "_shared/places/place-update-apply.ts",
-  "_shared/places/reviews-reload.ts", // business-web-reload-place-reviews (MESITA-5448)
+  "_shared/places/reviews-reload.ts", // business-place-reviews-reload (MESITA-5448)
   "_shared/places/reviews-update.ts", // Update Reviews' links read: google_place_id, instagram_url, facebook_url (MESITA-3159)
   "_shared/discovery/visiting-hours-build.ts", // the facts a Visiting hours table is built from, and the stored table (MESITA-5287)
   "_shared/enrich/foursquare-places.ts", // name, coordinates, address and the stored Foursquare id before a match or a popularity-only refresh (MESITA-4515)
   "_shared/places/place-scores.ts", // stars, review count, Google id and the saved Foursquare score for the Profile Scores box (MESITA-4515)
-  "business-web-update-place/index.ts", // the links before a save, to run Update Reviews on a change (MESITA-3161)
+  "business-place-update/index.ts", // the links before a save, to run Update Reviews on a change (MESITA-3161)
   "_shared/business/payments-page.ts", // instagram_url only, the read-only Place Username on Offers (MESITA-4732)
   "_shared/reservations/place-reservable.ts", // the switch + number gate the Reserve doors share (MESITA-3622)
   "_shared/reservations/place-lane.ts", // agent-place-reservation-cancel's place check (MESITA-5448)
@@ -242,7 +242,7 @@ const PROFILES_READ_ALLOWLIST = [
   // A refused Enrich start reads content_state and enriched_at to turn enriching off (MESITA-2420).
   "_shared/enrich/enrich-start.ts",
   // The Enrichment card's state: content_state and enriched_at (MESITA-2811, MESITA-2424).
-  "business-web-get-place-enrichment/index.ts",
+  "business-place-enrichment-get/index.ts",
   // Premier (MESITA-2925, was Boost MESITA-1998): name, state and tier of the place a guest backs.
   "_shared/premier/boost.ts",
   // Wallet (MESITA-3097): the prepay place's state, currency and switch; the name and photo of each place a guest holds money at.
@@ -250,12 +250,12 @@ const PROFILES_READ_ALLOWLIST = [
   // web-business (MESITA-3103): name and photo of the places a guest runs or
   // asked to run; the Claim search by name with the listing phone (masked
   // before it leaves); the phone match; the place names in the review queue.
-  "_shared/business/identity.ts", // business-web-get-identity (MESITA-5448)
+  "_shared/business/identity.ts", // business-identity-get (MESITA-5448)
   "_shared/business/claim-search.ts",
-  "_shared/business/place-verification.ts", // business-web-request-verification (MESITA-5448)
+  "_shared/business/place-verification.ts", // business-verification-request (MESITA-5448)
   // The claim call (MESITA-3127): the listing phone it dials, and the state.
   "_shared/business/place-code-call-start.ts",
-  "business-web-list-verifications/index.ts",
+  "business-verifications-list/index.ts",
   // The Pay tab's list (MESITA-3457): name, state, currency, coordinates and
   // tier of the places a guest holds credit at or can pay by card.
   "_shared/bills/pay-places-read.ts",

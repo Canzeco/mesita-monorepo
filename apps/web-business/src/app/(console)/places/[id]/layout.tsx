@@ -1,5 +1,5 @@
 // One place in the Business app (MESITA-3103). This file is the seam: it
-// asks the server for the place ONCE (business-web-get-place, which lets in
+// asks the server for the place ONCE (business-place-get, which lets in
 // whoever runs the place and Mesita staff, and 404s everyone else), mounts
 // the editor's shell, and names the place in the side menu. The side menu is
 // the place's only navigation (MESITA-3136: no tab row); Profile carries

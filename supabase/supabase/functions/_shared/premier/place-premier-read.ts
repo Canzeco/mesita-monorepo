@@ -1,4 +1,4 @@
-// business-web-get-premier's read (MESITA-5448): the place's Premier level,
+// business-premier-get's read (MESITA-5448): the place's Premier level,
 // its running and queued Upgrade days and its ad counts. Read-only.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -21,7 +21,7 @@ export async function readPlacePremier(admin: SupabaseClient, placeId: string, r
   ]);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   if (daysRes.error) return json({ ok: false, error: `manual_read: ${daysRes.error.message}` }, 500);
-  if (countsRes.error) console.error(`[business-web-get-premier] premier_ad_counts: ${countsRes.error.message}`);
+  if (countsRes.error) console.error(`[business-premier-get] premier_ad_counts: ${countsRes.error.message}`);
 
   // Zero-length rows (ended while queued) are not days.
   const upgrades = ((daysRes.data ?? []) as Manual[])
