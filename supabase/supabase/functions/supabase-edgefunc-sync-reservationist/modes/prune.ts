@@ -10,7 +10,7 @@
 import type { WorkspaceCtx } from "./context.ts";
 import { elFetch } from "../el-client.ts";
 import { json } from "../../_shared/core/http.ts";
-import { FLEET } from "../../_shared/reservationist/index.ts";
+import { FLEET } from "../../_shared/reservations/reservationist/index.ts";
 
 /** Workspace agents named like a fleet agent ("eleven-a4 (es-mx) · …") whose
  *  key the fleet no longer has. `fleet` rewrites agents_config to the current

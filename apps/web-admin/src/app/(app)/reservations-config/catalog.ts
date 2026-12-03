@@ -30,7 +30,7 @@ export type ReservationsConfig = {
   testCall: { enabled: boolean; number: string; target: TestCallTarget };
   /**
    * TESTING ONLY. While on, the consumer reservation EF skips the
-   * monthly reservation cap (_shared/reservation-cap.ts) for EVERY consumer,
+   * monthly reservation cap (_shared/reservations/reservation-cap.ts) for EVERY consumer,
    * so a tester can keep booking past it. Off in any real run — the cap is
    * the abuse guard on metered calls.
    */

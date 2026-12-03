@@ -26,9 +26,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
-import { attachPlaces } from "../_shared/reservation-places.ts";
-import { PASSED_GRACE_MS } from "../_shared/reservation-doc.ts";
-import { buildCalendar, type CalendarEvent } from "../_shared/ics.ts";
+import { attachPlaces } from "../_shared/reservations/reservation-places.ts";
+import { PASSED_GRACE_MS } from "../_shared/reservations/reservation-doc.ts";
+import { buildCalendar, type CalendarEvent } from "../_shared/reservations/ics.ts";
 
 const TABLE_MINUTES = 120;
 const MAX_EVENTS = 200;

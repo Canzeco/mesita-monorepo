@@ -17,7 +17,7 @@
 // conversation_id on the ticket and returns. It never watches the call. How
 // the call ended arrives from eleven-webhook-post-call (or the retry cron's
 // one read of a call still owed after 10 min) and
-// _shared/reservation-call-outcome.ts applies it — so a crash mid-call can
+// _shared/reservations/reservation-call-outcome.ts applies it — so a crash mid-call can
 // neither lose a yes nor redial the place.
 //
 //   Leg 1 · consumer → business  up to ATTEMPTS (fixed 2) call intents — the
@@ -44,7 +44,7 @@
 //   business — reservations.place_phone when pre-resolved (test tickets),
 //     else config testCall (test mode defaults ON → never rings a real place
 //     by accident), else the Reservations phone (place_profiles.reservation_target),
-//     else Google's place_profiles.phone (MESITA-3622, _shared/place-reservable.ts).
+//     else Google's place_profiles.phone (MESITA-3622, _shared/reservations/place-reservable.ts).
 //   consumer — reservations.consumer_phone when pre-resolved, else the
 //     consumer's own phone; empty → leg 2 is skipped.
 //
@@ -57,9 +57,9 @@
 // State transitions (reservation_state enum): pending → confirmed |
 // declined | unreachable | unresolved. Every booking dead end — no number,
 // outage clock spent, missing key, crash — ENDS the ticket (unresolved) and
-// tells the guest (_shared/reservation-dead-end.ts, MESITA-3619). Every
+// tells the guest (_shared/reservations/reservation-dead-end.ts, MESITA-3619). Every
 // verdict the guest must hear about — those four, plus a counter-offer —
-// also writes a Me › Notifications row (_shared/reservation-notification.ts).
+// also writes a Me › Notifications row (_shared/reservations/reservation-notification.ts).
 //
 // Auth: verify_jwt = true + requireInternalRequest — internal callers only.
 //
@@ -77,27 +77,27 @@ import {
   ATTEMPTS,
   coerceReservationsCallConfig,
   type ReservationsCallConfig,
-} from "../_shared/reservations-config.ts";
+} from "../_shared/reservations/reservations-config.ts";
 import { reservationAgentId, resolveElevenLabsKey } from "../_shared/integrations/elevenlabs/elevenlabs.ts";
-import { alternativesToSpeech, normalizeAlternatives } from "../_shared/reservation-alternatives.ts";
-import { type ReservationLegVars, seatingEs, windowEdges } from "../_shared/reservation-legs.ts";
+import { alternativesToSpeech, normalizeAlternatives } from "../_shared/reservations/reservation-alternatives.ts";
+import { type ReservationLegVars, seatingEs, windowEdges } from "../_shared/reservations/reservation-legs.ts";
 import {
   type ReservationAttempt,
   type ReservationPatch,
   validateReservationPatch,
   writeReservation,
-} from "../_shared/reservation-doc.ts";
+} from "../_shared/reservations/reservation-doc.ts";
 import { rowPlaceId } from "../_shared/places/place-id.ts";
-import { notifyReservationOutcome } from "../_shared/reservation-notification.ts";
-import { esDate, esTime } from "../_shared/es-speak.ts";
+import { notifyReservationOutcome } from "../_shared/reservations/reservation-notification.ts";
+import { esDate, esTime } from "../_shared/reservations/es-speak.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../_shared/core/local-time.ts";
-import { type GuestNameParts, ticketGuestName } from "../_shared/reservation-guest-name.ts";
-import { endAtDeadEnd } from "../_shared/reservation-dead-end.ts";
-import { changeToSpeech } from "../_shared/reservation-change.ts";
-import { dialNumber } from "../_shared/place-reservable.ts";
+import { type GuestNameParts, ticketGuestName } from "../_shared/reservations/reservation-guest-name.ts";
+import { endAtDeadEnd } from "../_shared/reservations/reservation-dead-end.ts";
+import { changeToSpeech } from "../_shared/reservations/reservation-change.ts";
+import { dialNumber } from "../_shared/reservations/place-reservable.ts";
 import { loadPlaceNotes, notesForCall } from "../_shared/places/place-notes.ts";
 import { type GuestCallContext, runCallbackRetry, runCancelNotice, runIntents, runReminder } from "./legs.ts";
-import { NOT_BOOKED_STATES } from "../_shared/reservation-call-outcome.ts";
+import { NOT_BOOKED_STATES } from "../_shared/reservations/reservation-call-outcome.ts";
 
 // intent: "book" (default) = the two-leg booking run · "callback_retry" =
 // re-ring the guest on a still-live verdict (leg 3) · "cancel_notice" = tell

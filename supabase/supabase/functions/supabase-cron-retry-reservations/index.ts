@@ -13,7 +13,7 @@
 //                  before the latest offered slot, capped by the expiry) →
 //                  the place is RELEASED (a place notice, swept in step 4
 //                  this same run) and the ticket ends 'unresolved' with one
-//                  guest notification (_shared/reservation-negotiation.ts,
+//                  guest notification (_shared/reservations/reservation-negotiation.ts,
 //                  MESITA-3630). Before expiry, so an offer is never buried
 //                  without telling the place.
 //   0b · changes   a change the place asked for (MESITA-4073) that the
@@ -34,7 +34,7 @@
 //                  conversation id is on the ticket) are never redialed:
 //                  the conversation is read ONCE per sweep and applied
 //                  through the same door as eleven-webhook-post-call
-//                  (_shared/reservation-call-outcome.ts). Still live after
+//                  (_shared/reservations/reservation-call-outcome.ts). Still live after
 //                  30 min → given up (a1: its reported verdict, else
 //                  unresolved). Works with no webhook secret set; the webhook
 //                  only makes it faster (MESITA-3618).
@@ -56,16 +56,16 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { invokeInternalCaller } from "../_shared/core/internal.ts";
-import { loadReservationsConfig } from "../_shared/reservations-config.ts";
-import { type ReservationPatch, validateReservationPatch, writeReservation } from "../_shared/reservation-doc.ts";
-import { deadEndPatch, deadEndOutcome } from "../_shared/reservation-dead-end.ts";
+import { loadReservationsConfig } from "../_shared/reservations/reservations-config.ts";
+import { type ReservationPatch, validateReservationPatch, writeReservation } from "../_shared/reservations/reservation-doc.ts";
+import { deadEndPatch, deadEndOutcome } from "../_shared/reservations/reservation-dead-end.ts";
 import {
   OPEN_OFFER_MATCH,
   type OfferTicket,
   releaseUnansweredOffer,
-} from "../_shared/reservation-negotiation.ts";
+} from "../_shared/reservations/reservation-negotiation.ts";
 import { placeZone } from "../_shared/core/local-time.ts";
-import { keepOriginalPatch } from "../_shared/reservation-change.ts";
+import { keepOriginalPatch } from "../_shared/reservations/reservation-change.ts";
 
 import { fetchConversation, resolveElevenLabsKey } from "../_shared/integrations/elevenlabs/elevenlabs.ts";
 import {
@@ -81,7 +81,7 @@ import {
   REAP_UNPLACED,
   STALE_CLAIM_MS,
   supabaseOutcomeStore,
-} from "../_shared/reservation-call-outcome.ts";
+} from "../_shared/reservations/reservation-call-outcome.ts";
 
 /** Throws if the patch fails validateReservationPatch — every bulk sweep
  * below hardcodes its own patch, so a validation failure here means the
@@ -175,7 +175,7 @@ serveJson("supabase-cron-retry-reservations", async (req) => {
     .lt("reserved_at", expiryFloor)
     .or("attempts_state.is.null,attempts_state.neq.running")
     .select("id, consumer_id, reference_code, place_id");
-  // A dead end tells the guest (_shared/reservation-dead-end.ts).
+  // A dead end tells the guest (_shared/reservations/reservation-dead-end.ts).
   const expired = (expRows ?? []) as Array<
     { id: string; consumer_id: string; reference_code: string | null; place_id: string | null }
   >;

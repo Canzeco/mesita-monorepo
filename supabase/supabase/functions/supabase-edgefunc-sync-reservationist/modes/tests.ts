@@ -1,7 +1,7 @@
 // supabase-edgefunc-sync-reservationist · modes "tests", "run_tests" and
 // "test_results" (MESITA-3967).
 //
-//   tests         create or update every test of _shared/reservationist/tests.ts
+//   tests         create or update every test of _shared/reservations/reservationist/tests.ts
 //                 in the workspace, matched by name. The repo wins.
 //   run_tests     run each agent's tests against its saved configuration;
 //                 answers one invocation id per agent. Body { agent } runs one
@@ -17,7 +17,7 @@
 import type { BaseCtx, WorkspaceCtx } from "./context.ts";
 import { elFetch } from "../el-client.ts";
 import { json } from "../../_shared/core/http.ts";
-import { FLEET_TESTS, type FleetTest, TEST_PREFIX, testName } from "../../_shared/reservationist/tests.ts";
+import { FLEET_TESTS, type FleetTest, TEST_PREFIX, testName } from "../../_shared/reservations/reservationist/tests.ts";
 
 type TestRow = { id?: string; name?: string; type?: string };
 

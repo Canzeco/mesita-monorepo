@@ -68,7 +68,7 @@ import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { anyAtCreate, runUpdationAtCreate, updationAtCreate } from "./updation-at-create.ts";
 import { buildVisitingHours } from "../discovery/visiting-hours-build.ts";
 import { runInBackground } from "../core/background.ts";
-import { decideReservations } from "../infer-place-reservations.ts";
+import { decideReservations } from "../reservations/infer-place-reservations.ts";
 import { googleMetricsFromDetails, reviewSourcePatch } from "../enrich/review-sources.ts";
 /** The Google numbers a create stores: the same patch a Reviews reload
  *  writes (`google_found` + stars + count), built from the Details response

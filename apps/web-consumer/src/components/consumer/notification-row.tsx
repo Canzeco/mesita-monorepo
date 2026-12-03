@@ -63,7 +63,7 @@ function creditReadyLabel(payload: unknown): string {
 }
 
 // What the place answered, in the guest's words. The writer
-// (_shared/reservation-notification.ts) records one of these outcomes.
+// (_shared/reservations/reservation-notification.ts) records one of these outcomes.
 /** What the place did, as the end of a sentence that starts with its name
  *  ("Taquería Orinoco confirmed your table."). */
 function outcomeSentence(outcome: string | null): string {

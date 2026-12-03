@@ -25,7 +25,7 @@ import { isUuid } from "../_shared/places/place-id.ts";
 import { voucherOffer } from "../_shared/vouchers.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { placeCashbackFor } from "../_shared/cashback.ts";
-import { readReservable } from "../_shared/place-reservable.ts";
+import { readReservable } from "../_shared/reservations/place-reservable.ts";
 
 // The Reviews tab's "Leave a review on Google" button (MESITA-2916) needs
 // Google's place id: the write-review form takes no `?cid=`. This EF only;

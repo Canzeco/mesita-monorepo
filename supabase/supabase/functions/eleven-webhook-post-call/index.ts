@@ -6,7 +6,7 @@
 // (supabase-edgefunc-place-reservation-call) only places calls and saves the
 // conversation id; this door finds the ticket and leg by that id — the place
 // call (a1), the guest call (a2), the cancellation notice or the reminder —
-// and applies the outcome through _shared/reservation-call-outcome.ts, the
+// and applies the outcome through _shared/reservations/reservation-call-outcome.ts, the
 // same door the retry cron uses for a call still owed after 10 min.
 //
 // Auth: verify_jwt = false — ElevenLabs holds no Supabase JWT. The gate is
@@ -31,9 +31,9 @@ import {
   readConversation,
   supabaseOutcomeStore,
   verifyElevenSignature,
-} from "../_shared/reservation-call-outcome.ts";
+} from "../_shared/reservations/reservation-call-outcome.ts";
 import { runInBackground } from "../_shared/core/background.ts";
-import { phoneTail, placesByCallerLine } from "../_shared/agent-tools.ts";
+import { phoneTail, placesByCallerLine } from "../_shared/reservations/agent-tools.ts";
 import { callerNumber, placeCallKind, updatePlaceNotes } from "../_shared/places/place-notes.ts";
 import { rowPlaceId } from "../_shared/places/place-id.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

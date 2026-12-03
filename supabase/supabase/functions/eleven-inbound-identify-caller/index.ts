@@ -43,7 +43,7 @@ import {
   speakable,
   ticketsOfConsumers,
   ticketsOfPlace,
-} from "../_shared/agent-tools.ts";
+} from "../_shared/reservations/agent-tools.ts";
 import { placeZone } from "../_shared/core/local-time.ts";
 import { loadPlaceNotes, notesForCall } from "../_shared/places/place-notes.ts";
 

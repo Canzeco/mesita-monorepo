@@ -14,8 +14,8 @@
 // input is fine — a missing date or time defaults from the current reservation.
 // Capped at 2 negotiation rounds; past the cap the ticket parks in-app
 // (parked: true) instead of dialing again. Each round starts fresh place
-// call attempts (MESITA-3630, _shared/reservation-negotiation.ts).
-// Auth: anon bearer + x-agent-secret (see _shared/agent-tools.ts).
+// call attempts (MESITA-3630, _shared/reservations/reservation-negotiation.ts).
+// Auth: anon bearer + x-agent-secret (see _shared/reservations/agent-tools.ts).
 //
 // Deploy: supabase functions deploy eleven-a2-confirm-reservation
 
@@ -26,7 +26,7 @@ import { invokeInternalCaller } from "../_shared/core/internal.ts";
 import {
   matchesOffer,
   normalizeAlternatives,
-} from "../_shared/reservation-alternatives.ts";
+} from "../_shared/reservations/reservation-alternatives.ts";
 import {
   cleanNote,
   esDate,
@@ -34,22 +34,22 @@ import {
   placeLocalDate,
   staleRunReply,
   ticketByCode,
-} from "../_shared/agent-tools.ts";
-import { type ReservationPatch, writeReservation } from "../_shared/reservation-doc.ts";
+} from "../_shared/reservations/agent-tools.ts";
+import { type ReservationPatch, writeReservation } from "../_shared/reservations/reservation-doc.ts";
 import {
   onTheSpotConfirmPatch,
   placeZoneOf,
   resolveRequestedSlot,
-} from "../_shared/reservation-confirm.ts";
+} from "../_shared/reservations/reservation-confirm.ts";
 
 import {
   RESERVATIONS_OFF_CODE,
   readReservable,
-} from "../_shared/place-reservable.ts";
+} from "../_shared/reservations/place-reservable.ts";
 import {
   MAX_NEGOTIATION_ROUNDS,
   negotiationRoundPatch,
-} from "../_shared/reservation-negotiation.ts";
+} from "../_shared/reservations/reservation-negotiation.ts";
 
 serveJson("eleven-a2-confirm-reservation", async (req) => {
   const ctx = await requireAgentRequest(req);

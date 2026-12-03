@@ -18,7 +18,7 @@ import {
   cleanNote,
   staleRunReply,
   ticketByCode,
-} from "../_shared/agent-tools.ts";
+} from "../_shared/reservations/agent-tools.ts";
 
 serveJson("eleven-a2-cancel-reservation", async (req) => {
   const ctx = await requireAgentRequest(req);

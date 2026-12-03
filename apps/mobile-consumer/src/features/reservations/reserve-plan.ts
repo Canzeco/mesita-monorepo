@@ -19,7 +19,7 @@
 // closes — api.ts's getPlan, driven from the screen, not this file).
 
 // Free 3, Pro 10 (apps/web-consumer/src/lib/plan-perks.ts; keep both files
-// in step — supabase/supabase/functions/_shared/reservation-cap.ts is the
+// in step — supabase/supabase/functions/_shared/reservations/reservation-cap.ts is the
 // one the server actually enforces).
 export const FREE_RESERVATIONS_PER_MONTH = 3;
 export const PRO_RESERVATIONS_PER_MONTH = 10;

@@ -25,7 +25,7 @@
 // Writes reported_verdict / alternatives / outcome_note onto the ticket. It
 // deliberately does NOT flip state or fire the confirmation leg — the engine
 // owns those transitions; the negotiation loop (follow-up) consumes what this
-// records. Auth: anon-key bearer + x-agent-secret (see _shared/agent-tools.ts).
+// records. Auth: anon-key bearer + x-agent-secret (see _shared/reservations/agent-tools.ts).
 //
 // on_reservation_failed emitter (MESITA-1189): a "wrong_number" verdict is the
 // ONE terminal, unambiguous signal that the stored channel is stale — declined
@@ -43,14 +43,14 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { cleanNote, placeNames, staleRunReply, ticketByCode } from "../_shared/agent-tools.ts";
-import { normalizeAlternatives } from "../_shared/reservation-alternatives.ts";
-import { writeReservation } from "../_shared/reservation-doc.ts";
+import { cleanNote, placeNames, staleRunReply, ticketByCode } from "../_shared/reservations/agent-tools.ts";
+import { normalizeAlternatives } from "../_shared/reservations/reservation-alternatives.ts";
+import { writeReservation } from "../_shared/reservations/reservation-doc.ts";
 import { loadEnrichmentTriggers, subprocessesFor } from "../_shared/enrich/enrich-triggers.ts";
 import { refetchGoogleAfterWrongNumber } from "../_shared/enrich/google-refetch.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
-import { judgeReportedTime } from "../_shared/reservation-legs.ts";
+import { judgeReportedTime } from "../_shared/reservations/reservation-legs.ts";
 import { DEFAULT_ZONE } from "../_shared/core/local-time.ts";
 
 const VERDICTS = [

@@ -20,8 +20,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { attachPlaces } from "../_shared/reservation-places.ts";
-import { PASSED_GRACE_MS } from "../_shared/reservation-doc.ts";
+import { attachPlaces } from "../_shared/reservations/reservation-places.ts";
+import { PASSED_GRACE_MS } from "../_shared/reservations/reservation-doc.ts";
 
 const ROW_CAP = 500;
 // `.in()` travels in the GET query string; look ids up in slices.

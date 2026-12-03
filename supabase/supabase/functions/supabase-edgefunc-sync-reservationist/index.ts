@@ -27,7 +27,7 @@
 //              number". Idempotent: imports what is missing, re-binds what is
 //              pointed at the wrong agent, leaves correct rows untouched.
 //   tests      Create or update the simulated-call tests of
-//              _shared/reservationist/tests.ts, matched by name.
+//              _shared/reservations/reservationist/tests.ts, matched by name.
 //   run_tests  Run each agent's tests ({ agent } for one); answers one
 //              invocation id per agent.
 //   test_results  { invocation_ids } read back: passed / failed / pending and
@@ -39,7 +39,7 @@
 //              on Main (usage_mode=prompt). Docs are renamed in place.
 //
 // THE REPO WINS. Everything the agents say and how they sound lives in
-// _shared/reservationist/; every fleet run pushes all of it. A console edit
+// _shared/reservations/reservationist/; every fleet run pushes all of it. A console edit
 // lasts until the next run and shows as drift in inspect. Run the three
 // writing modes in order: fleet, knowledge, workflows.
 //

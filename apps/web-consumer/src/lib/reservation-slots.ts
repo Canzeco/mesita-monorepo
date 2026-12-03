@@ -66,7 +66,7 @@ const LAST_TABLE_MINUTES = 60;
 const MS_PER_DAY = 86_400_000;
 /** No table before 06:00 on the place's clock (MESITA-4185, Pato: "from 0 am
  *  to 6 am just don't enable reservations nowhere"). Twin of the server's
- *  NO_RESERVATIONS_BEFORE_MINUTE (_shared/reservation-hours.ts). */
+ *  NO_RESERVATIONS_BEFORE_MINUTE (_shared/reservations/reservation-hours.ts). */
 const NO_RESERVATIONS_BEFORE_MINUTE = 6 * 60;
 
 type DayKey = (typeof WEEK_KEYS)[number];

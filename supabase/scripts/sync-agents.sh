@@ -43,7 +43,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 fns="$here/../supabase/functions"
 
 want=""
-[ "$TESTS_ONLY" = 1 ] || want=$(cd "$fns" && deno eval --quiet 'import { specHash } from "./_shared/reservationist/index.ts"; console.log(await specHash())')
+[ "$TESTS_ONLY" = 1 ] || want=$(cd "$fns" && deno eval --quiet 'import { specHash } from "./_shared/reservations/reservationist/index.ts"; console.log(await specHash())')
 [ "$TESTS_ONLY" = 1 ] || echo "main spec: $want"
 
 # The management API answers a passing 502 now and then: try a few times.
@@ -130,7 +130,7 @@ until [ "$(call '{"mode":"version"}' | jq -r '.tests_filter // false' 2>/dev/nul
   sleep 30
 done
 if [ "$labels" = "all" ]; then
-  labels=$(cd "$fns" && deno eval --quiet 'import { FLEET_TESTS } from "./_shared/reservationist/tests.ts"; for (const t of FLEET_TESTS) console.log(t.label)')
+  labels=$(cd "$fns" && deno eval --quiet 'import { FLEET_TESTS } from "./_shared/reservations/reservationist/tests.ts"; for (const t of FLEET_TESTS) console.log(t.label)')
 fi
 {
   echo

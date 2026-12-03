@@ -1,7 +1,7 @@
 name: agents deploy
 
 # The ElevenLabs reservation agents are config-as-code in
-# supabase/supabase/functions/_shared/reservationist/ (MESITA-3968, Pato: "have
+# supabase/supabase/functions/_shared/reservations/reservationist/ (MESITA-3968, Pato: "have
 # all the configuration of eleven labs in a repo to just deploy"). The
 # Supabase integration deploys the sync function a few minutes after a push
 # to main; this waits for that deploy (supabase/scripts/sync-agents.sh
@@ -18,7 +18,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "supabase/supabase/functions/_shared/reservationist/**"
+      - "supabase/supabase/functions/_shared/reservations/reservationist/**"
       - "supabase/supabase/functions/supabase-edgefunc-sync-reservationist/**"
       - "supabase/scripts/sync-agents.sh"
       - ".github/workflows/agents-deploy.yml"

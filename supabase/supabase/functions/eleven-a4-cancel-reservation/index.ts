@@ -25,8 +25,8 @@ import {
   placeOwnsTicket,
   ticketByCode,
   fireCancelNotice,
-} from "../_shared/agent-tools.ts";
-import { notifyReservationOutcome } from "../_shared/reservation-notification.ts";
+} from "../_shared/reservations/agent-tools.ts";
+import { notifyReservationOutcome } from "../_shared/reservations/reservation-notification.ts";
 
 serveJson("eleven-a4-cancel-reservation", async (req) => {
   const ctx = await requireAgentRequest(req);
