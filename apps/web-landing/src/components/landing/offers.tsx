@@ -5,7 +5,7 @@ import { OFFER_NUMBERS } from "@/lib/offer-numbers";
 // OFFER_NUMBERS (the twin of the
 // `cashback_defaults` row). No credit back on bills: cashback is off in the
 // MVP (MESITA-5145). Welcome is a guest's first Small at each place.
-// Every reward is credit: there are no discounts and no VIP lines. No Post
+// Every reward is credit: there are no discounts. No Post
 // reward is named while Post is not built. Guest words: credit and bonus.
 const pct = (bps: number) => `${bps / 100}%`;
 const mx = (pesos: number) => `MX$${pesos.toLocaleString("en-US")}`;

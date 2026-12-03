@@ -19,7 +19,7 @@
 // Body: { place_id: uuid, before?: ISO timestamp, customer?: key }
 // Response: { ok: true,
 //             events: [{ kind: "viewed" | "saved" | "shared", at,
-//                        customer, person: { name, avatarUrl, handle, followers, guestClass, instagram } }],
+//                        customer, person: { name, avatarUrl, handle, followers, instagram } }],
 //             next: ISO timestamp | null }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -36,7 +36,6 @@ const ANONYMOUS_PERSON = {
   avatarUrl: null,
   handle: null,
   followers: 0,
-  guestClass: "regular",
   instagram: false,
 } as const;
 
@@ -71,12 +70,12 @@ serveJson("business-web-list-place-views-log", async (req) => {
     if (row.consumer_id == null) {
       return { kind: row.kind, at: row.created_at, customer: null, person: ANONYMOUS_PERSON };
     }
-    const { name, avatarUrl, handle, followers, guestClass, instagram } = toPerson({ ...row, consumer_id: row.consumer_id }, user.id);
+    const { name, avatarUrl, handle, followers, instagram } = toPerson({ ...row, consumer_id: row.consumer_id }, user.id);
     return {
       kind: row.kind,
       at: row.created_at,
       customer: row.customer ?? null,
-      person: { name, avatarUrl, handle, followers, guestClass, instagram },
+      person: { name, avatarUrl, handle, followers, instagram },
     };
   });
   return json({ ok: true, events, next: rows.length > PAGE ? page[page.length - 1].created_at : null });

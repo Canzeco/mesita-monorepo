@@ -9,7 +9,7 @@
 // Response: { ok: true, can_edit, test_mode,
 //             account: { state: none|onboarding|ready|restricted, ... },
 //             settings: { loyalty_cards, cash_payments, pay_cards, voucher_200,
-//                         ..., voucher_vip },
+//                         ..., voucher_5000 },
 //             contract: { signed, outdated, signed_at, terms_version, text },
 //                          the credits agreement (MESITA-3589), independent of
 //                          Stripe; signed only at the current version, outdated

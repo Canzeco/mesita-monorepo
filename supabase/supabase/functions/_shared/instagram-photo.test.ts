@@ -36,7 +36,7 @@ Deno.test("an Instagram copy is this guest's instagram- object, any case or enco
 });
 
 Deno.test("every row of the photo state table (MESITA-5233 final contract)", () => {
-  const live = { live: true, usePhoto: true, avatar: "none" as const, provedAt: null, isVip: false };
+  const live = { live: true, usePhoto: true, avatar: "none" as const, provedAt: null };
   assertEquals(photoState({ ...live, live: false }), "not_live");
   assertEquals(photoState({ ...live, usePhoto: false }), "off");
   assertEquals(photoState({ ...live, usePhoto: false, avatar: "instagram" }), "kept");
@@ -44,7 +44,6 @@ Deno.test("every row of the photo state table (MESITA-5233 final contract)", () 
   assertEquals(photoState({ ...live, avatar: "instagram" }), "copied");
   assertEquals(photoState(live), "pending");
   assertEquals(photoState({ ...live, provedAt: "2026-11-29" }), "pending");
-  assertEquals(photoState({ ...live, provedAt: "2026-11-29", isVip: true }), "upload");
 });
 
 Deno.test("the copy needs the flag, a proof, the yes, an adult and no upload", () => {

@@ -14,16 +14,16 @@
 //     usePhoto (boolean) is the photo yes; a minor's is saved false. If the
 //     handle saves but the yes does not: 200 photo_saved:false, code photo_pref_not_saved.
 //     Saves the handle (a username, @username or profile URL) unverified. A
-//     changed handle loses its badge, VIP check and code (DB trigger). `show`
+//     changed handle loses its badge and code (DB trigger). `show`
 //     shares it; a guest under 18 or with no birth year, a guest who chose
 //     Private, or a handle another account verified, is saved hidden.
 //   { action: "disconnect" } → { ok }  removes it, its link and badge.
-//   { action: "start_dm", vipCheck } → { ok, code, handle, account, link, issuedAt, expiresAt }
+//   { action: "start_dm" } → { ok, code, handle, account, link, issuedAt, expiresAt }
 //     A fresh 15-minute, single-use code tied to this guest and this handle.
-//     vipCheck true = the guest allowed the follower check; only then does the
-//     webhook ask Meta for the count. 409 no_handle · dm_unavailable.
+//     The webhook never asks Meta for the follower count (MESITA-5455: only
+//     the deleted VIP check needed it). 409 no_handle · dm_unavailable.
 //   { action: "dm_status" } → { ok, status: "pending" | "wrong_account" | "expired" | "none",
-//                               handle, provedAt, vipStatus }
+//                               handle, provedAt }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, jsonError, readJson, serveJson } from "../_shared/http.ts";
@@ -34,7 +34,7 @@ import { dmLink, readInstagramDmConfig } from "../_shared/instagram-dm.ts";
 import { disconnectInstagram, readInstagramStatus, readSocialStanding, writeConsumer } from "../_shared/consumer-doc.ts";
 import { socialLock } from "../_shared/social-level.ts";
 
-type Body = { action?: string; handle?: unknown; show?: unknown; usePhoto?: unknown; vipCheck?: unknown };
+type Body = { action?: string; handle?: unknown; show?: unknown; usePhoto?: unknown };
 
 serveJson("consumer-web-claim-instagram", async (req) => {
   const ctx = await requireConsumerRequest(req);
@@ -114,7 +114,6 @@ serveJson("consumer-web-claim-instagram", async (req) => {
       consumer_id: consumerId,
       handle: me.handle,
       code,
-      vip_check: body.vipCheck === true,
       failed_reason: null,
       created_at: new Date(now).toISOString(),
       checked_at: null,
@@ -147,7 +146,7 @@ serveJson("consumer-web-claim-instagram", async (req) => {
       : claim.failed_reason === "wrong_account"
       ? "wrong_account"
       : "pending";
-    return json({ ok: true, status, handle: me.handle, provedAt: me.provedAt, vipStatus: me.vipStatus });
+    return json({ ok: true, status, handle: me.handle, provedAt: me.provedAt });
   }
 
   return jsonError('action must be "channel", "set", "disconnect", "start_dm" or "dm_status"', 400);

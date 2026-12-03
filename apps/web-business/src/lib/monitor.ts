@@ -21,9 +21,9 @@ export type MonitorRow = {
   /** Masked by the server; null with no customer. */
   guest: string | null;
   other: string | null;
-  /** The guest's photo, VIP and Instagram mark (MESITA-4554). */
-  face?: { avatar_url: string | null; vip: boolean; instagram: boolean } | null;
-  other_face?: { avatar_url: string | null; vip: boolean; instagram: boolean } | null;
+  /** The guest's photo and Instagram mark (MESITA-4554). */
+  face?: { avatar_url: string | null; instagram: boolean } | null;
+  other_face?: { avatar_url: string | null; instagram: boolean } | null;
   payload: Record<string, unknown>;
   links: MonitorLink[];
 };
@@ -109,7 +109,7 @@ export type CustomerRow = {
   owed_cents: number;
   last_seen: string;
   guest: string;
-  face?: { avatar_url: string | null; vip: boolean; instagram: boolean } | null;
+  face?: { avatar_url: string | null; instagram: boolean } | null;
   /** MESITA-4682: the Customers table's columns, computed by the server. */
   saved: boolean;
   visits: number;
@@ -234,13 +234,11 @@ const PAYOUT: Record<string, string> = {
 };
 const GIFT: Record<string, string> = { open: "Open link", claimed: "Claimed", taken_back: "Taken back" };
 /** The cashback line a credit came from (wallet_entries.reason). One line
- *  since MESITA-5124, stored as "returning"; Welcome and the VIP two name
- *  receipts from before. */
+ *  since MESITA-5124, stored as "returning"; Welcome names receipts from
+ *  before. */
 const CASHBACK_REASON: Record<string, string> = {
   welcome: "Welcome Cashback",
-  welcome_vip: "Welcome VIP",
   returning: "Cashback",
-  returning_vip: "Returning VIP",
 };
 
 /** A cashback line's name, or null for a reason this app does not know. */

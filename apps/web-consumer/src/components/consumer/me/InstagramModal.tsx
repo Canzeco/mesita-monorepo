@@ -43,10 +43,10 @@ import { useConsumerProfile } from "@/lib/use-consumer-profile";
 
 // ME › INSTAGRAM, OPEN TO EVERY GUEST from the Me grid (MESITA-5223). JUST
 // A HANDLE (Pato, 2026-11-30, MESITA-5296: "everyone can have an instagram
-// but not verified … THERE IS NO VIP YET"): the handle wears Verified (black
+// but not verified"): the handle wears Verified (black
 // ✓) or Not verified (grey ?, MESITA-5341), nothing in between. One DM from that account
 // verifies it; the DM bot is not live yet, but the Verify button stays. No
-// follower question, no VIP, no invitation code.
+// follower question.
 // THE PHOTO SWITCH (MESITA-5233): "Use my Instagram profile picture on
 // Mesita", the guest's yes to a copy at the next DM check; adults only; a no
 // never takes the current picture down (MESITA-4349). The server decides
@@ -358,8 +358,7 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
     setBusy(true);
     setProblem(null);
     try {
-      // No follower check: there is no VIP (MESITA-5296).
-      setClaim(await apiStartInstagramDm(supabase, false));
+      setClaim(await apiStartInstagramDm(supabase));
       setSent(false);
     } catch {
       setProblem("failed");

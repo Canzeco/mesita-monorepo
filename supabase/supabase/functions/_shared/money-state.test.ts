@@ -9,7 +9,6 @@ const off: MoneySettings = {
   voucher_200: false,
   voucher_1000: false,
   voucher_5000: false,
-  voucher_vip: false,
 };
 const allOn: MoneySettings = {
   loyalty_cards: true,
@@ -19,15 +18,14 @@ const allOn: MoneySettings = {
   voucher_200: true,
   voucher_1000: true,
   voucher_5000: true,
-  voucher_vip: true,
 };
 const can = { charges_enabled: true };
 const cannot = { charges_enabled: false };
 
-Deno.test("a switch on with charges_enabled sells: Welcome, Small, Medium, Big (MESITA-5124: Welcome is a voucher again; VIP stays off)", () => {
+Deno.test("a switch on with charges_enabled sells: Welcome, Small, Medium, Big (MESITA-5124: Welcome is a voucher again)", () => {
   const s = moneyState(allOn, can, null);
   assertEquals(s.sell, ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]);
-  assertEquals(s.unavailable, { voucher_vip: "off" });
+  assertEquals(s.unavailable, {});
   // Welcome is the owner's own switch, like every size.
   assertEquals(moneyState({ ...allOn, voucher_welcome: false }, can, null).unavailable.voucher_welcome, "off");
 });

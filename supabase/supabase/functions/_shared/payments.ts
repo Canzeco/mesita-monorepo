@@ -46,7 +46,6 @@ export const PAYMENT_KEYS = [
   "voucher_200",
   "voucher_1000",
   "voucher_5000",
-  "voucher_vip",
   // MESITA-5271: "Is this your guest?" before the bill; Off by default.
   "guest_check",
 ] as const;
@@ -64,7 +63,6 @@ export const NEEDS_STRIPE_KEYS = [
   "voucher_200",
   "voucher_1000",
   "voucher_5000",
-  "voucher_vip",
 ] as const;
 export function needsStripe(key: string): boolean {
   return (NEEDS_STRIPE_KEYS as readonly string[]).includes(key);
@@ -76,7 +74,7 @@ export function needsStripe(key: string): boolean {
  *  same everywhere. Turning any of them On needs the credits agreement at the
  *  current version and the Stripe account charging, and sets Accept Stripe
  *  Payments. `prepayments` is derived (On while any voucher is), never a key
- *  of its own; `voucher_vip` is never one of them (it stays off). */
+ *  of its own. */
 export const OFFER_SWITCH_KEYS = [
   "loyalty_cards",
   "voucher_welcome",
@@ -258,8 +256,7 @@ export async function creditRoomByPlace(
 /** Would this place's cheapest voucher on sale still fit under its Credits
  *  Limit room (vouchersOnSale's room branch in _shared/vouchers.ts, same
  *  cost overCreditLimit counts: price + bonus)? `room` absent reads as room
- *  enough, same as a failed single-place read (readCreditRoom). voucher_vip
- *  never sells, but is excluded here too, for parity with vouchersOnSale. */
+ *  enough, same as a failed single-place read (readCreditRoom). */
 export function vouchersFitRoom(
   room: CreditRoomRow | undefined,
   sell: readonly MoneyVoucherKey[],
@@ -267,7 +264,7 @@ export function vouchersFitRoom(
 ): boolean {
   if (!room) return true;
   if (room.limitCents === null) return false;
-  const credits = sell.filter((k) => k !== "voucher_vip").map((k) => (voucherPriceCents(k, room.currency) ?? 0) + voucherBonusCents(k, room.currency, bonus));
+  const credits = sell.map((k) => (voucherPriceCents(k, room.currency) ?? 0) + voucherBonusCents(k, room.currency, bonus));
   const cheapest = credits.length ? Math.min(...credits) : 0;
   return room.outstandingCents + cheapest <= room.limitCents;
 }
@@ -280,17 +277,14 @@ export function vouchersFitRoom(
  *  is that rate. The carousel's green "Pay · Up to N% Cashback" slide. */
 /** ONE LINE SINCE MESITA-5124: cashback_pct and returning_pct are the place's
  *  one Cashback rate (null = none), cashback_flat is true wherever there is
- *  one, and welcome_pct is always null like the VIP two (MESITA-5072); the
- *  three are kept for older guest apps. */
+ *  one, and welcome_pct is always null (MESITA-5072); the three are kept for
+ *  older guest apps. The VIP two left with VIP (MESITA-5455). */
 export type ListRowOffers = {
   sell: MoneyVoucherKey[];
   cashback_pct: number | null;
   cashback_flat: boolean;
   welcome_pct: number | null;
   returning_pct: number | null;
-  returning_vip_pct: number | null;
-  /** Retired (MESITA-5072): always null. */
-  welcome_vip_pct: number | null;
   /** MESITA-4764: each voucher sold here and its bonus in whole percent (the
    *  package's since MESITA-5134: Welcome 50, Small 10, Medium 15, Big 50). */
   voucher_pct: Partial<Record<MoneyVoucherKey, number>>;
@@ -299,20 +293,18 @@ export type ListRowOffers = {
   preview_order?: PreviewOrderKey[];
 };
 /** A row with nothing on offer. */
-export const NO_LIST_ROW_OFFERS: ListRowOffers = { sell: [], cashback_pct: 0, cashback_flat: false, welcome_pct: null, returning_pct: null, returning_vip_pct: null, welcome_vip_pct: null, voucher_pct: {} };
+export const NO_LIST_ROW_OFFERS: ListRowOffers = { sell: [], cashback_pct: 0, cashback_flat: false, welcome_pct: null, returning_pct: null, voucher_pct: {} };
 
 /** A place's visit lines as list rows read them (MESITA-4702, MESITA-4766).
  *  MESITA-5145: Cashback is off in the MVP, so no row offers it: cashback_pct
  *  is 0 and every line null whatever the rates (the fields stay for older
  *  app builds; a later cleanup drops them). */
-export function cashbackOffer(_r?: CashbackRates | undefined | null): Pick<ListRowOffers, "cashback_pct" | "cashback_flat" | "welcome_pct" | "returning_pct" | "returning_vip_pct" | "welcome_vip_pct"> {
+export function cashbackOffer(_r?: CashbackRates | undefined | null): Pick<ListRowOffers, "cashback_pct" | "cashback_flat" | "welcome_pct" | "returning_pct"> {
   return {
     cashback_pct: 0,
     cashback_flat: false,
     welcome_pct: null,
     returning_pct: null,
-    returning_vip_pct: null,
-    welcome_vip_pct: null,
   };
 }
 

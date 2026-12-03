@@ -1,21 +1,19 @@
 // MESITA-4698: what a bill earns is guest money; pin the arithmetic the SQL
 // trigger mirrors (pay_tab_grant_cashback) and the owner's allowed inputs.
 // One line since MESITA-5124: every bill earns the one Cashback rate
-// (returning_bps); Welcome is a voucher. A VIP earns the same.
+// (returning_bps); Welcome is a voucher.
 import { assertEquals } from "jsr:@std/assert@1";
 import { CASHBACK_CAP_CENTS, CASHBACK_DEFAULTS, cashbackCents, cashbackLine, maxCashbackBps, packageRuleBroken, readCashbackInput, readCashbackRates, readCashbackRatesMany } from "./cashback.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-Deno.test("cashback: one line — every bill is Returning; Welcome and the VIP lines earn nothing new (MESITA-5124)", () => {
+Deno.test("cashback: one line — every bill is Returning; Welcome earns nothing new (MESITA-5124)", () => {
   assertEquals(cashbackLine(), "returning");
-  // A row still holding an old Welcome or VIP rate pays nothing on them.
-  const rates = { ...CASHBACK_DEFAULTS, welcome_bps: 1000, returning_bps: 500, returning_vip_bps: 2000, welcome_vip_bps: 2000 };
+  // A row still holding an old Welcome rate pays nothing on it.
+  const rates = { ...CASHBACK_DEFAULTS, welcome_bps: 1000, returning_bps: 500 };
   assertEquals(cashbackCents(rates, "returning", 10000), 500);
   assertEquals(cashbackCents(rates, "welcome", 10000), 0);
-  assertEquals(cashbackCents(rates, "returning_vip", 10000), 0);
-  assertEquals(cashbackCents(rates, "welcome_vip", 10000), 0);
   assertEquals(maxCashbackBps(rates), 500);
-  assertEquals([CASHBACK_DEFAULTS.welcome_bps, CASHBACK_DEFAULTS.welcome_vip_bps, CASHBACK_DEFAULTS.returning_vip_bps], [0, 0, 0]);
+  assertEquals(CASHBACK_DEFAULTS.welcome_bps, 0);
 });
 
 const PKG = { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 };
@@ -26,16 +24,17 @@ Deno.test("the package's fallback is the seed: cashback 5%, Welcome 50, Small 10
   assertEquals(packageRuleBroken(PKG), null);
 });
 
-Deno.test("package save: the whole package saves; a missing number keeps the saved one; Welcome and VIP cashback write 0 (MESITA-5134)", () => {
+Deno.test("package save: the whole package saves; a missing number keeps the saved one; Welcome's cashback writes 0, VIP rates are ignored (MESITA-5134, MESITA-5455)", () => {
   const r = readCashbackInput({ ...PKG, welcome_bps: 1000, cap_cents: 20000, visit_mechanism: "cashback", story_reward_cents: 2000 });
-  assertEquals(r.ok && r.rates, { ...PKG, welcome_bps: 0, returning_vip_bps: 0, welcome_vip_bps: 0 });
+  assertEquals(r.ok && r.rates, { ...PKG, welcome_bps: 0 });
   const partial = readCashbackInput({ big_bonus_bps: 4000 }, PKG);
   assertEquals(partial.ok && partial.rates.big_bonus_bps, 4000);
   assertEquals(partial.ok && partial.rates.medium_bonus_bps, 1500);
   // Nothing saved yet reads the seed.
   assertEquals(readCashbackInput({}).ok, true);
-  assertEquals(readCashbackInput({ ...PKG, welcome_vip_bps: 2000 }).ok, false);
-  assertEquals(readCashbackInput({ ...PKG, returning_vip_bps: 0, welcome_vip_bps: 0 }).ok, true);
+  // An older console's VIP rates are ignored and never written.
+  const old = readCashbackInput({ ...PKG, returning_vip_bps: 2000, welcome_vip_bps: 0 });
+  assertEquals(old.ok && old.rates, { ...PKG, welcome_bps: 0 });
   assertEquals(readCashbackInput({ ...PKG, small_bonus_bps: "1000" }).ok, false);
 });
 
@@ -123,7 +122,7 @@ Deno.test("preview order: a permutation of the four keys saves; anything else is
   for (const bad of [
     ["voucher_welcome", "voucher_welcome", "voucher_200", "voucher_5000"],
     ["voucher_welcome", "voucher_1000", "voucher_200"],
-    ["voucher_welcome", "voucher_1000", "voucher_200", "voucher_vip"],
+    ["voucher_welcome", "voucher_1000", "voucher_200", "voucher_story"],
     "voucher_welcome",
     null,
   ]) {

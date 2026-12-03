@@ -118,10 +118,6 @@ export function IdentityBar({
             // The name box opens Me › Profile, where the name is edited
             // (MESITA-2596).
             nameHref={href("meProfile")}
-            // The Class is a badge in the name's box (MESITA-4864); none until
-            // the profile is read.
-            // No badge since MESITA-5083 (Class hidden for now).
-            guestClass={undefined}
             instagram={instagram}
           />
         )}

@@ -7,7 +7,6 @@ const row = (place: string, over: Record<string, unknown> = {}) => ({
   avatar_url: null,
   sex: "female",
   birth_year: 1990,
-  guest_class: "regular",
   total: 5,
   ...over,
 });
@@ -15,21 +14,21 @@ const row = (place: string, over: Record<string, unknown> = {}) => ({
 Deno.test("likesByPlace: newest first, three faces, photo else age and sex", () => {
   const m = likesByPlace([
     row("a", { avatar_url: "https://x/1.jpg" }),
-    row("a", { sex: "male", guest_class: "vip" }),
+    row("a", { sex: "male" }),
     row("a"),
     row("a"),
     row("b", { total: 1, avatar_url: "  " }),
   ], NOW);
   assertEquals(m.get("a")!.total, 5);
   assertEquals(m.get("a")!.faces.length, 3);
-  assertEquals(m.get("a")!.faces[0], { avatarUrl: "https://x/1.jpg", sex: "female", age: 36, guestClass: "regular" });
-  assertEquals(m.get("a")!.faces[1], { avatarUrl: null, sex: "male", age: 36, guestClass: "vip" });
+  assertEquals(m.get("a")!.faces[0], { avatarUrl: "https://x/1.jpg", sex: "female", age: 36 });
+  assertEquals(m.get("a")!.faces[1], { avatarUrl: null, sex: "male", age: 36 });
   assertEquals(m.get("b")!.faces[0].avatarUrl, null);
 });
 
 Deno.test("likesByPlace: no id or name ever leaves", () => {
   const m = likesByPlace([row("a", { consumer_id: "u1", first_name: "Ana" })], NOW);
-  assertEquals(Object.keys(m.get("a")!.faces[0]).sort(), ["age", "avatarUrl", "guestClass", "sex"]);
+  assertEquals(Object.keys(m.get("a")!.faces[0]).sort(), ["age", "avatarUrl", "sex"]);
 });
 
 Deno.test("likesByPlace: a total under the faces is the faces", () => {

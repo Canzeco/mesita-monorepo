@@ -30,12 +30,11 @@ Deno.test("each offer switch on needs the agreement at the current version, then
   assertEquals([V1.signed, V1.outdated, SIGNED.signed, NONE.outdated], [false, true, true, false]);
 });
 
-Deno.test("each offer is its own switch: the patch names only it, Accept Stripe Payments on the way on, never VIP", () => {
+Deno.test("each offer is its own switch: the patch names only it, Accept Stripe Payments on the way on", () => {
   for (const key of OFFER_SWITCH_KEYS) {
     const on = offerPatch(OFF, key, true);
     assertEquals(on[key], true);
     assertEquals(on.stripe_payments, true);
-    assertEquals("voucher_vip" in on, false);
     for (const other of OFFER_SWITCH_KEYS) if (other !== key) assertEquals(other in on, false, `${key} touched ${other}`);
     const off = offerPatch({ ...OFF, [key]: true, stripe_payments: true }, key, false);
     assertEquals(off[key], false);
@@ -55,7 +54,7 @@ Deno.test("prepayments follows the vouchers in the same update; Cashback never t
 Deno.test("Accept Stripe Payments stays on while any offer is on (offers_on)", () => {
   assertEquals(anyOfferOn(OFF), false);
   for (const key of OFFER_SWITCH_KEYS) assertEquals(anyOfferOn({ ...OFF, [key]: true }), true, key);
-  assertEquals(anyOfferOn({ ...OFF, pay_cards: true, cash_payments: true, voucher_vip: true }), false);
+  assertEquals(anyOfferOn({ ...OFF, pay_cards: true, cash_payments: true }), false);
 });
 
 Deno.test("the SQL guards' words map to the owner's step; the needs_stripe: prefix is the contract", () => {
@@ -70,7 +69,6 @@ Deno.test("the SQL guards' words map to the owner's step; the needs_stripe: pref
 Deno.test("Cashback is off in the MVP: loyalty_cards is refused as a key, the guard's cashback_off: is the owner's words (MESITA-5145)", () => {
   assertEquals(retiredKey("loyalty_cards"), true);
   assertEquals(retiredKey("prepayments"), true);
-  assertEquals(retiredKey("voucher_vip"), true);
   for (const key of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000", "stripe_payments", "cash_payments", "pay_cards"]) {
     assertEquals(retiredKey(key), false, key);
   }

@@ -29,7 +29,7 @@ describe("the identity card", () => {
     const html = card();
     expect(html).not.toContain("data-identity-plan");
     expect(html).not.toContain("data-identity-class");
-    expect(text(html)).not.toMatch(/\bFree\b|\bPro Plan\b|Regular|VIP/);
+    expect(text(html)).not.toMatch(/\bFree\b|\bPro Plan\b|Regular/);
   });
 
   it("reads unknown or retired plans as the plain default", () => {

@@ -9,7 +9,7 @@
 // before tip, minus spendable credit; the tip is never paid with credit):
 //   - the smallest voucher on sale whose price covers the remainder, but only
 //     when that price is at most 2x the remainder;
-//   - never Big (voucher_5000), never VIP;
+//   - never Big (voucher_5000);
 //   - when Welcome and Small both cover (both the base price), Welcome wins
 //     while the guest has not used it here, else Small.
 // Why the cap: the guest was going to pay this bill anyway, so every bonus
@@ -19,7 +19,7 @@
 // (retryBillOffer), under the same rules; otherwise it hides.
 
 /** A voucher key as the catalog names it (money-state's MoneyVoucherKey). */
-export type BillOfferKey = "voucher_welcome" | "voucher_200" | "voucher_1000" | "voucher_5000" | "voucher_vip";
+export type BillOfferKey = "voucher_welcome" | "voucher_200" | "voucher_1000" | "voucher_5000";
 
 /** One catalog line as the place's money state carries it. */
 export type BillOfferLine = { price_cents: number; bonus_cents: number; bonus_after_sec?: number };
@@ -49,8 +49,8 @@ export type BillOffer = {
 };
 
 /** The bill box never offers these (Big: a +50 % discount on a sale the
- *  place already had; VIP: off sale). */
-export const BILL_OFFER_NEVER: readonly BillOfferKey[] = ["voucher_5000", "voucher_vip"];
+ *  place already had). */
+export const BILL_OFFER_NEVER: readonly BillOfferKey[] = ["voucher_5000"];
 
 /** The most a pick may cost, as a multiple of what is left to pay. */
 export const BILL_OFFER_MAX_MULTIPLE = 2;

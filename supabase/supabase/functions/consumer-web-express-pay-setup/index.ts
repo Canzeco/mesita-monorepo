@@ -16,7 +16,7 @@
 //   { ok: true, available: false, code } — a business refusal; the sheet
 //     shows no express slot and the card path stays as today. Codes: the
 //     buy's (no_account, currency_mismatch, paused, not_available, not_yet,
-//     needs_card_payments, needs_instagram, not_vip, needs_visit,
+//     needs_card_payments, needs_instagram,
 //     welcome_used, below_minimum, voucher_retired) plus disabled (the kill switch
 //     app_config.money_config.express_wallets is []) and domains_inactive
 //     (mesita.ai is not an active wallet domain on the place's account, or
@@ -35,7 +35,7 @@ import { isUuid } from "../_shared/place-id.ts";
 import { readAccount } from "../_shared/payments.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { readMoneyConfig } from "../_shared/money-config.ts";
-import { basketUnits, buyRefusal, catalogLines, parseBasket, readVipGuest, vipRefusal, voucherName, voucherOffer } from "../_shared/vouchers.ts";
+import { basketUnits, buyRefusal, catalogLines, parseBasket, voucherName, voucherOffer } from "../_shared/vouchers.ts";
 import { toStripeAmount } from "../_shared/money.ts";
 import { walletDomainsForSetup } from "../_shared/pm-domains.ts";
 import { expressLabel, expressWalletsFor } from "../_shared/express-pay.ts";
@@ -76,12 +76,6 @@ serveJson("consumer-web-express-pay-setup", async (req) => {
   }
   // No account that can charge: refused before any Stripe call.
   if (!account || !account.charges_enabled || account.livemode !== livemode) return no("no_account");
-  // VIP's own gate, the same as the buy door's (MESITA-4640): the class and a
-  // follower count read within the hour (MESITA-4659: not_vip or vip_recheck).
-  if (kinds.includes("voucher_vip")) {
-    const vip = vipRefusal("voucher_vip", await readVipGuest(admin, user.id), new Date(), !livemode);
-    if (vip) return no(vip.code);
-  }
 
   const key = paymentsStripeKey();
   const publishableKey = paymentsPublishableKey(livemode);

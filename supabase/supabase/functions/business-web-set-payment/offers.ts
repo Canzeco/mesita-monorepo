@@ -10,17 +10,17 @@ export const NEEDS_NEW_CONTRACT = { ok: false, code: "needs_contract", error: "T
 export const CASHBACK_OFF = { ok: false, code: "cashback_off", error: "Cashback is off in the MVP." };
 
 /** A key this door no longer takes (400 unknown_switch, "This page
- *  changed"): `prepayments` is derived from the vouchers, `voucher_vip`
- *  stays off, and `loyalty_cards` (Cashback) is off in the Prepay-only MVP
+ *  changed"): `prepayments` is derived from the vouchers and
+ *  `loyalty_cards` (Cashback) is off in the Prepay-only MVP
  *  (MESITA-5145), On or Off alike. Pure. */
 export function retiredKey(key: unknown): boolean {
-  return key === "prepayments" || key === "voucher_vip" || key === "loyalty_cards";
+  return key === "prepayments" || key === "loyalty_cards";
 }
 
 /** The patch one offer switch writes, given the place's settings now: the
  *  switch itself; On also sets stripe_payments (vouchers and cashback need
  *  card payments on); `prepayments` follows the vouchers, On exactly while
- *  one of the four is, in the same update. Never voucher_vip. Pure. */
+ *  one of the four is, in the same update. Pure. */
 export function offerPatch(current: PaymentSettings, key: OfferSwitchKey, on: boolean): Record<string, boolean> {
   const patch: Record<string, boolean> = { [key]: on };
   if (on) patch.stripe_payments = true;

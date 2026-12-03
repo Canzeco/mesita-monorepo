@@ -55,8 +55,6 @@ export type ActivityPerson = {
   handleLocked: boolean;
   followers: number;
   isYou: boolean;
-  /** Class: regular or vip, through a partner (MESITA-2553). */
-  guestClass: ConsumerClass;
   /** Plan: free or premium, the subscription (MESITA-2553). */
   plan: ConsumerPlan;
   /** A verified Instagram (MESITA-2608): the Instagram mark on the face.
@@ -69,15 +67,14 @@ export type ActivityPerson = {
   /** No handle on this row: a member without a verified Instagram
    *  (MESITA-2580) or any view in the feed (MESITA-2594).
    *  The FIRST NAME still shows (MESITA-2612: "A member" is gone), and so do
-   *  Class, Plan, the Instagram flag and the photo (MESITA-2608; every
+   *  Plan, the Instagram flag and the photo (MESITA-2608; every
    *  profile is public, MESITA-4690). Every row is a door to the person card
    *  (MESITA-2609). */
   anonymous: boolean;
 };
 
-/** Plan and Class are independent (Pato, MESITA-2553). */
+/** The plan (MESITA-2553). Class (regular/VIP) is deleted (MESITA-5455). */
 export type ConsumerPlan = "free" | "premium";
-export type ConsumerClass = "regular" | "vip";
 
 const unknownSeen = new Set<string>();
 
@@ -96,13 +93,6 @@ export function toPlan(v: unknown): ConsumerPlan {
   if (v === "premium") return "premium";
   if (v !== "free") noteUnknown("plan", v);
   return "free";
-}
-
-/** Anything but "vip" reads as regular, for the same reason. */
-export function toClass(v: unknown): ConsumerClass {
-  if (v === "vip") return "vip";
-  if (v !== "regular") noteUnknown("guest_class", v);
-  return "regular";
 }
 
 /** "perdon" → "per***": the first three letters, the rest hidden
@@ -141,7 +131,6 @@ export type ActivityRow = {
   avatar_url: string | null;
   instagram_handle: string | null;
   instagram_followers_count: number | null;
-  guest_class?: string | null;
   plan?: string | null;
   anonymous?: boolean | null;
   /** place_activity_feed only (MESITA-2608): a verified Instagram. */
@@ -187,7 +176,6 @@ export function toPerson(
       handleLocked: false,
       followers: 0,
       isYou,
-      guestClass: toClass(row.guest_class),
       plan: toPlan(row.plan),
       instagram: row.instagram === true,
       instagramVerified: false,
@@ -205,13 +193,11 @@ export function toPerson(
     avatarUrl: row.avatar_url ?? null,
     handle: handle && locked ? maskHandle(handle) : handle,
     handleLocked: locked,
-    // Your own count only (MESITA-4246, q2a): followers set Regular or VIP
-    // and are never shown to anyone else.
+    // Your own count only (MESITA-4246, q2a): never shown to anyone else.
     followers: isYou
       ? Math.max(0, Math.trunc(Number(row.instagram_followers_count ?? 0)) || 0)
       : 0,
     isYou,
-    guestClass: toClass(row.guest_class),
     plan: toPlan(row.plan),
     // place_activity_people (the line under a place) has no flag; a named
     // row there always has a verified handle.
@@ -296,7 +282,7 @@ export function socialLine(
 }
 
 /** Someone as an ANONYMOUS visitor sees them (MESITA-4246): age and sex in
- *  words and Class, never a name (MESITA-4850). No photo, no handle, no Instagram mark, no
+ *  words, never a name (MESITA-4850). No photo, no handle, no Instagram mark, no
  *  followers, no plan; never "you". */
 export function anonymousPerson(row: ActivityRow): ActivityPerson {
   return {
@@ -308,7 +294,6 @@ export function anonymousPerson(row: ActivityRow): ActivityPerson {
     handleLocked: false,
     followers: 0,
     isYou: false,
-    guestClass: toClass(row.guest_class),
     plan: "free",
     instagram: false,
     instagramVerified: false,

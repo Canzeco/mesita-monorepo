@@ -15,7 +15,7 @@
 //
 // MESITA-3841: a BASKET. `items: [{ voucher, qty }]` buys several vouchers
 // with ONE charge, all or nothing (the old `voucher` field is a basket of
-// one). Small and Medium take qty 1..5; Welcome, VIP and Big at most 1. Every gate
+// one). Small and Medium take qty 1..5; Welcome and Big at most 1. Every gate
 // runs per voucher; the place cap counts the whole basket. One row per unit:
 // the lead under request_id, the others pointing to it (basket_lead_id).
 //
@@ -53,7 +53,7 @@
 //   409 card_declined (+decline_code) | card_needs_auth | closed | in_progress
 //   404 place · 409 no_account | currency_mismatch | paused | not_available |
 //   not_yet | needs_card_payments | needs_instagram | voucher_retired |
-//   not_vip | welcome_used | welcome_first | price_changed (+lines) |
+//   welcome_used | welcome_first | price_changed (+lines) |
 //   below_minimum | place_cap (MESITA-3947)
 //   502 card_failed | stripe_unreachable · 503 payments not configured
 // The client secret of a bank check is returned, never logged.
@@ -99,8 +99,6 @@ import {
   parseOrigin,
   priceChanged,
   sameUnits,
-  readVipGuest,
-  vipRefusal,
   voucherOffer,
 } from "../_shared/vouchers.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
@@ -218,15 +216,6 @@ serveJson("consumer-web-buy-voucher", async (req) => {
   if (!key) return json({ ok: false, error: "Payments are not available right now" }, 503);
 
   const stripe = stripeClient(key);
-
-  // VIP's own gate: the VIP class (MESITA-4640) and a follower count read
-  // within the hour (MESITA-4659, 409 vip_recheck); one each visit is the offer's.
-  if (kinds.includes("voucher_vip")) {
-    const vip = vipRefusal("voucher_vip", await readVipGuest(admin, userId), new Date(), !livemode);
-    if (vip) {
-      return json({ ok: false, code: vip.code, error: vip.error, followers: vip.followers }, vip.status);
-    }
-  }
 
   {
     // A saved card: it must be on this guest's own customer, never an id

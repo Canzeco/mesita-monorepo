@@ -28,7 +28,7 @@ function world(over: Partial<World> = {}): World {
   return {
     consumer: { use_instagram_photo: true, avatar_url: null, birth_year: 1990 },
     outcome: "verified",
-    claim: { vip_check: false, created_at: new Date().toISOString(), consumer_id: UID },
+    claim: { created_at: new Date().toISOString(), consumer_id: UID },
     updates: [],
     uploads: [],
     removed: [],

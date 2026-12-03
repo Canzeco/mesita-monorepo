@@ -56,11 +56,8 @@ export type OfferInput = {
   cashback?: {
     welcome_bps: number;
     returning_bps: number;
-    returning_vip_bps?: number;
-    /** MESITA-4789: a VIP guest's first bill here. */
-    welcome_vip_bps?: number;
     /** The line this guest's next bill falls in (null signed out). */
-    line?: "welcome" | "welcome_vip" | "returning" | "returning_vip" | null;
+    line?: "welcome" | "returning" | null;
   } | null;
   /** MESITA-4764: each voucher's bonus at this place in whole percent (a
    *  list row's field, the owner's pick); absent reads STANDARD_BONUS. */
@@ -105,8 +102,8 @@ export function previewOrder(order: readonly string[] | null | undefined): Money
  *  offers, even if not offered by the business or if stock out or whatever,
  *  always display, but displaying doesn't mean enabled"): Welcome, Small,
  *  Medium, Big are drawn on every Offers page, web and phone; one the guest
- *  can't buy is a locked tile with offerLockWord, never a missing one. VIP
- *  keeps its own rule. Reverses MESITA-4603's "hide what the place doesn't
+ *  can't buy is a locked tile with offerLockWord, never a missing one.
+ *  Reverses MESITA-4603's "hide what the place doesn't
  *  offer". */
 export const ALWAYS_SHOWN: readonly MoneyVoucherKey[] = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
 
@@ -195,7 +192,6 @@ export const VOUCHER_TONE: Record<MoneyVoucherKey, string> = {
   voucher_200: GREEN,
   voucher_1000: GREEN,
   voucher_5000: GREEN,
-  voucher_vip: GREEN,
 };
 /** THE OFFERS PAGE'S BOXES (Pato, 2026-11-30, MESITA-5291: "make welcome …
  *  green but like green turquesa, a bit different color, but keep the greens

@@ -31,7 +31,6 @@ function admin(opts: { paused: boolean; handle: string | null; followers: number
     voucher_1000: true,
     voucher_5000: true,
     voucher_welcome: true,
-    voucher_vip: false,
   };
   return {
     from(table: string) {
@@ -57,14 +56,14 @@ function admin(opts: { paused: boolean; handle: string | null; followers: number
   };
 }
 
-Deno.test("withGuestOffers keeps a per-visit voucher the guest never bought", async () => {
+Deno.test("withGuestOffers keeps a Welcome the guest never bought", async () => {
   Deno.env.set("PAYMENTS_STRIPE_MODE", "test");
   const rows = await withGuestOffers(
     admin({ paused: false, handle: null, followers: 0 }) as never,
     GUEST,
-    [{ id: PLACE, offers: { sell: ["voucher_200", "voucher_vip"] as const } }],
+    [{ id: PLACE, offers: { sell: ["voucher_welcome", "voucher_200"] as const } }],
   );
-  assertEquals(rows[0].offers.sell, ["voucher_200", "voucher_vip"]);
+  assertEquals(rows[0].offers.sell, ["voucher_welcome", "voucher_200"]);
 });
 
 Deno.test("withVouchersUpTo sells nothing while buying is paused", async () => {

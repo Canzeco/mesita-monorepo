@@ -56,7 +56,6 @@ Deno.test("at most 2x what is left: bill 40 gets no MX$100 voucher; credit cover
 Deno.test("nothing on sale, or only Big: no box", () => {
   assertEquals(pickBillOffer(at(500_00, { sell: [] })), null);
   assertEquals(pickBillOffer(at(5_000_00, { sell: ["voucher_5000"] })), null);
-  assertEquals(pickBillOffer(at(50_00, { sell: ["voucher_vip"] })), null);
 });
 
 Deno.test("the retry after place_cap or welcome_first keeps the 2x and no-Big rules", () => {

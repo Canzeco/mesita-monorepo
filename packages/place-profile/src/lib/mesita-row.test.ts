@@ -7,7 +7,7 @@ import { mesitaRowState, PREPAY_PAUSED } from "./mesita-row";
 const BASE: PlaceMoney = {
   charges_enabled: false,
   mesita_pay: false,
-  vouchers: { voucher_welcome: false, voucher_200: false, voucher_1000: false, voucher_5000: false, voucher_vip: false },
+  vouchers: { voucher_welcome: false, voucher_200: false, voucher_1000: false, voucher_5000: false },
   test_mode: true,
   currency: "mxn",
   sell: [],
@@ -76,7 +76,7 @@ describe("rowOfferSlides", () => {
           voucher_200: { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 3600 },
           voucher_1000: { price_cents: 100000, bonus_cents: 40000, credit_cents: 140000, available_after_sec: 3600 },
         },
-        cashback: { welcome_bps: 1000, returning_bps: 500, returning_vip_bps: 0, welcome_vip_bps: 0, line: "returning" },
+        cashback: { welcome_bps: 1000, returning_bps: 500, line: "returning" },
       },
     }).offers.slides;
     expect(slides.map((s) => `${s.lead} / ${s.pillShort}`)).toEqual(["Prepay $1,000MX / +40% Bonus", "Prepay $200MX / +10% Bonus"]);
@@ -102,7 +102,7 @@ describe("the Prepay preview", () => {
     expect(previewVoucherOf({ sell: ["voucher_5000", "voucher_200", "voucher_1000"] })).toBe("voucher_1000");
     expect(previewVoucherOf({ sell: ["voucher_5000", "voucher_200"] })).toBe("voucher_200");
     expect(previewVoucherOf({ sell: ["voucher_5000"] })).toBe("voucher_5000");
-    expect(previewVoucherOf({ sell: ["voucher_vip"] })).toBeNull();
+    expect(previewVoucherOf({ sell: [] })).toBeNull();
     expect(previewVoucherOf({ sell: ["voucher_1000"], vouchers_on_sale: false })).toBeNull();
     // "Prepay N%" is that voucher's bonus, not the best one.
     expect(prepayPreviewPct({ sell: ["voucher_200", "voucher_5000"] })).toBe(10);

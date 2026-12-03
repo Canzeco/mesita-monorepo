@@ -5,7 +5,7 @@ import { SexFace } from "./SexFace";
 import { InstagramStatusMark } from "./InstagramStatusMark";
 import type { ReactNode } from "react";
 import { PushLink } from "@/components/consumer/nav/PushLink";
-import { Camera, Crown, Loader2, User } from "lucide-react";
+import { Camera, Loader2, User } from "lucide-react";
 import { isBlankPersonIcon } from "@/lib/blank-avatar";
 import { ALLOWED_AVATAR_ACCEPT } from "@/lib/avatar-upload";
 import { Instagram } from "@/components/shared/instagram-icon";
@@ -201,7 +201,6 @@ export function IdentityModules({
   name,
   avatarUrl,
   nameHref,
-  guestClass,
   addPhoto,
   instagram,
 }: {
@@ -210,8 +209,6 @@ export function IdentityModules({
   nameHref: string;
   /** The guest's own Instagram under the name (MESITA-5223). Absent: none. */
   instagram?: IdentityInstagram;
-  /** The Class badge beside the name. Absent: the name alone. */
-  guestClass?: "vip" | "regular";
   /** No photo yet: the circle is the picker (MESITA-4888). `previewUrl` is the
    *  picked photo while it uploads. */
   addPhoto?: {
@@ -344,32 +341,14 @@ export function IdentityModules({
         </PushLink>
       )}
       <span className="flex w-full min-w-0 flex-col gap-2">
-        {/* ONE BOX, THE CLASS A BADGE IN IT (Pato, 2026-11-24, MESITA-4864:
-            "in the same text box, because having two boxes there just seems
-            weird"): opens Profile; Class keeps its tile on the grid. */}
+        {/* The name's box opens Profile. */}
         <PushLink
           href={nameHref}
-          aria-label={`Profile: ${name}${guestClass ? `, ${guestClass === "vip" ? "VIP" : "Regular"} Class` : ""}`}
+          aria-label={`Profile: ${name}`}
           className={IDENTITY_PILL_CLASS}
           data-identity-name
         >
           <span className="truncate">{name}</span>
-          {guestClass ? (
-            <span
-              className={cn(
-                "flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                guestClass === "vip"
-                  ? "bg-foreground text-background"
-                  : "bg-muted text-muted-foreground",
-              )}
-              data-identity-class={guestClass}
-            >
-              {guestClass === "vip" ? (
-                <Crown className="h-3 w-3" strokeWidth={2.5} aria-hidden />
-              ) : null}
-              {guestClass === "vip" ? "VIP" : "Regular"}
-            </span>
-          ) : null}
         </PushLink>
         {/* INSTAGRAM IN A BOX LIKE THE NAME (Pato, 2026-11-29, MESITA-5235:
             "instagram must be in a box similar to name … same size"): the

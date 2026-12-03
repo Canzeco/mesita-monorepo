@@ -6,7 +6,7 @@
 import type { VoucherReason } from "./money-state";
 
 /** The vouchers a place can switch on (MESITA-3296). */
-export const VOUCHER_KEYS = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000", "voucher_vip"] as const;
+export const VOUCHER_KEYS = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
 export type VoucherKey = (typeof VOUCHER_KEYS)[number];
 
 /** One catalog line as the server prices it (MESITA-3303). The client shows
@@ -76,20 +76,15 @@ export type PlaceMoney = {
 };
 
 /** MESITA-4698: a paid bill's cashback here. Rates in basis points (0 = Off).
- *  ONE RATE SINCE MESITA-5124: `returning_bps`, every bill; `welcome_bps` and
- *  the VIP two read 0 and `line` is "returning". Before: Welcome the guest's
- *  first paid bill here, Returning every later one (MESITA-4709), Returning
- *  VIP every later one for a VIP guest (MESITA-4766).
+ *  ONE RATE SINCE MESITA-5124: `returning_bps`, every bill; `welcome_bps` reads
+ *  0 and `line` is "returning". Before: Welcome the guest's first paid bill
+ *  here, Returning every later one (MESITA-4709).
  *  `line` is the one this guest's next bill falls in (null signed out); the
- *  server decides it, never the guest's Class here. */
+ *  server decides it. */
 export type PlaceCashback = {
   welcome_bps: number;
   returning_bps: number;
-  /** MESITA-4766: 0 · 1000 · 2000; absent on older reads reads 0. */
-  returning_vip_bps: number;
-  /** MESITA-4789: a VIP guest's first bill; an older read reads welcome_bps. */
-  welcome_vip_bps: number;
-  line: "welcome" | "welcome_vip" | "returning" | "returning_vip" | null;
+  line: "welcome" | "returning" | null;
 };
 
 /** The Catalog's score for one place, the server's numbers (MESITA-2379):

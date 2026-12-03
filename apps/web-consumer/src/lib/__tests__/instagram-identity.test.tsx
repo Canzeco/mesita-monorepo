@@ -136,7 +136,7 @@ describe("the Instagram copy, pinned", () => {
       { ...off, unknown: true },
     ]) {
       expect(instagramSummary(f)).not.toMatch(
-        /\b(bronze|silver|gold|diamond|class|vip|tier|rank|rung|level|climb|reward|discount|premium|plan)\b/i,
+        /\b(bronze|silver|gold|diamond|class|tier|rank|rung|level|climb|reward|discount|premium|plan)\b/i,
       );
     }
   });

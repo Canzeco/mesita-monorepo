@@ -19,7 +19,6 @@ export type PlaceLikeFace = {
   avatarUrl: string | null;
   sex: "female" | "male" | "other" | null;
   age: number | null;
-  guestClass: "regular" | "vip";
 };
 export type PlaceLikes = { total: number; faces: PlaceLikeFace[] };
 

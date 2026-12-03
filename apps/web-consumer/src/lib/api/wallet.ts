@@ -35,7 +35,7 @@ export type WalletEntry = {
    *  entry page forwards to that gift's page. Absent before MESITA-4066. */
   gift_id?: string | null;
   /** Which line paid a `cashback` entry (MESITA-4766, MESITA-4789): welcome ·
-   *  welcome_vip · returning · returning_vip. Absent on other kinds and older reads. */
+   *  returning. Absent on other kinds and older reads. */
   reason?: string | null;
   /** Card money returned on this entry's purchase so far (MESITA-4915); a
    *  reversal's amount is the credit taken, bonus included. Absent when none
@@ -252,10 +252,6 @@ export const BUY_REFUSAL: Record<string, string> = {
   needs_visit: "One per visit. Pay a bill here by card to buy another.",
   // MESITA-4641: a voucher no longer sold; nothing was charged.
   voucher_retired: "This voucher isn't sold any more.",
-  // The retired VIP voucher's two refusals (MESITA-4640, MESITA-4659); the
-  // buy door says voucher_retired first. No VIP words since MESITA-4709.
-  not_vip: "This voucher isn't sold any more.",
-  vip_recheck: "This voucher isn't sold any more.",
   below_minimum: "This amount is below the card minimum.",
   place_cap: "This place can't take more credit for now. Try again later.",
   in_progress: "Your purchase is already on its way.",
@@ -417,20 +413,16 @@ export type PayPlace = {
     preview_order?: string[] | null;
     cashback_pct?: number | null;
     cashback_flat?: boolean;
-    /** MESITA-4748/4766: the three Back lines apart, for the Pay Bill
-     *  sheet's boxes; null = that line is Off. Absent from an older server
-     *  reads as no boxes. `cashback_pct` is the highest of the three. */
+    /** MESITA-4748/4766: the Back lines apart, for the Pay Bill sheet's
+     *  boxes; null = that line is Off. Absent from an older server reads as
+     *  no boxes. `cashback_pct` is the higher of the two. */
     welcome_pct?: number | null;
     returning_pct?: number | null;
-    returning_vip_pct?: number | null;
-    /** MESITA-4789: a VIP's first bill here; absent from an older server
-     *  reads welcome_pct (what a VIP got then). */
-    welcome_vip_pct?: number | null;
     /** MESITA-4764: each voucher's bonus here in whole percent. */
     voucher_pct?: Record<string, number>;
   };
   /** MESITA-4770: the line this guest's next bill here falls in. */
-  visit_line?: "welcome" | "welcome_vip" | "returning" | "returning_vip";
+  visit_line?: "welcome" | "returning";
 };
 
 /** MESITA-4813: the Cashback this guest's next bill here earns, in basis
@@ -443,11 +435,7 @@ function visitBps(p: PayPlace): number {
   const o = p.offers;
   if (!o) return 0;
   const line = p.visit_line;
-  const pct =
-    line === "returning_vip" ? o.returning_vip_pct
-    : line === "returning" ? o.returning_pct
-    : line === "welcome_vip" ? (o.welcome_vip_pct !== undefined ? o.welcome_vip_pct : o.welcome_pct)
-    : o.welcome_pct;
+  const pct = line === "returning" ? o.returning_pct : o.welcome_pct;
   return pct && pct > 0 ? Math.round(pct * 100) : 0;
 }
 
@@ -581,19 +569,17 @@ export function entryLabel(e: Pick<WalletEntry, "kind" | "purchase_id" | "paymen
     if (e.payment_id) return "Credit taken back";
     return "Refund";
   }
-  // A Back entry names its line (MESITA-4766): "Back · Returning VIP".
+  // A Back entry names its line (MESITA-4766): "Cashback · Welcome Visit".
   if (e.kind === "cashback" && e.reason && BACK_LINE_LABEL[e.reason]) return `${ENTRY_LABEL.cashback} · ${BACK_LINE_LABEL[e.reason]}`;
   return ENTRY_LABEL[e.kind] ?? e.kind;
 }
 
-/** The lines by a cashback entry's `reason` (MESITA-4766), in Pato's four
- *  tier names since MESITA-4789. ONE LINE SINCE MESITA-5124: every new
- *  entry's reason is "returning" and reads plain "Cashback", a first bill
- *  included; the three below name entries from before. */
+/** The lines by a cashback entry's `reason` (MESITA-4766). ONE LINE SINCE
+ *  MESITA-5124: every new entry's reason is "returning" and reads plain
+ *  "Cashback", a first bill included; the one below names entries from
+ *  before. */
 export const BACK_LINE_LABEL: Record<string, string> = {
   welcome: "Welcome Visit",
-  welcome_vip: "VIP Welcome Visit",
-  returning_vip: "VIP Returning Visit",
 };
 
 // ── Sending credit to a friend (MESITA-3292) ────────────────────────────────

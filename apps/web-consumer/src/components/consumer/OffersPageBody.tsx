@@ -19,7 +19,6 @@ import { goBack, navigateTo } from "@/lib/navigate";
 import { useKeptScroll } from "@/lib/use-kept-scroll";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
 import { guestHintMismatches } from "@/lib/guest-hint";
-import { instagramVipLine } from "@/lib/vip";
 import type { PlaceDetail } from "@/lib/place-detail";
 
 /** The guest's credit here (MESITA-4224): spendable now, and the pending
@@ -143,21 +142,6 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
     onRetryPayCards: () => void vouchers.loadCards(),
     onLoadVouchers: vouchers.load,
     vouchersLoading: vouchers.loading,
-    // The guest's facts for VIP's locked line (MESITA-4640).
-    ...(profile
-      ? {
-        guest: {
-          instagramLinked: Boolean(profile.instagram_handle),
-          guestClass: profile.guest_class === "vip" ? "vip" : "regular",
-          vipNote: instagramVipLine(profile),
-          // MESITA-4662: the emulated count when the emulator is on (test mode).
-          instagramFollowers:
-            (profile.emulator_available ? profile.instagram_followers_emulated : null) ??
-            profile.instagram_followers_count ??
-            null,
-        },
-      }
-      : {}),
   };
 
   return (

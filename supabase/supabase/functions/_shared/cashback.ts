@@ -9,8 +9,9 @@
 // for every place. The place's own columns (place_cashback_settings) are
 // parked, never read: per-place numbers come back by pointing these readers
 // at them again. The rate lives in `returning_bps` and a new bill's line is
-// "returning" (a renamed key resets live config); `welcome_bps` and the VIP
-// columns stay 0 so old readers parse. Loyalty Cards (the Offers switch) is
+// "returning" (a renamed key resets live config); `welcome_bps` stays 0 so
+// old readers parse. VIP is deleted (MESITA-5455): its two rate columns are
+// neither read nor written here. Loyalty Cards (the Offers switch) is
 // the only off: a rate is never 0. Earned on the part not paid with credit
 // (never the tip), Pending 1 hour, only where Loyalty Cards is On, at most
 // MX$1,000 a bill (MESITA-4831). The SQL function pay_tab_grant_cashback is
@@ -32,19 +33,15 @@ export const CASHBACK_WAIT_SEC = 60 * 60;
 /** MESITA-4831: the most one bill earns (SQL: visit_cashback_cap_cents). */
 export const CASHBACK_CAP_CENTS = 100_000;
 
-/** The line a bill falls in. The VIP two are retired (MESITA-5072): no new
- *  bill falls in them; a receipt from before still names them. */
-export type CashbackLine = "welcome" | "welcome_vip" | "returning" | "returning_vip";
+/** The line a bill falls in. The VIP two are deleted (MESITA-5455; retired
+ *  since MESITA-5072, no entry ever named them in production). */
+export type CashbackLine = "welcome" | "returning";
 
 export type CashbackRates = {
   /** Retired (MESITA-5124): always 0; kept so old readers still parse. */
   welcome_bps: number;
   /** The one Cashback rate, every bill (MESITA-5124). */
   returning_bps: number;
-  /** Retired (MESITA-5072): always 0; kept so old readers still parse. */
-  returning_vip_bps: number;
-  /** Retired (MESITA-5072): always 0. */
-  welcome_vip_bps: number;
   /** The bonus each voucher gives, in basis points of its price: the
    *  package's (MESITA-5134), Small 10 %, Medium 15 %, Big 50 %. */
   small_bonus_bps: number;
@@ -74,15 +71,13 @@ export function voucherBonusFrom(r: Partial<Pick<CashbackRates, VoucherBonusFiel
 }
 
 /** The columns every rates read selects. */
-export const CASHBACK_RATE_COLUMNS = "welcome_bps, welcome_vip_bps, returning_bps, returning_vip_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, welcome_bonus_bps";
+export const CASHBACK_RATE_COLUMNS = "welcome_bps, returning_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, welcome_bonus_bps";
 
 /** The last fallback: cashback_defaults' seed (the package, MESITA-5134),
  *  read when the row is missing. */
 export const CASHBACK_DEFAULTS: CashbackRates = {
   welcome_bps: 0,
   returning_bps: OFFER_PACKAGE.returning_bps,
-  returning_vip_bps: 0,
-  welcome_vip_bps: 0,
   welcome_bonus_bps: OFFER_PACKAGE.welcome_bonus_bps,
   small_bonus_bps: OFFER_PACKAGE.small_bonus_bps,
   medium_bonus_bps: OFFER_PACKAGE.medium_bonus_bps,
@@ -125,19 +120,15 @@ export function packageRuleBroken(p: PackageRates): string | null {
 /** Admin's package save (admin-web-save-cashback-defaults, MESITA-5134):
  *  the five numbers, each optional (absent keeps `saved`'s), checked whole
  *  against the ceilings and the ladder; `invalid_package` names the rule.
- *  Welcome's cashback and the VIP lines are written 0; an older console's
- *  welcome_bps, cap_cents, story_reward_cents or visit_mechanism is ignored;
- *  a non-zero VIP rate is refused. Pure. */
+ *  Welcome's cashback is written 0; an older console's welcome_bps,
+ *  cap_cents, story_reward_cents, visit_mechanism or VIP rates
+ *  (MESITA-5455: the VIP columns are never written) are ignored. Pure. */
 export function readCashbackInput(
   body: Record<string, unknown>,
   saved?: Partial<PackageRates> | null,
 ):
-  | { ok: true; rates: PackageRates & Pick<CashbackRates, "welcome_bps" | "returning_vip_bps" | "welcome_vip_bps"> }
+  | { ok: true; rates: PackageRates & Pick<CashbackRates, "welcome_bps"> }
   | { ok: false; code: "invalid_package"; error: string } {
-  const { returning_vip_bps, welcome_vip_bps } = body;
-  if ((returning_vip_bps !== undefined && returning_vip_bps !== 0) || (welcome_vip_bps !== undefined && welcome_vip_bps !== 0)) {
-    return { ok: false, code: "invalid_package", error: "VIP cashback is gone: a VIP guest earns Cashback like everyone." };
-  }
   const merged = {} as PackageRates;
   for (const f of PACKAGE_FIELDS) {
     const v = body[f] === undefined ? saved?.[f] ?? CASHBACK_DEFAULTS[f] : body[f];
@@ -146,7 +137,7 @@ export function readCashbackInput(
   }
   const broken = packageRuleBroken(merged);
   if (broken) return { ok: false, code: "invalid_package", error: broken };
-  return { ok: true, rates: { ...merged, welcome_bps: 0, returning_vip_bps: 0, welcome_vip_bps: 0 } };
+  return { ok: true, rates: { ...merged, welcome_bps: 0 } };
 }
 
 /** The line a new bill falls in (MESITA-5124, one line): always
@@ -158,7 +149,7 @@ export function cashbackLine(): CashbackLine {
 
 export function rateFor(rates: CashbackRates, line: CashbackLine): number {
   if (line === "returning") return rates.returning_bps;
-  // A retired line (Welcome, the VIP two) earns nothing new.
+  // A retired line (Welcome) earns nothing new.
   return 0;
 }
 

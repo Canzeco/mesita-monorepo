@@ -18,8 +18,8 @@
 // `prepayments` (Mesita Prepayments) is DERIVED: the same update sets it On
 // exactly while one of the four vouchers is. Sent as a key of its own it is
 // refused (400 unknown_switch, "This page changed"): a stale tab can never
-// make it disagree with the vouchers. `voucher_vip` is never touched and is
-// refused as a key (it stays off).
+// make it disagree with the vouchers. `voucher_vip` left with VIP
+// (MESITA-5455): an unknown key, refused the same way.
 //
 // The other switches keep their own keys (how a guest pays the bill):
 //   - Mesita Payments (pay_cards) On needs the Stripe account charging.
@@ -71,7 +71,7 @@ serveJson("business-web-set-payment", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const { place_id: placeId, key, enabled } = bodyRes.body;
   if (!isUuid(placeId)) return json({ ok: false, code: "invalid", error: "place_id must be a Mesita place id" }, 400);
-  // prepayments is derived from the vouchers, voucher_vip stays off and
+  // prepayments is derived from the vouchers and
   // Cashback (loyalty_cards) is off in the MVP (MESITA-5145), so none is a
   // key any more; a setting that left is unknown_switch too.
   if (!isPaymentKey(key) || retiredKey(key)) return json(UNKNOWN_SWITCH, 400);

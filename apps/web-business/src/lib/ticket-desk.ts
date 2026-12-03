@@ -41,7 +41,6 @@ const VOUCHER: Record<string, string> = {
   voucher_1000: "Medium Voucher",
   voucher_5000: "Big Voucher",
   voucher_welcome: "Welcome Voucher",
-  voucher_vip: "VIP Voucher",
 };
 
 const VISIT: Record<string, string> = {

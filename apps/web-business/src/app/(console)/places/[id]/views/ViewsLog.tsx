@@ -4,8 +4,7 @@
 // MESITA-4538, a signed-in viewer's name links to Customers, Pato: "the list of logs is super
 // important, also mentioning who say what ... based that kinda of the current
 // social feed"). Social's row without the place's photo, since the page is one
-// place: the guest's face with the Instagram mark (no VIP crown since
-// MESITA-4709), the name, the verb, and under
+// place: the guest's face with the Instagram mark, the name, the verb, and under
 // it their Instagram and the time. What the server sends is Social's rule: a
 // signed-out view or a guest without a verified, shown Instagram has no
 // handle; only a signed-out view has no photo (every profile is public,

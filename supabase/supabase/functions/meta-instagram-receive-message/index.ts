@@ -3,9 +3,8 @@
 // MESITA-2575, MESITA-4858. Meta's Instagram messaging webhook. A guest proves
 // their Instagram account by sending Mesita's account the one-time code from
 // Me › Instagram; this function finds the pending claim by that code, asks
-// Meta's User Profile API who sent it (the username; the follower count only
-// when the guest allowed the VIP check; the profile picture only with the
-// guest's photo yes and INSTAGRAM_PHOTO_COPY=on, MESITA-5233) and hands it to
+// Meta's User Profile API who sent it (the username; the profile picture only
+// with the guest's photo yes and INSTAGRAM_PHOTO_COPY=on, MESITA-5233) and hands it to
 // consumer_instagram_prove, which decides. Mesita never messages anyone first.
 // The path itself lives in handle.ts.
 //

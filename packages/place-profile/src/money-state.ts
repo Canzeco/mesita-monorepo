@@ -31,10 +31,8 @@ export const MONEY_VOUCHER_KEYS = [
   "voucher_200",
   "voucher_1000",
   "voucher_5000",
-  // VIP IS BACK (Pato, 2026-11-22, MESITA-4640: "Regular Offers · VIP Offers"):
-  // the VIP class only (guest_class: an invitation code, MESITA-4849), one each
-  // new visit.
-  "voucher_vip",
+  // VIP IS DELETED (Pato, 2026-12-02, MESITA-5455): voucher_vip left the
+  // catalog for good.
 ] as const;
 export type MoneyVoucherKey = (typeof MONEY_VOUCHER_KEYS)[number];
 
@@ -91,10 +89,8 @@ export type VoucherReason =
   /** Small, while this guest's Welcome here is still unbought (MESITA-5134):
    *  Welcome is the first Small, so it shows and sells in Small's place. */
   | "welcome_first"
-  /** The VIP voucher is for the VIP class (MESITA-4640). */
-  | "not_vip"
-  /** VIP, one each new visit (MESITA-3463): this guest already
-   *  bought one here for every visit (a paid bill with a card part). */
+  /** One each new visit (MESITA-3463). No voucher is sold per visit since
+   *  VIP left (MESITA-5455); the reason stays until its readers go. */
   | "needs_visit";
 
 /** Vouchers in the catalog that are not on sale, and why. Business ›
@@ -131,10 +127,10 @@ export type VoucherReason =
 //  the buy door refuses them (vouchers.ts RETIRED_VOUCHERS).
 //  WELCOME IS A VOUCHER AGAIN (Pato, 2026-11-28, MESITA-5124: "the welcome
 //  thing is the voucher, not the visit"): on sale where the place switches
-//  it on, once per guest per place. VIP stays off.
-export const NOT_YET_SELLABLE: Partial<Record<MoneyVoucherKey, VoucherReason>> = {
-  voucher_vip: "off",
-};
+//  it on, once per guest per place.
+//  VIP IS DELETED (Pato, 2026-12-02, MESITA-5455): voucher_vip left the
+//  catalog, so nothing is listed here now.
+export const NOT_YET_SELLABLE: Partial<Record<MoneyVoucherKey, VoucherReason>> = {};
 
 export type PayWay = "credit" | "card" | "both" | "none";
 
@@ -194,7 +190,7 @@ export function moneyState(settings: MoneySettings, account: MoneyAccount, balan
     loyalty_cards: loyaltyCards,
     pay,
     mesita_pay,
-    vouchers_on_sale: sell.some((k) => k !== "voucher_vip"),
+    vouchers_on_sale: sell.length > 0,
     preview_voucher: previewVoucher(sell),
   };
 }

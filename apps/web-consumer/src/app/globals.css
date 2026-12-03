@@ -216,7 +216,6 @@
   --fact-closed: oklch(0.577 0.245 27.325);
   --fact-distance: oklch(0.546 0.245 262.881);
   --fact-star: oklch(0.828 0.189 84.429);
-  --vip: #e9c46a; /* VIP gold, VIP only (MESITA-4877) */
   /* PREMIER, the paid plans' colour. YELLOW since MESITA-5174 (Pato,
      2026-11-29: "premier is yellow now, not red"; MESITA-5166's red family
      left). One yellow family around the Premier tag's gold (#E9C46A, the
@@ -291,7 +290,6 @@
   --color-fact-closed: var(--fact-closed);
   --color-fact-distance: var(--fact-distance);
   --color-fact-star: var(--fact-star);
-  --color-vip: var(--vip);
   --color-premier: var(--premier);
   --color-premier-foreground: var(--premier-foreground);
   --color-premier-strong: var(--premier-strong);

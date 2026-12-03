@@ -97,8 +97,9 @@ Deno.test("settings: no row is everything Off, App Payments included; unknown ke
   // Ten since the VIP offer left (MESITA-4249); nine since Welcome left
   // (MESITA-4636); ten again with VIP back (MESITA-4640); nine since Story
   // left (MESITA-4642); ten with Welcome back (MESITA-4645); eleven with
-  // Check the guest (MESITA-5271), Off with no row.
-  assertEquals(Object.keys(off).length, 11);
+  // Check the guest (MESITA-5271), Off with no row; ten since VIP was
+  // deleted (MESITA-5455).
+  assertEquals(Object.keys(off).length, 10);
   assertEquals(off.guest_check, false);
   assertEquals(off.stripe_payments, true);
   assertEquals(settingsFromRow({ stripe_payments: false }).stripe_payments, false);
@@ -112,8 +113,9 @@ Deno.test("settings: no row is everything Off, App Payments included; unknown ke
   assertEquals(off.pay_cards, false);
   assertEquals(settingsFromRow({ pay_cards: true }).pay_cards, true);
   assertEquals(settingsFromRow({ pay_cards: "yes" }).pay_cards, false);
-  assertEquals(settingsFromRow({ loyalty_cards: true, voucher_vip: "yes" }).loyalty_cards, true);
-  assertEquals(settingsFromRow({ loyalty_cards: true, voucher_vip: "yes" }).voucher_vip, false);
+  assertEquals(settingsFromRow({ loyalty_cards: true, voucher_vip: true } as Record<string, unknown>).loyalty_cards, true);
+  // MESITA-5455: a row still carrying voucher_vip reads past it.
+  assertEquals("voucher_vip" in settingsFromRow({ voucher_vip: true } as Record<string, unknown>), false);
   // A row still carrying the dead columns (MESITA-3408, dropped by MESITA-3409) reads past them.
   const old = settingsFromRow({ pay_cash: false, pay_credits: false, voucher_200: true } as Record<string, unknown>);
   assertEquals("pay_cash" in old || "pay_credits" in old, false);
@@ -207,8 +209,6 @@ Deno.test("vouchersFitRoom: the cheapest voucher's credit against outstanding an
   assertEquals(vouchersFitRoom(room(1, 11_000), ["voucher_200"]), false);
   // No limit at all (no own limit, no default for the currency): fail closed.
   assertEquals(vouchersFitRoom(room(0, null), ["voucher_200"]), false);
-  // voucher_vip never counts, even if it somehow showed up in sell.
-  assertEquals(vouchersFitRoom(room(0, 0), ["voucher_vip"]), true);
   // No room read (absent): reads as room enough, same as a failed single-place read.
   assertEquals(vouchersFitRoom(undefined, ["voucher_200"]), true);
   // Nothing to sell costs nothing, but an outstanding past the limit still

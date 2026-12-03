@@ -21,7 +21,6 @@ import { getPlaceDetail } from "../api";
 
 const NAME: Record<VoucherKey, string> = {
   voucher_welcome: "Welcome Bonus",
-  voucher_vip: "VIP",
   voucher_200: "Small Bonus",
   voucher_1000: "Medium Bonus",
   voucher_5000: "Big Bonus",
@@ -30,7 +29,6 @@ const NAME: Record<VoucherKey, string> = {
 /** The row's name: the size alone (the web's Product.short). */
 const SHORT: Record<VoucherKey, string> = {
   voucher_welcome: "Welcome",
-  voucher_vip: "VIP",
   voucher_200: "Small",
   voucher_1000: "Medium",
   voucher_5000: "Big",
@@ -67,7 +65,6 @@ function bonusTag(line: VoucherCatalogLine): string {
 
 const LIMIT: Record<VoucherKey, string> = {
   voucher_welcome: "Only one.",
-  voucher_vip: "One per visit.",
   voucher_200: "Buy again while the place has credit left.",
   voucher_1000: "Buy again while the place has credit left.",
   voucher_5000: "Buy again while the place has credit left.",
@@ -212,7 +209,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
         // "Get $150", "Pay $100", then the rule or the stock word.
         // THE FOUR, ALWAYS (Pato, 2026-12-02, MESITA-5439, the web's): Welcome,
         // Small, Medium, Big on every page; one the guest can't buy is a grey,
-        // locked tile with its reason. VIP shows only where it sells.
+        // locked tile with its reason.
         <View style={styles.grid} testID="offers-list">
           {[...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k))].map((key) => {
             const line = moneyBox?.catalog[key];

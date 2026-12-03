@@ -86,7 +86,7 @@ export const RANKING_FAQS: readonly Faq[] = [
     a: (
       <p>
         Offers = offer points ^ Offers exponent. The points are the percents the place has on, added once: small,
-        medium and big bonus, plus welcome, returning, welcome VIP and returning VIP. Exponent 0 means × 1;
+        medium and big bonus, plus welcome and returning. Exponent 0 means × 1;
         above 0 with no points, the score is 0. Home and the Map stay at 0. Buy Credits and Pay Bill show the
         field but are Not wired: neither reads a score, so Offers exponent changes nothing there.
       </p>

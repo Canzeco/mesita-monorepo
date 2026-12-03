@@ -71,7 +71,6 @@ export type PhotoStateFacts = {
   usePhoto: boolean;
   avatar: "none" | "upload" | "instagram";
   provedAt: string | null;
-  isVip: boolean;
 };
 
 export function photoState(f: PhotoStateFacts): InstagramPhotoState {
@@ -79,8 +78,9 @@ export function photoState(f: PhotoStateFacts): InstagramPhotoState {
   if (!f.usePhoto) return f.avatar === "instagram" ? "kept" : "off";
   if (f.avatar === "upload") return "own_photo";
   if (f.avatar === "instagram") return "copied";
-  // Me › Instagram lets a guest start the DM check unless already verified VIP.
-  return f.provedAt && f.isVip ? "upload" : "pending";
+  // Me › Instagram lets a guest start the DM check. "upload" was the
+  // verified VIP's state; VIP is deleted (MESITA-5455), so it never answers.
+  return "pending";
 }
 
 export type CopyFacts = {

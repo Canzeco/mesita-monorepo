@@ -12,7 +12,7 @@ import { pesos, readyClock, VouchersPane } from "./vouchers";
 const OFFER: PlaceMoney = {
   charges_enabled: true,
   mesita_pay: true,
-  vouchers: { voucher_welcome: true, voucher_200: true, voucher_1000: true, voucher_5000: true, voucher_vip: false },
+  vouchers: { voucher_welcome: true, voucher_200: true, voucher_1000: true, voucher_5000: true },
   test_mode: true,
   currency: "mxn",
   sell: ["voucher_200", "voucher_1000"],
@@ -28,7 +28,6 @@ const OFFER: PlaceMoney = {
 const STALE_SELL: PlaceMoney = {
   ...OFFER,
   test_mode: false,
-  vouchers: { ...OFFER.vouchers, voucher_vip: false },
   // A stale server's retired key, outside the client's key type.
   sell: ["voucher_200", "voucher_1000", "voucher_story"] as unknown as PlaceMoney["sell"],
   unavailable: { voucher_5000: "not_yet", voucher_welcome: "used" },
@@ -40,15 +39,14 @@ function render(money: PlaceMoney | undefined, onBuyVoucher?: () => void): strin
 
 describe("Vouchers tab", () => {
   // Stories are gone (MESITA-4641): no row even while the server still sells the key.
-  it("never lists the retired Story voucher, nor a VIP the place doesn't sell", () => {
+  it("never lists the retired Story voucher", () => {
     const html = renderToStaticMarkup(
       <VouchersPane
         place={{ money: STALE_SELL, name: "Probe", photos: [] } as unknown as PlaceDetail}
-        actions={{ onBuyVoucher: () => {}, guest: { instagramLinked: true } }}
+        actions={{ onBuyVoucher: () => {} }}
       />,
     );
     expect(html).not.toContain('data-voucher="voucher_story"');
-    expect(html).not.toContain('data-voucher="voucher_vip"');
     expect(row(html, "voucher_200")).not.toContain("data-voucher-locked");
   });
 
@@ -111,19 +109,19 @@ describe("placeMoneyFrom", () => {
       charges_enabled: true,
       test_mode: true,
       currency: "mxn",
-      vouchers: { voucher_200: true, voucher_vip: true },
+      vouchers: { voucher_200: true, voucher_5000: true },
       sell: ["voucher_200", "bogus"],
-      unavailable: { voucher_vip: "needs_visit" },
+      unavailable: { voucher_5000: "needs_visit" },
       catalog: {
         voucher_200: { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 3600 },
-        voucher_vip: { price_cents: "100" },
+        voucher_5000: { price_cents: "100" },
       },
       balance: { available_cents: 22000, pending_cents: 0, held_cents: 0, spendable_cents: 22000 },
     });
     expect(m?.sell).toEqual(["voucher_200"]);
-    expect(m?.unavailable).toEqual({ voucher_vip: "needs_visit" });
+    expect(m?.unavailable).toEqual({ voucher_5000: "needs_visit" });
     expect(m?.catalog.voucher_200?.credit_cents).toBe(22000);
-    expect(m?.catalog.voucher_vip).toBeUndefined();
+    expect(m?.catalog.voucher_5000).toBeUndefined();
     expect(m?.balance?.available_cents).toBe(22000);
     expect(m?.test_mode).toBe(true);
     expect(m?.vouchers.voucher_1000).toBe(false);

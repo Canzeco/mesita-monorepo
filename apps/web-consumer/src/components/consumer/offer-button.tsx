@@ -311,7 +311,7 @@ export function PlaceBannerRow({
 
 /** A Premier place on a card: a gold pill on the photo, the card buttons'
  *  box (CARD_BUTTON_BOX) with a 1px black border (MESITA-5063: the border
- *  keeps the gold visible on a bright photo). The VIP gold, dark type, a
+ *  keeps the gold visible on a bright photo). The gold, dark type, a
  *  black rosette (MESITA-5052). A label, so a tap falls through to the photo.
  *
  *  `save`: Home's card. SAVE'S MIRROR on the photo (Pato, MESITA-5065:

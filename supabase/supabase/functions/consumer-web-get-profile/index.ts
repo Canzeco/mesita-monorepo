@@ -14,7 +14,6 @@ import { json, serveJson } from "../_shared/http.ts";
 import { requireConsumerRequest } from "../_shared/request.ts";
 import { isCanonicalConsumerCode, writeConsumer } from "../_shared/consumer-doc.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
-import { vipReason } from "../_shared/vip-codes.ts";
 import { readInstagramDmConfig } from "../_shared/instagram-dm.ts";
 import { isInstagramCopy, photoCopyEnabled, photoState } from "../_shared/instagram-photo.ts";
 
@@ -27,7 +26,6 @@ function instagramPhotoState(c: Record<string, unknown>, uid: string, supabaseUr
     usePhoto: c.use_instagram_photo === true,
     avatar: !avatar ? "none" : isInstagramCopy(avatar, uid, supabaseUrl) ? "instagram" : "upload",
     provedAt: (c.instagram_proved_at as string | null) ?? null,
-    isVip: c.guest_class === "vip",
   });
 }
 import {
@@ -42,7 +40,7 @@ serveJson("consumer-web-get-profile", async (req) => {
   const userId = user.id;
 
   const CONSUMER_PROFILE_SELECT =
-    "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_vip_status, instagram_synced_at, use_instagram_photo, instagram_handle_shown, social_private, instagram_followers_emulated, guest_class, plan, vip_partner_id, vip_invited_at, deleted_at";
+    "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_handle_shown, social_private, instagram_followers_emulated, plan, deleted_at";
 
   // Read once. If absent, insert with a generated code and re-read.
   const existing = await admin
@@ -103,25 +101,7 @@ serveJson("consumer-web-get-profile", async (req) => {
     consumer = updated.row as typeof consumer;
   }
 
-  // MESITA-2556: the guest's own Class sheet names the partner their VIP came
-  // through. The id stays server-side; only the name goes out. A failed read
-  // drops the name and never fails the profile.
-  const { vip_partner_id: partnerId, ...rest } = consumer as typeof consumer & {
-    vip_partner_id?: string | null;
-  };
-  let vipPartner: string | null = null;
-  if (partnerId) {
-    const partner = await admin
-      .from("vip_partners")
-      .select("name")
-      .eq("id", partnerId)
-      .maybeSingle();
-    if (partner.error) {
-      console.warn("vip_partner_read_failed", JSON.stringify({ error: partner.error.message }));
-    } else {
-      vipPartner = (partner.data?.name as string | undefined) ?? null;
-    }
-  }
+  const rest = consumer;
 
   // MESITA-4662: Me › Instagram shows the follower emulator in Stripe test
   // mode only.
@@ -133,10 +113,6 @@ serveJson("consumer-web-get-profile", async (req) => {
       // MESITA-4850: the privacy level and why it is locked, if it is.
       social_level: socialLevel(rest as unknown as SocialFacts),
       social_lock: socialLock((rest as { birth_year?: number | null }).birth_year),
-      vip_partner: vipPartner,
-      // MESITA-4766: why this guest is VIP — an invitation code
-      // (MESITA-4849); null for a Regular.
-      vip_reason: vipReason(rest as { guest_class?: string | null; vip_invited_at?: string | null }),
       emulator_available: !livemode,
       // MESITA-5233: what the photo switch says (one table, web and phone).
       instagram_photo_state: instagramPhotoState(rest as Record<string, unknown>, user.id, env.url),
