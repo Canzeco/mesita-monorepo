@@ -623,6 +623,22 @@ export type PlaceWriteArgs =
     selectMode?: SelectMode;
   };
 
+/** The business console's field pins (MESITA-2029): one raw update of
+ *  `enrichment_sources`, which writePlace's patch whitelist does not carry.
+ *  It lives here so this file stays the one writer of place_profiles
+ *  (MESITA-5448); field-correction-writer.ts builds the value. */
+export async function writePlaceEnrichmentSources(
+  admin: SupabaseClient,
+  placeId: string,
+  sources: unknown,
+): Promise<{ error: { message: string } | null }> {
+  const { error } = await admin
+    .from("place_profiles")
+    .update({ enrichment_sources: sources })
+    .eq("id", placeId);
+  return { error };
+}
+
 /**
  * THE place aggregate's write door. Every insert/update/delete against
  * public.place_profiles, public.places, or the public.profiles view in the

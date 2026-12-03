@@ -28,6 +28,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { cancelReleasedHolds, settlePayment } from "./settle-payment.ts";
 import { sweepGuestAttempts } from "./guest-attempt.ts";
+import { failStaleOpeningPurchase } from "../wallet/purchases.ts";
 import { sweepBills, sweepOrphanBills, sweepSilentBills } from "./pay-bill.ts";
 import { availableAtFor, type OpenPurchase, settlePurchase } from "../wallet/wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
@@ -126,11 +127,7 @@ export async function settleRow(deps: TickDeps, cfg: SettleConfig, row: BatchRow
       const { error } = await admin.rpc("wallet_release_payment", { p_payment_id: row.id, p_status: "failed", p_error: "no_session" });
       if (error) throw new Error(`wallet_release_payment: ${error.message}`);
     } else {
-      const { error } = await admin
-        .from("wallet_purchases")
-        .update({ status: "failed", stripe_error: "no_session", updated_at: new Date(nowMs).toISOString() })
-        .eq("id", row.id)
-        .eq("status", "opening");
+      const { error } = await failStaleOpeningPurchase(admin, row.id, new Date(nowMs).toISOString());
       if (error) throw new Error(`purchase_fail: ${error.message}`);
     }
     return "failed_stale";

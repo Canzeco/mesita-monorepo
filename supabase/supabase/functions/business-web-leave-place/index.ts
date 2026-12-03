@@ -12,6 +12,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
+import { revokeOwnManager } from "../_shared/business/place-managers.ts";
 
 serveJson("business-web-leave-place", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -35,14 +36,7 @@ serveJson("business-web-leave-place", async (req) => {
     }
   }
 
-  const { data, error } = await admin
-    .from("place_managers")
-    .update({ revoked_at: new Date().toISOString(), revoked_by: "self", updated_at: new Date().toISOString() })
-    .eq("place_id", placeId)
-    .eq("consumer_id", user.id)
-    .is("revoked_at", null)
-    .select("id")
-    .maybeSingle();
+  const { data, error } = await revokeOwnManager(admin, placeId, user.id);
   if (error) return json({ ok: false, error: error.message }, 500);
   if (!data) return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
   return json({ ok: true });

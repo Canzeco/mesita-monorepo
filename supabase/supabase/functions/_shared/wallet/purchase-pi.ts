@@ -23,6 +23,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { openPurchasePi, releasePurchase, setPurchasePayWith } from "./purchases.ts";
 
 /** How long an in-app voucher PaymentIntent may sit unfinished (a 3-D
  *  Secure check the guest left) before it is cancelled and the row
@@ -92,11 +93,7 @@ export function purchaseStore(admin: SupabaseClient): PurchaseStore {
     async openPi(id, pi) {
       // The lead and its followers in ONE statement: the follower's
       // PaymentIntent key onto its lead is checked at its end.
-      const { error } = await admin.from("wallet_purchases")
-        .update({ status: "open", stripe_payment_intent_id: pi, updated_at: new Date().toISOString() })
-        .or(`id.eq.${id},basket_lead_id.eq.${id}`).eq("status", "opening")
-        .is("stripe_payment_intent_id", null).is("stripe_checkout_session_id", null)
-        .select("id");
+      const { error } = await openPurchasePi(admin, id, pi);
       if (error) {
         console.error("[purchase-pi] open_pi", JSON.stringify({ purchase_id: id, error: error.message }));
         return false;
@@ -105,9 +102,7 @@ export function purchaseStore(admin: SupabaseClient): PurchaseStore {
       return row?.stripe_payment_intent_id === pi && rest.every((f) => f.stripe_payment_intent_id === pi);
     },
     async release(id, code) {
-      const { error } = await admin.from("wallet_purchases")
-        .update({ status: "failed", stripe_error: code.slice(0, 64), updated_at: new Date().toISOString() })
-        .eq("id", id).in("status", ["opening", "open"]);
+      const { error } = await releasePurchase(admin, id, code.slice(0, 64));
       if (error) throw new Error(`purchase_release: ${error.message}`);
     },
     async credit(id, pi, availableAt, bonusAvailableAt) {
@@ -123,9 +118,7 @@ export function purchaseStore(admin: SupabaseClient): PurchaseStore {
       return res.outcome === "already_paid" ? "already_paid" : "credited";
     },
     async payWith(id, wallet) {
-      const { error } = await admin.from("wallet_purchases")
-        .update({ pay_with: wallet, updated_at: new Date().toISOString() })
-        .or(`id.eq.${id},basket_lead_id.eq.${id}`).eq("pay_source", "express");
+      const { error } = await setPurchasePayWith(admin, id, wallet);
       if (error) throw new Error(`purchase_pay_with: ${error.message}`);
     },
   };

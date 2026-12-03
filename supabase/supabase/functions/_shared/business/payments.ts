@@ -542,6 +542,17 @@ export async function refreshAccount(admin: SupabaseClient, stripe: StripeCall, 
   return { ...row, ...snapshot };
 }
 
+/** Writes these columns on the account Stripe knows by this id (the Connect
+ *  receiver's snapshot, pm-domains' wallet stamps). */
+export async function updateAccountByStripeId(admin: SupabaseClient, accountId: string, patch: Record<string, unknown>) {
+  return await admin.from("place_payment_accounts").update(patch).eq("stripe_account_id", accountId);
+}
+
+/** Stores a place's newly created Connect account and answers the row. */
+export async function upsertAccount(admin: SupabaseClient, row: Record<string, unknown>) {
+  return await admin.from("place_payment_accounts").upsert(row).select(ACCOUNT_COLUMNS).single();
+}
+
 /** How long a live (charging) snapshot is trusted without asking Stripe
  *  again (MESITA-5466). */
 export const FRESH_SNAPSHOT_MS = 5 * 60_000;

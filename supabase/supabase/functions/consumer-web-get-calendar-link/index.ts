@@ -16,6 +16,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { newLinkToken } from "../_shared/core/link-token.ts";
+import { setCalendarFeedOff, upsertCalendarFeeds } from "../_shared/reservations/calendar-feeds.ts";
 
 const CALENDARS = ["google", "apple", "outlook"] as const;
 type Calendar = typeof CALENDARS[number];
@@ -49,12 +50,10 @@ serveJson("consumer-web-get-calendar-link", async (req) => {
   if (missing.length > 0) {
     const now = new Date().toISOString();
     const fresh: Row[] = missing.map((calendar) => ({ calendar, token: newLinkToken(), last_read_at: null, off: false }));
-    const { error } = await admin
-      .from("consumer_calendar_feeds")
-      .upsert(
-        fresh.map((r) => ({ consumer_id: user.id, calendar: r.calendar, token: r.token, created_at: now, last_read_at: null, off: false })),
-        { onConflict: "consumer_id,calendar" },
-      );
+    const { error } = await upsertCalendarFeeds(
+      admin,
+      fresh.map((r) => ({ consumer_id: user.id, calendar: r.calendar, token: r.token, created_at: now, last_read_at: null, off: false })),
+    );
     if (error) return json({ ok: false, error: error.message }, 500);
     rows = [...rows.filter((r) => !missing.includes(r.calendar)), ...fresh];
   }
@@ -62,11 +61,7 @@ serveJson("consumer-web-get-calendar-link", async (req) => {
   // Rows exist before on/off (MESITA-4141). A first request that turns a
   // calendar off used to update zero rows, then create them with off:false.
   if (body.calendar !== undefined && typeof body.on === "boolean") {
-    const { error } = await admin
-      .from("consumer_calendar_feeds")
-      .update({ off: !body.on })
-      .eq("consumer_id", user.id)
-      .eq("calendar", body.calendar);
+    const { error } = await setCalendarFeedOff(admin, user.id, body.calendar as Calendar, !body.on);
     if (error) return json({ ok: false, error: error.message }, 500);
     rows = rows.map((r) => r.calendar === body.calendar ? { ...r, off: !body.on } : r);
   }

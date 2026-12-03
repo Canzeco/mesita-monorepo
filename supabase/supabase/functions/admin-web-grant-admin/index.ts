@@ -10,6 +10,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
+import { grantSuperAdmin } from "../_shared/core/auth-super-admin.ts";
 
 type Body = { email?: string; note?: string };
 
@@ -30,14 +31,7 @@ serveJson("admin-web-grant-admin", async (req) => {
   }
   const note = (bodyRes.body.note ?? "").trim().slice(0, 280) || null;
 
-  const { data, error } = await admin
-    .from("super_admins")
-    .upsert(
-      { email, note, added_by: user.id },
-      { onConflict: "email" },
-    )
-    .select("email, note, created_at, added_by")
-    .single();
+  const { data, error } = await grantSuperAdmin(admin, { email, note, added_by: user.id });
   if (error) {
     return json({ ok: false, error: `grant_failed: ${error.message}` }, 500);
   }

@@ -768,3 +768,133 @@ export async function writeReservation(
   if (error) return { ok: false, error: error.message, code: error.code };
   return { ok: true, row: null };
 }
+
+// ── Raw multi-row and compare-and-swap writes (MESITA-5448) ─────────────────
+//
+// This file is the one writer of public.reservation_tickets. The statements
+// below are the ones the retry cron and the call engine ran inline before:
+// filters writeReservation does not model (`.in()`, `.lt()`, `.or()`, bulk
+// sweeps). Each takes a patch its caller ALREADY ran through
+// validateReservationPatch and runs exactly the chain that caller ran, so
+// they deliberately skip the door's validator and place_id remap.
+
+/** Cron 0b: confirmed tables whose change nobody answered and that owe no
+ *  notice yet → `patch` (keep the original, change_declined notice owed). */
+export async function expireUnansweredChanges(
+  admin: SupabaseClient,
+  patch: Record<string, unknown>,
+  nowIso: string,
+) {
+  return await admin
+    .from("reservation_tickets")
+    .update(patch)
+    .eq("change_state", "proposed")
+    .eq("state", "confirmed")
+    .lte("change_expires_at", nowIso)
+    .not("notice_state", "in", "(pending,scheduled,running)")
+    .select("id");
+}
+
+/** Cron 0b: every other open change proposal past its deadline → `patch`. */
+export async function closeUnansweredChanges(
+  admin: SupabaseClient,
+  patch: Record<string, unknown>,
+  nowIso: string,
+) {
+  return await admin
+    .from("reservation_tickets")
+    .update(patch)
+    .eq("change_state", "proposed")
+    .lte("change_expires_at", nowIso)
+    .select("id");
+}
+
+/** Cron 1: pending tickets past the expiry floor, not mid-run → `patch`. */
+export async function expireStalePending(
+  admin: SupabaseClient,
+  patch: Record<string, unknown>,
+  expiryFloor: string,
+) {
+  return await admin
+    .from("reservation_tickets")
+    .update(patch)
+    .eq("state", "pending")
+    .lt("reserved_at", expiryFloor)
+    .or("attempts_state.is.null,attempts_state.neq.running")
+    .select("id, consumer_id, reference_code, place_id");
+}
+
+/** Cron 2: owed notices whose slot passed the expiry floor → `patch`. */
+export async function skipMootNotices(
+  admin: SupabaseClient,
+  patch: Record<string, unknown>,
+  expiryFloor: string,
+) {
+  return await admin
+    .from("reservation_tickets")
+    .update(patch)
+    .in("notice_state", ["pending", "scheduled"])
+    .lt("reserved_at", expiryFloor)
+    .select("id");
+}
+
+/** Cron 2: reminders whose slot passed the expiry floor → `patch`. */
+export async function skipMootReminders(
+  admin: SupabaseClient,
+  patch: Record<string, unknown>,
+  expiryFloor: string,
+) {
+  return await admin
+    .from("reservation_tickets")
+    .update(patch)
+    .in("reminder_state", ["scheduled", "idle"])
+    .lt("reserved_at", expiryFloor)
+    .select("id");
+}
+
+/** Cron 3: claims stale since `staleClaim` whose call was never placed
+ *  (`convNull` still null, when given) → `patch`. */
+export async function reapUnplacedClaims(
+  admin: SupabaseClient,
+  patch: Record<string, unknown>,
+  rule: { field: string; states: string[]; convNull: string | null },
+  staleClaim: string,
+) {
+  let q = admin
+    .from("reservation_tickets")
+    .update(patch)
+    .in(rule.field, rule.states)
+    .not("claimed_at", "is", null)
+    .lt("claimed_at", staleClaim);
+  if (rule.convNull) q = q.is(rule.convNull, null);
+  return await q.select("id");
+}
+
+/** Call engine: claim a ticket's owed notice, compare-and-swap on notice_state. */
+export async function claimNoticeLeg(
+  admin: SupabaseClient,
+  reservationId: string,
+  patch: Record<string, unknown>,
+) {
+  return await admin
+    .from("reservation_tickets")
+    .update(patch)
+    .eq("id", reservationId)
+    .in("notice_state", ["pending", "scheduled"])
+    .select("id");
+}
+
+/** Call engine: claim a pending ticket's booking leg unless one is running. */
+export async function claimBookingLeg(
+  admin: SupabaseClient,
+  reservationId: string,
+  patch: Record<string, unknown>,
+) {
+  return await admin
+    .from("reservation_tickets")
+    .update(patch)
+    .eq("id", reservationId)
+    .eq("state", "pending")
+    .or("attempts_state.is.null,attempts_state.neq.running")
+    .select("id");
+}

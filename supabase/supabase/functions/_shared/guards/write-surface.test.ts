@@ -71,7 +71,12 @@ async function findWriters(table: string, verbs: RegExp): Promise<string[]> {
   for (const { path, text } of await tsSources()) {
     const src = stripLineComments(text);
     for (const m of src.matchAll(tablePattern)) {
-      const window = src.slice(m.index ?? 0, (m.index ?? 0) + 2000);
+      // The chain ends at `;`, a blank line or the next `.from(` (MESITA-5448:
+      // the old 2000-char window counted a write on a different table a few
+      // lines later).
+      const rest = src.slice((m.index ?? 0) + m[0].length);
+      const end = rest.search(/;\s*\n|\.from\(|\n\s*\n/);
+      const window = end < 0 ? rest.slice(0, 600) : rest.slice(0, end);
       if (verbs.test(window)) found.add(path);
     }
   }
@@ -96,7 +101,7 @@ function assertRatchet(found: string[], allowlist: string[], what: string) {
 // `_shared/places/place-doc.ts` (writePlace) is THE place door; this literal-string
 // scan cannot see it (the table is a parameterized arg), so it is not listed.
 const PLACE_PROFILE_UPDATE_ALLOWLIST = [
-  "_shared/places/field-correction-writer.ts", // enrichment field pins (MESITA-2029)
+  "_shared/places/place-doc.ts", // writePlaceEnrichmentSources: the business field pins (MESITA-2029), raw since MESITA-5448
 ];
 
 Deno.test("PLACE: no new writer of place_profiles/profiles outside the allowlist", async () => {
@@ -132,9 +137,7 @@ Deno.test("CONSUMER: no new writer of consumers outside the allowlist", async ()
 
 // ── RESERVATION (reservation_tickets) ───────────────────────────────────
 const RESERVATION_ALLOWLIST = [
-  "_shared/reservations/reservation-doc.ts", // THE reservation door (writeReservation, MESITA-1280)
-  "supabase-cron-retry-reservations/index.ts",
-  "supabase-edgefunc-place-reservation-call/index.ts",
+  "_shared/reservations/reservation-doc.ts", // THE reservation door (writeReservation, MESITA-1280) and its one writer (MESITA-5448)
 ];
 
 Deno.test("RESERVATION: no new writer of reservation_tickets outside the allowlist", async () => {
@@ -143,8 +146,7 @@ Deno.test("RESERVATION: no new writer of reservation_tickets outside the allowli
 
 // ── CONFIG (app_config) ─────────────────────────────────────────────────
 const CONFIG_ALLOWLIST = [
-  "_shared/admin/write-config.ts", // THE app_config door (MESITA-1724) — every admin config section reads and writes here
-  "supabase-edgefunc-sync-reservationist/index.ts",
+  "_shared/admin/write-config.ts", // THE app_config door (MESITA-1724) and its one writer (MESITA-5448)
 ];
 
 Deno.test("CONFIG: no new writer of app_config outside the allowlist", async () => {
@@ -175,4 +177,129 @@ Deno.test("DELETION LAW (refusal half): no new hard DELETE on a place/consumer/r
     HARD_DELETE_ALLOWLIST,
     "hard delete on an aggregate row (MESITA-1250 owns the soft-delete replacement)",
   );
+});
+
+// ── ONE WRITER PER TABLE (MESITA-5448) ──────────────────────────────────
+//
+// Every table an Edge Function writes (insert · update · upsert · delete)
+// has ONE module that writes it, named below. Phase 4 of the backend
+// refactor switches a table's writer in that one place. A second writer, a
+// table missing from the map, or a stale entry fails.
+//
+// The scan reads each `.from(<table>)` chain to its end (`;`, a blank line
+// or the next `.from(`), so a write on another table a few lines later is
+// not counted. `.from(NAME)` resolves a `const NAME = "<table>"` in the same
+// file. A writer that takes its table as a value (`.from(args.table)`)
+// declares what it writes in DISPATCH. SQL functions (`.rpc`) are not
+// table writes here: they are their own writer, in a migration.
+
+/** Writers whose table is a value: the tables each one may write. */
+const DISPATCH: Record<string, string[]> = {
+  "_shared/places/place-doc.ts": ["place_profiles", "places"], // writePlace (`profiles` is the view it forwards to)
+  "_shared/consumers/delete-history-free.ts": ["saved_locations", "consumer_calendar_feeds", "consumer_notifications"], // PERSONAL
+};
+
+/** The account-deletion door (MESITA-1250) deletes a closed account's
+ *  personal rows from tables whose writer is elsewhere; it is the one
+ *  second writer this map allows, and only for these tables. */
+const ACCOUNT_DELETION = "_shared/consumers/delete-history-free.ts";
+const ACCOUNT_DELETION_TABLES = new Set(DISPATCH[ACCOUNT_DELETION]);
+
+const ONE_WRITER: Record<string, string> = {
+  app_config: "_shared/admin/write-config.ts",
+  wallet_payments: "_shared/bills/pay.ts",
+  place_credit_lines: "_shared/business/credit-lines.ts",
+  fx_daily_rates: "_shared/business/fx.ts",
+  place_payment_accounts: "_shared/business/payments.ts",
+  place_verification_codes: "_shared/business/place-call-code.ts",
+  place_invites: "_shared/business/place-invites.ts",
+  place_managers: "_shared/business/place-managers.ts",
+  place_verification_requests: "_shared/business/place-verification.ts",
+  consumers: "_shared/consumers/consumer-doc.ts",
+  guest_pay_attempts: "_shared/consumers/delete-history-free.ts",
+  consumer_push_tokens: "_shared/consumers/push-tokens.ts",
+  super_admins: "_shared/core/auth-super-admin.ts",
+  place_enrichment_events: "_shared/enrich/crenup-report.ts",
+  google_review_observations: "_shared/places/admin-google-place-update.ts",
+  admin_operator_events: "_shared/places/admin-operator-events.ts",
+  place_creation_attempts: "_shared/places/create-quota.ts",
+  place_creation_payments: "_shared/places/place-create-payment.ts",
+  place_profiles: "_shared/places/place-doc.ts",
+  places: "_shared/places/place-doc.ts",
+  place_reservation_notes: "_shared/places/place-notes.ts",
+  place_open_events: "_shared/places/place-open-events.ts",
+  place_media_assets: "_shared/places/store-place-images.ts",
+  premier_customers: "_shared/premier/boost-writes.ts",
+  premier_refill_purchases: "_shared/premier/premier-purchase.ts",
+  consumer_calendar_feeds: "_shared/reservations/calendar-feeds.ts",
+  consumer_push_sends: "_shared/reservations/push.ts",
+  reservation_tickets: "_shared/reservations/reservation-doc.ts",
+  consumer_notifications: "_shared/reservations/reservation-notification.ts",
+  share_codes: "_shared/social/share-codes.ts",
+  share_signups: "_shared/social/share-codes.ts",
+  stripe_connect_events: "_shared/wallet/connect-events.ts",
+  wallet_loyalty_cards: "_shared/wallet/loyalty-cards.ts",
+  wallet_refund_attempts: "_shared/wallet/money-admin.ts",
+  wallet_purchases: "_shared/wallet/purchases.ts",
+  guest_suspensions: "admin-web-reinstate-guest/index.ts",
+  wallet_money_issue_resolutions: "admin-web-resolve-money-issue/index.ts",
+  cashback_defaults: "admin-web-save-cashback-defaults/index.ts",
+  place_payment_settings: "business-web-set-payment/index.ts",
+  loyalty_cards_contracts: "business-web-sign-loyalty-cards-contract/index.ts",
+  social_blocks: "consumer-web-block-person/index.ts",
+  consumer_instagram_claims: "consumer-web-claim-instagram/index.ts",
+  social_reports: "consumer-web-report-person/index.ts",
+  place_reports: "consumer-web-report-place/index.ts",
+  saved_locations: "consumer-web-save-location/index.ts",
+  app_feedback: "consumer-web-send-feedback/index.ts",
+  place_activity: "consumer-web-track-activity/index.ts",
+  place_events: "consumer-web-track-activity/index.ts",
+  consumer_analytics_events: "consumer-web-track-event/index.ts",
+  place_shares: "consumer-web-track-place-share/index.ts",
+  share_opens: "consumer-web-track-share-open/index.ts",
+  place_enrichment_runs: "enricher-edgefunc-write-place/run-cost.ts",
+  meta_instagram_token: "supabase-cron-refresh-instagram-token/index.ts",
+};
+
+const SKIP_DIRS = new Set(["guards", "testing"]);
+
+async function chainWriters(): Promise<Map<string, Set<string>>> {
+  const out = new Map<string, Set<string>>();
+  const add = (table: string, file: string) => {
+    if (!out.has(table)) out.set(table, new Set());
+    out.get(table)!.add(file);
+  };
+  for (const { path, text } of await tsSources()) {
+    if (path.split("/").some((seg) => SKIP_DIRS.has(seg))) continue;
+    const src = stripLineComments(text);
+    const consts = new Map<string, string>();
+    for (const m of src.matchAll(/\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*["']([a-z_][a-z0-9_]*)["']/g)) consts.set(m[1], m[2]);
+    for (const m of src.matchAll(/\.from\(\s*(?:["'`]([a-z_][a-z0-9_]*)["'`]|([A-Za-z_$][\w$]*))\s*\)/g)) {
+      const table = m[1] ?? consts.get(m[2]!);
+      if (!table) continue;
+      const rest = src.slice((m.index ?? 0) + m[0].length);
+      const end = rest.search(/;\s*\n|\.from\(|\n\s*\n/);
+      const chain = end < 0 ? rest.slice(0, 600) : rest.slice(0, end);
+      if (/\.(insert|update|upsert|delete)\s*\(/.test(chain)) add(table, path);
+    }
+  }
+  for (const [file, tables] of Object.entries(DISPATCH)) for (const t of tables) add(t, file);
+  return out;
+}
+
+Deno.test("ONE WRITER: every table an Edge Function writes has exactly one writer module", async () => {
+  const problems: string[] = [];
+  for (const [table, files] of await chainWriters()) {
+    const writers = [...files].filter((f) => !(f === ACCOUNT_DELETION && ACCOUNT_DELETION_TABLES.has(table) && ONE_WRITER[table] !== f));
+    const want = ONE_WRITER[table];
+    if (!want) problems.push(`${table}: not in ONE_WRITER (written by ${writers.join(", ")})`);
+    else if (writers.length !== 1 || writers[0] !== want) problems.push(`${table}: ONE_WRITER says ${want}, written by ${writers.sort().join(", ")}`);
+  }
+  assertEquals(problems, [], "route the write through the table's writer module, or name the new table's writer");
+});
+
+Deno.test("ONE WRITER: no stale entry", async () => {
+  const written = await chainWriters();
+  const stale = Object.keys(ONE_WRITER).filter((t) => !written.has(t));
+  assertEquals(stale, [], "no module writes these tables any more: delete their lines");
 });

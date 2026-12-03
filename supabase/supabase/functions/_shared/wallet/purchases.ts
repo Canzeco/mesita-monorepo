@@ -1,0 +1,66 @@
+// The writer of wallet_purchases: every insert, update, upsert or delete on
+// the voucher purchase ledger goes through a function here. Callers keep their
+// own error handling; each function runs the query chain and answers what
+// PostgREST answered ({ data, error }). Reads may live elsewhere.
+//
+// No imports beyond the client type, so every wallet, bills and admin module
+// can call it without an import cycle.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+
+/** opening/open → expired (a Checkout Stripe reports expired). */
+export async function expireOpenPurchase(admin: SupabaseClient, id: string) {
+  return await admin
+    .from("wallet_purchases")
+    .update({ status: "expired", updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .in("status", ["opening", "open"]);
+}
+
+/** opening → failed with no_session: the row never got its Checkout. */
+export async function failStaleOpeningPurchase(admin: SupabaseClient, id: string, updatedAt: string) {
+  return await admin
+    .from("wallet_purchases")
+    .update({ status: "failed", stripe_error: "no_session", updated_at: updatedAt })
+    .eq("id", id)
+    .eq("status", "opening");
+}
+
+/** A Stripe dispute's status on these voucher purchases. */
+export async function flagPurchaseDispute(admin: SupabaseClient, ids: string[], status: string, disputedAt: string) {
+  return await admin.from("wallet_purchases").update({ dispute_status: status, disputed_at: disputedAt }).in("id", ids);
+}
+
+/** opening → open naming the PaymentIntent, on the row and every basket
+ *  follower of it in one statement; only while no PI and no session are
+ *  stored. */
+export async function openPurchasePi(admin: SupabaseClient, id: string, pi: string) {
+  return await admin.from("wallet_purchases")
+    .update({ status: "open", stripe_payment_intent_id: pi, updated_at: new Date().toISOString() })
+    .or(`id.eq.${id},basket_lead_id.eq.${id}`).eq("status", "opening")
+    .is("stripe_payment_intent_id", null).is("stripe_checkout_session_id", null)
+    .select("id");
+}
+
+/** opening/open → failed with the Stripe code; a paid row is left alone. */
+export async function releasePurchase(admin: SupabaseClient, id: string, stripeError: string) {
+  return await admin.from("wallet_purchases")
+    .update({ status: "failed", stripe_error: stripeError, updated_at: new Date().toISOString() })
+    .eq("id", id).in("status", ["opening", "open"]);
+}
+
+/** The wallet that paid an express purchase, on the row and every follower. */
+export async function setPurchasePayWith(admin: SupabaseClient, id: string, wallet: "apple_pay" | "google_pay") {
+  return await admin.from("wallet_purchases")
+    .update({ pay_with: wallet, updated_at: new Date().toISOString() })
+    .or(`id.eq.${id},basket_lead_id.eq.${id}`).eq("pay_source", "express");
+}
+
+/** Admin › Money issues "Retry settle": needs_review → open with its tries
+ *  reset, only while never paid. */
+export async function reopenPurchaseForRetry(admin: SupabaseClient, id: string) {
+  return await admin.from("wallet_purchases")
+    .update({ status: "open", settle_tries: 0, stripe_error: null })
+    .eq("id", id).eq("status", "needs_review").is("paid_at", null)
+    .select("id").maybeSingle();
+}

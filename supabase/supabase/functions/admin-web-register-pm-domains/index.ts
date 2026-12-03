@@ -18,7 +18,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { type DomainReport, registerAndStamp } from "../_shared/integrations/stripe/pm-domains.ts";
+import { type DomainReport, registerAndStamp } from "../_shared/business/pm-domains.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("admin-web-register-pm-domains", async (req) => {

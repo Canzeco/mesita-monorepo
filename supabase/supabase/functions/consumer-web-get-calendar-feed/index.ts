@@ -29,6 +29,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { attachPlaces } from "../_shared/reservations/reservation-places.ts";
 import { PASSED_GRACE_MS } from "../_shared/reservations/reservation-doc.ts";
 import { buildCalendar, type CalendarEvent } from "../_shared/reservations/ics.ts";
+import { stampCalendarFeedRead } from "../_shared/reservations/calendar-feeds.ts";
 
 const TABLE_MINUTES = 120;
 const MAX_EVENTS = 200;
@@ -61,10 +62,7 @@ serveJson("consumer-web-get-calendar-feed", async (req) => {
 
   // Connected = this calendar read its link. A failed stamp never fails the
   // read: the calendar still gets its tables.
-  const { error: stampError } = await admin
-    .from("consumer_calendar_feeds")
-    .update({ last_read_at: new Date().toISOString() })
-    .eq("token", token);
+  const { error: stampError } = await stampCalendarFeedRead(admin, token);
   if (stampError) console.error("[consumer-web-get-calendar-feed] stamp:", stampError.message);
 
   if (feed.off) return calendarResponse(req, buildCalendar("Mesita reservations", []));

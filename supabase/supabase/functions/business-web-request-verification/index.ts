@@ -13,24 +13,15 @@
 //         | { ok: false, code: "no_account" | "too_many_requests" | "invalid", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { ensureConsumer } from "../_shared/business/business-request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isLiveManager, managerRow } from "../_shared/business/place-access.ts";
-import { boundedText } from "../_shared/business/place-verification.ts";
+import { boundedText, insertVerificationRequest } from "../_shared/business/place-verification.ts";
 import { phoneDigits } from "../_shared/core/phone.ts";
 
 const REQUESTS_PER_DAY = 3;
-
-/** The pending request row (the place_verification_requests table, EF-only). */
-function insertRequest(
-  admin: SupabaseClient,
-  row: { place_id: string; consumer_id: string; name: string; role: string; contact: string; note: string | null },
-) {
-  return admin.from("place_verification_requests").insert(row);
-}
 
 serveJson("business-web-request-verification", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -97,7 +88,7 @@ serveJson("business-web-request-verification", async (req) => {
     return json({ ok: false, code: "too_many_requests", error: "You can send three requests a day. Try again tomorrow." }, 429);
   }
 
-  const { error } = await insertRequest(admin, { place_id: placeId, consumer_id: user.id, name, role, contact, note });
+  const { error } = await insertVerificationRequest(admin, { place_id: placeId, consumer_id: user.id, name, role, contact, note });
   if (error) {
     if (error.code === "23505") return json({ ok: true, outcome: "already_pending" });
     return json({ ok: false, error: error.message }, 500);

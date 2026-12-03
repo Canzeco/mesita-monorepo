@@ -61,6 +61,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { adminClient } from "../_shared/core/auth.ts";
+import { writeAgentsConfig } from "../_shared/admin/write-config.ts";
 import { resolveElevenLabsKey } from "../_shared/integrations/elevenlabs/elevenlabs.ts";
 import { elFetch, type ToolRow } from "./el-client.ts";
 import {
@@ -145,10 +146,7 @@ async function loadWorkspace(base: BaseCtx): Promise<WorkspaceCtx | Response> {
     toolIdByName,
     listedAgents,
     saveAgentsConfig: async (next) => {
-      const { error } = await admin
-        .from("app_config")
-        .update({ agents_config: next })
-        .eq("id", 1);
+      const { error } = await writeAgentsConfig(admin, next);
       return { error };
     },
   };

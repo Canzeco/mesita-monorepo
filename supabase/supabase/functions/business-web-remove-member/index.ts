@@ -12,6 +12,8 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { revokeMember } from "../_shared/business/place-managers.ts";
+import { revokeInvite } from "../_shared/business/place-invites.ts";
 
 serveJson("business-web-remove-member", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -30,8 +32,7 @@ serveJson("business-web-remove-member", async (req) => {
   const now = new Date().toISOString();
 
   if (isUuid(inviteId)) {
-    const { data, error } = await admin.from("place_invites").update({ revoked_at: now })
-      .eq("id", inviteId).eq("place_id", placeId).is("accepted_at", null).is("revoked_at", null).select("id").maybeSingle();
+    const { data, error } = await revokeInvite(admin, inviteId, placeId, now);
     if (error) return json({ ok: false, error: error.message }, 500);
     if (!data) return json({ ok: false, code: "not_found", error: "Invite not found" }, 404);
     return json({ ok: true });
@@ -44,9 +45,7 @@ serveJson("business-web-remove-member", async (req) => {
   if ((row.data as { role: string }).role === "owner") {
     return json({ ok: false, code: "cannot_remove_owner", error: "Make an editor the owner first" }, 409);
   }
-  const { error } = await admin.from("place_managers")
-    .update({ revoked_at: now, revoked_by: access.role === "superadmin" ? (user.emailLower ?? "staff") : "owner", updated_at: now })
-    .eq("id", managerId);
+  const { error } = await revokeMember(admin, managerId as string, access.role === "superadmin" ? (user.emailLower ?? "staff") : "owner", now);
   if (error) return json({ ok: false, error: error.message }, 500);
   return json({ ok: true });
 });

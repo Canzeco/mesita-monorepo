@@ -30,9 +30,10 @@
 //                     the refund RPC; a single row reads exactly as before
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { snapshotFromStripe } from "../business/payments.ts";
+import { snapshotFromStripe, updateAccountByStripeId } from "../business/payments.ts";
 import { purchasesByPaymentIntent, purchaseStore, recordPayWith, spreadGone } from "./purchase-pi.ts";
-import { registerAndStamp } from "../integrations/stripe/pm-domains.ts";
+import { expireOpenPurchase, flagPurchaseDispute } from "./purchases.ts";
+import { registerAndStamp } from "../business/pm-domains.ts";
 import { cancelReleasedHolds, releasePayment, settlePaidPayment, SIGN_WINDOW } from "../bills/settle-payment.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
@@ -345,7 +346,7 @@ async function flagVoucherDispute(admin: SupabaseClient, pi: string, status: str
   const ids = rows.filter((r) => r.voucher).map((r) => r.id);
   if (ids.length === 0) return;
   const disputedAt = typeof createdSec === "number" ? new Date(createdSec * 1000).toISOString() : new Date().toISOString();
-  const { error } = await admin.from("wallet_purchases").update({ dispute_status: status, disputed_at: disputedAt }).in("id", ids);
+  const { error } = await flagPurchaseDispute(admin, ids, status, disputedAt);
   if (error) throw new Error(`voucher_dispute_flag: ${error.message}`);
 }
 
@@ -414,11 +415,7 @@ async function dispatch(
         await releasePayment(admin, row.id, "expired");
         return { status: 200, body: { ok: true, payment_id: row.id, outcome: "expired" } };
       }
-      const { error } = await admin
-        .from("wallet_purchases")
-        .update({ status: "expired", updated_at: new Date().toISOString() })
-        .eq("id", row.id)
-        .in("status", ["opening", "open"]);
+      const { error } = await expireOpenPurchase(admin, row.id);
       if (error) throw new Error(`wallet_expire: ${error.message}`);
       return { status: 200, body: { ok: true, purchase_id: row.id, outcome: "expired" } };
     }
@@ -566,10 +563,7 @@ async function dispatch(
       }
       // livemode is the key's universe, never the event's: the row keeps it.
       const { livemode: _mode, ...snapshot } = snapshotFromStripe(obj, deps.livemode);
-      const { error } = await admin
-        .from("place_payment_accounts")
-        .update({ ...snapshot, last_event_created: created, updated_at: new Date().toISOString() })
-        .eq("stripe_account_id", event.account as string);
+      const { error } = await updateAccountByStripeId(admin, event.account as string, { ...snapshot, last_event_created: created, updated_at: new Date().toISOString() });
       if (error) throw new Error(`account_update: ${error.message}`);
       // MESITA-4384: an account that can charge gets mesita.ai as an Apple
       // Pay / Google Pay domain. After the snapshot write and never blocking

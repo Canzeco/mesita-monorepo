@@ -37,7 +37,7 @@ import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { readMoneyConfig } from "../_shared/wallet/money-config.ts";
 import { basketUnits, buyRefusal, catalogLines, parseBasket, voucherName, voucherOffer } from "../_shared/wallet/vouchers.ts";
 import { toStripeAmount } from "../_shared/wallet/money.ts";
-import { walletDomainsForSetup } from "../_shared/integrations/stripe/pm-domains.ts";
+import { walletDomainsForSetup } from "../_shared/business/pm-domains.ts";
 import { expressLabel, expressWalletsFor } from "../_shared/wallet/express-pay.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 

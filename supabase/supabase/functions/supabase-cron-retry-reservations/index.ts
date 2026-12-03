@@ -57,7 +57,17 @@ import { json, readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts"
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { invokeInternalCaller } from "../_shared/core/internal.ts";
 import { loadReservationsConfig } from "../_shared/reservations/reservations-config.ts";
-import { type ReservationPatch, validateReservationPatch, writeReservation } from "../_shared/reservations/reservation-doc.ts";
+import {
+  closeUnansweredChanges,
+  expireStalePending,
+  expireUnansweredChanges,
+  reapUnplacedClaims,
+  type ReservationPatch,
+  skipMootNotices,
+  skipMootReminders,
+  validateReservationPatch,
+  writeReservation,
+} from "../_shared/reservations/reservation-doc.ts";
 import { deadEndPatch, deadEndOutcome } from "../_shared/reservations/reservation-dead-end.ts";
 import {
   OPEN_OFFER_MATCH,
@@ -149,32 +159,26 @@ serveJson("supabase-cron-retry-reservations", async (req) => {
   // ── 0b · Changes nobody answered: keep the table, tell the place ──────────
   // A confirmed table with no notice owed gets the change_declined notice;
   // any other open proposal past its deadline just closes.
-  const { data: changeRows } = await admin
-    .from("reservation_tickets")
-    .update(validated(keepOriginalPatch("expired", "none", new Date(nowIso))))
-    .eq("change_state", "proposed")
-    .eq("state", "confirmed")
-    .lte("change_expires_at", nowIso)
-    .not("notice_state", "in", "(pending,scheduled,running)")
-    .select("id");
-  const { data: changeClosedRows } = await admin
-    .from("reservation_tickets")
-    .update(validated(keepOriginalPatch("expired", "running", new Date(nowIso))))
-    .eq("change_state", "proposed")
-    .lte("change_expires_at", nowIso)
-    .select("id");
+  const { data: changeRows } = await expireUnansweredChanges(
+    admin,
+    validated(keepOriginalPatch("expired", "none", new Date(nowIso))),
+    nowIso,
+  );
+  const { data: changeClosedRows } = await closeUnansweredChanges(
+    admin,
+    validated(keepOriginalPatch("expired", "running", new Date(nowIso))),
+    nowIso,
+  );
 
   // ── 1 · Expiry: bury stuck pending tickets FIRST ───────────────────────────
-  const { data: expRows } = await admin
-    .from("reservation_tickets")
-    .update(validated(deadEndPatch(
+  const { data: expRows } = await expireStalePending(
+    admin,
+    validated(deadEndPatch(
       "expired",
       "expired: the reserved time passed while still unconfirmed",
-    )))
-    .eq("state", "pending")
-    .lt("reserved_at", expiryFloor)
-    .or("attempts_state.is.null,attempts_state.neq.running")
-    .select("id, consumer_id, reference_code, place_id");
+    )),
+    expiryFloor,
+  );
   // A dead end tells the guest (_shared/reservations/reservation-dead-end.ts).
   const expired = (expRows ?? []) as Array<
     { id: string; consumer_id: string; reference_code: string | null; place_id: string | null }
@@ -186,27 +190,25 @@ serveJson("supabase-cron-retry-reservations", async (req) => {
   }
 
   // ── 2 · Moot notices: nobody needs a release call about a passed slot ──────
-  const { data: mootRows } = await admin
-    .from("reservation_tickets")
-    .update(validated({
+  const { data: mootRows } = await skipMootNotices(
+    admin,
+    validated({
       notice_state: "skipped",
       notice_next_at: null,
       last_call_state: "cancel notice skipped — the slot already passed",
-    }))
-    .in("notice_state", ["pending", "scheduled"])
-    .lt("reserved_at", expiryFloor)
-    .select("id");
+    }),
+    expiryFloor,
+  );
 
-  const { data: mootReminderRows } = await admin
-    .from("reservation_tickets")
-    .update(validated({
+  const { data: mootReminderRows } = await skipMootReminders(
+    admin,
+    validated({
       reminder_state: "skipped",
       reminder_at: null,
       last_call_state: "reminder skipped — the slot already passed",
-    }))
-    .in("reminder_state", ["scheduled", "idle"])
-    .lt("reserved_at", expiryFloor)
-    .select("id");
+    }),
+    expiryFloor,
+  );
 
   // ── 3 · Reaper: zombie claims self-heal here ───────────────────────────────
   const reaped: Record<string, number> = {};
@@ -218,18 +220,16 @@ serveJson("supabase-cron-retry-reservations", async (req) => {
       : rule.leg === "notice"
       ? { notice_next_at: nowIso }
       : { reminder_at: nowIso };
-    let q = admin
-      .from("reservation_tickets")
-      .update(validated({
+    const { data } = await reapUnplacedClaims(
+      admin,
+      validated({
         ...rule.patch,
         ...due,
         last_call_state: "run reaped — its worker died before the call was placed; resuming",
-      }))
-      .in(rule.field, rule.states)
-      .not("claimed_at", "is", null)
-      .lt("claimed_at", staleClaim);
-    if (rule.convNull) q = q.is(rule.convNull, null);
-    const { data } = await q.select("id");
+      }),
+      rule,
+      staleClaim,
+    );
     reaped[rule.leg] = (data ?? []).length;
   }
 
