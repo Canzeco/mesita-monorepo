@@ -998,17 +998,13 @@ export type Database = {
           received_at: string | null
           received_key_hash: string | null
           received_version: number | null
-          received_waiter_id: string | null
           staff_key_hash: string
           status: string
           tip_cents: number
           took_cents: number | null
           updated_at: string
           version: number
-          waiter_id: string | null
-          waiter_name: string | null
           waiter_seen_at: string | null
-          wrong_codes: number
         }
         ComputedFields: never
         Insert: {
@@ -1030,17 +1026,13 @@ export type Database = {
           received_at?: string | null
           received_key_hash?: string | null
           received_version?: number | null
-          received_waiter_id?: string | null
           staff_key_hash: string
           status?: string
           tip_cents?: number
           took_cents?: number | null
           updated_at?: string
           version?: number
-          waiter_id?: string | null
-          waiter_name?: string | null
           waiter_seen_at?: string | null
-          wrong_codes?: number
         }
         Update: {
           attempt_id?: string | null
@@ -1061,17 +1053,13 @@ export type Database = {
           received_at?: string | null
           received_key_hash?: string | null
           received_version?: number | null
-          received_waiter_id?: string | null
           staff_key_hash?: string
           status?: string
           tip_cents?: number
           took_cents?: number | null
           updated_at?: string
           version?: number
-          waiter_id?: string | null
-          waiter_name?: string | null
           waiter_seen_at?: string | null
-          wrong_codes?: number
         }
         Relationships: [
           {
@@ -1095,20 +1083,6 @@ export type Database = {
             referencedRelation: "places"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "pay_bills_received_waiter_id_fkey"
-            columns: ["received_waiter_id"]
-            isOneToOne: false
-            referencedRelation: "place_waiters"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "pay_bills_waiter_id_fkey"
-            columns: ["waiter_id"]
-            isOneToOne: false
-            referencedRelation: "place_waiters"
-            referencedColumns: ["id"]
-          },
         ]
       }
       pay_guest_codes: {
@@ -1126,7 +1100,6 @@ export type Database = {
           scanned_at: string | null
           token_hash: string
           updated_at: string
-          wrong_codes: number
         }
         ComputedFields: never
         Insert: {
@@ -1143,7 +1116,6 @@ export type Database = {
           scanned_at?: string | null
           token_hash: string
           updated_at?: string
-          wrong_codes?: number
         }
         Update: {
           closed_at?: string | null
@@ -1159,7 +1131,6 @@ export type Database = {
           scanned_at?: string | null
           token_hash?: string
           updated_at?: string
-          wrong_codes?: number
         }
         Relationships: [
           {
@@ -1211,7 +1182,6 @@ export type Database = {
           updated_at: string
           verified_at: string | null
           verified_key_hash: string | null
-          waiter_id: string | null
           waiter_name: string | null
         }
         ComputedFields: never
@@ -1247,7 +1217,6 @@ export type Database = {
           updated_at?: string
           verified_at?: string | null
           verified_key_hash?: string | null
-          waiter_id?: string | null
           waiter_name?: string | null
         }
         Update: {
@@ -1282,7 +1251,6 @@ export type Database = {
           updated_at?: string
           verified_at?: string | null
           verified_key_hash?: string | null
-          waiter_id?: string | null
           waiter_name?: string | null
         }
         Relationships: [
@@ -1298,13 +1266,6 @@ export type Database = {
             columns: ["place_id"]
             isOneToOne: false
             referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "pay_tabs_waiter_id_fkey"
-            columns: ["waiter_id"]
-            isOneToOne: false
-            referencedRelation: "place_waiters"
             referencedColumns: ["id"]
           },
         ]
@@ -2829,54 +2790,6 @@ export type Database = {
           },
           {
             foreignKeyName: "place_verification_sends_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      place_waiters: {
-        Row: {
-          code: string | null
-          created_at: string
-          id: string
-          lookup_hash: string | null
-          name: string
-          name_required: boolean
-          place_id: string
-          removed_at: string | null
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          code?: string | null
-          created_at?: string
-          id?: string
-          lookup_hash?: string | null
-          name: string
-          name_required?: boolean
-          place_id: string
-          removed_at?: string | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          code?: string | null
-          created_at?: string
-          id?: string
-          lookup_hash?: string | null
-          name?: string
-          name_required?: boolean
-          place_id?: string
-          removed_at?: string | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "place_waiters_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: false
             referencedRelation: "places"
@@ -4819,7 +4732,6 @@ export type Database = {
           p_now?: string
           p_place_id: string
           p_version: number
-          p_waiter_id: string
         }
         Returns: Json
       }
@@ -4845,8 +4757,6 @@ export type Database = {
           p_place_id: string
           p_tip_cents: number
           p_version: number
-          p_waiter_id?: string
-          p_waiter_name?: string
           p_window_minutes?: number
         }
         Returns: Json
@@ -4975,6 +4885,10 @@ export type Database = {
           stripe_account_id: string
           tender: string
         }[]
+      }
+      pay_scan_place: {
+        Args: { p_bill_id: string; p_now?: string; p_token_hash: string }
+        Returns: Json
       }
       pay_tab_capture_failed: {
         Args: { p_error?: string; p_tab_id: string }
@@ -5238,10 +5152,6 @@ export type Database = {
         }
         Returns: string
       }
-      place_staff_code_start: {
-        Args: { p_place_id: string }
-        Returns: undefined
-      }
       place_take_code_try: {
         Args: { p_consumer_id: string; p_max: number; p_place_id: string }
         Returns: string
@@ -5327,7 +5237,6 @@ export type Database = {
           status: string
           ticket: string
           tip_cents: number
-          waiter_name: string
         }[]
       }
       premier_add_days: {
@@ -5405,16 +5314,6 @@ export type Database = {
       visit_cashback_cap_cents: {
         Args: Record<PropertyKey, never>
         Returns: number
-      }
-      waiter_code_try: {
-        Args: {
-          p_addr_hash: string
-          p_bill_id: string
-          p_code: string
-          p_now?: string
-          p_token_hash: string
-        }
-        Returns: Json
       }
       wallet_balance: {
         Args: {
