@@ -124,11 +124,6 @@ export default function TermsPage() {
           place on Mesita has to hand it over before deleting.
         </p>
         <p>
-          Three wrong waiter codes close a bill. If that happens to you five
-          times at one place in 30 days, your account is suspended; your credit
-          stays, and you can write to us to have it looked at.
-        </p>
-        <p>
           We can close an account that is being used to break these terms, or to
           harm another person, a place or the service.
         </p>

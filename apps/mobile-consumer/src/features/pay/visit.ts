@@ -3,8 +3,8 @@
 export type BillTyping = {
   billCents: number;
   tipCents: number;
-  step: "bill" | "tip" | "code";
-  /** MESITA-5290: scan + 10 min, the counter before the code opens the ticket. */
+  step: "bill" | "tip";
+  /** MESITA-5290: scan + 10 min, the counter before the ticket opens. */
   deadlineAt: string | null;
 };
 
@@ -41,7 +41,7 @@ export type GuestBill = {
   quote: BillQuote | null;
 };
 
-export type CodePhase = "closed" | "writing" | "qr" | "over" | "declined" | "confirming" | "paid" | "accepted" | "sent";
+export type CodePhase = "writing" | "qr" | "over" | "declined" | "confirming" | "paid" | "accepted" | "sent";
 
 export function needsGuest(bill: GuestBill | null): bill is GuestBill {
   return !!bill && (bill.state === "sent" || bill.state === "accepted" || bill.state === "confirming");
@@ -117,7 +117,6 @@ export function ticketClock(deadlineAt: string, skewMs: number, nowMs: number, s
 }
 
 export function codePhase(input: {
-  closed: boolean;
   bill: GuestBill | null;
   typing: BillTyping | null;
   showQr: boolean;
@@ -125,7 +124,6 @@ export function codePhase(input: {
 }): CodePhase {
   const { bill, typing } = input;
   const rescan = input.showQr && bill?.state === "accepted";
-  if (input.closed && !needsGuest(bill)) return "closed";
   const writing = !rescan && (!bill || bill.state === "open") && !input.hideWriting && typing !== null;
   if (writing) return "writing";
   if (!bill || bill.state === "open" || rescan) return "qr";

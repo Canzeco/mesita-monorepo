@@ -30,15 +30,15 @@ function bill(patch: Partial<GuestBill>): GuestBill {
 }
 
 test("an open bill with typing is the live bill, not a total to pay", () => {
-  expect(codePhase({ closed: false, bill: bill({ state: "open", quote: null }), typing: { billCents: 500, tipCents: 0, step: "bill", deadlineAt: null }, showQr: false, hideWriting: false })).toBe("writing");
+  expect(codePhase({ bill: bill({ state: "open", quote: null }), typing: { billCents: 500, tipCents: 0, step: "bill", deadlineAt: null }, showQr: false, hideWriting: false })).toBe("writing");
 });
 
 test("a sent bill with no quote is not payable", () => {
-  expect(codePhase({ closed: false, bill: bill({ quote: null }), typing: null, showQr: false, hideWriting: false })).toBe("over");
+  expect(codePhase({ bill: bill({ quote: null }), typing: null, showQr: false, hideWriting: false })).toBe("over");
 });
 
 test("a sent bill is the payment, and accepted waits for the waiter", () => {
-  const base = { closed: false, typing: null, showQr: false, hideWriting: false };
+  const base = { typing: null, showQr: false, hideWriting: false };
   expect(codePhase({ ...base, bill: bill({ state: "sent" }) })).toBe("sent");
   expect(codePhase({ ...base, bill: bill({ state: "accepted" }) })).toBe("accepted");
   expect(codePhase({ ...base, bill: bill({ state: "paid" }) })).toBe("paid");

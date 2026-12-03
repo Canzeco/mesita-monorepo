@@ -265,7 +265,7 @@ const typingSchema = z
   .object({
     bill_cents: z.number().catch(0),
     tip_cents: z.number().catch(0),
-    step: z.enum(["bill", "tip", "code"]),
+    step: z.enum(["bill", "tip"]),
     deadline_at: z.string().nullish().catch(null),
   })
   .transform((row): BillTyping => ({ billCents: row.bill_cents, tipCents: row.tip_cents, step: row.step, deadlineAt: row.deadline_at ?? null }))
@@ -274,7 +274,7 @@ const typingSchema = z
 
 export type PayCode = { url: string; expiresAt: string };
 /** `serverTime` and `readAt` (this phone's clock mid-read) give the ticket clock's skew. */
-export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing: BillTyping | null; closed: boolean; serverTime: string | null; readAt: number };
+export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing: BillTyping | null; serverTime: string | null; readAt: number };
 
 export function readPayCode(
   args: { placeId?: string; billId?: string; mint?: boolean },
@@ -292,7 +292,6 @@ export function readPayCode(
       code: z.object({ url: z.string(), expires_at: z.string() }).nullish().catch(null),
       bill: billSchema.nullish().catch(null),
       typing: typingSchema,
-      closed: z.boolean().optional().catch(false),
       server_time: z.string().nullish().catch(null),
     }),
     { signal },
@@ -300,7 +299,6 @@ export function readPayCode(
     code: answer.code ? { url: answer.code.url, expiresAt: answer.code.expires_at } : null,
     bill: answer.bill ?? null,
     typing: answer.typing ?? null,
-    closed: answer.closed === true,
     serverTime: answer.server_time ?? null,
     readAt: Math.round((sent + Date.now()) / 2),
   }));

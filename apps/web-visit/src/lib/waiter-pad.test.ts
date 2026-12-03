@@ -1,8 +1,8 @@
-// Money and auth (MESITA-4871): the keypad is the only way a waiter types a
-// bill, a tip or their code.
+// Money (MESITA-4871): the keypad is the only way a waiter types a bill or a
+// tip.
 import { describe, expect, it } from "vitest";
 import { readAmount } from "@mesita/place-profile/lib/money";
-import { amountParts, type Key, pressAmount, pressCode, tipFor, tipOf } from "./waiter-pad";
+import { amountParts, type Key, pressAmount, tipFor, tipOf } from "./waiter-pad";
 
 const amount = (keys: string) => [...keys].reduce((t, k) => pressAmount(t, (k === "<" ? "back" : k) as Key), "");
 
@@ -29,11 +29,6 @@ describe("the waiter's keypad", () => {
     expect(tipFor(80_000, 15, "")).toBe(12_000);
     expect(tipFor(null, 15, "")).toBe(0);
     expect(tipFor(80_000, null, "75")).toBe(7500);
-  });
-  it("types six digits, never more", () => {
-    expect([..."123456789"].reduce((c, k) => pressCode(c, k as Key), "")).toBe("123456");
-    expect(pressCode("12", ".")).toBe("12");
-    expect(pressCode("12", "back")).toBe("1");
   });
   it("shows the cents not typed yet", () => {
     expect(amountParts("1250")).toEqual({ typed: "1,250", ghost: ".00" });

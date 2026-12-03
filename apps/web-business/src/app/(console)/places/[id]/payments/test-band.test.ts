@@ -14,7 +14,7 @@ describe("Payments in test mode", () => {
   });
 
   it("tells which switched-on vouchers are not for sale by the shared money rule", () => {
-    expect(PANEL).toContain("moneyState({ ...settings, has_place_code: true }, { charges_enabled: account.charges_enabled }, null)");
+    expect(PANEL).toContain("moneyState(settings, { charges_enabled: account.charges_enabled }, null)");
   });
 
   it("keeps the fee rates out of the TestBand (MESITA-3307)", () => {

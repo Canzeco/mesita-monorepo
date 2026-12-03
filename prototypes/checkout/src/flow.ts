@@ -4,7 +4,7 @@ import { type Offer, type VoucherId, VOUCHERS, selectOffer } from "./offer";
 import { parseAmount, pct } from "./money";
 import { copy } from "./copy";
 
-export const PLACE = { name: "Taquería Orinoco", distance: "20 m", code: "482913" } as const;
+export const PLACE = { name: "Taquería Orinoco", distance: "20 m" } as const;
 export const FEE_PERCENT_VOUCHERS = 5;
 export const FEE_PERCENT_TIPS = 0;
 export const BONUS_DELAY_HOURS = 3;
@@ -125,7 +125,6 @@ export interface Bill {
   deadline: number | null;
   scanned: boolean;
   cashChecked: boolean;
-  code: string;
   waiterError: string | null;
   verified: boolean;
   notPaidReason: NotPaidReason | null;
@@ -160,7 +159,6 @@ export type Event =
   | { type: "TIMEOUT" }
   | { type: "WAITER_SCAN" }
   | { type: "WAITER_CASH_CHECK"; checked: boolean }
-  | { type: "WAITER_CODE"; text: string }
   | { type: "WAITER_VERIFY" }
   | { type: "WAITER_REJECT" }
   | { type: "CAPTURE" }
@@ -290,7 +288,6 @@ function newBill(id: number, place: PlaceSettings, scenario: Scenario): Bill {
     deadline: null,
     scanned: false,
     cashChecked: false,
-    code: "",
     waiterError: null,
     verified: false,
     notPaidReason: null,
@@ -331,7 +328,6 @@ function enterSign(state: State, now: number): State {
       deadline: now + signDurationMs(state.scenario),
       scanned: false,
       cashChecked: false,
-      code: "",
       waiterError: null,
       verified: false,
     },
@@ -350,7 +346,7 @@ function pay(bill: Bill, payment: Payment): Bill | null {
   return { ...bill, payments: [payment] };
 }
 
-/** Any failure before the code: release reserved credit, void the hold, take nothing. */
+/** Any failure before the waiter verifies: release reserved credit, void the hold, take nothing. */
 function fail(state: State, reason: NotPaidReason): State {
   const q = quote(state);
   const record: BillRecord = { id: state.bill.id, outcome: reason, amount: q.amount, payment: null, voucherPrice: 0, tip: q.tip };
@@ -362,7 +358,7 @@ function fail(state: State, reason: NotPaidReason): State {
   };
 }
 
-/** The waiter's code is in and any money is in: deduct the credit and close the bill. */
+/** The waiter verified and any money is in: deduct the credit and close the bill. */
 function finalize(state: State, payment: Payment | null): State {
   const q = quote(state);
   let bill = state.bill;
@@ -531,16 +527,11 @@ export function transition(state: State, event: Event, now = 0): State {
     case "WAITER_CASH_CHECK":
       return at("sign") && bill.scanned ? withBill(state, { cashChecked: event.checked, waiterError: null }) : state;
 
-    case "WAITER_CODE":
-      return at("sign") && bill.scanned ? withBill(state, { code: event.text.replace(/[^0-9]/g, "").slice(0, 6), waiterError: null }) : state;
-
     case "WAITER_REJECT":
       return at("sign") && bill.scanned ? fail(state, "rejected") : state;
 
     case "WAITER_VERIFY": {
       if (!at("sign") || !bill.scanned) return state;
-      if (bill.code.length < 6) return withBill(state, { waiterError: copy.waiter.errorShort });
-      if (bill.code !== PLACE.code) return withBill(state, { waiterError: copy.waiter.errorWrong });
       const q = quote(state);
       if (bill.method === "cash" && !bill.cashChecked) return withBill(state, { waiterError: copy.waiter.errorCash });
       if (bill.method === "card" && bill.hold !== null) return withBill(state, { step: "cardPay", verified: true, waiterError: null });
@@ -563,7 +554,6 @@ export function transition(state: State, event: Event, now = 0): State {
         deadline: null,
         scanned: false,
         cashChecked: false,
-        code: "",
         waiterError: null,
         verified: false,
         notPaidReason: null,

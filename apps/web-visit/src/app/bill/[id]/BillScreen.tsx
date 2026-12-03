@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
-import { closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, sendBill, unreceiveBill, signIn as checkCode, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
-import { BillEntry, CodeEntry, TimerOutcome, WaiterSteps } from "@/components/BillEntry";
+import { closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
+import { BillEntry, TimerOutcome, WaiterSteps } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
 import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelConfirm, CancelX, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
 import { UserIcon, XIcon } from "@/components/icons";
@@ -68,17 +68,34 @@ export function BillScreen({ billId }: { billId: string }) {
   const changedAt = useRef(0);
   const stamp = useRef("");
 
-  // Another phone, a closed tab or a new code: the code is typed again.
-  const [locked, setLocked] = useState(false);
-  const signIn = useCallback(() => {
-    keepBillStaff(billId, null);
-    setLocked(true);
+  // Another phone, a closed tab or a 403 scan_needed: a new key by the bill's
+  // id, silently (MESITA-5464, no waiter code). Refused: the bill is gone.
+  // One sign-in at a time; null when none came back.
+  const signingIn = useRef<Promise<Staff | null> | null>(null);
+  const signIn = useCallback((): Promise<Staff | null> => {
+    signingIn.current ??= (async () => {
+      keepBillStaff(billId, null);
+      const r = await signInBy({ bill_id: billId });
+      signingIn.current = null;
+      if (r === "failed") {
+        setMisses((x) => x + 1);
+        return null;
+      }
+      if ("refused" in r) {
+        setGone(true);
+        return null;
+      }
+      const s: Staff = { place_id: r.place.id, staff_token: r.staff_token };
+      keepBillStaff(billId, s);
+      return s;
+    })();
+    return signingIn.current;
   }, [billId]);
   const staff = useCallback((): Staff | null => readBillStaff(billId), [billId]);
 
   const refresh = useCallback(async () => {
-    const s = staff();
-    if (!s) return signIn();
+    const s = staff() ?? (await signIn());
+    if (!s) return;
     const n = ++reads.current;
     const r = await getBill(s, billId);
     // A newer read is on its way: this one is old.
@@ -86,7 +103,10 @@ export function BillScreen({ billId }: { billId: string }) {
     if (r === "failed") return setMisses((x) => x + 1);
     const readAt = Date.now();
     if ("refused" in r) {
-      if (r.code === "staff_code_needed") return signIn();
+      if (r.code === SCAN_NEEDED) {
+        await signIn();
+        return;
+      }
       return setGone(true);
     }
     setMisses(0);
@@ -102,7 +122,7 @@ export function BillScreen({ billId }: { billId: string }) {
   }, [billId, signIn, staff]);
 
   const state = read?.bill.state ?? null;
-  const stopped = gone || locked || (state !== null && DONE.includes(state));
+  const stopped = gone || (state !== null && DONE.includes(state));
   useEffect(() => {
     if (stopped) return;
     let alive = true;
@@ -123,29 +143,30 @@ export function BillScreen({ billId }: { billId: string }) {
     };
   }, [refresh, stopped]);
 
-  function say(r: Refused) {
-    if (r.code === "staff_code_needed") return signIn();
-    setError(r.error);
-  }
-
-  /** One call at a time; whatever it answers, the screen reads the truth. */
+  /** One call at a time; whatever it answers, the screen reads the truth. A
+   *  403 scan_needed signs in again and tries once more. */
   async function run(name: string, call: (s: Staff) => Promise<Refused | "failed" | { ok?: unknown } | object>): Promise<boolean> {
-    const s = staff();
-    if (!s) {
-      signIn();
-      return false;
-    }
     if (busy) return false;
     setBusy(name);
     setError(null);
     try {
-      const r = await call(s);
+      const s = staff() ?? (await signIn());
+      if (!s) {
+        setError("Couldn't reach Mesita. Tap again.");
+        return false;
+      }
+      let r = await call(s);
+      if (r !== "failed" && "refused" in r && (r as Refused).code === SCAN_NEEDED) {
+        const again = await signIn();
+        if (!again) return false;
+        r = await call(again);
+      }
       if (r === "failed") {
         setError("Couldn't reach Mesita. Tap again.");
         return false;
       }
       if ("refused" in r) {
-        say(r as Refused);
+        setError((r as Refused).error);
         await refresh();
         return false;
       }
@@ -160,51 +181,26 @@ export function BillScreen({ billId }: { billId: string }) {
    *  "Couldn't cancel" and the ✕ enabled. Paid, confirming or ended: the read
    *  shows which. */
   async function cancelTicket() {
-    const s = staff();
-    if (!s) return signIn();
     if (busy) return;
     setBusy("cancel");
     setError(null);
-    const r = await withinMs(closeBill(s, billId, "cancel"), CANCEL_WAIT_MS);
+    const cancel = async () => {
+      const s = staff() ?? (await signIn());
+      if (!s) return "failed" as const;
+      const r = await closeBill(s, billId, "cancel");
+      if (r === "failed" || !("refused" in r) || r.code !== SCAN_NEEDED) return r;
+      const again = await signIn();
+      return again ? closeBill(again, billId, "cancel") : ("failed" as const);
+    };
+    const r = await withinMs(cancel(), CANCEL_WAIT_MS);
     setBusy(null);
     setCancelling(false);
     if (r === "late" || r === "failed") return setError(CANCEL_FAILED);
-    if ("refused" in r && !["paid", "confirming", "ended", "gone"].includes(r.code)) say(r);
+    if ("refused" in r && !["paid", "confirming", "ended", "gone"].includes(r.code)) setError(r.error);
     await refresh();
   }
   const keepTicket = useCallback(() => setCancelling(false), []);
 
-  async function unlock(code: string): Promise<boolean> {
-    if (busy) return false;
-    setBusy("code");
-    setError(null);
-    const r = await checkCode(code, { bill_id: billId });
-    setBusy(null);
-    if (r !== "failed" && "refused" in r && r.code === "ticket_closed") {
-      setGone(true);
-      setLocked(false);
-      return true;
-    }
-    if (r === "failed" || "refused" in r) {
-      setError(r === "failed" ? "Couldn't reach Mesita. Tap again." : r.error);
-      return r === "failed";
-    }
-    keepBillStaff(billId, { place_id: r.place.id, staff_token: r.staff_token, waiter: r.waiter?.name ?? null });
-    setLocked(false);
-    return true;
-  }
-
-  if (locked) return (
-    <CodeEntry
-      label="Open bill"
-      busy={busy === "code"}
-      error={error}
-      onCode={unlock}
-      // A live ticket's own clock, never the 10:00 of one not started yet.
-      timer={<TicketTimer clock={clock} />}
-      guest={read?.guest_check === true}
-    />
-  );
   if (gone) {
     return (
       <main className="proof pay-end" data-bill="gone">
@@ -223,7 +219,6 @@ export function BillScreen({ billId }: { billId: string }) {
   }
 
   const { bill, place, guest_photo: photo, guest_name: guestName } = read;
-  const waiter = staff()?.waiter ?? null;
   const m = (c: number) => moneyLabel(c, bill.currency);
   const placeName = place.name ?? "A Mesita place";
   const total = (bill.bill_cents ?? 0) + bill.tip_cents;
@@ -320,7 +315,6 @@ export function BillScreen({ billId }: { billId: string }) {
         {band}
         {ticket("green", "Paid", m(collected), [
           ...detailLines,
-          ...(waiter ? [{ label: "Waiter", value: waiter }] : []),
         ])}
         {/* Friends who split: each shows their own QR. */}
         <p className="wp-line wp-center">Another guest? Scan their QR.</p>

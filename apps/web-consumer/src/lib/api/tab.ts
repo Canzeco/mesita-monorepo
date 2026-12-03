@@ -25,7 +25,6 @@ export type GuestTab = {
   tip_suggested_cents: number;
   bill_version: number;
   ticket: string | null;
-  waiter_name: string | null;
   /** The guest's credit here they can spend now. */
   spendable_cents: number;
   /** MESITA-4708: cash only; a bill has no card part. */
@@ -216,7 +215,6 @@ export type GuestVisit = {
   bill_cents: number | null;
   tip_cents: number;
   ticket: string | null;
-  waiter_name: string | null;
   created_at: string;
   paid_at: string | null;
   expires_at: string;

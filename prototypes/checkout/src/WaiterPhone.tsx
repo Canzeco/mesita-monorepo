@@ -96,19 +96,6 @@ export function WaiterPhone({ state, dispatch }: { state: State; dispatch: (e: E
           <span>{copy.waiter.received(q.due)}</span>
         </label>
       ) : null}
-      <label className="field">
-        <span className="label">{copy.waiter.code}</span>
-        <input
-          className="code"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={6}
-          placeholder="••••••"
-          value={bill.code}
-          onChange={(e) => dispatch({ type: "WAITER_CODE", text: e.target.value })}
-          onKeyDown={(e) => e.key === "Enter" && dispatch({ type: "WAITER_VERIFY" })}
-        />
-      </label>
       <Err text={bill.waiterError} />
       <div className="actions two">
         <button type="button" className="btn" onClick={() => dispatch({ type: "WAITER_REJECT" })}>

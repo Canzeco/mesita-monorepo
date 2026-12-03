@@ -8,7 +8,7 @@
 --                       waiter_code_try, minus the code)
 --   b. pay_bill_receive's p_waiter_id defaults to null, so callers stop
 --      passing it
--- Step 2 (MESITA-5465) drops place_waiters, waiter_code_try, the waiter
+-- Step 2 (MESITA-5467) drops place_waiters, waiter_code_try, the waiter
 -- columns and parameters once this deploy is live.
 
 -- ── a. The scan ─────────────────────────────────────────────────────────────

@@ -73,7 +73,6 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
     // The credit this bill earned (MESITA-4698), from the bill's cashback entry.
     { label: "Cashback", numeric: true, text: (r) => dash(n(r, "cashback_cents")) },
     { label: "Ticket", text: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
-    { label: "Waiter", text: (r) => (r.payload.waiter_name ? String(r.payload.waiter_name) : "—") },
     { label: "ID", text: (r) => shortId(r.id) },
   ],
   vouchers: [

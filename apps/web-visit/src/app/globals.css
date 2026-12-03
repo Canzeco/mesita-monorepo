@@ -497,89 +497,6 @@ button.quiet {
   color: #ffffff;
 }
 
-/* The waiter code: four boxes, one digit each (MESITA-3818; four since MESITA-4521). */
-.code-boxes {
-  margin-top: 8px;
-}
-
-.code-boxes-label {
-  margin: 0;
-  font-size: 14px;
-  color: #525252;
-  text-align: left;
-}
-
-.code-boxes-row {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.code-box {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  box-sizing: border-box;
-  border: 1px solid #d4d4d4;
-  border-radius: 12px;
-  background: #ffffff;
-  color: #171717;
-  font: inherit;
-  font-size: 20px;
-  font-weight: 700;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.code-box {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* The box the next digit goes into (MESITA-4103: the boxes only show). */
-.code-box-next {
-  border-color: #171717;
-  box-shadow: 0 0 0 1px #171717;
-}
-
-.code-boxes:focus {
-  outline: none;
-}
-
-/* The in-page pad (MESITA-4103): 1-9, then 0 under the 8 and ⌫ beside it.
-   No phone keyboard ever opens. */
-.code-pad {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.code-pad-key {
-  height: 46px;
-  border: 0;
-  border-radius: 14px;
-  background: #f5f5f5;
-  color: #171717;
-  font: inherit;
-  font-size: 22px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.code-pad-key:active {
-  background: #e5e5e5;
-}
-
-.code-pad-zero {
-  grid-column: 2;
-}
-
 /* Already verified by this phone: the warning tone. */
 .tab-paid.tab-paid-notice {
   background: #b45309;
@@ -782,8 +699,8 @@ button.verify-reject:disabled {
 
 /* ── MODULAR, IN BOXES (MESITA-4108, Pato: "make a cleaner design ... modular
    in boxes. optimize vertical space") ─────────────────────────────────────
-   Two boxes, the same border, radius and 12px inset: the bill, then the
-   waiter code with its pad. Rows 40px, keys 44px, 8px between boxes. */
+   The same border, radius and 12px inset for every box. Rows 40px, 8px
+   between boxes. */
 .verify-box {
   align-self: stretch;
   margin-top: 8px;
@@ -828,28 +745,6 @@ button.verify-reject:disabled {
 .pay-line-good .pay-line-value,
 .pay-line-good .pay-icon {
   color: #15803d;
-}
-
-.code-boxes.verify-box {
-  padding: 12px;
-}
-
-.code-boxes.verify-box .code-boxes-row {
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.code-boxes.verify-box .code-box {
-  flex: 1;
-  width: auto;
-  max-width: 52px;
-  height: 44px;
-}
-
-.code-boxes.verify-box .code-pad-key {
-  height: 44px;
-  border-radius: 12px;
-  font-size: 20px;
 }
 
 /* ── Loading bones (MESITA-4378): every load is a placeholder ─────────── */
@@ -1019,32 +914,6 @@ button.wp-back {
   color: #171717;
   font-size: 18px;
   text-align: center;
-}
-
-.wp-code {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 52px));
-  justify-content: center;
-  gap: 8px;
-  align-self: stretch;
-  margin-top: 16px;
-}
-
-.wp-digit {
-  display: grid;
-  place-items: center;
-  height: 52px;
-  border: 1px solid #d4d4d4;
-  border-radius: 12px;
-  color: #171717;
-  font-size: 22px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.wp-next {
-  border-color: #171717;
-  box-shadow: 0 0 0 1px #171717;
 }
 
 .wp-pad {
@@ -1577,11 +1446,6 @@ button.why-x {
 
 .wp-clock .wp-timer {
   font-size: 17px;
-}
-
-.wp-timer-ready {
-  color: #737373;
-  font-weight: 500;
 }
 
 .wp-outcome {

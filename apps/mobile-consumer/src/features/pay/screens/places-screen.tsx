@@ -146,8 +146,8 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
   const bonuses = placeBonuses(place);
   const sellsAny = bonuses.some((b) => b !== null && b !== undefined);
   if (door === "pay") {
-    // Visible but not payable (MESITA-5327, the web's): no Cash Payments or
-    // no waiter code here, so "No Pay Bill" and no Pay. Missing = payable.
+    // Visible but not payable (MESITA-5327, the web's): no Cash Payments
+    // here, so "No Pay Bill" and no Pay. Missing = payable.
     const payable = place.outside_ok !== false;
     if (!payable && !sellsAny) {
       return (

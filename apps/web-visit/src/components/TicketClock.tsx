@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 // THE TICKET'S CLOCK AND ITS ✕ (MESITA-5236). One clock per ticket: it starts
-// at the waiter's code and never moves (deadline_at). The phone counts it on
+// at the scan (MESITA-5464) and never moves (deadline_at). The phone counts it on
 // the server's time, never its own: the skew is the server's clock minus this
 // phone's, read with every answer.
 

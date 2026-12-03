@@ -30,7 +30,7 @@ export type PayPlace = {
   vouchers_on_sale?: boolean;
   credits_ok?: boolean;
   offers_ok?: boolean;
-  /** The bill can be paid here (Cash Payments + a waiter code, MESITA-3545);
+  /** The bill can be paid here (Cash Payments, MESITA-3545);
    *  false lists the place with "No Pay Bill" (MESITA-5327). */
   outside_ok?: boolean;
   offers?: PayOffers | null;

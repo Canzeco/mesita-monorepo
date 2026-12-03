@@ -393,7 +393,7 @@ export type PayPlace = {
   pending_cents: number;
   test_mode: boolean;
   paid_recent: { payment_id: string; total_cents: number; paid_at: string } | null;
-  /** Cash Payments is on here (the owner's switch and a waiter code). */
+  /** Cash Payments is on here (the owner's switch). */
   outside_ok?: boolean;
   /** MESITA-4698: Loyalty Cards is On, so the place has offers (Get Discounts). */
   offers_ok?: boolean;

@@ -33,7 +33,6 @@ export type PlaceStatesFacts = {
     account: PlaceStatesAccount;
     settings: PlaceStatesSettings;
     contract: { signed: boolean };
-    code_set: boolean;
   } | null;
 };
 
@@ -47,7 +46,6 @@ export function placeStateChips(hit: PlaceHit): Record<PlaceStateKey, PlaceState
     account: p?.account ?? null,
     settings: p?.settings ?? null,
     contract: p?.contract ?? null,
-    codeSet: p?.code_set === true,
     reservations: typeof hit.reservations_enabled === "boolean" ? hit.reservations_enabled : null,
   });
   const money = (v: PlaceStateValue) => (p ? v : UNKNOWN);

@@ -122,7 +122,7 @@ export const CONFIGURATIONS_NAV: NavItem[] = [
 ];
 
 // Security — its own section by Pato's word (MESITA-4899: "a new section in
-// admin console called Security"): the rules on wrong waiter codes and who they
+// admin console called Security"): the rules on closed tickets and who they
 // suspended.
 export const SECURITY_NAV: NavItem[] = [SECURITY_PARENT];
 

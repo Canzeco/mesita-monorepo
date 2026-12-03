@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { Check, Loader2, Lock, X, XCircle } from "lucide-react";
+import { Check, Loader2, X, XCircle } from "lucide-react";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Spinner } from "@/components/shared/Spinner";
@@ -16,7 +16,6 @@ import {
   billEnded,
   billIsLive,
   type BillTyping,
-  billNeedsGuest,
   clockSkew,
   type GuestBill,
   type PayCode,
@@ -50,9 +49,8 @@ import { usePayPlaces } from "./use-pay-places";
 //   1 QR          "Show this to your waiter"; opened from a place, the guest's
 //                 credits there and nothing more (MESITA-4881, Pato: "don't
 //                 overexplain here"; no cashback since MESITA-5145)
-//   2 Bill      the waiter's code being entered, never a digit (first since
-//                 MESITA-4914), then the bill and the tip as the waiter types
-//                 them, read every 250 ms; shown, never paid
+//   2 Bill      the bill and the tip as the waiter types them (no waiter
+//                 code since MESITA-5464), read every 250 ms; shown, never paid
 //   3 Payment     what it comes to and the handshake: the guest's Pay and the
 //                 waiter's Receive, in any order, then the receipt by itself;
 //                 before Pay, the optional Prepay box (BillOfferBox, MESITA-5145)
@@ -65,8 +63,7 @@ import { usePayPlaces } from "./use-pay-places";
 // the ticket for both sides after a confirm. Confirming has no ✕ and no clock.
 // Back and the tab bar only navigate: the ticket stays live.
 //
-// `from`, the place the guest picked, goes with the QR: the waiter's code is
-// checked at that place (MESITA-4904). Credits are used to the maximum
+// `from`, the place the guest picked, goes with the QR (MESITA-4904). Credits are used to the maximum
 // and never pay the tip; the server works every number out, and Pay names
 // the version on screen.
 
@@ -166,8 +163,6 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   const [showAgain, setShowAgain] = useState(false);
   const [typing, setTyping] = useState<BillTyping | null>(null);
   // The guest wants the QR back while the waiter types.
-  // Three wrong waiter codes ended this QR (MESITA-4898).
-  const [closed, setClosed] = useState(false);
   const [qrOver, setQrOver] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [armedAt, setArmedAt] = useState(0);
@@ -201,13 +196,11 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   }, []);
 
   const take = useCallback(
-    (b: GuestBill | null, t: BillTyping | null, ended = false, serverTime?: string, readAt = Date.now()) => {
+    (b: GuestBill | null, t: BillTyping | null, serverTime?: string, readAt = Date.now()) => {
       const k = clockSkew(serverTime, readAt);
       if (k !== null) setSkew(k);
       setMisses(0);
       setTyping(t);
-      setClosed(ended);
-      if (ended) dropKeptCode();
       typingNow.current = t !== null;
       if (!t) setQrOver(false);
       setNow(Date.now());
@@ -248,7 +241,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
     try {
       const sent = Date.now();
       const r = await apiGetPayCode(getSupabase(), following.current ? { bill_id: following.current } : {});
-      if (alive.current && n === reads.current) take(r.bill, r.typing ?? null, r.closed === true, r.server_time, Math.round((sent + Date.now()) / 2));
+      if (alive.current && n === reads.current) take(r.bill, r.typing ?? null, r.server_time, Math.round((sent + Date.now()) / 2));
     } catch {
       if (alive.current) setMisses((x) => x + 1);
     }
@@ -272,7 +265,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         }
       }
       reads.current++;
-      take(r.bill, r.typing ?? null, r.closed === true, r.server_time, Math.round((sent + Date.now()) / 2));
+      take(r.bill, r.typing ?? null, r.server_time, Math.round((sent + Date.now()) / 2));
     } catch {
       if (!alive.current) return;
       // No signal: the last QR still works until it ends.
@@ -284,7 +277,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
 
   const live = billIsLive(bill);
   // THE CLOCK STARTS AT THE SCAN (Pato, MESITA-5290: "it's a counter, it must
-  // not be frozen"): while a waiter is typing before the code, the scan's clock.
+  // not be frozen"): while a waiter is typing before the bill opens, the scan's clock.
   const scanDeadline = !bill && typing?.deadline_at ? typing.deadline_at : null;
   const canCancel = billCanCancel(bill);
   const clock = canCancel && skew !== null ? ticketClock(bill.deadline_at ?? bill.expires_at, skew, now, bill.state) : null;
@@ -300,7 +293,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
 
   // A new QR before this one ends, while it is the one on screen.
   useEffect(() => {
-    if (!code || !showing || closed) return;
+    if (!code || !showing) return;
     const wait = Math.max(Date.parse(code.expires_at) - Date.now() - RENEW_MS, 1000);
     const id = setTimeout(() => void mint(), wait);
     const onVisible = () => {
@@ -311,7 +304,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       clearTimeout(id);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [code, showing, closed, mint]);
+  }, [code, showing, mint]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -519,31 +512,12 @@ export function PayCodeScreen({ from }: { from: string | null }) {
     </div>
   );
 
-  if (closed && !billNeedsGuest(bill)) {
-    return frame(
-      "Ticket closed",
-      <PaySection className="flex flex-col items-center p-4 text-center" data-pay-closed>
-        <XCircle className={cn("h-10 w-10", BAD)} aria-hidden />
-        <p className="mt-2 text-base" role="status">Too many wrong waiter codes.</p>
-        <p className="text-muted-foreground mt-1 max-w-xs text-sm">Nothing was paid. Show a new QR to try again.</p>
-      </PaySection>,
-      <Button size="lg" className="min-h-12 w-full text-base font-semibold" onClick={again}>
-        New QR
-      </Button>,
-      1,
-      false,
-    );
-  }
-
   // WRITE BILL: the waiter scanned and is typing. An open bill nobody types on
   // was left: the QR again, never $0.00.
   const writing = !rescan && (!bill || bill.state === "open") && !qrOver && typing !== null;
   if (writing) {
     const shown = (c: number) => money(c, here?.currency ?? "mxn");
     const t = typing;
-    // The code comes before the bill (MESITA-4914); a waiter's page opened before
-    // that still sends it after the amounts.
-    const coding = t.step === "code" && t.bill_cents === 0;
     const row = (label: string, cents: number, on: boolean, empty: string) => (
       <div className={cn("flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-4 transition-all duration-300", on ? "border-[#00D66F] bg-[#00D66F]/10" : "border-border")} data-write-bill-row={label}>
         <dt className={cn("text-base font-semibold", !on && "text-muted-foreground")}>{label}</dt>
@@ -565,9 +539,8 @@ export function PayCodeScreen({ from }: { from: string | null }) {
             Live
           </p>
           <p className="text-muted-foreground text-base" role="status">
-            {coding ? <Lock className="mr-2 inline h-4 w-4 align-[-2px]" aria-hidden /> : null}
-            {coding ? "Your waiter is entering their code" : t.step === "bill" ? "Your waiter is writing your bill" : t.step === "tip" ? "Your waiter is writing the tip" : "Your bill is ready"}
-            {t.step === "code" && !coding ? null : <LiveDots />}
+            {t.step === "bill" ? "Your waiter is writing your bill" : "Your waiter is writing the tip"}
+            <LiveDots />
           </p>
           <p className={cn("leading-tight font-bold tracking-tight tabular-nums", shown(t.bill_cents + t.tip_cents).length > 10 ? "text-4xl" : "text-5xl")}>
             <LiveAmount text={shown(t.bill_cents + t.tip_cents)} />
@@ -575,7 +548,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         </div>
         <dl className="flex flex-col gap-2">
           {row("Bill", t.bill_cents, t.step === "bill", shown(0))}
-          {row("Tip", t.tip_cents, t.step === "tip", t.step === "code" && !coding ? "No tip" : shown(0))}
+          {row("Tip", t.tip_cents, t.step === "tip", shown(0))}
         </dl>
         <p className="text-muted-foreground text-center text-sm">You check it and pay next. Nothing is paid yet.</p>
       </section>,
