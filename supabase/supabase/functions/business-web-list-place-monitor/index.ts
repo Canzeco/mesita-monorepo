@@ -149,8 +149,7 @@ async function readAnalytics(
   }
   if (kind === "visits") {
     // place_visit_rows is the one rule for which bills are Visits (MESITA-4682).
-    // A split table is never a visit: its shares are.
-    const r = await readAll<{ consumer_id: string | null; at: string; status: string; bill_cents: number | null; tip_cents: number | null; split_at: string | null }>(
+    const r = await readAll<{ consumer_id: string | null; at: string; status: string; bill_cents: number | null; tip_cents: number | null }>(
       (from, to) =>
         admin
           .rpc("place_visit_rows", { p_place_id: placeId, p_livemode: livemode })
@@ -160,7 +159,6 @@ async function readAnalytics(
     );
     if ("error" in r) return r;
     const rows: VisitRow[] = r.rows
-      .filter((t) => t.split_at === null)
       .map((t) => ({ consumer_id: t.consumer_id, at: t.at, status: t.status, bill_cents: t.bill_cents, tip_cents: t.tip_cents }));
     return { value: synthesizeVisits(rows, now) };
   }

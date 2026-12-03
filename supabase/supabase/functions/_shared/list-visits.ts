@@ -22,7 +22,7 @@ import { readWalletPlaces } from "./wallet.ts";
 export const VISITS_LIMIT = 50;
 
 const LIST_TAB_COLUMNS =
-  "id, place_id, status, currency, livemode, bill_cents, tip_cents, ticket, waiter_name, paid_at, expires_at, created_at, origin, verified_at";
+  "id, place_id, status, currency, livemode, bill_cents, tip_cents, ticket, waiter_name, paid_at, expires_at, created_at, verified_at";
 
 export type GuestVisit = {
   tab_id: string;
@@ -38,9 +38,10 @@ export type GuestVisit = {
   created_at: string;
   paid_at: string | null;
   expires_at: string;
-  /** MESITA-3772: a guest's open payment is origin guest, verified_at null,
-   *  status paying or paid, expires_at in the future (any device finds it). */
-  origin: "waiter" | "guest";
+  /** MESITA-3772: a guest's open payment is verified_at null, status paying
+   *  or paid, expires_at in the future (any device finds it). Every tab is a
+   *  guest's since MESITA-5456: `origin` is always "guest", kept for the app. */
+  origin: "guest";
   verified_at: string | null;
   part_payment_ids: string[];
 };
@@ -65,9 +66,7 @@ export async function listVisits(
     .select(LIST_TAB_COLUMNS)
     .eq("consumer_id", consumerId)
     .eq("livemode", livemode)
-    .eq("status", "paid")
-    // MESITA-3695: a split table is listed as the guest's own share.
-    .is("split_at", null);
+    .eq("status", "paid");
   if (before) tabQuery = tabQuery.lt("created_at", before);
   const { data: tabData, error: tabError } = await tabQuery
     .order("created_at", { ascending: false })
@@ -116,7 +115,7 @@ export async function listVisits(
       created_at: t.created_at,
       paid_at: t.paid_at,
       expires_at: t.expires_at,
-      origin: t.origin ?? "waiter",
+      origin: "guest",
       verified_at: t.verified_at ?? null,
       part_payment_ids: parts.map((p) => p.id),
     };

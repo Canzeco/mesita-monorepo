@@ -182,7 +182,7 @@ Deno.test("phases: placing_hold, live, charging, closed, released", () => {
 
 Deno.test("a ticket reads as a guest bill: its money split, Confirming while charging, Not paid with why", () => {
   const live = attemptAsTab(attempt({ held_at: "x" }));
-  assertEquals([live.status, live.origin, live.card_bill_cents, live.card_tip_cents, live.credit_cents], ["paying", "guest", 8000, 1000, 2000]);
+  assertEquals([live.status, live.card_bill_cents, live.card_tip_cents, live.credit_cents], ["paying", 8000, 1000, 2000]);
   assertEquals(attemptAsTab(attempt({ held_at: "x", charging_at: "2026-11-21T12:05:00Z" })).signing_at, "2026-11-21T12:05:00Z");
   const declined = attemptAsTab(attempt({ status: "released", end_reason: "declined" }));
   assertEquals([declined.status, declined.end_reason, declined.signing_at], ["cancelled", "capture_failed", null]);

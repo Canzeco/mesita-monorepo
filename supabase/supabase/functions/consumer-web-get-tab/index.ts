@@ -29,10 +29,8 @@
 //             cash_received_cents, card_bill_cents, card_tip_cents (0 since
 //             MESITA-4708), parts, paid_at, expires_at, updated_at,
 //             test_mode }, server_now }
-//   MESITA-3695: `tab.table` is the split table a share belongs to (its bill,
-//   what is paid and left, the shares by id); on a split table it is the table
-//   itself and `tab.my_share_tab_id` names the guest's own share.
-//   `table.mine`: this guest split it (only they can show the friends' QR).
+//   `tab.table` and `tab.my_share_tab_id` are always null and `tab.origin`
+//   always "guest" since split bills and waiter tabs went (MESITA-5456).
 //   MESITA-4747: `back` is the Back this paid bill earned (Pato: "Visit
 //   1. Pay 2. Wait 1 hour 3. Get Back"): the sum of its cashback lines, when
 //   the last one lands, and whether it is still Pending; null when the bill
@@ -52,7 +50,7 @@ import { moneyState } from "../_shared/money-state.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { readPlaceBalance, voucherOffer } from "../_shared/vouchers.ts";
 import { prepayTip } from "../_shared/prepay-tip.ts";
-import { callTabRpc, guestTabView, hashTabToken, mintTabToken, readShares, readTabById, readTabParts, tableView, tabUrl } from "../_shared/tab.ts";
+import { callTabRpc, guestTabView, hashTabToken, mintTabToken, readTabById, readTabParts, tabUrl } from "../_shared/tab.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
 import { attemptAsTab, attemptParts, endAttempt, phaseOf, pollPlacingHold, readAttemptById, readAttemptPayment } from "../_shared/guest-attempt.ts";
 
@@ -107,7 +105,7 @@ serveJson("consumer-web-get-tab", async (req) => {
     const parts = attemptView ? attemptView.parts : await readTabParts(admin, tab.id);
 
     let reminted: { token: string; qr_url: string } | null = attemptReminted;
-    if (!attemptView && bodyRes.body.remint === true && tabNow.origin === "guest") {
+    if (!attemptView && bodyRes.body.remint === true) {
       const token = mintTabToken();
       const r = await callTabRpc(admin, "pay_tab_guest_remint", {
         p_tab_id: tabNow.id,
@@ -138,24 +136,10 @@ serveJson("consumer-web-get-tab", async (req) => {
     // Cash Payments (MESITA-3589).
     const cashMoney = moneyState({ ...settings, has_place_code: true }, null, null);
 
-    // Friends split one bill (MESITA-3695).
-    let table = null;
-    let myShareTabId: string | null = null;
-    if (attemptView) {
-      // An attempt is never split.
-    } else if (tabNow.parent_tab_id) {
-      const parent = await readTabById(admin, tabNow.parent_tab_id);
-      if (parent) table = { ...tableView(parent, await readShares(admin, parent.id), nowMs), mine: parent.consumer_id === user.id };
-    } else if (tabNow.split_at) {
-      const shares = await readShares(admin, tabNow.id);
-      table = { ...tableView(tabNow, shares, nowMs), mine: true };
-      myShareTabId = shares.filter((s) => s.consumer_id === user.id && ["billed", "paying", "paid"].includes(s.status)).at(-1)?.id ?? null;
-    }
-
     const back = backOf((backRes.data ?? []) as BackLine[], nowMs);
     // Paid: the screen stops polling, so this runs about once a receipt.
     let tip: ReturnType<typeof prepayTip> = null;
-    if (!attemptView && tabNow.status === "paid" && tabNow.origin === "guest" && placeRes.place) {
+    if (!attemptView && tabNow.status === "paid" && placeRes.place) {
       try {
         const offer = await voucherOffer(admin, placeRes.place, user.id, tabNow.livemode);
         tip = offer.currency === tabNow.currency
@@ -173,8 +157,6 @@ serveJson("consumer-web-get-tab", async (req) => {
     return json({
       ok: true,
       tab: guestTabView(tabNow, parts, {
-        table,
-        myShareTabId,
         placeName: placeRes.place?.name ?? null,
         spendableCents: Math.max(balance?.spendable_cents ?? 0, 0),
         // A billed tab was billed with the place code, so it is set.
