@@ -27,7 +27,7 @@ const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const STEP_MINUTES = 30;
 /** No table before 06:00 (MESITA-4185, Pato: "from 0 am to 6 am just don't
  *  enable reservations nowhere"): a place open until 3 AM never shows 02:00.
- *  The server refuses the same (_shared/reservation-hours.ts). */
+ *  The server refuses the same (_shared/reservations/reservation-hours.ts). */
 const EARLIEST_MINUTE = 6 * 60;
 const DAY_KEYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 

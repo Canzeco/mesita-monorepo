@@ -17,7 +17,7 @@
 //
 // A run mid-flight on the old terms writes nothing afterwards: run_id rotates
 // here, every engine write is guarded by it, and a late call result finds no
-// conversation id to land on (_shared/reservation-call-outcome.ts). The place
+// conversation id to land on (_shared/reservations/reservation-call-outcome.ts). The place
 // leg starts fresh attempts (freshPlaceRound, MESITA-3630).
 //
 // Deploy: supabase functions deploy consumer-web-update-reservation
@@ -30,28 +30,28 @@ import { invokeInternalCaller } from "../_shared/core/internal.ts";
 import {
   type ReservationPatch,
   writeReservation,
-} from "../_shared/reservation-doc.ts";
+} from "../_shared/reservations/reservation-doc.ts";
 import {
   isBeyondBookingHorizon,
   rescheduleStateAllowed,
   slotHasPassed,
-} from "../_shared/reservation-bounds.ts";
+} from "../_shared/reservations/reservation-bounds.ts";
 import { DEFAULT_ZONE } from "../_shared/core/local-time.ts";
-import { loadReservationsConfig } from "../_shared/reservations-config.ts";
-import { readOwnedTicket } from "../_shared/reservation-owned.ts";
-import { REMINDER_CLEAR } from "../_shared/reservation-reminder.ts";
-import { freshPlaceRound } from "../_shared/reservation-negotiation.ts";
-import { closeOpenChangePatch } from "../_shared/reservation-change.ts";
+import { loadReservationsConfig } from "../_shared/reservations/reservations-config.ts";
+import { readOwnedTicket } from "../_shared/reservations/reservation-owned.ts";
+import { REMINDER_CLEAR } from "../_shared/reservations/reservation-reminder.ts";
+import { freshPlaceRound } from "../_shared/reservations/reservation-negotiation.ts";
+import { closeOpenChangePatch } from "../_shared/reservations/reservation-change.ts";
 import {
   RESERVATIONS_OFF_CODE,
   RESERVATIONS_OFF_MESSAGE,
   readReservable,
-} from "../_shared/place-reservable.ts";
+} from "../_shared/reservations/place-reservable.ts";
 import {
   PLACE_CLOSED_CODE,
   PLACE_CLOSED_MESSAGE,
   slotInHours,
-} from "../_shared/reservation-hours.ts";
+} from "../_shared/reservations/reservation-hours.ts";
 
 type Body = {
   reservation_id?: string;

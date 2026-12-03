@@ -1,7 +1,7 @@
 // Supabase Edge Function — consumer-web-create-reservation (product caller)
 //
 // Authenticated. Creates a reservation row for the caller and hands it to
-// the Reservationist, capped per guest per month (_shared/reservation-cap.ts).
+// the Reservationist, capped per guest per month (_shared/reservations/reservation-cap.ts).
 //
 // Body:
 //   { project_id: uuid, reserved_at: iso8601, party_size: int, notes?: string,
@@ -16,7 +16,7 @@
 //   409 { code: "already_reserved", reservation_id } — a live ticket at this
 //       place, at any time (one per place per guest, MESITA-3640)
 //
-// A RESERVATION ALWAYS MOVES (MESITA-3619, _shared/reservation-create.ts):
+// A RESERVATION ALWAYS MOVES (MESITA-3619, _shared/reservations/reservation-create.ts):
 // the same request_id returns the ticket it already made; a second live
 // live ticket at the same place is refused (MESITA-3640); and the ticket is born
 // scheduled and due now, so the minute cron moves it if the immediate push
@@ -27,13 +27,13 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { signInPhone } from "../_shared/consumers/sign-in-code.ts";
-import { writeReservation } from "../_shared/reservation-doc.ts";
+import { writeReservation } from "../_shared/reservations/reservation-doc.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { refuseOutsideTestPlace } from "../_shared/core/test-guest.ts";
 import { invokeInternalCaller } from "../_shared/core/internal.ts";
-import { generateReservationCode } from "../_shared/reservation-code.ts";
-import { attachPlaces } from "../_shared/reservation-places.ts";
+import { generateReservationCode } from "../_shared/reservations/reservation-code.ts";
+import { attachPlaces } from "../_shared/reservations/reservation-places.ts";
 import {
   ALREADY_RESERVED_CODE,
   ALREADY_RESERVED_MESSAGE,
@@ -41,20 +41,20 @@ import {
   type CreateTicket,
   guardCreate,
   readRequestId,
-} from "../_shared/reservation-create.ts";
+} from "../_shared/reservations/reservation-create.ts";
 import {
   DEFAULT_TIME_WINDOW,
   PASSED_GRACE_MS,
   SEATING_VALUES,
   TIME_WINDOW_VALUES,
-} from "../_shared/reservation-doc.ts";
-import { isBeyondBookingHorizon } from "../_shared/reservation-bounds.ts";
+} from "../_shared/reservations/reservation-doc.ts";
+import { isBeyondBookingHorizon } from "../_shared/reservations/reservation-bounds.ts";
 import { DEFAULT_ZONE, zoneMonthStart } from "../_shared/core/local-time.ts";
 import {
   PLACE_CLOSED_CODE,
   PLACE_CLOSED_MESSAGE,
   slotInHours,
-} from "../_shared/reservation-hours.ts";
+} from "../_shared/reservations/reservation-hours.ts";
 import { fromPlaceIdRow } from "../_shared/places/place-id.ts";
 import { accountDeletedResponse, isDeletedConsumer } from "../_shared/consumers/delete-history-free.ts";
 import { isPlaceProfileReady } from "../_shared/places/place-state.ts";
@@ -62,12 +62,12 @@ import {
   RESERVATIONS_OFF_CODE,
   RESERVATIONS_OFF_MESSAGE,
   readReservable,
-} from "../_shared/place-reservable.ts";
+} from "../_shared/reservations/place-reservable.ts";
 import {
   monthlyReservationCap,
   RESERVATION_LIMIT_CODE,
   RESERVATION_LIMIT_MESSAGE,
-} from "../_shared/reservation-cap.ts";
+} from "../_shared/reservations/reservation-cap.ts";
 import { effectivePlan, needsRefresh, PLAN_COLUMNS, type PlanRow, syncPlan } from "../_shared/consumers/guest-plan.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
@@ -299,7 +299,7 @@ serveJson("consumer-web-create-reservation", async (req) => {
     }, 400);
   }
 
-  // ── Monthly reservation cap (_shared/reservation-cap.ts) ────────────────
+  // ── Monthly reservation cap (_shared/reservations/reservation-cap.ts) ────────────────
   // Each reservation is a metered call. The cap is the guest's plan's, or the
   // one an operator set for them (MESITA-2555). The admin testing switch (app_config.reservations_config.unlimitedReservations)
   // lifts it for EVERY consumer so a tester isn't blocked mid-run. Defaults
@@ -440,7 +440,7 @@ serveJson("consumer-web-create-reservation", async (req) => {
   }
 
   // Hand off to the Reservationist. It rings now, open or closed
-  // (MESITA-5009, _shared/reservation-retry.ts firstCallPlan).
+  // (MESITA-5009, _shared/reservations/reservation-retry.ts firstCallPlan).
   // Best-effort — the reservation already exists, so a call-trigger failure must
   // NOT fail the request: the ticket was born scheduled and due now, so the
   // minute cron pushes it again (MESITA-3619).

@@ -13,7 +13,7 @@
 // carries the proposal (change_*), the guest gets a Me › Notifications row
 // and answers in the app (consumer-web-confirm-reservation). A decline or no
 // answer keeps the original table and a1 tells the place
-// (_shared/reservation-change.ts).
+// (_shared/reservations/reservation-change.ts).
 //
 // Scope is re-verified server-side: the calling line must belong to the
 // place, and another place's code reads as not found. Auth: anon bearer +
@@ -24,11 +24,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
-import { cleanNote, esDate, esTime, phoneTail, placesByCallerLine, ticketByCode } from "../_shared/agent-tools.ts";
+import { cleanNote, esDate, esTime, phoneTail, placesByCallerLine, ticketByCode } from "../_shared/reservations/agent-tools.ts";
 import { placeZone } from "../_shared/core/local-time.ts";
-import { writeReservation } from "../_shared/reservation-doc.ts";
-import { judgeProposal, proposePatch } from "../_shared/reservation-change.ts";
-import { notifyReservationOutcome } from "../_shared/reservation-notification.ts";
+import { writeReservation } from "../_shared/reservations/reservation-doc.ts";
+import { judgeProposal, proposePatch } from "../_shared/reservations/reservation-change.ts";
+import { notifyReservationOutcome } from "../_shared/reservations/reservation-notification.ts";
 
 serveJson("eleven-a4-change-reservation", async (req) => {
   const ctx = await requireAgentRequest(req);

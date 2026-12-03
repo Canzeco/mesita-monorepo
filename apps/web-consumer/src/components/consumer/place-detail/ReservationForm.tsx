@@ -47,14 +47,14 @@ import { useReservePlan } from "./useReservePlan";
 const DEFAULT_PARTY = 2;
 
 // consumer-web-create-reservation refuses a booking past the guest's monthly
-// cap with this code and this message (_shared/reservation-cap.ts); change the
+// cap with this code and this message (_shared/reservations/reservation-cap.ts); change the
 // two together.
 const RESERVATION_LIMIT_CODE = "reservation_limit_reached";
 const RESERVATION_LIMIT_MESSAGE =
   "You've reached this month's reservation limit.";
 
 // The guest already holds a live table here, at any time: one live table per
-// place (MESITA-3640, _shared/reservation-create.ts); the server's message is
+// place (MESITA-3640, _shared/reservations/reservation-create.ts); the server's message is
 // shown as is.
 const ALREADY_RESERVED_CODE = "already_reserved";
 

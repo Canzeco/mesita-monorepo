@@ -3,7 +3,7 @@
 // Caller = eleven-a3's place lane (a4 merged into a3, MESITA-3974). Finds a
 // reservation at the CALLER'S OWN place by whatever the place says: the name
 // it is under (misheard names welcome), the day, the hour, the party size
-// (MESITA-3956, a forgiving search — _shared/reservation-search.ts). Returns
+// (MESITA-3956, a forgiving search — _shared/reservations/reservation-search.ts). Returns
 // the closest matches, best first; the agent reads the best one back to
 // confirm. A dictated 8-digit code is looked up exactly, and only within the
 // caller's place (MESITA-3622: another place's code reads as not found):
@@ -27,9 +27,9 @@ import {
   ticketByCode,
   ticketsOfPlace,
   type TicketRow,
-} from "../_shared/agent-tools.ts";
+} from "../_shared/reservations/agent-tools.ts";
 import { placeZone } from "../_shared/core/local-time.ts";
-import { rankTickets, type SearchClues } from "../_shared/reservation-search.ts";
+import { rankTickets, type SearchClues } from "../_shared/reservations/reservation-search.ts";
 
 
 serveJson("eleven-a4-find-reservation", async (req) => {

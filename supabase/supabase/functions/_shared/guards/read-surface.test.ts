@@ -53,7 +53,7 @@ const DOORED_TABLES = [
 /** The doors themselves, and the compat shim. They read these tables because
  *  that is their job. */
 const DOORS = [
-  "_shared/reservation-doc.ts",
+  "_shared/reservations/reservation-doc.ts",
   "_shared/places/place-doc.ts",
   "_shared/consumers/consumer-doc.ts",
   "_shared/places/place-id.ts",
@@ -133,12 +133,12 @@ function assertRatchet(table: string, found: string[], allowlist: string[]) {
 // real findReaders() run on this branch, not hand-transcribed. ───────────
 
 const RESERVATION_TICKET_READ_ALLOWLIST = [
-  "_shared/agent-tools.ts", // remaps by hand (fromPlaceIdRow) — MESITA-1718 seed
+  "_shared/reservations/agent-tools.ts", // remaps by hand (fromPlaceIdRow) — MESITA-1718 seed
   "_shared/config-section-reservations.ts", // Needs attention: error checked, columns name no place_id (MESITA-4142)
-  "_shared/reservation-doc.ts", // THE reservation door (writeReservation)
+  "_shared/reservations/reservation-doc.ts", // THE reservation door (writeReservation)
   // The guest's own ticket for the app's cancel / update / confirm doors,
   // error checked; columns name place_id directly (MESITA-2981).
-  "_shared/reservation-owned.ts",
+  "_shared/reservations/reservation-owned.ts",
   "consumer-web-create-reservation/index.ts",
   "consumer-web-list-reservations/index.ts",
   // Manage › Reservations (MESITA-3960): every ticket, read-only, for the
@@ -155,7 +155,7 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   "supabase-edgefunc-place-reservation-call/index.ts",
   // The ticket a finished call belongs to, by conversation id; columns name
   // place_id directly, error checked (MESITA-3618).
-  "_shared/reservation-call-outcome.ts",
+  "_shared/reservations/reservation-call-outcome.ts",
 ];
 
 Deno.test("RESERVATION READ: no new raw reader of reservation_tickets outside the allowlist", async () => {
@@ -167,7 +167,7 @@ Deno.test("RESERVATION READ: no new raw reader of reservation_tickets outside th
 });
 
 const PLACE_PROFILE_READ_ALLOWLIST = [
-  "_shared/agent-tools.ts",
+  "_shared/reservations/agent-tools.ts",
   "_shared/places/place-name-door.ts",
   "_shared/enrich/crenup-report.ts",
   "_shared/places/field-correction-writer.ts", // read enrichment_sources before pin merge (MESITA-2029)
@@ -177,9 +177,9 @@ const PLACE_PROFILE_READ_ALLOWLIST = [
   "_shared/places/admin-google-place-update.ts", // enrichment_sources pins + the gallery length read (MESITA-2794)
   "_shared/enrich/smoke-enrich.ts", // the smoke fixture's id by its Google id (MESITA-2803)
   "_shared/enrich/agent-enrich.ts", // the agent Enrich's place ids by Google id (MESITA-3242)
-  "_shared/reservation-confirm.ts", // lng only, for the on-the-spot confirm's reminder (MESITA-2981)
+  "_shared/reservations/reservation-confirm.ts", // lng only, for the on-the-spot confirm's reminder (MESITA-2981)
   "_shared/places/families-repick.ts", // families, texts and operator marks a family re-pick compares (MESITA-4238)
-  "_shared/reservation-call-outcome.ts", // hours, lng, name, photos for a finished call's outcome (MESITA-3618)
+  "_shared/reservations/reservation-call-outcome.ts", // hours, lng, name, photos for a finished call's outcome (MESITA-3618)
   "admin-web-search-places/index.ts",
   // The place screen's one read, admin's and the Business app's (MESITA-3103).
   "_shared/places/place-overview.ts",
@@ -193,7 +193,7 @@ const PLACE_PROFILE_READ_ALLOWLIST = [
   "_shared/places/place-scores.ts", // stars, review count, Google id and the saved Foursquare score for the Profile Scores box (MESITA-4515)
   "business-web-update-place/index.ts", // the links before a save, to run Update Reviews on a change (MESITA-3161)
   "business-web-get-payments/index.ts", // instagram_url only, the read-only Place Username on Offers (MESITA-4732)
-  "_shared/place-reservable.ts", // the switch + number gate the Reserve doors share (MESITA-3622)
+  "_shared/reservations/place-reservable.ts", // the switch + number gate the Reserve doors share (MESITA-3622)
   "eleven-a4-cancel-reservation/index.ts",
   "supabase-edgefunc-place-reservation-call/index.ts",
   "supabase-edgefunc-sync-foursquare/index.ts", // ids of places with no Foursquare link, keyset by id, for the backfill (MESITA-4544)
@@ -283,7 +283,7 @@ const PLACES_READ_ALLOWLIST = [
   "_shared/enrich/agent-enrich.ts", // each place's updated_at, the same one-hour cooldown (MESITA-3242)
   "_shared/enrich/google-refetch.ts", // content_state only: no refetch while an Enrich is in flight (MESITA-2420)
   "_shared/places/admin-google-place-update.ts", // content_state gate before Google refresh (MESITA-2737)
-  "_shared/reservation-places.ts",
+  "_shared/reservations/reservation-places.ts",
   "admin-web-delete-place/index.ts",
   "_shared/places/place-listed-handler.ts",
   "consumer-web-create-reservation/index.ts",
@@ -435,9 +435,9 @@ async function findSwallowedReads(): Promise<string[]> {
  * a silent bug becomes a loud wrong one.
  */
 const SWALLOWED_TODAY = [
-  "_shared/agent-tools.ts",
+  "_shared/reservations/agent-tools.ts",
   "_shared/places/place-slug.ts",
-  "_shared/reservation-places.ts",
+  "_shared/reservations/reservation-places.ts",
   "_shared/places/save-place.ts",
   "eleven-a4-cancel-reservation/index.ts",
   "eleven-agent-get-reservation/index.ts",

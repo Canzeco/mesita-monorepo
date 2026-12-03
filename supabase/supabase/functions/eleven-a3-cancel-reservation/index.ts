@@ -19,7 +19,7 @@ import {
   cleanNote,
   guestOwnsTicket,
   ticketByCode,
-} from "../_shared/agent-tools.ts";
+} from "../_shared/reservations/agent-tools.ts";
 
 serveJson("eleven-a3-cancel-reservation", async (req) => {
   const ctx = await requireAgentRequest(req);

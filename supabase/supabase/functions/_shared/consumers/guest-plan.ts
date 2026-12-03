@@ -16,7 +16,7 @@
 // consumers.plan = 'premium' with no subscription is an operator's grant
 // (Manage › Guests): it never lapses here.
 
-import { UNCOUNTED_STATES_FILTER } from "../reservation-cap.ts";
+import { UNCOUNTED_STATES_FILTER } from "../reservations/reservation-cap.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 

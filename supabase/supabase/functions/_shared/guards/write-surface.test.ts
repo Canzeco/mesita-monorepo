@@ -132,7 +132,7 @@ Deno.test("CONSUMER: no new writer of consumers outside the allowlist", async ()
 
 // ── RESERVATION (reservation_tickets) ───────────────────────────────────
 const RESERVATION_ALLOWLIST = [
-  "_shared/reservation-doc.ts", // THE reservation door (writeReservation, MESITA-1280)
+  "_shared/reservations/reservation-doc.ts", // THE reservation door (writeReservation, MESITA-1280)
   "supabase-cron-retry-reservations/index.ts",
   "supabase-edgefunc-place-reservation-call/index.ts",
 ];

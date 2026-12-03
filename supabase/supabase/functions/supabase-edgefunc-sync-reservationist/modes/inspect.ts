@@ -1,15 +1,15 @@
 // supabase-edgefunc-sync-reservationist · mode "inspect".
 //
 // Read-only: each fleet agent read back from ElevenLabs and compared with
-// _shared/reservationist/ — prompt hash (repo, stored, live), attached tools,
+// _shared/reservations/reservationist/ — prompt hash (repo, stored, live), attached tools,
 // knowledge doc, system tools and workflow shape. `in_sync` is true only when
 // all of them match.
 
 import type { WorkspaceCtx } from "./context.ts";
 import { type AgentShape, elFetch, readWorkflow, summarizeWorkflow, type VersionedAgentShape } from "../el-client.ts";
 import { json } from "../../_shared/core/http.ts";
-import { agentHash, FLEET, kbDocName } from "../../_shared/reservationist/index.ts";
-import { TTS } from "../../_shared/reservationist/settings.ts";
+import { agentHash, FLEET, kbDocName } from "../../_shared/reservations/reservationist/index.ts";
+import { TTS } from "../../_shared/reservations/reservationist/settings.ts";
 
 export async function inspect(ctx: WorkspaceCtx): Promise<Response> {
   const { key, mode, configuredAgents, listedAgents, toolRows, toolIdByName } = ctx;

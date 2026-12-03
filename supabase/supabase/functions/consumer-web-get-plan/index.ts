@@ -17,7 +17,7 @@
 //   confirmed (MESITA-4915): only with a session_id. `pending` is the guest's
 //   own Checkout that can still be paid; `failed` is terminal; left out when
 //   Stripe could not be read, so the app keeps the id and asks again.
-//   cap_lifted / cap_override (MESITA-4393, _shared/plan-flags.ts) are left
+//   cap_lifted / cap_override (MESITA-4393, _shared/reservations/plan-flags.ts) are left
 //   out when the settings read fails; the web form then fails open.
 //   test_call (MESITA-5000): true while Who the agent calls is Test number
 //   or Guest's phone. The reserve form adds its Test step only then.
@@ -40,8 +40,8 @@ import {
   subscriptionOfSession,
   syncPlan,
 } from "../_shared/consumers/guest-plan.ts";
-import { monthlyReservationCap } from "../_shared/reservation-cap.ts";
-import { planFlags } from "../_shared/plan-flags.ts";
+import { monthlyReservationCap } from "../_shared/reservations/reservation-cap.ts";
+import { planFlags } from "../_shared/reservations/plan-flags.ts";
 import { DEFAULT_ZONE, zoneMonthStart } from "../_shared/core/local-time.ts";
 
 serveJson("consumer-web-get-plan", async (req) => {
@@ -110,7 +110,7 @@ serveJson("consumer-web-get-plan", async (req) => {
   }
 
   // The testing switch, read as consumer-web-create-reservation reads it
-  // (_shared/plan-flags.ts). A failed read leaves both flags out.
+  // (_shared/reservations/plan-flags.ts). A failed read leaves both flags out.
   const { data: settingsRow, error: settingsError } = await admin
     .from("app_config")
     .select("reservations_config")

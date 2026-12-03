@@ -20,9 +20,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { cancelAsGuest } from "../_shared/agent-tools.ts";
-import { readOwnedTicket } from "../_shared/reservation-owned.ts";
-import { slotHasPassed } from "../_shared/reservation-bounds.ts";
+import { cancelAsGuest } from "../_shared/reservations/agent-tools.ts";
+import { readOwnedTicket } from "../_shared/reservations/reservation-owned.ts";
+import { slotHasPassed } from "../_shared/reservations/reservation-bounds.ts";
 
 type Body = { reservation_id?: string; reason?: string };
 

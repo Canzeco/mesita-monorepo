@@ -8,7 +8,7 @@
 
 import type { BaseCtx } from "./context.ts";
 import { json } from "../../_shared/core/http.ts";
-import { specHash } from "../../_shared/reservationist/index.ts";
+import { specHash } from "../../_shared/reservations/reservationist/index.ts";
 
 export async function version(ctx: BaseCtx): Promise<Response> {
   return json({ ok: true, mode: ctx.mode, spec_hash: await specHash(), tests_filter: true });

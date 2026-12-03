@@ -9,7 +9,7 @@
 // A runner PLACES one call, saves its conversation_id on the ticket and
 // returns (MESITA-3618). It never watches the call: how the call ended
 // arrives by message — eleven-webhook-post-call, or the cron's one read of a
-// call still owed after 10 min — and _shared/reservation-call-outcome.ts
+// call still owed after 10 min — and _shared/reservations/reservation-call-outcome.ts
 // applies it. A placed call is never redialed by a crash.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -20,25 +20,25 @@ import {
   resolveElevenLabsKey,
   resolvePhoneNumberId,
 } from "../_shared/integrations/elevenlabs/elevenlabs.ts";
-import { firstCallPlan, nextAttemptAt } from "../_shared/reservation-retry.ts";
-import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "../_shared/reservation-callback.ts";
-import { beforeTable } from "../_shared/reservation-call-outcome.ts";
-import { readReservable } from "../_shared/place-reservable.ts";
-import { REMINDER_MAX_ATTEMPTS, reminderParkPatch } from "../_shared/reservation-reminder.ts";
+import { firstCallPlan, nextAttemptAt } from "../_shared/reservations/reservation-retry.ts";
+import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "../_shared/reservations/reservation-callback.ts";
+import { beforeTable } from "../_shared/reservations/reservation-call-outcome.ts";
+import { readReservable } from "../_shared/reservations/place-reservable.ts";
+import { REMINDER_MAX_ATTEMPTS, reminderParkPatch } from "../_shared/reservations/reservation-reminder.ts";
 import {
   classifyPlacementFailure,
   noticeNextAt,
   outageRetryAt,
   placeCallDay,
-} from "../_shared/reservation-run.ts";
-import { legDynamicVariables, type ReservationLegVars } from "../_shared/reservation-legs.ts";
+} from "../_shared/reservations/reservation-run.ts";
+import { legDynamicVariables, type ReservationLegVars } from "../_shared/reservations/reservation-legs.ts";
 import {
   type ReservationAttempt,
   type ReservationPatch,
   writeReservation,
-} from "../_shared/reservation-doc.ts";
-import type { ReservationOutcome } from "../_shared/reservation-notification.ts";
-import { type DeadEnd, type DeadEndIo, endAtDeadEnd } from "../_shared/reservation-dead-end.ts";
+} from "../_shared/reservations/reservation-doc.ts";
+import type { ReservationOutcome } from "../_shared/reservations/reservation-notification.ts";
+import { type DeadEnd, type DeadEndIo, endAtDeadEnd } from "../_shared/reservations/reservation-dead-end.ts";
 
 // Thrown by a guarded write whose run was orphaned (reschedule / cancel /
 // console action rotated run_id). The runner must STOP — its ticket moved on,
@@ -237,7 +237,7 @@ async function callGuest(input: {
     await parkOrGiveUp("guest call placed without a conversation id");
     return;
   }
-  // Placed. How it ended arrives by message (_shared/reservation-call-outcome.ts).
+  // Placed. How it ended arrives by message (_shared/reservations/reservation-call-outcome.ts).
   await record({
     callback_state: "ringing",
     callback_conversation_id: call.conversationId,
@@ -391,7 +391,7 @@ export async function runReminder(input: {
       });
       return;
     }
-    // Placed. How it ended arrives by message (_shared/reservation-call-outcome.ts).
+    // Placed. How it ended arrives by message (_shared/reservations/reservation-call-outcome.ts).
     await record({
       reminder_state: "ringing",
       reminder_conversation_id: call.conversationId,
@@ -541,7 +541,7 @@ export async function runCancelNotice(input: {
       agentPhoneNumberId: isPlaceSide ? lines.placeLineId : lines.guestLineId,
       toNumber: input.toNumber,
       // "cancelled_by_venue" and "offer_release" are wire keys the a2 / a1
-      // prompts read (_shared/reservationist/); they change only with a sync.
+      // prompts read (_shared/reservations/reservationist/); they change only with a sync.
       dynamicVariables: legDynamicVariables(input.legVars, {
         callContext: isPlaceSide ? (input.placeContext ?? "cancellation") : "cancelled_by_venue",
         placeAlternatives: isPlaceSide ? input.alternativesText ?? "" : "",
@@ -560,7 +560,7 @@ export async function runCancelNotice(input: {
       return;
     }
     // Placed; notice_state stays 'running' until the outcome arrives by
-    // message (_shared/reservation-call-outcome.ts).
+    // message (_shared/reservations/reservation-call-outcome.ts).
     await record({
       notice_conversation_id: call.conversationId,
       last_call_state: `cancel notice (${who}) — ringing`,
@@ -624,7 +624,7 @@ export async function runIntents(input: {
     ? { notice_kind: "place_cancel", notice_state: "pending", notice_attempts: 0, notice_next_at: null }
     : {};
   // Every dead end ends the ticket and tells the guest (MESITA-3619,
-  // _shared/reservation-dead-end.ts) — never 'error' on a still-pending row.
+  // _shared/reservations/reservation-dead-end.ts) — never 'error' on a still-pending row.
   const deadEndIo: DeadEndIo = {
     write: async (patch) => {
       try {
@@ -809,7 +809,7 @@ export async function runIntents(input: {
       // Placed. attempts_state stays 'running' and the conversation id is the
       // join key: the outcome arrives by message (eleven-webhook-post-call,
       // or the cron's one read after 10 min) and
-      // _shared/reservation-call-outcome.ts applies it. Never redialed.
+      // _shared/reservations/reservation-call-outcome.ts applies it. Never redialed.
       entry.conversation_id = call.conversationId;
       entry.result = "ringing";
       await record({

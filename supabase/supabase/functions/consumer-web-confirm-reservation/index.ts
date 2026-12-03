@@ -11,7 +11,7 @@
 //     — when date/time provided, must match a place alternative (matchesOffer)
 //   { reservation_id: uuid, change: "accept" | "decline" }
 //     — the guest's answer to a change the place asked for on a3's line
-//       (MESITA-4073, _shared/reservation-change.ts): accept moves the table
+//       (MESITA-4073, _shared/reservations/reservation-change.ts): accept moves the table
 //       on the spot; decline keeps the original and a1 tells the place.
 //
 // Deploy: supabase functions deploy consumer-web-confirm-reservation
@@ -23,16 +23,16 @@ import { refuseOutsideTestPlace } from "../_shared/core/test-guest.ts";
 import {
   matchesOffer,
   normalizeAlternatives,
-} from "../_shared/reservation-alternatives.ts";
-import { fireCancelNotice, placeLocalDate } from "../_shared/agent-tools.ts";
-import { writeReservation } from "../_shared/reservation-doc.ts";
+} from "../_shared/reservations/reservation-alternatives.ts";
+import { fireCancelNotice, placeLocalDate } from "../_shared/reservations/agent-tools.ts";
+import { writeReservation } from "../_shared/reservations/reservation-doc.ts";
 import {
   onTheSpotConfirmPatch,
   placeZoneOf,
   resolveRequestedSlot,
-} from "../_shared/reservation-confirm.ts";
-import { readOwnedTicket } from "../_shared/reservation-owned.ts";
-import { acceptChangePatch, changeIsOpen, keepOriginalPatch } from "../_shared/reservation-change.ts";
+} from "../_shared/reservations/reservation-confirm.ts";
+import { readOwnedTicket } from "../_shared/reservations/reservation-owned.ts";
+import { acceptChangePatch, changeIsOpen, keepOriginalPatch } from "../_shared/reservations/reservation-change.ts";
 
 type Body = {
   reservation_id?: string;

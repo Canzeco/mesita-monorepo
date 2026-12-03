@@ -1,6 +1,6 @@
 // supabase-edgefunc-sync-reservationist · mode "fleet".
 //
-// Make the four live agents match _shared/reservationist/ on EVERY run:
+// Make the four live agents match _shared/reservations/reservationist/ on EVERY run:
 // upsert the nine tools, then push each agent's name, first message, prompt,
 // tools, settings (voice, LLM, ASR, turn, conversation) and guardrails
 // (platform_settings.guardrails, MESITA-4136) onto its Main
@@ -25,8 +25,8 @@ import {
   GUARDRAILS,
   guardrailsDrift,
   toolConfigs,
-} from "../../_shared/reservationist/index.ts";
-import { TTS, TTS_VOICE_NAME } from "../../_shared/reservationist/settings.ts";
+} from "../../_shared/reservations/reservationist/index.ts";
+import { TTS, TTS_VOICE_NAME } from "../../_shared/reservations/reservationist/settings.ts";
 
 export async function fleet(ctx: WorkspaceCtx): Promise<Response> {
   const { key, mode, env, agentsConfig, configuredAgents, toolIdByName, toolSecret, listedAgents, saveAgentsConfig } =

@@ -1,7 +1,7 @@
 // Supabase Edge Function — consumer-web-list-pay-notifications
 //
 // Authenticated. Returns the caller's Me › Notifications rows, newest first:
-// the reservation updates _shared/reservation-notification.ts writes (kind
+// the reservation updates _shared/reservations/reservation-notification.ts writes (kind
 // 'reservation' | 'booking', payload place_name / place_photo_url) and the
 // credit_ready rows wallet_notify_ready_credit writes when Pending credit
 // turns Available (MESITA-3293). The EF's name predates the screen.
@@ -11,7 +11,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { CONSUMER_NOTIFICATION_KINDS } from "../_shared/reservation-notification.ts";
+import { CONSUMER_NOTIFICATION_KINDS } from "../_shared/reservations/reservation-notification.ts";
 
 type Body = {
   limit?: number;

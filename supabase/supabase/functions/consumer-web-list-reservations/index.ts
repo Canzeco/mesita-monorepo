@@ -16,8 +16,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { clampIntRange, json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { PASSED_GRACE_MS } from "../_shared/reservation-doc.ts";
-import { attachPlaces } from "../_shared/reservation-places.ts";
+import { PASSED_GRACE_MS } from "../_shared/reservations/reservation-doc.ts";
+import { attachPlaces } from "../_shared/reservations/reservation-places.ts";
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;

@@ -25,7 +25,7 @@ import { loadModelsConfig } from "../core/models-config.ts";
 import {
   RESERVATIONS_RULE,
   reservationsLikelyFromInference,
-} from "../infer-place-reservations.ts";
+} from "../reservations/infer-place-reservations.ts";
 import { fetchPlaceFamilies } from "./categories.ts";
 import {
   familiesRule,

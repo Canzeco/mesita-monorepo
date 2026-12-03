@@ -153,7 +153,7 @@ export async function resolvePhoneNumberId(
 /**
  * Read one Convai conversation — GET /v1/convai/conversations/{id}. The body
  * has the same shape as the post-call webhook's `data`, so
- * readConversation (_shared/reservation-call-outcome.ts) reads both. Only
+ * readConversation (_shared/reservations/reservation-call-outcome.ts) reads both. Only
  * the retry cron calls this now: once per sweep for a placed call whose
  * outcome is still owed 10 min after its claim (MESITA-3618).
  */
@@ -188,7 +188,7 @@ export type OutboundCallResult =
  * (the join key for the post-call webhook); it does NOT wait for the call to end.
  *
  * Only dynamic variables ride along. What the agent says is synced from
- * _shared/reservationist/; no per-call prompt override is ever sent (a
+ * _shared/reservations/reservationist/; no per-call prompt override is ever sent (a
  * non-whitelisted override is accepted at placement and then killed at
  * initiation — the callee hears an immediate hang-up; MESITA-757).
  */

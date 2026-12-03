@@ -22,7 +22,7 @@ import {
   type ConfigSection,
   type SectionWriteContext,
 } from "./config-section-base.ts";
-import { normalizeConfig } from "./reservations-config-normalize.ts";
+import { normalizeConfig } from "./reservations/reservations-config-normalize.ts";
 
 export async function readReservationsSection(
   admin: SupabaseClient,
