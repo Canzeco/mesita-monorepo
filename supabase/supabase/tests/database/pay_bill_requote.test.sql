@@ -33,7 +33,7 @@ select pg_temp.credit(1);
 select public.pay_guest_code_set('00000000-0000-4000-8000-000000015422', repeat(md5('qr5422'), 2));
 select public.pay_bill_send(
   (public.pay_bill_open(repeat(md5('qr5422'), 2), null, '00000000-0000-4000-8000-00000a015422', 'mxn', false, repeat('d', 64))->>'bill_id')::uuid,
-  '00000000-0000-4000-8000-00000a015422', 0, 50000, 5000, repeat('d', 64), 15, now(), null, null);
+  '00000000-0000-4000-8000-00000a015422', 0, 50000, 5000, repeat('d', 64), 15, now());
 
 select is(((pg_temp.bill()).quote->>'credit_cents')::integer, 22000, 'the sent bill uses the MX$220 the guest holds');
 select is(public.pay_bill_requote('00000000-0000-4000-8000-000000015422', '00000000-0000-4000-8000-00000a015422'), 0,

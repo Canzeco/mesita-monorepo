@@ -3,7 +3,7 @@
 -- (Cashback is off in the MVP, MESITA-5145: no bill earns any); alone neither does; a changed bill clears the waiter's tap.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(71);
+select plan(70);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f4889');
 insert into public.place_profiles (id, google_name) values
@@ -25,10 +25,6 @@ insert into public.place_payment_accounts (place_id, stripe_account_id, livemode
 values ('00000000-0000-4000-8000-000000024889', 'acct_test_24889', false, true);
 -- MESITA-5145: Cashback is off in the MVP (the guard refuses loyalty_cards),
 -- so the second place, signed and charging, earns nothing either.
-insert into public.place_waiters (id, place_id, name, lookup_hash)
-select ('00000000-0000-4000-8000-0000000' || n || '4890')::uuid, ('00000000-0000-4000-8000-0000000' || n || '4889')::uuid,
-       'W' || n, repeat(md5('hand' || n), 2)
-  from generate_series(1, 3) n;
 
 -- A new guest with MX$220 of credit (or none) and a sent bill.
 create function pg_temp.sent(p_n integer, p_place uuid, p_credit boolean, p_bill integer, p_tip integer)
@@ -49,23 +45,19 @@ begin
   end if;
   perform public.pay_guest_code_set(g, h);
   o := public.pay_bill_open(h, null, p_place, 'mxn', false, repeat('d', 64));
-  perform public.pay_bill_send((o->>'bill_id')::uuid, p_place, 0, p_bill, p_tip, repeat('d', 64), 15, now(),
-    (select id from public.place_waiters where place_id = p_place),
-    (select name from public.place_waiters where place_id = p_place));
+  perform public.pay_bill_send((o->>'bill_id')::uuid, p_place, 0, p_bill, p_tip, repeat('d', 64), 15, now());
   select * into b from public.pay_bills where id = (o->>'bill_id')::uuid;
   return b;
 end $$;
 create function pg_temp.pay(b public.pay_bills, p_version integer default 1) returns jsonb language sql as $$
   select public.pay_bill_accept(b.id, b.consumer_id, p_version, repeat(md5('tok' || b.id::text), 2)); $$;
 create function pg_temp.take(b public.pay_bills, p_version integer default 1) returns jsonb language sql as $$
-  select public.pay_bill_receive(b.id, b.place_id, p_version, repeat('e', 64),
-    (select id from public.place_waiters where place_id = b.place_id)); $$;
+  select public.pay_bill_receive(b.id, b.place_id, p_version, repeat('e', 64)); $$;
 -- What a bill came to.
 create function pg_temp.came(p_bill uuid) returns text language sql as $$
   select concat_ws('|', a.status, t.credit_cents, t.cash_bill_cents, t.cash_tip_cents,
     (select coalesce(sum(amount_cents), 0) from public.wallet_entries e where e.consumer_id = a.consumer_id and e.kind = 'spend'),
-    (select coalesce(sum(amount_cents), 0) from public.wallet_entries e where e.tab_id = t.id and e.kind = 'cashback'),
-    t.waiter_name)
+    (select coalesce(sum(amount_cents), 0) from public.wallet_entries e where e.tab_id = t.id and e.kind = 'cashback'))
   from public.pay_bills b join public.guest_pay_attempts a on a.id = b.attempt_id
   left join public.pay_tabs t on t.id = a.tab_id where b.id = p_bill; $$;
 
@@ -74,7 +66,7 @@ create temp table m (n integer, place uuid, credit boolean, bill integer, tip in
 insert into m (n, place, credit, bill, tip, first, want)
 select (row_number() over ())::integer, p.id, c.credit, c.bill, t.tip, f.first,
        concat_ws('|', 'closed', d.cred, c.bill - d.cred, t.tip, -d.cred,
-         0, 'W' || p.k)
+         0)
   from (values (1, '00000000-0000-4000-8000-000000014889'::uuid), (2, '00000000-0000-4000-8000-000000024889'::uuid), (3, '00000000-0000-4000-8000-000000034889'::uuid)) p(k, id)
   cross join (values (false, 50000), (true, 50000), (true, 10000)) c(credit, bill)
   cross join (values (0), (1000)) t(tip)
@@ -103,7 +95,7 @@ create temp table s (k text primary key, b public.pay_bills);
 insert into s select 'edit', pg_temp.sent(101, '00000000-0000-4000-8000-000000014889', true, 50000, 1000);
 select is((select pg_temp.take(b)->>'outcome' from s where k = 'edit'), 'ready', 'the waiter taps first');
 select is((select pg_temp.take(b)->>'outcome' from s where k = 'edit'), 'ready', 'twice is once');
-select is((select public.pay_bill_receive((b).id, '00000000-0000-4000-8000-000000024889', 1, repeat('e', 64), null)->>'code' from s where k = 'edit'), 'forbidden', 'never another place');
+select is((select public.pay_bill_receive((b).id, '00000000-0000-4000-8000-000000024889', 1, repeat('e', 64))->>'code' from s where k = 'edit'), 'forbidden', 'never another place');
 select is((select took_cents from public.pay_bills where id = (select (b).id from s where k = 'edit')), 29000, 'what they took is kept');
 select is((select public.pay_bill_send((b).id, (b).place_id, 1, 60000, 1000, repeat('d', 64))->>'version' from s where k = 'edit'), '2', 'the bill is edited');
 select is((select received_version from public.pay_bills where id = (select (b).id from s where k = 'edit')), null, 'an edit clears the tap');
@@ -142,13 +134,11 @@ select is((select concat_ws('|', coalesce(received_version::text, 'none'), took_
 
 insert into s select 'fired', pg_temp.sent(105, '00000000-0000-4000-8000-000000034889', false, 50000, 0);
 select is((select pg_temp.take(b)->>'outcome' from s where k = 'fired'), 'ready', 'tapped');
-update public.place_waiters set removed_at = now(), lookup_hash = null where place_id = '00000000-0000-4000-8000-000000034889';
-select is((select pg_temp.pay(b)->>'status' from s where k = 'fired'), 'due', 'a removed waiter''s tap counts for nothing');
 
-select ok(not has_function_privilege('authenticated', 'public.pay_bill_receive(uuid, uuid, integer, text, uuid, timestamptz)', 'execute')
+select ok(not has_function_privilege('authenticated', 'public.pay_bill_receive(uuid, uuid, integer, text, timestamptz)', 'execute')
   and not has_function_privilege('anon', 'public.pay_bill_unreceive(uuid, uuid, timestamptz)', 'execute'), 'clients never call them');
 insert into s select 'late', pg_temp.sent(106, '00000000-0000-4000-8000-000000024889', false, 50000, 0);
-select is((select public.pay_bill_receive((b).id, (b).place_id, 1, repeat('e', 64), null, now() + interval '11 minutes')->>'code' from s where k = 'late'), 'ended', 'a bill past its ten minutes is not received (MESITA-5236)');
+select is((select public.pay_bill_receive((b).id, (b).place_id, 1, repeat('e', 64), now() + interval '11 minutes')->>'code' from s where k = 'late'), 'ended', 'a bill past its ten minutes is not received (MESITA-5236)');
 
 -- A guest for the suspension checks below.
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000900d4889');

@@ -21,7 +21,7 @@ Deno.test("the token is stored as a 64-character hash", async () => {
 function tab(over: Partial<TabRow> = {}): TabRow {
   return {
     id: TAB, place_id: TAB, consumer_id: REQ, status: "paying", currency: "mxn", livemode: false,
-    bill_cents: 32000, tip_cents: 4500, ticket: null, bill_version: 2, waiter_name: null, staff_key_hash: "x".repeat(64),
+    bill_cents: 32000, tip_cents: 4500, ticket: null, bill_version: 2, staff_key_hash: "x".repeat(64),
     credit_cents: 22000, cash_bill_cents: 10000, cash_tip_cents: 4500, card_bill_cents: 0, card_tip_cents: 0,
     cash_received_cents: null, billed_at: null, paying_at: null, paid_at: null,
     expires_at: "2026-11-09T10:30:00Z", updated_at: "2026-11-09T10:00:00Z", ...over,

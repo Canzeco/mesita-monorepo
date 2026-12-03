@@ -22,7 +22,7 @@ import { readWalletPlaces } from "./wallet.ts";
 export const VISITS_LIMIT = 50;
 
 const LIST_TAB_COLUMNS =
-  "id, place_id, status, currency, livemode, bill_cents, tip_cents, ticket, waiter_name, paid_at, expires_at, created_at, verified_at";
+  "id, place_id, status, currency, livemode, bill_cents, tip_cents, ticket, paid_at, expires_at, created_at, verified_at";
 
 export type GuestVisit = {
   tab_id: string;
@@ -34,7 +34,6 @@ export type GuestVisit = {
   cashback_cents: number;
   tip_cents: number;
   ticket: string | null;
-  waiter_name: string | null;
   created_at: string;
   paid_at: string | null;
   expires_at: string;
@@ -111,7 +110,6 @@ export async function listVisits(
       cashback_cents: backByTab.get(t.id) ?? 0,
       tip_cents: t.tip_cents,
       ticket: t.ticket,
-      waiter_name: t.waiter_name,
       created_at: t.created_at,
       paid_at: t.paid_at,
       expires_at: t.expires_at,

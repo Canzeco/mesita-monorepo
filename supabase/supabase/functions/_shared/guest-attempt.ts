@@ -148,7 +148,6 @@ export function attemptAsTab(a: AttemptRow): TabRow {
     tip_cents: a.tip_cents,
     ticket: null,
     bill_version: 1,
-    waiter_name: null,
     staff_key_hash: null,
     credit_cents: a.credit_cents,
     cash_bill_cents: cash,

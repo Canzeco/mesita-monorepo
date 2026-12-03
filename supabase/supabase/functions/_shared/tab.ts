@@ -100,7 +100,6 @@ export type TabRow = {
   tip_cents: number;
   ticket: string | null;
   bill_version: number;
-  waiter_name: string | null;
   staff_key_hash: string | null;
   credit_cents: number;
   cash_bill_cents: number;
@@ -142,7 +141,7 @@ export type TabPartRow = {
 };
 
 export const TAB_COLUMNS =
-  "id, place_id, consumer_id, status, currency, livemode, bill_cents, tip_cents, ticket, bill_version, waiter_name, staff_key_hash, credit_cents, cash_bill_cents, cash_tip_cents, card_bill_cents, card_tip_cents, cash_received_cents, billed_at, paying_at, paid_at, expires_at, updated_at, created_at, verified_at, verified_key_hash, end_reason, signing_at";
+  "id, place_id, consumer_id, status, currency, livemode, bill_cents, tip_cents, ticket, bill_version, staff_key_hash, credit_cents, cash_bill_cents, cash_tip_cents, card_bill_cents, card_tip_cents, cash_received_cents, billed_at, paying_at, paid_at, expires_at, updated_at, created_at, verified_at, verified_key_hash, end_reason, signing_at";
 const PART_COLUMNS =
   "id, part, status, credit_cents, outside_cents, card_cents, tip_cents, paid_at, proof_token, created_at, held_at, pay_with";
 /** The guest's list reads only what a status needs (MESITA-3688): never
@@ -188,7 +187,6 @@ export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
     tip_suggested_cents: t.tip_cents,
     bill_version: t.bill_version,
     ticket: t.ticket,
-    waiter_name: t.waiter_name,
     spendable_cents: extra.spendableCents,
     // MESITA-4708: cash only; no card part for a bill.
     rates: { cash_available: extra.cashOk },
