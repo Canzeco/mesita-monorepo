@@ -101,7 +101,8 @@ function menu(
       // capability is off says so and links to its box on Offers. No Stories
       // since MESITA-4766.
       // MESITA-5411 (Pato, reversing MESITA-5402: "customers at the top, over
-      // views"; "Profile, Premier, Offers, General, Admin in that order").
+      // views"; "Profile, Premier, Offers, General, Admin in that order";
+      // Credit after Offers since MESITA-5460).
       monitor: [tab("customers"), tab("views"), tab("visits"), tab("vouchers"), tab("gifts"), tab("payouts")],
       manage: [
         // Reviews lives inside Profile (MESITA-3393).
@@ -110,6 +111,9 @@ function menu(
         // One quiet dot until the place's Stripe account can charge
         // (MESITA-3384); Payments leads with the Connect card meanwhile.
         { ...tab("payments"), ...(connectStripe ? { dot: "Connect Stripe" } : {}) },
+        // The agreement and the credit lines, their own page (MESITA-5460,
+        // Pato: "separate offers and credit"); Offers keeps a shortcut.
+        tab("credits"),
         {
           ...tab("general"),
           active: !!placeId && UNDER_GENERAL.some((k) => under(placeTabHref(placeId, k))),

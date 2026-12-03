@@ -6,7 +6,7 @@ import type { Icon } from "@phosphor-icons/react";
 import {
   BankIcon,
   CalendarCheckIcon,
-  CoinsIcon,
+  HandCoinsIcon,
   CreditCardIcon,
   DotsThreeCircleIcon,
   EyeIcon,
@@ -41,7 +41,9 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon; sub: 
   // Payments events"); cash and credit are on Visits.
   money: { label: "Payments", icon: CreditCardIcon, sub: "Card payments through Stripe." },
   payouts: { label: "Payouts", icon: BankIcon, sub: "Money Stripe sent to your bank." },
-  credits: { label: "Credits", icon: CoinsIcon, sub: "Vouchers, gifts and visits: every credit movement here." },
+  // The Credit page (MESITA-5460): the Credits Agreement and the credit lines,
+  // out of Offers. The old ledger page of this name went in MESITA-4555.
+  credits: { label: "Credit", icon: HandCoinsIcon, sub: "Your agreement with Mesita and your credit lines: how much guests can prepay here." },
   customers: { label: "Customers", icon: UsersThreeIcon, sub: "Guests who saved, visited or hold credit here." },
   profile: { label: "Profile", icon: StorefrontIcon, sub: "What guests read about your place." },
   premier: { label: "Premier", icon: MegaphoneIcon, sub: "Ad spots on Home and the Map. Marked as an ad." },
