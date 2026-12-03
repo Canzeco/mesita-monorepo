@@ -18,7 +18,7 @@
 // network: a query vector arrives already embedded, and only a pipeline that
 // uses a vector signal ever asks for one (lazy evaluation).
 
-import { cosineSim, parseVector } from "./embeddings-vector.ts";
+import { cosineSim, parseVector } from "./integrations/openai/embeddings-vector.ts";
 import { haversineKm } from "./core/geo.ts";
 import {
   blendPopularity,

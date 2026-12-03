@@ -61,7 +61,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { adminClient } from "../_shared/core/auth.ts";
-import { resolveElevenLabsKey } from "../_shared/elevenlabs.ts";
+import { resolveElevenLabsKey } from "../_shared/integrations/elevenlabs/elevenlabs.ts";
 import { elFetch, type ToolRow } from "./el-client.ts";
 import {
   type BaseCtx,

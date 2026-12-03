@@ -21,15 +21,15 @@ import {
   type EmbeddablePlace,
   placeEmbeddingFacts,
   vectorLiteral,
-} from "./embeddings-vector.ts";
+} from "./integrations/openai/embeddings-vector.ts";
 import {
   DEFAULT_EMBEDDING_MODEL,
   EMBEDDING_DIMS,
   embedSingle,
-} from "./embeddings-http.ts";
+} from "./integrations/openai/embeddings-http.ts";
 import { openaiChat } from "./enrich-config.ts";
 import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
-import { DEFAULT_MODELS_CONFIG, loadModelsConfig } from "./models-config.ts";
+import { DEFAULT_MODELS_CONFIG, loadModelsConfig } from "./core/models-config.ts";
 import { writePlace, type PlaceProfilePatch } from "./place-doc.ts";
 import { stepDone, reportCrenupSteps } from "./crenup-report.ts";
 

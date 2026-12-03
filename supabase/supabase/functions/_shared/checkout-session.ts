@@ -1,5 +1,5 @@
 import { toStripeAmount } from "./money.ts";
-import { type StripeCall } from "./stripe.ts";
+import { type StripeCall } from "./integrations/stripe/stripe.ts";
 // A one-off Checkout `payment` and what Stripe says about it — shared by the
 // Wallet (wallet_purchases, MESITA-3097, on the place's connected account
 // since MESITA-3302) and Premier Refill packs (premier_refill_purchases,

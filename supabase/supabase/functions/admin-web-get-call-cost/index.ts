@@ -23,7 +23,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { resolveElevenLabsKey } from "../_shared/elevenlabs.ts";
+import { resolveElevenLabsKey } from "../_shared/integrations/elevenlabs/elevenlabs.ts";
 import { type CallRow, callCost } from "./cost.ts";
 import { fxStore, usdRate } from "../_shared/fx.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

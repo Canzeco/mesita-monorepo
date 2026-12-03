@@ -16,7 +16,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { gatherGoogleMaps } from "./enrich-google.ts";
 import { openaiChat } from "./enrich-config.ts";
-import { loadModelsConfig } from "./models-config.ts";
+import { loadModelsConfig } from "./core/models-config.ts";
 import { writePlace } from "./place-doc.ts";
 import {
   parseVisitingHours,

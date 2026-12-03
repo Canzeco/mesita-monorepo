@@ -23,7 +23,7 @@ import {
 } from "../_shared/place-requests.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { voucherOffer } from "../_shared/vouchers.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { placeCashbackFor } from "../_shared/cashback.ts";
 import { readReservable } from "../_shared/place-reservable.ts";
 

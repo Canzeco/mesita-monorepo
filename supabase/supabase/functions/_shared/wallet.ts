@@ -14,7 +14,7 @@ import { readCheckoutSession } from "./checkout-session.ts";
 import { VOUCHER_CATALOG } from "./money.ts";
 import { purchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
-import { type StripeCall } from "./stripe.ts";
+import { type StripeCall } from "./integrations/stripe/stripe.ts";
 
 export { classifySession } from "./checkout-session.ts";
 

@@ -8,7 +8,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { maskGuest, paymentNeedsStripe, type PaymentRow, type PurchaseRow, refundPayment, refundPurchase, splitPaymentRefund } from "./money-admin.ts";
-import { type StripeCall } from "./stripe.ts";
+import { type StripeCall } from "./integrations/stripe/stripe.ts";
 
 Deno.test("maskGuest: the name when set, else two characters of the email's local part, never the email", () => {
   assertEquals(maskGuest("Ana Ruiz", "ana@example.com"), "Ana Ruiz");

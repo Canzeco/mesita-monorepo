@@ -72,7 +72,7 @@ import {
 import { readPayMethod, readSavedCards } from "../_shared/cards.ts";
 import { withGuestOffers } from "../_shared/vouchers.ts";
 import { type GiftEntryRow, giftPeopleIds, type GiftRow, giftTickets, type PersonRow } from "../_shared/wallet-gifts.ts";
-import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 /** How long one read waits on Stripe for every open purchase together. */
 const SETTLE_BUDGET_MS = 3000;

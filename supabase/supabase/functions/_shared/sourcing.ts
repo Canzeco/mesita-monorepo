@@ -11,7 +11,7 @@ import {
   familiesForCatalogSlug,
   type FamilyKey,
 } from "./catalog-families.ts";
-import { GOOGLE_TYPE_SUPER, superForGoogleType } from "./google-type-super.ts";
+import { GOOGLE_TYPE_SUPER, superForGoogleType } from "./integrations/google/google-type-super.ts";
 
 export type { FamilyKey };
 

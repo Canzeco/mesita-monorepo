@@ -4,7 +4,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "./core/phone.ts";
-import { reservationFromNumber } from "./elevenlabs.ts";
+import { reservationFromNumber } from "./integrations/elevenlabs/elevenlabs.ts";
 
 /** How long a said code works. */
 export const CODE_MINUTES = 10;

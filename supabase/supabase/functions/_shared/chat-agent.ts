@@ -27,7 +27,7 @@
 
 import { CATALOG_FAMILIES, CATALOG_FAMILY_SLUGS } from "./catalog-families.ts";
 import { OPENAI_URL } from "./enrich-config.ts";
-import { openaiParams } from "./openai-params.ts";
+import { openaiParams } from "./integrations/openai/openai-params.ts";
 import { familyGate } from "./area-score.ts";
 import type { ChatTurn } from "./memo-openai-turn.ts";
 

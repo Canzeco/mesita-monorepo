@@ -11,8 +11,8 @@ import {
   GOOGLE_PLACES_AUTOCOMPLETE_URL,
   GOOGLE_PLACES_TEXT_SEARCH_URL,
   stripPlacesPrefix,
-} from "./google-places.ts";
-import { googleFetch } from "./google-fetch.ts";
+} from "./integrations/google/google-places.ts";
+import { googleFetch } from "./integrations/google/google-fetch.ts";
 import {
   applyPlacesAutocompleteRegion,
   applyPlacesTextSearchRegion,

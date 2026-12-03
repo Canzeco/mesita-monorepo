@@ -13,7 +13,7 @@
 
 import { classifyLinks } from "./channels.ts";
 import { mexicoZone } from "./core/local-time.ts";
-import { googleFetch } from "./google-fetch.ts";
+import { googleFetch } from "./integrations/google/google-fetch.ts";
 import { humanizeCategorySlug } from "./core/parse-utils.ts";
 import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
 import { mapGoogleReviews } from "./enrich-google-review-snippets.ts";

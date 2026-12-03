@@ -26,7 +26,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { readAccount, stripeStateOf } from "../_shared/payments.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { fxStore, usdRate } from "../_shared/fx.ts";
 import {

@@ -78,7 +78,7 @@ import {
   coerceReservationsCallConfig,
   type ReservationsCallConfig,
 } from "../_shared/reservations-config.ts";
-import { reservationAgentId, resolveElevenLabsKey } from "../_shared/elevenlabs.ts";
+import { reservationAgentId, resolveElevenLabsKey } from "../_shared/integrations/elevenlabs/elevenlabs.ts";
 import { alternativesToSpeech, normalizeAlternatives } from "../_shared/reservation-alternatives.ts";
 import { type ReservationLegVars, seatingEs, windowEdges } from "../_shared/reservation-legs.ts";
 import {

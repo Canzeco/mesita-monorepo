@@ -30,7 +30,7 @@ import {
   refillCheckoutParams,
   refillNotice,
 } from "../_shared/premier-purchase.ts";
-import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { ensureCustomer } from "../_shared/boost-writes.ts";
 
 serveJson("consumer-web-start-premier-refill", async (req) => {

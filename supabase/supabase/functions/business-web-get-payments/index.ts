@@ -55,7 +55,7 @@ import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { accountForRead, accountView, LOYALTY_CARDS_TERMS_TEXT, readContract, readSettings } from "../_shared/payments.ts";
 import { startTimer } from "../_shared/core/timing.ts";
-import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { CASHBACK_DEFAULTS, readCashbackRates } from "../_shared/cashback.ts";

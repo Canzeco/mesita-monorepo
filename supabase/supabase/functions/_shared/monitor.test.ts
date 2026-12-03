@@ -3,7 +3,7 @@
 // failing the page (money surfaces; MVP test rule: money, auth, data loss).
 import { assertEquals } from "jsr:@std/assert@1";
 import { maskMonitorRow, payoutBank, readPayouts } from "./monitor.ts";
-import { StripeError, type StripeCall } from "./stripe.ts";
+import { StripeError, type StripeCall } from "./integrations/stripe/stripe.ts";
 
 Deno.test("a list row never carries an email", () => {
   const row = maskMonitorRow({

@@ -15,7 +15,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { creditLineError } from "../_shared/credit-lines.ts";
 
 serveJson("admin-web-grant-credit-line", async (req) => {

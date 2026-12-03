@@ -22,7 +22,7 @@ import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { purchaseStore } from "../_shared/purchase-pi.ts";
 import { purchaseStatus } from "../_shared/voucher-purchase.ts";
-import { paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { requoteLiveBill } from "../_shared/pay-bill.ts";
 

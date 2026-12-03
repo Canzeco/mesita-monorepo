@@ -30,7 +30,7 @@ import { signInPhone } from "../_shared/sign-in-code.ts";
 import { writeReservation } from "../_shared/reservation-doc.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { refuseOutsideTestPlace } from "../_shared/test-guest.ts";
+import { refuseOutsideTestPlace } from "../_shared/core/test-guest.ts";
 import { invokeInternalCaller } from "../_shared/core/internal.ts";
 import { generateReservationCode } from "../_shared/reservation-code.ts";
 import { attachPlaces } from "../_shared/reservation-places.ts";
@@ -69,7 +69,7 @@ import {
   RESERVATION_LIMIT_MESSAGE,
 } from "../_shared/reservation-cap.ts";
 import { effectivePlan, needsRefresh, PLAN_COLUMNS, type PlanRow, syncPlan } from "../_shared/guest-plan.ts";
-import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 type Body = {
   project_id?: string;

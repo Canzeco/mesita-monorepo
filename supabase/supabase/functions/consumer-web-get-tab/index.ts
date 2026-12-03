@@ -51,7 +51,7 @@ import { readVoucherPlace } from "../_shared/wallet.ts";
 import { readPlaceBalance, voucherOffer } from "../_shared/vouchers.ts";
 import { prepayTip } from "../_shared/prepay-tip.ts";
 import { callTabRpc, guestTabView, hashTabToken, mintTabToken, readTabById, readTabParts, tabUrl } from "../_shared/tab.ts";
-import { paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { attemptAsTab, attemptParts, endAttempt, phaseOf, pollPlacingHold, readAttemptById, readAttemptPayment } from "../_shared/guest-attempt.ts";
 
 serveJson("consumer-web-get-tab", async (req) => {

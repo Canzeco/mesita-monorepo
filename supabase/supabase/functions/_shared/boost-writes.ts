@@ -4,7 +4,7 @@
 // removed by MESITA-5423: Mesita never bills a place.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { StripeCall } from "./stripe.ts";
+import type { StripeCall } from "./integrations/stripe/stripe.ts";
 import { customerKey, readCustomer } from "./boost.ts";
 
 /** The guest's Stripe customer for this mode, created once. Two tabs at once

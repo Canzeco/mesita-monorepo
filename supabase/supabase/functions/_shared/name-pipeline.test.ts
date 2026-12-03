@@ -22,7 +22,7 @@ import {
   locationTypeOf,
 } from "./name-pipeline-google.ts";
 import { DISCOVERY_DEFAULTS } from "./discovery-config.ts";
-import { stripPlacesPrefix } from "./google-places.ts";
+import { stripPlacesPrefix } from "./integrations/google/google-places.ts";
 import type { GoogleHit } from "./google-listing.ts";
 
 function item(over: Partial<LaneItem> & Pick<LaneItem, "placeId" | "mainText">): LaneItem {

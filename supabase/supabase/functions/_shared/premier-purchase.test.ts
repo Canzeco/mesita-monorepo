@@ -16,7 +16,7 @@ import {
   type RefillPurchase,
   settleRefillPurchase,
 } from "./premier-purchase.ts";
-import { type StripeCall } from "./stripe.ts";
+import { type StripeCall } from "./integrations/stripe/stripe.ts";
 
 type Result = { data?: unknown; error: { message: string } | null };
 

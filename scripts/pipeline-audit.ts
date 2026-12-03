@@ -32,7 +32,7 @@
 // longer fires (delete it). A PA-UNKNOWN code cannot be accepted.
 
 import { dirname, fromFileUrl, join } from "@std/path";
-import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/google-type-super.ts";
+import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/integrations/google/google-type-super.ts";
 import { familiesForGoogleType } from "../supabase/supabase/functions/_shared/sourcing.ts";
 import { OFFER_NUMBERS } from "../apps/web-landing/src/lib/offer-numbers.ts";
 

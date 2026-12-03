@@ -18,7 +18,7 @@
 
 import { UNCOUNTED_STATES_FILTER } from "./reservation-cap.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { StripeCall } from "./stripe.ts";
+import type { StripeCall } from "./integrations/stripe/stripe.ts";
 
 /** Pro's price: $1.00 a month (MESITA-5135, Pato: "make the plan $1/month
  *  not $3"; $3.00 under MESITA-5022, $1.00 under MESITA-3881, $2.00 under

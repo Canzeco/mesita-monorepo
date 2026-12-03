@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { apifyActorError, apifyBillingDetail } from "./apify.ts";
+import { apifyActorError, apifyBillingDetail } from "./integrations/apify/apify.ts";
 
 Deno.test("Apify's invoice refusal is named, and any other error is not", () => {
   assertEquals(

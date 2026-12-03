@@ -12,8 +12,8 @@
 import type { GoogleCategory, PlaceFamily } from "./categories.ts";
 import { type PlaceTag, TAG_FACETS } from "./tags.ts";
 import { FAMILY_MEANINGS } from "./families-infer.ts";
-import { GOOGLE_TYPE_SUPER } from "./google-type-super.ts";
-import { GOOGLE_TABLE_B_TYPES } from "./google-table-b.ts";
+import { GOOGLE_TYPE_SUPER } from "./integrations/google/google-type-super.ts";
+import { GOOGLE_TABLE_B_TYPES } from "./integrations/google/google-table-b.ts";
 import { humanizeCategorySlug } from "./core/parse-utils.ts";
 
 export type FamiliesMapFamily = {

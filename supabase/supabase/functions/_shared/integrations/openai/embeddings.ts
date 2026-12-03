@@ -10,7 +10,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { DEFAULT_EMBEDDING_MODEL } from "./embeddings-http.ts";
-import { loadModelsConfig } from "./models-config.ts";
+import { loadModelsConfig } from "../../core/models-config.ts";
 
 /** Resolve the place-embedding model from models_config (with default). */
 export async function resolveEmbeddingModel(

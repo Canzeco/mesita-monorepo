@@ -34,7 +34,7 @@ import {
 } from "../_shared/chat-agent.ts";
 import { resolveMemoSystemPrompt } from "../_shared/memo-prompt.ts";
 import { createMemoData } from "../_shared/memo-data.ts";
-import { DEFAULT_MODELS_CONFIG } from "../_shared/models-config.ts";
+import { DEFAULT_MODELS_CONFIG } from "../_shared/core/models-config.ts";
 import { completeChatTurn, sanitizeChatHistory } from "../_shared/memo-openai-turn.ts";
 import { toPlainText } from "../_shared/memo-text.ts";
 

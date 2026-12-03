@@ -25,7 +25,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC } from "./boost.ts";
 import { toStripeAmount } from "./money.ts";
-import { type StripeCall, StripeError } from "./stripe.ts";
+import { type StripeCall, StripeError } from "./integrations/stripe/stripe.ts";
 import {
   createMinimalPlace,
   type CreatePlaceOutcome,

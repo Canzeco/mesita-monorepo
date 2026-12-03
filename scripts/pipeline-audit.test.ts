@@ -28,7 +28,7 @@ import {
   type WelcomeGiftRow,
   welcomeGiftStats,
 } from "./pipeline-audit.ts";
-import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/google-type-super.ts";
+import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/integrations/google/google-type-super.ts";
 import { familiesForGoogleType } from "../supabase/supabase/functions/_shared/sourcing.ts";
 
 const repoRoot = dirname(dirname(fromFileUrl(import.meta.url)));

@@ -45,7 +45,7 @@ import { PURCHASE_PI_TTL_MS, type PurchaseStore, purchaseStore, recordPayWith } 
 import { type CardStep, isPaymentMethodId } from "./tab-card.ts";
 import { type BuyRefusal, openPurchaseRow, type PurchaseOrigin, REFUSAL_FOR, sameUnits, voucherMetadata, voucherName } from "./vouchers.ts";
 import { availableAtFor, type VoucherPlace } from "./wallet.ts";
-import { type StripeCall, StripeError } from "./stripe.ts";
+import { type StripeCall, StripeError } from "./integrations/stripe/stripe.ts";
 
 export type CardBuyRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
 export type CardBuyOk = { ok: true; purchase_id: string; card: CardStep };

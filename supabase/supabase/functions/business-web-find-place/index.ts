@@ -39,7 +39,7 @@ import { isUuid } from "../_shared/place-id.ts";
 import { maskEmail, maskPhone } from "../_shared/place-verification.ts";
 import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "../_shared/place-access.ts";
 import { businessNameItems } from "../_shared/name-pipeline.ts";
-import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../_shared/google-places.ts";
+import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../_shared/integrations/google/google-places.ts";
 import { loadDiscoveryConfig } from "../_shared/discovery-config.ts";
 import { LISTED_STATES } from "../_shared/place-state.ts";
 

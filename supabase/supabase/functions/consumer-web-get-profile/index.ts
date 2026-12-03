@@ -13,7 +13,7 @@ import { type SocialFacts, socialLevel, socialLock } from "../_shared/social-lev
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isCanonicalConsumerCode, writeConsumer } from "../_shared/consumer-doc.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { readInstagramDmConfig } from "../_shared/instagram-dm.ts";
 import { isInstagramCopy, photoCopyEnabled, photoState } from "../_shared/instagram-photo.ts";
 

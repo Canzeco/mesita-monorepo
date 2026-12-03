@@ -12,7 +12,7 @@ import {
   verifyStripeSignature,
 } from "./connect-events.ts";
 import { type FakeOp, fakeAdmin, type FakeResult } from "./testing/fake-admin.ts";
-import { type StripeCall } from "./stripe.ts";
+import { type StripeCall } from "./integrations/stripe/stripe.ts";
 
 const SECRET = "whsec_test_3305";
 const ACCT = "acct_place_3305";

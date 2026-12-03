@@ -11,7 +11,7 @@
 // and every follower move together.
 
 import { type PurchaseCardRow, type PurchaseStore } from "./purchase-pi.ts";
-import { type StripeCall, StripeError } from "./stripe.ts";
+import { type StripeCall, StripeError } from "./integrations/stripe/stripe.ts";
 import { availableAtFor } from "./wallet.ts";
 
 /** What the guest's screen does next: processing (wait), requires_action

@@ -160,7 +160,7 @@ function parseEmbeddingVector(raw: AdminPlace["embedding"]): number[] | null {
 // Embedding — the Semantic Summary + the vector it embeds to (MESITA-720).
 //
 // WHICH ENTITY IS VECTORIZED (Pato asked, MESITA-1161): the PLACE, and only
-// the place. `_shared/embeddings-vector.ts::placeEmbeddingFacts` builds the
+// the place. `_shared/integrations/openai/embeddings-vector.ts::placeEmbeddingFacts` builds the
 // source from name · category · zone/city · address · price level · Description —
 // all `places` columns — and the vector lands on `places.embedding` beside
 // `embedding_source_text`. The write goes through

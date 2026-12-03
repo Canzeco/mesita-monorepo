@@ -37,9 +37,9 @@ import { readVoucherPlace } from "../_shared/wallet.ts";
 import { readMoneyConfig } from "../_shared/money-config.ts";
 import { basketUnits, buyRefusal, catalogLines, parseBasket, voucherName, voucherOffer } from "../_shared/vouchers.ts";
 import { toStripeAmount } from "../_shared/money.ts";
-import { walletDomainsForSetup } from "../_shared/pm-domains.ts";
+import { walletDomainsForSetup } from "../_shared/integrations/stripe/pm-domains.ts";
 import { expressLabel, expressWalletsFor } from "../_shared/express-pay.ts";
-import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("consumer-web-express-pay-setup", async (req) => {
   const ctx = await requireConsumerRequest(req);

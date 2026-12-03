@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { DISCOVERY_DEFAULTS } from "./discovery-config.ts";
-import { GOOGLE_TYPE_SUPER } from "./google-type-super.ts";
+import { GOOGLE_TYPE_SUPER } from "./integrations/google/google-type-super.ts";
 import { familiesForGoogleType } from "./sourcing.ts";
 import {
   evaluatePlaceForMap,

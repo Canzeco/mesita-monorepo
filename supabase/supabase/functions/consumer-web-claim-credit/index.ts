@@ -24,7 +24,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { GIFT_MISS_CAP, giftGuardMiss, giftGuardOpen, giftRefusalStatus, hashGiftToken, isGiftToken } from "../_shared/gift.ts";
 import { readWalletPlaces } from "../_shared/wallet.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 
 const REFUSAL: Record<string, string> = {
   gone: "That link isn't here.",

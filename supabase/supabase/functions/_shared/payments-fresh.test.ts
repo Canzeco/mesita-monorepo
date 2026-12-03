@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { accountForRead, FRESH_SNAPSHOT_MS, isFreshSnapshot } from "./payments.ts";
-import type { StripeCall } from "./stripe.ts";
+import type { StripeCall } from "./integrations/stripe/stripe.ts";
 
 // Money (MESITA-5466): Credit and Offers answer a live, recently synced Stripe
 // account from the stored row, re-read everything else from Stripe, fall back

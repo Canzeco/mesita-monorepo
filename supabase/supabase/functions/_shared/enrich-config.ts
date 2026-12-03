@@ -5,11 +5,11 @@
 // source of truth; callers never pass overrides.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { DEFAULT_MODELS_CONFIG } from "./models-config.ts";
+import { DEFAULT_MODELS_CONFIG } from "./core/models-config.ts";
 import { loadEnrichmentConfig } from "./enrichment-config.ts";
 import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
 import { safeParseJson } from "./core/parse-utils.ts";
-import { openaiParams } from "./openai-params.ts";
+import { openaiParams } from "./integrations/openai/openai-params.ts";
 
 export const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 

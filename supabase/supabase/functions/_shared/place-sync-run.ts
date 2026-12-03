@@ -1,6 +1,6 @@
 // Adapters around the one Sync. Callers decide whether to persist.
 
-import { apifyActorError, apifyBillingDetail } from "./apify.ts";
+import { apifyActorError, apifyBillingDetail } from "./integrations/apify/apify.ts";
 import { gatherGoogleMaps } from "./enrich-google.ts";
 import {
   googleReviewListFromScrape,

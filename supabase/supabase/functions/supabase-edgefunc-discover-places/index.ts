@@ -29,7 +29,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
-import { readGooglePlacesKey } from "../_shared/google-places.ts";
+import { readGooglePlacesKey } from "../_shared/integrations/google/google-places.ts";
 import { parseCldrRegionCode } from "../_shared/sourcing.ts";
 import {
   loadDiscoveryConfig,

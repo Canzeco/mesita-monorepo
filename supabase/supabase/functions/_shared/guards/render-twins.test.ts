@@ -8,11 +8,11 @@ import fixture from "./render-twins.fixture.json" with { type: "json" };
 import { closesAtFromHours, type GooglePeriod, weeklyHoursFromPeriods } from "../enrich-google-hours.ts";
 import { type GooglePriceRange, priceLevelFromGoogle } from "../enrich-google-basics-normalizers.ts";
 import { DEFAULT_IMAGE_ANALYSIS_PROMPT, DEFAULT_IMAGE_SORTING_PROMPT } from "../enrichment-config.ts";
-import { vectorLiteral } from "../embeddings-vector.ts";
+import { vectorLiteral } from "../integrations/openai/embeddings-vector.ts";
 import { capPresentation } from "../presentation-cap.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich-field-limits.ts";
 import { buildResolverInput } from "../enrich-channel-discovery.ts";
-import { openaiParams } from "../openai-params.ts";
+import { openaiParams } from "../integrations/openai/openai-params.ts";
 
 /** Fixture text is [chunk, times] pairs, so a 2,300-character case stays one line. */
 const build = (parts: [string, number][]) => parts.map(([s, n]) => s.repeat(n)).join("");

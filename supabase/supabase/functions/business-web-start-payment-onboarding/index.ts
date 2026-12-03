@@ -30,7 +30,7 @@ import {
   readAccount,
   snapshotFromStripe,
 } from "../_shared/payments.ts";
-import { isAllowedReturnUrl, paymentsLivemode, paymentsStripeKey, stripeClient, StripeError } from "../_shared/stripe.ts";
+import { isAllowedReturnUrl, paymentsLivemode, paymentsStripeKey, stripeClient, StripeError } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { countryForCurrency } from "../_shared/money.ts";

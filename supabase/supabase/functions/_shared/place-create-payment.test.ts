@@ -31,7 +31,7 @@ import {
   type Where,
 } from "./place-create-payment.ts";
 import type { CreatePlaceOutcome } from "./create-place.ts";
-import { type StripeCall, StripeError } from "./stripe.ts";
+import { type StripeCall, StripeError } from "./integrations/stripe/stripe.ts";
 import { addVerdict } from "./consumer-create-verdict.ts";
 
 const T0 = Date.parse("2026-11-29T12:00:00Z");

@@ -7,8 +7,8 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { fetchGoogleBasics, type GoogleBasics } from "./enrich-google-basics.ts";
 import { writePlace } from "./place-doc.ts";
-import { googleTypesPrimaryFirst } from "./google-table-b.ts";
-import { googlePlacesKeyOrNull } from "./google-places.ts";
+import { googleTypesPrimaryFirst } from "./integrations/google/google-table-b.ts";
+import { googlePlacesKeyOrNull } from "./integrations/google/google-places.ts";
 import { activeFieldPins, readFieldPins, stripPinnedColumns } from "./enrich-corrections.ts";
 
 const BUSINESS_STATES = new Set(["OPERATIONAL", "CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY"]);

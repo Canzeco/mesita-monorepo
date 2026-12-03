@@ -14,7 +14,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { balanceAt } from "../_shared/loyalty-cards.ts";
 import { isUuid } from "../_shared/place-id.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("consumer-web-remove-loyalty-card", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to remove a card" });

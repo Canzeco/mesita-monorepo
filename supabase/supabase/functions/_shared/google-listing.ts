@@ -7,8 +7,8 @@
 import {
   GOOGLE_PLACES_DETAILS_BASE,
   stripPlacesPrefix,
-} from "./google-places.ts";
-import { googleFetch } from "./google-fetch.ts";
+} from "./integrations/google/google-places.ts";
+import { googleFetch } from "./integrations/google/google-fetch.ts";
 import type { GooglePriceRange } from "./enrich-google-basics-normalizers.ts";
 
 /** THE listing fields, one place's worth: everything a Google-only card and

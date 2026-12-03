@@ -28,7 +28,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
 import { readBoostPlace } from "../_shared/boost.ts";
 import { isUuid } from "../_shared/place-id.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { isCustomerKey, maskMonitorRow, MONITOR_KINDS } from "../_shared/monitor.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./analytics.ts";

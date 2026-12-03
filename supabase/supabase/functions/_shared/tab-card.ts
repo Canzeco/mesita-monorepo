@@ -8,7 +8,7 @@
 // MESITA-3523), in the PAYMENTS mode (PAYMENTS_STRIPE_MODE), never the
 // Premier one; an id from the browser is never trusted (ownCard).
 
-import { type StripeCall, StripeError } from "./stripe.ts";
+import { type StripeCall, StripeError } from "./integrations/stripe/stripe.ts";
 
 export function isPaymentMethodId(v: unknown): v is string {
   return typeof v === "string" && /^pm_[A-Za-z0-9]{8,64}$/.test(v);

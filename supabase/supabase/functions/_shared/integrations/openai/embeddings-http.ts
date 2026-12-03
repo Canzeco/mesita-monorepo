@@ -5,7 +5,7 @@
 // Default model string mirrors models_config.embeddings.model (MESITA-941/943,
 // key renamed off `lineup` in MESITA-1216).
 
-import { DEFAULT_MODELS_CONFIG } from "./models-config.ts";
+import { DEFAULT_MODELS_CONFIG } from "../../core/models-config.ts";
 
 export const DEFAULT_EMBEDDING_MODEL = DEFAULT_MODELS_CONFIG.embeddings.model;
 export const EMBEDDING_DIMS = 1536;

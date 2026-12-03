@@ -3,7 +3,7 @@
 // ENRICH_FIELD_LIMITS.googleReviews.max for the EF wall-clock (a safety bound,
 // not a product cap); images capped at the Google gather cap.
 
-import { APIFY_ACTORS, runApifyActor } from "./apify.ts";
+import { APIFY_ACTORS, runApifyActor } from "./integrations/apify/apify.ts";
 import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
 import { numOf } from "./core/parse-utils.ts";
 

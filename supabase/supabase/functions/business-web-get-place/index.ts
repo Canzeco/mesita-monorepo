@@ -25,7 +25,7 @@ import { buildPlaceOverview } from "../_shared/place-overview.ts";
 import { loadPlaceScores } from "../_shared/place-scores.ts";
 import { anonymousReviews } from "../_shared/anonymous-reviews.ts";
 import { stripeStateByPlace } from "../_shared/payments.ts";
-import { boostLivemode } from "../_shared/stripe.ts";
+import { boostLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { startTimer } from "../_shared/core/timing.ts";
 
 /** Who gets the Profile Stats card's scores (MESITA-5466): Mesita staff only,

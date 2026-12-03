@@ -61,7 +61,7 @@
 // STORED SHAPE Postgres itself would reject, same posture consumer-doc.ts
 // took for birthday / avatar_url.
 
-import { cleanGoogleTypes } from "./google-table-b.ts";
+import { cleanGoogleTypes } from "./integrations/google/google-table-b.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isNullableString, nullable } from "./core/doc-schema.ts";
 import { GoogleReviewsSchema, PopularTimesSchema } from "./place-jsonb-schemas.ts";

@@ -21,7 +21,7 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { callTabRpc, hashTabToken, mintTabToken } from "../_shared/tab.ts";
-import { paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { BILL_PAY_MIN, billRefusal, endTicket, readBill } from "../_shared/pay-bill.ts";
 
 serveJson("consumer-web-answer-bill", async (req) => {

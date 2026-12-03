@@ -101,7 +101,7 @@ import {
   sameUnits,
   voucherOffer,
 } from "../_shared/vouchers.ts";
-import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
+import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("consumer-web-buy-voucher", async (req) => {
   const ctx = await requireConsumerRequest(req);

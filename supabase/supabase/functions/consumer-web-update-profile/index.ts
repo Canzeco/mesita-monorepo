@@ -17,7 +17,7 @@ import { writeConsumer } from "../_shared/consumer-doc.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { savePhotoSizes } from "../_shared/photo-sizes.ts";
 import { instagramPictureUrl, storeInstagramPhoto } from "../_shared/instagram-photo-store.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { accountDeletedResponse, isDeletedConsumer } from "../_shared/delete-history-free.ts";
 import {
   buildProfilePatch,

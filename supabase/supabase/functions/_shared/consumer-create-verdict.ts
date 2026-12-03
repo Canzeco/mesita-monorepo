@@ -12,11 +12,11 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EnrichmentConfig } from "./enrichment-config.ts";
-import type { PlacePreview } from "./google-places.ts";
+import type { PlacePreview } from "./integrations/google/google-places.ts";
 import { loadDiscoveryConfig } from "./discovery-config.ts";
 import { evaluatePlaceForMap } from "./map-engine.ts";
 import { mainGoogleCategoryOnMesita } from "./categories.ts";
-import { googleTypesPrimaryFirst } from "./google-table-b.ts";
+import { googleTypesPrimaryFirst } from "./integrations/google/google-table-b.ts";
 
 export type AddRefusal =
   | "sign_in"

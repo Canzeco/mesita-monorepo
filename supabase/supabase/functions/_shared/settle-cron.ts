@@ -30,7 +30,7 @@ import { cancelReleasedHolds, settlePayment } from "./settle-payment.ts";
 import { sweepGuestAttempts } from "./guest-attempt.ts";
 import { sweepBills, sweepOrphanBills, sweepSilentBills } from "./pay-bill.ts";
 import { availableAtFor, type OpenPurchase, settlePurchase } from "./wallet.ts";
-import { type StripeCall, StripeError } from "./stripe.ts";
+import { type StripeCall, StripeError } from "./integrations/stripe/stripe.ts";
 import { errorMessage } from "./core/errors.ts";
 
 export type SettleConfig = {

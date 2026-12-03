@@ -7,9 +7,9 @@
 // Autocomplete / Text Search / Place Details live in `_shared/suggest-places.ts`,
 // `supabase-edgefunc-discover-places`, and related product EFs that import here.
 
-import { json } from "./core/http.ts";
+import { json } from "../../core/http.ts";
 import { googleFetch } from "./google-fetch.ts";
-import { errorMessage } from "./core/errors.ts";
+import { errorMessage } from "../../core/errors.ts";
 
 export {
   classifyGoogleError,

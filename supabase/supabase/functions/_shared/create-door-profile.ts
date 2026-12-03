@@ -21,7 +21,7 @@ import { openaiChat } from "./enrich-config.ts";
 import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
 import { loadEnrichmentConfig, stageFieldLimits } from "./enrichment-config.ts";
 import { capPresentation } from "./presentation-cap.ts";
-import { loadModelsConfig } from "./models-config.ts";
+import { loadModelsConfig } from "./core/models-config.ts";
 import {
   RESERVATIONS_RULE,
   reservationsLikelyFromInference,

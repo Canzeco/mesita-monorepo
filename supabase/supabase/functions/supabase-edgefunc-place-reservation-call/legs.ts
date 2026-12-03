@@ -19,7 +19,7 @@ import {
   reservationFromNumber,
   resolveElevenLabsKey,
   resolvePhoneNumberId,
-} from "../_shared/elevenlabs.ts";
+} from "../_shared/integrations/elevenlabs/elevenlabs.ts";
 import { firstCallPlan, nextAttemptAt } from "../_shared/reservation-retry.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "../_shared/reservation-callback.ts";
 import { beforeTable } from "../_shared/reservation-call-outcome.ts";

@@ -18,7 +18,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { findingState, STUCK_MS } from "../_shared/money-issues.ts";
 
 const LIMIT = 200;

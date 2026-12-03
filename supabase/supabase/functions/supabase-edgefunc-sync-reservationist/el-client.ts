@@ -4,7 +4,7 @@
 // string with method, path and status), the agent/workflow shapes the modes
 // read back, and the two write helpers more than one mode needs.
 
-import { EL_BASE, elHeaders } from "../_shared/elevenlabs.ts";
+import { EL_BASE, elHeaders } from "../_shared/integrations/elevenlabs/elevenlabs.ts";
 
 export async function elFetch(
   key: string,

@@ -25,7 +25,7 @@ import { isUuid } from "../_shared/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { voucherOffer } from "../_shared/vouchers.ts";
 import { inWallet } from "../_shared/loyalty-cards.ts";
-import { paymentsLivemode } from "../_shared/stripe.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { placeCashbackFor } from "../_shared/cashback.ts";
 
 serveJson("consumer-web-list-vouchers", async (req) => {

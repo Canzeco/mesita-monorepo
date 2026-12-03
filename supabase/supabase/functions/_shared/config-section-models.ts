@@ -26,7 +26,7 @@
 // MESITA-1048 deleted, and the key never ordered anything: it picks the
 // place-embedding model. Migration 20260823070521 rewrote every stored row, so
 // this validator reads and writes only `embeddings`. See
-// _shared/models-config.ts for the reader side. Model is a free
+// _shared/core/models-config.ts for the reader side. Model is a free
 // string (the web-admin catalogs evolve, so only the STRUCTURE is enforced — a
 // missing/garbage key falls back to the migration default so the blob is
 // always complete). See 20260726010000_models_config_reshape.sql.
