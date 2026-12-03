@@ -44,7 +44,7 @@ export async function handleSetPlaceListed(req: Request, source: string): Promis
 
   const { data: current, error: readCurrent } = await admin
     .from("places")
-    .select("state")
+    .select("state:status")
     .eq("id", placeId)
     .maybeSingle();
   if (readCurrent) {

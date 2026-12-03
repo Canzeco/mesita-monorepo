@@ -644,6 +644,25 @@ export const PLACE_COLUMN_TABLE: Record<PlaceColumn, PlaceTable> = {
   payments_enabled: "place_settings",
 };
 
+/** The three place columns renamed in the database (MESITA-5450 4d). Code and
+ *  the JSON the apps read keep the old names; the door and the reader map them. */
+export const PLACE_DB_COLUMN: Readonly<Record<string, string>> = {
+  state: "status",
+  content_state: "content_status",
+  business_state: "business_status",
+};
+
+/** A column's name in the database. */
+export function placeDbColumn(column: string): string {
+  return PLACE_DB_COLUMN[column] ?? column;
+}
+
+/** A `places` select list with the renamed columns aliased back: "id, state" → "id, state:status". */
+export function placeDbSelect(select: string): string {
+  return select.split(",").map((c) => c.trim()).filter(Boolean)
+    .map((c) => (PLACE_DB_COLUMN[c] ? `${c}:${PLACE_DB_COLUMN[c]}` : c)).join(", ");
+}
+
 /** The 1:1 tables, in write order: Google last but one so its category wins, as before. */
 const CHILD_TABLES: readonly Exclude<PlaceTable, "places">[] = [
   "place_foursquare",
@@ -659,7 +678,7 @@ export function splitPlacePatch(patch: Record<string, unknown>): Map<PlaceTable,
     const table = PLACE_COLUMN_TABLE[key as PlaceColumn];
     if (!table) continue;
     const part = out.get(table) ?? {};
-    part[key] = value;
+    part[placeDbColumn(key)] = value;
     out.set(table, part);
   }
   return out;
@@ -703,7 +722,7 @@ async function writeCategoryAfterGoogle(
     if (error) return { ok: false, error: error.message, code: error.code };
   }
   if (!args.select) return { ok: true, row: null };
-  const { data, error } = await admin.from("places").select(args.select).eq("id", args.id).maybeSingle();
+  const { data, error } = await admin.from("places").select(placeDbSelect(args.select)).eq("id", args.id).maybeSingle();
   if (error) return { ok: false, error: error.message, code: error.code };
   return { ok: true, row: data as unknown as Record<string, unknown> | null };
 }
@@ -864,7 +883,7 @@ export async function writePlace(
       ...placesPart,
       ...(args.creationPaymentId ? { creation_payment_id: args.creationPaymentId } : {}),
     };
-    const select = args.select && !/\bid\b/.test(args.select) ? `id, ${args.select}` : args.select ?? "id";
+    const select = placeDbSelect(args.select && !/\bid\b/.test(args.select) ? `id, ${args.select}` : args.select ?? "id");
     const inserted = await finish(admin.from("places").insert(row), select, "single");
     if (!inserted.ok || !inserted.row) return inserted.ok ? { ok: false, error: "no row" } : inserted;
     const id = inserted.row.id as string;
@@ -893,10 +912,10 @@ export async function writePlace(
       ? admin.from("places").update(placesPart).eq("id", args.id)
       : null;
     if (builder) {
-      if (args.onlyWhile) builder = builder.eq("content_state", args.onlyWhile);
-      if (args.unlessWhile) builder = builder.neq("content_state", args.unlessWhile);
+      if (args.onlyWhile) builder = builder.eq("content_status", args.onlyWhile);
+      if (args.unlessWhile) builder = builder.neq("content_status", args.unlessWhile);
       const needRow = guarded || !!args.select;
-      const res = await finish(builder, needRow ? (args.select ?? "id") : undefined, needRow ? "maybeSingle" : selectMode);
+      const res = await finish(builder, needRow ? placeDbSelect(args.select ?? "id") : undefined, needRow ? "maybeSingle" : selectMode);
       if (!res.ok) return res;
       if (needRow && !res.row) {
         // A guarded update that matched nothing writes nothing else.
@@ -908,9 +927,9 @@ export async function writePlace(
       return { ok: true, row: args.select ? res.row : null };
     }
     // No `places` column in the patch: the guard and the read-back look at the row as it is.
-    let read = admin.from("places").select(args.select ?? "id").eq("id", args.id);
-    if (args.onlyWhile) read = read.eq("content_state", args.onlyWhile);
-    if (args.unlessWhile) read = read.neq("content_state", args.unlessWhile);
+    let read = admin.from("places").select(placeDbSelect(args.select ?? "id")).eq("id", args.id);
+    if (args.onlyWhile) read = read.eq("content_status", args.onlyWhile);
+    if (args.unlessWhile) read = read.neq("content_status", args.unlessWhile);
     const { data, error } = await read.maybeSingle();
     if (error) return { ok: false, error: error.message, code: error.code };
     if (!data) {

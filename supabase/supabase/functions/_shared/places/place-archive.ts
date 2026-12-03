@@ -20,7 +20,7 @@ export async function archivePlace(
 ): Promise<Response> {
   const { data: current, error: readCurrent } = await admin
     .from("places")
-    .select("state")
+    .select("state:status")
     .eq("id", placeId)
     .maybeSingle();
   if (readCurrent) {

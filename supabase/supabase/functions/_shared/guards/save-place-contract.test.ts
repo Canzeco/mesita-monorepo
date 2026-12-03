@@ -51,7 +51,7 @@ function stubClient(): {
             data: {
               id: "place-uuid-1",
               slug: (pending?.slug as string) ?? "",
-              state: (pending?.state as string) ?? "",
+              state: ((pending?.status ?? pending?.state) as string) ?? "",
             },
             error: null,
           });
