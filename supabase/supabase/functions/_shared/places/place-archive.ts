@@ -40,7 +40,6 @@ export async function archivePlace(
   }
 
   const updRes = await writePlace(admin, {
-    table: "places",
     mode: "update",
     id: placeId,
     patch: { state: ARCHIVED_STATE },

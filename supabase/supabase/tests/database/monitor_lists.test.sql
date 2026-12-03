@@ -17,12 +17,11 @@ insert into auth.users (id, email) values
 insert into public.consumers (id, full_name) values
   ('00000000-0000-4000-8000-0000000a4538', null),
   ('00000000-0000-4000-8000-0000000b4538', 'Ana Ruiz');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000014538', 'Monitor Probe'),
-  ('00000000-0000-4000-8000-000000024538', 'Other Monitor');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000014538', 'mesita-4538-monitor', 'active', 'generating', 'MXN'),
-  ('00000000-0000-4000-8000-000000024538', 'mesita-4538-other', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000014538', 'mesita-4538-monitor', 'active', 'generating', 'MXN', 'Monitor Probe'),
+  ('00000000-0000-4000-8000-000000024538', 'mesita-4538-other', 'active', 'generating', 'MXN', 'Other Monitor');
+update public.place_google set google_name = 'Monitor Probe' where place_id = '00000000-0000-4000-8000-000000014538';
+update public.place_google set google_name = 'Other Monitor' where place_id = '00000000-0000-4000-8000-000000024538';
 
 -- Maria bought a MX$200 voucher (+MX$20 bonus) here; Ana bought one here and
 -- one at the other place.

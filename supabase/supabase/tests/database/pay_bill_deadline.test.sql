@@ -7,11 +7,11 @@ create extension if not exists pgtap with schema public;
 select plan(38);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5236');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000015236', 'Ticket Place'), ('00000000-0000-4000-8000-000000025236', 'Other Place');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000015236', 'mesita-5236-a', 'active', 'generating', 'MXN'),
-  ('00000000-0000-4000-8000-000000025236', 'mesita-5236-b', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000015236', 'mesita-5236-a', 'active', 'generating', 'MXN', 'Ticket Place'),
+  ('00000000-0000-4000-8000-000000025236', 'mesita-5236-b', 'active', 'generating', 'MXN', 'Other Place');
+update public.place_google set google_name = 'Ticket Place' where place_id = '00000000-0000-4000-8000-000000015236';
+update public.place_google set google_name = 'Other Place' where place_id = '00000000-0000-4000-8000-000000025236';
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000015236', 'acct_test_5236', false, true);
 

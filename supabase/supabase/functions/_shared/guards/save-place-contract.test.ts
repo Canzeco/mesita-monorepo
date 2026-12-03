@@ -35,14 +35,17 @@ function stubClient(): {
         pending = row;
         return self;
       },
+      // The 1:1 rows exist from birth; writePlace updates them (MESITA-5494).
+      update: (row: Record<string, unknown>) => {
+        writes[table] = { ...(writes[table] ?? {}), ...row };
+        return self;
+      },
+      then: (resolve: (v: unknown) => void) => resolve({ data: null, error: null }),
       maybeSingle: () => {
         // No existing place, no slug collision, no app_config row.
         return Promise.resolve({ data: null, error: null });
       },
       single: () => {
-        if (table === "place_profiles") {
-          return Promise.resolve({ data: { id: "place-uuid-1" }, error: null });
-        }
         if (table === "places") {
           return Promise.resolve({
             data: {
@@ -91,9 +94,9 @@ Deno.test("savePlaceData accepts a fetchGoogleBasics payload (no `name` key)", a
   );
   // Both names persist (MESITA-2828): Google's own label, and the Mesita
   // name seeded from it for the name door and the operator to refine.
-  assertEquals(writes.place_profiles.google_name, "Cuerno Calzada");
+  assertEquals(writes.place_google.google_name, "Cuerno Calzada");
   assertEquals(
-    writes.place_profiles.name,
+    writes.places.name,
     "Cuerno Calzada",
     "create seeds the Mesita name from Google's label",
   );
@@ -132,24 +135,24 @@ Deno.test("savePlaceData strips envelope extras instead of 400ing the insert", a
       res.ok ? null : res.body,
     )}`,
   );
-  assertEquals(writes.place_profiles.google_types, [
+  assertEquals(writes.place_google.google_types, [
     "mexican_restaurant",
     "restaurant",
   ]);
-  assertEquals(writes.place_profiles.google_source_types, [
+  assertEquals(writes.place_google.google_source_types, [
     "mexican_restaurant",
     "restaurant",
   ]);
   assert(
-    !("editorial_summary" in writes.place_profiles),
+    !("editorial_summary" in writes.places),
     "unknown Google envelope fields must not reach writePlace",
   );
   assert(
-    !("reviews_state" in writes.place_profiles),
+    !("reviews_state" in writes.places),
     "retired reviews_state must not reach writePlace",
   );
   assert(
-    !("generative_summary" in writes.place_profiles),
+    !("generative_summary" in writes.places),
     "undefined extras must not reach writePlace",
   );
 });

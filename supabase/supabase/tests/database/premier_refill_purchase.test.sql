@@ -11,14 +11,13 @@ select plan(14);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3168');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3168');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000316800', 'Pack Open'),
-  ('00000000-0000-4000-8000-000000316801', 'Pack Archived'),
-  ('00000000-0000-4000-8000-000000316802', 'Pack Disabled');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000316800', 'mesita-316800-probe', 'active', 'ready', 'USD'),
-  ('00000000-0000-4000-8000-000000316801', 'mesita-316801-probe', 'archived', 'ready', 'USD'),
-  ('00000000-0000-4000-8000-000000316802', 'mesita-316802-probe', 'paused', 'ready', 'USD');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000316800', 'mesita-316800-probe', 'active', 'ready', 'USD', 'Pack Open'),
+  ('00000000-0000-4000-8000-000000316801', 'mesita-316801-probe', 'archived', 'ready', 'USD', 'Pack Archived'),
+  ('00000000-0000-4000-8000-000000316802', 'mesita-316802-probe', 'paused', 'ready', 'USD', 'Pack Disabled');
+update public.place_google set google_name = 'Pack Open' where place_id = '00000000-0000-4000-8000-000000316800';
+update public.place_google set google_name = 'Pack Archived' where place_id = '00000000-0000-4000-8000-000000316801';
+update public.place_google set google_name = 'Pack Disabled' where place_id = '00000000-0000-4000-8000-000000316802';
 
 insert into public.premier_refill_purchases (id, consumer_id, place_id, tier, days, amount_cents, stripe_checkout_session_id) values
   ('00000000-0000-4000-8000-0000000b3168', '00000000-0000-4000-8000-0000000a3168',

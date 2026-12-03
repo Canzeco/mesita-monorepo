@@ -76,11 +76,11 @@ type ManagerRaw = {
   expires_at: string | null;
   created_at: string;
   consumers: { full_name: string | null; first_name: string | null; last_name: string | null; code: string | null; phone: string | null } | null;
-  places: { place_profiles: { name: string | null; google_name: string | null } | null } | null;
+  places: { name: string | null } | null;
 };
 
 const MANAGER_SELECT =
-  "id, place_id, consumer_id, role, method, verified_at, expires_at, created_at, consumers(full_name, first_name, last_name, code, phone), places(place_profiles(name, google_name))";
+  "id, place_id, consumer_id, role, method, verified_at, expires_at, created_at, consumers(full_name, first_name, last_name, code, phone), places(name)";
 
 export async function listManagers(admin: SupabaseClient): Promise<Response> {
   let rows: ManagerRaw[];
@@ -109,7 +109,7 @@ export async function listManagers(admin: SupabaseClient): Promise<Response> {
       email: emails.get(r.consumer_id) ?? null,
       phone: nonBlank(r.consumers?.phone),
       placeId: r.place_id,
-      place: nonBlank(r.places?.place_profiles?.name) ?? nonBlank(r.places?.place_profiles?.google_name) ?? "Unnamed place",
+      place: nonBlank(r.places?.name) ?? "Unnamed place",
       role: nonBlank(r.role),
       method: nonBlank(r.method),
       verifiedAt: r.verified_at,

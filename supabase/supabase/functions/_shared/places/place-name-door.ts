@@ -61,7 +61,6 @@ export async function applyInferredPlaceName(
     // reclassify this machine value as an operator's.
     if (lastInferred !== candidate) {
       await writePlace(admin, {
-        table: "place_profiles",
         mode: "update",
         id: placeId,
         patch: {
@@ -73,7 +72,6 @@ export async function applyInferredPlaceName(
   }
 
   const res = await writePlace(admin, {
-    table: "place_profiles",
     mode: "update",
     id: placeId,
     patch: {

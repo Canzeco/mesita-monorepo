@@ -12,10 +12,9 @@ select plan(9);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3460');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3460');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000013460', 'Dispute Probe');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000013460', 'mesita-3460-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000013460', 'mesita-3460-probe', 'active', 'generating', 'MXN', 'Dispute Probe');
+update public.place_google set google_name = 'Dispute Probe' where place_id = '00000000-0000-4000-8000-000000013460';
 
 -- A paid MX$100 card payment.
 insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, credit_cents, card_cents, tip_cents, currency, status,

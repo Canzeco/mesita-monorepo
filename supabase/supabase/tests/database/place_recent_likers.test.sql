@@ -19,10 +19,9 @@ insert into public.consumers (id, first_name, birth_year, avatar_url) values
   ('00000000-0000-4000-8000-0000000d5226', 'Cata', 1992, null),
   ('00000000-0000-4000-8000-0000000e5226', 'Dani', 1991, null),
   ('00000000-0000-4000-8000-0000000f5226', 'Eli', 1993, null);
-insert into public.place_profiles (id, google_name)
-values ('00000000-0000-4000-8000-000000005226', 'Likers Probe');
-insert into public.places (id, slug, state, content_state, currency)
-values ('00000000-0000-4000-8000-000000005226', 'mesita-5226-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000005226', 'mesita-5226-probe', 'active', 'generating', 'MXN', 'Likers Probe');
+update public.place_google set google_name = 'Likers Probe' where place_id = '00000000-0000-4000-8000-000000005226';
 
 insert into public.place_activity (consumer_id, place_id, kind, created_at) values
   ('00000000-0000-4000-8000-0000000b5226', '00000000-0000-4000-8000-000000005226', 'saved', now() - interval '1 minute'),

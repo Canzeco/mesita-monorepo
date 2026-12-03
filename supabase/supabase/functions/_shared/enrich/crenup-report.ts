@@ -213,7 +213,6 @@ async function mergeEnrichmentMap(
     blockedAt: crenupBlockedAtFromMap(functions),
   };
   const res = await writePlace(admin, {
-    table: "place_profiles",
     mode: "update",
     id: placeId,
     patch: { enrichment: next },

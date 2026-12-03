@@ -12,12 +12,12 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 
-type Who = { consumers: { first_name: string | null; code: string | null } | null; places: { place_profiles: { name: string | null; google_name: string | null } | null } | null };
+type Who = { consumers: { first_name: string | null; code: string | null } | null; places: { name: string | null } | null };
 const names = (r: Who) => ({
   guest: `${r.consumers?.first_name?.trim() || "A guest"}${r.consumers?.code ? ` · #${r.consumers.code}` : ""}`,
-  place: r.places?.place_profiles?.name ?? r.places?.place_profiles?.google_name ?? null,
+  place: r.places?.name ?? null,
 });
-const WHO = "consumers(first_name, code), places(place_profiles(name, google_name))";
+const WHO = "consumers(first_name, code), places(name)";
 
 serveJson("admin-security-list", async (req) => {
   const ctx = await requireAdminRequest(req);

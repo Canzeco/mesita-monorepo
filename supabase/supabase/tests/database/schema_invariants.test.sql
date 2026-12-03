@@ -23,13 +23,13 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(194);
+select plan(197);
 
 -- ━━━ public.profiles — the join every audience reads ━━━━━━━━━━━━━━━━━━━━━━━
 
 select has_view(
   'public', 'profiles',
-  'public.profiles exists (places ⋈ place_profiles; every client read lands here)'
+  'public.profiles exists (places ⋈ its 1:1 tables; every client read lands here)'
 );
 
 -- MESITA-599. A SECURITY DEFINER view runs RLS as its owner (postgres), so
@@ -124,85 +124,89 @@ select ok(
   'profiles_update_trg is still bound (writes through the view are no-ops without it)'
 );
 
--- ━━━ place_profiles.name — the one stored Mesita name (MESITA-2828) ━━━━━━━━━━━━━━━━
+-- ━━━ places.name — the one stored Mesita name (MESITA-2828; on places since MESITA-5494) ━━━
 
 select ok(
   exists (
     select 1 from pg_trigger
-     where tgrelid = 'public.place_profiles'::regclass
+     where tgrelid = 'public.places'::regclass
        and not tgisinternal
-       and tgname = 'place_profiles_name_fallback_trg'
+       and tgname = 'places_name_fallback_trg'
   ),
-  'place_profiles_name_fallback_trg is bound (a blank name follows google_name)'
+  'places_name_fallback_trg is bound (a blank name follows google_name)'
 );
 
 select col_not_null(
-  'public', 'place_profiles', 'name',
-  'place_profiles.name is NOT NULL (every place resolves a label)'
+  'public', 'places', 'name',
+  'places.name is NOT NULL (every place resolves a label)'
 );
 
 select ok(
   exists (
     select 1 from pg_constraint
-     where conrelid = 'public.place_profiles'::regclass
-       and conname = 'place_profiles_name_present'
+     where conrelid = 'public.places'::regclass
+       and conname = 'places_name_present'
   ),
-  'place_profiles_name_present survives (a place always has a name, MESITA-2828)'
+  'places_name_present survives (a place always has a name, MESITA-2828)'
 );
 
 -- Behaviour, not just catalog shape: the resolution order is the product law.
 savepoint before_name_probe;
 
 -- MESITA-2828: `name` is the one Mesita name, stored. Blank ⇒ the fallback
--- trigger copies google_name; mesita_name is gone.
-insert into public.place_profiles (id, google_name)
-values ('00000000-0000-4000-8000-0000000f0f0f', '  Tacos Martin  ');
+-- trigger copies google_name (from place_google); mesita_name is gone.
+insert into public.places (id, slug, name)
+values ('00000000-0000-4000-8000-0000000f0f0f', 'mesita-2828-probe', '  Tacos Martin  ');
 
 select is(
-  (select name from public.place_profiles where id = '00000000-0000-4000-8000-0000000f0f0f'),
+  (select name from public.places where id = '00000000-0000-4000-8000-0000000f0f0f'),
   'Tacos Martin'::text,
-  'no Mesita name ⇒ place_profiles.name follows google_name, trimmed'
+  'the Mesita name is stored trimmed'
 );
 
-update public.place_profiles set name = 'Los Tacos Martin'
+update public.place_google set google_name = 'Tacos Martín Centro'
+ where place_id = '00000000-0000-4000-8000-0000000f0f0f';
+update public.places set name = 'Los Tacos Martin'
  where id = '00000000-0000-4000-8000-0000000f0f0f';
 
 select is(
-  (select name from public.place_profiles where id = '00000000-0000-4000-8000-0000000f0f0f'),
+  (select name from public.places where id = '00000000-0000-4000-8000-0000000f0f0f'),
   'Los Tacos Martin'::text,
   'the Mesita name is stored as written'
 );
 
-update public.place_profiles set google_name = 'Tacos Martín Centro'
- where id = '00000000-0000-4000-8000-0000000f0f0f';
+update public.place_google set google_name = 'Tacos Martín Sur'
+ where place_id = '00000000-0000-4000-8000-0000000f0f0f';
 
 select is(
-  (select name from public.place_profiles where id = '00000000-0000-4000-8000-0000000f0f0f'),
+  (select name from public.places where id = '00000000-0000-4000-8000-0000000f0f0f'),
   'Los Tacos Martin'::text,
   'a Google rename never moves the Mesita name'
 );
 
-update public.place_profiles set name = '   '
+update public.places set name = '   '
  where id = '00000000-0000-4000-8000-0000000f0f0f';
 
 select is(
-  (select name from public.place_profiles where id = '00000000-0000-4000-8000-0000000f0f0f'),
-  'Tacos Martín Centro'::text,
+  (select name from public.places where id = '00000000-0000-4000-8000-0000000f0f0f'),
+  'Tacos Martín Sur'::text,
   'a blank Mesita name falls back to google_name'
 );
 
-select hasnt_column('public', 'place_profiles', 'mesita_name', 'mesita_name retired (MESITA-2828)');
+select hasnt_column('public', 'places', 'mesita_name', 'mesita_name retired (MESITA-2828)');
 select is(
   (select is_generated from information_schema.columns
-    where table_schema = 'public' and table_name = 'place_profiles' and column_name = 'name'),
+    where table_schema = 'public' and table_name = 'places' and column_name = 'name'),
   'NEVER'::information_schema.character_data,
-  'place_profiles.name is stored, not generated'
+  'places.name is stored, not generated'
 );
 
 -- Both blank: the fallback has nothing to copy and the row is refused. The
 -- NOT NULL and the check both fire; Postgres does not promise which it reports.
+update public.place_google set google_name = null
+ where place_id = '00000000-0000-4000-8000-0000000f0f0f';
 select throws_ok(
-  $$update public.place_profiles set google_name = null, name = null
+  $$update public.places set name = null
      where id = '00000000-0000-4000-8000-0000000f0f0f'$$,
   null::char(5), null::text,
   'a place with neither a Mesita name nor a Google label is rejected'
@@ -216,36 +220,36 @@ rollback to savepoint before_name_probe;
 -- writes it after Create's seed. MESITA-1737's trigger forced it from
 -- `reservation_channel`; reservations are received by phone now, so the
 -- channel decides nothing and must not flip the switch. Behaviour, not
--- catalog shape.
+-- catalog shape. The switch lives on place_settings since MESITA-5494.
 
 savepoint before_reservations_probe;
 
-insert into public.place_profiles (id, google_name, reservations_enabled)
-values ('00000000-0000-4000-8000-0000000f0f10', 'Cena Tardía', true);
+insert into public.places (id, slug, name)
+values ('00000000-0000-4000-8000-0000000f0f10', 'mesita-3622-probe', 'Cena Tardía');
 
 select is(
-  (select reservations_enabled from public.place_profiles
-    where id = '00000000-0000-4000-8000-0000000f0f10'),
+  (select reservations_enabled from public.place_settings
+    where place_id = '00000000-0000-4000-8000-0000000f0f10'),
   true,
   'the seed stands on a place nobody has answered for'
 );
 
-update public.place_profiles set reservation_channel = 'none'
- where id = '00000000-0000-4000-8000-0000000f0f10';
+update public.place_settings set reservation_channel = 'none'
+ where place_id = '00000000-0000-4000-8000-0000000f0f10';
 
 select is(
-  (select reservations_enabled from public.place_profiles
-    where id = '00000000-0000-4000-8000-0000000f0f10'),
+  (select reservations_enabled from public.place_settings
+    where place_id = '00000000-0000-4000-8000-0000000f0f10'),
   true,
   'a channel pick no longer flips the Reservations switch (MESITA-3622)'
 );
 
-update public.place_profiles set reservations_enabled = false, reservation_channel = 'phone'
- where id = '00000000-0000-4000-8000-0000000f0f10';
+update public.place_settings set reservations_enabled = false, reservation_channel = 'phone'
+ where place_id = '00000000-0000-4000-8000-0000000f0f10';
 
 select is(
-  (select reservations_enabled from public.place_profiles
-    where id = '00000000-0000-4000-8000-0000000f0f10'),
+  (select reservations_enabled from public.place_settings
+    where place_id = '00000000-0000-4000-8000-0000000f0f10'),
   false,
   'the switch Off stays Off whatever the channel says (MESITA-3622)'
 );
@@ -265,24 +269,53 @@ select ok(
 
 -- The CHECK keeps the channel column two-state: NULL or a real pick.
 select throws_ok(
-  $$update public.place_profiles set reservation_channel = ''
-     where id = '00000000-0000-4000-8000-0000000f0f10'$$,
+  $$update public.place_settings set reservation_channel = ''
+     where place_id = '00000000-0000-4000-8000-0000000f0f10'$$,
   '23514'::char(5), null::text,
   'an empty reservation_channel is refused by the schema (so "unanswered" can only be NULL)'
 );
 
 -- MESITA-1799: a newly discovered place nobody has answered for offers Reserve.
-insert into public.place_profiles (id, google_name)
-values ('00000000-0000-4000-8000-0000000f0f11', 'Default On');
+insert into public.places (id, slug, name)
+values ('00000000-0000-4000-8000-0000000f0f11', 'mesita-1799-probe', 'Default On');
 
 select is(
-  (select reservations_enabled from public.place_profiles
-    where id = '00000000-0000-4000-8000-0000000f0f11'),
+  (select reservations_enabled from public.place_settings
+    where place_id = '00000000-0000-4000-8000-0000000f0f11'),
   true,
   'a newly discovered place offers Reserve by default (MESITA-1799)'
 );
 
 rollback to savepoint before_reservations_probe;
+
+-- ━━━ A place is five tables (MESITA-5494) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- Visibility stays in RLS (MESITA-1276): each 1:1 table shows a row when its
+-- place is visible, and the owner's payment switches stay off the client key.
+
+select is_empty(
+  $$select t from unnest(array['place_google', 'place_foursquare', 'place_enrichment', 'place_settings']) t
+     where not (select relrowsecurity from pg_class where oid = ('public.' || t)::regclass)
+        or not exists (select 1 from pg_policy where polrelid = ('public.' || t)::regclass
+                        and polname = t || '_select_public_visible')$$,
+  'the four 1:1 place tables run RLS with the place-visible read policy'
+);
+
+select is_empty(
+  $$select c from unnest(array['pay_cards', 'loyalty_cards', 'cash_payments', 'prepayments', 'stripe_payments',
+                               'guest_check', 'voucher_200', 'voucher_1000', 'voucher_5000', 'voucher_welcome']) c
+     where has_column_privilege('anon', 'public.place_settings', c, 'SELECT')
+        or has_column_privilege('authenticated', 'public.place_settings', c, 'SELECT')$$,
+  'the payment switches on place_settings stay EF-only'
+);
+
+select is_empty(
+  $$select p.id from public.places p
+     where not exists (select 1 from public.place_google g where g.place_id = p.id)
+        or not exists (select 1 from public.place_foursquare f where f.place_id = p.id)
+        or not exists (select 1 from public.place_enrichment e where e.place_id = p.id)
+        or not exists (select 1 from public.place_settings s where s.place_id = p.id)$$,
+  'every place has its four 1:1 rows (places_children_init)'
+);
 
 -- ━━━ Wave 0 — place secrets stay off the publishable key ━━━━━━━━━━━━━━━━━━━
 
@@ -560,9 +593,9 @@ select ok(
 select ok(
   exists (
     select 1 from pg_class
-     where relname = 'place_profiles_embedding_hnsw' and relkind = 'i'
+     where relname = 'place_enrichment_embedding_hnsw' and relkind = 'i'
   ),
-  'place_profiles_embedding_hnsw exists'
+  'place_enrichment_embedding_hnsw exists'
 );
 
 -- MESITA-1248: leftover atlas_* / memo_* scalars folded into jsonb.
@@ -600,8 +633,8 @@ select is_empty(
 );
 
 select has_column(
-  'public', 'place_profiles', 'request_count',
-  'place_profiles.request_count is the numeric Requests progress'
+  'public', 'places', 'request_count',
+  'places.request_count is the numeric Requests progress'
 );
 
 select has_table(
@@ -852,10 +885,10 @@ select ok(
 select ok(
   (select pg_get_triggerdef(t.oid) ~ 'WHEN .*old\.request_count IS DISTINCT FROM new\.request_count'
      from pg_trigger t
-    where t.tgrelid = 'public.place_profiles'::regclass
-      and t.tgname = 'place_profiles_set_updated_at'
+    where t.tgrelid = 'public.places'::regclass
+      and t.tgname = 'places_set_updated_at'
       and not t.tgisinternal),
-  'a vote (request_count alone) does not stamp place_profiles.updated_at'
+  'a vote (request_count alone) does not stamp places.updated_at'
 );
 
 select has_table(
@@ -917,7 +950,7 @@ select is(
 );
 
 select is_empty(
-  $$select p.id from public.place_profiles p
+  $$select p.id from public.places p
      where p.family_keys is not null
        and exists (
          select 1 from unnest(p.family_keys) k
@@ -929,14 +962,14 @@ select is_empty(
 select ok(
   exists (
     select 1 from information_schema.columns
-     where table_schema = 'public' and table_name = 'place_profiles'
+     where table_schema = 'public' and table_name = 'places'
        and column_name = 'family_keys'
   ) and exists (
     select 1 from information_schema.columns
      where table_schema = 'public' and table_name = 'profiles'
        and column_name = 'family_keys'
   ),
-  'place_profiles.family_keys is stored and exposed on public.profiles'
+  'places.family_keys is stored and exposed on public.profiles'
 );
 
 -- ━━━ MESITA-1857 — the rename, proved by CALLING, not by looking ━━━━━━━━━━━
@@ -956,7 +989,7 @@ select hasnt_table(
 
 select ok(
   (select count(*) from pg_constraint
-    where conname = 'place_profiles_family_keys_valid'
+    where conname = 'places_family_keys_valid'
       and pg_get_constraintdef(oid) like '%atlas_family_slugs_valid%') = 1,
   'the place family CHECK calls atlas_family_slugs_valid (a CHECK stores the function OID, so it does not follow a create-or-replace under a new name); the category one left with its column (MESITA-2891)'
 );
@@ -988,50 +1021,41 @@ select throws_ok(
   'a category can no longer carry families: the column is gone (MESITA-2891)'
 );
 
-insert into public.place_profiles (id, google_name)
-values ('00000000-0000-4000-8000-0000000fa111', 'Family Probe');
 
--- profiles is places JOIN place_profiles. A profile row alone is invisible
--- there, so the catalog assertions below would read NULL.
-insert into public.places (id, slug, state, content_state, currency)
-values (
-  '00000000-0000-4000-8000-0000000fa111',
-  'mesita-1857-probe',
-  'active',
-  'generating',
-  'MXN'
-);
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-0000000fa111', 'mesita-1857-probe', 'active', 'generating', 'MXN', 'Family Probe');
+update public.place_google set google_name = 'Family Probe' where place_id = '00000000-0000-4000-8000-0000000fa111';
 
 select lives_ok(
-  $$update public.place_profiles set family_keys = array['dinner', 'coffee']
+  $$update public.places set family_keys = array['dinner', 'coffee']
      where id = '00000000-0000-4000-8000-0000000fa111'$$,
   'a place write survives when a family list is offered'
 );
 
 -- MESITA-2827: a place keeps its own Families (1–5, inferred, editable).
 select is(
-  (select family_keys from public.place_profiles
+  (select family_keys from public.places
     where id = '00000000-0000-4000-8000-0000000fa111'),
   array['dinner', 'coffee']::text[],
   'a place keeps its own family list'
 );
 
 select throws_ok(
-  $$update public.place_profiles set family_keys = array['not_a_family']
+  $$update public.places set family_keys = array['not_a_family']
      where id = '00000000-0000-4000-8000-0000000fa111'$$,
   'P0001'::char(5), null::text,
   'an unknown family slug is refused'
 );
 
 select is(
-  (select family_keys from public.place_profiles
+  (select family_keys from public.places
     where id = '00000000-0000-4000-8000-0000000fa111'),
   array['dinner', 'coffee']::text[],
   'the refused write left the stored families'
 );
 
 select throws_ok(
-  'update public.place_profiles set family_keys = (select array_agg(slug) from (select slug from public.place_families where slug <> ''undefined'' order by sort_order limit 8) s) where id = ''00000000-0000-4000-8000-0000000fa111''',
+  'update public.places set family_keys = (select array_agg(slug) from (select slug from public.place_families where slug <> ''undefined'' order by sort_order limit 8) s) where id = ''00000000-0000-4000-8000-0000000fa111''',
   'P0001'::char(5), null::text,
   'an eighth family is refused'
 );
@@ -1043,33 +1067,33 @@ select is(
   'the view reads the stored Mesita Families (MESITA-2891)'
 );
 
-update public.place_profiles set family_keys = null
+update public.places set family_keys = null
  where id = '00000000-0000-4000-8000-0000000fa111';
 
 select throws_ok(
-  $$update public.place_profiles set category = 'not_a_category'
+  $$update public.places set category = 'not_a_category'
      where id = '00000000-0000-4000-8000-0000000fa111'$$,
   'P0001'::char(5), null::text,
   'an unknown category is refused'
 );
 
 select lives_ok(
-  'update public.place_profiles set tags = array[' ||
+  'update public.places set tags = array[' ||
     quote_literal((select slug from public.place_tags order by sort_order, slug limit 1)) ||
   '] where id = ''00000000-0000-4000-8000-0000000fa111''',
   'a catalog tag is accepted'
 );
 
 select throws_ok(
-  $$update public.place_profiles set tags = array['not_a_tag']
+  $$update public.places set tags = array['not_a_tag']
      where id = '00000000-0000-4000-8000-0000000fa111'$$,
   'P0001'::char(5), null::text,
   'an unknown tag is refused'
 );
 
 select col_not_null(
-  'public', 'place_profiles', 'google_tags',
-  'place_profiles.google_tags stores Google atmosphere slugs'
+  'public', 'place_google', 'google_tags',
+  'place_google.google_tags stores Google atmosphere slugs'
 );
 
 select has_column(
@@ -1077,7 +1101,7 @@ select has_column(
   'profiles exposes google_tags'
 );
 
-update public.place_profiles
+update public.places
    set category = 'mesita_1857_probe'
  where id = '00000000-0000-4000-8000-0000000fa111';
 
@@ -1089,7 +1113,7 @@ select is(
 );
 
 select lives_ok(
-  'update public.place_profiles set category = null, tags = array[' ||
+  'update public.places set category = null, tags = array[' ||
     quote_literal((select slug from public.place_tags order by sort_order, slug limit 1)) || ',' ||
     quote_literal((select slug from public.place_tags order by sort_order, slug offset 1 limit 1)) ||
   '] where id = ''00000000-0000-4000-8000-0000000fa111''',
@@ -1097,14 +1121,14 @@ select lives_ok(
 );
 
 select is(
-  (select category from public.place_profiles
+  (select category from public.places
     where id = '00000000-0000-4000-8000-0000000fa111'),
   'undefined',
   'a blank category becomes the single category undefined'
 );
 
 select is(
-  (select cardinality(tags) from public.place_profiles
+  (select cardinality(tags) from public.places
     where id = '00000000-0000-4000-8000-0000000fa111'),
   2,
   'a place keeps more than one tag'
@@ -1373,7 +1397,7 @@ select hasnt_column('public', 'profiles', 'selected', 'profiles.selected retired
 -- ━━━ MESITA-2959 — mesita_categories is gone ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 -- Nothing read or wrote it since 20261027060000 (families are stored on
 -- family_keys); MESITA-2959 dropped the column and its slot in the view.
-select hasnt_column('public', 'place_profiles', 'mesita_categories', 'place_profiles.mesita_categories retired (MESITA-2959)');
+select hasnt_column('public', 'places', 'mesita_categories', 'places.mesita_categories retired (MESITA-2959)');
 select hasnt_column('public', 'profiles', 'mesita_categories', 'profiles.mesita_categories retired (MESITA-2959)');
 
 -- Function bodies are strings, so every one of these would have survived its
@@ -1497,15 +1521,15 @@ savepoint before_profiles_write_probe;
 select lives_ok(
   $$insert into public.profiles (slug, name, state)
     values ('mesita-2091-probe', 'First Stage Probe', 'active')$$,
-  'an INSERT through public.profiles writes both places and place_profiles'
+  'an INSERT through public.profiles writes places and its 1:1 rows'
 );
 
 update public.profiles set currency = 'USD', pitch = 'probe'
  where slug = 'mesita-2091-probe';
 
 select is(
-  (select u.currency || '/' || p.pitch
-     from public.places u join public.place_profiles p on p.id = u.id
+  (select u.currency || '/' || u.pitch
+     from public.places u
     where u.slug = 'mesita-2091-probe'),
   'USD/probe'::text,
   'an UPDATE through public.profiles reaches both halves of the join'
@@ -1519,7 +1543,7 @@ update public.profiles set reservations_enabled = false
 
 select is(
   (select p.reservations_enabled
-     from public.places u join public.place_profiles p on p.id = u.id
+     from public.places u join public.place_settings p on p.place_id = u.id
     where u.slug = 'mesita-2091-probe'),
   false,
   'the Reservations switch Off sticks when saved through profiles (MESITA-5020)'
@@ -1530,7 +1554,7 @@ update public.profiles set pitch = 'still'
 
 select is(
   (select p.reservations_enabled
-     from public.places u join public.place_profiles p on p.id = u.id
+     from public.places u join public.place_settings p on p.place_id = u.id
     where u.slug = 'mesita-2091-probe'),
   false,
   'a later save of another field leaves the Reservations switch Off (MESITA-5020)'
@@ -1702,10 +1726,9 @@ select has_column(
   'public.profiles projects places.boost_tier'
 );
 
-insert into public.place_profiles (id, google_name)
-values ('00000000-0000-4000-8000-000000002995', 'Premier Probe');
-insert into public.places (id, slug, state, content_state, currency)
-values ('00000000-0000-4000-8000-000000002995', 'mesita-2995-probe', 'active', 'generating', 'USD');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000002995', 'mesita-2995-probe', 'active', 'generating', 'USD', 'Premier Probe');
+update public.place_google set google_name = 'Premier Probe' where place_id = '00000000-0000-4000-8000-000000002995';
 
 select premier_add_days('00000000-0000-4000-8000-000000002995', 2::smallint, 30, 'admin', 'probe@mesita.ai', 'probe-2995-a');
 
@@ -1763,48 +1786,47 @@ select is(
 
 -- ━━━ Google categories (MESITA-2827, MESITA-2836); families are stored (MESITA-2891) ━━━
 
-insert into public.place_profiles (id, google_name)
-values ('00000000-0000-4000-8000-000000002790', 'Families Probe');
-insert into public.places (id, slug, state, content_state, currency)
-values ('00000000-0000-4000-8000-000000002790', 'mesita-2790-probe', 'active', 'ready', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000002790', 'mesita-2790-probe', 'active', 'ready', 'MXN', 'Families Probe');
+update public.place_google set google_name = 'Families Probe' where place_id = '00000000-0000-4000-8000-000000002790';
 
 -- The first Google category is the shown category; with no stored families
 -- the view reads Undefined, whatever the categories (MESITA-2891).
-update public.place_profiles
+update public.place_google
    set google_types = (select jsonb_agg(slug) from (
          select slug from public.catalog_membership order by slug limit 2) s)
- where id = '00000000-0000-4000-8000-000000002790';
+ where place_id = '00000000-0000-4000-8000-000000002790';
 
 select is(
   (select array[p.category, f.family_keys::text]
-     from public.place_profiles p join public.profiles f on f.id = p.id
+     from public.places p join public.profiles f on f.id = p.id
     where p.id = '00000000-0000-4000-8000-000000002790'),
-  (select array[p.google_types ->> 0, '{undefined}']
-     from public.place_profiles p where p.id = '00000000-0000-4000-8000-000000002790'),
+  (select array[g.google_types ->> 0, '{undefined}']
+     from public.place_google g where g.place_id = '00000000-0000-4000-8000-000000002790'),
   'the first Google category is the shown category, and no stored families read as Undefined'
 );
 
 select throws_ok(
-  $$update public.place_profiles set google_types = '["not_a_google_type"]'::jsonb
-     where id = '00000000-0000-4000-8000-000000002790'$$,
+  $$update public.place_google set google_types = '["not_a_google_type"]'::jsonb
+     where place_id = '00000000-0000-4000-8000-000000002790'$$,
   'P0001',
   'unknown google category',
   'a Google category outside catalog_membership is refused'
 );
 
-update public.place_profiles
+update public.place_google
    set google_source_types = '["mexican_restaurant","point_of_interest","restaurant","bar","cafe"]'::jsonb
- where id = '00000000-0000-4000-8000-000000002790';
+ where place_id = '00000000-0000-4000-8000-000000002790';
 select is(
-  (select google_types from public.place_profiles where id = '00000000-0000-4000-8000-000000002790'),
+  (select google_types from public.place_google where place_id = '00000000-0000-4000-8000-000000002790'),
   '["mexican_restaurant","restaurant","bar","cafe"]'::jsonb,
   'the Google categories are Google''s own types kept to the catalog, all of them, primary first (MESITA-2836)'
 );
 
 -- ━━━ MESITA-2791: google_types[0] is the primary; no separate column ━━━━━━━
 
-select hasnt_column('public', 'place_profiles', 'google_primary_type',
-  'place_profiles has no google_primary_type: google_types[0] is the primary');
+select hasnt_column('public', 'place_google', 'google_primary_type',
+  'place_google has no google_primary_type: google_types[0] is the primary');
 select hasnt_column('public', 'profiles', 'google_primary_type',
   'profiles has no google_primary_type');
 
@@ -1818,12 +1840,13 @@ select ok(
   'the enriching sweep is scheduled and active'
 );
 
-insert into public.place_profiles (id, google_name, enriched_at) values
-  ('00000000-0000-4000-8000-000000002804', 'Unstick Enriched Probe', now() - interval '3 days'),
-  ('00000000-0000-4000-8000-000000002805', 'Unstick Never Probe', null);
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000002804', 'mesita-2804-enriched', 'active', 'generating', 'USD'),
-  ('00000000-0000-4000-8000-000000002805', 'mesita-2804-never', 'active', 'generating', 'USD');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000002804', 'mesita-2804-enriched', 'active', 'generating', 'USD', 'Unstick Enriched Probe'),
+  ('00000000-0000-4000-8000-000000002805', 'mesita-2804-never', 'active', 'generating', 'USD', 'Unstick Never Probe');
+update public.place_google set google_name = 'Unstick Enriched Probe' where place_id = '00000000-0000-4000-8000-000000002804';
+update public.place_enrichment set enriched_at = now() - interval '3 days' where place_id = '00000000-0000-4000-8000-000000002804';
+update public.place_google set google_name = 'Unstick Never Probe' where place_id = '00000000-0000-4000-8000-000000002805';
+update public.place_enrichment set enriched_at = null where place_id = '00000000-0000-4000-8000-000000002805';
 
 do $$ begin perform public.unstick_enriching_places(); end $$;
 select is(
@@ -1852,10 +1875,9 @@ select is(
 -- MESITA-3024: guest feedback is append-only. Two reports from one guest on
 -- one place are two rows; the reason CHECK takes wrong_links and nothing
 -- unknown; the hourly flood cap has its (consumer_id, created_at) index.
-insert into public.place_profiles (id, google_name)
-values ('00000000-0000-4000-8000-000000003024', 'Feedback Probe');
-insert into public.places (id, slug, state, content_state, currency)
-values ('00000000-0000-4000-8000-000000003024', 'mesita-3024-probe', 'active', 'ready', 'USD');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000003024', 'mesita-3024-probe', 'active', 'ready', 'USD', 'Feedback Probe');
+update public.place_google set google_name = 'Feedback Probe' where place_id = '00000000-0000-4000-8000-000000003024';
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000c3024');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000c3024');
 insert into public.place_reports (consumer_id, place_id, reason, note) values

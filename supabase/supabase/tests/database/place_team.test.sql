@@ -14,10 +14,9 @@ insert into public.consumers (id) values
   ('00000000-0000-4000-8000-0000000a3120'),
   ('00000000-0000-4000-8000-0000000b3120'),
   ('00000000-0000-4000-8000-0000000c3120');
-insert into public.place_profiles (id, google_name)
-values ('00000000-0000-4000-8000-000000003120', 'Team Probe');
-insert into public.places (id, slug, state, content_state, currency)
-values ('00000000-0000-4000-8000-000000003120', 'mesita-3120-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000003120', 'mesita-3120-probe', 'active', 'generating', 'MXN', 'Team Probe');
+update public.place_google set google_name = 'Team Probe' where place_id = '00000000-0000-4000-8000-000000003120';
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.place_invites'::regclass)

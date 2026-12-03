@@ -98,11 +98,10 @@ function assertRatchet(found: string[], allowlist: string[], what: string) {
 }
 
 // ── PLACE (place_profiles, profiles) ─────────────────────────────────────
-// `_shared/places/place-doc.ts` (writePlace) is THE place door; this literal-string
-// scan cannot see it (the table is a parameterized arg), so it is not listed.
-const PLACE_PROFILE_UPDATE_ALLOWLIST = [
-  "_shared/places/place-doc.ts", // writePlaceEnrichmentSources: the business field pins (MESITA-2029), raw since MESITA-5448
-];
+// Both are views since MESITA-5494: nothing writes them. The place lives in
+// places + place_google/foursquare/enrichment/settings, written by
+// `_shared/places/place-doc.ts` only (ONE_WRITER below).
+const PLACE_PROFILE_UPDATE_ALLOWLIST: string[] = [];
 
 Deno.test("PLACE: no new writer of place_profiles/profiles outside the allowlist", async () => {
   const found = new Set([...await findWriters("place_profiles", WRITE_VERBS), ...await findWriters("profiles", WRITE_VERBS)]);
@@ -120,7 +119,9 @@ Deno.test("PLACE: no new writer of place_profiles/profiles outside the allowlist
 //
 // It is empty again. A raw `.from("places")` write is allowed only where the
 // door would cost a guarantee, and an entry here has to say which one.
-const PLACE_ROW_UPDATE_ALLOWLIST: string[] = [];
+const PLACE_ROW_UPDATE_ALLOWLIST: string[] = [
+  "_shared/places/place-doc.ts", // THE place door: writePlace splits a patch across places and its 1:1 tables (MESITA-5494)
+];
 
 Deno.test("PLACE ROW: no new writer of places outside the allowlist", async () => {
   assertRatchet(await findWriters("places", WRITE_VERBS), PLACE_ROW_UPDATE_ALLOWLIST, "writer of places");
@@ -166,7 +167,9 @@ Deno.test("CONFIG: no new writer of app_config outside the allowlist", async () 
 // satellite table, not the aggregate row itself. An entry that is only that
 // says so in its comment, naming the real target, so a future reader is not
 // misled and the scan can be tightened later without this file going stale.
-const HARD_DELETE_ALLOWLIST: string[] = [];
+const HARD_DELETE_ALLOWLIST: string[] = [
+  "_shared/places/place-doc.ts", // writePlace mode "delete" and the create compensation (a half-written place), as before MESITA-5494 behind args.table
+];
 
 Deno.test("DELETION LAW (refusal half): no new hard DELETE on a place/consumer/reservation row", async () => {
   const tables = ["place_profiles", "profiles", "consumers", "reservation_tickets", "places"];
@@ -195,7 +198,7 @@ Deno.test("DELETION LAW (refusal half): no new hard DELETE on a place/consumer/r
 
 /** Writers whose table is a value: the tables each one may write. */
 const DISPATCH: Record<string, string[]> = {
-  "_shared/places/place-doc.ts": ["place_profiles", "places"], // writePlace (`profiles` is the view it forwards to)
+  "_shared/places/place-doc.ts": ["place_google", "place_foursquare", "place_enrichment", "place_settings"], // writePlace's 1:1 tables (MESITA-5494)
   "_shared/consumers/delete-history-free.ts": ["saved_locations", "consumer_calendar_feeds", "consumer_notifications"], // PERSONAL
 };
 
@@ -225,7 +228,9 @@ const ONE_WRITER: Record<string, string> = {
   admin_operator_events: "_shared/places/admin-operator-events.ts",
   place_creation_attempts: "_shared/places/create-quota.ts",
   place_creation_payments: "_shared/places/place-create-payment.ts",
-  place_profiles: "_shared/places/place-doc.ts",
+  place_google: "_shared/places/place-doc.ts",
+  place_foursquare: "_shared/places/place-doc.ts",
+  place_enrichment: "_shared/places/place-doc.ts",
   places: "_shared/places/place-doc.ts",
   place_reservation_notes: "_shared/places/place-notes.ts",
   place_open_events: "_shared/places/place-open-events.ts",
@@ -245,7 +250,7 @@ const ONE_WRITER: Record<string, string> = {
   guest_suspensions: "admin-consumer-reinstate/index.ts",
   wallet_money_issue_resolutions: "admin-money-issue-resolve/index.ts",
   cashback_defaults: "_shared/wallet/cashback-save.ts",
-  place_payment_settings: "_shared/business/payment-switch.ts",
+  place_settings: "_shared/places/place-doc.ts",
   loyalty_cards_contracts: "_shared/business/loyalty-cards-contract.ts",
   social_blocks: "consumer-person-block/index.ts",
   consumer_instagram_claims: "_shared/social/instagram-claim-actions.ts",

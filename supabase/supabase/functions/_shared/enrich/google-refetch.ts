@@ -167,7 +167,6 @@ export async function refetchGoogleAfterWrongNumber(
   });
   if (Object.keys(planned.patch).length > 0) {
     const written = await writePlace(admin, {
-      table: "place_profiles",
       mode: "update",
       id: placeId,
       patch: planned.patch,

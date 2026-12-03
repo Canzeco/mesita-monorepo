@@ -18,10 +18,9 @@ values
   ('00000000-0000-4000-8000-0000000a3213', 'Public', 'https://x.test/a.jpg', 'public_one', 1200, now(), null, 1990),
   ('00000000-0000-4000-8000-0000000b3213', 'Private', 'https://x.test/b.jpg', 'private_one', 900, now(), null, 1990),
   ('00000000-0000-4000-8000-0000000c3213', 'Closed', 'https://x.test/c.jpg', 'closed_one', 5, now(), now(), 1990);
-insert into public.place_profiles (id, google_name)
-values ('00000000-0000-4000-8000-000000003213', 'Views Probe');
-insert into public.places (id, slug, state, content_state, currency)
-values ('00000000-0000-4000-8000-000000003213', 'mesita-3213-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000003213', 'mesita-3213-probe', 'active', 'generating', 'MXN', 'Views Probe');
+update public.place_google set google_name = 'Views Probe' where place_id = '00000000-0000-4000-8000-000000003213';
 
 insert into public.place_activity (consumer_id, place_id, kind, created_at, quiet) values
   ('00000000-0000-4000-8000-0000000a3213', '00000000-0000-4000-8000-000000003213', 'viewed', now() - interval '1 minute', false),

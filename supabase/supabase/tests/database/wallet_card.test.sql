@@ -19,10 +19,9 @@ insert into auth.users (id) values
 insert into public.consumers (id) values
   ('00000000-0000-4000-8000-0000000a3305'),
   ('00000000-0000-4000-8000-0000000b3305');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000013305', 'Card Probe');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000013305', 'mesita-3305-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000013305', 'mesita-3305-probe', 'active', 'generating', 'MXN', 'Card Probe');
+update public.place_google set google_name = 'Card Probe' where place_id = '00000000-0000-4000-8000-000000013305';
 
 -- Guest A holds MX$220 Available at the place (a MX$200 voucher plus its
 -- bonus, the hour already gone).

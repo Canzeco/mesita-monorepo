@@ -6,13 +6,13 @@ create extension if not exists pgtap with schema public;
 select plan(70);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f4889');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000014889', 'Hand Plain'), ('00000000-0000-4000-8000-000000024889', 'Hand Cashback'),
-  ('00000000-0000-4000-8000-000000034889', 'Hand Nothing');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000014889', 'mesita-4889-d', 'active', 'generating', 'MXN'),
-  ('00000000-0000-4000-8000-000000024889', 'mesita-4889-c', 'active', 'generating', 'MXN'),
-  ('00000000-0000-4000-8000-000000034889', 'mesita-4889-n', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000014889', 'mesita-4889-d', 'active', 'generating', 'MXN', 'Hand Plain'),
+  ('00000000-0000-4000-8000-000000024889', 'mesita-4889-c', 'active', 'generating', 'MXN', 'Hand Cashback'),
+  ('00000000-0000-4000-8000-000000034889', 'mesita-4889-n', 'active', 'generating', 'MXN', 'Hand Nothing');
+update public.place_google set google_name = 'Hand Plain' where place_id = '00000000-0000-4000-8000-000000014889';
+update public.place_google set google_name = 'Hand Cashback' where place_id = '00000000-0000-4000-8000-000000024889';
+update public.place_google set google_name = 'Hand Nothing' where place_id = '00000000-0000-4000-8000-000000034889';
 -- The first place has rates but no Credits Agreement, so it earns nothing; the
 -- second earns cashback (Discount is gone, MESITA-5076). MESITA-5134: the
 -- rate is the package's 5% (cashback_defaults); the place rows are parked.

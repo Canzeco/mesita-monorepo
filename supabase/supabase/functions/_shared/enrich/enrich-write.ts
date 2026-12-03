@@ -39,7 +39,6 @@ export async function writeEnrichment(
     if (stop.closed) {
       // Recorded first, so the fact stays queryable whatever the clear does.
       const recorded = await writePlace(admin, {
-        table: "place_profiles",
         mode: "update",
         id: stop.placeId,
         patch: closedListingPatch(new Date().toISOString()),
@@ -69,7 +68,6 @@ export async function writeEnrichment(
     // row that is still generating, so a finish that landed in between is
     // not overwritten.
     const cleared = await writePlace(admin, {
-      table: "places",
       mode: "update",
       id: stop.placeId,
       patch: { content_state: next },
@@ -103,7 +101,6 @@ export async function writeEnrichment(
       });
       if (next) {
         await writePlace(admin, {
-          table: "places",
           mode: "update",
           id: commit.placeId,
           patch: { content_state: next },
@@ -164,7 +161,6 @@ export async function writeEnrichment(
   }
   const split = withoutFoundFlags(patch);
   const written = await writePlace(admin, {
-    table: "profiles",
     mode: "update",
     id: commit.placeId,
     patch: split.profile,
@@ -172,7 +168,6 @@ export async function writeEnrichment(
   if (!written.ok) return json({ ok: false, error: written.error }, 500);
   if (Object.keys(split.found).length > 0) {
     const flags = await writePlace(admin, {
-      table: "place_profiles",
       mode: "update",
       id: commit.placeId,
       patch: split.found,
@@ -190,7 +185,6 @@ export async function writeEnrichment(
   if (filled.families !== undefined) {
     const familiesOwned = owned.includes("family_keys");
     const fam = familiesOwned ? { ok: true as const } : await writePlace(admin, {
-      table: "place_profiles",
       mode: "update",
       id: commit.placeId,
       patch: { family_keys: filled.families },

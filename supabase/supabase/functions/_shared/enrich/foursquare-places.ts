@@ -408,7 +408,7 @@ export async function syncFoursquare(
       return { status: "preserved", error: plan.error };
     }
     if (opts.dryRun) return { status: "saved" };
-    const written = await writePlace(admin, { table: "place_profiles", mode: "update", id: placeId, patch: plan.patch });
+    const written = await writePlace(admin, { mode: "update", id: placeId, patch: plan.patch });
     if (!written.ok) {
       console.error(`[foursquare] ${placeId}: ${written.error}`);
       return { status: "preserved", error: written.error };

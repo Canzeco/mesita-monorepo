@@ -21,12 +21,11 @@ insert into public.consumers (id) values
   ('00000000-0000-4000-8000-0000000a5145'),
   ('00000000-0000-4000-8000-0000000b5145'),
   ('00000000-0000-4000-8000-0000000c5145');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000015145', 'Prepay Probe'),
-  ('00000000-0000-4000-8000-000000025145', 'Unsigned Probe');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000015145', 'mesita-5145-probe', 'active', 'generating', 'MXN'),
-  ('00000000-0000-4000-8000-000000025145', 'mesita-5145-unsigned', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000015145', 'mesita-5145-probe', 'active', 'generating', 'MXN', 'Prepay Probe'),
+  ('00000000-0000-4000-8000-000000025145', 'mesita-5145-unsigned', 'active', 'generating', 'MXN', 'Unsigned Probe');
+update public.place_google set google_name = 'Prepay Probe' where place_id = '00000000-0000-4000-8000-000000015145';
+update public.place_google set google_name = 'Unsigned Probe' where place_id = '00000000-0000-4000-8000-000000025145';
 -- The first place is signed and charging: everything Cashback needed before.
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000015145', '00000000-0000-4000-8000-0000000f5145', 'owner', 'draft-2026-11', repeat('0', 64));
@@ -35,21 +34,21 @@ values ('00000000-0000-4000-8000-000000015145', 'acct_test_5145', false, true);
 
 -- ━━━ Cashback off ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select is((select count(*)::int from public.place_payment_settings where loyalty_cards), 0,
+select is((select count(*)::int from public.place_settings where loyalty_cards), 0,
   'after the migration no place has Cashback on');
 select throws_ok(
-  $$insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000025145', true)$$,
+  $$insert into public.place_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000025145', true)$$,
   '23514', 'cashback_off: Cashback is off in the MVP',
   'turning Cashback on raises cashback_off: before any contract error (an unsigned place)');
 select throws_ok(
-  $$insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000015145', true)$$,
+  $$insert into public.place_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000015145', true)$$,
   '23514', 'cashback_off: Cashback is off in the MVP',
   'a signed, charging place is refused the same way');
 select throws_like(
-  $$insert into public.place_payment_settings (place_id, voucher_200, prepayments) values ('00000000-0000-4000-8000-000000025145', true, true)$$,
+  $$insert into public.place_settings (place_id, voucher_200, prepayments) values ('00000000-0000-4000-8000-000000025145', true, true)$$,
   'loyalty_cards_unsigned%', 'the contract errors still fire for vouchers');
-insert into public.place_payment_settings (place_id, voucher_200, voucher_1000, prepayments)
-values ('00000000-0000-4000-8000-000000015145', true, true, true);
+update public.place_settings set voucher_200 = true, voucher_1000 = true, prepayments = true
+ where place_id = '00000000-0000-4000-8000-000000015145';
 select is(
   (select (q ->> 'cashback_bps') || ':' || (q ->> 'cashback_cents')
      from public.pay_bill_quote('00000000-0000-4000-8000-0000000c5145', '00000000-0000-4000-8000-000000015145', 'mxn', false, 50000, 0) q),

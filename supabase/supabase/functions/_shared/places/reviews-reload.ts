@@ -80,7 +80,6 @@ export async function reloadPlaceReviews(admin: SupabaseClient, placeId: string,
         : json({ ok: false, error: "Google reviews could not be loaded" }, 502);
     }
     const written = await writePlace(admin, {
-      table: "place_profiles",
       mode: "update",
       id: placeId,
       patch: { google_reviews: listed.list },
@@ -97,7 +96,6 @@ export async function reloadPlaceReviews(admin: SupabaseClient, placeId: string,
   const result = await verifySource(source, place);
   const patch = reviewSourcePatch({ source, result });
   const written = await writePlace(admin, {
-    table: "place_profiles",
     mode: "update",
     id: placeId,
     patch,

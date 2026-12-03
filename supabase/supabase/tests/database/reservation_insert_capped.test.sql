@@ -9,12 +9,11 @@ select plan(7);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a4139');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a4139');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000014139', 'Cap Probe One'),
-  ('00000000-0000-4000-8000-000000024139', 'Cap Probe Two');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000014139', 'mesita-4139-probe-one', 'active', 'generating', 'MXN'),
-  ('00000000-0000-4000-8000-000000024139', 'mesita-4139-probe-two', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000014139', 'mesita-4139-probe-one', 'active', 'generating', 'MXN', 'Cap Probe One'),
+  ('00000000-0000-4000-8000-000000024139', 'mesita-4139-probe-two', 'active', 'generating', 'MXN', 'Cap Probe Two');
+update public.place_google set google_name = 'Cap Probe One' where place_id = '00000000-0000-4000-8000-000000014139';
+update public.place_google set google_name = 'Cap Probe Two' where place_id = '00000000-0000-4000-8000-000000024139';
 
 select is(
   (public.reservation_insert_capped(

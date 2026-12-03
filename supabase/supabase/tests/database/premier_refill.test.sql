@@ -10,16 +10,15 @@ create extension if not exists pgtap with schema public;
 
 select plan(20);
 
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000163000', 'Refill Stack'),
-  ('00000000-0000-4000-8000-000000163001', 'Refill Archived'),
-  ('00000000-0000-4000-8000-000000163002', 'Refill Disabled'),
-  ('00000000-0000-4000-8000-000000163007', 'Refill Boundary');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000163000', 'mesita-163000-probe', 'active', 'ready', 'USD'),
-  ('00000000-0000-4000-8000-000000163001', 'mesita-163001-probe', 'archived', 'ready', 'USD'),
-  ('00000000-0000-4000-8000-000000163002', 'mesita-163002-probe', 'paused', 'ready', 'USD'),
-  ('00000000-0000-4000-8000-000000163007', 'mesita-163007-probe', 'active', 'ready', 'USD');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000163000', 'mesita-163000-probe', 'active', 'ready', 'USD', 'Refill Stack'),
+  ('00000000-0000-4000-8000-000000163001', 'mesita-163001-probe', 'archived', 'ready', 'USD', 'Refill Archived'),
+  ('00000000-0000-4000-8000-000000163002', 'mesita-163002-probe', 'paused', 'ready', 'USD', 'Refill Disabled'),
+  ('00000000-0000-4000-8000-000000163007', 'mesita-163007-probe', 'active', 'ready', 'USD', 'Refill Boundary');
+update public.place_google set google_name = 'Refill Stack' where place_id = '00000000-0000-4000-8000-000000163000';
+update public.place_google set google_name = 'Refill Archived' where place_id = '00000000-0000-4000-8000-000000163001';
+update public.place_google set google_name = 'Refill Disabled' where place_id = '00000000-0000-4000-8000-000000163002';
+update public.place_google set google_name = 'Refill Boundary' where place_id = '00000000-0000-4000-8000-000000163007';
 
 select ok(
   not has_function_privilege('anon', 'public.premier_add_days(uuid, smallint, integer, text, text, text)', 'EXECUTE')

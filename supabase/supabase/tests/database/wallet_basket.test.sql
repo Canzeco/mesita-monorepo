@@ -12,10 +12,9 @@ select plan(10);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3841');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3841');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000013841', 'Basket Probe');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000013841', 'mesita-3841-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000013841', 'mesita-3841-probe', 'active', 'generating', 'MXN', 'Basket Probe');
+update public.place_google set google_name = 'Basket Probe' where place_id = '00000000-0000-4000-8000-000000013841';
 
 select has_column('public', 'wallet_purchases', 'basket_lead_id', 'purchases name their basket''s lead');
 

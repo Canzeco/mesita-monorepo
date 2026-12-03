@@ -12,12 +12,11 @@ select plan(30);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a4524');
 insert into public.consumers (id, first_name) values ('00000000-0000-4000-8000-0000000a4524', 'Ada');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000014524', 'No Zombie Probe'),
-  ('00000000-0000-4000-8000-000000024524', 'No Zombie Probe Two');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000014524', 'mesita-4524-probe', 'active', 'generating', 'MXN'),
-  ('00000000-0000-4000-8000-000000024524', 'mesita-4524-probe-two', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000014524', 'mesita-4524-probe', 'active', 'generating', 'MXN', 'No Zombie Probe'),
+  ('00000000-0000-4000-8000-000000024524', 'mesita-4524-probe-two', 'active', 'generating', 'MXN', 'No Zombie Probe Two');
+update public.place_google set google_name = 'No Zombie Probe' where place_id = '00000000-0000-4000-8000-000000014524';
+update public.place_google set google_name = 'No Zombie Probe Two' where place_id = '00000000-0000-4000-8000-000000024524';
 
 insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
                                      voucher, bonus_cents, application_fee_cents, stripe_checkout_session_id)

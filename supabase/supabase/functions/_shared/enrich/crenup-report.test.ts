@@ -38,7 +38,7 @@ function fakeAdmin(initialEnrichment: EnrichmentMap | null): {
           },
         };
       }
-      if (table === "place_profiles") {
+      if (table === "place_profiles" || table === "place_enrichment") {
         return {
           select: () => ({
             eq: () => ({

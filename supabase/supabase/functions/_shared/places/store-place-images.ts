@@ -78,7 +78,6 @@ export async function storeFirstPlaceImage(
 
   const finalUrl = mirrored.ok ? mirrored.url : url;
   const placeRes = await writePlace(admin, {
-    table: "profiles",
     mode: "update",
     id: projectId,
     patch: { photos: [finalUrl] },

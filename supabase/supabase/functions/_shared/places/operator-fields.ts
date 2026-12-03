@@ -122,7 +122,6 @@ export async function markOperatorFields(
   );
   if (after.join() === before.join()) return { ok: true, fields: after };
   const res = await writePlace(admin, {
-    table: "place_profiles",
     mode: "update",
     id: placeId,
     patch: { enrichment_sources: withOperatorFields(sources, after) },

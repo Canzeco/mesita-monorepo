@@ -181,12 +181,19 @@ function slugList(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim() !== "") : [];
 }
 
+// The place, its Google categories and its operator marks (MESITA-5494: three tables).
 const PLACE_SELECT =
-  "id, google_name, name, google_types, category, family_keys, description, pitch, story, enrichment_sources, places!inner(content_state)";
+  "id, name, category, family_keys, description, pitch, story, content_state, place_google(google_name, google_types), place_enrichment(enrichment_sources)";
 
-function snapshot(row: Record<string, unknown>): PlaceSnapshot {
-  const places = row.places as { content_state?: unknown } | { content_state?: unknown }[] | null;
-  const state = Array.isArray(places) ? places[0]?.content_state : places?.content_state;
+/** A to-one embed arrives as an object (or a one-row array on older clients). */
+function one(v: unknown): Record<string, unknown> {
+  const row = Array.isArray(v) ? v[0] : v;
+  return row && typeof row === "object" ? row as Record<string, unknown> : {};
+}
+
+function snapshot(raw: Record<string, unknown>): PlaceSnapshot {
+  const row = { ...raw, ...one(raw.place_google), ...one(raw.place_enrichment) };
+  const state = raw.content_state;
   return {
     id: String(row.id),
     name: textOf(row.name) || textOf(row.google_name) || "(unnamed)",
@@ -310,8 +317,8 @@ export async function runRepick(
 
   // Whole-catalog dry run: what a run would touch, no model calls.
   if (req.dryRun && !req.placeIds) {
-    const { data, error } = await admin.from("place_profiles").select(PLACE_SELECT).order("id");
-    if (error) throw new Error(`place_profiles: ${error.message}`);
+    const { data, error } = await admin.from("places").select(PLACE_SELECT).order("id");
+    if (error) throw new Error(`places: ${error.message}`);
     const all = (data ?? []).map((r) => snapshot(r as Record<string, unknown>));
     for (const p of all) bump(preSkip(p, enabled) ?? "to_process");
     return {
@@ -320,14 +327,14 @@ export async function runRepick(
     };
   }
 
-  let query = admin.from("place_profiles").select(PLACE_SELECT).order("id");
+  let query = admin.from("places").select(PLACE_SELECT).order("id");
   if (req.placeIds) query = query.in("id", req.placeIds);
   else {
     if (req.cursor) query = query.gt("id", req.cursor);
     query = query.limit(req.batch);
   }
   const { data, error } = await query;
-  if (error) throw new Error(`place_profiles: ${error.message}`);
+  if (error) throw new Error(`places: ${error.message}`);
   const places = (data ?? []).map((r) => snapshot(r as Record<string, unknown>));
 
   const rows = await Promise.all(places.map(async (p): Promise<RepickRow> => {

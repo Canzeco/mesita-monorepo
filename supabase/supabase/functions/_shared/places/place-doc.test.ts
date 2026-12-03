@@ -24,7 +24,9 @@ import {
   validatePlaceProfilePatch,
   validateProfilePatch,
   validatePlacePatch,
+  PLACE_COLUMN_TABLE,
   writePlace,
+  writePlaceEnrichmentSources,
 } from "./place-doc.ts";
 
 // ── structural guards ───────────────────────────────────────────────────────
@@ -369,13 +371,12 @@ function unreachableAdmin(): SupabaseClient {
   } as unknown as SupabaseClient;
 }
 
-Deno.test("writePlace: an invalid place_profiles patch never reaches the DB", async () => {
+Deno.test("writePlace: an invalid profile field never reaches the DB", async () => {
   const admin = unreachableAdmin();
   // Simulates the same Belt 1 bypass consumer-doc.test.ts documents: a real
   // caller decodes HTTP JSON as `unknown` and casts before calling the door.
   const invalidPatch = { price_level: 9 } as unknown as PlaceProfilePatch;
   const res = await writePlace(admin, {
-    table: "place_profiles",
     mode: "update",
     id: "11111111-1111-1111-1111-111111111111",
     patch: invalidPatch,
@@ -384,15 +385,10 @@ Deno.test("writePlace: an invalid place_profiles patch never reaches the DB", as
   assertEquals(res.error, "price_level must be between 1 and 4, or null");
 });
 
-Deno.test("writePlace: an invalid places patch never reaches the DB", async () => {
+Deno.test("writePlace: an invalid place-row field never reaches the DB", async () => {
   const admin = unreachableAdmin();
   const invalidPatch = { content_state: "done" } as unknown as PlacePatch;
-  const res = await writePlace(admin, {
-    table: "places",
-    mode: "update",
-    id: "place-1",
-    patch: invalidPatch,
-  });
+  const res = await writePlace(admin, { mode: "update", id: "place-1", patch: invalidPatch });
   assert(!res.ok);
   assertEquals(res.error, "content_state must be one of generating, ready, failed");
 });
@@ -400,7 +396,6 @@ Deno.test("writePlace: an invalid places patch never reaches the DB", async () =
 Deno.test("writePlace: refuses to update google_place_id, before validation even runs", async () => {
   const admin = unreachableAdmin();
   const res = await writePlace(admin, {
-    table: "place_profiles",
     mode: "update",
     id: "place-1",
     patch: { google_place_id: "ChIJ-new-value" },
@@ -409,157 +404,130 @@ Deno.test("writePlace: refuses to update google_place_id, before validation even
   assertEquals(res.error, "google_place_id is immutable once set — only the create path may write it");
 });
 
-// Minimal Supabase mock recording the last insert/update/delete call,
-// matching the fakeConsumerAdmin() shape consumer-doc.test.ts already uses.
-function fakePlaceAdmin(opts: { row?: Record<string, unknown>; errorCode?: string } = {}): {
-  admin: SupabaseClient;
-  calls: { table: string; op: "insert" | "update" | "delete"; value?: Record<string, unknown> }[];
-  matches: { col: string; value: unknown }[];
-} {
-  const calls: { table: string; op: "insert" | "update" | "delete"; value?: Record<string, unknown> }[] = [];
-  const matches: { col: string; value: unknown }[] = [];
-  const error = opts.errorCode ? { message: "conflict", code: opts.errorCode } : null;
-  const terminal = () => Promise.resolve({ data: null, error });
-  const selectable = () => ({
-    select: () => ({
-      single: () => Promise.resolve({ data: opts.row ?? null, error }),
-      maybeSingle: () => Promise.resolve({ data: opts.row ?? null, error }),
-    }),
-    then: (resolve: (v: unknown) => void) => resolve({ data: null, error }),
-  });
+type Call = { table: string; op: "insert" | "update" | "delete" | "select"; value?: Record<string, unknown>; eq: [string, unknown][] };
+
+/** A Supabase mock recording every call; `rows` answers reads per table. */
+function fakePlaceAdmin(opts: { rows?: Record<string, Record<string, unknown> | null>; errorCode?: string; errorOn?: string } = {}) {
+  const calls: Call[] = [];
   const admin = {
-    from: (table: string) => ({
-      insert: (value: Record<string, unknown>) => {
-        calls.push({ table, op: "insert", value });
-        return selectable();
-      },
-      update: (value: Record<string, unknown>) => {
-        calls.push({ table, op: "update", value });
-        const eqChain: { eq: (col: string, v: unknown) => unknown; select: () => unknown } = {
-          eq: (col: string, value: unknown) => {
-            matches.push({ col, value });
-            return eqChain;
-          },
-          select: () => ({
-            single: () => Promise.resolve({ data: opts.row ?? null, error }),
-            maybeSingle: () => Promise.resolve({ data: opts.row ?? null, error }),
-          }),
+    from: (table: string) => {
+      const chain = (call: Call) => {
+        calls.push(call);
+        const error = opts.errorCode && (!opts.errorOn || opts.errorOn === table) ? { message: "conflict", code: opts.errorCode } : null;
+        const data = opts.rows && table in opts.rows ? opts.rows[table] : null;
+        const result = { data, error };
+        const c: Record<string, unknown> = {
+          eq: (col: string, v: unknown) => (call.eq.push([col, v]), c),
+          neq: (col: string, v: unknown) => (call.eq.push([`!${col}`, v]), c),
+          select: () => c,
+          single: () => Promise.resolve(result),
+          maybeSingle: () => Promise.resolve(result),
+          then: (resolve: (v: unknown) => void, reject: (e: unknown) => void) => Promise.resolve(result).then(resolve, reject),
         };
-        return eqChain;
-      },
-      delete: () => ({
-        eq: () => {
-          calls.push({ table, op: "delete" });
-          return terminal();
-        },
-      }),
-    }),
+        return c;
+      };
+      return {
+        insert: (value: Record<string, unknown>) => chain({ table, op: "insert", value, eq: [] }),
+        update: (value: Record<string, unknown>) => chain({ table, op: "update", value, eq: [] }),
+        delete: () => chain({ table, op: "delete", eq: [] }),
+        select: () => chain({ table, op: "select", eq: [] }),
+      };
+    },
   } as unknown as SupabaseClient;
-  return { admin, calls, matches };
+  return { admin, calls };
 }
 
-Deno.test("writePlace: place_profiles update writes exactly the validated patch, no select", async () => {
+Deno.test("PLACE_COLUMN_TABLE names a table for every writable column", () => {
+  for (const key of [...PLACE_PROFILE_PATCH_KEYS, ...PLACE_PATCH_KEYS]) {
+    assert(PLACE_COLUMN_TABLE[key], key);
+  }
+});
+
+Deno.test("writePlace: an update reaches each table with only its own columns", async () => {
   const { admin, calls } = fakePlaceAdmin();
   const res = await writePlace(admin, {
-    table: "place_profiles",
     mode: "update",
     id: "place-1",
-    patch: { instagram_followers_count: 3000 },
+    patch: { name: "Nuevo", instagram_followers_count: 3000, google_name: "G", reservations_enabled: false, state: "active" },
   });
   assert(res.ok);
   assertEquals(res.row, null);
-  assertEquals(calls, [{ table: "place_profiles", op: "update", value: { instagram_followers_count: 3000 } }]);
+  assertEquals(calls.map((c) => [c.table, c.op, c.value, c.eq]), [
+    ["places", "update", { name: "Nuevo", state: "active" }, [["id", "place-1"]]],
+    ["place_enrichment", "update", { instagram_followers_count: 3000 }, [["place_id", "place-1"]]],
+    ["place_settings", "update", { reservations_enabled: false }, [["place_id", "place-1"]]],
+    ["place_google", "update", { google_name: "G" }, [["place_id", "place-1"]]],
+  ]);
 });
 
-Deno.test("writePlace: place_profiles insert with select returns the re-read row", async () => {
-  const { admin } = fakePlaceAdmin({ row: { id: "place-1" } });
+Deno.test("writePlace: an insert writes places first, then the 1:1 rows by place_id", async () => {
+  const { admin, calls } = fakePlaceAdmin({ rows: { places: { id: "place-1", slug: "cafe-central", state: "active" } } });
   const res = await writePlace(admin, {
-    table: "place_profiles",
     mode: "insert",
-    patch: { google_place_id: "ChIJ123", category: "cafe" },
-    select: "id",
-  });
-  assert(res.ok);
-  assertEquals(res.row, { id: "place-1" });
-});
-
-Deno.test("writePlace: place_profiles insert accepts gate_rev 2 fields on the create path (MESITA-2741)", async () => {
-  const { admin, calls } = fakePlaceAdmin({ row: { id: "place-1" } });
-  const patch = {
-    google_place_id: "ChIJ123",
-    google_types: ["restaurant"],
-    google_source_types: ["restaurant"],
-    prepay_enabled: false,
-    payments_enabled: false,
-    category: "restaurant",
-  };
-  const res = await writePlace(admin, {
-    table: "place_profiles",
-    mode: "insert",
-    patch,
-    select: "id",
+    patch: {
+      google_place_id: "ChIJ123",
+      google_name: "Café Central",
+      name: "Café Central",
+      slug: "cafe-central",
+      state: "active",
+      content_state: "ready",
+      payments_enabled: false,
+    },
+    select: "id, slug, state",
+    creationPaymentId: "pay-1",
   });
   assert(res.ok, res.ok ? undefined : res.error);
-  assertEquals(calls[0].value, patch);
+  assertEquals(res.row, { id: "place-1", slug: "cafe-central", state: "active" });
+  assertEquals(calls.map((c) => [c.table, c.op, c.value]), [
+    ["places", "insert", { name: "Café Central", slug: "cafe-central", state: "active", content_state: "ready", creation_payment_id: "pay-1" }],
+    ["place_settings", "update", { payments_enabled: false }],
+    ["place_google", "update", { google_place_id: "ChIJ123", google_name: "Café Central" }],
+  ]);
 });
 
-Deno.test("writePlace: places insert carries the shared id alongside the patch", async () => {
-  const { admin, calls } = fakePlaceAdmin({ row: { id: "place-1", slug: "cafe-central", state: "active" } });
+Deno.test("writePlace: an insert's category waits for Google, and applies only while still undefined", async () => {
+  const { admin, calls } = fakePlaceAdmin({ rows: { places: { id: "place-1" } } });
   const res = await writePlace(admin, {
-    table: "places",
     mode: "insert",
-    id: "place-1",
-    patch: { slug: "cafe-central", state: "active", content_state: "ready" },
-    select: "id, slug, state",
+    patch: { name: "X", slug: "x", category: "cafe", google_source_types: ["cafe"] },
   });
-  assert(res.ok);
-  assertEquals(calls[0].value, {
-    id: "place-1",
-    slug: "cafe-central",
-    state: "active",
-    content_state: "ready",
-  });
+  assert(res.ok, res.ok ? undefined : res.error);
+  assertEquals(calls.map((c) => [c.table, c.op, c.value, c.eq]), [
+    ["places", "insert", { name: "X", slug: "x" }, []],
+    ["place_google", "update", { google_source_types: ["cafe"] }, [["place_id", "place-1"]]],
+    ["places", "update", { category: "cafe" }, [["id", "place-1"], ["category", "undefined"]]],
+  ]);
 });
 
-Deno.test("writePlace: place_profiles delete goes through .eq(id), not a bare table scan", async () => {
-  const { admin, calls } = fakePlaceAdmin();
-  const res = await writePlace(admin, { table: "place_profiles", mode: "delete", id: "place-1" });
-  assert(res.ok);
-  assertEquals(calls, [{ table: "place_profiles", op: "delete" }]);
-});
-
-Deno.test("writePlace: profiles update accepts a patch mixing both tables' fields", async () => {
-  const { admin, calls } = fakePlaceAdmin();
+Deno.test("writePlace: a failed 1:1 write after the insert deletes the place and surfaces the code", async () => {
+  const { admin, calls } = fakePlaceAdmin({ rows: { places: { id: "place-1" } }, errorCode: "23505", errorOn: "place_google" });
   const res = await writePlace(admin, {
-    table: "profiles",
-    mode: "update",
-    id: "place-1",
-    patch: { name: "Nuevo Nombre", state: "active" },
-  });
-  assert(res.ok);
-  assertEquals(calls, [{
-    table: "profiles",
-    op: "update",
-    value: { name: "Nuevo Nombre", state: "active" },
-  }]);
-});
-
-Deno.test("writePlace: surfaces the Postgres error code for a unique-violation retry", async () => {
-  const { admin } = fakePlaceAdmin({ errorCode: "23505" });
-  const res = await writePlace(admin, {
-    table: "place_profiles",
     mode: "insert",
-    patch: { google_place_id: "ChIJ123" },
+    patch: { google_place_id: "ChIJ123", name: "X", slug: "x" },
     select: "id",
   });
   assert(!res.ok);
   assertEquals(res.code, "23505");
+  assertEquals(calls.at(-1)?.table, "places");
+  assertEquals(calls.at(-1)?.op, "delete");
+});
+
+Deno.test("writePlace: a blank name in a patch with a new Google label takes the label", async () => {
+  const { admin, calls } = fakePlaceAdmin();
+  await writePlace(admin, { mode: "update", id: "place-1", patch: { name: "  ", google_name: " Nuevo " } });
+  assertEquals(calls[0].value, { name: "Nuevo" });
+});
+
+Deno.test("writePlace: delete removes the places row (the 1:1 rows cascade)", async () => {
+  const { admin, calls } = fakePlaceAdmin();
+  const res = await writePlace(admin, { mode: "delete", id: "place-1" });
+  assert(res.ok);
+  assertEquals(calls.map((c) => [c.table, c.op, c.eq]), [["places", "delete", [["id", "place-1"]]]]);
 });
 
 Deno.test("writePlace: a places update can match only while the row is still generating", async () => {
-  const { admin, matches } = fakePlaceAdmin({ row: { content_state: "failed" } });
+  const { admin, calls } = fakePlaceAdmin({ rows: { places: { content_state: "failed" } } });
   const res = await writePlace(admin, {
-    table: "places",
     mode: "update",
     id: "place-1",
     patch: { content_state: "failed" },
@@ -569,24 +537,29 @@ Deno.test("writePlace: a places update can match only while the row is still gen
   });
   assert(res.ok);
   assertEquals(res.row, { content_state: "failed" });
-  assertEquals(matches, [
-    { col: "id", value: "place-1" },
-    { col: "content_state", value: "generating" },
-  ]);
+  assertEquals(calls[0].eq, [["id", "place-1"], ["content_state", "generating"]]);
 });
 
-Deno.test("writePlace: maybeSingle select mode reaches the DB the same as single", async () => {
-  const { admin } = fakePlaceAdmin();
+Deno.test("writePlace: a guarded update that matches no row writes nothing else", async () => {
+  const { admin, calls } = fakePlaceAdmin({ rows: { places: null } });
   const res = await writePlace(admin, {
-    table: "places",
     mode: "update",
-    id: "missing-place",
-    patch: { state: "active" },
+    id: "place-1",
+    patch: { content_state: "generating" },
+    unlessWhile: "generating",
     select: "id",
     selectMode: "maybeSingle",
   });
   assert(res.ok);
   assertEquals(res.row, null);
+  assertEquals(calls.length, 1);
+  assertEquals(calls[0].eq, [["id", "place-1"], ["!content_state", "generating"]]);
+});
+
+Deno.test("writePlaceEnrichmentSources writes place_enrichment by place_id", async () => {
+  const { admin, calls } = fakePlaceAdmin();
+  await writePlaceEnrichmentSources(admin, "place-1", { operator_fields: [] });
+  assertEquals(calls.map((c) => [c.table, c.op, c.eq]), [["place_enrichment", "update", [["place_id", "place-1"]]]]);
 });
 
 // MESITA-2785: Google's Table B markers never reach google_types.

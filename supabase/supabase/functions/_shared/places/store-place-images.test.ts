@@ -63,7 +63,7 @@ function fakeFirstPhotoAdmin() {
         },
         update(patch: unknown) {
           if (table === "place_media_assets") calls.assetUpdates.push(patch);
-          if (table === "profiles") calls.placePatches.push(patch);
+          if (table === "places") calls.placePatches.push(patch);
           const chain = {
             eq() {
               return chain;

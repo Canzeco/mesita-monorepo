@@ -23,12 +23,11 @@ insert into auth.users (id, email) values
 insert into public.consumers (id, full_name) values
   ('00000000-0000-4000-8000-0000000a3307', null),
   ('00000000-0000-4000-8000-0000000b3307', 'Ana Ruiz');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000013307', 'Money Probe'),
-  ('00000000-0000-4000-8000-000000023307', 'Other Probe');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000013307', 'mesita-3307-probe', 'active', 'generating', 'MXN'),
-  ('00000000-0000-4000-8000-000000023307', 'mesita-3307-other', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000013307', 'mesita-3307-probe', 'active', 'generating', 'MXN', 'Money Probe'),
+  ('00000000-0000-4000-8000-000000023307', 'mesita-3307-other', 'active', 'generating', 'MXN', 'Other Probe');
+update public.place_google set google_name = 'Money Probe' where place_id = '00000000-0000-4000-8000-000000013307';
+update public.place_google set google_name = 'Other Probe' where place_id = '00000000-0000-4000-8000-000000023307';
 
 -- A paid MX$200 voucher at the place (test), its credit Available.
 insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
@@ -142,9 +141,9 @@ select is(wallet_refund_credit('00000000-0000-4000-8000-0000000c3307') ->> 'outc
 
 -- ━━━ The cash side (MESITA-3548) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-insert into public.place_profiles (id, google_name) values ('00000000-0000-4000-8000-000000033548', 'Cash Probe');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000033548', 'mesita-3548-cash', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000033548', 'mesita-3548-cash', 'active', 'generating', 'MXN', 'Cash Probe');
+update public.place_google set google_name = 'Cash Probe' where place_id = '00000000-0000-4000-8000-000000033548';
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, status, currency, bill_cents, paid_at, expires_at)
 values ('00000000-0000-4000-8000-0000000a3548', '00000000-0000-4000-8000-000000033548',
         '00000000-0000-4000-8000-0000000b3307', repeat('a', 64), 'paid', 'mxn', 40000, now(), now() + interval '30 minutes');
