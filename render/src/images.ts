@@ -4,7 +4,8 @@
 // back newest first: rank that window by likes, then vision the top of each.
 // Vision describes, the text model ranks, and keep is how many land on the
 // profile. Vision off keeps that order and does not call the model. A failed
-// describe keeps the order too.
+// describe keeps the order too. A photo the description judges black is removed
+// before the rank (MESITA-5479).
 
 import { APIFY_USD, charge, openaiUsd } from "./cost.ts";
 import { openaiParams } from "./openai-params.ts";
@@ -14,10 +15,10 @@ const GOOGLE_CAP = 10;
 const INSTAGRAM_CAP = 30;
 
 const ANALYSIS_PROMPT =
-  "Describe this place photo: subject (ambience / interior / exterior / food / people / detail), visual quality, lighting, and whether it is representative and appealing. Be concise and factual.";
+  "You are screening one photo for the gallery of a restaurant, bar, café or club in an app where people decide where to go out. One test decides everything: does this photo show what being there is like?\n\nAnswer in exactly this format, nothing else:\n\nVERDICT: white | gray | black\nKIND: room | outdoor | bar | detail | sign | crowd | friends | selfie | dancing-music | dish | spread | drink | facade | staff | other\nWHY: for gray or black, the rule that applies, in a few words; for white, \"-\"\nQUALITY: 1 to 5 (sharpness, light, framing, how much it makes you want to go)\nLIGHT: day | night | dark\nSHAPE: square | wide | tall\nSHOWS: one sentence, at most 25 words, on what is in the photo.\n\nWHITE, it clearly shows being there:\n- The room with its ambiance, full or empty, when it is lit and styled.\n- A terrace, rooftop, garden or view.\n- The bar.\n- The detail that makes the place unique: a mural, a ceiling, lamps.\n- A real sign or neon with the place's name, photographed in the place.\n- A full room or a busy bar.\n- Friends laughing, talking or toasting.\n- A group celebrating.\n- A selfie or group selfie with the place visible behind.\n- People dancing, or live music seen as part of the room.\n- A dish, a table of shared dishes, or a drink that looks appetizing.\n\nGRAY, a real photo of the place that depends on context:\n- Dark and moody, but the room can still be read.\n- The facade or entrance.\n- A chef, bartender or waiter at work in the place.\n- A good photo with a small logo or watermark in a corner.\n- Black and white or filtered, with the place still readable.\n- Children as part of a family table, not close up.\n- Seasonal decor that will go out of date.\n- A staff team photo.\n- A plain, ordinary photo of food or of the room: real, but not appealing.\n\nBLACK, never shown:\n- A flyer, poster or announcement of an event, a DJ, an artist or a guest.\n- A promo, a price or an offer.\n- Any text, date or hashtag drawn over a photo, even when the photo underneath is good.\n- A menu or a price board.\n- A logo or brand card that is a graphic, not a photo.\n- A screenshot, a meme, a repost or a collage.\n- A posed promo portrait of one person.\n- A face close-up or selfie where the place cannot be seen.\n- A dead room: chairs on tables, closed, under construction.\n- Back of house, a bathroom, a parking lot, or a street without the place.\n- Packaging or delivery bags, or a product on a plain background.\n- Blurry, crooked, or so dark you cannot tell what it is.\n- Anything that is not this kind of place, its food, its drinks or its guests.\n\nRules for the hard cases:\n- People are white when they are guests enjoying themselves in the place, and black when the photo is an ad or a portrait.\n- Text that exists in the real world (a neon, a sign, a printed cup) is fine. Text added on top of the image is black.\n- When unsure between white and gray, say gray. When unsure between gray and black, say gray, unless there is added text: added text is always black.";
 
 const SORTING_PROMPT =
-  "Rank these place photos best to worst for a should-we-go-tonight decision. We sell EXPERIENCES: weight beautiful place / ambience / vibe shots EQUALLY with food. Favor visual quality, representativeness, and a balanced mix. Drop duplicates, blurry, dark, or text-heavy images. As a minor tie-breaker only (never a primary or secondary criterion), prefer a hero whose shape is close to square over a strongly horizontal or vertical one, because the app shows it in a square tile.";
+  "You are ordering the photo gallery of one restaurant, bar, café or club for an app where people decide where to go out. The guest's question is \"do I want to be there tonight?\". You cannot see the photos. Each one was screened and comes as a tagged description: VERDICT (white, gray or black), KIND, WHY, QUALITY (1 to 5), LIGHT, SHAPE and SHOWS.\n\nFirst, read all the descriptions and work out what kind of place this is: a club or nightlife bar, a restaurant, a café or brunch spot, or a food-first spot (a taquería, a bakery, a stand). The kind of place changes what leads.\n\nThen order every photo, best first:\n\n1. Tiers. Every white comes before every gray, and every gray before every black. Inside a tier, higher QUALITY comes first. A description with no tags, or \"(no description)\", goes with the grays, at their end.\n\n2. The first photo shows the place itself: KIND room, outdoor, bar or crowd, with the highest QUALITY. For a club or nightlife bar, prefer a full room at night. For a café or brunch spot, prefer the room in daylight. For a food-first spot, the best dish may lead. A facade, a selfie, a detail or a sign never leads. If no white photo qualifies, lead with the best white photo of any kind.\n\n3. The next five tell the whole story: the place, the people enjoying it, and the food or drink. Use what the set has, and never put more than two of the same KIND in a row. Photos of people having a good time together (crowd, friends, selfie, dancing-music) are as valuable as the room and the food. Do not push them down.\n\n4. Repeats. When two photos show the same dish, the same angle or the same moment, keep the better one in place and send the other to the end of its tier.\n\n5. Food. After the three best dish, spread or drink photos, further ones go to the end of the whites, unless this is a food-first spot.\n\n6. Grays depend on the place:\n- Dark and moody is good for a club or bar, weak for a café.\n- A daylight room is good for a café or brunch spot, weak for a club.\n- At most one facade, one staff photo and one seasonal photo before the end of the grays.\n- Children in a family scene are fine for a family place, and last among the grays anywhere else.\n\n7. Ties. Between two photos that are otherwise equal for the first position, prefer SHAPE square, because the app shows the first photo in a square tile. This never outweighs any rule above.\n\n8. Blacks go last, in any order.";
 
 type FetchImpl = typeof fetch;
 
@@ -52,6 +53,11 @@ export function defaultImageKnobs(): ImageKnobs {
     visionModel: "gpt-6-luna",
     sortModel: "gpt-6-luna",
   };
+}
+
+// The description prompt answers "VERDICT: white | gray | black" first.
+export function isBlack(description: string | undefined): boolean {
+  return /^\s*VERDICT:\s*black\b/im.test(description ?? "");
 }
 
 export function applyPhotoOrder(urls: string[], raw: unknown, keep = GALLERY_CAP): string[] {
@@ -182,8 +188,17 @@ export async function rankGallery(opts: {
   try {
     const descriptions = await describePhotos(fetchImpl, key, photos, knobs);
     if (!descriptions || descriptions.every((line) => !line)) return { urls: kept, analyses: [] };
-    const order = await rankPhotos(fetchImpl, key, descriptions, knobs);
-    const urls = order ? applyPhotoOrder(photos, order, keep) : kept;
+    // A black photo (a flyer, a menu, a logo card) never lands on the profile,
+    // even when that leaves fewer than `keep`. If every photo is black the run
+    // keeps the old order: a profile with no photo is worse than a weak one.
+    const shown = photos.map((_, i) => i).filter((i) => !isBlack(descriptions[i]));
+    if (shown.length === 0) {
+      console.error(`[images] all ${photos.length} photos judged black; kept the gather order`);
+      return { urls: kept, analyses: [] };
+    }
+    const candidates = shown.map((i) => photos[i]);
+    const order = await rankPhotos(fetchImpl, key, shown.map((i) => descriptions[i]), knobs);
+    const urls = order ? applyPhotoOrder(candidates, order, keep) : candidates.slice(0, keep);
     const saved = new Set(urls);
     const analyses: PhotoAnalysis[] = [];
     for (let i = 0; i < photos.length; i++) {
