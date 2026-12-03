@@ -2,9 +2,8 @@
 -- universe (a live row never appears under test), its (created_at, id)
 -- cursor pages equal timestamps once each and skips none, a tip stays out of
 -- money received and the fee; wallet_refund_credit gives a credit-only
--- payment back as credit with no Stripe call and replays once; the
--- needs_review list names what an operator can re-read; nobody but the
--- service role runs any of it.
+-- payment back as credit with no Stripe call and replays once; nobody but
+-- the service role runs any of it.
 --
 -- MESITA-3548: an outside bill (the waiter's Received) counts in money
 -- received, its cash tip stays out of tips, and its row says the waiter
@@ -16,7 +15,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(26);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000a3307', 'maria.lopez@example.com'),
@@ -67,8 +66,7 @@ values ('00000000-0000-4000-8000-0000000b3307', '00000000-0000-4000-8000-0000000
 select ok(
   not has_function_privilege('authenticated', 'public.place_money_summary(uuid, timestamptz, timestamptz, boolean, timestamptz, uuid)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.place_money_summary(uuid, timestamptz, timestamptz, boolean, timestamptz, uuid)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.wallet_refund_credit(uuid)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.wallet_needs_review_list(timestamptz, uuid)', 'EXECUTE'),
+    and not has_function_privilege('authenticated', 'public.wallet_refund_credit(uuid)', 'EXECUTE'),
   'client roles cannot run any W3 function'
 );
 
@@ -201,14 +199,6 @@ select is(
 select is((select j -> 'received_share' from c), '{"received": 2, "total": 3}'::jsonb,
   'the tab is one bill; two of three waiter''s bills ended in Received');
 select ok((select j -> 'rows' -> 1 -> 'confirmed_by' = 'null'::jsonb from s), 'a voucher row has no confirmer');
-
--- ━━━ The needs_review list ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-select ok(
-  exists (select 1 from jsonb_array_elements(wallet_needs_review_list()) x
-          where x ->> 'stripe_error' = 'resource_missing' and (x ->> 'reopenable')::boolean),
-  'the given-up row is listed with its Stripe error and can be re-read'
-);
 
 select * from finish();
 

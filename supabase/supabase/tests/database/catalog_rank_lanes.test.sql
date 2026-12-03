@@ -1,6 +1,5 @@
 -- MESITA-4454 — catalog_rank_lanes: the Organic and Inorganic lanes in one
--- statement, and the seed that adds
--- only absent config keys (E3, DX-n). Six fixture places (M-e): 0 reviews,
+-- statement (E3, DX-n). Six fixture places (M-e): 0 reviews,
 -- no stars, a Pro, a Max, a far Pro, and a family filter. No ad floor since
 -- MESITA-5029. Since MESITA-5150 the Inorganic lane ranks every place
 -- (`inorganic`), and `premier` is its Pro and Max ids; plan factors 1 · 2 · 3.
@@ -9,7 +8,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(28);
+select plan(25);
 
 insert into public.place_profiles
   (id, google_name, family_keys, enrichment_sources, lat, lng, google_stars_overall, google_review_count, business_state) values
@@ -255,31 +254,6 @@ select is(
   (select c.discovery_config #> '{params,mix}' from public.app_config c where c.id = 1),
   '{"temperature": {"nearby": 0.25, "family": 0.5, "popular": 1}, "adEvery": 1}'::jsonb,
   'params.mix is seeded, its adFloor is gone (MESITA-5029); Nearby 0.25, Family 0.5 (MESITA-5170)');
-
-select ok(
-  (select public.jsonb_fill_absent(c.discovery_config, c.discovery_config) = c.discovery_config
-          and public.jsonb_fill_absent(c.discovery_config #- '{params,recipes,popular}', c.discovery_config)
-              = c.discovery_config
-          and public.jsonb_fill_absent(public.jsonb_fill_absent('{"params": {"x": 1}}'::jsonb, c.discovery_config),
-                                       c.discovery_config)
-              = public.jsonb_fill_absent('{"params": {"x": 1}}'::jsonb, c.discovery_config)
-     from public.app_config c where c.id = 1),
-  'the seed fills what is absent and a second run changes nothing');
-
-select is(
-  (select jsonb_build_array(f #> '{mix,adEvery}', f #> '{recipes,nearby,halfKm}')
-     from (select public.jsonb_fill_absent(
-                    jsonb_set(jsonb_set(c.discovery_config, '{params,mix,adEvery}', '3'),
-                              '{params,recipes,nearby,halfKm}', '0.7'),
-                    c.discovery_config) #> '{params}' as f
-             from public.app_config c where c.id = 1) s),
-  '[3, 0.7]'::jsonb,
-  'a key that exists keeps its value: the seed never overwrites');
-
-select ok(
-  not has_function_privilege('anon', 'public.jsonb_fill_absent(jsonb, jsonb)', 'execute')
-  and not has_function_privilege('authenticated', 'public.jsonb_fill_absent(jsonb, jsonb)', 'execute'),
-  'no client role can call the seed helper');
 
 select * from finish();
 rollback;

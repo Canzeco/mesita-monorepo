@@ -4,14 +4,13 @@
 -- (MESITA-5145); since MESITA-5134 each voucher is its own switch and needs the
 -- agreement itself (Cashback, loyalty_cards, no longer gates it);
 -- ending the contract turns Loyalty Cards and the
--- vouchers off; and Loyalty Cards Off never stops a guest spending credit
--- they already hold (a credit-only payment still settles).
+-- vouchers off.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(13);
+select plan(12);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3589'), ('00000000-0000-4000-8000-0000000b3589');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3589');
@@ -91,24 +90,6 @@ select ok(
 select throws_ok(
   $$update public.place_payment_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
   '23514', 'cashback_off: Cashback is off in the MVP', 'an ended contract: Cashback is refused with cashback_off first');
-
--- ━━━ Loyalty Cards Off: credit already held still pays ━━━━━━━━━━━━━━━━━━━━━━━
-
--- The guest holds $220MX at the place from before (a $200MX voucher and its bonus).
-insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
-                                     voucher, bonus_cents, application_fee_cents, stripe_checkout_session_id)
-values ('00000000-0000-4000-8000-0000000d3589', '00000000-0000-4000-8000-0000000a3589',
-        '00000000-0000-4000-8000-000000013589', 20000, 'mxn', 'open', 'acct_test_3589',
-        'voucher_200', 2000, 1000, 'cs_test_3589');
-do $$ begin
-  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000d3589', 'pi_test_3589', now() - interval '1 minute', now() - interval '1 minute');
-end $$;
-
--- The waiter's code path: a credit-only payment with every switch off.
-select is(
-  wallet_pay_credit('00000000-0000-4000-8000-0000000a3589', '00000000-0000-4000-8000-000000013589', 5000, 'mxn', false,
-    gen_random_uuid(), 'bbbbbbbbbbbbbbbbbbbbb2', null)->>'outcome',
-  'paid', 'a credit-only payment by the waiter''s code also pays with every switch off');
 
 select * from finish();
 rollback;

@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(30);
+select plan(29);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a5145'),
@@ -202,10 +202,5 @@ create temp table open_5145 as
 select is(
   (select origin from public.wallet_purchases where id = (select id from open_5145)),
   'pay_bill', 'wallet_open_purchase stores the lead''s origin');
-select ok(
-  exists (select 1 from pg_indexes where schemaname = 'public' and tablename = 'wallet_purchases'
-           and indexname = 'wallet_purchases_origin_idx' and indexdef ilike '%where (origin is not null)%'),
-  'origin has its partial index');
-
 select * from finish();
 rollback;

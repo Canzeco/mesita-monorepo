@@ -203,6 +203,23 @@ jobs:
         with:
           version: 2.100.0
 
+      # The replayed migrations schedule pg_cron jobs whose net.http_post
+      # names PRODUCTION URLs (the project ref is in the migration text). Left
+      # alone, this throwaway database calls production every minute while it
+      # lives: the 404s on supabase-cron-reservation-retries (an old name, live
+      # only between two migrations of the replay) and the 401s on the current
+      # cron functions (MESITA-5457). Containers here need no outbound web
+      # traffic, so new connections to public addresses on 80/443 are refused.
+      # Image pulls are the Docker daemon's (host network), not a container's.
+      - name: Keep the throwaway database's cron off production
+        run: |
+          sudo iptables -I DOCKER-USER -p tcp -m multiport --dports 80,443 \
+            -m conntrack --ctstate NEW \
+            ! -d 10.0.0.0/8 -j REJECT
+          sudo iptables -I DOCKER-USER -p tcp -d 172.16.0.0/12 -j RETURN
+          sudo iptables -I DOCKER-USER -p tcp -d 192.168.0.0/16 -j RETURN
+          sudo iptables -L DOCKER-USER -n
+
       - name: Start Postgres and replay every migration
         working-directory: supabase
         # setup-cli exports SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io, which
