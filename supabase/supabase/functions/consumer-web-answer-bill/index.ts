@@ -20,9 +20,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { callTabRpc, hashTabToken, mintTabToken } from "../_shared/bills/tab.ts";
-import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { BILL_PAY_MIN, billRefusal, endTicket, readBill } from "../_shared/bills/pay-bill.ts";
+import { answerBill } from "../_shared/bills/guest-bill.ts";
 
 serveJson("consumer-web-answer-bill", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to pay" });
@@ -40,38 +38,7 @@ serveJson("consumer-web-answer-bill", async (req) => {
   }
 
   try {
-    let r: Record<string, unknown>;
-    if (action === "cancel") {
-      const bill = await readBill(admin, billId);
-      if (!bill || bill.consumer_id !== user.id) r = { ok: false, code: "gone" };
-      else {
-        const k = paymentsStripeKey();
-        const out = await endTicket(admin, k ? stripeClient(k) : null, bill, "guest", { consumerId: user.id });
-        r = out.ok ? { ok: true, outcome: "cancelled" } : { ok: false, code: out.code, tab_id: out.tabId ?? null };
-      }
-    } else if (action === "accept") {
-      r = await callTabRpc(admin, "pay_bill_accept", {
-        p_bill_id: billId,
-        p_consumer_id: user.id,
-        p_version: version,
-        // The attempt's own key: nobody scans it, so its plaintext is dropped.
-        p_token_hash: await hashTabToken(mintTabToken()),
-        p_window_minutes: BILL_PAY_MIN,
-      });
-    } else {
-      r = await callTabRpc(admin, "pay_bill_decline", {
-        p_bill_id: billId,
-        p_consumer_id: user.id,
-        p_version: versioned ? version : 0,
-        p_not_mine: action === "not_mine",
-      });
-    }
-    console.log("[consumer-web-answer-bill]", JSON.stringify({ action, bill_id: billId, outcome: r.ok === true ? r.outcome : r.code }));
-    if (r.ok !== true) {
-      const refusal = billRefusal(r);
-      return json(refusal.body, refusal.status);
-    }
-    return json({ ok: true, outcome: r.outcome, attempt_id: r.attempt_id ?? null, tab_id: r.tab_id ?? null, status: r.status ?? null });
+    return await answerBill(admin, user, { billId, action, version });
   } catch (err) {
     return failWithRequestId("consumer-web-answer-bill", "Couldn't send your answer. Try again.", err);
   }

@@ -29,40 +29,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { anonClient } from "../_shared/core/auth.ts";
-import {
-  type ActivityRow,
-  feedEvents,
-  isActivityKind,
-  isMesitaPlaceId,
-  toPerson,
-} from "../_shared/social/place-activity.ts";
-import { readCards, readViewer, withInstagramProof } from "../_shared/social/place-activity-read.ts";
-
-const HISTORY_ROWS = 200;
-/** The most cards one read returns when it is paged. */
-const PAGE_MAX = 24;
-
-type Body = {
-  place_id?: string;
-  kind?: string;
-  at?: string;
-  first?: number;
-  fill?: unknown;
-};
-
-/** The first `first` distinct places of each verb, newest first. */
-function firstPagePlaceIds(
-  events: { placeId: string; kind: string }[],
-  first: number,
-): string[] {
-  const byKind = new Map<string, Set<string>>();
-  for (const e of events) {
-    const seen = byKind.get(e.kind) ?? new Set<string>();
-    if (seen.size < first) seen.add(e.placeId);
-    byKind.set(e.kind, seen);
-  }
-  return [...new Set([...byKind.values()].flatMap((s) => [...s]))];
-}
+import { isActivityKind, isMesitaPlaceId } from "../_shared/social/place-activity.ts";
+import { readCards } from "../_shared/social/place-activity-read.ts";
+import { PAGE_MAX, type PersonBody, readPersonCard } from "../_shared/social/person-card.ts";
 
 serveJson("consumer-web-get-person", async (req) => {
   const ctx = await requireConsumerRequest(req);
@@ -70,7 +39,7 @@ serveJson("consumer-web-get-person", async (req) => {
   const { env, admin, user } = ctx;
   const viewerId = user.id;
 
-  const bodyRes = await readJson<Body>(req);
+  const bodyRes = await readJson<PersonBody>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
 
@@ -100,53 +69,8 @@ serveJson("consumer-web-get-person", async (req) => {
   }
 
   const anon = anonClient(env);
-  const [histRes, seen] = await Promise.all([
-    admin.rpc("place_activity_history_by", {
-      p_place_id: placeId,
-      p_kind: body.kind,
-      p_at: body.at,
-      p_limit: HISTORY_ROWS,
-    }),
-    readViewer(admin, viewerId),
-  ]);
-  if (!seen.ok) return json({ ok: false, error: seen.error }, 500);
-  // A private member sees nobody (MESITA-4854).
-  if (seen.blocked) return json({ ok: true, person: null, items: [] });
-  const canSee = seen.canSee;
-  if (histRes.error) return json({ ok: false, error: `history: ${histRes.error.message}` }, 500);
-  // MESITA-5296: Verified or Not verified beside the handle.
-  const rows = await withInstagramProof(admin, (histRes.data ?? []) as ActivityRow[]);
-  if (rows.length === 0) return json({ ok: true, person: null, items: [] });
-  const blocked = await admin
-    .from("social_blocks")
-    .select("blocked_id")
-    .eq("consumer_id", viewerId)
-    .eq("blocked_id", rows[0].consumer_id)
-    .limit(1);
-  if (!blocked.error && (blocked.data?.length ?? 0) > 0) return json({ ok: true, person: null, items: [] });
-  // One member, every row the same: the person comes from the first.
-  const person = toPerson(rows[0], viewerId, canSee);
-  const events = feedEvents(rows, viewerId, canSee);
-  const first = Number.isInteger(body.first)
-    ? Math.min(Math.max(body.first as number, 1), PAGE_MAX)
-    : null;
-  const cardsRes = await readCards(
-    anon,
-    first != null
-      ? firstPagePlaceIds(events, first)
-      : [...new Set(events.map((e) => e.placeId))],
+  return await readPersonCard(
+    { admin, anon },
+    { viewerId, placeId, kind: body.kind, at: body.at, first: body.first },
   );
-  if (!cardsRes.ok) return json({ ok: false, error: cardsRes.error }, 500);
-  if (first != null) {
-    const paged = events.map((e) => {
-      const place = cardsRes.cards.get(e.placeId);
-      return { placeId: e.placeId, kind: e.kind, at: e.at, ...(place ? { place } : {}) };
-    });
-    return json({ ok: true, person, items: paged });
-  }
-  const items = events.flatMap((e) => {
-    const place = cardsRes.cards.get(e.placeId);
-    return place ? [{ placeId: e.placeId, kind: e.kind, at: e.at, place }] : [];
-  });
-  return json({ ok: true, person, items });
 });

@@ -21,13 +21,9 @@
 //   401 sign_in
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
-import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
-import { readWalletPlaces } from "../_shared/wallet/wallet.ts";
-import { callTabRpc } from "../_shared/bills/tab.ts";
-import { billState, guestBillView, hashPayCode, mintPayCode, readBill, readBillAttempt, readGuestActiveBill, readTyping, seeBill } from "../_shared/bills/pay-bill.ts";
+import { readGuestPayCode } from "../_shared/bills/guest-bill.ts";
 
 serveJson("consumer-web-get-pay-code", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to pay" });
@@ -38,46 +34,7 @@ serveJson("consumer-web-get-pay-code", async (req) => {
   const { mint, bill_id: billId, place_id: placeId } = bodyRes.body;
 
   try {
-    const nowMs = Date.now();
-    let code: { url: string; expires_at: string } | null = null;
-    if (mint === true) {
-      const c = mintPayCode();
-      const r = await callTabRpc(admin, "pay_guest_code_set", { p_consumer_id: user.id, p_token_hash: await hashPayCode(c.token), p_place_id: isUuid(placeId) ? placeId : null });
-      if (r.ok !== true) throw new Error("pay_guest_code_set: refused");
-      code = { url: c.url, expires_at: String(r.expires_at) };
-    }
-
-    let found: Awaited<ReturnType<typeof readGuestActiveBill>> = null;
-    if (isUuid(billId)) {
-      const bill = await readBill(admin, billId);
-      if (bill && bill.consumer_id === user.id) found = { bill, attempt: await readBillAttempt(admin, bill) };
-    }
-    // A bill that ended unpaid gives way to the one the waiter sent after it
-    // ("Send again" opens a new row, MESITA-4905). Never to one still open.
-    if (found && ["cancelled", "expired"].includes(billState(found.bill, found.attempt, nowMs))) {
-      const next = await readGuestActiveBill(admin, user.id, paymentsLivemode(), nowMs);
-      if (next && billState(next.bill, next.attempt, nowMs) !== "open") found = next;
-    }
-    found ??= await readGuestActiveBill(admin, user.id, paymentsLivemode(), nowMs);
-    // MESITA-5230: this poll is the guest being here; a waiter gone a minute
-    // ends it, and so does the clock (MESITA-5236).
-    if (found && !found.bill.ended_by && !found.bill.left_by && ["open", "sent", "declined", "accepted"].includes(found.bill.status)) {
-      const bill = await seeBill(admin, found.bill, "guest");
-      if (bill !== found.bill) found = { bill, attempt: await readBillAttempt(admin, bill) };
-    }
-    let bill = null;
-    if (found) {
-      const placesRes = await readWalletPlaces(admin, [found.bill.place_id]);
-      if (!placesRes.ok) throw new Error(placesRes.error);
-      const place = placesRes.places.get(found.bill.place_id);
-      bill = {
-        ...guestBillView(found.bill, found.attempt, nowMs),
-        place: { id: found.bill.place_id, name: place?.name ?? null, photo_url: place?.photo ?? null },
-      };
-    }
-    const waiting = !bill || bill.state === "open" || bill.state === "cancelled" || bill.state === "expired" || bill.state === "paid";
-    const typing = waiting ? await readTyping(admin, user.id, nowMs) : null;
-    return json({ ok: true, code, bill, typing, server_time: new Date(nowMs).toISOString() });
+    return await readGuestPayCode(admin, user, { mint, billId, placeId });
   } catch (err) {
     return failWithRequestId("consumer-web-get-pay-code", "Couldn't load your QR. Try again.", err);
   }

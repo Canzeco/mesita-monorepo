@@ -1,0 +1,150 @@
+// A guest buys a basket of vouchers at one place, on a saved card or express
+// pay, after the body was checked (consumer-web-buy-voucher, MESITA-5448).
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { json } from "../core/http.ts";
+import { readCustomer } from "../premier/boost.ts";
+import { readAccount } from "../business/payments.ts";
+import { readVoucherPlace } from "./wallet.ts";
+import { ownCard } from "../bills/tab-card.ts";
+import { openVoucherCard, readFollowerVouchers, readRequestRow, runVoucherCard } from "./voucher-card.ts";
+import { readMoneyConfig } from "./money-config.ts";
+import { purchaseStore } from "./purchase-pi.ts";
+import { basketUnits, type BasketItem, buyRefusal, priceChanged, type PurchaseOrigin, sameUnits, voucherOffer } from "./vouchers.ts";
+import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+
+/** The buy past the body gates: `cardPmId` is "" when `express`. */
+export async function buyVoucher(
+  admin: SupabaseClient,
+  userId: string,
+  input: {
+    placeId: string;
+    requestId: string;
+    items: BasketItem[];
+    origin: PurchaseOrigin | null;
+    express: boolean;
+    cardPmId: string;
+  },
+): Promise<Response> {
+  const { placeId, requestId, express, cardPmId } = input;
+  // One row per unit, the lead first (Welcome leads when it is in it).
+  const units = basketUnits(input.items);
+  const voucher = units[0];
+  const followers = units.slice(1);
+  const kinds = input.items.map((i) => i.voucher);
+
+  const placeRes = await readVoucherPlace(admin, placeId);
+  if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
+  const place = placeRes.place;
+  if (!place || place.state !== "active") return json({ ok: false, error: "This place can't sell vouchers" }, 404);
+
+  const livemode = paymentsLivemode();
+
+  // The same saved-card tap again (the screen asks once Stripe.js finished
+  // a bank check, or after a lost answer): the gates ran when its row was
+  // opened, and they would now count that very row (Welcome used, one per
+  // visit), so it only reads where its PaymentIntent stands.
+  {
+    const replay = await readRequestRow(admin, userId, requestId);
+    if (replay) {
+      const key = paymentsStripeKey();
+      if (!key) return json({ ok: false, error: "Payments are not available right now" }, 503);
+      const stripe = stripeClient(key);
+      // MESITA-4384: the row's pay_source decides; an express replay needs no card.
+      const replayExpress = replay.pay_source === "express";
+      if (replayExpress !== express) {
+        return json({ ok: false, code: "in_progress", error: "Your purchase is already on its way." }, 409);
+      }
+      let customer: string | null = null;
+      if (!replayExpress) {
+        customer = await readCustomer(admin, userId, livemode);
+        if (!customer || !(await ownCard(stripe, customer, cardPmId))) {
+          return json({ ok: false, code: "card_not_found", error: "That card is not saved on your account" }, 404);
+        }
+      }
+      if (
+        replay.place_id !== placeId || replay.voucher !== voucher || replay.stripe_checkout_session_id ||
+        !sameUnits(await readFollowerVouchers(admin, replay.id), followers)
+      ) {
+        return json({ ok: false, code: "in_progress", error: "Your purchase is already on its way." }, 409);
+      }
+      const res = await runVoucherCard(purchaseStore(admin), stripe, {
+        purchaseId: replay.id,
+        ...(customer ? { customer, platformPm: cardPmId } : {}),
+        currency: replay.currency,
+        placeId,
+        placeName: place.name ?? null,
+        consumerId: userId,
+        voucher,
+        publishableKey: paymentsPublishableKey(livemode),
+        nowMs: Date.now(),
+      });
+      if (!res.ok) return json({ ok: false, code: res.code, error: res.error, ...(res.detail ?? {}) }, res.status);
+      if ("express" in res) {
+        console.log("[consumer-web-buy-voucher]", JSON.stringify({ outcome: res.express.status, place_id: placeId, voucher, purchase_id: res.purchase_id, express: true, replay: true }));
+        return json({ ok: true, purchase_id: res.purchase_id, express: res.express });
+      }
+      return json({ ok: true, purchase_id: res.purchase_id, card: res.card });
+    }
+  }
+
+  // MESITA-4384: the kill switch stops a sheet that is already open too.
+  if (express && (await readMoneyConfig(admin)).express_wallets.length === 0) {
+    return json({ ok: false, code: "disabled", error: "Apple Pay and Google Pay are off right now. Pay with a card." }, 409);
+  }
+  const [offer, account] = await Promise.all([voucherOffer(admin, place, userId, livemode), readAccount(admin, placeId)]);
+  // Every voucher in the basket passes its own gates (MESITA-3841).
+  for (const k of kinds) {
+    const refusal = buyRefusal(offer, k, account);
+    if (refusal) return json({ ok: false, code: refusal.code, error: refusal.error }, refusal.status);
+  }
+  // MESITA-5134: never charge an amount the guest did not see. Every line's
+  // expected_cents must be today's price and credit for one unit.
+  const changed = priceChanged(input.items, offer.catalog);
+  if (changed) {
+    return json({ ok: false, code: "price_changed", error: "Prices here changed. Check the new amounts.", lines: changed }, 409);
+  }
+  if (!account) return json({ ok: false, code: "no_account", error: "This place has not connected payments yet" }, 409);
+  const key = paymentsStripeKey();
+  if (!key) return json({ ok: false, error: "Payments are not available right now" }, 503);
+
+  const stripe = stripeClient(key);
+
+  {
+    // A saved card: it must be on this guest's own customer, never an id
+    // the browser made up. Express pay has no card yet (the wallet brings it).
+    let source: { kind: "card"; customer: string; platformPm: string } | { kind: "express" } = { kind: "express" };
+    if (!express) {
+      const customer = await readCustomer(admin, userId, livemode);
+      if (!customer || !(await ownCard(stripe, customer, cardPmId))) {
+        return json({ ok: false, code: "card_not_found", error: "That card is not saved on your account" }, 404);
+      }
+      source = { kind: "card", customer, platformPm: cardPmId };
+    }
+    const card = await openVoucherCard(admin, stripe, {
+      consumerId: userId,
+      place,
+      account,
+      voucher,
+      followers,
+      currency: offer.currency,
+      requestId,
+      livemode,
+      source,
+      publishableKey: paymentsPublishableKey(livemode),
+      nowMs: Date.now(),
+      origin: input.origin,
+    });
+    if (!card.ok) {
+      const detail = "detail" in card && card.detail ? card.detail : {};
+      console.log("[consumer-web-buy-voucher]", JSON.stringify({ outcome: card.code, place_id: placeId, voucher, units: units.length }));
+      return json({ ok: false, code: card.code, error: card.error, ...detail }, card.status);
+    }
+    if ("express" in card) {
+      console.log("[consumer-web-buy-voucher]", JSON.stringify({ outcome: card.express.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id, express: true }));
+      return json({ ok: true, purchase_id: card.purchase_id, express: card.express });
+    }
+    console.log("[consumer-web-buy-voucher]", JSON.stringify({ outcome: card.card.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id }));
+    return json({ ok: true, purchase_id: card.purchase_id, card: card.card });
+  }
+}

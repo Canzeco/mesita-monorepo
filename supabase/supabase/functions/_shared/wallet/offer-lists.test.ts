@@ -91,8 +91,8 @@ Deno.test("chip percents match VOUCHER_CATALOG bonus_bps", async () => {
 });
 
 Deno.test("the catalog and map lists never call getUser", async () => {
-  for (const path of ["consumer-web-list-catalog", "consumer-web-list-places"]) {
-    const src = await Deno.readTextFile(new URL(`../../${path}/index.ts`, import.meta.url));
+  for (const path of ["consumer-web-list-catalog/index.ts", "consumer-web-list-places/index.ts", "_shared/discovery/catalog-list.ts", "_shared/discovery/map-list.ts"]) {
+    const src = await Deno.readTextFile(new URL(`../../${path}`, import.meta.url));
     assertEquals(/getUser|getAuthedUser|getOptionalAuthedUser/.test(src), false, path);
   }
 });

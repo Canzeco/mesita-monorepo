@@ -82,9 +82,12 @@ Deno.test("the call sites match the model", async () => {
     await text("functions/_shared/discovery/name-pipeline-google.ts");
   const area = await text("functions/_shared/discovery/area-pipeline.ts");
   const deep = await text("functions/_shared/discovery/deep-pipeline.ts");
-  const map = await text("functions/consumer-web-list-places/index.ts");
-  const feed = await text("functions/consumer-web-list-catalog/index.ts");
-  const chat = await text("functions/consumer-web-ask-memo/index.ts");
+  const map = await text("functions/consumer-web-list-places/index.ts") +
+    await text("functions/_shared/discovery/map-list.ts");
+  const feed = await text("functions/consumer-web-list-catalog/index.ts") +
+    await text("functions/_shared/discovery/catalog-list.ts");
+  const chat = await text("functions/consumer-web-ask-memo/index.ts") +
+    await text("functions/_shared/discovery/memo-ask.ts");
 
   // Name: Autocomplete · Text Search, Google's order; no Mesita name lane
   // (MESITA-2896).

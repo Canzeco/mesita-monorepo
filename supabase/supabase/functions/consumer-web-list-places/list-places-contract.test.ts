@@ -5,7 +5,9 @@
 // call is the only one it answers (MESITA-2337).
 import { assert, assertEquals } from "jsr:@std/assert@1";
 
-const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+// The index refuses; the Map pool lives in map-list.ts (MESITA-5448).
+const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url)) +
+  await Deno.readTextFile(new URL("../_shared/discovery/map-list.ts", import.meta.url));
 const anchor = src.indexOf("const center = { lat: nearbyDecision.lat");
 const webBranch = anchor >= 0 ? src.slice(anchor) : "";
 
