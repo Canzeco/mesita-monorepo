@@ -16,8 +16,8 @@
 
 import type { BaseCtx, WorkspaceCtx } from "./context.ts";
 import { elFetch } from "../el-client.ts";
-import { json } from "../../_shared/core/http.ts";
-import { FLEET_TESTS, type FleetTest, TEST_PREFIX, testName } from "../../_shared/reservations/reservationist/tests.ts";
+import { json } from "../../../../core/http.ts";
+import { FLEET_TESTS, type FleetTest, TEST_PREFIX, testName } from "../../tests.ts";
 
 type TestRow = { id?: string; name?: string; type?: string };
 

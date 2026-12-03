@@ -1,8 +1,9 @@
-// supabase-edgefunc-place-reservation-call · the leg runners.
+// supabase-edgefunc-place-reservation-call · the leg runners (moved from the
+// function folder, MESITA-5448).
 //
 // Everything that runs AFTER the HTTP response, inside the background task:
 // the booking call (leg 1), the guest call (legs 2/3), the cancellation
-// notice (legs 5/6) and the reminder (leg 7). index.ts validates, claims the
+// notice (legs 5/6) and the reminder (leg 7). call-launch.ts validates, claims the
 // ticket (rotating run_id) and hands one of these to runInBackground. Every
 // ticket write here is guarded by that run_id.
 //
@@ -19,26 +20,26 @@ import {
   reservationFromNumber,
   resolveElevenLabsKey,
   resolvePhoneNumberId,
-} from "../_shared/integrations/elevenlabs/elevenlabs.ts";
-import { firstCallPlan, nextAttemptAt } from "../_shared/reservations/reservation-retry.ts";
-import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "../_shared/reservations/reservation-callback.ts";
-import { beforeTable } from "../_shared/reservations/reservation-call-outcome.ts";
-import { readReservable } from "../_shared/reservations/place-reservable.ts";
-import { REMINDER_MAX_ATTEMPTS, reminderParkPatch } from "../_shared/reservations/reservation-reminder.ts";
+} from "../integrations/elevenlabs/elevenlabs.ts";
+import { firstCallPlan, nextAttemptAt } from "./reservation-retry.ts";
+import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
+import { beforeTable } from "./reservation-call-outcome.ts";
+import { readReservable } from "./place-reservable.ts";
+import { REMINDER_MAX_ATTEMPTS, reminderParkPatch } from "./reservation-reminder.ts";
 import {
   classifyPlacementFailure,
   noticeNextAt,
   outageRetryAt,
   placeCallDay,
-} from "../_shared/reservations/reservation-run.ts";
-import { legDynamicVariables, type ReservationLegVars } from "../_shared/reservations/reservation-legs.ts";
+} from "./reservation-run.ts";
+import { legDynamicVariables, type ReservationLegVars } from "./reservation-legs.ts";
 import {
   type ReservationAttempt,
   type ReservationPatch,
   writeReservation,
-} from "../_shared/reservations/reservation-doc.ts";
-import type { ReservationOutcome } from "../_shared/reservations/reservation-notification.ts";
-import { type DeadEnd, type DeadEndIo, endAtDeadEnd } from "../_shared/reservations/reservation-dead-end.ts";
+} from "./reservation-doc.ts";
+import type { ReservationOutcome } from "./reservation-notification.ts";
+import { type DeadEnd, type DeadEndIo, endAtDeadEnd } from "./reservation-dead-end.ts";
 
 // Thrown by a guarded write whose run was orphaned (reschedule / cancel /
 // console action rotated run_id). The runner must STOP — its ticket moved on,

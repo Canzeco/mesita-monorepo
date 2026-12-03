@@ -7,9 +7,9 @@
 
 import type { WorkspaceCtx } from "./context.ts";
 import { type AgentShape, elFetch, readWorkflow, summarizeWorkflow, type VersionedAgentShape } from "../el-client.ts";
-import { json } from "../../_shared/core/http.ts";
-import { agentHash, FLEET, kbDocName } from "../../_shared/reservations/reservationist/index.ts";
-import { TTS } from "../../_shared/reservations/reservationist/settings.ts";
+import { json } from "../../../../core/http.ts";
+import { agentHash, FLEET, kbDocName } from "../../index.ts";
+import { TTS } from "../../settings.ts";
 
 export async function inspect(ctx: WorkspaceCtx): Promise<Response> {
   const { key, mode, configuredAgents, listedAgents, toolRows, toolIdByName } = ctx;

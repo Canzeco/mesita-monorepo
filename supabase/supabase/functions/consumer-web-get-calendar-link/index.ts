@@ -15,12 +15,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { newLinkToken } from "../_shared/core/link-token.ts";
-import { setCalendarFeedOff, upsertCalendarFeeds } from "../_shared/reservations/calendar-feeds.ts";
-
-const CALENDARS = ["google", "apple", "outlook"] as const;
-type Calendar = typeof CALENDARS[number];
-type Row = { calendar: Calendar; token: string; last_read_at: string | null; off: boolean };
+import { type Calendar, CALENDARS, guestCalendarLinks } from "../_shared/reservations/calendar-links.ts";
 
 serveJson("consumer-web-get-calendar-link", async (req) => {
   const ctx = await requireConsumerRequest(req, {
@@ -36,39 +31,5 @@ serveJson("consumer-web-get-calendar-link", async (req) => {
     }
   }
 
-  let rows: Row[] = [];
-  if (!body.reset) {
-    const { data, error } = await admin
-      .from("consumer_calendar_feeds")
-      .select("calendar, token, last_read_at, off")
-      .eq("consumer_id", user.id);
-    if (error) return json({ ok: false, error: error.message }, 500);
-    rows = (data ?? []) as Row[];
-  }
-
-  const missing = CALENDARS.filter((c) => !rows.some((r) => r.calendar === c));
-  if (missing.length > 0) {
-    const now = new Date().toISOString();
-    const fresh: Row[] = missing.map((calendar) => ({ calendar, token: newLinkToken(), last_read_at: null, off: false }));
-    const { error } = await upsertCalendarFeeds(
-      admin,
-      fresh.map((r) => ({ consumer_id: user.id, calendar: r.calendar, token: r.token, created_at: now, last_read_at: null, off: false })),
-    );
-    if (error) return json({ ok: false, error: error.message }, 500);
-    rows = [...rows.filter((r) => !missing.includes(r.calendar)), ...fresh];
-  }
-
-  // Rows exist before on/off (MESITA-4141). A first request that turns a
-  // calendar off used to update zero rows, then create them with off:false.
-  if (body.calendar !== undefined && typeof body.on === "boolean") {
-    const { error } = await setCalendarFeedOff(admin, user.id, body.calendar as Calendar, !body.on);
-    if (error) return json({ ok: false, error: error.message }, 500);
-    rows = rows.map((r) => r.calendar === body.calendar ? { ...r, off: !body.on } : r);
-  }
-
-  const feed = `${env.url}/functions/v1/consumer-web-get-calendar-feed?token=`;
-  const calendars = Object.fromEntries(
-    rows.map((r) => [r.calendar, { url: feed + encodeURIComponent(r.token), last_read_at: r.last_read_at, on: !r.off }]),
-  );
-  return json({ ok: true, calendars });
+  return await guestCalendarLinks(admin, env.url, user.id, body);
 });

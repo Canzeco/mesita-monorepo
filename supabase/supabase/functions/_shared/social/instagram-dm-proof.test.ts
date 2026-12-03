@@ -5,7 +5,7 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { handleDm } from "./handle.ts";
+import { handleDm } from "./instagram-dm-proof.ts";
 
 const BASE = "https://x.supabase.co";
 const UID = "00000000-0000-4000-8000-0000000a5233";

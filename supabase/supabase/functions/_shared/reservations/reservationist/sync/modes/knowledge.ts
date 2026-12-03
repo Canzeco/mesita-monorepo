@@ -5,8 +5,8 @@
 
 import { failedVerification, type WorkspaceCtx } from "./context.ts";
 import { elFetch, resolveMainBranchId, type VersionedAgentShape } from "../el-client.ts";
-import { json } from "../../_shared/core/http.ts";
-import { FLEET, kbDocName, knowledgeFor } from "../../_shared/reservations/reservationist/index.ts";
+import { json } from "../../../../core/http.ts";
+import { FLEET, kbDocName, knowledgeFor } from "../../index.ts";
 
 /** Pre-fleet shared doc — deleted once no agent references it. */
 const LEGACY_DOC_NAME = "mesita-reservationist-context (es-mx)";

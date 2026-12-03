@@ -17,7 +17,7 @@ import {
   upsertTool,
   type VersionedAgentShape,
 } from "../el-client.ts";
-import { json } from "../../_shared/core/http.ts";
+import { json } from "../../../../core/http.ts";
 import {
   agentConversationConfig,
   agentHash,
@@ -25,8 +25,8 @@ import {
   GUARDRAILS,
   guardrailsDrift,
   toolConfigs,
-} from "../../_shared/reservations/reservationist/index.ts";
-import { TTS, TTS_VOICE_NAME } from "../../_shared/reservations/reservationist/settings.ts";
+} from "../../index.ts";
+import { TTS, TTS_VOICE_NAME } from "../../settings.ts";
 
 export async function fleet(ctx: WorkspaceCtx): Promise<Response> {
   const { key, mode, env, agentsConfig, configuredAgents, toolIdByName, toolSecret, listedAgents, saveAgentsConfig } =

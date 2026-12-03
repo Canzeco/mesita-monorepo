@@ -7,8 +7,8 @@
 // sync-agents.sh runs nothing until it reads true (MESITA-4134).
 
 import type { BaseCtx } from "./context.ts";
-import { json } from "../../_shared/core/http.ts";
-import { specHash } from "../../_shared/reservations/reservationist/index.ts";
+import { json } from "../../../../core/http.ts";
+import { specHash } from "../../index.ts";
 
 export async function version(ctx: BaseCtx): Promise<Response> {
   return json({ ok: true, mode: ctx.mode, spec_hash: await specHash(), tests_filter: true });

@@ -22,76 +22,16 @@
 // Deploy: supabase functions deploy eleven-a4-change-reservation
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
-import { cleanNote, esDate, esTime, phoneTail, placesByCallerLine, ticketByCode } from "../_shared/reservations/agent-tools.ts";
-import { placeZone } from "../_shared/core/local-time.ts";
-import { writeReservation } from "../_shared/reservations/reservation-doc.ts";
-import { judgeProposal, proposePatch } from "../_shared/reservations/reservation-change.ts";
-import { notifyReservationOutcome } from "../_shared/reservations/reservation-notification.ts";
+import { type ChangeBody, proposeChangeForPlaceLine } from "../_shared/reservations/place-lane.ts";
 
 serveJson("eleven-a4-change-reservation", async (req) => {
   const ctx = await requireAgentRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;
 
-  const body = await readJsonOr<{
-    caller_phone?: unknown;
-    reference_code?: unknown;
-    new_date?: unknown;
-    new_time?: unknown;
-    new_party_size?: unknown;
-    reason?: unknown;
-  }>(req, {});
+  const body = await readJsonOr<ChangeBody>(req, {});
 
-  const tail = phoneTail(body.caller_phone);
-  // The caller's line may answer for several places (a group's shared desk,
-  // MESITA-4143): the place in play is the one on that line that owns the
-  // ticket; any other ticket stays not_found.
-  const places = tail.length >= 10 ? await placesByCallerLine(admin, tail) : [];
-  const ticket = places.length > 0 ? await ticketByCode(admin, body.reference_code) : null;
-  const place = places.find((p) => p.id === ticket?.place_id) ?? places[0] ?? null;
-  const zone = placeZone(place);
-  const now = new Date();
-
-  const verdict = judgeProposal(ticket, place?.id ?? null, body, zone, now);
-  if (!verdict.ok) return json({ ok: false, code: verdict.code, error: verdict.error }, verdict.status);
-  // judgeProposal answered not_found for a missing ticket.
-  const t = ticket!;
-
-  const write = await writeReservation(admin, {
-    mode: "update",
-    id: t.id,
-    match: { state: "confirmed" },
-    patch: proposePatch(verdict, cleanNote(body.reason), now),
-    select: "id",
-  });
-  if (!write.ok) {
-    // No row matched: the guest cancelled between the lookup and the write.
-    if (write.code === "PGRST116") {
-      return json({ ok: false, code: "not_confirmed", error: "this table is no longer confirmed" }, 409);
-    }
-    return json({ ok: false, error: write.error }, 500);
-  }
-
-  await notifyReservationOutcome(admin, {
-    consumerId: t.consumer_id,
-    reservationId: t.id,
-    referenceCode: t.reference_code,
-    outcome: "change_proposed",
-    placeName: place?.name ?? null,
-    placePhotos: place?.photos ?? null,
-  });
-
-  return json({
-    ok: true,
-    proposed: true,
-    reference_code: t.reference_code,
-    // What the place asked for, spoken, so a3 says it back once.
-    new_date_es: verdict.next ? esDate(verdict.next.toISOString(), zone) : null,
-    new_time_es: verdict.next ? esTime(verdict.next.toISOString(), zone) : null,
-    new_party_size: verdict.partySize,
-    guest_answers_in_app: true,
-    if_declined: "the original table stands and Mesita calls the place to say so",
-  });
+  return await proposeChangeForPlaceLine(admin, body);
 });

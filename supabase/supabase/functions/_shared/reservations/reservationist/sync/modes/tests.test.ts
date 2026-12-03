@@ -6,7 +6,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { pickTests } from "./tests.ts";
-import { FLEET_TESTS, testName } from "../../_shared/reservations/reservationist/tests.ts";
+import { FLEET_TESTS, testName } from "../../tests.ts";
 
 const first = FLEET_TESTS[0];
 

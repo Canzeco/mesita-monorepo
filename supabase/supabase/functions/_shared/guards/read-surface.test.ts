@@ -139,20 +139,20 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   // The guest's own ticket for the app's cancel / update / confirm doors,
   // error checked; columns name place_id directly (MESITA-2981).
   "_shared/reservations/reservation-owned.ts",
-  "consumer-web-create-reservation/index.ts",
-  "consumer-web-list-reservations/index.ts",
+  "_shared/reservations/reservation-book.ts",
+  "_shared/reservations/reservation-list.ts",
   // Manage › Reservations (MESITA-3960): every ticket, read-only, for the
   // admin list; columns name place_id directly, error checked.
-  "admin-web-list-reservations/index.ts",
+  "_shared/admin/reservations-list.ts",
   // The calendar feed (MESITA-3954): the token owner's upcoming tables, the
   // same columns Upcoming lists minus notes and names. Error checked.
-  "consumer-web-get-calendar-feed/index.ts",
+  "_shared/reservations/ical-feed.ts",
   // Me › Plan's "this month: N of cap" (MESITA-3870): a head-only count by
   // consumer_id, the same count create-reservation's cap runs. No place_id.
   "_shared/consumers/guest-plan.ts",
   "eleven-agent-get-reservation/index.ts",
-  "supabase-cron-retry-reservations/index.ts",
-  "supabase-edgefunc-place-reservation-call/index.ts",
+  "_shared/reservations/retry-sweep.ts",
+  "_shared/reservations/call-launch.ts",
   // The ticket a finished call belongs to, by conversation id; columns name
   // place_id directly, error checked (MESITA-3618).
   "_shared/reservations/reservation-call-outcome.ts",
@@ -194,8 +194,8 @@ const PLACE_PROFILE_READ_ALLOWLIST = [
   "business-web-update-place/index.ts", // the links before a save, to run Update Reviews on a change (MESITA-3161)
   "business-web-get-payments/index.ts", // instagram_url only, the read-only Place Username on Offers (MESITA-4732)
   "_shared/reservations/place-reservable.ts", // the switch + number gate the Reserve doors share (MESITA-3622)
-  "eleven-a4-cancel-reservation/index.ts",
-  "supabase-edgefunc-place-reservation-call/index.ts",
+  "_shared/reservations/place-lane.ts", // eleven-a4-cancel-reservation's place check (MESITA-5448)
+  "_shared/reservations/call-launch.ts",
   "supabase-edgefunc-sync-foursquare/index.ts", // ids of places with no Foursquare link, keyset by id, for the backfill (MESITA-4544)
   "supabase-edgefunc-deep-update-places/index.ts", // ids keyset by id, then each one's Rush table source, for the Deep Update run (MESITA-5369)
   "admin-web-list-credit-lines/index.ts", // name of each place with a Stripe account, Grant credit line's picker (MESITA-5409)
@@ -286,7 +286,7 @@ const PLACES_READ_ALLOWLIST = [
   "_shared/reservations/reservation-places.ts",
   "admin-web-delete-place/index.ts",
   "_shared/places/place-listed-handler.ts",
-  "consumer-web-create-reservation/index.ts",
+  "_shared/reservations/reservation-book.ts",
   "_shared/places/place-scores.ts", // boost_tier for the Premier row of the Profile Scores box (MESITA-4515)
   "_shared/core/test-guest.ts", // is_test_place only, error logged and refused (MESITA-4931)
   "_shared/social/share-place-ref.ts", // id only, by id or slug, for a share link's counts (MESITA-5060)
@@ -312,8 +312,8 @@ const CONSUMER_READ_ALLOWLIST = [
   "admin-web-list-app-feedback/index.ts",
   // Manage › Reservations (MESITA-3960): the same first name and member
   // number for each guest who asked for a table. Read-only, error checked.
-  "admin-web-list-reservations/index.ts",
-  "consumer-web-create-reservation/index.ts",
+  "_shared/admin/reservations-list.ts",
+  "_shared/reservations/reservation-book.ts",
   // Me › Plan (MESITA-3870): the caller's OWN plan columns (PLAN_COLUMNS),
   // error checked. Writes go through the consumer_plan_sync RPC.
   "consumer-web-get-plan/index.ts",
@@ -322,11 +322,11 @@ const CONSUMER_READ_ALLOWLIST = [
   // The Reserve page's list (MESITA-3609): the caller's OWN first and last
   // name, the fallback for tickets booked before the typed name. Read-only,
   // error checked.
-  "consumer-web-list-reservations/index.ts",
+  "_shared/reservations/reservation-list.ts",
   "consumer-web-get-profile/index.ts",
   "consumer-web-signin-phone/index.ts",
   "consumer-web-update-profile/index.ts",
-  "eleven-inbound-identify-caller/index.ts",
+  "_shared/reservations/inbound-caller.ts", // eleven-inbound-identify-caller (MESITA-5448)
   // web-business (MESITA-3103): the owner's row, created on first sign-in
   // through writeConsumer; names, phone, handle and member number of owners
   // and requesters for the super-admin review queue. Read-only, error checked.
@@ -439,10 +439,10 @@ const SWALLOWED_TODAY = [
   "_shared/places/place-slug.ts",
   "_shared/reservations/reservation-places.ts",
   "_shared/places/save-place.ts",
-  "eleven-a4-cancel-reservation/index.ts",
+  "_shared/reservations/place-lane.ts",
   "eleven-agent-get-reservation/index.ts",
-  "supabase-cron-retry-reservations/index.ts",
-  "supabase-edgefunc-place-reservation-call/index.ts",
+  "_shared/reservations/retry-sweep.ts",
+  "_shared/reservations/call-launch.ts",
 ];
 
 Deno.test("READ SURFACE: no NEW raw read of a doored table discards its error", async () => {
