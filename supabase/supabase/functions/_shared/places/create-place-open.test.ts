@@ -45,9 +45,10 @@ Deno.test("the shared core's duplicate verdict yields the row it found", () => {
 });
 
 Deno.test("consumer-web-create-place looks the id up before the quota and never 409s a held id", async () => {
-  const src = await Deno.readTextFile(
-    new URL("../../consumer-web-create-place/index.ts", import.meta.url),
-  );
+  // consumer-web-create-place runs handleCreatePlace (lookup, then the gate)
+  // with consumerCreateGate (MESITA-5448): read them in that order.
+  const src = await Deno.readTextFile(new URL("./create-place-handler.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./create-place-gates.ts", import.meta.url));
   const lookup = src.indexOf("findPlaceByGooglePlaceId(admin, googlePlaceId)");
   const gate = src.indexOf("enrichCreateOnOpenConsumer");
   const quota = src.indexOf("consumeConsumerCreateQuota(");

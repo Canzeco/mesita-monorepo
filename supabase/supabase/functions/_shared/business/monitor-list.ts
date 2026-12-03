@@ -1,0 +1,139 @@
+// business-web-list-place-monitor's page (MESITA-5448): one page of a Monitor
+// list at one place, and on the first unfiltered page its analytics.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { json } from "../core/http.ts";
+import { readBoostPlace } from "../premier/boost.ts";
+import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
+import { maskMonitorRow } from "./monitor.ts";
+import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./monitor-analytics.ts";
+
+const DEFAULT_TIMEZONE = "America/Mexico_City";
+const PAGE = 1000;
+
+function usableTimezone(timezone: string | null | undefined): string {
+  if (!timezone) return DEFAULT_TIMEZONE;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
+    return timezone;
+  } catch {
+    return DEFAULT_TIMEZONE;
+  }
+}
+
+export type MonitorListInput = {
+  place_id: string;
+  kind: string;
+  customer?: unknown;
+  id?: unknown;
+};
+
+/** One page of `b.kind` at the place; `before` already checked by the door. */
+export async function listMonitor(
+  admin: SupabaseClient,
+  b: MonitorListInput,
+  before: { rank?: unknown; at?: unknown; id?: unknown } | null,
+): Promise<Response> {
+  const placeRes = await readBoostPlace(admin, b.place_id);
+  if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
+
+  const livemode = paymentsLivemode();
+  const wantsAnalytics = !before && b.customer == null && b.id == null && (b.kind === "visits" || b.kind === "vouchers" || b.kind === "gifts");
+  const analyticsP = wantsAnalytics ? readAnalytics(admin, b.place_id, livemode, b.kind as "visits" | "vouchers" | "gifts") : null;
+  const { data, error } = await admin.rpc("place_monitor_list", {
+    p_place_id: b.place_id,
+    p_livemode: livemode,
+    p_kind: b.kind,
+    p_customer: b.customer ?? null,
+    p_id: b.id ?? null,
+    p_before: before ? { rank: Number(before.rank), at: before.at, id: before.id } : null,
+  });
+  if (error) {
+    console.error(`[monitor] kind=${b.kind} place=${b.place_id} error=${error.message}`);
+    return json({ ok: false, error: `place_monitor_list: ${error.message}` }, 500);
+  }
+
+  const analytics = analyticsP ? await analyticsP : null;
+  if (analytics && "error" in analytics) {
+    console.error(`[monitor] analytics kind=${b.kind} place=${b.place_id} error=${analytics.error}`);
+    return json({ ok: false, error: `analytics: ${analytics.error}` }, 500);
+  }
+
+  const s = (data ?? {}) as { rows?: Array<Record<string, unknown>>; next?: unknown };
+  return json({
+    ok: true,
+    test_mode: !livemode,
+    kind: b.kind,
+    timezone: usableTimezone(placeRes.place?.timezone),
+    rows: (s.rows ?? []).map(maskMonitorRow),
+    next: s.next ?? null,
+    ...(analytics ? { analytics: analytics.value } : {}),
+  });
+}
+
+/** Every raw row the list shows, in pages. Same filters as place_monitor_list. */
+async function readAll<T>(
+  query: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
+): Promise<{ rows: T[] } | { error: string }> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await query(from, from + PAGE - 1);
+    if (error) return { error: error.message };
+    const page = (data ?? []) as T[];
+    rows.push(...page);
+    if (page.length < PAGE) return { rows };
+  }
+}
+
+async function readAnalytics(
+  admin: SupabaseClient,
+  placeId: string,
+  livemode: boolean,
+  kind: "visits" | "vouchers" | "gifts",
+): Promise<{ value: unknown } | { error: string }> {
+  const now = Date.now();
+  if (kind === "gifts") {
+    const r = await readAll<GiftRow & { id: string; created_at: string }>(
+      (from, to) =>
+        admin
+          .from("wallet_gifts")
+          .select("id, sender_id, recipient_id, created_at, status, amount_cents")
+          .eq("place_id", placeId)
+          .eq("livemode", livemode)
+          .order("created_at")
+          .order("id")
+          .range(from, to),
+    );
+    if ("error" in r) return r;
+    return { value: synthesizeGifts(r.rows.map((g) => ({ ...g, at: g.created_at })), now) };
+  }
+  if (kind === "visits") {
+    // place_visit_rows is the one rule for which bills are Visits (MESITA-4682).
+    const r = await readAll<{ consumer_id: string | null; at: string; status: string; bill_cents: number | null; tip_cents: number | null }>(
+      (from, to) =>
+        admin
+          .rpc("place_visit_rows", { p_place_id: placeId, p_livemode: livemode })
+          .order("at")
+          .order("id")
+          .range(from, to),
+    );
+    if ("error" in r) return r;
+    const rows: VisitRow[] = r.rows
+      .map((t) => ({ consumer_id: t.consumer_id, at: t.at, status: t.status, bill_cents: t.bill_cents, tip_cents: t.tip_cents }));
+    return { value: synthesizeVisits(rows, now) };
+  }
+  const r = await readAll<VoucherRow & { paid_at: string }>(
+    (from, to) =>
+      admin
+        .from("wallet_purchases")
+        .select("id, consumer_id, paid_at, amount_cents, bonus_cents, refunded_cents")
+        .eq("place_id", placeId)
+        .eq("livemode", livemode)
+        .not("paid_at", "is", null)
+        .order("paid_at")
+        .order("id")
+        .range(from, to),
+  );
+  if ("error" in r) return r;
+  return { value: synthesizeVouchers(r.rows.map((v) => ({ ...v, at: v.paid_at })), now) };
+}

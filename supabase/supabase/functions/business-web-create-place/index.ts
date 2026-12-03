@@ -31,18 +31,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { ensureConsumer } from "../_shared/business/business-request.ts";
-import {
-  createMinimalPlace,
-  existingFromDuplicate,
-  findPlaceByGooglePlaceId,
-  openedExistingPlace,
-} from "../_shared/places/create-place.ts";
-import { consumeConsumerCreateQuota } from "../_shared/places/create-quota.ts";
-import { type PlaceOpenRecord, recordPlaceOpen } from "../_shared/places/place-open-events.ts";
-import { normalizeEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
-import { readAppConfig } from "../_shared/admin/write-config.ts";
-import { applyPlaceRequest } from "../_shared/places/place-requests.ts";
+import { handleCreatePlace, openLog } from "../_shared/places/create-place-handler.ts";
+import { businessCreateGate, businessCreateReply } from "../_shared/business/create-place-gate.ts";
 
 const CALLER = "business-web-create-place";
 
@@ -57,56 +47,12 @@ serveJson("business-web-create-place", async (req) => {
     return json({ ok: false, error: "googlePlaceId is required" }, 400);
   }
 
-  const log = (rec: Omit<PlaceOpenRecord, "googlePlaceId" | "consumerId" | "caller">) =>
-    recordPlaceOpen(admin, { googlePlaceId, consumerId: user.id, caller: CALLER, ...rec });
-  const idOf = (row: unknown): string | null => {
-    const id = (row as { id?: unknown } | null)?.id;
-    return typeof id === "string" ? id : null;
-  };
-
-  // Get: a place Mesita holds is the answer; no quota, no Google spend.
-  const existing = await findPlaceByGooglePlaceId(admin, googlePlaceId);
-  if (existing) {
-    await log({ outcome: "existing", placeId: idOf(existing) });
-    return json(openedExistingPlace(existing), 200);
-  }
-
-  // The quota counts per consumers row (an owner is a guest account).
-  const consumer = await ensureConsumer(admin, user);
-  if (!consumer.ok) {
-    await log({ outcome: "refused", code: consumer.code ?? `status_${consumer.status}` });
-    return json({ ok: false, code: consumer.code, error: consumer.error }, consumer.status);
-  }
-
-  const creation = await readAppConfig(admin, "enrichment_config", "enrichment_config_read");
-  if (!creation.ok) return creation.response;
-  const perDay = normalizeEnrichmentConfig(creation.row?.enrichment_config).enrichConsumerCreatesPerDay;
-
-  // Metered BEFORE any Google spend (create-quota.ts has the rationale).
-  const quota = await consumeConsumerCreateQuota(admin, user.id, googlePlaceId, CALLER, perDay);
-  if (!quota.ok) {
-    await log({ outcome: "refused", code: "quota" });
-    return quota.response;
-  }
-
-  const created = await createMinimalPlace({ admin, callerName: CALLER, googlePlaceId });
-  if (!created.ok) {
-    const raced = existingFromDuplicate(created);
-    if (raced) {
-      await log({ outcome: "existing", placeId: idOf(raced), code: "raced" });
-      return json(openedExistingPlace(raced), 200);
-    }
-    await log({ outcome: "failed", code: `status_${created.status}` });
-    return json(created.body, created.status);
-  }
-
-  await log({ outcome: "created", placeId: idOf(created.place) });
-  let enriching = false;
-  const placeId = idOf(created.place);
-  if (placeId && consumer.consumerId) {
-    const counted = await applyPlaceRequest(admin, { consumerId: consumer.consumerId, placeId, callerName: CALLER });
-    if (counted.ok) enriching = counted.enriching;
-    else console.error(`[${CALLER}] the add did not count toward Enrich: ${counted.error}`);
-  }
-  return json({ ok: true, created: true, enriching, place: created.place }, 201);
+  const log = openLog(admin, googlePlaceId, user.id, CALLER);
+  return await handleCreatePlace({ admin }, { googlePlaceId }, {
+    callerName: CALLER,
+    lookup: "await",
+    log,
+    gate: () => businessCreateGate(admin, user, googlePlaceId, log),
+    reply: businessCreateReply(admin),
+  });
 });

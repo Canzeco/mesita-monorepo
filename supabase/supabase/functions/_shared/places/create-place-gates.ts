@@ -1,0 +1,187 @@
+// The admin and consumer gates and audit around handleCreatePlace, for
+// admin-web-create-place and consumer-web-create-place (MESITA-5448).
+// Business's gate is _shared/business/create-place-gate.ts.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { json } from "../core/http.ts";
+import { normalizeEnrichmentConfig } from "../enrich/enrichment-config.ts";
+import { readAppConfig } from "../admin/write-config.ts";
+import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
+import { consumeConsumerCreateQuota } from "./create-quota.ts";
+import { addVerdict, placesAddedThisMonth } from "./consumer-create-verdict.ts";
+import { paymentRequired } from "./place-create-payment.ts";
+import type { CreatedOk, OpenLog } from "./create-place-handler.ts";
+import type { CreatePlaceOutcome } from "./create-place.ts";
+
+// ── admin-web-create-place ──────────────────────────────────────────────
+
+/** `onOpen: true` (a Google-only row's name on Single Place › Find) is gated by
+ *  Configurations › Creation › "Create the profile on open · admin app". */
+export async function adminCreateOnOpenGate(
+  admin: SupabaseClient,
+  actorUserId: string,
+  placeId: string,
+  onOpen: boolean,
+): Promise<Response | null> {
+  if (onOpen) {
+    const creation = await readAppConfig(
+      admin,
+      "enrichment_config",
+      "enrichment_config_read",
+    );
+    if (!creation.ok) return creation.response;
+    const createOnOpen = normalizeEnrichmentConfig(
+      creation.row?.enrichment_config,
+    ).enrichCreateOnOpenAdmin;
+    if (!createOnOpen) {
+      await recordAdminOperatorEvent(admin, {
+        verb: "create",
+        outcome: "failed",
+        actorUserId,
+        source: "admin-web-create-place",
+        detail: { code: "create_on_open_off", googlePlaceId: placeId },
+      });
+      return json(
+        {
+          ok: false,
+          code: "create_on_open_off",
+          error: "Create on open is off for the admin app (Configurations › Creation).",
+        },
+        403,
+      );
+    }
+  }
+  return null;
+}
+
+/** The operator event for a failed admin create. */
+export function adminCreateFailed(admin: SupabaseClient, actorUserId: string, placeId: string) {
+  return async (created: Extract<CreatePlaceOutcome, { ok: false }>) => {
+    await recordAdminOperatorEvent(admin, {
+      verb: "create",
+      outcome: "failed",
+      actorUserId,
+      source: "admin-web-create-place",
+      detail: {
+        code: (created.body as { code?: string }).code ?? "create_failed",
+        googlePlaceId: placeId,
+      },
+    });
+  };
+}
+
+/** The operator event for a created admin place, then the 201. */
+export function adminCreateReply(admin: SupabaseClient, actorUserId: string, placeId: string) {
+  return async (created: CreatedOk) => {
+    await recordAdminOperatorEvent(admin, {
+      verb: "create",
+      outcome: "succeeded",
+      placeId: created.place.id,
+      actorUserId,
+      source: "admin-web-create-place",
+      detail: { googlePlaceId: placeId },
+    });
+
+    // `place` is the legacy alias for pre-rename admin-web builds.
+    return json(
+      { ok: true, place: created.place, enrichment: created.enrichment },
+      201,
+    );
+  };
+}
+
+// ── consumer-web-create-place ───────────────────────────────────────────
+
+/** The consumer app's gates after the lookup, in order: Create on open,
+ *  payment, the guest's month, the 24 h quota. Returns the minimum Google
+ *  reviews createMinimalPlace checks. */
+export async function consumerCreateGate(
+  admin: SupabaseClient,
+  userId: string,
+  googlePlaceId: string,
+  log: OpenLog,
+): Promise<Response | { minGoogleReviews: number }> {
+  // The operator's switch, read before any spend: off means a Google-only
+  // result stays Google's when a guest opens it.
+  const creation = await readAppConfig(
+    admin,
+    "enrichment_config",
+    "enrichment_config_read",
+  );
+  if (!creation.ok) return creation.response;
+  const creationConfig = normalizeEnrichmentConfig(
+    creation.row?.enrichment_config,
+  );
+  const createOnOpen = creationConfig.enrichCreateOnOpenConsumer;
+  if (!createOnOpen) {
+    await log({ outcome: "refused", code: "create_on_open_off" });
+    return json(
+      {
+        ok: false,
+        code: "create_on_open_off",
+        error: "This place isn't on Mesita yet.",
+      },
+      403,
+    );
+  }
+
+  // Adding a place costs money (MESITA-5180): while Creation charges, a NEW
+  // place is added only through consumer-web-start-place-create's Checkout;
+  // existing places opened free above. Nothing is spent or metered here.
+  const pay = paymentRequired({
+    paid: creationConfig.enrichConsumerCreatePaid,
+    priceCents: creationConfig.enrichConsumerCreatePriceCents,
+  });
+  if (pay) {
+    await log({ outcome: "refused", code: "payment_required" });
+    return json(pay.body, pay.status);
+  }
+
+  // The guest's month, before any spend. The place's own gates (reviews,
+  // category) need Google's Details, so createMinimalPlace answers them below.
+  const used = await placesAddedThisMonth(
+    admin,
+    userId,
+    creationConfig.enrichConsumerCreatesPerMonth,
+  );
+  const month = addVerdict({
+    signedIn: true,
+    reviewCount: null,
+    categoryAllowed: true,
+    usedThisMonth: used,
+    config: { ...creationConfig, enrichConsumerMinGoogleReviews: 0 },
+  });
+  if (!month.canAdd) {
+    await log({ outcome: "refused", code: month.code ?? "refused" });
+    return json({ ok: false, code: month.code, error: month.message }, 429);
+  }
+
+  // Per-consumer rolling 24 h quota — every CREATE attempt is metered BEFORE
+  // any Google spend (create-quota.ts has the abuse rationale).
+  const quota = await consumeConsumerCreateQuota(
+    admin,
+    userId,
+    googlePlaceId,
+    "consumer-web-create-place",
+    creationConfig.enrichConsumerCreatesPerDay,
+    { ownCallerOnly: true },
+  );
+  if (!quota.ok) {
+    await log({ outcome: "refused", code: "quota" });
+    return quota.response;
+  }
+  return { minGoogleReviews: creationConfig.enrichConsumerMinGoogleReviews };
+}
+
+/** The consumer app's 201. */
+export function consumerCreateReply(created: CreatedOk): Promise<Response> {
+  return Promise.resolve(json(
+    {
+      ok: true,
+      created: true,
+      place: created.place,
+      enrichment: created.enrichment,
+    },
+    201,
+  ));
+}

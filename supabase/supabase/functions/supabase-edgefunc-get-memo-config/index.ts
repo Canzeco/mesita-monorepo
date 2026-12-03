@@ -23,12 +23,9 @@
 // Auth: verify_jwt = true + requireInternalRequest (service-role bearer).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { readJson, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
-import { loadModelsConfig } from "../_shared/core/models-config.ts";
-import { normalizeMemoConfig } from "../_shared/discovery/memo-config.ts";
-import { normalizeDiscoveryConfig } from "../_shared/discovery/discovery-config.ts";
-import { errorMessage } from "../_shared/core/errors.ts";
+import { readMemoConfig } from "../_shared/discovery/memo-config-read.ts";
 
 serveJson("supabase-edgefunc-get-memo-config", async (req) => {
   const ctx = requireInternalRequest(req);
@@ -40,53 +37,5 @@ serveJson("supabase-edgefunc-get-memo-config", async (req) => {
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
 
-  // Config is Memo's floor, not its ceiling: an unreadable row degrades to
-  // defaults (null persona → in-code prompt, null model → caller default)
-  // instead of failing the turn.
-  const fallback = {
-    ok: true,
-    greeting: null,
-    instructions: null,
-    model: null,
-    caller: callerName,
-  };
-
-  try {
-    const [{ data, error }, models] = await Promise.all([
-      admin
-        .from("app_config")
-        .select(
-          "memo_config, discovery_config",
-        )
-        .eq("id", 1)
-        .maybeSingle(),
-      loadModelsConfig(admin),
-    ]);
-    if (error || !data) {
-      if (error) console.error("[get-memo-config] read:", error.message);
-      return json(fallback);
-    }
-
-    const memo = normalizeMemoConfig(
-      (data as { memo_config?: unknown }).memo_config,
-    );
-    const discovery = normalizeDiscoveryConfig(
-      (data as { discovery_config?: unknown }).discovery_config,
-    );
-    const greeting = memo.greeting.trim();
-    const chatPrompt = discovery.chat.prompt.trim();
-    // A blank box is the in-code default, never the leftover
-    // memo_config.instructions persona, which predates the pipelines.
-    const instructions = chatPrompt;
-    return json({
-      ok: true,
-      greeting: greeting.length > 0 ? greeting : null,
-      instructions: instructions.length > 0 ? instructions : null,
-      model: models.memoModel,
-      caller: callerName,
-    });
-  } catch (e) {
-    console.error("[get-memo-config] threw:", errorMessage(e));
-    return json(fallback);
-  }
+  return await readMemoConfig({ admin, callerName });
 });

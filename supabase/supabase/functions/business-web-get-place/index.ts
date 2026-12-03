@@ -22,18 +22,11 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { buildPlaceOverview } from "../_shared/places/place-overview.ts";
-import { loadPlaceScores } from "../_shared/places/place-scores.ts";
+import { readStaffScores } from "../_shared/places/staff-scores.ts";
 import { anonymousReviews } from "../_shared/places/anonymous-reviews.ts";
 import { stripeStateByPlace } from "../_shared/business/payments.ts";
 import { boostLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { startTimer } from "../_shared/core/timing.ts";
-
-/** Who gets the Profile Stats card's scores (MESITA-5466): Mesita staff only,
- *  the one caller whose screen (Admin › ScoresCard) draws them. Change this
- *  one line if an owner-facing card ever needs them. */
-function seesScores(role: string): boolean {
-  return role === "superadmin";
-}
 
 serveJson("business-web-get-place", async (req) => {
   const timer = startTimer("business-web-get-place");
@@ -60,17 +53,7 @@ serveJson("business-web-get-place", async (req) => {
       return r;
     }),
     stripeStateByPlace(admin, [placeId], boostLivemode()),
-    seesScores(access.role)
-      ? loadPlaceScores(admin, placeId)
-        .catch((err) => {
-          console.error("[business-web-get-place] scores:", err);
-          return null;
-        })
-        .then((s) => {
-          timer.mark("scores");
-          return s;
-        })
-      : Promise.resolve(null),
+    readStaffScores(admin, placeId, access.role, timer),
   ]);
   if (!res.ok) return json({ ok: false, error: res.error }, res.status);
   timer.log(placeId);

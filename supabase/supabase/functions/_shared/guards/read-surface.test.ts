@@ -180,25 +180,25 @@ const PLACE_PROFILE_READ_ALLOWLIST = [
   "_shared/reservations/reservation-confirm.ts", // lng only, for the on-the-spot confirm's reminder (MESITA-2981)
   "_shared/places/families-repick.ts", // families, texts and operator marks a family re-pick compares (MESITA-4238)
   "_shared/reservations/reservation-call-outcome.ts", // hours, lng, name, photos for a finished call's outcome (MESITA-3618)
-  "admin-web-search-places/index.ts",
+  "_shared/admin/place-search.ts", // admin-web-search-places (MESITA-5448)
   // The place screen's one read, admin's and the Business app's (MESITA-3103).
   "_shared/places/place-overview.ts",
   // The place's raw profile picture pick after a save; the profiles view only
   // answers it coalesced with the cover (MESITA-3528).
   "_shared/places/place-update-apply.ts",
-  "business-web-reload-place-reviews/index.ts",
+  "_shared/places/reviews-reload.ts", // business-web-reload-place-reviews (MESITA-5448)
   "_shared/places/reviews-update.ts", // Update Reviews' links read: google_place_id, instagram_url, facebook_url (MESITA-3159)
   "_shared/discovery/visiting-hours-build.ts", // the facts a Visiting hours table is built from, and the stored table (MESITA-5287)
   "_shared/enrich/foursquare-places.ts", // name, coordinates, address and the stored Foursquare id before a match or a popularity-only refresh (MESITA-4515)
   "_shared/places/place-scores.ts", // stars, review count, Google id and the saved Foursquare score for the Profile Scores box (MESITA-4515)
   "business-web-update-place/index.ts", // the links before a save, to run Update Reviews on a change (MESITA-3161)
-  "business-web-get-payments/index.ts", // instagram_url only, the read-only Place Username on Offers (MESITA-4732)
+  "_shared/business/payments-page.ts", // instagram_url only, the read-only Place Username on Offers (MESITA-4732)
   "_shared/reservations/place-reservable.ts", // the switch + number gate the Reserve doors share (MESITA-3622)
   "_shared/reservations/place-lane.ts", // eleven-a4-cancel-reservation's place check (MESITA-5448)
   "_shared/reservations/call-launch.ts",
-  "supabase-edgefunc-sync-foursquare/index.ts", // ids of places with no Foursquare link, keyset by id, for the backfill (MESITA-4544)
-  "supabase-edgefunc-deep-update-places/index.ts", // ids keyset by id, then each one's Rush table source, for the Deep Update run (MESITA-5369)
-  "admin-web-list-credit-lines/index.ts", // name of each place with a Stripe account, Grant credit line's picker (MESITA-5409)
+  "_shared/enrich/foursquare-sync-run.ts", // ids of places with no Foursquare link, keyset by id, for the backfill (MESITA-4544)
+  "_shared/places/deep-update-batch.ts", // ids keyset by id, then each one's Rush table source, for the Deep Update run (MESITA-5369)
+  "_shared/admin/credit-lines-list.ts", // admin-web-list-credit-lines: name of each place with a Stripe account, Grant credit line's picker (MESITA-5409)
 ];
 
 Deno.test("PLACE PROFILE READ: no new raw reader of place_profiles outside the allowlist", async () => {
@@ -228,7 +228,7 @@ const PROFILES_READ_ALLOWLIST = [
   // Saved, through the browse view so RLS keeps unlisted places out
   // (one module since MESITA-3042).
   "_shared/social/place-activity-read.ts",
-  "admin-web-search-places/index.ts",
+  "_shared/admin/place-search.ts", // admin-web-search-places (MESITA-5448)
   // The place screen's one read, admin's and the Business app's (MESITA-3103).
   "_shared/places/place-overview.ts",
   "_shared/places/place-update-apply.ts", // the row read back on a Reset-only save (MESITA-2829); both save doors (MESITA-3103)
@@ -236,9 +236,9 @@ const PROFILES_READ_ALLOWLIST = [
   "_shared/discovery/catalog-list.ts", // consumer-web-list-catalog (MESITA-5448)
   "_shared/discovery/map-list.ts", // consumer-web-list-places (MESITA-5448)
   // The Area pool's owned-row lookup by google_place_id, for both views (MESITA-2379).
-  "supabase-edgefunc-discover-places/index.ts",
+  "_shared/discovery/discover-places.ts",
   // Stop reads content_state and enriched_at, and only to turn enriching off (MESITA-2221).
-  "enricher-edgefunc-write-place/index.ts",
+  "_shared/enrich/enrich-write.ts",
   // A refused Enrich start reads content_state and enriched_at to turn enriching off (MESITA-2420).
   "_shared/enrich/enrich-start.ts",
   // The Enrichment card's state: content_state and enriched_at (MESITA-2811, MESITA-2424).
@@ -250,11 +250,11 @@ const PROFILES_READ_ALLOWLIST = [
   // web-business (MESITA-3103): name and photo of the places a guest runs or
   // asked to run; the Claim search by name with the listing phone (masked
   // before it leaves); the phone match; the place names in the review queue.
-  "business-web-get-identity/index.ts",
-  "business-web-find-place/index.ts",
-  "business-web-request-verification/index.ts",
+  "_shared/business/identity.ts", // business-web-get-identity (MESITA-5448)
+  "_shared/business/claim-search.ts",
+  "_shared/business/place-verification.ts", // business-web-request-verification (MESITA-5448)
   // The claim call (MESITA-3127): the listing phone it dials, and the state.
-  "business-web-call-place-code/index.ts",
+  "_shared/business/place-code-call-start.ts",
   "business-web-list-verifications/index.ts",
   // The Pay tab's list (MESITA-3457): name, state, currency, coordinates and
   // tier of the places a guest holds credit at or can pay by card.
@@ -264,14 +264,14 @@ const PROFILES_READ_ALLOWLIST = [
   // A gift link before sign-in (MESITA-4229): one place's name, anon client, for the sign-in title.
   "_shared/wallet/gift-link-preview.ts",
   // The Visiting hours backfill (MESITA-5287): ids of ready places with no table.
-  "admin-web-build-visiting-hours/index.ts",
+  "_shared/discovery/visiting-hours-batch.ts", // admin-web-build-visiting-hours (MESITA-5448)
   // Admin › Offers' voucher sales by week (MESITA-5138): id and name of
   // every place that sold or disputed a voucher, for the table and the
   // alert.
-  "admin-web-get-voucher-sales/index.ts",
+  "_shared/admin/voucher-sales-read.ts", // admin-web-get-voucher-sales (MESITA-5448)
   // Admin › Money issues (MESITA-5413): id and name of each place with a
   // stuck or failed purchase or payment, for the table.
-  "admin-web-list-money-issues/index.ts",
+  "_shared/admin/money-issues-list.ts", // admin-web-list-money-issues (MESITA-5448)
 ];
 
 Deno.test("PROFILES READ: no new raw reader of profiles outside the allowlist", async () => {
@@ -284,7 +284,7 @@ const PLACES_READ_ALLOWLIST = [
   "_shared/enrich/google-refetch.ts", // content_state only: no refetch while an Enrich is in flight (MESITA-2420)
   "_shared/places/admin-google-place-update.ts", // content_state gate before Google refresh (MESITA-2737)
   "_shared/reservations/reservation-places.ts",
-  "admin-web-delete-place/index.ts",
+  "_shared/places/place-archive.ts", // admin-web-delete-place (MESITA-5448)
   "_shared/places/place-listed-handler.ts",
   "_shared/reservations/reservation-book.ts",
   "_shared/places/place-scores.ts", // boost_tier for the Premier row of the Profile Scores box (MESITA-4515)
@@ -303,13 +303,13 @@ Deno.test("PLACE ROW READ: no new raw reader of places outside the allowlist", a
 const CONSUMER_READ_ALLOWLIST = [
   "_shared/consumers/consumer-doc.ts", // THE consumer door
   // Manage › Consumers (MESITA-5386): every guest. Read-only.
-  "admin-web-list-consumers/index.ts",
+  "_shared/admin/people-list.ts", // admin-web-list-consumers (MESITA-5448)
   // Single Place › Admin › Reports (MESITA-2686): first name and member
   // number of each reporting guest, error checked. Read-only.
   "_shared/places/place-reports-handler.ts",
   // Activity › Feedback › App feedback (MESITA-3029): the same first name and
   // member number for each guest who sent app feedback. Read-only.
-  "admin-web-list-app-feedback/index.ts",
+  "_shared/consumers/app-feedback-list.ts", // admin-web-list-app-feedback (MESITA-5448)
   // Manage › Reservations (MESITA-3960): the same first name and member
   // number for each guest who asked for a table. Read-only, error checked.
   "_shared/admin/reservations-list.ts",

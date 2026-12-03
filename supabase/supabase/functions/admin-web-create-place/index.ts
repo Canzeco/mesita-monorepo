@@ -31,10 +31,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { createMinimalPlace } from "../_shared/places/create-place.ts";
-import { normalizeEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
-import { readAppConfig } from "../_shared/admin/write-config.ts";
-import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
+import { handleCreatePlace } from "../_shared/places/create-place-handler.ts";
+import { adminCreateFailed, adminCreateOnOpenGate, adminCreateReply } from "../_shared/places/create-place-gates.ts";
 
 type Body = { placeId?: string; onOpen?: boolean };
 
@@ -49,66 +47,11 @@ serveJson("admin-web-create-place", async (req) => {
   const placeId = (bodyRes.body.placeId ?? "").toString().trim();
   if (!placeId) return json({ ok: false, error: "placeId is required" }, 400);
 
-  if (bodyRes.body.onOpen === true) {
-    const creation = await readAppConfig(
-      admin,
-      "enrichment_config",
-      "enrichment_config_read",
-    );
-    if (!creation.ok) return creation.response;
-    const createOnOpen = normalizeEnrichmentConfig(
-      creation.row?.enrichment_config,
-    ).enrichCreateOnOpenAdmin;
-    if (!createOnOpen) {
-      await recordAdminOperatorEvent(admin, {
-        verb: "create",
-        outcome: "failed",
-        actorUserId: user.id,
-        source: "admin-web-create-place",
-        detail: { code: "create_on_open_off", googlePlaceId: placeId },
-      });
-      return json(
-        {
-          ok: false,
-          code: "create_on_open_off",
-          error: "Create on open is off for the admin app (Configurations › Creation).",
-        },
-        403,
-      );
-    }
-  }
-
-  const created = await createMinimalPlace({
-    admin,
+  // No lookup and no race answer: a held id is createMinimalPlace's 409.
+  return await handleCreatePlace({ admin }, { googlePlaceId: placeId }, {
     callerName: "admin-web-create-place",
-    googlePlaceId: placeId,
+    gate: () => adminCreateOnOpenGate(admin, user.id, placeId, bodyRes.body.onOpen === true),
+    onFailed: adminCreateFailed(admin, user.id, placeId),
+    reply: adminCreateReply(admin, user.id, placeId),
   });
-  if (!created.ok) {
-    await recordAdminOperatorEvent(admin, {
-      verb: "create",
-      outcome: "failed",
-      actorUserId: user.id,
-      source: "admin-web-create-place",
-      detail: {
-        code: (created.body as { code?: string }).code ?? "create_failed",
-        googlePlaceId: placeId,
-      },
-    });
-    return json(created.body, created.status);
-  }
-
-  await recordAdminOperatorEvent(admin, {
-    verb: "create",
-    outcome: "succeeded",
-    placeId: created.place.id,
-    actorUserId: user.id,
-    source: "admin-web-create-place",
-    detail: { googlePlaceId: placeId },
-  });
-
-  // `place` is the legacy alias for pre-rename admin-web builds.
-  return json(
-    { ok: true, place: created.place, enrichment: created.enrichment },
-    201,
-  );
 });

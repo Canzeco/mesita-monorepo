@@ -244,9 +244,9 @@ const ONE_WRITER: Record<string, string> = {
   wallet_purchases: "_shared/wallet/purchases.ts",
   guest_suspensions: "admin-web-reinstate-guest/index.ts",
   wallet_money_issue_resolutions: "admin-web-resolve-money-issue/index.ts",
-  cashback_defaults: "admin-web-save-cashback-defaults/index.ts",
-  place_payment_settings: "business-web-set-payment/index.ts",
-  loyalty_cards_contracts: "business-web-sign-loyalty-cards-contract/index.ts",
+  cashback_defaults: "_shared/wallet/cashback-save.ts",
+  place_payment_settings: "_shared/business/payment-switch.ts",
+  loyalty_cards_contracts: "_shared/business/loyalty-cards-contract.ts",
   social_blocks: "consumer-web-block-person/index.ts",
   consumer_instagram_claims: "_shared/social/instagram-claim-actions.ts",
   social_reports: "consumer-web-report-person/index.ts",
@@ -257,7 +257,7 @@ const ONE_WRITER: Record<string, string> = {
   consumer_analytics_events: "consumer-web-track-event/index.ts",
   place_shares: "consumer-web-track-place-share/index.ts",
   share_opens: "consumer-web-track-share-open/index.ts",
-  place_enrichment_runs: "enricher-edgefunc-write-place/run-cost.ts",
+  place_enrichment_runs: "_shared/enrich/run-cost.ts",
   meta_instagram_token: "supabase-cron-refresh-instagram-token/index.ts",
 };
 
