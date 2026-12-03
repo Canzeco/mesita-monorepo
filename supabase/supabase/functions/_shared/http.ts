@@ -96,10 +96,35 @@ export function servingFunction(req: Request): string | undefined {
   return servedBy.get(req);
 }
 
-/** What serveJson serves: the app's contract check, then the handler, with a
- *  throw answered as JSON. */
+// ─── Keep-warm ping (MESITA-5468, Docs › Apps › B2) ───
+//
+// Supabase drops an isolate ~200 s after it boots, and a call that finds none
+// waits ~0.5 s for a new one, plus a slower first handler run while its
+// connections open. pg_cron's `keep-console-warm` job sends this header to
+// the consoles' first-load functions every 30 s, so a person's click finds a
+// live isolate. The ping is answered here, before the handler: no auth, no
+// data, nothing written. It opens one cheap request to the project's own
+// gateway so the handler's first PostgREST call reuses a warm connection.
+
+export const WARM_HEADER = "x-mesita-warm";
+
+async function warmPing(): Promise<Response> {
+  const base = Deno.env.get("SUPABASE_URL");
+  if (base) {
+    try {
+      await fetch(`${base}/auth/v1/health`, { signal: AbortSignal.timeout(2000) }).then((r) => r.body?.cancel());
+    } catch {
+      // A ping that cannot reach the gateway still kept the isolate up.
+    }
+  }
+  return new Response(null, { status: 204 });
+}
+
+/** What serveJson serves: a keep-warm ping, else the app's contract check,
+ *  then the handler, with a throw answered as JSON. */
 export function servedHandler(fnName: string, handler: EFHandler): EFHandler {
   return withJsonErrors(fnName, (req) => {
+    if (req.headers.get(WARM_HEADER) === "1") return warmPing();
     servedBy.set(req, fnName);
     return refuseOldApp(fnName, req) ?? handler(req);
   });
