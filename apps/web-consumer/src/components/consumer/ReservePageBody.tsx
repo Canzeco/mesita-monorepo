@@ -92,7 +92,7 @@ export function ReservePageBody({ place }: { place: ReservationFormPlace }) {
   const onBack = () => goBack(router);
 
   // The guest's live tables HERE. `upcoming` is exactly "active" server-side:
-  // consumer-web-list-reservations filters to state pending|confirmed AND
+  // consumer-reservations-list filters to state pending|confirmed AND
   // reserved_at >= now - 4h. Re-read after every booking (`reads`).
   useEffect(() => {
     let cancelled = false;

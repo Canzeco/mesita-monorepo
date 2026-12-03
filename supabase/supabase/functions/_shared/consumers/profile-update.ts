@@ -1,4 +1,4 @@
-// consumer-web-update-profile's work past the door and the body read
+// consumer-profile-update's work past the door and the body read
 // (MESITA-5448): the guest's own onboarding details, the consumer row created
 // on first call, and the Instagram photo copy.
 

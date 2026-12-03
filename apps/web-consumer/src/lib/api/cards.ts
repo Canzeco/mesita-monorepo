@@ -18,7 +18,7 @@ export type SavedCard = {
 };
 
 /** How many cards a guest may save: three since MESITA-4590 (one under
- *  MESITA-4168). The server's rule (consumer-web-add-card answers too_many);
+ *  MESITA-4168). The server's rule (consumer-card-add answers too_many);
  *  here it only hides Add. */
 export const MAX_SAVED_CARDS = 3;
 
@@ -33,13 +33,13 @@ export function payMethodOf(value: unknown): PayMethod | null {
 export async function apiListCards(
   client: SupabaseClient,
 ): Promise<{ cards: SavedCard[]; test_mode: boolean; pay_method: PayMethod | null }> {
-  const r = await invokeEF<{ cards: SavedCard[]; test_mode: boolean; pay_method?: unknown }>(client, "consumer-web-list-cards", {});
+  const r = await invokeEF<{ cards: SavedCard[]; test_mode: boolean; pay_method?: unknown }>(client, "consumer-cards-list", {});
   return { cards: Array.isArray(r.cards) ? r.cards : [], test_mode: r.test_mode === true, pay_method: payMethodOf(r.pay_method) };
 }
 
-/** Save the default way to pay (consumer-web-set-pay-method, MESITA-4502). */
+/** Save the default way to pay (consumer-pay-method-set, MESITA-4502). */
 export async function apiSetPayMethod(client: SupabaseClient, payMethod: PayMethod): Promise<void> {
-  await invokeEF<{ pay_method: PayMethod }>(client, "consumer-web-set-pay-method", { pay_method: payMethod });
+  await invokeEF<{ pay_method: PayMethod }>(client, "consumer-pay-method-set", { pay_method: payMethod });
 }
 
 /** A SetupIntent for one new card (MESITA-4065): the sheet confirms it with
@@ -50,7 +50,7 @@ export async function apiStartCardSetup(
 ): Promise<{ client_secret: string; publishable_key: string; setup_intent_id: string; test_mode: boolean }> {
   return await invokeEF<{ client_secret: string; publishable_key: string; setup_intent_id: string; test_mode: boolean }>(
     client,
-    "consumer-web-add-card",
+    "consumer-card-add",
     {},
   );
 }
@@ -64,7 +64,7 @@ export function isExpired(c: Pick<SavedCard, "exp_month" | "exp_year">, now: Dat
 }
 
 export async function apiRemoveCard(client: SupabaseClient, paymentMethodId: string): Promise<void> {
-  await invokeEF<Record<string, never>>(client, "consumer-web-remove-card", { payment_method_id: paymentMethodId });
+  await invokeEF<Record<string, never>>(client, "consumer-card-remove", { payment_method_id: paymentMethodId });
 }
 
 const BRAND: Record<string, string> = {

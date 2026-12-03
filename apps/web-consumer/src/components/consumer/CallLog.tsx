@@ -243,7 +243,7 @@ function Line({
       <span className="text-zinc-500">{clock(line.at)}</span>
       <span className="w-7 shrink-0">{line.kind === "nav" ? "nav" : "ef"}</span>
       <span className="min-w-0 flex-1 truncate">
-        {line.label.replace(/^consumer-web-/, "")}
+        {line.label.replace(/^consumer-/, "")}
       </span>
       <span className="w-9 shrink-0 text-right">{line.status}</span>
       <span className="w-14 shrink-0 text-right">
@@ -284,7 +284,7 @@ function Detail({
     <div className="flex min-h-0 w-full flex-col gap-2 rounded-md border border-green-950 bg-black p-2 text-green-400 shadow-2xl select-text">
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate">
-          {line.label.replace(/^consumer-web-/, "")} · {line.status} ·{" "}
+          {line.label.replace(/^consumer-/, "")} · {line.status} ·{" "}
           {line.ms === null ? "—" : `${line.ms} ms`} · {clock(line.at)}
         </span>
         {pinned ? (

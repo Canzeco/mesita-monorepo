@@ -22,7 +22,7 @@ import { newSessionToken } from "./search-utils";
 // Autocomplete + Text Search, MESITA-2896). A tap on a row is the whole
 // action (MESITA-5203): a place not on Mesita opens the Generate dialog,
 // which confirms (and charges, MESITA-5180), calls
-// consumer-web-create-place (get-or-create, MESITA-2298) and opens the
+// consumer-place-create (get-or-create, MESITA-2298) and opens the
 // profile; a place Mesita already holds opens. Areas (Locations) are not
 // places, so they never list here.
 

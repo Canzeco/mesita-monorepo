@@ -6,7 +6,7 @@
 // exists only here, for history-free aggregates, and in admin_reset_database
 // which wipes history WITH the aggregates.
 //
-// This module is THE blessed delete door. consumer-web-delete-account is the
+// This module is THE blessed delete door. consumer-account-delete is the
 // HTTP caller; it does not delete tickets itself.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

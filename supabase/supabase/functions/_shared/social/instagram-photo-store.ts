@@ -1,6 +1,6 @@
 // Copy an Instagram profile picture into a guest's avatar (MESITA-5233),
 // shared by the DM check (webhook-instagram-message) and the guest's own
-// "Use my Instagram photo" (consumer-web-update-profile, MESITA-5342). The
+// "Use my Instagram photo" (consumer-profile-update, MESITA-5342). The
 // copy is `consumer-avatars/<uid>/instagram-photo-<ms>.<ext>`.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

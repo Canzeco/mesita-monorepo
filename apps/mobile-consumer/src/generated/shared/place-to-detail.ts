@@ -42,7 +42,7 @@ export type ResolvedTag = {
 
 export { googleTagLabel } from "./lib/google-atmosphere";
 
-// consumer-web-get-place's `profile_stats` (MESITA-2866). Both counts or none.
+// consumer-place-get's `profile_stats` (MESITA-2866). Both counts or none.
 function profileStats(raw: unknown): PlaceDetail["profile_stats"] {
   if (!raw || typeof raw !== "object") return undefined;
   const { viewed, saved } = raw as Record<string, unknown>;
@@ -51,7 +51,7 @@ function profileStats(raw: unknown): PlaceDetail["profile_stats"] {
   return { viewed: Math.max(0, viewed), saved: Math.max(0, saved) };
 }
 
-// consumer-web-get-place's and consumer-web-list-vouchers' `money`
+// consumer-place-get's and consumer-vouchers-list' `money`
 // (MESITA-3299, selling since MESITA-3303): the owner's switches, the
 // account's state, what is for sale and why the rest is not, the catalog and
 // the caller's credit. Any missing flag reads as off; no object reads as

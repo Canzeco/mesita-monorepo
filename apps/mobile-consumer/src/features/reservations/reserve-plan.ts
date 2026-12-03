@@ -11,7 +11,7 @@
 //   blocked      none left and the cap applies
 //
 // The server still enforces the cap at submit
-// (consumer-web-create-reservation); every rule here fails open.
+// (consumer-reservation-create); every rule here fails open.
 //
 // Mobile has no Stripe Checkout session to read back (no `?plan=cs_…`
 // return marker: the app has no page for Stripe to redirect to, so Checkout

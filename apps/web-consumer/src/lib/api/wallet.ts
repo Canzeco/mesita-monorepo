@@ -108,7 +108,7 @@ export async function apiGetWallet(
   sessionId?: string,
   opts: { withCards?: boolean } = {},
 ): Promise<Wallet> {
-  return await invokeEF<Wallet>(client, "consumer-web-get-wallet", {
+  return await invokeEF<Wallet>(client, "consumer-wallet-get", {
     ...(sessionId ? { session_id: sessionId } : {}),
     ...(opts.withCards ? { with_cards: true } : {}),
   });
@@ -121,21 +121,21 @@ export async function apiListVouchers(
   client: SupabaseClient,
   placeId: string,
 ): Promise<{ money: PlaceMoney | undefined; inWallet: boolean | undefined }> {
-  const r = await invokeEF<{ money: unknown; in_wallet?: unknown }>(client, "consumer-web-list-vouchers", { place_id: placeId });
+  const r = await invokeEF<{ money: unknown; in_wallet?: unknown }>(client, "consumer-vouchers-list", { place_id: placeId });
   return { money: placeMoneyFrom(r.money), inWallet: typeof r.in_wallet === "boolean" ? r.in_wallet : undefined };
 }
 
 /** Pins a place's Loyalty Card to the guest's Wallet with $0 (MESITA-3582).
  *  `already`: it was pinned before. */
 export async function apiAddLoyaltyCard(client: SupabaseClient, placeId: string): Promise<{ already: boolean }> {
-  const r = await invokeEF<{ already?: boolean }>(client, "consumer-web-add-loyalty-card", { place_id: placeId });
+  const r = await invokeEF<{ already?: boolean }>(client, "consumer-loyalty-card-add", { place_id: placeId });
   return { already: r.already === true };
 }
 
 /** Takes a pinned $0 Loyalty Card off the guest's Wallet (MESITA-3605). The
  *  server refuses with code has_credit when the guest holds anything there. */
 export async function apiRemoveLoyaltyCard(client: SupabaseClient, placeId: string): Promise<void> {
-  await invokeEF<{ ok: boolean }>(client, "consumer-web-remove-loyalty-card", { place_id: placeId });
+  await invokeEF<{ ok: boolean }>(client, "consumer-loyalty-card-remove", { place_id: placeId });
 }
 
 /** Whether the Wallet offers "Remove from Wallet" (MESITA-3605): a card the
@@ -179,7 +179,7 @@ export async function apiBuyVoucher(
     card_pm_id: string;
   } & { items: Array<{ voucher: VoucherKey; qty: number; expected_cents?: { price_cents: number; credit_cents: number } }> },
 ): Promise<{ purchase_id: string; card: VoucherCardStep }> {
-  return await invokeEF<{ purchase_id: string; card: VoucherCardStep }>(client, "consumer-web-buy-voucher", args);
+  return await invokeEF<{ purchase_id: string; card: VoucherCardStep }>(client, "consumer-voucher-buy", args);
 }
 
 /** MESITA-4384: what the Apple Pay / Google Pay button needs, or why it
@@ -198,7 +198,7 @@ export type ExpressSetup =
   }
   | { available: false; code: string };
 
-/** An express purchase's step (consumer-web-buy-voucher with `express`). */
+/** An express purchase's step (consumer-voucher-buy with `express`). */
 export type ExpressStep =
   | { status: "succeeded"; payment_intent_id: string; pay_with: "apple_pay" | "google_pay" | "express" }
   | { status: "processing"; payment_intent_id: string }
@@ -223,7 +223,7 @@ export async function apiExpressSetup(
   /** MESITA-4386: a bill's card part (plus tip) instead of a voucher basket. */
   args: ExpressBasket,
 ): Promise<ExpressSetup> {
-  return await invokeEF<ExpressSetup>(client, "consumer-web-express-pay-setup", args);
+  return await invokeEF<ExpressSetup>(client, "consumer-express-pay-setup", args);
 }
 
 /** Opens an express purchase, or (the same request_id again) reads where it
@@ -232,7 +232,7 @@ export async function apiBuyVoucherExpress(
   client: SupabaseClient,
   args: ExpressBasket & { request_id: string },
 ): Promise<{ purchase_id: string; express: ExpressStep }> {
-  return await invokeEF<{ purchase_id: string; express: ExpressStep }>(client, "consumer-web-buy-voucher", { ...args, express: true });
+  return await invokeEF<{ purchase_id: string; express: ExpressStep }>(client, "consumer-voucher-buy", { ...args, express: true });
 }
 
 /** What the guest reads when the buy is refused, by the server's code. */
@@ -349,7 +349,7 @@ export async function apiGetPayment(client: SupabaseClient, paymentId: string): 
     }
   >(
     client,
-    "consumer-web-get-payment",
+    "consumer-payment-get",
     { payment_id: paymentId },
   );
   return {
@@ -475,7 +475,7 @@ export async function apiListPayPlacesBatched(
   at: { lat: number; lng: number } | null,
 ): Promise<{ places: PayPlace[]; batch: number }> {
   try {
-    const r = await invokeEF<{ places: PayPlace[]; batch?: number }>(client, "consumer-web-list-pay-places", at ? { lat: at.lat, lng: at.lng } : {});
+    const r = await invokeEF<{ places: PayPlace[]; batch?: number }>(client, "consumer-pay-places-list", at ? { lat: at.lat, lng: at.lng } : {});
     const batch = typeof r.batch === "number" && Number.isFinite(r.batch) && r.batch >= 1 ? Math.floor(r.batch) : PAY_BATCH_DEFAULT;
     return { places: r.places ?? [], batch };
   } catch (e) {
@@ -501,7 +501,7 @@ export async function apiListPayPlacesPage(
   try {
     const r = await invokeEF<{ places: PayPlace[]; batch?: number; next_offset?: number | null }>(
       client,
-      "consumer-web-list-pay-places",
+      "consumer-pay-places-list",
       at ? { lat: at.lat, lng: at.lng, door, offset } : { door, offset },
     );
     const batch = typeof r.batch === "number" && Number.isFinite(r.batch) && r.batch >= 1 ? Math.floor(r.batch) : PAY_BATCH_DEFAULT;
@@ -637,7 +637,7 @@ export async function apiGetGiftLink(
   client: SupabaseClient,
   giftId: string,
 ): Promise<{ gift_id: string; amount_cents: number; currency: string; token: string | null }> {
-  return await invokeEF(client, "consumer-web-get-gift-link", { gift_id: giftId });
+  return await invokeEF(client, "consumer-gift-link-get", { gift_id: giftId });
 }
 
 /** Sends credit at one place as a one-time link (a link only since
@@ -654,11 +654,11 @@ export async function apiSendCredit(
   currency: string;
   token: string | null;
 }> {
-  return await invokeEF(client, "consumer-web-send-credit", args);
+  return await invokeEF(client, "consumer-gift-send", args);
 }
 
 export async function apiTakeBackCredit(client: SupabaseClient, giftId: string): Promise<{ amount_cents: number; currency: string }> {
-  return await invokeEF(client, "consumer-web-take-back-credit", { gift_id: giftId });
+  return await invokeEF(client, "consumer-gift-take-back", { gift_id: giftId });
 }
 
 /** What a credit link holds, read without taking it. */
@@ -674,7 +674,7 @@ export type GiftLook = {
 };
 
 export async function apiLookGift(client: SupabaseClient, token: string): Promise<GiftLook> {
-  const r = await invokeEF<{ gift: GiftLook }>(client, "consumer-web-claim-credit", { token, look: true });
+  const r = await invokeEF<{ gift: GiftLook }>(client, "consumer-gift-claim", { token, look: true });
   return r.gift;
 }
 
@@ -682,7 +682,7 @@ export async function apiClaimGift(
   client: SupabaseClient,
   token: string,
 ): Promise<{ outcome: "claimed" | "already_claimed"; place_id: string; amount_cents: number; currency: string }> {
-  return await invokeEF(client, "consumer-web-claim-credit", { token });
+  return await invokeEF(client, "consumer-gift-claim", { token });
 }
 
 /** What the guest reads when sending or taking credit is refused. */

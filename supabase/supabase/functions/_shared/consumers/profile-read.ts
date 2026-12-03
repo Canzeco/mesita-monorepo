@@ -1,4 +1,4 @@
-// consumer-web-get-profile's work past the door (MESITA-5448): the caller's
+// consumer-profile-get's work past the door (MESITA-5448): the caller's
 // consumer profile, created on first call, with a canonical member code.
 
 import { phoneVerified } from "./sign-in-code.ts";

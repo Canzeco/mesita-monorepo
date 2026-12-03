@@ -97,7 +97,7 @@ export async function readPayMethod(admin: SupabaseClient, consumerId: string): 
 export const NO_CARD_IN_USE: ReadonlySet<string> = new Set();
 
 /** The guest's saved cards for the Wallet's one read (MESITA-3814,
- *  consumer-web-get-wallet `with_cards`): [] with no customer yet, null when
+ *  consumer-wallet-get `with_cards`): [] with no customer yet, null when
  *  Stripe is off or failed (the Wallet says the cards couldn't load and
  *  still shows the money). Never throws. */
 export async function readSavedCards(admin: SupabaseClient, consumerId: string, livemode: boolean): Promise<SavedCard[] | null> {

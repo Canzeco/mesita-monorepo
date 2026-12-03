@@ -9,7 +9,7 @@ import { toast } from "@/lib/toast";
 // Explains the place-detail bounce.
 //
 // The place routes resolve the place server-side and `redirect()` home when
-// consumer-web-get-place 404s, and only then (MESITA-4917: any other failure
+// consumer-place-get 404s, and only then (MESITA-4917: any other failure
 // is the place's error screen). On its own that redirect is SILENT: the guest taps a place and simply lands back on Home with no idea
 // why. Reported as "a mistake is occurring, I cannot observe the place".
 //

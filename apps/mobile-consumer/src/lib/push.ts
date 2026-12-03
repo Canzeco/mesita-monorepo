@@ -13,7 +13,7 @@ const none = z.object({}).passthrough();
 export async function dropPushInstall(): Promise<void> {
   const id = await installId();
   try {
-    await callEdge("consumer-web-unregister-push", { install_id: id }, none, { mutation: true });
+    await callEdge("consumer-push-unregister", { install_id: id }, none, { mutation: true });
     await plain.remove(PENDING);
   } catch {
     await plain.set(PENDING, id);
@@ -25,7 +25,7 @@ export async function retryDropPush(): Promise<void> {
   const pending = await plain.get(PENDING);
   if (!pending) return;
   try {
-    await callEdge("consumer-web-unregister-push", { install_id: pending }, none, { mutation: true });
+    await callEdge("consumer-push-unregister", { install_id: pending }, none, { mutation: true });
     await plain.remove(PENDING);
   } catch {
     // The local session is already gone or the call failed again. Try this install only, later.
@@ -36,7 +36,7 @@ export async function registerPush(token: string): Promise<void> {
   const trimmed = token.trim();
   if (!trimmed) return;
   await callEdge(
-    "consumer-web-register-push",
+    "consumer-push-register",
     { install_id: await installId(), token: trimmed },
     none,
     { mutation: true },

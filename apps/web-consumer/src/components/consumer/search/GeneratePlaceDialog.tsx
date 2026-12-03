@@ -36,7 +36,7 @@
 // A NEW PLACE COSTS A PRICE (MESITA-5180, Pato: "it costs one dollar to
 // create or add new place"). With a price the same card reads "Add {name} to
 // Mesita", the price, and "Pay {price}": the tap asks
-// consumer-web-start-place-create and only its Checkout answer leaves for
+// consumer-place-create-start and only its Checkout answer leaves for
 // Stripe (lib/place-create.ts › paidConfirmStep). An existing place opens,
 // free mode falls back to the free create, a refusal says why. A free create
 // answered 402 never creates: the card turns paid with the 402's price.

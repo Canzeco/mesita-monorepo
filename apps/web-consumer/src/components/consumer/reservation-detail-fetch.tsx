@@ -20,7 +20,7 @@ type State =
   | { state: "missing" }
   | { state: "failed" };
 
-// consumer-web-list-reservations has no get-by-id, so the detail surface pulls
+// consumer-reservations-list has no get-by-id, so the detail surface pulls
 // the caller's full list once (scope "all") and finds the row. N is small — a
 // single account rarely holds more than a handful of bookings.
 function useReservationById(id: string): {

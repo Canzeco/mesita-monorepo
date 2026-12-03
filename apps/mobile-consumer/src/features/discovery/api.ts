@@ -201,7 +201,7 @@ export function rankCatalog(
     ...(entry.seen.length > 0 ? { seen: [...entry.seen] } : {}),
     seenV: 2,
   };
-  return callEdge("consumer-web-list-catalog", body, rankSchema, { signal });
+  return callEdge("consumer-catalog-list", body, rankSchema, { signal });
 }
 
 /** A read: the cards of ranked ids, in that order. Nothing is ranked again. */
@@ -218,7 +218,7 @@ export async function fillCatalog(
     adIds: rank.adIds.filter((id) => fill.includes(id)),
     laneOf: Object.fromEntries(Object.entries(rank.laneOf).filter(([id]) => fill.includes(id))),
   };
-  const answer = await callEdge("consumer-web-list-catalog", body, z.object({ places: z.array(placeSchema) }), { signal });
+  const answer = await callEdge("consumer-catalog-list", body, z.object({ places: z.array(placeSchema) }), { signal });
   return answer.places;
 }
 
@@ -250,7 +250,7 @@ export async function listPlaces(
   signal?: AbortSignal,
 ): Promise<MapAnswer> {
   const answer = await callEdge(
-    "consumer-web-list-places",
+    "consumer-places-list",
     {
       google: true,
       familyKeys: [...familyKeys],
@@ -282,23 +282,23 @@ export type SavedPlaces = { ids: string[]; places: CatalogPlace[] };
 /** A read, members only: my saves, newest first. */
 export function listSaved(signal?: AbortSignal): Promise<SavedPlaces> {
   const schema = z.object({ ids, places: z.array(placeSchema).catch([]) });
-  return callEdge("consumer-web-list-saved-places", {}, schema, { signal });
+  return callEdge("consumer-saved-places-list", {}, schema, { signal });
 }
 
 /** A mutation with no request id: the same save twice is one save. */
 export async function setSaved(placeId: string, on: boolean): Promise<void> {
   const body = { kind: "saved", place_id: placeId, on };
-  await callEdge("consumer-web-track-activity", body, z.object({}), { mutation: true });
+  await callEdge("consumer-activity-track", body, z.object({}), { mutation: true });
 }
 
 /** A mutation with no request id: one row per guest and place. Members only. */
 export async function recordShare(placeId: string): Promise<void> {
-  await callEdge("consumer-web-track-place-share", { place_id: placeId }, z.object({}), { mutation: true });
+  await callEdge("consumer-place-share-track", { place_id: placeId }, z.object({}), { mutation: true });
 }
 
 /** MESITA-5060: the guest's share code, `?s=<code>` on every link they share. Members only. */
 export async function getShareCode(): Promise<string> {
-  const res = await callEdge("consumer-web-get-share-code", {}, z.object({ code: z.string() }));
+  const res = await callEdge("consumer-share-code-get", {}, z.object({ code: z.string() }));
   return res.code;
 }
 
@@ -348,7 +348,7 @@ export type SuggestAnswer = { rows: Suggestion[]; idleSec: number | null };
  *  map's sight (the web's deep search). */
 export async function suggestPlaces(input: string, sessionToken: string, origin: Point | null, signal?: AbortSignal): Promise<SuggestAnswer> {
   const answer = await callEdge(
-    "consumer-web-suggest-places",
+    "consumer-places-suggest",
     { input, sessionToken, mode: "deep", ...(origin ? { lat: origin.lat, lng: origin.lng } : {}) },
     z.object({ predictions: z.array(suggestionSchema), idleSec: number }),
     { signal },
@@ -374,7 +374,7 @@ export async function suggestPlaces(input: string, sessionToken: string, origin:
 /** A read that costs a Google lookup: members only, as on the web. */
 export async function suggestLocations(input: string, sessionToken: string, signal?: AbortSignal) {
   const answer = await callEdge(
-    "consumer-web-suggest-places",
+    "consumer-places-suggest",
     { input, sessionToken, mode: "fast" },
     z.object({ predictions: z.array(suggestionSchema) }),
     { signal },
@@ -387,7 +387,7 @@ export async function suggestLocations(input: string, sessionToken: string, sign
 export async function resolveLocation(placeId: string): Promise<Point & { viewport: MapBounds | null }> {
   const corner = z.object({ lat: z.number(), lng: z.number() });
   const answer = await callEdge(
-    "consumer-web-suggest-places",
+    "consumer-places-suggest",
     { anchorPlaceId: placeId },
     z.object({
       anchor: z.object({
@@ -414,7 +414,7 @@ export type PlacePreview = {
 /** Google's facts for one place, before it is created. */
 export async function previewGooglePlace(placeId: string, signal?: AbortSignal): Promise<PlacePreview> {
   const answer = await callEdge(
-    "consumer-web-suggest-places",
+    "consumer-places-suggest",
     { previewPlaceId: placeId },
     z.object({
       preview: z.object({
@@ -460,7 +460,7 @@ export type PinNames = { suggestedName: string | null; formattedAddress: string 
  *  street, at the server's ~11 m pin snap (the web's apiReverseGeocodePin). */
 export async function reverseGeocodePin(point: Point, signal?: AbortSignal): Promise<PinNames> {
   const answer = await callEdge(
-    "consumer-web-reverse-geocode",
+    "consumer-geocode-reverse",
     { lat: point.lat, lng: point.lng, precision: "pin" },
     z.object({ suggestedName: text, formattedAddress: text }),
     { signal },
@@ -486,7 +486,7 @@ function pinName(row: z.infer<typeof pinSchema>): string {
 /** The signed-in guest's pins, newest first. */
 export async function listSavedPins(signal?: AbortSignal): Promise<SavedPin[]> {
   const answer = await callEdge(
-    "consumer-web-list-saved-locations",
+    "consumer-saved-locations-list",
     {},
     z.object({ locations: z.array(pinSchema).catch([]) }),
     { signal },
@@ -503,7 +503,7 @@ export async function listSavedPins(signal?: AbortSignal): Promise<SavedPin[]> {
 /** Save a confirmed pin and put it first. */
 export function savePin(pin: SavedPin): Promise<unknown> {
   return callEdge(
-    "consumer-web-save-location",
+    "consumer-location-save",
     {
       op: "upsert",
       front: true,

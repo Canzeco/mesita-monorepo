@@ -3,7 +3,7 @@
 // upsells a guest the server would treat differently:
 //
 //   cap_lifted   the admin testing switch app_config.reservations_config
-//                .unlimitedReservations is on. consumer-web-create-reservation
+//                .unlimitedReservations is on. consumer-reservation-create
 //                reads the same key (its "Monthly reservation cap" block);
 //                change the two together. plan-flags.test.ts pins both reads.
 //   cap_override the guest has an operator cap (readCapOverride, exactly
@@ -13,7 +13,7 @@
 //                (testCall.enabled). Production is enabled false. The reserve
 //                form then adds its Test step (MESITA-5000).
 //
-// Only consumer-web-get-plan imports this file, so editing it redeploys
+// Only consumer-plan-get imports this file, so editing it redeploys
 // that one function.
 
 import { readCapOverride } from "./reservation-cap.ts";

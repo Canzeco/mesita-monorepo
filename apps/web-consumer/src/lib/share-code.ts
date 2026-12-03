@@ -2,11 +2,11 @@
 // CAC we will ever have"). Every place link a guest shares carries their
 // share code, `?s=<code>`. A friend who opens it:
 //
-//   1. records one open (consumer-web-track-share-open): code, place and a
+//   1. records one open (consumer-share-open-track): code, place and a
 //      random id for this browser; never an account, never a location;
 //   2. keeps the code in the `mesita_share` cookie for 30 days, first link
 //      wins, so the sign-in page (auth/post-signin, on the server) can hand
-//      it to consumer-web-signin-phone, which credits a NEW account once.
+//      it to consumer-phone-signin, which credits a NEW account once.
 //
 // The guest's own code is fetched once and kept in localStorage, so a Share
 // tap reads it synchronously: an await before `navigator.share` loses the
@@ -41,7 +41,7 @@ export function cachedShareCode(): string | null {
 export async function prefetchShareCode(client: SupabaseClient): Promise<void> {
   if (cachedShareCode()) return;
   try {
-    const res = await invokeEF<{ code: string }>(client, "consumer-web-get-share-code", {});
+    const res = await invokeEF<{ code: string }>(client, "consumer-share-code-get", {});
     if (isShareCode(res?.code)) localStorage.setItem(CODE_KEY, res.code);
   } catch {
     // No code yet: links go out without one.
@@ -135,7 +135,7 @@ export function recordShareOpen(client: SupabaseClient, ownCode = cachedShareCod
     }
     const visitor = visitorId();
     if (!visitor) return;
-    void invokeEF(client, "consumer-web-track-share-open", {
+    void invokeEF(client, "consumer-share-open-track", {
       code,
       visitor,
       ...(place ? { place } : {}),

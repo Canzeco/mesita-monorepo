@@ -103,7 +103,7 @@ function stateOf(entry: Entry, refund: Entry | undefined): string {
 /** One credit line, the same wallet read the web ticket uses. */
 export function getCredit(placeId: string, entryKey: string, signal?: AbortSignal): Promise<Credit | null> {
   return callEdge(
-    "consumer-web-get-wallet",
+    "consumer-wallet-get",
     {},
     z.object({
       test_mode: z.boolean().catch(false),

@@ -14,7 +14,7 @@ import { invokeEF } from "./_invoke";
 export type TabStatus =
   "waiting_bill" | "billed" | "paying" | "paid" | "expired" | "cancelled";
 
-/** What consumer-web-get-tab answers. */
+/** What consumer-bill-get answers. */
 export type GuestTab = {
   tab_id: string;
   place: { id: string; name: string | null };
@@ -125,7 +125,7 @@ export async function apiGetTab(
   tabId: string,
   opts: { remint?: boolean } = {},
 ): Promise<TabRead> {
-  return await invokeEF<TabRead>(client, "consumer-web-get-tab", {
+  return await invokeEF<TabRead>(client, "consumer-bill-get", {
     tab_id: tabId,
     ...(opts.remint ? { remint: true } : {}),
   });
@@ -165,7 +165,7 @@ export async function apiCancelTab(
   /** "close" ends a guest payment whose money moved, unsigned (MESITA-3772). */
   mode: "cancel" | "change" | "close",
 ): Promise<{ outcome?: "cancelled" | "closed" }> {
-  return await invokeEF<{ outcome?: "cancelled" | "closed" }>(client, "consumer-web-cancel-tab", { tab_id: tabId, mode });
+  return await invokeEF<{ outcome?: "cancelled" | "closed" }>(client, "consumer-bill-cancel", { tab_id: tabId, mode });
 }
 
 /** What the guest reads when a tap is refused, by the server's code. */
@@ -199,7 +199,7 @@ export const TAB_REFUSAL: Record<string, string> = {
   parts: "The amounts don't add up to the bill. Check it and pay again.",
 };
 
-/** One of the guest's visits, as consumer-web-list-visits answers it
+/** One of the guest's visits, as consumer-visits-list answers it
  *  (MESITA-3688, Activity › Visits). `status` is already the effective one
  *  (an open tab past its time reads expired). */
 export type GuestVisit = {
@@ -235,7 +235,7 @@ export async function apiListVisits(
 ): Promise<{ visits: GuestVisit[]; truncated: boolean }> {
   return await invokeEF<{ visits: GuestVisit[]; truncated: boolean }>(
     client,
-    "consumer-web-list-visits",
+    "consumer-visits-list",
     before ? { before } : {},
     "Couldn't load your visits",
   );

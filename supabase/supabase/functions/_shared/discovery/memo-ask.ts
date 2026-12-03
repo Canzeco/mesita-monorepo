@@ -1,4 +1,4 @@
-// consumer-web-ask-memo's turn (MESITA-5448): the memo config, the Chat
+// consumer-memo-ask's turn (MESITA-5448): the memo config, the Chat
 // Agent over the pipelines, the OpenAI answer and the reply, once the index
 // has let a member in and parsed the body.
 
@@ -50,7 +50,7 @@ export async function askMemo(
   const { env, admin } = ctx;
   const query = (body.query ?? "").toString().trim();
 
-  const data = createMemoData(env, "consumer-web-ask-memo", {
+  const data = createMemoData(env, "consumer-memo-ask", {
     cacheMs: CONFIG_CACHE_MS,
   });
   const configPromise = data.config();
@@ -173,7 +173,7 @@ async function chatPlacesFor(
     );
     return result.places;
   } catch (err) {
-    console.error("[consumer-web-ask-memo] chat agent:", err instanceof Error ? err.message : err);
+    console.error("[consumer-memo-ask] chat agent:", err instanceof Error ? err.message : err);
     return [];
   }
 }

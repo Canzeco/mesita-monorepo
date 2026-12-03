@@ -1,6 +1,6 @@
 // Settling a mixed payment against Stripe (MESITA-3305, W2b): the twin of
 // settlePurchase in wallet.ts for wallet_payments. Three callers, one rule:
-// the Connect receiver, the cron and consumer-web-get-payment (a read of the
+// the Connect receiver, the cron and consumer-payment-get (a read of the
 // payment the guest came back to) all read the session on the place's
 // connected account and call the same replay-safe RPCs, so two deliveries
 // of one event write the spend once.

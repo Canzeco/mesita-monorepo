@@ -7,5 +7,5 @@ import { invokeEF } from "./_invoke";
 
 export async function apiTrackPlaceShare(client: SupabaseClient, placeId: string): Promise<void> {
   if (!isMesitaPlaceId(placeId)) return;
-  await invokeEF(client, "consumer-web-track-place-share", { place_id: placeId });
+  await invokeEF(client, "consumer-place-share-track", { place_id: placeId });
 }

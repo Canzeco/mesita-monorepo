@@ -1,6 +1,6 @@
 // The guest's poll of one tab or pay attempt: moves the ticket on, reissues
 // its QR on ask, and reads its parts, credit, Back and prepay tip
-// (consumer-web-get-tab, MESITA-5448).
+// (consumer-bill-get, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -36,7 +36,7 @@ export async function pollGuestTab(
     a = (await readAttemptById(admin, a.id)) ?? a;
     const phase = phaseOf(a);
     if ((phase === "live" || phase === "placing_hold") && Date.parse(a.expires_at) <= nowMs) {
-      await endAttempt(admin, stripe, a.id, phase === "live" ? "expired" : "cancelled", { consumerId: user.id, source: "consumer-web-get-tab" });
+      await endAttempt(admin, stripe, a.id, phase === "live" ? "expired" : "cancelled", { consumerId: user.id, source: "consumer-bill-get" });
       a = (await readAttemptById(admin, a.id)) ?? a;
     }
     if (a.status === "closed" && a.tab_id) {
@@ -47,7 +47,7 @@ export async function pollGuestTab(
         const token = mintTabToken();
         const r = await callTabRpc(admin, "pay_guest_reissue_token", { p_attempt_id: a.id, p_consumer_id: user.id, p_token_hash: await hashTabToken(token) });
         if (r.ok === true) attemptReminted = { token, qr_url: tabUrl(token) };
-        console.log("[consumer-web-get-tab]", JSON.stringify({ outcome: r.ok === true ? "reissued" : r.code, attempt_id: a.id }));
+        console.log("[consumer-bill-get]", JSON.stringify({ outcome: r.ok === true ? "reissued" : r.code, attempt_id: a.id }));
       }
       tab = attemptAsTab(a);
       attemptView = { parts: attemptParts(a, await readAttemptPayment(admin, a)) };
@@ -69,7 +69,7 @@ export async function pollGuestTab(
       p_token_hash: await hashTabToken(token),
     });
     if (r.ok === true) reminted = { token, qr_url: tabUrl(token) };
-    console.log("[consumer-web-get-tab]", JSON.stringify({ outcome: r.ok === true ? "reminted" : r.code, tab_id: tabNow.id }));
+    console.log("[consumer-bill-get]", JSON.stringify({ outcome: r.ok === true ? "reminted" : r.code, tab_id: tabNow.id }));
   }
 
   const [settings, placeRes, balance, backRes] = await Promise.all([
@@ -106,7 +106,7 @@ export async function pollGuestTab(
         )
         : null;
     } catch (err) {
-      console.error("[consumer-web-get-tab] prepay_tip", err instanceof Error ? err.message : err);
+      console.error("[consumer-bill-get] prepay_tip", err instanceof Error ? err.message : err);
     }
   }
 

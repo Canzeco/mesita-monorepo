@@ -1,4 +1,4 @@
-// The Pay Bill offer's doors (MESITA-5145): the buy (consumer-web-buy-voucher
+// The Pay Bill offer's doors (MESITA-5145): the buy (consumer-voucher-buy
 // with `origin: "pay_bill"`), the purchase's status (read-only, never a replay
 // of the buy) and the cancel behind "Pay by card instead".
 
@@ -16,7 +16,7 @@ export async function apiBuyBillPrepay(
   client: SupabaseClient,
   args: { placeId: string; requestId: string; cardId: string; voucher: VoucherKey; priceCents: number; creditCents: number },
 ): Promise<{ purchase_id: string; card: VoucherCardStep }> {
-  return await invokeEF<{ purchase_id: string; card: VoucherCardStep }>(client, "consumer-web-buy-voucher", {
+  return await invokeEF<{ purchase_id: string; card: VoucherCardStep }>(client, "consumer-voucher-buy", {
     place_id: args.placeId,
     request_id: args.requestId,
     card_pm_id: args.cardId,
@@ -25,14 +25,14 @@ export async function apiBuyBillPrepay(
   });
 }
 
-/** Where a Prepay stands (consumer-web-get-voucher-purchase). */
+/** Where a Prepay stands (consumer-voucher-purchase-get). */
 export async function apiGetVoucherPurchase(client: SupabaseClient, purchaseId: string): Promise<PrepayStatus> {
-  const r = await invokeEF<{ status: PrepayStatus }>(client, "consumer-web-get-voucher-purchase", { purchase_id: purchaseId });
+  const r = await invokeEF<{ status: PrepayStatus }>(client, "consumer-voucher-purchase-get", { purchase_id: purchaseId });
   return r.status;
 }
 
 /** Cancels a Prepay still processing; "credited" when it had just gone through. */
 export async function apiCancelVoucher(client: SupabaseClient, purchaseId: string): Promise<"cancelled" | "credited"> {
-  const r = await invokeEF<{ result: "cancelled" | "credited" }>(client, "consumer-web-cancel-voucher", { purchase_id: purchaseId });
+  const r = await invokeEF<{ result: "cancelled" | "credited" }>(client, "consumer-voucher-cancel", { purchase_id: purchaseId });
   return r.result;
 }

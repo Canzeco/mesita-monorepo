@@ -181,7 +181,7 @@ Deno.test("validateReservationPatch: accepts non-negative counters at zero", () 
 });
 
 Deno.test("validateReservationPatch: accepts the full reschedule-reset patch (many fields, one write)", () => {
-  // consumer-web-update-reservation's actual reset shape — proves the closed
+  // consumer-reservation-update's actual reset shape — proves the closed
   // key set covers a real multi-field lifecycle write, not just toy patches.
   const res = validateReservationPatch({
     run_id: "33333333-3333-3333-3333-333333333333",
@@ -414,7 +414,7 @@ Deno.test("writeReservation: update mode writes exactly the validated patch agai
   });
 });
 
-Deno.test("writeReservation: update mode chains `match` guards after `id` — the consumer-web-confirm-reservation shape", async () => {
+Deno.test("writeReservation: update mode chains `match` guards after `id` — the consumer-reservation-confirm shape", async () => {
   const { admin, calls } = fakeReservationAdmin();
   const res = await writeReservation(admin, {
     mode: "update",

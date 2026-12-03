@@ -2,7 +2,7 @@
 // has already shown 3 or more times. Those sink to the end of the first
 // page. They stay in the catalog. An empty fresh set leaves the page as
 // ranked: a guest who has seen everything still gets a page. Serves
-// consumer-web-list-catalog (moved from its folder, MESITA-5448).
+// consumer-catalog-list (moved from its folder, MESITA-5448).
 
 import { isUuid } from "../places/place-id.ts";
 

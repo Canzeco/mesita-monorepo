@@ -259,7 +259,7 @@ export type MapConfig = {
   /**
    * The Map reloads when it comes to rest, at most once every this many
    * seconds counted from the last reload (MESITA-2440, MESITA-2451), sent by
-   * consumer-web-list-places (MESITA-2444). `MAP_RELOAD_IDLE_SEC_MIN`..`MAX`
+   * consumer-places-list (MESITA-2444). `MAP_RELOAD_IDLE_SEC_MIN`..`MAX`
    * (the client's own clamp), two decimals, default 1.5.
    */
   reloadIdleSec: number;

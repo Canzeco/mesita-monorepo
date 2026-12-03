@@ -220,8 +220,8 @@ Deno.test("Area never embeds: no Area file calls an embedding or a vector signal
   for (const file of [
     "./area-pipeline.ts",
     "./area-score.ts",
-    "../../consumer-web-list-places/index.ts",
-    "../../consumer-web-list-catalog/index.ts",
+    "../../consumer-places-list/index.ts",
+    "../../consumer-catalog-list/index.ts",
     "./map-list.ts",
     "./catalog-list.ts",
   ]) {
@@ -380,7 +380,7 @@ Deno.test("mesitaPoolQuery: a point reads its radius box, none reads everything"
 
 Deno.test("list-catalog filters the pool by the row's families (MESITA-2438)", async () => {
   const src = await Deno.readTextFile(
-    new URL("../../consumer-web-list-catalog/index.ts", import.meta.url),
+    new URL("../../consumer-catalog-list/index.ts", import.meta.url),
   );
   assert(src.includes("readGuestFamilyKeys(body.familyKeys)"));
   assertEquals(src.includes("families: [],"), false);

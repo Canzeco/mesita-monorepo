@@ -68,7 +68,7 @@ const placeSchema = z
 export async function getPlace(id: string, signal?: AbortSignal): Promise<Place | null> {
   try {
     const answer = await callEdge(
-      "consumer-web-get-place",
+      "consumer-place-get",
       { id },
       z.object({ place: placeSchema }),
       { signal },
@@ -84,7 +84,7 @@ export async function getPlace(id: string, signal?: AbortSignal): Promise<Place 
 export async function getPlaceDetail(id: string, signal?: AbortSignal): Promise<PlaceDetail | null> {
   try {
     const answer = await callEdge(
-      "consumer-web-get-place",
+      "consumer-place-get",
       { id },
       z.object({
         place: z.record(z.string(), z.unknown()),
@@ -121,7 +121,7 @@ export type ReportReason = (typeof REPORT_REASONS)[number]["key"];
 export async function reportPlace(placeId: string, reason: ReportReason, note: string): Promise<void> {
   const trimmed = note.trim();
   await callEdge(
-    "consumer-web-report-place",
+    "consumer-place-report",
     { place_id: placeId, reason, ...(trimmed ? { note: trimmed } : {}) },
     z.object({}),
     { mutation: true },
@@ -142,7 +142,7 @@ export async function suggestPlaces(
   near: { lat: number; lng: number } | null = null,
 ): Promise<{ placeId: string; mainText: string; secondaryText?: string | null }[]> {
   const answer = await callEdge(
-    "consumer-web-suggest-places",
+    "consumer-places-suggest",
     // Biased to the map's point Search opened Add from (the web's /search/add?lat&lng).
     { input, sessionToken, mode: "fast", ...(near ? { lat: near.lat, lng: near.lng } : {}) },
     z.object({ predictions: z.array(suggestionSchema) }),
@@ -156,7 +156,7 @@ export type PlaceCreatePricing = { paid: boolean; priceCents: number; currency: 
 
 export async function getPlaceCreatePricing(signal?: AbortSignal): Promise<PlaceCreatePricing> {
   const answer = await callEdge(
-    "consumer-web-get-place-create",
+    "consumer-place-create-get",
     {},
     z.object({ paid: z.boolean(), price_cents: z.coerce.number(), currency: z.literal("usd").catch("usd") }),
     { signal },
@@ -173,7 +173,7 @@ export type CreatePlaceResult =
 export async function createPlace(googlePlaceId: string): Promise<CreatePlaceResult> {
   try {
     const answer = await callEdge(
-      "consumer-web-create-place",
+      "consumer-place-create",
       { googlePlaceId },
       z.object({ place: z.object({ id: z.string(), name: z.string().catch("") }) }),
       { mutation: true },
@@ -229,7 +229,7 @@ const activitySchema = z
 /** Who viewed or liked this place, newest first. */
 export function listPlaceActivity(placeId: string, before?: string, signal?: AbortSignal): Promise<PlaceActivityPage> {
   return callEdge(
-    "consumer-web-list-activity",
+    "consumer-activity-list",
     { place_id: placeId, ...(before ? { before } : {}) },
     z.object({
       items: z.array(activitySchema).catch([]),

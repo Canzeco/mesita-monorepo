@@ -10,7 +10,7 @@ import type { Details } from "./model";
  *  repeat changes nothing. An unknown outcome is settled by re-reading. */
 export async function saveMyDetails(details: Details): Promise<Profile> {
   const answer = await callEdge(
-    "consumer-web-update-profile",
+    "consumer-profile-update",
     {
       first_name: details.firstName,
       last_name: details.lastName,
@@ -26,7 +26,7 @@ export async function saveMyDetails(details: Details): Promise<Profile> {
 /** Private, Public or Public + Instagram. The server refuses a locked account. */
 export async function saveSocialLevel(level: "private" | "public" | "instagram"): Promise<Profile> {
   const answer = await callEdge(
-    "consumer-web-update-profile",
+    "consumer-profile-update",
     { social_level: level },
     z.object({ consumer: consumerSchema }),
     { mutation: true },
@@ -37,7 +37,7 @@ export async function saveSocialLevel(level: "private" | "public" | "instagram")
 /** Names only. Sex and year stay as the profile already has them. */
 export async function saveNames(firstName: string, lastName: string, sex: string | null, birthYear: number | null): Promise<Profile> {
   const answer = await callEdge(
-    "consumer-web-update-profile",
+    "consumer-profile-update",
     {
       first_name: firstName.trim(),
       last_name: lastName.trim(),
@@ -56,7 +56,7 @@ export async function saveNames(firstName: string, lastName: string, sex: string
  *  but the yes did not, so the guest stays on the step. */
 export async function saveInstagram(handle: string, show: boolean, usePhoto?: boolean): Promise<void> {
   const answer = await callEdge(
-    "consumer-web-claim-instagram",
+    "consumer-instagram-claim",
     { action: "set", handle, show, ...(usePhoto === undefined ? {} : { usePhoto }) },
     z.object({ handle: z.string(), photo_saved: z.boolean().nullish().catch(null) }),
     { mutation: true },
@@ -67,7 +67,7 @@ export async function saveInstagram(handle: string, show: boolean, usePhoto?: bo
 /** Is the photo copy live (DM channel on and the server flag on)? */
 export async function photoCopyLive(signal?: AbortSignal): Promise<boolean> {
   const answer = await callEdge(
-    "consumer-web-claim-instagram",
+    "consumer-instagram-claim",
     { action: "channel" },
     z.object({ photoCopyLive: z.boolean().nullish().catch(null) }),
     { signal },
@@ -78,7 +78,7 @@ export async function photoCopyLive(signal?: AbortSignal): Promise<boolean> {
 /** Me › Instagram's photo switch (MESITA-5233). */
 export async function saveUsePhoto(on: boolean): Promise<Profile> {
   const answer = await callEdge(
-    "consumer-web-update-profile",
+    "consumer-profile-update",
     { use_instagram_photo: on },
     z.object({ consumer: consumerSchema }),
     { mutation: true },
@@ -91,7 +91,7 @@ export async function saveUsePhoto(on: boolean): Promise<Profile> {
  *  consumer-avatars; the EF refuses anything else. */
 export async function saveAvatar(url: string): Promise<Profile> {
   const answer = await callEdge(
-    "consumer-web-update-profile",
+    "consumer-profile-update",
     { avatar_url: url },
     z.object({ consumer: consumerSchema }),
     { mutation: true },
@@ -103,7 +103,7 @@ export async function saveAvatar(url: string): Promise<Profile> {
  *  remove it. The answer carries phone_verified. */
 export async function savePhone(phone: string | null): Promise<Profile> {
   const answer = await callEdge(
-    "consumer-web-update-profile",
+    "consumer-profile-update",
     { phone },
     z.object({ consumer: consumerSchema }),
     { mutation: true },

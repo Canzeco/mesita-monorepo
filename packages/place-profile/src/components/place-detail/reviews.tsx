@@ -70,7 +70,7 @@ function reviewTimeMs(date: string): number {
 // ANONYMOUS (Pato, MESITA-2916: "to minimize legal problems ... don't
 // mention the names, just mention the stars and the comments"). Each review
 // is stars · date · comment; one line above the list says why there are no
-// names. consumer-web-get-place strips the author before the payload leaves.
+// names. consumer-place-get strips the author before the payload leaves.
 //
 // LEAVE A REVIEW (Pato, MESITA-2916: "a button pointing to google to leave
 // reviews"): Google's own write-review form for this place, under the list

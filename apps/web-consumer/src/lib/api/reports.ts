@@ -1,5 +1,5 @@
 // A guest's report on a place (MESITA-2684): the three dots on the place
-// screen open Report, and Send stores it through consumer-web-report-place.
+// screen open Report, and Send stores it through consumer-place-report.
 // Reports are guest feedback, append-only (MESITA-3024): every send is its own
 // row, and admin reads them all on Activity › Feedback.
 
@@ -35,7 +35,7 @@ export async function apiReportPlace(
   input: { placeId: string; reason: PlaceReportReason; note?: string },
 ): Promise<void> {
   const note = input.note?.trim();
-  await invokeEF<Record<string, never>>(client, "consumer-web-report-place", {
+  await invokeEF<Record<string, never>>(client, "consumer-place-report", {
     place_id: input.placeId,
     reason: input.reason,
     ...(note ? { note } : {}),

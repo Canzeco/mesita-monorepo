@@ -103,7 +103,7 @@ describe("the gate's other copies", () => {
     [
       "the Edge Function routing hint",
       // The predicate moved into signin.ts with MESITA-3777.
-      "supabase/supabase/functions/consumer-web-signin-phone/signin.ts",
+      "supabase/supabase/functions/consumer-phone-signin/signin.ts",
       "export function isOnboarded",
     ],
   ])(

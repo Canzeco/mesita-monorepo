@@ -40,7 +40,7 @@ function clientEvents(): string[] {
 function edgeAllowlist(): string[] {
   // MESITA-5145: the allowlist moved into the EF's pure events.ts.
   const src = read(
-    "supabase/supabase/functions/consumer-web-track-event/events.ts",
+    "supabase/supabase/functions/consumer-event-track/events.ts",
   );
   const m = src.match(/ALLOWED_EVENTS(?::[^=]*)?\s*=\s*new Set\(\[([^\]]*)\]\)/);
   if (!m) throw new Error("no `ALLOWED_EVENTS = new Set([…])` in the EF");

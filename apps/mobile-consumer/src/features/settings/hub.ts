@@ -8,7 +8,7 @@ export const FEEDBACK_MAX = 1000;
 
 /** Words about the app itself. The server stores them. */
 export function sendFeedback(note: string): Promise<void> {
-  return callEdge("consumer-web-send-feedback", { note: note.trim() }, z.object({}), { mutation: true }).then(() => undefined);
+  return callEdge("consumer-feedback-send", { note: note.trim() }, z.object({}), { mutation: true }).then(() => undefined);
 }
 
 export type Refund = { id: string; place: string; amount: string; when: string };
@@ -18,7 +18,7 @@ const money = (cents: number | null, currency: string) => (cents == null ? null 
 /** Money the server says went back to the card. */
 export function listRefunds(signal?: AbortSignal): Promise<Refund[]> {
   return callEdge(
-    "consumer-web-get-wallet",
+    "consumer-wallet-get",
     {},
     z.object({
       balances: z.array(z.object({
@@ -80,7 +80,7 @@ export function giftStatus(status: string): TicketStatus {
 
 export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
   return callEdge(
-    "consumer-web-list-visits",
+    "consumer-visits-list",
     {},
     z.object({
       visits: z
@@ -135,7 +135,7 @@ export const MAX_SAVED_CARDS = 3;
 
 export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; testMode: boolean; payMethod: PayMethod | null }> {
   return callEdge(
-    "consumer-web-list-cards",
+    "consumer-cards-list",
     {},
     z.object({
       test_mode: z.boolean().catch(false),
@@ -169,14 +169,14 @@ export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; t
 }
 
 export function removeCard(id: string): Promise<void> {
-  return callEdge("consumer-web-remove-card", { payment_method_id: id }, z.object({}).passthrough(), { mutation: true }).then(
+  return callEdge("consumer-card-remove", { payment_method_id: id }, z.object({}).passthrough(), { mutation: true }).then(
     () => undefined,
   );
 }
 
-/** Save the default way to pay (consumer-web-set-pay-method, MESITA-4502). */
+/** Save the default way to pay (consumer-pay-method-set, MESITA-4502). */
 export function setPayMethod(payMethod: PayMethod): Promise<void> {
-  return callEdge("consumer-web-set-pay-method", { pay_method: payMethod }, z.object({}).passthrough(), { mutation: true }).then(
+  return callEdge("consumer-pay-method-set", { pay_method: payMethod }, z.object({}).passthrough(), { mutation: true }).then(
     () => undefined,
   );
 }
@@ -187,7 +187,7 @@ export function setPayMethod(payMethod: PayMethod): Promise<void> {
  *  payments_unavailable, update_app). */
 export function startCardSetup(): Promise<{ clientSecret: string; publishableKey: string; testMode: boolean }> {
   return callEdge(
-    "consumer-web-add-card",
+    "consumer-card-add",
     {},
     z.object({
       client_secret: z.string(),
@@ -216,7 +216,7 @@ export type Plan = { name: string; used: number; cap: number; price: string };
 
 export function getPlan(signal?: AbortSignal): Promise<Plan> {
   return callEdge(
-    "consumer-web-get-plan",
+    "consumer-plan-get",
     { light: true },
     z.object({
       plan: z.enum(["free", "premium"]).catch("free"),
@@ -237,7 +237,7 @@ export function getPlan(signal?: AbortSignal): Promise<Plan> {
 }
 
 export function setInstagramHandle(handle: string): Promise<void> {
-  return callEdge("consumer-web-claim-instagram", { action: "set", handle }, z.object({ handle: z.string() }), {
+  return callEdge("consumer-instagram-claim", { action: "set", handle }, z.object({ handle: z.string() }), {
     mutation: true,
   }).then(() => undefined);
 }
@@ -301,7 +301,7 @@ export function listGiftTickets(signal?: AbortSignal): Promise<WalletLine[]> {
 
 function walletLines(signal?: AbortSignal): Promise<{ vouchers: WalletLine[]; gifts: WalletLine[] }> {
   return callEdge(
-    "consumer-web-get-wallet",
+    "consumer-wallet-get",
     {},
     z.object({
       balances: z.array(z.object({
@@ -346,7 +346,7 @@ export type InstagramChannel = { channel: "dm"; account: string; link: string } 
 
 export function instagramChannel(signal?: AbortSignal): Promise<InstagramChannel> {
   return callEdge(
-    "consumer-web-claim-instagram",
+    "consumer-instagram-claim",
     { action: "channel" },
     z.object({ channel: z.enum(["dm", "off"]).catch("off"), account: z.string().optional(), link: z.string().optional() }),
     { signal },
@@ -357,7 +357,7 @@ export type InstagramClaim = { code: string; handle: string; account: string; li
 
 export function startInstagramDm(vipCheck: boolean): Promise<InstagramClaim> {
   return callEdge(
-    "consumer-web-claim-instagram",
+    "consumer-instagram-claim",
     { action: "start_dm", vipCheck },
     z.object({ code: z.string(), handle: z.string().catch(""), account: z.string(), link: z.string().catch("") }),
     { mutation: true },
@@ -372,7 +372,7 @@ export type InstagramDmStatus = {
 
 export function instagramDmStatus(signal?: AbortSignal): Promise<InstagramDmStatus> {
   return callEdge(
-    "consumer-web-claim-instagram",
+    "consumer-instagram-claim",
     { action: "dm_status" },
     z.object({
       status: z.enum(["pending", "wrong_account", "expired", "none"]).catch("none"),
@@ -384,7 +384,7 @@ export function instagramDmStatus(signal?: AbortSignal): Promise<InstagramDmStat
 }
 
 export function disconnectInstagram(): Promise<void> {
-  return callEdge("consumer-web-claim-instagram", { action: "disconnect" }, z.object({}).passthrough(), { mutation: true }).then(() => undefined);
+  return callEdge("consumer-instagram-claim", { action: "disconnect" }, z.object({}).passthrough(), { mutation: true }).then(() => undefined);
 }
 
 export function instagramVipLine(status: string | null, followers: number | null): string | null {

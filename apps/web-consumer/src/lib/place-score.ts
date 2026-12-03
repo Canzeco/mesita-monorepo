@@ -4,7 +4,7 @@
 // bottom of stats write in overview that shit. call it Score"). The Home
 // tile wore the server's ranking breakdown on its photo (MESITA-3053); it
 // lives on the place screen's Overview now, under Stats. The numbers stay
-// the server's (MESITA-2379): this asks consumer-web-list-catalog for this
+// the server's (MESITA-2379): this asks consumer-catalog-list for this
 // one card, scored from the guest's fix, else Home's chosen saved location,
 // and hands `area` to the place as `score`. No location, no answer, or a
 // card the catalog does not show (gated, gone): no score, no box. Nothing

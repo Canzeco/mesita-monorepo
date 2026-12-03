@@ -1,4 +1,4 @@
-// consumer-web-reverse-geocode's naming (MESITA-5448): the snapped point,
+// consumer-geocode-reverse's naming (MESITA-5448): the snapped point,
 // the per-precision isolate caches, the one Google Geocoding call and the
 // reply, once the index has read the point and checked a pin's session.
 
@@ -52,7 +52,7 @@ export async function namePoint(point: { lat: number; lng: number }, precision: 
     payload = await res.json();
   } catch (err) {
     console.error(
-      `[consumer-web-reverse-geocode] google (precision ${precision}):`,
+      `[consumer-geocode-reverse] google (precision ${precision}):`,
       err instanceof Error ? err.message : err,
     );
     return json({ ok: false, code: "google_unreachable", error: "Google could not be reached. Try again." }, 502);
@@ -63,7 +63,7 @@ export async function namePoint(point: { lat: number; lng: number }, precision: 
     // REQUEST_DENIED means the key lacks the Geocoding API; never cached.
     const message = (payload as { error_message?: unknown })?.error_message;
     console.error(
-      `[consumer-web-reverse-geocode] google status ${status} (precision ${precision})`,
+      `[consumer-geocode-reverse] google status ${status} (precision ${precision})`,
       typeof message === "string" ? message : "",
     );
     return json({

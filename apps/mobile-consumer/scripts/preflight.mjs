@@ -33,7 +33,7 @@ if (args.includes("--test-code")) {
   // The session is used once, here, and never printed. A forbidden action
   // must answer 403 test_guest. An empty body is enough: the door runs first.
   const session = await verified.json();
-  const refused = await fetch(`${env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/consumer-web-send-credit`, {
+  const refused = await fetch(`${env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/consumer-gift-send`, {
     method: "POST",
     headers: {
       apikey: env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,

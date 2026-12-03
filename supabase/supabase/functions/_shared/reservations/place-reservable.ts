@@ -10,7 +10,7 @@
 //
 // packages/place-profile's isReservable (src/lib/place-profile-actions.ts)
 // shows the Reserve tile on the same rule; the doors that count are
-// consumer-web-create-reservation, consumer-web-update-reservation and
+// consumer-reservation-create, consumer-reservation-update and
 // agent-confirmer-reservation-confirm, since a stale tab or a direct call never
 // sees the tile. The clients print `error` for any code they don't branch on.
 

@@ -1,5 +1,5 @@
 // A gift link's card before sign-in: state, amount, place and sender, behind
-// the shared cap on wrong keys (consumer-web-get-gift-preview, MESITA-5448).
+// the shared cap on wrong keys (consumer-gift-preview-get, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -50,8 +50,8 @@ export async function previewGift(env: EFEnv, admin: SupabaseClient, token: stri
         .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ]);
-  if (placeError) console.error("[consumer-web-get-gift-preview] place:", placeError.message);
-  if (sender.error) console.error("[consumer-web-get-gift-preview] sender:", sender.error.message);
+  if (placeError) console.error("[consumer-gift-preview-get] place:", placeError.message);
+  if (sender.error) console.error("[consumer-gift-preview-get] sender:", sender.error.message);
   const p = place as { name?: unknown; photos?: unknown; profile_photo?: unknown } | null;
   const name = typeof p?.name === "string" && p.name.trim() ? p.name.trim() : null;
   const firstPhoto = Array.isArray(p?.photos) ? p.photos.find((x) => typeof x === "string" && x.startsWith("https://")) : null;

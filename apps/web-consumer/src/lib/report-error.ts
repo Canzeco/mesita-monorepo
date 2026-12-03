@@ -8,9 +8,9 @@ import { leaveDeadSession } from "./stale-session";
 
 /** Background calls whose failure the guest should never hear about. */
 const SILENT_EFS = new Set([
-  "consumer-web-track-event",
-  "consumer-web-track-activity",
-  "consumer-web-track-place-share",
+  "consumer-event-track",
+  "consumer-activity-track",
+  "consumer-place-share-track",
 ]);
 
 /** Show `message` as an error notification. */

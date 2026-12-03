@@ -11,7 +11,7 @@
 // Three callers, one module:
 //   - connect-events.ts, account.updated with charges_enabled: registers,
 //     after the account snapshot write, never blocking it;
-//   - consumer-web-express-pay-setup: while a wallet's stamp is null, checks
+//   - consumer-express-pay-setup: while a wallet's stamp is null, checks
 //     (and registers) at most once every 6 hours per account, inside 1.5 s;
 //   - admin-pm-domains-register: the per-environment backfill and the
 //     repair/check tool (re-runnable).
@@ -178,7 +178,7 @@ export async function registerAndStamp(
   return { place_id: ctx.placeId, account_id: ctx.accountId, apple_pay: res.apple_pay, google_pay: res.google_pay, ...(res.error ? { error: res.error } : {}) };
 }
 
-/** The guest path (consumer-web-express-pay-setup): the wallets this
+/** The guest path (consumer-express-pay-setup): the wallets this
  *  account can show. Reads the stamps; when one is null and the last check
  *  is older than 6 h, checks Stripe once inside 1.5 s (registering when
  *  missing) and stamps. A timeout answers `timeout` and shows no wallet it

@@ -1,5 +1,5 @@
 // A friend reads (`look`) or takes a credit link, behind the per-guest cap
-// on wrong keys (consumer-web-claim-credit, MESITA-5448).
+// on wrong keys (consumer-gift-claim, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -70,14 +70,14 @@ export async function claimCredit(
 
 function answer(data: unknown, error: { message: string } | null, livemode: boolean): Response {
   if (error) {
-    console.error("[consumer-web-claim-credit] rpc", error.message);
+    console.error("[consumer-gift-claim] rpc", error.message);
     return json({ ok: false, error: "Couldn't take the credit. Try again." }, 500);
   }
   const res = data as {
     ok: boolean; code?: string; outcome?: string; gift_id?: string; place_id?: string;
     amount_cents?: number; currency?: string;
   };
-  console.log("[consumer-web-claim-credit]", JSON.stringify({ outcome: res.outcome ?? res.code }));
+  console.log("[consumer-gift-claim]", JSON.stringify({ outcome: res.outcome ?? res.code }));
   if (!res.ok) {
     return json({
       ok: false,

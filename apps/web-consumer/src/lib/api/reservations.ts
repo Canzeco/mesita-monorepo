@@ -76,7 +76,7 @@ export function apiCreateReservation(
   return afterWrite(
     invokeEF<CreatedReservation>(
       client,
-      "consumer-web-create-reservation",
+      "consumer-reservation-create",
       {
         project_id: args.projectId,
         reserved_at: args.reservedAt,
@@ -108,7 +108,7 @@ export function apiConfirmReservation(
   return afterWrite(
     invokeEF<{ guest_confirmed: boolean; confirmed_on_the_spot?: boolean }>(
       client,
-      "consumer-web-confirm-reservation",
+      "consumer-reservation-confirm",
       {
         reservation_id: args.reservationId,
         ...(args.newDate ? { new_date: args.newDate } : {}),
@@ -128,7 +128,7 @@ export function apiAnswerReservationChange(
   return afterWrite(
     invokeEF<{ change: "accepted" | "declined" }>(
       client,
-      "consumer-web-confirm-reservation",
+      "consumer-reservation-confirm",
       { reservation_id: args.reservationId, change: args.accept ? "accept" : "decline" },
       args.accept ? "Couldn't accept the change" : "Couldn't decline the change",
     ),
@@ -139,7 +139,7 @@ export function apiAnswerReservationChange(
 // confirmed; "past" = the terminal states; "all" leaves it unfiltered.
 type ReservationScope = "upcoming" | "past" | "all";
 
-// One row from consumer-web-list-reservations: booking metadata joined with
+// One row from consumer-reservations-list: booking metadata joined with
 // the place summary. No money fields.
 export type EFReservationRow = {
   id: string;
@@ -213,7 +213,7 @@ export function apiCancelReservation(
   return afterWrite(
     invokeEF<{ cancelled?: boolean; already?: boolean }>(
       client,
-      "consumer-web-cancel-reservation",
+      "consumer-reservation-cancel",
       { reservation_id: args.reservationId, ...(reason ? { reason } : {}) },
       "Couldn't cancel the reservation",
     ),
@@ -237,7 +237,7 @@ export function apiUpdateReservation(
   return afterWrite(
     invokeEF<{ updated: boolean; call_started?: boolean }>(
       client,
-      "consumer-web-update-reservation",
+      "consumer-reservation-update",
       {
         reservation_id: args.reservationId,
         ...(args.reservedAt ? { reserved_at: args.reservedAt } : {}),
@@ -257,7 +257,7 @@ export function apiListReservations(
 ): Promise<{ reservations: EFReservationRow[] }> {
   return invokeEF<{ reservations: EFReservationRow[] }>(
     client,
-    "consumer-web-list-reservations",
+    "consumer-reservations-list",
     {
       ...(args.scope ? { scope: args.scope } : {}),
       ...(typeof args.limit === "number" ? { limit: args.limit } : {}),

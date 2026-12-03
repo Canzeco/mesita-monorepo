@@ -107,7 +107,7 @@ Deno.test("OPTIONS is never refused", async () => {
 });
 
 Deno.test("a function of another actor is never checked", async () => {
-  for (const fn of ["business-web-x", "admin-web-x", "visit-web-x", "eleven-agent-x", "supabase-cron-x", "consumer-edgefunc-x"]) {
+  for (const fn of ["business-x", "admin-x", "service-x", "agent-x", "webhook-x", "cron-x", "internal-x", "public-x"]) {
     const s = await call({ fn, header: "0", min: "5" });
     await assertServed(s);
     assertEquals(s.logs, []);

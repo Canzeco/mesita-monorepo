@@ -1,4 +1,4 @@
-// consumer-web-start-premier-refill's work past the door and the body parse
+// consumer-premier-refill-start's work past the door and the body parse
 // (MESITA-5448): the checks, the purchase row and the Upgrade's Stripe Checkout.
 
 import { json } from "../core/http.ts";
@@ -75,18 +75,18 @@ export async function startRefill(ctx: UserRequest, start: RefillStart): Promise
         const notice = refillNotice(check, start.tier);
         return json({ ok: true, url: session.url, ...(notice ? { notice } : {}) });
       }
-      console.error(`[consumer-web-start-premier-refill] session_write attempt ${attempt + 1}:`, error.message);
+      console.error(`[consumer-premier-refill-start] session_write attempt ${attempt + 1}:`, error.message);
     }
     try {
       await stripe("POST", `checkout/sessions/${encodeURIComponent(sessionId)}/expire`);
     } catch (err) {
-      console.error("[consumer-web-start-premier-refill] expire_failed", JSON.stringify({ purchase_id: purchaseId, session_id: sessionId, error: String(err) }));
+      console.error("[consumer-premier-refill-start] expire_failed", JSON.stringify({ purchase_id: purchaseId, session_id: sessionId, error: String(err) }));
     }
   } catch (err) {
-    console.error("[consumer-web-start-premier-refill]", err);
+    console.error("[consumer-premier-refill-start]", err);
   }
   await expireOpenRefill(admin, purchaseId);
   const requestId = crypto.randomUUID();
-  console.error("[consumer-web-start-premier-refill] checkout_failed", JSON.stringify({ request_id: requestId, purchase_id: purchaseId }));
+  console.error("[consumer-premier-refill-start] checkout_failed", JSON.stringify({ request_id: requestId, purchase_id: purchaseId }));
   return json({ ok: false, error: "Couldn't open checkout. Try again.", request_id: requestId }, 502);
 }

@@ -1,4 +1,4 @@
-// The guest reschedules their own reservation: consumer-web-update-reservation's
+// The guest reschedules their own reservation: consumer-reservation-update's
 // field checks, gates and reset to the start of the lifecycle (MESITA-5448).
 
 import { json } from "../core/http.ts";
@@ -204,7 +204,7 @@ export async function rescheduleReservation(
   // background, updating this row as it goes.
   const fired = await invokeInternalCaller(
     env,
-    "consumer-web-update-reservation",
+    "consumer-reservation-update",
     "internal-reservation-call-place",
     { reservation_id: id },
   );

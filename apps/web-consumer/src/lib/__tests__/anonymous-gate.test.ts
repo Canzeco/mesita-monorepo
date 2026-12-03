@@ -7,11 +7,11 @@ import { anonymousGate, saveSignIntent, takeSignIntent } from "@/lib/anonymous";
 
 describe("anonymousGate", () => {
   it("a member passes everything", () => {
-    expect(anonymousGate("member", "consumer-web-buy-voucher", {}).kind).toBe("pass");
+    expect(anonymousGate("member", "consumer-voucher-buy", {}).kind).toBe("pass");
   });
 
   it("an anonymous visitor reads the public places and Social", () => {
-    for (const fn of ["consumer-web-get-place", "consumer-web-list-activity", "consumer-web-record-premier-ad"]) {
+    for (const fn of ["consumer-place-get", "consumer-activity-list", "consumer-premier-ad-record"]) {
       expect(anonymousGate("anonymous", fn, {}).kind).toBe("pass");
     }
   });
@@ -21,42 +21,42 @@ describe("anonymousGate", () => {
   // signed-in visitor not yet onboarded) Onboard still reads and writes it.
   it("a session-only call never leaves without a session", () => {
     for (const v of ["anonymous", "unknown"] as const) {
-      expect(anonymousGate(v, "consumer-web-get-profile", {}, false)).toEqual({ kind: "quiet", answer: null });
+      expect(anonymousGate(v, "consumer-profile-get", {}, false)).toEqual({ kind: "quiet", answer: null });
     }
-    expect(anonymousGate("anonymous", "consumer-web-update-profile", {}, true).kind).toBe("pass");
+    expect(anonymousGate("anonymous", "consumer-profile-update", {}, true).kind).toBe("pass");
   });
 
   // MESITA-4326: a signed-out open counts as a view with no person.
   it("a signed-out view goes through; a save still asks to sign in", () => {
-    expect(anonymousGate("anonymous", "consumer-web-track-activity", { kind: "viewed", place_id: "p" }).kind).toBe("pass");
-    expect(anonymousGate("anonymous", "consumer-web-track-activity", { kind: "saved", place_id: "p" }).kind).toBe("sign");
+    expect(anonymousGate("anonymous", "consumer-activity-track", { kind: "viewed", place_id: "p" }).kind).toBe("pass");
+    expect(anonymousGate("anonymous", "consumer-activity-track", { kind: "saved", place_id: "p" }).kind).toBe("sign");
   });
 
   it("tracking, paid Google calls and member reads never leave", () => {
     for (const fn of [
-      "consumer-web-track-event",
-      "consumer-web-suggest-places",
-      "consumer-web-reverse-geocode",
-      "consumer-web-get-wallet",
+      "consumer-event-track",
+      "consumer-places-suggest",
+      "consumer-geocode-reverse",
+      "consumer-wallet-get",
       // An unlisted name (built, so the EF-name scan skips it).
       ["consumer", "web", "unlisted"].join("-"),
     ]) {
       expect(anonymousGate("anonymous", fn, {}).kind, fn).toBe("quiet");
     }
-    expect(anonymousGate("anonymous", "consumer-web-track-activity", { kind: "unknown-kind", place_id: "p" }).kind).toBe("quiet");
+    expect(anonymousGate("anonymous", "consumer-activity-track", { kind: "unknown-kind", place_id: "p" }).kind).toBe("quiet");
   });
 
   it("a save or a buy sends the visitor to Sign; the save is kept", () => {
-    expect(anonymousGate("anonymous", "consumer-web-track-activity", { kind: "saved", place_id: "p1" })).toEqual({
+    expect(anonymousGate("anonymous", "consumer-activity-track", { kind: "saved", place_id: "p1" })).toEqual({
       kind: "sign",
       intent: { kind: "save", placeId: "p1" },
     });
-    expect(anonymousGate("anonymous", "consumer-web-buy-voucher", {}).kind).toBe("sign");
+    expect(anonymousGate("anonymous", "consumer-voucher-buy", {}).kind).toBe("sign");
   });
 
   it("an unknown viewer (failed profile read) still acts; only tracking is quiet", () => {
-    expect(anonymousGate("unknown", "consumer-web-buy-voucher", {}).kind).toBe("pass");
-    expect(anonymousGate("unknown", "consumer-web-track-event", {}).kind).toBe("quiet");
+    expect(anonymousGate("unknown", "consumer-voucher-buy", {}).kind).toBe("pass");
+    expect(anonymousGate("unknown", "consumer-event-track", {}).kind).toBe("quiet");
   });
 });
 

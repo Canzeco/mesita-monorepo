@@ -59,7 +59,7 @@ Deno.test("the admin EF asks for Word by Admin's caps; the lane returns idleSec"
     new URL("../../admin-places-suggest/index.ts", import.meta.url),
   );
   const consumerEf = await Deno.readTextFile(
-    new URL("../../consumer-web-suggest-places/index.ts", import.meta.url),
+    new URL("../../consumer-places-suggest/index.ts", import.meta.url),
   );
   const lane = await Deno.readTextFile(new URL("./name-pipeline.ts", import.meta.url));
   assertEquals(adminEf.includes("runAdminNamePipeline("), true);

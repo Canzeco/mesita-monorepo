@@ -1,4 +1,4 @@
-// consumer-web-list-catalog's rank and fill (MESITA-5448): everything after
+// consumer-catalog-list's rank and fill (MESITA-5448): everything after
 // the index's refusals — the config read, the SQL rank or the fill, the
 // vouchers and likers, the log line and the reply.
 
@@ -116,7 +116,7 @@ function wirePlaces(rows: unknown[]): PoolRow[] {
 /** A 400 with its code, logged under the request's id and mode. */
 export function catalogRefusal(requestId: string, mode: "fill" | "rank") {
   return (code: string, error: string, extra: Record<string, unknown> = {}) => {
-    console.warn(JSON.stringify({ fn: "consumer-web-list-catalog", event: code, requestId, mode, ...extra }));
+    console.warn(JSON.stringify({ fn: "consumer-catalog-list", event: code, requestId, mode, ...extra }));
     return json({ ok: false, code, error, ...extra, requestId }, 400);
   };
 }
@@ -143,7 +143,7 @@ export async function listCatalog(
   const cfg = loaded.cfg;
   if (loaded.clamped.length > 0) {
     console.warn(JSON.stringify({
-      fn: "consumer-web-list-catalog",
+      fn: "consumer-catalog-list",
       event: "config_clamped",
       requestId,
       clamped: loaded.clamped,
@@ -152,7 +152,7 @@ export async function listCatalog(
   // Home ranks from a point or nothing (MESITA-2500), with no radius
   // (MESITA-2909): the point only scores.
   if (body.bounds !== undefined && body.bounds !== null) {
-    console.log(JSON.stringify({ fn: "consumer-web-list-catalog", event: "bounds_ignored" }));
+    console.log(JSON.stringify({ fn: "consumer-catalog-list", event: "bounds_ignored" }));
   }
   const location = resolveAreaLocation(center, null);
 
@@ -160,7 +160,7 @@ export async function listCatalog(
   const readError = (err: CatalogReadError) => {
     const at = err.pass === 1 ? { page: err.at } : { chunk: err.at };
     console.error(JSON.stringify({
-      fn: "consumer-web-list-catalog",
+      fn: "consumer-catalog-list",
       event: "catalog_page_error",
       requestId,
       mode,
@@ -210,7 +210,7 @@ export async function listCatalog(
       return readError(err);
     }
     console.log(JSON.stringify({
-      fn: "consumer-web-list-catalog",
+      fn: "consumer-catalog-list",
       event: "catalog_fill",
       requestId,
       mode,
@@ -275,7 +275,7 @@ export async function listCatalog(
   const places = withLikes(vouchered, likes);
 
   console.log(JSON.stringify({
-    fn: "consumer-web-list-catalog",
+    fn: "consumer-catalog-list",
     wire: "unified",
     requestId,
     mode,

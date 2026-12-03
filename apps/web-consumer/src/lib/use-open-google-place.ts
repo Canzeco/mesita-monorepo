@@ -1,7 +1,7 @@
 "use client";
 
 // Opening a Google-only result's full profile (MESITA-2298). This is the ONE
-// consumer action that creates a Mesita Place: consumer-web-create-place is
+// consumer action that creates a Mesita Place: consumer-place-create is
 // get-or-create on the Google Place ID, so a held id opens its row and a new
 // id creates the ugly profile, then the profile route opens. Nothing here
 // runs on render, on a pin tap, on scroll or on a prefetch; a card calls it

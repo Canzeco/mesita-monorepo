@@ -123,7 +123,7 @@ const rowSchema = z
   );
 
 export function listReservations(signal?: AbortSignal): Promise<Reservation[]> {
-  return callEdge("consumer-web-list-reservations", { scope: "all" }, z.object({ reservations: z.array(rowSchema).catch([]) }), {
+  return callEdge("consumer-reservations-list", { scope: "all" }, z.object({ reservations: z.array(rowSchema).catch([]) }), {
     signal,
   }).then((answer) => answer.reservations);
 }
@@ -147,7 +147,7 @@ export type ReserveInput = {
 export async function createReservation(input: ReserveInput): Promise<string> {
   const notes = input.notes.trim();
   const answer = await callEdge(
-    "consumer-web-create-reservation",
+    "consumer-reservation-create",
     {
       project_id: input.placeId,
       reserved_at: input.reservedAt,
@@ -168,7 +168,7 @@ export async function createReservation(input: ReserveInput): Promise<string> {
 
 export async function updateReservation(id: string, reservedAt: string, partySize: number): Promise<void> {
   await callEdge(
-    "consumer-web-update-reservation",
+    "consumer-reservation-update",
     { reservation_id: id, reserved_at: reservedAt, party_size: partySize },
     z.object({}),
     { mutation: true },
@@ -176,7 +176,7 @@ export async function updateReservation(id: string, reservedAt: string, partySiz
 }
 
 export async function cancelReservation(id: string): Promise<void> {
-  await callEdge("consumer-web-cancel-reservation", { reservation_id: id }, z.object({}), { mutation: true });
+  await callEdge("consumer-reservation-cancel", { reservation_id: id }, z.object({}), { mutation: true });
 }
 
 /** Accept confirmation, a place-offered time, or the in-app "confirm in
@@ -184,7 +184,7 @@ export async function cancelReservation(id: string): Promise<void> {
  *  newDate/newTime pick one of `alternatives`; omitted, this is the ack. */
 export async function confirmReservation(id: string, args: { newDate?: string; newTime?: string } = {}): Promise<void> {
   await callEdge(
-    "consumer-web-confirm-reservation",
+    "consumer-reservation-confirm",
     {
       reservation_id: id,
       ...(args.newDate ? { new_date: args.newDate } : {}),
@@ -200,7 +200,7 @@ export async function confirmReservation(id: string, args: { newDate?: string; n
  *  and Mesita tells the place. */
 export async function answerReservationChange(id: string, accept: boolean): Promise<void> {
   await callEdge(
-    "consumer-web-confirm-reservation",
+    "consumer-reservation-confirm",
     { reservation_id: id, change: accept ? "accept" : "decline" },
     z.object({}),
     { mutation: true },
@@ -208,7 +208,7 @@ export async function answerReservationChange(id: string, accept: boolean): Prom
 }
 
 // THE DUPLICATE-TABLE GUARD (MESITA-3640/5383): the server's own codes off
-// consumer-web-create-reservation (supabase/supabase/functions/_shared/
+// consumer-reservation-create (supabase/supabase/functions/_shared/
 // reservation-create.ts and reservation-cap.ts), so a submit that slips past
 // the client-side check still reads right. Change the two files together.
 export const ALREADY_RESERVED_CODE = "already_reserved";
@@ -233,10 +233,10 @@ const planSchema = z.object({
   test_call: z.boolean().nullish().transform((v) => v ?? undefined).catch(undefined),
 });
 
-/** The reserve flow's plan read (MESITA-4393/5383, consumer-web-get-plan),
+/** The reserve flow's plan read (MESITA-4393/5383, consumer-plan-get),
  *  `light` so it skips Stripe unless a sync is already due. */
 export function getPlan(opts: { light?: boolean; signal?: AbortSignal } = {}): Promise<GuestPlanView> {
-  return callEdge("consumer-web-get-plan", opts.light ? { light: true } : {}, planSchema, { signal: opts.signal });
+  return callEdge("consumer-plan-get", opts.light ? { light: true } : {}, planSchema, { signal: opts.signal });
 }
 
 /** Starts (or resumes) Mesita One's Stripe Checkout; the screen opens the
@@ -244,7 +244,7 @@ export function getPlan(opts: { light?: boolean; signal?: AbortSignal } = {}): P
  *  there is no Stripe Checkout SDK in this app (MESITA-5383). */
 export function startPlan(returnUrl: string): Promise<{ url?: string; resumed?: boolean }> {
   return callEdge(
-    "consumer-web-start-plan",
+    "consumer-plan-start",
     { return_url: returnUrl },
     z.object({ url: z.string().optional(), resumed: z.boolean().optional() }),
     { mutation: true },

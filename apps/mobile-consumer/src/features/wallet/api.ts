@@ -6,7 +6,7 @@ import { callEdge, EdgeError } from "@/lib/edge";
 // THE WALLET (MESITA-5428): the web's lib/api/wallet.ts for the three native
 // pages it serves — a place's Loyalty Card (/wallet/place/<id>), Send Gift
 // (/wallet/place/<id>/send) and the card picker (/wallet/send, the web's
-// /me/gift too). Every amount is the server's (consumer-web-get-wallet);
+// /me/gift too). Every amount is the server's (consumer-wallet-get);
 // these screens format, never add.
 
 const entrySchema = z.object({
@@ -76,7 +76,7 @@ export const WALLET_KEY = ["wallet"] as const;
 
 export function getWallet(signal?: AbortSignal): Promise<Wallet> {
   return callEdge(
-    "consumer-web-get-wallet",
+    "consumer-wallet-get",
     {},
     z.object({
       can_send: z.boolean().catch(false),
@@ -118,7 +118,7 @@ export function canRemoveCard(card: LoyaltyCard): boolean {
 }
 
 export function removeLoyaltyCard(placeId: string): Promise<void> {
-  return callEdge("consumer-web-remove-loyalty-card", { place_id: placeId }, z.object({}).passthrough(), {
+  return callEdge("consumer-loyalty-card-remove", { place_id: placeId }, z.object({}).passthrough(), {
     mutation: true,
   }).then(() => undefined);
 }
@@ -148,7 +148,7 @@ export function sendCredit(args: { placeId: string; amountCents: number; request
   token: string | null;
 }> {
   return callEdge(
-    "consumer-web-send-credit",
+    "consumer-gift-send",
     { place_id: args.placeId, amount_cents: args.amountCents, request_id: args.requestId },
     z.object({
       gift_id: z.string().catch(""),
@@ -164,7 +164,7 @@ export function sendCredit(args: { placeId: string; amountCents: number; request
  *  could be shown again: it can only be taken back. */
 export function getGiftLink(giftId: string): Promise<string | null> {
   return callEdge(
-    "consumer-web-get-gift-link",
+    "consumer-gift-link-get",
     { gift_id: giftId },
     z.object({ token: z.string().nullish().catch(null) }),
     {},
@@ -173,7 +173,7 @@ export function getGiftLink(giftId: string): Promise<string | null> {
 
 export function takeBackCredit(giftId: string): Promise<{ amountCents: number; currency: string }> {
   return callEdge(
-    "consumer-web-take-back-credit",
+    "consumer-gift-take-back",
     { gift_id: giftId },
     z.object({ amount_cents: z.number().catch(0), currency: z.string().catch("mxn") }),
     { mutation: true },

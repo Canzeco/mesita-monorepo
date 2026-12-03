@@ -66,7 +66,7 @@ test("a crash report carries nothing outside the allowlist", () => {
     extra: { client_secret: client },
     breadcrumbs: [{ message: `/pay/join/${join}` }],
     transaction: `/wallet/gift/${gift}`,
-    tags: { fn: "consumer-web-get-wallet", status: "500", route: "/wallet/gift/[token]", guest: name, code: `x;${code}=` },
+    tags: { fn: "consumer-wallet-get", status: "500", route: "/wallet/gift/[token]", guest: name, code: `x;${code}=` },
     contexts: { device: { model: "iPhone", name: `${name}'s iPhone` }, os: { name: "iOS", version: "19" }, state: { code } },
     exception: {
       values: [
@@ -80,7 +80,7 @@ test("a crash report carries nothing outside the allowlist", () => {
   } as never);
   const text = JSON.stringify(out);
   for (const secret of secrets) expect(text).not.toContain(secret);
-  expect(out.tags).toEqual({ fn: "consumer-web-get-wallet", status: "500", route: "/wallet/gift/[token]" });
+  expect(out.tags).toEqual({ fn: "consumer-wallet-get", status: "500", route: "/wallet/gift/[token]" });
   expect(out.exception?.values?.[0]).toMatchObject({ type: "Error", value: "" });
   expect(routePattern(["wallet", "gift", "[token]"])).toBe("/wallet/gift/[token]");
 });

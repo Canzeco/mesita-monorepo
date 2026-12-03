@@ -95,9 +95,9 @@ for (const [rule, error] of Object.entries(REFUSED_WORDS)) {
 Deno.test("reserve: the test guest reserves at the test place only", async () => {
   const fns = Object.keys(TEST_GUEST_RULES).filter((f) => TEST_GUEST_RULES[f] === "reserve");
   assertEquals(fns, [
-    "consumer-web-confirm-reservation",
-    "consumer-web-create-reservation",
-    "consumer-web-update-reservation",
+    "consumer-reservation-confirm",
+    "consumer-reservation-create",
+    "consumer-reservation-update",
   ]);
   for (const fn of fns) {
     assertEquals((await through(fn, { testGuest: true }, TEST_PLACE)).status, 200);
@@ -112,15 +112,15 @@ Deno.test("reserve: the test guest reserves at the test place only", async () =>
 
 Deno.test("uncounted: the handler knows the test guest and stops before it writes", async () => {
   for (const [fn, door] of [
-    ["consumer-web-track-activity", consumerOrAnonymousRequest],
-    ["consumer-web-track-place-share", requireConsumerRequest],
+    ["consumer-activity-track", consumerOrAnonymousRequest],
+    ["consumer-place-share-track", requireConsumerRequest],
   ] as const) {
     assertEquals(TEST_GUEST_RULES[fn], "uncounted");
     assertEquals((await through(fn, { testGuest: true }, undefined, door)).body.testGuest, true);
     assertEquals((await through(fn, {}, undefined, door)).body.testGuest, false);
     const src = Deno.readTextFileSync(join(FUNCTIONS, fn, "index.ts")) +
       // track-activity's write moved to its social module (MESITA-5448).
-      (fn === "consumer-web-track-activity"
+      (fn === "consumer-activity-track"
         ? Deno.readTextFileSync(join(FUNCTIONS, "_shared/social/activity-record.ts"))
         : "");
     const stop = src.search(/if \(testGuest[^)]*\) return json/);
@@ -130,18 +130,18 @@ Deno.test("uncounted: the handler knows the test guest and stops before it write
 });
 
 Deno.test("an open function reads no flag: what every other guest call costs is unchanged", async () => {
-  const r = await through("consumer-web-get-wallet", { testGuest: true });
+  const r = await through("consumer-wallet-get", { testGuest: true });
   assertEquals([r.status, r.body.testGuest, r.reads], [200, false, ["guest_suspensions"]]);
 });
 
 Deno.test("a failed flag read refuses nobody; a suspended guest keeps their own refusal", async () => {
-  assertEquals((await through("consumer-web-buy-voucher", { consumersFail: true })).status, 200);
-  const s = await through("consumer-web-buy-voucher", { testGuest: true, suspended: true });
+  assertEquals((await through("consumer-voucher-buy", { consumersFail: true })).status, 200);
+  const s = await through("consumer-voucher-buy", { testGuest: true, suspended: true });
   assertEquals(s.body.code, "suspended");
 });
 
-Deno.test("every consumer-web function has a rule, and every rule a function and a door that reads it", () => {
-  const onDisk = [...Deno.readDirSync(FUNCTIONS)].map((e) => e.name).filter((n) => n.startsWith("consumer-web-")).sort();
+Deno.test("every consumer (and public) function has a rule, and every rule a function and a door that reads it", () => {
+  const onDisk = [...Deno.readDirSync(FUNCTIONS)].map((e) => e.name).filter((n) => n.startsWith("consumer-") || n.startsWith("public-")).sort();
   assertEquals(Object.keys(TEST_GUEST_RULES).sort(), onDisk);
   for (const [fn, rule] of Object.entries(TEST_GUEST_RULES)) {
     if (rule === "open") continue;

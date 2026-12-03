@@ -3,7 +3,7 @@
 // MESITA-3168: keeps guest Upgrade days true to Stripe. pg_cron calls it
 // every 5 minutes (job `sync-premier`):
 //   1. Refill packs a guest bought and never came back for are settled
-//      through the same settleRefillPurchase as consumer-web-get-premier-refill:
+//      through the same settleRefillPurchase as consumer-premier-refill-get:
 //      paid → days added, expired → closed, refused → refunded in TEST or
 //      left refund_needed;
 //   2. tiers are recomputed (also its own pg_cron job, recompute-premier).

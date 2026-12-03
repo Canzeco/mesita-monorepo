@@ -8,7 +8,7 @@
 // carries its Mesita card; a place neither Google API returns is not found.
 //
 // TWO NAME PIPELINES SHARE THIS MODULE (MESITA-2922), one entry each:
-// `runConsumerNamePipeline` (consumer Search, consumer-web-suggest-places)
+// `runConsumerNamePipeline` (consumer Search, consumer-places-suggest)
 // and `runAdminNamePipeline` (admin Manage Single Place,
 // admin-places-suggest, mode deep). The Google fetchers, gate and stamp
 // (name-pipeline-google.ts) and the merge below are one code path for both.
@@ -240,7 +240,7 @@ export function runConsumerNamePipeline(
   env: EFEnv,
   args: NamePipelineArgs,
 ): Promise<Response> {
-  return runNamePipeline(env, "consumer-web-suggest-places", args, {
+  return runNamePipeline(env, "consumer-places-suggest", args, {
     admin: false,
     name: (cfg) => cfg.name,
     locations: (cfg) => cfg.name.locations,

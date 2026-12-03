@@ -158,9 +158,9 @@ Deno.test("accountDeletedResponse: 410 with account_deleted", async () => {
   assertEquals(body.ok, false);
 });
 
-Deno.test("consumer-web-delete-account never wipes tickets", async () => {
+Deno.test("consumer-account-delete never wipes tickets", async () => {
   const src = await Deno.readTextFile(
-    new URL("../../consumer-web-delete-account/index.ts", import.meta.url),
+    new URL("../../consumer-account-delete/index.ts", import.meta.url),
   );
   assert(src.includes("deleteConsumerAccount"));
   assert(!src.includes("writeTicket"));

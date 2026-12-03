@@ -1,4 +1,4 @@
-// consumer-web-get-plan's work past the door and the body read (MESITA-5448):
+// consumer-plan-get's work past the door and the body read (MESITA-5448):
 // Me › Plan's answer, synced from Stripe first when a Pro is on file.
 
 import { json } from "../core/http.ts";
@@ -70,7 +70,7 @@ export async function readPlan(ctx: UserRequest, input: PlanReadInput): Promise<
       }
     } catch (err) {
       // The page still reads; the stored answer stands until the next open.
-      console.error("[consumer-web-get-plan] sync_failed", JSON.stringify({ consumer_id: user.id, error: String(err) }));
+      console.error("[consumer-plan-get] sync_failed", JSON.stringify({ consumer_id: user.id, error: String(err) }));
     }
   }
 
@@ -84,7 +84,7 @@ export async function readPlan(ctx: UserRequest, input: PlanReadInput): Promise<
     return json({ ok: false, error: String(err) }, 500);
   }
 
-  // The testing switch, read as consumer-web-create-reservation reads it
+  // The testing switch, read as consumer-reservation-create reads it
   // (_shared/reservations/plan-flags.ts). A failed read leaves both flags out.
   const { data: settingsRow, error: settingsError } = await admin
     .from("app_config")

@@ -119,7 +119,7 @@ export type EnrichmentConfig = {
    * ADDING A PLACE COSTS MONEY (MESITA-5180, Pato 2026-11-29: "it costs one
    * dollar to create or add new place"). On, a guest adds a NEW place only by
    * paying `enrichConsumerCreatePriceCents` (USD) through Stripe Checkout
-   * (consumer-web-start-place-create); consumer-web-create-place answers 402
+   * (consumer-place-create-start); consumer-place-create answers 402
    * `payment_required` for a new google_place_id, and the 24 h quota and the
    * monthly cap do not apply to paid adds. Off, the free create is back with
    * both caps. Code default on; the migration seeded the live row off.

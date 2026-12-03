@@ -11,7 +11,7 @@ import { Face, VERB, feedWho, shortAgo } from "@/components/consumer/home/Social
 // notifications for one given place. easy peasy. like all the people that saw
 // that profile"): Home › Social's rows for this one place, newest first. The
 // place is the screen, so a row is the face, who did what, and when; no place
-// photo. Who is named follows Home › Social (consumer-web-list-activity).
+// photo. Who is named follows Home › Social (consumer-activity-list).
 // IN A CARD LIKE REVIEWS (Pato, MESITA-3418: "put social in a box, same as
 // with google review"): a white rounded card on the page's grey, rows split
 // by hairlines, Show more its last row; every state sits in the same card.

@@ -2,7 +2,7 @@
 // (MESITA-3563, kept for vouchers). MESITA-4708: the card part of a BILL is
 // gone (Pay at the table T2b, the guest's ticket hold, Apple Pay / Google Pay
 // on a bill): a bill is credit and the rest outside. What is left serves the
-// voucher buy (consumer-web-buy-voucher, _shared/wallet/voucher-card.ts).
+// voucher buy (consumer-voucher-buy, _shared/wallet/voucher-card.ts).
 //
 // The guest's card lives on Mesita's platform customer (saved cards,
 // MESITA-3523), in the PAYMENTS mode (PAYMENTS_STRIPE_MODE), never the

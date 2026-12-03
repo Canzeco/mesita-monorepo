@@ -4,7 +4,7 @@
 // no other Memo code path touches Postgres:
 //
 //   config()       → internal-memo-config-get (this client)
-//   the pipelines  → consumer-web-ask-memo runs the Chat Agent above them
+//   the pipelines  → consumer-memo-ask runs the Chat Agent above them
 //                    (MESITA-2327, MESITA-2339) with one client, used only
 //                    by `loadDiscoveryConfig` and each pipeline module's own
 //                    read-only `profiles` SELECT: the Name lane
@@ -57,7 +57,7 @@ export type MemoDataOptions = {
   cacheMs?: number;
 };
 
-// `callerName` is the natural EF asking on Memo's behalf (consumer-web-ask-memo).
+// `callerName` is the natural EF asking on Memo's behalf (consumer-memo-ask).
 // It rides the X-Internal-Caller header so the data EFs can attribute every read.
 export function createMemoData(
   env: EFEnv,

@@ -1,7 +1,7 @@
 "use client";
 
 // The reserve form's plan state (MESITA-4393): one read of the guest's plan
-// (consumer-web-get-plan, `light` so it skips Stripe), the hidden Pro step,
+// (consumer-plan-get, `light` so it skips Stripe), the hidden Pro step,
 // the Upgrade round trip through Stripe Checkout and the draft that keeps
 // the half-made booking across it. The rules are pure (lib/reserve-plan.ts);
 // this hook only holds state and talks to the browser.

@@ -1,5 +1,5 @@
 // Instagram dead-stub check. Read by the Sync verifier (review-sources.ts) and
-// by the consumer Instagram claim (consumer-web-claim-instagram).
+// by the consumer Instagram claim (consumer-instagram-claim).
 
 import { numOf } from "../core/parse-utils.ts";
 

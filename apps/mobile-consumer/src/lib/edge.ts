@@ -130,7 +130,7 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 export async function callEdge<S extends z.ZodType>(
-  name: `consumer-web-${string}`,
+  name: `consumer-${string}`,
   body: Record<string, unknown>,
   schema: S,
   opts: CallOptions = {},

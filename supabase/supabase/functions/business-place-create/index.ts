@@ -2,7 +2,7 @@
 //
 // MESITA-3112. Business › Claim your place › "Add and claim": an owner whose
 // place Mesita doesn't hold yet adds it from its Google listing, exactly as
-// the consumer app's Add a place does (consumer-web-create-place):
+// the consumer app's Add a place does (consumer-place-create):
 //   1. a Google account (requireBusinessRequest),
 //   2. GET: a google_place_id Mesita holds answers 200 `created: false`,
 //      before the quota and any Google spend,

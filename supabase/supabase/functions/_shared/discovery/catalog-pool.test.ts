@@ -346,7 +346,7 @@ Deno.test("shuffleSeed: an integer 0…2^32 − 1, 0 included; absent draws one 
 });
 
 Deno.test("list-catalog: every refusal is a 400 with its code before any read (MESITA-4454)", async () => {
-  const src = await Deno.readTextFile(new URL("../../consumer-web-list-catalog/index.ts", import.meta.url)) +
+  const src = await Deno.readTextFile(new URL("../../consumer-catalog-list/index.ts", import.meta.url)) +
     await Deno.readTextFile(new URL("./catalog-list.ts", import.meta.url));
   const firstRead = src.indexOf("loadDiscoveryConfigWithMeta(admin)");
   for (const code of ["rank_mode_invalid", "shuffle_seed_invalid", "location_required"]) {
@@ -410,7 +410,7 @@ Deno.test("an empty catalog ranks once and reads no cards", async () => {
 });
 
 Deno.test("list-catalog: a pass-2 error is a 502 with the code and no PostgREST text", async () => {
-  const src = await Deno.readTextFile(new URL("../../consumer-web-list-catalog/index.ts", import.meta.url)) +
+  const src = await Deno.readTextFile(new URL("../../consumer-catalog-list/index.ts", import.meta.url)) +
     await Deno.readTextFile(new URL("./catalog-list.ts", import.meta.url));
   assert(src.includes('code: "catalog_read_failed"'));
   assert(src.includes('error: "Catalog read failed"'));
@@ -455,7 +455,7 @@ Deno.test("the Map ranks every place in its ring and keeps the best placesShown,
 });
 
 Deno.test("list-places: a failed read is a 502 with the code and no PostgREST text", async () => {
-  const src = await Deno.readTextFile(new URL("../../consumer-web-list-places/index.ts", import.meta.url)) +
+  const src = await Deno.readTextFile(new URL("../../consumer-places-list/index.ts", import.meta.url)) +
     await Deno.readTextFile(new URL("./map-list.ts", import.meta.url));
   assert(src.includes("selectMapPool"));
   assert(src.includes('code: "places_read_failed"'));

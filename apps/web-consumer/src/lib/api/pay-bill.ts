@@ -64,7 +64,7 @@ export async function apiGetPayCode(
   client: SupabaseClient,
   args: { mint?: boolean; bill_id?: string; place_id?: string } = {},
 ): Promise<PayCodeRead> {
-  return await invokeEF<PayCodeRead>(client, "consumer-web-get-pay-code", args);
+  return await invokeEF<PayCodeRead>(client, "consumer-pay-code-get", args);
 }
 
 /** One read of the QR and the ticket; `server_time` sets the clock's skew. */
@@ -74,7 +74,7 @@ export async function apiAnswerBill(
   client: SupabaseClient,
   args: { bill_id: string; action: "accept" | "decline" | "not_mine" | "cancel"; version?: number },
 ): Promise<{ outcome: string; attempt_id: string | null; tab_id: string | null; status: string | null }> {
-  return await invokeEF(client, "consumer-web-answer-bill", args);
+  return await invokeEF(client, "consumer-bill-answer", args);
 }
 
 /** A bill that needs the guest: to answer, or to pay. */

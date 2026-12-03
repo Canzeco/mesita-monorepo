@@ -1,4 +1,4 @@
-// consumer-web-get-premier-refill's work past the door and the body read
+// consumer-premier-refill-get's work past the door and the body read
 // (MESITA-5448): a place's Premier for the Premier tab, after settling the
 // signed-in guest's own open purchases on it.
 
@@ -53,7 +53,7 @@ export async function readRefill(
         } catch (err) {
           // The guest sees the purchase as it stands; the next read or the
           // cron sweep settles it.
-          console.error("[consumer-web-get-premier-refill] settle", p.id, String(err));
+          console.error("[consumer-premier-refill-get] settle", p.id, String(err));
         }
       }
     }

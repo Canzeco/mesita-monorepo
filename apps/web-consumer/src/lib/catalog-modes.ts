@@ -1,6 +1,6 @@
 // HOME'S THREE QUESTIONS, EACH ITS OWN LIST (MESITA-4454, Discovery ranking
 // v2). Nearby (chip `near`), Popular (chip `all`) and every family chip ask
-// consumer-web-list-catalog their own `rankMode`; they no longer share one
+// consumer-catalog-list their own `rankMode`; they no longer share one
 // pool (MESITA-4423 had Near read Top's).
 //
 //   SEED   one per page load and mode (C2, DX-a), in memory only: a reload

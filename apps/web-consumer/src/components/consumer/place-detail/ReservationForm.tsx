@@ -46,7 +46,7 @@ import { useReservePlan } from "./useReservePlan";
 
 const DEFAULT_PARTY = 2;
 
-// consumer-web-create-reservation refuses a booking past the guest's monthly
+// consumer-reservation-create refuses a booking past the guest's monthly
 // cap with this code and this message (_shared/reservations/reservation-cap.ts); change the
 // two together.
 const RESERVATION_LIMIT_CODE = "reservation_limit_reached";

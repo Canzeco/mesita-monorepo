@@ -9,9 +9,9 @@
 // write call sites across 10 files:
 //   _shared/reservations/agent-tools.ts (cancelTicket, 1 site — 4 callers share it),
 //   agent-booker-outcome-report (1), agent-confirmer-reservation-confirm (4),
-//   consumer-web-create-reservation (1 insert), consumer-mcp/index.ts
-//   (1 insert; retired in MESITA-2090), consumer-web-update-reservation (1),
-//   consumer-web-confirm-reservation (2) — 11 sites routed through
+//   consumer-reservation-create (1 insert), consumer-mcp/index.ts
+//   (1 insert; retired in MESITA-2090), consumer-reservation-update (1),
+//   consumer-reservation-confirm (2) — 11 sites routed through
 //   writeReservation below; business-web-confirm-reservation (1; retired in
 //   MESITA-2090), cron-reservations-retry
 //   (3, all bulk/filtered `.in()`/`.lt()` sweeps) — 4 more sites gated
@@ -73,7 +73,7 @@
 // issue's own landmine note, those three are written mid-call by
 // agent-booker-outcome-report WITHOUT flipping state (state transitions are
 // owned by internal-reservation-call-place) — but OTHER legitimate patches
-// (agent-confirmer-reservation-confirm, consumer-web-update-reservation's
+// (agent-confirmer-reservation-confirm, consumer-reservation-update's
 // reschedule reset, and business-web-confirm-reservation until MESITA-2090
 // retired it) DO set state and
 // reported_verdict together in the same write. There is no single rule that

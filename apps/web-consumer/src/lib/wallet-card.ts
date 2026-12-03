@@ -13,7 +13,7 @@ export function cardAmount(b: CardAmountInput): { cents: number; pending: boolea
 // GIFT FROM THE WALLET (MESITA-3727): whether a Credits Card's Gift opens the
 // Send to a friend sheet, explains why it cannot, or is hidden. Only money
 // that can be spent now can be sent (spendable, the server's own limit,
-// enforced again by consumer-web-send-credit). A card whose shown amount is
+// enforced again by consumer-gift-send). A card whose shown amount is
 // above zero but has nothing spendable is waiting on pending or held credit.
 
 export const GIFT_PENDING = "Credit becomes giftable once it's available";

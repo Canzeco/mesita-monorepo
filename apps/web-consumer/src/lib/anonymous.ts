@@ -42,10 +42,10 @@ export function setViewer(v: Viewer): void {
 // session store first (a local read, no network) and, without one, they
 // never leave.
 export const NEEDS_SESSION = new Set([
-  "consumer-web-signin-phone",
-  "consumer-web-get-profile",
-  "consumer-web-update-profile",
-  "consumer-web-claim-instagram",
+  "consumer-phone-signin",
+  "consumer-profile-get",
+  "consumer-profile-update",
+  "consumer-instagram-claim",
 ]);
 
 export function currentViewer(): Viewer {
@@ -53,39 +53,39 @@ export function currentViewer(): Viewer {
 }
 
 const OPEN = new Set([
-  "consumer-web-get-place",
-  "consumer-web-list-places",
-  "consumer-web-list-catalog",
-  "consumer-web-record-premier-ad",
-  "consumer-web-list-vouchers",
-  "consumer-web-get-gift-preview",
-  "consumer-web-get-pay-place-name",
-  "consumer-web-list-activity",
+  "consumer-place-get",
+  "consumer-places-list",
+  "consumer-catalog-list",
+  "consumer-premier-ad-record",
+  "consumer-vouchers-list",
+  "consumer-gift-preview-get",
+  "consumer-pay-place-name-get",
+  "consumer-activity-list",
   // MESITA-5060: a friend opening a share link usually has no account.
-  "consumer-web-track-share-open",
+  "consumer-share-open-track",
   // Sign and onboarding run while the visitor is still anonymous.
-  "consumer-web-signin-phone",
-  "consumer-web-get-profile",
-  "consumer-web-update-profile",
-  "consumer-web-claim-instagram",
+  "consumer-phone-signin",
+  "consumer-profile-get",
+  "consumer-profile-update",
+  "consumer-instagram-claim",
 ]);
 
 const QUIET = new Set([
-  "consumer-web-track-event",
-  "consumer-web-track-place-share",
-  "consumer-web-list-saved-places",
-  "consumer-web-list-saved-locations",
-  "consumer-web-list-reservations",
-  "consumer-web-list-cards",
-  "consumer-web-list-pay-notifications",
-  "consumer-web-list-pay-places",
-  "consumer-web-list-visits",
-  "consumer-web-get-wallet",
-  "consumer-web-get-plan",
-  "consumer-web-get-premier-refill",
+  "consumer-event-track",
+  "consumer-place-share-track",
+  "consumer-saved-places-list",
+  "consumer-saved-locations-list",
+  "consumer-reservations-list",
+  "consumer-cards-list",
+  "consumer-notifications-list",
+  "consumer-pay-places-list",
+  "consumer-visits-list",
+  "consumer-wallet-get",
+  "consumer-plan-get",
+  "consumer-premier-refill-get",
   // Paid Google calls: anonymous Search lists stored places only.
-  "consumer-web-reverse-geocode",
-  "consumer-web-suggest-places",
+  "consumer-geocode-reverse",
+  "consumer-places-suggest",
 ]);
 
 /** `answer` null: no call and a quiet failure (the caller's own empty or
@@ -93,15 +93,15 @@ const QUIET = new Set([
 // Actions an open screen offers. Reserve, Ask, Pay and adding a place are
 // walled routes, so the proxy sends those to Sign before any call.
 const ACTION = new Set([
-  "consumer-web-get-person",
-  "consumer-web-buy-voucher",
-  "consumer-web-add-loyalty-card",
-  "consumer-web-save-location",
-  "consumer-web-report-place",
-  "consumer-web-ask-memo",
-  "consumer-web-claim-credit",
-  "consumer-web-send-credit",
-  "consumer-web-create-reservation",
+  "consumer-person-get",
+  "consumer-voucher-buy",
+  "consumer-loyalty-card-add",
+  "consumer-location-save",
+  "consumer-place-report",
+  "consumer-memo-ask",
+  "consumer-gift-claim",
+  "consumer-gift-send",
+  "consumer-reservation-create",
 ]);
 
 export type AnonymousGate =
@@ -114,15 +114,15 @@ export type SignIntent = { kind: "save"; placeId: string };
 
 // What a quiet call answers: the empty shape its caller already handles.
 const QUIET_ANSWER: Record<string, Record<string, unknown>> = {
-  "consumer-web-track-event": {},
-  "consumer-web-track-place-share": {},
-  "consumer-web-suggest-places": { predictions: [], idleSec: null },
-  "consumer-web-list-saved-places": { ids: [], places: [] },
-  "consumer-web-list-saved-locations": { locations: [] },
-  "consumer-web-list-reservations": { reservations: [] },
-  "consumer-web-list-cards": { cards: [], test_mode: false },
-  "consumer-web-list-pay-places": { places: [] },
-  "consumer-web-list-visits": { visits: [], truncated: false },
+  "consumer-event-track": {},
+  "consumer-place-share-track": {},
+  "consumer-places-suggest": { predictions: [], idleSec: null },
+  "consumer-saved-places-list": { ids: [], places: [] },
+  "consumer-saved-locations-list": { locations: [] },
+  "consumer-reservations-list": { reservations: [] },
+  "consumer-cards-list": { cards: [], test_mode: false },
+  "consumer-pay-places-list": { places: [] },
+  "consumer-visits-list": { visits: [], truncated: false },
 };
 
 /** The gate for one call (pure: the viewer and the call in, a verdict out). */
@@ -138,21 +138,21 @@ export function anonymousGate(
   }
   if (OPEN.has(fn)) return { kind: "pass" };
   const isSave =
-    fn === "consumer-web-track-activity" &&
+    fn === "consumer-activity-track" &&
     body.kind === "saved" &&
     body.on !== false;
   // A session whose profile read failed (`unknown`) still reads and acts;
   // only its tracking stays quiet (MESITA-4246, E7).
   if (v === "unknown") {
     const tracking =
-      fn === "consumer-web-track-event" ||
-      fn === "consumer-web-track-place-share" ||
-      (fn === "consumer-web-track-activity" && !isSave);
+      fn === "consumer-event-track" ||
+      fn === "consumer-place-share-track" ||
+      (fn === "consumer-activity-track" && !isSave);
     return tracking
       ? { kind: "quiet", answer: QUIET_ANSWER[fn] ?? {} }
       : { kind: "pass" };
   }
-  if (fn === "consumer-web-track-activity") {
+  if (fn === "consumer-activity-track") {
     // A view is tracking; a save is the visitor's own act.
     if (isSave) {
       const placeId = typeof body.place_id === "string" ? body.place_id : "";

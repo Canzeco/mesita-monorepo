@@ -22,7 +22,7 @@ import { QUIET_BUTTON_CLASS } from "./pay-common";
 // waiter scanned a tab QR, the guest split, joined, paid cash; MESITA-3564,
 // 3695): no screen opens, splits or pays a tab any more.
 //
-// No websocket: the screen re-reads the tab (consumer-web-get-tab) every
+// No websocket: the screen re-reads the tab (consumer-bill-get) every
 // 1.5 s, 5 s after a minute without a change, 10 s after five; it stops
 // while the page is hidden and once the tab is final, and reads once on
 // coming back.

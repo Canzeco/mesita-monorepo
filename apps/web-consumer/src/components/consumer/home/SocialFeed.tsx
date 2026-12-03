@@ -493,7 +493,7 @@ function useMemberHistory(
       .catch((err) => {
         console.error(
           "social_member_history_failed",
-          errMsg(err, "consumer-web-get-person failed"),
+          errMsg(err, "consumer-person-get failed"),
         );
         // A remembered history stays on screen; only a first read that
         // fails shows none.
@@ -860,7 +860,7 @@ function HistoryList({
           .catch((err) => {
             console.warn(
               "social_member_history_page_failed",
-              errMsg(err, "consumer-web-get-person failed"),
+              errMsg(err, "consumer-person-get failed"),
             );
             fails.current += 1;
             if (fails.current >= HISTORY_FILL_TRIES) setGaveUp(true);
@@ -1378,7 +1378,7 @@ function SocialFeedBody() {
           .catch((err) => {
             console.warn(
               "social_feed_page_failed",
-              errMsg(err, "consumer-web-list-activity failed"),
+              errMsg(err, "consumer-activity-list failed"),
             );
             moreFails.current += 1;
             if (moreFails.current >= FEED_MORE_TRIES) setGaveUp(true);

@@ -1,5 +1,5 @@
 // The guest's confirmed tables as an iCal feed, read by the link's token:
-// consumer-web-get-calendar-feed's work (MESITA-5448).
+// public-calendar-feed-get's work (MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { attachPlaces } from "./reservation-places.ts";
@@ -27,7 +27,7 @@ export async function serveCalendarFeed(req: Request, admin: SupabaseClient, tok
     .eq("token", token)
     .maybeSingle();
   if (feedError) {
-    console.error("[consumer-web-get-calendar-feed] feed:", feedError.message);
+    console.error("[public-calendar-feed-get] feed:", feedError.message);
     return text("Try again later", 500);
   }
   if (!feed) return text("Not found", 404);
@@ -35,7 +35,7 @@ export async function serveCalendarFeed(req: Request, admin: SupabaseClient, tok
   // Connected = this calendar read its link. A failed stamp never fails the
   // read: the calendar still gets its tables.
   const { error: stampError } = await stampCalendarFeedRead(admin, token);
-  if (stampError) console.error("[consumer-web-get-calendar-feed] stamp:", stampError.message);
+  if (stampError) console.error("[public-calendar-feed-get] stamp:", stampError.message);
 
   if (feed.off) return calendarResponse(req, buildCalendar("Mesita reservations", []));
 
@@ -50,7 +50,7 @@ export async function serveCalendarFeed(req: Request, admin: SupabaseClient, tok
     .order("reserved_at", { ascending: true })
     .limit(MAX_EVENTS);
   if (error) {
-    console.error("[consumer-web-get-calendar-feed] tickets:", error.message);
+    console.error("[public-calendar-feed-get] tickets:", error.message);
     return text("Try again later", 500);
   }
 

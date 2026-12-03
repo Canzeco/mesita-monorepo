@@ -1,4 +1,4 @@
-// consumer-web-list-places's Map pool (MESITA-5448): after the index's
+// consumer-places-list's Map pool (MESITA-5448): after the index's
 // refusals — the config read, the ring, the ranked pins, the vouchers and the
 // reply. The places read stays on the caller's anon client (RLS decides).
 
@@ -26,7 +26,7 @@ import {
 
 const MAX_LIMIT = 200;
 
-/** Same wire shaping as consumer-web-list-catalog (MESITA-2736, MESITA-2740). */
+/** Same wire shaping as consumer-catalog-list (MESITA-2736, MESITA-2740). */
 function wireMapPlace(row: PlaceProfileRow): PoolRow {
   const out = stripInternal(row);
   return {
@@ -128,7 +128,7 @@ export async function listMapPlaces(
     if (!(err instanceof CatalogReadError)) throw err;
     const at = err.pass === 1 ? { page: err.at } : { chunk: err.at };
     console.error(JSON.stringify({
-      fn: "consumer-web-list-places",
+      fn: "consumer-places-list",
       event: "read_failed",
       requestId,
       pass: err.pass,
@@ -153,7 +153,7 @@ export async function listMapPlaces(
   // error: `scanCapped` means the box held more than the walk reads, and
   // past it the cut is by id again.
   console.log(JSON.stringify({
-    fn: "consumer-web-list-places",
+    fn: "consumer-places-list",
     requestId,
     // The Map's lanes (MESITA-4454): always Popular; a family only gates
     // (MESITA-5181).

@@ -80,7 +80,7 @@ const ROUND_GLYPH = "h-5 w-5";
 // list. A bill opens its receipt; a purchase, its refund, a lone bonus and a
 // gift open their own page (MESITA-3753). Every row
 // that opens something ends in a chevron. Every amount is the server's
-// (consumer-web-get-wallet); this screen formats, never adds.
+// (consumer-wallet-get); this screen formats, never adds.
 //
 // MESITA-3549: a pending row counts down to its own `available_at`, one 30 s
 // tick per screen; once the soonest one passes (+5 s) the Wallet reads again.

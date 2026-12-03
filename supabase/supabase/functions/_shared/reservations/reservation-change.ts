@@ -7,7 +7,7 @@
 //       change (agent-place-reservation-change → judgeProposal + proposePatch).
 //       The table keeps its own time and size; the guest gets a
 //       Me › Notifications row (outcome change_proposed).
-//   2 · the guest answers in the app (consumer-web-confirm-reservation,
+//   2 · the guest answers in the app (consumer-reservation-confirm,
 //       change: accept | decline): accept moves the table on the spot (the
 //       place already offered it, so no call); decline keeps the original.
 //   3 · nobody answers by change_expires_at: the cron expires it like a

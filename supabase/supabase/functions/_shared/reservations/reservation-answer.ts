@@ -1,4 +1,4 @@
-// The guest answers the place in the app: consumer-web-confirm-reservation's
+// The guest answers the place in the app: consumer-reservation-confirm's
 // accept, alternative pick and change accept/decline (MESITA-5448).
 
 import { json } from "../core/http.ts";
@@ -88,7 +88,7 @@ export async function answerReservation(
     }
     // A decline owes the place one call: the original table stands.
     if (!accept && patch.notice_kind === "change_declined") {
-      await fireCancelNotice(env, "consumer-web-confirm-reservation", ticket.id);
+      await fireCancelNotice(env, "consumer-reservation-confirm", ticket.id);
     }
     return json({ ok: true, change: accept ? "accepted" : "declined", changed: accept });
   }

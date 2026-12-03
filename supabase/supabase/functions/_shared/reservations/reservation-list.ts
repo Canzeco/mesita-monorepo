@@ -1,5 +1,5 @@
 // The guest's own reservations, upcoming or past, with the place summary:
-// consumer-web-list-reservations' read (MESITA-5448).
+// consumer-reservations-list' read (MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -36,7 +36,7 @@ async function withGuestNames<T extends NamedRow>(
     .eq("id", consumerId)
     .maybeSingle();
   if (error) {
-    console.error("[consumer-web-list-reservations] consumer name:", error.message);
+    console.error("[consumer-reservations-list] consumer name:", error.message);
     return rows;
   }
   if (!data) return rows;

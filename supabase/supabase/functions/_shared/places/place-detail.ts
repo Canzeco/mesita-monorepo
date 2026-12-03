@@ -1,4 +1,4 @@
-// consumer-web-get-place's read (MESITA-5448): the place row through the
+// consumer-place-get's read (MESITA-5448): the place row through the
 // caller's anon client (RLS gates it), its tags, stats, request state,
 // vouchers, cashback and Reserve switch, and the reply.
 
@@ -105,7 +105,7 @@ export async function getPlaceDetail(
       consumerId: user?.id ?? null,
       livemode: paymentsLivemode(),
       loyaltyCards: (money as { loyalty_cards?: boolean }).loyalty_cards === true,
-      who: "consumer-web-get-place",
+      who: "consumer-place-get",
     })
     : null;
   const request = placeRequestState({

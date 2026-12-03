@@ -1,4 +1,4 @@
-// consumer-web-claim-instagram's actions (MESITA-5448): channel, set,
+// consumer-instagram-claim's actions (MESITA-5448): channel, set,
 // disconnect, start_dm and dm_status for the signed-in guest's own Instagram.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

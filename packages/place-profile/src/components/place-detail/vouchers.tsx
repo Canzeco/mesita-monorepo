@@ -48,7 +48,7 @@ import { usePlaceProfileT } from "../../i18n";
 // and one it does not (the owner's switch off, no Stripe account, not
 // sellable by any wave yet, sales paused, or Welcome already had) is dimmed
 // with one tag. The server decides which is which: `place.money.sell` from
-// consumer-web-list-vouchers (moneyState's twin plus the kill switch and
+// consumer-vouchers-list (moneyState's twin plus the kill switch and
 // Welcome-once); a read with no `sell` (an older EF, a Google-only card)
 // falls back to moneyState alone, with nothing for sale. The numbers on a
 // row are the server's catalog when the read carries one, else the copy

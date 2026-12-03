@@ -1,6 +1,6 @@
 // The Pay tab's list: every place a guest can pay or buy credit at, with
 // their credit, offers and recent payment, nearest first or one door's page
-// (consumer-web-list-pay-places, MESITA-5448).
+// (consumer-pay-places-list, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -43,7 +43,7 @@ async function readIn<T>(
 
 const fail = (where: string, message: string) => {
   const request_id = crypto.randomUUID();
-  console.error("[consumer-web-list-pay-places]", JSON.stringify({ request_id, where, message }));
+  console.error("[consumer-pay-places-list]", JSON.stringify({ request_id, where, message }));
   return json({ ok: false, error: "Couldn't load Pay", request_id }, 500);
 };
 

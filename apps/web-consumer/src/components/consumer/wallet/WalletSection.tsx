@@ -29,7 +29,7 @@ import { money } from "@/lib/api/wallet";
 // ONE READ, ONE PAINT (Pato, 2026-11-12, MESITA-3814: "first load the
 // functions and then display all the wallets, don't display stuff in an
 // async manner ... unify them"): the saved cards ride the Wallet's own read
-// (consumer-web-get-wallet `with_cards`; consumer-web-list-cards no longer
+// (consumer-wallet-get `with_cards`; consumer-cards-list no longer
 // feeds this page), and nothing shows until that read answers and the first
 // Credits photos are decoded (PHOTO_WAIT_MS at most): until then the whole
 // page is WalletBodySkeleton, the shape /wallet's loading frame draws too.
@@ -95,7 +95,7 @@ import { money } from "@/lib/api/wallet";
 // places, with the page's band switched off (`testBand`).
 // Wallet was its own bar tab from MESITA-3295, then sat under Pay's list
 // (MESITA-3631) until this. A place's card is a link to its Loyalty Card,
-// /wallet/place/<placeId> (MESITA-3614); a saved card opens its sheet here. The money is useWallet's (consumer-web-get-wallet).
+// /wallet/place/<placeId> (MESITA-3614); a saved card opens its sheet here. The money is useWallet's (consumer-wallet-get).
 //
 // ADD A CREDITS CARD (Pato, MESITA-3705: "add Credits Card. not add credits
 // directly — to add credits you click the card"): Credits' Add goes to
@@ -116,7 +116,7 @@ import { money } from "@/lib/api/wallet";
 // Add on the Money rail opens Stripe's own page in setup mode; it returns
 // here with `?card=<session>`, the page says "Card saved." and drops the
 // parameter. Each saved card is a tile after Cash (no generic "card at checkout" tile: Pato, MESITA-3557, "that card is fake and should not exist"); its sheet
-// removes it. The list is the server's (consumer-web-list-cards), read on
+// removes it. The list is the server's (consumer-cards-list), read on
 // mount and after every add or remove.
 
 /** Photos of the first cards load eagerly; the rest lazily. The page waits

@@ -1,5 +1,5 @@
 // The guest cancels their own reservation in the app:
-// consumer-web-cancel-reservation's gates and reply (MESITA-5448).
+// consumer-reservation-cancel's gates and reply (MESITA-5448).
 
 import { json } from "../core/http.ts";
 import type { OpenRequest } from "../core/request.ts";
@@ -49,7 +49,7 @@ export async function cancelOwnReservation(
   const res = await cancelAsGuest(
     admin,
     env,
-    "consumer-web-cancel-reservation",
+    "consumer-reservation-cancel",
     { id, state: row.state, reported_verdict: row.reported_verdict, modification_of: row.modification_of },
     reason,
   );

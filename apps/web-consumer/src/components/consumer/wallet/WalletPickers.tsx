@@ -6,7 +6,7 @@
 // page with Back to Wallet, never a sheet (his same-day rule: "use subpages
 // with own routes").
 //
-//   /wallet/buy    the places with offers (consumer-web-list-pay-places,
+//   /wallet/buy    the places with offers (consumer-pay-places-list,
 //                  `offers_ok`). A row opens the place's Offers, where the
 //                  buying happens (MESITA-3883).
 //   /wallet/send   the Wallet's Loyalty Cards. A row opens that card's send page,
