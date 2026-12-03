@@ -1,4 +1,4 @@
-// Supabase Edge Function — visit-web-send-bill
+// Supabase Edge Function — service-bill-send
 //
 // MESITA-4823 (waiter-led pay): the waiter sends the bill and the tip, or
 // edits them until the guest accepts. `version` is the one the screen read.
@@ -15,7 +15,7 @@ import { isUuid } from "../_shared/places/place-id.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
 import { BILL_ANSWER_MIN, billRefusal, billStaff, readCents } from "../_shared/bills/pay-bill.ts";
 
-serveJson("visit-web-send-bill", async (req) => {
+serveJson("service-bill-send", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;
@@ -42,13 +42,13 @@ serveJson("visit-web-send-bill", async (req) => {
       p_key_hash: staff.keyHash,
       p_window_minutes: BILL_ANSWER_MIN,
     });
-    console.log("[visit-web-send-bill]", JSON.stringify({ bill_id: body.bill_id, place_id: staff.placeId, outcome: r.ok === true ? r.outcome : r.code }));
+    console.log("[service-bill-send]", JSON.stringify({ bill_id: body.bill_id, place_id: staff.placeId, outcome: r.ok === true ? r.outcome : r.code }));
     if (r.ok !== true) {
       const refusal = billRefusal(r);
       return json(refusal.body, refusal.status);
     }
     return json({ ok: true, outcome: r.outcome, version: r.version, deadline_at: r.deadline_at ?? null, server_time: new Date().toISOString() });
   } catch (err) {
-    return failWithRequestId("visit-web-send-bill", "Couldn't send the bill. Try again.", err);
+    return failWithRequestId("service-bill-send", "Couldn't send the bill. Try again.", err);
   }
 });

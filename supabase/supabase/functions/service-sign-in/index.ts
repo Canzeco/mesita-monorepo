@@ -1,4 +1,4 @@
-// Supabase Edge Function — visit-web-sign-in
+// Supabase Edge Function — service-sign-in
 //
 // MESITA-5464: no waiter codes. The waiter scans the guest's live QR (or
 // reopens a bill it started) and goes straight to the bill: this answers a
@@ -18,7 +18,7 @@ import { callTabRpc } from "../_shared/bills/tab.ts";
 import { hashPayCode, readSignInBy } from "../_shared/bills/pay-bill.ts";
 import { mintScanToken } from "../_shared/bills/scan-token.ts";
 
-serveJson("visit-web-sign-in", async (req) => {
+serveJson("service-sign-in", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;
@@ -33,7 +33,7 @@ serveJson("visit-web-sign-in", async (req) => {
       p_bill_id: by.kind === "bill" ? by.billId : null,
     });
     if (r.ok !== true) {
-      console.log("[visit-web-sign-in]", JSON.stringify({ outcome: r.code }));
+      console.log("[service-sign-in]", JSON.stringify({ outcome: r.code }));
       if (r.code === "place_needed") return json({ ok: false, code: "place_needed", error: "Ask the guest to open Pay on your place, then scan again." }, 409);
       if (r.code === "gone") return json({ ok: false, code: "gone", error: "This place can't take payments" }, 404);
       return json({ ok: false, code: "code_gone", error: "That QR expired. Scan the guest's QR again." }, 404);
@@ -43,9 +43,9 @@ serveJson("visit-web-sign-in", async (req) => {
     if (!placeRes.ok) throw new Error(placeRes.error);
     if (!placeRes.place) throw new Error("sign_in: place gone");
     const token = await mintScanToken(env.serviceKey, placeId, Date.now());
-    console.log("[visit-web-sign-in]", JSON.stringify({ outcome: "ok", place_id: placeId }));
+    console.log("[service-sign-in]", JSON.stringify({ outcome: "ok", place_id: placeId }));
     return json({ ok: true, place: { id: placeId, name: placeRes.place.name ?? null }, staff_token: token });
   } catch (err) {
-    return failWithRequestId("visit-web-sign-in", "Couldn't open the bill. Try again.", err);
+    return failWithRequestId("service-sign-in", "Couldn't open the bill. Try again.", err);
   }
 });

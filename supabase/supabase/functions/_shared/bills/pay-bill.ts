@@ -6,11 +6,11 @@
 //
 //   consumer-web-get-pay-code  pay_guest_code_set   the QR, and the guest's poll
 //   consumer-web-answer-bill   pay_bill_accept | pay_bill_decline | cancel
-//   visit-web-sign-in          pay_scan_place       the scan: the QR's place, no code (MESITA-5464)
-//   visit-web-open-bill        pay_bill_open        the scan
-//   visit-web-send-bill        pay_bill_send        the bill, or an edit
-//   visit-web-get-bill         reads                the waiter's poll
-//   visit-web-close-bill       receive | unreceive | cancel
+//   service-sign-in          pay_scan_place       the scan: the QR's place, no code (MESITA-5464)
+//   service-bill-open        pay_bill_open        the scan
+//   service-bill-send        pay_bill_send        the bill, or an edit
+//   service-bill-get         reads                the waiter's poll
+//   service-bill-close       receive | unreceive | cancel
 //
 // TEN MINUTES (MESITA-5236): a ticket ends at deadline_at (created + 10 min),
 // never moved. Every bad ending goes through endTicket → pay_bill_end:

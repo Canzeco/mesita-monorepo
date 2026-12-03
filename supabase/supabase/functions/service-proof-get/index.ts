@@ -1,4 +1,4 @@
-// Supabase Edge Function — visit-web-get-proof
+// Supabase Edge Function — service-proof-get
 //
 // MESITA-3304 (W2a): the staff page on service.mesita.ai reads a payment proof.
 // No sign-in there: the 128-bit token in the QR is the key. The answer says
@@ -16,7 +16,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { isProofToken } from "../_shared/bills/proof.ts";
 import { proofView, readProof } from "../_shared/bills/pay.ts";
 
-serveJson("visit-web-get-proof", async (req) => {
+serveJson("service-proof-get", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;

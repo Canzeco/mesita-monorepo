@@ -1,8 +1,8 @@
-// Supabase Edge Function — visit-web-type-bill
+// Supabase Edge Function — service-bill-type
 //
 // MESITA-4883: what the waiter is typing, for the guest's screen (Write Bill).
 // Display only: the guest's live QR is the key, no place and no waiter is named
-// yet, and nothing reads it for money. The bill itself is visit-web-send-bill's.
+// yet, and nothing reads it for money. The bill itself is service-bill-send's.
 //
 // Body: { token, bill_cents, tip_cents, step: bill | tip | code }
 // Response: { ok: true, deadline_at, server_time } · 400 bad_request · 404 code_gone
@@ -16,7 +16,7 @@ import { callTabRpc } from "../_shared/bills/tab.ts";
 import { hashPayCode, readCents, TYPING_STEPS } from "../_shared/bills/pay-bill.ts";
 import { isProofToken } from "../_shared/bills/proof.ts";
 
-serveJson("visit-web-type-bill", async (req) => {
+serveJson("service-bill-type", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
   const bodyRes = await readJson<Record<string, unknown>>(req);
@@ -38,6 +38,6 @@ serveJson("visit-web-type-bill", async (req) => {
       ? json({ ok: true, deadline_at: typeof r.deadline_at === "string" ? r.deadline_at : null, server_time: new Date().toISOString() })
       : json({ ok: false, code: "code_gone", error: "That QR expired. Scan the guest's QR again." }, 404);
   } catch (err) {
-    return failWithRequestId("visit-web-type-bill", "Couldn't reach Mesita.", err);
+    return failWithRequestId("service-bill-type", "Couldn't reach Mesita.", err);
   }
 });

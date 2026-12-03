@@ -1,4 +1,4 @@
-// Supabase Edge Function — visit-web-open-bill
+// Supabase Edge Function — service-bill-open
 //
 // MESITA-4823 (waiter-led pay): the waiter scanned the guest's QR or
 // starts over a bill that ended. Answers the bill
@@ -18,7 +18,7 @@ import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
 import { billRefusal, billStaff, hashPayCode, readOpenBy } from "../_shared/bills/pay-bill.ts";
 
-serveJson("visit-web-open-bill", async (req) => {
+serveJson("service-bill-open", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;
@@ -45,13 +45,13 @@ serveJson("visit-web-open-bill", async (req) => {
       p_livemode: paymentsLivemode(),
       p_key_hash: staff.keyHash,
     });
-    console.log("[visit-web-open-bill]", JSON.stringify({ place_id: staff.placeId, by: by.kind, outcome: r.ok === true ? r.outcome : r.code }));
+    console.log("[service-bill-open]", JSON.stringify({ place_id: staff.placeId, by: by.kind, outcome: r.ok === true ? r.outcome : r.code }));
     if (r.ok !== true) {
       const refusal = billRefusal(r);
       return json(refusal.body, refusal.status);
     }
     return json({ ok: true, bill_id: r.bill_id, outcome: r.outcome, server_time: new Date().toISOString() });
   } catch (err) {
-    return failWithRequestId("visit-web-open-bill", "Couldn't open the bill. Try again.", err);
+    return failWithRequestId("service-bill-open", "Couldn't open the bill. Try again.", err);
   }
 });

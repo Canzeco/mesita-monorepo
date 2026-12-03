@@ -334,7 +334,7 @@ const CONSUMER_READ_ALLOWLIST = [
   "_shared/business/place-access.ts",
   // MESITA-4823: the waiter's screen shows the guest's photo, first name, age
   // and sex ("Is this your guest?"). Read-only, error logged.
-  "visit-web-get-bill/index.ts",
+  "service-bill-get/index.ts",
   // Tickets › Gifts (MESITA-4036): the first name and photo of each friend a
   // gift went to or came from (every profile is public, MESITA-4690).
   // Read-only, error logged.

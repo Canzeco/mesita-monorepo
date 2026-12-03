@@ -1,8 +1,8 @@
 // A guest's payment as the live doors read it (MESITA-3304, W2a).
 //
 //   consumer-web-get-payment    readPayment → paymentView
-//   visit-web-get-proof         readProof   → proofView
-//   visit-web-mark-proof-seen   markProofSeen
+//   service-proof-get         readProof   → proofView
+//   service-proof-seen-mark   markProofSeen
 //
 // MESITA-5239: the guest-led start and outside payment doors are gone; no
 // Stripe here: a bill has no card part (MESITA-4708).

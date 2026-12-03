@@ -63,7 +63,7 @@ const keyed = (s: Staff) => ({ place_id: s.place_id, staff_token: s.staff_token 
 /** The staff key, from the guest's QR or a bill (MESITA-4833). No waiter code
  *  since MESITA-5464: the scan is the key. 404 code_gone: the QR expired. */
 export const signIn = (by: { token: string } | { bill_id: string }) =>
-  call<{ place: { id: string; name: string | null }; staff_token: string }>("visit-web-sign-in", by, "Couldn't open the bill. Try again.");
+  call<{ place: { id: string; name: string | null }; staff_token: string }>("service-sign-in", by, "Couldn't open the bill. Try again.");
 
 /** The 403 that asks for a new key (MESITA-5464): sign in again, silently, and retry. */
 export const SCAN_NEEDED = "scan_needed";
@@ -111,7 +111,7 @@ export type Typing = { bill_cents: number; tip_cents: number; step: "bill" | "ti
 /** The typing heartbeat; it also answers the scan's clock (MESITA-5290):
  *  `deadline_at` is scan + 10 min, on the server's `server_time`. */
 export const typeBill = async (token: string, typing: Typing): Promise<{ deadline_at: string | null; server_time: string | null } | null> => {
-  const { res, data } = await post("visit-web-type-bill", { token, ...typing });
+  const { res, data } = await post("service-bill-type", { token, ...typing });
   if (!res?.ok || !data) return null;
   return {
     deadline_at: typeof data.deadline_at === "string" ? data.deadline_at : null,
@@ -120,21 +120,21 @@ export const typeBill = async (token: string, typing: Typing): Promise<{ deadlin
 };
 
 export const openBill = (staff: Staff, by: { token: string } | { again_bill_id: string }) =>
-  call<{ bill_id: string; server_time?: string }>("visit-web-open-bill", { ...keyed(staff), ...by }, "Couldn't open the bill. Try again.");
+  call<{ bill_id: string; server_time?: string }>("service-bill-open", { ...keyed(staff), ...by }, "Couldn't open the bill. Try again.");
 
 export const sendBill = (staff: Staff, args: { bill_id: string; version: number; bill_cents: number; tip_cents: number }) =>
-  call<{ version: number; deadline_at?: string | null; server_time?: string }>("visit-web-send-bill", { ...keyed(staff), ...args }, "Couldn't send the bill. Try again.");
+  call<{ version: number; deadline_at?: string | null; server_time?: string }>("service-bill-send", { ...keyed(staff), ...args }, "Couldn't send the bill. Try again.");
 
-export const getBill = (staff: Staff, bill_id: string) => call<BillRead>("visit-web-get-bill", { ...keyed(staff), bill_id }, "Couldn't read the bill.");
+export const getBill = (staff: Staff, bill_id: string) => call<BillRead>("service-bill-get", { ...keyed(staff), bill_id }, "Couldn't read the bill.");
 
 /** The waiter's side of the handshake (MESITA-4889): `paid` when the guest
  *  already paid, `ready` when not. */
 export const receiveBill = (staff: Staff, bill_id: string, version: number) =>
-  call<{ outcome: string }>("visit-web-close-bill", { ...keyed(staff), bill_id, action: "receive", version }, "Couldn't reach Mesita. Tap again.");
+  call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action: "receive", version }, "Couldn't reach Mesita. Tap again.");
 export const unreceiveBill = (staff: Staff, bill_id: string) =>
-  call<{ outcome: string }>("visit-web-close-bill", { ...keyed(staff), bill_id, action: "unreceive" }, "Couldn't reach Mesita. Tap again.");
+  call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action: "unreceive" }, "Couldn't reach Mesita. Tap again.");
 
 /** The ✕ (MESITA-5236): ends the ticket for both sides in every live state.
  *  409 paid | confirming | ended; 503 try_again reads as "failed". */
 export const closeBill = (staff: Staff, bill_id: string, action: "cancel") =>
-  call<{ outcome: string }>("visit-web-close-bill", { ...keyed(staff), bill_id, action }, "Couldn't reach Mesita. Tap again.");
+  call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action }, "Couldn't reach Mesita. Tap again.");
