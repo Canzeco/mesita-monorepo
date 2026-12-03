@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Wallet, Clock, ChevronDown, CircleCheck, CreditCard, Crown, Info, Lock, Minus, PartyPopper, Plus, Store, Ticket, X, type LucideIcon } from "lucide-react";
+import { Wallet, Clock, ChevronDown, CircleCheck, CreditCard, Info, Lock, Minus, PartyPopper, Plus, Store, Ticket, X, type LucideIcon } from "lucide-react";
 import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
@@ -19,7 +19,7 @@ import { usePlaceProfileT } from "../../i18n";
 // "Make the vouchers vertical, not scrollable horizontally. Just a list of
 // 6 items vertical"). The six vouchers are one catalog on the server
 // (VOUCHER_CATALOG, MESITA-3302) and the six cards Business › Payments draws
-// (MESITA-3298): Standard MX$200 · MX$1,000 · MX$5,000 and VIP, each with the same mark and colour on both sides (one mark
+// (MESITA-3298): Standard MX$200 · MX$1,000 · MX$5,000, each with the same mark and colour on both sides (one mark
 // everywhere). A guest sees them as A CATALOG (Pato, MESITA-3323: "make a
 // catalog, like it must feel e commerce like products"; MESITA-3326: "use
 // vertical list catalog with e-commerce vibes here. Not 2*3 but 1*6"): six
@@ -30,12 +30,12 @@ import { usePlaceProfileT } from "../../i18n";
 // buys in one objective line (Pato: "be super objective"), the condition,
 // how many a guest can have (MESITA-3328, Pato: "mention the inventory,
 // like one or renews each visit"), and Buy or the tag. SPECIALS FIRST
-// (MESITA-3328, Pato: "Welcome, Instagram, VIP, normal shit then"). The
+// (MESITA-3328). The
 // titles are Title Case, Pato's spelling (MESITA-3328: "Pre-Payment
 // Promos", "Payment Promos"), over the screen's sentence
 // case. THE STANDARD THREE SHARE ONE MARK AND ONE COLOUR, the
 // wallet on emerald (MESITA-3326, Pato: "the standard deals/promos must
-// have the same icon and the same color"); VIP keeps its own. Under the title, one
+// have the same icon and the same color"). Under the title, one
 // line reads "Pay $X · Get $Y"; the (i) says what the guest paid is ready at
 // once and the bonus 3 hours later, every voucher (MESITA-4214; one hour for
 // all of it from MESITA-3323).
@@ -129,10 +129,9 @@ const STANDARD: Product[] = [
   { key: "voucher_5000", name: "Big Bonus", limit: "", short: "Big", brief: "" },
 ];
 
-// SPECIAL OFFERS: WELCOME, THEN VIP (Pato, 2026-11-22, MESITA-4645: "RETURN
+// SPECIAL OFFERS: WELCOME (Pato, 2026-11-22, MESITA-4645: "RETURN
 // THE WELCOME BONUS. WELCOME AND THEN THE OTHER BONUSES."). Welcome is once
-// per guest per place. VIP IS BACK (MESITA-4640): MESITA-4249's deal, the VIP
-// class only, one each new visit.
+// per guest per place.
 // WELCOME IS ON SALE AGAIN AT +30% OR +60% (Pato, 2026-11-28, MESITA-5124:
 // "the welcome thing is the voucher, not the visit ... Welcome Voucher (+30%
 // or 60%) $100MX just one"): a cashback line from MESITA-4698 until then.
@@ -142,7 +141,6 @@ const SPECIAL: Product[] = [
   // "Only one per guest" (MESITA-5291); "Only one" (MESITA-5254) and
   // "First time here · once" before.
   { key: "voucher_welcome", name: "Welcome Bonus", limit: "Only one.", short: "Welcome", brief: "Only one per guest" },
-  { key: "voucher_vip", name: "VIP", limit: "One per visit.", short: "VIP", brief: "VIP only · One per visit" },
 ];
 
 /** "$1,200.00MX" from cents: always two decimals (MESITA-3767). Formatting
@@ -205,7 +203,7 @@ const OFFERS_TITLE_CLASS = "text-foreground text-base leading-tight font-semibol
 const CARD = "border-border bg-card rounded-2xl border";
 
 /** A voucher's face (MESITA-3466, Pato: "different colors. insta must be
- *  insta color and background. welcome must be blue. vip must be golden.
+ *  insta color and background. welcome must be blue.
  *  standard must be black"): the card, its words, its pill and its Buy. */
 type Face = {
   card: string;
@@ -230,15 +228,9 @@ const FACES: Record<MoneyVoucherKey, Face> = (() => {
     voucher_200: green,
     voucher_1000: green,
     voucher_5000: green,
-    // The crown tells VIP apart; green like every offer (MESITA-4640).
-    voucher_vip: { ...green, card: VOUCHER_TONE.voucher_vip, Mark: Crown },
   };
 })();
 
-
-/** A locked offer's status line (MESITA-3502), the sheet's reason since
- *  MESITA-4224. */
-type InfoStatus = { ok: boolean; text: string };
 
 /** The black button stays clean: no MX there, only on the rows (MESITA-3499,
  *  Pato: "don't mention MX below, just on the select"). */
@@ -258,36 +250,9 @@ function whole(v: string): string {
  *  money now and the bonus later was MESITA-4214. */
 const READY_IN = "bonus in 3 hr";
 
-/** The (i)'s "Your status" line for a prepayment offer (MESITA-3502). */
-function offerStatus(
-  key: MoneyVoucherKey,
-  can: boolean,
-  lock: GuestLock,
-  reason: VoucherReason | undefined,
-): InfoStatus {
-  // VIP ONLY (MESITA-4640): who it is for.
-  if (lock === "vip") {
-    // An invitation code is the only way in (MESITA-4849).
-    return { ok: false, text: "For VIP guests, by invitation code." };
-  }
-  if (can) {
-    if (key === "voucher_welcome") return { ok: true, text: "Available. Once per guest at this place." };
-    if (key === "voucher_vip") return { ok: true, text: "Available. One per visit." };
-    return { ok: true, text: "Available." };
-  }
-  if (reason === "used") return { ok: false, text: "You already had yours here." };
-  // MESITA-3463: a visit is a paid bill here with a card part.
-  if (reason === "needs_visit") return { ok: false, text: "One per visit. Pay a bill here by card to buy another." };
-  return { ok: false, text: `${tag(reason)}.` };
-}
-
-/** The Offers page (MESITA-3412: the host's sheet off Prepay; it was the
- *  fourth tab). Prepayments only since MESITA-4062. */
-type GuestLock = "vip" | null;
-
 /** Who may buy what, once for every list of the six vouchers (VouchersPane,
  *  and the Loyalty Card's Vouchers via voucherOffers, MESITA-3822). */
-function offerRules(money: PlaceDetail["money"], guest: PlaceActions["guest"]) {
+function offerRules(money: PlaceDetail["money"]) {
   // A Google-only card or an older read has no money: every switch reads off.
   // Only `unavailable` is valid from this local call: the read strips
   // `pay_cards`, so its mesita_pay is not the server's.
@@ -300,7 +265,6 @@ function offerRules(money: PlaceDetail["money"], guest: PlaceActions["guest"]) {
       voucher_200: money?.vouchers.voucher_200 === true,
       voucher_1000: money?.vouchers.voucher_1000 === true,
       voucher_5000: money?.vouchers.voucher_5000 === true,
-      voucher_vip: money?.vouchers.voucher_vip === true,
     },
     money ? { charges_enabled: money.charges_enabled } : null,
     null,
@@ -314,19 +278,11 @@ function offerRules(money: PlaceDetail["money"], guest: PlaceActions["guest"]) {
   // IN TEST MODE NOTHING IS GREYED (Pato, MESITA-3334); live mode dims a row
   // not for sale.
   const dim = money?.test_mode !== true;
-  // THE GUEST'S OWN LOCK: only VIP has one.
-  const guestLock = (k: MoneyVoucherKey): GuestLock => {
-    // VIP only (MESITA-4640): anyone not known to be VIP sees it locked; the
-    // buy door refuses a non-VIP whatever this says.
-    if (k === "voucher_vip" && guest?.guestClass !== "vip") return "vip";
-    return null;
-  };
   // Buyable: the server sells it, in every mode (MESITA-4399: in test mode
   // MESITA-3342 let any row through, so a voucher the place switched off
   // showed Pay and no Apple Pay / Google Pay, and every buy was refused).
   // Test mode still greys nothing (`dim`).
   const buyable = (k: MoneyVoucherKey) => {
-    if (guestLock(k)) return false;
     if (money?.vouchers_on_sale === false) return false;
     // Nothing of it fits in the place's room (MESITA-5300).
     if (money?.stock?.[k]?.state === "sold_out") return false;
@@ -364,9 +320,8 @@ function offerRules(money: PlaceDetail["money"], guest: PlaceActions["guest"]) {
   const maxQty = (k: MoneyVoucherKey) => Math.min(BASKET_MAX[k], stockOf(k)?.max_qty ?? BASKET_MAX[k]);
   // Why a blocked offer is locked, in a word or two (MESITA-5439), the
   // phone's words too (lib/offers).
-  const lockWord = (k: MoneyVoucherKey): string =>
-    guestLock(k) ? offerStatus(k, false, guestLock(k), unavailable[k]).text.replace(/\.$/, "") : (offerLockWord(money, k) ?? tag(unavailable[k]));
-  return { unavailable, dim, guestLock, buyable, show, stockOf, maxQty, soldOutAll, lockWord };
+  const lockWord = (k: MoneyVoucherKey): string => offerLockWord(money, k) ?? tag(unavailable[k]);
+  return { unavailable, dim, buyable, show, stockOf, maxQty, soldOutAll, lockWord };
 }
 
 /** How a voucher stands on the Offers page for this guest (MESITA-4603). */
@@ -381,7 +336,7 @@ const GUEST_SIDE_REASONS: ReadonlySet<VoucherReason> = new Set<VoucherReason>(["
  *  the Offers page's own words, colour and rules, formatted, never added. */
 export type VoucherOffer = {
   key: MoneyVoucherKey;
-  /** "Small" … "VIP" (MESITA-4206; "Small Bonus" … before). */
+  /** "Small" … "Big" (MESITA-4206; "Small Bonus" … before). */
   title: string;
   /** The chip's tint and ink (the voucher's face). */
   chipClass: string;
@@ -401,8 +356,7 @@ export type VoucherOffer = {
 
 /** The Offers page's voucher list: TWO PANELS BY HOW MANY YOU CAN BUY
  *  (Pato, 2026-11-16, MESITA-4203: "both are prepayments ... IDK" → "Yes,
- *  rename"): SPECIAL OFFERS (Welcome once per place, VIP one per
- *  visit), then CLASSIC OFFERS, the three sizes, as many as you like (Pato,
+ *  rename"): SPECIAL OFFERS (Welcome once per place), then CLASSIC OFFERS, the three sizes, as many as you like (Pato,
  *  2026-11-17, MESITA-4218: "Classic Offers · Special Offers"; Standard Offers
  *  in MESITA-4216; Limited and
  *  Unlimited Vouchers in MESITA-4203).
@@ -414,19 +368,18 @@ export type VoucherOffer = {
 // list; MESITA-4645 / MESITA-5134's two panels are gone.
 
 /** The vouchers a guest is shown: EVERY ONE, LOCKED OR NOT (Pato,
- *  2026-11-17, MESITA-4220: "DISPLAY VIP EVEN IF BLOCKED"). A voucher not on
- *  sale yet (money-state's VIP today) is a locked row, never
- *  a missing one; it was dropped from the page from MESITA-3831. */
+ *  2026-11-17, MESITA-4220). A voucher not on sale yet is a locked row,
+ *  never a missing one; it was dropped from the page from MESITA-3831. */
 function listedProducts(): Product[] {
-  // Welcome, VIP, then Small, Medium, Big (MESITA-4645: the specials lead;
+  // Welcome, then Small, Medium, Big (MESITA-4645: the specials lead;
   // no Story since MESITA-4641).
   return [...SPECIAL, ...STANDARD];
 }
 
-/** The vouchers in the Offers page's order, Welcome · VIP · Small · Medium ·
+/** The vouchers in the Offers page's order, Welcome · Small · Medium ·
  *  Big (MESITA-4645). */
-export function voucherOffers(money: PlaceDetail["money"], guest?: PlaceActions["guest"]): VoucherOffer[] {
-  const { dim, buyable, show, lockWord } = offerRules(money, guest);
+export function voucherOffers(money: PlaceDetail["money"]): VoucherOffer[] {
+  const { dim, buyable, show, lockWord } = offerRules(money);
   const catalog = money?.catalog ?? {};
   const currency = money?.currency ?? "mxn";
   return listedProducts().filter((p) => show(p.key) !== "hidden").map((p) => {
@@ -456,12 +409,11 @@ export function readyClock(iso: string, now = new Date()): string {
 }
 
 /** THE MOST OF ONE VOUCHER IN A BASKET (MESITA-4647): the server's own caps
- *  (`_shared/vouchers.ts` BASKET_MAX_QTY 5; BASKET_ONE_ONLY Welcome, VIP
+ *  (`_shared/vouchers.ts` BASKET_MAX_QTY 5; BASKET_ONE_ONLY Welcome
  *  and, since MESITA-5134, Big: MX$15,000 of credit each against a place's
  *  MX$50,000 limit). The server refuses past them whatever this says. */
 export const BASKET_MAX: Record<MoneyVoucherKey, number> = {
   voucher_welcome: 1,
-  voucher_vip: 1,
   voucher_200: 5,
   voucher_1000: 5,
   voucher_5000: 1,
@@ -535,7 +487,7 @@ function useOfferCheckout(place: PlaceDetail, actions: PlaceActions | undefined)
   // The host is still asking list-vouchers and the place read carried no
   // offer: draw the rows, never a guess (MESITA-3388).
   const loading = actions?.vouchersLoading === true && !money;
-  const rules = offerRules(money, actions?.guest);
+  const rules = offerRules(money);
   const catalog = money?.catalog ?? {};
   const currency = money?.currency ?? "mxn";
   const live = Boolean(actions?.onBuyVoucher);

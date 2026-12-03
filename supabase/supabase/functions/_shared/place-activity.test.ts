@@ -175,7 +175,6 @@ Deno.test("toPerson carries no account id", () => {
     "anonymous",
     "avatarUrl",
     "followers",
-    "guestClass",
     "handle",
     "handleLocked",
     "instagram",
@@ -188,26 +187,22 @@ Deno.test("toPerson carries no account id", () => {
   assertEquals(person.isYou, true);
 });
 
-// MESITA-2553: Class and Plan ride on the person, independent, plain by default.
-Deno.test("a person carries Class and Plan, plain unless set", () => {
-  assertEquals(toPerson(row({}), "z").guestClass, "regular");
+// MESITA-2553: Plan rides on the person, plain by default. Class left with
+// VIP (MESITA-5455).
+Deno.test("a person carries Plan, plain unless set", () => {
   assertEquals(toPerson(row({}), "z").plan, "free");
-  const vipFree = toPerson(row({ guest_class: "vip", plan: "free" }), "z");
-  assertEquals([vipFree.guestClass, vipFree.plan], ["vip", "free"]);
-  const regularPremium = toPerson(row({ guest_class: "regular", plan: "premium" }), "z");
-  assertEquals([regularPremium.guestClass, regularPremium.plan], ["regular", "premium"]);
+  assertEquals(toPerson(row({ plan: "premium" }), "z").plan, "premium");
   // Old words and unknown values never show a status the member lacks.
   assertEquals(toPerson(row({ plan: "pro" }), "z").plan, "free");
-  assertEquals(toPerson(row({ guest_class: "diamond" }), "z").guestClass, "regular");
 });
 
 // MESITA-2580: a member without Instagram is in the feed.
-// MESITA-2608: the face (photo, Class, Plan, the Instagram flag) shows.
+// MESITA-2608: the face (photo, Plan, the Instagram flag) shows.
 // MESITA-2612: so does the first name ("A member" is gone). The handle and
 // followers never do on a row without a handle, even if SQL leaked them.
 Deno.test("a row without a handle is named by first name, with a face but no handle, even if a field leaked", () => {
   const anon = toPerson(
-    row({ anonymous: true, first_name: "Sofia", avatar_url: "https://x/y.jpg", instagram_handle: "leak", instagram_followers_count: 9000, guest_class: "vip", plan: "premium", instagram: true }),
+    row({ anonymous: true, first_name: "Sofia", avatar_url: "https://x/y.jpg", instagram_handle: "leak", instagram_followers_count: 9000, plan: "premium", instagram: true }),
     "z",
   );
   assertEquals(anon, {
@@ -219,7 +214,6 @@ Deno.test("a row without a handle is named by first name, with a face but no han
     handleLocked: false,
     followers: 0,
     isYou: false,
-    guestClass: "vip",
     plan: "premium",
     instagram: true,
     instagramVerified: false,
@@ -228,9 +222,8 @@ Deno.test("a row without a handle is named by first name, with a face but no han
   // A row without a photo (none uploaded) stays without one; nothing here invents one.
   // A missing first name falls back, never to "A member".
   assertEquals(toPerson(row({ anonymous: true, first_name: null }), "z").name, "Mesita member");
-  const chosen = toPerson(row({ anonymous: true, avatar_url: null, guest_class: null, plan: null, instagram: null }), "z");
+  const chosen = toPerson(row({ anonymous: true, avatar_url: null, plan: null, instagram: null }), "z");
   assertEquals(chosen.avatarUrl, null);
-  assertEquals(chosen.guestClass, "regular");
   assertEquals(chosen.instagram, false);
   // A named row without the flag (place_activity_people) reads it off the handle.
   assertEquals(toPerson(row({}), "z").instagram, true);
@@ -243,10 +236,10 @@ Deno.test("a row without a handle is named by first name, with a face but no han
   assertEquals(toPerson(row({ instagram_verified: true }), "z").instagramVerified, true);
 });
 
-// MESITA-4246: an anonymous visitor sees Class and the day.
-Deno.test("an anonymous visitor sees age, sex and Class, never a name (MESITA-4850)", () => {
+// MESITA-4246: an anonymous visitor sees the day.
+Deno.test("an anonymous visitor sees age and sex, never a name (MESITA-4850)", () => {
   const p = anonymousPerson(
-    row({ avatar_url: "https://x/y.jpg", guest_class: "vip", plan: "premium", instagram: true }),
+    row({ avatar_url: "https://x/y.jpg", plan: "premium", instagram: true }),
   );
   assertEquals(p, {
     name: "Guest",
@@ -257,7 +250,6 @@ Deno.test("an anonymous visitor sees age, sex and Class, never a name (MESITA-48
     handleLocked: false,
     followers: 0,
     isYou: false,
-    guestClass: "vip",
     plan: "free",
     instagram: false,
     instagramVerified: false,

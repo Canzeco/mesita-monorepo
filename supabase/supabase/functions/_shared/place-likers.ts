@@ -6,11 +6,10 @@
 // non-private likers, the newest WITH A PHOTO first, then the newest without
 // one (MESITA-5344, Pato: "use the last 3 people with profile photo … then the
 // last person with no profile photo"), and the total. Each face is the
-// photo when there is one, else age and sex for the face's drawing, and the
-// VIP crown. No id, no name. A failed read is logged and the page ships with
-// `likes: null` everywhere: the bar is decoration, never a reason to fail Home.
+// photo when there is one, else age and sex for the face's drawing. No id,
+// no name (the VIP crown left with VIP, MESITA-5455). A failed read is
+// logged and the page ships with `likes: null` everywhere: the bar is decoration, never a reason to fail Home.
 
-import { toClass, type ConsumerClass } from "./place-activity.ts";
 import { shownAge, type ShownSex, shownSex } from "./social-level.ts";
 
 export const LIKE_FACES = 3;
@@ -19,7 +18,6 @@ export type LikeFace = {
   avatarUrl: string | null;
   sex: ShownSex | null;
   age: number | null;
-  guestClass: ConsumerClass;
 };
 
 export type PlaceLikes = { total: number; faces: LikeFace[] };
@@ -29,7 +27,6 @@ export type LikerRow = {
   avatar_url: string | null;
   sex: string | null;
   birth_year: number | null;
-  guest_class: string | null;
   total: number | string | null;
 };
 
@@ -47,7 +44,6 @@ export function likesByPlace(rows: LikerRow[], now: Date = new Date()): Map<stri
       avatarUrl: typeof r.avatar_url === "string" && r.avatar_url.trim() !== "" ? r.avatar_url : null,
       sex: shownSex(r.birth_year, r.sex, now),
       age: shownAge(r.birth_year, now),
-      guestClass: toClass(r.guest_class),
     });
   }
   for (const entry of out.values()) {

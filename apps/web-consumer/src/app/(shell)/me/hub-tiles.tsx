@@ -235,7 +235,7 @@ export function MeHubFrame({
   children,
 }: {
   bar: ReactNode;
-  /** One row above the grid: VIP (MESITA-4766), or the invitation code ask. */
+  /** One row above the grid. */
   lead?: ReactNode;
   tile: (cell: HubTile, shape: DestShape) => ReactNode;
   children?: ReactNode;

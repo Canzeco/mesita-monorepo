@@ -45,7 +45,6 @@ const PREPAY_NAME: Record<string, string> = {
   voucher_1000: "Medium Bonus",
   voucher_5000: "Big Bonus",
   voucher_welcome: "Welcome Bonus",
-  voucher_vip: "VIP Bonus",
 };
 
 export function GuestTabView({

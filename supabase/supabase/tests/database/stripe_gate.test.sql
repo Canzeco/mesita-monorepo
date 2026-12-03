@@ -42,7 +42,7 @@ select throws_ok(
   $$update public.place_payment_settings set pay_cards = true where place_id = '00000000-0000-4000-8000-000000013599'$$,
   '23514', null, 'Mesita Pay On without Stripe is refused');
 select throws_ok(
-  $$update public.place_payment_settings set voucher_vip = true where place_id = '00000000-0000-4000-8000-000000013599'$$,
+  $$update public.place_payment_settings set voucher_200 = true where place_id = '00000000-0000-4000-8000-000000013599'$$,
   '23514', null, 'a voucher On without Stripe is refused');
 select throws_ok(
   $$update public.place_payment_settings set prepayments = true where place_id = '00000000-0000-4000-8000-000000013599'$$,
@@ -62,7 +62,7 @@ select throws_ok(
 update public.place_payment_accounts set charges_enabled = true where place_id = '00000000-0000-4000-8000-000000013599';
 
 select lives_ok(
-  $$update public.place_payment_settings set pay_cards = true, voucher_vip = true
+  $$update public.place_payment_settings set pay_cards = true, voucher_200 = true
      where place_id = '00000000-0000-4000-8000-000000013599'$$,
   'with charges enabled, Mesita Pay and a voucher turn on');
 
@@ -74,7 +74,7 @@ select lives_ok(
   $$update public.place_payment_settings set cash_payments = false where place_id = '00000000-0000-4000-8000-000000013599'$$,
   'an unrelated save never re-checks Stripe');
 select lives_ok(
-  $$update public.place_payment_settings set pay_cards = false, voucher_vip = false
+  $$update public.place_payment_settings set pay_cards = false, voucher_200 = false
      where place_id = '00000000-0000-4000-8000-000000013599'$$,
   'turning Off never needs Stripe');
 select throws_ok(

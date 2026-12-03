@@ -85,7 +85,6 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   meProfile: () => <ProfileLoading />,
   meInstagram: () => <InstagramLoading />,
   mePhone: () => <PhoneLoading />,
-  // MESITA-5296: the VIP pages redirect to Me.
   mePlan: () => <PlanLoading />,
   meGift: () => <GiftLoading />,
   meSaved: () => <SavedLoading />,

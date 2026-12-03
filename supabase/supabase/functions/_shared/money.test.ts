@@ -36,7 +36,6 @@ Deno.test("the catalog's prices, bonuses and fees, in centavos (MESITA-5134: one
     assertEquals(voucherPriceCents("voucher_200", cur), 5_00);
     assertEquals(voucherPriceCents("voucher_1000", cur), 50_00);
     assertEquals(voucherPriceCents("voucher_5000", cur), 500_00);
-    assertEquals(voucherPriceCents("voucher_vip", cur), 5_00);
   }
   assertEquals(voucherBonusCents("voucher_200", "usd"), 50);
   assertEquals(voucherPriceCents("voucher_200", "eur"), null);
@@ -48,7 +47,6 @@ Deno.test("the catalog's prices, bonuses and fees, in centavos (MESITA-5134: one
     voucher_200: { size: "small", multiplier: 1 },
     voucher_1000: { size: "medium", multiplier: 10 },
     voucher_5000: { size: "big", multiplier: 100 },
-    voucher_vip: { size: "vip", multiplier: 1 },
   });
   for (const cur of Object.keys(VOUCHER_PRICE_CENTS)) {
     const row = VOUCHER_CURRENCY_LIST.find((r) => r.code === cur.toUpperCase())!;
@@ -86,9 +84,8 @@ Deno.test("Stripe gets yen and Chilean pesos in whole units; the ledger keeps hu
   assertEquals(countryForCurrency("eur", "FR"), "FR");
   assertEquals(countryForCurrency("eur", "MX"), "ES");
   assertEquals(countryForCurrency("cad"), "CA");
-  // VIP (off sale) MX$100 +100%. MESITA-5145: every voucher's paid part is
-  // spendable at once; its bonus lands in 3 hours.
-  assertEquals(voucherBonusCents("voucher_vip"), 100_00);
+  // MESITA-5145: every voucher's paid part is spendable at once; its bonus
+  // lands in 3 hours.
   for (const line of Object.values(VOUCHER_CATALOG)) {
     assertEquals(line.available_after_sec, 0);
     assertEquals(line.bonus_after_sec, 10800);

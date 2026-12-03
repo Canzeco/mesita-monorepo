@@ -64,9 +64,8 @@ const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCir
 // nothing here is a policy blob. Money left the rail (MESITA-3842).
 // Reservations closes the group (MESITA-3960): every reservation ticket, a
 // record; its policy stays on Configurations › Reservations. Then the people
-// (MESITA-5386, Pato: "remove VIPs … create Consumers and Managers"):
-// Consumers is every guest, with the VIP codes VIP used to hold; Managers is
-// everyone who runs a place on Mesita Business (not Admins).
+// (MESITA-5386): Consumers is every guest; Managers is everyone who runs a
+// place on Mesita Business (not Admins).
 export const MANAGE_NAV: NavItem[] = [
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
   DB_PARENT,

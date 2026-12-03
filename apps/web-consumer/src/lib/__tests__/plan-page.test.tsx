@@ -27,9 +27,9 @@ describe("Me › Plan (MESITA-3870)", () => {
     expect(html).not.toMatch(/<(form|input)\b/);
   });
 
-  it("never names Class, VIP, Premier, Premium or Diamond", () => {
+  it("never names Class, Premier, Premium or Diamond", () => {
     expect(text(html)).not.toMatch(
-      /\b(Class|VIP|Regular|Premier|Premium|Diamond|Select)\b/,
+      /\b(Class|Regular|Premier|Premium|Diamond|Select)\b/,
     );
   });
 });

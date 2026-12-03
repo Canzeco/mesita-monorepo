@@ -247,8 +247,6 @@ const PROFILES_READ_ALLOWLIST = [
   "_shared/boost.ts",
   // Wallet (MESITA-3097): the prepay place's state, currency and switch; the name and photo of each place a guest holds money at.
   "_shared/wallet.ts",
-  // VIP partners (MESITA-2556): a partner venue's id by Google Place ID, and its name for the list.
-  "_shared/vip-partners.ts",
   // web-business (MESITA-3103): name and photo of the places a guest runs or
   // asked to run; the Claim search by name with the listing phone (masked
   // before it leaves); the phone match; the place names in the review queue.

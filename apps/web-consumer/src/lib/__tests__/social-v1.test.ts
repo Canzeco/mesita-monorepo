@@ -165,7 +165,6 @@ describe("anonymous members in the feed", () => {
       handleLocked: false,
       followers: 0,
       isYou: false,
-      guestClass: "regular",
       plan: "free",
       instagram: false,
       anonymous: true,

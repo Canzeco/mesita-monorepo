@@ -299,7 +299,6 @@ export type PaymentKey =
   | "voucher_200"
   | "voucher_1000"
   | "voucher_5000"
-  | "voucher_vip"
   /** MESITA-5271: "Is this your guest?" before the bill; Off by default. */
   | "guest_check";
 export type PaymentSettings = Record<PaymentKey, boolean>;
@@ -654,7 +653,6 @@ export type PlaceViewEvent = {
     avatarUrl: string | null;
     handle: string | null;
     followers: number;
-    guestClass: "regular" | "vip";
     instagram: boolean;
   };
 };

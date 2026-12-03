@@ -1,23 +1,21 @@
 // Supabase Edge Function — admin-web-list-consumers
 //
 // Admin › Manage › Consumers (MESITA-5386): every guest account (closed ones
-// left out), newest first, with email, phone, VIP and how many places each
-// manages; plus the VIP invitation codes the page issues and revokes (null
-// when that read failed — it never fails the list). Read-only; super-admin only.
+// left out), newest first, with email, phone and how many places each
+// manages. Read-only; super-admin only. VIP left (MESITA-5455).
 //
 // Body: {}
-// Response: { ok: true, consumers: ConsumerRow[], vipCodes: VipCode[] | null }
+// Response: { ok: true, consumers: ConsumerRow[] }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/http.ts";
 import { requireAdminRequest } from "../_shared/request.ts";
 import { nonBlank } from "../_shared/input.ts";
 import { toPlan } from "../_shared/place-activity.ts";
-import { authEmails, personName } from "../_shared/people.ts";
-import { loadVipCodes, readAllPages, vipReason } from "../_shared/vip-codes.ts";
+import { authEmails, personName, readAllPages } from "../_shared/people.ts";
 
 const SELECT =
-  "id, code, full_name, first_name, last_name, phone, instagram_handle, instagram_verified_at, guest_class, plan, vip_invited_at, is_test_guest, created_at";
+  "id, code, full_name, first_name, last_name, phone, instagram_handle, instagram_verified_at, plan, is_test_guest, created_at";
 
 type Raw = {
   id: string;
@@ -28,9 +26,7 @@ type Raw = {
   phone: string | null;
   instagram_handle: string | null;
   instagram_verified_at: string | null;
-  guest_class: string | null;
   plan: string | null;
-  vip_invited_at: string | null;
   is_test_guest: boolean | null;
   created_at: string;
 };
@@ -63,9 +59,6 @@ serveJson("admin-web-list-consumers", async (req) => {
   const places = new Map<string, number>();
   for (const m of managed) places.set(m.consumer_id, (places.get(m.consumer_id) ?? 0) + 1);
 
-  const codes = await loadVipCodes(admin);
-  if (!codes.ok) console.warn("vip_codes_list_failed", JSON.stringify({ error: codes.error }));
-
   return json({
     ok: true,
     consumers: rows.map((r) => ({
@@ -76,11 +69,9 @@ serveJson("admin-web-list-consumers", async (req) => {
       phone: nonBlank(r.phone),
       instagram: nonBlank(r.instagram_verified_at) ? nonBlank(r.instagram_handle) : null,
       plan: toPlan(r.plan),
-      vipReason: vipReason(r),
       managesPlaces: places.get(r.id) ?? 0,
       isTest: r.is_test_guest === true,
       createdAt: r.created_at,
     })),
-    vipCodes: codes.ok ? codes.codes : null,
   });
 });

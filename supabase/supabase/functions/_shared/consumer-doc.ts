@@ -81,13 +81,11 @@ export type ConsumerDoc = {
   // MESITA-4850: the guest chose Private (social-level.ts reads it).
   social_private: boolean;
   // MESITA-4662: the follower emulator (test mode only). null = the real count
-  // counts; a number stands in for it in guest_class. 0..100,000,000.
+  // counts; a number stands in for it. 0..100,000,000.
   instagram_followers_emulated: number | null;
-  // Not here on purpose: plan, guest_class, the VIP audit columns
-  // (MESITA-2553) and the VIP's partner and last day (MESITA-2556). guest_class
-  // is generated from the verified follower count (MESITA-3850); the rest are
-  // written only by the admin_set_guest_standing RPC, so this door cannot
-  // touch them and rejects them as unknown fields.
+  // Not here on purpose: plan, which this door cannot touch and rejects as
+  // an unknown field. VIP is deleted (MESITA-5455): no door reads or writes
+  // its columns.
   created_at: string;
   deleted_at: string | null;
 };
@@ -410,17 +408,17 @@ export async function writeConsumer(
 
 // ── readInstagramStatus — what Me › Instagram polls (MESITA-2575) ──────────
 
-/** The guest's handle, when a DM proved it, and the follower check's answer. */
+/** The guest's handle and when a DM proved it. */
 export async function readInstagramStatus(
   admin: SupabaseClient,
   consumerId: string,
 ): Promise<
-  | { ok: true; handle: string | null; provedAt: string | null; vipStatus: string | null }
+  | { ok: true; handle: string | null; provedAt: string | null }
   | { ok: false; error: string }
 > {
   const { data, error } = await admin
     .from("consumers")
-    .select("instagram_handle, instagram_proved_at, instagram_vip_status")
+    .select("instagram_handle, instagram_proved_at")
     .eq("id", consumerId)
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
@@ -428,7 +426,6 @@ export async function readInstagramStatus(
     ok: true,
     handle: (data?.instagram_handle as string | null) ?? null,
     provedAt: (data?.instagram_proved_at as string | null) ?? null,
-    vipStatus: (data?.instagram_vip_status as string | null) ?? null,
   };
 }
 
@@ -463,7 +460,7 @@ export async function readInstagramPhotoFacts(
  *  time, the photo yes (MESITA-5233: a yes belongs to one account), and the
  *  picture when it is an Instagram copy (`{id}/instagram-…`; an upload stays).
  *  With `supabaseUrl`, the copy's stored files are deleted too, best-effort.
- *  The proof, the VIP check and a pending code go with the handle (DB trigger). */
+ *  The proof and a pending code go with the handle (DB trigger). */
 export async function disconnectInstagram(
   admin: SupabaseClient,
   consumerId: string,
@@ -536,71 +533,4 @@ export async function readSocialStanding(
       }
       : null,
   };
-}
-
-// ── Class — automatic since MESITA-3850 (a generated column; nothing writes it)
-
-export type VipGuestRow = {
-  guest_class: string | null;
-  followers: number | null;
-  synced_at: string | null;
-  verified_at: string | null;
-  // MESITA-4662: the emulated count, null when the real one counts.
-  emulated: number | null;
-};
-
-/** The buying guest's Class for the VIP voucher's gate (MESITA-4640), with
- *  the follower count its refusal names and (MESITA-4659) when that count was
- *  last read: the newer of the last Sync and the verification. Null row = no
- *  live account. */
-export async function readVipStanding(
-  admin: SupabaseClient,
-  consumerId: string,
-): Promise<
-  | { ok: true; row: VipGuestRow | null }
-  | { ok: false; message: string }
-> {
-  const { data, error } = await admin
-    .from("consumers")
-    .select("guest_class, instagram_followers_count, instagram_synced_at, instagram_verified_at, instagram_followers_emulated")
-    .eq("id", consumerId)
-    .is("deleted_at", null)
-    .maybeSingle();
-  if (error) return { ok: false, message: error.message };
-  return {
-    ok: true,
-    row: data
-      ? {
-        guest_class: (data.guest_class as string | null) ?? null,
-        followers: (data.instagram_followers_count as number | null) ?? null,
-        synced_at: (data.instagram_synced_at as string | null) ?? null,
-        verified_at: (data.instagram_verified_at as string | null) ?? null,
-        emulated: (data.instagram_followers_emulated as number | null) ?? null,
-      }
-      : null,
-  };
-}
-
-/** Name and member number for each guest id (MESITA-3540: who used a VIP
- *  code, on Admin › Guests). Closed accounts are included: the code was used. */
-export async function readGuestLabels(
-  admin: SupabaseClient,
-  ids: string[],
-): Promise<
-  { ok: true; guests: Map<string, { name: string | null; code: string | null }> } | {
-    ok: false;
-    message: string;
-  }
-> {
-  const guests = new Map<string, { name: string | null; code: string | null }>();
-  if (ids.length === 0) return { ok: true, guests };
-  const { data, error } = await admin.from("consumers").select("id, full_name, code").in("id", ids);
-  if (error) return { ok: false, message: error.message };
-  for (const g of data ?? []) {
-    guests.set(g.id as string, {
-      name: (g.full_name as string | null) ?? null,
-      code: (g.code as string | null) ?? null,
-    });
-  }
-  return { ok: true, guests };
 }

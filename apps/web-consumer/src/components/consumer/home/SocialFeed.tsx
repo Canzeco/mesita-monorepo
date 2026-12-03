@@ -18,12 +18,8 @@
 // call"). The face wears no verb badge (Pato, MESITA-2604: "remove the icon
 // expressing the event type … it looks as a profile characteristic"); the
 // sentence says the verb. THE FACE IS THE MEMBER'S PICTURE ON EVERY ROW, a
-// view included, with two marks in the shape that badge had
-// (Pato, MESITA-2608: "show the profile picture but you must also show if
-// instagram or something … if it is vip, add small bubble at right of
-// profile picture … Remember the bubble you had for the event type. well do
-// the same for the subtype of user"): Instagram bottom-left when verified
-// (the VIP crown bottom-right left with MESITA-4709, "no more VIP"). The
+// view included, with a mark in the shape that badge had
+// (Pato, MESITA-2608): Instagram bottom-left when verified. The
 // server sends the photo and the marks for
 // every member: every Mesita profile is public (MESITA-4690).
 // One line, ALWAYS THIRD PERSON (Pato, MESITA-3051: "never mention first
@@ -201,10 +197,8 @@ const MARK_CLASS =
  *  MESITA-2608 — else THE ONE NO-PHOTO FACE, the same `DefaultAvatar` Me
  *  draws (MESITA-2620, Pato: "use same icon for me and consumer for
  *  anonymous as instagram anonymous"); anonymous or not, never an initial,
- *  never a lucide glyph. No verb badge (MESITA-2604). One mark: a crown
- *  bottom-left for a VIP (MESITA-4866). */
-/** A member's face with its VIP crown; the place screen's Social tab
- *  draws the same (MESITA-3417). */
+ *  never a lucide glyph. No verb badge (MESITA-2604). The place screen's
+ *  Social tab draws the same (MESITA-3417). */
 export function Face({ person }: { person: ActivityPerson }) {
   return (
     <span className="relative block h-11 w-11 shrink-0">
@@ -223,8 +217,6 @@ export function Face({ person }: { person: ActivityPerson }) {
           <SexFace sex={person.sex} age={person.age} className="h-11 w-11 text-base" />
         </span>
       )}
-      {/* No VIP crown (Pato, 2026-11-30, MESITA-5296: "THERE IS NO VIP
-          YET"); MESITA-4866's crown comes back with VIP. */}
     </span>
   );
 }

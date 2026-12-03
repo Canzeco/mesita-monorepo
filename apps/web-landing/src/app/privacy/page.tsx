@@ -50,9 +50,7 @@ export default function PrivacyPage() {
         <p>
           A profile photo and an Instagram handle are optional. Sign-up asks
           for your Instagram and you can skip it. If you choose to show it,
-          guests who see you in Social see your photo, first name and handle;
-          we also use it to check whether you qualify for VIP, which you can
-          also get with an invitation code.
+          guests who see you in Social see your photo, first name and handle.
         </p>
         <p>
           When you connect Instagram by sending Mesita&apos;s Instagram account a
@@ -84,8 +82,8 @@ export default function PrivacyPage() {
       <LegalSection heading="What a place sees">
         <p>
           The people who run a place see the guests who viewed, liked, shared,
-          visited, paid or hold credit there: your first name, your photo, whether you
-          are VIP, what you did and what you spent there. They can
+          visited, paid or hold credit there: your first name, your photo, what you
+          did and what you spent there. They can
           see that your Instagram is verified, never the handle. The Public and Private
           choice is about other guests, not about the place.
         </p>

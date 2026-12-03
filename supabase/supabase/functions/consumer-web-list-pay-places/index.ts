@@ -19,7 +19,7 @@
 //             paid_recent: { payment_id, total_cents, paid_at } | null,
 //             offers_ok, credits_ok, vouchers_on_sale, preview_voucher,
 //             offers: { sell, cashback_pct, cashback_flat, voucher_pct,
-//             welcome_pct, welcome_vip_pct, returning_pct, returning_vip_pct } }] }
+//             welcome_pct, returning_pct } }] }
 //   MESITA-5134: vouchers_on_sale = a voucher switched on, Stripe charging and
 //   sales not paused (the Prepay columns show only then; the Credits Limit is
 //   the buy door's); offers.sell = the voucher keys THIS guest can buy here

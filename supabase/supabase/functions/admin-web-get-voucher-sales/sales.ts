@@ -11,8 +11,8 @@
 // does not shrink a week's numbers (disputes already have their own alert
 // list below). Tested by sales.test.ts.
 
-/** The four sizes the Offers page sells (MESITA-5134); voucher_vip is off
- *  sale and never counted here. */
+/** The four sizes the Offers page sells (MESITA-5134); any other key is
+ *  never counted here. */
 export const VOUCHER_SIZE_OF: Record<string, "welcome" | "small" | "medium" | "big"> = {
   voucher_welcome: "welcome",
   voucher_200: "small",
@@ -78,7 +78,7 @@ export type VoucherSalesWeek = {
  *  in one currency each, but two could in principle share a week); within a
  *  week, places sorted by total money (price + bonus) descending. Purchases
  *  outside `nowMs - windowWeeks` weeks, unpaid ones (`paid_at` null) and a
- *  voucher this page doesn't sell (voucher_vip, or null) are dropped. Pure. */
+ *  voucher this page doesn't sell (a retired key, or null) are dropped. Pure. */
 export function voucherSalesByWeek(
   purchases: readonly SoldVoucher[],
   placeNameOf: (placeId: string) => string,

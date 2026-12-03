@@ -115,14 +115,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
       ? {
           welcome_bps: n(cb.welcome_bps)!,
           returning_bps: n(cb.returning_bps)!,
-          // MESITA-4766: VIP's later bills; an older read without it is Off.
-          returning_vip_bps: n(cb.returning_vip_bps) ?? 0,
-          // MESITA-4789: a VIP's first bill; an older read without it is Welcome's rate.
-          welcome_vip_bps: n(cb.welcome_vip_bps) ?? n(cb.welcome_bps)!,
-          line:
-            cb.line === "welcome" || cb.line === "welcome_vip" || cb.line === "returning" || cb.line === "returning_vip"
-              ? cb.line
-              : null,
+          line: cb.line === "welcome" || cb.line === "returning" ? cb.line : null,
         }
       : m.cashback === null
         ? null

@@ -7,7 +7,7 @@ import { OFFER_NUMBERS as N } from "@/lib/offer-numbers";
 // led by the waiter (MESITA-4999) and offers are what the app sells
 // (MESITA-5126): four vouchers and one credit-back rate, one package for
 // every place (MESITA-5134, numbers from OFFER_NUMBERS), every reward credit,
-// no discounts and no VIP lines. Main's Instagram Stories is left out until
+// no discounts. Main's Instagram Stories is left out until
 // the app pays a Story Reward. Change Main first.
 
 export type Solution = {

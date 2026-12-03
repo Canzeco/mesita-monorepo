@@ -104,24 +104,6 @@ export type PlaceActions = {
   /** The Offers tile's Pay slide (MESITA-3352, MESITA-4151): opens the
    *  host's Pay page. Absent, that slide is inert (admin's preview). */
   onPay?: () => void;
-  /** The guest's own facts for the VIP offer's locked line (MESITA-4640).
-   *  Absent (signed out, admin's preview, profile not read yet), VIP reads
-   *  locked with the bar alone. */
-  guest?: {
-    instagramLinked: boolean;
-    /** Absent or null reads as unknown. */
-    instagramFollowers?: number | null;
-    /** The guest's Class (MESITA-4640): the VIP voucher is VIP only. Absent
-     *  reads Regular, so a signed-out or unread guest sees VIP locked. */
-    guestClass?: "regular" | "vip";
-    /** Why a connected Instagram has not made the guest VIP (MESITA-4863):
-     *  followers and privacy, in the host's words. */
-    vipNote?: string | null;
-  };
-  /** "Connect Instagram to unlock" under the Returning VIP line (MESITA-4863):
-   *  the host opens Me › Instagram. The host passes it only for a signed-in
-   *  guest it knows is not VIP; absent, no link. */
-  onBecomeVip?: () => void;
 };
 
 export function inertButtonProps(live: boolean): {

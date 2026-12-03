@@ -27,8 +27,7 @@ export type ActivityPerson = {
   handleLocked: boolean;
   followers: number;
   isYou: boolean;
-  /** Class and Plan, independent (MESITA-2553). */
-  guestClass: "regular" | "vip";
+  /** The Plan (MESITA-2553). */
   plan: "free" | "premium";
   /** A verified Instagram (MESITA-2608): the Instagram mark on the face,
    *  on anonymous rows too. */

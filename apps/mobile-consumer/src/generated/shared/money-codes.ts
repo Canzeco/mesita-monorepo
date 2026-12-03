@@ -79,13 +79,9 @@ export const MONEY_CODES = [
   "taken_back",
   // A guest typed too many wrong gift codes this hour (MESITA-3737)
   "too_many_tries",
-  // VIP, one each new visit (MESITA-3463): bought for every visit
+  // One each new visit (MESITA-3463): bought for every visit. No voucher
+  // is sold per visit since VIP left (MESITA-5455).
   "needs_visit",
-  // The VIP voucher, VIP class only (MESITA-4640)
-  "not_vip",
-  // The VIP voucher's follower count was read more than an hour ago: Sync
-  // Instagram, then buy (MESITA-4659)
-  "vip_recheck",
   // A voucher no longer sold: Story (MESITA-4641)
   "voucher_retired",
   // A voucher buy without a saved card (MESITA-4065: no Stripe page; the

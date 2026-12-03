@@ -126,15 +126,13 @@ export const OFFER_PACKAGE = {
  *  table can pay that bill (MESITA-5145 reverses MESITA-5134's rule 4); the
  *  bonus lands BONUS_WAIT_SEC later, so it never pays that bill. The
  *  history of every number lives in git; purchases keep their stored price
- *  and bonus, so receipts never read this catalog. VIP is off sale
- *  (money-state's NOT_YET_SELLABLE) and priced at the base. */
+ *  and bonus, so receipts never read this catalog. */
 export const VOUCHER_CATALOG: Record<MoneyVoucherKey, VoucherEntry> = {
   voucher_200: { price_cents: 100_00, bonus_bps: OFFER_PACKAGE.small_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
   voucher_1000: { price_cents: 1_000_00, bonus_bps: OFFER_PACKAGE.medium_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
   voucher_5000: { price_cents: 10_000_00, bonus_bps: OFFER_PACKAGE.big_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
   // Welcome: the guest's first Small at each place, once per guest per place.
   voucher_welcome: { price_cents: 100_00, bonus_bps: OFFER_PACKAGE.welcome_bonus_bps, kind: "earned", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
-  voucher_vip: { price_cents: 100_00, bonus_bps: 10000, kind: "earned", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
 };
 
 /** THE ONE TABLE OF SIZES (MESITA-5134): each voucher key, the size the
@@ -142,13 +140,12 @@ export const VOUCHER_CATALOG: Record<MoneyVoucherKey, VoucherEntry> = {
  *  keep their names (a renamed key resets live config): voucher_200 sells
  *  MX$100 and voucher_5000 MX$10,000. Every surface reads this, never the
  *  number in a key's name. */
-export type VoucherSize = "welcome" | "small" | "medium" | "big" | "vip";
+export type VoucherSize = "welcome" | "small" | "medium" | "big";
 export const VOUCHER_SIZES: Record<MoneyVoucherKey, { size: VoucherSize; multiplier: number }> = {
   voucher_welcome: { size: "welcome", multiplier: 1 },
   voucher_200: { size: "small", multiplier: 1 },
   voucher_1000: { size: "medium", multiplier: 10 },
   voucher_5000: { size: "big", multiplier: 100 },
-  voucher_vip: { size: "vip", multiplier: 1 },
 };
 
 /** Voucher prices per currency (MESITA-3914). Each place sells in its own

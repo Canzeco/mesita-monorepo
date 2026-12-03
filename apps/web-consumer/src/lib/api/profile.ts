@@ -37,10 +37,8 @@ export type ConsumerProfile = {
   // the card's "Updated …" is the later one. Optional (older EF payloads).
   instagram_verified_at?: string | null;
   instagram_synced_at?: string | null;
-  // MESITA-4858: when a DM proved the account is theirs (the verified badge),
-  // and what the VIP follower check answered, if the guest allowed it.
+  // MESITA-4858: when a DM proved the account is theirs (the verified badge).
   instagram_proved_at?: string | null;
-  instagram_vip_status?: "eligible" | "not_enough" | "not_public" | "unconfirmed" | null;
   // MESITA-4659: may other guests and places see the @handle? Only true
   // shows it; null (no choice recorded) and false hide it. Linking never
   // sets it. Optional (older EF payloads).
@@ -49,12 +47,6 @@ export type ConsumerProfile = {
   // cannot. The server decides both. Optional (older EF payloads).
   social_level?: SocialLevel;
   social_lock?: "minor" | "no_birth_year" | null;
-  // MESITA-4662: the follower emulator (Stripe test mode only). A number
-  // stands in for the real count in the Class; null = the real count.
-  // emulator_available says whether the emulator box shows. Both optional
-  // (older EF payloads read as off).
-  instagram_followers_emulated?: number | null;
-  emulator_available?: boolean;
   // MESITA-2585: may verifying Instagram set the picture? Absent on an older
   // EF reads as on (the column defaults true).
   use_instagram_photo?: boolean;
@@ -63,18 +55,9 @@ export type ConsumerProfile = {
   // Consumer avatar public URL (consumer-avatars bucket). Optional — missing
   // falls back to DefaultAvatar on Me / Profile (MESITA-880/953).
   avatar_url?: string | null;
-  // MESITA-2553: Class (regular or vip, through a partner) and Plan (free or
-  // pro), two independent facts on the identity card. Set by an operator
-  // only; absent or unknown reads as the plain value (lib/guest-standing).
-  guest_class?: string;
+  // MESITA-2553: the Plan (free or pro). Set by an operator only; absent or
+  // unknown reads as the plain value (lib/guest-standing).
   plan?: string;
-  // MESITA-2556: for a VIP, the partner's name, null when none is recorded. Shown only on the guest's own Class sheet.
-  vip_partner?: string | null;
-  // MESITA-4766: how a VIP got in, an invitation code (the only way
-  // since MESITA-4849); null for a non-VIP. When an
-  // invitation made them VIP. Optional (older EF payloads read as not VIP).
-  vip_reason?: "code" | "instagram" | null;
-  vip_invited_at?: string | null;
 };
 
 type ConsumerOnboardingInput = {
@@ -189,16 +172,14 @@ export async function apiDisconnectInstagram(client: SupabaseClient): Promise<vo
 
 export type InstagramDmClaim = { code: string; handle: string; account: string; link: string };
 
-/** `vipCheck`: the guest said yes to the follower check. */
-export async function apiStartInstagramDm(client: SupabaseClient, vipCheck: boolean): Promise<InstagramDmClaim> {
-  return await invokeEF<InstagramDmClaim>(client, CLAIM_EF, { action: "start_dm", vipCheck });
+export async function apiStartInstagramDm(client: SupabaseClient): Promise<InstagramDmClaim> {
+  return await invokeEF<InstagramDmClaim>(client, CLAIM_EF, { action: "start_dm" });
 }
 
 export type InstagramDmStatus = {
   status: "pending" | "wrong_account" | "expired" | "none";
   handle: string | null;
   provedAt: string | null;
-  vipStatus: ConsumerProfile["instagram_vip_status"];
 };
 
 export async function apiInstagramDmStatus(client: SupabaseClient): Promise<InstagramDmStatus> {

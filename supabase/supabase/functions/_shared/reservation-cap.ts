@@ -5,8 +5,7 @@
 // tickets do not count. The number depends on the guest's Plan
 // (consumers.plan: 'free' or 'premium', which every screen labels Pro), and an
 // operator can set one guest's own number from Manage › Guests
-// (consumers.reservation_cap_override, null = the plan's). Class (Regular/VIP)
-// does not enter into it.
+// (consumers.reservation_cap_override, null = the plan's).
 // app_config.reservations_config.unlimitedReservations lifts it for testing.
 //
 // The plan table lives here, not in app_config: Me › Plan prints both numbers

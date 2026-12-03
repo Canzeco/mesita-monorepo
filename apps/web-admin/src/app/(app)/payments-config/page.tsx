@@ -36,15 +36,13 @@ const NAME: Record<string, string> = {
   voucher_1000: "Medium",
   voucher_5000: "Big",
 };
-// Welcome, then the sizes (MESITA-4645: "WELCOME AND THEN THE OTHER BONUSES");
-// VIP is off sale and not listed (MESITA-5134).
+// Welcome, then the sizes (MESITA-4645: "WELCOME AND THEN THE OTHER BONUSES").
 const ORDER = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
 const WHO: Record<string, string> = {
   voucher_welcome: "A guest's first time at each place, once",
   voucher_200: "As many as they like",
   voucher_1000: "As many as they like",
   voucher_5000: "One per purchase",
-  voucher_vip: "Only VIP guests (invited by code), one per visit",
 };
 
 const wait = (sec: number) => (sec <= 0 ? "At once" : sec % 3600 === 0 ? `${sec / 3600} h` : `${Math.round(sec / 60)} min`);
@@ -53,7 +51,7 @@ export default async function PaymentsConfigPage() {
   const [res, stats, sales] = await Promise.all([getVoucherPrices(), getBillOfferStats(), getVoucherSales()]);
   const rows: VoucherPriceRow[] = res.ok
     ? [...res.vouchers]
-        // Only what sells is listed: Welcome is a voucher again (MESITA-5124); no VIP (MESITA-4709).
+        // Only what sells is listed: Welcome is a voucher again (MESITA-5124).
         .filter((v) => v.on_sale && ORDER.includes(v.key))
         .sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key))
     : [];

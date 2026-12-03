@@ -268,10 +268,6 @@ verify_jwt = true
 [functions.consumer-web-get-profile]
 verify_jwt = true
 
-# MESITA-4766: Me › Become VIP, a guest uses one invitation code.
-[functions.consumer-web-redeem-vip-code]
-verify_jwt = true
-
 [functions.consumer-web-update-profile]
 verify_jwt = true
 
@@ -723,16 +719,6 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.admin-web-resolve-money-issue]
-verify_jwt = true
-
-# VIP partners (MESITA-2556): add or rename the partners a VIP comes through,
-# and mark which are Mesita venues. Names no rate. Super-admin only.
-[functions.admin-web-save-vip-partner]
-verify_jwt = true
-
-# VIP invitation codes (MESITA-3540): issue one (shown once) or revoke an
-# unused one. No guest can use one since MESITA-3850 (VIP is automatic).
-[functions.admin-web-save-vip-code]
 verify_jwt = true
 
 # THE admin config pair (MESITA-1724). Every app_config section the console

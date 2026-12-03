@@ -4,7 +4,7 @@
 
 import type { PaymentSettings, PlacePayments } from "@/lib/business-api";
 
-/** The vouchers Offers lists: Welcome (MESITA-5124), Small, Medium, Big. VIP is not on Offers. */
+/** The vouchers Offers lists: Welcome (MESITA-5124), Small, Medium, Big. */
 export const OFFERED_VOUCHER_KEYS = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
 
 /** The Stripe Account takes cards in the server's mode (MESITA-3599). */

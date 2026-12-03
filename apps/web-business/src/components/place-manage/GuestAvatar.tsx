@@ -1,13 +1,11 @@
 // A guest's face on a Business list (MESITA-4554, Pato: "more friendly
 // profile picture"): the photo, or the default avatar, with the Instagram
-// glyph for a verified Instagram they show. No VIP crown since MESITA-4709
-// (Pato: "no more VIP"); `vip` still rides the payload, unread. Every
-// profile is public (MESITA-4690); only a signed-out view comes without a
+// glyph for a verified Instagram they show. Every profile is public (MESITA-4690); only a signed-out view comes without a
 // photo.
 import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
 import { cn } from "@/lib/utils";
 
-export type GuestFace = { avatar_url: string | null; vip: boolean; instagram: boolean } | null;
+export type GuestFace = { avatar_url: string | null; instagram: boolean } | null;
 
 const MARK = "ring-card absolute -bottom-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full ring-2";
 

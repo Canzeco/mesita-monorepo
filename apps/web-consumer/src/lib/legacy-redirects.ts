@@ -77,7 +77,7 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   // A voucher's address is a pick on the place's Offers page (from and
   // rewards ride along in the query).
   { source: "/place/:id/offers/:voucher", destination: "/place/:id/offers?pick=:voucher", permanent: true },
-  // No VIP yet: its pages land on Me.
+  // VIP is deleted (MESITA-5455): old links to its pages land on Me.
   { source: "/me/vip", destination: "/me", permanent: true },
   { source: "/me/vip/:page(code|agency)", destination: "/me", permanent: true },
   // Onboarding is part of /sign; `next` rides along.

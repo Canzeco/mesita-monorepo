@@ -1,10 +1,10 @@
 // One DM with a code, end to end (MESITA-2575, MESITA-4858, MESITA-5233).
 // Split from index.ts so a test can run the whole path with fakes.
 //
-//   claim (code, vip_check, created_at, consumer_id)
+//   claim (code, created_at, consumer_id)
 //   → consumer (use_instagram_photo, avatar_url, birth_year)
-//   → Meta's User Profile API (username; follower_count with the VIP yes;
-//     profile_pic with the photo yes and INSTAGRAM_PHOTO_COPY=on)
+//   → Meta's User Profile API (username; profile_pic with the photo yes and
+//     INSTAGRAM_PHOTO_COPY=on; never the follower count, MESITA-5455)
 //   → consumer_instagram_prove → DM reply
 //   → after the reply, in the background: copy the picture when allowed.
 //
@@ -49,7 +49,7 @@ function errName(e: unknown): string {
 async function profileOf(
   d: HandleDeps,
   igsid: string,
-  opts: { vipCheck: boolean; photo: boolean },
+  opts: { photo: boolean },
 ): Promise<DmProfile | null> {
   const f = d.fetchImpl ?? fetch;
   try {
@@ -102,7 +102,7 @@ export function copyPhoto(
 export async function handleDm(d: HandleDeps, senderId: string, code: string): Promise<void> {
   const { data: claim, error } = await d.admin
     .from("consumer_instagram_claims")
-    .select("vip_check, created_at, consumer_id")
+    .select("created_at, consumer_id")
     .eq("code", code)
     .maybeSingle();
   if (error) {
@@ -121,18 +121,16 @@ export async function handleDm(d: HandleDeps, senderId: string, code: string): P
     : { use_instagram_photo: false, avatar_url: null, birth_year: null };
   const photo = d.copyEnabled && facts.use_instagram_photo;
   if (!d.copyEnabled && facts.use_instagram_photo) console.log("ig_photo_copy_disabled", JSON.stringify({ consumer_id: consumerId }));
-  const vipCheck = claim.vip_check === true;
 
-  const profile = await profileOf(d, senderId, { vipCheck, photo }) ??
-    // The count can be what Meta refused: ownership still stands alone.
-    (vipCheck ? await profileOf(d, senderId, { vipCheck: false, photo }) : null);
+  const profile = await profileOf(d, senderId, { photo });
   if (!profile) return reply(d, senderId, DM_REPLY.failed);
 
   const { data: outcome, error: proveErr } = await d.admin.rpc("consumer_instagram_prove", {
     p_code: code,
     p_handle: profile.handle,
-    p_followers: profile.followers,
-    p_private: profile.isPrivate,
+    // MESITA-5455: the signature keeps both; neither is read any more.
+    p_followers: null,
+    p_private: null,
   });
   if (proveErr) {
     console.error("ig_prove_failed", JSON.stringify({ code: proveErr.code ?? null }));

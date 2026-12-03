@@ -19,7 +19,7 @@ import { basketItems, VouchersPane } from "./vouchers";
 const MONEY: PlaceMoney = {
   charges_enabled: true,
   mesita_pay: true,
-  vouchers: { voucher_welcome: true, voucher_200: true, voucher_1000: true, voucher_5000: true, voucher_vip: false },
+  vouchers: { voucher_welcome: true, voucher_200: true, voucher_1000: true, voucher_5000: true },
   test_mode: false,
   currency: "mxn",
   sell: ["voucher_200", "voucher_1000", "voucher_5000"],
@@ -180,7 +180,7 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
   });
 
   it("the basket keeps the server's caps and drops what can't be bought", () => {
-    expect(basketItems({ voucher_welcome: 2, voucher_200: 9, voucher_1000: 0, voucher_5000: 3, voucher_vip: 1 }, (k) => k !== "voucher_vip")).toEqual([
+    expect(basketItems({ voucher_welcome: 2, voucher_200: 9, voucher_1000: 1, voucher_5000: 3 }, (k) => k !== "voucher_1000")).toEqual([
       { voucher: "voucher_welcome", qty: 1 },
       { voucher: "voucher_200", qty: 5 },
       { voucher: "voucher_5000", qty: 1 },

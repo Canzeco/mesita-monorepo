@@ -647,11 +647,9 @@ describe("T8 — Me's grid is ten cells, every one a live door", () => {
     // MESITA-3855: Activity left the bar, its pages came to Me. MESITA-3880:
     // Share is on the bar only ("remove share button from here is redundant").
     // MESITA-4306: Class left ("LETS REMOVE THE CLASS"); MESITA-4657: back,
-    // and Integrations moved inside Settings; MESITA-4709: gone again ("no
-    // more VIP").
-    // MESITA-4736: grouped by topic, two to a row. MESITA-4774: VIP is the
-    // third cell, called Class since MESITA-4784. MESITA-4863: no Instagram.
-    // MESITA-5083: Class hidden again (VIP gone for now).
+    // and Integrations moved inside Settings; MESITA-4709: gone again.
+    // MESITA-4736: grouped by topic, two to a row. MESITA-4863: no Instagram.
+    // MESITA-5083: Class hidden again; MESITA-5455: deleted.
     // MESITA-5223 (Pato, 2026-11-29): Profile · Instagram / Saved · Method /
     // Notifications · Tickets / Plan · Settings; no Share.
     // MESITA-5346 (Pato, 2026-11-30): Profile · Saved / Phone · Instagram /
