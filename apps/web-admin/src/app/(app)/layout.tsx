@@ -23,16 +23,22 @@ export default async function AppLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Both at once (MESITA-5466): the session check and the identity read used
+  // to wait for each other. The proxy has already refreshed the session
+  // (getClaims), so the two clients do not race a refresh; efInvoke never
+  // throws (Result), and a signed-out caller is still sent away by the getUser
+  // answer before whoami is looked at.
   const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [
+    {
+      data: { user },
+    },
+    whoami,
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    efInvoke<{ email: string | null; isSuperAdmin: boolean }>("admin-web-get-identity", {}),
+  ]);
   if (!user) redirect("/");
-
-  const whoami = await efInvoke<{ email: string | null; isSuperAdmin: boolean }>(
-    "admin-web-get-identity",
-    {},
-  );
 
   if (!whoami.ok) {
     return (
