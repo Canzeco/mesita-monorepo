@@ -38,7 +38,7 @@ import { moneyState, TestBand } from "@mesita/place-profile";
 import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowSquareOutIcon,
-  HandCoinsIcon,
+  GaugeIcon,
   ReceiptIcon,
   StripeLogoIcon,
   TicketIcon,
@@ -326,7 +326,7 @@ export function PaymentsPanel({
           quiet link to the Credit page, where both are done. */}
       <div id="credits-account" className="scroll-mt-24">
         <Card className={SECTION}>
-          {head(HandCoinsIcon, "Credit", {
+          {head(GaugeIcon, "Credit", {
             state: "credit_shortcut",
             line: line(
               <>
