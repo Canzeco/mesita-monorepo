@@ -1,4 +1,4 @@
-// Supabase Edge Function — visit-web-close-bill
+// Supabase Edge Function — service-bill-close
 //
 // THE HANDSHAKE (MESITA-4889): the waiter's side of a bill. Any phone signed
 // in at the place; a second tap moves nothing.
@@ -24,7 +24,7 @@ import { isUuid } from "../_shared/places/place-id.ts";
 import { billStaff, readBill } from "../_shared/bills/pay-bill.ts";
 import { closeBillAction } from "../_shared/bills/close-bill.ts";
 
-serveJson("visit-web-close-bill", async (req) => {
+serveJson("service-bill-close", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;
@@ -46,6 +46,6 @@ serveJson("visit-web-close-bill", async (req) => {
     if (bill.place_id !== staff.placeId) return json({ ok: false, code: "forbidden", error: "This bill is for another place" }, 403);
     return await closeBillAction(admin, bill, staff, body);
   } catch (err) {
-    return failWithRequestId("visit-web-close-bill", "Couldn't reach Mesita. Tap again.", err);
+    return failWithRequestId("service-bill-close", "Couldn't reach Mesita. Tap again.", err);
   }
 });

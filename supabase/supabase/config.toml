@@ -436,10 +436,10 @@ verify_jwt = true
 [functions.consumer-web-get-gift-link]
 verify_jwt = true
 
-[functions.visit-web-get-proof]
+[functions.service-proof-get]
 verify_jwt = false
 
-[functions.visit-web-mark-proof-seen]
+[functions.service-proof-seen-mark]
 verify_jwt = false
 
 [functions.consumer-web-get-tab]
@@ -459,23 +459,23 @@ verify_jwt = true
 [functions.consumer-web-answer-bill]
 verify_jwt = true
 
-[functions.visit-web-sign-in]
+[functions.service-sign-in]
 verify_jwt = false
 
 # MESITA-4883: what the waiter types, for the guest's screen; the live QR is the key.
-[functions.visit-web-type-bill]
+[functions.service-bill-type]
 verify_jwt = false
 
-[functions.visit-web-open-bill]
+[functions.service-bill-open]
 verify_jwt = false
 
-[functions.visit-web-send-bill]
+[functions.service-bill-send]
 verify_jwt = false
 
-[functions.visit-web-get-bill]
+[functions.service-bill-get]
 verify_jwt = false
 
-[functions.visit-web-close-bill]
+[functions.service-bill-close]
 verify_jwt = false
 
 # MESITA-3305 (W2b): Stripe's Connect webhook. verify_jwt = false: Stripe

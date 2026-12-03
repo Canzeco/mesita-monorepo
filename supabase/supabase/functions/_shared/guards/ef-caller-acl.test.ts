@@ -22,16 +22,19 @@
 // violation from here, and shrinks as each grandfathered one gets fixed —
 // remove its line here in the same PR that fixes it.
 //
-// OUT OF SCOPE ON PURPOSE: `supabase-*` (internal cron/edgefunc caller),
-// `enricher-*` (the Crenup pipeline stages, called by the enrichment poller and
-// each other) and `eleven-*` (ElevenLabs' voice-agent tool calls) — none has a
-// caller this scan can verify by reading `apps/`.
+// OUT OF SCOPE ON PURPOSE: `cron-*`, `internal-*`, `agent-*` (ElevenLabs'
+// voice-agent tools), `webhook-*` and `public-*` — none has a caller this
+// scan can verify by reading `apps/`.
+
+import { assertEquals } from "jsr:@std/assert@1";
 
 const FUNCTIONS_DIR = new URL("../../", import.meta.url);
 const REPO_ROOT = new URL("../../../../../", import.meta.url);
 
 /**
- * Which app directories a given `<actor>-web-*` prefix may be called from.
+ * Which app directories a function whose first word is this caller may be
+ * called from. During the MESITA-5449 renames a function still carries
+ * `<caller>-web-*`; both spellings start with the caller word.
  */
 const ACTOR_APPS: Record<string, readonly string[]> = {
   admin: ["web-admin"],
@@ -41,17 +44,13 @@ const ACTOR_APPS: Record<string, readonly string[]> = {
   consumer: ["web-consumer"],
   // MESITA-3103: the place's own console is back, on real data.
   business: ["web-business"],
-  // MESITA-3240: service.mesita.ai closes a visit, with no sign-in.
-  visit: ["web-visit"],
-  // MESITA-2090 (MVP First Stage) retired the other three actors with every
-  // function they owned: `business` (web-business, mobile-business — its two
-  // functions admin's Single Place still called were renamed admin-web-*),
-  // `validate` (web-validate) and `gift` (the public gift page). The closed
-  // caller set is consumer · admin · business · visit · enricher · eleven ·
-  // supabase · meta · stripe (MESITA-3305: the Connect webhook receiver,
-  // `webhook-stripe-event`, signature-gated, no app calls it).
-  // Re-adding an actor with an app takes an entry here — the second test
-  // below fails on a *-web-* prefix with none.
+  // MESITA-3240: service.mesita.ai (apps/web-visit) closes a bill, with no
+  // sign-in. The caller word is `service` since MESITA-5447 (Rules §2).
+  service: ["web-visit"],
+  // The closed caller set (Rules §2, MESITA-5447) is CALLERS below; only the
+  // callers with an app of their own are checked here. agent (ElevenLabs
+  // tools), webhook (providers), cron (pg_cron), internal (other functions)
+  // and public (calendar apps) have no app this scan can read.
 };
 
 /**
@@ -69,7 +68,7 @@ async function efActorPrefixes(): Promise<string[]> {
   for await (const entry of Deno.readDir(FUNCTIONS_DIR)) {
     if (!entry.isDirectory || entry.name === "_shared") continue;
     const actor = entry.name.split("-")[0];
-    if (actor in ACTOR_APPS && entry.name.startsWith(`${actor}-web-`)) {
+    if (actor in ACTOR_APPS) {
       names.push(entry.name);
     }
   }
@@ -199,24 +198,14 @@ Deno.test("EF-NAME-IS-THE-ACL: an <actor>-web-* function is referenced only from
   }
 });
 
-Deno.test("ACTOR_APPS covers every actor this repo actually has *-web-* functions for", async () => {
-  // A guard on the guard: if a new actor prefix appears (a fifth console),
-  // this test must be taught about it explicitly rather than silently
-  // skipping every function that new actor owns.
-  const seen = new Set<string>();
+/** Rules §2 (MESITA-5447): every function's name starts with its caller. */
+const CALLERS = new Set(["consumer", "business", "service", "admin", "agent", "webhook", "cron", "internal", "public"]);
+
+Deno.test("CALLERS: every function's first word is a caller from Rules §2", async () => {
+  const unknown: string[] = [];
   for await (const entry of Deno.readDir(FUNCTIONS_DIR)) {
     if (!entry.isDirectory || entry.name === "_shared") continue;
-    const match = entry.name.match(/^([a-z]+)-web-/);
-    if (match) seen.add(match[1]);
+    if (!CALLERS.has(entry.name.split("-")[0])) unknown.push(entry.name);
   }
-  const known = new Set(Object.keys(ACTOR_APPS));
-  const unknown = [...seen].filter((a) => !known.has(a));
-  if (unknown.length > 0) {
-    throw new Error(
-      `New *-web-* actor prefix(es) with no ACTOR_APPS entry: ${
-        unknown.join(", ")
-      }. ` +
-        `Add them to ef-caller-acl.test.ts's ACTOR_APPS before this can verify their callers.`,
-    );
-  }
+  assertEquals(unknown.sort(), [], "name the function <caller>-<thing>-<verb> (supabase/CLAUDE.md)");
 });

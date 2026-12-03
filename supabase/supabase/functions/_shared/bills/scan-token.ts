@@ -1,6 +1,6 @@
 // The waiter's key (MESITA-5464): no waiter codes. The waiter scans the
 // guest's live QR (or reopens a bill it started) on service.mesita.ai;
-// visit-web-sign-in answers a token `s1.<exp>.<place id>.<jti>.<mac>` for the
+// service-sign-in answers a token `s1.<exp>.<place id>.<jti>.<mac>` for the
 // place of that QR, good for three hours. Every waiter call carries it. The
 // guest's own Pay is the check on every bill; the token only says which place
 // the phone is billing for.

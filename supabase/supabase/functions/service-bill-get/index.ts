@@ -1,4 +1,4 @@
-// Supabase Edge Function — visit-web-get-bill
+// Supabase Edge Function — service-bill-get
 //
 // MESITA-4823 (waiter-led pay): the waiter's poll. The guest's photo and first
 // name (MESITA-4878: the waiter checks it is their guest), and what to collect
@@ -22,7 +22,7 @@ import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { billStaff, readBill, readBillAttempt, seeBill, staffBillView } from "../_shared/bills/pay-bill.ts";
 import { readSettings } from "../_shared/business/payments.ts";
 
-serveJson("visit-web-get-bill", async (req) => {
+serveJson("service-bill-get", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;
@@ -61,6 +61,6 @@ serveJson("visit-web-get-bill", async (req) => {
       guest_check: settings.guest_check,
     });
   } catch (err) {
-    return failWithRequestId("visit-web-get-bill", "Couldn't read the bill. Try again.", err);
+    return failWithRequestId("service-bill-get", "Couldn't read the bill. Try again.", err);
   }
 });

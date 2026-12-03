@@ -1,4 +1,4 @@
-// Supabase Edge Function — visit-web-mark-proof-seen
+// Supabase Edge Function — service-proof-seen-mark
 //
 // MESITA-3304 (W2a): staff mark a payment proof seen on service.mesita.ai. The
 // stamp is set once; a second tap (or a second phone) answers the stored
@@ -14,7 +14,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { isProofToken } from "../_shared/bills/proof.ts";
 import { markProofSeen } from "../_shared/bills/pay.ts";
 
-serveJson("visit-web-mark-proof-seen", async (req) => {
+serveJson("service-proof-seen-mark", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;
@@ -27,6 +27,6 @@ serveJson("visit-web-mark-proof-seen", async (req) => {
   const res = await markProofSeen(admin, token, new Date().toISOString());
   if (!res.ok) return json({ ok: false, error: res.error }, 500);
   if (!res.seenAt) return json({ ok: false, code: "gone", error: "This proof is not valid. Ask the guest to show it again." }, 404);
-  console.log("[visit-web-mark-proof-seen]", JSON.stringify({ payment_id: res.paymentId, seen_at: res.seenAt }));
+  console.log("[service-proof-seen-mark]", JSON.stringify({ payment_id: res.paymentId, seen_at: res.seenAt }));
   return json({ ok: true, seen_at: res.seenAt });
 });

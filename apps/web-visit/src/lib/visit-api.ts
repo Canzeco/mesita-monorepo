@@ -74,11 +74,11 @@ async function call<T>(name: string, body: Record<string, unknown>, words: Words
 }
 
 export function getProof(token: string): Promise<Proof> {
-  return call<Proof>("visit-web-get-proof", { token });
+  return call<Proof>("service-proof-get", { token });
 }
 
 export function markProofSeen(token: string): Promise<{ seen_at: string }> {
-  return call<{ seen_at: string }>("visit-web-mark-proof-seen", { token });
+  return call<{ seen_at: string }>("service-proof-seen-mark", { token });
 }
 
 /** One Edge Function call, for this file and bill-api.ts. */

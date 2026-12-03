@@ -11,7 +11,7 @@ import {
 // Each paragraph maps to something the code does: the profile fields the
 // consumer profile actually carries, the browser/OS location prompt discovery
 // asks for, what the reservation agent tells a place, what a place and other
-// guests see (social-level.ts, monitor.ts, visit-web-get-bill), payments
+// guests see (social-level.ts, monitor.ts, service-bill-get), payments
 // through Stripe, and the in-app delete (delete-history-free.ts). The one thing this
 // page deliberately does NOT state is how long anything is kept — no retention
 // period has been decided, and a drafted number would be a promise nobody can
