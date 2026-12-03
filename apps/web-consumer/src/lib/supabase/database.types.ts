@@ -188,7 +188,6 @@ export type Database = {
           medium_bonus_bps: number
           preview_order: string[]
           returning_bps: number
-          returning_vip_bps: number
           small_bonus_bps: number
           updated_at: string
           updated_by: string | null
@@ -197,7 +196,6 @@ export type Database = {
           voucher_fee_min_bps: number
           welcome_bonus_bps: number
           welcome_bps: number
-          welcome_vip_bps: number
         }
         ComputedFields: never
         Insert: {
@@ -206,7 +204,6 @@ export type Database = {
           medium_bonus_bps?: number
           preview_order?: string[]
           returning_bps?: number
-          returning_vip_bps?: number
           small_bonus_bps?: number
           updated_at?: string
           updated_by?: string | null
@@ -215,7 +212,6 @@ export type Database = {
           voucher_fee_min_bps?: number
           welcome_bonus_bps?: number
           welcome_bps?: number
-          welcome_vip_bps?: number
         }
         Update: {
           big_bonus_bps?: number
@@ -223,7 +219,6 @@ export type Database = {
           medium_bonus_bps?: number
           preview_order?: string[]
           returning_bps?: number
-          returning_vip_bps?: number
           small_bonus_bps?: number
           updated_at?: string
           updated_by?: string | null
@@ -232,7 +227,6 @@ export type Database = {
           voucher_fee_min_bps?: number
           welcome_bonus_bps?: number
           welcome_bps?: number
-          welcome_vip_bps?: number
         }
         Relationships: []
       }
@@ -362,7 +356,6 @@ export type Database = {
           created_at: string
           failed_reason: string | null
           handle: string
-          vip_check: boolean
         }
         ComputedFields: never
         Insert: {
@@ -372,7 +365,6 @@ export type Database = {
           created_at?: string
           failed_reason?: string | null
           handle: string
-          vip_check?: boolean
         }
         Update: {
           checked_at?: string | null
@@ -381,7 +373,6 @@ export type Database = {
           created_at?: string
           failed_reason?: string | null
           handle?: string
-          vip_check?: boolean
         }
         Relationships: [
           {
@@ -488,10 +479,6 @@ export type Database = {
           deleted_at: string | null
           first_name: string | null
           full_name: string | null
-          guest_class: string | null
-          guest_class_note: string | null
-          guest_class_set_at: string | null
-          guest_class_set_by: string | null
           id: string
           instagram_followers_count: number | null
           instagram_followers_emulated: number | null
@@ -501,8 +488,6 @@ export type Database = {
           instagram_proved_at: string | null
           instagram_synced_at: string | null
           instagram_verified_at: string | null
-          instagram_vip_checked_at: string | null
-          instagram_vip_status: string | null
           is_test_guest: boolean
           last_name: string | null
           pay_method: string | null
@@ -516,9 +501,6 @@ export type Database = {
           sex: string | null
           social_private: boolean
           use_instagram_photo: boolean
-          vip_invitation_code_id: string | null
-          vip_invited_at: string | null
-          vip_partner_id: string | null
           consumer_social_level: string | null
           place_activity_visible: boolean | null
           place_shown_handle: string | null
@@ -536,10 +518,6 @@ export type Database = {
           deleted_at?: string | null
           first_name?: string | null
           full_name?: string | null
-          guest_class?: never
-          guest_class_note?: string | null
-          guest_class_set_at?: string | null
-          guest_class_set_by?: string | null
           id: string
           instagram_followers_count?: number | null
           instagram_followers_emulated?: number | null
@@ -549,8 +527,6 @@ export type Database = {
           instagram_proved_at?: string | null
           instagram_synced_at?: string | null
           instagram_verified_at?: string | null
-          instagram_vip_checked_at?: string | null
-          instagram_vip_status?: string | null
           is_test_guest?: boolean
           last_name?: string | null
           pay_method?: string | null
@@ -564,9 +540,6 @@ export type Database = {
           sex?: string | null
           social_private?: boolean
           use_instagram_photo?: boolean
-          vip_invitation_code_id?: string | null
-          vip_invited_at?: string | null
-          vip_partner_id?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -577,10 +550,6 @@ export type Database = {
           deleted_at?: string | null
           first_name?: string | null
           full_name?: string | null
-          guest_class?: never
-          guest_class_note?: string | null
-          guest_class_set_at?: string | null
-          guest_class_set_by?: string | null
           id?: string
           instagram_followers_count?: number | null
           instagram_followers_emulated?: number | null
@@ -590,8 +559,6 @@ export type Database = {
           instagram_proved_at?: string | null
           instagram_synced_at?: string | null
           instagram_verified_at?: string | null
-          instagram_vip_checked_at?: string | null
-          instagram_vip_status?: string | null
           is_test_guest?: boolean
           last_name?: string | null
           pay_method?: string | null
@@ -605,26 +572,8 @@ export type Database = {
           sex?: string | null
           social_private?: boolean
           use_instagram_photo?: boolean
-          vip_invitation_code_id?: string | null
-          vip_invited_at?: string | null
-          vip_partner_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "consumers_vip_invitation_code_id_fkey"
-            columns: ["vip_invitation_code_id"]
-            isOneToOne: false
-            referencedRelation: "vip_invitation_codes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "consumers_vip_partner_id_fkey"
-            columns: ["vip_partner_id"]
-            isOneToOne: false
-            referencedRelation: "vip_partners"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       credit_limit_defaults: {
         Row: {
@@ -1249,15 +1198,11 @@ export type Database = {
           expires_at: string
           id: string
           livemode: boolean
-          origin: string
           paid_at: string | null
-          parent_tab_id: string | null
           pay_request_id: string | null
           paying_at: string | null
           place_id: string
           signing_at: string | null
-          split_at: string | null
-          split_ways: number | null
           staff_key_hash: string | null
           status: string
           ticket: string | null
@@ -1289,15 +1234,11 @@ export type Database = {
           expires_at: string
           id?: string
           livemode?: boolean
-          origin?: string
           paid_at?: string | null
-          parent_tab_id?: string | null
           pay_request_id?: string | null
           paying_at?: string | null
           place_id: string
           signing_at?: string | null
-          split_at?: string | null
-          split_ways?: number | null
           staff_key_hash?: string | null
           status?: string
           ticket?: string | null
@@ -1328,15 +1269,11 @@ export type Database = {
           expires_at?: string
           id?: string
           livemode?: boolean
-          origin?: string
           paid_at?: string | null
-          parent_tab_id?: string | null
           pay_request_id?: string | null
           paying_at?: string | null
           place_id?: string
           signing_at?: string | null
-          split_at?: string | null
-          split_ways?: number | null
           staff_key_hash?: string | null
           status?: string
           ticket?: string | null
@@ -1354,13 +1291,6 @@ export type Database = {
             columns: ["consumer_id"]
             isOneToOne: false
             referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "pay_tabs_parent_tab_id_fkey"
-            columns: ["parent_tab_id"]
-            isOneToOne: false
-            referencedRelation: "pay_tabs"
             referencedColumns: ["id"]
           },
           {
@@ -1431,13 +1361,11 @@ export type Database = {
           medium_bonus_bps: number
           place_id: string
           returning_bps: number
-          returning_vip_bps: number
           small_bonus_bps: number
           updated_at: string
           updated_by: string | null
           welcome_bonus_bps: number
           welcome_bps: number
-          welcome_vip_bps: number
         }
         ComputedFields: never
         Insert: {
@@ -1445,26 +1373,22 @@ export type Database = {
           medium_bonus_bps?: number
           place_id: string
           returning_bps?: number
-          returning_vip_bps?: number
           small_bonus_bps?: number
           updated_at?: string
           updated_by?: string | null
           welcome_bonus_bps?: number
           welcome_bps?: number
-          welcome_vip_bps?: number
         }
         Update: {
           big_bonus_bps?: number
           medium_bonus_bps?: number
           place_id?: string
           returning_bps?: number
-          returning_vip_bps?: number
           small_bonus_bps?: number
           updated_at?: string
           updated_by?: string | null
           welcome_bonus_bps?: number
           welcome_bps?: number
-          welcome_vip_bps?: number
         }
         Relationships: [
           {
@@ -2316,7 +2240,6 @@ export type Database = {
           voucher_1000: boolean
           voucher_200: boolean
           voucher_5000: boolean
-          voucher_vip: boolean
           voucher_welcome: boolean
         }
         ComputedFields: never
@@ -2333,7 +2256,6 @@ export type Database = {
           voucher_1000?: boolean
           voucher_200?: boolean
           voucher_5000?: boolean
-          voucher_vip?: boolean
           voucher_welcome?: boolean
         }
         Update: {
@@ -2349,7 +2271,6 @@ export type Database = {
           voucher_1000?: boolean
           voucher_200?: boolean
           voucher_5000?: boolean
-          voucher_vip?: boolean
           voucher_welcome?: boolean
         }
         Relationships: [
@@ -3707,127 +3628,6 @@ export type Database = {
         }
         Relationships: []
       }
-      vip_invitation_attempts: {
-        Row: {
-          code_last4: string | null
-          consumer_id: string
-          created_at: string
-          id: number
-          outcome: string
-        }
-        ComputedFields: never
-        Insert: {
-          code_last4?: string | null
-          consumer_id: string
-          created_at?: string
-          id?: never
-          outcome: string
-        }
-        Update: {
-          code_last4?: string | null
-          consumer_id?: string
-          created_at?: string
-          id?: never
-          outcome?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "vip_invitation_attempts_consumer_id_fkey"
-            columns: ["consumer_id"]
-            isOneToOne: false
-            referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      vip_invitation_codes: {
-        Row: {
-          code_hash: string
-          code_last4: string
-          created_at: string
-          created_by: string | null
-          id: string
-          label: string | null
-          revoked_at: string | null
-          used_at: string | null
-          used_by: string | null
-          vip_partner_id: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          code_hash: string
-          code_last4: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          label?: string | null
-          revoked_at?: string | null
-          used_at?: string | null
-          used_by?: string | null
-          vip_partner_id?: string | null
-        }
-        Update: {
-          code_hash?: string
-          code_last4?: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          label?: string | null
-          revoked_at?: string | null
-          used_at?: string | null
-          used_by?: string | null
-          vip_partner_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "vip_invitation_codes_used_by_fkey"
-            columns: ["used_by"]
-            isOneToOne: false
-            referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "vip_invitation_codes_vip_partner_id_fkey"
-            columns: ["vip_partner_id"]
-            isOneToOne: false
-            referencedRelation: "vip_partners"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      vip_partners: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          id: string
-          name: string
-          place_id: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          name: string
-          place_id?: string | null
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          name?: string
-          place_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "vip_partners_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: true
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       wallet_entries: {
         Row: {
           amount_cents: number
@@ -4694,11 +4494,6 @@ export type Database = {
       }
     }
     Functions: {
-      admin_connected_places: {
-        Args: { p_before?: string; p_before_id?: string; p_livemode: boolean }
-        Returns: Json
-      }
-      admin_credit_limits: { Args: { p_livemode: boolean }; Returns: Json }
       admin_credit_lines: { Args: { p_livemode: boolean }; Returns: Json }
       admin_decide_credit_line: {
         Args: {
@@ -4720,7 +4515,6 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_remove_vip: { Args: { p_consumer: string }; Returns: string }
       admin_repick_family_keys: {
         Args: {
           p_actor: string
@@ -4745,60 +4539,6 @@ export type Database = {
         }[]
       }
       admin_revoke_admin: { Args: { p_email: string }; Returns: number }
-      admin_set_guest_reservation_cap: {
-        Args: { p_cap: number; p_consumer: string }
-        Returns: {
-          avatar_url: string | null
-          birth_year: number | null
-          birthday: string | null
-          code: string | null
-          created_at: string
-          deleted_at: string | null
-          first_name: string | null
-          full_name: string | null
-          guest_class: string | null
-          guest_class_note: string | null
-          guest_class_set_at: string | null
-          guest_class_set_by: string | null
-          id: string
-          instagram_followers_count: number | null
-          instagram_followers_emulated: number | null
-          instagram_handle: string | null
-          instagram_handle_shown: boolean | null
-          instagram_photo_asked_at: string | null
-          instagram_proved_at: string | null
-          instagram_synced_at: string | null
-          instagram_verified_at: string | null
-          instagram_vip_checked_at: string | null
-          instagram_vip_status: string | null
-          is_test_guest: boolean
-          last_name: string | null
-          pay_method: string | null
-          phone: string | null
-          plan: string
-          plan_cancel_at_period_end: boolean
-          plan_livemode: boolean | null
-          plan_paid_until: string | null
-          plan_stripe_subscription: string | null
-          reservation_cap_override: number | null
-          sex: string | null
-          social_private: boolean
-          use_instagram_photo: boolean
-          vip_invitation_code_id: string | null
-          vip_invited_at: string | null
-          vip_partner_id: string | null
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "consumers"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
-      admin_set_place_credit_limit: {
-        Args: { p_limit_cents: number; p_place_id: string }
-        Returns: boolean
-      }
       apply_place_request: {
         Args: { p_consumer_id: string; p_place_id: string }
         Returns: {
@@ -4873,10 +4613,6 @@ export type Database = {
         Args: { p_consumer_id: string; p_handle: string; p_show?: boolean }
         Returns: boolean
       }
-      consumer_is_vip_for_money: {
-        Args: { p_consumer: string; p_livemode: boolean }
-        Returns: boolean
-      }
       consumer_plan_sync: {
         Args: {
           p_cancel_at_period_end: boolean
@@ -4894,10 +4630,6 @@ export type Database = {
           plan_stripe_subscription: string
           reservation_cap_override: number
         }[]
-      }
-      consumer_redeem_vip_invitation: {
-        Args: { p_code: string; p_consumer: string; p_livemode: boolean }
-        Returns: Json
       }
       consumer_set_pay_method: {
         Args: { p_consumer_id: string; p_method: string }
@@ -4994,10 +4726,6 @@ export type Database = {
         Returns: boolean
       }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
-      jsonb_fill_absent: {
-        Args: { p_defaults: Json; p_target: Json }
-        Returns: Json
-      }
       loyalty_cards_contract_resign: {
         Args: {
           p_currency: string
@@ -5233,10 +4961,6 @@ export type Database = {
         }
         Returns: Json
       }
-      pay_guest_release: {
-        Args: { p_consumer_id: string; p_reason?: string; p_request_id: string }
-        Returns: Json
-      }
       pay_guest_sweep_list: {
         Args: { p_limit?: number; p_now?: string }
         Returns: {
@@ -5278,18 +5002,6 @@ export type Database = {
         Args: { p_now?: string; p_tab_id: string }
         Returns: Json
       }
-      pay_tab_left: {
-        Args: { p_except?: string; p_reserving: boolean; p_table_id: string }
-        Returns: number
-      }
-      pay_tab_share_tip: {
-        Args: {
-          p_bill_cents: number
-          p_share_cents: number
-          p_tip_cents: number
-        }
-        Returns: number
-      }
       pay_tab_verify: {
         Args: {
           p_now?: string
@@ -5304,7 +5016,6 @@ export type Database = {
         Args: { p_limit?: number; p_now?: string }
         Returns: number
       }
-      pay_ticket_norm: { Args: { p: string }; Returns: string }
       place_activity_feed: {
         Args: { p_before?: string; p_limit?: number; p_place_id?: string }
         Returns: {
@@ -5314,7 +5025,6 @@ export type Database = {
           consumer_id: string
           created_at: string
           first_name: string
-          guest_class: string
           instagram: boolean
           instagram_followers_count: number
           instagram_handle: string
@@ -5340,7 +5050,6 @@ export type Database = {
           consumer_id: string
           created_at: string
           first_name: string
-          guest_class: string
           instagram: boolean
           instagram_followers_count: number
           instagram_handle: string
@@ -5357,7 +5066,6 @@ export type Database = {
           consumer_id: string
           created_at: string
           first_name: string
-          guest_class: string
           instagram_followers_count: number
           instagram_handle: string
           kind: string
@@ -5378,12 +5086,9 @@ export type Database = {
         Args: { p_place_id: string }
         Returns: {
           returning_bps: number
-          returning_vip_bps: number
           welcome_bps: number
-          welcome_vip_bps: number
         }[]
       }
-      place_charges_sweep: { Args: Record<PropertyKey, never>; Returns: number }
       place_country: { Args: { p_place_id: string }; Returns: string }
       place_country_from_address: { Args: { p_address: Json }; Returns: string }
       place_create_ip_take: {
@@ -5519,7 +5224,6 @@ export type Database = {
           avatar_url: string
           birth_year: number
           created_at: string
-          guest_class: string
           place_id: string
           sex: string
           total: number
@@ -5600,7 +5304,6 @@ export type Database = {
           created_at: string
           customer: string
           first_name: string
-          guest_class: string
           instagram: boolean
           instagram_followers_count: number
           instagram_handle: string
@@ -5620,11 +5323,7 @@ export type Database = {
           consumer_id: string
           credit_cents: number
           id: string
-          parent_tab_id: string
           refunded_cents: number
-          shares: number
-          shares_total_cents: number
-          split_at: string
           status: string
           ticket: string
           tip_cents: number
@@ -5717,10 +5416,6 @@ export type Database = {
         }
         Returns: Json
       }
-      waiter_name_required: {
-        Args: { p_bill_id: string; p_now?: string; p_token_hash: string }
-        Returns: boolean
-      }
       wallet_balance: {
         Args: {
           p_consumer_id: string
@@ -5785,31 +5480,9 @@ export type Database = {
         Args: { p_payment_id: string }
         Returns: undefined
       }
-      wallet_hold_payment: {
-        Args: {
-          p_application_fee_cents: number
-          p_card_cents: number
-          p_consumer_id: string
-          p_credit_cents: number
-          p_currency: string
-          p_expires_at: string
-          p_livemode: boolean
-          p_place_id: string
-          p_proof_token: string
-          p_request_id: string
-          p_stripe_account_id: string
-          p_ticket: string
-          p_tip_cents: number
-        }
-        Returns: Json
-      }
       wallet_lock: {
         Args: { p_consumer_id: string; p_place_id: string }
         Returns: undefined
-      }
-      wallet_needs_review_list: {
-        Args: { p_before?: string; p_before_id?: string }
-        Returns: Json
       }
       wallet_notify_ready_credit: {
         Args: { p_livemode: boolean; p_now?: string; p_window?: string }
@@ -5847,29 +5520,8 @@ export type Database = {
         }
         Returns: Json
       }
-      wallet_open_payment: {
-        Args: { p_payment_id: string; p_session_id: string }
-        Returns: Json
-      }
-      wallet_open_payment_pi: {
-        Args: { p_payment_id: string; p_payment_intent: string }
-        Returns: Json
-      }
       wallet_open_purchase: {
         Args: { p_followers: Json; p_lead: Json; p_limit_cents: number }
-        Returns: Json
-      }
-      wallet_pay_credit: {
-        Args: {
-          p_amount_cents: number
-          p_consumer_id: string
-          p_currency: string
-          p_livemode: boolean
-          p_place_id: string
-          p_proof_token: string
-          p_request_id: string
-          p_ticket?: string
-        }
         Returns: Json
       }
       wallet_place_outstanding: {
@@ -5914,10 +5566,6 @@ export type Database = {
           stripe_account_id: string
           stripe_payment_intent_id: string
         }[]
-      }
-      wallet_reopen_settle: {
-        Args: { p_kind: string; p_row_id: string }
-        Returns: Json
       }
       wallet_send_credit: {
         Args: {
