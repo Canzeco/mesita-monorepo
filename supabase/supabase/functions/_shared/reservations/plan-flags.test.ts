@@ -35,7 +35,7 @@ Deno.test("a failed settings read yields no flags (the form fails open)", () => 
 
 Deno.test("plan-flags and create-reservation read the same switch key", async () => {
   const flags = await Deno.readTextFile(new URL("./plan-flags.ts", import.meta.url));
-  const create = await Deno.readTextFile(new URL("../../consumer-web-create-reservation/index.ts", import.meta.url));
+  const create = await Deno.readTextFile(new URL("./reservation-book.ts", import.meta.url));
   for (const src of [flags, create]) {
     assertEquals(src.includes("reservations_config"), true);
     assertEquals(src.includes("unlimitedReservations"), true);

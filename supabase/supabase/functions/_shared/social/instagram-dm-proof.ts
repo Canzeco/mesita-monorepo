@@ -1,5 +1,6 @@
-// One DM with a code, end to end (MESITA-2575, MESITA-4858, MESITA-5233).
-// Split from index.ts so a test can run the whole path with fakes.
+// One DM with a code, end to end (MESITA-2575, MESITA-4858, MESITA-5233), and
+// the webhook's message loop around it (meta-instagram-receive-message,
+// MESITA-5448). Kept out of index.ts so a test can run the whole path with fakes.
 //
 //   claim (code, created_at, consumer_id)
 //   → consumer (use_instagram_photo, avatar_url, birth_year)
@@ -13,18 +14,22 @@
 // signed CDN link).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { claimIsLive } from "../_shared/social/instagram-claim.ts";
+import { claimIsLive } from "./instagram-claim.ts";
 import {
+  codeInMessage,
   DM_REPLY,
   type DmProfile,
+  inboundMessages,
   type InstagramDmConfig,
   META_GRAPH_VERSION,
+  pickAccessToken,
   profileFields,
   readDmProfile,
-} from "../_shared/social/instagram-dm.ts";
-import { shouldCopyPhoto } from "../_shared/social/instagram-photo.ts";
-import { storeInstagramPhoto } from "../_shared/social/instagram-photo-store.ts";
-import { readInstagramPhotoFacts } from "../_shared/consumers/consumer-doc.ts";
+} from "./instagram-dm.ts";
+import { photoCopyEnabled, shouldCopyPhoto } from "./instagram-photo.ts";
+import { storeInstagramPhoto } from "./instagram-photo-store.ts";
+import { readInstagramPhotoFacts } from "../consumers/consumer-doc.ts";
+import { runInBackground } from "../core/background.ts";
 
 const GRAPH = `https://graph.instagram.com/${META_GRAPH_VERSION}`;
 const PROFILE_TIMEOUT_MS = 10_000;
@@ -151,4 +156,44 @@ export async function handleDm(d: HandleDeps, senderId: string, code: string): P
     enabled: d.copyEnabled,
   }, (d.now ?? (() => new Date()))());
   if (copy && profile.photoUrl) d.background(copyPhoto(d, consumerId, profile.photoUrl, facts.avatar_url));
+}
+
+/** A signed POST's message events: the live token, then each DM that carries a
+ *  code. Never throws per message; the caller answers 200 either way. */
+export async function receiveDms(
+  admin: SupabaseClient,
+  cfg: InstagramDmConfig,
+  supabaseUrl: string,
+  raw: string,
+): Promise<void> {
+  const { data: stored, error: tokenErr } = await admin
+    .from("meta_instagram_token")
+    .select("access_token")
+    .maybeSingle();
+  if (tokenErr) console.error("ig_token_read_failed", tokenErr.message);
+  const live = { ...cfg, accessToken: pickAccessToken(stored?.access_token, cfg.accessToken) };
+
+  let body: unknown = null;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  for (const m of inboundMessages(body)) {
+    const code = codeInMessage(m.text);
+    // A message without a code is a normal DM to Mesita: no auto-reply.
+    if (!code) continue;
+    try {
+      await handleDm({
+        admin,
+        cfg: live,
+        supabaseUrl,
+        copyEnabled: photoCopyEnabled(),
+        background: runInBackground,
+      }, m.senderId, code);
+    } catch (e) {
+      // Never e.message: a fetch error can carry a URL.
+      console.error("ig_dm_failed", JSON.stringify({ name: e instanceof Error ? e.name : typeof e }));
+    }
+  }
 }

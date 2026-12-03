@@ -17,74 +17,16 @@
 // Deploy: supabase functions deploy eleven-a4-cancel-reservation
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
-import {
-  cancelTicket,
-  cleanNote,
-  placeOwnsTicket,
-  ticketByCode,
-  fireCancelNotice,
-} from "../_shared/reservations/agent-tools.ts";
-import { notifyReservationOutcome } from "../_shared/reservations/reservation-notification.ts";
+import { type CancelBody, cancelForPlaceLine } from "../_shared/reservations/place-lane.ts";
 
 serveJson("eleven-a4-cancel-reservation", async (req) => {
   const ctx = await requireAgentRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;
 
-  const body = await readJsonOr<{
-    caller_phone?: unknown;
-    reference_code?: unknown;
-    reason?: unknown;
-  }>(req, {});
+  const body = await readJsonOr<CancelBody>(req, {});
 
-  const ticket = await ticketByCode(admin, body.reference_code);
-  if (!ticket) return json({ ok: false, error: "reservation not found for that reference_code" }, 404);
-
-  const { data: placeRow } = await admin
-    .from("place_profiles")
-    .select("id, name, photos, phone, reservation_target")
-    .eq("id", ticket.project_id)
-    .maybeSingle();
-  const place = (placeRow ?? null) as {
-    id: string;
-    name: string | null;
-    photos: unknown;
-    phone: string | null;
-    reservation_target: string | null;
-  } | null;
-  const owns = placeOwnsTicket(place, body.caller_phone);
-  if (!owns) {
-    return json({
-      ok: false,
-      error: "caller number does not match this reservation's place",
-    }, 403);
-  }
-  if (ticket.state === "cancelled") {
-    return json({ ok: true, already: true, reference_code: ticket.reference_code });
-  }
-
-  // Leg 6: the place calls it off, so the GUEST must hear — a2 rings them
-  // with call_context "cancelled_by_venue". The flag below used to be a
-  // dead letter; the notice columns + this engine fire make it real.
-  const err = await cancelTicket(admin, ticket.id, "business", cleanNote(body.reason), "guest_cancel");
-  if (err) return json({ ok: false, error: err }, 500);
-
-  await notifyReservationOutcome(admin, {
-    consumerId: ticket.consumer_id,
-    reservationId: ticket.id,
-    referenceCode: ticket.reference_code,
-    outcome: "place_cancelled",
-    placeName: place?.name ?? null,
-    placePhotos: place?.photos ?? null,
-  });
-  await fireCancelNotice(env, "eleven-a4-cancel-reservation", ticket.id);
-
-  return json({
-    ok: true,
-    cancelled: true,
-    reference_code: ticket.reference_code,
-    guest_needs_notification: true,
-  });
+  return await cancelForPlaceLine({ env, admin }, body);
 });

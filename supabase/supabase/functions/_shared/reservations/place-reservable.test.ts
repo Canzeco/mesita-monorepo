@@ -57,7 +57,7 @@ Deno.test("dialNumber: ticket, then test line, then Reservations phone, then Goo
 // pick used to dial nobody.
 Deno.test("the engine dials through dialNumber, never by reservation_channel", async () => {
   const src = await Deno.readTextFile(
-    new URL("../../supabase-edgefunc-place-reservation-call/index.ts", import.meta.url),
+    new URL("./call-launch.ts", import.meta.url),
   );
   assert(src.includes("dialNumber("), "the engine must resolve the number with dialNumber");
   assert(!/reservation_channel/.test(src), "the engine must not read reservation_channel");
@@ -65,12 +65,12 @@ Deno.test("the engine dials through dialNumber, never by reservation_channel", a
 
 // The EFs are the gates that count. Each must refuse before it writes.
 for (const [ef, write] of [
-  ["consumer-web-create-reservation", "reservation_insert_capped"],
-  ["consumer-web-update-reservation", "writeReservation(admin"],
-  ["eleven-a2-confirm-reservation", "const rounds ="],
+  ["_shared/reservations/reservation-book.ts", "reservation_insert_capped"], // consumer-web-create-reservation
+  ["_shared/reservations/reservation-reschedule.ts", "writeReservation(admin"], // consumer-web-update-reservation
+  ["_shared/reservations/guest-answer.ts", "const rounds ="], // eleven-a2-confirm-reservation
 ] as const) {
   Deno.test(`${ef} refuses a place that is not reservable before it writes`, async () => {
-    const src = await Deno.readTextFile(new URL(`../../${ef}/index.ts`, import.meta.url));
+    const src = await Deno.readTextFile(new URL(`../../${ef.endsWith(".ts") ? ef : `${ef}/index.ts`}`, import.meta.url));
     const gate = src.indexOf("readReservable(");
     assert(gate > 0, `${ef} never calls readReservable`);
     assert(src.indexOf(write) > gate, "the reservable gate must run before the write");

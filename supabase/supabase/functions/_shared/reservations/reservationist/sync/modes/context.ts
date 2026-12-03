@@ -1,12 +1,12 @@
 // supabase-edgefunc-sync-reservationist · what each mode is handed.
 //
-// Two stages, the second a superset of the first, loaded by index.ts only as
+// Two stages, the second a superset of the first, loaded by run.ts only as
 // far as the mode needs (a read-only `calls` never touches app_config):
 //   BaseCtx       the ElevenLabs key and the request body.
 //   WorkspaceCtx  + agents_config (toolSecret checked) and the live workspace
 //                 tools and agents.
 
-import type { EFEnv } from "../../_shared/core/auth.ts";
+import type { EFEnv } from "../../../../core/auth.ts";
 import type { ToolRow } from "../el-client.ts";
 
 export const MODE_NAMES = [

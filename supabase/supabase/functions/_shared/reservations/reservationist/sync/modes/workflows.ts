@@ -10,8 +10,8 @@ import {
   summarizeWorkflow,
   type VersionedAgentShape,
 } from "../el-client.ts";
-import { json } from "../../_shared/core/http.ts";
-import { FLEET, fleetWorkflows } from "../../_shared/reservations/reservationist/index.ts";
+import { json } from "../../../../core/http.ts";
+import { FLEET, fleetWorkflows } from "../../index.ts";
 
 export async function workflows(ctx: WorkspaceCtx): Promise<Response> {
   const { key, mode, configuredAgents, toolIdByName } = ctx;

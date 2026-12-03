@@ -1,5 +1,5 @@
 import { assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
-import { callCost, listPrice } from "./cost.ts";
+import { callCost, listPrice } from "./call-cost-math.ts";
 
 Deno.test("call cost: a suffixed tier still finds its list price; an unknown one is null", () => {
   assertEquals(listPrice("creator_2024"), { usd: 22, credits: 100_000 });

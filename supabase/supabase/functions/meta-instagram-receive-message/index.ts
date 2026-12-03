@@ -6,7 +6,7 @@
 // Meta's User Profile API who sent it (the username; the profile picture only
 // with the guest's photo yes and INSTAGRAM_PHOTO_COPY=on, MESITA-5233) and hands it to
 // consumer_instagram_prove, which decides. Mesita never messages anyone first.
-// The path itself lives in handle.ts.
+// The path itself lives in _shared/social/instagram-dm-proof.ts.
 //
 //   GET   Meta's subscribe handshake: hub.verify_token must match
 //         META_IG_VERIFY_TOKEN; answers hub.challenge.
@@ -25,18 +25,9 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
-import {
-  codeInMessage,
-  inboundMessages,
-  pickAccessToken,
-  readInstagramDmConfig,
-  signatureIsValid,
-  verifyHandshake,
-} from "../_shared/social/instagram-dm.ts";
-import { photoCopyEnabled } from "../_shared/social/instagram-photo.ts";
-import { runInBackground } from "../_shared/core/background.ts";
+import { readInstagramDmConfig, signatureIsValid, verifyHandshake } from "../_shared/social/instagram-dm.ts";
 import { serveJson } from "../_shared/core/http.ts";
-import { handleDm } from "./handle.ts";
+import { receiveDms } from "../_shared/social/instagram-dm-proof.ts";
 
 function text(body: string, status: number): Response {
   return new Response(body, { status, headers: { "Content-Type": "text/plain" } });
@@ -60,35 +51,6 @@ serveJson("meta-instagram-receive-message", async (req) => {
   const envRes = readEFEnv();
   if (!envRes.ok) return envRes.response;
   const admin = adminClient(envRes.env);
-  const { data: stored, error: tokenErr } = await admin
-    .from("meta_instagram_token")
-    .select("access_token")
-    .maybeSingle();
-  if (tokenErr) console.error("ig_token_read_failed", tokenErr.message);
-  const live = { ...cfg, accessToken: pickAccessToken(stored?.access_token, cfg.accessToken) };
-
-  let body: unknown = null;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return text("ok", 200);
-  }
-  for (const m of inboundMessages(body)) {
-    const code = codeInMessage(m.text);
-    // A message without a code is a normal DM to Mesita: no auto-reply.
-    if (!code) continue;
-    try {
-      await handleDm({
-        admin,
-        cfg: live,
-        supabaseUrl: envRes.env.url,
-        copyEnabled: photoCopyEnabled(),
-        background: runInBackground,
-      }, m.senderId, code);
-    } catch (e) {
-      // Never e.message: a fetch error can carry a URL.
-      console.error("ig_dm_failed", JSON.stringify({ name: e instanceof Error ? e.name : typeof e }));
-    }
-  }
+  await receiveDms(admin, cfg, envRes.env.url, raw);
   return text("ok", 200);
 });
