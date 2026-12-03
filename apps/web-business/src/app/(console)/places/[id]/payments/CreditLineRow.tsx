@@ -8,7 +8,7 @@
 // server snapshot (limit, lines, catalog) and refetches it as one.
 
 import { useState } from "react";
-import { HandCoinsIcon } from "@phosphor-icons/react/dist/ssr";
+import { GaugeIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 import { requestCreditLine, withdrawCreditLine } from "@/lib/business-api";
@@ -169,7 +169,7 @@ export function CreditLineRow({
       <div className={cn("flex items-center gap-4", STACK_TEXT)}>
         {mark ? (
           <span className={MARK}>
-            <HandCoinsIcon size={20} weight="bold" aria-hidden />
+            <GaugeIcon size={20} weight="bold" aria-hidden />
           </span>
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
