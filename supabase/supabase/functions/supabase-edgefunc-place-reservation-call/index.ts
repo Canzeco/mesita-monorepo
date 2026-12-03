@@ -87,7 +87,7 @@ import {
   validateReservationPatch,
   writeReservation,
 } from "../_shared/reservation-doc.ts";
-import { rowPlaceId } from "../_shared/place-id.ts";
+import { rowPlaceId } from "../_shared/places/place-id.ts";
 import { notifyReservationOutcome } from "../_shared/reservation-notification.ts";
 import { esDate, esTime } from "../_shared/es-speak.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../_shared/core/local-time.ts";
@@ -95,7 +95,7 @@ import { type GuestNameParts, ticketGuestName } from "../_shared/reservation-gue
 import { endAtDeadEnd } from "../_shared/reservation-dead-end.ts";
 import { changeToSpeech } from "../_shared/reservation-change.ts";
 import { dialNumber } from "../_shared/place-reservable.ts";
-import { loadPlaceNotes, notesForCall } from "../_shared/place-notes.ts";
+import { loadPlaceNotes, notesForCall } from "../_shared/places/place-notes.ts";
 import { type GuestCallContext, runCallbackRetry, runCancelNotice, runIntents, runReminder } from "./legs.ts";
 import { NOT_BOOKED_STATES } from "../_shared/reservation-call-outcome.ts";
 

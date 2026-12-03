@@ -54,9 +54,9 @@ const DOORED_TABLES = [
  *  that is their job. */
 const DOORS = [
   "_shared/reservation-doc.ts",
-  "_shared/place-doc.ts",
+  "_shared/places/place-doc.ts",
   "_shared/consumer-doc.ts",
-  "_shared/place-id.ts",
+  "_shared/places/place-id.ts",
 ];
 
 function relativeToFunctions(file: URL): string {
@@ -168,29 +168,29 @@ Deno.test("RESERVATION READ: no new raw reader of reservation_tickets outside th
 
 const PLACE_PROFILE_READ_ALLOWLIST = [
   "_shared/agent-tools.ts",
-  "_shared/place-name-door.ts",
-  "_shared/crenup-report.ts",
-  "_shared/field-correction-writer.ts", // read enrichment_sources before pin merge (MESITA-2029)
-  "_shared/operator-fields.ts", // read enrichment_sources before the operator-mark merge (MESITA-2829)
-  "_shared/enrich-start.ts", // the saved profile an Enrich run reads back, and its updated_at (MESITA-2420)
-  "_shared/google-refetch.ts", // the phone, endpoint and pins the wrong-number refetch compares (MESITA-2420)
-  "_shared/admin-google-place-update.ts", // enrichment_sources pins + the gallery length read (MESITA-2794)
-  "_shared/smoke-enrich.ts", // the smoke fixture's id by its Google id (MESITA-2803)
-  "_shared/agent-enrich.ts", // the agent Enrich's place ids by Google id (MESITA-3242)
+  "_shared/places/place-name-door.ts",
+  "_shared/enrich/crenup-report.ts",
+  "_shared/places/field-correction-writer.ts", // read enrichment_sources before pin merge (MESITA-2029)
+  "_shared/places/operator-fields.ts", // read enrichment_sources before the operator-mark merge (MESITA-2829)
+  "_shared/enrich/enrich-start.ts", // the saved profile an Enrich run reads back, and its updated_at (MESITA-2420)
+  "_shared/enrich/google-refetch.ts", // the phone, endpoint and pins the wrong-number refetch compares (MESITA-2420)
+  "_shared/places/admin-google-place-update.ts", // enrichment_sources pins + the gallery length read (MESITA-2794)
+  "_shared/enrich/smoke-enrich.ts", // the smoke fixture's id by its Google id (MESITA-2803)
+  "_shared/enrich/agent-enrich.ts", // the agent Enrich's place ids by Google id (MESITA-3242)
   "_shared/reservation-confirm.ts", // lng only, for the on-the-spot confirm's reminder (MESITA-2981)
-  "_shared/families-repick.ts", // families, texts and operator marks a family re-pick compares (MESITA-4238)
+  "_shared/places/families-repick.ts", // families, texts and operator marks a family re-pick compares (MESITA-4238)
   "_shared/reservation-call-outcome.ts", // hours, lng, name, photos for a finished call's outcome (MESITA-3618)
   "admin-web-search-places/index.ts",
   // The place screen's one read, admin's and the Business app's (MESITA-3103).
-  "_shared/place-overview.ts",
+  "_shared/places/place-overview.ts",
   // The place's raw profile picture pick after a save; the profiles view only
   // answers it coalesced with the cover (MESITA-3528).
-  "_shared/place-update-apply.ts",
+  "_shared/places/place-update-apply.ts",
   "business-web-reload-place-reviews/index.ts",
-  "_shared/reviews-update.ts", // Update Reviews' links read: google_place_id, instagram_url, facebook_url (MESITA-3159)
+  "_shared/places/reviews-update.ts", // Update Reviews' links read: google_place_id, instagram_url, facebook_url (MESITA-3159)
   "_shared/visiting-hours-build.ts", // the facts a Visiting hours table is built from, and the stored table (MESITA-5287)
-  "_shared/foursquare-places.ts", // name, coordinates, address and the stored Foursquare id before a match or a popularity-only refresh (MESITA-4515)
-  "_shared/place-scores.ts", // stars, review count, Google id and the saved Foursquare score for the Profile Scores box (MESITA-4515)
+  "_shared/enrich/foursquare-places.ts", // name, coordinates, address and the stored Foursquare id before a match or a popularity-only refresh (MESITA-4515)
+  "_shared/places/place-scores.ts", // stars, review count, Google id and the saved Foursquare score for the Profile Scores box (MESITA-4515)
   "business-web-update-place/index.ts", // the links before a save, to run Update Reviews on a change (MESITA-3161)
   "business-web-get-payments/index.ts", // instagram_url only, the read-only Place Username on Offers (MESITA-4732)
   "_shared/place-reservable.ts", // the switch + number gate the Reserve doors share (MESITA-3622)
@@ -210,28 +210,28 @@ const PROFILES_READ_ALLOWLIST = [
   // The Name pipeline's Google I/O: the Mesita row a Google hit resolves
   // onto, and its card (split out of name-pipeline.ts, MESITA-2987).
   "_shared/name-pipeline-google.ts",
-  "_shared/create-place.ts",
+  "_shared/places/create-place.ts",
   // Area's Mesita scope for the Chat Agent: the same pool query the
   // Map and the Feed run (MESITA-2339).
   "_shared/area-pipeline.ts",
-  "_shared/place-embeddings.ts",
-  "_shared/place-requests.ts",
-  "_shared/place-slug.ts",
-  "_shared/save-place.ts",
+  "_shared/places/place-embeddings.ts",
+  "_shared/places/place-requests.ts",
+  "_shared/places/place-slug.ts",
+  "_shared/places/save-place.ts",
   // The AdminPlace read-back of set-place-active, set-place-listed and
   // delete-place (MESITA-2982).
-  "_shared/admin-place.ts",
+  "_shared/places/admin-place.ts",
   // Activity › Feedback (MESITA-3024): place names only, for the admin's list of
   // guest reports. Read-only, error checked.
-  "_shared/place-reports-handler.ts",
+  "_shared/places/place-reports-handler.ts",
   // Social v1 (MESITA-2442): the place cards behind the feed, a person and
   // Saved, through the browse view so RLS keeps unlisted places out
   // (one module since MESITA-3042).
   "_shared/place-activity-read.ts",
   "admin-web-search-places/index.ts",
   // The place screen's one read, admin's and the Business app's (MESITA-3103).
-  "_shared/place-overview.ts",
-  "_shared/place-update-apply.ts", // the row read back on a Reset-only save (MESITA-2829); both save doors (MESITA-3103)
+  "_shared/places/place-overview.ts",
+  "_shared/places/place-update-apply.ts", // the row read back on a Reset-only save (MESITA-2829); both save doors (MESITA-3103)
   "consumer-web-get-place/index.ts",
   "consumer-web-list-catalog/index.ts",
   "consumer-web-list-places/index.ts",
@@ -240,7 +240,7 @@ const PROFILES_READ_ALLOWLIST = [
   // Stop reads content_state and enriched_at, and only to turn enriching off (MESITA-2221).
   "enricher-edgefunc-write-place/index.ts",
   // A refused Enrich start reads content_state and enriched_at to turn enriching off (MESITA-2420).
-  "_shared/enrich-start.ts",
+  "_shared/enrich/enrich-start.ts",
   // The Enrichment card's state: content_state and enriched_at (MESITA-2811, MESITA-2424).
   "business-web-get-place-enrichment/index.ts",
   // Premier (MESITA-2925, was Boost MESITA-1998): name, state and tier of the place a guest backs.
@@ -279,21 +279,21 @@ Deno.test("PROFILES READ: no new raw reader of profiles outside the allowlist", 
 });
 
 const PLACES_READ_ALLOWLIST = [
-  "_shared/smoke-enrich.ts", // the smoke fixture's updated_at, its one-hour cooldown (MESITA-2803)
-  "_shared/agent-enrich.ts", // each place's updated_at, the same one-hour cooldown (MESITA-3242)
-  "_shared/google-refetch.ts", // content_state only: no refetch while an Enrich is in flight (MESITA-2420)
-  "_shared/admin-google-place-update.ts", // content_state gate before Google refresh (MESITA-2737)
+  "_shared/enrich/smoke-enrich.ts", // the smoke fixture's updated_at, its one-hour cooldown (MESITA-2803)
+  "_shared/enrich/agent-enrich.ts", // each place's updated_at, the same one-hour cooldown (MESITA-3242)
+  "_shared/enrich/google-refetch.ts", // content_state only: no refetch while an Enrich is in flight (MESITA-2420)
+  "_shared/places/admin-google-place-update.ts", // content_state gate before Google refresh (MESITA-2737)
   "_shared/reservation-places.ts",
   "admin-web-delete-place/index.ts",
-  "_shared/place-listed-handler.ts",
+  "_shared/places/place-listed-handler.ts",
   "consumer-web-create-reservation/index.ts",
-  "_shared/place-scores.ts", // boost_tier for the Premier row of the Profile Scores box (MESITA-4515)
+  "_shared/places/place-scores.ts", // boost_tier for the Premier row of the Profile Scores box (MESITA-4515)
   "_shared/core/test-guest.ts", // is_test_place only, error logged and refused (MESITA-4931)
   "_shared/share-place-ref.ts", // id only, by id or slug, for a share link's counts (MESITA-5060)
   // A paid add (MESITA-5180): creation_payment_id (not on the profiles view)
   // decides whether a found place is this payment's own, and the slug the
   // return screen opens. Errors throw.
-  "_shared/place-create-payment.ts",
+  "_shared/places/place-create-payment.ts",
 ];
 
 Deno.test("PLACE ROW READ: no new raw reader of places outside the allowlist", async () => {
@@ -306,7 +306,7 @@ const CONSUMER_READ_ALLOWLIST = [
   "admin-web-list-consumers/index.ts",
   // Single Place › Admin › Reports (MESITA-2686): first name and member
   // number of each reporting guest, error checked. Read-only.
-  "_shared/place-reports-handler.ts",
+  "_shared/places/place-reports-handler.ts",
   // Activity › Feedback › App feedback (MESITA-3029): the same first name and
   // member number for each guest who sent app feedback. Read-only.
   "admin-web-list-app-feedback/index.ts",
@@ -436,9 +436,9 @@ async function findSwallowedReads(): Promise<string[]> {
  */
 const SWALLOWED_TODAY = [
   "_shared/agent-tools.ts",
-  "_shared/place-slug.ts",
+  "_shared/places/place-slug.ts",
   "_shared/reservation-places.ts",
-  "_shared/save-place.ts",
+  "_shared/places/save-place.ts",
   "eleven-a4-cancel-reservation/index.ts",
   "eleven-agent-get-reservation/index.ts",
   "supabase-cron-retry-reservations/index.ts",

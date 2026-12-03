@@ -4,8 +4,8 @@
 // CREATE and step 7 on ENRICH), and it is inferred by a prompt — there is
 // no deterministic code path a type error could protect. Two separate prompts
 // write the same field:
-//   * _shared/create-door-profile.ts  — the CREATE door, gate D1
-//   * _shared/enrich-synthesis.ts     — ENRICH step 7
+//   * _shared/places/create-door-profile.ts  — the CREATE door, gate D1
+//   * _shared/enrich/enrich-synthesis.ts     — ENRICH step 7
 // A rule that lives only in prose is one careless prompt rewrite from being
 // gone, and the loss is silent: the pipeline keeps running and every chain
 // branch in the city quietly collapses back onto one name.
@@ -19,8 +19,8 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
 const PROMPTS = [
-  { file: "../create-door-profile.ts", block: "Place block" },
-  { file: "../enrich-synthesis.ts", block: "LOCATION ANCHOR" },
+  { file: "../places/create-door-profile.ts", block: "Place block" },
+  { file: "../enrich/enrich-synthesis.ts", block: "LOCATION ANCHOR" },
 ] as const;
 
 async function read(file: string): Promise<string> {
@@ -54,7 +54,7 @@ Deno.test("both prompts are fed a zone/city anchor to qualify a branch with", as
   // The rule forbids inventing a location, so the qualifier has to arrive as
   // a signal. If the plumbing goes, the model is told to append a zone it was
   // never given — and it will make one up.
-  const door = await read("../create-door-profile.ts");
+  const door = await read("../places/create-door-profile.ts");
   assertEquals(
     /zone\?: string \| null;/.test(door) &&
       /Neighborhood \/ zone: \$\{signals\.zone\}/.test(door),
@@ -62,7 +62,7 @@ Deno.test("both prompts are fed a zone/city anchor to qualify a branch with", as
     "create-door-profile.ts must accept zone/city and put them in the prompt",
   );
 
-  const synth = await read("../enrich-synthesis.ts");
+  const synth = await read("../enrich/enrich-synthesis.ts");
   assertEquals(
     /zone\?: string \| null;/.test(synth) &&
       /LOCATION ANCHOR/.test(synth),
@@ -71,7 +71,7 @@ Deno.test("both prompts are fed a zone/city anchor to qualify a branch with", as
   );
 
   // …and the caller must actually pass them.
-  const create = await read("../create-place.ts");
+  const create = await read("../places/create-place.ts");
   assertEquals(
     /zone: \(place\.zone \?\? null\)/.test(create),
     true,

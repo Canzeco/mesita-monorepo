@@ -24,15 +24,15 @@ import {
   isEnrichedPlace,
   type PlaceCategoryRow,
   withFamilyKeysList,
-} from "./place-family-keys.ts";
-import { PLACE_CARD_COLUMNS } from "./place-columns.ts";
+} from "./places/place-family-keys.ts";
+import { PLACE_CARD_COLUMNS } from "./places/place-columns.ts";
 import {
   fetchPlaceListing,
   type GoogleHit,
   googleHitFromPlace,
   type GooglePlaceListing,
   LISTING_FIELD_MASK,
-} from "./google-listing.ts";
+} from "./places/google-listing.ts";
 import { googleStub } from "./google-stub.ts";
 import type { LaneItem, LaneKind } from "./name-pipeline.ts";
 import { errorMessage } from "./core/errors.ts";

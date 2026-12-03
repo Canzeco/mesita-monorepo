@@ -16,7 +16,7 @@
 // as they were (rule 3: a step a run did not buy writes nothing). Absence is
 // a result: no Instagram, no photos, nothing the Resolver kept all complete.
 
-import { stepDone, stepFailed, type StampableCrenupStep, type StepOutcome } from "../_shared/crenup-report.ts";
+import { stepDone, stepFailed, type StampableCrenupStep, type StepOutcome } from "../_shared/enrich/crenup-report.ts";
 
 export type TaskStepReport = { state: "completed" | "failed"; detail: string };
 

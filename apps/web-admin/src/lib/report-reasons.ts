@@ -1,6 +1,6 @@
 // The consumer sheet's labels for the place_reports.reason keys
 // (apps/web-consumer/src/lib/api/reports.ts). The keys are the table's CHECK;
-// supabase/.../_shared/place-reports.test.ts fails when this list drifts.
+// supabase/.../_shared/places/place-reports.test.ts fails when this list drifts.
 const REASON_LABEL: Record<string, string> = {
   closed: "Permanently closed",
   wrong_info: "Wrong information",

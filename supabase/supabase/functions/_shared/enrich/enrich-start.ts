@@ -1,0 +1,325 @@
+// Starting an Enrich run. Render runs every Enrich: one place starts enrich
+// single place, a list starts enrich multiple places, and Render decides how
+// many run at once. Two callers start one: admin Enrich (admin-web-enrich-place)
+// and the guest vote door at its threshold (place-requests.ts).
+//
+// Before Render is called each place is claimed: marked enriching (content_state
+// = generating) only when it is not already, the only write before the profile
+// exists. A place already enriching is skipped, never started twice. If Render
+// refuses the run, a place still generating goes back to ready when it was enriched before
+// and to failed when it never was. Render writes the profile once, at the end,
+// through enricher-edgefunc-write-place.
+//
+// There is one Enrich (MESITA-2799): the whole ladder, replacing what it finds;
+// a person's edit survives only through its field pin, at the write.
+//
+// The Google place id and the Enrichment page knobs ride on the job: Render
+// has no database key. So do the Scout's and the Resolver's
+// instructions and the Scout's per-place message, built here from the same
+// constants and builder admin Enrichment renders, so what an operator reads is
+// what the vendor receives. The saved Instagram and Facebook links ride too: a
+// run that finds none keeps them, so Sync and Images still read them.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { RESOLVER_INSTRUCTIONS } from "./enrich-channel-discovery.ts";
+import { loadEnrichConfig, visionModelFor, type EnrichConfig } from "./enrich-config.ts";
+import { buildScoutInput, SCOUT_INSTRUCTIONS } from "./enrich-serp.ts";
+import { writePlace } from "../places/place-doc.ts";
+import { isLiveManager } from "../place-access.ts";
+
+const WORKFLOW = "mesita-monorepo";
+const RENDER_TASK_RUNS = "https://api.render.com/v1/task-runs";
+
+/** The most places one start may carry. */
+export const ENRICH_MAX_PLACES = 50;
+
+export type EnrichmentKnobs = {
+  discoverWebsiteN: number;
+  discoverInstagramN: number;
+  discoverFacebookN: number;
+  discoverOpentableN: number;
+  discoverUbereatsN: number;
+  perplexityPreset: string;
+  scoutInstructions: string;
+  resolverInstructions: string;
+  gatherGoogleImages: number;
+  gatherInstagramDepth: number;
+  analyzeGoogleImages: number;
+  analyzeInstagramImages: number;
+  saveTotalImages: number;
+  visionEnabled: boolean;
+  saveImagesToStorage: boolean;
+  imageAnalysisPrompt: string;
+  imageSortingPrompt: string;
+  visionModel: string;
+  sortModel: string;
+};
+
+export type EnrichJob = {
+  placeId: string;
+  googlePlaceId: string;
+  knobs?: EnrichmentKnobs;
+  /** The profile at the moment enriching was marked. The write refuses a newer row. */
+  baseUpdatedAt?: string | null;
+  /** The Scout's message for this place. Render runs the Scout with it. */
+  scoutInput?: string;
+  /** The links the place holds now. Sync and Images read them when the run finds none. */
+  savedInstagramUrl?: string | null;
+  savedFacebookUrl?: string | null;
+};
+
+type KnobSource = Pick<
+  EnrichConfig,
+  | "discoverCandidates"
+  | "perplexityPreset"
+  | "visionQuality"
+  | "synthesisQuality"
+  | "gatherGoogleImages"
+  | "gatherInstagramDepth"
+  | "analyzeGoogleImages"
+  | "analyzeInstagramImages"
+  | "saveTotalImages"
+  | "visionEnabled"
+  | "saveImagesToStorage"
+  | "imageAnalysisPrompt"
+  | "imageSortingPrompt"
+>;
+
+/** The saved Enrichment page, in the shape Render reads. The Scout and
+ *  Resolver texts are the same constants the console shows. */
+export function enrichmentKnobs(cfg: KnobSource): EnrichmentKnobs {
+  return {
+    discoverWebsiteN: cfg.discoverCandidates.website_url,
+    discoverInstagramN: cfg.discoverCandidates.instagram_url,
+    discoverFacebookN: cfg.discoverCandidates.facebook_url,
+    discoverOpentableN: cfg.discoverCandidates.opentable_url,
+    discoverUbereatsN: cfg.discoverCandidates.uber_eats_url,
+    perplexityPreset: cfg.perplexityPreset,
+    scoutInstructions: SCOUT_INSTRUCTIONS,
+    resolverInstructions: RESOLVER_INSTRUCTIONS,
+    gatherGoogleImages: cfg.gatherGoogleImages,
+    gatherInstagramDepth: cfg.gatherInstagramDepth,
+    analyzeGoogleImages: cfg.analyzeGoogleImages,
+    analyzeInstagramImages: cfg.analyzeInstagramImages,
+    saveTotalImages: cfg.saveTotalImages,
+    visionEnabled: cfg.visionEnabled,
+    saveImagesToStorage: cfg.saveImagesToStorage,
+    imageAnalysisPrompt: cfg.imageAnalysisPrompt,
+    imageSortingPrompt: cfg.imageSortingPrompt,
+    visionModel: visionModelFor(cfg.visionQuality),
+    sortModel: visionModelFor(cfg.synthesisQuality),
+  };
+}
+
+/** The profile fields the Scout's message is built from. */
+export const SAVED_KEYS = [
+  "google_name",
+  "name",
+  "category",
+  "category_label",
+  "address",
+] as const;
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** The Scout's message for one place, from what the place already holds. */
+export function scoutInputFor(saved: Record<string, unknown>): string | null {
+  const name = text(saved.name) || text(saved.google_name);
+  if (!name) return null;
+  const category = text(saved.category_label) || text(saved.category);
+  return buildScoutInput({
+    name,
+    locationLine: text(saved.address),
+    category: category && category !== "undefined" ? category : null,
+  });
+}
+
+/** Enriching is the state alone, not a profile field. */
+export const ENRICHING_PATCH = { content_state: "generating" } as const;
+
+/** The live secret is RENDER_KEY. RENDER_API_KEY is the older name. */
+export function renderApiKey(env: { get(name: string): string | undefined }): string {
+  return (env.get("RENDER_KEY") ?? env.get("RENDER_API_KEY") ?? "").trim();
+}
+
+export function enrichmentRun(jobs: readonly EnrichJob[]): { task: string; input: unknown[] } {
+  if (jobs.length === 1) {
+    return { task: `${WORKFLOW}/enrich-single-place`, input: [jobs[0]] };
+  }
+  return { task: `${WORKFLOW}/enrich-multiple-places`, input: [jobs] };
+}
+
+/** What a refused start leaves: ready when enriched before, failed when never. */
+export function contentStateAfterRefusal(row: {
+  content_state: unknown;
+  enriched_at: unknown;
+}): "ready" | "failed" | null {
+  if (row.content_state !== "generating") return null;
+  return text(row.enriched_at) ? "ready" : "failed";
+}
+
+export type EnrichStart =
+  | { ok: true; task: string; started: string[]; skipped: string[] }
+  | { ok: false; status: number; error: string; blocked?: "enriching" | "owned" };
+
+/** The answer when every place asked for has an owner (MESITA-3934). */
+export const OWNED_NOT_ENRICHED = "This place has an owner: Enrich runs only on places with no owner.";
+
+/** Places with a live owner (place_managers role owner). Enrich never runs on
+ *  them (Pato, MESITA-3934: "enrich must only run on not owned places"); the
+ *  owner's profile is theirs. Update still runs. */
+export function ownedPlaceIds(
+  rows: readonly { place_id: string; expires_at: string; revoked_at: string | null }[],
+  now: number = Date.now(),
+): Set<string> {
+  return new Set(rows.filter((row) => isLiveManager(row, now)).map((row) => row.place_id));
+}
+
+/** The answer when every place asked for is already enriching. */
+export const ALREADY_ENRICHING = "Already enriching.";
+
+/**
+ * Every start claims each place: it marks a place enriching only when it is
+ * not already. A place a run already holds is skipped, so a second press, or
+ * a guest vote racing an admin press, never pays Render twice. When nothing
+ * is left to start the answer is 409 `blocked: "enriching"` (MESITA-2805).
+ * A run that died leaves the place enriching until the hourly sweep puts it
+ * back (MESITA-2804), so the refusal cannot hold for long.
+ */
+export function splitClaims(
+  placeIds: readonly string[],
+  claimed: readonly boolean[],
+): { started: string[]; skipped: string[] } {
+  const started: string[] = [];
+  const skipped: string[] = [];
+  placeIds.forEach((id, index) => (claimed[index] ? started : skipped).push(id));
+  return { started, skipped };
+}
+
+export async function startEnrichment(
+  admin: SupabaseClient,
+  opts: {
+    placeIds: readonly string[];
+    env?: { get(name: string): string | undefined };
+    fetchImpl?: typeof fetch;
+  },
+): Promise<EnrichStart> {
+  const placeIds = [...new Set(opts.placeIds.map((id) => id.trim()).filter(Boolean))];
+  if (placeIds.length === 0) return { ok: false, status: 400, error: "Missing placeId" };
+  if (placeIds.length > ENRICH_MAX_PLACES) {
+    return { ok: false, status: 400, error: `At most ${ENRICH_MAX_PLACES} places per enrich call.` };
+  }
+  const { data: places, error: placeErr } = await admin
+    .from("place_profiles")
+    .select(["id", "google_place_id", "instagram_url", "facebook_url", ...SAVED_KEYS].join(", "))
+    .in("id", placeIds);
+  if (placeErr) return { ok: false, status: 500, error: `places: ${placeErr.message}` };
+  const rows = new Map((places ?? []).map((row) => {
+    const record = row as unknown as Record<string, unknown>;
+    return [String(record.id), record] as const;
+  }));
+  for (const id of placeIds) {
+    const row = rows.get(id);
+    if (!row) return { ok: false, status: 404, error: "Place not found" };
+    if (!text(row.google_place_id)) {
+      return { ok: false, status: 422, error: "Place has no Google Place ID — nothing to enrich from." };
+    }
+  }
+
+  const { data: owners, error: ownerErr } = await admin
+    .from("place_managers")
+    .select("place_id, expires_at, revoked_at")
+    .in("place_id", placeIds)
+    .eq("role", "owner")
+    .is("revoked_at", null);
+  if (ownerErr) return { ok: false, status: 500, error: `owners: ${ownerErr.message}` };
+  const owned = ownedPlaceIds((owners ?? []) as { place_id: string; expires_at: string; revoked_at: string | null }[]);
+  const unowned = placeIds.filter((id) => !owned.has(id));
+  if (unowned.length === 0) {
+    return { ok: false, status: 409, error: OWNED_NOT_ENRICHED, blocked: "owned" };
+  }
+
+  const key = renderApiKey(opts.env ?? Deno.env);
+  if (!key) return { ok: false, status: 500, error: "Server misconfigured" };
+
+  const knobs = enrichmentKnobs(await loadEnrichConfig(admin));
+  const marked = await Promise.all(unowned.map((id) =>
+    writePlace(admin, {
+      table: "places",
+      mode: "update",
+      id,
+      patch: { ...ENRICHING_PATCH },
+      unlessWhile: "generating",
+      select: "id",
+      selectMode: "maybeSingle",
+    })
+  ));
+  // A place this call did mark goes to Render even when another failed to mark:
+  // leaving it out would strand it enriching.
+  const claims = splitClaims(unowned, marked.map((row) => row.ok && !!row.row));
+  const started = claims.started;
+  const skipped = [...claims.skipped, ...placeIds.filter((id) => owned.has(id))];
+  const failed = marked.find((row) => !row.ok);
+  if (failed && !failed.ok && started.length === 0) {
+    return { ok: false, status: 500, error: `The place was not marked enriching: ${failed.error}` };
+  }
+  if (started.length === 0) {
+    return { ok: false, status: 409, error: ALREADY_ENRICHING, blocked: "enriching" };
+  }
+
+  const { data: stamps, error: stampErr } = await admin
+    .from("place_profiles")
+    .select("id, updated_at")
+    .in("id", started);
+  if (stampErr) return { ok: false, status: 500, error: stampErr.message };
+  const updatedAt = new Map((stamps ?? []).map((row) => [row.id as string, (row.updated_at ?? null) as string | null]));
+  const jobs: EnrichJob[] = started.map((id) => {
+    const row = rows.get(id) ?? {};
+    const saved: Record<string, unknown> = {};
+    for (const column of SAVED_KEYS) saved[column] = row[column] ?? null;
+    const scoutInput = scoutInputFor(saved);
+    return {
+      placeId: id,
+      googlePlaceId: text(row.google_place_id),
+      knobs,
+      baseUpdatedAt: updatedAt.get(id) ?? null,
+      ...(scoutInput ? { scoutInput } : {}),
+      savedInstagramUrl: text(row.instagram_url) || null,
+      savedFacebookUrl: text(row.facebook_url) || null,
+    };
+  });
+  const run = enrichmentRun(jobs);
+  const res = await (opts.fetchImpl ?? fetch)(RENDER_TASK_RUNS, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(run),
+  });
+  if (!res.ok) {
+    const detail = await res.text();
+    // content_state lives on places, enriched_at on place_profiles: the
+    // profiles view carries both.
+    await Promise.all(started.map(async (id) => {
+      const { data, error } = await admin
+        .from("profiles")
+        .select("content_state, enriched_at")
+        .eq("id", id)
+        .maybeSingle();
+      if (error || !data) return;
+      const next = contentStateAfterRefusal(data);
+      if (!next) return;
+      await writePlace(admin, { table: "places", mode: "update", id, patch: { content_state: next } });
+    }));
+    return {
+      ok: false,
+      status: 502,
+      error: detail.slice(0, 300) || `Render did not start the run (${res.status})`,
+    };
+  }
+  return { ok: true, task: run.task, started, skipped };
+}

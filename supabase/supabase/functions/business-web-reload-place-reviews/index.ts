@@ -23,18 +23,18 @@ import {
   serveJson,
 } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { writePlace } from "../_shared/place-doc.ts";
+import { writePlace } from "../_shared/places/place-doc.ts";
 import {
   reviewSourcePatch,
   verifyFacebook,
   verifyGoogle,
   verifyInstagram,
   type ReviewVerify,
-} from "../_shared/review-sources.ts";
-import { mergeReviewFoundFlags, reviewFoundFromRow } from "../_shared/review-found.ts";
-import { loadGoogleReviewList } from "../_shared/place-sync-run.ts";
-import { runReviewsUpdate } from "../_shared/reviews-update.ts";
-import { anonymousReviews } from "../_shared/anonymous-reviews.ts";
+} from "../_shared/enrich/review-sources.ts";
+import { mergeReviewFoundFlags, reviewFoundFromRow } from "../_shared/enrich/review-found.ts";
+import { loadGoogleReviewList } from "../_shared/enrich/place-sync-run.ts";
+import { runReviewsUpdate } from "../_shared/places/reviews-update.ts";
+import { anonymousReviews } from "../_shared/places/anonymous-reviews.ts";
 
 const SOURCES = new Set(["google", "google_reviews", "instagram", "facebook", "sync"]);
 

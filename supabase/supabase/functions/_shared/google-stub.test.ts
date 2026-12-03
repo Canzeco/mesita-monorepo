@@ -5,7 +5,7 @@ import {
   LISTING_FIELD_MASK,
   type GoogleHit,
   googleHitFromPlace,
-} from "./google-listing.ts";
+} from "./places/google-listing.ts";
 
 const HIT: GoogleHit = {
   placeId: "ChIJ-bar",

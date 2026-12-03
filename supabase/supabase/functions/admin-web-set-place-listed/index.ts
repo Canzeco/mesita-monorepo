@@ -33,6 +33,6 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveJson } from "../_shared/core/http.ts";
-import { handleSetPlaceListed } from "../_shared/place-listed-handler.ts";
+import { handleSetPlaceListed } from "../_shared/places/place-listed-handler.ts";
 
 serveJson("admin-web-set-place-listed", (req) => handleSetPlaceListed(req, "admin-web-set-place-listed"));

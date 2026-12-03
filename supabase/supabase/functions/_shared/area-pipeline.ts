@@ -45,7 +45,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { applyBboxPredicate, type BboxQuery, haversineKm, nearbyBbox } from "./core/geo.ts";
 import { applyGeneralGateQuery, type FilterableQuery } from "./discovery-general-gate.ts";
-import { FAMILIES, familiesForPlace } from "./place-taxonomy.ts";
+import { FAMILIES, familiesForPlace } from "./places/place-taxonomy.ts";
 import {
   type AreaBounds,
   type AreaCandidate,

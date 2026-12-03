@@ -14,10 +14,10 @@
 // A failure keeps the stored table and never throws.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { gatherGoogleMaps } from "./enrich-google.ts";
-import { openaiChat } from "./enrich-config.ts";
+import { gatherGoogleMaps } from "./enrich/enrich-google.ts";
+import { openaiChat } from "./enrich/enrich-config.ts";
 import { loadModelsConfig } from "./core/models-config.ts";
-import { writePlace } from "./place-doc.ts";
+import { writePlace } from "./places/place-doc.ts";
 import {
   parseVisitingHours,
   sharesFromGoogle,

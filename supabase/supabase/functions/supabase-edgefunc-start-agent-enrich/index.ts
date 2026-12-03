@@ -1,7 +1,7 @@
 // Supabase Edge Function — supabase-edgefunc-start-agent-enrich (internal caller)
 //
 // MESITA-3242: starts a real Enrich on up to 10 places named by Google place
-// id (_shared/agent-enrich.ts), so an agent can re-enrich the places a Links
+// id (_shared/enrich/agent-enrich.ts), so an agent can re-enrich the places a Links
 // fix was made for without a super-admin press. It refuses when Firecrawl
 // holds under 100 credits (402), skips a place not in the catalog or changed
 // in the last hour, and never starts a place already enriching. Nothing
@@ -28,8 +28,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
-import { startAgentEnrich } from "../_shared/agent-enrich.ts";
-import { recordAdminOperatorEvent } from "../_shared/admin-operator-events.ts";
+import { startAgentEnrich } from "../_shared/enrich/agent-enrich.ts";
+import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
 const SOURCE = "supabase-edgefunc-start-agent-enrich";
 

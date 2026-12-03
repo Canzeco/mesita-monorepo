@@ -15,7 +15,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { anonClient } from "../_shared/core/auth.ts";
-import { isUuid } from "../_shared/place-id.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 
 serveJson("consumer-web-get-pay-place-name", async (req) => {
   const ctx = openRequest(req);

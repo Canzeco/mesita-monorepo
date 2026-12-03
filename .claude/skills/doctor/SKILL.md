@@ -71,7 +71,7 @@ select role_name, v.relname as view, d.refobjid::regclass::text as base, a.attna
 
 ## Scope 5 — Config and boundaries · P1
 
-5.1 **Config pages** (`CONFIGURATIONS_NAV` in `apps/web-admin/src/components/Sidebar.tsx`; never copy it here). Per page: the `app_config` blob matches its readers' shape (a reader silently falling back to defaults is the commonest invisible bug); every field has a reader; no code constant overrides a field, the rate card included (`enricher-config/cost-model.ts` against `_shared/enrich-config.ts`); saving waits on `loadError`.
+5.1 **Config pages** (`CONFIGURATIONS_NAV` in `apps/web-admin/src/components/Sidebar.tsx`; never copy it here). Per page: the `app_config` blob matches its readers' shape (a reader silently falling back to defaults is the commonest invisible bug); every field has a reader; no code constant overrides a field, the rate card included (`enricher-config/cost-model.ts` against `_shared/enrich/enrich-config.ts`); saving waits on `loadError`.
 5.2 **Clients never touch the database.** No `supabase.from(` or `.rpc(` in app code.
 5.3 **Callers.** Each function's prefix is a caller on 📚 Docs › Functions; natural callers may call artificial ones, never the reverse; a function nothing calls, or a call to a missing function, is a finding.
 

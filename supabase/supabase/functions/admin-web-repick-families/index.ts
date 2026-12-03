@@ -1,7 +1,7 @@
 // Supabase Edge Function — admin-web-repick-families (MESITA-4238)
 //
 // Re-picks Mesita Families on live places with the careful family prompt, one
-// batch per call (`_shared/families-repick.ts`). Two callers, one door each:
+// batch per call (`_shared/places/families-repick.ts`). Two callers, one door each:
 //   * a super-admin from web-admin's Multiple Places card (source
 //     `repick-families`, actor = the admin);
 //   * the agent with a service-role bearer — the eval (`deno task
@@ -20,7 +20,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { openRequest, requireAdminRequest } from "../_shared/core/request.ts";
 import { requireInternalCaller } from "../_shared/core/internal.ts";
-import { parseRepickRequest, type RepickSource, runRepick } from "../_shared/families-repick.ts";
+import { parseRepickRequest, type RepickSource, runRepick } from "../_shared/places/families-repick.ts";
 
 serveJson("admin-web-repick-families", async (req) => {
   const open = openRequest(req);

@@ -16,7 +16,7 @@
 // the feed's events (one row each, newest first, near the guest) and the
 // place profile's line.
 
-import { isUuid } from "./place-id.ts";
+import { isUuid } from "./places/place-id.ts";
 import { GUEST_NAME, shownAge, type ShownSex, shownSex, socialBlocked, type SocialFacts } from "./social-level.ts";
 
 export const ACTIVITY_KINDS = ["saved", "viewed"] as const;

@@ -25,7 +25,7 @@ import { phoneDigits } from "./core/phone.ts";
 import { esDate, esTime } from "./es-speak.ts";
 import { PLACE_ZONE_COLUMNS, placeZone, zoneDay, zonedInstant, zoneTime } from "./core/local-time.ts";
 import { writeReservation } from "./reservation-doc.ts";
-import { fromPlaceIdRow } from "./place-id.ts";
+import { fromPlaceIdRow } from "./places/place-id.ts";
 import { REMINDER_CLEAR } from "./reservation-reminder.ts";
 import { guestName, ticketGuestName } from "./reservation-guest-name.ts";
 

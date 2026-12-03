@@ -7,7 +7,7 @@
 //
 // Body: { place_id: uuid, reason: string, note?: string }
 //   reason  closed · wrong_info · wrong_links · wrong_location ·
-//           inappropriate_photos · duplicate · other (_shared/place-reports.ts)
+//           inappropriate_photos · duplicate · other (_shared/places/place-reports.ts)
 //   note    trimmed, at most 500 characters; required for `other`
 // Response: { ok: true }
 // Errors: 400 bad body (`note_required` for a blank `other`) · 404 place gone
@@ -23,7 +23,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { parsePlaceReport } from "../_shared/place-reports.ts";
+import { parsePlaceReport } from "../_shared/places/place-reports.ts";
 
 const HOURLY_CAP = 20;
 

@@ -27,7 +27,7 @@ import {
 } from "./config-section-base.ts";
 import { normalizeDiscoveryConfig } from "./discovery-config.ts";
 import { writeDiscoverySection } from "./config-section-discovery.ts";
-import { normalizeEnrichmentConfig } from "./enrichment-config.ts";
+import { normalizeEnrichmentConfig } from "./enrich/enrichment-config.ts";
 import { writeEnricherSection } from "./config-section-enricher.ts";
 import {
   readModelsSection,

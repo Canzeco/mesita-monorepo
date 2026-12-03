@@ -6,7 +6,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { renderApiKey } from "../_shared/enrich-start.ts";
+import { renderApiKey } from "../_shared/enrich/enrich-start.ts";
 import {
   pickEnrichmentWorkflow,
   readLogPage,

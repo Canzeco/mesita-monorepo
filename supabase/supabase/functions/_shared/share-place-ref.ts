@@ -2,7 +2,7 @@
 // `id` alone: share counts only need to know which place, never its fields.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { isUuid } from "./place-id.ts";
+import { isUuid } from "./places/place-id.ts";
 
 /** A place id from a link's id or slug; null for no place, an unknown one or a failed read. */
 export async function resolvePlaceRef(admin: SupabaseClient, ref: string | null): Promise<string | null> {

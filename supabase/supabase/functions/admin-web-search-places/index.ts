@@ -22,27 +22,27 @@ import { requireAdminRequest } from "../_shared/core/request.ts";
 // far more ids than a 250-id paste, and an `in` list rides in the URL.
 import { chunked, ID_CHUNK } from "../_shared/core/postgrest.ts";
 import { type StripeState } from "../_shared/payments.ts";
-import { type PlaceStatesFacts, readPlaceStatesFacts } from "../_shared/place-states-read.ts";
+import { type PlaceStatesFacts, readPlaceStatesFacts } from "../_shared/places/place-states-read.ts";
 import {
   isPlaceEnriched,
   isPlaceListed,
   isPlaceRequested,
   isPlaceSeeded,
-} from "../_shared/place-state.ts";
+} from "../_shared/places/place-state.ts";
 import {
   emptyReviewFound,
   type ReviewFoundFlags,
   reviewFoundFromRow,
-} from "../_shared/review-found.ts";
-import { CRENUP_LABELS_IN_ORDER, CRENUP_TOTAL } from "../_shared/crenup-ladder.ts";
+} from "../_shared/enrich/review-found.ts";
+import { CRENUP_LABELS_IN_ORDER, CRENUP_TOTAL } from "../_shared/enrich/crenup-ladder.ts";
 import { fetchPlaceProfileStatsMany } from "../_shared/place-activity-stats.ts";
 import {
   operatorFunctionStates,
   type EnrichmentMap,
   type FunctionState,
-} from "../_shared/schema-catalog.ts";
+} from "../_shared/places/schema-catalog.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
-import { isUuid } from "../_shared/place-id.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 
 type Body = {
   limit?: unknown;

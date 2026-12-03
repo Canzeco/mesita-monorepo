@@ -93,10 +93,10 @@ function assertRatchet(found: string[], allowlist: string[], what: string) {
 }
 
 // ── PLACE (place_profiles, profiles) ─────────────────────────────────────
-// `_shared/place-doc.ts` (writePlace) is THE place door; this literal-string
+// `_shared/places/place-doc.ts` (writePlace) is THE place door; this literal-string
 // scan cannot see it (the table is a parameterized arg), so it is not listed.
 const PLACE_PROFILE_UPDATE_ALLOWLIST = [
-  "_shared/field-correction-writer.ts", // enrichment field pins (MESITA-2029)
+  "_shared/places/field-correction-writer.ts", // enrichment field pins (MESITA-2029)
 ];
 
 Deno.test("PLACE: no new writer of place_profiles/profiles outside the allowlist", async () => {
@@ -109,7 +109,7 @@ Deno.test("PLACE: no new writer of place_profiles/profiles outside the allowlist
 // list below), so a new direct writer/deleter of places went completely
 // unratcheted by CI. It was EMPTY of real writers until MESITA-1892, VERIFIED
 // by running findWriters() rather than assumed: every real write to "places"
-// went through `_shared/place-doc.ts`'s writePlace() as a parameterized
+// went through `_shared/places/place-doc.ts`'s writePlace() as a parameterized
 // dispatch (`admin.from(args.table)`), which this literal-string scan cannot
 // and should not match.
 //

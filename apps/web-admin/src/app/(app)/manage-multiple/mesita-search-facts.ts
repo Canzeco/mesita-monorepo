@@ -36,7 +36,7 @@ export function factOn(
 }
 
 // CRENUP is a high-water: it stops counting at the first gap by design (its
-// own comment in _shared/crenup-ladder.ts says so), so a place where `links`
+// own comment in _shared/enrich/crenup-ladder.ts says so), so a place where `links`
 // failed but `social`/`menu` later completed reads high-water 3 even though
 // 5 and 7 landed. `enrich_functions` (MESITA-1611) is the honest per-function
 // map — read it when the payload carries it, and only fall back to the

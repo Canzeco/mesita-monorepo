@@ -52,7 +52,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
-import { isUuid } from "../_shared/place-id.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 import { accountForRead, accountView, LOYALTY_CARDS_TERMS_TEXT, readContract, readSettings } from "../_shared/payments.ts";
 import { startTimer } from "../_shared/core/timing.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";

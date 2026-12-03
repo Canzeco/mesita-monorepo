@@ -4,8 +4,8 @@
 //
 // Two tiers since MESITA-2126: "high" ran the same gpt-4o as "standard" and was
 // retired. ENRICHER_TIER_MODELS copies the backend's QUALITY_MODEL
-// (supabase/functions/_shared/enrich-config.ts); a test on each side
-// (_shared/enrich-tiers.test.ts, lib/synthesis-quality.test.ts) fails if the two
+// (supabase/functions/_shared/enrich/enrich-config.ts); a test on each side
+// (_shared/enrich/enrich-tiers.test.ts, lib/synthesis-quality.test.ts) fails if the two
 // drift, because each package's CI only runs when its own folder changes.
 // "efficient" (MESITA-3945): gpt-6-luna, OpenAI's cheap replacement for
 // gpt-4o-mini and gpt-4o (both shut down 2027-01-14), cheaper than either.

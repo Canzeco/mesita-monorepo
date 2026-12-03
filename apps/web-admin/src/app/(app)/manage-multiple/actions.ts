@@ -29,7 +29,7 @@ type Result<T> =
 
 /**
  * Why the enrichment queue stopped, straight off `crenupBlockedAt` in
- * `_shared/crenup-ladder.ts`. `failed` = the function ran and could not do its
+ * `_shared/enrich/crenup-ladder.ts`. `failed` = the function ran and could not do its
  * job; `missing` = it has no event yet. The EF ships it beside the number,
  * because the number alone cannot tell those two apart at 0.
  */
@@ -480,7 +480,7 @@ export async function createPlaceFromGooglePlaceId(
 // enrichments run together.
 
 /** The most places one Enrich start carries: ENRICH_MAX_PLACES in
- *  supabase/functions/_shared/enrich-start.ts, which refuses the whole call
+ *  supabase/functions/_shared/enrich/enrich-start.ts, which refuses the whole call
  *  past it. */
 const ENRICH_CHUNK = 50;
 

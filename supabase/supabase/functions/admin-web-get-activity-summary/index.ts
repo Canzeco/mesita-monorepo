@@ -10,7 +10,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { type AdminOperatorEventRow, mergeActivityFeed } from "../_shared/admin-operator-events.ts";
+import { type AdminOperatorEventRow, mergeActivityFeed } from "../_shared/places/admin-operator-events.ts";
 
 const DEFAULT_WINDOW_DAYS = 30;
 const MAX_WINDOW_DAYS = 90;

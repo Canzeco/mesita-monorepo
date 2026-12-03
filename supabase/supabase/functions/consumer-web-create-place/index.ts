@@ -14,13 +14,13 @@
 //   2c. the guest's month (MESITA-4681): at most Creation's places per
 //       month, else 429 `monthly_limit`; after Google's Details the minimum
 //       Google reviews and the Atlas category are checked by the same
-//       verdict the Generate preview shows (_shared/consumer-create-verdict.ts),
+//       verdict the Generate preview shows (_shared/places/consumer-create-verdict.ts),
 //   2b'. MESITA-5180: while Creation charges (`enrichConsumerCreatePaid`), a
 //       NEW place answers 402 `payment_required` with the price; the paid
 //       create runs only from a paid place_creation_payments row
-//       (_shared/place-create-payment.ts). The monthly cap and the 24 h
+//       (_shared/places/place-create-payment.ts). The monthly cap and the 24 h
 //       quota below count free creates only: paid adds write neither ledger.
-//   3. createMinimalPlace (_shared/create-place.ts): dedupe → Google spine →
+//   3. createMinimalPlace (_shared/places/create-place.ts): dedupe → Google spine →
 //      save ready + enriched_at null. Does NOT seed Enricher. Guests vote
 //      on the Enrich tab; the Crenup threshold queues Enricher 1–8.
 //   A create that loses the unique-index race answers like step 2.
@@ -45,16 +45,16 @@ import {
   existingFromDuplicate,
   findPlaceByGooglePlaceId,
   openedExistingPlace,
-} from "../_shared/create-place.ts";
-import { consumeConsumerCreateQuota } from "../_shared/create-quota.ts";
+} from "../_shared/places/create-place.ts";
+import { consumeConsumerCreateQuota } from "../_shared/places/create-quota.ts";
 import {
   type PlaceOpenRecord,
   recordPlaceOpen,
-} from "../_shared/place-open-events.ts";
-import { normalizeEnrichmentConfig } from "../_shared/enrichment-config.ts";
+} from "../_shared/places/place-open-events.ts";
+import { normalizeEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
 import { readAppConfig } from "../_shared/write-config.ts";
-import { addVerdict, placesAddedThisMonth } from "../_shared/consumer-create-verdict.ts";
-import { paymentRequired } from "../_shared/place-create-payment.ts";
+import { addVerdict, placesAddedThisMonth } from "../_shared/places/consumer-create-verdict.ts";
+import { paymentRequired } from "../_shared/places/place-create-payment.ts";
 
 type Body = { googlePlaceId?: string };
 

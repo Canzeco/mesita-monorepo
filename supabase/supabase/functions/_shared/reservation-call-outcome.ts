@@ -43,7 +43,7 @@ import { classifyFailedConversation, noticeNextAt, outageRetryAt } from "./reser
 import type { ReservationAttempt, ReservationPatch } from "./reservation-doc.ts";
 import { writeReservation } from "./reservation-doc.ts";
 import { notifyReservationOutcome, type ReservationOutcome } from "./reservation-notification.ts";
-import { rowPlaceId } from "./place-id.ts";
+import { rowPlaceId } from "./places/place-id.ts";
 import { timingSafeEqual } from "./core/timing-safe-equal.ts";
 
 // ── The signature ──────────────────────────────────────────────────────────

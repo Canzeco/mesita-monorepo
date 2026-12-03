@@ -14,7 +14,7 @@
 // THE WAIT IS ABOUT TEN SECONDS, MEASURED (2026-10-28 logs: a new place is
 // 6.6–12.9 s; one Mesita holds, under 1 s), so the view says so and names
 // the step the create is on. The steps are the create run's own
-// (_shared/create-place.ts): Google's details and first photo, then the
+// (_shared/places/create-place.ts): Google's details and first photo, then the
 // door Description (the AI writes tags and the summary), then the embedding.
 // They advance on a timer, never past the last, and nothing else moves: the
 // icon is still, the line is the one motion (design review D4, D8).

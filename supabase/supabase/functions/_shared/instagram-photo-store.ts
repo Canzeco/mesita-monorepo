@@ -7,7 +7,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { APIFY_ACTORS, runApifyActor } from "./integrations/apify/apify.ts";
 import { writeConsumer } from "./consumer-doc.ts";
 import { AVATAR_BUCKET, avatarObjectPath, checkPhotoUrl, downloadPhoto, isInstagramCopy } from "./instagram-photo.ts";
-import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "./photo-sizes.ts";
+import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "./places/photo-sizes.ts";
 
 export type StoreDeps = {
   admin: SupabaseClient;

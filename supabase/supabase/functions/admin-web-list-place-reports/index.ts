@@ -9,7 +9,7 @@
 //                                               Admin › Reports (MESITA-2686)
 //   { all: true }                             — every place: Activity › Feedback
 //                                               (MESITA-3024)
-//   anything else                             — 400 (_shared/place-reports.ts)
+//   anything else                             — 400 (_shared/places/place-reports.ts)
 //
 // Response: { ok: true, capped, reports: AdminPlaceReport[] }
 //   AdminPlaceReport = { id, place_id, place_name, consumer_id, first_name,
@@ -19,6 +19,6 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveJson } from "../_shared/core/http.ts";
-import { handleListPlaceReports } from "../_shared/place-reports-handler.ts";
+import { handleListPlaceReports } from "../_shared/places/place-reports-handler.ts";
 
 serveJson("admin-web-list-place-reports", (req) => handleListPlaceReports(req, "admin-web-list-place-reports"));

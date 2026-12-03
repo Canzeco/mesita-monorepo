@@ -22,7 +22,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
 import { readBoostPlace } from "../_shared/boost.ts";
-import { isUuid } from "../_shared/place-id.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { maskGuest } from "../_shared/money-admin.ts";
 import { isCustomerKey } from "../_shared/monitor.ts";

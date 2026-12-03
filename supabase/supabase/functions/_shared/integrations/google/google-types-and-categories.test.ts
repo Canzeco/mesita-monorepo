@@ -5,7 +5,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { cleanGoogleTypes, googleTypesPrimaryFirst } from "./google-table-b.ts";
-import { pickVocabularyTags } from "../../tags.ts";
+import { pickVocabularyTags } from "../../places/tags.ts";
 
 Deno.test("Google's primary leads google_types, deduped, Table B dropped", () => {
   assertEquals(

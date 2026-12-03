@@ -11,17 +11,17 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { anonClient, getOptionalAuthedUser } from "../_shared/core/auth.ts";
-import { PLACE_PUBLIC_COLUMNS as PLACE_PROFILE_COLUMNS } from "../_shared/place-columns.ts";
-import { withFamilyKeys } from "../_shared/place-family-keys.ts";
-import { familyChips } from "../_shared/catalog-families.ts";
-import { anonymousReviews } from "../_shared/anonymous-reviews.ts";
-import { resolvePlaceTags } from "../_shared/tags.ts";
+import { PLACE_PUBLIC_COLUMNS as PLACE_PROFILE_COLUMNS } from "../_shared/places/place-columns.ts";
+import { withFamilyKeys } from "../_shared/places/place-family-keys.ts";
+import { familyChips } from "../_shared/places/catalog-families.ts";
+import { anonymousReviews } from "../_shared/places/anonymous-reviews.ts";
+import { resolvePlaceTags } from "../_shared/places/tags.ts";
 import { fetchPlaceProfileStats } from "../_shared/place-activity-stats.ts";
 import {
   loadRequestThreshold,
   placeRequestState,
-} from "../_shared/place-requests.ts";
-import { isUuid } from "../_shared/place-id.ts";
+} from "../_shared/places/place-requests.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 import { voucherOffer } from "../_shared/vouchers.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { placeCashbackFor } from "../_shared/cashback.ts";

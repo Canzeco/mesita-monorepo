@@ -17,7 +17,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { ensureConsumer } from "../_shared/business-request.ts";
-import { isUuid } from "../_shared/place-id.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 import { isLiveManager, managerRow } from "../_shared/place-access.ts";
 import { boundedText } from "../_shared/place-verification.ts";
 import { phoneDigits } from "../_shared/core/phone.ts";

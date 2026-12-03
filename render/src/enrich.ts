@@ -252,7 +252,7 @@ function countOr(value: number | undefined, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-// Google's address parts, in the same order _shared/enrich-google-basics.ts reads them.
+// Google's address parts, in the same order _shared/enrich/enrich-google-basics.ts reads them.
 function addressPart(details: GooglePlace, types: string[]) {
   for (const type of types) {
     const part = details.addressComponents?.find((row) => row.types?.includes(type));

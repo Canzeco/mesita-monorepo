@@ -5,7 +5,7 @@
 //
 // The instructions and the per-place message ride on the job, built by the
 // Edge Function from the same constant and builder admin Enrichment renders
-// (supabase/.../_shared/enrich-serp.ts), so the console shows what Perplexity
+// (supabase/.../_shared/enrich/enrich-serp.ts), so the console shows what Perplexity
 // receives. The schema below is that file's SERP_SCHEMA.
 
 import { callAgent } from "./perplexity.ts";

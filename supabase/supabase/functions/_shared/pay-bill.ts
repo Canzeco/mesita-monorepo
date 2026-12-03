@@ -32,7 +32,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { MAX_PAYMENT_INPUT_CENTS } from "./money.ts";
-import { isUuid } from "./place-id.ts";
+import { isUuid } from "./places/place-id.ts";
 import { isProofToken, mintProofToken, payCodeUrl } from "./proof.ts";
 import { type AttemptRow, endAttempt, readAttemptById } from "./guest-attempt.ts";
 import { callTabRpc } from "./tab.ts";

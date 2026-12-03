@@ -5,9 +5,9 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../_shared/core/http.ts";
-import { loadEnrichmentConfig } from "../_shared/enrichment-config.ts";
-import { previewAddVerdict } from "../_shared/consumer-create-verdict.ts";
-import { consumeConsumerCreateQuota } from "../_shared/create-quota.ts";
+import { loadEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
+import { previewAddVerdict } from "../_shared/places/consumer-create-verdict.ts";
+import { consumeConsumerCreateQuota } from "../_shared/places/create-quota.ts";
 import {
   fetchLocationAnchor,
   fetchPlacePreview,

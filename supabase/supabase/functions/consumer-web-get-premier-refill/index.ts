@@ -29,7 +29,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { getOptionalAuthedUser } from "../_shared/core/auth.ts";
 import { PREMIER_CURRENCY } from "../_shared/boost.ts";
 import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "../_shared/place-access.ts";
-import { isUuid } from "../_shared/place-id.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 import {
   checkRefill,
   PURCHASE_COLUMNS,

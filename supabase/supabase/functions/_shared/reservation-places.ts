@@ -28,7 +28,7 @@
 //   places → slug
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { rowPlaceId } from "./place-id.ts";
+import { rowPlaceId } from "./places/place-id.ts";
 import { placeZone } from "./core/local-time.ts";
 
 export type PlaceSummary = {

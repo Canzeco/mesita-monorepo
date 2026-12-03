@@ -3,7 +3,7 @@
 // lives in `embeddings-http.ts`, the cosine math in `embeddings-vector.ts`.
 //
 // MESITA-720: place vectors are produced from a short synthesized blurb
-// (embedding_source_text), never from tags. `_shared/place-embeddings.ts` is
+// (embedding_source_text), never from tags. `_shared/places/place-embeddings.ts` is
 // their only writer.
 //
 // Model: app_config.models_config.embeddings.model (admin Models page).

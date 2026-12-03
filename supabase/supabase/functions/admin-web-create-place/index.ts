@@ -5,7 +5,7 @@
 // passes a Google Places `placeId` and gets back the ugly profile (Create
 // 1–4, content_state ready, enriched_at null). Enricher is NOT queued —
 // Enrich / Create+Enrich is a second call; guests vote on the Enrich tab.
-// Core: createMinimalPlace (_shared/create-place.ts), which never seeds Enricher.
+// Core: createMinimalPlace (_shared/places/create-place.ts), which never seeds Enricher.
 //
 // `onOpen: true` marks a create that an OPEN caused (a Google-only row's
 // name on Single Place › Find, MESITA-2298): Configurations › Creation ›
@@ -31,10 +31,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { createMinimalPlace } from "../_shared/create-place.ts";
-import { normalizeEnrichmentConfig } from "../_shared/enrichment-config.ts";
+import { createMinimalPlace } from "../_shared/places/create-place.ts";
+import { normalizeEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
 import { readAppConfig } from "../_shared/write-config.ts";
-import { recordAdminOperatorEvent } from "../_shared/admin-operator-events.ts";
+import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
 type Body = { placeId?: string; onOpen?: boolean };
 

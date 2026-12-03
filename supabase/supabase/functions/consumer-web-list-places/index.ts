@@ -75,9 +75,9 @@ import {
   readAnonEnv,
   readEFEnv,
 } from "../_shared/core/auth.ts";
-import { PLACE_CARD_COLUMNS } from "../_shared/place-columns.ts";
-import { withFamilyKeysList } from "../_shared/place-family-keys.ts";
-import { readGuestFamilyKeys } from "../_shared/place-taxonomy.ts";
+import { PLACE_CARD_COLUMNS } from "../_shared/places/place-columns.ts";
+import { withFamilyKeysList } from "../_shared/places/place-family-keys.ts";
+import { readGuestFamilyKeys } from "../_shared/places/place-taxonomy.ts";
 import { withVouchersUpTo } from "../_shared/payments.ts";
 import { loadDiscoveryConfig } from "../_shared/discovery-config.ts";
 import { DISCOVERY_DEFAULTS, NO_SCREEN_RADIUS_KM } from "../_shared/discovery-config.ts";

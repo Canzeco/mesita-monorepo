@@ -13,7 +13,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { giftRefusalStatus } from "../_shared/gift.ts";
-import { isUuid } from "../_shared/place-id.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 
 serveJson("consumer-web-take-back-credit", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to take it back" });

@@ -13,11 +13,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { isUuid } from "../_shared/place-id.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 import { requirePlaceAccess } from "../_shared/place-access.ts";
-import { savePhotoSizes } from "../_shared/photo-sizes.ts";
+import { savePhotoSizes } from "../_shared/places/photo-sizes.ts";
 import { runInBackground } from "../_shared/core/background.ts";
-import { businessPhotoPrefix } from "../_shared/place-media-update.ts";
+import { businessPhotoPrefix } from "../_shared/places/place-media-update.ts";
 import { MAX_PHOTO_BYTES, photoObjectPath, sniffImageType } from "./photo-upload.ts";
 
 const BUCKET = "place-images";

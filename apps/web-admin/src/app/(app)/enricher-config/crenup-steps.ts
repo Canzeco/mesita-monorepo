@@ -88,9 +88,9 @@ export function flowTagFor(key: string): string {
 // THE UPDATION LEVELS (MESITA-3939): one list the three cards render from,
 // cheapest first. What each refreshes is written by hand here and must follow
 // the code that writes it:
-//   Fast Update  supabase/supabase/functions/_shared/admin-google-place-update.ts
+//   Fast Update  supabase/supabase/functions/_shared/places/admin-google-place-update.ts
 //                (googleBasicsToUpdatePatch)
-//   Deep Update  supabase/supabase/functions/_shared/reviews-update.ts
+//   Deep Update  supabase/supabase/functions/_shared/places/reviews-update.ts
 //   Deep Enrich  render/src/enrich.ts (the ladder, steps 1-8)
 // When one of those changes what it writes, change its row here.
 export type UpdationLevelId = "fast-update" | "deep-update" | "deep-enrich";
@@ -151,7 +151,7 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
 
 /**
  * The views a level runs at, in words (MESITA-3939). Mirrors the server's
- * triggers in supabase/supabase/functions/_shared/place-requests.ts:
+ * triggers in supabase/supabase/functions/_shared/places/place-requests.ts:
  * viewCycleDue for both Updates; shouldTriggerRequestEnrichment (the first
  * run catches up from N while the place was never enriched) and
  * shouldTriggerRepeatEnrichment for Deep Enrich.
