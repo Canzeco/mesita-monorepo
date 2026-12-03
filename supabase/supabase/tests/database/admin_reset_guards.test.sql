@@ -16,9 +16,9 @@ insert into public.super_admins (email)
   select 'reset-guard-probe@mesita.test'
    where not exists (select 1 from public.super_admins);
 
-insert into public.place_profiles (id, google_name) values ('00000000-0000-4000-8000-000000013590', 'Reset Guard Probe');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000013590', 'mesita-3590-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000013590', 'mesita-3590-probe', 'active', 'generating', 'MXN', 'Reset Guard Probe');
+update public.place_google set google_name = 'Reset Guard Probe' where place_id = '00000000-0000-4000-8000-000000013590';
 
 -- ━━━ open money refuses ━━━
 

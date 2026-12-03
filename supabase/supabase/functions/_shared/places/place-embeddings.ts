@@ -187,7 +187,6 @@ async function computeAndPersistPlaceEmbedding(
   if (mode !== "stored") patch.embedding_source_text = text;
 
   const writeRes = await writePlace(admin, {
-    table: "profiles",
     mode: "update",
     id: place.id,
     patch,

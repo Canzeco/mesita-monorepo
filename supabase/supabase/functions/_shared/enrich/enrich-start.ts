@@ -247,7 +247,6 @@ export async function startEnrichment(
   const knobs = enrichmentKnobs(await loadEnrichConfig(admin));
   const marked = await Promise.all(unowned.map((id) =>
     writePlace(admin, {
-      table: "places",
       mode: "update",
       id,
       patch: { ...ENRICHING_PATCH },
@@ -313,7 +312,7 @@ export async function startEnrichment(
       if (error || !data) return;
       const next = contentStateAfterRefusal(data);
       if (!next) return;
-      await writePlace(admin, { table: "places", mode: "update", id, patch: { content_state: next } });
+      await writePlace(admin, { mode: "update", id, patch: { content_state: next } });
     }));
     return {
       ok: false,

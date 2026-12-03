@@ -178,7 +178,6 @@ const PLACE_PROFILE_READ_ALLOWLIST = [
   "_shared/enrich/smoke-enrich.ts", // the smoke fixture's id by its Google id (MESITA-2803)
   "_shared/enrich/agent-enrich.ts", // the agent Enrich's place ids by Google id (MESITA-3242)
   "_shared/reservations/reservation-confirm.ts", // lng only, for the on-the-spot confirm's reminder (MESITA-2981)
-  "_shared/places/families-repick.ts", // families, texts and operator marks a family re-pick compares (MESITA-4238)
   "_shared/reservations/reservation-call-outcome.ts", // hours, lng, name, photos for a finished call's outcome (MESITA-3618)
   "_shared/admin/place-search.ts", // admin-places-search (MESITA-5448)
   // The place screen's one read, admin's and the Business app's (MESITA-3103).
@@ -294,6 +293,8 @@ const PLACES_READ_ALLOWLIST = [
   // decides whether a found place is this payment's own, and the slug the
   // return screen opens. Errors throw.
   "_shared/places/place-create-payment.ts",
+  "_shared/places/families-repick.ts", // families, texts and operator marks a family re-pick compares (MESITA-4238), with place_google and place_enrichment embedded (MESITA-5494)
+  "_shared/places/place-doc.ts", // the write door's own guarded read-back and the category-before-Google read (MESITA-5494)
 ];
 
 Deno.test("PLACE ROW READ: no new raw reader of places outside the allowlist", async () => {

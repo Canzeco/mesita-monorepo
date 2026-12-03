@@ -14,9 +14,9 @@ select plan(12);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3589'), ('00000000-0000-4000-8000-0000000b3589');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3589');
-insert into public.place_profiles (id, google_name) values ('00000000-0000-4000-8000-000000013589', 'Place States Probe');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000013589', 'mesita-3589-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000013589', 'mesita-3589-probe', 'active', 'generating', 'MXN', 'Place States Probe');
+update public.place_google set google_name = 'Place States Probe' where place_id = '00000000-0000-4000-8000-000000013589';
 -- A Stripe account that takes cards: the vouchers need it
 -- (MESITA-3599, stripe_gate.test.sql), so the guards below are the ones tested.
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
@@ -34,14 +34,14 @@ select ok(
 -- ━━━ Loyalty Cards needs the contract ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select throws_ok(
-  $$insert into public.place_payment_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000013589', true)$$,
+  $$insert into public.place_settings (place_id, loyalty_cards) values ('00000000-0000-4000-8000-000000013589', true)$$,
   '23514', 'cashback_off: Cashback is off in the MVP',
   'Cashback On is refused with cashback_off first, before the contract check (MESITA-5145)');
 
-insert into public.place_payment_settings (place_id) values ('00000000-0000-4000-8000-000000013589');
+-- (the place_settings row exists from the place's birth, MESITA-5494)
 
 select throws_ok(
-  $$update public.place_payment_settings set voucher_200 = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
+  $$update public.place_settings set voucher_200 = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
   '23514', null, 'a voucher On without a signed agreement is refused (MESITA-5134)');
 
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
@@ -53,11 +53,11 @@ select throws_ok(
   '23505', null, 'a place has one live contract');
 
 select lives_ok(
-  $$update public.place_payment_settings set prepayments = true, voucher_200 = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
+  $$update public.place_settings set prepayments = true, voucher_200 = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
   'signed: a voucher turns on without Cashback, each offer its own switch (MESITA-5134)');
 
 select throws_ok(
-  $$update public.place_payment_settings set loyalty_cards = true, prepayments = true, voucher_200 = true
+  $$update public.place_settings set loyalty_cards = true, prepayments = true, voucher_200 = true
      where place_id = '00000000-0000-4000-8000-000000013589'$$,
   '23514', 'cashback_off: Cashback is off in the MVP',
   'signed and charging: Cashback is still refused, off in the MVP (MESITA-5145)');
@@ -65,7 +65,7 @@ select throws_ok(
 -- ━━━ Mesita Payments ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select lives_ok(
-  $$update public.place_payment_settings set pay_cards = false
+  $$update public.place_settings set pay_cards = false
      where place_id = '00000000-0000-4000-8000-000000013589'$$,
   'Mesita Payments turns Off');
 
@@ -79,16 +79,16 @@ update public.loyalty_cards_contracts set ended_at = now(), end_reason = 'test'
  where place_id = '00000000-0000-4000-8000-000000013589';
 
 select is(
-  (select (loyalty_cards, prepayments, voucher_200)::text from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000013589'),
+  (select (loyalty_cards, prepayments, voucher_200)::text from public.place_settings where place_id = '00000000-0000-4000-8000-000000013589'),
   '(f,f,f)', 'ending the contract turns Loyalty Cards, Mesita Prepayments and the vouchers off');
 select throws_ok(
-  $$update public.place_payment_settings set prepayments = true, voucher_200 = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
+  $$update public.place_settings set prepayments = true, voucher_200 = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
   '23514', null, 'an ended agreement does not let a voucher back on');
 select ok(
-  (select prepayments = false and voucher_200 = false from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000013589'),
+  (select prepayments = false and voucher_200 = false from public.place_settings where place_id = '00000000-0000-4000-8000-000000013589'),
   'the refused update left the vouchers and Mesita Prepayments Off');
 select throws_ok(
-  $$update public.place_payment_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
+  $$update public.place_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000013589'$$,
   '23514', 'cashback_off: Cashback is off in the MVP', 'an ended contract: Cashback is refused with cashback_off first');
 
 select * from finish();

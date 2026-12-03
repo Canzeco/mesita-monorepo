@@ -56,12 +56,15 @@ select ok(exists (select 1 from public.admin_reset_preserve where table_name = '
 
 -- ━━━ Every reader reads the package ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-insert into public.place_profiles (id, google_name, family_keys, enrichment_sources, lat, lng, google_stars_overall, google_review_count, business_state) values
-  ('00000000-0000-4000-8000-000000015134', 'Package On',  array['tacos'], '{}'::jsonb, 25.700, -100.30, 4.5, 100, 'OPERATIONAL'),
-  ('00000000-0000-4000-8000-000000025134', 'Package Off', array['tacos'], '{}'::jsonb, 25.670, -100.30, 4.5, 100, 'OPERATIONAL');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000015134', 'mesita-5134-on', 'active', 'ready', 'MXN'),
-  ('00000000-0000-4000-8000-000000025134', 'mesita-5134-off', 'active', 'ready', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000015134', 'mesita-5134-on', 'active', 'ready', 'MXN', 'Package On'),
+  ('00000000-0000-4000-8000-000000025134', 'mesita-5134-off', 'active', 'ready', 'MXN', 'Package Off');
+update public.places set family_keys = array['tacos'], lat = 25.700, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000015134';
+update public.place_google set google_name = 'Package On', google_stars_overall = 4.5, google_review_count = 100 where place_id = '00000000-0000-4000-8000-000000015134';
+update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000015134';
+update public.places set family_keys = array['tacos'], lat = 25.670, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000025134';
+update public.place_google set google_name = 'Package Off', google_stars_overall = 4.5, google_review_count = 100 where place_id = '00000000-0000-4000-8000-000000025134';
+update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000025134';
 update public.places set content_state = 'generating' where id::text not like '00000000-0000-4000-8000-0000000_5134';
 -- A parked place row that says 10%: never read.
 insert into public.place_cashback_settings (place_id, returning_bps, small_bonus_bps)
@@ -80,31 +83,31 @@ select is(
 
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000015134', '00000000-0000-4000-8000-0000000f5134', 'owner', 'draft-2026-11', repeat('0', 64));
-insert into public.place_payment_settings (place_id) values ('00000000-0000-4000-8000-000000015134');
+-- (the place_settings row exists from the place's birth, MESITA-5494)
 select throws_like(
-  $$update public.place_payment_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000015134'$$,
+  $$update public.place_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000015134'$$,
   'cashback_off:%', 'Cashback is refused with cashback_off: first, before the Stripe and agreement checks (MESITA-5145)');
 select throws_like(
-  $$update public.place_payment_settings set voucher_1000 = true, prepayments = true where place_id = '00000000-0000-4000-8000-000000015134'$$,
+  $$update public.place_settings set voucher_1000 = true, prepayments = true where place_id = '00000000-0000-4000-8000-000000015134'$$,
   'needs_stripe:%', 'a voucher without a charging Stripe account is refused the same way');
 
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000015134', 'acct_test_5134', true, true);
 select lives_ok(
-  $$update public.place_payment_settings set voucher_1000 = true, prepayments = true
+  $$update public.place_settings set voucher_1000 = true, prepayments = true
      where place_id = '00000000-0000-4000-8000-000000015134'$$,
   'an account charging in either mode lets a voucher on (the door asks for the server''s mode)');
 select lives_ok(
-  $$update public.place_payment_settings set loyalty_cards = false where place_id = '00000000-0000-4000-8000-000000015134'$$,
+  $$update public.place_settings set loyalty_cards = false where place_id = '00000000-0000-4000-8000-000000015134'$$,
   'each offer is its own switch: writing Cashback off is allowed and leaves the voucher on');
-select is((select voucher_1000 from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000015134'), true,
+select is((select voucher_1000 from public.place_settings where place_id = '00000000-0000-4000-8000-000000015134'), true,
   'the voucher is still on');
 
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000025134', 'acct_test_25134', false, true);
-insert into public.place_payment_settings (place_id) values ('00000000-0000-4000-8000-000000025134');
+-- (the place_settings row exists from the place's birth, MESITA-5494)
 select throws_like(
-  $$update public.place_payment_settings set voucher_200 = true, prepayments = true where place_id = '00000000-0000-4000-8000-000000025134'$$,
+  $$update public.place_settings set voucher_200 = true, prepayments = true where place_id = '00000000-0000-4000-8000-000000025134'$$,
   'loyalty_cards_unsigned%', 'a voucher without a signed agreement is refused');
 
 -- ━━━ The re-sign keeps the switches ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -118,7 +121,7 @@ select is(
      from public.loyalty_cards_contracts where place_id = '00000000-0000-4000-8000-000000015134'),
   'draft-2026-11:false,package-2026-11:true', 'the old row ends, the new one is the live one');
 select is(
-  (select (loyalty_cards, prepayments, voucher_1000)::text from public.place_payment_settings where place_id = '00000000-0000-4000-8000-000000015134'),
+  (select (loyalty_cards, prepayments, voucher_1000)::text from public.place_settings where place_id = '00000000-0000-4000-8000-000000015134'),
   '(f,t,t)', 're-signing keeps the place''s offers on (Cashback stays off, MESITA-5145)');
 select ok(
   not has_function_privilege('authenticated', 'public.loyalty_cards_contract_resign(uuid, text, uuid, text, text, text, text, text, text)', 'EXECUTE')

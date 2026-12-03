@@ -80,7 +80,7 @@ const BARE_NAME_KEY = /(?<![\w$])name\s*:/;
 /** `something.name = ...` assignment building a write payload. */
 const BARE_NAME_ASSIGN = /(?<![\w$])update\.name\s*=|(?<![\w$])nameUpdate\.name\s*=/;
 
-const PLACE_TABLE = /\.from\(\s*["'](place_profiles|profiles)["']\s*\)/g;
+const PLACE_TABLE = /\.from\(\s*["'](place_profiles|profiles|places)["']\s*\)/g;
 const WRITE_CALL = /\.(insert|update|upsert)\s*\(/;
 
 /**
@@ -99,7 +99,8 @@ function placeWriteCalls(src: string): string[] {
       else if (src[i] === ")" && --depth === 0) break;
     }
     const call = src.slice(start, i + 1);
-    if (/table:\s*["'](place_profiles|profiles)["']/.test(call)) out.push(call);
+    // Every writePlace call writes a place since MESITA-5494 (no table arg).
+    out.push(call);
   }
   return out;
 }

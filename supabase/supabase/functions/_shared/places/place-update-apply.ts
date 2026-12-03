@@ -134,7 +134,6 @@ export async function applyPlaceUpdate(
   const { profile_photo: profilePhoto, ...update } = builtUpdate as Record<string, unknown>;
   if ("profile_photo" in builtUpdate) {
     const picRes = await writePlace(admin, {
-      table: "place_profiles",
       mode: "update",
       id: placeId,
       patch: { profile_photo: (profilePhoto as string | null) ?? null },
@@ -148,7 +147,6 @@ export async function applyPlaceUpdate(
   // (profiles.family_keys is the stored list, MESITA-2891).
   if (familyKeys !== undefined) {
     const famRes = await writePlace(admin, {
-      table: "place_profiles",
       mode: "update",
       id: placeId,
       patch: { family_keys: familyKeys },
@@ -177,7 +175,6 @@ export async function applyPlaceUpdate(
   let place: Record<string, unknown>;
   if (Object.keys(update).length > 0) {
     const updRes = await writePlace(admin, {
-      table: "profiles",
       mode: "update",
       id: placeId,
       patch: update as ProfilePatch,

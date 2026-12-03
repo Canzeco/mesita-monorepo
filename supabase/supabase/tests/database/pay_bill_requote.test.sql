@@ -8,11 +8,11 @@ select plan(10);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-000000015422');
 insert into public.consumers (id, first_name) values ('00000000-0000-4000-8000-000000015422', 'Guest');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-00000a015422', 'Requote Place'), ('00000000-0000-4000-8000-00000a025422', 'Other Place');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-00000a015422', 'mesita-5422-a', 'active', 'generating', 'MXN'),
-  ('00000000-0000-4000-8000-00000a025422', 'mesita-5422-b', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-00000a015422', 'mesita-5422-a', 'active', 'generating', 'MXN', 'Requote Place'),
+  ('00000000-0000-4000-8000-00000a025422', 'mesita-5422-b', 'active', 'generating', 'MXN', 'Other Place');
+update public.place_google set google_name = 'Requote Place' where place_id = '00000000-0000-4000-8000-00000a015422';
+update public.place_google set google_name = 'Other Place' where place_id = '00000000-0000-4000-8000-00000a025422';
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-00000a015422', 'acct_test_5422', false, true);
 

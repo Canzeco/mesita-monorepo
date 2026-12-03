@@ -19,10 +19,9 @@ insert into public.consumers (id) values
   ('00000000-0000-4000-8000-0000000a3302'),
   ('00000000-0000-4000-8000-0000000b3302'),
   ('00000000-0000-4000-8000-0000000c3302');
-insert into public.place_profiles (id, google_name)
-values ('00000000-0000-4000-8000-000000003302', 'Ledger Probe');
-insert into public.places (id, slug, state, content_state, currency)
-values ('00000000-0000-4000-8000-000000003302', 'mesita-3302-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000003302', 'mesita-3302-probe', 'active', 'generating', 'MXN', 'Ledger Probe');
+update public.place_google set google_name = 'Ledger Probe' where place_id = '00000000-0000-4000-8000-000000003302';
 
 -- ━━━ EF-only ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

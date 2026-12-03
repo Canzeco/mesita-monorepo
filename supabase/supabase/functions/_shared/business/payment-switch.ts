@@ -1,5 +1,5 @@
 // One Business › Payments switch set (business-payment-set, MESITA-3296;
-// moved from its index.ts, MESITA-5448). The one writer of place_payment_settings.
+// moved from its index.ts, MESITA-5448). Its switches reach place_settings through place-doc.ts (writePlaceSwitches).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -7,6 +7,7 @@ import { isOfferSwitchKey, needsStripe, type PaymentKey, readAccount, readContra
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { anyOfferOn, guardRefusal, NEEDS_STRIPE, offerGate, offerPatch } from "./payment-offers.ts";
+import { writePlaceSwitches } from "../places/place-doc.ts";
 
 const OFFERS_ON = { ok: false, code: "offers_on", error: "Turn the offers off first: they need card payments." };
 
@@ -56,15 +57,12 @@ export async function setPaymentSwitch(
   // Update the row, insert only when there is none (MESITA-3603): an upsert's
   // INSERT half is CHECKed before ON CONFLICT, with the column defaults.
   const stamp = { ...patch, updated_at: new Date().toISOString(), updated_by: userId };
-  const updated = await admin.from("place_payment_settings").update(stamp).eq("place_id", placeId).select("place_id");
-  const { error } = updated.error || (updated.data?.length ?? 0) > 0
-    ? updated
-    : await admin.from("place_payment_settings").insert({ place_id: placeId, ...stamp });
+  const { error } = await writePlaceSwitches(admin, placeId, stamp);
   if (error) {
     // The SQL guards answer in their own words; say the owner's step.
     const refusal = guardRefusal(error.message);
     if (refusal) return json(refusal.body, refusal.status);
-    return internal("place_payment_settings", error.message);
+    return internal("place_settings", error.message);
   }
 
   try {

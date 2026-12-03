@@ -454,7 +454,6 @@ export async function createMinimalPlace(opts: {
           patch.embedding_source_text = door.semanticSummary;
         }
         const doorWrite = await writePlace(admin, {
-          table: "place_profiles",
           mode: "update",
           id: saved.place_id,
           patch,
@@ -484,7 +483,6 @@ export async function createMinimalPlace(opts: {
     }
     if (!reservationsSeeded) {
       await writePlace(admin, {
-        table: "place_profiles",
         mode: "update",
         id: saved.place_id,
         patch: { reservations_enabled: decideReservations(reservationEvidence) },

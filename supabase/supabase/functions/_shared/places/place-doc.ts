@@ -1,23 +1,16 @@
 // The place aggregate — validator + THE write door (MESITA-1279, split from
-// MESITA-1247 "Mesita as documents" §C, item 4 of 6 — see that issue's
-// 2026-08-23 21:58 comment for the per-aggregate write-surface count this
-// issue was scoped from: place is the largest of the three remaining
-// aggregates, 29 write call sites across 16 files against THREE surfaces:
-//   • place_profiles   — the Google-observed / Enricher-owned profile
-//   • places — the owned Mesita entity: slug, state, content state, currency
-//   • profiles — a SECURITY INVOKER VIEW joining the two (`p.* JOIN u.*`,
-//     see the 20260602-era migrations), NOT a base table. It carries two
-//     INSTEAD OF triggers (profiles_insert / profiles_update) that split a
-//     view-level write across both base tables inside ONE Postgres
-//     statement — so a write ROUTED THROUGH THE VIEW keeps today's
-//     cross-table atomicity. This door therefore never re-derives that
-//     split itself: `table: "profiles"` forwards the validated patch to
-//     `.from("profiles")`, exactly like every existing call site that used
-//     the view already does. `table: "place_profiles"` / `table: "places"` write
-//     the base table directly, exactly like every existing call site that
-//     already targeted one table alone. Nothing about WHICH surface a call
-//     site writes through changes here — only that every patch now passes
-//     through one validator before Postgres sees it.
+// MESITA-1247 "Mesita as documents" §C). Since MESITA-5494 (backend refactor
+// 4b) a place is five tables, split by writer, every column under its old name:
+//   • places            the place itself: slug, state, content_state, currency,
+//                        the Mesita name and every field Mesita/owner/operator says
+//   • place_google      what Google says        • place_foursquare  what Foursquare says
+//   • place_enrichment  what the Enricher measured or derived
+//   • place_settings    the owner's switches (reservations, pay, payments)
+// The four 1:1 rows exist from the place's birth (trigger places_children_init).
+// `profiles` and `place_profiles` are views over them with their old columns,
+// for readers only; this door never writes a view. A caller hands one patch
+// (any mix of columns); writePlace validates it and splits it by
+// PLACE_COLUMN_TABLE.
 //
 // THE TWO-BELT PATTERN (StampableCrenupStep, crenup-report.ts; see
 // consumer-doc.ts for the fuller writeup):
@@ -41,9 +34,7 @@
 //     The one caller that ever WRITES it is the create path (save-place.ts,
 //     mode: "insert"); no update call site in the codebase sets it.
 //     writePlace() enforces the rule at the door: `google_place_id` in an
-//     UPDATE patch against "place_profiles" or "profiles" is refused before
-//     validation even runs.
-//   • `profiles` is a view, not a base table — see the header above.
+//     UPDATE patch is refused before validation even runs.
 //
 // THE INVARIANTS below mirror LIVE Postgres CHECK constraints (pulled via
 // `pg_get_constraintdef` against the `place_profiles` / `places` tables, MESITA
@@ -572,6 +563,151 @@ export function validateProfilePatch(input: unknown): ProfilePatchValidation {
   return { ok: true, patch: patch as ProfilePatch };
 }
 
+// ── Which table holds each column (MESITA-5494) ─────────────────────────────
+
+/** The five tables a place lives in, split by writer (MESITA-5450). */
+export type PlaceTable = "places" | "place_google" | "place_foursquare" | "place_enrichment" | "place_settings";
+
+type PlaceColumn = typeof PLACE_PROFILE_PATCH_KEYS[number] | typeof PLACE_PATCH_KEYS[number];
+
+/** Every writable column's table. Each column kept its name when it moved. */
+export const PLACE_COLUMN_TABLE: Record<PlaceColumn, PlaceTable> = {
+  slug: "places",
+  state: "places",
+  content_state: "places",
+  currency: "places",
+  name: "places",
+  lat: "places",
+  lng: "places",
+  address: "places",
+  timezone: "places",
+  zone: "places",
+  city: "places",
+  category: "places",
+  category_label: "places",
+  price_level: "places",
+  family_keys: "places",
+  tags: "places",
+  phone: "places",
+  hours: "places",
+  closes_at: "places",
+  pitch: "places",
+  story: "places",
+  description: "places",
+  photos: "places",
+  profile_photo: "places",
+  menus: "places",
+  menu_pdf_url: "places",
+  menu_pdf_name: "places",
+  products: "places",
+  website_url: "places",
+  instagram_url: "places",
+  facebook_url: "places",
+  whatsapp_url: "places",
+  opentable_url: "places",
+  uber_eats_url: "places",
+  business_state: "places",
+  business_state_at: "places",
+  google_place_id: "place_google",
+  google_name: "place_google",
+  google_stars_overall: "place_google",
+  google_review_count: "place_google",
+  google_reviews: "place_google",
+  google_types: "place_google",
+  google_source_types: "place_google",
+  google_tags: "place_google",
+  google_address: "place_google",
+  google_maps_url: "place_google",
+  popular_times: "place_google",
+  google_found: "place_google",
+  foursquare_place_id: "place_foursquare",
+  foursquare_url: "place_foursquare",
+  foursquare_popularity: "place_foursquare",
+  foursquare_popularity_at: "place_foursquare",
+  foursquare_details: "place_foursquare",
+  foursquare_details_at: "place_foursquare",
+  enrichment: "place_enrichment",
+  enrichment_sources: "place_enrichment",
+  source_sync: "place_enrichment",
+  enriched_at: "place_enrichment",
+  embedding: "place_enrichment",
+  embedding_source_text: "place_enrichment",
+  visiting_hours: "place_enrichment",
+  instagram_followers_count: "place_enrichment",
+  facebook_followers: "place_enrichment",
+  instagram_found: "place_enrichment",
+  facebook_found: "place_enrichment",
+  reservations_enabled: "place_settings",
+  reservation_channel: "place_settings",
+  reservation_target: "place_settings",
+  prepay_enabled: "place_settings",
+  payments_enabled: "place_settings",
+};
+
+/** The 1:1 tables, in write order: Google last but one so its category wins, as before. */
+const CHILD_TABLES: readonly Exclude<PlaceTable, "places">[] = [
+  "place_foursquare",
+  "place_enrichment",
+  "place_settings",
+  "place_google",
+];
+
+/** Splits a validated patch by table. */
+export function splitPlacePatch(patch: Record<string, unknown>): Map<PlaceTable, Record<string, unknown>> {
+  const out = new Map<PlaceTable, Record<string, unknown>>();
+  for (const [key, value] of Object.entries(patch)) {
+    const table = PLACE_COLUMN_TABLE[key as PlaceColumn];
+    if (!table) continue;
+    const part = out.get(table) ?? {};
+    part[key] = value;
+    out.set(table, part);
+  }
+  return out;
+}
+
+/** Removes category (and its label) from a `places` part, to write after Google. */
+function takeCategory(placesPart: Record<string, unknown>): Record<string, unknown> | null {
+  if (!("category" in placesPart)) return null;
+  const out: Record<string, unknown> = { category: placesPart.category };
+  delete placesPart.category;
+  if ("category_label" in placesPart) {
+    out.category_label = placesPart.category_label;
+    delete placesPart.category_label;
+  }
+  return out;
+}
+
+/** An update that names a category AND new Google types: the Google category wins when it maps.
+ *  No caller guards such an update with onlyWhile/unlessWhile; they are not applied here. */
+async function writeCategoryAfterGoogle(
+  admin: SupabaseClient,
+  args: Extract<PlaceWriteArgs, { mode: "update" }>,
+  parts: Map<PlaceTable, Record<string, unknown>>,
+  placesPart: Record<string, unknown>,
+  category: Record<string, unknown>,
+): Promise<PlaceWriteResult> {
+  const before = await admin.from("places").select("category").eq("id", args.id).maybeSingle();
+  if (before.error) return { ok: false, error: before.error.message, code: before.error.code };
+  if (!before.data) return { ok: true, row: null };
+  const placesOnly = Object.keys(placesPart).length > 0 ? placesPart : null;
+  if (placesOnly) {
+    const { error } = await admin.from("places").update(placesOnly).eq("id", args.id);
+    if (error) return { ok: false, error: error.message, code: error.code };
+  }
+  const failed = await writeChildren(admin, args.id, parts);
+  if (failed) return failed;
+  const after = await admin.from("places").select("category").eq("id", args.id).maybeSingle();
+  if (after.error) return { ok: false, error: after.error.message, code: after.error.code };
+  if ((after.data as { category?: unknown } | null)?.category === (before.data as { category?: unknown }).category) {
+    const { error } = await admin.from("places").update(category).eq("id", args.id);
+    if (error) return { ok: false, error: error.message, code: error.code };
+  }
+  if (!args.select) return { ok: true, row: null };
+  const { data, error } = await admin.from("places").select(args.select).eq("id", args.id).maybeSingle();
+  if (error) return { ok: false, error: error.message, code: error.code };
+  return { ok: true, row: data as unknown as Record<string, unknown> | null };
+}
+
 // ── writePlace — THE write door ─────────────────────────────────────────────
 
 export type PlaceWriteResult =
@@ -581,21 +717,13 @@ export type PlaceWriteResult =
 type SelectMode = "single" | "maybeSingle";
 
 export type PlaceWriteArgs =
-  | { table: "place_profiles"; mode: "insert"; patch: PlaceProfilePatch; select?: string; selectMode?: SelectMode }
   | {
-    table: "place_profiles";
-    mode: "update";
-    id: string;
-    patch: PlaceProfilePatch;
-    select?: string;
-    selectMode?: SelectMode;
-  }
-  | { table: "place_profiles"; mode: "delete"; id: string }
-  | {
-    table: "places";
     mode: "insert";
-    id: string;
-    patch: PlacePatch;
+    /** The place's id; omitted, Postgres picks one. */
+    id?: string;
+    /** Must carry slug and name (or google_name). */
+    patch: ProfilePatch;
+    /** Columns of `places` to read back from the insert. */
     select?: string;
     selectMode?: SelectMode;
     /** Insert-only (MESITA-5180): the place_creation_payments row whose paid
@@ -603,10 +731,10 @@ export type PlaceWriteArgs =
     creationPaymentId?: string;
   }
   | {
-    table: "places";
     mode: "update";
     id: string;
-    patch: PlacePatch;
+    patch: ProfilePatch;
+    /** Columns of `places` to read back. */
     select?: string;
     selectMode?: SelectMode;
     /** Match only a row still in this content_state. A row that already left it is not written. */
@@ -614,18 +742,11 @@ export type PlaceWriteArgs =
     /** Match only a row NOT in this content_state: a claim that loses to a run already in flight. */
     unlessWhile?: "generating";
   }
-  | {
-    table: "profiles";
-    mode: "update";
-    id: string;
-    patch: ProfilePatch;
-    select?: string;
-    selectMode?: SelectMode;
-  };
+  | { mode: "delete"; id: string };
 
 /** The business console's field pins (MESITA-2029): one raw update of
  *  `enrichment_sources`, which writePlace's patch whitelist does not carry.
- *  It lives here so this file stays the one writer of place_profiles
+ *  It lives here so this file stays the one writer of place_enrichment
  *  (MESITA-5448); field-correction-writer.ts builds the value. */
 export async function writePlaceEnrichmentSources(
   admin: SupabaseClient,
@@ -633,93 +754,174 @@ export async function writePlaceEnrichmentSources(
   sources: unknown,
 ): Promise<{ error: { message: string } | null }> {
   const { error } = await admin
-    .from("place_profiles")
+    .from("place_enrichment")
     .update({ enrichment_sources: sources })
-    .eq("id", placeId);
+    .eq("place_id", placeId);
   return { error };
 }
 
+/** The owner's payment switches (business payment-switch.ts builds the stamp).
+ *  Update the row, insert only when there is none (MESITA-3603): an upsert's
+ *  INSERT half is CHECKed before ON CONFLICT, with the column defaults. Every
+ *  place has its row from birth (places_children_init), so the insert is the
+ *  fallback for a place older than that. */
+export async function writePlaceSwitches(
+  admin: SupabaseClient,
+  placeId: string,
+  stamp: Record<string, unknown>,
+): Promise<{ error: { message: string } | null }> {
+  const updated = await admin.from("place_settings").update(stamp).eq("place_id", placeId).select("place_id");
+  if (updated.error || (updated.data?.length ?? 0) > 0) return { error: updated.error };
+  const { error } = await admin.from("place_settings").insert({ place_id: placeId, ...stamp });
+  return { error };
+}
+
+type Built = { data: unknown; error: { message: string; code?: string } | null };
+
+async function finish(
+  builder: { select(cols: string): { single(): PromiseLike<Built>; maybeSingle(): PromiseLike<Built> } } & PromiseLike<Built>,
+  select: string | undefined,
+  selectMode: SelectMode,
+): Promise<PlaceWriteResult> {
+  if (select) {
+    const withSelect = builder.select(select);
+    const { data, error } = selectMode === "maybeSingle" ? await withSelect.maybeSingle() : await withSelect.single();
+    if (error) return { ok: false, error: error.message, code: error.code };
+    return { ok: true, row: data as Record<string, unknown> | null };
+  }
+  const { error } = await builder;
+  if (error) return { ok: false, error: error.message, code: error.code };
+  return { ok: true, row: null };
+}
+
+/** Writes the 1:1 parts. Every place has all four rows from birth (places_children_init). */
+async function writeChildren(
+  admin: SupabaseClient,
+  id: string,
+  parts: Map<PlaceTable, Record<string, unknown>>,
+): Promise<PlaceWriteResult | null> {
+  for (const table of CHILD_TABLES) {
+    const part = parts.get(table);
+    if (!part) continue;
+    const { error } = await admin.from(table).update(part).eq("place_id", id);
+    if (error) return { ok: false, error: error.message, code: error.code };
+  }
+  return null;
+}
+
 /**
- * THE place aggregate's write door. Every insert/update/delete against
- * public.place_profiles, public.places, or the public.profiles view in the
- * codebase goes through this — it is the only place a patch is checked
- * against the aggregate's shape, closed key set, and cross-field invariants
- * before Postgres ever sees it. `select`, when given, re-reads exactly those
- * columns after the write (matching what each call site already needed);
- * omitted, the write is fire-and-check-error, same as most existing sites.
- * `selectMode: "maybeSingle"` matches a call site that treats "no row" as a
- * clean 404 rather than a Postgres error (several admin/business EFs do).
+ * THE place aggregate's write door. Every insert/update/delete of a place —
+ * `places` and its four 1:1 tables — goes through this: the patch is checked
+ * against the aggregate's closed key set and invariants, then split by the
+ * table that holds each column (PLACE_COLUMN_TABLE). `places` is written
+ * first (its row decides whether a guarded update matches), the 1:1 tables
+ * after, Google last so a new Google category wins over a category in the
+ * same patch, as it did when one trigger saw both. Not one transaction: a
+ * failed 1:1 write after a written `places` row returns the error; an insert
+ * that fails after its `places` row deletes that row again.
+ * `select` reads columns of `places` back.
  */
 export async function writePlace(
   admin: SupabaseClient,
   args: PlaceWriteArgs,
 ): Promise<PlaceWriteResult> {
   if (args.mode === "delete") {
-    const { error } = await admin.from(args.table).delete().eq("id", args.id);
+    const { error } = await admin.from("places").delete().eq("id", args.id);
     if (error) return { ok: false, error: error.message, code: error.code };
     return { ok: true, row: null };
   }
 
   // google_place_id is the immutable identity spine once set (see header) —
   // only mode: "insert" may write it.
-  if (
-    args.mode === "update" && (args.table === "place_profiles" || args.table === "profiles") &&
-    "google_place_id" in (args.patch as Record<string, unknown>)
-  ) {
+  if (args.mode === "update" && "google_place_id" in (args.patch as Record<string, unknown>)) {
     return {
       ok: false,
       error: "google_place_id is immutable once set — only the create path may write it",
     };
   }
 
-  const validated = args.table === "place_profiles"
-    ? validatePlaceProfilePatch(args.patch)
-    : args.table === "places"
-    ? validatePlacePatch(args.patch)
-    : validateProfilePatch(args.patch);
+  const validated = validateProfilePatch(args.patch);
   if (!validated.ok) return { ok: false, error: validated.error };
-
+  const patch: Record<string, unknown> = { ...validated.patch };
+  // A blank name follows Google's label. The trigger reads the stored label,
+  // so a new label in the same patch is applied here.
+  if (typeof patch.name === "string" && !patch.name.trim() && typeof patch.google_name === "string") {
+    patch.name = patch.google_name.trim();
+  }
+  const parts = splitPlacePatch(patch);
+  const placesPart = parts.get("places") ?? {};
   const selectMode = args.selectMode ?? "single";
 
   if (args.mode === "insert") {
-    const row: Record<string, unknown> = args.table === "places"
-      ? {
-        id: args.id,
-        ...validated.patch,
-        ...(args.creationPaymentId ? { creation_payment_id: args.creationPaymentId } : {}),
-      }
-      : { ...validated.patch };
-    const builder = admin.from(args.table).insert(row);
-    if (args.select) {
-      const withSelect = builder.select(args.select);
-      const { data, error } = selectMode === "maybeSingle"
-        ? await withSelect.maybeSingle()
-        : await withSelect.single();
-      if (error) return { ok: false, error: error.message, code: error.code };
-      return { ok: true, row: data as Record<string, unknown> | null };
+    if (!("name" in placesPart) && typeof patch.google_name === "string") {
+      placesPart.name = patch.google_name.trim();
     }
-    const { error } = await builder;
-    if (error) return { ok: false, error: error.message, code: error.code };
-    return { ok: true, row: null };
+    // The category waits for Google: a Google category in the same patch wins,
+    // as it did when one trigger saw both columns.
+    const category = takeCategory(placesPart);
+    const row: Record<string, unknown> = {
+      ...(args.id ? { id: args.id } : {}),
+      ...placesPart,
+      ...(args.creationPaymentId ? { creation_payment_id: args.creationPaymentId } : {}),
+    };
+    const select = args.select && !/\bid\b/.test(args.select) ? `id, ${args.select}` : args.select ?? "id";
+    const inserted = await finish(admin.from("places").insert(row), select, "single");
+    if (!inserted.ok || !inserted.row) return inserted.ok ? { ok: false, error: "no row" } : inserted;
+    const id = inserted.row.id as string;
+    let failed = await writeChildren(admin, id, parts);
+    if (!failed && category) {
+      const { error } = await admin.from("places").update(category).eq("id", id).eq("category", "undefined");
+      if (error) failed = { ok: false, error: error.message, code: error.code };
+    }
+    if (failed) {
+      // Compensate: a create leaves a whole place or none.
+      await admin.from("places").delete().eq("id", id);
+      return failed;
+    }
+    return { ok: true, row: args.select ? inserted.row : null };
   }
 
   // mode === "update"
-  let updateBuilder = admin.from(args.table).update(validated.patch).eq("id", args.id);
-  if ("onlyWhile" in args && args.onlyWhile) {
-    updateBuilder = updateBuilder.eq("content_state", args.onlyWhile);
+  const googlePart = parts.get("place_google") ?? {};
+  if ("google_types" in googlePart || "google_source_types" in googlePart) {
+    const category = takeCategory(placesPart);
+    if (category) return await writeCategoryAfterGoogle(admin, args, parts, placesPart, category);
   }
-  if ("unlessWhile" in args && args.unlessWhile) {
-    updateBuilder = updateBuilder.neq("content_state", args.unlessWhile);
-  }
-  if (args.select) {
-    const withSelect = updateBuilder.select(args.select);
-    const { data, error } = selectMode === "maybeSingle"
-      ? await withSelect.maybeSingle()
-      : await withSelect.single();
+  const guarded = !!(args.onlyWhile || args.unlessWhile);
+  if (Object.keys(placesPart).length > 0 || guarded || args.select) {
+    let builder = Object.keys(placesPart).length > 0
+      ? admin.from("places").update(placesPart).eq("id", args.id)
+      : null;
+    if (builder) {
+      if (args.onlyWhile) builder = builder.eq("content_state", args.onlyWhile);
+      if (args.unlessWhile) builder = builder.neq("content_state", args.unlessWhile);
+      const needRow = guarded || !!args.select;
+      const res = await finish(builder, needRow ? (args.select ?? "id") : undefined, needRow ? "maybeSingle" : selectMode);
+      if (!res.ok) return res;
+      if (needRow && !res.row) {
+        // A guarded update that matched nothing writes nothing else.
+        if (selectMode === "single" && args.select && !guarded) return { ok: false, error: "no row" };
+        return { ok: true, row: null };
+      }
+      const failed = await writeChildren(admin, args.id, parts);
+      if (failed) return failed;
+      return { ok: true, row: args.select ? res.row : null };
+    }
+    // No `places` column in the patch: the guard and the read-back look at the row as it is.
+    let read = admin.from("places").select(args.select ?? "id").eq("id", args.id);
+    if (args.onlyWhile) read = read.eq("content_state", args.onlyWhile);
+    if (args.unlessWhile) read = read.neq("content_state", args.unlessWhile);
+    const { data, error } = await read.maybeSingle();
     if (error) return { ok: false, error: error.message, code: error.code };
-    return { ok: true, row: data as Record<string, unknown> | null };
+    if (!data) {
+      if (selectMode === "single" && args.select && !guarded) return { ok: false, error: "no row" };
+      return { ok: true, row: null };
+    }
+    const failed = await writeChildren(admin, args.id, parts);
+    if (failed) return failed;
+    return { ok: true, row: args.select ? data as unknown as Record<string, unknown> : null };
   }
-  const { error } = await updateBuilder;
-  if (error) return { ok: false, error: error.message, code: error.code };
+  const failed = await writeChildren(admin, args.id, parts);
+  if (failed) return failed;
   return { ok: true, row: null };
 }

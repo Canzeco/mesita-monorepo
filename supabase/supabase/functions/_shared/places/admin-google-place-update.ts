@@ -256,7 +256,6 @@ export async function runGooglePlaceUpdate(
   const writeRow = fastUpdateShouldWrite(lastGoogleUpdateAt(fresh?.source_sync), now);
   if (writeRow) {
     const written = await writePlace(admin, {
-      table: "place_profiles",
       mode: "update",
       id: placeId,
       patch,

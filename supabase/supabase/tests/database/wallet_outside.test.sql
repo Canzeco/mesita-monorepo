@@ -13,10 +13,9 @@ select plan(23);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3544');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3544');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000013544', 'Outside Probe');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000013544', 'mesita-3544-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000013544', 'mesita-3544-probe', 'active', 'generating', 'MXN', 'Outside Probe');
+update public.place_google set google_name = 'Outside Probe' where place_id = '00000000-0000-4000-8000-000000013544';
 
 -- The guest holds MX$220 Available at the place (a MX$200 voucher and its
 -- bonus, the hour already gone).

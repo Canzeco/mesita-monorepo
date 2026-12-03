@@ -71,7 +71,6 @@ export async function handleSetPlaceListed(req: Request, source: string): Promis
 
   const nextState = listed ? LISTED_STATE : UNLISTED_STATE;
   const updRes = await writePlace(admin, {
-    table: "places",
     mode: "update",
     id: placeId,
     patch: { state: nextState },

@@ -10,7 +10,12 @@ select plan(25);
 update public.places set content_state = 'generating'
  where id::text not like '00000000-0000-4000-8000-0000004514%';
 
-insert into public.place_profiles
+-- The places' facts, one row each (MESITA-5494: they span three tables).
+create temp table review_growth_places (
+  id uuid, google_name text, google_place_id text, city text, family_keys text[], enrichment_sources jsonb,
+  lat numeric, lng numeric, google_stars_overall numeric, google_review_count integer, business_state text
+) on commit drop;
+insert into review_growth_places
   (id, google_name, google_place_id, city, family_keys, enrichment_sources, lat, lng,
    google_stars_overall, google_review_count, business_state)
 values
@@ -41,10 +46,17 @@ values
   ('00000000-0000-4000-8000-000000451425', 'Peer7',   'g-425', 'Rankton',     array['dinner'],'{}'::jsonb, 25.57, -100.31, 5.0, 200, 'OPERATIONAL'),
   ('00000000-0000-4000-8000-000000451426', 'Cold',    'g-426', 'Rankton',     array['dinner'],'{}'::jsonb, 25.50, -100.31, 4.0, 100, 'OPERATIONAL');
 
-insert into public.places (id, slug, state, content_state, currency)
-select id, 'mesita-4514-' || right(id::text, 2), 'active', 'ready', 'MXN'
-  from public.place_profiles
- where id::text like '00000000-0000-4000-8000-0000004514%';
+insert into public.places (id, slug, state, content_state, currency, name, city, family_keys, lat, lng, business_state)
+select id, 'mesita-4514-' || right(id::text, 2), 'active', 'ready', 'MXN', google_name, city, family_keys, lat, lng, business_state
+  from review_growth_places;
+update public.place_google g
+   set google_name = f.google_name, google_place_id = f.google_place_id,
+       google_stars_overall = f.google_stars_overall, google_review_count = f.google_review_count
+  from review_growth_places f
+ where g.place_id = f.id;
+update public.place_enrichment e set enrichment_sources = f.enrichment_sources
+  from review_growth_places f
+ where e.place_id = f.id;
 
 -- 30 days, 6 days, and two stamps older than the 90-day window.
 insert into public.google_review_observations (place_id, google_place_id, observed_at, review_count, stars) values

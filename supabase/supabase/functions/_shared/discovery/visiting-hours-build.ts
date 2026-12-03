@@ -111,7 +111,6 @@ export async function buildVisitingHours(
     if (!shouldReplace(stored, source)) return "kept";
 
     const written = await writePlace(admin, {
-      table: "place_profiles",
       mode: "update",
       id: placeId,
       patch: { visiting_hours: visitingTable(source, share) },

@@ -12,9 +12,9 @@ select plan(22);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3545'), ('00000000-0000-4000-8000-0000000b3545');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3545'), ('00000000-0000-4000-8000-0000000b3545');
-insert into public.place_profiles (id, google_name) values ('00000000-0000-4000-8000-000000013545', 'Charge Outside Probe');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000013545', 'mesita-3545-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000013545', 'mesita-3545-probe', 'active', 'generating', 'MXN', 'Charge Outside Probe');
+update public.place_google set google_name = 'Charge Outside Probe' where place_id = '00000000-0000-4000-8000-000000013545';
 
 -- Guest A holds $220MX Available at the place (a $200MX voucher and its bonus).
 insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,

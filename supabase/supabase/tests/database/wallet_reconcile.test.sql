@@ -10,9 +10,9 @@ select plan(9);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5413');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5413');
-insert into public.place_profiles (id, google_name) values ('00000000-0000-4000-8000-000000005413', 'Reconcile Probe');
-insert into public.places (id, slug, state, content_state, currency)
-values ('00000000-0000-4000-8000-000000005413', 'mesita-5413-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000005413', 'mesita-5413-probe', 'active', 'generating', 'MXN', 'Reconcile Probe');
+update public.place_google set google_name = 'Reconcile Probe' where place_id = '00000000-0000-4000-8000-000000005413';
 
 -- ━━━ EF-only ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

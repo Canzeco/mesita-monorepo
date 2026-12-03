@@ -10,21 +10,31 @@ create extension if not exists pgtap with schema public;
 
 select plan(25);
 
-insert into public.place_profiles
-  (id, google_name, family_keys, enrichment_sources, lat, lng, google_stars_overall, google_review_count, business_state) values
-  ('00000000-0000-4000-8000-000000445401', 'Lanes A', array['tacos'],  '{}'::jsonb, 25.670, -100.30, 4.5, 1000, 'OPERATIONAL'),
-  ('00000000-0000-4000-8000-000000445402', 'Lanes B', array['tacos'],  '{}'::jsonb, 25.671, -100.30, 4.0,    0, 'OPERATIONAL'),
-  ('00000000-0000-4000-8000-000000445403', 'Lanes C', array['coffee'], '{}'::jsonb, 25.672, -100.30, null,  50, 'OPERATIONAL'),
-  ('00000000-0000-4000-8000-000000445404', 'Lanes D', array['dinner'], '{}'::jsonb, 25.679, -100.30, 4.0,  100, 'OPERATIONAL'),
-  ('00000000-0000-4000-8000-000000445405', 'Lanes E', array['dinner'], '{}'::jsonb, 25.688, -100.30, 4.8,  500, 'OPERATIONAL'),
-  ('00000000-0000-4000-8000-000000445406', 'Lanes F', array['coffee'], '{}'::jsonb, 26.120, -100.30, 4.6,  300, 'OPERATIONAL');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000445401', 'mesita-4454-a', 'active', 'ready', 'MXN'),
-  ('00000000-0000-4000-8000-000000445402', 'mesita-4454-b', 'active', 'ready', 'MXN'),
-  ('00000000-0000-4000-8000-000000445403', 'mesita-4454-c', 'active', 'ready', 'MXN'),
-  ('00000000-0000-4000-8000-000000445404', 'mesita-4454-d', 'active', 'ready', 'MXN'),
-  ('00000000-0000-4000-8000-000000445405', 'mesita-4454-e', 'active', 'ready', 'MXN'),
-  ('00000000-0000-4000-8000-000000445406', 'mesita-4454-f', 'active', 'ready', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000445401', 'mesita-4454-a', 'active', 'ready', 'MXN', 'Lanes A'),
+  ('00000000-0000-4000-8000-000000445402', 'mesita-4454-b', 'active', 'ready', 'MXN', 'Lanes B'),
+  ('00000000-0000-4000-8000-000000445403', 'mesita-4454-c', 'active', 'ready', 'MXN', 'Lanes C'),
+  ('00000000-0000-4000-8000-000000445404', 'mesita-4454-d', 'active', 'ready', 'MXN', 'Lanes D'),
+  ('00000000-0000-4000-8000-000000445405', 'mesita-4454-e', 'active', 'ready', 'MXN', 'Lanes E'),
+  ('00000000-0000-4000-8000-000000445406', 'mesita-4454-f', 'active', 'ready', 'MXN', 'Lanes F');
+update public.places set family_keys = array['tacos'], lat = 25.670, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445401';
+update public.place_google set google_name = 'Lanes A', google_stars_overall = 4.5, google_review_count = 1000 where place_id = '00000000-0000-4000-8000-000000445401';
+update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445401';
+update public.places set family_keys = array['tacos'], lat = 25.671, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445402';
+update public.place_google set google_name = 'Lanes B', google_stars_overall = 4.0, google_review_count = 0 where place_id = '00000000-0000-4000-8000-000000445402';
+update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445402';
+update public.places set family_keys = array['coffee'], lat = 25.672, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445403';
+update public.place_google set google_name = 'Lanes C', google_stars_overall = null, google_review_count = 50 where place_id = '00000000-0000-4000-8000-000000445403';
+update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445403';
+update public.places set family_keys = array['dinner'], lat = 25.679, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445404';
+update public.place_google set google_name = 'Lanes D', google_stars_overall = 4.0, google_review_count = 100 where place_id = '00000000-0000-4000-8000-000000445404';
+update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445404';
+update public.places set family_keys = array['dinner'], lat = 25.688, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445405';
+update public.place_google set google_name = 'Lanes E', google_stars_overall = 4.8, google_review_count = 500 where place_id = '00000000-0000-4000-8000-000000445405';
+update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445405';
+update public.places set family_keys = array['coffee'], lat = 26.120, lng = -100.30, business_state = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445406';
+update public.place_google set google_name = 'Lanes F', google_stars_overall = 4.6, google_review_count = 300 where place_id = '00000000-0000-4000-8000-000000445406';
+update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445406';
 update public.places set boost_tier = 1
  where id in ('00000000-0000-4000-8000-000000445404', '00000000-0000-4000-8000-000000445406');
 update public.places set boost_tier = 2 where id = '00000000-0000-4000-8000-000000445405';
@@ -97,7 +107,7 @@ select is(
 -- F is open every hour (00:00–00:00 each day, joined across midnight) with no
 -- Visiting hours table: Rush now (2 + 5) / 6 (MESITA-5421). The others have no
 -- hours: closed (MESITA-5318), so 0.01^exponent against F's 1.17^exponent.
-update public.place_profiles
+update public.places
    set hours = (select jsonb_object_agg(d, '[{"open": "00:00", "close": "00:00"}]'::jsonb)
                   from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d),
        timezone = 'America/Monterrey'

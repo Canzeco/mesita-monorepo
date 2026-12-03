@@ -7,25 +7,34 @@ create extension if not exists pgtap with schema public;
 
 select plan(12);
 
-insert into public.place_profiles (id, google_name, family_keys, enrichment_sources) values
-  ('00000000-0000-4000-8000-000000014238', 'Repick Null', null, '{}'::jsonb),
-  ('00000000-0000-4000-8000-000000024238', 'Repick List', array['fancy','dinner','steak'], '{}'::jsonb),
-  ('00000000-0000-4000-8000-000000034238', 'Repick Owned', array['fancy'], '{"operator_fields":["family_keys"]}'::jsonb),
-  ('00000000-0000-4000-8000-000000044238', 'Repick Malformed', array['fancy'], '{"operator_fields":{"family_keys":true}}'::jsonb),
-  ('00000000-0000-4000-8000-000000054238', 'Repick Busy', array['fancy'], '{}'::jsonb);
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000014238', 'mesita-4238-null', 'active', 'ready', 'MXN'),
-  ('00000000-0000-4000-8000-000000024238', 'mesita-4238-list', 'active', 'ready', 'MXN'),
-  ('00000000-0000-4000-8000-000000034238', 'mesita-4238-owned', 'active', 'ready', 'MXN'),
-  ('00000000-0000-4000-8000-000000044238', 'mesita-4238-malformed', 'active', 'ready', 'MXN'),
-  ('00000000-0000-4000-8000-000000054238', 'mesita-4238-busy', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000014238', 'mesita-4238-null', 'active', 'ready', 'MXN', 'Repick Null'),
+  ('00000000-0000-4000-8000-000000024238', 'mesita-4238-list', 'active', 'ready', 'MXN', 'Repick List'),
+  ('00000000-0000-4000-8000-000000034238', 'mesita-4238-owned', 'active', 'ready', 'MXN', 'Repick Owned'),
+  ('00000000-0000-4000-8000-000000044238', 'mesita-4238-malformed', 'active', 'ready', 'MXN', 'Repick Malformed'),
+  ('00000000-0000-4000-8000-000000054238', 'mesita-4238-busy', 'active', 'generating', 'MXN', 'Repick Busy');
+update public.places set family_keys = null where id = '00000000-0000-4000-8000-000000014238';
+update public.place_google set google_name = 'Repick Null' where place_id = '00000000-0000-4000-8000-000000014238';
+update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000014238';
+update public.places set family_keys = array['fancy','dinner','steak'] where id = '00000000-0000-4000-8000-000000024238';
+update public.place_google set google_name = 'Repick List' where place_id = '00000000-0000-4000-8000-000000024238';
+update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000024238';
+update public.places set family_keys = array['fancy'] where id = '00000000-0000-4000-8000-000000034238';
+update public.place_google set google_name = 'Repick Owned' where place_id = '00000000-0000-4000-8000-000000034238';
+update public.place_enrichment set enrichment_sources = '{"operator_fields":["family_keys"]}'::jsonb where place_id = '00000000-0000-4000-8000-000000034238';
+update public.places set family_keys = array['fancy'] where id = '00000000-0000-4000-8000-000000044238';
+update public.place_google set google_name = 'Repick Malformed' where place_id = '00000000-0000-4000-8000-000000044238';
+update public.place_enrichment set enrichment_sources = '{"operator_fields":{"family_keys":true}}'::jsonb where place_id = '00000000-0000-4000-8000-000000044238';
+update public.places set family_keys = array['fancy'] where id = '00000000-0000-4000-8000-000000054238';
+update public.place_google set google_name = 'Repick Busy' where place_id = '00000000-0000-4000-8000-000000054238';
+update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000054238';
 
 select is(
   public.admin_repick_family_keys('00000000-0000-4000-8000-000000014238', null, array['coffee'], 'run-4238', null, 'repick-families-agent'),
   'written', 'a null list compares (is not distinct from) and is written');
 
 select is(
-  (select family_keys from public.place_profiles where id = '00000000-0000-4000-8000-000000014238'),
+  (select family_keys from public.places where id = '00000000-0000-4000-8000-000000014238'),
   array['coffee'], 'the new list landed');
 
 select is(
@@ -59,7 +68,7 @@ select throws_ok(
   '22023', null, 'an empty list is refused: the re-pick never hides a place');
 
 -- The revert statement Docs › Atlas gives, run as written.
-update public.place_profiles pp
+update public.places pp
    set family_keys = case when jsonb_typeof(e.detail->'before') = 'array'
                           then array(select jsonb_array_elements_text(e.detail->'before')) end
   from public.admin_operator_events e
@@ -71,11 +80,11 @@ update public.place_profiles pp
              then array(select jsonb_array_elements_text(e.detail->'after')) end);
 
 select is(
-  (select family_keys from public.place_profiles where id = '00000000-0000-4000-8000-000000014238'),
+  (select family_keys from public.places where id = '00000000-0000-4000-8000-000000014238'),
   null::text[], 'the revert restores a null list');
 
 select is(
-  (select family_keys from public.place_profiles where id = '00000000-0000-4000-8000-000000024238'),
+  (select family_keys from public.places where id = '00000000-0000-4000-8000-000000024238'),
   array['fancy','dinner','steak'], 'the revert restores the old list');
 
 select ok(

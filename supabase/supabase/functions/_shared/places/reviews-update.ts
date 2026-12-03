@@ -32,7 +32,7 @@ export async function runReviewsUpdate(admin: SupabaseClient, placeId: string): 
     instagramUrl: place.instagram_url,
     facebookUrl: place.facebook_url,
   }, { onPopularTimes: (h) => { popularTimes = h; } });
-  const written = await writePlace(admin, { table: "place_profiles", mode: "update", id: placeId, patch: synced.patch });
+  const written = await writePlace(admin, { mode: "update", id: placeId, patch: synced.patch });
   if (!written.ok) return { ok: false, status: 500, error: written.error };
   // A linked place refreshes popularity only. An unlinked place tries one
   // branch match. A failure keeps the previous score and does not fail the

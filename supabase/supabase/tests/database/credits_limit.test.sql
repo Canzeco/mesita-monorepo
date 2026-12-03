@@ -13,14 +13,13 @@ select plan(44);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5409');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5409');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000015409', 'Lines Probe'),
-  ('00000000-0000-4000-8000-000000025409', 'Lines Probe Fee'),
-  ('00000000-0000-4000-8000-000000035409', 'Lines Probe Lock');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000015409', 'mesita-5409-lines', 'active', 'generating', 'MXN'),
-  ('00000000-0000-4000-8000-000000025409', 'mesita-5409-fee', 'active', 'generating', 'MXN'),
-  ('00000000-0000-4000-8000-000000035409', 'mesita-5409-lock', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000015409', 'mesita-5409-lines', 'active', 'generating', 'MXN', 'Lines Probe'),
+  ('00000000-0000-4000-8000-000000025409', 'mesita-5409-fee', 'active', 'generating', 'MXN', 'Lines Probe Fee'),
+  ('00000000-0000-4000-8000-000000035409', 'mesita-5409-lock', 'active', 'generating', 'MXN', 'Lines Probe Lock');
+update public.place_google set google_name = 'Lines Probe' where place_id = '00000000-0000-4000-8000-000000015409';
+update public.place_google set google_name = 'Lines Probe Fee' where place_id = '00000000-0000-4000-8000-000000025409';
+update public.place_google set google_name = 'Lines Probe Lock' where place_id = '00000000-0000-4000-8000-000000035409';
 
 -- A signed (ECB) line as the request EF writes it.
 create or replace function pg_temp.request(p_place uuid, p_livemode boolean, p_usd bigint, p_local bigint,

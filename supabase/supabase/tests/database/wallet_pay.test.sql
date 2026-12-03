@@ -17,12 +17,11 @@ insert into auth.users (id) values
 insert into public.consumers (id) values
   ('00000000-0000-4000-8000-0000000a3304'),
   ('00000000-0000-4000-8000-0000000b3304');
-insert into public.place_profiles (id, google_name) values
-  ('00000000-0000-4000-8000-000000013304', 'Pay Probe One'),
-  ('00000000-0000-4000-8000-000000023304', 'Pay Probe Two');
-insert into public.places (id, slug, state, content_state, currency) values
-  ('00000000-0000-4000-8000-000000013304', 'mesita-3304-probe-one', 'active', 'generating', 'MXN'),
-  ('00000000-0000-4000-8000-000000023304', 'mesita-3304-probe-two', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000013304', 'mesita-3304-probe-one', 'active', 'generating', 'MXN', 'Pay Probe One'),
+  ('00000000-0000-4000-8000-000000023304', 'mesita-3304-probe-two', 'active', 'generating', 'MXN', 'Pay Probe Two');
+update public.place_google set google_name = 'Pay Probe One' where place_id = '00000000-0000-4000-8000-000000013304';
+update public.place_google set google_name = 'Pay Probe Two' where place_id = '00000000-0000-4000-8000-000000023304';
 
 -- Guest A holds MX$220 Available at place one: a MX$200 voucher plus its
 -- MX$20 bonus, credited with an hour already gone by.

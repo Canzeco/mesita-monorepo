@@ -13,10 +13,9 @@ insert into auth.users (id) values
 insert into public.consumers (id) values
   ('00000000-0000-4000-8000-0000000a3103'),
   ('00000000-0000-4000-8000-0000000b3103');
-insert into public.place_profiles (id, google_name)
-values ('00000000-0000-4000-8000-000000003103', 'Owner Probe');
-insert into public.places (id, slug, state, content_state, currency)
-values ('00000000-0000-4000-8000-000000003103', 'mesita-3103-probe', 'active', 'generating', 'MXN');
+insert into public.places (id, slug, state, content_state, currency, name) values
+  ('00000000-0000-4000-8000-000000003103', 'mesita-3103-probe', 'active', 'generating', 'MXN', 'Owner Probe');
+update public.place_google set google_name = 'Owner Probe' where place_id = '00000000-0000-4000-8000-000000003103';
 
 -- ━━━ EF-only ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
