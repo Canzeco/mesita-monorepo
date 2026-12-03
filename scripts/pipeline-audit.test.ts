@@ -74,11 +74,11 @@ function world() {
       // Dependabot fails the closes check by design: 13 of the 20 newest runs on 2026-10-18.
       "closes.yml": { main: [] as Run[], prs: [...Array(13)].map(() => run("failure", "Bot")).concat([...Array(7)].map(() => run("success"))) },
     } as Record<string, { main: Run[]; prs: Run[] }>,
-    folders: ["admin-web-get-config", "enricher-edgefunc-sync-sources"],
+    folders: ["admin-web-get-config", "internal-enricher-sources-sync"],
     cloud: [
       { slug: "admin-web-get-config", version: 447, updated_at: T + 360_000, status: "ACTIVE" },
       // MESITA-2388's R2.0: imports _shared for types only, so the integration left it alone.
-      { slug: "enricher-edgefunc-sync-sources", version: 68, updated_at: T - 1_582_000, status: "ACTIVE" },
+      { slug: "internal-enricher-sources-sync", version: 68, updated_at: T - 1_582_000, status: "ACTIVE" },
     ],
     deletedAt: {} as Record<string, string>,
     touchedAt: {} as Record<string, string>,
@@ -89,8 +89,8 @@ function world() {
         changed: [`${F}/_shared/firecrawl-search.ts`, `${F}/_shared/guards/leftover-efs.test.ts`],
         files: {
           [`${F}/admin-web-get-config/index.ts`]: 'import { serve } from "jsr:@std/http@1";\nimport {\n  search,\n} from "../_shared/firecrawl-search.ts";\n',
-          [`${F}/enricher-edgefunc-sync-sources/index.ts`]: 'import type { Hit } from "../_shared/firecrawl-search.ts";\nimport { write } from "./write.ts";\n',
-          [`${F}/enricher-edgefunc-sync-sources/write.ts`]: "export const write = 1;\n",
+          [`${F}/internal-enricher-sources-sync/index.ts`]: 'import type { Hit } from "../_shared/firecrawl-search.ts";\nimport { write } from "./write.ts";\n',
+          [`${F}/internal-enricher-sources-sync/write.ts`]: "export const write = 1;\n",
           [`${F}/_shared/firecrawl-search.ts`]: "export const search = 1;\n",
         } as Record<string, string>,
       },

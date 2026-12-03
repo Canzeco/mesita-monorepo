@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-edgefunc-get-memo-config (internal caller)
+// Supabase Edge Function — internal-memo-config-get (internal caller)
 //
 // Memo's own configuration, served to Memo. The endpoint that makes up Memo's
 // entire data surface (see _shared/discovery/memo-data.ts); Memo itself holds no database
@@ -27,7 +27,7 @@ import { readJson, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { readMemoConfig } from "../_shared/discovery/memo-config-read.ts";
 
-serveJson("supabase-edgefunc-get-memo-config", async (req) => {
+serveJson("internal-memo-config-get", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, callerName } = ctx;

@@ -11,7 +11,7 @@
 // hang up), settings.ts (voice, LLM, ASR, turn), tools.ts (the webhook
 // tools), graph.ts (workflow blocks), a1..a3.ts (each agent whole).
 //
-// supabase-edgefunc-sync-reservationist makes ElevenLabs match this on every
+// internal-reservationist-sync makes ElevenLabs match this on every
 // run: mode "fleet" pushes prompt, first message, settings and tools and
 // stores each agent's hash; "knowledge" pushes knowledgeFor(agent) as the
 // agent's one doc; "workflows" pushes each graph.

@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-edgefunc-deep-update-places (internal caller)
+// Supabase Edge Function — internal-places-deep-update (internal caller)
 //
 // MESITA-5369 (Pato, 2026-12-01: "run deep update on all places … just run
 // it here via the chat"): Deep Update on a batch of places, the same
@@ -30,7 +30,7 @@ import { isUuid } from "../_shared/places/place-id.ts";
 const LIMIT_DEFAULT = 4;
 const LIMIT_MAX = 8;
 
-serveJson("supabase-edgefunc-deep-update-places", async (req) => {
+serveJson("internal-places-deep-update", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, callerName } = ctx;

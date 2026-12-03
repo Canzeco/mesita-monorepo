@@ -2,7 +2,7 @@
 // same for all four agents, in code. Seeded 2026-11-09 from the live a1
 // (agent_0101kyjcfjecfk69ty20rmcf12gn); before that they lived only in the
 // ElevenLabs console and were copied from a1 at agent creation.
-// supabase-edgefunc-sync-reservationist mode "fleet" pushes them on every run.
+// internal-reservationist-sync mode "fleet" pushes them on every run.
 
 export const LANGUAGE = "es";
 

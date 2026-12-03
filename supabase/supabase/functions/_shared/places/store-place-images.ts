@@ -3,7 +3,7 @@
 //
 // CREATE Details awaits storeFirstPlaceImage (one Google photo, now) so a
 // Created place has a thumb before Enrich Images. Render's Enrich commit
-// (enricher-edgefunc-write-place) mirrors the ranked gallery through
+// (internal-enricher-place-write) mirrors the ranked gallery through
 // mirrorPlacePhotos.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

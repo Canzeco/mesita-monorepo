@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · the ElevenLabs management client.
+// internal-reservationist-sync · the ElevenLabs management client.
 //
 // One fetch wrapper (never throws; every failure is an { ok:false, error }
 // string with method, path and status), the agent/workflow shapes the modes

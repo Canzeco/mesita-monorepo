@@ -3,7 +3,7 @@
 // MESITA-3618: how a reservation call ENDS. ElevenLabs posts here when a
 // conversation finishes (post_call_transcription) or when an outbound call
 // never connected (call_initiation_failure: busy / no-answer). The engine
-// (supabase-edgefunc-place-reservation-call) only places calls and saves the
+// (internal-reservation-call-place) only places calls and saves the
 // conversation id; this door finds the ticket and leg by that id — the place
 // call (a1), the guest call (a2), the cancellation notice or the reminder —
 // and applies the outcome through _shared/reservations/reservation-call-outcome.ts, the

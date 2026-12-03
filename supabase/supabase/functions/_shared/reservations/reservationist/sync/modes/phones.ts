@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · mode "phones".
+// internal-reservationist-sync · mode "phones".
 //
 // Import Mesita's reservations number (and the old guest line, if any) and
 // bind every line to the one inbound agent, a3 (MESITA-3974). Idempotent.

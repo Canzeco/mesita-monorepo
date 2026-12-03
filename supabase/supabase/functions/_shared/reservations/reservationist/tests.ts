@@ -4,7 +4,7 @@
 // monorepo i wnat shit". Each entry is one ElevenLabs simulation test: a
 // simulated caller acts out `scenario` against the agent, and an evaluator
 // judges the conversation against every line of `conditions`.
-// supabase-edgefunc-sync-reservationist pushes them (mode "tests"), runs them
+// internal-reservationist-sync pushes them (mode "tests"), runs them
 // (mode "run_tests") and reads a run back (mode "test_results").
 //
 // Every tool is mocked in a test, so a run never writes to a reservation.

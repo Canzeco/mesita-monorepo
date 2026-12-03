@@ -18,7 +18,7 @@
 // ━━━ WHAT IS BUILT (MESITA-1190) ━━━
 // The PIN HALF is live. `readFieldPins` / `carryFieldPins` / `stripPinnedColumns`
 // are wired into the paths that persist enriched facts onto `place_profiles`:
-// enricher-edgefunc-write-place (Render's Enrich commit) and google-refetch.ts
+// internal-enricher-place-write (Render's Enrich commit) and google-refetch.ts
 // (the wrong-number phone). A pin that exists is obeyed today.
 //
 // ━━━ WHAT IS NOT ━━━

@@ -1,4 +1,4 @@
-// Supabase Edge Function — enricher-edgefunc-write-place
+// Supabase Edge Function — internal-enricher-place-write
 //
 // The one writer Render calls. Render is the agent and does not hold a
 // database key. This function writes the finished profile and
@@ -21,7 +21,7 @@ import { readJson, serveJson } from "../_shared/core/http.ts";
 import { requireEnrichWriteRequest } from "../_shared/core/request.ts";
 import { writeEnrichment } from "../_shared/enrich/enrich-write.ts";
 
-serveJson("enricher-edgefunc-write-place", async (req) => {
+serveJson("internal-enricher-place-write", async (req) => {
   const ctx = requireEnrichWriteRequest(req);
   if (ctx instanceof Response) return ctx;
   const bodyRes = await readJson<unknown>(req);

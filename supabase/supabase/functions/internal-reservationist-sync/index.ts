@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-edgefunc-sync-reservationist (internal)
+// Supabase Edge Function — internal-reservationist-sync (internal)
 //
 // Config-as-code for the ElevenLabs Reservationist FLEET: makes the LIVE
 // workspace match Mesita's spec via the ElevenLabs management API — the
@@ -56,7 +56,7 @@
 // mode needs and dispatches; sync/modes/<mode>.ts holds each mode;
 // sync/el-client.ts the ElevenLabs fetch wrapper and shapes (MESITA-5448).
 //
-// Deploy: supabase functions deploy supabase-edgefunc-sync-reservationist
+// Deploy: supabase functions deploy internal-reservationist-sync
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
@@ -70,7 +70,7 @@ import {
 } from "../_shared/reservations/reservationist/sync/modes/context.ts";
 import { runSyncMode } from "../_shared/reservations/reservationist/sync/run.ts";
 
-serveJson("supabase-edgefunc-sync-reservationist", async (req) => {
+serveJson("internal-reservationist-sync", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env } = ctx;

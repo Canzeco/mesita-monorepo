@@ -1,4 +1,4 @@
-// Memo's configuration read, for supabase-edgefunc-get-memo-config: greeting,
+// Memo's configuration read, for internal-memo-config-get: greeting,
 // Chat persona and model from app_config in one read, defaults on failure
 // (MESITA-5448).
 

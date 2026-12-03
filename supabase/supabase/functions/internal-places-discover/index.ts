@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-edgefunc-discover-places (internal caller)
+// Supabase Edge Function — internal-places-discover (internal caller)
 //
 // Part of the Enricher namespace (place intelligence + encyclopaedia).
 // Runs many Google Places Text Search queries in one batch and returns
@@ -24,7 +24,7 @@
 // Auth: internal caller — verify_jwt = true, so the gateway verifies the
 // service_role JWT signature; requireInternalRequest then checks role=service_role.
 //
-// Deploy: supabase functions deploy supabase-edgefunc-discover-places
+// Deploy: supabase functions deploy internal-places-discover
 
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -44,7 +44,7 @@ type RequestBody = {
 const distinct = (xs: unknown[] | undefined, minLength: number) =>
   Array.from(new Set((xs ?? []).map((q) => (typeof q === "string" ? q.trim() : "")).filter((q) => q.length >= minLength)));
 
-serveJson("supabase-edgefunc-discover-places", async (req) => {
+serveJson("internal-places-discover", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, callerName } = ctx;

@@ -286,7 +286,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   // half that actually enforces it: the client's field is a courtesy, and a
   // client cached from before that shipped has no field at all.
   //
-  // It is not cosmetic. supabase-edgefunc-place-reservation-call books the table
+  // It is not cosmetic. internal-reservation-call-place books the table
   // under the full name (host systems key on "last name + party size"), and
   // when the place calls back, eleven-agent-get-reservation finds the booking
   // by fuzzy first/last match. A first-name-only booking is a table nobody can
@@ -453,7 +453,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   const call = await invokeInternalCaller(
     env,
     "consumer-web-create-reservation",
-    "supabase-edgefunc-place-reservation-call",
+    "internal-reservation-call-place",
     { reservation_id: reservation.id },
   );
 

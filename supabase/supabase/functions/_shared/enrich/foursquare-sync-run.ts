@@ -1,4 +1,4 @@
-// The Foursquare backfill, for supabase-edgefunc-sync-foursquare: one place
+// The Foursquare backfill, for internal-foursquare-sync: one place
 // with its trace, or a keyset batch through syncFoursquare (MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -20,7 +20,7 @@ export async function runFoursquareSync(
     const placeId = input.placeId;
     const trace: FoursquareTrace = { queries: [], candidates: [], picked: null };
     const result = await syncFoursquare(admin, placeId, { trace, dryRun: input.dryRun });
-    console.log(JSON.stringify({ fn: "supabase-edgefunc-sync-foursquare", event: "one", callerName, placeId, ...result }));
+    console.log(JSON.stringify({ fn: "internal-foursquare-sync", event: "one", callerName, placeId, ...result }));
     return json({ ok: true, placeId, dryRun: input.dryRun, ...result, trace });
   }
   const { after, limit, linked } = input;
@@ -30,7 +30,7 @@ export async function runFoursquareSync(
   if (!linked) q = q.is("foursquare_place_id", null).is("foursquare_url", null);
   const { data, error } = await q;
   if (error) {
-    console.error(JSON.stringify({ fn: "supabase-edgefunc-sync-foursquare", event: "read_failed", message: error.message }));
+    console.error(JSON.stringify({ fn: "internal-foursquare-sync", event: "read_failed", message: error.message }));
     return json({ ok: false, code: "read_failed", error: "place read failed" }, 502);
   }
   const ids = ((data ?? []) as Array<{ id: string }>).map((r) => r.id);
@@ -42,7 +42,7 @@ export async function runFoursquareSync(
   const next = ids.length > 0 ? ids[ids.length - 1] : null;
   const done = ids.length < limit;
   console.log(JSON.stringify({
-    fn: "supabase-edgefunc-sync-foursquare",
+    fn: "internal-foursquare-sync",
     event: "batch",
     callerName,
     after,

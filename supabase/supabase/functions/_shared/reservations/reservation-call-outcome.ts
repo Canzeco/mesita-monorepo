@@ -1,5 +1,5 @@
 // How a placed reservation call ENDS (MESITA-3618). The engine
-// (supabase-edgefunc-place-reservation-call) places a call, saves its
+// (internal-reservation-call-place) places a call, saves its
 // conversation_id on the ticket and returns: it no longer watches the call.
 // The outcome arrives by message, through one door with two callers:
 //
@@ -816,7 +816,7 @@ export function supabaseOutcomeStore(admin: SupabaseClient, env: EFEnv, caller: 
     },
     async kickCallback(reservationId) {
       // Best-effort: the cron wakes a due callback within a minute anyway.
-      const res = await invokeInternalCaller(env, caller, "supabase-edgefunc-place-reservation-call", {
+      const res = await invokeInternalCaller(env, caller, "internal-reservation-call-place", {
         reservation_id: reservationId,
         intent: "callback_retry",
       });

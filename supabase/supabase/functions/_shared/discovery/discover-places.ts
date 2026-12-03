@@ -1,4 +1,4 @@
-// Google Search's batch, for supabase-edgefunc-discover-places: Text Search
+// Google Search's batch, for internal-places-discover: Text Search
 // queries and named Place IDs judged by Discovery › Map, deduped, and marked
 // with Mesita existence (MESITA-5448).
 

@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-edgefunc-sync-foursquare (internal caller)
+// Supabase Edge Function — internal-foursquare-sync (internal caller)
 //
 // MESITA-4544: link places to their Foursquare venue, or refresh a linked
 // venue's popularity, through the same `syncFoursquare` a create and a deep
@@ -30,7 +30,7 @@ import { isUuid } from "../_shared/places/place-id.ts";
 const LIMIT_DEFAULT = 25;
 const LIMIT_MAX = 60;
 
-serveJson("supabase-edgefunc-sync-foursquare", async (req) => {
+serveJson("internal-foursquare-sync", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, callerName } = ctx;

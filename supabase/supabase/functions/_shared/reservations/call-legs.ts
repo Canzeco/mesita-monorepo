@@ -1,4 +1,4 @@
-// supabase-edgefunc-place-reservation-call · the leg runners (moved from the
+// internal-reservation-call-place · the leg runners (moved from the
 // function folder, MESITA-5448).
 //
 // Everything that runs AFTER the HTTP response, inside the background task:

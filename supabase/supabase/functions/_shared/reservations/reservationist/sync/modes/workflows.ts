@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · mode "workflows".
+// internal-reservationist-sync · mode "workflows".
 //
 // Commit fleetWorkflows() onto each fleet agent's Main branch and read it back.
 

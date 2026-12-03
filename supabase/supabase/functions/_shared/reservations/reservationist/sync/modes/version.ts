@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · mode "version" (MESITA-3968).
+// internal-reservationist-sync · mode "version" (MESITA-3968).
 //
 // Read-only and cheap: the spec hash of the code THIS deploy runs. GitHub's
 // agents-deploy.yml polls it until it equals main's, so the sync that follows

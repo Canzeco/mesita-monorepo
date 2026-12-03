@@ -1,4 +1,4 @@
-// supabase-edgefunc-sync-reservationist · mode "knowledge".
+// internal-reservationist-sync · mode "knowledge".
 //
 // One KB doc per agent — knowledgeFor(agent): the shared facts plus the
 // agent's role — attached as that agent's sole doc on Main.

@@ -1,4 +1,4 @@
-// The Render commit and stop, for enricher-edgefunc-write-place: the finished
+// The Render commit and stop, for internal-enricher-place-write: the finished
 // profile written around pins and operator fields, or a failed run's stop
 // (MESITA-5448).
 
@@ -198,7 +198,7 @@ export async function writeEnrichment(
     if (!fam.ok) console.error(`[enrich] ${commit.placeId}: families not stored: ${fam.error}`);
     console.log(JSON.stringify({
       fn: "families",
-      caller: "enricher-edgefunc-write-place",
+      caller: "internal-enricher-place-write",
       placeId: commit.placeId,
       source: familiesOwned ? "operator" : "model",
       picked: filled.families ?? [],

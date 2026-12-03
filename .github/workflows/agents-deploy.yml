@@ -19,7 +19,7 @@ on:
     branches: [main]
     paths:
       - "supabase/supabase/functions/_shared/reservations/reservationist/**"
-      - "supabase/supabase/functions/supabase-edgefunc-sync-reservationist/**"
+      - "supabase/supabase/functions/internal-reservationist-sync/**"
       - "supabase/scripts/sync-agents.sh"
       - ".github/workflows/agents-deploy.yml"
   workflow_dispatch:

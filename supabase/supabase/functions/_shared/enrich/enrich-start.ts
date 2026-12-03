@@ -8,7 +8,7 @@
 // exists. A place already enriching is skipped, never started twice. If Render
 // refuses the run, a place still generating goes back to ready when it was enriched before
 // and to failed when it never was. Render writes the profile once, at the end,
-// through enricher-edgefunc-write-place.
+// through internal-enricher-place-write.
 //
 // There is one Enrich (MESITA-2799): the whole ladder, replacing what it finds;
 // a person's edit survives only through its field pin, at the write.

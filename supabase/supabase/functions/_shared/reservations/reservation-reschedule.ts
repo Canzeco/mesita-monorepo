@@ -205,7 +205,7 @@ export async function rescheduleReservation(
   const fired = await invokeInternalCaller(
     env,
     "consumer-web-update-reservation",
-    "supabase-edgefunc-place-reservation-call",
+    "internal-reservation-call-place",
     { reservation_id: id },
   );
 
