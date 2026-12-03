@@ -22,8 +22,8 @@ import {
   readJson,
   readPlaceIdAlias,
   serveJson,
-} from "../_shared/http.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
+} from "../_shared/core/http.ts";
+import { requireAdminRequest } from "../_shared/core/request.ts";
 import { readAdminPlace } from "../_shared/admin-place.ts";
 import { writePlace } from "../_shared/place-doc.ts";
 import { recordAdminOperatorEvent } from "../_shared/admin-operator-events.ts";

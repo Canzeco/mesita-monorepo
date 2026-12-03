@@ -35,7 +35,7 @@
 // _shared/models-config.ts. (Until MESITA-1048 the Lineup rankers read
 // it too — recommender-rank-map is deleted, so don't look for it.)
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { jsonError, jsonOk } from "./http.ts";
+import { jsonError, jsonOk } from "./core/http.ts";
 import { readAppConfig, writeAppConfig } from "./write-config.ts";
 import { appConfigMissing } from "./config-section-base.ts";
 import type { ConfigSection, SectionWriteContext } from "./config-section-base.ts";

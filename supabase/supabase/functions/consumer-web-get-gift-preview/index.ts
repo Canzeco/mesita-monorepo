@@ -16,9 +16,9 @@
 //             place: { name, photo } | null, sender: { firstName, photo } | null } }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
-import { anonClient } from "../_shared/auth.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
+import { anonClient } from "../_shared/core/auth.ts";
 import { GIFT_MISS_CAP, giftGuardMiss, giftGuardOpen, giftPreview, type GiftRow, hashGiftToken, isGiftToken } from "../_shared/gift.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
 

@@ -10,7 +10,7 @@
 // twin here, for the screens and tests).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "./http.ts";
+import { json } from "./core/http.ts";
 import { MESITA_FEE_BPS_VOUCHER } from "./money.ts";
 import { type FxError, type FxRate, fxStore, fxSupported, localCents, rate4, usdRate } from "./fx.ts";
 

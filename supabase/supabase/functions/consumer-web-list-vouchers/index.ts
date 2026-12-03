@@ -18,9 +18,9 @@
 //   next bill falls in (null when signed out).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
-import { getOptionalAuthedUser } from "../_shared/auth.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
+import { getOptionalAuthedUser } from "../_shared/core/auth.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { voucherOffer } from "../_shared/vouchers.ts";

@@ -14,8 +14,8 @@
 // logged and does not block the send (feedback beats the cap).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { parseAppFeedback } from "../_shared/app-feedback.ts";
 
 const HOURLY_CAP = 10;

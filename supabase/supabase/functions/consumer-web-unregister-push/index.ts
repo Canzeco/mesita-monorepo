@@ -5,8 +5,8 @@
 // A guest id in the body is ignored. The test guest has no row.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 
 serveJson("consumer-web-unregister-push", async (req) => {
   const ctx = await requireConsumerRequest(req);

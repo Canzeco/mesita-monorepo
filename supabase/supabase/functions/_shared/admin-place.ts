@@ -5,7 +5,7 @@
 // MESITA-2982.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "./http.ts";
+import { json } from "./core/http.ts";
 import { PLACE_PROFILE_COLUMNS } from "./place-columns.ts";
 
 export async function readAdminPlace(

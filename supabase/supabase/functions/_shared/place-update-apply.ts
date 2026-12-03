@@ -13,7 +13,7 @@
 // `not_owner_field`, never silently dropped.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "./http.ts";
+import { json } from "./core/http.ts";
 import { anonymousReviews } from "./anonymous-reviews.ts";
 import { PLACE_PROFILE_COLUMNS } from "./place-columns.ts";
 import { type ProfilePatch, writePlace } from "./place-doc.ts";

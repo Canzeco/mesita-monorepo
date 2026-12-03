@@ -12,8 +12,8 @@
 // Deploy: supabase functions deploy consumer-web-delete-account
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { deleteConsumerAccount } from "../_shared/delete-history-free.ts";
 import { closeGuard } from "./guard.ts";
 

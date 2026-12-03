@@ -4,10 +4,10 @@
 // and, from the Business app's Admin page, business-web-update-place-google
 // (MESITA-3157), as enrich-place-handler.ts is for Enrich.
 
-import { json, readJson, readPlaceIdAlias } from "./http.ts";
+import { json, readJson, readPlaceIdAlias } from "./core/http.ts";
 import { runGooglePlaceUpdate } from "./admin-google-place-update.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
+import { requireAdminRequest } from "./core/request.ts";
 
 type Body = { placeId?: string; projectId?: string };
 

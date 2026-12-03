@@ -28,7 +28,7 @@
 import type { ReservationPatch } from "./reservation-doc.ts";
 import { PASSED_GRACE_MS } from "./reservation-doc.ts";
 import { normalizeAlternatives } from "./reservation-alternatives.ts";
-import { zoneDay, zonedInstant } from "./local-time.ts";
+import { zoneDay, zonedInstant } from "./core/local-time.ts";
 import { CUTOFF_BEFORE_SLOT_MS } from "./reservation-callback.ts";
 import { type DeadEndIo, endAtDeadEnd } from "./reservation-dead-end.ts";
 

@@ -3,7 +3,7 @@
 // Reservationist's, which already dials places). Only a hash is stored.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { phoneDigits } from "./phone.ts";
+import { phoneDigits } from "./core/phone.ts";
 import { reservationFromNumber } from "./elevenlabs.ts";
 
 /** How long a said code works. */

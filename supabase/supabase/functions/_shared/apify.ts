@@ -7,7 +7,7 @@
 // returns null so the enricher degrades to whatever other sources found
 // rather than failing the whole profile.
 
-import { errorMessage } from "./errors.ts";
+import { errorMessage } from "./core/errors.ts";
 
 const APIFY_BASE = "https://api.apify.com/v2/acts";
 

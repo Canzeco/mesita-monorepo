@@ -70,9 +70,9 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireInternalRequest } from "../_shared/request.ts";
-import { runInBackground } from "../_shared/background.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireInternalRequest } from "../_shared/core/request.ts";
+import { runInBackground } from "../_shared/core/background.ts";
 import {
   ATTEMPTS,
   coerceReservationsCallConfig,
@@ -90,7 +90,7 @@ import {
 import { rowPlaceId } from "../_shared/place-id.ts";
 import { notifyReservationOutcome } from "../_shared/reservation-notification.ts";
 import { esDate, esTime } from "../_shared/es-speak.ts";
-import { PLACE_ZONE_COLUMNS, placeZone } from "../_shared/local-time.ts";
+import { PLACE_ZONE_COLUMNS, placeZone } from "../_shared/core/local-time.ts";
 import { type GuestNameParts, ticketGuestName } from "../_shared/reservation-guest-name.ts";
 import { endAtDeadEnd } from "../_shared/reservation-dead-end.ts";
 import { changeToSpeech } from "../_shared/reservation-change.ts";
@@ -148,7 +148,7 @@ type LaunchCtx = {
   cfg: ReservationsCallConfig;
   place: PlaceRow | null;
   placeId: string;
-  /** The place's IANA zone (MESITA-3626, _shared/local-time.ts placeZone). */
+  /** The place's IANA zone (MESITA-3626, _shared/core/local-time.ts placeZone). */
   placeTz: string;
   businessNumber: string;
   via: string;

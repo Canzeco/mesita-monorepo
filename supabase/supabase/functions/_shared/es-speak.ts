@@ -18,7 +18,7 @@
 // the agent reads the raw value and the human hears something odd, which is
 // recoverable in a way a 500 mid-call is not.
 
-import { zoneOr } from "./local-time.ts";
+import { zoneOr } from "./core/local-time.ts";
 
 const LOCALE = "es-MX";
 

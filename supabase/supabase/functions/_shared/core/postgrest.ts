@@ -1,4 +1,4 @@
-// _shared/postgrest.ts — the two places PostgREST's shape leaks into a caller.
+// _shared/core/postgrest.ts — the two places PostgREST's shape leaks into a caller.
 //
 // Neither is domain logic. Both are the transport showing through, which is
 // why they kept getting rewritten wherever a query got big enough to hit them.

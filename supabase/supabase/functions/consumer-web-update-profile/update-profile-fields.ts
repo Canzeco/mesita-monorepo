@@ -1,5 +1,5 @@
 import { isReservedAvatarName } from "../_shared/instagram-photo.ts";
-import { json } from "../_shared/http.ts";
+import { json } from "../_shared/core/http.ts";
 import { signInPhone } from "../_shared/sign-in-code.ts";
 import { isSocialLevel, levelPatch, type SocialFacts, socialLevel, socialLock } from "../_shared/social-level.ts";
 import {

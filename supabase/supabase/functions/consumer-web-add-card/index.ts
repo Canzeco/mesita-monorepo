@@ -20,10 +20,10 @@
 // The client secret is never logged.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { addCardCheck, cardSetupIntentParams, listCards } from "../_shared/cards.ts";
-import { errorMessage } from "../_shared/errors.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
 import { ensureCustomer } from "../_shared/boost-writes.ts";
 

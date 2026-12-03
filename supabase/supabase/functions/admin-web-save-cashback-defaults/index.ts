@@ -31,8 +31,8 @@
 //   500 { code: internal, request_id }
 // Super-admins only.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireAdminRequest } from "../_shared/core/request.ts";
 import {
   CASHBACK_RATE_COLUMNS,
   packageUpsertRow,
@@ -40,7 +40,7 @@ import {
   readCashbackInput,
   readPreviewOrderInput,
 } from "../_shared/cashback.ts";
-import { errorMessage } from "../_shared/errors.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 import { readFeeInput, readFeeTerms } from "../_shared/credit-lines.ts";
 
 function internal(where: string, err: unknown): Response {

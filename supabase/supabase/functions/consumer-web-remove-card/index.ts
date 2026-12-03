@@ -12,11 +12,11 @@
 //   503 (Stripe not configured) · 502 remove_failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { readCustomer } from "../_shared/boost.ts";
 import { NO_CARD_IN_USE, removeCheck } from "../_shared/cards.ts";
-import { errorMessage } from "../_shared/errors.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient, StripeError } from "../_shared/stripe.ts";
 
 const PM_ID = /^pm_[A-Za-z0-9]{6,64}$/;

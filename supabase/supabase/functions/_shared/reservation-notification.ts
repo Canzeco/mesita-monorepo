@@ -23,7 +23,7 @@
 // the run that recorded the outcome.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { errorMessage } from "./errors.ts";
+import { errorMessage } from "./core/errors.ts";
 import { sendReservationPush } from "./push.ts";
 
 /** The kinds Me › Notifications renders — web-consumer's RESERVATION_KINDS. */

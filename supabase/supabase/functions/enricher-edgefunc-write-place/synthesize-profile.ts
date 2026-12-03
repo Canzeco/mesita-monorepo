@@ -15,7 +15,7 @@ import {
   synthesisModelFor,
 } from "../_shared/enrich-synthesis.ts";
 import { findAddressComponent } from "../_shared/enrich-google-basics-normalizers.ts";
-import { errorMessage } from "../_shared/errors.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 
 // The one sentence-safe cap (MESITA-2641); re-exported for this EF's callers
 // and its test.

@@ -1,7 +1,7 @@
 // Instagram dead-stub check. Read by the Sync verifier (review-sources.ts) and
 // by the consumer Instagram claim (consumer-web-claim-instagram).
 
-import { numOf } from "./parse-utils.ts";
+import { numOf } from "./core/parse-utils.ts";
 
 // The Instagram profile scraper returns a non-null object even for a handle
 // that DOESN'T EXIST: the requested username echoed back with every data field

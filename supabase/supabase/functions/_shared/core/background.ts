@@ -1,4 +1,4 @@
-// _shared/background.ts — the ack-early primitive, and nothing else.
+// _shared/core/background.ts — the ack-early primitive, and nothing else.
 //
 // An EF that must answer NOW but keep working after (place a phone call)
 // hands the rest to the edge runtime and returns. The HTTP response is

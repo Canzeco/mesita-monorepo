@@ -17,7 +17,7 @@ import {
   upsertTool,
   type VersionedAgentShape,
 } from "../el-client.ts";
-import { json } from "../../_shared/http.ts";
+import { json } from "../../_shared/core/http.ts";
 import {
   agentConversationConfig,
   agentHash,

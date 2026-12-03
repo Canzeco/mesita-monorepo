@@ -10,7 +10,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { parsePlaceLocal, placeLocalDate, placeLocalTime } from "./agent-tools.ts";
 import type { ReservationPatch } from "./reservation-doc.ts";
 import { reminderParkPatch } from "./reservation-reminder.ts";
-import { PLACE_ZONE_COLUMNS, placeZone } from "./local-time.ts";
+import { PLACE_ZONE_COLUMNS, placeZone } from "./core/local-time.ts";
 
 /**
  * The slot the guest asked for, in the place's zone. Partial input defaults
@@ -33,7 +33,7 @@ export function resolveRequestedSlot(
   return { date, time, next: parsePlaceLocal(date, time, zone) };
 }
 
-/** The place's zone (_shared/local-time.ts placeZone): its slots, its
+/** The place's zone (_shared/core/local-time.ts placeZone): its slots, its
  *  spoken times and its reminder window. A failed read falls back like a
  *  place with no stamp. */
 export async function placeZoneOf(

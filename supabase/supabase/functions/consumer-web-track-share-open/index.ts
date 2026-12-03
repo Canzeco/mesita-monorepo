@@ -10,8 +10,8 @@
 // Response: { ok: true }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
 import { isPlaceRef, isShareCode, isVisitorId } from "../_shared/share-codes.ts";
 import { resolvePlaceRef } from "../_shared/share-place-ref.ts";
 

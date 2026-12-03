@@ -24,9 +24,9 @@
 // purchase.status: open · expired · paid · granted · refunded · refund_needed.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
-import { getOptionalAuthedUser } from "../_shared/auth.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
+import { getOptionalAuthedUser } from "../_shared/core/auth.ts";
 import { PREMIER_CURRENCY } from "../_shared/boost.ts";
 import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "../_shared/place-access.ts";
 import { isUuid } from "../_shared/place-id.ts";

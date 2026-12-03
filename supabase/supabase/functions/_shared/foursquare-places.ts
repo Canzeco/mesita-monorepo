@@ -10,7 +10,7 @@
 // call this.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { haversineKm } from "./geo.ts";
+import { haversineKm } from "./core/geo.ts";
 import { writePlace } from "./place-doc.ts";
 import { openaiChat } from "./enrich-config.ts";
 import { loadModelsConfig } from "./models-config.ts";

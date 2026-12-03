@@ -15,7 +15,7 @@
 // Mesita Families are the Description step's model pick (MESITA-2891).
 
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { humanizeCategorySlug } from "./parse-utils.ts";
+import { humanizeCategorySlug } from "./core/parse-utils.ts";
 
 export type PlaceCategory = {
   slug: string;

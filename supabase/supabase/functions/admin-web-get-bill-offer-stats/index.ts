@@ -22,9 +22,9 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
-import { errorMessage } from "../_shared/errors.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireAdminRequest } from "../_shared/core/request.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 import { billOfferStats, DAY_MS, type LedgerEntry, type OfferEvent, type OfferPurchase, type PaidTab, WINDOW_DAYS } from "./stats.ts";
 
 const PAGE = 1000;

@@ -12,11 +12,11 @@
 //   401 sign_in · 503 (Stripe not configured) · 502 cards_failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { readCustomer } from "../_shared/boost.ts";
 import { listCards, NO_CARD_IN_USE, readPayMethod } from "../_shared/cards.ts";
-import { errorMessage } from "../_shared/errors.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
 
 serveJson("consumer-web-list-cards", async (req) => {

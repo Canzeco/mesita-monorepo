@@ -14,7 +14,7 @@
 // Internal enricher control — super-admin gated, admin console only.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { serveJson } from "../_shared/http.ts";
+import { serveJson } from "../_shared/core/http.ts";
 import { handleEnrichPlace } from "../_shared/enrich-place-handler.ts";
 
 serveJson("admin-web-enrich-place", (req) => handleEnrichPlace(req, "admin-web-enrich-place"));

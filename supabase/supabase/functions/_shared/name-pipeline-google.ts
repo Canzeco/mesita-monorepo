@@ -35,7 +35,7 @@ import {
 } from "./google-listing.ts";
 import { googleStub } from "./google-stub.ts";
 import type { LaneItem, LaneKind } from "./name-pipeline.ts";
-import { errorMessage } from "./errors.ts";
+import { errorMessage } from "./core/errors.ts";
 
 export const GOOGLE_TEXT_MAX = 20;
 

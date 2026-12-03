@@ -18,8 +18,8 @@
 //         | { ok: false, code: "already_pro" | "payment_pending" | "stripe_unavailable", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, stripeClient } from "../_shared/stripe.ts";
 import { ensureCustomer } from "../_shared/boost-writes.ts";
 import { effectivePlan, findBlockingSubscription, PLAN_COLUMNS, type PlanRow, planCheckoutParams, syncPlan } from "../_shared/guest-plan.ts";

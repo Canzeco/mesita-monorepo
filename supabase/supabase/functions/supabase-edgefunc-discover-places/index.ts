@@ -27,8 +27,8 @@
 // Deploy: supabase functions deploy supabase-edgefunc-discover-places
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireInternalRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireInternalRequest } from "../_shared/core/request.ts";
 import { readGooglePlacesKey } from "../_shared/google-places.ts";
 import { parseCldrRegionCode } from "../_shared/sourcing.ts";
 import {
@@ -42,7 +42,7 @@ import {
   searchTextWithPagination,
   type PlaceLite,
 } from "./discover-places-search.ts";
-import { errorMessage } from "../_shared/errors.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 
 // Batch cap. With concurrency 10 and ~3 pages × ~500ms per query, 200
 // queries land in roughly 30 seconds — comfortably inside the EF timeout

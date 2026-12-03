@@ -13,8 +13,8 @@
 // and the consumer's backfill names it again.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import {
   SAVED_LOCATION_COLUMNS,
   SAVED_LOCATIONS_MAX,

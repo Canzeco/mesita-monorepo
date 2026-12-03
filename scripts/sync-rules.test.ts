@@ -799,7 +799,7 @@ jobs:
 const TRACKED = [
   "apps/web-admin/src/app/actions.test.ts",
   "apps/web-admin/src/components/Sidebar.test.ts",
-  "supabase/supabase/functions/_shared/ef-caller-acl.test.ts",
+  "supabase/supabase/functions/_shared/guards/ef-caller-acl.test.ts",
   "apps/web-admin/src/app/(app)/places/[id]/page.test.tsx",
 ];
 
@@ -822,8 +822,8 @@ Deno.test("a partial path resolves only on a segment boundary", () => {
 });
 
 Deno.test("a cross-package path resolves", () => {
-  assert(resolvesTo("supabase/supabase/functions/_shared/ef-caller-acl.test.ts", TRACKED));
-  assert(resolvesTo("_shared/ef-caller-acl.test.ts", TRACKED));
+  assert(resolvesTo("supabase/supabase/functions/_shared/guards/ef-caller-acl.test.ts", TRACKED));
+  assert(resolvesTo("_shared/guards/ef-caller-acl.test.ts", TRACKED));
 });
 
 Deno.test("a path with (app) and [id] resolves", () => {

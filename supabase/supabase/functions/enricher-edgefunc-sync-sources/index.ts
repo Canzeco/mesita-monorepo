@@ -4,10 +4,10 @@
 // written. Render folds the patch into the draft and commits once.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireEnrichWriteRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireEnrichWriteRequest } from "../_shared/core/request.ts";
 import { runPlaceSync } from "../_shared/place-sync-run.ts";
-import { nonBlank } from "../_shared/input.ts";
+import { nonBlank } from "../_shared/core/input.ts";
 
 type Body = {
   googlePlaceId?: unknown;

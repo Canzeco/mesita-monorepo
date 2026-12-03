@@ -29,7 +29,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { rowPlaceId } from "./place-id.ts";
-import { placeZone } from "./local-time.ts";
+import { placeZone } from "./core/local-time.ts";
 
 export type PlaceSummary = {
   id: string;

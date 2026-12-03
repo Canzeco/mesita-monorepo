@@ -5,13 +5,13 @@
 import {
   json,
   readJson,
-  readPlaceIdAlias } from "./http.ts";
+  readPlaceIdAlias } from "./core/http.ts";
 import { readAdminPlace } from "./admin-place.ts";
 import { anonymousReviews } from "./anonymous-reviews.ts";
 import { writePlace } from "./place-doc.ts";
 import { isPlaceDeleted, isPlaceListed } from "./place-state.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
+import { requireAdminRequest } from "./core/request.ts";
 
 /** Where an unlist lands — outside the visible set, and reversible. */
 const UNLISTED_STATE = "paused";

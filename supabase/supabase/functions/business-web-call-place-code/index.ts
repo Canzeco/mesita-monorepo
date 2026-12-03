@@ -13,8 +13,8 @@
 //         | { ok: false, code: "no_account" | "no_phone" | "claimed" | "too_many_calls" | "call_failed" | "invalid" | "not_found", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireBusinessRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { ensureConsumer } from "../_shared/business-request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { isLiveManager, MANAGER_COLUMNS, managerRow, type ManagerRow } from "../_shared/place-access.ts";

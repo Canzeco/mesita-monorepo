@@ -7,7 +7,7 @@
 // mirrorPlacePhotos.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { runInBackground } from "./background.ts";
+import { runInBackground } from "./core/background.ts";
 import { savePhotoSizes } from "./photo-sizes.ts";
 import { writePlace } from "./place-doc.ts";
 import type { SavedAnalysis, StoredPhoto } from "./photo-analysis.ts";

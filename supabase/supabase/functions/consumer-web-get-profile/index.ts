@@ -10,8 +10,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { phoneVerified } from "../_shared/sign-in-code.ts";
 import { type SocialFacts, socialLevel, socialLock } from "../_shared/social-level.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isCanonicalConsumerCode, writeConsumer } from "../_shared/consumer-doc.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
 import { readInstagramDmConfig } from "../_shared/instagram-dm.ts";

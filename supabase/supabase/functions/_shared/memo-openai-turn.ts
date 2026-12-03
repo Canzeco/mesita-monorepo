@@ -6,7 +6,7 @@
 // state. The only cap is a char fuse so a runaway paste cannot blow the model.
 
 import { openaiChat } from "./enrich-config.ts";
-import { errorMessage } from "./errors.ts";
+import { errorMessage } from "./core/errors.ts";
 
 /** Fuse, not a product cap: drop oldest turns only after this many chars. */
 export const CONTEXT_CHAR_BUDGET = 120_000;

@@ -15,8 +15,8 @@
 //   403 scan_needed · 404 gone
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { billStaff, readBill, readBillAttempt, seeBill, staffBillView } from "../_shared/pay-bill.ts";

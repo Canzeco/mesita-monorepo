@@ -10,7 +10,7 @@ import {
   summarizeWorkflow,
   type VersionedAgentShape,
 } from "../el-client.ts";
-import { json } from "../../_shared/http.ts";
+import { json } from "../../_shared/core/http.ts";
 import { FLEET, fleetWorkflows } from "../../_shared/reservationist/index.ts";
 
 export async function workflows(ctx: WorkspaceCtx): Promise<Response> {

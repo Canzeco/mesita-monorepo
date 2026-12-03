@@ -18,7 +18,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
-import { asRecord } from "./config-coerce.ts";
+import { asRecord } from "./core/config-coerce.ts";
 
 export const DEFAULT_IMAGE_ANALYSIS_PROMPT =
   "Describe this place photo: subject (ambience / interior / exterior / food / people / detail), visual quality, lighting, and whether it is representative and appealing. Be concise and factual.";

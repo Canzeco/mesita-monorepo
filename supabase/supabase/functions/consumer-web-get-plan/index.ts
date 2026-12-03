@@ -23,8 +23,8 @@
 //   or Guest's phone. The reserve form adds its Test step only then.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { boostLivemode, boostStripeKey, StripeError, stripeClient } from "../_shared/stripe.ts";
 import {
   effectivePlan,
@@ -42,7 +42,7 @@ import {
 } from "../_shared/guest-plan.ts";
 import { monthlyReservationCap } from "../_shared/reservation-cap.ts";
 import { planFlags } from "../_shared/plan-flags.ts";
-import { DEFAULT_ZONE, zoneMonthStart } from "../_shared/local-time.ts";
+import { DEFAULT_ZONE, zoneMonthStart } from "../_shared/core/local-time.ts";
 
 serveJson("consumer-web-get-plan", async (req) => {
   const ctx = await requireConsumerRequest(req);

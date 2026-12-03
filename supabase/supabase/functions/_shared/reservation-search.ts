@@ -14,7 +14,7 @@
 // finds the table when the other clues agree. The agent reads the best match
 // back to confirm before acting on it. Pure: no database, no clock of its own.
 
-import { zoneDay, zoneTime } from "./local-time.ts";
+import { zoneDay, zoneTime } from "./core/local-time.ts";
 import { ticketGuestName, type TicketNameParts } from "./reservation-guest-name.ts";
 
 export type SearchClues = {

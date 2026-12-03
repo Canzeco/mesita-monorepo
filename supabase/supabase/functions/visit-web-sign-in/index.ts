@@ -11,8 +11,8 @@
 //   take payments) · 409 place_needed (the QR was opened on no place)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";
 import { callTabRpc } from "../_shared/tab.ts";
 import { hashPayCode, readSignInBy } from "../_shared/pay-bill.ts";

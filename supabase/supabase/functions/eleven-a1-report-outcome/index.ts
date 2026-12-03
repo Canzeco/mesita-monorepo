@@ -40,18 +40,18 @@
 // Deploy: supabase functions deploy eleven-a1-report-outcome
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireAgentRequest } from "../_shared/request.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireAgentRequest } from "../_shared/core/request.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { cleanNote, placeNames, staleRunReply, ticketByCode } from "../_shared/agent-tools.ts";
 import { normalizeAlternatives } from "../_shared/reservation-alternatives.ts";
 import { writeReservation } from "../_shared/reservation-doc.ts";
 import { loadEnrichmentTriggers, subprocessesFor } from "../_shared/enrich-triggers.ts";
 import { refetchGoogleAfterWrongNumber } from "../_shared/google-refetch.ts";
-import { runInBackground } from "../_shared/background.ts";
-import { errorMessage } from "../_shared/errors.ts";
+import { runInBackground } from "../_shared/core/background.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 import { judgeReportedTime } from "../_shared/reservation-legs.ts";
-import { DEFAULT_ZONE } from "../_shared/local-time.ts";
+import { DEFAULT_ZONE } from "../_shared/core/local-time.ts";
 
 const VERDICTS = [
   "confirmed",

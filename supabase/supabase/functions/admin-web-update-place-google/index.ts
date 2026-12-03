@@ -9,7 +9,7 @@
 // Deploy: supabase functions deploy admin-web-update-place-google
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { serveJson } from "../_shared/http.ts";
+import { serveJson } from "../_shared/core/http.ts";
 import { handleGooglePlaceUpdate } from "../_shared/google-update-handler.ts";
 
 serveJson("admin-web-update-place-google", (req) => handleGooglePlaceUpdate(req, "admin-web-update-place-google"));

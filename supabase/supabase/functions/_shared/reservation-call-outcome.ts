@@ -32,11 +32,11 @@
 // minute if the kick is lost).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { EFEnv } from "./auth.ts";
-import { invokeInternalCaller } from "./internal.ts";
+import type { EFEnv } from "./core/auth.ts";
+import { invokeInternalCaller } from "./core/internal.ts";
 import { ATTEMPTS } from "./reservations-config.ts";
 import { nextAttemptAt } from "./reservation-retry.ts";
-import { PLACE_ZONE_COLUMNS, placeZone } from "./local-time.ts";
+import { PLACE_ZONE_COLUMNS, placeZone } from "./core/local-time.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
 import { REMINDER_MAX_ATTEMPTS, reminderParkPatch } from "./reservation-reminder.ts";
 import { classifyFailedConversation, noticeNextAt, outageRetryAt } from "./reservation-run.ts";
@@ -44,7 +44,7 @@ import type { ReservationAttempt, ReservationPatch } from "./reservation-doc.ts"
 import { writeReservation } from "./reservation-doc.ts";
 import { notifyReservationOutcome, type ReservationOutcome } from "./reservation-notification.ts";
 import { rowPlaceId } from "./place-id.ts";
-import { timingSafeEqual } from "./timing-safe-equal.ts";
+import { timingSafeEqual } from "./core/timing-safe-equal.ts";
 
 // ── The signature ──────────────────────────────────────────────────────────
 

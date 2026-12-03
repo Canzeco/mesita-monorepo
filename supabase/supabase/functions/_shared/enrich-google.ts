@@ -5,7 +5,7 @@
 
 import { APIFY_ACTORS, runApifyActor } from "./apify.ts";
 import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
-import { numOf } from "./parse-utils.ts";
+import { numOf } from "./core/parse-utils.ts";
 
 const GOOGLE_REVIEWS_MAX = ENRICH_FIELD_LIMITS.googleReviews.max;
 

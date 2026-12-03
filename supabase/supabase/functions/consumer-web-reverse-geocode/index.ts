@@ -37,9 +37,9 @@
 // Deploy: supabase functions deploy consumer-web-reverse-geocode
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
-import { getOptionalAuthedUser } from "../_shared/auth.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
+import { getOptionalAuthedUser } from "../_shared/core/auth.ts";
 import { readGooglePlacesKey } from "../_shared/google-places.ts";
 import { googleFetch } from "../_shared/google-fetch.ts";
 import {

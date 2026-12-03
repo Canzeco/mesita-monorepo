@@ -190,7 +190,7 @@ const MUST_COVER = [
  *  Payments connects the place's Stripe account). */
 const LIVE_AGAIN = ["places", "place_payment_accounts"] as const;
 
-const FUNCTIONS_DIR = new URL("../", import.meta.url).pathname;
+const FUNCTIONS_DIR = new URL("../../", import.meta.url).pathname;
 
 function edgeFunctionSources(): string[] {
   const out: string[] = [];

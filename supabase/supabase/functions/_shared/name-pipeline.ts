@@ -41,8 +41,8 @@
 // a Location; a food place under the rating or review floors still drops.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "./http.ts";
-import { adminClient, type EFEnv } from "./auth.ts";
+import { json } from "./core/http.ts";
+import { adminClient, type EFEnv } from "./core/auth.ts";
 import { readGooglePlacesKey } from "./google-places.ts";
 import {
   type DiscoveryConfig,

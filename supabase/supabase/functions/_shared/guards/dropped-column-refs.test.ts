@@ -307,9 +307,9 @@ const FOR_OF = /\bfor\s*\(\s*(?:const|let|var)\s+(\[[^\]]*\]|[A-Za-z_$][\w$]*)\s
 
 const SCREAMING = /^[A-Z][A-Z0-9_]+$/;
 
-const PACKAGE_DIR = new URL("../../../", import.meta.url).pathname;
-const FUNCTIONS_DIR = new URL("../", import.meta.url).pathname;
-const SCRIPTS_DIR = new URL("../../../scripts/", import.meta.url).pathname;
+const PACKAGE_DIR = new URL("../../../../", import.meta.url).pathname;
+const FUNCTIONS_DIR = new URL("../../", import.meta.url).pathname;
+const SCRIPTS_DIR = new URL("../../../../scripts/", import.meta.url).pathname;
 
 // ── Source handling ──────────────────────────────────────────────────────
 

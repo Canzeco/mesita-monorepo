@@ -19,8 +19,8 @@ import {
   readJson,
   readPlaceIdAlias,
   serveJson,
-} from "../_shared/http.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
+} from "../_shared/core/http.ts";
+import { requireAdminRequest } from "../_shared/core/request.ts";
 
 type Body = { projectId?: string; placeId?: string };
 

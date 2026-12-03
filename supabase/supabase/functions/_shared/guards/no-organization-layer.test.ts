@@ -23,7 +23,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 
-const FUNCTIONS_DIR = new URL("../", import.meta.url).pathname;
+const FUNCTIONS_DIR = new URL("../../", import.meta.url).pathname;
 
 /** The layer, as the tokens a straggler would actually be written with. */
 const FORBIDDEN = [

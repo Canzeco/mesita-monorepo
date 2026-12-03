@@ -56,14 +56,14 @@
 //   one) · 500 with request_id.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { MONEY_CURRENCY } from "../_shared/money.ts";
 import { moneyState, previewVoucher } from "../_shared/money-state.ts";
 import { withGuestOffers } from "../_shared/vouchers.ts";
 import { listRowMoney, NO_LIST_ROW_OFFERS, type PaymentKey, type PaymentSettings, SELLING_VOUCHER_KEYS, SETTINGS_COLUMNS, settingsFromRow, withVouchersUpTo } from "../_shared/payments.ts";
 import { matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, type PayPlaceInput, payPlaces, readDoor, readLocation, readOffset, readQuery } from "../_shared/pay-places.ts";
-import { chunked, ID_CHUNK } from "../_shared/postgrest.ts";
+import { chunked, ID_CHUNK } from "../_shared/core/postgrest.ts";
 import { laneBatch, loadDiscoveryConfig, recipeRow } from "../_shared/discovery-config.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
 

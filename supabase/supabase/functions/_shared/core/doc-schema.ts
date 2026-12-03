@@ -1,4 +1,4 @@
-// _shared/doc-schema.ts
+// _shared/core/doc-schema.ts
 //
 // Minimal hand-rolled runtime schema core (MESITA-1247). No zod: confirmed
 // absent from this codebase (no import map, no "zod" hit anywhere under

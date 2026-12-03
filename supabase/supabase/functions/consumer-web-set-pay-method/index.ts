@@ -4,8 +4,8 @@
 // Writes only the signed-in consumer. Cash is not a stored method.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { callTabRpc } from "../_shared/tab.ts";
 
 const METHODS = new Set(["card", "apple_pay", "google_pay"]);

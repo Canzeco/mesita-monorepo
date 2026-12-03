@@ -13,8 +13,8 @@
 // Auth: caller's JWT email must be in public.super_admins.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireAdminRequest } from "../_shared/core/request.ts";
 
 const ROW_CAP = 500;
 // `.in()` travels in the GET query string; look up names in slices.

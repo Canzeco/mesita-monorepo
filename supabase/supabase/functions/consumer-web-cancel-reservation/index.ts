@@ -18,8 +18,8 @@
 // Deploy: supabase functions deploy consumer-web-cancel-reservation
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { cancelAsGuest } from "../_shared/agent-tools.ts";
 import { readOwnedTicket } from "../_shared/reservation-owned.ts";
 import { slotHasPassed } from "../_shared/reservation-bounds.ts";

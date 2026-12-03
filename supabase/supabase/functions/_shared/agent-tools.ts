@@ -18,12 +18,12 @@
 // belongs to that verified caller.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { EFEnv } from "./auth.ts";
-import { json } from "./http.ts";
-import { invokeInternalCaller } from "./internal.ts";
-import { phoneDigits } from "./phone.ts";
+import type { EFEnv } from "./core/auth.ts";
+import { json } from "./core/http.ts";
+import { invokeInternalCaller } from "./core/internal.ts";
+import { phoneDigits } from "./core/phone.ts";
 import { esDate, esTime } from "./es-speak.ts";
-import { PLACE_ZONE_COLUMNS, placeZone, zoneDay, zonedInstant, zoneTime } from "./local-time.ts";
+import { PLACE_ZONE_COLUMNS, placeZone, zoneDay, zonedInstant, zoneTime } from "./core/local-time.ts";
 import { writeReservation } from "./reservation-doc.ts";
 import { fromPlaceIdRow } from "./place-id.ts";
 import { REMINDER_CLEAR } from "./reservation-reminder.ts";

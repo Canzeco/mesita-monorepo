@@ -17,8 +17,8 @@
 //               Payments and its dot in the menu; null when the read failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireBusinessRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { requirePlaceAccess } from "../_shared/place-access.ts";
 import { buildPlaceOverview } from "../_shared/place-overview.ts";
@@ -26,7 +26,7 @@ import { loadPlaceScores } from "../_shared/place-scores.ts";
 import { anonymousReviews } from "../_shared/anonymous-reviews.ts";
 import { stripeStateByPlace } from "../_shared/payments.ts";
 import { boostLivemode } from "../_shared/stripe.ts";
-import { startTimer } from "../_shared/timing.ts";
+import { startTimer } from "../_shared/core/timing.ts";
 
 /** Who gets the Profile Stats card's scores (MESITA-5466): Mesita staff only,
  *  the one caller whose screen (Admin › ScoresCard) draws them. Change this

@@ -16,8 +16,8 @@
 //    Without it the write is unconditional, as before (older consoles).
 //
 // Answer: `{ ok, config, updatedAt }`, the saved config normalized.
-import { asRecord } from "./config-coerce.ts";
-import { jsonError, jsonOk } from "./http.ts";
+import { asRecord } from "./core/config-coerce.ts";
+import { jsonError, jsonOk } from "./core/http.ts";
 import { readAppConfig, writeAppConfig } from "./write-config.ts";
 import {
   appConfigMissing,

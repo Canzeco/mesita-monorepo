@@ -86,7 +86,7 @@ function world() {
       {
         sha: "fcd50288ec53743c98bce2e3778dd18aea060fe1",
         time: T,
-        changed: [`${F}/_shared/firecrawl-search.ts`, `${F}/_shared/leftover-efs.test.ts`],
+        changed: [`${F}/_shared/firecrawl-search.ts`, `${F}/_shared/guards/leftover-efs.test.ts`],
         files: {
           [`${F}/admin-web-get-config/index.ts`]: 'import { serve } from "jsr:@std/http@1";\nimport {\n  search,\n} from "../_shared/firecrawl-search.ts";\n',
           [`${F}/enricher-edgefunc-sync-sources/index.ts`]: 'import type { Hit } from "../_shared/firecrawl-search.ts";\nimport { write } from "./write.ts";\n',

@@ -68,20 +68,20 @@ import {
   readJsonOr,
   rejectUnlessMethods,
   serveJson,
-} from "../_shared/http.ts";
+} from "../_shared/core/http.ts";
 import {
   adminClient,
   anonClient,
   readAnonEnv,
   readEFEnv,
-} from "../_shared/auth.ts";
+} from "../_shared/core/auth.ts";
 import { PLACE_CARD_COLUMNS } from "../_shared/place-columns.ts";
 import { withFamilyKeysList } from "../_shared/place-family-keys.ts";
 import { readGuestFamilyKeys } from "../_shared/place-taxonomy.ts";
 import { withVouchersUpTo } from "../_shared/payments.ts";
 import { loadDiscoveryConfig } from "../_shared/discovery-config.ts";
 import { DISCOVERY_DEFAULTS, NO_SCREEN_RADIUS_KM } from "../_shared/discovery-config.ts";
-import { decideNearby, wantsGoogleFill } from "../_shared/geo.ts";
+import { decideNearby, wantsGoogleFill } from "../_shared/core/geo.ts";
 import {
   CatalogReadError,
   type PoolBuilder,

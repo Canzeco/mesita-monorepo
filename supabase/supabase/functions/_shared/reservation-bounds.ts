@@ -7,7 +7,7 @@
 // the place's clock — the same horizon the form derives
 // (apps/web-consumer/src/lib/reservation-slots.ts BOOKING_HORIZON_MONTHS).
 
-import { zoneDay } from "./local-time.ts";
+import { zoneDay } from "./core/local-time.ts";
 
 export const BOOKING_HORIZON_MONTHS = 1;
 

@@ -9,7 +9,7 @@ import {
   shouldReplace,
   visitingTable,
 } from "./visiting-hours.ts";
-import { rushUnits } from "./local-time.ts";
+import { rushUnits } from "./core/local-time.ts";
 
 const sum = (share: Record<string, number[]>) => Object.values(share).flat().reduce((a, b) => a + b, 0);
 /** Shares are rounded to 2 decimals, so the week sums to 100 ± 0.5. */

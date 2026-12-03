@@ -9,9 +9,9 @@
 // Response: { ok: true, managers: ManagerRow[] }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
-import { nonBlank } from "../_shared/input.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireAdminRequest } from "../_shared/core/request.ts";
+import { nonBlank } from "../_shared/core/input.ts";
 import { authEmails, personName, readAllPages } from "../_shared/people.ts";
 
 type Raw = {

@@ -19,7 +19,7 @@
 // uses a vector signal ever asks for one (lazy evaluation).
 
 import { cosineSim, parseVector } from "./embeddings-vector.ts";
-import { haversineKm } from "./geo.ts";
+import { haversineKm } from "./core/geo.ts";
 import {
   blendPopularity,
   establishedBase,

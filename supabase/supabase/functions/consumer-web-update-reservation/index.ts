@@ -23,10 +23,10 @@
 // Deploy: supabase functions deploy consumer-web-update-reservation
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { refuseOutsideTestPlace } from "../_shared/test-guest.ts";
-import { invokeInternalCaller } from "../_shared/internal.ts";
+import { invokeInternalCaller } from "../_shared/core/internal.ts";
 import {
   type ReservationPatch,
   writeReservation,
@@ -36,7 +36,7 @@ import {
   rescheduleStateAllowed,
   slotHasPassed,
 } from "../_shared/reservation-bounds.ts";
-import { DEFAULT_ZONE } from "../_shared/local-time.ts";
+import { DEFAULT_ZONE } from "../_shared/core/local-time.ts";
 import { loadReservationsConfig } from "../_shared/reservations-config.ts";
 import { readOwnedTicket } from "../_shared/reservation-owned.ts";
 import { REMINDER_CLEAR } from "../_shared/reservation-reminder.ts";

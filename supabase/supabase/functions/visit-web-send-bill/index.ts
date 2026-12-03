@@ -9,8 +9,8 @@
 //   404 gone · 409 stale (+version) | accepted | expired | guest_busy | too_many
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { callTabRpc } from "../_shared/tab.ts";
 import { BILL_ANSWER_MIN, billRefusal, billStaff, readCents } from "../_shared/pay-bill.ts";

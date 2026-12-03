@@ -58,9 +58,9 @@
 // Deploy: supabase functions deploy supabase-edgefunc-sync-reservationist
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireInternalRequest } from "../_shared/request.ts";
-import { adminClient } from "../_shared/auth.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireInternalRequest } from "../_shared/core/request.ts";
+import { adminClient } from "../_shared/core/auth.ts";
 import { resolveElevenLabsKey } from "../_shared/elevenlabs.ts";
 import { elFetch, type ToolRow } from "./el-client.ts";
 import {

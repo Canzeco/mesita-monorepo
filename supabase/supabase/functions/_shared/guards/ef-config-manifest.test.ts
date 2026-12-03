@@ -16,8 +16,8 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 
-const FUNCTIONS_DIR = new URL("../", import.meta.url);
-const CONFIG_TOML = new URL("../../config.toml", import.meta.url);
+const FUNCTIONS_DIR = new URL("../../", import.meta.url);
+const CONFIG_TOML = new URL("../../../config.toml", import.meta.url);
 
 /**
  * Deno.readDir is LAZY: on a missing directory it throws NotFound at the

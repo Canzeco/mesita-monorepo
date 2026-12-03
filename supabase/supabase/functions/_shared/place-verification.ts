@@ -6,7 +6,7 @@
 // MESITA-3093's code channel (Twilio Verify to the listing phone, `phone_code`)
 // writes the same rows when it ships; until then it does not exist.
 
-import { phoneDigits } from "./phone.ts";
+import { phoneDigits } from "./core/phone.ts";
 
 /** How long a verification lasts before the guest proves it again. */
 export const VERIFICATION_DAYS = 365;

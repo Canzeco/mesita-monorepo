@@ -17,13 +17,13 @@
 //   503 payments not configured · 502 stripe_unreachable
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { purchaseStore } from "../_shared/purchase-pi.ts";
 import { purchaseStatus } from "../_shared/voucher-purchase.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
-import { errorMessage } from "../_shared/errors.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 import { requoteLiveBill } from "../_shared/pay-bill.ts";
 
 serveJson("consumer-web-get-voucher-purchase", async (req) => {

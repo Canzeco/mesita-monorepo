@@ -10,8 +10,8 @@ const TWINS = ["money-state.ts", "money-codes.ts", "bill-offer.ts"] as const;
 
 for (const name of TWINS) {
   Deno.test(`twin: ${name} is byte-identical in packages/place-profile`, async () => {
-    const here = new URL(`./${name}`, import.meta.url);
-    const there = new URL(`../../../../packages/place-profile/src/${name}`, import.meta.url);
+    const here = new URL(`../${name}`, import.meta.url);
+    const there = new URL(`../../../../../packages/place-profile/src/${name}`, import.meta.url);
     const [a, b] = await Promise.all([Deno.readTextFile(here), Deno.readTextFile(there)]);
     assertEquals(a, b, `${name} differs between _shared and packages/place-profile/src: run \`deno task sync-shared\` from the repo root`);
   });

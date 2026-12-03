@@ -12,7 +12,7 @@
 
 import { nextAttemptAt } from "./reservation-retry.ts";
 import { nextGuestCallAt } from "./reservation-callback.ts";
-import { zoneDay } from "./local-time.ts";
+import { zoneDay } from "./core/local-time.ts";
 
 /** Attempts a1 gets to deliver a place-release notice (leg 5). */
 export const PLACE_NOTICE_ATTEMPTS = 2;

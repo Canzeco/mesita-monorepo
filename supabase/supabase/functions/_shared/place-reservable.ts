@@ -15,7 +15,7 @@
 // sees the tile. The clients print `error` for any code they don't branch on.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { PLACE_ZONE_COLUMNS, placeZone } from "./local-time.ts";
+import { PLACE_ZONE_COLUMNS, placeZone } from "./core/local-time.ts";
 
 export const RESERVATIONS_OFF_CODE = "reservations_off";
 

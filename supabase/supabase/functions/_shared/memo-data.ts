@@ -22,8 +22,8 @@
 // answer, it never sinks it. Every method returns an empty/neutral value and
 // logs — the concierge stays up.
 
-import type { EFEnv } from "./auth.ts";
-import { invokeInternalCaller } from "./internal.ts";
+import type { EFEnv } from "./core/auth.ts";
+import { invokeInternalCaller } from "./core/internal.ts";
 import { createTtlCache } from "./memo-cache.ts";
 
 export type MemoConfigResult = {

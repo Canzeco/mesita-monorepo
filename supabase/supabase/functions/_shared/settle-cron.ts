@@ -31,7 +31,7 @@ import { sweepGuestAttempts } from "./guest-attempt.ts";
 import { sweepBills, sweepOrphanBills, sweepSilentBills } from "./pay-bill.ts";
 import { availableAtFor, type OpenPurchase, settlePurchase } from "./wallet.ts";
 import { type StripeCall, StripeError } from "./stripe.ts";
-import { errorMessage } from "./errors.ts";
+import { errorMessage } from "./core/errors.ts";
 
 export type SettleConfig = {
   settle_rows: number;

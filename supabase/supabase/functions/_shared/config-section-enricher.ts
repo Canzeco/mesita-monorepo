@@ -34,7 +34,7 @@
 // There is deliberately no `enricher` READ override: admin-web-get-config's
 // no-section payload is what the Crenup page loads, and it returns
 // enrichment_config, enrichment_triggers and their meta together.
-import { jsonError, jsonOk } from "./http.ts";
+import { jsonError, jsonOk } from "./core/http.ts";
 import { readAppConfig, writeAppConfig } from "./write-config.ts";
 import type { ConfigSection, SectionWriteContext } from "./config-section-base.ts";
 import { normalizeEnrichmentTriggers } from "./enrich-triggers.ts";

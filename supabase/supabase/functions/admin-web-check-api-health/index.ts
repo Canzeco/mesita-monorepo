@@ -25,8 +25,8 @@
 // Deploy: supabase functions deploy admin-web-check-api-health
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireAdminRequest } from "../_shared/core/request.ts";
 import { renderWorkspaceName } from "./render-owners.ts";
 import { inactiveAccountLine, twilioFailureDetail } from "./twilio-failure.ts";
 

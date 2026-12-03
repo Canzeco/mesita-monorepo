@@ -11,8 +11,8 @@
 //   400 (not a token) · 404 gone (no paid payment carries it)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
 import { isProofToken } from "../_shared/proof.ts";
 import { proofView, readProof } from "../_shared/pay.ts";
 

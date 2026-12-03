@@ -5,11 +5,11 @@
 // existing email refreshes its note rather than erroring. The email is
 // the allowlist key (an auth account isn't required to exist yet — the
 // user_id backfills on that person's first authed call, see
-// _shared/auth.ts checkSuperAdmin).
+// _shared/core/auth.ts checkSuperAdmin).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireAdminRequest } from "../_shared/core/request.ts";
 
 type Body = { email?: string; note?: string };
 

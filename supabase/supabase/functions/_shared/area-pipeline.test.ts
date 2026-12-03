@@ -13,7 +13,7 @@ import {
   selectAreaPool,
 } from "./area-pipeline.ts";
 import { DISCOVERY_DEFAULTS, type DiscoveryConfig } from "./discovery-config.ts";
-import { nearbyBbox } from "./geo.ts";
+import { nearbyBbox } from "./core/geo.ts";
 
 const CENTER = { lat: 25.67, lng: -100.3 };
 

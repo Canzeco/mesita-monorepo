@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { AuthedUser } from "./auth.ts";
+import type { AuthedUser } from "./core/auth.ts";
 import { placeAccess } from "./place-access.ts";
 
 // Auth gate (MESITA-5466): the super-admin read and the manager row now start

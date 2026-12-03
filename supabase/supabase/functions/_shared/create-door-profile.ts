@@ -38,7 +38,7 @@ import {
   pickFamilies,
 } from "./families-infer.ts";
 import { pickZone, ZONE_RULE } from "./zone-infer.ts";
-import { nonBlank } from "./input.ts";
+import { nonBlank } from "./core/input.ts";
 
 export type DoorProfile = {
   /** Null when the reply carried no tags array: Create then writes none. */

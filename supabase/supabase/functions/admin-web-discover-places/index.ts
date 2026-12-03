@@ -15,9 +15,9 @@
 // session failing. invokeInternalCaller carries no `code` (MESITA-2855).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
-import { invokeInternalCaller } from "../_shared/internal.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireAdminRequest } from "../_shared/core/request.ts";
+import { invokeInternalCaller } from "../_shared/core/internal.ts";
 
 type RequestBody = {
   queries?: string[];

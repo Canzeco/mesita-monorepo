@@ -18,9 +18,9 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { moneyState, type MoneyVoucherKey, previewVoucher } from "./money-state.ts";
 import { readMoneyConfig } from "./money-config.ts";
 import { type CashbackRates, type PreviewOrderKey, readCashbackRatesMany, readPreviewOrder, voucherBonusFrom } from "./cashback.ts";
-import { errorMessage } from "./errors.ts";
+import { errorMessage } from "./core/errors.ts";
 import { type VoucherBonusBps, voucherBonusBps, voucherBonusCents, voucherPriceCents, vouchersUpToPct } from "./money.ts";
-import { chunked, ID_CHUNK } from "./postgrest.ts";
+import { chunked, ID_CHUNK } from "./core/postgrest.ts";
 import { paymentsLivemode, type StripeCall } from "./stripe.ts";
 
 // ── Settings ───────────────────────────────────────────────────────────────

@@ -231,7 +231,7 @@ Deno.test("render: one format per code, first line names the code, last line is 
 
 // ── The CLI, end to end, against a temporary repo ───────────────────────────
 
-const CLI = new URL("../../../scripts/check-contract-drops.ts", import.meta.url).pathname;
+const CLI = new URL("../../../../scripts/check-contract-drops.ts", import.meta.url).pathname;
 
 async function sh(cwd: string, cmd: string, args: string[], env: Record<string, string> = {}) {
   const out = await new Deno.Command(cmd, { args, cwd, env, stdout: "piped", stderr: "piped" }).output();
