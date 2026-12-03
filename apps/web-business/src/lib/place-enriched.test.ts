@@ -41,7 +41,7 @@ describe("isEnrichedPlace — an Enrich run completed (MESITA-2154)", () => {
 
   it("is the server's rule: place-state.ts reads enriched_at, never content_state", () => {
     const src = readFileSync(
-      join(__dirname, "..", "..", "..", "..", "supabase", "supabase", "functions", "_shared", "place-state.ts"),
+      join(__dirname, "..", "..", "..", "..", "supabase", "supabase", "functions", "_shared", "places", "place-state.ts"),
       "utf8",
     );
     const body = src.slice(src.indexOf("export function isPlaceEnriched"));
