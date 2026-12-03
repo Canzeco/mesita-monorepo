@@ -18,8 +18,8 @@
 //   confirming | already_final · 503 try_again
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { callTabRpc } from "../_shared/tab.ts";
 import { confirmAttempt } from "../_shared/guest-attempt.ts";

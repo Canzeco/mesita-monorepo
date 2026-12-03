@@ -22,8 +22,8 @@
 // screen's own read or the sweep settles it; this list never asks Stripe.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { failWithRequestId, json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { listVisits } from "../_shared/list-visits.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
 

@@ -73,7 +73,7 @@
 // dropped by a read or a save.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { asRecord, bool, num } from "./config-coerce.ts";
+import { asRecord, bool, num } from "./core/config-coerce.ts";
 import {
   AD_EVERY_MAX,
   AD_EVERY_MIN,
@@ -112,7 +112,7 @@ import {
   STARS_POWER_MAX,
   STARS_POWER_MIN,
 } from "./pipeline-signals.ts";
-import { errorMessage } from "./errors.ts";
+import { errorMessage } from "./core/errors.ts";
 
 /**
  * The stored signal numbers (MESITA-3083): Proximity's half distance (km)

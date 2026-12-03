@@ -29,8 +29,8 @@
 // Response: { ok: true, created: boolean, enriching?: boolean, place: { id, ... } }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireBusinessRequest } from "../_shared/request.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { ensureConsumer } from "../_shared/business-request.ts";
 import {
   createMinimalPlace,

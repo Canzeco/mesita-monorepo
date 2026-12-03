@@ -3,7 +3,7 @@
 // the point the seed was made at (`seedLat` / `seedLng`, M-a). Pure, so the
 // EF validates before any read and the tests pin the 400s.
 
-import { decideNearby } from "./geo.ts";
+import { decideNearby } from "./core/geo.ts";
 import { isRankMode, type RankMode } from "./pipeline-signals.ts";
 
 export type LatLngPoint = { lat: number; lng: number };

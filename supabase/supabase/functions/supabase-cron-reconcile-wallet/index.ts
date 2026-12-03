@@ -13,8 +13,8 @@
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireInternalRequest } from "../_shared/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireInternalRequest } from "../_shared/core/request.ts";
 
 type RunRow = { run_check: string; run_ok: boolean; run_found: number; run_error: string | null };
 

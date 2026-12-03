@@ -1,7 +1,7 @@
 // Pure readers for the enrichment workflow's log. The EF fetches; this file
 // decides which workflow and which lines the console shows.
 
-import { nonBlank } from "../_shared/input.ts";
+import { nonBlank } from "../_shared/core/input.ts";
 
 export const ENRICHMENT_WORKFLOW = {
   name: "mesita-enrich",

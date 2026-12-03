@@ -6,7 +6,7 @@
 //   WorkspaceCtx  + agents_config (toolSecret checked) and the live workspace
 //                 tools and agents.
 
-import type { EFEnv } from "../../_shared/auth.ts";
+import type { EFEnv } from "../../_shared/core/auth.ts";
 import type { ToolRow } from "../el-client.ts";
 
 export const MODE_NAMES = [

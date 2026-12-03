@@ -15,7 +15,7 @@
 // number must 400, never quietly clamp into ringing the wrong phone), and the
 // saved row is echoed raw rather than re-normalized.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { jsonError, jsonOk } from "./http.ts";
+import { jsonError, jsonOk } from "./core/http.ts";
 import { readAppConfig, writeAppConfig } from "./write-config.ts";
 import {
   appConfigMissing,

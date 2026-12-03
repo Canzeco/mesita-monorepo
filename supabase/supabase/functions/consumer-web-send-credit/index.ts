@@ -24,8 +24,8 @@
 //   500 with request_id
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { GIFT_CODE_DRAWS, GIFT_MAX_OPEN, giftRefusalStatus, hashGiftToken, mintGiftToken, readSendBody } from "../_shared/gift.ts";
 import { sealGiftToken } from "../_shared/gift-seal.ts";
 import { MONEY_CURRENCY } from "../_shared/money.ts";

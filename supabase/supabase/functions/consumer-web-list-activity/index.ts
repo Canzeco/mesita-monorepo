@@ -53,10 +53,10 @@
 // member's handle leaves masked ("per***").
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { consumerOrAnonymousRequest } from "../_shared/request.ts";
-import { anonClient } from "../_shared/auth.ts";
-import { haversineKm } from "../_shared/geo.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
+import { anonClient } from "../_shared/core/auth.ts";
+import { haversineKm } from "../_shared/core/geo.ts";
 import {
   type ActivityRow,
   anonymousFeedEvents,
@@ -67,7 +67,7 @@ import {
 } from "../_shared/place-activity.ts";
 import { type Card, readCards, readViewer, withInstagramProof } from "../_shared/place-activity-read.ts";
 import { loadDiscoveryConfig, NO_SCREEN_RADIUS_KM } from "../_shared/discovery-config.ts";
-import { finiteOrNull } from "../_shared/input.ts";
+import { finiteOrNull } from "../_shared/core/input.ts";
 
 const PAGE_ITEMS = 20;
 const SCAN_ROWS = 50;

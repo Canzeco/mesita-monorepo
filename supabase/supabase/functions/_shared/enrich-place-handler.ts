@@ -5,10 +5,10 @@
 import {
   json,
   readJson,
-  readPlaceIdAlias } from "./http.ts";
+  readPlaceIdAlias } from "./core/http.ts";
 import { startEnrichment } from "./enrich-start.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
+import { requireAdminRequest } from "./core/request.ts";
 
 type Body = {
   projectId?: string;

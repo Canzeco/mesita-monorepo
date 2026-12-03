@@ -15,8 +15,8 @@
 //         not_configured · 502 refund_failed (+stripe_code) · 503 not_configured
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireBusinessRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, requirePlaceAccess } from "../_shared/place-access.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import {

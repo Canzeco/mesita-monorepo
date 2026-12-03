@@ -22,7 +22,7 @@
 // creates are intentionally NOT quota'd.
 
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "./http.ts";
+import { json } from "./core/http.ts";
 
 // Attempts per consumer per rolling 24 h come from Configurations › Creation
 // (`enrichment_config.enrichConsumerCreatesPerDay`, MESITA-2376). Dedupe-409

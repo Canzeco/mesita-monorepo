@@ -3,7 +3,7 @@
 // Folds the six leftover memo_* scalar columns into one jsonb. Greeting and
 // instructions still have no live write path (admin-web-{get,update}-memo-config
 // were deleted as dead code). The brain's model is models_config.memo.model.
-import { asRecord } from "./config-coerce.ts";
+import { asRecord } from "./core/config-coerce.ts";
 
 export type MemoConfig = {
   greeting: string;

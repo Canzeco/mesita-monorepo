@@ -52,10 +52,10 @@
 //               MESITA-4526: the default the Wallet header shows) }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { type CashbackRates, readCashbackRatesMany, readPreviewOrder } from "../_shared/cashback.ts";
-import { errorMessage } from "../_shared/errors.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 import { cashbackOffer, chargesEnabledByPlace, listRowMoney, type PaymentKey, SETTINGS_COLUMNS, settingsFromRow } from "../_shared/payments.ts";
 import { readMoneyConfig, sendingOn } from "../_shared/money-config.ts";
 import { readPins, withPins } from "../_shared/loyalty-cards.ts";

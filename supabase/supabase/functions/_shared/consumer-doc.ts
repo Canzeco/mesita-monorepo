@@ -39,7 +39,7 @@
 
 import type { SocialFacts } from "./social-level.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { isNullableString } from "./doc-schema.ts";
+import { isNullableString } from "./core/doc-schema.ts";
 import { AVATAR_BUCKET, avatarObjectPath, isInstagramCopy } from "./instagram-photo.ts";
 import { PHOTO_WIDTHS, sizePath } from "./photo-sizes.ts";
 

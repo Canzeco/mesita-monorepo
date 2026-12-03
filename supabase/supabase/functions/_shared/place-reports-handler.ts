@@ -2,9 +2,9 @@
 // admin-web-list-place-reports (web-admin lists, MESITA-3104). It opens with
 // requireAdminRequest (super_admins); the EF name is the caller.
 
-import { json, readJson } from "./http.ts";
+import { json, readJson } from "./core/http.ts";
 import { parseReportListBody } from "./place-reports.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
+import { requireAdminRequest } from "./core/request.ts";
 
 const ROW_CAP = 500;
 // `.in()` travels in the GET query string; 500 uuids is ~18 KB, so look up

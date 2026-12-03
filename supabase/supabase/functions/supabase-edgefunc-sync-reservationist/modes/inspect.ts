@@ -7,7 +7,7 @@
 
 import type { WorkspaceCtx } from "./context.ts";
 import { type AgentShape, elFetch, readWorkflow, summarizeWorkflow, type VersionedAgentShape } from "../el-client.ts";
-import { json } from "../../_shared/http.ts";
+import { json } from "../../_shared/core/http.ts";
 import { agentHash, FLEET, kbDocName } from "../../_shared/reservationist/index.ts";
 import { TTS } from "../../_shared/reservationist/settings.ts";
 

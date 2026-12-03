@@ -7,7 +7,7 @@
 // Only ELEVENLABS_KEY is strictly required — the agent id and the outbound line
 // default to the Reservationist wiring and are env-overridable.
 
-import { phoneDigits } from "./phone.ts";
+import { phoneDigits } from "./core/phone.ts";
 
 export const EL_BASE = "https://api.elevenlabs.io";
 

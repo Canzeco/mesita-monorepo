@@ -2,7 +2,7 @@
 // (consumer-web-list-catalog). Was `recommender-pool-shape.ts` until
 // MESITA-1048.
 
-import type { WeeklyHours } from "./local-time.ts";
+import type { WeeklyHours } from "./core/local-time.ts";
 import { withFamilyKeys } from "./place-family-keys.ts";
 
 // Shape of a candidate place row: the public place projection. `embedding`

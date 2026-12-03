@@ -17,9 +17,9 @@
 // Secrets: OPENAI_KEY. Never leaves Supabase.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
-import { classifyCaller } from "../_shared/auth.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
+import { classifyCaller } from "../_shared/core/auth.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type DiscoveryConfig, loadDiscoveryConfig } from "../_shared/discovery-config.ts";
 import { deepDepsFor, runDeepPipeline } from "../_shared/deep-pipeline.ts";

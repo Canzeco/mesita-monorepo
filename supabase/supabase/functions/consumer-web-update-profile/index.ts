@@ -10,11 +10,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { phoneVerified } from "../_shared/sign-in-code.ts";
 import { photoAskWaitMinutes, photoYesAllowed } from "../_shared/instagram-photo.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
-import { clean } from "../_shared/input.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { clean } from "../_shared/core/input.ts";
 import { writeConsumer } from "../_shared/consumer-doc.ts";
-import { runInBackground } from "../_shared/background.ts";
+import { runInBackground } from "../_shared/core/background.ts";
 import { savePhotoSizes } from "../_shared/photo-sizes.ts";
 import { instagramPictureUrl, storeInstagramPhoto } from "../_shared/instagram-photo-store.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";

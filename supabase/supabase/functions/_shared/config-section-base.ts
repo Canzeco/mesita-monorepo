@@ -17,7 +17,7 @@
 // Lives apart from config-sections.ts (the registry) only to keep the imports
 // acyclic: the section modules import this, the registry imports them.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { jsonError, jsonOk } from "./http.ts";
+import { jsonError, jsonOk } from "./core/http.ts";
 import { readAppConfig, writeAppConfig } from "./write-config.ts";
 
 /** What a per-section write handler is handed. */

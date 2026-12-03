@@ -2,7 +2,7 @@
 // the shared reads of admin-web-list-consumers and admin-web-list-managers.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { nonBlank } from "./input.ts";
+import { nonBlank } from "./core/input.ts";
 
 /** A guest's display name: full name, else first + last, else a placeholder. */
 export function personName(r: { full_name?: unknown; first_name?: unknown; last_name?: unknown }): string {

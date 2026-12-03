@@ -23,9 +23,9 @@
 // Deploy: supabase functions deploy consumer-web-suggest-places
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
-import { classifyCaller } from "../_shared/auth.ts";
+import { readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
+import { classifyCaller } from "../_shared/core/auth.ts";
 import { runConsumerNamePipeline } from "../_shared/name-pipeline.ts";
 import { runLocationAnchor, runPlacePreview } from "./handlers.ts";
 

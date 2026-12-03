@@ -19,7 +19,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 
-const FUNCTIONS_DIR = new URL("../", import.meta.url);
+const FUNCTIONS_DIR = new URL("../../", import.meta.url);
 
 /**
  * A file's path relative to the functions dir, e.g.

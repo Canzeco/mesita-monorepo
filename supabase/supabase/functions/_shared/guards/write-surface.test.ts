@@ -1,4 +1,4 @@
-// _shared/write-surface.test.ts
+// _shared/guards/write-surface.test.ts
 //
 // Two things sharing one scan (MESITA-1247):
 //  1. Deliverable 3's CI grep: today's scattered writers, enumerated from an
@@ -23,7 +23,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 
-const FUNCTIONS_DIR = new URL("../", import.meta.url);
+const FUNCTIONS_DIR = new URL("../../", import.meta.url);
 
 function relativeToFunctions(file: URL): string {
   const base = FUNCTIONS_DIR.pathname;

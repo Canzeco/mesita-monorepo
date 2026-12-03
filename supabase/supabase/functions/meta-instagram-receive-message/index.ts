@@ -24,7 +24,7 @@
 // a story_mention attachment is acknowledged and ignored.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { adminClient, readEFEnv } from "../_shared/auth.ts";
+import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
 import {
   codeInMessage,
   inboundMessages,
@@ -34,8 +34,8 @@ import {
   verifyHandshake,
 } from "../_shared/instagram-dm.ts";
 import { photoCopyEnabled } from "../_shared/instagram-photo.ts";
-import { runInBackground } from "../_shared/background.ts";
-import { serveJson } from "../_shared/http.ts";
+import { runInBackground } from "../_shared/core/background.ts";
+import { serveJson } from "../_shared/core/http.ts";
 import { handleDm } from "./handle.ts";
 
 function text(body: string, status: number): Response {

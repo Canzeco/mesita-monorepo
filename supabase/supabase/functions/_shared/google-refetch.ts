@@ -27,7 +27,7 @@ import { fetchGoogleBasics } from "./enrich-google-basics.ts";
 import { googlePlacesKeyOrNull } from "./google-places.ts";
 import { closeEnrichmentRun, openEnrichmentRun } from "./enrich-runs.ts";
 import type { SubprocessKey } from "./enrich-triggers.ts";
-import { phoneDigits } from "./phone.ts";
+import { phoneDigits } from "./core/phone.ts";
 import { writePlace } from "./place-doc.ts";
 
 const BUSINESS_STATES = new Set(["OPERATIONAL", "CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY"]);

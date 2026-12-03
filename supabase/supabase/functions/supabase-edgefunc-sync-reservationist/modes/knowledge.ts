@@ -5,7 +5,7 @@
 
 import { failedVerification, type WorkspaceCtx } from "./context.ts";
 import { elFetch, resolveMainBranchId, type VersionedAgentShape } from "../el-client.ts";
-import { json } from "../../_shared/http.ts";
+import { json } from "../../_shared/core/http.ts";
 import { FLEET, kbDocName, knowledgeFor } from "../../_shared/reservationist/index.ts";
 
 /** Pre-fleet shared doc — deleted once no agent references it. */

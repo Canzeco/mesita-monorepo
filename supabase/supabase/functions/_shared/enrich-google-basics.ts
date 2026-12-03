@@ -12,9 +12,9 @@
 // the same status codes the old seed used (409/422/502/503).
 
 import { classifyLinks } from "./channels.ts";
-import { mexicoZone } from "./local-time.ts";
+import { mexicoZone } from "./core/local-time.ts";
 import { googleFetch } from "./google-fetch.ts";
-import { humanizeCategorySlug } from "./parse-utils.ts";
+import { humanizeCategorySlug } from "./core/parse-utils.ts";
 import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
 import { mapGoogleReviews } from "./enrich-google-review-snippets.ts";
 import { GoogleReviewsSchema } from "./place-jsonb-schemas.ts";
@@ -34,7 +34,7 @@ import {
   GOOGLE_ATMOSPHERE_FIELDS,
   googleTagsFromAtmosphere,
 } from "./google-atmosphere.ts";
-import { errorMessage } from "./errors.ts";
+import { errorMessage } from "./core/errors.ts";
 
 const GOOGLE_FIELD_MASK = [
   "id",

@@ -31,8 +31,8 @@
 // Deploy: supabase functions deploy eleven-inbound-identify-caller
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireAgentRequest } from "../_shared/request.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireAgentRequest } from "../_shared/core/request.ts";
 import {
   guestName,
   lineName,
@@ -44,7 +44,7 @@ import {
   ticketsOfConsumers,
   ticketsOfPlace,
 } from "../_shared/agent-tools.ts";
-import { placeZone } from "../_shared/local-time.ts";
+import { placeZone } from "../_shared/core/local-time.ts";
 import { loadPlaceNotes, notesForCall } from "../_shared/place-notes.ts";
 
 serveJson("eleven-inbound-identify-caller", async (req) => {

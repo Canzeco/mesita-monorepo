@@ -26,7 +26,7 @@
 
 import { foursquareBoost, googlePopularity, type Recipe, recipeScore } from "./pipeline-signals.ts";
 import { GROWTH_CAP_DEFAULT, type GrowthTerm } from "./review-growth.ts";
-import { haversineKm } from "./geo.ts";
+import { haversineKm } from "./core/geo.ts";
 import { PREMIER_FACTOR } from "./boost.ts";
 
 /** Where a candidate's card comes from: `mesita` = a ready Mesita row,

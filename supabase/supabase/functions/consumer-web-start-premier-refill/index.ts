@@ -18,8 +18,8 @@
 // Stripe stays in test mode until Pato flips STRIPE_MODE and STRIPE_ALLOW_LIVE.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { PREMIER_CURRENCY } from "../_shared/boost.ts";
 import {
   checkRefill,

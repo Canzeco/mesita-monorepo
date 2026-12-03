@@ -27,8 +27,8 @@
 // each other) and `eleven-*` (ElevenLabs' voice-agent tool calls) — none has a
 // caller this scan can verify by reading `apps/`.
 
-const FUNCTIONS_DIR = new URL("../", import.meta.url);
-const REPO_ROOT = new URL("../../../../", import.meta.url);
+const FUNCTIONS_DIR = new URL("../../", import.meta.url);
+const REPO_ROOT = new URL("../../../../../", import.meta.url);
 
 /**
  * Which app directories a given `<actor>-web-*` prefix may be called from.

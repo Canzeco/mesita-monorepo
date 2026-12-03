@@ -18,7 +18,7 @@
 // Auth:     caller's JWT email must be in public.super_admins.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { serveJson } from "../_shared/http.ts";
+import { serveJson } from "../_shared/core/http.ts";
 import { handleListPlaceReports } from "../_shared/place-reports-handler.ts";
 
 serveJson("admin-web-list-place-reports", (req) => handleListPlaceReports(req, "admin-web-list-place-reports"));

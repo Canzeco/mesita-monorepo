@@ -13,9 +13,9 @@
 //              { url, last_read_at: string|null, on: boolean } } }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
-import { newLinkToken } from "../_shared/link-token.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { newLinkToken } from "../_shared/core/link-token.ts";
 
 const CALENDARS = ["google", "apple", "outlook"] as const;
 type Calendar = typeof CALENDARS[number];

@@ -12,13 +12,13 @@
 // the background (MESITA-3161).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireBusinessRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { requirePlaceAccess } from "../_shared/place-access.ts";
 import { applyPlaceUpdate } from "../_shared/place-update-apply.ts";
 import type { UpdateBody } from "../_shared/place-update.ts";
-import { runInBackground } from "../_shared/background.ts";
+import { runInBackground } from "../_shared/core/background.ts";
 import { runReviewsUpdate } from "../_shared/reviews-update.ts";
 
 serveJson("business-web-update-place", async (req) => {

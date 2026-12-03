@@ -3,8 +3,8 @@
 // and we text it (MESITA-4318: the call path is gone). Pure helpers plus
 // the one Twilio Messages call.
 
-import { timingSafeEqual } from "./timing-safe-equal.ts";
-import { phoneDigits } from "./phone.ts";
+import { timingSafeEqual } from "./core/timing-safe-equal.ts";
+import { phoneDigits } from "./core/phone.ts";
 
 /** The Messaging Service Supabase Auth sent through before the hook. */
 const DEFAULT_MESSAGING_SERVICE = "MG7e48a98519ee7d81d7cf1e49bb167b61";

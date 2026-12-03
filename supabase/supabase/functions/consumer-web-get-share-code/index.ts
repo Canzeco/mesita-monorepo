@@ -8,8 +8,8 @@
 // Response: { ok: true, code: string }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { ensureShareCode } from "../_shared/share-codes.ts";
 
 serveJson("consumer-web-get-share-code", async (req) => {

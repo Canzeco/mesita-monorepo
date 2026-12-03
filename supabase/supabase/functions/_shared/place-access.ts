@@ -11,9 +11,9 @@
 // is not something a stranger learns from this door.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { AuthedUser } from "./auth.ts";
-import { checkSuperAdmin } from "./auth-super-admin.ts";
-import { json } from "./http.ts";
+import type { AuthedUser } from "./core/auth.ts";
+import { checkSuperAdmin } from "./core/auth-super-admin.ts";
+import { json } from "./core/http.ts";
 
 export type PlaceRole = "superadmin" | "owner" | "editor";
 

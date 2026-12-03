@@ -28,10 +28,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { signInPhone } from "../_shared/sign-in-code.ts";
 import { writeReservation } from "../_shared/reservation-doc.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { refuseOutsideTestPlace } from "../_shared/test-guest.ts";
-import { invokeInternalCaller } from "../_shared/internal.ts";
+import { invokeInternalCaller } from "../_shared/core/internal.ts";
 import { generateReservationCode } from "../_shared/reservation-code.ts";
 import { attachPlaces } from "../_shared/reservation-places.ts";
 import {
@@ -49,7 +49,7 @@ import {
   TIME_WINDOW_VALUES,
 } from "../_shared/reservation-doc.ts";
 import { isBeyondBookingHorizon } from "../_shared/reservation-bounds.ts";
-import { DEFAULT_ZONE, zoneMonthStart } from "../_shared/local-time.ts";
+import { DEFAULT_ZONE, zoneMonthStart } from "../_shared/core/local-time.ts";
 import {
   PLACE_CLOSED_CODE,
   PLACE_CLOSED_MESSAGE,

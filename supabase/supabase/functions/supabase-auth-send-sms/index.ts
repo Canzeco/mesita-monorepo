@@ -13,8 +13,8 @@
 // Response: always 200: {} | { error: { http_code, message } } — Auth shows the message.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { serveJson } from "../_shared/http.ts";
-import { readEFEnv } from "../_shared/auth.ts";
+import { serveJson } from "../_shared/core/http.ts";
+import { readEFEnv } from "../_shared/core/auth.ts";
 import { sendSignInSms, signInPhone, verifyHookSignature } from "../_shared/sign-in-code.ts";
 
 // Auth reads a hook's error only from a 200: any other status becomes a bare

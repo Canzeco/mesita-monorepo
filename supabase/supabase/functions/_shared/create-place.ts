@@ -62,12 +62,12 @@ import { evaluatePlaceForMap } from "./map-engine.ts";
 import { omitReviewsTileColumns } from "./reviews-state.ts";
 import { googleTypesPrimaryFirst } from "./google-table-b.ts";
 import { googlePlacesKeyOrNull } from "./google-places.ts";
-import { humanizeCategorySlug } from "./parse-utils.ts";
+import { humanizeCategorySlug } from "./core/parse-utils.ts";
 import { mainGoogleCategoryOnMesita } from "./categories.ts";
 import { loadEnrichmentConfig } from "./enrichment-config.ts";
 import { anyAtCreate, runUpdationAtCreate, updationAtCreate } from "./updation-at-create.ts";
 import { buildVisitingHours } from "./visiting-hours-build.ts";
-import { runInBackground } from "./background.ts";
+import { runInBackground } from "./core/background.ts";
 import { decideReservations } from "./infer-place-reservations.ts";
 import { googleMetricsFromDetails, reviewSourcePatch } from "./review-sources.ts";
 /** The Google numbers a create stores: the same patch a Reviews reload

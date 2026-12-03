@@ -17,8 +17,8 @@
 // Deploy: supabase functions deploy eleven-a4-find-reservation
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireAgentRequest } from "../_shared/request.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireAgentRequest } from "../_shared/core/request.ts";
 import {
   lineName,
   phoneTail,
@@ -28,7 +28,7 @@ import {
   ticketsOfPlace,
   type TicketRow,
 } from "../_shared/agent-tools.ts";
-import { placeZone } from "../_shared/local-time.ts";
+import { placeZone } from "../_shared/core/local-time.ts";
 import { rankTickets, type SearchClues } from "../_shared/reservation-search.ts";
 
 

@@ -22,10 +22,10 @@
 // Deploy: supabase functions deploy eleven-a4-change-reservation
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireAgentRequest } from "../_shared/request.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireAgentRequest } from "../_shared/core/request.ts";
 import { cleanNote, esDate, esTime, phoneTail, placesByCallerLine, ticketByCode } from "../_shared/agent-tools.ts";
-import { placeZone } from "../_shared/local-time.ts";
+import { placeZone } from "../_shared/core/local-time.ts";
 import { writeReservation } from "../_shared/reservation-doc.ts";
 import { judgeProposal, proposePatch } from "../_shared/reservation-change.ts";
 import { notifyReservationOutcome } from "../_shared/reservation-notification.ts";

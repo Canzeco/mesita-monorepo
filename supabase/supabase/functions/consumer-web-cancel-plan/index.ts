@@ -9,8 +9,8 @@
 //         | { ok: false, code: "not_subscribed" | "stripe_unavailable", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/stripe.ts";
 import { PLAN_COLUMNS, type PlanRow, syncPlan } from "../_shared/guest-plan.ts";
 

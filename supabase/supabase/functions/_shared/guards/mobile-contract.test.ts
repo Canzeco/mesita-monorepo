@@ -2,7 +2,7 @@
 // and must never be refused; a bad secret must refuse nobody.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { servedHandler } from "./http.ts";
+import { servedHandler } from "../core/http.ts";
 
 type Seen = { res: Response; handled: boolean; logs: string[]; errors: string[] };
 

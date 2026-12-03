@@ -19,8 +19,8 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
 const PROMPTS = [
-  { file: "create-door-profile.ts", block: "Place block" },
-  { file: "enrich-synthesis.ts", block: "LOCATION ANCHOR" },
+  { file: "../create-door-profile.ts", block: "Place block" },
+  { file: "../enrich-synthesis.ts", block: "LOCATION ANCHOR" },
 ] as const;
 
 async function read(file: string): Promise<string> {
@@ -54,7 +54,7 @@ Deno.test("both prompts are fed a zone/city anchor to qualify a branch with", as
   // The rule forbids inventing a location, so the qualifier has to arrive as
   // a signal. If the plumbing goes, the model is told to append a zone it was
   // never given — and it will make one up.
-  const door = await read("create-door-profile.ts");
+  const door = await read("../create-door-profile.ts");
   assertEquals(
     /zone\?: string \| null;/.test(door) &&
       /Neighborhood \/ zone: \$\{signals\.zone\}/.test(door),
@@ -62,7 +62,7 @@ Deno.test("both prompts are fed a zone/city anchor to qualify a branch with", as
     "create-door-profile.ts must accept zone/city and put them in the prompt",
   );
 
-  const synth = await read("enrich-synthesis.ts");
+  const synth = await read("../enrich-synthesis.ts");
   assertEquals(
     /zone\?: string \| null;/.test(synth) &&
       /LOCATION ANCHOR/.test(synth),
@@ -71,7 +71,7 @@ Deno.test("both prompts are fed a zone/city anchor to qualify a branch with", as
   );
 
   // …and the caller must actually pass them.
-  const create = await read("create-place.ts");
+  const create = await read("../create-place.ts");
   assertEquals(
     /zone: \(place\.zone \?\? null\)/.test(create),
     true,

@@ -43,7 +43,7 @@
 // (Selected only until MESITA-2925).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { applyBboxPredicate, type BboxQuery, haversineKm, nearbyBbox } from "./geo.ts";
+import { applyBboxPredicate, type BboxQuery, haversineKm, nearbyBbox } from "./core/geo.ts";
 import { applyGeneralGateQuery, type FilterableQuery } from "./discovery-general-gate.ts";
 import { FAMILIES, familiesForPlace } from "./place-taxonomy.ts";
 import {
@@ -69,11 +69,11 @@ import {
   type RecipeRow,
   type SignalParams,
 } from "./discovery-config.ts";
-import { chunked, ID_CHUNK } from "./postgrest.ts";
-import { finiteOrNull } from "./input.ts";
+import { chunked, ID_CHUNK } from "./core/postgrest.ts";
+import { finiteOrNull } from "./core/input.ts";
 import { PREMIER_FACTOR } from "./boost.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
-import { availability, placeZone } from "./local-time.ts";
+import { availability, placeZone } from "./core/local-time.ts";
 
 /** Which pipeline runs: the Map (the Search tab) or the Catalog (Home),
  *  MESITA-2909. Chat ranks like the Catalog. */

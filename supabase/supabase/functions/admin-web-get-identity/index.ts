@@ -15,9 +15,9 @@
 // Deploy: supabase functions deploy admin-web-get-identity
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { jsonOk, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
-import { checkSuperAdmin, getAuthedUser } from "../_shared/auth.ts";
+import { jsonOk, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
+import { checkSuperAdmin, getAuthedUser } from "../_shared/core/auth.ts";
 
 serveJson("admin-web-get-identity", async (req) => {
   const ctx = openRequest(req);

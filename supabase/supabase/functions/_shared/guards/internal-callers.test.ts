@@ -11,9 +11,9 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 
-const FUNCTIONS_DIR = new URL("../", import.meta.url);
-const CONFIG_TOML = new URL("../../config.toml", import.meta.url);
-const INTERNAL_TS = new URL("./internal.ts", import.meta.url);
+const FUNCTIONS_DIR = new URL("../../", import.meta.url);
+const CONFIG_TOML = new URL("../../../config.toml", import.meta.url);
+const INTERNAL_TS = new URL("../core/internal.ts", import.meta.url);
 
 const GATE = /\brequire(?:InternalCaller|InternalRequest)\(/;
 const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/;
@@ -75,7 +75,7 @@ Deno.test("INTERNAL: internal.ts's header lists exactly the functions that run r
   assertEquals(
     await listedInHeader(),
     await gatedFunctions(),
-    "The internal-endpoint list at the top of _shared/internal.ts must name every function " +
+    "The internal-endpoint list at the top of _shared/core/internal.ts must name every function " +
       "that runs requireInternalCaller, one per line, " +
       "and nothing else.",
   );

@@ -10,7 +10,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 
-const MIGRATIONS_DIR = new URL("../../migrations/", import.meta.url);
+const MIGRATIONS_DIR = new URL("../../../migrations/", import.meta.url);
 
 Deno.test("every migration file has its own version", () => {
   const byVersion = new Map<string, string[]>();

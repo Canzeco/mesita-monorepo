@@ -37,7 +37,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 
-const FUNCTIONS_DIR = new URL("../", import.meta.url);
+const FUNCTIONS_DIR = new URL("../../", import.meta.url);
 
 /** The document doors' tables, plus the `profiles` view every place read
  *  lands on. A door exists for these, which is what makes a raw read here a

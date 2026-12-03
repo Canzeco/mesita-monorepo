@@ -21,7 +21,7 @@
 // console edits the booleans, never the vocabulary.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { bool } from "./config-coerce.ts";
+import { bool } from "./core/config-coerce.ts";
 
 /** One unit of enrichment work, cut at a seam the pipeline can actually skip. */
 export type SubprocessKey =

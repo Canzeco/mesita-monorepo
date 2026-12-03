@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { slotInHours } from "./reservation-hours.ts";
-import { zonedInstant } from "./local-time.ts";
+import { zonedInstant } from "./core/local-time.ts";
 
 const ZONE = "America/Mexico_City";
 // 2026-11-15 is a Sunday.

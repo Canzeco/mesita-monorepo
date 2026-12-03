@@ -8,12 +8,12 @@
 // each voucher also names its size and its price multiplier
 // (VOUCHER_SIZES: Welcome and Small ×1, Medium ×10, Big ×100 the base).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireAdminRequest } from "../_shared/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireAdminRequest } from "../_shared/core/request.ts";
 import { UNSUPPORTED_COUNTRIES, VOUCHER_CATALOG, VOUCHER_CURRENCY_LIST, VOUCHER_PRICE_CENTS, VOUCHER_SIZES, voucherBonusBps, voucherBonusCents } from "../_shared/money.ts";
 import { MONEY_VOUCHER_KEYS, NOT_YET_SELLABLE } from "../_shared/money-state.ts";
 import { readCashbackDefaults, readPreviewOrder, voucherBonusFrom } from "../_shared/cashback.ts";
-import { errorMessage } from "../_shared/errors.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 import { readFeeTerms } from "../_shared/credit-lines.ts";
 
 serveJson("admin-web-get-voucher-prices", async (req) => {

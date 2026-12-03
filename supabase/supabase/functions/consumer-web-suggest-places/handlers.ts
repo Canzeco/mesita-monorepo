@@ -4,7 +4,7 @@
 // keystroke.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "../_shared/http.ts";
+import { json } from "../_shared/core/http.ts";
 import { loadEnrichmentConfig } from "../_shared/enrichment-config.ts";
 import { previewAddVerdict } from "../_shared/consumer-create-verdict.ts";
 import { consumeConsumerCreateQuota } from "../_shared/create-quota.ts";

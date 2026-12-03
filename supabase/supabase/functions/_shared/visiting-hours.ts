@@ -21,7 +21,7 @@
 // foursquare here"). The model never replaces a Google table; the same source
 // refreshes its own table.
 
-import { DAY_KEYS, VISITS_BLOCK_HOURS } from "./local-time.ts";
+import { DAY_KEYS, VISITS_BLOCK_HOURS } from "./core/local-time.ts";
 
 /** Hours per block and blocks per day. */
 export const BLOCK_HOURS = VISITS_BLOCK_HOURS;

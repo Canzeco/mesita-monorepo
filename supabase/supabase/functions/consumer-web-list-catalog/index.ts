@@ -93,8 +93,8 @@
 // Deploy: supabase functions deploy consumer-web-list-catalog
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
 import { stripInternal } from "../_shared/place-pool-shape.ts";
 import type { PlaceProfileRow } from "../_shared/place-pool-shape.ts";
 import { PLACE_CARD_COLUMNS } from "../_shared/place-columns.ts";
@@ -103,7 +103,7 @@ import {
   loadDiscoveryConfigWithMeta,
   type RecipeRow,
 } from "../_shared/discovery-config.ts";
-import { decideNearby } from "../_shared/geo.ts";
+import { decideNearby } from "../_shared/core/geo.ts";
 import {
   areaPoolLogFields,
   CatalogReadError,

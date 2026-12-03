@@ -104,7 +104,7 @@ import {
   remapPlaceIdSelect,
   toPlaceIdPatch,
 } from "./place-id.ts";
-import { isNullableString } from "./doc-schema.ts";
+import { isNullableString } from "./core/doc-schema.ts";
 
 // ── ReservationDoc — the full row shape ─────────────────────────────────────
 

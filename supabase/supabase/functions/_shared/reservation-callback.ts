@@ -22,7 +22,7 @@
 // twin. The place-side cancellation notice does NOT use this module: places
 // are paced by their opening hours (nextAttemptAt), not by politeness windows.
 
-import { placeLocalHour } from "./local-time.ts";
+import { placeLocalHour } from "./core/local-time.ts";
 import type { CallbackState } from "./reservation-doc.ts";
 
 /** Minutes to wait after attempt N fails (index N-1). Length defines the cap. */

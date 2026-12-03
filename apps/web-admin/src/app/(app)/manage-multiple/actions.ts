@@ -9,7 +9,7 @@ import { enrichOutcomes, type EnrichOutcome } from "./enrich-outcome";
 // ════════════════════════════════════════════════════════════════════════
 // Places — a super-admin drives MANY places at once through the admin-* edge
 // functions. The operator's JWT email is in super_admins, which is the whole
-// gate _shared/auth.ts applies.
+// gate _shared/core/auth.ts applies.
 //
 // These lived in the retired per-place admin console (`manage-single`) until
 // it was deleted (MESITA-1588); this page was their only surviving caller, so

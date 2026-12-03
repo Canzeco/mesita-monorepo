@@ -1,4 +1,4 @@
-// _shared/place-families-parity.test.ts
+// _shared/guards/place-families-parity.test.ts
 //
 // THE FAMILY VOCABULARY HAS THREE COPIES, AND NOTHING TYPE-CHECKS BETWEEN THEM.
 //
@@ -51,9 +51,9 @@
 // `super_categor` outside the migration ledger.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { FAMILIES } from "./place-taxonomy.ts";
+import { FAMILIES } from "../place-taxonomy.ts";
 
-const REPO_ROOT = new URL("../../../../", import.meta.url);
+const REPO_ROOT = new URL("../../../../../", import.meta.url);
 const WEB_FAMILIES = new URL("apps/web-consumer/src/lib/place-families.ts", REPO_ROOT);
 const PGTAP = new URL("supabase/supabase/tests/database/schema_invariants.test.sql", REPO_ROOT);
 const MIGRATIONS = new URL("supabase/supabase/migrations/", REPO_ROOT);
@@ -276,9 +276,9 @@ const GATE_ROOTS = [
 /** Files that name the retired token on purpose. */
 const GATE_EXEMPT = [
   // This file: the gate has to spell what it forbids.
-  "supabase/supabase/functions/_shared/place-families-parity.test.ts",
+  "supabase/supabase/functions/_shared/guards/place-families-parity.test.ts",
   // The retired-name list; `place_super_categories` belongs in it by design.
-  "supabase/supabase/functions/_shared/dropped-table-refs.test.ts",
+  "supabase/supabase/functions/_shared/guards/dropped-table-refs.test.ts",
   // Reads pg_proc.prosrc for the token — the string-body guard needs the word.
   "supabase/supabase/tests/database/schema_invariants.test.sql",
 ];

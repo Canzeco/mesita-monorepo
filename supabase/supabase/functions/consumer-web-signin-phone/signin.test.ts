@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { User } from "jsr:@supabase/supabase-js@2";
-import { shapeAuthedUser } from "../_shared/auth.ts";
+import { shapeAuthedUser } from "../_shared/core/auth.ts";
 import { handleSignin, providersOf, type SigninDeps, type SigninRow, type SigninUser } from "./signin.ts";
 
 // Every consumer sign-in method reaches the app through this EF (MESITA-3777):

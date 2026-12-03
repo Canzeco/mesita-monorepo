@@ -37,9 +37,9 @@ import {
   json,
   readJson,
   serveJson,
-} from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
-import { runInBackground } from "../_shared/background.ts";
+} from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { runInBackground } from "../_shared/core/background.ts";
 import {
   createMinimalPlace,
   existingFromDuplicate,

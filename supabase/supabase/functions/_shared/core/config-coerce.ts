@@ -1,4 +1,4 @@
-// _shared/config-coerce.ts — reading ONE value out of an admin config blob.
+// _shared/core/config-coerce.ts — reading ONE value out of an admin config blob.
 //
 // Every section on `app_config` is jsonb the console sent, so a normalizer
 // meets whatever the client last wrote: a number that arrived as a string, a

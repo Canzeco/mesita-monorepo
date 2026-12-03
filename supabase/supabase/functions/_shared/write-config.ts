@@ -16,7 +16,7 @@
 // whatever it owns — the enricher touches two columns, models wants no
 // updated_at. Neither adds `updated_by`: the caller owns the patch.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json, jsonError } from "./http.ts";
+import { json, jsonError } from "./core/http.ts";
 
 /** One app_config row, keyed by whichever columns the caller selected. */
 export type AppConfigRow = Record<string, unknown>;

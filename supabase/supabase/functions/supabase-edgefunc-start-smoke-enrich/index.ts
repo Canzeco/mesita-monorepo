@@ -26,8 +26,8 @@
 // Auth: verify_jwt = true + requireInternalRequest (service-role bearer).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireInternalRequest } from "../_shared/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireInternalRequest } from "../_shared/core/request.ts";
 import { startSmokeEnrich } from "../_shared/smoke-enrich.ts";
 import { recordAdminOperatorEvent } from "../_shared/admin-operator-events.ts";
 

@@ -25,11 +25,11 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireAgentRequest } from "../_shared/request.ts";
-import { phoneDigits } from "../_shared/phone.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireAgentRequest } from "../_shared/core/request.ts";
+import { phoneDigits } from "../_shared/core/phone.ts";
 import { codeLookupKey, placeNames, speakable, type SpeakableTicket } from "../_shared/agent-tools.ts";
-import { placeZone } from "../_shared/local-time.ts";
+import { placeZone } from "../_shared/core/local-time.ts";
 
 type Body = {
   reference_code?: unknown;

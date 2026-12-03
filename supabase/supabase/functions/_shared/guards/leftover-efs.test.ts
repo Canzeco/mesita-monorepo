@@ -11,8 +11,8 @@
 
 import { assert, assertEquals, assertMatch, assertStringIncludes } from "jsr:@std/assert@1";
 
-const SCRIPT = new URL("../../../scripts/cleanup-retired-efs.sh", import.meta.url).pathname;
-const WORKFLOW = new URL("../../../../.github/workflows/supabase-deploy.yml", import.meta.url);
+const SCRIPT = new URL("../../../../scripts/cleanup-retired-efs.sh", import.meta.url).pathname;
+const WORKFLOW = new URL("../../../../../.github/workflows/supabase-deploy.yml", import.meta.url);
 const FUNCTIONS = "supabase/supabase/functions";
 const DAY = 86_400;
 const NOW = Math.floor(Date.now() / 1000);

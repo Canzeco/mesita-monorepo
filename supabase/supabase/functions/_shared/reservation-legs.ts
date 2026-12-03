@@ -11,7 +11,7 @@
 // The guest's phone is deliberately absent: agents never hand it to a place
 // (MESITA-3615 decision — Mesita relays).
 
-import { zoneDay, zonedInstant } from "./local-time.ts";
+import { zoneDay, zonedInstant } from "./core/local-time.ts";
 
 export type ReservationLegVars = {
   placeName: string;

@@ -4,7 +4,7 @@
 
 import type { BaseCtx } from "./context.ts";
 import { elFetch } from "../el-client.ts";
-import { json } from "../../_shared/http.ts";
+import { json } from "../../_shared/core/http.ts";
 
 export async function transcript(ctx: BaseCtx): Promise<Response> {
   const { key, mode, body } = ctx;

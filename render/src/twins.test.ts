@@ -1,5 +1,5 @@
 // Render's copies of supabase _shared helpers, pinned by the same table the
-// supabase suite runs (_shared/render-twins.fixture.json, render-twins.test.ts).
+// supabase suite runs (_shared/guards/render-twins.fixture.json, render-twins.test.ts).
 // A failure here means this copy drifted from its _shared twin: change both.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -27,7 +27,7 @@ type Fixture = {
 const build = (parts: [string, number][]) => parts.map(([s, n]) => s.repeat(n)).join("");
 
 const fixture = JSON.parse(
-  readFileSync(new URL("../../supabase/supabase/functions/_shared/render-twins.fixture.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../../supabase/supabase/functions/_shared/guards/render-twins.fixture.json", import.meta.url), "utf8"),
 ) as Fixture;
 
 test("twin: resolverInput matches _shared/enrich-channel-discovery.ts", () => {

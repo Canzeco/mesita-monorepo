@@ -53,9 +53,9 @@
 // Deploy: supabase functions deploy supabase-cron-retry-reservations
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, readLimit, serveJson } from "../_shared/http.ts";
-import { requireInternalRequest } from "../_shared/request.ts";
-import { invokeInternalCaller } from "../_shared/internal.ts";
+import { json, readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts";
+import { requireInternalRequest } from "../_shared/core/request.ts";
+import { invokeInternalCaller } from "../_shared/core/internal.ts";
 import { loadReservationsConfig } from "../_shared/reservations-config.ts";
 import { type ReservationPatch, validateReservationPatch, writeReservation } from "../_shared/reservation-doc.ts";
 import { deadEndPatch, deadEndOutcome } from "../_shared/reservation-dead-end.ts";
@@ -64,7 +64,7 @@ import {
   type OfferTicket,
   releaseUnansweredOffer,
 } from "../_shared/reservation-negotiation.ts";
-import { placeZone } from "../_shared/local-time.ts";
+import { placeZone } from "../_shared/core/local-time.ts";
 import { keepOriginalPatch } from "../_shared/reservation-change.ts";
 
 import { fetchConversation, resolveElevenLabsKey } from "../_shared/elevenlabs.ts";

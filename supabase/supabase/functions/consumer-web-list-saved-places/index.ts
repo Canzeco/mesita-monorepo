@@ -8,9 +8,9 @@
 //   → { ids, places }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
-import { anonClient } from "../_shared/auth.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { anonClient } from "../_shared/core/auth.ts";
 import { readCards } from "../_shared/place-activity-read.ts";
 
 serveJson("consumer-web-list-saved-places", async (req) => {

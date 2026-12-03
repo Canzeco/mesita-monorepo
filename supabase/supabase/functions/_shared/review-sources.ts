@@ -17,8 +17,8 @@ import {
   readGooglePlacesKey,
 } from "./google-places.ts";
 import { googleFetch } from "./google-fetch.ts";
-import { numOf } from "./parse-utils.ts";
-import { errorMessage } from "./errors.ts";
+import { numOf } from "./core/parse-utils.ts";
+import { errorMessage } from "./core/errors.ts";
 
 export const REVIEW_VERIFY_TIMEOUT_MS = 20_000;
 // An Apify run-sync often needs more than 20s just to start, and a timed-out

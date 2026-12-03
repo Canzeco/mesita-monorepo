@@ -21,7 +21,7 @@ import {
   type CrenupEvent,
   type CrenupStep,
 } from "./crenup-ladder.ts";
-import { enumOf, nullable, num, object, refine, str, type Schema } from "./doc-schema.ts";
+import { enumOf, nullable, num, object, refine, str, type Schema } from "./core/doc-schema.ts";
 
 // ── FunctionState ────────────────────────────────────────────────────────
 //

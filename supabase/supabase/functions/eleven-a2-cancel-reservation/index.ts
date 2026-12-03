@@ -11,8 +11,8 @@
 // Deploy: supabase functions deploy eleven-a2-cancel-reservation
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { requireAgentRequest } from "../_shared/request.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { requireAgentRequest } from "../_shared/core/request.ts";
 import {
   cancelAsGuest,
   cleanNote,

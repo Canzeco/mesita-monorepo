@@ -19,7 +19,7 @@
 import { TOMBSTONE_EMAIL_DOMAIN } from "./tombstone-email.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "./stripe.ts";
-import { errorMessage } from "./errors.ts";
+import { errorMessage } from "./core/errors.ts";
 import { toStripeAmount } from "./money.ts";
 import { purchasesByPaymentIntent, spreadGone } from "./purchase-pi.ts";
 

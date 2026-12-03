@@ -6,7 +6,7 @@
 // against the new schema. This fails a PR whose ADDED migrations hold a
 // non-exempt destructive statement whose name the BASE tree's non-test code
 // under supabase/supabase/functions/ still uses. The logic is pure, in
-// supabase/supabase/functions/_shared/contract-drops.ts (tested there); this
+// supabase/supabase/functions/_shared/guards/contract-drops.ts (tested there); this
 // file only reads git and prints. Rule: supabase/CLAUDE.md#contract-drops.
 //
 // Usage (paths are repo-root relative; every git runs as `git -C <root>`):
@@ -35,7 +35,7 @@ import {
   usedBy,
   USAGE,
   usesWord,
-} from "../supabase/functions/_shared/contract-drops.ts";
+} from "../supabase/functions/_shared/guards/contract-drops.ts";
 
 const MIGRATIONS = "supabase/supabase/migrations";
 const FUNCTIONS = "supabase/supabase/functions";

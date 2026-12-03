@@ -5,8 +5,8 @@
 // The test guest's token is not stored.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 
 function text(value: unknown, max: number): string {
   if (typeof value !== "string") return "";

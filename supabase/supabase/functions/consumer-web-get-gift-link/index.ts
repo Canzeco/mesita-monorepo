@@ -14,8 +14,8 @@
 //   400 · 401 sign_in · 404 gone (not the caller's, not open, other mode) · 500
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/place-id.ts";
 import { isGiftToken } from "../_shared/gift.ts";
 import { openGiftToken } from "../_shared/gift-seal.ts";

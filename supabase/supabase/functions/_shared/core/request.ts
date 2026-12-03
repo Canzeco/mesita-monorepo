@@ -32,7 +32,7 @@ import { corsPreflight, json, rejectUnlessMethods, servingFunction } from "./htt
 import { adminClient, type AuthedUser, bearerToken, classifyCaller, type EFEnv, getAuthedUser, readEFEnv } from "./auth.ts";
 import { checkSuperAdmin, requireSuperAdmin } from "./auth-super-admin.ts";
 import { requireInternalCaller } from "./internal.ts";
-import { checkTestGuest, testGuestRule } from "./test-guest.ts";
+import { checkTestGuest, testGuestRule } from "../test-guest.ts";
 import { timingSafeEqual } from "./timing-safe-equal.ts";
 
 export type OpenRequest = { env: EFEnv; admin: SupabaseClient };

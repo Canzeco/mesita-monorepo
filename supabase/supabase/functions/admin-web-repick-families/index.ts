@@ -17,9 +17,9 @@
 // Deploy: supabase functions deploy admin-web-repick-families
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/http.ts";
-import { openRequest, requireAdminRequest } from "../_shared/request.ts";
-import { requireInternalCaller } from "../_shared/internal.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { openRequest, requireAdminRequest } from "../_shared/core/request.ts";
+import { requireInternalCaller } from "../_shared/core/internal.ts";
 import { parseRepickRequest, type RepickSource, runRepick } from "../_shared/families-repick.ts";
 
 serveJson("admin-web-repick-families", async (req) => {

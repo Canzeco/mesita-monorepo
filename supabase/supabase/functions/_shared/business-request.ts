@@ -3,7 +3,7 @@
 // request.ts.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { AuthedUser } from "./auth.ts";
+import type { AuthedUser } from "./core/auth.ts";
 import { writeConsumer } from "./consumer-doc.ts";
 import { isDeletedConsumer } from "./delete-history-free.ts";
 

@@ -11,9 +11,9 @@
 //
 // Off until every Meta secret is set (MESITA-2579): nobody can verify then.
 
-import { numOf } from "./parse-utils.ts";
+import { numOf } from "./core/parse-utils.ts";
 import { normalizeHandle } from "./instagram-claim.ts";
-import { timingSafeEqual } from "./timing-safe-equal.ts";
+import { timingSafeEqual } from "./core/timing-safe-equal.ts";
 
 /** The Graph API version the webhook calls. Bump on purpose, never `latest`. */
 export const META_GRAPH_VERSION = "v25.0";

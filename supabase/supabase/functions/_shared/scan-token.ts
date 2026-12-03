@@ -5,7 +5,7 @@
 // guest's own Pay is the check on every bill; the token only says which place
 // the phone is billing for.
 
-import { timingSafeEqual } from "./timing-safe-equal.ts";
+import { timingSafeEqual } from "./core/timing-safe-equal.ts";
 
 const TOKEN_TTL_SEC = 3 * 60 * 60;
 export const SCAN_TOKEN_MAX = 200;

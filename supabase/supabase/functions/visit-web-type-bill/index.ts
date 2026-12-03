@@ -10,8 +10,8 @@
 //   page runs before the code opens the ticket on the same clock.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
 import { callTabRpc } from "../_shared/tab.ts";
 import { hashPayCode, readCents, TYPING_STEPS } from "../_shared/pay-bill.ts";
 import { isProofToken } from "../_shared/proof.ts";

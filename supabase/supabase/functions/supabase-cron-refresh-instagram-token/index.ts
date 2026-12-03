@@ -12,8 +12,8 @@
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireInternalRequest } from "../_shared/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireInternalRequest } from "../_shared/core/request.ts";
 import { pickAccessToken, readInstagramDmConfig, readRefreshAnswer } from "../_shared/instagram-dm.ts";
 
 serveJson("supabase-cron-refresh-instagram-token", async (req) => {

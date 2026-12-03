@@ -10,8 +10,8 @@
 //   400 · 401 sign_in · 404 gone (not the caller's) · 409 claimed · 500
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { giftRefusalStatus } from "../_shared/gift.ts";
 import { isUuid } from "../_shared/place-id.ts";
 

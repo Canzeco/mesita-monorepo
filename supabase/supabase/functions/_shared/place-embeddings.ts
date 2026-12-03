@@ -16,7 +16,7 @@
 // admin-web-update-place when embedding-relevant fields change.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { runInBackground } from "./background.ts";
+import { runInBackground } from "./core/background.ts";
 import {
   type EmbeddablePlace,
   placeEmbeddingFacts,

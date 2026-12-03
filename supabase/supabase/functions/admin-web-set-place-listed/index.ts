@@ -32,7 +32,7 @@
 // handles real deletion: listing an archived place answers 409 deleted.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { serveJson } from "../_shared/http.ts";
+import { serveJson } from "../_shared/core/http.ts";
 import { handleSetPlaceListed } from "../_shared/place-listed-handler.ts";
 
 serveJson("admin-web-set-place-listed", (req) => handleSetPlaceListed(req, "admin-web-set-place-listed"));

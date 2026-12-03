@@ -1,5 +1,5 @@
 // _shared/place-jsonb-schemas.ts
-import { array, num, object, str } from "./doc-schema.ts";
+import { array, num, object, str } from "./core/doc-schema.ts";
 
 // Mirrors enrich-google-basics.ts's GoogleBasics.google_reviews field type
 // exactly — non-nullable fields, the write site (mapGoogleReviews,

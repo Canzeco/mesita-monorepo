@@ -1,9 +1,9 @@
 // Unit tests for the local-time helpers and the pure open/closed check
 // isOpenAt. No network, no DB, no wall clock.
-//   deno test supabase/functions/_shared/local-time.test.ts
+//   deno test supabase/functions/_shared/core/local-time.test.ts
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { AVAILABILITY_FIXTURES } from "./availability.fixtures.ts";
+import { AVAILABILITY_FIXTURES } from "../availability.fixtures.ts";
 import {
   availability,
   isOpenAt,

@@ -22,8 +22,8 @@
 // (ElevenLabs retries; the cron is the net either way).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { adminClient, type EFEnv, readEFEnv } from "../_shared/auth.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { adminClient, type EFEnv, readEFEnv } from "../_shared/core/auth.ts";
 import {
   applyCallResult,
   cleanConversationId,
@@ -32,7 +32,7 @@ import {
   supabaseOutcomeStore,
   verifyElevenSignature,
 } from "../_shared/reservation-call-outcome.ts";
-import { runInBackground } from "../_shared/background.ts";
+import { runInBackground } from "../_shared/core/background.ts";
 import { phoneTail, placesByCallerLine } from "../_shared/agent-tools.ts";
 import { callerNumber, placeCallKind, updatePlaceNotes } from "../_shared/place-notes.ts";
 import { rowPlaceId } from "../_shared/place-id.ts";

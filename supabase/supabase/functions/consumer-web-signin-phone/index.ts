@@ -9,8 +9,8 @@
 // Self-contained: the consumer door verifies the JWT; own DB writes via the service role.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { ensureConsumer } from "../_shared/business-request.ts";
 import { creditShareSignup, readShareClaim } from "../_shared/share-codes.ts";
 import { handleSignin, type SigninRow } from "./signin.ts";

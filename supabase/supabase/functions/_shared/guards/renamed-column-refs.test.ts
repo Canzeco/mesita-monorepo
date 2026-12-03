@@ -47,13 +47,13 @@ import { assertEquals } from "jsr:@std/assert@1";
 const RETIRED_COLUMNS = ["project_id", "house_credits"] as const;
 
 /** Names this guard cannot judge: the seam itself, and this file. */
-const EXEMPT = ["_shared/place-id.ts", "_shared/renamed-column-refs.test.ts"];
+const EXEMPT = ["_shared/place-id.ts", "_shared/guards/renamed-column-refs.test.ts"];
 
 /** Filter methods whose FIRST argument is a column name. */
 const COLUMN_FIRST_ARG =
   "eq|neq|gt|gte|lt|lte|like|ilike|is|in|contains|containedBy|filter|order|match|not";
 
-const FUNCTIONS_DIR = new URL("../", import.meta.url).pathname;
+const FUNCTIONS_DIR = new URL("../../", import.meta.url).pathname;
 
 function walk(dir: string): string[] {
   const found: string[] = [];

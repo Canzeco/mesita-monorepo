@@ -12,7 +12,7 @@
 // overnight shift (close <= open) carries into the next day's small hours. A
 // place with no usable hours is never refused: there is nothing to respect.
 
-import { DAY_KEYS, localClock, toMinutes, type WeeklyHours } from "./local-time.ts";
+import { DAY_KEYS, localClock, toMinutes, type WeeklyHours } from "./core/local-time.ts";
 
 /** The last table: the latest time taken is this long before closing. */
 export const LAST_TABLE_MINUTES = 60;

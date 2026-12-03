@@ -18,7 +18,7 @@
 // into supabase), so config-section-callers.test.ts scans the console's source
 // for these strings in both directions instead.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { jsonError } from "./http.ts";
+import { jsonError } from "./core/http.ts";
 import {
   type ConfigSection,
   readSectionColumn,

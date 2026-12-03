@@ -10,8 +10,8 @@
 //   409 too_many | not_over
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, readJson, serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
 import { MONEY_CURRENCY } from "../_shared/money.ts";
 import { paymentsLivemode } from "../_shared/stripe.ts";
 import { readVoucherPlace } from "../_shared/wallet.ts";

@@ -13,7 +13,7 @@
 // google_name, and a GoogleBasics-shaped payload must reach the inserts.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { savePlaceData } from "./save-place.ts";
+import { savePlaceData } from "../save-place.ts";
 
 // Minimal chainable Supabase stub. select/eq/insert return `this`; the
 // terminal maybeSingle/single answer per table. Records the rows written so

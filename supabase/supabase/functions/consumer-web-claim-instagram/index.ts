@@ -26,8 +26,8 @@
 //                               handle, provedAt }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, jsonError, readJson, serveJson } from "../_shared/http.ts";
-import { requireConsumerRequest } from "../_shared/request.ts";
+import { json, jsonError, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { CLAIM_CODE_TTL_MS, claimIsLive, makeClaimCode, normalizeHandle, parseUsePhoto } from "../_shared/instagram-claim.ts";
 import { photoCopyEnabled, photoYesAllowed } from "../_shared/instagram-photo.ts";
 import { dmLink, readInstagramDmConfig } from "../_shared/instagram-dm.ts";

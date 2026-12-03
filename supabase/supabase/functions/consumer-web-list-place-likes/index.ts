@@ -17,8 +17,8 @@
 // own (MESITA-2594, seesHandles).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/http.ts";
-import { consumerOrAnonymousRequest } from "../_shared/request.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
 import { type ActivityRow, anonymousPerson, isMesitaPlaceId, socialLine, toPerson } from "../_shared/place-activity.ts";
 import { readViewer, withInstagramProof } from "../_shared/place-activity-read.ts";
 

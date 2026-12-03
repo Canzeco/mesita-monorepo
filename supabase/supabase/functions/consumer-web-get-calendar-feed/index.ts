@@ -24,8 +24,8 @@
 // per-event colour, and Google hides cancelled entries).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { serveJson } from "../_shared/http.ts";
-import { openRequest } from "../_shared/request.ts";
+import { serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
 import { attachPlaces } from "../_shared/reservation-places.ts";
 import { PASSED_GRACE_MS } from "../_shared/reservation-doc.ts";
 import { buildCalendar, type CalendarEvent } from "../_shared/ics.ts";

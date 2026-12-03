@@ -5,7 +5,7 @@
 
 import type { WorkspaceCtx } from "./context.ts";
 import { elFetch } from "../el-client.ts";
-import { json } from "../../_shared/http.ts";
+import { json } from "../../_shared/core/http.ts";
 import { legacyGuestLine, reservationFromNumber } from "../../_shared/elevenlabs.ts";
 
 export async function phones(ctx: WorkspaceCtx): Promise<Response> {

@@ -35,7 +35,7 @@
 //     GENERATED coalesce(mesita_name, google_name) before). Three writers
 //     only: Create seeds it, the name door (_shared/place-name-door.ts)
 //     lands the Description step's inference, admin-web-update-place takes
-//     the operator's edit. `_shared/place-name-writes.test.ts` source-scans
+//     the operator's edit. `_shared/guards/place-name-writes.test.ts` source-scans
 //     every other enrich-path write for a bare `name:`.
 //   • `google_place_id` is the immutable external identity spine once set.
 //     The one caller that ever WRITES it is the create path (save-place.ts,
@@ -63,7 +63,7 @@
 
 import { cleanGoogleTypes } from "./google-table-b.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { isNullableString, nullable } from "./doc-schema.ts";
+import { isNullableString, nullable } from "./core/doc-schema.ts";
 import { GoogleReviewsSchema, PopularTimesSchema } from "./place-jsonb-schemas.ts";
 import { EnrichmentMapSchema } from "./schema-catalog.ts";
 import { VisitingHoursSchema } from "./visiting-hours.ts";

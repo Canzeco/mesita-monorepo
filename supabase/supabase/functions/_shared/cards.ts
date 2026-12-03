@@ -17,7 +17,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readCustomer } from "./boost.ts";
-import { errorMessage } from "./errors.ts";
+import { errorMessage } from "./core/errors.ts";
 import { paymentsStripeKey, type StripeCall, StripeError, stripeClient } from "./stripe.ts";
 
 export type SavedCard = {

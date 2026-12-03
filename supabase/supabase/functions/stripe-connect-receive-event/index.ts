@@ -22,8 +22,8 @@
 // answers 503 and the cron and the wallet read settle everything.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/http.ts";
-import { adminClient, readEFEnv } from "../_shared/auth.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
 import { handleConnectEvent, isConnectEvent, MAX_BODY_BYTES, verifyStripeSignature } from "../_shared/connect-events.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/stripe.ts";
 
