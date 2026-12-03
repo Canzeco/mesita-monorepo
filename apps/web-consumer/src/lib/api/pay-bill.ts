@@ -53,8 +53,8 @@ export type GuestBill = {
 export type BillTyping = {
   bill_cents: number;
   tip_cents: number;
-  step: "bill" | "tip" | "code";
-  /** MESITA-5290: scan + 10 min, the counter before the code opens the ticket. */
+  step: "bill" | "tip";
+  /** MESITA-5290: scan + 10 min, the counter before the ticket opens. */
   deadline_at?: string | null;
 };
 
@@ -68,7 +68,7 @@ export async function apiGetPayCode(
 }
 
 /** One read of the QR and the ticket; `server_time` sets the clock's skew. */
-export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing?: BillTyping | null; closed?: boolean; server_time?: string };
+export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing?: BillTyping | null; server_time?: string };
 
 export async function apiAnswerBill(
   client: SupabaseClient,

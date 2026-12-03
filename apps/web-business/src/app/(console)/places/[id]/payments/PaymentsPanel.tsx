@@ -19,10 +19,8 @@
 //                                            "N%", and its own switch, disabled
 //                                            until Stripe and the agreement are
 //                                            done; the paused banner over it
-//   Visit Checkout     #visit-checkout     · cash waiting for Received; the
-//                                            waiter codes, one per waiter
-//                                            (name + Mesita's random 6 digits),
-//                                            always asked
+//   Visit Checkout     #visit-checkout     · cash waiting for Received; no
+//                                            waiter codes since MESITA-5464
 // A SWITCH SAVES AT ONCE (business-web-set-payment, one key a call): pending
 // while it saves; a refusal (a code from the server) leaves it where it was
 // and shows the server's sentence; an unknown outcome (no answer, or 500
@@ -46,7 +44,6 @@ import {
   TicketIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
-import { WaiterCodes } from "./WaiterCodes";
 import { ACTION, CONTROLS, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VALUE } from "./rows";
 import { headline, money, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
@@ -194,7 +191,7 @@ export function PaymentsPanel({
   const anyVoucherOn = OFFER_KEYS.some((k) => settings[k]);
   // The same rule the server sells by (money-state, one source), read from
   // what is saved: "paused" is about the live place.
-  const state = moneyState({ ...settings, has_place_code: true }, { charges_enabled: account.charges_enabled }, null);
+  const state = moneyState(settings, { charges_enabled: account.charges_enabled }, null);
   // The one Prepay flag (MESITA-5134): the server's, with the pause and the
   // Credits Limit folded in; an older server's read falls back to the rule.
   const [sale, setSale] = useState({ on: initial.vouchers_on_sale, why: initial.vouchers_paused });
@@ -442,8 +439,8 @@ export function PaymentsPanel({
         </Card>
       </div>
 
-      {/* VISIT CHECKOUT (MESITA-4732): how a guest pays the bill at the visit,
-          and the waiter code that sends it. No log here (MESITA-5173): logs
+      {/* VISIT CHECKOUT (MESITA-4732): how a guest pays the bill at the visit.
+          No log here (MESITA-5173): logs
           live on Monitor. Cashback is off in the MVP (MESITA-5145). */}
       <div id="visit-checkout" className="scroll-mt-24">
         <Card className={SECTION}>
@@ -482,10 +479,6 @@ export function PaymentsPanel({
               ))}
             </ul>
           ) : null}
-          {/* WAITER CODES, one per waiter (MESITA-5218), inside this box (Pato,
-              2026-11-29, MESITA-5173). Configuration only: the code's name is on
-              the visit (MESITA-4890: "just to configure, not to monitor"). */}
-          <WaiterCodes placeId={placeId} initialCodes={initial.staff_codes} canEdit={canEdit} onError={setError} />
           <footer className={FOOT} data-waiter-charge>
             <p>Credit a guest holds here pays the bill first; the tip is always paid by card or cash.</p>
           </footer>

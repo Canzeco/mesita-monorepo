@@ -30,8 +30,8 @@ export type Bill = {
   other_quiet?: { quiet_s: number; closes_in_s: number } | null;
   /** MESITA-5230: the side that left mid-handshake, so the bill ended. */
   left_by?: "guest" | "waiter" | null;
-  /** MESITA-5236: the ticket's one clock (== expires_at): the waiter's code
-   *  entry + 10 min, never moves. */
+  /** MESITA-5236: the ticket's one clock (== expires_at): the scan + 10 min
+   *  (MESITA-5464), never moves. */
   deadline_at?: string;
   /** Who ended it: the waiter's or guest's cancel, or the clock. */
   ended_by?: "guest" | "waiter" | "timer" | null;
@@ -57,17 +57,19 @@ async function call<T>(name: string, body: Record<string, unknown>, fallback: st
   return refused(data, fallback);
 }
 
-/** `waiter`: the code's waiter name, for the receipt; never sent. */
-export type Staff = { place_id: string; staff_token: string; waiter?: string | null };
+export type Staff = { place_id: string; staff_token: string };
 const keyed = (s: Staff) => ({ place_id: s.place_id, staff_token: s.staff_token });
 
-/** A waiter's 6-digit code; it names the waiter (MESITA-5218). Tried only with
- *  the guest's QR or a bill (MESITA-4833). Every bill needs one. */
-export const signIn = (code: string, by: { token: string } | { bill_id: string }) =>
-  call<{ place: { id: string; name: string | null }; waiter?: { name: string } | null; staff_token: string }>("visit-web-sign-in", { code, ...by }, "Couldn't check the code. Try again.");
+/** The staff key, from the guest's QR or a bill (MESITA-4833). No waiter code
+ *  since MESITA-5464: the scan is the key. 404 code_gone: the QR expired. */
+export const signIn = (by: { token: string } | { bill_id: string }) =>
+  call<{ place: { id: string; name: string | null }; staff_token: string }>("visit-web-sign-in", by, "Couldn't open the bill. Try again.");
 
-// The staff key of one bill, in this tab only: the code is typed once per
-// bill, and nothing about the phone is remembered (MESITA-4827).
+/** The 403 that asks for a new key (MESITA-5464): sign in again, silently, and retry. */
+export const SCAN_NEEDED = "scan_needed";
+
+// The staff key of one bill, in this tab only: nothing about the phone is
+// remembered (MESITA-4827).
 const keyOf = (billId: string) => `mesita.bill.${billId}`;
 export function readBillStaff(billId: string): Staff | null {
   try {
@@ -81,7 +83,7 @@ export function keepBillStaff(billId: string, staff: Staff | null) {
     if (staff) sessionStorage.setItem(keyOf(billId), JSON.stringify(staff));
     else sessionStorage.removeItem(keyOf(billId));
   } catch {
-    // Private mode: the bill asks for the code again.
+    // Private mode: the bill signs in again by its id.
   }
 }
 
@@ -105,7 +107,7 @@ export function keepBillDraft(billId: string, draft: { bill: number; tip: number
 
 /** What is on the keypad, for the guest's screen (MESITA-4883). Display only:
  *  a lost one is nothing. */
-export type Typing = { bill_cents: number; tip_cents: number; step: "bill" | "tip" | "code" };
+export type Typing = { bill_cents: number; tip_cents: number; step: "bill" | "tip" };
 /** The typing heartbeat; it also answers the scan's clock (MESITA-5290):
  *  `deadline_at` is scan + 10 min, on the server's `server_time`. */
 export const typeBill = async (token: string, typing: Typing): Promise<{ deadline_at: string | null; server_time: string | null } | null> => {

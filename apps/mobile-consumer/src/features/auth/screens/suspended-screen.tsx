@@ -37,7 +37,7 @@ export function SuspendedScreen() {
         Your account is suspended
       </Text>
       <Text tone="muted" style={styles.words}>
-        Too many of your tickets were closed by wrong waiter codes. Your credits are safe.
+        Too many of your tickets were closed. Your credits are safe.
       </Text>
       <Pressable
         accessibilityRole="link"

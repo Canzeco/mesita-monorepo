@@ -37,9 +37,9 @@
 //   MESITA-4519: offers is what Home's and the place screen's offer slides
 //   read (withVouchersUpTo), so each Pay card carries the same carousel.
 //   available_cents is spendable now (Available minus held credit).
-//   MESITA-3545: outside_ok = the place has a place code (the waiter's
-//   charge, so the bill can be paid outside). An outside-only place carries
-//   no Mesita Payments mark.
+//   outside_ok = Cash Payments on at an active place (the bill can be paid
+//   outside; MESITA-5464: no waiter code needed). An outside-only place
+//   carries no Mesita Payments mark.
 //   MESITA-5263: batch = the Paypage Inorganic lane's Batch size (Admin ›
 //   Discovery › Lanes): how many places Pay Bill and Buy Credits show at
 //   once; the list adds the next batch as the guest scrolls. Every place
@@ -122,26 +122,22 @@ serveJson("consumer-web-list-pay-places", async (req) => {
   // defaults (loadDiscoveryConfig never throws), so Pay still lists.
   // MESITA-5312: each page its own lane; no door reads Pay Bill's.
   const batchPromise = loadDiscoveryConfig(admin).then((cfg) => laneBatch(recipeRow(door ?? "pay", cfg)));
-  const [balRes, acctRes, codeRes] = await Promise.all([
+  const [balRes, acctRes] = await Promise.all([
     admin.rpc("wallet_balances", { p_consumer_id: userId, p_livemode: livemode }),
     admin.from("place_payment_accounts").select("place_id").eq("charges_enabled", true).eq("livemode", livemode).limit(5000),
-    // The places where the waiter's charge can open (MESITA-3545).
-    admin.from("place_waiters").select("place_id").is("removed_at", null).limit(5000),
   ]);
   if (balRes.error) return fail("balances", balRes.error.message);
   if (acctRes.error) return fail("accounts", acctRes.error.message);
-  if (codeRes.error) return fail("place_waiters", codeRes.error.message);
   const balances = (balRes.data ?? []) as Array<{ place_id: string; currency: string; spendable_cents: number; pending_cents: number }>;
   const charging = new Set(((acctRes.data ?? []) as Array<{ place_id: string }>).map((r) => r.place_id));
-  const coded = new Set(((codeRes.data ?? []) as Array<{ place_id: string }>).map((r) => r.place_id));
 
   // Every active place (MESITA-4986: All places is the catalog), plus a
-  // closed place where this guest still holds credit or a code.
+  // closed place where this guest still holds credit or that charges cards.
   const activeRes = await admin.from("profiles").select(PROFILE_COLUMNS).eq("state", "active").limit(1000);
   if (activeRes.error) return fail("places", activeRes.error.message);
   const active = (activeRes.data ?? []) as ProfileRow[];
   const activeIds = new Set(active.map((p) => p.id));
-  const extraIds = [...new Set([...balances.map((b) => b.place_id), ...charging, ...coded])].filter((id) => !activeIds.has(id));
+  const extraIds = [...new Set([...balances.map((b) => b.place_id), ...charging])].filter((id) => !activeIds.has(id));
   const extras = await readIn<ProfileRow>(extraIds, (some) => admin.from("profiles").select(PROFILE_COLUMNS).in("id", some));
   if (extras.error) return fail("places", extras.error);
   const profiles = [...active, ...extras.rows];
@@ -182,8 +178,8 @@ serveJson("consumer-web-list-pay-places", async (req) => {
     const s = settings.get(p.id) ?? settingsFromRow(null);
     const charges = charging.has(p.id);
     const active = p.state === "active";
-    // Cash Payments (MESITA-3589): the owner's switch and the place code.
-    const cashState = moneyState({ ...s, has_place_code: coded.has(p.id) }, charges ? { charges_enabled: true } : null, null);
+    // Cash Payments (MESITA-3589): the owner's switch.
+    const cashState = moneyState(s, charges ? { charges_enabled: true } : null, null);
     const outsideOk = cashState.cash && active;
     if (outsideOk) outsidePlaceCount++;
     const money = listRowMoney(s, charges);

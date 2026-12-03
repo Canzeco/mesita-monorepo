@@ -307,7 +307,7 @@ export function rowDetail(kind: MonitorKind, row: MonitorRow): string | null {
   const p = row.payload;
   const n = (k: string) => Number(p[k] ?? 0);
   if (kind === "visits") {
-    return [p.waiter_name, p.ticket ? `Ticket ${p.ticket}` : null].filter(Boolean).join(" · ") || null;
+    return p.ticket ? `Ticket ${p.ticket}` : null;
   }
   if (kind === "vouchers") {
     // The voucher's name is its badge (VoucherBadge); the line keeps the bonus.

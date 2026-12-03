@@ -3,7 +3,6 @@ import {
   DEFAULT_PLACE,
   DEFAULT_SCENARIO,
   type Event,
-  PLACE,
   type Scenario,
   type State,
   fees,
@@ -14,7 +13,6 @@ import {
 
 const run = (s: State, ...events: Event[]) => events.reduce((acc, e) => transition(acc, e, 1000), s);
 const start = (scenario: Partial<Scenario> = {}) => initialState({ ...DEFAULT_SCENARIO, ...scenario });
-const code = (text: string = PLACE.code): Event => ({ type: "WAITER_CODE", text });
 
 /** Pick → Bill → Tip (10%) → next. Default bill 730, credit 300, tip 73. */
 const toAfterTip = (s: State) => run(s, { type: "START" }, { type: "BILL_NEXT" }, { type: "TIP_NEXT" });
@@ -33,7 +31,7 @@ describe("the eight steps", () => {
     s = run(s, { type: "METHOD_NEXT" });
     expect(s.bill.step).toBe("sign");
     expect(s.bill.hold).toBe(1073);
-    s = run(s, { type: "WAITER_SCAN" }, code(), { type: "WAITER_VERIFY" });
+    s = run(s, { type: "WAITER_SCAN" }, { type: "WAITER_VERIFY" });
     expect(s.bill.step).toBe("cardPay");
     s = run(s, { type: "CAPTURE" });
     expect(s.bill.step).toBe("receipt");
@@ -47,7 +45,7 @@ describe("the eight steps", () => {
     let s = toAfterTip(start({ credit: 1000 }));
     expect(s.bill.step).toBe("method");
     expect(quote(s).due).toBe(73);
-    s = run(s, { type: "CHOOSE_METHOD", method: "card" }, { type: "METHOD_NEXT" }, { type: "WAITER_SCAN" }, code(), { type: "WAITER_VERIFY" }, { type: "CAPTURE" });
+    s = run(s, { type: "CHOOSE_METHOD", method: "card" }, { type: "METHOD_NEXT" }, { type: "WAITER_SCAN" }, { type: "WAITER_VERIFY" }, { type: "CAPTURE" });
     expect(s.bill.payments).toEqual([{ kind: "card", amount: 73 }]);
     expect(s.wallet.credit).toBe(270);
     expect(s.history.tipsByCard).toBe(73);
@@ -56,7 +54,7 @@ describe("the eight steps", () => {
   it("credit covers the bill and no tip: nothing to pay, straight to Sign", () => {
     let s = run(start({ credit: 1000 }), { type: "START" }, { type: "BILL_NEXT" }, { type: "SET_TIP", kind: "none" }, { type: "TIP_NEXT" });
     expect(s.bill.step).toBe("sign");
-    s = run(s, { type: "WAITER_SCAN" }, code(), { type: "WAITER_VERIFY" });
+    s = run(s, { type: "WAITER_SCAN" }, { type: "WAITER_VERIFY" });
     expect(s.bill.step).toBe("receipt");
     expect(s.bill.payments).toEqual([]);
   });
@@ -64,7 +62,7 @@ describe("the eight steps", () => {
   it("skip + cash: one payment at the table for the rest plus tip", () => {
     let s = skipCashSign(start());
     expect(s.bill.step).toBe("sign");
-    s = run(s, { type: "WAITER_SCAN" }, { type: "WAITER_CASH_CHECK", checked: true }, code(), { type: "WAITER_VERIFY" });
+    s = run(s, { type: "WAITER_SCAN" }, { type: "WAITER_CASH_CHECK", checked: true }, { type: "WAITER_VERIFY" });
     expect(s.bill.payments).toEqual([{ kind: "cash", amount: 503 }]);
     expect(s.wallet.credit).toBe(0);
   });
@@ -72,7 +70,7 @@ describe("the eight steps", () => {
   it("skip + card pays the rest of the bill directly", () => {
     let s = run(toAfterTip(start()), { type: "UPSELL_SKIP" }, { type: "CHOOSE_METHOD", method: "card" }, { type: "METHOD_NEXT" });
     expect(s.bill.hold).toBe(503);
-    s = run(s, { type: "WAITER_SCAN" }, code(), { type: "WAITER_VERIFY" }, { type: "CAPTURE" });
+    s = run(s, { type: "WAITER_SCAN" }, { type: "WAITER_VERIFY" }, { type: "CAPTURE" });
     expect(s.bill.payments).toEqual([{ kind: "card", amount: 503 }]);
   });
 
@@ -92,7 +90,6 @@ describe("one payment per bill", () => {
         s0,
         { type: "WAITER_SCAN" },
         { type: "WAITER_CASH_CHECK", checked: true },
-        code(),
         { type: "WAITER_VERIFY" },
         { type: "CAPTURE" },
         { type: "CAPTURE" },
@@ -119,7 +116,7 @@ describe("credit and the tip", () => {
   });
 
   it("a voucher's bonus never pays the bill it was bought at", () => {
-    const s = run(buyAndSign(start()), { type: "WAITER_SCAN" }, code(), { type: "WAITER_VERIFY" }, { type: "CAPTURE" });
+    const s = run(buyAndSign(start()), { type: "WAITER_SCAN" }, { type: "WAITER_VERIFY" }, { type: "CAPTURE" });
     expect(s.bill.receipt!.creditUsed).toBe(730);
     expect(s.wallet.credit).toBe(570);
     expect(s.bill.receipt!.pendingBonus).toBe(200);
@@ -130,7 +127,7 @@ describe("reserve, deduct, release", () => {
   it("reserves at Sign and deducts only at verify", () => {
     let s = skipCashSign(start());
     expect(s.wallet).toMatchObject({ credit: 300, reserved: 300 });
-    s = run(s, { type: "WAITER_SCAN" }, { type: "WAITER_CASH_CHECK", checked: true }, code(), { type: "WAITER_VERIFY" });
+    s = run(s, { type: "WAITER_SCAN" }, { type: "WAITER_CASH_CHECK", checked: true }, { type: "WAITER_VERIFY" });
     expect(s.wallet).toMatchObject({ credit: 0, reserved: 0 });
   });
 
@@ -162,7 +159,7 @@ describe("reserve, deduct, release", () => {
     expect(s.bill.step).toBe("bill");
     s = run(s, { type: "BILL_NEXT" }, { type: "TIP_NEXT" });
     expect(s.bill.step).toBe("method");
-    s = run(s, { type: "METHOD_NEXT" }, { type: "WAITER_SCAN" }, code(), { type: "WAITER_VERIFY" }, { type: "CAPTURE" });
+    s = run(s, { type: "METHOD_NEXT" }, { type: "WAITER_SCAN" }, { type: "WAITER_VERIFY" }, { type: "CAPTURE" });
     expect(s.bill.payments).toEqual([{ kind: "card", amount: 1073 }]);
     expect(s.history.vouchersSold).toBe(1);
   });
@@ -179,19 +176,12 @@ describe("cards and the waiter", () => {
     expect(after.history).toEqual(before.history);
   });
 
-  it("cash needs the waiter's received box before the code", () => {
-    let s = run(skipCashSign(start()), { type: "WAITER_SCAN" }, code(), { type: "WAITER_VERIFY" });
+  it("cash needs the waiter's received box before verifying", () => {
+    let s = run(skipCashSign(start()), { type: "WAITER_SCAN" }, { type: "WAITER_VERIFY" });
     expect(s.bill.step).toBe("sign");
     expect(s.bill.waiterError).toBe("Confirm you received the money");
     s = run(s, { type: "WAITER_CASH_CHECK", checked: true }, { type: "WAITER_VERIFY" });
     expect(s.bill.step).toBe("receipt");
-  });
-
-  it("rejects a short or wrong code", () => {
-    const s = run(buyAndSign(start()), { type: "WAITER_SCAN" }, code("123"), { type: "WAITER_VERIFY" });
-    expect(s.bill.waiterError).toBe("Enter the 6-digit code");
-    const w = run(s, code("111111"), { type: "WAITER_VERIFY" });
-    expect(w.bill.waiterError).toBe("Wrong code. Try again.");
   });
 
   it("an empty bill does not advance", () => {
@@ -203,7 +193,7 @@ describe("cards and the waiter", () => {
 
 describe("the console", () => {
   it("results update after a voucher purchase; tips carry no fee", () => {
-    const s = run(buyAndSign(start()), { type: "WAITER_SCAN" }, code(), { type: "WAITER_VERIFY" }, { type: "CAPTURE" });
+    const s = run(buyAndSign(start()), { type: "WAITER_SCAN" }, { type: "WAITER_VERIFY" }, { type: "CAPTURE" });
     expect(s.history).toMatchObject({ vouchersSold: 1, moneyIn: 1000, bonusOwed: 200, tipsByCard: 73 });
     expect(fees(s.history)).toEqual({ vouchers: 50, tips: 0 });
   });
@@ -231,7 +221,7 @@ describe("the console", () => {
   it("Welcome for a new guest, once ever", () => {
     let s = run(start({ credit: 0, billPrefill: 90, newGuest: true }), { type: "START" }, { type: "BILL_NEXT" }, { type: "TIP_NEXT" });
     expect(s.bill.offer!.lines[0].voucher.id).toBe("welcome");
-    s = run(s, { type: "UPSELL_BUY" }, { type: "METHOD_NEXT" }, { type: "WAITER_SCAN" }, code(), { type: "WAITER_VERIFY" }, { type: "CAPTURE" });
+    s = run(s, { type: "UPSELL_BUY" }, { type: "METHOD_NEXT" }, { type: "WAITER_SCAN" }, { type: "WAITER_VERIFY" }, { type: "CAPTURE" });
     expect(s.wallet.welcomeUsed).toBe(true);
     s = run(s, { type: "DONE" }, { type: "START" }, { type: "SET_AMOUNT", text: "500" }, { type: "BILL_NEXT" }, { type: "TIP_NEXT" });
     expect(s.bill.offer!.lines.some((l) => l.voucher.id === "welcome")).toBe(false);

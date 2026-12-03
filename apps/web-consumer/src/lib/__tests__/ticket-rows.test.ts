@@ -79,7 +79,6 @@ describe("visit rows", () => {
     bill_cents: 10000,
     tip_cents: 1000,
     ticket: null,
-    waiter_name: "Ana",
     created_at: AT,
     paid_at: AT,
     expires_at: AT,

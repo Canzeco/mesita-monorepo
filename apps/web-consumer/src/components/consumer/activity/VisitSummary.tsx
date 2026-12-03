@@ -280,7 +280,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   if (tab.billed_at)
     events.push([
       tab.billed_at,
-      tab.waiter_name ? `Billed by ${tab.waiter_name}` : guestTab ? "Billed" : "Billed by the waiter",
+      guestTab ? "Billed" : "Billed by the waiter",
       tab.bill_cents != null ? m(tab.bill_cents) : undefined,
     ]);
   if (tab.paying_at) events.push([tab.paying_at, "You chose how to pay", chosen > 0 ? m(chosen) : undefined]);
@@ -302,9 +302,9 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
 
   // Nothing was paid and the bill is closed: no payment lines.
   const unpaid = !paid && !open;
-  // A waiter-led bill closes as origin "guest" too (MESITA-4824), and with no
-  // waiter code it has no name: then nobody is said to have typed it.
-  const typedBy = tab.waiter_name ?? (guestTab ? null : "The waiter");
+  // A waiter-led bill closes as origin "guest" too (MESITA-4824): then nobody
+  // is said to have typed it. No waiter names since MESITA-5464.
+  const typedBy = guestTab ? null : "The waiter";
 
   const photo =
     readCached<{ visits: GuestVisit[] }>("activity-visits")?.visits.find((v) => v.place.id === tab.place.id)?.place
@@ -352,8 +352,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
           </>
         ) : null}
         {showReceipt && !unpaid ? (methods.length > 0 ? methods : <TicketLine label="No payment method chosen yet" />) : null}
-        {tab.bill_cents != null && typedBy && typedBy !== tab.waiter_name ? <TicketLine label="Bill typed by" value={typedBy} /> : null}
-        {tab.waiter_name ? <TicketLine label="Waiter" value={tab.waiter_name} /> : null}
+        {tab.bill_cents != null && typedBy ? <TicketLine label="Bill typed by" value={typedBy} /> : null}
         {tab.ticket ? <TicketLine label="Ticket" value={`#${tab.ticket}`} /> : null}
         <TicketLine
           label="Visit number"

@@ -22,7 +22,6 @@ export type Visit = {
   suggestedTip: string | null;
   total: string;
   paidAt: string | null;
-  waiter: string | null;
   ticket: string | null;
   guestTyped: boolean;
   verified: boolean;
@@ -55,7 +54,6 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
           billed_at: z.string().nullish().catch(null),
           paying_at: z.string().nullish().catch(null),
           verified_at: z.string().nullish().catch(null),
-          waiter_name: z.string().nullish().catch(null),
           ticket: z.string().nullish().catch(null),
           origin: z.string().nullish().catch(null),
           test_mode: z.boolean().catch(false),
@@ -92,7 +90,6 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
       suggestedTip: tab.tip_suggested_cents && tab.tip_suggested_cents !== tip ? moneyLabel(tab.tip_suggested_cents, tab.currency) : null,
       total: moneyLabel(total, tab.currency),
       paidAt: tab.paid_at ?? null,
-      waiter: tab.waiter_name ?? null,
       ticket: tab.ticket ?? null,
       guestTyped: tab.origin === "guest",
       verified: tab.verified_at != null,

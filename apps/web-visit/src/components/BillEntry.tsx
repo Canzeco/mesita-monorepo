@@ -2,16 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { amountText, moneyLabel, readAmount } from "@mesita/place-profile/lib/money";
-import { amountParts, type Key, percentTip, pressAmount, pressCode, tipFor, WAITER_CODE_LENGTH } from "@/lib/waiter-pad";
+import { amountParts, type Key, percentTip, pressAmount, tipFor } from "@/lib/waiter-pad";
 
-// THE WAITER'S FOUR STEPS (five where the place checks the guest, MESITA-5271) since MESITA-4916 (Pato, 2026-11-24: "before anything,
-// input the actual 6 digits code: 1. Code 2. Bill 3. Confirm 4. Receipt"; the
-// code came after the tip under MESITA-4889), one thing per screen, on keys drawn
-// in the page (MESITA-4871):
+// THE WAITER'S THREE STEPS (four where the place checks the guest, MESITA-5271),
+// one thing per screen, on keys drawn in the page (MESITA-4871). No waiter code
+// since MESITA-5464: the scan of the guest's QR opens the bill.
 //
-//   Code     the place's 6 digits
-//   Name     the waiter's, only where the owner asks (Pato, MESITA-4925: "it must be
-//            after the code not before"); then whose QR it is
+//   Guest    whose QR it is, only where the place asks
 //   Bill     the bill, before tip; then the tip, 10 · 15 · 20% · Other, nothing is no tip; Send bill
 //   Payment  the handshake: this tap and the guest's Pay, in any order
 //   Receipt  what was paid
@@ -22,26 +19,12 @@ const KEYS: Key[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "bac
 const REARM_MS = 700;
 const TIP_PCTS = [10, 15, 20] as const;
 
-// No Name step (MESITA-5218): each code is one waiter's, named on Business.
 // GUEST, ONLY WHERE ASKED (Pato, MESITA-5271): "Is this your guest?" is a step
 // of its own when the place turns it on (Business › Visit Checkout, Off by
 // default); Off, the bar never names it.
-export const WAITER_STEPS = ["Code", "Bill", "Payment", "Receipt"] as const;
-export const WAITER_STEPS_WITH_GUEST = ["Code", "Guest", "Bill", "Payment", "Receipt"] as const;
+export const WAITER_STEPS = ["Bill", "Payment", "Receipt"] as const;
+export const WAITER_STEPS_WITH_GUEST = ["Guest", "Bill", "Payment", "Receipt"] as const;
 export type WaiterStep = (typeof WAITER_STEPS_WITH_GUEST)[number];
-
-/** The ticket's whole life, the server's TICKET_MIN (MESITA-5236). */
-export const TICKET_MINUTES = 10;
-
-/** Before the scan's clock arrives (Pato, MESITA-5290): a grey label, never
- *  a stopped clock. */
-export function TimerReady() {
-  return (
-    <span className="wp-timer wp-timer-ready" data-ticket-clock="ready">
-      {TICKET_MINUTES} min to check out
-    </span>
-  );
-}
 
 /** The counter spot once the clock no longer matters (MESITA-5290): the
  *  outcome in its status box. */
@@ -130,48 +113,12 @@ function Amount({ text, label }: { text: string; label: string }) {
   );
 }
 
-function Code({ code }: { code: string }) {
-  return (
-    <div className="wp-code" role="status" aria-label={`${code.length} of ${WAITER_CODE_LENGTH} digits typed`}>
-      {Array.from({ length: WAITER_CODE_LENGTH }, (_, i) => (
-        <span key={i} className={`wp-digit${i === code.length ? " wp-next" : ""}`} aria-hidden>
-          {code[i] ?? ""}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 const Alert = ({ text }: { text: string | null }) =>
   text ? (
     <p className="proof-status warn" role="alert">
       {text}
     </p>
   ) : null;
-
-/** A waiter's code: after the scan, or again from another phone. Each code is
- *  one waiter's (MESITA-5218), so nothing else is asked. Nothing is kept. */
-export function CodeEntry({ busy, error, label, onCode, timer, guest }: { busy: boolean; error: string | null; label: string; onCode: (code: string) => Promise<boolean>; timer?: React.ReactNode; guest?: boolean }) {
-  const [code, setCode] = useState("");
-  const ready = code.length === WAITER_CODE_LENGTH && !busy;
-  const go = () => {
-    if (ready) void onCode(code).then((ok) => !ok && setCode(""));
-  };
-  return (
-    <main className="wp" data-bill="code">
-      <WaiterSteps at="Code" busy={busy} guest={guest} timer={timer ?? <TimerReady />} />
-      <div className="wp-body">
-        <h1 className="wp-title">Waiter code</h1>
-        <Code code={code} />
-        <Alert text={error} />
-      </div>
-      <Keypad onKey={(k) => setCode((c) => pressCode(c, k))} onEnter={go} />
-      <button type="button" className="wp-go" disabled={!ready} onClick={go}>
-        {busy ? "Checking…" : label}
-      </button>
-    </main>
-  );
-}
 
 /** Whose QR it is, before the bill is typed. */
 export function GuestCheck({ name, photo, age, sex, busy, error, onYes, onNo, timer, cancel }: { name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null; busy: boolean; error: string | null; onYes: () => void; onNo: () => void; timer?: React.ReactNode; cancel?: React.ReactNode }) {

@@ -12,7 +12,6 @@ const visit = (over: Partial<VisitTicket> = {}): VisitTicket => ({
   bill_cents: 10000,
   tip_cents: 0,
   ticket: "14",
-  waiter_name: "Luis",
   ...over,
 });
 
@@ -26,9 +25,9 @@ describe("ticket desk words", () => {
     expect(voucherName(null)).toBe("Voucher");
   });
 
-  it("says a visit is Open or Paid, with the waiter and the ticket", () => {
+  it("says a visit is Open or Paid, with the ticket", () => {
     expect(ticketStatus("visits", visit({ status: "waiting_bill", open: true }))).toBe("Open");
-    expect(ticketLine("visits", visit())).toBe("Luis · Ticket 14");
+    expect(ticketLine("visits", visit())).toBe("Ticket 14");
   });
 
   it("says a voucher was refunded and a gift is still an open link", () => {

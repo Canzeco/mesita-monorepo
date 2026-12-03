@@ -73,15 +73,13 @@ export function stripeState(a: PlaceStatesAccount | null): StripeState {
   return "Connected";
 }
 
-/** The owner's switches as settingsFromRow shapes them, without the place
- *  code (the caller passes that as `codeSet`). */
-export type PlaceStatesSettings = Omit<MoneySettings, "has_place_code">;
+/** The owner's switches as settingsFromRow shapes them. */
+export type PlaceStatesSettings = MoneySettings;
 
 export type PlaceStatesInput = {
   account: PlaceStatesAccount | null;
   settings: PlaceStatesSettings | null;
   contract: { signed: boolean } | null;
-  codeSet: boolean;
   reservations: boolean | null;
 };
 
@@ -102,7 +100,7 @@ export function moneyPlaceStates(i: PlaceStatesInput): MoneyPlaceStates {
   const s = i.settings;
   const money = s
     ? moneyState(
-        { ...s, has_place_code: i.codeSet },
+        s,
         i.account ? { charges_enabled: i.account.charges_enabled } : null,
         null,
       )
@@ -114,7 +112,7 @@ export function moneyPlaceStates(i: PlaceStatesInput): MoneyPlaceStates {
     loyaltyCardsContract: i.contract
       ? { on: i.contract.signed, chip: i.contract.signed ? "Signed" : "Not signed" }
       : { on: false, chip: "?" },
-    // Cash Payments: the owner's switch and the waiter's code (MESITA-3589).
+    // Cash Payments: the owner's switch (MESITA-3589; no waiter code since MESITA-5464).
     cashPayments: onOff(money?.cash === true),
     mesitaPrepayments: onOff((money?.sell.length ?? 0) > 0),
   };

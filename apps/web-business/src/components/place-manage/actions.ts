@@ -195,8 +195,6 @@ export async function getPlaceAndRole(
   role: PlaceRole;
   profile: ProfileRead;
   manager: { method: string; expires_at: string; role: "owner" | "editor" } | null;
-  /** Whether the waiter code is set (MESITA-3600: it lives on Payments). */
-  codeSet: boolean;
   /** MESITA-3384: the Stripe account charges in the server's mode; null when
    *  unknown (the read failed, or an older EF), so no nudge is drawn. */
   canSell: boolean | null;
@@ -206,7 +204,6 @@ export async function getPlaceAndRole(
     role?: PlaceRole;
     profile?: unknown;
     manager?: { method: string; expires_at: string; role: "owner" | "editor" } | null;
-    code_set?: boolean;
     can_sell?: boolean | null;
   }>("business-web-get-place", { place_id: placeId });
   if (!r.ok) return { ok: false, error: r.error, code: r.code, status: r.status };
@@ -226,7 +223,6 @@ export async function getPlaceAndRole(
       role: r.data.role === "superadmin" ? "superadmin" : r.data.role === "editor" ? "editor" : "owner",
       profile,
       manager: r.data.manager ?? null,
-      codeSet: r.data.code_set === true,
       canSell: typeof r.data.can_sell === "boolean" ? r.data.can_sell : null,
     },
   };

@@ -332,10 +332,6 @@ export type PlacePayments = {
   /** MESITA-5300: the room left under the Credits Limit and how many of each
    *  voucher fit in it, alone; null when the limit is unknown. */
   stock?: { room_cents: number; left: Partial<Record<PaymentKey, number>> } | null;
-  /** Whether the place has a code. */
-  code_set: boolean;
-  /** The place's waiter codes, one per waiter (MESITA-5218); empty for an editor. */
-  staff_codes: StaffCode[];
   /** MESITA-3946: credit guests hold here now; null when the read failed. */
   credits_balance: { available_cents: number; pending_cents: number } | null;
   /** MESITA-4502: cash amounts waiting for Received. Not tickets. */
@@ -433,8 +429,6 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
       currency: typeof r.data.currency === "string" ? r.data.currency.toUpperCase() : "MXN",
       // MESITA-3599: dropped here, every reload read the signed agreement as "Not signed".
       contract: r.data.contract,
-      code_set: r.data.code_set === true,
-      staff_codes: Array.isArray(r.data.staff_codes) ? r.data.staff_codes.filter(isStaffCode) : [],
       credits_balance: r.data.credits_balance
         ? {
             available_cents: Number(r.data.credits_balance.available_cents) || 0,
@@ -585,22 +579,6 @@ export async function openPaymentDashboard(placeId: string): Promise<Result<{ ur
   const r = await efInvoke<{ url: string }>("business-web-open-payment-dashboard", { place_id: placeId });
   if (!r.ok) return fail(r);
   return { ok: true, data: { url: r.data.url } };
-}
-
-/** One waiter's code (MESITA-5218): Mesita makes the 6 digits at random. */
-export type StaffCode = { id: string; name: string; code: string | null };
-function isStaffCode(v: unknown): v is StaffCode {
-  const r = v as StaffCode | null;
-  return typeof r?.id === "string" && typeof r.name === "string" && (r.code === null || typeof r.code === "string");
-}
-
-export type WaiterAction = { action: "add"; name: string } | { action: "new_code" | "remove"; waiter_id: string };
-
-/** Add a waiter's code, make a new one for a waiter, or remove it. */
-export async function setWaiter(placeId: string, body: WaiterAction): Promise<Result<{ waiter?: StaffCode }>> {
-  const r = await efInvoke<{ waiter?: StaffCode }>("business-web-set-waiter", { place_id: placeId, ...body });
-  if (!r.ok) return fail(r);
-  return { ok: true, data: { waiter: isStaffCode(r.data.waiter) ? r.data.waiter : undefined } };
 }
 
 // ── Views (MESITA-3206) ──────────────────────────

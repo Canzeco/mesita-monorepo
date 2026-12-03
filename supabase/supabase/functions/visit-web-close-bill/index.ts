@@ -13,7 +13,7 @@
 //         received, version? (receive) }
 // Response: { ok: true, outcome: paid | ready | undone | cancelled | received |
 //             already | confirming }
-//   400 bad_request · 403 staff_code_needed | forbidden · 404 gone ·
+//   400 bad_request · 403 scan_needed | forbidden · 404 gone ·
 //   409 stale (+version) | accepted | not_accepted | expired | ended | paid |
 //   confirming | already_final · 503 try_again
 
@@ -40,8 +40,8 @@ serveJson("visit-web-close-bill", async (req) => {
   }
 
   try {
-    const staff = await billStaff(admin, env.serviceKey, body, Date.now());
-    if (!staff) return json({ ok: false, code: "staff_code_needed", error: "Type the waiter code" }, 403);
+    const staff = await billStaff(env.serviceKey, body, Date.now());
+    if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
     const bill = await readBill(admin, body.bill_id);
     if (!bill) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
     if (bill.place_id !== staff.placeId) return json({ ok: false, code: "forbidden", error: "This bill is for another place" }, 403);
@@ -67,7 +67,6 @@ serveJson("visit-web-close-bill", async (req) => {
           p_place_id: staff.placeId,
           p_version: body.version,
           p_key_hash: staff.keyHash,
-          p_waiter_id: staff.waiterId,
         })
         : await callTabRpc(admin, "pay_bill_unreceive", { p_bill_id: bill.id, p_place_id: staff.placeId });
       log(r.ok === true ? r.outcome : r.code);

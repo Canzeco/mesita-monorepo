@@ -233,7 +233,6 @@ verify_jwt = false
 [functions.consumer-web-get-calendar-feed]
 verify_jwt = false
 
-
 # Memo — the consumer AI concierge (Mesita's third agent, alongside the
 # Enricher/Atlas and the Reservationist). Public like the catalog reads:
 # decision — the concierge answers signed-out visitors. Each message is one
@@ -542,7 +541,6 @@ verify_jwt = true
 [functions.consumer-web-get-calendar-link]
 verify_jwt = true
 
-
 [functions.consumer-web-cancel-reservation]
 verify_jwt = true
 
@@ -731,7 +729,6 @@ verify_jwt = true
 [functions.admin-web-update-config]
 verify_jwt = true
 
-
 # --- ElevenLabs Reservationist ---
 
 # Pushes the four agents (_shared/reservationist/) to ElevenLabs.
@@ -845,10 +842,6 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.business-web-update-place-google]
-verify_jwt = true
-
-# One 8-digit code per waiter (MESITA-4871).
-[functions.business-web-set-waiter]
 verify_jwt = true
 
 # Business › Payments (MESITA-3296): the Stripe account and the money switches.

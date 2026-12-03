@@ -12,7 +12,7 @@
 //   deadline_at / ended_by (MESITA-5236): the ticket's 10-minute clock and who ended it.
 //   guest_check (MESITA-5271): the place asks "Is this your guest?" before the
 //   bill (Business › Visit Checkout); Off by default.
-//   403 staff_code_needed · 404 gone
+//   403 scan_needed · 404 gone
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/http.ts";
@@ -32,8 +32,8 @@ serveJson("visit-web-get-bill", async (req) => {
   if (!isUuid(body.bill_id)) return json({ ok: false, code: "bad_request", error: "That is not a bill" }, 400);
 
   try {
-    const staff = await billStaff(admin, env.serviceKey, body, Date.now());
-    if (!staff) return json({ ok: false, code: "staff_code_needed", error: "Type the waiter code" }, 403);
+    const staff = await billStaff(env.serviceKey, body, Date.now());
+    if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
     let bill = await readBill(admin, body.bill_id);
     if (!bill || bill.place_id !== staff.placeId) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
     // MESITA-5230: this poll is the waiter being here; a guest gone a minute ends it.

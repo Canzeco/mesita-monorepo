@@ -16,9 +16,6 @@
 //                          when an older version is live (MESITA-5134)
 //             account.stage: none|onboarding|in_review|connected|action_needed|
 //                          payouts_paused|restricted (Main §10's Place Stripe)
-//             code_set,    whether the place has a code
-//             staff_codes: [{ id, name, code }] (who manages the place
-//                          only, else []; MESITA-5218: one per waiter),
 //             cashback: { returning_bps, welcome_bonus_bps, small_bonus_bps, … }
 //                          the package every place gives (MESITA-5134)
 //             catalog: { voucher_*: { price_cents, bonus_cents, credit_cents,
@@ -139,10 +136,6 @@ serveJson("business-web-get-payments", async (req) => {
   const placeRes = await readVoucherPlace(admin, placeId);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   const placeRow = placeRes.place;
-  // MESITA-5218: the place's codes, one per waiter; the codes only for who manages the place (MESITA-4886).
-  const { data: codeRows, error: codeErr } = await admin.from("place_waiters").select("id, name, code, created_at")
-    .eq("place_id", placeId).is("removed_at", null).order("created_at", { ascending: true });
-  if (codeErr) return json({ ok: false, error: `place_waiters: ${codeErr.message}` }, 500);
   // CREDITS BALANCE (MESITA-3946, Pato: "Credits Balance"): the credit guests
   // hold here now, Available + Pending, the sum Operations › Money shows. An
   // empty window keeps place_money_summary to that sum; a failed read is null.
@@ -160,7 +153,6 @@ serveJson("business-web-get-payments", async (req) => {
   const credits_balance = sumErr || !sum
     ? null
     : { available_cents: Number(sum.available_cents ?? 0), pending_cents: Number(sum.pending_cents ?? 0) };
-  // No Staff QR any more (MESITA-3734): the waiter code is the one staff key.
   const { data: dueRows } = await admin.from("guest_pay_attempts")
     .select("id, cash_cents, credit_cents, guest_label, created_at")
     .eq("place_id", placeId)
@@ -252,10 +244,6 @@ serveJson("business-web-get-payments", async (req) => {
     stock,
     instagram_url,
     contract: { ...contract, text: LOYALTY_CARDS_TERMS_TEXT },
-    code_set: (codeRows ?? []).length > 0,
-    staff_codes: canManage(access.role)
-      ? ((codeRows ?? []) as { id: string; name: string; code: string | null }[]).map((r) => ({ id: r.id, name: r.name, code: r.code }))
-      : [],
     credits_balance,
     came_back,
     cash_due: (dueRows ?? []).map((row) => ({

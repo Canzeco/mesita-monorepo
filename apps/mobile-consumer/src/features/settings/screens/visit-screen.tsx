@@ -64,7 +64,7 @@ export function VisitScreen({ id }: { id: string }) {
   const open = visit.status === "waiting_bill" || visit.status === "billed" || visit.status === "paying";
   const unpaid = !paid && !open;
   const showReceipt = visit.bill != null || !unpaid;
-  const typedBy = visit.waiter ?? (visit.guestTyped ? null : "The waiter");
+  const typedBy = visit.guestTyped ? null : "The waiter";
   const tipValue = visit.tipCents > 0 ? visit.tip : "No tip";
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
@@ -91,7 +91,6 @@ export function VisitScreen({ id }: { id: string }) {
       ) : null}
       <Panel title="Details">
         {visit.bill && typedBy ? <Line label="Bill typed by" value={typedBy} /> : null}
-        {visit.waiter ? <Line label="Waiter" value={visit.waiter} /> : null}
         {visit.ticket ? <Line label="Ticket" value={`#${visit.ticket}`} /> : null}
         <Line label="Visit number" value={visit.id.slice(0, 8).toUpperCase()} />
       </Panel>

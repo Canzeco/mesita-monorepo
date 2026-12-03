@@ -4,7 +4,7 @@
 // the older seven-step list (Methods, Total) that nothing drew any more.
 //
 // Pato, 2026-11-21: "the step is not called Sign ... Confirm". The waiter
-// types the 4-digit waiter code and taps Confirm.
+// taps Confirm (no waiter code since MESITA-5464).
 //
 // CONFIRM IS THE LABEL; the `SIGN` / `sign*` identifiers stay as they are; `verif*` IS THE WIRE NAME. Columns, functions, refusal
 // codes, JSON fields, the checklist key "verified" and data attributes all
@@ -43,12 +43,7 @@ export const SIGN = {
   cashYes: "Yes",
   cashNo: "No",
   cashNotReceived: "Don't confirm yet. Collect the cash first, or the guest can cancel.",
-  // The 4-digit waiter code, typed for every Confirm (MESITA-3799, MESITA-4521).
-  waiterCode: "Waiter code",
-  wrongWaiterCode: "That waiter code is not right.",
-  tryAgainInMin: (min: number) => `Try again in ${min} min.`,
   // Owner
   ownerSigned: (when: string, phone: string | null) => ` · Confirmed ${when}${phone ? ` · phone ${phone}` : ""}`,
   ownerNotSigned: " · Not confirmed",
-  ownerCheckPhone: "Check this phone: the only payment it confirmed here was cash. If you don't know it, change the waiter code.",
 } as const;

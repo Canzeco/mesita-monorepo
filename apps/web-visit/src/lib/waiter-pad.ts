@@ -1,9 +1,8 @@
-// The waiter's keypad (MESITA-4871): amounts and the 6-digit code are typed on
-// keys drawn in the page, as in the guest app; the phone keyboard never opens.
+// The waiter's keypad (MESITA-4871): amounts are typed on keys drawn in the
+// page, as in the guest app; the phone keyboard never opens.
 
 import { readAmount } from "@mesita/place-profile/lib/money";
 
-export const WAITER_CODE_LENGTH = 6;
 export type Key = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "." | "back";
 
 /** The server's ceiling: 100,000.00 a bill or a tip. */
@@ -17,11 +16,6 @@ export function pressAmount(text: string, key: Key): string {
   if (dot >= 0 && text.length - dot > 2) return text;
   const next = text === "0" ? key : text + key;
   return Number(next) * 100 > MAX_CENTS ? text : next;
-}
-
-export function pressCode(code: string, key: Key): string {
-  if (key === "back") return code.slice(0, -1);
-  return key === "." || code.length >= WAITER_CODE_LENGTH ? code : code + key;
 }
 
 /** Nothing or zero typed is no tip. */

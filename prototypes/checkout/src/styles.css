@@ -131,7 +131,6 @@ p { margin: 0; }
 .big-input span { font-size: 22px; color: var(--muted); }
 .big-input input { border: 0; outline: 0; background: none; font-size: 44px; font-weight: 700; width: 100%; font-variant-numeric: tabular-nums; }
 .big-input.small input { font-size: 26px; }
-.code { font-size: 28px; letter-spacing: 0.35em; text-align: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-variant-numeric: tabular-nums; }
 
 .toggle { display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; }
 .toggle > span { display: flex; gap: 6px; align-items: center; }

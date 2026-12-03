@@ -51,8 +51,7 @@ export function previewVoucher(sell: readonly MoneyVoucherKey[]): MoneyVoucherKe
  *  renaming resets live config); absent reads ON, so a reader from before it
  *  keeps working. `loyalty_cards` is Loyalty Cards (On only while a signed
  *  Loyalty Cards Agreement exists, enforced in SQL). `cash_payments` is Cash
- *  Payments (the waiter confirms a bill paid outside). `has_place_code` is not a
- *  switch. A click signs (MESITA-4485), so Cash Payments does not wait on it.
+ *  Payments (the waiter confirms a bill paid outside). A click signs (MESITA-4485), so Cash Payments does not wait on it.
  *  `prepayments` is Mesita Prepayments (MESITA-3597): a voucher sells only
  *  when it AND the voucher's own switch are on; absent reads ON, so a reader
  *  from before it keeps working. The six voucher switches are Mesita
@@ -64,7 +63,6 @@ export type MoneySettings = {
   prepayments?: boolean;
   loyalty_cards?: boolean;
   cash_payments?: boolean;
-  has_place_code?: boolean;
 } & Record<MoneyVoucherKey, boolean>;
 
 /** The place's connected account as the ledger last saw it; null = none. */

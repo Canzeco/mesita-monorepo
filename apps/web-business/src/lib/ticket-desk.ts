@@ -16,7 +16,6 @@ export type VisitTicket = RowBase & {
   bill_cents: number | null;
   tip_cents: number;
   ticket: string | null;
-  waiter_name: string | null;
 };
 
 export type VoucherTicket = RowBase & {
@@ -91,7 +90,7 @@ export function ticketWhen(iso: string, timezone: string): string {
 export function ticketLine(kind: TicketKind, row: TicketRow): string {
   if (kind === "visits") {
     const v = row as VisitTicket;
-    return [v.waiter_name, v.ticket ? `Ticket ${v.ticket}` : null].filter(Boolean).join(" · ");
+    return v.ticket ? `Ticket ${v.ticket}` : "";
   }
   if (kind === "vouchers") return voucherName((row as VoucherTicket).voucher);
   const g = row as GiftTicket;

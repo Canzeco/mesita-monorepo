@@ -118,14 +118,13 @@ function VisitRow({ row, timezone, onOpen }: { row: MonitorRow; timezone: string
 /** One visit's modal: who and when, the total, the breakdown, where to go next. */
 function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row: MonitorRow; timezone: string; onClose: () => void }) {
   const ticket = row.payload.ticket ? `Ticket ${String(row.payload.ticket)}` : null;
-  const waiter = row.payload.waiter_name ? String(row.payload.waiter_name) : null;
   const why = notPaidReason(row);
   return (
     <RowModal
       face={<GuestAvatar face={row.customer ? (row.face ?? null) : null} size={40} />}
       title={row.guest ?? "Deleted guest"}
       badge={<VisitBadge status={status(row)} quiet={why !== null} />}
-      sub={[when(row.at, timezone), ticket, waiter].filter(Boolean).join(" · ")}
+      sub={[when(row.at, timezone), ticket].filter(Boolean).join(" · ")}
       big={total(row)}
       strike={why !== null}
       actions={rowActions(placeId, "visits", row)}

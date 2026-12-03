@@ -14,9 +14,8 @@ const METHOD: Record<string, string> = {
 
 // The place's settings only: Place (with Leave) and Team (MESITA-3171, Pato: "use standard names for the boxes. short"), as
 // cards of rows like Billing and Premier (MESITA-3196). The header already says the place's name and "Mesita
-// staff". Your email and sign-out live in Account alone (MESITA-3154). The
-// waiter code left for Payments › Cash Payments and Actions (Reservations)
-// for its own Reservations page (MESITA-3600).
+// staff". Your email and sign-out live in Account alone (MESITA-3154).
+// Reservations left for its own Reservations page (MESITA-3600).
 export async function SettingsSection({ id }: { id: string }) {
   const manage = await getManagePlace(id);
   if (!manage) notFound();

@@ -13,7 +13,6 @@
 //                     quote, expires_at, attempt_id, tab_id, test_mode,
 //                     place: { id, name, photo_url } } | null,
 //             typing: { bill_cents, tip_cents, step } | null,
-//             closed: boolean (three wrong waiter codes ended the QR, MESITA-4898),
 //             server_time }
 //   bill.left_by (MESITA-5230): guest | waiter, the side that left mid-handshake.
 //   bill.deadline_at, bill.ended_by (MESITA-5236): the ticket's clock (also
@@ -77,8 +76,8 @@ serveJson("consumer-web-get-pay-code", async (req) => {
       };
     }
     const waiting = !bill || bill.state === "open" || bill.state === "cancelled" || bill.state === "expired" || bill.state === "paid";
-    const draft = waiting ? await readTyping(admin, user.id, nowMs) : null;
-    return json({ ok: true, code, bill, typing: draft?.typing ?? null, closed: draft?.closed === true, server_time: new Date(nowMs).toISOString() });
+    const typing = waiting ? await readTyping(admin, user.id, nowMs) : null;
+    return json({ ok: true, code, bill, typing, server_time: new Date(nowMs).toISOString() });
   } catch (err) {
     return failWithRequestId("consumer-web-get-pay-code", "Couldn't load your QR. Try again.", err);
   }

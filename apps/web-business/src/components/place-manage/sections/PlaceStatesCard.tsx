@@ -79,7 +79,6 @@ export function PlaceStatesCard({ place }: { place: AdminPlace }) {
     account: p?.account ?? null,
     settings: p?.settings ?? null,
     contract: p?.contract ?? null,
-    codeSet: p?.code_set === true,
     reservations: typeof place.reservations_enabled === "boolean" ? place.reservations_enabled : null,
   });
   const money = (chip: string) => chipOf(payments, chip);

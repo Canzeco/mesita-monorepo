@@ -2,7 +2,8 @@
 
 // Security › Suspensions (MESITA-4899, Pato 2026-11-24: "write that in a new
 // section in admin console called Security"). The rules live in SQL
-// (waiter_code_try, guest_ticket_closed); this page says them and reinstates.
+// (guest_ticket_closed); this page says them and reinstates. No waiter codes
+// since MESITA-5464.
 
 import { useState } from "react";
 import { ClockCounterClockwiseIcon, ShieldCheckIcon, UserMinusIcon } from "@phosphor-icons/react";
@@ -11,11 +12,7 @@ import { formatShortDate } from "@/lib/format";
 import { listSecurity, reinstateGuest, type Closure, type Suspension } from "./actions";
 
 const RULES: [string, string][] = [
-  ["Waiter code", "6 digits, unique in its restaurant."],
-  ["3 wrong codes on one ticket", "The ticket is closed. The guest needs a new QR."],
   ["5 tickets closed, same guest, same restaurant, in 30 days", "The account that made those QRs is suspended, until it is reinstated here."],
-  ["15 wrong codes on one guest in a day", "No more codes are tried on that guest for the day."],
-  ["30 wrong codes from one internet address in 10 minutes, or 100 in a day", "That address can't try codes until the time passes."],
 ];
 
 export function SecurityClient({ initial, loadError }: { initial: { suspensions: Suspension[]; closures: Closure[] } | null; loadError: string | null }) {
@@ -101,7 +98,7 @@ export function SecurityClient({ initial, loadError }: { initial: { suspensions:
         </div>
       </SectionCard>
 
-      <SectionCard icon={<ClockCounterClockwiseIcon aria-hidden />} title="Closed tickets" subtitle="The last 50 tickets closed by three wrong codes.">
+      <SectionCard icon={<ClockCounterClockwiseIcon aria-hidden />} title="Closed tickets" subtitle="The last 50 closed tickets.">
         <div className="mt-4">
           {!data || data.closures.length === 0 ? (
             <EmptyState>{data ? "No ticket has been closed." : "Couldn't load the list. Reload the page."}</EmptyState>

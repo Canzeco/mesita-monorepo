@@ -37,7 +37,7 @@ const CURRENT: Array<{ tab: PlaceTab; line: string }> = [
   },
   {
     tab: "payments",
-    line: "Prepaid vouchers, waiter codes, and the Credits and Stripe accounts behind them.",
+    line: "Prepaid vouchers, Visit Checkout, and the Credits and Stripe accounts behind them.",
   },
   {
     tab: "reservations",

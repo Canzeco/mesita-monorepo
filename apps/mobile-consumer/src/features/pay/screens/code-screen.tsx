@@ -72,8 +72,7 @@ export function CodeScreen({
     if (k !== null) setSkew(k);
     setMisses(0);
     setFailed(false);
-    if (next.closed) setKept(null);
-    else if (next.code) setKept(next.code);
+    if (next.code) setKept(next.code);
     if (!next.typing) setHideWriting(false);
     const b = next.bill;
     // A live ticket is followed, so when it ends it stays on screen.
@@ -122,11 +121,11 @@ export function CodeScreen({
 
   useEffect(() => {
     const code = read?.code ?? kept;
-    if (!code || read?.closed) return;
+    if (!code) return;
     const wait = Math.max(Date.parse(code.expiresAt) - Date.now() - 60_000, 1000);
     const id = setTimeout(() => void mint(), wait);
     return () => clearTimeout(id);
-  }, [read?.code, read?.closed, kept, mint]);
+  }, [read?.code, kept, mint]);
 
   // The poll restarts only when what it waits on changes, not on every answer.
   const typingNow = !!read?.typing;
@@ -202,9 +201,8 @@ export function CodeScreen({
         : undefined,
     });
   }, [navigation, cancellable, cancelling]);
-  const code = read?.closed ? null : (read?.code ?? kept);
+  const code = read?.code ?? kept;
   const phase = codePhase({
-    closed: read?.closed === true,
     bill,
     typing: read?.typing ?? null,
     showQr,
@@ -287,7 +285,7 @@ export function CodeScreen({
       : phase === "paid" ? { label: "Paid", tone: "green" }
       : phase === "over" ? { label: "Not paid", tone: "grey" }
       : null;
-  const counter = phase === "closed" ? null : outcome ? (
+  const counter = outcome ? (
     <StatusBox status={outcome} />
   ) : cancelling ? (
     <Text role="small" tone="muted" accessibilityLiveRegion="polite" style={styles.clock}>Cancelling…</Text>
@@ -313,7 +311,6 @@ export function CodeScreen({
         <Steps at={stepAt} />
       </View>
       {stale ? <Text role="small" tone="muted">{connectionLine(bill)}</Text> : null}
-      {phase === "closed" ? <Closed /> : null}
       {phase === "writing" && read?.typing ? <Writing typing={read.typing} currency={bill?.currency ?? "usd"} /> : null}
       {phase === "qr" ? <Qr code={code} failed={failed && !code} open={bill?.state === "open"} onRetry={() => void mint()} /> : null}
       {phase === "qr" && placeId === "" ? <YourCredits places={places.data ?? []} /> : null}
@@ -371,7 +368,7 @@ function Footer({
 }) {
   if (phase === "writing") return <Button label="Show my QR" kind="quiet" onPress={onWriting} />;
   if (phase === "qr" && bill?.state === "accepted") return <Button label="Back to the bill" kind="quiet" onPress={onHideQr} />;
-  if (phase === "closed" || phase === "over") return <Button label={phase === "over" ? "Start a new checkout" : "Show my QR"} onPress={onAgain} />;
+  if (phase === "over") return <Button label="Start a new checkout" onPress={onAgain} />;
   if (phase === "accepted" && !stale) return <Button label="Show my QR" kind="quiet" onPress={onQr} />;
   // Declined waits for the waiter: the ✕ and the clock are the screen's.
   if (phase === "declined") return null;
@@ -401,19 +398,8 @@ function Footer({
   return <Button label="Close" kind="secondary" onPress={onClose} />;
 }
 
-function Closed() {
-  return (
-    <View style={styles.center}>
-      <Text role="title">Ticket closed</Text>
-      <Text role="body">Too many wrong waiter codes.</Text>
-      <Text role="small" tone="muted">Nothing was paid. Show a new QR to try again.</Text>
-    </View>
-  );
-}
-
-function Writing({ typing, currency }: { typing: { billCents: number; tipCents: number; step: "bill" | "tip" | "code" }; currency: string }) {
-  const coding = typing.step === "code" && typing.billCents === 0;
-  const words = coding ? "Your waiter is entering their code" : typing.step === "bill" ? "Your waiter is writing your bill" : typing.step === "tip" ? "Your waiter is writing the tip" : "Your bill is ready";
+function Writing({ typing, currency }: { typing: { billCents: number; tipCents: number; step: "bill" | "tip" }; currency: string }) {
+  const words = typing.step === "bill" ? "Your waiter is writing your bill" : "Your waiter is writing the tip";
   return (
     <View style={styles.center}>
       <Text role="caption" style={styles.live}>Live</Text>
@@ -443,8 +429,7 @@ function Qr({ code, failed, open, onRetry }: { code: PayCode | null; failed: boo
 }
 
 /** YOUR CREDITS (Pato, 2026-11-29, MESITA-5194, the web's YourCredits):
- *  every place the guest holds credits at, most first; the waiter's code
- *  names the place. Nothing with none. */
+ *  every place the guest holds credits at, most first. Nothing with none. */
 function YourCredits({ places }: { places: PayPlace[] }) {
   const held = places.filter(hasCredits).sort((a, b) => (b.available_cents ?? 0) - (a.available_cents ?? 0));
   if (held.length === 0) return null;

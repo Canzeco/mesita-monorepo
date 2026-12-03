@@ -5,7 +5,7 @@
 //
 // Body: { bill_id, place_id, staff_token, version, bill_cents, tip_cents }
 // Response: { ok: true, outcome: sent | replayed, version }
-//   400 bad_request | amount_required · 403 staff_code_needed | forbidden ·
+//   400 bad_request | amount_required · 403 scan_needed | forbidden ·
 //   404 gone · 409 stale (+version) | accepted | expired | guest_busy | too_many
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -31,8 +31,8 @@ serveJson("visit-web-send-bill", async (req) => {
   if (tip === null) return json({ ok: false, code: "amount_required", error: "Type a tip like 30 or 30.50" }, 400);
 
   try {
-    const staff = await billStaff(admin, env.serviceKey, body, Date.now());
-    if (!staff) return json({ ok: false, code: "staff_code_needed", error: "Type the waiter code" }, 403);
+    const staff = await billStaff(env.serviceKey, body, Date.now());
+    if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
     const r = await callTabRpc(admin, "pay_bill_send", {
       p_bill_id: body.bill_id,
       p_place_id: staff.placeId,
@@ -41,8 +41,6 @@ serveJson("visit-web-send-bill", async (req) => {
       p_tip_cents: tip,
       p_key_hash: staff.keyHash,
       p_window_minutes: BILL_ANSWER_MIN,
-      p_waiter_id: staff.waiterId,
-      p_waiter_name: staff.waiterName,
     });
     console.log("[visit-web-send-bill]", JSON.stringify({ bill_id: body.bill_id, place_id: staff.placeId, outcome: r.ok === true ? r.outcome : r.code }));
     if (r.ok !== true) {

@@ -29,7 +29,7 @@ const settings = (o: Partial<PaymentSettings> = {}): PaymentSettings => ({
   guest_check: false,
   ...o,
 });
-const base = { codeSet: false, reservations: false, contract: { signed: true, signed_at: "2026-11-09T00:00:00Z", terms_version: "draft-2026-11" } };
+const base = { reservations: false, contract: { signed: true, signed_at: "2026-11-09T00:00:00Z", terms_version: "draft-2026-11" } };
 
 describe("place states", () => {
   it("reads Owned's three values: an owner wins over a pending claim", () => {
@@ -49,8 +49,8 @@ describe("place states", () => {
     expect(stripeState(acct())).toBe("Connected");
   });
 
-  it("takes cash with Cash Payments and the waiter's code, no Stripe needed", () => {
-    const cash = moneyPlaceStates({ ...base, codeSet: true, account: null, settings: settings() });
+  it("takes cash with Cash Payments, no Stripe needed", () => {
+    const cash = moneyPlaceStates({ ...base, account: null, settings: settings() });
     expect(cash.cashPayments.chip).toBe("On");
   });
 
@@ -62,7 +62,7 @@ describe("place states", () => {
   });
 
   it("reads the Credits Agreement", () => {
-    const m = moneyPlaceStates({ ...base, codeSet: true, account: acct(), settings: settings() });
+    const m = moneyPlaceStates({ ...base, account: acct(), settings: settings() });
     expect(m.loyaltyCardsContract.chip).toBe("Signed");
   });
 });
