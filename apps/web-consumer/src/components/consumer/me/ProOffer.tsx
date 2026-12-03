@@ -25,7 +25,7 @@ export const PRO_INK = { color: "var(--brand-pink-600)" } as const;
 /** Mesita Pro (MESITA-4385, cleaned in MESITA-4388, Pato: "chill out with
  *  your fucking shadows and ilumaination..its just a fucking subscription.
  *  make stuff cleaner"): the Me card's hairline border, no shadow; a pink
- *  band with the name and price; then boxes (Pro's reservations per month,
+ *  band with the name and price; then one row per perk (Pro's reservations per month,
  *  then Better prepay rates and MCP connector, both Soon) and the action the guest's plan calls for
  *  (`children`). */
 export function ProOffer({
@@ -67,31 +67,34 @@ export function ProOffer({
         </p>
       </div>
       <div className="bg-card flex flex-col gap-3 p-4">
-        {/* Boxes (MESITA-4388: "just two boxes"): Pro's reservations per
-            month across the top, then one box per Soon perk side by side:
-            Better prepay rates (MESITA-5007) and the MCP connector
-            (MESITA-5135). */}
-        <div className="grid grid-cols-2 gap-2">
-          <div className="bg-muted col-span-2 rounded-xl px-3 py-2.5">
-            <p className="text-xl font-bold tabular-nums" style={PRO_INK}>
-              {PRO_RESERVATIONS_PER_MONTH}
-            </p>
-            <p className="text-muted-foreground type-label">
-              reservations per month
-            </p>
-          </div>
-          {words.soonPerks?.map(([big, rest]) => (
-            <div key={big} className="bg-muted rounded-xl px-3 py-2.5">
-              <p className="text-xl font-bold" style={PRO_INK}>
-                {big}
+        {/* One row per perk (MESITA-5461, Pato: "USE THREE ROWS NOT 2. ONE
+            PER PERK."): one muted box, hairline-split rows, the key word in
+            pink, the rest ink; a Soon perk (Better prepay rates,
+            MESITA-5007; MCP connector, MESITA-5135) wears a quiet pill. */}
+        <ul className="bg-muted divide-border divide-y rounded-xl">
+          {[
+            [String(PRO_RESERVATIONS_PER_MONTH), "reservations per month", false] as const,
+            ...(words.soonPerks ?? []).map(([big, rest]) => [big, rest, true] as const),
+          ].map(([big, rest, soon]) => (
+            <li
+              key={big}
+              data-plan-perk={big}
+              className="flex min-h-12 items-center gap-3 px-3 py-2.5"
+            >
+              <p className="flex-1">
+                <span className="font-bold tabular-nums" style={PRO_INK}>
+                  {big}
+                </span>{" "}
+                {rest}
               </p>
-              <p className="text-muted-foreground type-label">
-                {rest} ·{" "}
-                <span className="text-foreground font-semibold">Soon</span>
-              </p>
-            </div>
+              {soon && (
+                <span className="type-meta bg-background text-muted-foreground shrink-0 rounded-full px-2 py-0.5 font-semibold">
+                  Soon
+                </span>
+              )}
+            </li>
           ))}
-        </div>
+        </ul>
         {children}
       </div>
     </section>

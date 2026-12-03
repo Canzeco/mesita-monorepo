@@ -54,7 +54,8 @@
 // Free sits above Pro, white; Pro has a hairline border and no shadow or
 // glow, a slimmer band with "$1 USD a month", two grey boxes (Pro's
 // reservations per month", "MCP connector · Soon"; no "+7 more than Free"),
-// and the app's ink Upgrade button.
+// and the app's ink Upgrade button. Since MESITA-5461 the perks are one
+// box of three rows, one per perk (see ProOffer).
 //
 // One capability, nothing else (Pato: "only that capability for the moment").
 // The server decides it all (consumer-web-get-plan, -start-plan,
