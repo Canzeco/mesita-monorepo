@@ -76,9 +76,9 @@ serveJson("business-web-refund-payment", async (req) => {
     const { data: link } = await admin.from("wallet_payments").select("tab_id").eq("id", id).maybeSingle();
     const tabId = (link as { tab_id: string | null } | null)?.tab_id ?? null;
     if (tabId) {
-      const { data: tab } = await admin.from("pay_tabs").select("origin, verified_at").eq("id", tabId).maybeSingle();
-      const t = tab as { origin: string; verified_at: string | null } | null;
-      if (t?.origin === "guest" && t.verified_at) {
+      const { data: tab } = await admin.from("pay_tabs").select("verified_at").eq("id", tabId).maybeSingle();
+      const t = tab as { verified_at: string | null } | null;
+      if (t?.verified_at) {
         return json({ ok: false, code: "final_payment", error: "Signed payments can't be undone." }, 409);
       }
     }

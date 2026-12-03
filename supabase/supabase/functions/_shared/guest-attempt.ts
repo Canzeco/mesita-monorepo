@@ -162,7 +162,6 @@ export function attemptAsTab(a: AttemptRow): TabRow {
     expires_at: a.expires_at,
     updated_at: a.charging_at ?? a.held_at ?? a.created_at,
     created_at: a.created_at,
-    origin: "guest",
     verified_at: null,
     end_reason: a.end_reason ? TAB_END_REASON[a.end_reason] : null,
     signing_at: a.status === "opening" || a.status === "due" ? a.charging_at : null,

@@ -71,8 +71,6 @@ Deno.test("a guest lists only their own tabs, in the wallet's money mode", async
   await listVisits(client, ME, true, Date.now());
   const tabs = calls.find((c) => c.table === "pay_tabs")!;
   assertEquals(tabs.filters.filter((f) => f[0] === "eq"), [["eq", "consumer_id", ME], ["eq", "livemode", true], ["eq", "status", "paid"]]);
-  // MESITA-3695: a split table is listed as the guest's own share, never twice.
-  assertEquals(tabs.filters.filter((f) => f[0] === "is"), [["is", "split_at", null]]);
 });
 
 Deno.test("nothing secret leaves: no hashes, proof tokens or consumer id", async () => {
@@ -107,11 +105,11 @@ Deno.test("an open tab past its time reads expired", async () => {
 });
 
 Deno.test("MESITA-3772: a guest's open payment is findable from any device (origin, verified_at)", async () => {
-  const { client, calls } = stub({ tabs: [tab(1, { origin: "guest", verified_at: null, status: "paying" }), tab(2)] });
+  const { client, calls } = stub({ tabs: [tab(1, { verified_at: null, status: "paying" }), tab(2)] });
   const res = await listVisits(client, ME, false, Date.now());
   assert(res.ok);
-  assert(calls.find((c) => c.table === "pay_tabs")!.select.includes("origin, verified_at"));
-  assertEquals(res.visits.map((v) => [v.origin, v.verified_at, v.expires_at]), [["guest", null, FUTURE], ["waiter", null, FUTURE]]);
+  assert(calls.find((c) => c.table === "pay_tabs")!.select.includes("verified_at"));
+  assertEquals(res.visits.map((v) => [v.origin, v.verified_at, v.expires_at]), [["guest", null, FUTURE], ["guest", null, FUTURE]]);
 });
 
 Deno.test("MESITA-5230: only a paid ticket is a visit; an unfinished bill or attempt is never read", async () => {

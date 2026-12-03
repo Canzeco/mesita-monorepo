@@ -97,22 +97,18 @@ select is(
   2,
   'a voucher links to the credit rows it added');
 
--- MESITA-4682: a split table and its two shares. Maria paid her share by
--- card (MX$150 + MX$10 tip, MX$50 refunded); Ana paid hers outside.
+-- MESITA-4682: two paid bills the waiter signed. Maria paid hers by card
+-- (MX$150 + MX$10 tip, MX$50 refunded); Ana paid hers outside. MESITA-5456:
+-- no bill is split and every bill is a guest's (origin left to its default).
 insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, split_at, split_ways)
-values ('00000000-0000-4000-8000-000000214538', '00000000-0000-4000-8000-000000014538',
-        '00000000-0000-4000-8000-0000000a4538', repeat('a', 64), 'mxn', now() + interval '1 day', 'paid', 30000, 0,
-        'waiter', now() - interval '3 hours', now() - interval '4 hours', 2);
-insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             origin, paid_at, parent_tab_id, card_bill_cents, card_tip_cents, cash_bill_cents)
+                             paid_at, verified_at, verified_key_hash, card_bill_cents, card_tip_cents, cash_bill_cents)
 values
   ('00000000-0000-4000-8000-000000224538', '00000000-0000-4000-8000-000000014538',
    '00000000-0000-4000-8000-0000000a4538', repeat('b', 64), 'mxn', now() + interval '1 day', 'paid', 15000, 1000,
-   'waiter', now() - interval '3 hours', '00000000-0000-4000-8000-000000214538', 15000, 1000, 0),
+   now() - interval '3 hours', now() - interval '3 hours', repeat('d', 64), 15000, 1000, 0),
   ('00000000-0000-4000-8000-000000234538', '00000000-0000-4000-8000-000000014538',
    '00000000-0000-4000-8000-0000000b4538', repeat('c', 64), 'mxn', now() + interval '1 day', 'paid', 15000, 0,
-   'waiter', now() - interval '3 hours', '00000000-0000-4000-8000-000000214538', 0, 0, 15000);
+   now() - interval '3 hours', now() - interval '3 hours', repeat('d', 64), 0, 0, 15000);
 insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, card_cents, outside_cents, tip_cents, currency,
                                     status, stripe_account_id, paid_at, tab_id, refunded_cents)
 values
@@ -127,17 +123,17 @@ select is(
   (select r ->> 'visits' from jsonb_array_elements(public.place_customers('00000000-0000-4000-8000-000000014538', false) -> 'rows') r
     where r ->> 'customer' = public.place_customer_key('00000000-0000-4000-8000-000000014538', '00000000-0000-4000-8000-0000000a4538')),
   '1',
-  'a split table is never a visit: Maria counts only her share');
+  'a paid bill the waiter signed is one visit');
 select is(
   (select (r ->> 'spent_cents')::bigint from jsonb_array_elements(public.place_customers('00000000-0000-4000-8000-000000014538', false) -> 'rows') r
     where r ->> 'customer' = public.place_customer_key('00000000-0000-4000-8000-000000014538', '00000000-0000-4000-8000-0000000a4538')),
   11000::bigint,
-  'spent is her share plus tip, less what was refunded');
+  'spent is her bill plus tip, less what was refunded');
 select is(
   (select (r ->> 'spent_cents')::bigint from jsonb_array_elements(public.place_customers('00000000-0000-4000-8000-000000014538', false) -> 'rows') r
     where r ->> 'customer' = public.place_customer_key('00000000-0000-4000-8000-000000014538', '00000000-0000-4000-8000-0000000b4538')),
   15000::bigint,
-  'Ana''s share paid outside counts as spent');
+  'Ana''s bill paid outside counts as spent');
 select is(
   (select (r -> 'payload' ->> 'card_cents') || '/' || (r -> 'payload' ->> 'outside_cents')
      from jsonb_array_elements(public.place_monitor_list('00000000-0000-4000-8000-000000014538', false, 'visits') -> 'rows') r
@@ -145,11 +141,12 @@ select is(
   '15000/0',
   'Visits reads how a bill was settled from the bill row; the tip stands apart');
 select is(
-  (select (r -> 'payload' ->> 'shares') || '/' || (r -> 'payload' ->> 'shares_total_cents')
+  (select (r -> 'payload' ->> 'split') || '/' || (r -> 'payload' ->> 'shares') || '/' || (r -> 'payload' ->> 'shares_total_cents')
+          || '/' || coalesce(r -> 'payload' ->> 'share', 'none')
      from jsonb_array_elements(public.place_monitor_list('00000000-0000-4000-8000-000000014538', false, 'visits') -> 'rows') r
-    where r ->> 'id' = '00000000-0000-4000-8000-000000214538'),
-  '2/31000',
-  'a split table carries its shares'' count and total');
+    where r ->> 'id' = '00000000-0000-4000-8000-000000224538'),
+  'false/0/0/none',
+  'MESITA-5456: no bill is split; the keys the Business app reads stay constant');
 select is(
   (select array_agg(r ->> 'id') from jsonb_array_elements(
      public.place_monitor_list('00000000-0000-4000-8000-000000014538', false, 'payments') -> 'rows') r),
