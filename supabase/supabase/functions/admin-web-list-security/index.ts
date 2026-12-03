@@ -1,7 +1,8 @@
 // Supabase Edge Function — admin-web-list-security
 //
 // MESITA-4899, Admin › Security: the suspended guests (newest first, reinstated
-// ones after) and the last tickets three wrong waiter codes closed.
+// ones after) and the last closed tickets (none since MESITA-5464 removed
+// waiter codes; the past ones stay listed).
 //
 // Body: {}
 // Response: { ok: true, suspensions: [{ id, guest, place, closures, suspended_at,

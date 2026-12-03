@@ -189,8 +189,6 @@ export type OfferInput = {
   balance: PlaceBalance | null;
   /** Welcome once: this guest already bought one here (MESITA-3854). */
   welcomeUsed: boolean;
-  /** The place has a place code, so the waiter's charge can open (MESITA-3545). */
-  hasPlaceCode?: boolean;
   /** The package's voucher bonuses (MESITA-5134); absent reads the fallbacks. */
   voucherBonus?: VoucherBonusBps;
   /** Room under the place's Credits Limit (MESITA-5134); absent or null
@@ -212,7 +210,7 @@ export function guestReason(k: MoneyVoucherKey, g: { welcomeUsed: boolean }): "u
 export function offerFrom(i: OfferInput): VoucherOffer {
   const usable = !!i.account && i.account.livemode === i.livemode && i.account.charges_enabled;
   const state = moneyState(
-    { ...i.settings, has_place_code: i.hasPlaceCode === true },
+    i.settings,
     { charges_enabled: usable },
     i.balance ? { spendable_cents: i.balance.spendable_cents } : null,
   );
@@ -359,20 +357,17 @@ export async function voucherOffer(
   livemode: boolean,
 ): Promise<VoucherOffer> {
   const currency = String(place.currency ?? MONEY_CURRENCY).toLowerCase();
-  const [settings, account, config, balance, welcomeUsed, code, rates, room, previewOrder] = await Promise.all([
+  const [settings, account, config, balance, welcomeUsed, rates, room, previewOrder] = await Promise.all([
     readSettings(admin, place.id),
     readAccount(admin, place.id),
     readMoneyConfig(admin),
     readPlaceBalance(admin, consumerId, place.id, currency, livemode),
     readWelcomeUsed(admin, consumerId, place.id),
-    admin.from("place_waiters").select("place_id").eq("place_id", place.id).is("removed_at", null).limit(1).maybeSingle(),
     readCashbackRates(admin, place.id),
     readCreditRoom(admin, place.id, currency, livemode),
     // Never throws: a failed read is the fixed order (MESITA-5158).
     readPreviewOrder(admin),
   ]);
-  // A failed read reads no code: Offers never advertises 2% it cannot honour.
-  if (code.error) console.error("[vouchers] place_code_read", JSON.stringify({ place_id: place.id, error: code.error.message }));
   return offerFrom({
     settings,
     account,
@@ -381,7 +376,6 @@ export async function voucherOffer(
     paused: config.buying_paused,
     balance,
     welcomeUsed,
-    hasPlaceCode: !code.error && !!code.data,
     voucherBonus: voucherBonusFrom(rates),
     room,
     previewOrder,

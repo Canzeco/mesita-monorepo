@@ -13,7 +13,6 @@ const off: MoneySettings = {
 const allOn: MoneySettings = {
   loyalty_cards: true,
   cash_payments: true,
-  has_place_code: true,
   voucher_welcome: true,
   voucher_200: true,
   voucher_1000: true,
@@ -65,10 +64,9 @@ Deno.test("credit is the place's debt (MESITA-3408): every switch off, no accoun
   assertEquals(moneyState(everythingOff, can, { spendable_cents: 100 }).pay, "credit");
 });
 
-Deno.test("cash (MESITA-3589, MESITA-4485): Cash Payments needs the switch, not a waiter code", () => {
-  const cash = { ...off, cash_payments: true, has_place_code: true };
+Deno.test("cash (MESITA-3589, MESITA-4485): Cash Payments is the switch", () => {
+  const cash = { ...off, cash_payments: true };
   assertEquals(moneyState(cash, null, null).cash, true);
-  assertEquals(moneyState({ ...cash, has_place_code: false }, null, null).cash, true);
   assertEquals(moneyState({ ...cash, cash_payments: false }, null, null).cash, false);
 });
 

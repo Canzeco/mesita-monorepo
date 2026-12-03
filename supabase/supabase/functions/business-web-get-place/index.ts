@@ -9,7 +9,6 @@
 // Body: { place_id: uuid }
 // Response: { ok: true, role: "owner" | "superadmin", place, profile,
 //             manager: { method, expires_at, role } | null,
-//             code_set: boolean,   whether the place code is set (MESITA-3299), never the code
 //             can_sell: boolean | null }  MESITA-3384: the place's Stripe account
 //               charges in this server's mode (stripeStateOf "charging", the rule
 //               the voucher sale reads); false draws the Connect nudge on
@@ -42,9 +41,6 @@ serveJson("business-web-get-place", async (req) => {
   const res = await buildPlaceOverview(admin, placeId, { internal: access.role === "superadmin" });
   if (!res.ok) return json({ ok: false, error: res.error }, res.status);
 
-  const { data: code, error: codeErr } = await admin.from("place_waiters").select("place_id").eq("place_id", placeId).is("removed_at", null).limit(1).maybeSingle();
-  if (codeErr) return json({ ok: false, error: `place_waiters: ${codeErr.message}` }, 500);
-
   const stripe = await stripeStateByPlace(admin, [placeId], boostLivemode());
   const scores = await loadPlaceScores(admin, placeId).catch((err) => {
     console.error("[business-web-get-place] scores:", err);
@@ -63,7 +59,6 @@ serveJson("business-web-get-place", async (req) => {
     },
     profile: res.overview.profile,
     manager: access.manager ? { method: access.manager.method, expires_at: access.manager.expires_at, role: access.manager.role } : null,
-    code_set: !!code,
     can_sell: stripe ? stripe.get(placeId) === "charging" : null,
   });
 });

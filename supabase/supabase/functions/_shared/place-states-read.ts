@@ -31,7 +31,6 @@ export type PaymentsFacts = {
   account: AccountView;
   settings: PaymentSettings;
   contract: { signed: boolean };
-  code_set: boolean;
 };
 
 /** Owned (Main §10): an owner seat wins over a pending claim. */
@@ -69,14 +68,13 @@ export async function readPlaceStatesFacts(
   const stripe = new Map<string, StripeState>();
   if (ids.length === 0) return { facts, stripe };
 
-  const [accounts, settings, contracts, codes, managers, claims] = await Promise.all([
+  const [accounts, settings, contracts, managers, claims] = await Promise.all([
     admin.from("place_payment_accounts").select(ACCOUNT_COLUMNS).in("place_id", ids),
     admin.from("place_payment_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
     // Signed only at the current terms version (MESITA-5134): a place signed
     // at an older one reads unsigned until it re-signs.
     admin.from("loyalty_cards_contracts").select("place_id").in("place_id", ids).is("ended_at", null)
       .eq("terms_version", LOYALTY_CARDS_TERMS_VERSION),
-    admin.from("place_waiters").select("place_id").in("place_id", ids).is("removed_at", null),
     admin
       .from("place_managers")
       .select("place_id, role, expires_at, revoked_at")
@@ -91,14 +89,13 @@ export async function readPlaceStatesFacts(
     ["place_payment_accounts", accounts],
     ["place_payment_settings", settings],
     ["loyalty_cards_contracts", contracts],
-    ["place_waiters", codes],
     ["place_managers", managers],
     ["place_verification_requests", claims],
   ] as const) {
     if (res.error) fail(name, n, res.error.message);
   }
 
-  const paymentsOk = !accounts.error && !settings.error && !contracts.error && !codes.error;
+  const paymentsOk = !accounts.error && !settings.error && !contracts.error;
 
   const accountBy = new Map<string, AccountRow>();
   for (const r of (accounts.data ?? []) as unknown as AccountRow[]) accountBy.set(r.place_id, r);
@@ -107,7 +104,6 @@ export async function readPlaceStatesFacts(
     settingsBy.set(r.place_id, r as Partial<Record<PaymentKey, unknown>>);
   }
   const signed = new Set(((contracts.data ?? []) as { place_id: string }[]).map((r) => r.place_id));
-  const coded = new Set(((codes.data ?? []) as { place_id: string }[]).map((r) => r.place_id));
   const owners = new Set<string>();
   for (const r of (managers.data ?? []) as { place_id: string; expires_at: string; revoked_at: string | null }[]) {
     if (isLiveManager(r, now)) owners.add(r.place_id);
@@ -130,7 +126,6 @@ export async function readPlaceStatesFacts(
           account: accountView(account),
           settings: settingsFromRow(settingsBy.get(id) ?? null),
           contract: { signed: signed.has(id) },
-          code_set: coded.has(id),
         }
         : null,
     });

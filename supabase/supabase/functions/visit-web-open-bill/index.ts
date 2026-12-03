@@ -6,7 +6,7 @@
 //
 // Body: { place_id, staff_token, token | again_bill_id }
 // Response: { ok: true, bill_id, outcome: opened | reused }
-//   400 bad_request · 403 staff_code_needed · 404 code_gone ·
+//   400 bad_request · 403 scan_needed · 404 code_gone ·
 //   409 too_many | not_over
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -29,8 +29,8 @@ serveJson("visit-web-open-bill", async (req) => {
   if (!by) return json({ ok: false, code: "bad_request", error: "That is not a guest's Mesita QR" }, 400);
 
   try {
-    const staff = await billStaff(admin, env.serviceKey, body, Date.now());
-    if (!staff) return json({ ok: false, code: "staff_code_needed", error: "Type the waiter code" }, 403);
+    const staff = await billStaff(env.serviceKey, body, Date.now());
+    if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
     const placeRes = await readVoucherPlace(admin, staff.placeId);
     if (!placeRes.ok) throw new Error(placeRes.error);
     const place = placeRes.place;

@@ -73,7 +73,7 @@ const REFUSALS: Record<string, [number, string]> = {
   // (open_tab_id, open_place_id).
   too_many_open: [409, "Get your open payment signed or close it before paying again."],
   not_guest: [409, "Only a payment you made yourself can be closed"],
-  staff_code_needed: [403, "Type the waiter code"],
+  scan_needed: [403, "Scan the guest's QR again"],
   // MESITA-3776: the guest's ticket number. ticket_paid carries no time and
   // no amount; ticket_paid_by_you carries paid_tab_id.
   ticket_invalid: [400, "That ticket number isn't valid."],

@@ -6,7 +6,7 @@
 //
 //   consumer-web-get-pay-code  pay_guest_code_set   the QR, and the guest's poll
 //   consumer-web-answer-bill   pay_bill_accept | pay_bill_decline | cancel
-//   visit-web-sign-in          waiter_code_try      the waiter code, typed on each bill
+//   visit-web-sign-in          pay_scan_place       the scan: the QR's place, no code (MESITA-5464)
 //   visit-web-open-bill        pay_bill_open        the scan
 //   visit-web-send-bill        pay_bill_send        the bill, or an edit
 //   visit-web-get-bill         reads                the waiter's poll
@@ -38,7 +38,7 @@ import { type AttemptRow, endAttempt, readAttemptById } from "./guest-attempt.ts
 import { callTabRpc } from "./tab.ts";
 import { readWalletPlaces } from "./wallet.ts";
 import { staffDeviceHash } from "./staff.ts";
-import { checkWaiterToken, readWaiter, WAITER_TOKEN_MAX, waiterOfToken } from "./waiter-code.ts";
+import { checkScanToken } from "./scan-token.ts";
 
 /** A ticket's whole life (MESITA-5236). The older names stay for callers
  *  that still pass a window; the database ignores it now. */
@@ -233,7 +233,7 @@ export function readOpenBy(b: Record<string, unknown>): OpenBy | null {
   return isProofToken(b.token) ? { kind: "token", token: b.token } : null;
 }
 
-/** What a waiter code is typed on: the guest's QR, or a bill (MESITA-4833). */
+/** What the waiter scanned: the guest's QR, or a bill it opened (MESITA-5464). */
 export function readSignInBy(b: Record<string, unknown>): { kind: "token"; token: string } | { kind: "bill"; billId: string } | null {
   if (b.bill_id !== undefined) return isUuid(b.bill_id) ? { kind: "bill", billId: b.bill_id } : null;
   return isProofToken(b.token) ? { kind: "token", token: b.token } : null;
@@ -245,32 +245,28 @@ export function readCents(v: unknown, min: number): number | null {
 
 // ── Staff ───────────────────────────────────────────────────────────────────
 
-/** The waiter whose current token this is, at this place, or null:
- *  staff_code_needed. Answers the phone's hash (kept on the bill) too. */
+/** The place this phone's scan token is for, or null: scan_needed. Answers
+ *  the phone's hash (kept on the bill) too. MESITA-5464: no waiter codes. */
 export async function billStaff(
-  admin: SupabaseClient,
   serviceKey: string,
   body: Record<string, unknown>,
   nowMs: number,
-): Promise<{ placeId: string; keyHash: string; waiterId: string; waiterName: string | null } | null> {
+): Promise<{ placeId: string; keyHash: string } | null> {
   const { place_id: placeId, staff_token: token } = body;
-  if (!isUuid(placeId) || typeof token !== "string" || token.length > WAITER_TOKEN_MAX) return null;
-  const waiterId = waiterOfToken(token);
-  const waiter = waiterId ? await readWaiter(admin, waiterId) : null;
-  if (!waiter || waiter.placeId !== placeId) return null;
-  const key = await checkWaiterToken(serviceKey, waiter, token, nowMs);
-  return key ? { placeId, keyHash: await staffDeviceHash(key.jti), waiterId: waiter.id, waiterName: waiter.name } : null;
+  if (!isUuid(placeId)) return null;
+  const key = await checkScanToken(serviceKey, placeId, token, nowMs);
+  return key ? { placeId, keyHash: await staffDeviceHash(key.jti) } : null;
 }
 
 // ── The database ────────────────────────────────────────────────────────────
 
 /** What the waiter is typing now (MESITA-4883): display only. */
-export const TYPING_STEPS = ["bill", "tip", "code"] as const;
+export const TYPING_STEPS = ["bill", "tip"] as const;
 export type Typing = {
   bill_cents: number;
   tip_cents: number;
   step: (typeof TYPING_STEPS)[number];
-  /** MESITA-5290: scan + 10 min, the counter both phones run before the code. */
+  /** MESITA-5290: scan + 10 min, the counter both phones run. */
   deadline_at: string | null;
 };
 /** The waiter's page sends every five seconds at most; past this it stopped. */
@@ -291,11 +287,10 @@ export function typingOf(r: DraftRow | null, nowMs: number): Typing | null {
   return { bill_cents: r.draft_bill_cents ?? 0, tip_cents: r.draft_tip_cents ?? 0, step, deadline_at: scanDeadline(r) };
 }
 
-export async function readTyping(admin: SupabaseClient, consumerId: string, nowMs: number): Promise<{ typing: Typing | null; closed: boolean }> {
-  const { data, error } = await admin.from("pay_guest_codes").select("draft_bill_cents, draft_tip_cents, draft_step, draft_at, scanned_at, closed_at").eq("consumer_id", consumerId).maybeSingle();
+export async function readTyping(admin: SupabaseClient, consumerId: string, nowMs: number): Promise<Typing | null> {
+  const { data, error } = await admin.from("pay_guest_codes").select("draft_bill_cents, draft_tip_cents, draft_step, draft_at, scanned_at").eq("consumer_id", consumerId).maybeSingle();
   if (error) throw new Error(`pay_guest_codes_draft: ${error.message}`);
-  const row = data as (DraftRow & { closed_at: string | null }) | null;
-  return { typing: typingOf(row, nowMs), closed: row?.closed_at != null };
+  return typingOf(data as DraftRow | null, nowMs);
 }
 
 export async function readBill(admin: SupabaseClient, id: string): Promise<BillRow | null> {

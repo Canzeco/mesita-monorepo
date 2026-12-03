@@ -3,7 +3,7 @@
 -- nothing owed still takes both taps, releases free the credit.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(89);
+select plan(96);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a4823'), ('00000000-0000-4000-8000-0000000b4823'), ('00000000-0000-4000-8000-0000000f4823');
@@ -147,9 +147,17 @@ insert into public.place_waiters (id, place_id, name, lookup_hash, code) values
   ('00000000-0000-4000-8000-0000000f4871', '00000000-0000-4000-8000-000000024823', 'Luis', repeat('3', 64), '456789');
 update public.pay_guest_codes set place_id = '00000000-0000-4000-8000-000000014823' where token_hash = repeat('7', 64);
 insert into t select 'qr', public.pay_guest_code_set('00000000-0000-4000-8000-0000000b4823', repeat('e', 63) || '1');
+-- ── The scan (MESITA-5464): no code; a live QR or a recent bill names the place ──
+select is((public.pay_scan_place(repeat('e', 63) || '1', null)->>'code'), 'place_needed', 'a scan needs the QR opened on a place');
+select is((public.pay_scan_place(repeat('e', 63) || '9', null)->>'code'), 'code_gone', 'a dead QR names nothing');
+select is((public.pay_scan_place(null, gen_random_uuid())->>'code'), 'code_gone', 'nor an unknown bill');
+select is((public.pay_scan_place(null, (select (v->>'bill_id')::uuid from t where k='o5'))->>'place_id'), '00000000-0000-4000-8000-000000024823', 'a bill names its place');
+select ok(not has_function_privilege('authenticated', 'public.pay_scan_place(text, uuid, timestamptz)', 'execute'), 'guests never call the scan');
+select ok(not has_function_privilege('anon', 'public.pay_scan_place(text, uuid, timestamptz)', 'execute'), 'nor does anyone signed out');
 select is((public.waiter_code_try(repeat('e', 63) || '1', null, repeat('a', 64), '012345')->>'code'), 'place_needed', 'a PIN is tried only in a place');
 select is((public.pay_guest_code_set('00000000-0000-4000-8000-0000000b4823', repeat('e', 63) || '1', p_place_id => '00000000-0000-4000-8000-000000014823')->>'ok'), 'true', 'the QR names it');
 select is((public.pay_guest_code_set('00000000-0000-4000-8000-0000000b4823', repeat('e', 63) || '1')->>'ok'), 'true', 'and keeps it when minted again');
+select is((public.pay_scan_place(repeat('e', 63) || '1', null)->>'place_id'), '00000000-0000-4000-8000-000000014823', 'the scan names the QR''s place');
 select is((public.waiter_code_try(repeat('e', 63) || '9', null, repeat('a', 64), '012345')->>'code'), 'code_gone', 'a code is not tried without a live QR');
 select is((public.waiter_code_try(null, gen_random_uuid(), repeat('a', 64), '012345')->>'code'), 'code_gone', 'nor with an unknown bill');
 select is((public.waiter_code_try(repeat('e', 63) || '1', null, repeat('a', 64), '012345')->>'place_id'), '00000000-0000-4000-8000-000000014823', 'the right code names its place');

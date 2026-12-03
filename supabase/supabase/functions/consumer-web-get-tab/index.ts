@@ -134,7 +134,7 @@ serveJson("consumer-web-get-tab", async (req) => {
     if (backRes.error) throw new Error(`wallet_entries: ${backRes.error.message}`);
     if (!placeRes.ok) throw new Error(placeRes.error);
     // Cash Payments (MESITA-3589).
-    const cashMoney = moneyState({ ...settings, has_place_code: true }, null, null);
+    const cashMoney = moneyState(settings, null, null);
 
     const back = backOf((backRes.data ?? []) as BackLine[], nowMs);
     // Paid: the screen stops polling, so this runs about once a receipt.
