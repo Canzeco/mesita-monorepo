@@ -4,8 +4,8 @@
 // Edge Functions via the Result-style efInvoke (never throws) — same contract as
 // the Sourcing / Memo / Atlas config actions.
 //
-// Backed by the `reservations` section of admin-web-get-config /
-// admin-web-update-config, which read and write the reservations_config jsonb
+// Backed by the `reservations` section of admin-config-get /
+// admin-config-update, which read and write the reservations_config jsonb
 // on the public.app_config singleton. The read also carries the
 // needs-attention feed, which Logs renders (MESITA-4293). No client ever
 // touches the DB.
@@ -33,7 +33,7 @@ export async function getReservationsConfig(): Promise<GetReservationsConfigResu
     needs_attention_error?: string | null;
     needs_attention_more?: boolean;
   }>(
-    "admin-web-get-config",
+    "admin-config-get",
     { section: "reservations" },
   );
   if (!r.ok) return { ok: false, error: r.error };
@@ -56,7 +56,7 @@ export async function updateReservationsConfig(
   config: ReservationsConfig,
 ): Promise<UpdateReservationsConfigResult> {
   const r = await efInvoke<{ config: unknown; updatedAt: string | null }>(
-    "admin-web-update-config",
+    "admin-config-update",
     { section: "reservations", config },
   );
   if (!r.ok) return { ok: false, error: r.error };
@@ -82,9 +82,9 @@ export type CallCost = {
 };
 
 /** What a minute of a reservation call costs on ElevenLabs, from the
- *  agents' real calls of the last `days` (admin-web-get-call-cost). */
+ *  agents' real calls of the last `days` (admin-call-cost-get). */
 export async function getCallCost(days = 30): Promise<ActionResult<{ cost: CallCost }>> {
-  const r = await efInvoke<CallCost>("admin-web-get-call-cost", { days });
+  const r = await efInvoke<CallCost>("admin-call-cost-get", { days });
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, cost: r.data };
 }

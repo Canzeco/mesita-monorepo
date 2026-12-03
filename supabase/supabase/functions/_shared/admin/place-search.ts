@@ -1,4 +1,4 @@
-// admin-web-search-places · the admin catalog read (MESITA-5448): places by
+// admin-places-search · the admin catalog read (MESITA-5448): places by
 // Google Place ID or the whole catalog in keyset batches, one row shape.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

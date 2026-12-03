@@ -3,7 +3,7 @@
 //   cd supabase && deno task families-eval
 //
 // Reads answer-key.json (40 live places, the labels two blind labellers agreed
-// on, today's lists as the snapshot), asks admin-web-repick-families for each
+// on, today's lists as the snapshot), asks admin-families-repick for each
 // place's proposed families (dryRun, no writes) on both arms — `repick` (what
 // rewrites live lists) and `enrich` (the Enrich families block) — twice each,
 // and scores every run against the bar. Exits non-zero naming each miss.
@@ -57,7 +57,7 @@ async function serviceKey(ref: string): Promise<string> {
 }
 
 async function propose(base: string, key: string, arm: string, ids: string[]): Promise<Map<string, Proposal>> {
-  const res = await fetch(`${base}/functions/v1/admin-web-repick-families`, {
+  const res = await fetch(`${base}/functions/v1/admin-families-repick`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Internal-Caller": "families-eval" },
     body: JSON.stringify({ dryRun: true, arm, place_ids: ids }),

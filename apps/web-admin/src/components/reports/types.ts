@@ -1,4 +1,4 @@
-// One guest report from the place screen's three dots (admin-web-list-place-reports).
+// One guest report from the place screen's three dots (admin-place-reports-list).
 
 export type AdminPlaceReport = {
   id: string;
@@ -13,7 +13,7 @@ export type AdminPlaceReport = {
 };
 
 // One guest's feedback about the app itself, not a place
-// (admin-web-list-app-feedback, MESITA-3029).
+// (admin-app-feedback-list, MESITA-3029).
 export type AdminAppFeedback = {
   id: string;
   consumer_id: string;

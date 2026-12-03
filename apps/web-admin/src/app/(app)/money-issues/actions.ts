@@ -39,7 +39,7 @@ export type MoneyIssues = { livemode: boolean; purchases: IssueRow[]; payments: 
 type Result<T> = ({ ok: true } & T) | { ok: false; error: string; code?: string; spent_cents?: number };
 
 export async function listMoneyIssues(): Promise<Result<MoneyIssues>> {
-  const r = await efInvoke<Partial<MoneyIssues>>("admin-web-list-money-issues", {});
+  const r = await efInvoke<Partial<MoneyIssues>>("admin-money-issues-list", {});
   if (!r.ok) return { ok: false, error: r.error };
   return {
     ok: true,
@@ -52,16 +52,16 @@ export async function listMoneyIssues(): Promise<Result<MoneyIssues>> {
 }
 
 export async function retrySettle(kind: "purchase" | "payment", id: string): Promise<Result<{ outcome: string }>> {
-  const r = await efInvoke<{ outcome?: string }>("admin-web-retry-settle", { kind, id });
+  const r = await efInvoke<{ outcome?: string }>("admin-settle-retry", { kind, id });
   return r.ok ? { ok: true, outcome: r.data.outcome ?? "" } : { ok: false, error: r.error };
 }
 
 export async function refundIssue(kind: "purchase" | "payment", id: string): Promise<Result<{ status: string | null }>> {
-  const r = await efInvoke<{ status?: string | null }>("admin-web-refund-payment", { kind, id });
+  const r = await efInvoke<{ status?: string | null }>("admin-payment-refund", { kind, id });
   return r.ok ? { ok: true, status: r.data.status ?? null } : { ok: false, error: r.error };
 }
 
 export async function resolveIssue(kind: "purchase" | "payment" | "finding", id: string, note: string): Promise<Result<Record<never, never>>> {
-  const r = await efInvoke<Record<string, unknown>>("admin-web-resolve-money-issue", { subject_kind: kind, subject_id: id, note });
+  const r = await efInvoke<Record<string, unknown>>("admin-money-issue-resolve", { subject_kind: kind, subject_id: id, note });
   return r.ok ? { ok: true } : { ok: false, error: r.error };
 }

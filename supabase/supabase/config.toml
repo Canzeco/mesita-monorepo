@@ -130,7 +130,7 @@ port = 54327
 backend = "postgres"
 
 # Per-function overrides. Naming rule: <caller>-<origin>-<verb>-<noun> (e.g.
-# admin-web-create-place, consumer-web-list-places). The closed caller set is
+# admin-place-create, consumer-web-list-places). The closed caller set is
 # consumer · admin · enricher · eleven · supabase · meta (MESITA-2575: Meta's
 # Instagram webhook).
 # Every function verifies the JWT except the three public consumer ones (the
@@ -177,7 +177,7 @@ verify_jwt = true
 # ask-memo became a stateless OpenAI turn.
 
 # Memo's own config: greeting, persona instructions and model. Read side only —
-# Chat persona writes stay on admin-web-update-config's `discovery` section.
+# Chat persona writes stay on admin-config-update's `discovery` section.
 # MESITA-4544: links places to Foursquare (or refreshes linked venues'
 # popularity) in batches; internal-only, service-role bearer.
 [functions.internal-foursquare-sync]
@@ -316,7 +316,7 @@ verify_jwt = true
 # Single Place › Admin › Reports (MESITA-2686): one place's guest reports,
 # newest first, with the guest's first name and member number. Super-admin
 # only. Read-only.
-[functions.admin-web-list-place-reports]
+[functions.admin-place-reports-list]
 verify_jwt = true
 
 # App feedback (MESITA-3029): Settings › Send feedback writes one row per
@@ -324,11 +324,11 @@ verify_jwt = true
 [functions.consumer-web-send-feedback]
 verify_jwt = true
 
-[functions.admin-web-list-app-feedback]
+[functions.admin-app-feedback-list]
 verify_jwt = true
 
 # Manage › Reservations (MESITA-3960): every reservation ticket, read-only.
-[functions.admin-web-list-reservations]
+[functions.admin-reservations-list]
 verify_jwt = true
 
 # Premier (MESITA-2925): a place is never billed (MESITA-5423); its level
@@ -394,7 +394,7 @@ verify_jwt = true
 [functions.consumer-web-express-pay-setup]
 verify_jwt = true
 
-[functions.admin-web-register-pm-domains]
+[functions.admin-pm-domains-register]
 verify_jwt = true
 
 # MESITA-3523: saved cards on the Wallet's Money rail (signed in): the list,
@@ -559,20 +559,20 @@ verify_jwt = true
 # Admin's per-caller identity door (the endpoint name IS the ACL): returns
 # the caller's email and whether it is on public.super_admins. The old shared
 # auth-get-identity door was deleted in MESITA-59.
-[functions.admin-web-get-identity]
+[functions.admin-identity-get]
 verify_jwt = true
 
 # LIVE admin create path — seeds the minimal 'generating' place in-process
 # (_shared/places/save-place.ts); Render runs the enrichment. Operator JWT +
 # super_admins allowlist.
-[functions.admin-web-check-api-health]
+[functions.admin-api-health-check]
 verify_jwt = true
-[functions.admin-web-create-place]
+[functions.admin-place-create]
 verify_jwt = true
 
 # Soft delete: writes places.state = 'archived'. See the EF's own header for
 # why 'archived' and not a hard row delete.
-[functions.admin-web-delete-place]
+[functions.admin-place-delete]
 verify_jwt = true
 
 # The place page's Reviews Sync (web-business since MESITA-3104; was
@@ -585,148 +585,148 @@ verify_jwt = true
 verify_jwt = false
 
 # Configurations › Atlas. Read-only taxonomy lists.
-[functions.admin-web-get-families]
+[functions.admin-families-get]
 verify_jwt = true
 
 # Bulk Google Places Text Search proxy. Many queries in, deduped
 # Place IDs out.
-[functions.admin-web-discover-places]
+[functions.admin-places-discover]
 verify_jwt = true
 
 # Google Places autocomplete for Create Single Place (admin console).
-[functions.admin-web-suggest-places]
+[functions.admin-places-suggest]
 verify_jwt = true
 
 # Super-admin place lookup by Google Place IDs, or the whole catalog
 # (`all`), for the admin console's Mesita Search, Write box and Manage
 # Single Place.
-[functions.admin-web-search-places]
+[functions.admin-places-search]
 verify_jwt = true
 
 # Re-run the Enricher on an existing place, and read what it stored.
-[functions.admin-web-enrich-place]
+[functions.admin-place-enrich]
 verify_jwt = true
 
 # Refresh Google factuals; the gallery hero only while the gallery is one photo (MESITA-2794).
-[functions.admin-web-repick-families]
+[functions.admin-families-repick]
 verify_jwt = true
 
-[functions.admin-web-update-place-google]
+[functions.admin-place-google-update]
 verify_jwt = true
 
-[functions.admin-web-build-visiting-hours]
+[functions.admin-visiting-hours-build]
 verify_jwt = true
 
-[functions.admin-web-update-place-reviews]
+[functions.admin-place-reviews-update]
 verify_jwt = true
 
 [functions.business-web-get-place-enrichment]
 verify_jwt = true
 
-[functions.admin-web-set-place-listed]
+[functions.admin-place-listed-set]
 verify_jwt = true
 
 # DESTRUCTIVE full reset. Gated on super_admins + a typed "RESET"
 # confirmation. Wipes all data, keeps the super-admin allowlist.
-[functions.admin-web-reset-database]
+[functions.admin-database-reset]
 verify_jwt = true
 
 # Super-admin allowlist management (public.super_admins). Each re-checks
 # super_admins on the caller. Powers the Admin Configuration
 # "Add/remove admins" card.
-[functions.admin-web-list-admins]
+[functions.admin-admins-list]
 verify_jwt = true
 
 # MESITA-3918: the voucher catalog, read-only (Admin › Payments › Vouchers);
 # super_admins on the caller.
-[functions.admin-web-get-voucher-prices]
+[functions.admin-voucher-prices-get]
 verify_jwt = true
 
 # MESITA-5145: Admin › Offers' Pay Bill offer numbers (30 days: shown, not
 # now, bought, net cost, leftover follow-through); super_admins on the caller.
-[functions.admin-web-get-bill-offer-stats]
+[functions.admin-bill-offer-stats-get]
 verify_jwt = true
 
 # MESITA-5138: Admin › Offers' voucher sales by size, by week, per place and
 # in total, plus the dispute/chargeback alert; super_admins on the caller.
-[functions.admin-web-get-voucher-sales]
+[functions.admin-voucher-sales-get]
 verify_jwt = true
 
 # MESITA-5409: Admin › Manage › Credit lines (replaces Credits Limit): the
 # list and badge, approve · reject · end, and Grant credit line;
 # super_admins on the caller.
-[functions.admin-web-list-credit-lines]
+[functions.admin-credit-lines-list]
 verify_jwt = true
 
-[functions.admin-web-decide-credit-line]
+[functions.admin-credit-line-decide]
 verify_jwt = true
 
-[functions.admin-web-grant-credit-line]
+[functions.admin-credit-line-grant]
 verify_jwt = true
 
 # MESITA-4700: the cashback defaults on Admin › Offers.
-[functions.admin-web-save-cashback-defaults]
+[functions.admin-cashback-defaults-save]
 verify_jwt = true
 
 # Recent app lines from the enrichment workflow. Super-admin only.
-[functions.admin-web-list-logs]
+[functions.admin-logs-list]
 verify_jwt = true
 
 # Apify spend and run health per scraper, read from Apify (MESITA-2852).
 # Super-admin only, read-only.
-[functions.admin-web-get-apify-usage]
+[functions.admin-apify-usage-get]
 verify_jwt = true
 
 # What a minute of a reservation call costs on ElevenLabs, from the agents'
 # real calls and the plan (MESITA-4043). Super-admin only, read-only.
-[functions.admin-web-get-call-cost]
+[functions.admin-call-cost-get]
 verify_jwt = true
 
 # Logs' Recent activity feed (MESITA-2745; counters gone, MESITA-3848). Super-admin only.
-[functions.admin-web-get-activity-summary]
+[functions.admin-activity-summary-get]
 verify_jwt = true
 
-[functions.admin-web-grant-admin]
+[functions.admin-admin-grant]
 verify_jwt = true
 
-[functions.admin-web-revoke-admin]
+[functions.admin-admin-revoke]
 verify_jwt = true
 
 # Admin › Manage › Consumers and Managers (MESITA-5386). Read-only.
-[functions.admin-web-list-consumers]
+[functions.admin-consumers-list]
 verify_jwt = true
 
-[functions.admin-web-list-managers]
+[functions.admin-members-list]
 verify_jwt = true
 
 # Admin › Security (MESITA-4899).
-[functions.admin-web-list-security]
+[functions.admin-security-list]
 verify_jwt = true
 
-[functions.admin-web-reinstate-guest]
+[functions.admin-consumer-reinstate]
 verify_jwt = true
 
 # MESITA-5413: Admin › Money issues.
-[functions.admin-web-list-money-issues]
+[functions.admin-money-issues-list]
 verify_jwt = true
 
-[functions.admin-web-retry-settle]
+[functions.admin-settle-retry]
 verify_jwt = true
 
-[functions.admin-web-refund-payment]
+[functions.admin-payment-refund]
 verify_jwt = true
 
-[functions.admin-web-resolve-money-issue]
+[functions.admin-money-issue-resolve]
 verify_jwt = true
 
 # THE admin config pair (MESITA-1724). Every app_config section the console
 # edits arrives here under `section`, and the no-section read is the Crenup
 # page's own payload. Registry: functions/_shared/config-sections.ts. Both
 # re-check super_admins.
-[functions.admin-web-get-config]
+[functions.admin-config-get]
 verify_jwt = true
 
-[functions.admin-web-update-config]
+[functions.admin-config-update]
 verify_jwt = true
 
 # --- ElevenLabs Reservationist ---

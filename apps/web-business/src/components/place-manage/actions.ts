@@ -135,7 +135,7 @@ export type AdminPlace = {
   embedding_source_text?: string | null;
   // ── State, super-admin overview only (MESITA-1186) ───────────────────────
   // Computed by the place read (business-web-get-place) off _shared/places/place-state.ts — the
-  // same helpers admin-web-search-places uses for the Single Place table, so
+  // same helpers admin-places-search uses for the Single Place table, so
   // the box and the table can never disagree. Absent (undefined) means the
   // payload predates them; the box renders "?" rather than a false "no".
   /** google_place_id present — the identity spine every enrichment run needs. */
@@ -456,7 +456,7 @@ function explicitFound(data: {
  *  places.state, which is what the consumer RLS policy
  *  places_select_public_visible gates every guest read on. Unlisting removes
  *  the place from browse, search, and any shared link at once.
- *  Its own admin door (admin-web-set-place-listed). */
+ *  Its own admin door (admin-place-listed-set). */
 export async function setPlaceListed(
   placeId: string,
   listed: boolean,

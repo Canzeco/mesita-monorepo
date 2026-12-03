@@ -4,7 +4,7 @@
 // review list, Instagram and Facebook followers (runPlaceSync) — written to
 // the place in one write. Business' Reviews Sync
 // (business-web-reload-place-reviews, source "sync"), admin's
-// admin-web-update-place-reviews and the every-N-views trigger
+// admin-place-reviews-update and the every-N-views trigger
 // (consumer-web-track-activity) all run this.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

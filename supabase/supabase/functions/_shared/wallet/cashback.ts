@@ -5,7 +5,7 @@
 // A paid bill earns credit at the place at ONE rate, the first bill here
 // like every later one. The rate and the four voucher bonuses live once, in
 // the cashback_defaults row, which Admin › Offers edits for every place at
-// once (admin-web-save-cashback-defaults); every reader here reads that row
+// once (admin-cashback-defaults-save); every reader here reads that row
 // for every place. The place's own columns (place_cashback_settings) are
 // parked, never read: per-place numbers come back by pointing these readers
 // at them again. The rate lives in `returning_bps` and a new bill's line is
@@ -117,7 +117,7 @@ export function packageRuleBroken(p: PackageRates): string | null {
   return null;
 }
 
-/** Admin's package save (admin-web-save-cashback-defaults, MESITA-5134):
+/** Admin's package save (admin-cashback-defaults-save, MESITA-5134):
  *  the five numbers, each optional (absent keeps `saved`'s), checked whole
  *  against the ceilings and the ladder; `invalid_package` names the rule.
  *  Welcome's cashback is written 0; an older console's welcome_bps,
@@ -255,7 +255,7 @@ export function previewOrderFrom(v: unknown): PreviewOrderKey[] | null {
   return v as PreviewOrderKey[];
 }
 
-/** The save's `preview_order` (admin-web-save-cashback-defaults): absent
+/** The save's `preview_order` (admin-cashback-defaults-save): absent
  *  keeps the saved order (a rates-only save); present must be the four keys
  *  once each. */
 export function readPreviewOrderInput(

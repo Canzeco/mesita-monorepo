@@ -180,7 +180,7 @@ const PLACE_PROFILE_READ_ALLOWLIST = [
   "_shared/reservations/reservation-confirm.ts", // lng only, for the on-the-spot confirm's reminder (MESITA-2981)
   "_shared/places/families-repick.ts", // families, texts and operator marks a family re-pick compares (MESITA-4238)
   "_shared/reservations/reservation-call-outcome.ts", // hours, lng, name, photos for a finished call's outcome (MESITA-3618)
-  "_shared/admin/place-search.ts", // admin-web-search-places (MESITA-5448)
+  "_shared/admin/place-search.ts", // admin-places-search (MESITA-5448)
   // The place screen's one read, admin's and the Business app's (MESITA-3103).
   "_shared/places/place-overview.ts",
   // The place's raw profile picture pick after a save; the profiles view only
@@ -198,7 +198,7 @@ const PLACE_PROFILE_READ_ALLOWLIST = [
   "_shared/reservations/call-launch.ts",
   "_shared/enrich/foursquare-sync-run.ts", // ids of places with no Foursquare link, keyset by id, for the backfill (MESITA-4544)
   "_shared/places/deep-update-batch.ts", // ids keyset by id, then each one's Rush table source, for the Deep Update run (MESITA-5369)
-  "_shared/admin/credit-lines-list.ts", // admin-web-list-credit-lines: name of each place with a Stripe account, Grant credit line's picker (MESITA-5409)
+  "_shared/admin/credit-lines-list.ts", // admin-credit-lines-list: name of each place with a Stripe account, Grant credit line's picker (MESITA-5409)
 ];
 
 Deno.test("PLACE PROFILE READ: no new raw reader of place_profiles outside the allowlist", async () => {
@@ -228,7 +228,7 @@ const PROFILES_READ_ALLOWLIST = [
   // Saved, through the browse view so RLS keeps unlisted places out
   // (one module since MESITA-3042).
   "_shared/social/place-activity-read.ts",
-  "_shared/admin/place-search.ts", // admin-web-search-places (MESITA-5448)
+  "_shared/admin/place-search.ts", // admin-places-search (MESITA-5448)
   // The place screen's one read, admin's and the Business app's (MESITA-3103).
   "_shared/places/place-overview.ts",
   "_shared/places/place-update-apply.ts", // the row read back on a Reset-only save (MESITA-2829); both save doors (MESITA-3103)
@@ -264,14 +264,14 @@ const PROFILES_READ_ALLOWLIST = [
   // A gift link before sign-in (MESITA-4229): one place's name, anon client, for the sign-in title.
   "_shared/wallet/gift-link-preview.ts",
   // The Visiting hours backfill (MESITA-5287): ids of ready places with no table.
-  "_shared/discovery/visiting-hours-batch.ts", // admin-web-build-visiting-hours (MESITA-5448)
+  "_shared/discovery/visiting-hours-batch.ts", // admin-visiting-hours-build (MESITA-5448)
   // Admin › Offers' voucher sales by week (MESITA-5138): id and name of
   // every place that sold or disputed a voucher, for the table and the
   // alert.
-  "_shared/admin/voucher-sales-read.ts", // admin-web-get-voucher-sales (MESITA-5448)
+  "_shared/admin/voucher-sales-read.ts", // admin-voucher-sales-get (MESITA-5448)
   // Admin › Money issues (MESITA-5413): id and name of each place with a
   // stuck or failed purchase or payment, for the table.
-  "_shared/admin/money-issues-list.ts", // admin-web-list-money-issues (MESITA-5448)
+  "_shared/admin/money-issues-list.ts", // admin-money-issues-list (MESITA-5448)
 ];
 
 Deno.test("PROFILES READ: no new raw reader of profiles outside the allowlist", async () => {
@@ -284,7 +284,7 @@ const PLACES_READ_ALLOWLIST = [
   "_shared/enrich/google-refetch.ts", // content_state only: no refetch while an Enrich is in flight (MESITA-2420)
   "_shared/places/admin-google-place-update.ts", // content_state gate before Google refresh (MESITA-2737)
   "_shared/reservations/reservation-places.ts",
-  "_shared/places/place-archive.ts", // admin-web-delete-place (MESITA-5448)
+  "_shared/places/place-archive.ts", // admin-place-delete (MESITA-5448)
   "_shared/places/place-listed-handler.ts",
   "_shared/reservations/reservation-book.ts",
   "_shared/places/place-scores.ts", // boost_tier for the Premier row of the Profile Scores box (MESITA-4515)
@@ -303,13 +303,13 @@ Deno.test("PLACE ROW READ: no new raw reader of places outside the allowlist", a
 const CONSUMER_READ_ALLOWLIST = [
   "_shared/consumers/consumer-doc.ts", // THE consumer door
   // Manage › Consumers (MESITA-5386): every guest. Read-only.
-  "_shared/admin/people-list.ts", // admin-web-list-consumers (MESITA-5448)
+  "_shared/admin/people-list.ts", // admin-consumers-list (MESITA-5448)
   // Single Place › Admin › Reports (MESITA-2686): first name and member
   // number of each reporting guest, error checked. Read-only.
   "_shared/places/place-reports-handler.ts",
   // Activity › Feedback › App feedback (MESITA-3029): the same first name and
   // member number for each guest who sent app feedback. Read-only.
-  "_shared/consumers/app-feedback-list.ts", // admin-web-list-app-feedback (MESITA-5448)
+  "_shared/consumers/app-feedback-list.ts", // admin-app-feedback-list (MESITA-5448)
   // Manage › Reservations (MESITA-3960): the same first name and member
   // number for each guest who asked for a table. Read-only, error checked.
   "_shared/admin/reservations-list.ts",

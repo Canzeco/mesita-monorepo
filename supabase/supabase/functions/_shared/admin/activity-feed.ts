@@ -1,4 +1,4 @@
-// admin-web-get-activity-summary · Activity › Logs' Recent activity
+// admin-activity-summary-get · Activity › Logs' Recent activity
 // (MESITA-5448): guest opens and operator verbs, merged newest first.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -33,11 +33,11 @@ export async function readRecentActivity(
   ]);
 
   if (feedOpensRes.error) {
-    console.error("[admin-web-get-activity-summary] opens:", feedOpensRes.error.message);
+    console.error("[admin-activity-summary-get] opens:", feedOpensRes.error.message);
     return json({ ok: false, error: feedOpensRes.error.message }, 502);
   }
   if (feedOpsRes.error) {
-    console.error("[admin-web-get-activity-summary] operator:", feedOpsRes.error.message);
+    console.error("[admin-activity-summary-get] operator:", feedOpsRes.error.message);
     return json({ ok: false, error: feedOpsRes.error.message }, 502);
   }
 

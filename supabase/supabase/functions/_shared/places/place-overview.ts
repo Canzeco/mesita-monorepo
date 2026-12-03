@@ -101,7 +101,7 @@ export async function buildPlaceOverview(
     { functions: {}, highWater: 0, blockedAt: null };
 
   // The pipeline facts of State ride along computed, never stored — the same
-  // helpers admin-web-search-places uses, so the box and the table can never
+  // helpers admin-places-search uses, so the box and the table can never
   // disagree. `name` is the Mesita name (MESITA-2828).
   const place: Record<string, unknown> = {
     ...placeFields,

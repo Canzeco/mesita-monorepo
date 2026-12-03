@@ -1,4 +1,4 @@
-// admin-web-get-apify-usage · read Apify's runs, monthly usage and limits
+// admin-apify-usage-get · read Apify's runs, monthly usage and limits
 // (MESITA-5448) and fold them per scraper with apify-usage.ts.
 
 import { json } from "../core/http.ts";

@@ -1,4 +1,4 @@
-// admin-web-delete-place · Delete is a soft delete (MESITA-5448): the place
+// admin-place-delete · Delete is a soft delete (MESITA-5448): the place
 // goes to `archived`, logged and recorded, and the AdminPlace reads back.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -8,7 +8,7 @@ import { readAdminPlace } from "./admin-place.ts";
 import { writePlace } from "./place-doc.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
 
-/** The terminal state — reserved by admin-web-set-place-listed's own
+/** The terminal state — reserved by admin-place-listed-set's own
  *  comment, never written by the listed toggle. */
 const ARCHIVED_STATE = "archived";
 
@@ -67,7 +67,7 @@ export async function archivePlace(
     outcome: "succeeded",
     placeId,
     actorUserId: user.id,
-    source: "admin-web-delete-place",
+    source: "admin-place-delete",
     detail: { action: "archive", from: currentState },
   });
 

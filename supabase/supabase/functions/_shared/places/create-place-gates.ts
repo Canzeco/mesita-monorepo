@@ -1,5 +1,5 @@
 // The admin and consumer gates and audit around handleCreatePlace, for
-// admin-web-create-place and consumer-web-create-place (MESITA-5448).
+// admin-place-create and consumer-web-create-place (MESITA-5448).
 // Business's gate is _shared/business/create-place-gate.ts.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -13,7 +13,7 @@ import { paymentRequired } from "./place-create-payment.ts";
 import type { CreatedOk, OpenLog } from "./create-place-handler.ts";
 import type { CreatePlaceOutcome } from "./create-place.ts";
 
-// ── admin-web-create-place ──────────────────────────────────────────────
+// ── admin-place-create ──────────────────────────────────────────────
 
 /** `onOpen: true` (a Google-only row's name on Single Place › Find) is gated by
  *  Configurations › Creation › "Create the profile on open · admin app". */
@@ -38,7 +38,7 @@ export async function adminCreateOnOpenGate(
         verb: "create",
         outcome: "failed",
         actorUserId,
-        source: "admin-web-create-place",
+        source: "admin-place-create",
         detail: { code: "create_on_open_off", googlePlaceId: placeId },
       });
       return json(
@@ -61,7 +61,7 @@ export function adminCreateFailed(admin: SupabaseClient, actorUserId: string, pl
       verb: "create",
       outcome: "failed",
       actorUserId,
-      source: "admin-web-create-place",
+      source: "admin-place-create",
       detail: {
         code: (created.body as { code?: string }).code ?? "create_failed",
         googlePlaceId: placeId,
@@ -78,7 +78,7 @@ export function adminCreateReply(admin: SupabaseClient, actorUserId: string, pla
       outcome: "succeeded",
       placeId: created.place.id,
       actorUserId,
-      source: "admin-web-create-place",
+      source: "admin-place-create",
       detail: { googlePlaceId: placeId },
     });
 

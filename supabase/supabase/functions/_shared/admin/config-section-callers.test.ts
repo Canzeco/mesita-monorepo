@@ -81,7 +81,7 @@ Deno.test("every section the admin console sends exists in the registry", async 
   assertEquals(
     strangers,
     [],
-    `apps/web-admin posts section(s) admin-web-update-config would 400: ${
+    `apps/web-admin posts section(s) admin-config-update would 400: ${
       strangers.join(", ")
     }. Either the console has the key wrong or the registry in ` +
       `_shared/admin/config-sections.ts was renamed without its caller.`,
@@ -103,7 +103,7 @@ Deno.test("every registry section is reachable from the admin console", async ()
 
 Deno.test("the console names both config dispatchers", async () => {
   const files = await sourceFiles(ADMIN_SRC);
-  for (const ef of ["admin-web-get-config", "admin-web-update-config"]) {
+  for (const ef of ["admin-config-get", "admin-config-update"]) {
     const pattern = new RegExp(`["'\`]${ef}["'\`]`);
     assertEquals(
       files.some((t) => pattern.test(t)),

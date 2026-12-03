@@ -1,11 +1,11 @@
 "use server";
 
-// Manage › Consumers (MESITA-5386): a thin wrapper over admin-web-list-consumers
+// Manage › Consumers (MESITA-5386): a thin wrapper over admin-consumers-list
 // (every guest).
 
 import { efInvoke } from "@/lib/supabase-ef";
 
-/** One guest as admin-web-list-consumers returns it. */
+/** One guest as admin-consumers-list returns it. */
 export type Consumer = {
   id: string;
   name: string;
@@ -24,7 +24,7 @@ export type Consumer = {
 type Fail = { ok: false; error: string; code: string | null };
 
 export async function listConsumers(): Promise<{ ok: true; consumers: Consumer[] } | Fail> {
-  const r = await efInvoke<{ consumers?: Consumer[] }>("admin-web-list-consumers", {});
+  const r = await efInvoke<{ consumers?: Consumer[] }>("admin-consumers-list", {});
   if (!r.ok) return { ok: false, error: r.error, code: r.code };
   return { ok: true, consumers: r.data.consumers ?? [] };
 }

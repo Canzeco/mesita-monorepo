@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
 
   // Quality floors are Discovery › Map. This route
   // never forwards client minRating / minUserRatingCount.
-  const result = await efInvoke<SearchResponse>("admin-web-discover-places", {
+  const result = await efInvoke<SearchResponse>("admin-places-discover", {
     queries,
     placeIds,
     regionCode,

@@ -1,5 +1,5 @@
 // Shared shape for the Billing Test page. Mirrors what
-// admin-web-check-api-health returns, plus the coercion the client needs so a
+// admin-api-health-check returns, plus the coercion the client needs so a
 // half-shaped EF response renders instead of throwing.
 
 const VERDICTS = ["ok", "degraded", "down", "unconfigured"] as const;
@@ -20,7 +20,7 @@ export type ProbeResult = {
 
 /**
  * The providers the page can offer before it has ever heard from the EF.
- * Impact sentences are the same words as PROBES in admin-web-check-api-health:
+ * Impact sentences are the same words as PROBES in admin-api-health-check:
  * the card draws this copy until a probe returns, then the payload's impact.
  * The page must be able to render its cards (and its Run buttons) while the
  * probe backend is unreachable.

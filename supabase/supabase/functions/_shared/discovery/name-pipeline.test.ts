@@ -369,7 +369,7 @@ Deno.test("Locations dedupe on g:<placeId> like any Google row", () => {
 // undo this), and LOCATIONS turned on (a place picker must never offer a city).
 Deno.test("admin's place picker runs the deep lane, places only", async () => {
   const src = await Deno.readTextFile(
-    new URL("../../admin-web-suggest-places/index.ts", import.meta.url),
+    new URL("../../admin-places-suggest/index.ts", import.meta.url),
   );
   const code = src.split("\n").filter((l) => !l.trimStart().startsWith("//"))
     .join("\n");

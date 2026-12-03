@@ -54,7 +54,7 @@ export function isPlaceListed(state: unknown): boolean {
   return typeof state === "string" && LISTED_STATES.includes(state);
 }
 
-/** Delete wrote `archived` (admin-web-delete-place): terminal, so Enable refuses
+/** Delete wrote `archived` (admin-place-delete): terminal, so Enable refuses
  *  it (MESITA-4909). */
 export function isPlaceDeleted(state: unknown): boolean {
   return state === "archived";

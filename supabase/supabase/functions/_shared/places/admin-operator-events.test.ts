@@ -17,7 +17,7 @@ Deno.test("mergeActivityFeed sorts newest first and caps", () => {
       verb: "update",
       outcome: "succeeded",
       place_id: "22222222-2222-2222-2222-222222222222",
-      source: "admin-web-update-place-google",
+      source: "admin-place-google-update",
       detail: {},
       created_at: "2026-10-02T12:00:00Z",
     }],

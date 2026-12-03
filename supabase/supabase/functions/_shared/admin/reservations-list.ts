@@ -1,4 +1,4 @@
-// admin-web-list-reservations · Manage › Reservations' read (MESITA-5448):
+// admin-reservations-list · Manage › Reservations' read (MESITA-5448):
 // every ticket, newest first, with its guest and place.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -40,7 +40,7 @@ export async function listAllReservations(admin: SupabaseClient): Promise<Respon
     .order("id")
     .limit(ROW_CAP + 1);
   if (error) {
-    console.error("[admin-web-list-reservations] tickets_read", error.message);
+    console.error("[admin-reservations-list] tickets_read", error.message);
     return json({ ok: false, error: `tickets_read: ${error.message}` }, 500);
   }
   const all = (data ?? []) as TicketRow[];
@@ -55,7 +55,7 @@ export async function listAllReservations(admin: SupabaseClient): Promise<Respon
       .select("id, first_name, code")
       .in("id", consumerIds.slice(i, i + LOOKUP_CHUNK));
     if (g.error) {
-      console.error("[admin-web-list-reservations] guests_read", g.error.message);
+      console.error("[admin-reservations-list] guests_read", g.error.message);
       return json({ ok: false, error: `guests_read: ${g.error.message}` }, 500);
     }
     for (const row of (g.data ?? []) as GuestRow[]) guests.set(row.id, row);

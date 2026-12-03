@@ -15,7 +15,7 @@ import { toast } from "@/lib/toast";
 //
 // A dead id is routine, not exotic: favorites live in localStorage
 // (`useSavedPlaces`), so they outlive the row they point at — an
-// admin-web-reset-database run leaves every saved tile pointing at a place
+// admin-database-reset run leaves every saved tile pointing at a place
 // that no longer exists. Same for an open tab or a bookmark.
 //
 // So the redirect now carries `?gone=<id>` and this component, mounted once

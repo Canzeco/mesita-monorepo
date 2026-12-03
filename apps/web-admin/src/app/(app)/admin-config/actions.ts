@@ -16,7 +16,7 @@ type ListResult = ActionResult<{ admins: AdminRow[]; self: string | null }>;
 
 export async function listAdmins(): Promise<ListResult> {
   const r = await efInvoke<{ admins: AdminRow[]; self: string | null }>(
-    "admin-web-list-admins",
+    "admin-admins-list",
     {},
   );
   if (!r.ok) return { ok: false, error: r.error };
@@ -29,7 +29,7 @@ export async function grantAdmin(
   email: string,
   note: string,
 ): Promise<GrantResult> {
-  const r = await efInvoke<{ admin: AdminRow }>("admin-web-grant-admin", {
+  const r = await efInvoke<{ admin: AdminRow }>("admin-admin-grant", {
     email,
     note,
   });
@@ -40,7 +40,7 @@ export async function grantAdmin(
 type RevokeResult = ActionResult<{ removed: number }>;
 
 export async function revokeAdmin(email: string): Promise<RevokeResult> {
-  const r = await efInvoke<{ removed: number }>("admin-web-revoke-admin", { email });
+  const r = await efInvoke<{ removed: number }>("admin-admin-revoke", { email });
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, removed: r.data.removed ?? 0 };
 }

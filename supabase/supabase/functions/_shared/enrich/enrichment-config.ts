@@ -3,8 +3,8 @@
 //
 // Folds the 20 leftover atlas_* scalar columns into one jsonb, matching the
 // whole-blob-per-domain pattern (discovery_config, reservations_config, …).
-// Wire camelCase is unchanged — admin-web-get-config and the `enricher`
-// section of admin-web-update-config still speak enrichGatherGoogleImages etc.
+// Wire camelCase is unchanged — admin-config-get and the `enricher`
+// section of admin-config-update still speak enrichGatherGoogleImages etc.
 // enrichment_triggers stays its own jsonb; the Crenup page already saves that
 // whole grid.
 //

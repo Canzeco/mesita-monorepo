@@ -1,4 +1,4 @@
-// Activity › Feedback's app feedback list, served by admin-web-list-app-feedback
+// Activity › Feedback's app feedback list, served by admin-app-feedback-list
 // (MESITA-3029; moved out of its index.ts, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -19,7 +19,7 @@ export async function listAppFeedback(admin: SupabaseClient): Promise<Response> 
     .order("id")
     .limit(ROW_CAP + 1);
   if (error) {
-    console.error("[admin-web-list-app-feedback] feedback_read", error.message);
+    console.error("[admin-app-feedback-list] feedback_read", error.message);
     return json({ ok: false, error: `feedback_read: ${error.message}` }, 500);
   }
   const all = (data ?? []) as FeedbackRow[];
@@ -34,7 +34,7 @@ export async function listAppFeedback(admin: SupabaseClient): Promise<Response> 
       .select("id, first_name, code")
       .in("id", ids.slice(i, i + LOOKUP_CHUNK));
     if (g.error) {
-      console.error("[admin-web-list-app-feedback] guests_read", g.error.message);
+      console.error("[admin-app-feedback-list] guests_read", g.error.message);
       return json({ ok: false, error: `guests_read: ${g.error.message}` }, 500);
     }
     for (const row of (g.data ?? []) as GuestRow[]) guests.set(row.id, row);

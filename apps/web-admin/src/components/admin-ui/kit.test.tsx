@@ -26,7 +26,7 @@ function findAll(node: ReactNode, pred: (el: ReactElement<Props>) => boolean): R
 
 describe("SaveBar (MESITA-737: never save over a config that failed to load)", () => {
   const props = {
-    loadError: "admin-web-get-config failed",
+    loadError: "admin-config-get failed",
     dirty: true,
     ok: false,
     pending: false,

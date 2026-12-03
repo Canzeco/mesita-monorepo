@@ -1,4 +1,4 @@
-// admin-web-check-api-health · the probe kit (MESITA-5448): the result shapes,
+// admin-api-health-check · the probe kit (MESITA-5448): the result shapes,
 // secret cleaning, body readers, the timed fetch and the error line every
 // per-provider probe in api-health-probes.ts shares.
 

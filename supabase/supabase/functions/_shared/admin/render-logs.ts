@@ -1,4 +1,4 @@
-// The enrichment workflow's log on Render, served by admin-web-list-logs
+// The enrichment workflow's log on Render, served by admin-logs-list
 // (moved out of its folder, MESITA-5448).
 //
 // Pure readers decide which workflow and which lines the console shows; the
@@ -191,7 +191,7 @@ async function findWorkflow(key: string): Promise<
   return { ok: false, error: "Enrichment workflow not found", status: 404 };
 }
 
-/** admin-web-list-logs: the workflow, then its recent app lines. */
+/** admin-logs-list: the workflow, then its recent app lines. */
 export async function listEnrichmentLogs(key: string): Promise<Response> {
   const workflow = await findWorkflow(key);
   if (!workflow.ok) return json({ ok: false, error: workflow.error }, workflow.status);

@@ -1,4 +1,4 @@
-// The one refund flow behind admin-web-refund-payment and
+// The one refund flow behind admin-payment-refund and
 // business-web-refund-payment (MESITA-5448): read the row, check its Stripe
 // mode, run the caller's refusal, refund. Each caller keeps its own door.
 
@@ -96,7 +96,7 @@ export async function handleRefund(
   }
 }
 
-// ── admin-web-refund-payment ────────────────────────────────────────────
+// ── admin-payment-refund ────────────────────────────────────────────
 
 /** A purchase whose credit the guest already spent, even in part, is refused:
  *  a full reversal would push the guest's balance below zero. */

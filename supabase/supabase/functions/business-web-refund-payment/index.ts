@@ -2,7 +2,7 @@
 //
 // MESITA-3381: the place's owner refunds one voucher purchase or one payment
 // of their own place, full or partial, from Business › Payments. The same
-// path as the operator's admin-web-refund-payment (MESITA-3307): each Stripe
+// path as the operator's admin-payment-refund (MESITA-3307): each Stripe
 // refund is keyed by a wallet_refund_attempts row (Idempotency-Key) with
 // Stripe-Account on the place's connected account; a payment refunds its card
 // part (card + tip) first, then its credit part as credit at once. The guest's

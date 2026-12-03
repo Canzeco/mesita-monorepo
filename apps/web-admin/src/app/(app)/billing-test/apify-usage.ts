@@ -1,4 +1,4 @@
-// Shape of admin-web-get-apify-usage, plus the coercion the panel needs so a
+// Shape of admin-apify-usage-get, plus the coercion the panel needs so a
 // half-shaped EF response renders instead of throwing.
 
 export const APIFY_WINDOWS = [1, 7, 30, 90] as const;

@@ -25,7 +25,7 @@ export async function listLogs(): Promise<ListLogsResult> {
     workflow?: { id?: unknown; name?: unknown; slug?: unknown };
     lines?: unknown;
     hasMore?: unknown;
-  }>("admin-web-list-logs", {});
+  }>("admin-logs-list", {});
   if (!r.ok) return { ok: false, error: r.error };
   const workflow = r.data.workflow;
   const lines = Array.isArray(r.data.lines)

@@ -6,7 +6,7 @@
 // door, `admin_repick_family_keys`, which compares and writes in one
 // transaction and records the old and new lists for undo.
 //
-//   page / eval ──> admin-web-repick-families ──> runRepick
+//   page / eval ──> admin-families-repick ──> runRepick
 //                     (admin JWT or service role)   ├─ read a batch (id > cursor)
 //                                                   ├─ skip: owned · generating · category_disabled
 //                                                   ├─ model call (25 s, in parallel)

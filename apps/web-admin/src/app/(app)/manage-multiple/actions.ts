@@ -68,7 +68,7 @@ export type PlaceHit = {
   content_state: string | null;
   // ── The state facts (labels: Created · Pulsing · Enriching · Enriched ·
   //    Disabled · Stripe). All derived (or
-  //    projected) in admin-web-search-places, except Enriching which is
+  //    projected) in admin-places-search, except Enriching which is
   //    content_state generating (MESITA-453 whole-pipeline). Disabled is
   //    `!listed`: the operator's off switch.
   /** Google Place ID spine — used to match a Mesita Search paste. */
@@ -200,7 +200,7 @@ export async function searchPlacesByGoogleIds(
 ): Promise<Result<PlaceHit[]>> {
   const ids = googlePlaceIds.map((id) => id.trim()).filter((id) => id.length >= 18);
   if (ids.length === 0) return { ok: true, data: [] };
-  const r = await efInvoke<{ places: RawPlaceHit[] }>("admin-web-search-places", {
+  const r = await efInvoke<{ places: RawPlaceHit[] }>("admin-places-search", {
     googlePlaceIds: ids.slice(0, 250),
     limit: Math.min(ids.length, 250),
   });
@@ -225,7 +225,7 @@ export async function listPlacesBatch(
   after?: string | null,
 ): Promise<Result<{ places: PlaceHit[]; total: number | null; next: string | null }>> {
   const body: { all: true; after?: string } = after ? { all: true, after } : { all: true };
-  const r = await efInvoke<AllBatch>("admin-web-search-places", body);
+  const r = await efInvoke<AllBatch>("admin-places-search", body);
   if (!r.ok) return { ok: false, error: r.error };
   const next: string | null = typeof r.data.next === "string" ? r.data.next : null;
   return {
@@ -270,12 +270,12 @@ export async function listAllPlaces(): Promise<
 /** Listed is the guest-visibility gate: places.state, which is what the
  *  consumer RLS policy places_select_public_visible gates every guest read
  *  on. Unlisting removes the place from browse, search, and any shared link
- *  at once. Its own admin door (admin-web-set-place-listed). */
+ *  at once. Its own admin door (admin-place-listed-set). */
 export async function setPlaceListed(
   placeId: string,
   listed: boolean,
 ): Promise<Result<true>> {
-  const r = await efInvoke<unknown>("admin-web-set-place-listed", {
+  const r = await efInvoke<unknown>("admin-place-listed-set", {
     placeId,
     listed,
   });
@@ -286,14 +286,14 @@ export async function setPlaceListed(
 // Verified and Partnered are read-only here (MESITA-1664); their write doors
 // were retired with the business console (MESITA-2090). Google's business
 // status is display-only. Disable is the operator write
-// (admin-web-set-place-listed).
+// (admin-place-listed-set).
 
 /** Soft delete: writes places.state = 'archived' — the terminal value
- *  admin-web-set-place-listed's own header reserves for this. Reversible
+ *  admin-place-listed-set's own header reserves for this. Reversible
  *  only by a direct DB edit, never by any UI action, which is the whole
  *  point of the distinct state from 'paused' (a List/Unlist toggle). */
 export async function deletePlace(placeId: string): Promise<Result<true>> {
-  const r = await efInvoke<unknown>("admin-web-delete-place", { placeId });
+  const r = await efInvoke<unknown>("admin-place-delete", { placeId });
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, data: true };
 }
@@ -310,7 +310,7 @@ export async function enrichPlaces(
   const ids = placeIds.map((id) => id.trim()).filter(Boolean);
   if (ids.length === 0) return { ok: false, error: "Missing placeId" };
   const r = await efInvoke<{ enrichmentTriggered: boolean; skipped?: string[] }>(
-    "admin-web-enrich-place",
+    "admin-place-enrich",
     ids.length === 1 ? { projectId: ids[0] } : { placeIds: ids },
   );
   if (!r.ok) return { ok: false, error: r.error };
@@ -324,13 +324,13 @@ export async function enrichPlace(placeId: string): Promise<Result<true>> {
 
 // ── Update (Google factuals, never the photos, MESITA-3931) ──
 
-/** Update Reviews for one place (admin-web-update-place-reviews,
+/** Update Reviews for one place (admin-place-reviews-update,
  *  MESITA-3159): Google stars, the Apify review list, Instagram and Facebook
  *  followers. */
 export async function updatePlaceReviews(placeId: string): Promise<Result<true>> {
   const id = placeId.trim();
   if (!id) return { ok: false, error: "Missing placeId" };
-  const r = await efInvoke<{ lastSyncedAt?: string }>("admin-web-update-place-reviews", { placeId: id });
+  const r = await efInvoke<{ lastSyncedAt?: string }>("admin-place-reviews-update", { placeId: id });
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, data: true };
 }
@@ -338,7 +338,7 @@ export async function updatePlaceReviews(placeId: string): Promise<Result<true>>
 export async function updatePlaceGoogle(placeId: string): Promise<Result<true>> {
   const id = placeId.trim();
   if (!id) return { ok: false, error: "Missing placeId" };
-  const r = await efInvoke<{ updatedAt: string }>("admin-web-update-place-google", {
+  const r = await efInvoke<{ updatedAt: string }>("admin-place-google-update", {
     placeId: id,
   });
   if (!r.ok) return { ok: false, error: r.error };
@@ -357,7 +357,7 @@ export async function updatePlacesGoogle(placeIds: string[]): Promise<Result<tru
 
 // ── Name searches (Single Place › Find, MESITA-2116 · MESITA-2124) ───────
 
-/** One row as admin-web-suggest-places ships it, in any mode. `placeId` is
+/** One row as admin-places-suggest ships it, in any mode. `placeId` is
  *  the Google Place ID (empty on a Mesita row that has none); `mesitaId`
  *  rides only a row resolved to — or drawn from — a Mesita place. */
 export type SuggestHit = {
@@ -375,7 +375,7 @@ async function suggestPlacesIn(
 ): Promise<Result<SuggestHit[]>> {
   const q = input.trim();
   if (q.length < 2) return { ok: true, data: [] };
-  const r = await efInvoke<{ predictions: SuggestHit[] }>("admin-web-suggest-places", {
+  const r = await efInvoke<{ predictions: SuggestHit[] }>("admin-places-suggest", {
     input: q,
     sessionToken,
     mode,
@@ -395,7 +395,7 @@ export async function autocompleteGooglePlaces(
 }
 
 // ── Create (the Create box and Single Place) ─────────────────────────────
-// Each Google Place ID runs through admin-web-create-place, which fetches
+// Each Google Place ID runs through admin-place-create, which fetches
 // Google data and persists the ugly profile (ready, not Enriched). Enricher is
 // not queued — Enrich is a second call. Callers invoke this once per Place ID.
 
@@ -438,7 +438,7 @@ export async function createPlaceFromGooglePlaceId(
   const id = (placeId ?? "").toString().trim();
   if (!id) return { ok: false, error: "Empty Place ID" };
 
-  const r = await efInvoke<CreatePlaceResponse>("admin-web-create-place", {
+  const r = await efInvoke<CreatePlaceResponse>("admin-place-create", {
     placeId: id,
     ...(opts.onOpen ? { onOpen: true } : {}),
   });
@@ -573,7 +573,7 @@ export type RepickReply = {
   total?: number;
 };
 
-/** One call to admin-web-repick-families: a dry-run count or one live batch. */
+/** One call to admin-families-repick: a dry-run count or one live batch. */
 export async function repickFamilies(body: {
   dryRun?: boolean;
   cursor?: string | null;
@@ -581,7 +581,7 @@ export async function repickFamilies(body: {
   run_id?: string;
   place_ids?: string[];
 }): Promise<Result<RepickReply>> {
-  const r = await efInvoke<RepickReply>("admin-web-repick-families", body);
+  const r = await efInvoke<RepickReply>("admin-families-repick", body);
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, data: r.data };
 }

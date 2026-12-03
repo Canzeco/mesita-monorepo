@@ -1,6 +1,6 @@
 // THE PACKAGE'S RULES, NAMED BEFORE A SAVE (MESITA-5134). The server owns
 // them (range CHECKs on `cashback_defaults` equal to the credits agreement's
-// ceilings, the ladder, and admin-web-save-cashback-defaults' 400
+// ceilings, the ladder, and admin-cashback-defaults-save' 400
 // `invalid_package`); this only says the broken rule beside its number so
 // Save is not a guess. A plain module: actions.ts is "use server" and may
 // export only async functions.

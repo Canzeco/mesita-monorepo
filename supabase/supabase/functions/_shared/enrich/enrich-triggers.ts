@@ -405,7 +405,7 @@ export async function loadEnrichmentTriggers(
 
 /**
  * Everything the console needs to RENDER the grid, derived from the code
- * vocabulary above. Published by admin-web-get-config so the admin app never
+ * vocabulary above. Published by admin-config-get so the admin app never
  * keeps its own copy of the trigger/subprocess list — a second copy is a second
  * source of truth, and this one would drift silently the first time a
  * subprocess is added.

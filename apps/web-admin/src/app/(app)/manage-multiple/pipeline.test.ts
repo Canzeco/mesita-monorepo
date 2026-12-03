@@ -39,7 +39,7 @@ describe("Mesita Search returns the whole catalog too", () => {
   it("walks the catalog in the EF — paged, batched by a cursor, and honest about the total", () => {
     // The door parses the body; the catalog read lives in its module (MESITA-5448).
     const ef = [
-      "../../../../../../supabase/supabase/functions/admin-web-search-places/index.ts",
+      "../../../../../../supabase/supabase/functions/admin-places-search/index.ts",
       "../../../../../../supabase/supabase/functions/_shared/admin/place-search.ts",
     ].map((p) => readFileSync(join(here, p), "utf8")).join("\n");
     expect(ef).toContain("all?: unknown");

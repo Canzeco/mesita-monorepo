@@ -1,7 +1,7 @@
 "use client";
 
 // Re-pick families (MESITA-4238): re-runs the careful family prompt on every
-// place, five at a time, through admin-web-repick-families. A dry run first
+// place, five at a time, through admin-families-repick. A dry run first
 // says what a run would touch; the run then walks the catalog by cursor,
 // retries a failed batch once, and can resume after a reload. Writes go
 // through the RPC that keeps an undo row per place.

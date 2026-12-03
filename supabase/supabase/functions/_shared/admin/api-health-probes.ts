@@ -1,4 +1,4 @@
-// admin-web-check-api-health · the per-provider probes (MESITA-5448): one
+// admin-api-health-check · the per-provider probes (MESITA-5448): one
 // entry per third-party API Mesita depends on.
 
 import { renderWorkspaceName } from "./api-health-render-owners.ts";

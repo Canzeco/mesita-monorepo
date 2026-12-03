@@ -1,4 +1,4 @@
-// Storage purge for admin-web-reset-database.
+// Storage purge for admin-database-reset.
 //
 // A reset truncates place_media_assets, so every object those rows pointed at
 // becomes an orphan the moment the wipe lands. Nothing ever collected them:

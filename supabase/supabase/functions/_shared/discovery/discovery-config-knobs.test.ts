@@ -56,7 +56,7 @@ Deno.test("Word by Admin defaults are Find's old behaviour; a stored mesitaCount
 
 Deno.test("the admin EF asks for Word by Admin's caps; the lane returns idleSec", async () => {
   const adminEf = await Deno.readTextFile(
-    new URL("../../admin-web-suggest-places/index.ts", import.meta.url),
+    new URL("../../admin-places-suggest/index.ts", import.meta.url),
   );
   const consumerEf = await Deno.readTextFile(
     new URL("../../consumer-web-suggest-places/index.ts", import.meta.url),

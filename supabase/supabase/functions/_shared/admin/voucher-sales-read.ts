@@ -1,4 +1,4 @@
-// admin-web-get-voucher-sales · read voucher sales and disputes (MESITA-5448)
+// admin-voucher-sales-get · read voucher sales and disputes (MESITA-5448)
 // and fold them by week with voucher-sales.ts. Read-only.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -12,7 +12,7 @@ const PAGE = 1000;
 const MAX_ROWS = 50_000;
 /** A purchase this far along has really sold the voucher, refunded,
  *  disputed or still under review alike — the same set bill-offer stats
- *  reads (admin-web-get-bill-offer-stats). */
+ *  reads (admin-bill-offer-stats-get). */
 const SOLD = ["paid", "refunded", "partly_refunded", "needs_review"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -26,7 +26,7 @@ async function readAll<T>(where: string, page: (from: number, to: number) => Pro
     out.push(...rows);
     if (rows.length < PAGE) return out;
   }
-  console.error("[admin-web-get-voucher-sales] capped", JSON.stringify({ where, rows: out.length }));
+  console.error("[admin-voucher-sales-get] capped", JSON.stringify({ where, rows: out.length }));
   return out;
 }
 
@@ -64,7 +64,7 @@ export async function readVoucherSales(admin: SupabaseClient): Promise<Response>
     const disputes = voucherDisputes(disputed, nameOf);
     return json({ ok: true, window_weeks: WINDOW_WEEKS, weeks, disputes });
   } catch (err) {
-    console.error("[admin-web-get-voucher-sales]", errorMessage(err));
+    console.error("[admin-voucher-sales-get]", errorMessage(err));
     return json({ ok: false, error: "Could not read the voucher sales numbers" }, 500);
   }
 }

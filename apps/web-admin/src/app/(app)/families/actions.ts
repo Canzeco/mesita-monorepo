@@ -5,7 +5,7 @@ import { efInvoke } from "@/lib/supabase-ef";
 import type { FamiliesMap, FieldLimits } from "./highlight";
 
 export async function getFamiliesMap(): Promise<ActionResult<FamiliesMap & { limits: FieldLimits | null }>> {
-  const r = await efInvoke<FamiliesMap & { ok: boolean; limits?: FieldLimits }>("admin-web-get-families", {});
+  const r = await efInvoke<FamiliesMap & { ok: boolean; limits?: FieldLimits }>("admin-families-get", {});
   if (!r.ok) return { ok: false, error: r.error };
   if (!r.data.families?.length) {
     return { ok: false, error: "Families did not load." };
@@ -31,7 +31,7 @@ export type FieldLimitsPatch = {
 };
 
 export async function saveFieldLimits(patch: FieldLimitsPatch): Promise<ActionResult<{ saved: true }>> {
-  const r = await efInvoke<Record<string, unknown>>("admin-web-update-config", { section: "enricher", ...patch });
+  const r = await efInvoke<Record<string, unknown>>("admin-config-update", { section: "enricher", ...patch });
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, saved: true };
 }

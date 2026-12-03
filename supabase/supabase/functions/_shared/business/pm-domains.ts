@@ -13,7 +13,7 @@
 //     after the account snapshot write, never blocking it;
 //   - consumer-web-express-pay-setup: while a wallet's stamp is null, checks
 //     (and registers) at most once every 6 hours per account, inside 1.5 s;
-//   - admin-web-register-pm-domains: the per-environment backfill and the
+//   - admin-pm-domains-register: the per-environment backfill and the
 //     repair/check tool (re-runnable).
 //
 // "Already exists" is decided from the list result or Stripe's error code,

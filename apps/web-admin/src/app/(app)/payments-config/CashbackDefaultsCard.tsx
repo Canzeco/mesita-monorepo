@@ -3,7 +3,7 @@
 // Admin › Offers › The package (MESITA-5134, Pato 2026-11-28: "only one
 // package fits all"). ONE PACKAGE FOR EVERY PLACE: the five numbers every
 // place with Offers on runs, Cashback and the four voucher bonuses, saved
-// for all places at once through admin-web-save-cashback-defaults (the
+// for all places at once through admin-cashback-defaults-save (the
 // `cashback_defaults` row; the place rows are no longer read). The rules are
 // the server's (range CHECKs equal to the credits agreement's ceilings, and
 // the ladder); RULES below only names them inline before a save, and the

@@ -1,5 +1,5 @@
 // Guest reports from the place screen's three dots — the body behind
-// admin-web-list-place-reports (web-admin lists, MESITA-3104). It opens with
+// admin-place-reports-list (web-admin lists, MESITA-3104). It opens with
 // requireAdminRequest (super_admins); the EF name is the caller.
 
 import { json, readJson } from "../core/http.ts";

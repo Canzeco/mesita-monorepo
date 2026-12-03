@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const r = await efInvoke<{ pending?: { count?: number; oldest_signed_at?: string | null } }>(
-    "admin-web-list-credit-lines",
+    "admin-credit-lines-list",
     { status: "pending" },
   );
   if (!r.ok) return NextResponse.json({ ok: false }, { status: 200 });

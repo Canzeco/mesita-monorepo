@@ -18,7 +18,7 @@ export type ListAppFeedbackResult = ActionResult<{
  *  reports with `all`, MESITA-3024). Read-only. */
 export async function listFeedback(): Promise<ListFeedbackResult> {
   const r = await efInvoke<{ reports?: AdminPlaceReport[]; capped?: boolean }>(
-    "admin-web-list-place-reports",
+    "admin-place-reports-list",
     { all: true },
   );
   if (!r.ok) return { ok: false, error: r.error };
@@ -26,10 +26,10 @@ export async function listFeedback(): Promise<ListFeedbackResult> {
 }
 
 /** Every guest's feedback about the app itself, newest first
- *  (admin-web-list-app-feedback, MESITA-3029). Read-only. */
+ *  (admin-app-feedback-list, MESITA-3029). Read-only. */
 export async function listAppFeedback(): Promise<ListAppFeedbackResult> {
   const r = await efInvoke<{ feedback?: AdminAppFeedback[]; capped?: boolean }>(
-    "admin-web-list-app-feedback",
+    "admin-app-feedback-list",
     {},
   );
   if (!r.ok) return { ok: false, error: r.error };

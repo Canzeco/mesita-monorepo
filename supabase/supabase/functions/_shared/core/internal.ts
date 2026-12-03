@@ -17,7 +17,7 @@
 // cost (async ack, separate deploy boundary, cron claim). Every internal
 // endpoint runs requireInternalCaller, and internal-callers.test.ts holds
 // this list to the code and to verify_jwt = true:
-//   admin-web-repick-families
+//   admin-families-repick
 //   cron-wallet-reconcile
 //   cron-instagram-token-refresh
 //   cron-reservations-retry
@@ -35,7 +35,7 @@
 // internal-enricher-place-write and internal-enricher-sources-sync are not on
 // it: Render calls them with ENRICH_WRITE_KEY on verify_jwt = false, so this
 // role check must never guard them (see the invariant below).
-// admin-web-repick-families is the one admin EF on the list: it takes a
+// admin-families-repick is the one admin EF on the list: it takes a
 // super-admin JWT OR a service-role bearer, so the agent can run the families
 // eval and re-pick without Pato's OTP sign-in (MESITA-4238).
 //

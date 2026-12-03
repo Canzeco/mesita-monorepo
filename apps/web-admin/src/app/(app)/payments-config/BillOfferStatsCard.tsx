@@ -5,7 +5,7 @@ import type { BillOfferStats } from "./actions";
 
 // THE PAY BILL OFFER, MEASURED (MESITA-5145): the last 30 days of the box
 // that offers a Prepay on the guest's bill, read through
-// admin-web-get-bill-offer-stats. Nothing here writes. The leftover share
+// admin-bill-offer-stats-get. Nothing here writes. The leftover share
 // shows only once the oldest bill-offer purchase is 30 days old, so a young
 // number never reads as a verdict.
 

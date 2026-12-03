@@ -1,4 +1,4 @@
-// Pure half of admin-web-get-apify-usage: which scrapers Mesita runs, and how
+// Pure half of admin-apify-usage-get: which scrapers Mesita runs, and how
 // Apify's own run list folds into spend and health per scraper. Apify is the
 // source of truth on purpose — it counts the Supabase and the Render callers
 // alike, and every run it billed, including ones our side aborted.

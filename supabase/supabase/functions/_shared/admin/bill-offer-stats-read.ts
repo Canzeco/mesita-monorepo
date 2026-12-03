@@ -1,4 +1,4 @@
-// admin-web-get-bill-offer-stats · read the Pay Bill offer's rows (MESITA-5448)
+// admin-bill-offer-stats-get · read the Pay Bill offer's rows (MESITA-5448)
 // and fold them with bill-offer-stats.ts. Read-only.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -22,7 +22,7 @@ async function readAll<T>(where: string, page: (from: number, to: number) => Pro
     out.push(...rows);
     if (rows.length < PAGE) return out;
   }
-  console.error("[admin-web-get-bill-offer-stats] capped", JSON.stringify({ where, rows: out.length }));
+  console.error("[admin-bill-offer-stats-get] capped", JSON.stringify({ where, rows: out.length }));
   return out;
 }
 
@@ -69,7 +69,7 @@ export async function readBillOfferStats(admin: SupabaseClient): Promise<Respons
     const inputs = await readInputs(admin, nowMs);
     return json({ ok: true, stats: billOfferStats({ nowMs, ...inputs }) });
   } catch (err) {
-    console.error("[admin-web-get-bill-offer-stats]", errorMessage(err));
+    console.error("[admin-bill-offer-stats-get]", errorMessage(err));
     return json({ ok: false, error: "Could not read the bill-offer numbers" }, 500);
   }
 }

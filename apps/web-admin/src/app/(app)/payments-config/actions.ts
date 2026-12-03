@@ -1,6 +1,6 @@
 "use server";
 
-// Admin › Payments (MESITA-3918): a thin wrapper over admin-web-get-voucher-prices.
+// Admin › Payments (MESITA-3918): a thin wrapper over admin-voucher-prices-get.
 // Read-only: the voucher catalog changes only in code (_shared/wallet/money.ts).
 // The package (cashback_defaults, MESITA-5134) is the one editable part.
 
@@ -49,12 +49,12 @@ function previewOrderOf(v: unknown): string[] | null {
 }
 
 export async function getVoucherPrices(): Promise<ActionResult<VoucherPrices>> {
-  const r = await efInvoke<VoucherPrices>("admin-web-get-voucher-prices", {});
+  const r = await efInvoke<VoucherPrices>("admin-voucher-prices-get", {});
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, currencies: r.data.currencies ?? [], fee_bps: r.data.fee_bps ?? 0, fee_range: r.data.fee_range ?? null, vouchers: r.data.vouchers ?? [], currency_list: r.data.currency_list ?? [], unsupported: r.data.unsupported ?? [], cashback_defaults: readDefaults(r.data.cashback_defaults), preview_order: previewOrderOf(r.data.preview_order) };
 }
 
-/** MESITA-5145: the Pay Bill offer's last 30 days (admin-web-get-bill-offer-stats).
+/** MESITA-5145: the Pay Bill offer's last 30 days (admin-bill-offer-stats-get).
  *  "Shown" counts distinct bills; "bought" counts paid purchases with
  *  origin pay_bill; "dismissed" counts Not now taps. */
 export type BillOfferStats = {
@@ -75,7 +75,7 @@ export async function getBillOfferStats(): Promise<ActionResult<{ stats: BillOff
   // The door answers { ok, stats: { window_days, shown, not_now, bought,
   // net_cost_bps, net_cost_n, follow_through_bps, follow_through_n, review,
   // oldest_purchase_at } }: shares in basis points, never money.
-  const r = await efInvoke<{ stats?: Record<string, unknown> }>("admin-web-get-bill-offer-stats", {});
+  const r = await efInvoke<{ stats?: Record<string, unknown> }>("admin-bill-offer-stats-get", {});
   if (!r.ok) return { ok: false, error: r.error };
   const d = r.data?.stats ?? {};
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -101,7 +101,7 @@ export async function getBillOfferStats(): Promise<ActionResult<{ stats: BillOff
  *  naming it, shown as is. */
 export async function saveCashbackDefaults(d: CashbackDefaults): Promise<ActionResult<{ cashback_defaults: CashbackDefaults }>> {
   const body = Object.fromEntries(PACKAGE_FIELDS.map((k) => [k, d[k]]));
-  const r = await efInvoke<{ cashback_defaults: CashbackDefaults }>("admin-web-save-cashback-defaults", body);
+  const r = await efInvoke<{ cashback_defaults: CashbackDefaults }>("admin-cashback-defaults-save", body);
   if (!r.ok) return { ok: false, error: r.error };
   const saved = readDefaults(r.data.cashback_defaults);
   if (!saved) return { ok: false, error: "Saved, but the answer had no package. Reload to see it." };
@@ -113,7 +113,7 @@ export async function saveCashbackDefaults(d: CashbackDefaults): Promise<ActionR
  *  before MESITA-5158 ignores the key and answers ok, which would read
  *  "Saved" with nothing stored. */
 export async function savePreviewOrder(order: string[]): Promise<ActionResult<{ preview_order: string[] }>> {
-  const r = await efInvoke<{ cashback_defaults: { preview_order?: unknown } }>("admin-web-save-cashback-defaults", { preview_order: order });
+  const r = await efInvoke<{ cashback_defaults: { preview_order?: unknown } }>("admin-cashback-defaults-save", { preview_order: order });
   if (!r.ok) return { ok: false, error: r.error };
   const saved = previewOrderOf(r.data.cashback_defaults?.preview_order);
   if (!saved || saved.join() !== order.join()) {
@@ -126,7 +126,7 @@ export async function savePreviewOrder(order: string[]): Promise<ActionResult<{ 
  *  out_of_range names the input and its bounds. */
 export async function saveFeeRange(f: FeeRange): Promise<ActionResult<{ fee_range: FeeRange }>> {
   const r = await efInvoke<{ cashback_defaults: { voucher_fee_min_bps?: number; voucher_fee_max_bps?: number; voucher_fee_bps?: number } }>(
-    "admin-web-save-cashback-defaults",
+    "admin-cashback-defaults-save",
     { voucher_fee_min_bps: f.min_bps, voucher_fee_max_bps: f.max_bps, voucher_fee_bps: f.fee_bps },
   );
   if (!r.ok) return { ok: false, error: r.error };
@@ -178,10 +178,10 @@ function totalsOf(v: unknown): Record<VoucherSize, SizeTotal> {
 }
 
 /** Admin › Offers' voucher sales by week, per place and in total, plus the
- *  dispute/chargeback alert — admin-web-get-voucher-sales. Nothing here
+ *  dispute/chargeback alert — admin-voucher-sales-get. Nothing here
  *  writes; the dispute is written by Stripe through connect-events.ts. */
 export async function getVoucherSales(): Promise<ActionResult<VoucherSales>> {
-  const r = await efInvoke<Record<string, unknown>>("admin-web-get-voucher-sales", {});
+  const r = await efInvoke<Record<string, unknown>>("admin-voucher-sales-get", {});
   if (!r.ok) return { ok: false, error: r.error };
   const d = r.data;
   const weeks = (Array.isArray(d.weeks) ? d.weeks : []).map((w: Record<string, unknown>) => ({
