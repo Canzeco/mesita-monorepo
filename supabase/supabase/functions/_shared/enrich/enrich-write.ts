@@ -18,6 +18,7 @@ import { galleryFromPatch, patchWithoutGallery } from "./photos.ts";
 import { closedListingPatch, contentStateAfterStop, enrichmentStop } from "./stop.ts";
 import { enrichStepOutcomes } from "./steps.ts";
 import { readRunCost, recordRunCost } from "./run-cost.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 export async function writeEnrichment(
   ctx: { env: { url: string }; admin: SupabaseClient },
@@ -51,9 +52,7 @@ export async function writeEnrichment(
         ),
       });
     }
-    const { data, error } = await admin
-      .from("profiles")
-      .select("content_state, enriched_at")
+    const { data, error } = await readPlaces(admin, "content_state, enriched_at")
       .eq("id", stop.placeId)
       .maybeSingle();
     if (error) return json({ ok: false, error: error.message }, 500);
@@ -84,11 +83,7 @@ export async function writeEnrichment(
 
   const commit = enrichmentCommit(body);
   if (!commit.ok) return json({ ok: false, error: commit.error }, 400);
-  const { data: versionRow, error: versionErr } = await admin
-    .from("profiles")
-    .select(
-      "updated_at, content_state, enriched_at, enrichment_sources, google_source_types, google_types, google_tags, category",
-    )
+  const { data: versionRow, error: versionErr } = await readPlaces(admin, "updated_at, content_state, enriched_at, enrichment_sources, google_source_types, google_types, google_tags, category",)
     .eq("id", commit.placeId)
     .maybeSingle();
   if (versionErr) return json({ ok: false, error: versionErr.message }, 500);

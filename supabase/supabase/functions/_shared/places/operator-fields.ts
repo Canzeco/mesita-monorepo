@@ -20,6 +20,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { writePlace } from "./place-doc.ts";
+import { readPlaces } from "./place-read.ts";
 
 export type OperatorField = "name" | "description" | "tags" | "family_keys" | "photos";
 
@@ -105,9 +106,7 @@ export async function markOperatorFields(
   placeId: string,
   change: { mark: readonly OperatorField[]; clear: readonly OperatorField[] },
 ): Promise<{ ok: true; fields: OperatorField[] } | { ok: false; error: string }> {
-  const { data: row, error: readErr } = await admin
-    .from("place_profiles")
-    .select("enrichment_sources")
+  const { data: row, error: readErr } = await readPlaces(admin, "enrichment_sources", { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   if (readErr) return { ok: false, error: readErr.message };

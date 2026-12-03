@@ -53,6 +53,5 @@ Deno.test("the place row and its enrichment map are read together", () => {
   // One round trip for both (MESITA-1249): the State box's `enriched`
   // high-water must come from the same request as the row it sits on.
   assertEquals(READ.includes("await Promise.all(["), true);
-  assertEquals((READ.match(/from\("profiles"\)/g) ?? []).length, 1);
-  assertEquals((READ.match(/from\("place_profiles"\)/g) ?? []).length, 1);
+  assertEquals((READ.match(/readPlaces\(/g) ?? []).length, 2);
 });

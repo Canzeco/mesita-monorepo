@@ -11,6 +11,7 @@
 //   premier_customers       one Stripe customer per guest (every guest checkout)
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { readPlaces } from "../places/place-read.ts";
 
 export const PREMIER_CURRENCY = "usd";
 
@@ -84,11 +85,9 @@ export async function readBoostPlace(
   }
   | { ok: false; error: string }
 > {
-  const { data, error } = await admin
-    .from("profiles")
-    .select("id, name, state, boost_tier, timezone")
+  const { data, error } = await readPlaces(admin, "id, name, state, boost_tier, timezone")
     .eq("id", placeId)
     .maybeSingle();
   if (error) return { ok: false, error: `place_read: ${error.message}` };
-  return { ok: true, place: data ?? null };
+  return { ok: true, place: (data ?? null) as { id: string; name: string | null; state: string | null; boost_tier: number; timezone: string | null } | null };
 }

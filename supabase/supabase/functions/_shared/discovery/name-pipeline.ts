@@ -66,6 +66,7 @@ import {
   premierTier,
   stampGoogleAgainstCatalog,
 } from "./name-pipeline-google.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 /**
  * `fast` Autocomplete only (pickers, older clients).
@@ -322,9 +323,7 @@ export async function nameGooglePlaces(
   const { items: hits } = await fetchTextSearch(query, keyRes.key, map, origin, cap);
   const order = [...new Set(hits.map((h) => h.placeId).filter(Boolean))];
   if (order.length === 0) return [];
-  const base = admin
-    .from("profiles")
-    .select(`${LISTED_COLUMNS}, description`)
+  const base = readPlaces(admin, `${LISTED_COLUMNS}, description`)
     .in("google_place_id", order)
     .eq("state", "active");
   const { data, error } = await (applyGeneralGateQuery(

@@ -20,6 +20,7 @@ import { applyPlaceUpdate } from "../_shared/places/place-update-apply.ts";
 import type { UpdateBody } from "../_shared/places/place-update.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { runReviewsUpdate } from "../_shared/places/reviews-update.ts";
+import { readPlaces } from "../_shared/places/place-read.ts";
 
 serveJson("business-place-update", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -40,7 +41,7 @@ serveJson("business-place-update", async (req) => {
   const body = bodyRes.body;
   const linkTouched = "instagram_url" in body || "facebook_url" in body;
   const { data: before } = linkTouched
-    ? await admin.from("place_profiles").select("instagram_url, facebook_url").eq("id", placeId).maybeSingle()
+    ? await readPlaces(admin, "instagram_url, facebook_url", { raw: true }).eq("id", placeId).maybeSingle()
     : { data: null };
 
   const res = await applyPlaceUpdate(admin, body, {

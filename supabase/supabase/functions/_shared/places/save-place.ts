@@ -22,6 +22,7 @@ import {
   writePlace,
 } from "./place-doc.ts";
 import { ensureUniqueSlug, slugify } from "./place-slug.ts";
+import { readPlaces } from "./place-read.ts";
 
 const PLACE_PROFILE_INSERT_KEYS = new Set<string>(PLACE_PROFILE_PATCH_KEYS);
 const PLACE_PROFILE_INSERT_DROP = new Set([
@@ -102,9 +103,7 @@ export async function savePlaceData(
   const state = CONTENT_STATES.has(contentState) ? contentState : "ready";
 
   // ── Idempotency: already onboarded? (read the joined view) ──
-  const { data: existing } = await admin
-    .from("profiles")
-    .select("id, slug, name, state")
+  const { data: existing } = await readPlaces(admin, "id, slug, name, state")
     .eq("google_place_id", googlePlaceId)
     .maybeSingle();
   if (existing) {
@@ -148,9 +147,7 @@ export async function savePlaceData(
     // A failed create leaves nothing: writePlace deletes a half-written place.
     // Race guard: a concurrent create won the unique index — report as dup.
     if (placeRes.ok === false && placeRes.code === "23505" && /google_place_id/.test(placeRes.error)) {
-      const after = await admin
-        .from("profiles")
-        .select("id, slug, name, state")
+      const after = await readPlaces(admin, "id, slug, name, state")
         .eq("google_place_id", googlePlaceId)
         .maybeSingle();
       return fail(409, {

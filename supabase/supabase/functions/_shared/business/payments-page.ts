@@ -17,6 +17,7 @@ import { readMoneyConfig } from "../wallet/money-config.ts";
 import { stripeStateOf } from "./payments.ts";
 import { readCameBack } from "./came-back.ts";
 import { type CreditLineView, lineViews, readCatalog, readPlaceLines } from "./credit-lines.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 type CreditLimitStep = { step: "credits" | "stripe"; limit_cents: number };
 type CreditLimitView = {
@@ -150,7 +151,7 @@ export async function readPaymentsPage(
     }),
     // MESITA-4732: the Credit Limit box and the read-only Place Username.
     admin.rpc("place_credit_limit_info", { p_place_id: placeId, p_livemode: livemode }),
-    admin.from("place_profiles").select("instagram_url").eq("id", placeId).maybeSingle(),
+    readPlaces(admin, "instagram_url", { raw: true }).eq("id", placeId).maybeSingle(),
     // MESITA-5069: guests who came back to spend cashback; null when the read fails.
     readCameBack(admin, placeId, livemode).catch((err) => {
       console.error(`[business-payments-get] came_back: ${errorMessage(err)}`);

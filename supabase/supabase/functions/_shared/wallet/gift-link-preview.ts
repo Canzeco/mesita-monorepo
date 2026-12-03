@@ -6,6 +6,7 @@ import { json } from "../core/http.ts";
 import { anonClient, type EFEnv } from "../core/auth.ts";
 import { GIFT_MISS_CAP, giftGuardMiss, giftGuardOpen, giftPreview, type GiftRow, hashGiftToken } from "./gift.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 /** A link's answer changes when someone takes it: never cache it. */
 function noStore(res: Response): Response {
@@ -41,7 +42,7 @@ export async function previewGift(env: EFEnv, admin: SupabaseClient, token: stri
   // photo shows to anyone with the link; the first name is what the gift
   // itself already says.
   const [{ data: place, error: placeError }, sender] = await Promise.all([
-    anonClient(env).from("profiles").select("name, photos, profile_photo").eq("id", row.place_id).maybeSingle(),
+    readPlaces(anonClient(env), "name, photos, profile_photo").eq("id", row.place_id).maybeSingle(),
     row.sender_id
       ? admin
         .from("consumers")

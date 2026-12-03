@@ -7,14 +7,13 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { PLACE_PROFILE_COLUMNS } from "./place-columns.ts";
+import { readPlaces } from "./place-read.ts";
 
 export async function readAdminPlace(
   admin: SupabaseClient,
   placeId: string,
 ): Promise<{ ok: true; place: unknown } | { ok: false; response: Response }> {
-  const { data: place, error } = await admin
-    .from("profiles")
-    .select(PLACE_PROFILE_COLUMNS)
+  const { data: place, error } = await readPlaces(admin, PLACE_PROFILE_COLUMNS)
     .eq("id", placeId)
     .single();
   if (error) {

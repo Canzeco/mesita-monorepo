@@ -5,6 +5,7 @@
 import { json, readJson } from "../core/http.ts";
 import { parseReportListBody } from "./place-reports.ts";
 import { requireAdminRequest } from "../core/request.ts";
+import { readPlaces } from "./place-read.ts";
 
 const ROW_CAP = 500;
 // `.in()` travels in the GET query string; 500 uuids is ~18 KB, so look up
@@ -73,7 +74,7 @@ export async function handleListPlaceReports(req: Request, source: string): Prom
 
   const places = new Map<string, PlaceRow>();
   for (const ids of chunks([...new Set(rows.map((r) => r.place_id))])) {
-    const p = await admin.from("profiles").select("id, name").in("id", ids);
+    const p = await readPlaces(admin, "id, name").in("id", ids);
     if (p.error) {
       console.error(`[${source}] places_read`, p.error.message);
       return json({ ok: false, error: `places_read: ${p.error.message}` }, 500);

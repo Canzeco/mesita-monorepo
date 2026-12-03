@@ -27,6 +27,7 @@ import { markOperatorFields, operatorFieldsInPatch } from "./operator-fields.ts"
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
 import { buildPlaceUpdate, READ_ONLY_FIELDS, type UpdateBody } from "./place-update.ts";
 import { firstForeignPhoto } from "./place-media-update.ts";
+import { readPlaces } from "./place-read.ts";
 
 export type PlaceUpdateActor = "admin" | "owner";
 
@@ -106,7 +107,7 @@ export async function applyPlaceUpdate(
     ? body.profile_photo.trim()
     : null;
   if (("photos" in body && Array.isArray(body.photos)) || pickedPicture) {
-    const { data: cur, error: curErr } = await admin.from("profiles").select("photos").eq("id", placeId).maybeSingle();
+    const { data: cur, error: curErr } = await readPlaces(admin, "photos").eq("id", placeId).maybeSingle();
     if (curErr) return json({ ok: false, error: curErr.message }, 500);
     if (!cur) return json({ ok: false, error: "Place not found" }, 404);
     // The profile picture passes the same guard (MESITA-3528): a photo the
@@ -196,9 +197,7 @@ export async function applyPlaceUpdate(
     const pinRes = await persistBusinessFieldPins(admin, placeId, update);
     if (!pinRes.ok) return json({ ok: false, error: `field_pin: ${pinRes.error}` }, 500);
   } else {
-    const { data: row, error } = await admin
-      .from("profiles")
-      .select(PLACE_PROFILE_COLUMNS)
+    const { data: row, error } = await readPlaces(admin, PLACE_PROFILE_COLUMNS)
       .eq("id", placeId)
       .maybeSingle();
     // A failed read is the server's fault (500); only a missing row is a 404.
@@ -218,9 +217,7 @@ export async function applyPlaceUpdate(
   place.operator_fields = marks.fields;
   // The place's own profile picture pick (MESITA-3528), as the place read
   // sends it, so a save never reads as "follows the cover".
-  const { data: pickRow, error: pickErr } = await admin
-    .from("place_profiles")
-    .select("profile_photo")
+  const { data: pickRow, error: pickErr } = await readPlaces(admin, "profile_photo", { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   if (pickErr) return json({ ok: false, error: `profile_photo: ${pickErr.message}` }, 500);

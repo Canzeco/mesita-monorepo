@@ -14,6 +14,7 @@ import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessSuperAdmin } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { listPlaceOwners, shapeOwners } from "../_shared/business/place-access.ts";
+import { readPlaces } from "../_shared/places/place-read.ts";
 
 serveJson("business-verifications-list", async (req) => {
   const ctx = await requireBusinessSuperAdmin(req);
@@ -38,7 +39,7 @@ serveJson("business-verifications-list", async (req) => {
   const placeIds = [...new Set(result.pending.map((p) => p.place_id))];
   const names = new Map<string, string | null>();
   if (placeIds.length > 0) {
-    const { data, error } = await admin.from("profiles").select("id, name").in("id", placeIds);
+    const { data, error } = await readPlaces(admin, "id, name").in("id", placeIds);
     if (error) console.error("[business-verifications-list] place names:", error.message);
     for (const r of (data ?? []) as Array<{ id: string; name: string | null }>) names.set(r.id, r.name);
   }

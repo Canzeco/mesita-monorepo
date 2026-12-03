@@ -6,6 +6,7 @@ import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { findingState, STUCK_MS } from "./money-issues.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 const LIMIT = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -32,7 +33,7 @@ async function names(admin: SupabaseClient, ids: string[]): Promise<Map<string, 
   const out = new Map<string, string>();
   const unique = [...new Set(ids)];
   for (let i = 0; i < unique.length; i += 500) {
-    const { data, error } = await admin.from("profiles").select("id, name").in("id", unique.slice(i, i + 500));
+    const { data, error } = await readPlaces(admin, "id, name").in("id", unique.slice(i, i + 500));
     if (error) throw new Error(`profiles: ${error.message}`);
     for (const r of (data ?? []) as { id: string; name: string | null }[]) out.set(r.id, r.name ?? r.id);
   }

@@ -27,6 +27,7 @@ import {
   type VisitingSource,
   visitingTable,
 } from "./visiting-hours.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 export type VisitingBuildOutcome = VisitingSource | "kept" | "none" | "failed";
 
@@ -81,7 +82,7 @@ export async function buildVisitingHours(
   opts: { popularTimes?: unknown; fetchGoogle?: boolean; allowModel: boolean },
 ): Promise<VisitingBuildOutcome> {
   try {
-    const { data, error } = await admin.from("place_profiles").select(PLACE_COLUMNS).eq("id", placeId).maybeSingle();
+    const { data, error } = await readPlaces(admin, PLACE_COLUMNS, { raw: true }).eq("id", placeId).maybeSingle();
     if (error || !data) return "failed";
     const place = data as Record<string, unknown>;
     const stored = parseVisitingHours(place.visiting_hours);

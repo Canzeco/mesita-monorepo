@@ -10,11 +10,12 @@ function fakeAdmin(state: { exists: boolean; enriching: boolean; updatedAt: stri
   const builder = (table: string) => {
     const q = { op: "select", eqs: {} as Record<string, string>, neq: "", ids: [] as string[] };
     const resolve = () => {
-      if (table === "place_profiles" && q.eqs.google_place_id !== undefined) {
-        const hit = state.exists && q.eqs.google_place_id === SMOKE_FIXTURE_GOOGLE_PLACE_ID;
+      const gid = q.eqs["place_google.google_place_id"];
+      if (table === "places" && q.op === "select" && gid !== undefined) {
+        const hit = state.exists && gid === SMOKE_FIXTURE_GOOGLE_PLACE_ID;
         return { data: hit ? { id: "fixture" } : null, error: null };
       }
-      if (table === "place_profiles") {
+      if (table === "places" && q.op === "select" && q.ids.length > 0) {
         return {
           data: q.ids.map((id) => ({ id, google_place_id: SMOKE_FIXTURE_GOOGLE_PLACE_ID, name: "Orinoco", updated_at: null })),
           error: null,

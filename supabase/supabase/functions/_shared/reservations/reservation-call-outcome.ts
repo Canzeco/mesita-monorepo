@@ -45,6 +45,7 @@ import { writeReservation } from "./reservation-doc.ts";
 import { notifyReservationOutcome, type ReservationOutcome } from "./reservation-notification.ts";
 import { rowPlaceId } from "../places/place-id.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 // ── The signature ──────────────────────────────────────────────────────────
 
@@ -791,9 +792,7 @@ export function supabaseOutcomeStore(admin: SupabaseClient, env: EFEnv, caller: 
       return (data ?? null) as OutcomeTicket | null;
     },
     async place(placeId) {
-      const { data, error } = await admin
-        .from("place_profiles")
-        .select(`name, photos, hours, ${PLACE_ZONE_COLUMNS}`)
+      const { data, error } = await readPlaces(admin, `name, photos, hours, ${PLACE_ZONE_COLUMNS}`, { raw: true })
         .eq("id", placeId)
         .maybeSingle();
       // A failed read must not decide the outcome on default hours.

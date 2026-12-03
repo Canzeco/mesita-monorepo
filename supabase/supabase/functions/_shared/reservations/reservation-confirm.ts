@@ -11,6 +11,7 @@ import { parsePlaceLocal, placeLocalDate, placeLocalTime } from "./agent-tools.t
 import type { ReservationPatch } from "./reservation-doc.ts";
 import { reminderParkPatch } from "./reservation-reminder.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 /**
  * The slot the guest asked for, in the place's zone. Partial input defaults
@@ -40,9 +41,7 @@ export async function placeZoneOf(
   admin: SupabaseClient,
   placeId: string,
 ): Promise<string> {
-  const { data, error } = await admin
-    .from("place_profiles")
-    .select(PLACE_ZONE_COLUMNS)
+  const { data, error } = await readPlaces(admin, PLACE_ZONE_COLUMNS, { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   return placeZone(error ? null : (data as { timezone?: unknown; lng?: unknown } | null));

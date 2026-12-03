@@ -6,6 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "./place-access.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 type PlaceState = "owner" | "expired" | "pending" | "rejected";
 
@@ -82,9 +83,7 @@ export async function listBusinessPlaces(
 
   const names = new Map<string, { name: string | null; photo: string | null }>();
   if (places.length > 0) {
-    const { data, error } = await admin
-      .from("profiles")
-      .select("id, name, photos")
+    const { data, error } = await readPlaces(admin, "id, name, photos")
       .in("id", places.map((p) => p.place_id));
     if (error) return json({ ok: false, error: error.message }, 500);
     for (const row of (data ?? []) as Array<{ id: string; name: string | null; photos: string[] | null }>) {

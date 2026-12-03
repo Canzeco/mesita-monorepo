@@ -36,6 +36,7 @@ import {
 import { googleStub } from "./google-stub.ts";
 import type { LaneItem, LaneKind } from "./name-pipeline.ts";
 import { errorMessage } from "../core/errors.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 export const GOOGLE_TEXT_MAX = 20;
 
@@ -497,9 +498,7 @@ export async function attachMesitaCards(
     ...new Set(items.flatMap((item) => (item.mesitaId ? [item.mesitaId] : []))),
   ];
   if (ids.length === 0) return items;
-  const { data, error } = await admin
-    .from("profiles")
-    .select(PLACE_CARD_COLUMNS)
+  const { data, error } = await readPlaces(admin, PLACE_CARD_COLUMNS)
     .in("id", ids)
     .eq("state", "active");
   if (error) {
@@ -520,11 +519,9 @@ async function fetchListedByGoogleIds(
   admin: SupabaseClient,
   placeIds: string[],
 ): Promise<ListedRow[]> {
-  const { data, error } = await admin
-    .from("profiles")
+  const { data, error } = await readPlaces(admin, LISTED_COLUMNS)
     // The path that resolves a Google hit onto a Mesita row: the lane fields
     // and the Discovery › General inputs.
-    .select(LISTED_COLUMNS)
     .in("google_place_id", placeIds)
     .eq("state", "active");
   if (error) {

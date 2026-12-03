@@ -74,6 +74,7 @@ import { finiteOrNull } from "../core/input.ts";
 import { PREMIER_FACTOR } from "../premier/boost.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
 import { availability, placeZone } from "../core/local-time.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 /** Which pipeline runs: the Map (the Search tab) or the Catalog (Home),
  *  MESITA-2909. Chat ranks like the Catalog. */
@@ -1112,9 +1113,7 @@ export async function areaMesitaPlaces(
   opts: { center: LatLng | null; families: readonly string[]; limit: number },
 ): Promise<Array<Record<string, unknown> & { distance_km: number | null }> | null> {
   const { data, error } = await mesitaPoolQuery(
-    admin
-      .from("profiles")
-      .select(AREA_MESITA_COLUMNS)
+    readPlaces(admin, AREA_MESITA_COLUMNS)
       .eq("state", "active") as unknown as PoolBuilder,
     cfg,
     { center: opts.center, radiusKm: NO_SCREEN_RADIUS_KM, families: opts.families },

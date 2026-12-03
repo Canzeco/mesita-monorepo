@@ -28,6 +28,7 @@ import { writeReservation } from "./reservation-doc.ts";
 import { fromPlaceIdRow } from "../places/place-id.ts";
 import { REMINDER_CLEAR } from "./reservation-reminder.ts";
 import { guestName, ticketGuestName } from "./reservation-guest-name.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 // The guest display name lives in a leaf (the engine needs it without this
 // module); re-exported for the a1..a4 tools.
@@ -132,16 +133,21 @@ export async function placesByCallerLine(
 ): Promise<CallerPlace[]> {
   if (!/^\d{10}$/.test(tail)) return [];
   const p = lineEndingPattern(tail);
-  const { data, error } = await admin
-    .from("place_profiles")
-    .select(`id, name, phone, reservation_target, photos, ${PLACE_ZONE_COLUMNS}`)
-    .or(`phone.match.${p},reservation_target.match.${p}`)
-    .order("name", { ascending: true })
-    .limit(20);
+  // The phone is on places, the endpoint on place_settings (MESITA-5494): one
+  // query per column, merged by id, first 20 by name.
+  const columns = `id, name, phone, reservation_target, photos, ${PLACE_ZONE_COLUMNS}`;
+  const [byPhone, byTarget] = await Promise.all([
+    readPlaces(admin, columns, { raw: true }).filter("phone", "match", p).order("name", { ascending: true }).limit(20),
+    readPlaces(admin, columns, { raw: true }).filter("reservation_target", "match", p).order("name", { ascending: true }).limit(20),
+  ]);
+  const error = byPhone.error ?? byTarget.error;
   if (error) throw new Error(`place line lookup failed: ${error.message}`);
-  return ((data ?? []) as CallerPlace[]).filter((pl) =>
-    sameLine(pl.phone, tail) || sameLine(pl.reservation_target, tail)
-  );
+  const merged = new Map<string, CallerPlace>();
+  for (const row of [...(byPhone.data ?? []), ...(byTarget.data ?? [])] as CallerPlace[]) merged.set(row.id, row);
+  return [...merged.values()]
+    .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""))
+    .slice(0, 20)
+    .filter((pl) => sameLine(pl.phone, tail) || sameLine(pl.reservation_target, tail));
 }
 
 /** How a3 names the caller's place(s): "Ijen y Kaum Bali". */
@@ -252,9 +258,7 @@ export async function placeNames(
   fallback = "(sin nombre)",
 ): Promise<Map<string, { name: string; zone: string }>> {
   if (ids.length === 0) return new Map();
-  const { data } = await admin
-    .from("place_profiles")
-    .select(`id, name, ${PLACE_ZONE_COLUMNS}`)
+  const { data } = await readPlaces(admin, `id, name, ${PLACE_ZONE_COLUMNS}`, { raw: true })
     .in("id", ids);
   return new Map(
     ((data ?? []) as { id: string; name: string | null; timezone?: unknown; lng?: unknown }[]).map(
