@@ -62,9 +62,9 @@ async function myStates(admin: SupabaseClient, userId: string, ids: string[]): P
   const claimed = new Map<string, string>();
   if (ids.length === 0) return { mine, claimed };
   const [managers, reqs, owners] = await Promise.all([
-    admin.from("place_managers").select(MANAGER_COLUMNS).eq("consumer_id", userId).is("revoked_at", null).in("place_id", ids),
+    admin.from("place_members").select(MANAGER_COLUMNS).eq("consumer_id", userId).is("revoked_at", null).in("place_id", ids),
     admin.from("place_verification_requests").select("place_id").eq("consumer_id", userId).eq("status", "pending").in("place_id", ids),
-    admin.from("place_managers").select(MANAGER_COLUMNS).eq("role", "owner").is("revoked_at", null).neq("consumer_id", userId).in("place_id", ids),
+    admin.from("place_members").select(MANAGER_COLUMNS).eq("role", "owner").is("revoked_at", null).neq("consumer_id", userId).in("place_id", ids),
   ]);
   for (const r of (reqs.data ?? []) as Array<{ place_id: string }>) mine.set(r.place_id, "pending");
   for (const r of (managers.data ?? []) as ManagerRow[]) mine.set(r.place_id, isLiveManager(r) ? "owner" : "expired");

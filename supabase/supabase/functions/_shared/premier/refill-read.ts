@@ -82,7 +82,7 @@ export async function readRefill(
       .gt("ends_at", nowIso)
       .order("starts_at", { ascending: true })
       .limit(50),
-    admin.from("place_managers").select(MANAGER_COLUMNS).eq("place_id", placeId).is("revoked_at", null),
+    admin.from("place_members").select(MANAGER_COLUMNS).eq("place_id", placeId).is("revoked_at", null),
   ]);
   if (rowsRes.error) return json({ ok: false, error: `refill: ${rowsRes.error.message}` }, 500);
   if (managersRes.error) return json({ ok: false, error: `managers: ${managersRes.error.message}` }, 500);

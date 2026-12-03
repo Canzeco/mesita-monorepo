@@ -27,7 +27,7 @@ serveJson("business-team-get", async (req) => {
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
 
-  const rows = await admin.from("place_managers").select(MANAGER_COLUMNS).eq("place_id", placeId).is("revoked_at", null)
+  const rows = await admin.from("place_members").select(MANAGER_COLUMNS).eq("place_id", placeId).is("revoked_at", null)
     .order("verified_at", { ascending: true });
   if (rows.error) return json({ ok: false, error: rows.error.message }, 500);
   const managers = (rows.data ?? []) as ManagerRow[];

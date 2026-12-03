@@ -21,17 +21,17 @@ update public.place_google set google_name = 'Owner Probe' where place_id = '000
 
 select ok(
   (select bool_and(relrowsecurity) from pg_class
-    where oid in ('public.place_managers'::regclass, 'public.place_verification_requests'::regclass,
+    where oid in ('public.place_members'::regclass, 'public.place_verification_requests'::regclass,
                   'public.place_verification_sends'::regclass))
     and not exists (select 1 from pg_policies where schemaname = 'public'
-                     and tablename in ('place_managers', 'place_verification_requests', 'place_verification_sends')),
+                     and tablename in ('place_members', 'place_verification_requests', 'place_verification_sends')),
   'ownership tables have RLS on and no policy: the EF-only lockdown'
 );
 
 select ok(
-  not has_table_privilege('anon', 'public.place_managers', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.place_managers', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.place_managers', 'INSERT')
+  not has_table_privilege('anon', 'public.place_members', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.place_members', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.place_members', 'INSERT')
     and not has_table_privilege('authenticated', 'public.place_verification_requests', 'INSERT')
     and not has_table_privilege('authenticated', 'public.place_verification_sends', 'INSERT')
     and not has_function_privilege('authenticated',
@@ -76,7 +76,7 @@ select is(
 
 -- ━━━ One row per (place, guest), expired rows re-verify ━━━━━━━━━━━━━━━━━━━━━
 
-update public.place_managers set verified_at = now() - interval '400 days', expires_at = now() - interval '35 days'
+update public.place_members set verified_at = now() - interval '400 days', expires_at = now() - interval '35 days'
  where consumer_id = '00000000-0000-4000-8000-0000000a3103';
 
 select lives_ok(
@@ -86,7 +86,7 @@ select lives_ok(
 );
 
 select is(
-  (select count(*)::int from public.place_managers
+  (select count(*)::int from public.place_members
     where consumer_id = '00000000-0000-4000-8000-0000000a3103' and revoked_at is null
       and expires_at > now() and method = 'phone_match'),
   1,
@@ -94,14 +94,14 @@ select is(
 );
 
 select is(
-  (select expires_at from public.place_managers
+  (select expires_at from public.place_members
     where consumer_id = '00000000-0000-4000-8000-0000000a3103' and revoked_at is null),
   'infinity'::timestamptz,
   'a verified row never expires; only a revoke ends it (MESITA-3179)'
 );
 
 select throws_ok(
-  $$insert into public.place_managers (place_id, consumer_id, method, expires_at)
+  $$insert into public.place_members (place_id, consumer_id, method, expires_at)
     values ('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000a3103', 'review', now() + interval '1 day')$$,
   '23505', null,
   'a second unrevoked row for the same guest is refused'

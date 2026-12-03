@@ -243,12 +243,7 @@ export async function runGooglePlaceUpdate(
   const snapshot = reviewSnapshotFromPatch(patch, googlePlaceId, now);
   // Re-read the stamp so a newer Fast Update that landed during the Google
   // call keeps the place row. The older fetch still records its snapshot.
-  // The table name stays a variable: this is a read, and writePlace remains
-  // the only place-profile write in this file.
-  const profiles = "place_profiles";
-  const { data: fresh, error: freshErr } = await admin
-    .from(profiles)
-    .select("source_sync")
+  const { data: fresh, error: freshErr } = await readPlaces(admin, "source_sync")
     .eq("id", placeId)
     .maybeSingle();
   if (freshErr) return { ok: false, status: 500, error: freshErr.message };

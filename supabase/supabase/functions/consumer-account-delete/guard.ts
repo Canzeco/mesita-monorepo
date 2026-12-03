@@ -4,7 +4,7 @@
 // Admin. Those accounts are refused here, before Stripe or the tombstone.
 
 export type CloseGuardDeps = {
-  /** Live place_managers rows for this consumer (revoked_at is null). */
+  /** Live place_members rows for this consumer (revoked_at is null). */
   managesPlace: () => Promise<{ ok: true; value: boolean } | { ok: false; error: string }>;
   /** A super_admins row by this email or this user id. */
   isSuperAdmin: () => Promise<{ ok: true; value: boolean } | { ok: false; error: string }>;
@@ -23,7 +23,7 @@ export async function closeGuard(deps: CloseGuardDeps): Promise<CloseGuard> {
   if (!admin.ok) return { ok: false, status: 500, body: { ok: false, error: `super_admin_read: ${admin.error}` } };
   if (admin.value) return { ok: false, status: 409, body: { ok: false, code: "is_admin", error: ADMIN_MESSAGE } };
   const place = await deps.managesPlace();
-  if (!place.ok) return { ok: false, status: 500, body: { ok: false, error: `place_managers_read: ${place.error}` } };
+  if (!place.ok) return { ok: false, status: 500, body: { ok: false, error: `place_members_read: ${place.error}` } };
   if (place.value) return { ok: false, status: 409, body: { ok: false, code: "runs_a_place", error: RUNS_A_PLACE_MESSAGE } };
   return { ok: true };
 }

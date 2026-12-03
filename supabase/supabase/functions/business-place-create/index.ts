@@ -17,7 +17,7 @@
 // quota is the abuse budget. (Pato's live instruction, 2026-11-02, reverses
 // MESITA-1632's "a business account must never create a place".)
 //
-// CREATED ≠ OWNED: this writes no place_managers row. The owner goes on to
+// CREATED ≠ OWNED: this writes no place_members row. The owner goes on to
 // the claim form and Mesita reviews the request as for any place.
 //
 // ENRICH ON ADD (MESITA-3140, as a guest's first view after Generate,

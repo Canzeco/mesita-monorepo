@@ -8,7 +8,7 @@ import { writeConsumer } from "../consumers/consumer-doc.ts";
 import { isDeletedConsumer } from "../consumers/delete-history-free.ts";
 
 /** The caller's consumers row, created on first sign-in (an owner is a guest
- *  account: Premier's payer FK and place_managers point at consumers). A
+ *  account: Premier's payer FK and place_members point at consumers). A
  *  Google sign-in has no phone, so the row is created without one. */
 export async function ensureConsumer(
   admin: SupabaseClient,

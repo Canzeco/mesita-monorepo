@@ -10,7 +10,7 @@ import { placeAccess } from "./place-access.ts";
 
 type Res = { data: unknown; error: { message: string } | null };
 
-function admin(tables: { super_admins: Res; place_managers: Res }): SupabaseClient {
+function admin(tables: { super_admins: Res; place_members: Res }): SupabaseClient {
   return {
     from(table: keyof typeof tables) {
       const res = tables[table];
@@ -37,18 +37,18 @@ const row = (role: "owner" | "editor") => ({
 });
 
 Deno.test("staff wins even when the manager read fails, and gets no manager row", async () => {
-  assertEquals(await placeAccess(admin({ super_admins: staff, place_managers: broken }), user, "p1"), { role: "superadmin", manager: null });
-  assertEquals(await placeAccess(admin({ super_admins: staff, place_managers: row("owner") }), user, "p1"), { role: "superadmin", manager: null });
+  assertEquals(await placeAccess(admin({ super_admins: staff, place_members: broken }), user, "p1"), { role: "superadmin", manager: null });
+  assertEquals(await placeAccess(admin({ super_admins: staff, place_members: row("owner") }), user, "p1"), { role: "superadmin", manager: null });
 });
 
 Deno.test("a failing manager read for someone who is not staff is an error, not a 404", async () => {
-  await assertRejects(() => placeAccess(admin({ super_admins: notStaff, place_managers: broken }), user, "p1"));
+  await assertRejects(() => placeAccess(admin({ super_admins: notStaff, place_members: broken }), user, "p1"));
   // checkSuperAdmin swallows its own error as "not staff": still the manager error.
-  await assertRejects(() => placeAccess(admin({ super_admins: broken, place_managers: broken }), user, "p1"));
+  await assertRejects(() => placeAccess(admin({ super_admins: broken, place_members: broken }), user, "p1"));
 });
 
 Deno.test("no manager row is null; owner and editor map to their roles", async () => {
-  assertEquals(await placeAccess(admin({ super_admins: notStaff, place_managers: { data: null, error: null } }), user, "p1"), null);
-  assertEquals((await placeAccess(admin({ super_admins: notStaff, place_managers: row("owner") }), user, "p1"))?.role, "owner");
-  assertEquals((await placeAccess(admin({ super_admins: notStaff, place_managers: row("editor") }), user, "p1"))?.role, "editor");
+  assertEquals(await placeAccess(admin({ super_admins: notStaff, place_members: { data: null, error: null } }), user, "p1"), null);
+  assertEquals((await placeAccess(admin({ super_admins: notStaff, place_members: row("owner") }), user, "p1"))?.role, "owner");
+  assertEquals((await placeAccess(admin({ super_admins: notStaff, place_members: row("editor") }), user, "p1"))?.role, "editor");
 });

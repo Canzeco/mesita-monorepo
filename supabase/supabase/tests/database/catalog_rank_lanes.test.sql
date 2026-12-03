@@ -166,8 +166,8 @@ select ok(
   and not has_function_privilege('anon', 'public.discovery_timing_periods()', 'execute')
   and to_regprocedure('public.discovery_peak(jsonb, text[], text, double precision, timestamptz)') is null
   and not exists (select 1 from information_schema.columns
-                    where table_schema = 'public' and table_name = 'profiles' and column_name = 'peak_hours'),
-  'no client role can call discovery_availability or discovery_visit_weights; the 4-argument discovery_availability, discovery_open_now and discovery_peak are gone; profiles has no peak_hours (MESITA-5320)');
+                    where table_schema = 'public' and table_name in ('places', 'place_enrichment') and column_name = 'peak_hours'),
+  'no client role can call discovery_availability or discovery_visit_weights; the 4-argument discovery_availability, discovery_open_now and discovery_peak are gone; no place table has peak_hours (MESITA-5320)');
 
 select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'inorganic'), 'AEDFBC',
   'Inorganic ranks every place (MESITA-5150): no-plan A next door beats Max E 2 km out at exponent 1');
