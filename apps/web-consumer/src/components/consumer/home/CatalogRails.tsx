@@ -1059,13 +1059,8 @@ export function CatalogRails() {
     <CategoriesModal
       open={menuOpen}
       onClose={() => setMenuOpen(false)}
-      // Saved alone, between two lines (MESITA-5131); an anonymous visitor
-      // has no Saved, so no group and no line.
-      saved={
-        chips.some((c) => c.key === SAVED_CHIP)
-          ? chips.filter((c) => c.key === SAVED_CHIP).map((c) => pill(c, true))
-          : undefined
-      }
+      // NO SAVED HERE EITHER (Pato, 2026-12-02, MESITA-5463: "remove liked
+      // button from here"): All alone over the families; Saved is on Me.
       specials={chips
         .filter((c) => c.key === EVERY_CHIP)
         .map((c) => pill(c, true))}
