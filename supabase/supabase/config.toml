@@ -163,7 +163,7 @@ verify_jwt = true
 # long. pg_cron job run-reservation-retries fires this every minute with the
 # Vault service-role bearer; it hands each due ticket back to the engine.
 # Kill switch: select cron.unschedule('run-reservation-retries');
-[functions.supabase-cron-retry-reservations]
+[functions.cron-reservations-retry]
 verify_jwt = true
 
 # --- Memo's data surface (the agent holds NO database client) ---
@@ -335,7 +335,7 @@ verify_jwt = true
 # (places.boost_tier) comes only from guest Upgrade days (place_manual_premier).
 # MESITA-3168: a guest buys a 30-day Refill pack (start = Checkout, get = the
 # Premier tab's read, settling on return). No webhook:
-# supabase-cron-sync-premier polls Stripe every 5 minutes.
+# cron-premier-sync polls Stripe every 5 minutes.
 [functions.consumer-web-start-premier-refill]
 verify_jwt = true
 
@@ -345,7 +345,7 @@ verify_jwt = true
 # MESITA-5180: adding a new place costs US$1 (Creation's price). start = the
 # ledger row + Stripe Checkout on Mesita's own account; get = the pricing
 # read and Checkout's return (paid → create past the answer, cancel →
-# expired). supabase-cron-sync-place-creates sweeps the rest.
+# expired). cron-place-creates-sync sweeps the rest.
 [functions.consumer-web-start-place-create]
 verify_jwt = true
 
@@ -487,26 +487,26 @@ verify_jwt = false
 
 # MESITA-5413: the nightly money check (09:00 UTC).
 # Kill switch: select cron.unschedule('reconcile-wallet');
-[functions.supabase-cron-reconcile-wallet]
+[functions.cron-wallet-reconcile]
 verify_jwt = true
 
 # MESITA-3305 (W2b): the money ledger's backstop, every 5 minutes.
 # Kill switch: select cron.unschedule('settle-wallet');
-[functions.supabase-cron-settle-wallet]
+[functions.cron-wallet-settle]
 verify_jwt = true
 
 # Kill switch: select cron.unschedule('sync-premier');
-[functions.supabase-cron-sync-premier]
+[functions.cron-premier-sync]
 verify_jwt = true
 
 # MESITA-5180: paid place adds, every 5 minutes (open → paid/expired, paid →
 # create, stuck creates, refunds owed).
 # Kill switch: select cron.unschedule('sync-place-creates');
-[functions.supabase-cron-sync-place-creates]
+[functions.cron-place-creates-sync]
 verify_jwt = true
 
 # MESITA-3037: weekly pg_cron refresh of the Instagram DM bot's 60-day token.
-[functions.supabase-cron-refresh-instagram-token]
+[functions.cron-instagram-token-refresh]
 verify_jwt = true
 
 [functions.supabase-edgefunc-start-smoke-enrich]

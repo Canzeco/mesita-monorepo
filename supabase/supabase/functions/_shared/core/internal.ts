@@ -18,12 +18,12 @@
 // endpoint runs requireInternalCaller, and internal-callers.test.ts holds
 // this list to the code and to verify_jwt = true:
 //   admin-web-repick-families
-//   supabase-cron-reconcile-wallet
-//   supabase-cron-refresh-instagram-token
-//   supabase-cron-retry-reservations
-//   supabase-cron-settle-wallet
-//   supabase-cron-sync-place-creates
-//   supabase-cron-sync-premier
+//   cron-wallet-reconcile
+//   cron-instagram-token-refresh
+//   cron-reservations-retry
+//   cron-wallet-settle
+//   cron-place-creates-sync
+//   cron-premier-sync
 //   supabase-edgefunc-deep-update-places
 //   supabase-edgefunc-discover-places
 //   supabase-edgefunc-get-memo-config

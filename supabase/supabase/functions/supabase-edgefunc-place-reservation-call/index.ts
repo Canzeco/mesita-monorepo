@@ -36,7 +36,7 @@
 // RETRIES ARE OPEN-HOURS AWARE (no longer seconds apart): a no-answer parks
 // the ticket with attempts_state='scheduled' + next_attempt_at — +5 min if the
 // place is open right now, else ~30 min after it next opens — and
-// supabase-cron-retry-reservations wakes it. A run therefore places ONE call
+// cron-reservations-retry wakes it. A run therefore places ONE call
 // and returns; the run that resumes reads call_attempts and continues the
 // sequence. See _shared/reservation-retry.ts.
 //

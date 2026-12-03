@@ -11,7 +11,7 @@
 //       change: accept | decline): accept moves the table on the spot (the
 //       place already offered it, so no call); decline keeps the original.
 //   3 · nobody answers by change_expires_at: the cron expires it like a
-//       decline (supabase-cron-retry-reservations).
+//       decline (cron-reservations-retry).
 //
 // decision: a decline or no answer keeps the ORIGINAL table and a1 tells the
 // place (notice_kind change_declined → call_context "change_declined"). The

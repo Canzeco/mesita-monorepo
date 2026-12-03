@@ -8,7 +8,7 @@
 // across accounts, then the ledger row (≤ 3 open per guest, one per place)
 // and a Stripe Checkout `payment` on Mesita's own account, card only. Nothing
 // is created here: consumer-web-get-place-create (Checkout's return) or
-// supabase-cron-sync-place-creates creates once Stripe says paid
+// cron-place-creates-sync creates once Stripe says paid
 // (_shared/places/place-create-payment.ts owns every move).
 //
 // Body: { google_place_id: string, name?: string, return_url: string }

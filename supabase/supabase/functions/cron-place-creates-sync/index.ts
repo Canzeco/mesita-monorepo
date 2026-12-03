@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-cron-sync-place-creates (internal)
+// Supabase Edge Function — cron-place-creates-sync (internal)
 //
 // MESITA-5180: keeps paid place adds true to Stripe. pg_cron calls it every 5
 // minutes (job `sync-place-creates`; kill switch:
@@ -29,7 +29,7 @@ const MAX_LIMIT = 500;
  *  call, so a pass stays well inside the function's wall clock. */
 const CREATES_PER_PASS = 20;
 
-serveJson("supabase-cron-sync-place-creates", async (req) => {
+serveJson("cron-place-creates-sync", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;

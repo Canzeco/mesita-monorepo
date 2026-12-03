@@ -2,7 +2,7 @@
 // create or add new place"). The ONE owner of place_creation_payments state:
 // every move is one conditional UPDATE ... RETURNING through `PlaceCreateDb`,
 // so two runners (Checkout's return in consumer-web-get-place-create, and
-// supabase-cron-sync-place-creates) racing on one row move it once.
+// cron-place-creates-sync) racing on one row move it once.
 //
 //   open ──Stripe paid──► paid ──claim──► creating ──ok──► created
 //    │                     ▲                 │ temporary error, attempts < 3

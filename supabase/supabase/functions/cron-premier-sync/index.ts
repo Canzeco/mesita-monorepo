@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-cron-sync-premier (internal)
+// Supabase Edge Function — cron-premier-sync (internal)
 //
 // MESITA-3168: keeps guest Upgrade days true to Stripe. pg_cron calls it
 // every 5 minutes (job `sync-premier`):
@@ -27,7 +27,7 @@ const MAX_LIMIT = 500;
 /** A Checkout younger than this is still the guest's to finish. */
 const CHECKOUT_GRACE_MS = 2 * 60_000;
 
-serveJson("supabase-cron-sync-premier", async (req) => {
+serveJson("cron-premier-sync", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;
@@ -57,13 +57,13 @@ serveJson("supabase-cron-sync-premier", async (req) => {
       if ((await settleRefillPurchase(admin, stripe, purchase, sweptAt)) !== purchase.status) counts.refills++;
     } catch (err) {
       counts.failed++;
-      console.error("[supabase-cron-sync-premier] refill", purchase.id, err);
+      console.error("[cron-premier-sync] refill", purchase.id, err);
     }
   }
 
   // 2. Tiers follow time.
   const { error: recErr } = await admin.rpc("recompute_due_place_boosts");
-  if (recErr) console.error("[supabase-cron-sync-premier] recompute", recErr.message);
+  if (recErr) console.error("[cron-premier-sync] recompute", recErr.message);
 
   return json({ ok: true, ...counts });
 });

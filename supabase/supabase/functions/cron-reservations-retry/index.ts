@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-cron-retry-reservations (internal)
+// Supabase Edge Function — cron-reservations-retry (internal)
 //
 // THE waker for every parked reservation leg (Docs › Reservations §B). The
 // call engine can't sleep (the edge runtime dies at ~400s), so anything that
@@ -50,7 +50,7 @@
 // Body: { limit?: number } — per-sweep batch cap (default 25).
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
 //
-// Deploy: supabase functions deploy supabase-cron-retry-reservations
+// Deploy: supabase functions deploy cron-reservations-retry
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts";
@@ -60,7 +60,7 @@ import { sweepReservations } from "../_shared/reservations/retry-sweep.ts";
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 100;
 
-serveJson("supabase-cron-retry-reservations", async (req) => {
+serveJson("cron-reservations-retry", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;

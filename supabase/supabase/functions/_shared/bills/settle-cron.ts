@@ -1,5 +1,5 @@
 // The settle cron's tick (MESITA-3305, W2b): the bounded backstop behind the
-// Connect receiver. Every 5 minutes supabase-cron-settle-wallet runs ONE
+// Connect receiver. Every 5 minutes cron-wallet-settle runs ONE
 // tick of this: a batch of rows still open (wallet_settle_batch hands them
 // out oldest first, `for update skip locked`, settle_tries bumped), each
 // read on its connected account and settled through the same RPCs the

@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-cron-settle-wallet (internal)
+// Supabase Edge Function — cron-wallet-settle (internal)
 //
 // MESITA-3305 (W2b): the money ledger's backstop. pg_cron calls it every 5
 // minutes (job `settle-wallet`); one tick settles a bounded batch of open
@@ -19,7 +19,7 @@ import { readAppConfig } from "../_shared/admin/write-config.ts";
 import { runSettleTick, settleConfigFrom } from "../_shared/bills/settle-cron.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
-serveJson("supabase-cron-settle-wallet", async (req) => {
+serveJson("cron-wallet-settle", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;
@@ -30,6 +30,6 @@ serveJson("supabase-cron-settle-wallet", async (req) => {
   const cfg = settleConfigFrom(cfgRes.ok ? (cfgRes.row as { money_config?: unknown } | null)?.money_config : null);
 
   const report = await runSettleTick({ admin, stripe: stripeClient(key), livemode: paymentsLivemode(), now: () => Date.now() }, cfg);
-  console.log("[supabase-cron-settle-wallet]", JSON.stringify(report));
+  console.log("[cron-wallet-settle]", JSON.stringify(report));
   return json({ ok: true, ...report });
 });

@@ -1,4 +1,4 @@
-// Supabase Edge Function — supabase-cron-refresh-instagram-token (internal)
+// Supabase Edge Function — cron-instagram-token-refresh (internal)
 //
 // MESITA-3037: keeps the Instagram DM bot's Meta token alive. Instagram's
 // long-lived user token lasts 60 days; pg_cron calls this weekly (job
@@ -16,7 +16,7 @@ import { json, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { pickAccessToken, readInstagramDmConfig, readRefreshAnswer } from "../_shared/social/instagram-dm.ts";
 
-serveJson("supabase-cron-refresh-instagram-token", async (req) => {
+serveJson("cron-instagram-token-refresh", async (req) => {
   const ctx = requireInternalRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;

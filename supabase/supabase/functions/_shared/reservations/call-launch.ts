@@ -140,7 +140,7 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
   // Routed through validateReservationPatch directly (not the writeReservation
   // door — this update's `.in("notice_state", …)` filter is a shape the door
   // doesn't model; see reservation-doc.ts's header and the same idiom in
-  // supabase-cron-retry-reservations).
+  // cron-reservations-retry).
   const noticeClaimValidated = validateReservationPatch({
     notice_state: "running",
     notice_next_at: null,
@@ -379,7 +379,7 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
   // Routed through validateReservationPatch directly (not the writeReservation
   // door — this update's `.or(...)` filter is a shape the door doesn't model;
   // see reservation-doc.ts's header and the same idiom in
-  // supabase-cron-retry-reservations).
+  // cron-reservations-retry).
   const bookClaimValidated = validateReservationPatch({
     attempts_state: "running",
     run_id: runId,

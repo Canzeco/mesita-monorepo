@@ -7,7 +7,7 @@
 //                                     conversation (post_call_transcription)
 //                                     or a call that never connected
 //                                     (call_initiation_failure).
-//   supabase-cron-retry-reservations  the fallback: a placed call with no
+//   cron-reservations-retry  the fallback: a placed call with no
 //                                     result 10 min after its claim is read
 //                                     ONCE per sweep (GET the conversation)
 //                                     and applied here. Works with no webhook
@@ -825,7 +825,7 @@ export function supabaseOutcomeStore(admin: SupabaseClient, env: EFEnv, caller: 
   };
 }
 
-// ── The cron's two nets (supabase-cron-retry-reservations) ─────────────────
+// ── The cron's two nets (cron-reservations-retry) ─────────────────
 
 /** A claim older than this with no result: the cron steps in. */
 export const STALE_CLAIM_MS = 10 * 60_000;
