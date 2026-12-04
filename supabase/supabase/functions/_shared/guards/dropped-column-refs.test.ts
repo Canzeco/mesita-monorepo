@@ -263,6 +263,14 @@ const WAITER_CODE_DROPPED_COLUMNS = {
   pay_guest_codes: ["wrong_codes"],
 } as const satisfies Record<string, readonly string[]>;
 
+/** MESITA-5452 — one bill row: 20261204140000_bills_contract.sql drops the
+ *  links to the copies pay_bills absorbed. */
+const BILLS_MERGE_DROPPED_COLUMNS = {
+  pay_bills: ["attempt_id"],
+  wallet_payments: ["tab_id"],
+  wallet_entries: ["tab_id"],
+} as const satisfies Record<string, readonly string[]>;
+
 /** Every dropping table's columns, all cuts merged. */
 const DROPPED_BY_TABLE = new Map<string, Set<string>>();
 for (
@@ -278,6 +286,7 @@ for (
     DISCOUNT_DROPPED_COLUMNS,
     VIP_SPLIT_DROPPED_COLUMNS,
     WAITER_CODE_DROPPED_COLUMNS,
+    BILLS_MERGE_DROPPED_COLUMNS,
   ]
 ) {
   for (const [table, cols] of Object.entries(list)) {

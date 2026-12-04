@@ -34,7 +34,7 @@
 // 1 hour 3. Get Back"): a paid bill that earned Back (its cashback lines,
 // read as `back`) shows Pay · Wait 1 hour · Get Back under the top box, the
 // same VoucherSteps a voucher wears. Pending 1 hour is the real window
-// (pay_tab_grant_cashback); the wait's line counts to its available_at.
+// (pay_bill_pay); the wait's line counts to its available_at.
 //
 // No green full screen, no live clock: those are for the waiter at
 // the table. One read of consumer-bill-get; older reads without the part
