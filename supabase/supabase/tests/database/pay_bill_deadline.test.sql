@@ -1,10 +1,10 @@
 -- MESITA-5236 — the visit ticket has ten minutes and an ✕ on both sides: one
 -- clock that nothing moves, one door that ends a ticket (pay_bill_end) for
--- either side, the timer and a silent side; an accepted ticket releases its
--- hold first; nothing confirms past the clock; only the service role calls it.
+-- either side, the timer and a silent side; an accepted ticket's hold ends
+-- with it; nothing confirms past the clock; only the service role calls it.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(38);
+select plan(39);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5236');
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -14,6 +14,36 @@ update public.place_google set google_name = 'Ticket Place' where place_id = '00
 update public.place_google set google_name = 'Other Place' where place_id = '00000000-0000-4000-8000-000000025236';
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000015236', 'acct_test_5236', false, true);
+
+-- ── Where a bill's payment lives (MESITA-5505: the only lines that know;
+-- MESITA-5452 merges guest_pay_attempts and pay_tabs into pay_bills) ──
+create function pg_temp.code(p_consumer uuid, p_hash text) returns jsonb language sql as $$
+  select public.pay_guest_code_set(p_consumer, p_hash); $$;
+create function pg_temp.draft(p_hash text, p_step text, p_now timestamptz) returns jsonb language sql as $$
+  select public.pay_guest_draft_set(p_hash, 0, 0, p_step, p_now); $$;
+-- Until when an accepted bill holds the guest's credit.
+create function pg_temp.held_until(p_bill uuid) returns timestamptz language sql as $$
+  select a.expires_at from public.pay_bills b join public.guest_pay_attempts a on a.id = b.attempt_id where b.id = p_bill; $$;
+-- How the bill stands: open · sent · declined · accepted · paid · cancelled · expired.
+create function pg_temp.state(p_bill uuid) returns text language sql as $$
+  select case
+    when b.status <> 'accepted' then b.status
+    when a.status = 'closed' then 'paid'
+    when a.status = 'released' then case when a.end_reason = 'expired' then 'expired' else 'cancelled' end
+    else 'accepted' end
+  from public.pay_bills b left join public.guest_pay_attempts a on a.id = b.attempt_id where b.id = p_bill; $$;
+-- pay_bill_end on an accepted bill, finished (its hold released).
+create function pg_temp.end_accepted(p_bill uuid, p_by text, p_place uuid) returns jsonb language plpgsql as $$
+declare r jsonb; v_reason text := case p_by when 'waiter' then 'rejected' when 'timer' then 'expired' else 'cancelled' end;
+begin
+  r := public.pay_bill_end(p_bill, p_by, p_place, null);
+  if r->>'outcome' = 'release' then
+    perform public.pay_guest_claim_end((r->>'attempt_id')::uuid, v_reason, null, p_place);
+    perform public.pay_guest_finish_release((r->>'attempt_id')::uuid, v_reason);
+    r := public.pay_bill_end(p_bill, p_by, p_place, null);
+  end if;
+  return r;
+end $$;
 
 -- A new guest with MX$220 of credit (or none) and an opened ticket; p_send
 -- sends it too.
@@ -34,7 +64,7 @@ begin
     values (g, g, pl, 20000, 'mxn', 'open', 'acct_test_5236', 'voucher_200', 2000, 1000, 'cs_test_5236_' || p_n);
     perform public.wallet_credit_purchase(g, 'pi_test_5236_' || p_n, now() - interval '1 minute', now() - interval '1 minute');
   end if;
-  perform public.pay_guest_code_set(g, h);
+  perform pg_temp.code(g, h);
   o := public.pay_bill_open(h, null, pl, 'mxn', false, repeat('d', 64));
   if p_send then
     perform public.pay_bill_send((o->>'bill_id')::uuid, pl, 0, p_bill, 0, repeat('d', 64), 15, now());
@@ -97,17 +127,15 @@ select is((public.pay_bill_end((select (b).id from s where k = 'rc'), 'guest', n
 select is((select coalesce(received_version, -1)::text || ':' || took_cents from public.pay_bills where id = (select (b).id from s where k = 'rc')),
   '-1:50000', 'Receive is cleared, what was taken is kept for "give it back"');
 
--- ── An accepted ticket releases its hold first ──
+-- ── An accepted ticket ends with its hold ──
 insert into s select 'a', pg_temp.ticket(7, true, true, 10000);
 insert into r select 'acc', public.pay_bill_accept((select (b).id from s where k = 'a'), (select (b).consumer_id from s where k = 'a'), 1, repeat('a', 63) || '7');
-select is((select expires_at from public.guest_pay_attempts where id = (select (v->>'attempt_id')::uuid from r where k = 'acc')),
-  now() + interval '10 minutes', 'the hold dies with the ticket');
-insert into r select 'end1', public.pay_bill_end((select (b).id from s where k = 'a'), 'waiter', '00000000-0000-4000-8000-000000015236', null);
-select is((select v->>'outcome' from r where k = 'end1'), 'release', 'an accepted ticket asks for its hold to be released first');
-select is((public.pay_guest_claim_end((select (v->>'attempt_id')::uuid from r where k = 'acc'), 'rejected', null, '00000000-0000-4000-8000-000000015236')->>'outcome')
-  || (public.pay_guest_finish_release((select (v->>'attempt_id')::uuid from r where k = 'acc'), 'rejected')->>'outcome'), 'claimedreleased', 'the hold is released');
-select is((public.pay_bill_end((select (b).id from s where k = 'a'), 'waiter', '00000000-0000-4000-8000-000000015236', null)->>'outcome'), 'ended', 'then who ended it is written');
-select is((select status || ':' || ended_by from public.pay_bills where id = (select (b).id from s where k = 'a')), 'accepted:waiter', 'the row stays accepted, tied to its attempt');
+select is((select v->>'outcome' from r where k = 'acc'), 'accepted', 'the guest accepts');
+select is(pg_temp.held_until((select (b).id from s where k = 'a')), now() + interval '10 minutes', 'the hold dies with the ticket');
+select is(pg_temp.spendable((select b from s where k = 'a')), 12000, 'the bill holds MX$100 of the MX$220');
+select is((pg_temp.end_accepted((select (b).id from s where k = 'a'), 'waiter', '00000000-0000-4000-8000-000000015236')->>'outcome'), 'ended', 'the waiter''s ✕ ends an accepted ticket');
+select is((select pg_temp.state(id) || ':' || ended_by from public.pay_bills where id = (select (b).id from s where k = 'a')), 'cancelled:waiter', 'not paid, saying who');
+select is(pg_temp.spendable((select b from s where k = 'a')), 22000, 'and its hold is released');
 select is((public.pay_bill_receive((select (b).id from s where k = 'a'), '00000000-0000-4000-8000-000000015236', 1, repeat('d', 64))->>'code'), 'ended', 'Receive on an ended ticket confirms nothing');
 
 -- ── Who is still there ──
@@ -133,10 +161,10 @@ select is((public.pay_bill_seen((select (b).id from s where k = 'turn'), 'waiter
 -- MESITA-5290: the ten minutes run from the scan, not from the code.
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000005e5236');
 insert into public.consumers (id, first_name) values ('00000000-0000-4000-8000-0000005e5236', 'Guest');
-select public.pay_guest_code_set('00000000-0000-4000-8000-0000005e5236', repeat(md5('scan5290'), 2));
-select is((public.pay_guest_draft_set(repeat(md5('scan5290'), 2), 0, 0, 'code', now() - interval '10 seconds')->>'deadline_at')::timestamptz,
+select pg_temp.code('00000000-0000-4000-8000-0000005e5236', repeat(md5('scan5290'), 2));
+select is((pg_temp.draft(repeat(md5('scan5290'), 2), 'code', now() - interval '10 seconds')->>'deadline_at')::timestamptz,
   now() - interval '10 seconds' + interval '10 minutes', 'the scan starts the clock');
-select is((public.pay_guest_draft_set(repeat(md5('scan5290'), 2), 0, 0, 'code', now() - interval '2 seconds')->>'deadline_at')::timestamptz,
+select is((pg_temp.draft(repeat(md5('scan5290'), 2), 'code', now() - interval '2 seconds')->>'deadline_at')::timestamptz,
   now() - interval '10 seconds' + interval '10 minutes', 'a heartbeat keeps it');
 -- Opened in its own statement: a query cannot see rows its own function call inserts.
 insert into r select 'scan', public.pay_bill_open(repeat(md5('scan5290'), 2), null,

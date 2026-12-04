@@ -1,7 +1,7 @@
 
 -- MESITA-5124 — one Cashback line: every paid bill here earns the place's one
 -- rate (returning_bps), a guest's first bill like every later one, read by
--- pay_bill_quote and pay_tab_grant_cashback. welcome_bps holds 0 and accepts
+-- pay_bill_quote and the cashback granted when a bill is paid. welcome_bps holds 0 and accepts
 -- only 0 (two lines, Welcome and Returning, from MESITA-5072; VIP is deleted,
 -- MESITA-5455). The Welcome offer is the Welcome voucher. MESITA-5134:
 -- the rate is the package's (cashback_defaults) for every place; the place
@@ -60,40 +60,30 @@ insert into public.place_payment_accounts (place_id, stripe_account_id, livemode
 values ('00000000-0000-4000-8000-000000014789', 'acct_test_4789', false, true);
 -- MESITA-5145: Cashback is off in the MVP (the guard refuses loyalty_cards);
 -- these bills were accepted before the switch, with the package's 5 % frozen.
-insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             paid_at, cash_bill_cents, cashback_bps)
-values ('00000000-0000-4000-8000-0000000e4789', '00000000-0000-4000-8000-000000014789',
-        '00000000-0000-4000-8000-0000000a4789', repeat('e', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0,
-        now(), 10000, 500);
-select public.pay_tab_grant_cashback('00000000-0000-4000-8000-0000000e4789');
+-- ── Where a paid bill and its cashback live (MESITA-5505: the only lines that
+-- know; MESITA-5452 merges pay_tabs into pay_bills) ──
+-- A MX$100 cash bill paid at p_at with a frozen line and rate: its cashback is
+-- granted as it is paid.
+create function pg_temp.paid(p_id uuid, p_consumer uuid, p_at timestamptz, p_line text, p_bps integer)
+returns void language sql as $$
+  insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
+                               paid_at, cash_bill_cents, cashback_line, cashback_bps)
+  values (p_id, '00000000-0000-4000-8000-000000014789', p_consumer, md5(p_id::text) || md5(p_id::text), 'mxn',
+          now() + interval '1 day', 'paid', 10000, 0, p_at, 10000, p_line, p_bps); $$;
+create function pg_temp.back(p_id uuid) returns text language sql as $$
+  select reason || ':' || amount_cents from public.wallet_entries where tab_id = p_id and kind = 'cashback'; $$;
 
-select is(
-  (select reason || ':' || amount_cents from public.wallet_entries
-    where tab_id = '00000000-0000-4000-8000-0000000e4789' and kind = 'cashback'),
+select pg_temp.paid('00000000-0000-4000-8000-0000000e4789', '00000000-0000-4000-8000-0000000a4789', now(), null, 500);
+select is(pg_temp.back('00000000-0000-4000-8000-0000000e4789'),
   'returning:500', 'a first paid bill earns its frozen package rate, not the parked 10%: MX$5 on MX$100');
 
-insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             paid_at, cash_bill_cents, cashback_bps)
-values ('00000000-0000-4000-8000-000000104789', '00000000-0000-4000-8000-000000014789',
-        '00000000-0000-4000-8000-0000000a4789', repeat('f', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0,
-        now() + interval '1 minute', 10000, 500);
-select public.pay_tab_grant_cashback('00000000-0000-4000-8000-000000104789');
-
-select is(
-  (select reason || ':' || amount_cents from public.wallet_entries
-    where tab_id = '00000000-0000-4000-8000-000000104789' and kind = 'cashback'),
+select pg_temp.paid('00000000-0000-4000-8000-000000104789', '00000000-0000-4000-8000-0000000a4789', now() + interval '1 minute', null, 500);
+select is(pg_temp.back('00000000-0000-4000-8000-000000104789'),
   'returning:500', 'a later bill earns the same: MX$5 on MX$100');
 
 -- A bill frozen at Welcome before MESITA-5124 keeps the line and rate too.
-insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             paid_at, cash_bill_cents, cashback_line, cashback_bps)
-values ('00000000-0000-4000-8000-000000124789', '00000000-0000-4000-8000-000000014789',
-        '00000000-0000-4000-8000-0000000b4789', repeat('c', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0,
-        now() + interval '3 minutes', 10000, 'welcome', 2000);
-select public.pay_tab_grant_cashback('00000000-0000-4000-8000-000000124789');
-select is(
-  (select reason || ':' || amount_cents from public.wallet_entries
-    where tab_id = '00000000-0000-4000-8000-000000124789' and kind = 'cashback'),
+select pg_temp.paid('00000000-0000-4000-8000-000000124789', '00000000-0000-4000-8000-0000000b4789', now() + interval '3 minutes', 'welcome', 2000);
+select is(pg_temp.back('00000000-0000-4000-8000-000000124789'),
   'welcome:2000', 'a frozen Welcome rate is honoured as accepted');
 
 select * from finish();
