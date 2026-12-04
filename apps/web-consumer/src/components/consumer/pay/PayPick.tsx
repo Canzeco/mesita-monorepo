@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Lightbulb, MapPin, QrCode } from "lucide-react";
+import { Lightbulb, MapPin, Percent, QrCode } from "lucide-react";
 import { KeptScroll } from "@/components/consumer/nav/KeptScroll";
 import { BAR } from "@/components/consumer/search/header-classes";
 import { SearchBar } from "@/components/consumer/search/SearchBar";
@@ -402,9 +402,18 @@ function BuyCredits({ name, onBuy, side = false }: { name: string; onBuy: () => 
       type="button"
       onClick={onBuy}
       aria-label={`Buy credits at ${name}`}
-      className={cn(BTN, side ? cn(PAY_FILL.prepay, "flex-1") : "bg-foreground text-background w-full")}
+      className={cn(BTN, side ? cn(PAY_FILL.prepay, "min-w-max flex-1 px-2 whitespace-nowrap") : "bg-foreground text-background w-full")}
       data-pay-box="offers"
     >
+      {/* THE PERCENT, AS PAY HAS ITS QR (Pato, 2026-12-04, MESITA-5539,
+          Genesis B7: "the blue Pay button has an icon and the green Buy
+          Credits button has none. Give Buy Credits an icon too; the percent
+          icon from the big card"): the Pay page's Buy Credits tile's mark,
+          Pay's size. With it the button needs 134px and a third of the row
+          is 106px on a 375px phone, so it is never narrower than its mark
+          and words (`min-w-max`) and Pay takes the rest; one third to
+          Pay's two (MESITA-5293) wherever the row is wide enough. */}
+      {side ? <Percent className="h-5 w-5" strokeWidth={2.25} aria-hidden /> : null}
       Buy Credits
     </button>
   );

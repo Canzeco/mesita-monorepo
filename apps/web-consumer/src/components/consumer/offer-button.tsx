@@ -131,13 +131,21 @@ function PercentBox({ pct, invert = false }: { pct: number; invert?: boolean }) 
  *  sale (MESITA-5134). CASHBACK OFF (Pato, 2026-11-28, MESITA-5145): no Pay
  *  box on any card. `voucher` is what a tap reports (offer_chip_tap). */
 /** `words` is the whole label (Search's band, the spoken label); `word` and
- *  `pct` are its two halves, for the percent box (MESITA-5128). */
+ *  `pct` are its two halves, for the percent box (MESITA-5128).
+ *  "BUY CREDITS" ON THE CARD (Pato, 2026-12-04, MESITA-5539, Genesis B7:
+ *  "the green button on Home place cards still says Prepay. Change it to
+ *  Buy Credits"): the word and the spoken label, the same in every language
+ *  (Genesis L2). "Prepay" under MESITA-5224 before. The key stays `prepay`:
+ *  it names the cell for the tests, no guest reads it. */
+const CARD_OFFER_WORD = "Buy Credits";
 type CardOfferBox = { key: "prepay"; words: string; word: string; pct: number; tone: string; voucher: string };
 export function cardOfferBoxes(offers: OfferInput | null | undefined): CardOfferBox[] {
   if (!offers) return [];
   const lead = previewVoucherOf(offers);
   const prepay = prepayPreviewPct(offers);
-  return lead && prepay > 0 ? [{ key: "prepay", words: `Prepay +${prepay}%`, word: "Prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }] : [];
+  return lead && prepay > 0
+    ? [{ key: "prepay", words: `${CARD_OFFER_WORD} +${prepay}%`, word: CARD_OFFER_WORD, pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }]
+    : [];
 }
 
 /** HOME'S PREPAY ON THE PHOTO (Pato, 2026-11-28, MESITA-5153: "make reserve
@@ -228,7 +236,13 @@ export function PlaceBannerRow({
   /** Home's and Search's cards: the offer cell says its word only, with
    *  the Pay page's discounts mark, no "+N%" box (Pato, 2026-11-30,
    *  MESITA-5348: "just the word reserve and the word prepay … add the
-   *  discounts logo … both for Home and Search"). */
+   *  discounts logo … both for Home and Search").
+   *  TWO CELLS, NO MARKS (MESITA-5539): "Buy Credits" with its mark is
+   *  86px wide and a half of Home's row is 77px on a 375px phone (86px on
+   *  Search's card), so it cannot keep the mark beside Reserve. When the
+   *  two share the row both are their word alone, Reserve's calendar
+   *  included, so one never has a mark the other lacks; a cell alone on
+   *  the row keeps its mark. */
   bare?: boolean;
   name: string;
   placeId?: string;
@@ -258,6 +272,7 @@ export function PlaceBannerRow({
   const boxes = cardOfferBoxes(offers);
   const showReserve = reservable || holding;
   if (!showReserve && boxes.length === 0 && !premier) return null;
+  const marks = !(bare && showReserve && boxes.length > 0);
   const kinds = [...(premier ? ["premier"] : []), ...(showReserve ? ["reserve"] : []), ...boxes.map((b) => b.key)];
   const ink = "bg-neutral-950 text-white border-l border-white/25 first:border-l-0";
   return (
@@ -283,7 +298,7 @@ export function PlaceBannerRow({
           className={cn(CARD_BUTTON_BOX, BANNER_CELL, mono ? ink : "bg-reserve text-reserve-foreground", cellClassName)}
           data-tile-reserve
         >
-          <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden />
+          {marks ? <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden /> : null}
           {holding ? reserveLabel : "Reserve"}
         </PushLink>
       ) : null}
@@ -300,7 +315,7 @@ export function PlaceBannerRow({
           data-card-offer={b.key}
         >
           {/* Words only, with the Pay page's discounts mark (MESITA-5348). */}
-          {bare ? <BadgePercent className="h-4 w-4 shrink-0" aria-hidden /> : null}
+          {bare && marks ? <BadgePercent className="h-4 w-4 shrink-0" aria-hidden /> : null}
           {b.word}
           {bare ? null : <PercentBox pct={b.pct} invert={mono} />}
         </PushLink>

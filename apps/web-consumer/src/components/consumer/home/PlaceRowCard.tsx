@@ -316,7 +316,9 @@ export function PlaceRowCard({
               columns … just the word reserve and the word prepay"): two
               equal halves, one alone takes the row; Prepay opens Offers at
               Prepay (MESITA-5165). Prepay stacked over Reserve with a "+N%"
-              box before (MESITA-5164). */}
+              box before (MESITA-5164). THE GREEN ONE SAYS "BUY CREDITS"
+              (Pato, 2026-12-04, MESITA-5539); sharing the row, both are
+              their word alone (PlaceBannerRow's `bare`). */}
           <PlaceBannerRow
             name={place.name}
             placeId={place.id}
