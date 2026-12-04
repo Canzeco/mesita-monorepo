@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(196);
+select plan(199);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -817,6 +817,25 @@ select is_empty(
      where table_schema = 'public' and table_name = 'consumers'
        and (column_name like 'instagram\_%' or column_name = 'use_instagram_photo')$$,
   'consumers holds no Instagram column: it lives in consumer_instagram (MESITA-5453)'
+);
+
+-- MESITA-5454: trigger functions live in schema internal, never an RPC.
+select is_empty(
+  $$select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.prorettype = 'trigger'::regtype
+       and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')$$,
+  'public holds no trigger function: they live in schema internal (MESITA-5454)'
+);
+select ok(
+  not has_schema_privilege('anon', 'internal', 'USAGE')
+    and not has_schema_privilege('authenticated', 'internal', 'USAGE'),
+  'clients cannot reach schema internal'
+);
+select throws_ok(
+  $$insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, livemode)
+    values (null, gen_random_uuid(), 'story', 100, 'mxn', false)$$,
+  '23514', null,
+  'a story entry is refused by the kind check (MESITA-4766, MESITA-5454)'
 );
 
 select has_function(
