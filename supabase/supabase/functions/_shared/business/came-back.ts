@@ -12,6 +12,15 @@ export type CameBack = { guests: number; spent_cents: number; days: number };
 
 type Tab = { consumer_id: string | null; paid_at: string | null; credit_cents: number | null; cash_bill_cents: number | null; card_bill_cents: number | null };
 type Earned = { consumer_id: string; created_at: string };
+type PaidBill = {
+  consumer_id: string | null;
+  paid_at: string | null;
+  credit_cents: number | null;
+  tender: string | null;
+  cash_cents: number | null;
+  card_cents: number | null;
+  tip_cents: number;
+};
 
 /** Pure: a bill counts when its guest earned cashback here before it was paid. */
 export function countCameBack(tabs: Tab[], earned: Earned[], days = CAME_BACK_DAYS): CameBack {
@@ -34,16 +43,23 @@ export function countCameBack(tabs: Tab[], earned: Earned[], days = CAME_BACK_DA
 
 export async function readCameBack(admin: SupabaseClient, placeId: string, livemode: boolean, now = Date.now()): Promise<CameBack> {
   const since = new Date(now - CAME_BACK_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const { data: tabs, error: tabErr } = await admin.from("pay_tabs")
-    .select("consumer_id, paid_at, credit_cents, cash_bill_cents, card_bill_cents")
+  // MESITA-5452: a paid bill; its outside part (cash or card) less the tip.
+  const { data: bills, error: tabErr } = await admin.from("pay_bills")
+    .select("consumer_id, paid_at, credit_cents, tender, cash_cents, card_cents, tip_cents")
     .eq("place_id", placeId)
     .eq("status", "paid")
     .eq("livemode", livemode)
     .gt("credit_cents", 0)
     .gte("paid_at", since)
     .limit(5000);
-  if (tabErr) throw new Error(`pay_tabs: ${tabErr.message}`);
-  const rows = (tabs ?? []) as Tab[];
+  if (tabErr) throw new Error(`pay_bills: ${tabErr.message}`);
+  const rows = ((bills ?? []) as PaidBill[]).map((b): Tab => ({
+    consumer_id: b.consumer_id,
+    paid_at: b.paid_at,
+    credit_cents: b.credit_cents,
+    cash_bill_cents: b.tender === "cash" ? (b.cash_cents ?? 0) - b.tip_cents : 0,
+    card_bill_cents: b.tender === "card" ? (b.card_cents ?? 0) - b.tip_cents : 0,
+  }));
   const ids = [...new Set(rows.map((t) => t.consumer_id).filter((x): x is string => !!x))];
   if (ids.length === 0) return { guests: 0, spent_cents: 0, days: CAME_BACK_DAYS };
   const { data: earned, error: eErr } = await admin.from("wallet_entries")

@@ -28,7 +28,7 @@ begin
 end $$;
 -- The guest's QR code (MESITA-5505: the only line that knows its table).
 create function pg_temp.code(p_consumer uuid, p_hash text) returns jsonb language sql as $$
-  select public.pay_guest_code_set(p_consumer, p_hash); $$;
+  select public.pay_code_set(p_consumer, p_hash); $$;
 create function pg_temp.bill() returns public.pay_bills language sql as $$
   select * from public.pay_bills where consumer_id = '00000000-0000-4000-8000-000000015422'; $$;
 

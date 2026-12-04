@@ -28,7 +28,7 @@ serveJson("service-sign-in", async (req) => {
   if (!by) return json({ ok: false, code: "bad_request", error: "Scan the guest's QR again" }, 400);
 
   try {
-    const r = await callTabRpc(admin, "pay_scan_place", {
+    const r = await callTabRpc(admin, "pay_code_place", {
       p_token_hash: by.kind === "token" ? await hashPayCode(by.token) : null,
       p_bill_id: by.kind === "bill" ? by.billId : null,
     });

@@ -35,37 +35,25 @@ end $$;
 -- ── Where a bill's payment lives (the only lines that know) ──
 -- The guest's QR code.
 create function pg_temp.code(p_consumer uuid, p_hash text) returns jsonb language sql as $$
-  select public.pay_guest_code_set(p_consumer, p_hash); $$;
+  select public.pay_code_set(p_consumer, p_hash); $$;
 -- How the bill stands: open · sent · declined · accepted · paid · cancelled · expired.
 create function pg_temp.state(p_bill uuid) returns text language sql as $$
-  select case
-    when b.status <> 'accepted' then b.status
-    when a.status = 'closed' then 'paid'
-    when a.status = 'released' then case when a.end_reason = 'expired' then 'expired' else 'cancelled' end
-    else 'accepted' end
-  from public.pay_bills b left join public.guest_pay_attempts a on a.id = b.attempt_id where b.id = p_bill; $$;
+  select status from public.pay_bills where id = p_bill; $$;
 -- Why an accepted bill ended unpaid.
 create function pg_temp.end_reason(p_bill uuid) returns text language sql as $$
-  select a.end_reason from public.pay_bills b join public.guest_pay_attempts a on a.id = b.attempt_id where b.id = p_bill; $$;
+  select end_reason from public.pay_bills where id = p_bill; $$;
 -- pay_bill_end, the one door that ends a ticket: it finishes an accepted one too.
 create function pg_temp.end_bill(p_bill uuid, p_by text, p_place uuid, p_consumer uuid, p_now timestamptz default now())
 returns jsonb language plpgsql as $$
-declare r jsonb; v_reason text := case p_by when 'waiter' then 'rejected' when 'timer' then 'expired' else 'cancelled' end;
 begin
-  r := public.pay_bill_end(p_bill, p_by, p_place, p_consumer, p_now);
-  if r->>'outcome' = 'release' then
-    perform public.pay_guest_claim_end((r->>'attempt_id')::uuid, v_reason, null, null, p_now);
-    perform public.pay_guest_finish_release((r->>'attempt_id')::uuid, v_reason, p_now);
-    r := public.pay_bill_end(p_bill, p_by, p_place, p_consumer, p_now);
-  end if;
-  return r;
+  return public.pay_bill_end(p_bill, p_by, p_place, p_consumer, p_now);
 end $$;
 -- The owner's "cash received" in Business › Payments.
 create function pg_temp.cash_received(p_bill uuid, p_place uuid, p_amount integer) returns jsonb language sql as $$
-  select public.pay_guest_receive(b.attempt_id, p_place, p_amount) from public.pay_bills b where b.id = p_bill; $$;
+  select public.pay_bill_cash_receive(p_bill, p_place, p_amount); $$;
 -- The guest's paid bills (their Visits).
 create function pg_temp.paid_count() returns integer language sql as $$
-  select count(*)::integer from public.pay_tabs where consumer_id = '00000000-0000-4000-8000-0000000a4524' and status = 'paid'; $$;
+  select count(*)::integer from public.pay_bills where consumer_id = '00000000-0000-4000-8000-0000000a4524' and status = 'paid'; $$;
 
 -- ── The bill itself, through the functions every caller uses ──
 create function pg_temp.spendable() returns integer language sql as $$

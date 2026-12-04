@@ -19,7 +19,7 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
-import { billStaff, readBill, readBillAttempt, seeBill, staffBillView } from "../_shared/bills/pay-bill.ts";
+import { billStaff, readBill, seeBill, staffBillView } from "../_shared/bills/pay-bill.ts";
 import { readSettings } from "../_shared/business/payments.ts";
 
 serveJson("service-bill-get", async (req) => {
@@ -39,8 +39,7 @@ serveJson("service-bill-get", async (req) => {
     // MESITA-5230: this poll is the waiter being here; a guest gone a minute ends it.
     // MESITA-5236: and a ticket past its clock ends here too.
     if (!bill.ended_by && !bill.left_by && ["open", "sent", "declined", "accepted"].includes(bill.status)) bill = await seeBill(admin, bill, "waiter");
-    const [attempt, placeRes, guest, settings] = await Promise.all([
-      readBillAttempt(admin, bill),
+    const [placeRes, guest, settings] = await Promise.all([
       readVoucherPlace(admin, bill.place_id),
       admin.from("consumers").select("avatar_url, first_name, birth_year, sex").eq("id", bill.consumer_id).maybeSingle(),
       readSettings(admin, bill.place_id),
@@ -51,7 +50,7 @@ serveJson("service-bill-get", async (req) => {
     return json({
       ok: true,
       server_time: new Date().toISOString(),
-      bill: staffBillView(bill, attempt, Date.now()),
+      bill: staffBillView(bill, Date.now()),
       place: { id: bill.place_id, name: placeRes.place?.name ?? null },
       guest_photo: typeof photo === "string" && photo.startsWith("https://") ? photo : null,
       guest_name: g?.first_name?.trim() || null,

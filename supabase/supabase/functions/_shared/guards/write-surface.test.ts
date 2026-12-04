@@ -219,7 +219,7 @@ const ONE_WRITER: Record<string, string> = {
   place_members: "_shared/business/place-managers.ts",
   place_verification_requests: "_shared/business/place-verification.ts",
   consumers: "_shared/consumers/consumer-doc.ts",
-  guest_pay_attempts: "_shared/consumers/delete-history-free.ts",
+  pay_bills: "_shared/consumers/delete-history-free.ts",
   consumer_push_tokens: "_shared/consumers/push-tokens.ts",
   saved_locations: "_shared/consumers/saved-location-write.ts",
   super_admins: "_shared/core/auth-super-admin.ts",

@@ -18,31 +18,19 @@ values ('00000000-0000-4000-8000-000000015236', 'acct_test_5236', false, true);
 -- ── Where a bill's payment lives (MESITA-5505: the only lines that know;
 -- MESITA-5452 merges guest_pay_attempts and pay_tabs into pay_bills) ──
 create function pg_temp.code(p_consumer uuid, p_hash text) returns jsonb language sql as $$
-  select public.pay_guest_code_set(p_consumer, p_hash); $$;
+  select public.pay_code_set(p_consumer, p_hash); $$;
 create function pg_temp.draft(p_hash text, p_step text, p_now timestamptz) returns jsonb language sql as $$
-  select public.pay_guest_draft_set(p_hash, 0, 0, p_step, p_now); $$;
+  select public.pay_code_draft(p_hash, 0, 0, p_step, p_now); $$;
 -- Until when an accepted bill holds the guest's credit.
 create function pg_temp.held_until(p_bill uuid) returns timestamptz language sql as $$
-  select a.expires_at from public.pay_bills b join public.guest_pay_attempts a on a.id = b.attempt_id where b.id = p_bill; $$;
+  select w.expires_at from public.wallet_payments w where w.bill_id = p_bill; $$;
 -- How the bill stands: open · sent · declined · accepted · paid · cancelled · expired.
 create function pg_temp.state(p_bill uuid) returns text language sql as $$
-  select case
-    when b.status <> 'accepted' then b.status
-    when a.status = 'closed' then 'paid'
-    when a.status = 'released' then case when a.end_reason = 'expired' then 'expired' else 'cancelled' end
-    else 'accepted' end
-  from public.pay_bills b left join public.guest_pay_attempts a on a.id = b.attempt_id where b.id = p_bill; $$;
+  select status from public.pay_bills where id = p_bill; $$;
 -- pay_bill_end on an accepted bill, finished (its hold released).
 create function pg_temp.end_accepted(p_bill uuid, p_by text, p_place uuid) returns jsonb language plpgsql as $$
-declare r jsonb; v_reason text := case p_by when 'waiter' then 'rejected' when 'timer' then 'expired' else 'cancelled' end;
 begin
-  r := public.pay_bill_end(p_bill, p_by, p_place, null);
-  if r->>'outcome' = 'release' then
-    perform public.pay_guest_claim_end((r->>'attempt_id')::uuid, v_reason, null, p_place);
-    perform public.pay_guest_finish_release((r->>'attempt_id')::uuid, v_reason);
-    r := public.pay_bill_end(p_bill, p_by, p_place, null);
-  end if;
-  return r;
+  return public.pay_bill_end(p_bill, p_by, p_place, null);
 end $$;
 
 -- A new guest with MX$220 of credit (or none) and an opened ticket; p_send

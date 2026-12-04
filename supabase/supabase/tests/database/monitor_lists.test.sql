@@ -99,17 +99,19 @@ select is(
 -- MESITA-4682: two paid bills the waiter signed. Maria paid hers by card
 -- (MX$150 + MX$10 tip, MX$50 refunded); Ana paid hers outside. MESITA-5456:
 -- no bill is split and every bill is a guest's (origin left to its default).
-insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             paid_at, verified_at, verified_key_hash, card_bill_cents, card_tip_cents, cash_bill_cents)
+-- MESITA-5452: a visit is a paid bill row.
+insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote,
+                              staff_key_hash, deadline_at, expires_at, tender, credit_cents, cash_cents, card_cents,
+                              held_at, paid_at)
 values
-  ('00000000-0000-4000-8000-000000224538', '00000000-0000-4000-8000-000000014538',
-   '00000000-0000-4000-8000-0000000a4538', repeat('b', 64), 'mxn', now() + interval '1 day', 'paid', 15000, 1000,
-   now() - interval '3 hours', now() - interval '3 hours', repeat('d', 64), 15000, 1000, 0),
-  ('00000000-0000-4000-8000-000000234538', '00000000-0000-4000-8000-000000014538',
-   '00000000-0000-4000-8000-0000000b4538', repeat('c', 64), 'mxn', now() + interval '1 day', 'paid', 15000, 0,
-   now() - interval '3 hours', now() - interval '3 hours', repeat('d', 64), 0, 0, 15000);
+  ('00000000-0000-4000-8000-000000224538', '00000000-0000-4000-8000-0000000a4538', '00000000-0000-4000-8000-000000014538',
+   false, 'mxn', 'paid', 1, 15000, 1000, '{}'::jsonb, repeat('d', 64), now() - interval '3 hours', now() - interval '3 hours',
+   'card', 0, 0, 16000, now() - interval '3 hours', now() - interval '3 hours'),
+  ('00000000-0000-4000-8000-000000234538', '00000000-0000-4000-8000-0000000b4538', '00000000-0000-4000-8000-000000014538',
+   false, 'mxn', 'paid', 1, 15000, 0, '{}'::jsonb, repeat('d', 64), now() - interval '3 hours', now() - interval '3 hours',
+   'cash', 0, 15000, 0, now() - interval '3 hours', now() - interval '3 hours');
 insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, card_cents, outside_cents, tip_cents, currency,
-                                    status, stripe_account_id, paid_at, tab_id, refunded_cents)
+                                    status, stripe_account_id, paid_at, bill_id, refunded_cents)
 values
   ('00000000-0000-4000-8000-000000314538', '00000000-0000-4000-8000-0000000a4538', '00000000-0000-4000-8000-000000014538',
    15000, 15000, 0, 1000, 'mxn', 'partly_refunded', 'acct_test_4538', now() - interval '3 hours',

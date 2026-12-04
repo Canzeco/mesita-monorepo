@@ -59,12 +59,25 @@ select lives_ok(
 select is((select returning_bps from public.cashback_defaults where id), 500, 'its rate stays 5% (never 0: the switch is the off)');
 
 -- A bill accepted before the switch keeps its frozen rate.
-insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             paid_at, card_bill_cents, cash_bill_cents, cashback_bps)
-values ('00000000-0000-4000-8000-0000000e5145', '00000000-0000-4000-8000-000000015145', '00000000-0000-4000-8000-0000000c5145',
-        repeat('e', 64), 'mxn', now() + interval '1 day', 'paid', 10000, 0, now(), 10000, 0, 500);
-select is((select amount_cents from public.wallet_entries where tab_id = '00000000-0000-4000-8000-0000000e5145' and kind = 'cashback'),
-  500, 'a tab accepted earlier with a frozen rate still gets its grant');
+-- A bill accepted with its frozen rate, paid at p_at by the one transition
+-- that pays (pay_bill_pay, MESITA-5452): p_cash is what the guest paid outside,
+-- tip included; the rest of the bill was credit.
+create function pg_temp.paid_bill(p_id uuid, p_place uuid, p_consumer uuid, p_bill integer, p_tip integer,
+    p_cash integer, p_bps integer, p_at timestamptz default now()) returns jsonb language plpgsql as $$
+begin
+  insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote,
+                                staff_key_hash, deadline_at, expires_at, tender, credit_cents, cash_cents, card_cents,
+                                held_at, cashback_line, cashback_bps)
+  values (p_id, p_consumer, p_place, false, 'mxn', 'accepted', 1, p_bill, p_tip, '{}'::jsonb, repeat('d', 64),
+          p_at + interval '10 minutes', p_at + interval '10 minutes', case when p_cash > 0 then 'cash' else 'credits' end,
+          p_bill + p_tip - p_cash, p_cash, 0, p_at, 'returning', p_bps);
+  return public.pay_bill_pay(p_id, p_at);
+end $$;
+
+select pg_temp.paid_bill('00000000-0000-4000-8000-0000000e5145', '00000000-0000-4000-8000-000000015145',
+  '00000000-0000-4000-8000-0000000c5145', 10000, 0, 10000, 500);
+select is((select amount_cents from public.wallet_entries where bill_id = '00000000-0000-4000-8000-0000000e5145' and kind = 'cashback'),
+  500, 'a bill accepted earlier with a frozen rate still gets its grant');
 
 -- ━━━ wallet_credit_purchase: paid now, bonus in 3 hours ━━━━━━━━━━━━━━━━━━━━━
 

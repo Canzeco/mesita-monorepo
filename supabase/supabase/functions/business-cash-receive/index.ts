@@ -27,8 +27,9 @@ serveJson("business-cash-receive", async (req) => {
   if (access instanceof Response) return access;
   if (!canManage(access.role)) return ownerOnly();
 
-  const r = await callTabRpc(admin, "pay_guest_receive", {
-    p_attempt_id: attemptId,
+  // MESITA-5452: the app's attempt_id is the accepted bill's id.
+  const r = await callTabRpc(admin, "pay_bill_cash_receive", {
+    p_bill_id: attemptId,
     p_place_id: placeId,
     p_amount_cents: amount,
   });

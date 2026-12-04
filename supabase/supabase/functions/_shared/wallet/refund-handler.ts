@@ -147,16 +147,17 @@ export function adminRefundReply(kind: RefundKind, id: string, by: string) {
 
 // ── business-payment-refund ─────────────────────────────────────────
 
-/** MESITA-3843: a guest's bill the waiter signed is final in Mesita. */
+/** MESITA-3843: a guest's bill the waiter signed is final in Mesita
+ *  (MESITA-5452: a paid bill). */
 export function refuseSignedBill(admin: SupabaseClient, kind: RefundKind, id: string) {
   return async (): Promise<Response | null> => {
     if (kind === "payment") {
-      const { data: link } = await admin.from("wallet_payments").select("tab_id").eq("id", id).maybeSingle();
-      const tabId = (link as { tab_id: string | null } | null)?.tab_id ?? null;
-      if (tabId) {
-        const { data: tab } = await admin.from("pay_tabs").select("verified_at").eq("id", tabId).maybeSingle();
-        const t = tab as { verified_at: string | null } | null;
-        if (t?.verified_at) {
+      const { data: link } = await admin.from("wallet_payments").select("bill_id").eq("id", id).maybeSingle();
+      const billId = (link as { bill_id: string | null } | null)?.bill_id ?? null;
+      if (billId) {
+        const { data: bill } = await admin.from("pay_bills").select("status").eq("id", billId).maybeSingle();
+        const t = bill as { status: string } | null;
+        if (t?.status === "paid") {
           return json({ ok: false, code: "final_payment", error: "Signed payments can't be undone." }, 409);
         }
       }
