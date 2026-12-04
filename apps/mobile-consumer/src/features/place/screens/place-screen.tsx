@@ -20,6 +20,7 @@ import { rowOfferSlides } from "@/generated/shared/lib/offers";
 import { reserveTimes } from "@/generated/shared/lib/reserve-times";
 
 import { getPlaceDetail } from "../api";
+import { useRecordView } from "../queries";
 import { MenuTab } from "./menu-panel";
 import { Overview } from "./overview";
 import { Reviews } from "./reviews";
@@ -44,6 +45,7 @@ type Tab = (typeof TABS)[number];
 
 export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; center?: { lat: number; lng: number } | null }) {
   const insets = useSafeAreaInsets();
+  useRecordView(id);
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;

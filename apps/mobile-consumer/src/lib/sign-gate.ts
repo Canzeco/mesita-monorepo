@@ -1,3 +1,4 @@
+import * as Crypto from "expo-crypto";
 import { useSyncExternalStore } from "react";
 
 import {
@@ -66,6 +67,17 @@ export function setAccountIncomplete(value: boolean): void {
 
 export function accountIncomplete(): boolean {
   return incomplete;
+}
+
+// THE VISITOR'S SESSION ID (MESITA-5525, the web's anonymousSessionId,
+// MESITA-5524): random, made here, kept for this launch. It rides a
+// signed-out view so Business Views can tell one visitor from another
+// ("Anonymous user · 4F2A91"). It names nobody and no account is made for it.
+let anonymousId: string | null = null;
+
+export function anonymousSessionId(): string {
+  anonymousId ??= Crypto.randomUUID();
+  return anonymousId;
 }
 
 // THE PENDING ACTION, finished once the visitor is back signed in. In memory
