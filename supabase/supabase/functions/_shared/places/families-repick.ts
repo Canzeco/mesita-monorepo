@@ -32,6 +32,7 @@ import {
   settleRestaurants,
 } from "./families-infer.ts";
 import { readOperatorFields } from "./operator-fields.ts";
+import { readOutcome } from "../core/rpc-outcome.ts";
 
 export type RepickArm = "repick" | "enrich";
 export type RepickSource = "repick-families" | "repick-families-agent";
@@ -353,7 +354,7 @@ export async function runRepick(
       return { ...base, after: null, ...verdict };
     }
     if (req.dryRun) return { ...base, after: verdict.after, outcome: "proposed" };
-    const { data: answer, error: rpcError } = await admin.rpc("admin_repick_family_keys", {
+    const { data: answer_, error: rpcError } = await admin.rpc("admin_repick_family_keys", {
       p_place: p.id,
       p_before: p.familyKeys,
       p_after: verdict.after,
@@ -364,7 +365,8 @@ export async function runRepick(
     if (rpcError) {
       return { ...base, after: verdict.after, outcome: "failed", reason: "db_error", error: sanitizeError(`${rpcError.code ?? ""} ${rpcError.message}`) };
     }
-    if (answer === "written") return { ...base, after: verdict.after, outcome: "written" };
+    const { ok, code: answer } = readOutcome(answer_, "written");
+    if (ok) return { ...base, after: verdict.after, outcome: "written" };
     const reason = answer === "owned" || answer === "generating" || answer === "stale" || answer === "missing" ? answer : "stale";
     return { ...base, after: null, outcome: "skipped", reason };
   }));

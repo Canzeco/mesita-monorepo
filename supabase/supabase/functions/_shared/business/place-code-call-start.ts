@@ -7,6 +7,7 @@ import { isLiveManager, MANAGER_COLUMNS, managerRow, type ManagerRow } from "./p
 import { maskPhone } from "./place-verification.ts";
 import { CALLS_LIVE, CODE_MINUTES, dropCode, newCode, TEST_CODE, placeCodeCall, storeCode, toE164 } from "./place-call-code.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { readOutcome } from "../core/rpc-outcome.ts";
 
 /** Calls the place's listing phone with a new code for this caller. */
 export async function callPlaceCode(
@@ -53,7 +54,7 @@ export async function callPlaceCode(
       p_channel: "call",
     });
     if (slotErr) return json({ ok: false, error: slotErr.message }, 500);
-    if (slot !== "ok") {
+    if (!readOutcome(slot).ok) {
       return json({ ok: false, code: "too_many_calls", error: "No more calls to this place today. Try tomorrow, or ask Mesita to check by hand." }, 429);
     }
   }
