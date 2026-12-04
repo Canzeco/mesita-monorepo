@@ -26,17 +26,22 @@ update public.place_google set google_name = 'Reset Guard Probe' where place_id 
 -- MESITA-5423).
 insert into public.premier_refill_purchases (id, place_id, tier, days, amount_cents, livemode, status)
   values ('00000000-0000-4000-8000-0000000f3590', '00000000-0000-4000-8000-000000013590', 1, 30, 1500, true, 'open');
--- A tab past its expiry is dead (tabs expire lazily) and must not block.
-insert into public.pay_tabs (id, place_id, token_hash, currency, expires_at, status)
-  values ('00000000-0000-4000-8000-0000000a3590', '00000000-0000-4000-8000-000000013590', repeat('a', 64), 'mxn', now() - interval '1 minute', 'waiting_bill');
+-- A test-mode bill being paid is not live money and must not block.
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000c3590');
+insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000c3590');
+insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote,
+                              staff_key_hash, deadline_at, expires_at, tender, credit_cents, cash_cents, card_cents)
+  values ('00000000-0000-4000-8000-0000000a3590', '00000000-0000-4000-8000-0000000c3590', '00000000-0000-4000-8000-000000013590',
+          false, 'mxn', 'accepted', 1, 1000, 0, '{}'::jsonb, repeat('a', 64), now() + interval '5 minutes',
+          now() + interval '5 minutes', 'cash', 0, 1000, 0);
 
 create temp table r1 as select public.admin_reset_database() as r;
 
 select is((select r->>'ok' from r1), 'false', 'an open live Upgrade checkout refuses the reset');
 select ok((select r->'refused' from r1) ? 'open_money', 'the refusal names open_money');
 select ok(
-  not (select r->'open_money' from r1) @> '[{"table": "pay_tabs", "id": "00000000-0000-4000-8000-0000000a3590"}]'::jsonb,
-  'a past-expiry waiting_bill tab is not open money'
+  not (select r->'open_money' from r1) @> '[{"table": "pay_bills", "id": "00000000-0000-4000-8000-0000000a3590"}]'::jsonb,
+  'a test-mode accepted bill is not open money'
 );
 select ok(
   (select r->'open_money' from r1)
@@ -48,15 +53,14 @@ select ok(
   'a refused reset wipes nothing'
 );
 
--- An open tab (before its expiry) blocks too.
+-- A live accepted bill holds the guest's credit: it blocks too.
 update public.premier_refill_purchases set status = 'expired', livemode = false where id = '00000000-0000-4000-8000-0000000f3590';
-insert into public.pay_tabs (id, place_id, token_hash, currency, expires_at, status, livemode)
-  values ('00000000-0000-4000-8000-0000000b3590', '00000000-0000-4000-8000-000000013590', repeat('b', 64), 'mxn', now() + interval '10 minutes', 'waiting_bill', true);
+update public.pay_bills set livemode = true where id = '00000000-0000-4000-8000-0000000a3590';
 select ok(
-  public.admin_reset_database()->'open_money' @> '[{"table": "pay_tabs", "id": "00000000-0000-4000-8000-0000000b3590"}]'::jsonb,
-  'an open tab refuses the reset'
+  public.admin_reset_database()->'open_money' @> '[{"table": "pay_bills", "id": "00000000-0000-4000-8000-0000000a3590"}]'::jsonb,
+  'an accepted live bill refuses the reset'
 );
-delete from public.pay_tabs where id = '00000000-0000-4000-8000-0000000b3590';
+delete from public.pay_bills where id = '00000000-0000-4000-8000-0000000a3590';
 
 -- A pending refund attempt is a Stripe refund in flight.
 insert into public.wallet_purchases (id, place_id, amount_cents, currency, stripe_account_id, status, livemode)

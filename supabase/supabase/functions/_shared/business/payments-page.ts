@@ -138,12 +138,15 @@ export async function readPaymentsPage(
       p_before: null,
       p_before_id: null,
     }),
-    admin.from("guest_pay_attempts")
-      .select("id, cash_cents, credit_cents, guest_label, created_at")
+    // MESITA-5452: an accepted bill waiting for its waiter, cash or a bill
+    // the credits cover whole (MESITA-4889).
+    admin.from("pay_bills")
+      .select("id, cash_cents, credit_cents, guest_label, held_at")
       .eq("place_id", placeId)
-      // A bill the credits cover whole waits for its waiter too (MESITA-4889).
-      .or("status.eq.due,and(status.eq.opening,tender.eq.credits,held_at.not.is.null)")
-      .order("created_at", { ascending: true }),
+      .eq("status", "accepted")
+      .in("tender", ["cash", "credits"])
+      .not("held_at", "is", null)
+      .order("held_at", { ascending: true }),
     // MESITA-4698: a failed read shows the defaults rather than no page.
     readCashbackRates(admin, placeId).catch((err) => {
       console.error(`[business-payments-get] cashback: ${errorMessage(err)}`);
@@ -239,7 +242,7 @@ export async function readPaymentsPage(
       cash_cents: row.cash_cents,
       credit_cents: row.credit_cents,
       guest_label: row.guest_label,
-      created_at: row.created_at,
+      created_at: row.held_at,
     })),
   });
 }

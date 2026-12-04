@@ -1,23 +1,21 @@
 // Supabase Edge Function — consumer-bill-cancel
 //
-// The guest's Cancel on a bill not yet closed (GuestTabView). MESITA-4524:
-// `tab_id` is a guest pay attempt (the waiter-led flow): "cancel" and
-// "close" end it cancelled (its hold let go first); once the waiter
-// confirmed it answers 409 charging. MESITA-5239: the guest-led tab's modes
-// (cancel a tab, change how to pay, close a guest payment; pay_tab_change)
-// are gone, so a tab id answers 409 verified (every tab left is paid).
+// The guest's Cancel on a bill not yet paid (GuestTabView). `tab_id` is the
+// bill the guest accepted (MESITA-5452: one row): "cancel" and "close" end it
+// cancelled through the one door (pay_bill_end, its held credit freed); once
+// the waiter's Receive is going through it answers 409 charging, and a paid
+// bill 409 verified. MESITA-5239: the guest-led tab's modes are gone.
 //
 // Body: { tab_id: uuid, mode: "cancel" | "change" | "close" }
 // Response: { ok: true, outcome: cancelled, bill_version: null }
 //   400 (a malformed call) · 401 sign_in · 404 not_found ·
-//   409 charging | verified | card_pending
+//   409 charging | verified
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { endAttempt, readAttemptById } from "../_shared/bills/guest-attempt.ts";
+import { endTicket, readBill } from "../_shared/bills/pay-bill.ts";
 
 serveJson("consumer-bill-cancel", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to pay" });
@@ -32,22 +30,17 @@ serveJson("consumer-bill-cancel", async (req) => {
   }
 
   try {
-    const attempt = await readAttemptById(admin, tabId);
-    if (attempt && attempt.consumer_id === user.id && !attempt.tab_id) {
-      const k = paymentsStripeKey();
-      const ended = await endAttempt(admin, k ? stripeClient(k) : null, attempt.id, "cancelled", { consumerId: user.id, source: "consumer-bill-cancel" });
-      if (ended.ok) return json({ ok: true, outcome: "cancelled", bill_version: null });
-      if (ended.code === "charging") return json({ ok: false, code: "charging", error: "The waiter already confirmed. Your card is being charged." }, 409);
-      if (ended.code === "already_final") return json({ ok: false, code: "verified", error: "This bill is already paid." }, 409);
-      if (ended.code === "pending") return json({ ok: false, code: "card_pending", error: "Your bank is still answering. Try again in a moment." }, 409);
+    const bill = await readBill(admin, tabId);
+    if (!bill || bill.consumer_id !== user.id || !bill.tender) {
       return json({ ok: false, code: "not_found", error: "This bill is gone" }, 404);
     }
-    // MESITA-5239: the guest-led tab (cancel, change how to pay, close an
-    // unsigned guest payment) left with pay_tab_change. Every tab left is
-    // paid, so one of this guest's tabs reads as paid; anything else is gone.
-    const { data: tab, error } = await admin.from("pay_tabs").select("id").eq("id", tabId).eq("consumer_id", user.id).maybeSingle();
-    if (error) throw new Error(`pay_tabs: ${error.message}`);
-    if (tab) return json({ ok: false, code: "verified", error: "This bill is already paid." }, 409);
+    const verified = () => json({ ok: false, code: "verified", error: "This bill is already paid." }, 409);
+    if (bill.status === "paid") return verified();
+    if (bill.status !== "accepted") return json({ ok: true, outcome: "cancelled", bill_version: null });
+    const ended = await endTicket(admin, bill, "guest", { consumerId: user.id });
+    if (ended.ok) return json({ ok: true, outcome: "cancelled", bill_version: null });
+    if (ended.code === "confirming") return json({ ok: false, code: "charging", error: "The waiter already confirmed. Your card is being charged." }, 409);
+    if (ended.code === "paid") return verified();
     return json({ ok: false, code: "not_found", error: "This bill is gone" }, 404);
   } catch (err) {
     return failWithRequestId("consumer-bill-cancel", "Couldn't cancel. Try again.", err);

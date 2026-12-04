@@ -5,8 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { callTabRpc } from "./tab.ts";
-import { confirmAttempt } from "./guest-attempt.ts";
-import { billRefusal, type BillRow, endTicket, readBillAttempt } from "./pay-bill.ts";
+import { billRefusal, type BillRow, endTicket } from "./pay-bill.ts";
 
 /** One waiter action on `bill`; `body.action` is already one of the four. */
 export async function closeBillAction(
@@ -18,16 +17,31 @@ export async function closeBillAction(
   const log = (outcome: unknown) =>
     console.log("[service-bill-close]", JSON.stringify({ bill_id: bill.id, place_id: staff.placeId, action: body.action, outcome }));
 
+  // Received on a bill the guest accepted: the waiter's half pays it
+  // (pay_bill_receive at the bill's own version). No card pays a bill
+  // (MESITA-4708): no Stripe here.
   if (body.action === "received") {
-    const attempt = await readBillAttempt(admin, bill);
-    if (!attempt) return json({ ok: false, code: "not_accepted", error: "The guest has not accepted this bill yet" }, 409);
-    // No card pays a bill (MESITA-4708): no Stripe here.
-    const out = await confirmAttempt(admin, null, attempt, { placeId: staff.placeId, keyHash: staff.keyHash });
-    log(out.ok ? out.outcome : out.code);
-    if (!out.ok) {
-      return json({ ok: false, code: out.code, error: out.code === "expired" ? "This bill expired. Send it again." : out.error }, out.status);
+    if (bill.status === "paid") {
+      log("already");
+      return json({ ok: true, outcome: "already" });
     }
-    return json({ ok: true, outcome: out.outcome === "verified" ? "received" : out.outcome === "already_verified" ? "already" : "confirming" });
+    if (bill.status !== "accepted") {
+      log("not_accepted");
+      return json({ ok: false, code: "not_accepted", error: "The guest has not accepted this bill yet" }, 409);
+    }
+    const r = await callTabRpc(admin, "pay_bill_receive", {
+      p_bill_id: bill.id,
+      p_place_id: staff.placeId,
+      p_version: bill.version,
+      p_key_hash: staff.keyHash,
+    });
+    log(r.ok === true ? r.outcome : r.code);
+    if (r.ok !== true) {
+      if (r.code === "ended") return json({ ok: false, code: "expired", error: "This bill expired. Send it again." }, 409);
+      const refusal = billRefusal(r);
+      return json(refusal.body, refusal.status);
+    }
+    return json({ ok: true, outcome: "received" });
   }
 
   if (body.action === "receive" || body.action === "unreceive") {
@@ -48,7 +62,7 @@ export async function closeBillAction(
   }
 
   // No card pays a bill (MESITA-4708): no Stripe here.
-  const out = await endTicket(admin, null, bill, "waiter", { placeId: staff.placeId });
+  const out = await endTicket(admin, bill, "waiter", { placeId: staff.placeId });
   const r: Record<string, unknown> = out.ok ? { ok: true } : { ok: false, code: out.code, tab_id: out.tabId ?? null };
   log(r.ok === true ? "cancelled" : r.code);
   if (r.ok !== true) {

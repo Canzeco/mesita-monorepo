@@ -36,14 +36,12 @@ export type DeleteConsumerResult =
 /**
  * What counts as history (MESITA-4921): bookings, and every money row. A hard
  * delete would cascade bills and loyalty cards away, cut credit and payments
- * from their owner, or be refused by guest_pay_attempts. A new money table
+ * from their owner. A new money table
  * that points at consumers belongs here.
  */
 export const HISTORY = [
   ["reservations", "consumer_id"],
-  ["guest_pay_attempts", "consumer_id"],
   ["pay_bills", "consumer_id"],
-  ["pay_tabs", "consumer_id"],
   ["premier_refill_purchases", "consumer_id"],
   ["place_creation_payments", "consumer_id"],
   ["wallet_entries", "consumer_id"],
@@ -118,8 +116,8 @@ export async function tombstoneDeletedConsumer(
   });
   if (!row.ok) return { ok: false, error: `consumer_tombstone: ${row.error}` };
 
-  // The name each bill copied (guest_pay_attempts.guest_label).
-  const labels = await admin.from("guest_pay_attempts").update({ guest_label: "Guest" }).eq("consumer_id", userId);
+  // The name each accepted bill copied (pay_bills.guest_label).
+  const labels = await admin.from("pay_bills").update({ guest_label: "Guest" }).eq("consumer_id", userId);
   if (labels.error) return { ok: false, error: `guest_label_clear: ${labels.error.message}` };
   for (const table of PERSONAL) {
     const { error } = await admin.from(table).delete().eq("consumer_id", userId);

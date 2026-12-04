@@ -51,7 +51,7 @@ Deno.test("an RPC error that is no refusal throws", async () => {
   const fake = { rpc: () => Promise.resolve({ data: null, error: { message: "deadlock detected" } }) } as unknown as Parameters<typeof callTabRpc>[0];
   let threw = false;
   try {
-    await callTabRpc(fake, "pay_tab_open_parts", {});
+    await callTabRpc(fake, "pay_bill_accept", {});
   } catch {
     threw = true;
   }
@@ -68,7 +68,7 @@ Deno.test("a guest's refused tap reads back as its refusal", async () => {
   assertEquals(guestRefusal(msg), { ok: false, code: "insufficient", spendable_cents: 7000 });
   assertEquals(guestRefusal("something else"), null);
   const rpc = { rpc: () => Promise.resolve({ data: null, error: { message: msg } }) } as unknown as Parameters<typeof callTabRpc>[0];
-  assertEquals((await callTabRpc(rpc, "pay_tab_guest_pay", {})).code, "insufficient");
+  assertEquals((await callTabRpc(rpc, "pay_bill_accept", {})).code, "insufficient");
 });
 
 // ━━━ MESITA-3772: guest tabs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -96,9 +96,9 @@ Deno.test("a ticket already paid reads back as its refusal: another guest's, or 
   assertEquals([rpcRefusal({ ok: false, code: "ticket_invalid" }).status, rpcRefusal({ ok: false, code: "ticket_invalid" }).error],
     [400, "That ticket number isn't valid."]);
   const fake = (message: string) => ({ rpc: () => Promise.resolve({ data: null, error: { message } }) }) as unknown as Parameters<typeof callTabRpc>[0];
-  const paid = rpcRefusal(await callTabRpc(fake('guest_refused:{"code": "ticket_paid"}'), "pay_tab_guest_pay", {}));
+  const paid = rpcRefusal(await callTabRpc(fake('guest_refused:{"code": "ticket_paid"}'), "pay_bill_accept", {}));
   assertEquals([paid.status, paid.code, paid.error, paid.detail], [409, "ticket_paid", "This ticket already has a payment.", undefined]);
-  const mine = rpcRefusal(await callTabRpc(fake(`guest_refused:{"code": "ticket_paid_by_you", "paid_tab_id": "${TAB}"}`), "pay_tab_guest_pay", {}));
+  const mine = rpcRefusal(await callTabRpc(fake(`guest_refused:{"code": "ticket_paid_by_you", "paid_tab_id": "${TAB}"}`), "pay_bill_accept", {}));
   assertEquals([mine.status, mine.code, mine.error, mine.detail?.paid_tab_id], [409, "ticket_paid_by_you", "You already paid this ticket.", TAB]);
 });
 

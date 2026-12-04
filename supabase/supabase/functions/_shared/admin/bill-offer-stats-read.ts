@@ -48,7 +48,7 @@ async function readInputs(admin: SupabaseClient, nowMs: number) {
     const chunk = guests.slice(i, i + 100);
     const [t, e] = await Promise.all([
       readAll<PaidTab>("tabs", (a, b) =>
-        admin.from("pay_tabs").select("id, consumer_id, place_id, bill_cents, credit_cents, paid_at")
+        admin.from("pay_bills").select("id, consumer_id, place_id, bill_cents, credit_cents, paid_at")
           .eq("status", "paid").in("consumer_id", chunk).in("place_id", places).gte("paid_at", since60)
           .order("paid_at", { ascending: true }).order("id", { ascending: true }).range(a, b)),
       readAll<LedgerEntry>("entries", (a, b) =>

@@ -1,10 +1,12 @@
-// The pay_tabs row as the live pay doors read it (MESITA-3559, MESITA-3695).
-// MESITA-5239: the guest-led tab flow is gone; what is left is the guest's
-// read of a tab (consumer-bill-get), its tokens, callTabRpc and the
-// refusals that the bill and service-* doors answer with.
+// The guest's read of an accepted or paid bill in the shape the app's tab
+// screens read (MESITA-3559, MESITA-3695), its tokens, callTabRpc and the
+// refusals that the bill and service-* doors answer with. MESITA-5452: the
+// tab is the pay_bills row itself (billAsTab), its parts the wallet_payments
+// rows with its bill_id.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { mintProofToken, tabUrl } from "./proof.ts";
+import type { BillRow } from "./pay-bill.ts";
 
 export const WAITER_NAME_MAX = 40;
 
@@ -28,7 +30,7 @@ export function hashTabToken(token: string): Promise<string> {
   return sha256Hex(`tab-token:${token}`);
 }
 
-/** pay_tab_guest_pay raises `guest_refused:<json>` on any refusal (so the
+/** An RPC may raise `guest_refused:<json>` on a refusal (so the
  *  whole call rolls back); this reads it back as the refusal it carries. */
 export function guestRefusal(message: string | undefined): Record<string, unknown> | null {
   const m = /^guest_refused:(\{.*\})$/s.exec(message ?? "");
@@ -140,13 +142,11 @@ export type TabPartRow = {
   pay_with?: string | null;
 };
 
-export const TAB_COLUMNS =
-  "id, place_id, consumer_id, status, currency, livemode, bill_cents, tip_cents, ticket, bill_version, staff_key_hash, credit_cents, cash_bill_cents, cash_tip_cents, card_bill_cents, card_tip_cents, cash_received_cents, billed_at, paying_at, paid_at, expires_at, updated_at, created_at, verified_at, verified_key_hash, end_reason, signing_at";
 const PART_COLUMNS =
   "id, part, status, credit_cents, outside_cents, card_cents, tip_cents, paid_at, proof_token, created_at, held_at, pay_with";
 /** The guest's list reads only what a status needs (MESITA-3688): never
  *  `proof_token`, which PART_COLUMNS carries. */
-export const LIST_PART_COLUMNS = "id, tab_id, status, paid_at";
+export const LIST_PART_COLUMNS = "id, bill_id, status, paid_at";
 
 /** A tab past its time reads expired before any sweep writes it, unless a
  *  part is still in flight. */
@@ -233,17 +233,64 @@ export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
 
 // ── The database ────────────────────────────────────────────────────────────
 
-export async function readTabById(admin: SupabaseClient, tabId: string): Promise<TabRow | null> {
-  const { data, error } = await admin.from("pay_tabs").select(TAB_COLUMNS).eq("id", tabId).maybeSingle();
-  if (error) throw new Error(`pay_tabs_read: ${error.message}`);
-  return (data as TabRow | null) ?? null;
+/** What the guest's Not paid says, keyed by the bill's end_reason. */
+const TAB_END_REASON: Record<NonNullable<BillRow["end_reason"]>, string> = {
+  // A ticket declined at the waiter's Confirm: "The card charge failed."
+  // (guest) and "Not charged" (waiter).
+  declined: "capture_failed",
+  rejected: "rejected",
+  expired: "expired",
+  cancelled: "cancelled",
+};
+
+/** An accepted, paid or ended bill as the tab both screens read. Pure. */
+export function billAsTab(b: BillRow): TabRow {
+  const cash = b.tender === "cash" ? (b.cash_cents ?? 0) - b.tip_cents : 0;
+  const card = b.tender === "card" ? (b.card_cents ?? 0) - b.tip_cents : 0;
+  const status = b.status === "paid"
+    ? "paid"
+    : b.status === "accepted"
+    ? "paying"
+    : b.status === "expired" || b.end_reason === "expired"
+    ? "expired"
+    : "cancelled";
+  return {
+    id: b.id,
+    place_id: b.place_id,
+    consumer_id: b.consumer_id,
+    status,
+    currency: b.currency,
+    livemode: b.livemode,
+    bill_cents: b.bill_cents,
+    tip_cents: b.tip_cents,
+    ticket: b.ticket,
+    bill_version: 1,
+    staff_key_hash: null,
+    credit_cents: b.credit_cents ?? 0,
+    cash_bill_cents: cash,
+    cash_tip_cents: b.tender === "cash" ? b.tip_cents : 0,
+    card_bill_cents: card,
+    card_tip_cents: b.tender === "card" ? b.tip_cents : 0,
+    cash_received_cents: b.status === "paid" && b.tender === "cash" ? b.cash_cents : null,
+    billed_at: b.held_at ?? b.created_at,
+    paying_at: b.held_at ?? b.created_at,
+    paid_at: b.paid_at,
+    expires_at: b.deadline_at,
+    updated_at: b.updated_at,
+    created_at: b.created_at,
+    verified_at: b.paid_at,
+    end_reason: b.end_reason ? TAB_END_REASON[b.end_reason] : null,
+    signing_at: b.status === "accepted" ? b.charging_at : null,
+  };
 }
 
-
-export async function readTabParts(admin: SupabaseClient, tabId: string): Promise<TabPartRow[]> {
-  const { data, error } = await admin.from("wallet_payments").select(PART_COLUMNS).eq("tab_id", tabId).order("created_at", { ascending: true });
-  if (error) throw new Error(`tab_parts_read: ${error.message}`);
-  return (data ?? []) as TabPartRow[];
+/** The bill's money rows; while it is not paid a part reads held once the
+ *  bill is (the waiter's card_pending is false only then). */
+export async function readBillParts(admin: SupabaseClient, b: Pick<BillRow, "id" | "held_at" | "status">): Promise<TabPartRow[]> {
+  const { data, error } = await admin.from("wallet_payments").select(PART_COLUMNS).eq("bill_id", b.id).order("created_at", { ascending: true });
+  if (error) throw new Error(`bill_parts_read: ${error.message}`);
+  const rows = (data ?? []) as TabPartRow[];
+  return b.status === "paid" ? rows : rows.map((p) => ({ ...p, held_at: b.held_at ?? p.held_at ?? null }));
 }
 
 export type Rpc = Pick<SupabaseClient, "rpc">;

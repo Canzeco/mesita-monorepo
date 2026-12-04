@@ -11,11 +11,10 @@
 // `express_action`, `card_error`) and the card rates are gone. A Stripe
 // object an older bill still holds is settled by the receiver and the cron.
 //
-// MESITA-4524: `tab_id` may be a guest pay ATTEMPT id (a ticket not yet
-// closed). It reads as a guest bill (attemptAsTab); once closed it reads its
-// real ticket. The read moves the ticket on: a hold that landed goes live,
-// a live ticket past its window ends (expired; the hold let go first).
-// `remint: true` reissues the attempt's QR (the old one works 60 s more).
+// MESITA-5452: `tab_id` is the bill the guest accepted (pay_bills, one row
+// from open to paid); it reads as a guest tab (billAsTab). The read moves the
+// ticket on: a live ticket past its clock ends (expired; its hold let go).
+// `remint: true` reissues the bill's QR (the old one works 60 s more).
 // `server_now` lets the countdown run on the server's clock.
 // Body: { tab_id: uuid, remint?: boolean }
 // MESITA-3707: a guest tab's QR lives on the guest's phone; `remint: true`

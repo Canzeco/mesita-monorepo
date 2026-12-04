@@ -1,5 +1,5 @@
 // MESITA-4698: what a bill earns is guest money; pin the arithmetic the SQL
-// trigger mirrors (pay_tab_grant_cashback) and the owner's allowed inputs.
+// trigger mirrors (pay_bill_pay) and the owner's allowed inputs.
 // One line since MESITA-5124: every bill earns the one Cashback rate
 // (returning_bps); Welcome is a voucher.
 import { assertEquals } from "jsr:@std/assert@1";
