@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(195);
+select plan(196);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -809,6 +809,14 @@ select col_default_is(
 select hasnt_column(
   'public', 'consumers', 'show_activity',
   'no Public profile switch: a verified Instagram always shows in Social (MESITA-2552)'
+);
+
+-- MESITA-5453: the guest's Instagram is consumer_instagram only.
+select is_empty(
+  $$select column_name from information_schema.columns
+     where table_schema = 'public' and table_name = 'consumers'
+       and (column_name like 'instagram\_%' or column_name = 'use_instagram_photo')$$,
+  'consumers holds no Instagram column: it lives in consumer_instagram (MESITA-5453)'
 );
 
 select has_function(
