@@ -8,6 +8,8 @@
 -- Same math as starsMultiplier in _shared/discovery/pipeline-signals.ts.
 -- p_config's lanes gain `starsExp`; signature unchanged. Body otherwise
 -- copied from 20261204230000.
+-- Was 20261205000000, a version 20261205000000_function_conventions also took,
+-- so the integration skipped it; renamed to run.
 
 create or replace function public.catalog_rank_lanes(
   p_lat double precision,
