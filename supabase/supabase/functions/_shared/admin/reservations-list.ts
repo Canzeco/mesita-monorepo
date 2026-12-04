@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { attachPlaces } from "../reservations/reservation-places.ts";
-import { PASSED_GRACE_MS } from "../reservations/reservation-doc.ts";
+import { PASSED_GRACE_MS, ticketSelect, withLegs } from "../reservations/reservation-doc.ts";
 
 const ROW_CAP = 500;
 // `.in()` travels in the GET query string; look ids up in slices.
@@ -29,13 +29,16 @@ type TicketRow = {
 };
 type GuestRow = { id: string; first_name: string | null; code: string | null };
 
+/** The flat columns the admin list reads (attempts_state comes from
+ *  reservation_calls, MESITA-5451). */
+const ADMIN_COLUMNS =
+  "id, reserved_at, party_size, state, reference_code, notes, guest_first_name, guest_last_name, is_test, attempts_state, created_at, confirmed_at, cancelled_at, consumer_id, place_id";
+
 /** Every reservation ticket for the admin list, capped at ROW_CAP. */
 export async function listAllReservations(admin: SupabaseClient): Promise<Response> {
   const { data, error } = await admin
     .from("reservation_tickets")
-    .select(
-      "id, reserved_at, party_size, state, reference_code, notes, guest_first_name, guest_last_name, is_test, attempts_state, created_at, confirmed_at, cancelled_at, consumer_id, place_id",
-    )
+    .select(ticketSelect(ADMIN_COLUMNS))
     .order("created_at", { ascending: false })
     .order("id")
     .limit(ROW_CAP + 1);
@@ -43,7 +46,14 @@ export async function listAllReservations(admin: SupabaseClient): Promise<Respon
     console.error("[admin-reservations-list] tickets_read", error.message);
     return json({ ok: false, error: `tickets_read: ${error.message}` }, 500);
   }
-  const all = (data ?? []) as TicketRow[];
+  let all: TicketRow[];
+  try {
+    all = await withLegs<TicketRow>(admin, data as unknown as TicketRow[], ADMIN_COLUMNS);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error("[admin-reservations-list] calls_read", msg);
+    return json({ ok: false, error: `tickets_read: ${msg}` }, 500);
+  }
   const capped = all.length > ROW_CAP;
   const rows = all.slice(0, ROW_CAP);
 

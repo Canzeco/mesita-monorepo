@@ -3,11 +3,16 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { PASSED_GRACE_MS } from "./reservation-doc.ts";
+import { PASSED_GRACE_MS, ticketSelect, withLegs } from "./reservation-doc.ts";
 import { attachPlaces } from "./reservation-places.ts";
 
 // Everything that ended without a live booking. `passed` is NOT here: it's
 // derived (confirmed + slot behind us), never stored — no cron to keep honest.
+/** The flat columns the guest's list reads (call and change fields come from
+ *  reservation_calls / reservation_changes, MESITA-5451). */
+const LIST_COLUMNS =
+  "id, reserved_at, party_size, state, reference_code, notes, confirmed_at, cancelled_at, created_at, place_id, attempts_state, next_attempt_at, call_attempts, consumer_notify, consumer_confirmed_at, alternatives, guest_first_name, guest_last_name, confirmed_terms, change_state, change_reserved_at, change_party_size, change_note, change_expires_at, cancelled_by, modification_of";
+
 const TERMINAL_STATES = [
   "declined",
   "cancelled",
@@ -70,7 +75,7 @@ export async function listGuestReservations(
       // the guest accepts or declines on the reservation page (MESITA-4073).
       // cancelled_by and modification_of (MESITA-5282): "Place cancelled"
       // and "Moving" in the guest's one status.
-      "id, reserved_at, party_size, state, reference_code, notes, confirmed_at, cancelled_at, created_at, place_id, attempts_state, next_attempt_at, call_attempts, consumer_notify, consumer_confirmed_at, alternatives, guest_first_name, guest_last_name, confirmed_terms, change_state, change_reserved_at, change_party_size, change_note, change_expires_at, cancelled_by, modification_of",
+      ticketSelect(LIST_COLUMNS),
     )
     .eq("consumer_id", consumerId)
     // Operator test tickets (is_test) reference real consumers — never surface
@@ -95,7 +100,9 @@ export async function listGuestReservations(
 
   const { data, error } = await q;
   if (error) return json({ ok: false, error: error.message }, 500);
-  const rows = await withGuestNames(admin, consumerId, data ?? []);
+  // deno-lint-ignore no-explicit-any
+  const legs = await withLegs<any>(admin, data as unknown as Record<string, unknown>[], LIST_COLUMNS);
+  const rows = await withGuestNames(admin, consumerId, legs);
   const reservations = await attachPlaces(admin, rows);
   return json({ ok: true, reservations });
 }

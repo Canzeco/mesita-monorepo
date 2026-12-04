@@ -24,7 +24,7 @@ import { invokeInternalCaller } from "../core/internal.ts";
 import { phoneDigits } from "../core/phone.ts";
 import { esDate, esTime } from "./es-speak.ts";
 import { PLACE_ZONE_COLUMNS, placeZone, zoneDay, zonedInstant, zoneTime } from "../core/local-time.ts";
-import { writeReservation } from "./reservation-doc.ts";
+import { ticketSelect, withLegs, writeReservation } from "./reservation-doc.ts";
 import { fromPlaceIdRow } from "../places/place-id.ts";
 import { REMINDER_CLEAR } from "./reservation-reminder.ts";
 import { guestName, ticketGuestName } from "./reservation-guest-name.ts";
@@ -305,10 +305,11 @@ export async function ticketByCode(
   if (!/^\d{8}$/.test(digits)) return null;
   const { data } = await admin
     .from("reservation_tickets")
-    .select(TICKET_SELECT)
+    .select(ticketSelect(TICKET_SELECT))
     .eq("reference_code", digits)
     .maybeSingle();
-  return asTicket((data ?? null) as Record<string, unknown> | null);
+  const [row] = await withLegs(admin, data ? [data as unknown as Record<string, unknown>] : [], TICKET_SELECT);
+  return asTicket(row ?? null);
 }
 
 /**
@@ -329,14 +330,14 @@ export async function ticketsOfConsumers(
   if (consumerIds.length === 0) return [];
   const { data } = await admin
     .from("reservation_tickets")
-    .select(TICKET_SELECT)
+    .select(ticketSelect(TICKET_SELECT))
     .in("consumer_id", consumerIds)
     .order("created_at", { ascending: false })
     .limit(limit);
   // supabase-js types an embedded to-one relation as an ARRAY, so the direct
   // cast is "insufficiently overlapping" (TS2352). The runtime shape is a
   // single object; go through unknown rather than widen TicketRow to a lie.
-  return asTickets(data);
+  return asTickets(await withLegs(admin, data as unknown as Record<string, unknown>[], TICKET_SELECT));
 }
 
 /** A verified place's book, soonest first from six hours ago. */
@@ -348,7 +349,7 @@ export async function ticketsOfPlace(
   const since = new Date(Date.now() - 6 * 3600_000).toISOString();
   const { data } = await admin
     .from("reservation_tickets")
-    .select(TICKET_SELECT)
+    .select(ticketSelect(TICKET_SELECT))
     .eq("place_id", projectId)
     .gte("reserved_at", since)
     .order("reserved_at", { ascending: true })
@@ -356,7 +357,7 @@ export async function ticketsOfPlace(
   // supabase-js types an embedded to-one relation as an ARRAY, so the direct
   // cast is "insufficiently overlapping" (TS2352). The runtime shape is a
   // single object; go through unknown rather than widen TicketRow to a lie.
-  return asTickets(data);
+  return asTickets(await withLegs(admin, data as unknown as Record<string, unknown>[], TICKET_SELECT));
 }
 
 // ── Mutations ────────────────────────────────────────────────────────────────

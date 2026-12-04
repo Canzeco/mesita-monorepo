@@ -135,11 +135,7 @@ function assertRatchet(table: string, found: string[], allowlist: string[]) {
 
 const RESERVATION_TICKET_READ_ALLOWLIST = [
   "_shared/reservations/agent-tools.ts", // remaps by hand (fromPlaceIdRow) — MESITA-1718 seed
-  "_shared/admin/config-section-reservations.ts", // Needs attention: error checked, columns name no place_id (MESITA-4142)
-  "_shared/reservations/reservation-doc.ts", // THE reservation door (writeReservation)
-  // The guest's own ticket for the app's cancel / update / confirm doors,
-  // error checked; columns name place_id directly (MESITA-2981).
-  "_shared/reservations/reservation-owned.ts",
+  "_shared/reservations/reservation-doc.ts", // THE reservation door (writeReservation) and reader of its three tables (readTicket, withLegs; MESITA-5451)
   "_shared/reservations/reservation-book.ts",
   "_shared/reservations/reservation-list.ts",
   // Manage › Reservations (MESITA-3960): every ticket, read-only, for the
@@ -152,11 +148,6 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   // consumer_id, the same count create-reservation's cap runs. No place_id.
   "_shared/consumers/guest-plan.ts",
   "agent-reservation-get/index.ts",
-  "_shared/reservations/retry-sweep.ts",
-  "_shared/reservations/call-launch.ts",
-  // The ticket a finished call belongs to, by conversation id; columns name
-  // place_id directly, error checked (MESITA-3618).
-  "_shared/reservations/reservation-call-outcome.ts",
 ];
 
 Deno.test("RESERVATION READ: no new raw reader of reservation_tickets outside the allowlist", async () => {
@@ -351,7 +342,6 @@ const SWALLOWED_TODAY = [
   "_shared/places/save-place.ts",
   "_shared/reservations/place-lane.ts",
   "agent-reservation-get/index.ts",
-  "_shared/reservations/retry-sweep.ts",
   "_shared/reservations/call-launch.ts",
 ];
 

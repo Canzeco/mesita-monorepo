@@ -23,6 +23,7 @@ import {
   type SectionWriteContext,
 } from "./config-section-base.ts";
 import { normalizeConfig } from "../reservations/reservations-config-normalize.ts";
+import { failedCallTicketIds, readTicketsAmong } from "../reservations/reservation-doc.ts";
 
 export async function readReservationsSection(
   admin: SupabaseClient,
@@ -48,20 +49,23 @@ export async function readReservationsSection(
   // Newest failure first (updated_at), not table time. A failed read is
   // named; a list longer than 30 says so (MESITA-4142). Failures are never
   // cleared, so the cap used to hide the old ones with no hint.
-  const { data: attention, error: attentionErr, count } = await admin
-    .from("reservation_tickets")
-    .select(
+  // The failures live on reservation_calls (MESITA-5451); the list is their
+  // tickets, flat as before.
+  let attention: unknown[] = [];
+  let attentionErr: { message: string } | null = null;
+  let count = 0;
+  try {
+    const ids = await failedCallTicketIds(admin);
+    count = ids.length;
+    attention = await readTicketsAmong(
+      admin,
+      ids,
       "id, reference_code, state, reserved_at, last_call_state, notice_state, notice_kind, attempts_state, callback_state, reminder_state, consumer_confirmed_at, is_test",
-      { count: "exact" },
-    )
-    .or(
-      "notice_state.eq.failed," +
-        "attempts_state.eq.error," +
-        "callback_state.eq.failed," +
-        "reminder_state.eq.failed",
-    )
-    .order("updated_at", { ascending: false })
-    .limit(30);
+      (q) => q.order("updated_at", { ascending: false }).limit(30),
+    );
+  } catch (e) {
+    attentionErr = { message: e instanceof Error ? e.message : String(e) };
+  }
 
   return jsonOk({
     config: res.row[section.column],
