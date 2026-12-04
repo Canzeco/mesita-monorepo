@@ -8,7 +8,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PREMIER_FACTOR } from "../premier/boost.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { FAMILIES } from "./place-taxonomy.ts";
-import { adjustedStars, foursquareBoost, googlePopularity, premierBoost, starsMultiplier } from "../discovery/pipeline-signals.ts";
+import { foursquareBoost, googlePopularity, premierBoost, starsMultiplier } from "../discovery/pipeline-signals.ts";
 import { establishedBase, fetchGrowthTerms, growthWeight, type GrowthTerm } from "../discovery/review-growth.ts";
 import { readPlaces } from "./place-read.ts";
 
@@ -69,8 +69,7 @@ export function explainPlaceScores(input: {
     input.term,
   );
   const boost = foursquareBoost(input.foursquarePopularity, input.foursquareFactor, input.foursquareExponent);
-  const starsX = starsMultiplier(input.rating, input.reviewCount, input.starsExp);
-  const adjusted = adjustedStars(input.rating, input.reviewCount);
+  const starsX = starsMultiplier(input.rating, input.starsExp);
   const factor = input.tier === 2 ? PREMIER_FACTOR[2] : input.tier === 1 ? PREMIER_FACTOR[1] : 1;
   const effective = premierBoost(factor, input.premierExp);
   const plan = input.tier === 2 ? "Max" : input.tier === 1 ? "Pro" : "No plan";
@@ -104,9 +103,7 @@ export function explainPlaceScores(input: {
       {
         label: "Stars",
         value: times(starsX),
-        detail: adjusted === null
-          ? "No rating."
-          : `${num(adjusted)} adjusted stars (few reviews pull toward 4.6)`,
+        detail: typeof input.rating === "number" ? `${stars} stars` : "No rating.",
       },
       {
         label: "Foursquare popularity",

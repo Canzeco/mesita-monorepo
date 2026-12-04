@@ -98,7 +98,7 @@ Deno.test("chat: the Catalog score ranks; the nearer twin first", () => {
   // Home Nearby Organic is 0.1 km and exponent 4, so a quiet place at the
   // guest outranks a famous place a kilometre away.
   const loved = rankMesitaPlaces([
-    mrow("quiet", { google_stars_overall: 3.1, google_review_count: 5 }),
+    mrow("quiet", { google_stars_overall: 4.9, google_review_count: 5 }),
     mrow("loved", {
       lat: CENTER.lat + 0.01,
       google_stars_overall: 4.9,
@@ -322,7 +322,7 @@ Deno.test("the Map's Inorganic lane takes every place; only Pro and Max wear Ad 
   assertEquals(out.places.length, 4);
   assertEquals(out.places.some((p) => p.ad === true), false);
   const withPaid = await selectAreaPool(
-    small(deps({ surface: "map", radiusKm: 50, mesitaRows: [...rows, mrow("pro", { lat: 25.6702, google_stars_overall: 4.0, google_review_count: 50, boost_tier: 1 })] }).d),
+    small(deps({ surface: "map", radiusKm: 50, mesitaRows: [...rows, mrow("pro", { lat: 25.6702, google_stars_overall: 4.5, google_review_count: 50, boost_tier: 1 })] }).d),
   );
   assertEquals(withPaid.places.filter((p) => p.ad === true).map((p) => p.id), ["pro"]);
 });

@@ -152,7 +152,7 @@ function popularityOrNull(c: AreaCandidate, ctx: AreaContext): number | null {
   const google = googleOrNull(c, ctx);
   if (google === null) return null;
   return google * foursquareBoost(c.foursquarePopularity, ctx.recipe.foursquareFactor, ctx.recipe.foursquareExponent) *
-    starsMultiplier(c.rating, c.reviewCount, ctx.recipe.starsExp);
+    starsMultiplier(c.rating, ctx.recipe.starsExp);
 }
 
 /** Google popularity before the Foursquare boost, or null (n/a). */

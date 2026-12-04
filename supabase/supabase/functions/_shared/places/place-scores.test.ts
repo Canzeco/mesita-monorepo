@@ -38,7 +38,7 @@ Deno.test("the profile card multiplies by Stars when the lane has a stars expone
   const off = explainPlaceScores(BASE);
   const on = explainPlaceScores({ ...BASE, starsExp: 12 });
   assertEquals(off.rows[4].value, "1×");
-  assertAlmostEquals(Number(on.rows[0].value), Number(off.rows[0].value) * Math.pow((100 * 4 + 200 * 4.6) / 300 / 5, 12), 0.01);
+  assertAlmostEquals(Number(on.rows[0].value), Number(off.rows[0].value) * Math.pow(4 / 5, 12), 0.01);
 });
 
 Deno.test("seven observed days name the growth, and one snapshot says history is collecting", () => {
