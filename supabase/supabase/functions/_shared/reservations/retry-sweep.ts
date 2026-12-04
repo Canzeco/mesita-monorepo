@@ -8,10 +8,12 @@ import type { EFEnv } from "../core/auth.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
 import { loadReservationsConfig } from "./reservations-config.ts";
 import {
+  callsOfKind,
   closeUnansweredChanges,
   expireStalePending,
   expireUnansweredChanges,
   reapUnplacedClaims,
+  readTicketsAmong,
   type ReservationPatch,
   skipMootNotices,
   skipMootReminders,
@@ -26,6 +28,7 @@ import {
 } from "./reservation-negotiation.ts";
 import { placeZone } from "../core/local-time.ts";
 import { keepOriginalPatch } from "./reservation-change.ts";
+import { CALL_FIELDS, type CallKind, type CallRow } from "./reservation-split.ts";
 
 import { fetchConversation, resolveElevenLabsKey } from "../integrations/elevenlabs/elevenlabs.ts";
 import {
@@ -67,16 +70,53 @@ export async function sweepReservations(
 
   const store = supabaseOutcomeStore(admin, env, "cron-reservations-retry");
 
+  // deno-lint-ignore no-explicit-any
+  const dueIds = async (q: any): Promise<string[]> => {
+    const { data, error } = await q;
+    if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
+    return ((data ?? []) as CallRow[]).map((c) => c.reservation_id);
+  };
+  /** A kind's calls due by now (soonest first), kept to the tickets `where`
+   *  admits, at most `limit`, in due order. */
+  const dueTickets = async (
+    _kind: CallKind,
+    // deno-lint-ignore no-explicit-any
+    calls: any,
+    // deno-lint-ignore no-explicit-any
+    where: (q: any) => any,
+  ): Promise<string[]> => {
+    const { data, error } = await calls
+      .not("next_at", "is", null)
+      .lte("next_at", nowIso)
+      .order("next_at", { ascending: true });
+    if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
+    const order = ((data ?? []) as CallRow[]).map((c) => c.reservation_id);
+    const kept = new Set(
+      (await readTicketsAmong<{ id: string }>(admin, order, "id", where)).map((t) => t.id),
+    );
+    return order.filter((id) => kept.has(id)).slice(0, limit);
+  };
+  const legKind = (statusField: string): CallKind => {
+    const leg = CALL_FIELDS[statusField];
+    if (!leg) throw new Error(`${statusField} is not a call status`);
+    return leg[0];
+  };
+
   // ── 0 · Offers nobody took: release the place, end the ticket ─────────────
   // Few rows (open counter-offers only); each deadline needs the place's zone.
-  const { data: offerRows } = await admin
-    .from("reservation_tickets")
-    .select("id, consumer_id, reference_code, reserved_at, place_id, state, attempts_state, reported_verdict, alternatives")
-    .match(OPEN_OFFER_MATCH)
-    .order("reserved_at", { ascending: true })
-    .limit(limit);
+  const offerIds = await dueIds(callsOfKind(admin, "attempt").eq("status", OPEN_OFFER_MATCH.attempts_state));
+  const offerRows = await readTicketsAmong<OfferTicket & OutcomeTicket>(
+    admin,
+    offerIds,
+    "id, consumer_id, reference_code, reserved_at, place_id, state, attempts_state, reported_verdict, alternatives",
+    (q) =>
+      q.eq("state", OPEN_OFFER_MATCH.state)
+        .eq("reported_verdict", OPEN_OFFER_MATCH.reported_verdict)
+        .order("reserved_at", { ascending: true })
+        .limit(limit),
+  );
   let offersReleased = 0;
-  for (const row of (offerRows ?? []) as Array<OfferTicket & OutcomeTicket>) {
+  for (const row of offerRows) {
     try {
       const place = row.place_id ? await store.place(row.place_id) : null;
       const released = await releaseUnansweredOffer(
@@ -184,16 +224,20 @@ export async function sweepReservations(
   const elevenKey = await resolveElevenLabsKey();
   for (const leg of Object.keys(AWAITING) as Array<keyof typeof AWAITING>) {
     const a = AWAITING[leg];
-    const { data: rows } = await admin
-      .from("reservation_tickets")
-      .select(OUTCOME_TICKET_COLUMNS)
-      .eq(a.field, a.state)
-      .not(a.conv, "is", null)
-      .not("claimed_at", "is", null)
-      .lt("claimed_at", staleClaim)
-      .order("claimed_at", { ascending: true })
-      .limit(limit);
-    for (const row of (rows ?? []) as unknown as OutcomeTicket[]) {
+    const awaitingIds = await dueIds(
+      callsOfKind(admin, legKind(a.field)).eq("status", a.state).not("conversation_id", "is", null),
+    );
+    const rows = await readTicketsAmong<OutcomeTicket>(
+      admin,
+      awaitingIds,
+      OUTCOME_TICKET_COLUMNS,
+      (q) =>
+        q.not("claimed_at", "is", null)
+          .lt("claimed_at", staleClaim)
+          .order("claimed_at", { ascending: true })
+          .limit(limit),
+    );
+    for (const row of rows) {
       owed.due++;
       const conv = String((row as unknown as Record<string, unknown>)[a.conv]);
       let result: CallResult | null = null;
@@ -240,64 +284,55 @@ export async function sweepReservations(
     return woken;
   };
 
-  const { data: bookRows, error: bookErr } = await admin
-    .from("reservation_tickets")
-    .select("id")
-    .eq("state", "pending")
-    .eq("attempts_state", "scheduled")
-    .not("next_attempt_at", "is", null)
-    .lte("next_attempt_at", nowIso)
-    // The engine refuses to dial at or after reserved_at (MESITA-4145). This
-    // floor only skips tickets the expiry pass already buried.
-    .gte("reserved_at", expiryFloor)
-    .order("next_attempt_at", { ascending: true })
-    .limit(limit);
-  if (bookErr) return json({ ok: false, error: bookErr.message }, 500);
-  const bookings = { due: (bookRows ?? []).length, woken: 0 };
-  bookings.woken = await wake((bookRows ?? []).map((r) => r.id), "book");
+  // Each wake list reads the kind's due calls (reservation_calls_due_idx),
+  // soonest first, then keeps the tickets in the right state. The engine
+  // refuses to dial at or after reserved_at (MESITA-4145); the floor only
+  // skips tickets the expiry pass already buried.
+  let bookIds: string[];
+  try {
+    bookIds = await dueTickets(
+      "attempt",
+      callsOfKind(admin, "attempt").eq("status", "scheduled"),
+      (q) => q.eq("state", "pending").gte("reserved_at", expiryFloor),
+    );
+  } catch (e) {
+    return json({ ok: false, error: e instanceof Error ? e.message : String(e) }, 500);
+  }
+  const bookings = { due: bookIds.length, woken: 0 };
+  bookings.woken = await wake(bookIds, "book");
 
-  const { data: cbRows } = await admin
-    .from("reservation_tickets")
-    .select("id")
-    // A not-booked guest call (MESITA-4188) rides a declined, unreachable or
-    // unresolved ticket; the engine re-checks the guest's choice.
-    .in("state", ["pending", "confirmed", ...NOT_BOOKED_STATES])
-    .eq("callback_state", "scheduled")
-    .not("callback_next_attempt_at", "is", null)
-    .lte("callback_next_attempt_at", nowIso)
-    .gte("reserved_at", expiryFloor)
-    .order("callback_next_attempt_at", { ascending: true })
-    .limit(limit);
-  const callbacks = { due: (cbRows ?? []).length, woken: 0 };
-  callbacks.woken = await wake((cbRows ?? []).map((r) => r.id), "callback_retry");
+  // A not-booked guest call (MESITA-4188) rides a declined, unreachable or
+  // unresolved ticket; the engine re-checks the guest's choice.
+  const cbIds = await dueTickets(
+    "callback",
+    callsOfKind(admin, "callback").eq("status", "scheduled"),
+    (q) => q.in("state", ["pending", "confirmed", ...NOT_BOOKED_STATES]).gte("reserved_at", expiryFloor),
+  );
+  const callbacks = { due: cbIds.length, woken: 0 };
+  callbacks.woken = await wake(cbIds, "callback_retry");
 
   // Notices ride on their own columns, not on one state: 'cancelled' is the
   // normal owner, and a failed modification owes a release from 'unreachable'
   // / 'unresolved'. Live tickets are excluded by the engine's gate.
-  const { data: ntRows } = await admin
-    .from("reservation_tickets")
-    .select("id")
-    .in("notice_kind", ["place_cancel", "guest_cancel", "change_declined"])
-    .or(`notice_state.eq.pending,and(notice_state.eq.scheduled,notice_next_at.lte.${nowIso})`)
-    .limit(limit);
-  const notices = { due: (ntRows ?? []).length, woken: 0 };
-  notices.woken = await wake((ntRows ?? []).map((r) => r.id), "cancel_notice");
+  const ntIds = (await dueIds(
+    callsOfKind(admin, "notice")
+      .in("subkind", ["place_cancel", "guest_cancel", "change_declined"])
+      .or(`status.eq.pending,and(status.eq.scheduled,next_at.lte.${nowIso})`)
+      .limit(limit),
+  ));
+  const notices = { due: ntIds.length, woken: 0 };
+  notices.woken = await wake(ntIds, "cancel_notice");
 
   const reminderOn = (await loadReservationsConfig(admin)).reminder.enabled;
   const reminders = { due: 0, woken: 0, skipped_knob: !reminderOn };
   if (reminderOn) {
-    const { data: rmRows } = await admin
-      .from("reservation_tickets")
-      .select("id")
-      .eq("state", "confirmed")
-      .eq("reminder_state", "scheduled")
-      .not("reminder_at", "is", null)
-      .lte("reminder_at", nowIso)
-      .gte("reserved_at", expiryFloor)
-      .order("reminder_at", { ascending: true })
-      .limit(limit);
-    reminders.due = (rmRows ?? []).length;
-    reminders.woken = await wake((rmRows ?? []).map((r) => r.id), "reminder");
+    const rmIds = await dueTickets(
+      "reminder",
+      callsOfKind(admin, "reminder").eq("status", "scheduled"),
+      (q) => q.eq("state", "confirmed").gte("reserved_at", expiryFloor),
+    );
+    reminders.due = rmIds.length;
+    reminders.woken = await wake(rmIds, "reminder");
   }
 
   return json({

@@ -19,6 +19,7 @@ import {
   claimBookingLeg,
   claimNoticeLeg,
   type ReservationAttempt,
+  readTicket,
   type ReservationPatch,
   validateReservationPatch,
   writeReservation,
@@ -473,14 +474,13 @@ export async function launchReservationCall(
 
   // Fetch place separately — reservation_tickets.place_id has no
   // PostgREST FK hint to places, so an embed 500s. places.id == projects.id.
-  const { data: r, error: rErr } = await admin
-    .from("reservation_tickets")
-    .select(
-      "id, consumer_id, reference_code, reserved_at, party_size, notes, state, place_id, is_test, place_phone, consumer_phone, attempts_state, attempts, call_attempts, callback_attempts, consumer_confirmed_at, consumer_notify, confirm_notify, alternatives, notice_kind, notice_state, notice_attempts, reminder_state, reminder_attempts, outage_retries, modification_of, reported_verdict, guest_first_name, guest_last_name, time_window_minutes, seating, change_reserved_at, change_party_size, consumer:consumers(full_name, first_name, last_name, phone)",
-    )
-    .eq("id", reservationId)
-    .maybeSingle();
-  if (rErr) return json({ ok: false, error: rErr.message }, 500);
+  // deno-lint-ignore no-explicit-any
+  const { row: r, error: rErr } = await readTicket<TicketRow & { place_id: string | null } & Record<string, any>>(
+    admin,
+    reservationId,
+    "id, consumer_id, reference_code, reserved_at, party_size, notes, state, place_id, is_test, place_phone, consumer_phone, attempts_state, attempts, call_attempts, callback_attempts, consumer_confirmed_at, consumer_notify, confirm_notify, alternatives, notice_kind, notice_state, notice_attempts, reminder_state, reminder_attempts, outage_retries, modification_of, reported_verdict, guest_first_name, guest_last_name, time_window_minutes, seating, change_reserved_at, change_party_size, consumer:consumers(full_name, first_name, last_name, phone)",
+  );
+  if (rErr) return json({ ok: false, error: rErr }, 500);
   if (!r) return json({ ok: false, error: "reservation not found" }, 404);
   const placeId = rowPlaceId(r);
   if (!placeId) return json({ ok: false, error: "reservation has no place" }, 400);

@@ -41,7 +41,7 @@ import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reserv
 import { REMINDER_MAX_ATTEMPTS, reminderParkPatch } from "./reservation-reminder.ts";
 import { classifyFailedConversation, noticeNextAt, outageRetryAt } from "./reservation-run.ts";
 import type { ReservationAttempt, ReservationPatch } from "./reservation-doc.ts";
-import { writeReservation } from "./reservation-doc.ts";
+import { readTicket, ticketIdByConversation, writeReservation } from "./reservation-doc.ts";
 import { notifyReservationOutcome, type ReservationOutcome } from "./reservation-notification.ts";
 import { rowPlaceId } from "../places/place-id.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
@@ -780,16 +780,12 @@ export async function applyCallResult(
 export function supabaseOutcomeStore(admin: SupabaseClient, env: EFEnv, caller: string): OutcomeStore {
   return {
     async findByConversation(id) {
-      const { data, error } = await admin
-        .from("reservation_tickets")
-        .select(OUTCOME_TICKET_COLUMNS)
-        .or(
-          `last_conversation_id.eq.${id},callback_conversation_id.eq.${id},notice_conversation_id.eq.${id},reminder_conversation_id.eq.${id}`,
-        )
-        .limit(1)
-        .maybeSingle();
-      if (error) throw new Error(`ticket lookup failed: ${error.message}`);
-      return (data ?? null) as OutcomeTicket | null;
+      // Any of the ticket's four calls (reservation_calls.conversation_id).
+      const ticketId = await ticketIdByConversation(admin, id);
+      if (!ticketId) return null;
+      const { row, error } = await readTicket<OutcomeTicket>(admin, ticketId, OUTCOME_TICKET_COLUMNS);
+      if (error) throw new Error(`ticket lookup failed: ${error}`);
+      return row;
     },
     async place(placeId) {
       const { data, error } = await readPlaces(admin, `name, photos, hours, ${PLACE_ZONE_COLUMNS}`, { raw: true })

@@ -1,3 +1,9 @@
+// STORAGE (MESITA-5451): the flat ReservationDoc below is one ticket across
+// three tables — reservation_tickets, reservation_calls (attempt · callback ·
+// notice · reminder) and reservation_changes. The map is reservation-split.ts;
+// writes go through SQL reservation_write (one guarded transaction), reads
+// through readTicket / withLegs. The history below predates the split.
+//
 // The reservation aggregate — validator + THE write door (MESITA-1280, child
 // of MESITA-1247 "Mesita as documents" §C, aggregate 2 of 6 to route). Table:
 // public.reservation_tickets — read/written by the LIVE Reservationist agent
@@ -105,6 +111,28 @@ import {
   toPlaceIdPatch,
 } from "../places/place-id.ts";
 import { isNullableString } from "../core/doc-schema.ts";
+import {
+  CALL_COLUMNS,
+  CALL_FIELDS,
+  type CallKind,
+  type CallRow,
+  CHANGE_COLUMNS,
+  CHANGE_FIELDS,
+  type ChangeRow,
+  type FlatGuard,
+  flattenLegs,
+  matchGuards,
+  MOVED_FIELDS,
+  movedIn,
+  NOTE_FIELD,
+  splitGuards,
+  type SplitPatch,
+  splitPatch,
+  type SqlGuard,
+  ticketSelect,
+} from "./reservation-split.ts";
+
+export { type FlatGuard, ticketSelect } from "./reservation-split.ts";
 
 // ── ReservationDoc — the full row shape ─────────────────────────────────────
 
@@ -696,6 +724,117 @@ export async function readConsumerNotify(
   return value === "app" || value === "call" ? value : null;
 }
 
+// ── Reading the three tables (MESITA-5451) ──────────────────────────────────
+//
+// A ticket's calls and change live in reservation_calls / reservation_changes
+// (reservation-split.ts). A reader asks for flat columns as before: strip the
+// moved ones from the ticket select with ticketSelect, then withLegs puts
+// them back from the two tables.
+
+/** The asked-for moved fields, added to each ticket row (`select` is the
+ *  caller's flat select). One read per table, by the rows' ids. */
+export async function withLegs<T>(
+  admin: SupabaseClient,
+  rows: T[] | null | undefined,
+  select: string,
+): Promise<T[]> {
+  const list = (rows ?? []) as unknown as Record<string, unknown>[];
+  const want = movedIn(select);
+  if (list.length === 0 || want.length === 0) return list as unknown as T[];
+  const ids = list.map((r) => String(r.id));
+  const needCalls = want.some((f) => f in CALL_FIELDS || f === NOTE_FIELD);
+  const needChanges = want.some((f) => f in CHANGE_FIELDS);
+  const calls: CallRow[] = [];
+  const changes: ChangeRow[] = [];
+  // One `.in()` per 100 ids keeps the URL short (the admin list reads 500).
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    const [c, ch] = await Promise.all([
+      needCalls
+        ? admin.from("reservation_calls").select(CALL_COLUMNS).in("reservation_id", chunk)
+        : Promise.resolve({ data: [], error: null }),
+      needChanges
+        ? admin.from("reservation_changes").select(CHANGE_COLUMNS).in("reservation_id", chunk)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (c.error) throw new Error(`reservation_calls read failed: ${c.error.message}`);
+    if (ch.error) throw new Error(`reservation_changes read failed: ${ch.error.message}`);
+    calls.push(...((c.data ?? []) as unknown as CallRow[]));
+    changes.push(...((ch.data ?? []) as unknown as ChangeRow[]));
+  }
+  return flattenLegs(list, select, calls, changes) as unknown as T[];
+}
+
+/** One ticket by id with flat columns, or null. */
+export async function readTicket<T = Record<string, unknown>>(
+  admin: SupabaseClient,
+  id: string,
+  select: string,
+): Promise<{ row: T | null; error: string | null }> {
+  const { data, error } = await admin
+    .from("reservation_tickets")
+    .select(ticketSelect(select))
+    .eq("id", id)
+    .maybeSingle();
+  if (error) return { row: null, error: error.message };
+  if (!data) return { row: null, error: null };
+  try {
+    const [row] = await withLegs<T>(admin, [data as unknown as T], select);
+    return { row: row ?? null, error: null };
+  } catch (e) {
+    return { row: null, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** One kind's calls, for the cron's and the webhook's lookups; chain filters
+ *  on reservation_calls columns. */
+export function callsOfKind(admin: SupabaseClient, kind: CallKind) {
+  return admin.from("reservation_calls").select(CALL_COLUMNS).eq("kind", kind);
+}
+
+/** The ticket a call belongs to, by the call's conversation id (any kind). */
+export async function ticketIdByConversation(
+  admin: SupabaseClient,
+  conversationId: string,
+): Promise<string | null> {
+  const { data, error } = await admin
+    .from("reservation_calls")
+    .select("reservation_id")
+    .eq("conversation_id", conversationId)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`call lookup failed: ${error.message}`);
+  return (data as { reservation_id?: string } | null)?.reservation_id ?? null;
+}
+
+/** Tickets with a call a human must act on (Admin › Configurations ›
+ *  Reservations' Needs attention): a failed notice, guest call or reminder,
+ *  or a booking run that errored. */
+export async function failedCallTicketIds(admin: SupabaseClient): Promise<string[]> {
+  const { data, error } = await admin
+    .from("reservation_calls")
+    .select("reservation_id")
+    .or(
+      "and(kind.eq.notice,status.eq.failed)," +
+        "and(kind.eq.attempt,status.eq.error)," +
+        "and(kind.eq.callback,status.eq.failed)," +
+        "and(kind.eq.reminder,status.eq.failed)",
+    );
+  if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
+  return [...new Set((data ?? []).map((r) => String((r as { reservation_id: string }).reservation_id)))];
+}
+
+/** Open change proposals past their deadline: their tickets' ids. */
+export async function expiredChangeIds(admin: SupabaseClient, nowIso: string): Promise<string[]> {
+  const { data, error } = await admin
+    .from("reservation_changes")
+    .select("reservation_id")
+    .eq("status", "proposed")
+    .lte("expires_at", nowIso);
+  if (error) throw new Error(`reservation_changes read failed: ${error.message}`);
+  return [...new Set((data ?? []).map((r) => String((r as { reservation_id: string }).reservation_id)))];
+}
+
 // ── writeReservation — THE write door (single-row) ─────────────────────────
 
 export type ReservationWriteResult =
@@ -709,22 +848,52 @@ export type ReservationWriteArgs =
     id: string;
     patch: ReservationPatch;
     /** Extra equality guards beyond `id` — e.g. {consumer_id}, {run_id},
-     * {state: "pending"}. For a filter this door doesn't model (`.in(...)`,
-     * `.or(...)`, a bulk sweep with no single id), call
-     * validateReservationPatch directly and build the query yourself — see
-     * cron-reservations-retry. */
+     * {state: "pending"}, {callback_state: "ringing"}: any flat field, on
+     * whichever table holds it. Checked and written as one compare-and-swap. */
     match?: Record<string, string>;
+    /** Guards equality cannot say (in, neq, lt, …), on flat fields. */
+    guards?: FlatGuard[];
     select?: string;
   };
 
+/** The SQL write: one ticket across its three tables, every guard checked
+ *  under the ticket's row lock (reservation_write). False = a guard failed
+ *  or the ticket is gone. */
+async function applyWrite(
+  admin: SupabaseClient,
+  id: string,
+  patch: Record<string, unknown>,
+  guards: FlatGuard[],
+): Promise<{ ok: true; applied: boolean } | { ok: false; error: string; code?: string }> {
+  let parts: SplitPatch;
+  let sqlGuards: SqlGuard[];
+  try {
+    parts = splitPatch(patch);
+    sqlGuards = splitGuards(guards, remapPlaceIdIdent);
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+  const { data, error } = await admin.rpc("reservation_write", {
+    p_id: id,
+    p_row: toPlaceIdPatch(parts.row),
+    p_calls: parts.calls,
+    p_change: parts.change,
+    p_guards: sqlGuards,
+  });
+  if (error) return { ok: false, error: error.message, code: error.code };
+  return { ok: true, applied: data === true };
+}
+
 /**
  * THE reservation write door for single-row inserts/updates. Every insert or
- * by-id update against public.reservation_tickets that doesn't need a
- * multi-row filter goes through this — it is the only place a patch is
- * checked against the aggregate's shape and closed key sets before Postgres
- * ever sees it. `select`, when given, re-reads exactly those columns after
- * the write (matching what each call site already needed); omitted, the
- * write is fire-and-check-error, same as most existing sites.
+ * by-id update of a reservation goes through this — it is the only place a
+ * patch is checked against the aggregate's shape and closed key sets before
+ * Postgres ever sees it. The flat patch is split across reservation_tickets,
+ * reservation_calls and reservation_changes (MESITA-5451). `select`, when
+ * given, re-reads exactly those flat columns after the write; omitted, the
+ * write is fire-and-check-error. An update whose guards fail changes nothing:
+ * with `select` it answers ok:false code PGRST116 (no row), as PostgREST's
+ * filtered update did; without, ok with row null.
  */
 export async function writeReservation(
   admin: SupabaseClient,
@@ -732,51 +901,109 @@ export async function writeReservation(
 ): Promise<ReservationWriteResult> {
   const validated = validateReservationPatch(args.patch);
   if (!validated.ok) return { ok: false, error: validated.error };
-  const dbPatch = toPlaceIdPatch(validated.patch as Record<string, unknown>);
+  const patch = validated.patch as Record<string, unknown>;
 
   if (args.mode === "insert") {
-    if (args.select) {
-      const { data, error } = await admin
-        .from("reservation_tickets")
-        .insert(dbPatch)
-        .select(remapPlaceIdSelect(args.select))
-        .single();
-      if (error) return { ok: false, error: error.message, code: error.code };
-      return {
-        ok: true,
-        row: fromPlaceIdRow(data as unknown as Record<string, unknown>),
-      };
+    let parts: SplitPatch;
+    try {
+      parts = splitPatch(patch);
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
-    const { error } = await admin.from("reservation_tickets").insert(dbPatch);
+    const { data, error } = await admin
+      .from("reservation_tickets")
+      .insert(toPlaceIdPatch(parts.row))
+      .select("id")
+      .single();
     if (error) return { ok: false, error: error.message, code: error.code };
-    return { ok: true, row: null };
+    const id = String((data as { id: string }).id);
+    // The insert trigger made the four call rows; legs the patch set go on them.
+    if (Object.keys(parts.calls).length > 0 || parts.change) {
+      const legs = Object.fromEntries(
+        Object.entries(patch).filter(([k]) => MOVED_FIELDS.has(k)),
+      );
+      const res = await applyWrite(admin, id, legs, []);
+      if (!res.ok) return res;
+    }
+    return await reread(admin, id, args.select);
   }
 
-  let q = admin.from("reservation_tickets").update(dbPatch).eq("id", args.id);
-  for (const [col, val] of Object.entries(args.match ?? {})) {
-    q = q.eq(remapPlaceIdIdent(col), val);
+  const res = await applyWrite(admin, args.id, patch, [...matchGuards(args.match), ...(args.guards ?? [])]);
+  if (!res.ok) return res;
+  if (!res.applied) {
+    return args.select ? { ok: false, error: "no reservation matched the write's guards", code: "PGRST116" } : { ok: true, row: null };
   }
-  if (args.select) {
-    const { data, error } = await q.select(remapPlaceIdSelect(args.select)).single();
-    if (error) return { ok: false, error: error.message, code: error.code };
-    return {
-      ok: true,
-      row: fromPlaceIdRow(data as unknown as Record<string, unknown>),
-    };
-  }
-  const { error } = await q;
-  if (error) return { ok: false, error: error.message, code: error.code };
-  return { ok: true, row: null };
+  return await reread(admin, args.id, args.select);
 }
 
-// ── Raw multi-row and compare-and-swap writes (MESITA-5448) ─────────────────
+async function reread(admin: SupabaseClient, id: string, select?: string): Promise<ReservationWriteResult> {
+  if (!select) return { ok: true, row: null };
+  const got = await readTicket(admin, id, remapPlaceIdSelect(select));
+  if (got.error) return { ok: false, error: got.error };
+  if (!got.row) return { ok: false, error: "reservation not found after write", code: "PGRST116" };
+  return { ok: true, row: fromPlaceIdRow(got.row as Record<string, unknown>) };
+}
+
+// ── Multi-row and compare-and-swap writes (MESITA-5448, MESITA-5451) ────────
 //
-// This file is the one writer of public.reservation_tickets. The statements
-// below are the ones the retry cron and the call engine ran inline before:
-// filters writeReservation does not model (`.in()`, `.lt()`, `.or()`, bulk
-// sweeps). Each takes a patch its caller ALREADY ran through
-// validateReservationPatch and runs exactly the chain that caller ran, so
-// they deliberately skip the door's validator and place_id remap.
+// The statements the retry cron and the call engine need beyond one guarded
+// write: sweeps over many tickets. Each finds its candidates, then writes
+// each one through reservation_write with the sweep's conditions as guards,
+// so a ticket that moved on between the read and the write is left alone.
+// Each takes a patch its caller ALREADY ran through validateReservationPatch.
+// They answer `{ data: [{ id, … }] }` for the tickets actually written.
+
+type SweepRow = { id: string } & Record<string, unknown>;
+
+async function sweepWrite(
+  admin: SupabaseClient,
+  rows: SweepRow[],
+  patch: Record<string, unknown>,
+  guards: FlatGuard[],
+): Promise<{ data: SweepRow[]; error: string | null }> {
+  const done: SweepRow[] = [];
+  let firstError: string | null = null;
+  for (const r of rows) {
+    const res = await applyWrite(admin, r.id, patch, guards);
+    if (!res.ok) {
+      firstError ??= res.error;
+      console.error(`[reservation-doc] sweep write ${r.id}: ${res.error}`);
+    } else if (res.applied) done.push(r);
+  }
+  return { data: done, error: firstError };
+}
+
+/** Ticket ids among `ids` matching the ticket-table filter `where`. */
+async function ticketsAmong(
+  admin: SupabaseClient,
+  ids: string[],
+  select: string,
+  // deno-lint-ignore no-explicit-any
+  where: (q: any) => any,
+): Promise<SweepRow[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await where(
+    admin.from("reservation_tickets").select(select).in("id", [...new Set(ids)]),
+  );
+  if (error) throw new Error(`reservation_tickets read failed: ${error.message}`);
+  return (data ?? []) as SweepRow[];
+}
+
+/** Ids of the tickets whose `kind` call is in `statuses` (and, when given,
+ *  has / lacks a conversation id). */
+async function callTicketIds(
+  admin: SupabaseClient,
+  kind: CallKind,
+  statuses: string[],
+  conv?: "null" | "not_null",
+): Promise<string[]> {
+  let q = callsOfKind(admin, kind).in("status", statuses);
+  if (conv === "null") q = q.is("conversation_id", null);
+  if (conv === "not_null") q = q.not("conversation_id", "is", null);
+  const { data, error } = await q;
+  if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
+  return (data ?? []).map((c) => String((c as unknown as CallRow).reservation_id));
+}
 
 /** Cron 0b: confirmed tables whose change nobody answered and that owe no
  *  notice yet → `patch` (keep the original, change_declined notice owed). */
@@ -785,14 +1012,13 @@ export async function expireUnansweredChanges(
   patch: Record<string, unknown>,
   nowIso: string,
 ) {
-  return await admin
-    .from("reservation_tickets")
-    .update(patch)
-    .eq("change_state", "proposed")
-    .eq("state", "confirmed")
-    .lte("change_expires_at", nowIso)
-    .not("notice_state", "in", "(pending,scheduled,running)")
-    .select("id");
+  const rows = (await expiredChangeIds(admin, nowIso)).map((id) => ({ id }));
+  return await sweepWrite(admin, rows, patch, [
+    { field: "change_state", op: "eq", v: "proposed" },
+    { field: "change_expires_at", op: "lte", v: nowIso },
+    { field: "state", op: "eq", v: "confirmed" },
+    { field: "notice_state", op: "not_in", v: ["pending", "scheduled", "running"] },
+  ]);
 }
 
 /** Cron 0b: every other open change proposal past its deadline → `patch`. */
@@ -801,12 +1027,11 @@ export async function closeUnansweredChanges(
   patch: Record<string, unknown>,
   nowIso: string,
 ) {
-  return await admin
-    .from("reservation_tickets")
-    .update(patch)
-    .eq("change_state", "proposed")
-    .lte("change_expires_at", nowIso)
-    .select("id");
+  const rows = (await expiredChangeIds(admin, nowIso)).map((id) => ({ id }));
+  return await sweepWrite(admin, rows, patch, [
+    { field: "change_state", op: "eq", v: "proposed" },
+    { field: "change_expires_at", op: "lte", v: nowIso },
+  ]);
 }
 
 /** Cron 1: pending tickets past the expiry floor, not mid-run → `patch`. */
@@ -815,13 +1040,17 @@ export async function expireStalePending(
   patch: Record<string, unknown>,
   expiryFloor: string,
 ) {
-  return await admin
+  const { data, error } = await admin
     .from("reservation_tickets")
-    .update(patch)
+    .select("id, consumer_id, reference_code, place_id")
     .eq("state", "pending")
-    .lt("reserved_at", expiryFloor)
-    .or("attempts_state.is.null,attempts_state.neq.running")
-    .select("id, consumer_id, reference_code, place_id");
+    .lt("reserved_at", expiryFloor);
+  if (error) return { data: [] as SweepRow[], error: error.message };
+  return await sweepWrite(admin, (data ?? []) as SweepRow[], patch, [
+    { field: "state", op: "eq", v: "pending" },
+    { field: "reserved_at", op: "lt", v: expiryFloor },
+    { field: "attempts_state", op: "neq", v: "running" },
+  ]);
 }
 
 /** Cron 2: owed notices whose slot passed the expiry floor → `patch`. */
@@ -830,12 +1059,13 @@ export async function skipMootNotices(
   patch: Record<string, unknown>,
   expiryFloor: string,
 ) {
-  return await admin
-    .from("reservation_tickets")
-    .update(patch)
-    .in("notice_state", ["pending", "scheduled"])
-    .lt("reserved_at", expiryFloor)
-    .select("id");
+  const states = ["pending", "scheduled"];
+  const ids = await callTicketIds(admin, "notice", states);
+  const rows = await ticketsAmong(admin, ids, "id", (q) => q.lt("reserved_at", expiryFloor));
+  return await sweepWrite(admin, rows, patch, [
+    { field: "notice_state", op: "in", v: states },
+    { field: "reserved_at", op: "lt", v: expiryFloor },
+  ]);
 }
 
 /** Cron 2: reminders whose slot passed the expiry floor → `patch`. */
@@ -844,30 +1074,40 @@ export async function skipMootReminders(
   patch: Record<string, unknown>,
   expiryFloor: string,
 ) {
-  return await admin
-    .from("reservation_tickets")
-    .update(patch)
-    .in("reminder_state", ["scheduled", "idle"])
-    .lt("reserved_at", expiryFloor)
-    .select("id");
+  const states = ["scheduled", "idle"];
+  const ids = await callTicketIds(admin, "reminder", states);
+  const rows = await ticketsAmong(admin, ids, "id", (q) => q.lt("reserved_at", expiryFloor));
+  return await sweepWrite(admin, rows, patch, [
+    { field: "reminder_state", op: "in", v: states },
+    { field: "reserved_at", op: "lt", v: expiryFloor },
+  ]);
 }
 
 /** Cron 3: claims stale since `staleClaim` whose call was never placed
- *  (`convNull` still null, when given) → `patch`. */
+ *  (`convNull` still null, when given) → `patch`. `field` and `convNull`
+ *  are flat names of one leg's status and conversation id. */
 export async function reapUnplacedClaims(
   admin: SupabaseClient,
   patch: Record<string, unknown>,
   rule: { field: string; states: string[]; convNull: string | null },
   staleClaim: string,
 ) {
-  let q = admin
-    .from("reservation_tickets")
-    .update(patch)
-    .in(rule.field, rule.states)
-    .not("claimed_at", "is", null)
-    .lt("claimed_at", staleClaim);
-  if (rule.convNull) q = q.is(rule.convNull, null);
-  return await q.select("id");
+  const leg = CALL_FIELDS[rule.field];
+  if (!leg) throw new Error(`reapUnplacedClaims: ${rule.field} is not a call status`);
+  const ids = await callTicketIds(admin, leg[0], rule.states, rule.convNull ? "null" : undefined);
+  const rows = await ticketsAmong(
+    admin,
+    ids,
+    "id",
+    (q) => q.not("claimed_at", "is", null).lt("claimed_at", staleClaim),
+  );
+  const guards: FlatGuard[] = [
+    { field: rule.field, op: "in", v: rule.states },
+    { field: "claimed_at", op: "not_null" },
+    { field: "claimed_at", op: "lt", v: staleClaim },
+  ];
+  if (rule.convNull) guards.push({ field: rule.convNull, op: "is_null" });
+  return await sweepWrite(admin, rows, patch, guards);
 }
 
 /** Call engine: claim a ticket's owed notice, compare-and-swap on notice_state. */
@@ -876,12 +1116,9 @@ export async function claimNoticeLeg(
   reservationId: string,
   patch: Record<string, unknown>,
 ) {
-  return await admin
-    .from("reservation_tickets")
-    .update(patch)
-    .eq("id", reservationId)
-    .in("notice_state", ["pending", "scheduled"])
-    .select("id");
+  return await sweepWrite(admin, [{ id: reservationId }], patch, [
+    { field: "notice_state", op: "in", v: ["pending", "scheduled"] },
+  ]);
 }
 
 /** Call engine: claim a pending ticket's booking leg unless one is running. */
@@ -890,11 +1127,21 @@ export async function claimBookingLeg(
   reservationId: string,
   patch: Record<string, unknown>,
 ) {
-  return await admin
-    .from("reservation_tickets")
-    .update(patch)
-    .eq("id", reservationId)
-    .eq("state", "pending")
-    .or("attempts_state.is.null,attempts_state.neq.running")
-    .select("id");
+  return await sweepWrite(admin, [{ id: reservationId }], patch, [
+    { field: "state", op: "eq", v: "pending" },
+    { field: "attempts_state", op: "neq", v: "running" },
+  ]);
+}
+
+/** Tickets among `ids` (any order) matching the ticket-table filter, with
+ *  the caller's flat columns. For the cron's due lists. */
+export async function readTicketsAmong<T>(
+  admin: SupabaseClient,
+  ids: string[],
+  select: string,
+  // deno-lint-ignore no-explicit-any
+  where: (q: any) => any = (q) => q,
+): Promise<T[]> {
+  const rows = await ticketsAmong(admin, ids, ticketSelect(select), where);
+  return await withLegs<T>(admin, rows as unknown as T[], select);
 }
