@@ -170,7 +170,7 @@ export function HomeScreen(nav: Nav) {
         showScores={(catalog.rank ?? pooled)?.showScores !== false}
         more={!onSaved && catalog.hasNextPage === true}
         onSave={(place) => {
-          if (!requireAccount("/")) return;
+          if (!requireAccount("/", { kind: "save", placeId: place.id })) return;
           if (isSaved(place.id)) setDrop(place);
           else toggle.mutate({ place, on: true });
         }}

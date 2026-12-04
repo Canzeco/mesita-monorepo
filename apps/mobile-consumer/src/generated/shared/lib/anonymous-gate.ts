@@ -1,0 +1,203 @@
+// ANONYMOUS MODE's call table (MESITA-4246; shared with the phone since
+// MESITA-5511). Pure rules only: each client asks it before every Edge
+// Function call, so ONE table decides what a visitor without an onboarded
+// account may call, on the web and on the phone alike:
+//
+//   open    public reads and the sign-in/onboarding calls: go through.
+//   quiet   tracking and background reads: answered without a call, so no
+//           social event, no 401 and no paid Google call ever leaves.
+//   action  a real action on an open screen (Save, Buy, a person, Ask): the
+//           visitor is asked to sign in (the "Sign in to …" card) and comes
+//           back where they stood.
+//
+// A function missing from the table fails quietly without a call (a member
+// read on a shared component, a write on a walled screen): nothing leaves,
+// and nothing yanks the visitor to Sign while a screen loads.
+//
+// `unknown` (a session whose profile read failed) is not anonymous: its
+// actions go through, only tracking stays quiet (MESITA-4246, E7).
+
+export type Viewer = "anonymous" | "member" | "unknown";
+
+// NO SESSION, NO MEMBER READ (MESITA-4317): these need a session (a visitor
+// signed in but not onboarded makes them on Sign and Onboard). Without one
+// they never leave, so no 401 says "Your session expired".
+export const NEEDS_SESSION: ReadonlySet<string> = new Set([
+  "consumer-phone-signin",
+  "consumer-profile-get",
+  "consumer-profile-update",
+  "consumer-instagram-claim",
+]);
+
+const OPEN: ReadonlySet<string> = new Set([
+  "consumer-place-get",
+  "consumer-places-list",
+  "consumer-catalog-list",
+  "consumer-premier-ad-record",
+  "consumer-vouchers-list",
+  "consumer-gift-preview-get",
+  "consumer-pay-place-name-get",
+  "consumer-activity-list",
+  // MESITA-5060: a friend opening a share link usually has no account.
+  "consumer-share-open-track",
+  // Sign and onboarding run while the visitor is still anonymous.
+  "consumer-phone-signin",
+  "consumer-profile-get",
+  "consumer-profile-update",
+  "consumer-instagram-claim",
+]);
+
+const QUIET: ReadonlySet<string> = new Set([
+  "consumer-event-track",
+  "consumer-place-share-track",
+  "consumer-saved-places-list",
+  "consumer-saved-locations-list",
+  "consumer-reservations-list",
+  "consumer-cards-list",
+  "consumer-notifications-list",
+  "consumer-pay-places-list",
+  "consumer-visits-list",
+  "consumer-wallet-get",
+  "consumer-plan-get",
+  "consumer-premier-refill-get",
+  // Paid Google calls: anonymous Search lists stored places only.
+  "consumer-geocode-reverse",
+  "consumer-places-suggest",
+]);
+
+// Actions an open screen offers. Reserve, Ask, Pay and adding a place are
+// walled screens, so the visitor is asked to sign in before any call.
+const ACTION: ReadonlySet<string> = new Set([
+  "consumer-person-get",
+  "consumer-voucher-buy",
+  "consumer-loyalty-card-add",
+  "consumer-location-save",
+  "consumer-place-report",
+  "consumer-memo-ask",
+  "consumer-gift-claim",
+  "consumer-gift-send",
+  "consumer-reservation-create",
+]);
+
+/** What a pending action was, so Sign can say why and finish it after. */
+export type SignIntent = { kind: "save"; placeId: string };
+
+export type AnonymousGate =
+  | { kind: "pass" }
+  /** `answer` null: no call and a quiet failure (the caller's own empty or
+   *  error state), for reads whose empty shape is not a plain list. */
+  | { kind: "quiet"; answer: Record<string, unknown> | null }
+  | { kind: "sign"; intent: SignIntent | null };
+
+// What a quiet call answers: the empty shape its caller already handles.
+const QUIET_ANSWER: Record<string, Record<string, unknown>> = {
+  "consumer-event-track": {},
+  "consumer-place-share-track": {},
+  "consumer-places-suggest": { predictions: [], idleSec: null },
+  "consumer-saved-places-list": { ids: [], places: [] },
+  "consumer-saved-locations-list": { locations: [] },
+  "consumer-reservations-list": { reservations: [] },
+  "consumer-cards-list": { cards: [], test_mode: false },
+  "consumer-pay-places-list": { places: [] },
+  "consumer-visits-list": { visits: [], truncated: false },
+};
+
+/** The gate for one call (pure: the viewer and the call in, a verdict out).
+ *  `held`: does the client hold a session? (only NEEDS_SESSION reads it) */
+export function anonymousGate(
+  v: Viewer,
+  fn: string,
+  body: Record<string, unknown>,
+  held = true,
+): AnonymousGate {
+  if (v === "member") return { kind: "pass" };
+  if (!held && NEEDS_SESSION.has(fn)) {
+    return { kind: "quiet", answer: null };
+  }
+  if (OPEN.has(fn)) return { kind: "pass" };
+  const isSave =
+    fn === "consumer-activity-track" &&
+    body.kind === "saved" &&
+    body.on !== false;
+  // A session whose profile read failed (`unknown`) still reads and acts;
+  // only its tracking stays quiet (MESITA-4246, E7).
+  if (v === "unknown") {
+    const tracking =
+      fn === "consumer-event-track" ||
+      fn === "consumer-place-share-track" ||
+      (fn === "consumer-activity-track" && !isSave);
+    return tracking
+      ? { kind: "quiet", answer: QUIET_ANSWER[fn] ?? {} }
+      : { kind: "pass" };
+  }
+  if (fn === "consumer-activity-track") {
+    // A view is tracking; a save is the visitor's own act.
+    if (isSave) {
+      const placeId = typeof body.place_id === "string" ? body.place_id : "";
+      return {
+        kind: "sign",
+        intent: placeId ? { kind: "save", placeId } : null,
+      };
+    }
+    // A SIGNED-OUT VIEW COUNTS (MESITA-4326, "counts only"): the function
+    // writes a view with no person; nothing names it.
+    if (body.kind === "viewed") return { kind: "pass" };
+    return { kind: "quiet", answer: { kind: body.kind, on: false } };
+  }
+  if (QUIET.has(fn)) return { kind: "quiet", answer: QUIET_ANSWER[fn] ?? null };
+  if (ACTION.has(fn)) return { kind: "sign", intent: null };
+  return { kind: "quiet", answer: null };
+}
+
+/** How long a pending Save waits for the visitor to come back signed in.
+ *  One use, never in a link, so a link cannot make anyone save (E5). */
+export const SIGN_INTENT_TTL_MS = 30 * 60_000;
+
+/** Why the "Sign in to …" card is up. */
+export type SignGateReason =
+  | "save"
+  | "reserve"
+  | "offers"
+  | "pay"
+  | "social"
+  | "gift"
+  | "place"
+  | "plain";
+
+// SIGN IN FIRST, ASKED NOT FORCED (MESITA-4288): an anonymous visitor's gated
+// tap opens a card saying what the sign-in is for, an ink Sign in and a grey
+// Not now. It names no method (MESITA-4317).
+export const SIGN_GATE_COPY: Record<SignGateReason, { title: string; line: string }> = {
+  save: {
+    title: "Sign in to save places",
+    line: "Keep the places you love in one list, on any phone.",
+  },
+  reserve: {
+    title: "Sign in to book",
+    line: "Reserve a table in a few taps.",
+  },
+  offers: {
+    title: "Sign in to get this offer",
+    line: "Buy credit at this place and get the bonus on top.",
+  },
+  pay: {
+    title: "Sign in to pay",
+    line: "Pay the bill from your phone at the table.",
+  },
+  social: {
+    title: "Sign in to see people",
+    line: "See who goes where and what they like.",
+  },
+  gift: {
+    title: "Sign in to take your credit",
+    line: "A friend sent you credit. Sign in to keep it.",
+  },
+  place: {
+    title: "Sign in to save places",
+    line: "Keep the places you love in one list, on any phone.",
+  },
+  plain: {
+    title: "Sign in to continue",
+    line: "Save places, book tables and get offers.",
+  },
+};

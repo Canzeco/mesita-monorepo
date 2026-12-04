@@ -53,8 +53,9 @@ const TWIN_FOLDER: Record<(typeof TWINS)[number], string> = {
 /** The place-profile modules the phone app uses, relative to PACKAGE_DIR. A
  *  module joins when a feature first needs it; its imports follow by themselves. */
 // lib/reserve-times.ts: the place screen's red Reserve box (MESITA-5142).
+// lib/anonymous-gate.ts: anonymous mode's call table and sign-in card words (MESITA-5511).
 // lib/credits-help.ts: credits in person only, How it works and FAQs (MESITA-5302).
-export const MOBILE_MODULES = ["lib/credits-help.ts", "lib/home-seen.ts", "lib/offers.ts", "lib/place-price.ts", "lib/reserve-times.ts", "place-to-detail.ts", "premier.ts"] as const;
+export const MOBILE_MODULES = ["lib/anonymous-gate.ts", "lib/credits-help.ts", "lib/home-seen.ts", "lib/offers.ts", "lib/place-price.ts", "lib/reserve-times.ts", "place-to-detail.ts", "premier.ts"] as const;
 
 const IMPORT = /\b(?:from|import)\s*\(?\s*(["'])([^"'\n]+)\1/g;
 const BROWSER_GLOBAL =

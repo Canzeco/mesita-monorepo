@@ -2,6 +2,7 @@ import { fetch } from "expo/fetch";
 import { z } from "zod";
 
 import { callEdge, EdgeError, oneOf, onRefusal, type Refusal } from "@/lib/edge";
+import { currentSignGate, closeSignGate } from "@/lib/sign-gate";
 import * as auth from "@/lib/supabase";
 
 const send = fetch as unknown as jest.Mock;
@@ -30,9 +31,12 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-const failure = async (opts = {}): Promise<EdgeError> => {
+/** A public read a visitor may make (the anonymous call table's `open`). */
+const OPEN_FN = "consumer-place-get";
+
+const failure = async (opts = {}, fn: `consumer-${string}` = FN, body: Record<string, unknown> = {}): Promise<EdgeError> => {
   try {
-    await callEdge(FN, {}, schema, opts);
+    await callEdge(fn, body, schema, opts);
   } catch (err) {
     return err as EdgeError;
   }
@@ -50,7 +54,7 @@ test("sends the contract, the region and the guest's token", async () => {
 test("a visitor calls with the public key", async () => {
   jest.spyOn(auth, "currentToken").mockResolvedValue({ kind: "anonymous" });
   send.mockResolvedValue(answer(200, { ok: true, id: "1" }));
-  await callEdge(FN, {}, schema);
+  await callEdge(OPEN_FN, {}, schema);
   expect(send.mock.calls[0][1].headers.Authorization).toBe("Bearer public-key");
 });
 
@@ -188,7 +192,36 @@ test("a refresh Auth refuses ends the session; one the network lost does not", a
 test("a visitor's 401 refreshes nothing and ends nothing", async () => {
   jest.spyOn(auth, "currentToken").mockResolvedValue({ kind: "anonymous" });
   send.mockResolvedValue(answer(401, { ok: false, code: "sign_in", error: "Sign in." }));
-  await failure();
+  await failure({}, OPEN_FN);
   expect(auth.refreshToken).not.toHaveBeenCalled();
   expect(heard).toEqual([]);
+});
+
+// ANONYMOUS MODE (MESITA-5511): a visitor's member calls never leave the phone.
+describe("a visitor without an account", () => {
+  beforeEach(() => {
+    jest.spyOn(auth, "currentToken").mockResolvedValue({ kind: "anonymous" });
+    closeSignGate();
+  });
+
+  test("a quiet read answers its empty shape and sends nothing", async () => {
+    const saved = z.object({ ids: z.array(z.string()), places: z.array(z.unknown()) });
+    expect(await callEdge("consumer-saved-places-list", {}, saved)).toEqual({ ids: [], places: [] });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  test("a member read without an empty shape is the server's sign_in, unsent", async () => {
+    expect(await failure({}, "consumer-wallet-get")).toMatchObject({ kind: "refusal", code: "sign_in" });
+    expect(send).not.toHaveBeenCalled();
+    expect(currentSignGate()).toBeNull();
+  });
+
+  test("an action asks to sign in, unsent, and a Save is kept for after", async () => {
+    expect(await failure({ mutation: true }, "consumer-voucher-buy")).toMatchObject({ code: "sign_in" });
+    expect(currentSignGate()).toMatchObject({ intent: null });
+    const body = { kind: "saved", place_id: "p1", on: true };
+    await failure({ mutation: true }, "consumer-activity-track", body);
+    expect(currentSignGate()).toMatchObject({ reason: "save", intent: { kind: "save", placeId: "p1" } });
+    expect(send).not.toHaveBeenCalled();
+  });
 });

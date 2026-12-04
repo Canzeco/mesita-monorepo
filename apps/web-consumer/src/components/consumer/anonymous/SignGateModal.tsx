@@ -10,8 +10,8 @@ import {
   currentSignGate,
   openSignGate,
   subscribeSignGate,
-  type SignGateReason,
 } from "@/lib/anonymous";
+import { SIGN_GATE_COPY } from "@mesita/place-profile/lib/anonymous-gate";
 import { isAtRoute, isOpenToAnonymous, shellRoots } from "@/lib/routes/map";
 
 // SIGN IN FIRST, ASKED NOT FORCED (Pato, 2026-11-17, MESITA-4288: "i want to
@@ -30,43 +30,8 @@ import { isAtRoute, isOpenToAnonymous, shellRoots } from "@/lib/routes/map";
 // before. It names no method (Pato, 2026-11-18, MESITA-4317: "don't mention
 // the method yet"): it was a green Continue with phone.
 
-const COPY: Record<
-  SignGateReason,
-  { title: string; line: string }
-> = {
-  save: {
-    title: "Sign in to save places",
-    line: "Keep the places you love in one list, on any phone.",
-  },
-  reserve: {
-    title: "Sign in to book",
-    line: "Reserve a table in a few taps.",
-  },
-  offers: {
-    title: "Sign in to get this offer",
-    line: "Buy credit at this place and get the bonus on top.",
-  },
-  pay: {
-    title: "Sign in to pay",
-    line: "Pay the bill from your phone at the table.",
-  },
-  social: {
-    title: "Sign in to see people",
-    line: "See who goes where and what they like.",
-  },
-  gift: {
-    title: "Sign in to take your credit",
-    line: "A friend sent you credit. Sign in to keep it.",
-  },
-  place: {
-    title: "Sign in to save places",
-    line: "Keep the places you love in one list, on any phone.",
-  },
-  plain: {
-    title: "Sign in to continue",
-    line: "Save places, book tables and get offers.",
-  },
-};
+// The words live with the call table (@mesita/place-profile/lib/
+// anonymous-gate), so the phone's card says the same (MESITA-5511).
 
 /** A link an anonymous visitor cannot follow, or an offer: ask first. */
 function gatedTarget(href: string): string | null {
@@ -113,7 +78,7 @@ export function SignGateModal() {
   }, [viewer]);
 
   const open = viewer === "anonymous" && gate !== null;
-  const copy = COPY[gate?.reason ?? "plain"];
+  const copy = SIGN_GATE_COPY[gate?.reason ?? "plain"];
 
   return (
     <LocalDialog open={open} onClose={closeSignGate} ariaLabel={copy.title}>

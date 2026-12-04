@@ -1,9 +1,11 @@
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
+
+import type { SignIntent } from "@/generated/shared/lib/anonymous-gate";
+import { openSignGate } from "@/lib/sign-gate";
 
 import { gateOf, type Gate } from "./model";
 import { useMyProfile } from "./queries";
 import { useSession } from "./store";
-import { rememberTarget } from "./target";
 
 /** The two values both layouts guard with. */
 export function useGate(): { gate: Gate; member: boolean } {
@@ -12,15 +14,24 @@ export function useGate(): { gate: Gate; member: boolean } {
   return { gate: gateOf(session, profile), member: session.guestId !== null };
 }
 
-/** Opens sign-in when the guest has no account, and comes back to `path`.
- *  True when they already have one. */
-export function useRequireAccount(): (path: string) => boolean {
+/** True when the guest has an account. Without one it asks first (the
+ *  "Sign in to …" card, MESITA-5511), and sign-in comes back to `path`
+ *  and finishes `intent`. */
+export function useRequireAccount(): (path: string, intent?: SignIntent | null) => boolean {
   const { guestId } = useSession();
+  return (path, intent = null) => {
+    if (guestId !== null) return true;
+    openSignGate(path, intent);
+    return false;
+  };
+}
+
+/** Opens a members' screen (Reserve, Offers, a person, Add a place): a guest
+ *  without an account is asked first, as on the web (MESITA-4246). */
+export function useMemberPush(): (path: string) => void {
+  const requireAccount = useRequireAccount();
   const router = useRouter();
   return (path) => {
-    if (guestId !== null) return true;
-    rememberTarget(path);
-    router.push("/sign-in");
-    return false;
+    if (requireAccount(path)) router.push(path as Href);
   };
 }
