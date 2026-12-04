@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 
-import { useGate } from "@/features/auth";
+import { useGate, useMemberPush, useRequireAccount } from "@/features/auth";
 import { useActiveLocation, useSaved, useToggleSaved, type CatalogPlace } from "@/features/discovery";
 import { PlaceScreen } from "@/features/place/screens/place-screen";
 
@@ -18,16 +18,22 @@ export default function Route() {
   const saved = useSaved();
   const toggle = useToggleSaved();
   const { member } = useGate();
+  // Reserve, Offers and Report ask a guest without an account first; Save
+  // asks through the call table and is finished after sign-in (MESITA-5511).
+  const memberPush = useMemberPush();
+  const requireAccount = useRequireAccount();
   const on = saved.data?.ids.includes(placeId) ?? false;
   const go = (page: "menu" | "contact" | "report" | "offers") =>
-    router.push({ pathname: `/place/[id]/${page}`, params: { id: placeId } });
+    page === "menu" || page === "contact"
+      ? router.push({ pathname: `/place/[id]/${page}`, params: { id: placeId } })
+      : memberPush(`/place/${encodeURIComponent(placeId)}/${page}`);
   return (
     <PlaceScreen
       id={placeId}
       center={here ? { lat: here.lat, lng: here.lng } : null}
       saved={on}
-      onSave={() => toggle.mutate({ place: saved.data?.places.find((row) => row.id === placeId) ?? stub(placeId), on: !on })}
-      onReserve={() => router.push({ pathname: "/reserve/[placeId]", params: { placeId } })}
+      onSave={() => requireAccount(`/place/${encodeURIComponent(placeId)}`, { kind: "save", placeId }) && toggle.mutate({ place: saved.data?.places.find((row) => row.id === placeId) ?? stub(placeId), on: !on })}
+      onReserve={() => memberPush(`/reserve/${encodeURIComponent(placeId)}`)}
       onOffers={() => go("offers")}
       // The native Loyalty Card (MESITA-5428); signed out, Credits goes where
       // Offers goes (MESITA-5142).

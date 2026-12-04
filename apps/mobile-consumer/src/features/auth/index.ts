@@ -1,7 +1,8 @@
 export { consumerSchema } from "./api";
 export { GreenButton } from "./components/cover-controls";
 export { RouteError } from "./components/route-error";
-export { useGate, useRequireAccount } from "./hooks";
+export { SignGate } from "./components/sign-gate";
+export { useGate, useMemberPush, useRequireAccount } from "./hooks";
 export { readLink } from "./links";
 export { COUNTRIES, countryOf, type CountryCode } from "./countries";
 export { authMessage, isComplete, toE164, type Gate, type Profile } from "./model";

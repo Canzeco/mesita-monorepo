@@ -3,8 +3,8 @@ import { SplashScreen, Stack, useRouter, useSegments, type Href } from "expo-rou
 import { useEffect, useRef, type ComponentProps } from "react";
 
 import { headerOptions } from "@/components/header";
-import { listen, RouteError, ROUTE_GROUPS, start, takeTarget, useGate, type RootRoute } from "@/features/auth";
-import { LocationProvider } from "@/features/discovery";
+import { listen, RouteError, ROUTE_GROUPS, SignGate, start, takeTarget, useGate, type RootRoute } from "@/features/auth";
+import { LocationProvider, usePendingSave } from "@/features/discovery";
 import { queryClient } from "@/lib/query";
 import { startReporting } from "@/lib/report";
 import { followUpdates } from "@/lib/updates";
@@ -69,6 +69,7 @@ function Root() {
   const segments = useSegments() as string[];
   // Signed out, the third tab is the photo.
   const onPhoto = !member && segments[0] === "(tabs)" && segments[1] === "me";
+  usePendingSave();
 
   useEffect(() => {
     if (gate !== "starting") void SplashScreen.hideAsync();
@@ -88,6 +89,7 @@ function Root() {
 
   const open = gate === "open";
   return (
+    <>
     <Stack screenOptions={headerOptions}>
       <Stack.Protected guard={gate === "update"}>{screens(ROUTE_GROUPS.update)}</Stack.Protected>
       <Stack.Protected guard={gate === "suspended"}>{screens(ROUTE_GROUPS.suspended)}</Stack.Protected>
@@ -98,5 +100,8 @@ function Root() {
         {screens(ROUTE_GROUPS.membersOnly)}
       </Stack.Protected>
     </Stack>
+    {/* The "Sign in to …" card (MESITA-5511): over whatever screen asked. */}
+    <SignGate />
+    </>
   );
 }

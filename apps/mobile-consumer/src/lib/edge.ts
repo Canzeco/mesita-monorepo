@@ -1,10 +1,12 @@
 import { fetch } from "expo/fetch";
 import { z } from "zod";
 
+import { anonymousGate } from "@/generated/shared/lib/anonymous-gate";
 import { CONTRACT } from "@/lib/build";
 import { env } from "@/lib/env";
 import { forcedFetch } from "@/lib/pair-state";
 import { report } from "@/lib/report";
+import { openSignGate } from "@/lib/sign-gate";
 import { currentToken, refreshToken, type Token } from "@/lib/supabase";
 
 // The one way to call the backend (Docs › Apps › A2 §7).
@@ -149,6 +151,35 @@ export async function callEdge<S extends z.ZodType>(
       requestId: null,
     });
   if (token.kind === "unreachable") throw unreachable();
+
+  // ANONYMOUS MODE (MESITA-5511, the web's invokeEF, MESITA-4246): one
+  // table, generated from place-profile, decides what a guest without an
+  // account may call. Quiet calls never leave (no event, no paid Google
+  // call); an action opens the "Sign in to …" card. Either way nothing was
+  // sent, so the refusal is the server's own `sign_in`.
+  if (token.kind === "anonymous") {
+    const gate = anonymousGate("anonymous", name, body, false);
+    const signIn = () =>
+      new EdgeError({
+        fn: name,
+        kind: "refusal",
+        retry: "after-fix",
+        code: "sign_in",
+        status: 401,
+        message: "Sign in to continue.",
+        body: {},
+        requestId: null,
+      });
+    if (gate.kind === "quiet") {
+      const parsed = gate.answer ? schema.safeParse({ ok: true, ...gate.answer }) : null;
+      if (parsed?.success) return parsed.data;
+      throw signIn();
+    }
+    if (gate.kind === "sign") {
+      openSignGate(null, gate.intent);
+      throw signIn();
+    }
+  }
 
   let answer = await send(name, body, token, opts);
 
