@@ -275,7 +275,7 @@ const SCORE_NOT_WIRED_REASON = "Buy Credits and Pay Bill rank by credit, then di
 // they mix)"): this box holds the numbers in each lane's score; the Feeds
 // box holds how lanes are woven.
 
-type LaneKey = "batch" | "halfKm" | "distanceExp" | "timingExp" | "googleExp" | "foursquareExponent" | "premierExp" | "offersExp";
+type LaneKey = "batch" | "halfKm" | "distanceExp" | "timingExp" | "googleExp" | "starsExp" | "foursquareExponent" | "premierExp" | "offersExp";
 
 const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
   // First (MESITA-5262): the places a lane gives each round.
@@ -284,6 +284,7 @@ const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
   { key: "distanceExp", label: "Distance exponent" },
   { key: "timingExp", label: "Timing exponent" },
   { key: "googleExp", label: "Google exponent" },
+  { key: "starsExp", label: "Stars exponent" },
   { key: "foursquareExponent", label: "Foursquare exponent" },
   { key: "premierExp", label: "Premier exponent" },
   { key: "offersExp", label: "Offers exponent" },
@@ -433,7 +434,9 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           {RECIPE_BOUNDS.halfKm.min}–{RECIPE_BOUNDS.halfKm.max} km and Distance exponent{" "}
           {RECIPE_BOUNDS.distanceExp.min}–{RECIPE_BOUNDS.distanceExp.max} are left out on the Map: the
           visible circle decides who is on it, never the order. Google exponent{" "}
-          {RECIPE_BOUNDS.googleExp.min}–{RECIPE_BOUNDS.googleExp.max}. Foursquare exponent{" "}
+          {RECIPE_BOUNDS.googleExp.min}–{RECIPE_BOUNDS.googleExp.max}. Stars exponent{" "}
+          {RECIPE_BOUNDS.starsExp.min}–{RECIPE_BOUNDS.starsExp.max}: × (adjusted stars ÷ 5) ^ this, where adjusted
+          stars pull a place with few reviews toward 4.6 (as if it had 200 more reviews at 4.6); 0 is off. Foursquare exponent{" "}
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}; the factor is always 1.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.

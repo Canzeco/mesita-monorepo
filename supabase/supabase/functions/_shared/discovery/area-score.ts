@@ -24,7 +24,7 @@
 // location) and Radius (a point with a radius: the Map, and Chat's read).
 // Ties break on distance then id (Catalog, Chat) or on id alone (the Map).
 
-import { foursquareBoost, googlePopularity, type Recipe, recipeScore } from "./pipeline-signals.ts";
+import { foursquareBoost, googlePopularity, type Recipe, recipeScore, starsMultiplier } from "./pipeline-signals.ts";
 import { GROWTH_CAP_DEFAULT, type GrowthTerm } from "./review-growth.ts";
 import { haversineKm } from "../core/geo.ts";
 import { PREMIER_FACTOR } from "../premier/boost.ts";
@@ -151,7 +151,8 @@ export function premierFactor(c: Pick<AreaCandidate, "source" | "premierTier">):
 function popularityOrNull(c: AreaCandidate, ctx: AreaContext): number | null {
   const google = googleOrNull(c, ctx);
   if (google === null) return null;
-  return google * foursquareBoost(c.foursquarePopularity, ctx.recipe.foursquareFactor, ctx.recipe.foursquareExponent);
+  return google * foursquareBoost(c.foursquarePopularity, ctx.recipe.foursquareFactor, ctx.recipe.foursquareExponent) *
+    starsMultiplier(c.rating, c.reviewCount, ctx.recipe.starsExp);
 }
 
 /** Google popularity before the Foursquare boost, or null (n/a). */

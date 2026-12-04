@@ -47,8 +47,8 @@ create or replace function pg_temp.lanes(p_lat double precision, p_lng double pr
 returns jsonb language sql as $$
   select public.catalog_rank_lanes(
     p_lat => p_lat, p_lng => p_lng,
-    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
-    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
+    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 0, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
+    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 0, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
     p_premier_1 => 2, p_premier_2 => 3,
     p_families => p_families,
     p_known_families => array['tacos', 'coffee', 'dinner'],
@@ -94,8 +94,8 @@ select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'ids
 select is(
   pg_temp.letters(public.catalog_rank_lanes(
     p_lat => 25.67, p_lng => -100.30,
-    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
-    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
+    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 0, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
+    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 0, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
     p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
     p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
     p_organic_offers_exp => 1, p_ad_offers_exp => 1) -> 'ids'),
@@ -119,8 +119,8 @@ select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'ids
 select is(
   pg_temp.letters(public.catalog_rank_lanes(
     p_lat => 25.67, p_lng => -100.30,
-    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
-    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
+    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 0, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
+    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 0, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
     p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
     p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
     p_organic_timing_exp => 10) -> 'ids'),
@@ -178,8 +178,8 @@ select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'pre
 select is(
   pg_temp.letters(public.catalog_rank_lanes(
     p_lat => 25.67, p_lng => -100.30,
-    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
-    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 4,
+    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 0, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
+    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 0, p_ad_google_exp => 0.5, p_ad_premier_exp => 4,
     p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
     p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false) -> 'inorganic'),
   'EDAFBC',

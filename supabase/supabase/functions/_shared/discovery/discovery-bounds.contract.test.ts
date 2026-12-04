@@ -76,6 +76,7 @@ Deno.test("Ranking and Mixing bounds, the recipe table and the mix defaults matc
   // halfKm and distanceExp reuse the Proximity constants pinned above.
   for (const [name, b] of [
     ["GOOGLE_EXP", RECIPE_BOUNDS.googleExp],
+    ["STARS_EXP", RECIPE_BOUNDS.starsExp],
     ["FOURSQUARE_FACTOR", RECIPE_BOUNDS.foursquareFactor],
     ["FOURSQUARE_EXPONENT", RECIPE_BOUNDS.foursquareExponent],
     ["PREMIER_EXP", RECIPE_BOUNDS.premierExp],
@@ -104,7 +105,7 @@ Deno.test("Ranking and Mixing bounds, the recipe table and the mix defaults matc
   for (const row of RECIPE_ROWS) {
     const m = admin.match(
       new RegExp(
-        `  ${row}: \\{ halfKm: (null|[0-9.]+), distanceExp: (null|[0-9.]+), googleExp: ([0-9.]+), foursquareFactor: ([0-9.]+), foursquareExponent: ([0-9.]+), premierExp: ([0-9.]+), offersExp: ([0-9.]+), timingExp: ([0-9.]+), batch: (null|[0-9]+) \\},`,
+        `  ${row}: \\{ halfKm: (null|[0-9.]+), distanceExp: (null|[0-9.]+), googleExp: ([0-9.]+), starsExp: ([0-9.]+), foursquareFactor: ([0-9.]+), foursquareExponent: ([0-9.]+), premierExp: ([0-9.]+), offersExp: ([0-9.]+), timingExp: ([0-9.]+), batch: (null|[0-9]+) \\},`,
       ),
     );
     assertEquals(
@@ -112,14 +113,15 @@ Deno.test("Ranking and Mixing bounds, the recipe table and the mix defaults matc
         halfKm: num(m[1]),
         distanceExp: num(m[2]),
         googleExp: num(m[3]),
-        foursquareFactor: num(m[4]),
-        foursquareExponent: num(m[5]),
-        premierExp: num(m[6]),
-        offersExp: num(m[7]),
-        timingExp: num(m[8]),
-        batch: num(m[9]),
+        starsExp: num(m[4]),
+        foursquareFactor: num(m[5]),
+        foursquareExponent: num(m[6]),
+        premierExp: num(m[7]),
+        offersExp: num(m[8]),
+        timingExp: num(m[9]),
+        batch: num(m[10]),
       } : null,
-      { ...DEFAULT_RECIPES[row], timingExp: DEFAULT_RECIPES[row].timingExp ?? null, batch: DEFAULT_RECIPES[row].batch ?? null },
+      { ...DEFAULT_RECIPES[row], starsExp: DEFAULT_RECIPES[row].starsExp ?? null, timingExp: DEFAULT_RECIPES[row].timingExp ?? null, batch: DEFAULT_RECIPES[row].batch ?? null },
       row,
     );
   }

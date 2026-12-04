@@ -1,6 +1,8 @@
 // The four Discovery signals (MESITA-2327): formulas and missing-data policy.
 import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
 import {
+  adjustedStars,
+  starsMultiplier,
   clearsPopularityFloor,
   cutAndShuffle,
   foursquareBoost,
@@ -350,4 +352,19 @@ Deno.test("Timing: R^exp, uncapped; exponent 0 is off; no hours reads the floor 
   const c = { rating: 4, reviewCount: 100 };
   const open = recipeScore({ ...c, timingX: 1 }, null, false, 1, { ...ORG, timingExp: 1 }).final;
   assertAlmostEquals(recipeScore({ ...c, timingX: 0.5 }, null, false, 1, { ...ORG, timingExp: 1 }).final, open / 2, 1e-9);
+});
+
+// MESITA-5510: Stars = (R ÷ 5)^StarsExp, R pulled toward 4.6 by 200 reviews.
+Deno.test("starsMultiplier: quality beats review count at exponent 12", () => {
+  assertEquals(adjustedStars(4.6, 0), 4.6);
+  assertEquals(adjustedStars(5, 200), 4.8);
+  assertEquals(adjustedStars(null, 100), null);
+  assertEquals(starsMultiplier(4.8, 1600, 0), 1);
+  assertEquals(starsMultiplier(null, 10, 12), 1);
+  const recipe = { halfKm: null, distanceExp: null, googleExp: 0.33, starsExp: 12, foursquareFactor: 0, foursquareExponent: 0, premierExp: 0, offersExp: 0 };
+  const loved = recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, recipe).final;
+  const busy = recipeScore({ rating: 4.3, reviewCount: 8000 }, null, false, 1, recipe).final;
+  assert(loved > busy, `4.8★ × 1,600 (${loved}) should beat 4.3★ × 8,000 (${busy})`);
+  const off = recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, { ...recipe, starsExp: 0 }).final;
+  assertAlmostEquals(off, Math.pow(4.8 * 1600, 0.33));
 });

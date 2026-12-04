@@ -735,7 +735,7 @@ export function catalogRankLanesArgs(
     ...gateArgs(cfg, location, families),
     p_organic_half_km: org.halfKm,
     p_organic_distance_exp: org.distanceExp,
-    p_organic_stars_exp: 1, // Legacy RPC signature.
+    p_organic_stars_exp: org.starsExp ?? 0, // MESITA-5510.
     p_organic_google_exp: org.googleExp,
     p_organic_premier_exp: org.premierExp,
     p_organic_fsq_factor: org.foursquareFactor,
@@ -744,7 +744,7 @@ export function catalogRankLanesArgs(
     p_organic_timing_exp: org.timingExp ?? 0,
     p_ad_half_km: ad.halfKm,
     p_ad_distance_exp: ad.distanceExp,
-    p_ad_stars_exp: 1, // Legacy RPC signature.
+    p_ad_stars_exp: ad.starsExp ?? 0, // MESITA-5510.
     p_ad_google_exp: ad.googleExp,
     p_ad_premier_exp: ad.premierExp,
     p_ad_fsq_factor: ad.foursquareFactor,
