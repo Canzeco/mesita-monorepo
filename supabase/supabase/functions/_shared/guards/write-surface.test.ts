@@ -219,6 +219,8 @@ const ONE_WRITER: Record<string, string> = {
   place_members: "_shared/business/place-managers.ts",
   place_verification_requests: "_shared/business/place-verification.ts",
   consumers: "_shared/consumers/consumer-doc.ts",
+  // MESITA-5507: a guest's Instagram, written through the same door.
+  consumer_instagram: "_shared/consumers/consumer-doc.ts",
   pay_bills: "_shared/consumers/delete-history-free.ts",
   consumer_push_tokens: "_shared/consumers/push-tokens.ts",
   saved_locations: "_shared/consumers/saved-location-write.ts",

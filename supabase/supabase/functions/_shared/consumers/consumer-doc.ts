@@ -42,6 +42,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isNullableString } from "../core/doc-schema.ts";
 import { AVATAR_BUCKET, avatarObjectPath, isInstagramCopy } from "../social/instagram-photo.ts";
 import { PHOTO_WIDTHS, sizePath } from "../places/photo-sizes.ts";
+import { consumerSelect, foldInstagram, splitPatch } from "./consumer-instagram.ts";
 
 // ── ConsumerDoc — the full row shape ────────────────────────────────────────
 
@@ -364,46 +365,71 @@ export async function writeConsumer(
   if (!validated.ok) {
     return { ok: false, error: validated.error, code: validated.code };
   }
+  // MESITA-5507: the Instagram fields are written to consumer_instagram.
+  const { consumer, instagram } = splitPatch(validated.patch);
+  const hasConsumer = Object.keys(consumer).length > 0;
 
   if (args.mode === "insert") {
-    const row = { id: args.id, ...validated.patch };
-    if (args.select) {
-      const { data, error } = await admin
-        .from("consumers")
-        .insert(row)
-        .select(args.select)
-        .single();
-      if (error) return { ok: false, error: error.message, code: error.code };
-      return { ok: true, row: data as unknown as Record<string, unknown> };
-    }
-    const { error } = await admin.from("consumers").insert(row);
+    const { error } = await admin.from("consumers").insert({ id: args.id, ...consumer });
     if (error) return { ok: false, error: error.message, code: error.code };
-    return { ok: true, row: null };
+  } else if (args.match) {
+    const { consumer: matchConsumer, instagram: matchInstagram } = splitPatch(args.match);
+    // The Instagram half of a match is read first: a row that no longer
+    // holds those values is not written (count 0).
+    if (Object.keys(matchInstagram).length > 0) {
+      const { data, error } = await admin.from("consumer_instagram")
+        .select(Object.keys(matchInstagram).join(", "))
+        .eq("consumer_id", args.id)
+        .maybeSingle();
+      if (error) return { ok: false, error: error.message, code: error.code };
+      const now = foldInstagram({ consumer_instagram: data } as Record<string, unknown>, Object.keys(matchInstagram).join(","));
+      if (Object.entries(matchInstagram).some(([k, v]) => now[k] !== v)) return { ok: true, row: null, count: 0 };
+    }
+    // deno-lint-ignore no-explicit-any
+    const where = (q: any) =>
+      Object.entries(matchConsumer).reduce(
+        (acc, [col, v]) => v === null ? acc.is(col, null) : acc.eq(col, v),
+        q.eq("id", args.id),
+      );
+    // Nothing to write on consumers: the match is only checked there.
+    const { data, error } = hasConsumer
+      ? await where(admin.from("consumers").update(consumer)).select("id")
+      : await where(admin.from("consumers").select("id"));
+    if (error) return { ok: false, error: error.message, code: error.code };
+    const count = (data ?? []).length;
+    if (count > 0) {
+      const ig = await writeInstagram(admin, args.id, instagram);
+      if (!ig.ok) return ig;
+    }
+    return { ok: true, row: null, count };
+  } else if (hasConsumer) {
+    const { error } = await admin.from("consumers").update(consumer).eq("id", args.id);
+    if (error) return { ok: false, error: error.message, code: error.code };
   }
 
-  if (args.match) {
-    let q = admin.from("consumers").update(validated.patch).eq("id", args.id);
-    for (const [col, v] of Object.entries(args.match)) q = v === null ? q.is(col, null) : q.eq(col, v);
-    const { data, error } = await q.select("id");
-    if (error) return { ok: false, error: error.message, code: error.code };
-    return { ok: true, row: null, count: (data ?? []).length };
-  }
-  if (args.select) {
-    const { data, error } = await admin
-      .from("consumers")
-      .update(validated.patch)
-      .eq("id", args.id)
-      .select(args.select)
-      .single();
-    if (error) return { ok: false, error: error.message, code: error.code };
-    return { ok: true, row: data as unknown as Record<string, unknown> };
-  }
-  const { error } = await admin
+  const ig = await writeInstagram(admin, args.id, instagram);
+  if (!ig.ok) return ig;
+  if (!args.select) return { ok: true, row: null };
+  const { data, error } = await admin
     .from("consumers")
-    .update(validated.patch)
-    .eq("id", args.id);
+    .select(consumerSelect(args.select))
+    .eq("id", args.id)
+    .single();
   if (error) return { ok: false, error: error.message, code: error.code };
-  return { ok: true, row: null };
+  return { ok: true, row: foldInstagram(data as unknown as Record<string, unknown>, args.select) };
+}
+
+/** The Instagram half of a write: one upsert of only the fields given. */
+async function writeInstagram(
+  admin: SupabaseClient,
+  consumerId: string,
+  fields: Record<string, unknown>,
+): Promise<{ ok: true } | { ok: false; error: string; code?: string }> {
+  if (Object.keys(fields).length === 0) return { ok: true };
+  const { error } = await admin
+    .from("consumer_instagram")
+    .upsert({ consumer_id: consumerId, ...fields }, { onConflict: "consumer_id" });
+  return error ? { ok: false, error: error.message, code: error.code } : { ok: true };
 }
 
 // ── readInstagramStatus — what Me › Instagram polls (MESITA-2575) ──────────
@@ -417,9 +443,9 @@ export async function readInstagramStatus(
   | { ok: false; error: string }
 > {
   const { data, error } = await admin
-    .from("consumers")
+    .from("consumer_instagram")
     .select("instagram_handle, instagram_proved_at")
-    .eq("id", consumerId)
+    .eq("consumer_id", consumerId)
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
   return {
@@ -440,12 +466,14 @@ export async function readInstagramPhotoFacts(
   | { ok: true; usePhoto: boolean; avatarUrl: string | null; birthYear: number | null }
   | { ok: false; error: string }
 > {
-  const { data, error } = await admin
+  const cols = "use_instagram_photo, avatar_url, birth_year";
+  const { data: raw, error } = await admin
     .from("consumers")
-    .select("use_instagram_photo, avatar_url, birth_year")
+    .select(consumerSelect(cols))
     .eq("id", consumerId)
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
+  const data = foldInstagram(raw as Record<string, unknown> | null, cols);
   return {
     ok: true,
     usePhoto: data?.use_instagram_photo === true,
@@ -514,13 +542,15 @@ export async function readSocialStanding(
   }
   | { ok: false; error: string }
 > {
-  const { data, error } = await admin
+  const cols = "birth_year, social_private, instagram_verified_at, instagram_handle_shown";
+  const { data: raw, error } = await admin
     .from("consumers")
-    .select("birth_year, social_private, instagram_verified_at, instagram_handle_shown")
+    .select(consumerSelect(cols))
     .eq("id", consumerId)
     .is("deleted_at", null)
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
+  const data = foldInstagram(raw as Record<string, unknown> | null, cols);
   return {
     ok: true,
     row: data

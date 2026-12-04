@@ -42,7 +42,7 @@ export async function readViewer(
 }
 
 /** MESITA-5296: marks each row whose member proved their Instagram by DM
- *  (`consumers.instagram_proved_at`), so the handle wears Verified; every
+ *  (`consumer_instagram.instagram_proved_at`), so the handle wears Verified; every
  *  other handle is Not verified. A failed read marks none: Not verified is
  *  the safe side, and the feed still loads. */
 export async function withInstagramProof(
@@ -52,9 +52,9 @@ export async function withInstagramProof(
   const ids = [...new Set(rows.filter((r) => cleanHandle(r.instagram_handle) != null).map((r) => r.consumer_id))];
   if (ids.length === 0) return rows;
   const { data, error } = await admin
-    .from("consumers")
-    .select("id")
-    .in("id", ids)
+    .from("consumer_instagram")
+    .select("id:consumer_id")
+    .in("consumer_id", ids)
     .not("instagram_proved_at", "is", null);
   if (error) {
     console.error("instagram_proof_read_failed", error.message);

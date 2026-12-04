@@ -12,12 +12,14 @@ insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3213'),
   ('00000000-0000-4000-8000-0000000b3213'),
   ('00000000-0000-4000-8000-0000000c3213');
-insert into public.consumers
-  (id, first_name, avatar_url, instagram_handle, instagram_followers_count, instagram_verified_at, deleted_at, birth_year)
-values
-  ('00000000-0000-4000-8000-0000000a3213', 'Public', 'https://x.test/a.jpg', 'public_one', 1200, now(), null, 1990),
-  ('00000000-0000-4000-8000-0000000b3213', 'Private', 'https://x.test/b.jpg', 'private_one', 900, now(), null, 1990),
-  ('00000000-0000-4000-8000-0000000c3213', 'Closed', 'https://x.test/c.jpg', 'closed_one', 5, now(), now(), 1990);
+insert into public.consumers (id, first_name, avatar_url, deleted_at, birth_year) values
+  ('00000000-0000-4000-8000-0000000a3213', 'Public', 'https://x.test/a.jpg', null, 1990),
+  ('00000000-0000-4000-8000-0000000b3213', 'Private', 'https://x.test/b.jpg', null, 1990),
+  ('00000000-0000-4000-8000-0000000c3213', 'Closed', 'https://x.test/c.jpg', now(), 1990);
+insert into public.consumer_instagram (consumer_id, instagram_handle, instagram_followers_count, instagram_verified_at) values
+  ('00000000-0000-4000-8000-0000000a3213', 'public_one', 1200, now()),
+  ('00000000-0000-4000-8000-0000000b3213', 'private_one', 900, now()),
+  ('00000000-0000-4000-8000-0000000c3213', 'closed_one', 5, now());
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000003213', 'mesita-3213-probe', 'active', 'generating', 'MXN', 'Views Probe');
 update public.place_google set google_name = 'Views Probe' where place_id = '00000000-0000-4000-8000-000000003213';
@@ -50,14 +52,14 @@ select ok(
   'no choice recorded: the handle is hidden, the guest is still named (MESITA-4659)'
 );
 
-update public.consumers set instagram_handle_shown = false where id = '00000000-0000-4000-8000-0000000a3213';
+update public.consumer_instagram set instagram_handle_shown = false where consumer_id = '00000000-0000-4000-8000-0000000a3213';
 select is(
   (select instagram_handle from public.place_views_log('00000000-0000-4000-8000-000000003213') where first_name = 'Public' and kind = 'viewed'),
   null,
   'a guest who chose to hide their handle: hidden (MESITA-4659)'
 );
 
-update public.consumers set instagram_handle_shown = true, instagram_proved_at = now() where id = '00000000-0000-4000-8000-0000000a3213';
+update public.consumer_instagram set instagram_handle_shown = true, instagram_proved_at = now() where consumer_id = '00000000-0000-4000-8000-0000000a3213';
 select is(
   (select instagram_handle from public.place_views_log('00000000-0000-4000-8000-000000003213') where first_name = 'Public' and kind = 'viewed'),
   'public_one',
@@ -67,8 +69,7 @@ select is(
 -- MESITA-4690: every profile is public. A signed-in guest without a verified
 -- Instagram is still anonymous (no handle, no followers) but shows their
 -- photo; the follow-up that drops appear_anonymous must keep this.
-update public.consumers set instagram_handle = null, instagram_followers_count = null, instagram_verified_at = null
- where id = '00000000-0000-4000-8000-0000000b3213';
+delete from public.consumer_instagram where consumer_id = '00000000-0000-4000-8000-0000000b3213';
 select ok(
   (select avatar_url = 'https://x.test/b.jpg' and instagram_handle is null and instagram_followers_count is null and anonymous
      from public.place_views_log('00000000-0000-4000-8000-000000003213') where first_name = 'Private'),

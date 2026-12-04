@@ -19,11 +19,12 @@ insert into public.consumers (id) values
   ('00000000-0000-4000-8000-0000000b4717');
 -- MESITA-4746: a story pays only a guest with the followers badge (public,
 -- more than 1,000 followers). Both story guests wear it; d does not.
-update public.consumers
-   set instagram_verified_at = now(), instagram_followers_count = 5000
- where id in ('00000000-0000-4000-8000-0000000a4717', '00000000-0000-4000-8000-0000000b4717');
+insert into public.consumer_instagram (consumer_id, instagram_verified_at, instagram_followers_count) values
+  ('00000000-0000-4000-8000-0000000a4717', now(), 5000),
+  ('00000000-0000-4000-8000-0000000b4717', now(), 5000);
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000d4747');
-insert into public.consumers (id, instagram_verified_at, instagram_followers_count)
+insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000d4747');
+insert into public.consumer_instagram (consumer_id, instagram_verified_at, instagram_followers_count)
 values ('00000000-0000-4000-8000-0000000d4747', now(), 500);
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000014717', 'mesita-4717-probe', 'active', 'generating', 'MXN', 'Steps Probe');

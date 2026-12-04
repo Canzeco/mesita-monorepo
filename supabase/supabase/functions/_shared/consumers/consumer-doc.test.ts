@@ -140,38 +140,34 @@ Deno.test("writeConsumer: an invalid patch never reaches the DB", async () => {
   assertEquals(res.error, "sex must be 'male', 'female', 'other', or null");
 });
 
-// Minimal Supabase mock recording the last insert/update call.
+// Minimal Supabase mock recording every write, with its table.
 function fakeConsumerAdmin(opts: { row?: Record<string, unknown>; errorCode?: string } = {}): {
   admin: SupabaseClient;
-  calls: { op: "insert" | "update"; value: Record<string, unknown> }[];
+  calls: { table: string; op: "insert" | "update" | "upsert"; value: Record<string, unknown> }[];
 } {
-  const calls: { op: "insert" | "update"; value: Record<string, unknown> }[] = [];
+  const calls: { table: string; op: "insert" | "update" | "upsert"; value: Record<string, unknown> }[] = [];
   const error = opts.errorCode ? { message: "conflict", code: opts.errorCode } : null;
-  const builder = {
-    insert(value: Record<string, unknown>) {
-      calls.push({ op: "insert", value });
-      return {
-        select: () => ({ single: () => Promise.resolve({ data: opts.row ?? null, error }) }),
-        then: (resolve: (v: unknown) => void) => resolve({ data: null, error }),
-      };
-    },
-    update(value: Record<string, unknown>) {
-      calls.push({ op: "update", value });
-      return {
-        eq: () => ({
-          select: () => ({ single: () => Promise.resolve({ data: opts.row ?? null, error }) }),
-          then: (resolve: (v: unknown) => void) => resolve({ data: null, error }),
-        }),
-      };
-    },
-  };
   const admin = {
-    from: () => builder,
+    from: (table: string) => ({
+      insert(value: Record<string, unknown>) {
+        calls.push({ table, op: "insert", value });
+        return Promise.resolve({ data: null, error });
+      },
+      update(value: Record<string, unknown>) {
+        calls.push({ table, op: "update", value });
+        return { eq: () => Promise.resolve({ data: null, error }) };
+      },
+      upsert(value: Record<string, unknown>) {
+        calls.push({ table, op: "upsert", value });
+        return Promise.resolve({ data: null, error: null });
+      },
+      select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: opts.row ?? null, error: null }) }) }),
+    }),
   } as unknown as SupabaseClient;
   return { admin, calls };
 }
 
-Deno.test("writeConsumer: update mode writes exactly the validated patch, no select", async () => {
+Deno.test("writeConsumer: an Instagram field goes to consumer_instagram only (MESITA-5507)", async () => {
   const { admin, calls } = fakeConsumerAdmin();
   const res = await writeConsumer(admin, {
     mode: "update",
@@ -180,7 +176,25 @@ Deno.test("writeConsumer: update mode writes exactly the validated patch, no sel
   });
   assert(res.ok);
   assertEquals(res.row, null);
-  assertEquals(calls, [{ op: "update", value: { instagram_followers_count: 3000 } }]);
+  assertEquals(calls, [{
+    table: "consumer_instagram",
+    op: "upsert",
+    value: { consumer_id: "consumer-1", instagram_followers_count: 3000 },
+  }]);
+});
+
+Deno.test("writeConsumer: a mixed patch is split between the two tables (MESITA-5507)", async () => {
+  const { admin, calls } = fakeConsumerAdmin();
+  const res = await writeConsumer(admin, {
+    mode: "update",
+    id: "consumer-1",
+    patch: { first_name: "Ana", instagram_handle_shown: null },
+  });
+  assert(res.ok);
+  assertEquals(calls, [
+    { table: "consumers", op: "update", value: { first_name: "Ana" } },
+    { table: "consumer_instagram", op: "upsert", value: { consumer_id: "consumer-1", instagram_handle_shown: null } },
+  ]);
 });
 
 Deno.test("writeConsumer: insert mode with select returns the re-read row", async () => {
@@ -219,7 +233,7 @@ Deno.test("validateConsumerPatch: instagram_handle_shown is true, false or null 
   }
 });
 
-// Records every update; select(...).eq(...).maybeSingle() reads `row`.
+// Records every update and upsert; select(...).eq(...).maybeSingle() reads `row`.
 function recordingAdmin(row: Record<string, unknown>) {
   const updates: Record<string, unknown>[] = [];
   const read = {
@@ -233,6 +247,10 @@ function recordingAdmin(row: Record<string, unknown>) {
         updates.push(value);
         return { eq: () => Promise.resolve({ data: null, error: null }) };
       },
+      upsert(value: Record<string, unknown>) {
+        updates.push(value);
+        return Promise.resolve({ data: null, error: null });
+      },
       delete: () => ({ eq: () => Promise.resolve({ error: null }) }),
     }),
     auth: { admin: { updateUserById: () => Promise.resolve({ error: null }) } },
@@ -245,6 +263,7 @@ Deno.test("disconnectInstagram: the sharing choice goes back to no choice (hidde
   const res = await disconnectInstagram(admin, "consumer-1");
   assert(res.ok);
   assertEquals(updates.length, 1);
+  assertEquals(updates[0].consumer_id, "consumer-1");
   assertEquals(updates[0].instagram_handle, null);
   assertEquals("instagram_handle_shown" in updates[0], true);
   assertEquals(updates[0].instagram_handle_shown, null);
@@ -254,8 +273,9 @@ Deno.test("tombstoneDeletedConsumer: account deletion clears the sharing choice"
   const { admin, updates } = recordingAdmin({});
   const res = await tombstoneDeletedConsumer(admin, "consumer-1");
   assert(res.ok);
-  assertEquals("instagram_handle_shown" in updates[0], true);
-  assertEquals(updates[0].instagram_handle_shown, null);
+  const written = Object.assign({}, ...updates);
+  assertEquals("instagram_handle_shown" in written, true);
+  assertEquals(written.instagram_handle_shown, null);
 });
 
 // ── MESITA-4690: Public profile was removed ────────────────────────────────

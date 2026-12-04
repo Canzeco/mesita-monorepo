@@ -674,12 +674,12 @@ select ok(
 select ok(
   (select is_nullable = 'YES' and column_default is null and data_type = 'boolean'
      from information_schema.columns
-    where table_schema = 'public' and table_name = 'consumers'
+    where table_schema = 'public' and table_name = 'consumer_instagram'
       and column_name = 'instagram_handle_shown')
     and not has_function_privilege('anon', 'public.place_shown_handle(public.consumers)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.place_shown_handle(public.consumers)', 'EXECUTE')
     and has_function_privilege('service_role', 'public.place_shown_handle(public.consumers)', 'EXECUTE'),
-  'consumers.instagram_handle_shown is a nullable boolean with no default; place_shown_handle is service_role only (MESITA-4659)'
+  'consumer_instagram.instagram_handle_shown is a nullable boolean with no default; place_shown_handle is service_role only (MESITA-4659)'
 );
 
 select ok(
@@ -802,7 +802,7 @@ select ok(
 );
 
 select col_default_is(
-  'public', 'consumers', 'use_instagram_photo', 'false',
+  'public', 'consumer_instagram', 'use_instagram_photo', 'false',
   'the Instagram photo is a permission: off by default (MESITA-5233)'
 );
 

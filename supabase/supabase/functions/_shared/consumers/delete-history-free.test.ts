@@ -58,6 +58,14 @@ function fakeHistoryAdmin(opts: {
           }),
         };
       }
+      if (table === "consumer_instagram") {
+        return {
+          upsert: (patch: Record<string, unknown>) => {
+            opts.patches?.push(patch);
+            return Promise.resolve({ data: null, error: null });
+          },
+        };
+      }
       if (["saved_locations", "consumer_calendar_feeds", "consumer_notifications"].includes(table)) {
         return {
           delete: () => ({
@@ -196,9 +204,12 @@ Deno.test("a soft close clears the person, their places and their photos", async
     "c1",
   );
   assert(res.ok);
-  for (const k of ["full_name", "first_name", "last_name", "sex", "birthday", "birth_year", "avatar_url", "phone", "instagram_handle"]) {
+  for (const k of ["full_name", "first_name", "last_name", "sex", "birthday", "birth_year", "avatar_url", "phone"]) {
     assertEquals(patches[0][k], null, k);
   }
+  // MESITA-5507: the handle is cleared in consumer_instagram, the next write.
+  assertEquals(patches[1].consumer_id, "c1");
+  assertEquals(patches[1].instagram_handle, null);
   assertEquals(cleared, ["saved_locations", "consumer_calendar_feeds", "consumer_notifications"]);
   assertEquals(removed, ["c1/c1.jpg"]);
 });
