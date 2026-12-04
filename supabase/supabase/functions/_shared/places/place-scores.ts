@@ -8,7 +8,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PREMIER_FACTOR } from "../premier/boost.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { FAMILIES } from "./place-taxonomy.ts";
-import { foursquareBoost, googlePopularity, premierBoost } from "../discovery/pipeline-signals.ts";
+import { adjustedStars, foursquareBoost, googlePopularity, premierBoost, starsMultiplier } from "../discovery/pipeline-signals.ts";
 import { establishedBase, fetchGrowthTerms, growthWeight, type GrowthTerm } from "../discovery/review-growth.ts";
 import { readPlaces } from "./place-read.ts";
 
@@ -46,6 +46,8 @@ export function explainPlaceScores(input: {
   foursquareUrl: string | null;
   tier: number;
   googleExp: number;
+  /** Stars exponent (MESITA-5510); absent = 0. */
+  starsExp?: number;
   foursquareFactor: number;
   foursquareExponent: number;
   premierExp: number;
@@ -67,6 +69,8 @@ export function explainPlaceScores(input: {
     input.term,
   );
   const boost = foursquareBoost(input.foursquarePopularity, input.foursquareFactor, input.foursquareExponent);
+  const starsX = starsMultiplier(input.rating, input.reviewCount, input.starsExp);
+  const adjusted = adjustedStars(input.rating, input.reviewCount);
   const factor = input.tier === 2 ? PREMIER_FACTOR[2] : input.tier === 1 ? PREMIER_FACTOR[1] : 1;
   const effective = premierBoost(factor, input.premierExp);
   const plan = input.tier === 2 ? "Max" : input.tier === 1 ? "Pro" : "No plan";
@@ -75,11 +79,11 @@ export function explainPlaceScores(input: {
   const raw = input.foursquarePopularity;
   return {
     context: "Popular Organic · the place screen's ranking",
-    headline: "Mesita popularity = Google popularity × Foursquare boost",
+    headline: "Mesita popularity = Google popularity × Stars × Foursquare boost",
     rows: [
       {
         label: "Mesita popularity",
-        value: num(google * boost),
+        value: num(google * starsX * boost),
         detail: "Premier and distance are not in this number.",
       },
       {
@@ -96,6 +100,13 @@ export function explainPlaceScores(input: {
         label: "Google popularity",
         value: num(google),
         detail: `recent ${Math.round(w * 100)}% · lifetime ${Math.round((1 - w) * 100)}%`,
+      },
+      {
+        label: "Stars",
+        value: times(starsX),
+        detail: adjusted === null
+          ? "No rating."
+          : `${num(adjusted)} adjusted stars (few reviews pull toward 4.6)`,
       },
       {
         label: "Foursquare popularity",
@@ -188,6 +199,7 @@ export async function loadPlaceScores(admin: SupabaseClient, placeId: string): P
     foursquareUrl: row.foursquare_url,
     tier: typeof tierRow.data?.boost_tier === "number" ? tierRow.data.boost_tier : 0,
     googleExp: recipe.googleExp,
+    starsExp: recipe.starsExp,
     foursquareFactor: recipe.foursquareFactor,
     foursquareExponent: recipe.foursquareExponent,
     premierExp: recipe.premierExp,

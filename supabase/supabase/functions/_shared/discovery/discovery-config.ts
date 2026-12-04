@@ -83,6 +83,8 @@ import {
   FOURSQUARE_FACTOR_MIN,
   GOOGLE_EXP_MAX,
   GOOGLE_EXP_MIN,
+  STARS_EXP_MAX,
+  STARS_EXP_MIN,
   GROWTH_WEIGHT_CAP_MAX,
   GROWTH_WEIGHT_CAP_MIN,
   MIX_TEMPERATURE_MAX,
@@ -184,14 +186,14 @@ export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits"
  *  exponent 2), Premier long and steep with the plan factor squared
  *  (1 · 4 · 9) and Google and Foursquare softened. Pay is unchanged. */
 export const DEFAULT_RECIPES: Recipes = {
-  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 3, batch: 10 },
-  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 3, batch: 10 },
-  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
-  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
-  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
-  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
-  pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
-  credits: { halfKm: 2, distanceExp: 2, googleExp: 0.33, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
+  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 3, batch: 10 },
+  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 3, batch: 10 },
+  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
+  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
+  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
+  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
+  pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
+  credits: { halfKm: 2, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
 };
 
 /** A lane's batch when a caller's row has none (MESITA-4517). */
@@ -201,7 +203,7 @@ export const LANE_BATCH_MIN = 1;
 export const LANE_BATCH_MAX = 100;
 
 export const DEFAULT_MIX: MixParams = {
-  temperature: { nearby: 0.33, popular: 1 },
+  temperature: { nearby: 0.5, popular: 0.5 },
   adEvery: 1,
   growthWeightCap: 0.5,
 };
@@ -211,6 +213,7 @@ export const RECIPE_BOUNDS = {
   halfKm: { min: PROXIMITY_HALF_KM_MIN, max: PROXIMITY_HALF_KM_MAX, decimals: 2 },
   distanceExp: { min: PROXIMITY_EXPONENT_MIN, max: PROXIMITY_EXPONENT_MAX, decimals: 1 },
   googleExp: { min: GOOGLE_EXP_MIN, max: GOOGLE_EXP_MAX, decimals: 2 },
+  starsExp: { min: STARS_EXP_MIN, max: STARS_EXP_MAX, decimals: 1 },
   foursquareFactor: { min: FOURSQUARE_FACTOR_MIN, max: FOURSQUARE_FACTOR_MAX, decimals: 2 },
   foursquareExponent: { min: FOURSQUARE_EXPONENT_MIN, max: FOURSQUARE_EXPONENT_MAX, decimals: 2 },
   premierExp: { min: PREMIER_EXP_MIN, max: PREMIER_EXP_MAX, decimals: 1 },
@@ -779,6 +782,7 @@ export function normalizeRecipes(raw: unknown, onClamp?: OnClamp): Recipes {
       halfKm: reportedParam(v.halfKm, d.halfKm as number, RECIPE_BOUNDS.halfKm, key("halfKm"), onClamp),
       distanceExp: reportedParam(v.distanceExp, d.distanceExp as number, RECIPE_BOUNDS.distanceExp, key("distanceExp"), onClamp),
       googleExp: reportedParam(v.googleExp, d.googleExp, RECIPE_BOUNDS.googleExp, key("googleExp"), onClamp),
+      starsExp: reportedParam(v.starsExp, d.starsExp ?? 0, RECIPE_BOUNDS.starsExp, key("starsExp"), onClamp),
       foursquareFactor: 1,
       foursquareExponent: reportedParam(
         v.foursquareExponent,

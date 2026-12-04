@@ -63,8 +63,9 @@ describe("Lanes shows every lane row, Feeds every feed row (MESITA-4454, MESITA-
     // Batch size is a field, every other number read-only.
     // Every other lane adds its Timing exponent (MESITA-5242, MESITA-5250):
     // + 6, and every lane its Batch size (MESITA-5262): + 8. No Size column
-    // (MESITA-5276: the Map's pins and marks are in Feeds).
-    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 2 + 3 + 6 + 8);
+    // (MESITA-5276: the Map's pins and marks are in Feeds). Every wired lane
+    // adds its Stars exponent (MESITA-5510): + 6.
+    expect(html.match(/<input/g)?.length).toBe(2 * 4 + 2 * 5 + 2 + 3 + 6 + 8 + 6);
     expect(html.indexOf(">Batch size<")).toBeLessThan(html.indexOf(">Half distance (km)<"));
     expect(html).not.toContain(">Size<");
     expect(html).not.toContain("Most pins shown");

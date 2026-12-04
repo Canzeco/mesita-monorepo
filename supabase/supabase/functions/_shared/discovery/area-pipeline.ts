@@ -717,6 +717,7 @@ function laneConfig(row: ReturnType<typeof recipeRow>) {
     halfKm: row.halfKm,
     distanceExp: row.distanceExp,
     googleExp: row.googleExp,
+    starsExp: row.starsExp ?? 0,
     premierExp: row.premierExp,
     foursquareFactor: row.foursquareFactor,
     foursquareExponent: row.foursquareExponent,
