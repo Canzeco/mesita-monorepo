@@ -432,6 +432,56 @@ async function writeInstagram(
   return error ? { ok: false, error: error.message, code: error.code } : { ok: true };
 }
 
+// ── The two writes outside the patch door (MESITA-5454) ────────────────────
+// Plan and pay method are not ConsumerDoc fields: Stripe decides the plan and
+// the Pay tab the method. Each is one plain UPDATE of the guest's own row
+// (they were the SQL functions consumer_plan_sync and consumer_set_pay_method).
+
+export const PAY_METHODS = ["card", "apple_pay", "google_pay"] as const;
+export type PayMethod = typeof PAY_METHODS[number];
+
+/** The Pay tab's one saved way. false when no such guest. */
+export async function writeConsumerPayMethod(
+  admin: SupabaseClient,
+  consumerId: string,
+  method: PayMethod,
+): Promise<{ ok: true; found: boolean } | { ok: false; error: string }> {
+  const { data, error } = await admin.from("consumers")
+    .update({ pay_method: method })
+    .eq("id", consumerId)
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, found: (data ?? []).length > 0 };
+}
+
+export const PLAN_COLUMNS_WRITTEN =
+  "plan, reservation_cap_override, plan_stripe_subscription, plan_livemode, plan_paid_until, plan_cancel_at_period_end";
+
+export type ConsumerPlanPatch = {
+  plan: string;
+  plan_stripe_subscription: string | null;
+  plan_livemode: boolean | null;
+  plan_paid_until: string | null;
+  plan_cancel_at_period_end: boolean;
+};
+
+/** What Stripe says about the guest's Pro, on a live (not deleted) account.
+ *  Returns the fresh plan columns, or null when no such guest. */
+export async function writeConsumerPlan(
+  admin: SupabaseClient,
+  consumerId: string,
+  patch: ConsumerPlanPatch,
+): Promise<{ ok: true; row: Record<string, unknown> | null } | { ok: false; error: string }> {
+  const { data, error } = await admin.from("consumers")
+    .update(patch)
+    .eq("id", consumerId)
+    .is("deleted_at", null)
+    .select(PLAN_COLUMNS_WRITTEN);
+  if (error) return { ok: false, error: error.message };
+  const rows = (data ?? []) as unknown as Record<string, unknown>[];
+  return { ok: true, row: rows[0] ?? null };
+}
+
 // ── readInstagramStatus — what Me › Instagram polls (MESITA-2575) ──────────
 
 /** The guest's handle and when a DM proved it. */

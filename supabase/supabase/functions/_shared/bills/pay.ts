@@ -200,3 +200,11 @@ export async function reopenPaymentForRetry(admin: SupabaseClient, id: string) {
     .eq("id", id).eq("status", "needs_review").is("paid_at", null)
     .select("id").maybeSingle();
 }
+
+/** A released card hold was cancelled at Stripe: stamp it once, so the cron
+ *  never asks again (was the SQL function wallet_hold_cancelled, MESITA-5454). */
+export async function markHoldCancelled(admin: SupabaseClient, id: string, nowIso: string) {
+  return await admin.from("wallet_payments")
+    .update({ hold_cancelled_at: nowIso, updated_at: nowIso })
+    .eq("id", id).is("hold_cancelled_at", null);
+}

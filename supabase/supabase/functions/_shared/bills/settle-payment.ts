@@ -9,6 +9,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readCheckoutSession } from "../wallet/checkout-session.ts";
 import { WALLET_CHECKOUT_TTL_SEC } from "../wallet/wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { markHoldCancelled } from "./pay.ts";
 
 export type OpenPayment = {
   id: string;
@@ -139,7 +140,7 @@ export async function settleByPaymentIntent(
  *  outlives its bill by more than one cron tick. A Stripe error leaves the
  *  row for the next call. */
 export async function cancelReleasedHolds(
-  admin: Pick<SupabaseClient, "rpc">,
+  admin: SupabaseClient,
   stripe: StripeCall,
 ): Promise<number> {
   const { data, error } = await admin.rpc("wallet_released_holds", { p_limit: 50 });
@@ -158,8 +159,8 @@ export async function cancelReleasedHolds(
         continue;
       }
     }
-    const done = await admin.rpc("wallet_hold_cancelled", { p_payment_id: r.id });
-    if (done.error) throw new Error(`wallet_hold_cancelled: ${done.error.message}`);
+    const done = await markHoldCancelled(admin, r.id, new Date().toISOString());
+    if (done.error) throw new Error(`hold_cancelled: ${done.error.message}`);
     n++;
   }
   return n;
