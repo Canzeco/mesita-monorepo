@@ -1,7 +1,6 @@
 // The four Discovery signals (MESITA-2327): formulas and missing-data policy.
 import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
 import {
-  adjustedStars,
   starsMultiplier,
   clearsPopularityFloor,
   cutAndShuffle,
@@ -354,13 +353,11 @@ Deno.test("Timing: R^exp, uncapped; exponent 0 is off; no hours reads the floor 
   assertAlmostEquals(recipeScore({ ...c, timingX: 0.5 }, null, false, 1, { ...ORG, timingExp: 1 }).final, open / 2, 1e-9);
 });
 
-// MESITA-5510: Stars = (R ÷ 5)^StarsExp, R pulled toward 4.6 by 200 reviews.
+// MESITA-5510, MESITA-5523: Stars = (real stars ÷ 5)^StarsExp.
 Deno.test("starsMultiplier: quality beats review count at exponent 12", () => {
-  assertEquals(adjustedStars(4.6, 0), 4.6);
-  assertEquals(adjustedStars(5, 200), 4.8);
-  assertEquals(adjustedStars(null, 100), null);
-  assertEquals(starsMultiplier(4.8, 1600, 0), 1);
-  assertEquals(starsMultiplier(null, 10, 12), 1);
+  assertEquals(starsMultiplier(4.8, 0), 1);
+  assertEquals(starsMultiplier(null, 12), 1);
+  assertAlmostEquals(starsMultiplier(4.5, 2), 0.81, 1e-12);
   const recipe = { halfKm: null, distanceExp: null, googleExp: 0.33, starsExp: 12, foursquareFactor: 0, foursquareExponent: 0, premierExp: 0, offersExp: 0 };
   const loved = recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, recipe).final;
   const busy = recipeScore({ rating: 4.3, reviewCount: 8000 }, null, false, 1, recipe).final;

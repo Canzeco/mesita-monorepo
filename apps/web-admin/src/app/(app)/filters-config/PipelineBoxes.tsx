@@ -435,8 +435,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           {RECIPE_BOUNDS.distanceExp.min}–{RECIPE_BOUNDS.distanceExp.max} are left out on the Map: the
           visible circle decides who is on it, never the order. Google exponent{" "}
           {RECIPE_BOUNDS.googleExp.min}–{RECIPE_BOUNDS.googleExp.max}. Stars exponent{" "}
-          {RECIPE_BOUNDS.starsExp.min}–{RECIPE_BOUNDS.starsExp.max}: × (adjusted stars ÷ 5) ^ this, where adjusted
-          stars pull a place with few reviews toward 4.6 (as if it had 200 more reviews at 4.6); 0 is off. Foursquare exponent{" "}
+          {RECIPE_BOUNDS.starsExp.min}–{RECIPE_BOUNDS.starsExp.max}: × (Google stars ÷ 5) ^ this; 0 is off. Foursquare exponent{" "}
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}; the factor is always 1.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.

@@ -32,8 +32,7 @@ export type Recipe = {
   halfKm: number | null;
   distanceExp: number | null;
   googleExp: number;
-  /** Stars exponent (MESITA-5510): × (R ÷ 5)^this, R the confidence-adjusted
-   *  rating. 0 = off. */
+  /** Stars exponent (MESITA-5510): × (Google stars ÷ 5)^this. 0 = off. */
   starsExp: number;
   foursquareFactor: number;
   foursquareExponent: number;

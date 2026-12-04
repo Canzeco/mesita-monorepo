@@ -203,42 +203,22 @@ export function shuffleByRank<T>(
 // SQL copy is `catalog_rank_lanes` (pinned by catalog_rank_lanes.test.sql on
 // the same hand values as pipeline-signals.test.ts).
 
-/** Stars (MESITA-5510): Popularity × (R ÷ 5)^StarsExp, R the
- *  confidence-adjusted rating (reviews × stars + m × C) ÷ (reviews + m).
- *  Few reviews pull R toward C, so quality drives the order and the review
- *  count says how far to trust it. 0 = off. */
+/** Stars (MESITA-5510, real stars since MESITA-5523): Popularity ×
+ *  (stars ÷ 5)^StarsExp, stars the place's own Google rating. 0 = off. */
 export const STARS_EXP_MIN = 0;
 export const STARS_EXP_MAX = 20;
 export const STARS_EXP_DEFAULT = 12;
-/** C: the prior rating, about the live median (4.6★, 2026-12-04). */
-export const STARS_PRIOR_RATING = 4.6;
-/** m: how many reviews the prior counts as. */
-export const STARS_PRIOR_REVIEWS = 200;
 
-/** The confidence-adjusted rating R, or null with no rating or no review
- *  count. */
-export function adjustedStars(
-  rating: number | null | undefined,
-  reviewCount: number | null | undefined,
-): number | null {
-  if (typeof rating !== "number" || typeof reviewCount !== "number") return null;
-  if (!Number.isFinite(rating) || !Number.isFinite(reviewCount)) return null;
-  const n = Math.max(0, reviewCount);
-  const s = Math.min(5, Math.max(0, rating));
-  return (n * s + STARS_PRIOR_REVIEWS * STARS_PRIOR_RATING) / (n + STARS_PRIOR_REVIEWS);
-}
-
-/** (R ÷ 5)^StarsExp: 1 when the exponent is 0 or the place has no rating
- *  (its Popularity is already 0 then). */
+/** (stars ÷ 5)^StarsExp: 1 when the exponent is 0 or the place has no
+ *  rating (its Popularity is already 0 then). */
 export function starsMultiplier(
   rating: number | null | undefined,
-  reviewCount: number | null | undefined,
   starsExp: number | null | undefined,
 ): number {
   const e = typeof starsExp === "number" && Number.isFinite(starsExp) && starsExp > 0 ? starsExp : 0;
   if (e === 0) return 1;
-  const r = adjustedStars(rating, reviewCount);
-  return r === null ? 1 : Math.pow(r / 5, e);
+  if (typeof rating !== "number" || !Number.isFinite(rating)) return 1;
+  return Math.pow(Math.min(5, Math.max(0, rating)) / 5, e);
 }
 
 /** Recipe bounds (DX-a, Names: never "root"). Half distance and Distance
@@ -413,7 +393,7 @@ export function recipeScore(
     candidate.foursquarePopularity,
     recipe.foursquareFactor ?? FOURSQUARE_FACTOR_DEFAULT,
     recipe.foursquareExponent ?? FOURSQUARE_EXPONENT_DEFAULT,
-  ) * starsMultiplier(candidate.rating, candidate.reviewCount, recipe.starsExp);
+  ) * starsMultiplier(candidate.rating, recipe.starsExp);
   const boost = premierBoost(premierFactor, recipe.premierExp);
   const offers = offersMultiplier(candidate.offerPoints, recipe.offersExp ?? 0);
   const timing = timingMultiplier(candidate.timingX, recipe.timingExp);
