@@ -36,7 +36,7 @@
 // gone, and deploys nothing.
 //
 // SOME NAMES ARE AMBIGUOUS. `claimed_at` leaves `places` but stays on
-// `reservation_tickets`, where the reservation call claims its row. A name in
+// `reservations`, where the reservation call claims its row. A name in
 // LIVE_ELSEWHERE is judged only where the statement's `.from()` says which
 // table it is, so a column-list constant naming it is not judged at all.
 //
@@ -166,11 +166,11 @@ const RESIDUE_DROPPED_COLUMNS = {
 /** Dropped from one table, live on another: judged only with a known table.
  *  The value is where the name stays live. */
 const LIVE_ELSEWHERE: Record<string, readonly string[]> = {
-  claimed_at: ["reservation_tickets"],
+  claimed_at: ["reservations"], // reservation_tickets until MESITA-5451
   email: ["super_admins"],
   phone: ["consumers", "place_profiles", "profiles"],
   section: ["place_categories"],
-  state: ["places", "profiles", "reservation_tickets"],
+  state: ["places", "profiles"],
   plan: ["consumers"],
   // MESITA-5458: pay_tabs.origin left; a Pay Bill purchase still records it.
   origin: ["wallet_purchases"],

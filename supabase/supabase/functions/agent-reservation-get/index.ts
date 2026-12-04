@@ -6,7 +6,7 @@
 // how "connect ElevenLabs to Supabase" works in Mesita: the agent never touches
 // the DB — it calls an EF, like every other client.
 //
-// Looks up a reservation ticket in REAL TIME on the ONE reservation_tickets table
+// Looks up a reservation ticket in REAL TIME on the ONE reservations table
 // (sandbox retired 2026-07-27; is_test rows are included on purpose — the
 // agent must resolve operator test calls too). ONE lookup key:
 //   { reference_code }              — the 8-digit code (exact)
@@ -41,9 +41,9 @@ type AgentTicket = ReturnType<typeof speakable>;
 async function searchReservations(admin: SupabaseClient, code: string): Promise<AgentTicket[]> {
   type Row = SpeakableTicket & { place_id: string };
   const { data } = await admin
-    .from("reservation_tickets")
+    .from("reservations")
     .select(
-      "reference_code, reserved_at, party_size, state, notes, is_test, place_id, guest_first_name, guest_last_name, consumer:consumers(full_name, first_name, last_name)",
+      "reference_code, reserved_at, party_size, state:status, notes, is_test, place_id, guest_first_name, guest_last_name, consumer:consumers(full_name, first_name, last_name)",
     )
     .eq("reference_code", code)
     .limit(5);
@@ -52,7 +52,7 @@ async function searchReservations(admin: SupabaseClient, code: string): Promise<
   // object. Go through unknown rather than widen Row to a lie.
   const rows = (data ?? []) as unknown as Row[];
   if (rows.length === 0) return [];
-  // reservation_tickets.place_id has no PostgREST FK hint to places — batch the
+  // reservations.place_id has no PostgREST FK hint to places — batch the
   // place names separately (same workaround as the engine).
   const placeName = await placeNames(admin, [...new Set(rows.map((r) => r.place_id))], "");
   return rows.map((r) => speakable(r, placeName.get(r.place_id)?.name ?? "", placeName.get(r.place_id)?.zone ?? placeZone(null)));

@@ -76,7 +76,7 @@ Deno.test("notify: inserts exactly the row", async () => {
   const inserted: unknown[] = [];
   const admin = {
     from: (table: string) => {
-      if (table === "reservation_tickets") {
+      if (table === "reservations") {
         return {
           select: () => ({
             eq: () => ({ maybeSingle: () => Promise.resolve({ data: { consumer_notify: "call" }, error: null }) }),

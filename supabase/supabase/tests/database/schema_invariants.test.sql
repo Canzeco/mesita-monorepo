@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(194);
+select plan(195);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -208,12 +208,24 @@ select is(
 select ok(
   exists (
     select 1 from pg_constraint
-     where conrelid = 'public.reservation_tickets'::regclass
-       and conname = 'reservation_tickets_party_size_check'
+     where conrelid = 'public.reservations'::regclass
+       and conname = 'reservations_party_size_check'
        and convalidated
        and pg_get_constraintdef(oid) ilike '%party_size >= 1%party_size <= 10%'
   ),
-  'reservation_tickets refuses a party outside 1–10 (MESITA-3622)'
+  'reservations refuses a party outside 1–10 (MESITA-3622)'
+);
+
+-- MESITA-5451: the four call legs and the change left the reservation row.
+select is(
+  (select count(*) from information_schema.columns
+    where table_schema = 'public' and table_name = 'reservations'
+      and (column_name in ('state', 'attempts', 'attempts_state', 'last_call_state', 'callback_state',
+                           'notice_state', 'notice_kind', 'reminder_state', 'reminder_at')
+           or column_name like 'change\_%' or column_name like '%conversation_id'
+           or column_name like '%next_attempt_at' or column_name like '%\_attempts')),
+  0::bigint,
+  'reservations holds no call or change column (they are reservation_calls / reservation_changes)'
 );
 
 -- The CHECK keeps the channel column two-state: NULL or a real pick.
@@ -1486,7 +1498,7 @@ select is(
         ('places', 'enrich_next_at'),
         ('consumer_notifications', 'state'), ('consumer_notifications', 'resolved_at'),
         ('consumers', 'country'), ('super_admins', 'phone'),
-        ('place_tags', 'section'), ('reservation_tickets', 'completed_at'))),
+        ('place_tags', 'section'), ('reservations', 'completed_at'))),
   0::bigint,
   'the seventeen residue columns are gone'
 );

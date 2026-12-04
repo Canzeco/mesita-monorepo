@@ -20,9 +20,9 @@ Deno.test("split: the 29 moved fields, each on one table", () => {
 Deno.test("split: ticketSelect drops moved fields, keeps embeds, adds id", () => {
   assertEquals(
     ticketSelect("state, attempts_state, consumer:consumers(full_name, phone), change_state"),
-    "id, state, consumer:consumers(full_name, phone)",
+    "id, state:status, consumer:consumers(full_name, phone)",
   );
-  assertEquals(ticketSelect("id, state"), "id, state");
+  assertEquals(ticketSelect("id, state"), "id, state:status");
 });
 
 Deno.test("split: a ticket with no rows reads the old defaults; the newest change and note win", () => {

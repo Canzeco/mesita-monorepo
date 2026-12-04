@@ -83,7 +83,7 @@ export type CreateInput = {
 };
 
 const TICKET_COLUMNS =
-  "id, reference_code, reserved_at, party_size, state, notes, consumer_notify, created_at, place_id, time_window_minutes, seating";
+  "id, reference_code, reserved_at, party_size, state:status, notes, consumer_notify, created_at, place_id, time_window_minutes, seating";
 
 /** Checks the fields after project_id and reserved_at are known strings.
  *  A 400 Response when one is wrong. */
@@ -168,7 +168,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   const guardStore: CreateGuardStore = {
     async byRequest(cid, rid) {
       const { data, error } = await admin
-        .from("reservation_tickets")
+        .from("reservations")
         .select(TICKET_COLUMNS)
         .eq("consumer_id", cid)
         .eq("request_id", rid)
@@ -178,12 +178,12 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     },
     async liveHere(cid, pid, since) {
       const { data, error } = await admin
-        .from("reservation_tickets")
+        .from("reservations")
         .select(TICKET_COLUMNS)
         .eq("consumer_id", cid)
         .eq("place_id", pid)
         .gte("reserved_at", since)
-        .in("state", ["pending", "confirmed"])
+        .in("status", ["pending", "confirmed"])
         .limit(1)
         .maybeSingle();
       if (error) throw new Error(`duplicate lookup failed: ${error.message}`);
@@ -219,7 +219,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   // persists its card list in sessionStorage, and an admin reset re-creates
   // places under FRESH uuids. Without this check the insert reaches Postgres
   // and the raw FK message ("violates foreign key constraint
-  // reservation_tickets_place_id_fkey") is what the guest reads. Fail clean,
+  // reservations_place_id_fkey") is what the guest reads. Fail clean,
   // and give the client a code it can act on.
   //
   // The constraint was `reservations_project_id_fkey` when this was written;
@@ -381,7 +381,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     } | null;
     if (result?.ok && result.replay && result.id) {
       const { data: priorRow, error: priorErr } = await admin
-        .from("reservation_tickets")
+        .from("reservations")
         .select(TICKET_COLUMNS)
         .eq("id", result.id)
         .maybeSingle();
@@ -394,7 +394,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     }
     if (result?.ok && result.id) {
       const { data: row, error: readErr } = await admin
-        .from("reservation_tickets")
+        .from("reservations")
         .select(TICKET_COLUMNS)
         .eq("id", result.id)
         .maybeSingle();

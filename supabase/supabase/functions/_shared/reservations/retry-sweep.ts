@@ -110,7 +110,7 @@ export async function sweepReservations(
     offerIds,
     "id, consumer_id, reference_code, reserved_at, place_id, state, attempts_state, reported_verdict, alternatives",
     (q) =>
-      q.eq("state", OPEN_OFFER_MATCH.state)
+      q.eq("status", OPEN_OFFER_MATCH.state)
         .eq("reported_verdict", OPEN_OFFER_MATCH.reported_verdict)
         .order("reserved_at", { ascending: true })
         .limit(limit),
@@ -293,7 +293,7 @@ export async function sweepReservations(
     bookIds = await dueTickets(
       "attempt",
       callsOfKind(admin, "attempt").eq("status", "scheduled"),
-      (q) => q.eq("state", "pending").gte("reserved_at", expiryFloor),
+      (q) => q.eq("status", "pending").gte("reserved_at", expiryFloor),
     );
   } catch (e) {
     return json({ ok: false, error: e instanceof Error ? e.message : String(e) }, 500);
@@ -306,7 +306,7 @@ export async function sweepReservations(
   const cbIds = await dueTickets(
     "callback",
     callsOfKind(admin, "callback").eq("status", "scheduled"),
-    (q) => q.in("state", ["pending", "confirmed", ...NOT_BOOKED_STATES]).gte("reserved_at", expiryFloor),
+    (q) => q.in("status", ["pending", "confirmed", ...NOT_BOOKED_STATES]).gte("reserved_at", expiryFloor),
   );
   const callbacks = { due: cbIds.length, woken: 0 };
   callbacks.woken = await wake(cbIds, "callback_retry");
@@ -329,7 +329,7 @@ export async function sweepReservations(
     const rmIds = await dueTickets(
       "reminder",
       callsOfKind(admin, "reminder").eq("status", "scheduled"),
-      (q) => q.eq("state", "confirmed").gte("reserved_at", expiryFloor),
+      (q) => q.eq("status", "confirmed").gte("reserved_at", expiryFloor),
     );
     reminders.due = rmIds.length;
     reminders.woken = await wake(rmIds, "reminder");
