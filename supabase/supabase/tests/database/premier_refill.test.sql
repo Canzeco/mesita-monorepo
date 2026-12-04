@@ -152,7 +152,7 @@ insert into public.place_manual_premier (place_id, tier, starts_at, ends_at, req
   ('00000000-0000-4000-8000-000000163007', 2, now() - interval '10 days', now(), 'b1'),
   ('00000000-0000-4000-8000-000000163007', 1, now(), now() + interval '5 days', 'b2');
 update public.places set boost_tier = 2 where id = '00000000-0000-4000-8000-000000163007';
-select recompute_due_place_boosts();
+select place_boosts_recompute_due();
 
 select is(
   (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000163007'),

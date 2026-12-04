@@ -820,9 +820,9 @@ select is_empty(
 );
 
 select has_function(
-  'public', 'apply_place_request',
+  'public', 'place_request_apply',
   array['uuid', 'uuid'],
-  'apply_place_request is the idempotent request door'
+  'place_request_apply is the idempotent request door'
 );
 
 select has_table(
@@ -830,7 +830,7 @@ select has_table(
   'a Premier ad keeps a shown count and an opened count (MESITA-4460)'
 );
 select has_function(
-  'public', 'record_premier_ad',
+  'public', 'premier_ad_record',
   array['uuid', 'text'],
   'only a paid Premier place moves its ad counters (MESITA-4460)'
 );
@@ -1443,8 +1443,8 @@ select is_empty(
 -- still names the dropped queue would fail every five minutes.
 select ok(
   (select prosrc not like '%place_research%'
-     from pg_proc where oid = 'public.close_stale_place_enrichment_runs()'::regprocedure),
-  'close_stale_place_enrichment_runs no longer reads place_research'
+     from pg_proc where oid = 'public.place_enrichment_runs_close_stale()'::regprocedure),
+  'place_enrichment_runs_close_stale no longer reads place_research'
 );
 
 -- Me › Notifications (MESITA-2080) is kept; its visit-ticket coupling is not.
@@ -1671,7 +1671,7 @@ select throws_ok(
 -- back by the same 400 days, so they stay back to back and never overlap.
 update public.place_manual_premier set starts_at = starts_at - interval '400 days', ends_at = ends_at - interval '400 days'
  where place_id = '00000000-0000-4000-8000-000000002995';
-select recompute_due_place_boosts();
+select place_boosts_recompute_due();
 
 select is(
   (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
@@ -1752,7 +1752,7 @@ select hasnt_column('public', 'places', 'google_primary_type',
 
 select ok(
   (select active from cron.job where jobname = 'unstick-enriching-places'
-      and command like '%public.unstick_enriching_places()%'),
+      and command like '%public.place_enrichment_unstick()%'),
   'the enriching sweep is scheduled and active'
 );
 
@@ -1764,7 +1764,7 @@ update public.place_enrichment set enriched_at = now() - interval '3 days' where
 update public.place_google set google_name = 'Unstick Never Probe' where place_id = '00000000-0000-4000-8000-000000002805';
 update public.place_enrichment set enriched_at = null where place_id = '00000000-0000-4000-8000-000000002805';
 
-do $$ begin perform public.unstick_enriching_places(); end $$;
+do $$ begin perform public.place_enrichment_unstick(); end $$;
 select is(
   (select content_status::text from public.places where id = '00000000-0000-4000-8000-000000002804'),
   'generating',
@@ -1774,7 +1774,7 @@ select is(
 -- Every row here was written this transaction, so a negative bound stands in
 -- for "older than the bound".
 select cmp_ok(
-  public.unstick_enriching_places(interval '-1 second'), '>=', 2,
+  public.place_enrichment_unstick(interval '-1 second'), '>=', 2,
   'the forced sweep resets the stuck places'
 );
 select is(

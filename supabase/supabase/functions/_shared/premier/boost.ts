@@ -5,7 +5,7 @@
 // invoice. Its level, places.boost_tier (0 none, 1 Pro, 2 Max), comes only
 // from Upgrade days in place_manual_premier: a guest buys them for a place
 // (`_shared/premier/premier-purchase.ts`, source `purchase`) or Mesita gave them
-// (source `admin`). recompute_place_boost keeps boost_tier in step.
+// (source `admin`). place_boost_recompute keeps boost_tier in step.
 //
 //   place_manual_premier    the Upgrade days, running and queued
 //   consumer_stripe_customers       one Stripe customer per guest (every guest checkout)

@@ -82,7 +82,7 @@ export function fromWire(
     return { ok: false, error: "location.lng must be a longitude" };
   }
   // Google's names are kept only with the time they were fetched: the 30-day
-  // rule (expire_saved_location_names) runs on named_at.
+  // rule (saved_location_names_expire) runs on named_at.
   const namedAtMs = finite(o.namedAt) && o.namedAt > 0 ? o.namedAt : null;
   return {
     ok: true,

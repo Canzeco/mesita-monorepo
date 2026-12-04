@@ -97,7 +97,7 @@ export function noticeNextAt(
 /**
  * The day the per-place call meter counts a call on: the place's own
  * calendar day (MESITA-3626), so 7 p.m. in Mexico City is that day's call
- * and not the next UTC day's. Passed to bump_reservation_call_counter.
+ * and not the next UTC day's. Passed to reservation_call_counter_bump.
  */
 export function placeCallDay(placeZone: string, now: Date = new Date()): string {
   return zoneDay(now, placeZone);

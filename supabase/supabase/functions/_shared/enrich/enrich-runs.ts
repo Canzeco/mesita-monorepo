@@ -3,7 +3,7 @@
 // The stage path that used to drive these (place_research, the poller and the
 // three enricher-cron-enrich-place-* EFs) was retired in MESITA-2424. The
 // wrong-number refetch (google-refetch.ts) is the caller left; the janitor
-// (close_stale_place_enrichment_runs) closes any run it leaves open.
+// (place_enrichment_runs_close_stale) closes any run it leaves open.
 
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { RunTrigger, SubprocessKey } from "./enrich-triggers.ts";
@@ -31,7 +31,7 @@ export async function openEnrichmentRun(
 ): Promise<
   { ok: boolean; error?: string; runId?: string; blocked?: "cooldown" | "already_open" }
 > {
-  const { data, error } = await admin.rpc("open_place_enrichment_run", {
+  const { data, error } = await admin.rpc("place_enrichment_run_open", {
     p_place_id: placeId,
     p_trigger: opts.trigger,
     p_seeded_by: opts.seededBy,
@@ -66,7 +66,7 @@ export async function closeEnrichmentRun(
   } = {},
 ): Promise<void> {
   if (!runId) return;
-  const { error } = await admin.rpc("close_place_enrichment_run", {
+  const { error } = await admin.rpc("place_enrichment_run_close", {
     p_run_id: runId,
     p_outcome: outcome,
     p_reason: opts.reason ?? null,
