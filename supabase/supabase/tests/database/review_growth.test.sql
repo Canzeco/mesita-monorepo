@@ -132,13 +132,12 @@ $$;
 create or replace function pg_temp.rank_ids()
 returns jsonb language sql as $$
   select public.catalog_rank_lanes(
-    p_lat => 25.50, p_lng => -100.31,
-    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
-    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 0,
-    p_premier_1 => 2, p_premier_2 => 5,
-    p_families => array['dinner'],
-    p_known_families => array['dinner'],
-    p_require_active => false) -> 'ids'
+    p_lat => 25.50, p_lng => -100.31, p_families => array['dinner'], p_known_families => array['dinner'], p_require_active => false,
+    p_config => jsonb_build_object(
+      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0),
+      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0),
+      'premier1', 2,
+      'premier2', 5)) -> 'ids'
 $$;
 
 select has_table('public', 'google_review_observations', 'Fast Update stores one review snapshot per observation');
