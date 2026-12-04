@@ -134,9 +134,8 @@ select throws_ok(
 
 -- MESITA-4659: Social shows a handle only when its guest opted in. The guest
 -- links a verified Instagram; no choice is recorded yet.
-update public.consumers
-   set instagram_handle = 'probe.3219', instagram_verified_at = now()
- where id = '00000000-0000-4000-8000-0000000a3219';
+insert into public.consumer_instagram (consumer_id, instagram_handle, instagram_verified_at)
+values ('00000000-0000-4000-8000-0000000a3219', 'probe.3219', now());
 select ok(
   (select bool_and(instagram_handle is null) and count(*) = 5
      from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219'))
@@ -147,13 +146,13 @@ select ok(
   'no choice recorded: feed, person card and people line hide the handle'
 );
 
-update public.consumers set instagram_handle_shown = true where id = '00000000-0000-4000-8000-0000000a3219';
+update public.consumer_instagram set instagram_handle_shown = true where consumer_id = '00000000-0000-4000-8000-0000000a3219';
 select ok(
   (select public.consumer_social_level(c) = 'instagram' and public.place_shown_handle(c) = 'probe.3219'
      from public.consumers c where id = '00000000-0000-4000-8000-0000000a3219'),
   'opted in without proof: shared, unverified (MESITA-4858)'
 );
-update public.consumers set instagram_proved_at = now() where id = '00000000-0000-4000-8000-0000000a3219';
+update public.consumer_instagram set instagram_proved_at = now() where consumer_id = '00000000-0000-4000-8000-0000000a3219';
 select ok(
   (select bool_and(instagram_handle = 'probe.3219')
      from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219'))
@@ -166,13 +165,14 @@ select ok(
 
 -- MESITA-4850: private and minors never appear, past events included; a Public
 -- member carries a first name and no photo.
-update public.consumers set instagram_handle_shown = false where id = '00000000-0000-4000-8000-0000000a3219';
+update public.consumer_instagram set instagram_handle_shown = false where consumer_id = '00000000-0000-4000-8000-0000000a3219';
 select ok(
   (select count(*) = 5 and bool_and(first_name = 'Probe' and avatar_url is null and not instagram and birth_year = 1990)
      from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219')),
   'public: the first name, no photo, no Instagram mark (MESITA-4854)'
 );
-update public.consumers set social_private = true, instagram_handle_shown = true where id = '00000000-0000-4000-8000-0000000a3219';
+update public.consumers set social_private = true where id = '00000000-0000-4000-8000-0000000a3219';
+update public.consumer_instagram set instagram_handle_shown = true where consumer_id = '00000000-0000-4000-8000-0000000a3219';
 select ok(
   (select count(*) = 0 from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219'))
     and (select count(*) = 0 from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours'))

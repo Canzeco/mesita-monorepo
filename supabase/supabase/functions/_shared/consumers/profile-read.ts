@@ -6,6 +6,7 @@ import { type SocialFacts, socialLevel, socialLock } from "../social/social-leve
 import { json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { isCanonicalConsumerCode, writeConsumer } from "./consumer-doc.ts";
+import { consumerSelect, foldInstagram } from "./consumer-instagram.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readInstagramDmConfig } from "../social/instagram-dm.ts";
 import { isInstagramCopy, photoCopyEnabled, photoState } from "../social/instagram-photo.ts";
@@ -34,14 +35,15 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
   // Read once. If absent, insert with a generated code and re-read.
   const existing = await admin
     .from("consumers")
-    .select(CONSUMER_PROFILE_SELECT)
+    .select(consumerSelect(CONSUMER_PROFILE_SELECT))
     .eq("id", userId)
     .maybeSingle();
   if (existing.error) {
     return json({ ok: false, error: `consumer_read: ${existing.error.message}` }, 500);
   }
 
-  let consumer = existing.data;
+  // deno-lint-ignore no-explicit-any
+  let consumer = foldInstagram(existing.data as Record<string, any> | null, CONSUMER_PROFILE_SELECT);
   if (isDeletedConsumer(consumer)) return accountDeletedResponse();
   if (consumer && "deleted_at" in consumer) {
     delete (consumer as { deleted_at?: unknown }).deleted_at;

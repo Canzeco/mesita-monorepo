@@ -8,6 +8,7 @@ import { json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { clean } from "../core/input.ts";
 import { writeConsumer } from "./consumer-doc.ts";
+import { consumerSelect, foldInstagram } from "./consumer-instagram.ts";
 import { runInBackground } from "../core/background.ts";
 import { savePhotoSizes } from "../places/photo-sizes.ts";
 import { instagramPictureUrl, storeInstagramPhoto } from "../social/instagram-photo-store.ts";
@@ -30,6 +31,9 @@ import {
   socialFields,
   removedFieldResponse,
 } from "./update-profile-fields.ts";
+
+const EXISTING_SELECT =
+  "id, code, deleted_at, first_name, last_name, avatar_url, birth_year, social_private, instagram_handle, instagram_verified_at, instagram_handle_shown, instagram_photo_asked_at";
 
 const CONSUMER_PROFILE_SELECT =
   "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, use_instagram_photo, instagram_handle_shown, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, social_private, instagram_followers_emulated, plan";
@@ -94,11 +98,12 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
   // the validator can scan the QR immediately after onboarding.
   // first_name/last_name ride along because full_name is derived from BOTH
   // and a caller may send only one of them (MESITA-1806).
-  const existing = await admin
+  const read = await admin
     .from("consumers")
-    .select("id, code, deleted_at, first_name, last_name, avatar_url, birth_year, social_private, instagram_handle, instagram_verified_at, instagram_handle_shown, instagram_photo_asked_at")
+    .select(consumerSelect(EXISTING_SELECT))
     .eq("id", userId)
     .maybeSingle();
+  const existing = { error: read.error, data: foldInstagram(read.data as Record<string, unknown> | null, EXISTING_SELECT) };
   if (existing.error) {
     return json({ ok: false, error: `consumer_read: ${existing.error.message}` }, 500);
   }
