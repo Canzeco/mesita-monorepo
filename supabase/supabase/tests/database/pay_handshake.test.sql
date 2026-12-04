@@ -26,6 +26,34 @@ values ('00000000-0000-4000-8000-000000024889', 'acct_test_24889', false, true);
 -- MESITA-5145: Cashback is off in the MVP (the guard refuses loyalty_cards),
 -- so the second place, signed and charging, earns nothing either.
 
+-- ── Where a bill's payment lives (MESITA-5505: the only lines that know;
+-- MESITA-5452 merges guest_pay_attempts and pay_tabs into pay_bills) ──
+-- The guest's QR code.
+create function pg_temp.code(p_consumer uuid, p_hash text) returns jsonb language sql as $$
+  select public.pay_guest_code_set(p_consumer, p_hash); $$;
+-- What a bill came to: state|credit|cash bill|cash tip|the guest's spend|its cashback.
+create function pg_temp.came(p_bill uuid) returns text language sql as $$
+  select concat_ws('|', case when a.status = 'closed' then 'paid' else a.status end, t.credit_cents, t.cash_bill_cents, t.cash_tip_cents,
+    (select coalesce(sum(amount_cents), 0) from public.wallet_entries e where e.consumer_id = a.consumer_id and e.kind = 'spend'),
+    (select coalesce(sum(amount_cents), 0) from public.wallet_entries e where e.tab_id = t.id and e.kind = 'cashback'))
+  from public.pay_bills b join public.guest_pay_attempts a on a.id = b.attempt_id
+  left join public.pay_tabs t on t.id = a.tab_id where b.id = p_bill; $$;
+-- The guest's paid bills (their Visits).
+create function pg_temp.paid_count(p_consumer uuid) returns integer language sql as $$
+  select count(*)::integer from public.pay_tabs where consumer_id = p_consumer and status = 'paid'; $$;
+-- The guest's ✕ on an accepted bill, finished.
+create function pg_temp.guest_ends(b public.pay_bills) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin
+  r := public.pay_bill_end(b.id, 'guest', null, b.consumer_id);
+  if r->>'outcome' = 'release' then
+    perform public.pay_guest_claim_end((r->>'attempt_id')::uuid, 'cancelled');
+    perform public.pay_guest_finish_release((r->>'attempt_id')::uuid, 'cancelled');
+    r := public.pay_bill_end(b.id, 'guest', null, b.consumer_id);
+  end if;
+  return r;
+end $$;
+
 -- A new guest with MX$220 of credit (or none) and a sent bill.
 create function pg_temp.sent(p_n integer, p_place uuid, p_credit boolean, p_bill integer, p_tip integer)
 returns public.pay_bills language plpgsql as $$
@@ -43,7 +71,7 @@ begin
     values (g, g, p_place, 20000, 'mxn', 'open', 'acct_test_4889', 'voucher_200', 2000, 1000, 'cs_test_4889_' || p_n);
     perform public.wallet_credit_purchase(g, 'pi_test_4889_' || p_n, now() - interval '1 minute', now() - interval '1 minute');
   end if;
-  perform public.pay_guest_code_set(g, h);
+  perform pg_temp.code(g, h);
   o := public.pay_bill_open(h, null, p_place, 'mxn', false, repeat('d', 64));
   perform public.pay_bill_send((o->>'bill_id')::uuid, p_place, 0, p_bill, p_tip, repeat('d', 64), 15, now());
   select * into b from public.pay_bills where id = (o->>'bill_id')::uuid;
@@ -53,19 +81,12 @@ create function pg_temp.pay(b public.pay_bills, p_version integer default 1) ret
   select public.pay_bill_accept(b.id, b.consumer_id, p_version, repeat(md5('tok' || b.id::text), 2)); $$;
 create function pg_temp.take(b public.pay_bills, p_version integer default 1) returns jsonb language sql as $$
   select public.pay_bill_receive(b.id, b.place_id, p_version, repeat('e', 64)); $$;
--- What a bill came to.
-create function pg_temp.came(p_bill uuid) returns text language sql as $$
-  select concat_ws('|', a.status, t.credit_cents, t.cash_bill_cents, t.cash_tip_cents,
-    (select coalesce(sum(amount_cents), 0) from public.wallet_entries e where e.consumer_id = a.consumer_id and e.kind = 'spend'),
-    (select coalesce(sum(amount_cents), 0) from public.wallet_entries e where e.tab_id = t.id and e.kind = 'cashback'))
-  from public.pay_bills b join public.guest_pay_attempts a on a.id = b.attempt_id
-  left join public.pay_tabs t on t.id = a.tab_id where b.id = p_bill; $$;
 
 -- ── Every place × credit × tip, both orders: 18 × 2 ──
 create temp table m (n integer, place uuid, credit boolean, bill integer, tip integer, first text, got text, alone text, want text);
 insert into m (n, place, credit, bill, tip, first, want)
 select (row_number() over ())::integer, p.id, c.credit, c.bill, t.tip, f.first,
-       concat_ws('|', 'closed', d.cred, c.bill - d.cred, t.tip, -d.cred,
+       concat_ws('|', 'paid', d.cred, c.bill - d.cred, t.tip, -d.cred,
          0)
   from (values (1, '00000000-0000-4000-8000-000000014889'::uuid), (2, '00000000-0000-4000-8000-000000024889'::uuid), (3, '00000000-0000-4000-8000-000000034889'::uuid)) p(k, id)
   cross join (values (false, 50000), (true, 50000), (true, 10000)) c(credit, bill)
@@ -82,7 +103,7 @@ begin
   for r in select * from m order by n loop
     b := pg_temp.sent(r.n, r.place, r.credit, r.bill, r.tip);
     if r.first = 'guest' then perform pg_temp.pay(b); else perform pg_temp.take(b); end if;
-    update m set alone = case when exists (select 1 from public.pay_tabs t where t.consumer_id = b.consumer_id and t.status = 'paid') then 'paid' else 'waits' end where n = r.n;
+    update m set alone = case when pg_temp.paid_count(b.consumer_id) > 0 then 'paid' else 'waits' end where n = r.n;
     if r.first = 'guest' then perform pg_temp.take(b); else perform pg_temp.pay(b); end if;
     update m set got = pg_temp.came(b.id) where n = r.n;
   end loop;
@@ -105,15 +126,15 @@ select is((select pg_temp.pay(b, 2)->>'status' from s where k = 'edit'), 'due', 
 select is((select public.pay_bill_unreceive((b).id, (b).place_id)->>'code' from s where k = 'edit'), 'accepted', 'nothing is undone after Pay');
 select is((select pg_temp.take(b, 2)->>'outcome' from s where k = 'edit'), 'paid', 'and then both coincide');
 select is((select pg_temp.take(b, 2)->>'outcome' from s where k = 'edit'), 'paid', 'a third tap moves nothing');
-select is((select count(*)::int from public.pay_tabs where consumer_id = (select (b).consumer_id from s where k = 'edit')), 1, 'one ticket');
+select is((select pg_temp.paid_count((b).consumer_id) from s where k = 'edit'), 1, 'one paid bill');
 
 insert into s select 'undo', pg_temp.sent(102, '00000000-0000-4000-8000-000000024889', false, 50000, 0);
 select is((select pg_temp.take(b)->>'outcome' from s where k = 'undo'), 'ready', 'tapped');
 select is((select public.pay_bill_unreceive((b).id, (b).place_id)->>'outcome' from s where k = 'undo'), 'undone', 'and taken back');
 select is((select took_cents from public.pay_bills where id = (select (b).id from s where k = 'undo')), null, 'nothing was taken');
 select is((select pg_temp.pay(b)->>'status' from s where k = 'undo'), 'due', 'Pay alone does not close it');
-select is((select public.pay_guest_claim_end(attempt_id, 'cancelled')->>'outcome' from public.pay_bills where id = (select (b).id from s where k = 'undo')), 'claimed', 'the guest cancels');
-select is((select pg_temp.take(b)->>'code' from s where k = 'undo'), 'already_final', 'a bill being cancelled is not received');
+select is((select pg_temp.guest_ends(b)->>'outcome' from s where k = 'undo'), 'ended', 'the guest cancels');
+select is((select pg_temp.take(b)->>'code' from s where k = 'undo'), 'ended', 'a cancelled bill is not received');
 
 insert into s select 'drift', pg_temp.sent(103, '00000000-0000-4000-8000-000000024889', false, 50000, 0);
 select is((select pg_temp.take(b)->>'outcome' from s where k = 'drift'), 'ready', 'tapped with no credit');

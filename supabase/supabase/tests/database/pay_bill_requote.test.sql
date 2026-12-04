@@ -26,11 +26,14 @@ begin
           'acct_test_5422', 'voucher_200', 2000, 0, 'cs_test_5422_' || p_n);
   perform public.wallet_credit_purchase(id, 'pi_test_5422_' || p_n, now() - interval '1 minute', now() - interval '1 minute');
 end $$;
+-- The guest's QR code (MESITA-5505: the only line that knows its table).
+create function pg_temp.code(p_consumer uuid, p_hash text) returns jsonb language sql as $$
+  select public.pay_guest_code_set(p_consumer, p_hash); $$;
 create function pg_temp.bill() returns public.pay_bills language sql as $$
   select * from public.pay_bills where consumer_id = '00000000-0000-4000-8000-000000015422'; $$;
 
 select pg_temp.credit(1);
-select public.pay_guest_code_set('00000000-0000-4000-8000-000000015422', repeat(md5('qr5422'), 2));
+select pg_temp.code('00000000-0000-4000-8000-000000015422', repeat(md5('qr5422'), 2));
 select public.pay_bill_send(
   (public.pay_bill_open(repeat(md5('qr5422'), 2), null, '00000000-0000-4000-8000-00000a015422', 'mxn', false, repeat('d', 64))->>'bill_id')::uuid,
   '00000000-0000-4000-8000-00000a015422', 0, 50000, 5000, repeat('d', 64), 15, now());
