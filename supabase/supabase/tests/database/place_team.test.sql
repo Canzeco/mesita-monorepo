@@ -59,8 +59,8 @@ select is(place_invite_accept('cook@example.com', '00000000-0000-4000-8000-00000
 
 -- Transfer: the owner hands the place to an editor; the old owner stays an editor.
 select ok(
-  place_transfer_owner('00000000-0000-4000-8000-000000003120',
-    (select id from public.place_members where consumer_id = '00000000-0000-4000-8000-0000000b3120' and revoked_at is null)),
+  (place_transfer_owner('00000000-0000-4000-8000-000000003120',
+    (select id from public.place_members where consumer_id = '00000000-0000-4000-8000-0000000b3120' and revoked_at is null)) ->> 'ok')::boolean,
   'the owner can hand the place to an editor'
 );
 select is(

@@ -228,14 +228,14 @@ select is(
 );
 
 select ok(
-  wallet_gift_link_guard('c:test-4390', 2) and wallet_gift_link_guard('c:test-4390', 2, true)
-    and wallet_gift_link_guard('c:test-4390', 2),
+  (wallet_gift_link_guard('c:test-4390', 2) ->> 'ok')::boolean and (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean
+    and (wallet_gift_link_guard('c:test-4390', 2) ->> 'ok')::boolean,
   'one wrong key leaves the bucket under a cap of two'
 );
 
 select ok(
-  wallet_gift_link_guard('c:test-4390', 2, true) and not wallet_gift_link_guard('c:test-4390', 2)
-    and wallet_gift_link_guard('c:other-4390', 2),
+  (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean and not (wallet_gift_link_guard('c:test-4390', 2) ->> 'ok')::boolean
+    and (wallet_gift_link_guard('c:other-4390', 2) ->> 'ok')::boolean,
   'two wrong keys close that bucket, and only that bucket'
 );
 
