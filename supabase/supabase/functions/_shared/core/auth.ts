@@ -86,9 +86,72 @@ export function bearerToken(req: Request): string | null {
   return authHeader.slice("Bearer ".length).trim() || null;
 }
 
+// ─── Verifying the bearer (MESITA-5469) ─────────────────────────────
+//
+// Auth signs sessions with an ES256 key whose public half Supabase hands
+// every function as SUPABASE_JWKS. Checking the signature here saves the
+// Auth server round trip (~35 ms) that getUser() costs on every call.
+// decision: the trade-off is that a signed-out or deleted session is still
+// honoured until its token expires (an hour at most); who may do what
+// (super_admins, place_members, suspensions) is still read live per call.
+// A token the local check can't settle (unknown key, legacy HS256, any
+// error) falls back to getUser(), so a bad local read never locks anyone out.
+
+/** The project's public signing keys, or null when the env has none. */
+export function readJwks(raw = Deno.env.get("SUPABASE_JWKS")): { keys: JsonWebKey[] } | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed?.keys) && parsed.keys.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The User fields the token carries. No created_at or identities: a door
+ *  that needs those asks with `fresh`. Pure. */
+export function userFromClaims(c: Record<string, unknown>): User {
+  return {
+    id: String(c.sub),
+    aud: typeof c.aud === "string" ? c.aud : "authenticated",
+    role: typeof c.role === "string" ? c.role : undefined,
+    email: typeof c.email === "string" ? c.email : undefined,
+    phone: typeof c.phone === "string" ? c.phone : undefined,
+    is_anonymous: c.is_anonymous === true,
+    app_metadata: (c.app_metadata ?? {}) as User["app_metadata"],
+    user_metadata: (c.user_metadata ?? {}) as User["user_metadata"],
+  } as User;
+}
+
+/** The bearer's user, verified locally when possible, or null. `fresh`
+ *  always asks the Auth server (current app_metadata, created_at). */
+export async function verifyBearer(
+  token: string,
+  env: { url: string; anonKey: string },
+  opts: { fresh?: boolean } = {},
+): Promise<User | null> {
+  const client = createClient(env.url, env.anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const jwks = opts.fresh ? null : readJwks();
+  if (jwks) {
+    // An expired token throws rather than returning an error: either way
+    // it falls through to Auth, which refuses it.
+    const claims = await client.auth
+      // deno-lint-ignore no-explicit-any
+      .getClaims(token, { jwks } as any)
+      .then(({ data, error }) => (error ? null : data?.claims as Record<string, unknown> | undefined))
+      .catch(() => null);
+    if (typeof claims?.sub === "string") return userFromClaims(claims);
+  }
+  const { data, error } = await client.auth.getUser(token);
+  return error || !data.user ? null : data.user;
+}
+
 export async function getAuthedUser(
   req: Request,
   env: EFEnv,
+  opts: { fresh?: boolean } = {},
 ): Promise<
   | { ok: true; user: AuthedUser }
   | { ok: false; response: Response }
@@ -100,17 +163,14 @@ export async function getAuthedUser(
       response: json({ ok: false, error: "Missing bearer token" }, 401),
     };
   }
-  const userClient = createClient(env.url, env.anonKey, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data, error } = await userClient.auth.getUser();
-  if (error || !data.user) {
+  const verified = await verifyBearer(authHeader.slice("Bearer ".length).trim(), env, opts);
+  if (!verified) {
     return {
       ok: false,
       response: json({ ok: false, error: "Invalid session" }, 401),
     };
   }
-  return { ok: true, user: shapeAuthedUser(data.user) };
+  return { ok: true, user: shapeAuthedUser(verified) };
 }
 
 // Anonymous-OK variant for public facades (discovery decks, catalog,
@@ -128,14 +188,8 @@ export async function getOptionalAuthedUser(
   if (!authHeader.startsWith("Bearer ")) {
     return { user: null };
   }
-  const userClient = createClient(env.url, env.anonKey, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data, error } = await userClient.auth.getUser();
-  if (error || !data.user) {
-    return { user: null };
-  }
-  return { user: shapeAuthedUser(data.user) };
+  const verified = await verifyBearer(authHeader.slice("Bearer ".length).trim(), env);
+  return { user: verified ? shapeAuthedUser(verified) : null };
 }
 
 // ─── Anonymous or member (MESITA-4246) ──────────────────────────────
@@ -151,7 +205,7 @@ export async function getOptionalAuthedUser(
 //   any other bearer                                     → 401
 
 /** The `role` claim of a JWT, or null. Never verifies: the gateway or
- *  auth.getUser does that. */
+ *  verifyBearer does that. */
 export function jwtRole(token: string): string | null {
   const part = token.split(".")[1];
   if (!part) return null;
@@ -182,18 +236,15 @@ export async function classifyCaller(
 > {
   const token = bearerToken(req);
   if (isAnonymousBearer(token, req, env.anonKey)) return { ok: true, user: null };
-  const userClient = createClient(env.url, env.anonKey, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  });
-  const { data, error } = await userClient.auth.getUser();
-  if (error || !data.user) {
+  const verified = await verifyBearer(token!, env);
+  if (!verified) {
     return {
       ok: false,
       response: json({ ok: false, code: "session_invalid", error: "Invalid session" }, 401),
     };
   }
-  if (data.user.is_anonymous) return { ok: true, user: null };
-  return { ok: true, user: shapeAuthedUser(data.user) };
+  if (verified.is_anonymous) return { ok: true, user: null };
+  return { ok: true, user: shapeAuthedUser(verified) };
 }
 
 // ─── Admin client ───────────────────────────────────────────────────

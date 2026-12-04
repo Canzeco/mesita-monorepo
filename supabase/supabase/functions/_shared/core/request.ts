@@ -52,8 +52,8 @@ export function openRequest(req: Request, methods: readonly string[] = ["POST"])
 }
 
 /** The signed-in caller, or the 401 to send. */
-async function withUser(req: Request, ctx: OpenRequest, unauthorized?: Response): Promise<UserRequest | Response> {
-  const authRes = await getAuthedUser(req, ctx.env);
+async function withUser(req: Request, ctx: OpenRequest, unauthorized?: Response, fresh = false): Promise<UserRequest | Response> {
+  const authRes = await getAuthedUser(req, ctx.env, { fresh });
   if (!authRes.ok) return unauthorized ?? authRes.response;
   return { ...ctx, user: authRes.user };
 }
@@ -69,6 +69,9 @@ export type ConsumerDoor = {
   /** Open to a suspended guest (MESITA-4899): their own profile read, sign-in
    *  and closing the account. */
   suspendedOk?: boolean;
+  /** Ask the Auth server for the user instead of trusting the token
+   *  (MESITA-5469): sign-in needs current app_metadata and created_at. */
+  fresh?: boolean;
 };
 
 /** The 403 a suspended guest gets, or null. A failed read lets them through:
@@ -99,7 +102,7 @@ export async function requireConsumerRequest(req: Request, door: ConsumerDoor = 
   const unauthorized = door.signIn === undefined
     ? undefined
     : json({ ok: false, code: "sign_in", error: door.signIn }, 401);
-  const user = await withUser(req, ctx, unauthorized);
+  const user = await withUser(req, ctx, unauthorized, door.fresh);
   if (user instanceof Response) return user;
   return await admitGuest(req, ctx, user, door.suspendedOk);
 }
