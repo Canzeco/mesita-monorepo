@@ -6,7 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { MONEY_CURRENCY } from "../wallet/money.ts";
 import { moneyState, previewVoucher } from "../wallet/money-state.ts";
-import { withGuestOffers } from "../wallet/vouchers.ts";
+import { guestSell, readGuestBlocks } from "../wallet/vouchers.ts";
 import { listRowMoney, NO_LIST_ROW_OFFERS, type PaymentKey, type PaymentSettings, SELLING_VOUCHER_KEYS, SETTINGS_COLUMNS, settingsFromRow, withVouchersUpTo } from "../business/payments.ts";
 import { type Coords, matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, type PayDoor, type PayPlaceInput, payPlaces } from "./pay-places.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
@@ -33,9 +33,10 @@ async function readIn<T>(
   ids: string[],
   run: (ids: string[]) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
 ): Promise<{ rows: T[]; error: string | null }> {
+  // Every chunk at once (MESITA-5504), in order.
+  const results = await Promise.all(chunked(ids, ID_CHUNK).map((some) => run(some)));
   const rows: T[] = [];
-  for (const some of chunked(ids, ID_CHUNK)) {
-    const res = await run(some);
+  for (const res of results) {
     if (res.error) return { rows, error: res.error.message };
     rows.push(...(res.data ?? []));
   }
@@ -63,31 +64,15 @@ export async function listPayPlaces(
   // defaults (loadDiscoveryConfig never throws), so Pay still lists.
   // MESITA-5312: each page its own lane; no door reads Pay Bill's.
   const batchPromise = loadDiscoveryConfig(admin).then((cfg) => laneBatch(recipeRow(door ?? "pay", cfg)));
-  const [balRes, acctRes] = await Promise.all([
+  // WAVE 1 (MESITA-5504: these ran one after another): everything that
+  // needs only the guest. Every active place (MESITA-4986: All places is
+  // the catalog), the guest's credit, the accounts that charge in this
+  // universe (few for a long time, so one read) and their recent payments.
+  const since = new Date(Date.now() - PAID_RECENT_HOURS * 3600_000).toISOString();
+  const [balRes, acctRes, activeRes, paidRes] = await Promise.all([
     admin.rpc("wallet_balances", { p_consumer_id: userId, p_livemode: livemode }),
     admin.from("place_payment_accounts").select("place_id").eq("charges_enabled", true).eq("livemode", livemode).limit(5000),
-  ]);
-  if (balRes.error) return fail("balances", balRes.error.message);
-  if (acctRes.error) return fail("accounts", acctRes.error.message);
-  const balances = (balRes.data ?? []) as Array<{ place_id: string; currency: string; spendable_cents: number; pending_cents: number }>;
-  const charging = new Set(((acctRes.data ?? []) as Array<{ place_id: string }>).map((r) => r.place_id));
-
-  // Every active place (MESITA-4986: All places is the catalog), plus a
-  // closed place where this guest still holds credit or that charges cards.
-  const activeRes = await readPlaces(admin, PROFILE_COLUMNS).eq("state", "active").limit(1000);
-  if (activeRes.error) return fail("places", activeRes.error.message);
-  const active = (activeRes.data ?? []) as ProfileRow[];
-  const activeIds = new Set(active.map((p) => p.id));
-  const extraIds = [...new Set([...balances.map((b) => b.place_id), ...charging])].filter((id) => !activeIds.has(id));
-  const extras = await readIn<ProfileRow>(extraIds, (some) => readPlaces(admin, PROFILE_COLUMNS).in("id", some) as unknown as PromiseLike<{ data: ProfileRow[] | null; error: { message: string } | null }>);
-  if (extras.error) return fail("places", extras.error);
-  const profiles = [...active, ...extras.rows];
-  const ids = profiles.map((p) => p.id);
-  if (ids.length === 0) return json({ ok: true, batch: await batchPromise, places: [], next_offset: null });
-
-  const since = new Date(Date.now() - PAID_RECENT_HOURS * 3600_000).toISOString();
-  const [settingsRes, paidRes] = await Promise.all([
-    readIn<unknown>(ids, (some) => admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", some)),
+    readPlaces(admin, PROFILE_COLUMNS).eq("state", "active").limit(1000),
     admin.from("wallet_payments")
       .select("id, place_id, amount_cents, tip_cents, paid_at")
       .eq("consumer_id", userId)
@@ -97,8 +82,27 @@ export async function listPayPlaces(
       .order("paid_at", { ascending: false })
       .limit(50),
   ]);
-  if (settingsRes.error) return fail("settings", settingsRes.error);
+  if (balRes.error) return fail("balances", balRes.error.message);
+  if (acctRes.error) return fail("accounts", acctRes.error.message);
+  if (activeRes.error) return fail("places", activeRes.error.message);
   if (paidRes.error) return fail("payments", paidRes.error.message);
+  const balances = (balRes.data ?? []) as Array<{ place_id: string; currency: string; spendable_cents: number; pending_cents: number }>;
+  const charging = new Set(((acctRes.data ?? []) as Array<{ place_id: string }>).map((r) => r.place_id));
+  const active = (activeRes.data ?? []) as ProfileRow[];
+
+  // WAVE 2: a closed place where this guest still holds credit or that
+  // charges cards, and every place's settings (keyed by id, so read beside).
+  const activeIds = new Set(active.map((p) => p.id));
+  const extraIds = [...new Set([...balances.map((b) => b.place_id), ...charging])].filter((id) => !activeIds.has(id));
+  const [extras, settingsRes] = await Promise.all([
+    readIn<ProfileRow>(extraIds, (some) => readPlaces(admin, PROFILE_COLUMNS).in("id", some) as unknown as PromiseLike<{ data: ProfileRow[] | null; error: { message: string } | null }>),
+    readIn<unknown>([...activeIds, ...extraIds], (some) => admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", some)),
+  ]);
+  if (extras.error) return fail("places", extras.error);
+  const profiles = [...active, ...extras.rows];
+  const ids = profiles.map((p) => p.id);
+  if (ids.length === 0) return json({ ok: true, batch: await batchPromise, places: [], next_offset: null });
+  if (settingsRes.error) return fail("settings", settingsRes.error);
 
   const settings = new Map<string, PaymentSettings>();
   for (const row of settingsRes.rows as ({ place_id: string } & Partial<Record<PaymentKey, unknown>>)[]) {
@@ -159,12 +163,16 @@ export async function listPayPlaces(
   // The offer slides (MESITA-4519): one batched read for the listed places,
   // the same rule as Home's rows. It logs its own failures and answers no
   // offers then, so Pay still lists.
-  const withOffers = await withVouchersUpTo(admin, listed.map((p) => ({ id: p.place_id })));
   // MESITA-5134: `offers.sell` narrowed to what THIS guest can buy (Welcome
   // used drops it; Small sells beside Welcome, MESITA-5336), as Home's
-  // rows; a failed guest read keeps the place's list.
-  const guestRows = await withGuestOffers(admin, userId, withOffers);
-  const offers = new Map(guestRows.map((r) => [r.id, r.offers]));
+  // rows; a failed guest read keeps the place's list. WAVE 3: both reads
+  // together (withGuestOffers' rule, guestSell, applied after).
+  const listedIds = listed.map((p) => p.place_id);
+  const [withOffers, guestBlocks] = await Promise.all([
+    withVouchersUpTo(admin, listedIds.map((id) => ({ id }))),
+    readGuestBlocks(admin, userId, listedIds),
+  ]);
+  const offers = new Map(withOffers.map((r) => [r.id, { ...r.offers, sell: guestSell(r.offers.sell, guestBlocks?.get(r.id)) }]));
   const onSale = new Map(withOffers.map((r) => [r.id, r.vouchers_on_sale]));
   return json({
     ok: true,
