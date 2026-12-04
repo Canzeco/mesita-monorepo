@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(10);
+select plan(12);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3213'),
@@ -98,6 +98,23 @@ select is(
   (select day from public.place_views_days('00000000-0000-4000-8000-000000003213', 'America/Mexico_City', 30) order by day desc limit 1),
   (now() at time zone 'America/Mexico_City')::date,
   'the last day is today where the place is'
+);
+
+-- MESITA-5524: a signed-out view carries its session id, and only it may.
+insert into public.place_events (consumer_id, place_id, kind, anonymous_id) values
+  (null, '00000000-0000-4000-8000-000000003213', 'viewed', '4f2a91aa-0000-4000-8000-000000005524');
+select is(
+  (select count(*)::int from public.place_views_log('00000000-0000-4000-8000-000000003213') where consumer_id is null and kind = 'viewed'),
+  1,
+  'a signed-out view with a session id still lists with no person'
+);
+
+select throws_ok(
+  $$ insert into public.place_events (consumer_id, place_id, kind, anonymous_id) values
+       ('00000000-0000-4000-8000-0000000a3213', '00000000-0000-4000-8000-000000003213', 'viewed', '4f2a91aa-0000-4000-8000-000000005524') $$,
+  '23514',
+  null,
+  'a member''s view never carries a session id'
 );
 
 select * from finish();

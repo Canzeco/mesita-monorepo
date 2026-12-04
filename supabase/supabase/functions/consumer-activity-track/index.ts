@@ -5,7 +5,7 @@
 // viewed only.
 //
 // Body: { kind: "saved" | "viewed", place_id: uuid, on?: boolean,
-//         quiet?: boolean, lat?: number, lng?: number }
+//         quiet?: boolean, lat?: number, lng?: number, anonymous_id?: uuid }
 //   saved         on: true (default) upserts the row, on: false deletes it
 //                 (unsave).
 //   viewed        always an upsert; a re-open moves created_at forward so the
@@ -16,6 +16,10 @@
 //   lat, lng      where the guest's device was (MESITA-2853): the feed
 //                 measures the viewer to this point ("1.2 km away"). Without
 //                 a fix, or out of range, the event stores no point.
+//   anonymous_id  viewed with no session only (MESITA-5524): the visitor's
+//                 session id, made on their device. Business Views reads
+//                 "Anonymous user · 4F2A91" from it, and a reopen of the place
+//                 inside 30 minutes is the same view. Ignored with a session.
 // Response: { ok: true, kind, on, enriching? }
 //   enriching     viewed only: the place is mid-Enrich after this view
 //                 (MESITA-2952), so the open profile can show the Enriching
@@ -45,8 +49,8 @@
 // "anonymous users must not be created in the database at all … the only
 // thing anonymous must act on is views"; "counts only"). With no session a
 // `viewed` writes one place_events row with no consumer: Business Views and
-// the Stats box count it, the log, the Social feed and the person card never
-// show it. It is not an Enrich/Update vote (applyPlaceRequest): those runs
+// the Stats box count it and the log lists it as "Anonymous user"
+// (MESITA-4678); the Social feed and the person card never show it. It is not an Enrich/Update vote (applyPlaceRequest): those runs
 // cost money and a signed-out count is too easy to inflate. Anything else
 // with no session is 401.
 

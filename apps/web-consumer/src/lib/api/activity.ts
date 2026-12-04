@@ -2,6 +2,7 @@
 // MESITA-2567) and the four ways they are read back. One helper per call, each one Edge Function.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { anonymousSessionId, currentViewer } from "@/lib/anonymous";
 import { invokeEF } from "./_invoke";
 import type { Place } from "./places";
 
@@ -87,6 +88,10 @@ export async function apiTrackActivity(
       // A backfilled pre-Social save stays out of the feed (MESITA-2460).
       ...(input.quiet ? { quiet: true } : {}),
       ...(input.at ? { lat: input.at.lat, lng: input.at.lng } : {}),
+      // A signed-out view carries the visitor's session id (MESITA-5524).
+      ...(input.kind === "viewed" && currentViewer() === "anonymous"
+        ? { anonymous_id: anonymousSessionId() }
+        : {}),
     },
   );
   return { enriching: res.enriching === true };
