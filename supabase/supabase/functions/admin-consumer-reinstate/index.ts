@@ -18,10 +18,10 @@ serveJson("admin-consumer-reinstate", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const id = bodyRes.body.suspension_id;
   if (!isUuid(id)) return json({ ok: false, code: "bad_request", error: "suspension_id must be an id" }, 400);
-  const { data, error } = await ctx.admin.from("guest_suspensions")
+  const { data, error } = await ctx.admin.from("consumer_suspensions")
     .update({ reinstated_at: new Date().toISOString(), reinstated_by: ctx.user.id })
     .eq("id", id).is("reinstated_at", null).select("id").maybeSingle();
-  if (error) return json({ ok: false, error: `guest_suspensions: ${error.message}` }, 500);
+  if (error) return json({ ok: false, error: `consumer_suspensions: ${error.message}` }, 500);
   if (!data) return json({ ok: false, code: "gone", error: "That suspension already ended." }, 404);
   console.log("guest_reinstated", JSON.stringify({ suspension_id: id }));
   return json({ ok: true });

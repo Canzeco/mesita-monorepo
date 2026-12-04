@@ -2,7 +2,7 @@
 
 // Security › Suspensions (MESITA-4899, Pato 2026-11-24: "write that in a new
 // section in admin console called Security"). The rules live in SQL
-// (guest_ticket_closed); this page says them and reinstates. No waiter codes
+// (consumer_bill_closed); this page says them and reinstates. No waiter codes
 // since MESITA-5464.
 
 import { useState } from "react";

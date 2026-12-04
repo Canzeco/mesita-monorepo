@@ -23,7 +23,7 @@ export async function ensureConsumer(
     return { ok: true, consumerId: existing.data.id as string };
   }
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const codeResult = await admin.rpc("generate_consumer_code");
+    const codeResult = await admin.rpc("consumer_code_generate");
     if (codeResult.error) return { ok: false, status: 500, error: `code_gen: ${codeResult.error.message}` };
     const inserted = await writeConsumer(admin, {
       mode: "insert",

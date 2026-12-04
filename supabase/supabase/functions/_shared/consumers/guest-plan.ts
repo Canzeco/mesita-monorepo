@@ -4,7 +4,7 @@
 //
 // Pro is a monthly Stripe subscription on Mesita's own account, in Premier's
 // universe (STRIPE_MODE via boostStripeKey; test until Pato flips it), on the
-// guest's premier_customers customer. There is no webhook (the EF name is the
+// guest's consumer_stripe_customers customer. There is no webhook (the EF name is the
 // ACL): the subscription is read back from Stripe
 //   · on Checkout's return (consumer-plan-get with session_id),
 //   · on every open of Me › Plan (consumer-plan-get),

@@ -77,7 +77,7 @@ export type ConsumerDoor = {
 /** The 403 a suspended guest gets, or null. A failed read lets them through:
  *  an outage here never locks every guest out. */
 async function refuseSuspended(ctx: OpenRequest, userId: string): Promise<Response | null> {
-  const { data, error } = await ctx.admin.from("guest_suspensions").select("id").eq("consumer_id", userId).is("reinstated_at", null).maybeSingle();
+  const { data, error } = await ctx.admin.from("consumer_suspensions").select("id").eq("consumer_id", userId).is("reinstated_at", null).maybeSingle();
   if (error) console.error(`[suspended] read: ${error.message}`);
   return data ? json({ ok: false, code: "suspended", error: "This account is suspended. Write to support@mesita.ai." }, 403) : null;
 }

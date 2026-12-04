@@ -5,9 +5,9 @@
 // storage buckets. Survivors are DATA in public.admin_reset_preserve
 // (read at run time by admin_reset_database) — today: super_admins + their
 // auth accounts, the app_config admin-config singleton (Enricher / Memo /
-// Discovery / Reservations / Models / Agents), consumer_code_counter, and the
+// Discovery / Reservations / Models / Agents) and the
 // three place vocabularies (place_categories, place_families, place_tags),
-// which the SQL function re-seeds after the wipe.
+// which the SQL function re-seeds after the wipe. Guest codes restart at 0.
 //
 // Three guards before anything runs:
 //   1. Caller's JWT email must be in public.super_admins.

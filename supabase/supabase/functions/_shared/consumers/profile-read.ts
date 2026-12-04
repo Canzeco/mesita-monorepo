@@ -50,7 +50,7 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
     // Generate a code by calling the SQL helper (race-safe via unique
     // constraint; we retry once on conflict).
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      const codeResult = await admin.rpc("generate_consumer_code");
+      const codeResult = await admin.rpc("consumer_code_generate");
       if (codeResult.error) {
         return json({ ok: false, error: `code_gen: ${codeResult.error.message}` }, 500);
       }
@@ -74,7 +74,7 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
     }
   } else if (!consumer.code || !isCanonicalConsumerCode(consumer.code)) {
     // Missing or legacy alphanumeric code → allocate next sequential 8-digit code.
-    const codeResult = await admin.rpc("generate_consumer_code");
+    const codeResult = await admin.rpc("consumer_code_generate");
     if (codeResult.error) {
       return json({ ok: false, error: `code_gen: ${codeResult.error.message}` }, 500);
     }
