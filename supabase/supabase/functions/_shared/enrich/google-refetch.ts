@@ -8,7 +8,7 @@
 //
 //   1. the matrix row is on, the place has a Google Place ID, and no Enrich is
 //      in flight (that run reads Google itself, and a write now would void it);
-//   2. open_place_enrichment_run opens an on_reservation_failed run under the
+//   2. place_enrichment_run_open opens an on_reservation_failed run under the
 //      row's cooldown (24h by default), atomically, so a second wrong number
 //      inside the window does nothing;
 //   3. one Place Details call (fetchGoogleBasics, no photos);

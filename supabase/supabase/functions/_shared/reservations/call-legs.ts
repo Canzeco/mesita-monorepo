@@ -83,7 +83,7 @@ async function bumpPlaceCalls(
   projectId: string,
   placeTz: string,
 ): Promise<number | null> {
-  const { data, error } = await admin.rpc("bump_reservation_call_counter", {
+  const { data, error } = await admin.rpc("reservation_call_counter_bump", {
     pid: projectId,
     local_day: placeCallDay(placeTz),
   });

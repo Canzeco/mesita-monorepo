@@ -2,7 +2,7 @@
 //
 // Create mints a viewable profile (content_state ready, enriched_at null).
 // Enriched is `place_profiles.enriched_at`. Every signed-in guest's view of a
-// place counts once (apply_place_request; consumer-activity-track on
+// place counts once (place_request_apply; consumer-activity-track on
 // `viewed`, MESITA-2642 — it replaced the guest vote). When request_count
 // reaches the enrichment config's "Enrich after N views"
 // (enrichRequestThreshold) this door starts the same Render run admin Enrich
@@ -200,7 +200,7 @@ export async function applyPlaceRequest(
   ).trim();
 
   // Every view counts, Enriched or not: the count drives Update after Enrich.
-  const { data: applied, error: rpcErr } = await admin.rpc("apply_place_request", {
+  const { data: applied, error: rpcErr } = await admin.rpc("place_request_apply", {
     p_consumer_id: opts.consumerId,
     p_place_id: opts.placeId,
   });
