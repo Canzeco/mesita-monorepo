@@ -13,14 +13,32 @@ type Rpc = { fn: string; args: Record<string, unknown> };
 
 function fakeAdmin(answers: Record<string, unknown> = {}) {
   const rpcs: Rpc[] = [];
+  // A hold's stamp is a plain update (markHoldCancelled): recorded as
+  // `update <table>` with the row id it matched.
   const admin = {
     rpc: (fn: string, args: Record<string, unknown>) => {
       rpcs.push({ fn, args });
       const data = fn in answers ? answers[fn] : { ok: true, outcome: "paid" };
       return Promise.resolve({ data, error: null });
     },
+    from: (table: string) => ({
+      update: (patch: Record<string, unknown>) => {
+        const call: Rpc = { fn: `update ${table}`, args: { ...patch } };
+        const q = {
+          eq: (col: string, v: unknown) => {
+            call.args[col] = v;
+            return q;
+          },
+          is: (_col: string, _v: unknown) => {
+            rpcs.push(call);
+            return Promise.resolve({ data: null, error: null });
+          },
+        };
+        return q;
+      },
+    }),
   };
-  return { admin: admin as unknown as Pick<SupabaseClient, "rpc">, rpcs };
+  return { admin: admin as unknown as SupabaseClient, rpcs };
 }
 
 function fakeStripe(handler: (method: string, path: string, opts?: Record<string, unknown>) => Record<string, unknown>) {
@@ -41,14 +59,14 @@ Deno.test("cancelReleasedHolds: one keyed cancel per ended hold, stamped; an out
     { id: "pay-1", stripe_payment_intent_id: "pi_1", stripe_account_id: "acct_1" },
     { id: "pay-2", stripe_payment_intent_id: "pi_2", stripe_account_id: "acct_1" },
   ];
-  const { admin, rpcs } = fakeAdmin({ wallet_released_holds: rows, wallet_hold_cancelled: null });
+  const { admin, rpcs } = fakeAdmin({ wallet_released_holds: rows });
   const { stripe, calls } = fakeStripe((_m, path) => {
     if (path.includes("pi_2")) throw new Error("stripe down");
     return { id: "pi_1", status: "canceled" };
   });
   assertEquals(await cancelReleasedHolds(admin, stripe), 1);
   assertEquals(calls[0].opts?.idempotencyKey, "tabcancel:pay-1");
-  assertEquals(rpcs.filter((r) => r.fn === "wallet_hold_cancelled").map((r) => r.args.p_payment_id), ["pay-1"]);
+  assertEquals(rpcs.filter((r) => r.fn === "update wallet_payments").map((r) => r.args.id), ["pay-1"]);
 });
 
 Deno.test("an already-cancelled hold (Stripe 400) is stamped, not retried forever", async () => {
@@ -57,7 +75,7 @@ Deno.test("an already-cancelled hold (Stripe 400) is stamped, not retried foreve
     throw new StripeError(path, "invalid_request_error", "payment_intent_unexpected_state", 400, "already canceled");
   });
   assertEquals(await cancelReleasedHolds(admin, stripe), 1);
-  assertEquals(rpcs.some((r) => r.fn === "wallet_hold_cancelled"), true);
+  assertEquals(rpcs.some((r) => r.fn === "update wallet_payments"), true);
 });
 
 const openRow = {
