@@ -426,7 +426,7 @@ export type PayPlace = {
 };
 
 /** MESITA-4813: the Cashback this guest's next bill here earns, in basis
- *  points (0 = none). pay_tab_grant_cashback decides the same. */
+ *  points (0 = none). pay_bill_pay decides the same. */
 export function payPlaceCashbackBps(p: PayPlace | null): number {
   return p?.offers && p.offers_ok ? visitBps(p) : 0;
 }

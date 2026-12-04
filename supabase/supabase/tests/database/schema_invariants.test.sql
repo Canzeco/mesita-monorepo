@@ -735,20 +735,21 @@ select is(
   'no VIP money column is left: claims, payment settings, cashback rates (MESITA-5458)'
 );
 
--- MESITA-5458: split bills and waiter tabs are gone; a guest pays one bill
--- per pay request, once.
+-- MESITA-5452: one bill row from open to paid or ended. Its copies, their
+-- links and the pay_guest_codes name are gone; a guest has one live accepted
+-- bill; an accepted or paid bill names how it was paid.
 select ok(
-  (select count(*) = 0 from information_schema.columns
-    where table_schema = 'public' and table_name = 'pay_tabs'
-      and column_name in ('parent_tab_id', 'split_at', 'split_ways', 'origin'))
+  to_regclass('public.guest_pay_attempts') is null and to_regclass('public.pay_tabs') is null
+    and to_regclass('public.pay_guest_codes') is null and to_regclass('public.pay_codes') is not null
+    and not exists (select 1 from information_schema.columns where table_schema = 'public'
+                     and ((table_name = 'pay_bills' and column_name = 'attempt_id')
+                       or (table_name in ('wallet_payments', 'wallet_entries') and column_name = 'tab_id')))
     and not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace
-                     and proname in ('pay_tabs_split_guard', 'pay_tabs_follow_shares', 'pay_tab_left'))
-    and (select indexdef from pg_indexes where schemaname = 'public' and indexname = 'pay_tabs_guest_request')
-          = 'CREATE UNIQUE INDEX pay_tabs_guest_request ON public.pay_tabs USING btree (consumer_id, place_id, pay_request_id)'
-    and pg_get_constraintdef((select oid from pg_constraint where conname = 'pay_tabs_verified_chk'
-                               and conrelid = 'public.pay_tabs'::regclass))
-          = 'CHECK (((verified_at IS NULL) OR (verified_key_hash IS NOT NULL)))',
-  'pay_tabs has no split or origin column; one tab per guest pay request; a verified tab names its key (MESITA-5458)'
+                     and (proname ~ '^pay_(guest|tab)_' or proname in ('guest_pay_phase', 'pay_tabs_close_guest', 'pay_scan_place', 'wallet_card_held')))
+    and (select indexdef from pg_indexes where schemaname = 'public' and indexname = 'pay_bills_one_accepted')
+          = 'CREATE UNIQUE INDEX pay_bills_one_accepted ON public.pay_bills USING btree (consumer_id, livemode) WHERE (status = ''accepted''::text)'
+    and exists (select 1 from pg_constraint where conname = 'pay_bills_paid_has_tender' and conrelid = 'public.pay_bills'::regclass),
+  'one bill row: no attempt, tab or guest-code copies; one live accepted bill per guest; a paid bill names its tender (MESITA-5452)'
 );
 
 select ok(

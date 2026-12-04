@@ -83,6 +83,8 @@ const DROPPED_TABLES = [
   "credit_lots",
   "favorites",
   "guest_make_goods",
+  // MESITA-5452: pay_bills absorbed the attempt and the paid tab; pay_guest_codes is pay_codes.
+  "guest_pay_attempts",
   "guests",
   "house_credits_contracts",
   "manager_invites",
@@ -97,6 +99,8 @@ const DROPPED_TABLES = [
   "organization_payment_accounts",
   "organizations",
   "partner_memberships",
+  "pay_guest_codes",
+  "pay_tabs",
   "place_api_keys",
   // The business plan (pledges, paid periods) and Mesita's fee invoice left
   // whole with MESITA-5423: Mesita never bills a place.
