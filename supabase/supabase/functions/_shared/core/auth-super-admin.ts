@@ -30,15 +30,17 @@ export async function checkSuperAdmin(
   if (!saRow) return false;
 
   if (saRow.user_id == null) {
-    // Fire-and-forget; the next call picks up the backfilled uuid. Target
-    // the matched row by its email PK.
-    void backfillSuperAdminUserId(admin, saRow.email, user.id);
+    // admin_reset_database spares operators by this uuid, so write it on the
+    // first call. Awaited (MESITA-5481): a query builder sends nothing until
+    // awaited, so the old `void` never ran. A failure only logs; the caller
+    // is still an operator by email.
+    const { error } = await backfillSuperAdminUserId(admin, saRow.email, user.id);
+    if (error) console.error("super_admins user_id backfill failed", error.message);
   }
   return true;
 }
 
-/** The backfill statement, returned unawaited exactly as checkSuperAdmin
- *  built it inline before (MESITA-5448 moved it here, behaviour unchanged). */
+/** Fill super_admins.user_id once, targeting the row by its email PK. */
 function backfillSuperAdminUserId(admin: SupabaseClient, email: string, userId: string) {
   return admin
     .from("super_admins")
