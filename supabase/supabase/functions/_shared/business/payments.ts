@@ -337,7 +337,7 @@ export async function withVouchersUpTo<T extends { id: string }>(
   // in-mode rule (MESITA-3394); a failed read reads as no Pay, as before.
   // BUYING PAUSED SELLS NOTHING (autoplan eng E3, MESITA-4207): the admin
   // console's kill switch empties every row's offers, as offerFrom does.
-  const [settingsRes, charging, config, previewOrder, room] = await Promise.all([
+  const [settingsRes, charging, config, previewOrder, room, rates] = await Promise.all([
     admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
     chargesEnabledByPlace(admin, ids, paymentsLivemode()),
     readMoneyConfig(admin),
@@ -348,6 +348,13 @@ export async function withVouchersUpTo<T extends { id: string }>(
     // place. A failed read (null) reads as room enough below, same as the
     // single-place path on its own read failure.
     creditRoomByPlace(admin, ids, paymentsLivemode()),
+    // MESITA-4702: the visit lines of every place, shown only where credit
+    // can be born. A failed read shows no visit slide rather than a wrong
+    // rate. Read beside the rest (MESITA-5504; it waited for them).
+    readCashbackRatesMany(admin, ids).catch((err) => {
+      console.error("[payments] cashback_read_failed", errorMessage(err));
+      return new Map<string, CashbackRates>();
+    }),
   ]);
   if (settingsRes.error) {
     console.error("[payments] settings_read_failed", JSON.stringify({ code: settingsRes.error.code, message: settingsRes.error.message, places: ids.length }));
@@ -358,12 +365,6 @@ export async function withVouchersUpTo<T extends { id: string }>(
   const settings = new Map<string, PaymentSettings>();
   for (const row of settingRows) settings.set(row.place_id, settingsFromRow(row));
   const charges = charging ?? new Set<string>();
-  // MESITA-4702: the visit lines of every place, shown only where credit
-  // can be born. A failed read shows no visit slide rather than a wrong rate.
-  const rates = await readCashbackRatesMany(admin, ids).catch((err) => {
-    console.error("[payments] cashback_read_failed", errorMessage(err));
-    return new Map<string, CashbackRates>();
-  });
   return places.map((p) => {
     const money = listRowMoney(settings.get(p.id), charges.has(p.id));
     const sell = config.buying_paused ? [] : money.sell;
