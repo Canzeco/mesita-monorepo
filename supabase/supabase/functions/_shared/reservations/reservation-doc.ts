@@ -824,6 +824,27 @@ export async function failedCallTicketIds(admin: SupabaseClient): Promise<string
   return [...new Set((data ?? []).map((r) => String((r as { reservation_id: string }).reservation_id)))];
 }
 
+/** Call statuses that mean a leg is owed, parked or on the line. */
+const LIVE_CALL_STATUSES = ["scheduled", "pending", "running", "ringing", "calling"];
+
+/**
+ * Whether the minute cron has anything to do (MESITA-5451): a call owed,
+ * parked or on the line, a reservation still pending (booking, or an open
+ * counter-offer), or an open change proposal. Every sweep step acts only on
+ * one of these, so with none the cron stops after these three reads.
+ */
+export async function hasLiveWork(admin: SupabaseClient): Promise<boolean> {
+  const [calls, pending, changes] = await Promise.all([
+    admin.from("reservation_calls").select("reservation_id").in("status", LIVE_CALL_STATUSES).limit(1),
+    admin.from("reservations").select("id").eq("status", "pending").limit(1),
+    admin.from("reservation_changes").select("id").eq("status", "proposed").limit(1),
+  ]);
+  for (const r of [calls, pending, changes]) {
+    if (r.error) throw new Error(`live-work read failed: ${r.error.message}`);
+  }
+  return (calls.data ?? []).length + (pending.data ?? []).length + (changes.data ?? []).length > 0;
+}
+
 /** Open change proposals past their deadline: their tickets' ids. */
 export async function expiredChangeIds(admin: SupabaseClient, nowIso: string): Promise<string[]> {
   const { data, error } = await admin

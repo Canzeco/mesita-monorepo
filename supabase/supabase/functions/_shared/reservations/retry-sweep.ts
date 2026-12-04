@@ -12,6 +12,7 @@ import {
   closeUnansweredChanges,
   expireStalePending,
   expireUnansweredChanges,
+  hasLiveWork,
   reapUnplacedClaims,
   readTicketsAmong,
   type ReservationPatch,
@@ -67,6 +68,13 @@ export async function sweepReservations(
   const expiryFloor = new Date(Date.now() - EXPIRE_AFTER_MS).toISOString();
   const staleClaim = new Date(Date.now() - STALE_CLAIM_MS).toISOString();
   const failed: Array<{ id: string; intent: string; error: string }> = [];
+
+  // The minute cron used to run ~17 statements on the reservation table every
+  // minute whether or not anything was live: 1.2M scans of a 30-row table
+  // (MESITA-5451). Every step below acts only on live work, so ask once. (An
+  // idle reminder on a past table waits for the next live minute to be marked
+  // skipped; nothing reads it meanwhile.)
+  if (!(await hasLiveWork(admin))) return json({ ok: true, idle: true });
 
   const store = supabaseOutcomeStore(admin, env, "cron-reservations-retry");
 
