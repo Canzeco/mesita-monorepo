@@ -23,6 +23,12 @@ export function settleTarget(isMember: boolean): void {
   member = isMember;
 }
 
+/** The account's membership changed after the session settled: an account
+ *  mid-onboarding still keeps a return (MESITA-5522). */
+export function noteMember(isMember: boolean): void {
+  if (settled) member = isMember;
+}
+
 /** The target, once, when the gate is open and the guest is a member. */
 export function takeTarget(gate: Gate, isMember: boolean): string | null {
   if (gate !== "open" || !isMember || !settled) return null;

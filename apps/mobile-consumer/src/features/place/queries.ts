@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { useSession } from "@/features/auth";
+import { useGate } from "@/features/auth";
 
 import { getPlaceCreatePricing } from "./api";
 
@@ -8,7 +8,7 @@ import { getPlaceCreatePricing } from "./api";
  *  Unknown (a guest, loading, or a failed read) is false: today's Add, and a
  *  402 from the create still lands on mesita.ai. */
 export function useAddOnWeb(): boolean {
-  const member = useSession().guestId !== null;
+  const member = useGate().member;
   const pricing = useQuery({
     queryKey: ["place-create-pricing"],
     enabled: member,

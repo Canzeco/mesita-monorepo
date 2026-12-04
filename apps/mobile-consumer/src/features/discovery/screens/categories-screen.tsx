@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { Window } from "@/components/window";
-import { useSession } from "@/features/auth";
+import { useGate } from "@/features/auth";
 import { colors } from "@/theme";
 
 import { FamilyChip } from "../components/family-chip";
@@ -18,7 +18,7 @@ export function CategoriesScreen({
   home?: boolean;
 }) {
   const context = useActiveLocation();
-  const member = useSession().guestId !== null;
+  const member = useGate().member;
   // Home's window writes Home's chip; Search's writes the map's own.
   const chip = home ? context.chip : context.mapChip;
   const selectChip = home ? context.selectChip : context.selectMapChip;

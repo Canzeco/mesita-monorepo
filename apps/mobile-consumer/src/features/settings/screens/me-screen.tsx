@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { InstagramMark } from "@/components/instagram-mark";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { useMyProfile, useSession, type Profile } from "@/features/auth";
+import { useGate, useMyProfile, type Profile } from "@/features/auth";
 import { useAvatarUpload } from "@/features/identity";
 import { useUnseenCount } from "@/features/notifications";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -50,7 +50,7 @@ const TILES: { key: keyof MeNav; label: string; icon: IconName }[] = [
 
 /** Me: the name and Class, then the web's nine cells. Signed out, the tab is Sign. */
 export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
-  const member = useSession().guestId !== null;
+  const member = useGate().member;
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
   const unseen = useUnseenCount(member);

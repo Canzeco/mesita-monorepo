@@ -56,6 +56,18 @@ export function closeSignGate(): void {
   set(null);
 }
 
+// AN ACCOUNT MID-ONBOARDING IS ANONYMOUS (MESITA-5522, the web's viewer):
+// it holds a session, but its calls go through the same table as a guest's.
+let incomplete = false;
+
+export function setAccountIncomplete(value: boolean): void {
+  incomplete = value;
+}
+
+export function accountIncomplete(): boolean {
+  return incomplete;
+}
+
 // THE PENDING ACTION, finished once the visitor is back signed in. In memory
 // only: one use, 30 minutes, never in a link (the web's E5).
 let pending: { intent: SignIntent; at: number } | null = null;
