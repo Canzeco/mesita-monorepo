@@ -296,6 +296,43 @@ export type Database = {
         }
         Relationships: []
       }
+      consumer_bill_closures: {
+        Row: {
+          consumer_id: string
+          created_at: string
+          id: string
+          place_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          consumer_id: string
+          created_at?: string
+          id?: string
+          place_id: string
+        }
+        Update: {
+          consumer_id?: string
+          created_at?: string
+          id?: string
+          place_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consumer_bill_closures_consumer_id_fkey"
+            columns: ["consumer_id"]
+            isOneToOne: false
+            referencedRelation: "consumers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consumer_bill_closures_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       consumer_calendar_feeds: {
         Row: {
           calendar: string
@@ -332,21 +369,53 @@ export type Database = {
           },
         ]
       }
-      consumer_code_counter: {
+      consumer_instagram: {
         Row: {
-          id: number
-          next_value: number
+          consumer_id: string
+          instagram_followers_count: number | null
+          instagram_followers_emulated: number | null
+          instagram_handle: string | null
+          instagram_handle_shown: boolean | null
+          instagram_photo_asked_at: string | null
+          instagram_proved_at: string | null
+          instagram_synced_at: string | null
+          instagram_verified_at: string | null
+          use_instagram_photo: boolean
         }
         ComputedFields: never
         Insert: {
-          id?: number
-          next_value?: number
+          consumer_id: string
+          instagram_followers_count?: number | null
+          instagram_followers_emulated?: number | null
+          instagram_handle?: string | null
+          instagram_handle_shown?: boolean | null
+          instagram_photo_asked_at?: string | null
+          instagram_proved_at?: string | null
+          instagram_synced_at?: string | null
+          instagram_verified_at?: string | null
+          use_instagram_photo?: boolean
         }
         Update: {
-          id?: number
-          next_value?: number
+          consumer_id?: string
+          instagram_followers_count?: number | null
+          instagram_followers_emulated?: number | null
+          instagram_handle?: string | null
+          instagram_handle_shown?: boolean | null
+          instagram_photo_asked_at?: string | null
+          instagram_proved_at?: string | null
+          instagram_synced_at?: string | null
+          instagram_verified_at?: string | null
+          use_instagram_photo?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "consumer_instagram_consumer_id_fkey"
+            columns: ["consumer_id"]
+            isOneToOne: true
+            referencedRelation: "consumers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       consumer_instagram_claims: {
         Row: {
@@ -469,6 +538,82 @@ export type Database = {
           },
         ]
       }
+      consumer_stripe_customers: {
+        Row: {
+          consumer_id: string
+          created_at: string
+          livemode: boolean
+          stripe_customer: string
+        }
+        ComputedFields: never
+        Insert: {
+          consumer_id: string
+          created_at?: string
+          livemode?: boolean
+          stripe_customer: string
+        }
+        Update: {
+          consumer_id?: string
+          created_at?: string
+          livemode?: boolean
+          stripe_customer?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consumer_stripe_customers_consumer_id_fkey"
+            columns: ["consumer_id"]
+            isOneToOne: false
+            referencedRelation: "consumers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      consumer_suspensions: {
+        Row: {
+          closures: number
+          consumer_id: string
+          id: string
+          place_id: string | null
+          reinstated_at: string | null
+          reinstated_by: string | null
+          suspended_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          closures: number
+          consumer_id: string
+          id?: string
+          place_id?: string | null
+          reinstated_at?: string | null
+          reinstated_by?: string | null
+          suspended_at?: string
+        }
+        Update: {
+          closures?: number
+          consumer_id?: string
+          id?: string
+          place_id?: string | null
+          reinstated_at?: string | null
+          reinstated_by?: string | null
+          suspended_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consumer_suspensions_consumer_id_fkey"
+            columns: ["consumer_id"]
+            isOneToOne: false
+            referencedRelation: "consumers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consumer_suspensions_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       consumers: {
         Row: {
           avatar_url: string | null
@@ -480,14 +625,6 @@ export type Database = {
           first_name: string | null
           full_name: string | null
           id: string
-          instagram_followers_count: number | null
-          instagram_followers_emulated: number | null
-          instagram_handle: string | null
-          instagram_handle_shown: boolean | null
-          instagram_photo_asked_at: string | null
-          instagram_proved_at: string | null
-          instagram_synced_at: string | null
-          instagram_verified_at: string | null
           is_test_guest: boolean
           last_name: string | null
           pay_method: string | null
@@ -500,7 +637,6 @@ export type Database = {
           reservation_cap_override: number | null
           sex: string | null
           social_private: boolean
-          use_instagram_photo: boolean
           consumer_social_level: string | null
           place_activity_visible: boolean | null
           place_shown_handle: string | null
@@ -519,14 +655,6 @@ export type Database = {
           first_name?: string | null
           full_name?: string | null
           id: string
-          instagram_followers_count?: number | null
-          instagram_followers_emulated?: number | null
-          instagram_handle?: string | null
-          instagram_handle_shown?: boolean | null
-          instagram_photo_asked_at?: string | null
-          instagram_proved_at?: string | null
-          instagram_synced_at?: string | null
-          instagram_verified_at?: string | null
           is_test_guest?: boolean
           last_name?: string | null
           pay_method?: string | null
@@ -539,7 +667,6 @@ export type Database = {
           reservation_cap_override?: number | null
           sex?: string | null
           social_private?: boolean
-          use_instagram_photo?: boolean
         }
         Update: {
           avatar_url?: string | null
@@ -551,14 +678,6 @@ export type Database = {
           first_name?: string | null
           full_name?: string | null
           id?: string
-          instagram_followers_count?: number | null
-          instagram_followers_emulated?: number | null
-          instagram_handle?: string | null
-          instagram_handle_shown?: boolean | null
-          instagram_photo_asked_at?: string | null
-          instagram_proved_at?: string | null
-          instagram_synced_at?: string | null
-          instagram_verified_at?: string | null
           is_test_guest?: boolean
           last_name?: string | null
           pay_method?: string | null
@@ -571,7 +690,6 @@ export type Database = {
           reservation_cap_override?: number | null
           sex?: string | null
           social_private?: boolean
-          use_instagram_photo?: boolean
         }
         Relationships: []
       }
@@ -680,219 +798,6 @@ export type Database = {
           },
         ]
       }
-      guest_pay_attempts: {
-        Row: {
-          bill_cents: number
-          card_cents: number
-          cash_cents: number
-          cashback_bps: number | null
-          cashback_line: string | null
-          charging_at: string | null
-          confirmed_key_hash: string | null
-          consumer_id: string
-          created_at: string
-          credit_cents: number
-          currency: string
-          end_reason: string | null
-          ending_at: string | null
-          ending_reason: string | null
-          expires_at: string
-          guest_label: string
-          held_at: string | null
-          id: string
-          livemode: boolean
-          needs_review_at: string | null
-          payment_id: string | null
-          place_id: string
-          prev_token_hash: string | null
-          prev_token_until: string | null
-          request_id: string
-          status: string
-          tab_id: string | null
-          tender: string
-          tip_cents: number
-          token_hash: string
-          guest_pay_phase: string | null
-        }
-        ComputedFields: "guest_pay_phase"
-        Insert: {
-          bill_cents: number
-          card_cents?: number
-          cash_cents?: number
-          cashback_bps?: number | null
-          cashback_line?: string | null
-          charging_at?: string | null
-          confirmed_key_hash?: string | null
-          consumer_id: string
-          created_at?: string
-          credit_cents?: number
-          currency: string
-          end_reason?: string | null
-          ending_at?: string | null
-          ending_reason?: string | null
-          expires_at: string
-          guest_label: string
-          held_at?: string | null
-          id?: string
-          livemode: boolean
-          needs_review_at?: string | null
-          payment_id?: string | null
-          place_id: string
-          prev_token_hash?: string | null
-          prev_token_until?: string | null
-          request_id: string
-          status: string
-          tab_id?: string | null
-          tender: string
-          tip_cents?: number
-          token_hash: string
-        }
-        Update: {
-          bill_cents?: number
-          card_cents?: number
-          cash_cents?: number
-          cashback_bps?: number | null
-          cashback_line?: string | null
-          charging_at?: string | null
-          confirmed_key_hash?: string | null
-          consumer_id?: string
-          created_at?: string
-          credit_cents?: number
-          currency?: string
-          end_reason?: string | null
-          ending_at?: string | null
-          ending_reason?: string | null
-          expires_at?: string
-          guest_label?: string
-          held_at?: string | null
-          id?: string
-          livemode?: boolean
-          needs_review_at?: string | null
-          payment_id?: string | null
-          place_id?: string
-          prev_token_hash?: string | null
-          prev_token_until?: string | null
-          request_id?: string
-          status?: string
-          tab_id?: string | null
-          tender?: string
-          tip_cents?: number
-          token_hash?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "guest_pay_attempts_consumer_id_fkey"
-            columns: ["consumer_id"]
-            isOneToOne: false
-            referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "guest_pay_attempts_payment_id_fkey"
-            columns: ["payment_id"]
-            isOneToOne: false
-            referencedRelation: "wallet_payments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "guest_pay_attempts_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "guest_pay_attempts_tab_id_fkey"
-            columns: ["tab_id"]
-            isOneToOne: false
-            referencedRelation: "pay_tabs"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      guest_suspensions: {
-        Row: {
-          closures: number
-          consumer_id: string
-          id: string
-          place_id: string | null
-          reinstated_at: string | null
-          reinstated_by: string | null
-          suspended_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          closures: number
-          consumer_id: string
-          id?: string
-          place_id?: string | null
-          reinstated_at?: string | null
-          reinstated_by?: string | null
-          suspended_at?: string
-        }
-        Update: {
-          closures?: number
-          consumer_id?: string
-          id?: string
-          place_id?: string | null
-          reinstated_at?: string | null
-          reinstated_by?: string | null
-          suspended_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "guest_suspensions_consumer_id_fkey"
-            columns: ["consumer_id"]
-            isOneToOne: false
-            referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "guest_suspensions_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      guest_ticket_closures: {
-        Row: {
-          consumer_id: string
-          created_at: string
-          id: string
-          place_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          consumer_id: string
-          created_at?: string
-          id?: string
-          place_id: string
-        }
-        Update: {
-          consumer_id?: string
-          created_at?: string
-          id?: string
-          place_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "guest_ticket_closures_consumer_id_fkey"
-            columns: ["consumer_id"]
-            isOneToOne: false
-            referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "guest_ticket_closures_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       loyalty_cards_contracts: {
         Row: {
           created_at: string
@@ -980,27 +885,44 @@ export type Database = {
       }
       pay_bills: {
         Row: {
-          attempt_id: string | null
           bill_cents: number | null
+          card_cents: number | null
+          cash_cents: number | null
+          cashback_bps: number | null
+          cashback_line: string | null
+          charging_at: string | null
+          confirmed_key_hash: string | null
           consumer_id: string
           created_at: string
+          credit_cents: number | null
           currency: string
           deadline_at: string
+          end_reason: string | null
           ended_by: string | null
+          ending_at: string | null
           expires_at: string
+          guest_label: string | null
           guest_seen_at: string | null
+          held_at: string | null
           id: string
           left_by: string | null
           livemode: boolean
+          needs_review_at: string | null
           not_mine: boolean
+          paid_at: string | null
           place_id: string
+          prev_token_hash: string | null
+          prev_token_until: string | null
           quote: Json | null
           received_at: string | null
           received_key_hash: string | null
           received_version: number | null
           staff_key_hash: string
           status: string
+          tender: string | null
+          ticket: string | null
           tip_cents: number
+          token_hash: string | null
           took_cents: number | null
           updated_at: string
           version: number
@@ -1008,67 +930,94 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          attempt_id?: string | null
           bill_cents?: number | null
+          card_cents?: number | null
+          cash_cents?: number | null
+          cashback_bps?: number | null
+          cashback_line?: string | null
+          charging_at?: string | null
+          confirmed_key_hash?: string | null
           consumer_id: string
           created_at?: string
+          credit_cents?: number | null
           currency: string
           deadline_at?: string
+          end_reason?: string | null
           ended_by?: string | null
+          ending_at?: string | null
           expires_at: string
+          guest_label?: string | null
           guest_seen_at?: string | null
+          held_at?: string | null
           id?: string
           left_by?: string | null
           livemode: boolean
+          needs_review_at?: string | null
           not_mine?: boolean
+          paid_at?: string | null
           place_id: string
+          prev_token_hash?: string | null
+          prev_token_until?: string | null
           quote?: Json | null
           received_at?: string | null
           received_key_hash?: string | null
           received_version?: number | null
           staff_key_hash: string
           status?: string
+          tender?: string | null
+          ticket?: string | null
           tip_cents?: number
+          token_hash?: string | null
           took_cents?: number | null
           updated_at?: string
           version?: number
           waiter_seen_at?: string | null
         }
         Update: {
-          attempt_id?: string | null
           bill_cents?: number | null
+          card_cents?: number | null
+          cash_cents?: number | null
+          cashback_bps?: number | null
+          cashback_line?: string | null
+          charging_at?: string | null
+          confirmed_key_hash?: string | null
           consumer_id?: string
           created_at?: string
+          credit_cents?: number | null
           currency?: string
           deadline_at?: string
+          end_reason?: string | null
           ended_by?: string | null
+          ending_at?: string | null
           expires_at?: string
+          guest_label?: string | null
           guest_seen_at?: string | null
+          held_at?: string | null
           id?: string
           left_by?: string | null
           livemode?: boolean
+          needs_review_at?: string | null
           not_mine?: boolean
+          paid_at?: string | null
           place_id?: string
+          prev_token_hash?: string | null
+          prev_token_until?: string | null
           quote?: Json | null
           received_at?: string | null
           received_key_hash?: string | null
           received_version?: number | null
           staff_key_hash?: string
           status?: string
+          tender?: string | null
+          ticket?: string | null
           tip_cents?: number
+          token_hash?: string | null
           took_cents?: number | null
           updated_at?: string
           version?: number
           waiter_seen_at?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "pay_bills_attempt_id_fkey"
-            columns: ["attempt_id"]
-            isOneToOne: true
-            referencedRelation: "guest_pay_attempts"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "pay_bills_consumer_id_fkey"
             columns: ["consumer_id"]
@@ -1085,7 +1034,7 @@ export type Database = {
           },
         ]
       }
-      pay_guest_codes: {
+      pay_codes: {
         Row: {
           closed_at: string | null
           consumer_id: string
@@ -1134,135 +1083,14 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "pay_guest_codes_consumer_id_fkey"
+            foreignKeyName: "pay_codes_consumer_id_fkey"
             columns: ["consumer_id"]
             isOneToOne: true
             referencedRelation: "consumers"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "pay_guest_codes_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      pay_tabs: {
-        Row: {
-          bill_cents: number | null
-          bill_version: number
-          billed_at: string | null
-          card_bill_cents: number
-          card_tip_cents: number
-          cash_bill_cents: number
-          cash_received_cents: number | null
-          cash_tip_cents: number
-          cashback_bps: number | null
-          cashback_line: string | null
-          consumer_id: string | null
-          created_at: string
-          credit_cents: number
-          currency: string
-          end_reason: string | null
-          expires_at: string
-          id: string
-          livemode: boolean
-          paid_at: string | null
-          pay_request_id: string | null
-          paying_at: string | null
-          place_id: string
-          signing_at: string | null
-          staff_key_hash: string | null
-          status: string
-          ticket: string | null
-          tip_cents: number
-          token_hash: string
-          updated_at: string
-          verified_at: string | null
-          verified_key_hash: string | null
-          waiter_name: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          bill_cents?: number | null
-          bill_version?: number
-          billed_at?: string | null
-          card_bill_cents?: number
-          card_tip_cents?: number
-          cash_bill_cents?: number
-          cash_received_cents?: number | null
-          cash_tip_cents?: number
-          cashback_bps?: number | null
-          cashback_line?: string | null
-          consumer_id?: string | null
-          created_at?: string
-          credit_cents?: number
-          currency: string
-          end_reason?: string | null
-          expires_at: string
-          id?: string
-          livemode?: boolean
-          paid_at?: string | null
-          pay_request_id?: string | null
-          paying_at?: string | null
-          place_id: string
-          signing_at?: string | null
-          staff_key_hash?: string | null
-          status?: string
-          ticket?: string | null
-          tip_cents?: number
-          token_hash: string
-          updated_at?: string
-          verified_at?: string | null
-          verified_key_hash?: string | null
-          waiter_name?: string | null
-        }
-        Update: {
-          bill_cents?: number | null
-          bill_version?: number
-          billed_at?: string | null
-          card_bill_cents?: number
-          card_tip_cents?: number
-          cash_bill_cents?: number
-          cash_received_cents?: number | null
-          cash_tip_cents?: number
-          cashback_bps?: number | null
-          cashback_line?: string | null
-          consumer_id?: string | null
-          created_at?: string
-          credit_cents?: number
-          currency?: string
-          end_reason?: string | null
-          expires_at?: string
-          id?: string
-          livemode?: boolean
-          paid_at?: string | null
-          pay_request_id?: string | null
-          paying_at?: string | null
-          place_id?: string
-          signing_at?: string | null
-          staff_key_hash?: string | null
-          status?: string
-          ticket?: string | null
-          tip_cents?: number
-          token_hash?: string
-          updated_at?: string
-          verified_at?: string | null
-          verified_key_hash?: string | null
-          waiter_name?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pay_tabs_consumer_id_fkey"
-            columns: ["consumer_id"]
-            isOneToOne: false
-            referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "pay_tabs_place_id_fkey"
+            foreignKeyName: "pay_codes_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: false
             referencedRelation: "places"
@@ -1665,6 +1493,63 @@ export type Database = {
           },
         ]
       }
+      place_enrichment: {
+        Row: {
+          embedding: string | null
+          embedding_source_text: string | null
+          enriched_at: string | null
+          enrichment: NonNullable<Json>
+          enrichment_sources: Json | null
+          facebook_followers: number | null
+          facebook_found: boolean
+          instagram_followers_count: number | null
+          instagram_found: boolean
+          place_id: string
+          source_sync: Json | null
+          visiting_hours: Json | null
+          visiting_weights: number[] | null
+        }
+        ComputedFields: never
+        Insert: {
+          embedding?: string | null
+          embedding_source_text?: string | null
+          enriched_at?: string | null
+          enrichment?: NonNullable<Json>
+          enrichment_sources?: Json | null
+          facebook_followers?: number | null
+          facebook_found?: boolean
+          instagram_followers_count?: number | null
+          instagram_found?: boolean
+          place_id: string
+          source_sync?: Json | null
+          visiting_hours?: Json | null
+          visiting_weights?: number[] | null
+        }
+        Update: {
+          embedding?: string | null
+          embedding_source_text?: string | null
+          enriched_at?: string | null
+          enrichment?: NonNullable<Json>
+          enrichment_sources?: Json | null
+          facebook_followers?: number | null
+          facebook_found?: boolean
+          instagram_followers_count?: number | null
+          instagram_found?: boolean
+          place_id?: string
+          source_sync?: Json | null
+          visiting_hours?: Json | null
+          visiting_weights?: number[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_enrichment_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: true
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       place_enrichment_events: {
         Row: {
           created_at: string
@@ -1702,14 +1587,7 @@ export type Database = {
             foreignKeyName: "place_enrichment_events_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: false
-            referencedRelation: "place_profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "place_enrichment_events_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
+            referencedRelation: "places"
             referencedColumns: ["id"]
           },
         ]
@@ -1772,14 +1650,7 @@ export type Database = {
             foreignKeyName: "place_enrichment_runs_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: false
-            referencedRelation: "place_profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "place_enrichment_runs_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
+            referencedRelation: "places"
             referencedColumns: ["id"]
           },
         ]
@@ -1849,6 +1720,102 @@ export type Database = {
         }
         Relationships: []
       }
+      place_foursquare: {
+        Row: {
+          foursquare_details: Json | null
+          foursquare_details_at: string | null
+          foursquare_place_id: string | null
+          foursquare_popularity: number | null
+          foursquare_popularity_at: string | null
+          foursquare_url: string | null
+          place_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          foursquare_details?: Json | null
+          foursquare_details_at?: string | null
+          foursquare_place_id?: string | null
+          foursquare_popularity?: number | null
+          foursquare_popularity_at?: string | null
+          foursquare_url?: string | null
+          place_id: string
+        }
+        Update: {
+          foursquare_details?: Json | null
+          foursquare_details_at?: string | null
+          foursquare_place_id?: string | null
+          foursquare_popularity?: number | null
+          foursquare_popularity_at?: string | null
+          foursquare_url?: string | null
+          place_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_foursquare_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: true
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      place_google: {
+        Row: {
+          google_address: Json | null
+          google_found: boolean
+          google_maps_url: string | null
+          google_name: string | null
+          google_place_id: string | null
+          google_review_count: number | null
+          google_reviews: Json | null
+          google_source_types: NonNullable<Json>
+          google_stars_overall: number | null
+          google_tags: string[]
+          google_types: NonNullable<Json>
+          place_id: string
+          popular_times: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          google_address?: Json | null
+          google_found?: boolean
+          google_maps_url?: string | null
+          google_name?: string | null
+          google_place_id?: string | null
+          google_review_count?: number | null
+          google_reviews?: Json | null
+          google_source_types?: NonNullable<Json>
+          google_stars_overall?: number | null
+          google_tags?: string[]
+          google_types?: NonNullable<Json>
+          place_id: string
+          popular_times?: Json | null
+        }
+        Update: {
+          google_address?: Json | null
+          google_found?: boolean
+          google_maps_url?: string | null
+          google_name?: string | null
+          google_place_id?: string | null
+          google_review_count?: number | null
+          google_reviews?: Json | null
+          google_source_types?: NonNullable<Json>
+          google_stars_overall?: number | null
+          google_tags?: string[]
+          google_types?: NonNullable<Json>
+          place_id?: string
+          popular_times?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_google_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: true
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       place_invites: {
         Row: {
           accepted_at: string | null
@@ -1898,67 +1865,6 @@ export type Database = {
           },
           {
             foreignKeyName: "place_invites_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      place_managers: {
-        Row: {
-          consumer_id: string
-          created_at: string
-          expires_at: string
-          id: string
-          method: string
-          note: string | null
-          place_id: string
-          revoked_at: string | null
-          revoked_by: string | null
-          role: string
-          updated_at: string
-          verified_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          consumer_id: string
-          created_at?: string
-          expires_at?: string
-          id?: string
-          method: string
-          note?: string | null
-          place_id: string
-          revoked_at?: string | null
-          revoked_by?: string | null
-          role?: string
-          updated_at?: string
-          verified_at?: string
-        }
-        Update: {
-          consumer_id?: string
-          created_at?: string
-          expires_at?: string
-          id?: string
-          method?: string
-          note?: string | null
-          place_id?: string
-          revoked_at?: string | null
-          revoked_by?: string | null
-          role?: string
-          updated_at?: string
-          verified_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "place_managers_consumer_id_fkey"
-            columns: ["consumer_id"]
-            isOneToOne: false
-            referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "place_managers_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: false
             referencedRelation: "places"
@@ -2078,14 +1984,68 @@ export type Database = {
             foreignKeyName: "place_media_assets_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: false
-            referencedRelation: "place_profiles"
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      place_members: {
+        Row: {
+          consumer_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          method: string
+          note: string | null
+          place_id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          role: string
+          updated_at: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          consumer_id: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          method: string
+          note?: string | null
+          place_id: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role?: string
+          updated_at?: string
+          verified_at?: string
+        }
+        Update: {
+          consumer_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          method?: string
+          note?: string | null
+          place_id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role?: string
+          updated_at?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_members_consumer_id_fkey"
+            columns: ["consumer_id"]
+            isOneToOne: false
+            referencedRelation: "consumers"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "place_media_assets_place_id_fkey"
+            foreignKeyName: "place_members_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: false
-            referencedRelation: "profiles"
+            referencedRelation: "places"
             referencedColumns: ["id"]
           },
         ]
@@ -2187,286 +2147,6 @@ export type Database = {
           },
         ]
       }
-      place_payment_settings: {
-        Row: {
-          cash_payments: boolean
-          guest_check: boolean
-          loyalty_cards: boolean
-          pay_cards: boolean
-          place_id: string
-          prepayments: boolean
-          stripe_payments: boolean
-          updated_at: string
-          updated_by: string | null
-          voucher_1000: boolean
-          voucher_200: boolean
-          voucher_5000: boolean
-          voucher_welcome: boolean
-        }
-        ComputedFields: never
-        Insert: {
-          cash_payments?: boolean
-          guest_check?: boolean
-          loyalty_cards?: boolean
-          pay_cards?: boolean
-          place_id: string
-          prepayments?: boolean
-          stripe_payments?: boolean
-          updated_at?: string
-          updated_by?: string | null
-          voucher_1000?: boolean
-          voucher_200?: boolean
-          voucher_5000?: boolean
-          voucher_welcome?: boolean
-        }
-        Update: {
-          cash_payments?: boolean
-          guest_check?: boolean
-          loyalty_cards?: boolean
-          pay_cards?: boolean
-          place_id?: string
-          prepayments?: boolean
-          stripe_payments?: boolean
-          updated_at?: string
-          updated_by?: string | null
-          voucher_1000?: boolean
-          voucher_200?: boolean
-          voucher_5000?: boolean
-          voucher_welcome?: boolean
-        }
-        Relationships: [
-          {
-            foreignKeyName: "place_payment_settings_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: true
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      place_profiles: {
-        Row: {
-          address: string | null
-          business_state: string | null
-          business_state_at: string | null
-          category: string | null
-          category_label: string | null
-          city: string | null
-          closes_at: string | null
-          created_at: string
-          description: string | null
-          embedding: string | null
-          embedding_source_text: string | null
-          enriched_at: string | null
-          enrichment: NonNullable<Json>
-          enrichment_sources: Json | null
-          facebook_followers: number | null
-          facebook_found: boolean
-          facebook_url: string | null
-          family_keys: string[] | null
-          foursquare_details: Json | null
-          foursquare_details_at: string | null
-          foursquare_place_id: string | null
-          foursquare_popularity: number | null
-          foursquare_popularity_at: string | null
-          foursquare_url: string | null
-          google_address: Json | null
-          google_found: boolean
-          google_maps_url: string | null
-          google_name: string | null
-          google_place_id: string | null
-          google_review_count: number | null
-          google_reviews: Json | null
-          google_source_types: NonNullable<Json>
-          google_stars_overall: number | null
-          google_tags: string[]
-          google_types: NonNullable<Json>
-          hours: Json | null
-          id: string
-          instagram_followers_count: number | null
-          instagram_found: boolean
-          instagram_url: string | null
-          lat: number | null
-          lng: number | null
-          menu_pdf_name: string | null
-          menu_pdf_url: string | null
-          menus: Json | null
-          name: string
-          opentable_url: string | null
-          payments_enabled: boolean
-          phone: string | null
-          photos: string[]
-          pitch: string | null
-          popular_times: Json | null
-          prepay_enabled: boolean
-          price_level: number | null
-          products: Json | null
-          profile_photo: string | null
-          request_count: number
-          reservation_channel: string | null
-          reservation_target: string | null
-          reservations_enabled: boolean
-          source_sync: Json | null
-          story: string | null
-          tags: string[]
-          timezone: string | null
-          uber_eats_url: string | null
-          updated_at: string
-          visiting_hours: Json | null
-          visiting_weights: number[] | null
-          website_url: string | null
-          whatsapp_url: string | null
-          zone: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          address?: string | null
-          business_state?: string | null
-          business_state_at?: string | null
-          category?: string | null
-          category_label?: string | null
-          city?: string | null
-          closes_at?: string | null
-          created_at?: string
-          description?: string | null
-          embedding?: string | null
-          embedding_source_text?: string | null
-          enriched_at?: string | null
-          enrichment?: NonNullable<Json>
-          enrichment_sources?: Json | null
-          facebook_followers?: number | null
-          facebook_found?: boolean
-          facebook_url?: string | null
-          family_keys?: string[] | null
-          foursquare_details?: Json | null
-          foursquare_details_at?: string | null
-          foursquare_place_id?: string | null
-          foursquare_popularity?: number | null
-          foursquare_popularity_at?: string | null
-          foursquare_url?: string | null
-          google_address?: Json | null
-          google_found?: boolean
-          google_maps_url?: string | null
-          google_name?: string | null
-          google_place_id?: string | null
-          google_review_count?: number | null
-          google_reviews?: Json | null
-          google_source_types?: NonNullable<Json>
-          google_stars_overall?: number | null
-          google_tags?: string[]
-          google_types?: NonNullable<Json>
-          hours?: Json | null
-          id?: string
-          instagram_followers_count?: number | null
-          instagram_found?: boolean
-          instagram_url?: string | null
-          lat?: number | null
-          lng?: number | null
-          menu_pdf_name?: string | null
-          menu_pdf_url?: string | null
-          menus?: Json | null
-          name: string
-          opentable_url?: string | null
-          payments_enabled?: boolean
-          phone?: string | null
-          photos?: string[]
-          pitch?: string | null
-          popular_times?: Json | null
-          prepay_enabled?: boolean
-          price_level?: number | null
-          products?: Json | null
-          profile_photo?: string | null
-          request_count?: number
-          reservation_channel?: string | null
-          reservation_target?: string | null
-          reservations_enabled?: boolean
-          source_sync?: Json | null
-          story?: string | null
-          tags?: string[]
-          timezone?: string | null
-          uber_eats_url?: string | null
-          updated_at?: string
-          visiting_hours?: Json | null
-          visiting_weights?: never
-          website_url?: string | null
-          whatsapp_url?: string | null
-          zone?: string | null
-        }
-        Update: {
-          address?: string | null
-          business_state?: string | null
-          business_state_at?: string | null
-          category?: string | null
-          category_label?: string | null
-          city?: string | null
-          closes_at?: string | null
-          created_at?: string
-          description?: string | null
-          embedding?: string | null
-          embedding_source_text?: string | null
-          enriched_at?: string | null
-          enrichment?: NonNullable<Json>
-          enrichment_sources?: Json | null
-          facebook_followers?: number | null
-          facebook_found?: boolean
-          facebook_url?: string | null
-          family_keys?: string[] | null
-          foursquare_details?: Json | null
-          foursquare_details_at?: string | null
-          foursquare_place_id?: string | null
-          foursquare_popularity?: number | null
-          foursquare_popularity_at?: string | null
-          foursquare_url?: string | null
-          google_address?: Json | null
-          google_found?: boolean
-          google_maps_url?: string | null
-          google_name?: string | null
-          google_place_id?: string | null
-          google_review_count?: number | null
-          google_reviews?: Json | null
-          google_source_types?: NonNullable<Json>
-          google_stars_overall?: number | null
-          google_tags?: string[]
-          google_types?: NonNullable<Json>
-          hours?: Json | null
-          id?: string
-          instagram_followers_count?: number | null
-          instagram_found?: boolean
-          instagram_url?: string | null
-          lat?: number | null
-          lng?: number | null
-          menu_pdf_name?: string | null
-          menu_pdf_url?: string | null
-          menus?: Json | null
-          name?: string
-          opentable_url?: string | null
-          payments_enabled?: boolean
-          phone?: string | null
-          photos?: string[]
-          pitch?: string | null
-          popular_times?: Json | null
-          prepay_enabled?: boolean
-          price_level?: number | null
-          products?: Json | null
-          profile_photo?: string | null
-          request_count?: number
-          reservation_channel?: string | null
-          reservation_target?: string | null
-          reservations_enabled?: boolean
-          source_sync?: Json | null
-          story?: string | null
-          tags?: string[]
-          timezone?: string | null
-          uber_eats_url?: string | null
-          updated_at?: string
-          visiting_hours?: Json | null
-          visiting_weights?: never
-          website_url?: string | null
-          whatsapp_url?: string | null
-          zone?: string | null
-        }
-        Relationships: []
-      }
       place_reports: {
         Row: {
           consumer_id: string
@@ -2539,14 +2219,7 @@ export type Database = {
             foreignKeyName: "place_requests_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: false
-            referencedRelation: "place_profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "place_requests_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
+            referencedRelation: "places"
             referencedColumns: ["id"]
           },
         ]
@@ -2579,14 +2252,79 @@ export type Database = {
             foreignKeyName: "place_reservation_notes_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: true
-            referencedRelation: "place_profiles"
+            referencedRelation: "places"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      place_settings: {
+        Row: {
+          cash_payments: boolean
+          guest_check: boolean
+          loyalty_cards: boolean
+          pay_cards: boolean
+          payments_enabled: boolean
+          place_id: string
+          prepay_enabled: boolean
+          prepayments: boolean
+          reservation_channel: string | null
+          reservation_target: string | null
+          reservations_enabled: boolean
+          stripe_payments: boolean
+          updated_at: string
+          updated_by: string | null
+          voucher_1000: boolean
+          voucher_200: boolean
+          voucher_5000: boolean
+          voucher_welcome: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          cash_payments?: boolean
+          guest_check?: boolean
+          loyalty_cards?: boolean
+          pay_cards?: boolean
+          payments_enabled?: boolean
+          place_id: string
+          prepay_enabled?: boolean
+          prepayments?: boolean
+          reservation_channel?: string | null
+          reservation_target?: string | null
+          reservations_enabled?: boolean
+          stripe_payments?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          voucher_1000?: boolean
+          voucher_200?: boolean
+          voucher_5000?: boolean
+          voucher_welcome?: boolean
+        }
+        Update: {
+          cash_payments?: boolean
+          guest_check?: boolean
+          loyalty_cards?: boolean
+          pay_cards?: boolean
+          payments_enabled?: boolean
+          place_id?: string
+          prepay_enabled?: boolean
+          prepayments?: boolean
+          reservation_channel?: string | null
+          reservation_target?: string | null
+          reservations_enabled?: boolean
+          stripe_payments?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          voucher_1000?: boolean
+          voucher_200?: boolean
+          voucher_5000?: boolean
+          voucher_welcome?: boolean
+        }
+        Relationships: [
           {
-            foreignKeyName: "place_reservation_notes_place_id_fkey"
+            foreignKeyName: "place_settings_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: true
-            referencedRelation: "profiles"
+            referencedRelation: "places"
             referencedColumns: ["id"]
           },
         ]
@@ -2799,44 +2537,143 @@ export type Database = {
       }
       places: {
         Row: {
+          address: string | null
           boost_tier: number
-          content_state: Database["public"]["Enums"]["content_state"]
+          business_state_at: string | null
+          business_status: string | null
+          category: string | null
+          category_label: string | null
+          city: string | null
+          closes_at: string | null
+          content_status: Database["public"]["Enums"]["content_state"]
           created_at: string
           creation_payment_id: string | null
           credit_limit_cents: number | null
           currency: string
+          description: string | null
+          facebook_url: string | null
+          family_keys: string[] | null
+          hours: Json | null
           id: string
+          instagram_url: string | null
           is_test_place: boolean
+          lat: number | null
+          lng: number | null
+          menu_pdf_name: string | null
+          menu_pdf_url: string | null
+          menus: Json | null
+          name: string
+          opentable_url: string | null
+          phone: string | null
+          photos: string[]
+          pitch: string | null
+          price_level: number | null
+          products: Json | null
+          profile_photo: string | null
+          request_count: number
           slug: string
-          state: Database["public"]["Enums"]["place_state"]
+          status: Database["public"]["Enums"]["place_state"]
+          story: string | null
+          tags: string[]
+          timezone: string | null
+          uber_eats_url: string | null
           updated_at: string
+          website_url: string | null
+          whatsapp_url: string | null
+          zone: string | null
         }
         ComputedFields: never
         Insert: {
+          address?: string | null
           boost_tier?: number
-          content_state?: Database["public"]["Enums"]["content_state"]
+          business_state_at?: string | null
+          business_status?: string | null
+          category?: string | null
+          category_label?: string | null
+          city?: string | null
+          closes_at?: string | null
+          content_status?: Database["public"]["Enums"]["content_state"]
           created_at?: string
           creation_payment_id?: string | null
           credit_limit_cents?: number | null
           currency?: string
-          id: string
+          description?: string | null
+          facebook_url?: string | null
+          family_keys?: string[] | null
+          hours?: Json | null
+          id?: string
+          instagram_url?: string | null
           is_test_place?: boolean
+          lat?: number | null
+          lng?: number | null
+          menu_pdf_name?: string | null
+          menu_pdf_url?: string | null
+          menus?: Json | null
+          name: string
+          opentable_url?: string | null
+          phone?: string | null
+          photos?: string[]
+          pitch?: string | null
+          price_level?: number | null
+          products?: Json | null
+          profile_photo?: string | null
+          request_count?: number
           slug: string
-          state?: Database["public"]["Enums"]["place_state"]
+          status?: Database["public"]["Enums"]["place_state"]
+          story?: string | null
+          tags?: string[]
+          timezone?: string | null
+          uber_eats_url?: string | null
           updated_at?: string
+          website_url?: string | null
+          whatsapp_url?: string | null
+          zone?: string | null
         }
         Update: {
+          address?: string | null
           boost_tier?: number
-          content_state?: Database["public"]["Enums"]["content_state"]
+          business_state_at?: string | null
+          business_status?: string | null
+          category?: string | null
+          category_label?: string | null
+          city?: string | null
+          closes_at?: string | null
+          content_status?: Database["public"]["Enums"]["content_state"]
           created_at?: string
           creation_payment_id?: string | null
           credit_limit_cents?: number | null
           currency?: string
+          description?: string | null
+          facebook_url?: string | null
+          family_keys?: string[] | null
+          hours?: Json | null
           id?: string
+          instagram_url?: string | null
           is_test_place?: boolean
+          lat?: number | null
+          lng?: number | null
+          menu_pdf_name?: string | null
+          menu_pdf_url?: string | null
+          menus?: Json | null
+          name?: string
+          opentable_url?: string | null
+          phone?: string | null
+          photos?: string[]
+          pitch?: string | null
+          price_level?: number | null
+          products?: Json | null
+          profile_photo?: string | null
+          request_count?: number
           slug?: string
-          state?: Database["public"]["Enums"]["place_state"]
+          status?: Database["public"]["Enums"]["place_state"]
+          story?: string | null
+          tags?: string[]
+          timezone?: string | null
+          uber_eats_url?: string | null
           updated_at?: string
+          website_url?: string | null
+          whatsapp_url?: string | null
+          zone?: string | null
         }
         Relationships: [
           {
@@ -2844,20 +2681,6 @@ export type Database = {
             columns: ["creation_payment_id"]
             isOneToOne: false
             referencedRelation: "place_creation_payments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "places_place_fk"
-            columns: ["id"]
-            isOneToOne: true
-            referencedRelation: "place_profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "places_place_fk"
-            columns: ["id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2885,36 +2708,6 @@ export type Database = {
             columns: ["place_id"]
             isOneToOne: true
             referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      premier_customers: {
-        Row: {
-          consumer_id: string
-          created_at: string
-          livemode: boolean
-          stripe_customer: string
-        }
-        ComputedFields: never
-        Insert: {
-          consumer_id: string
-          created_at?: string
-          livemode?: boolean
-          stripe_customer: string
-        }
-        Update: {
-          consumer_id?: string
-          created_at?: string
-          livemode?: boolean
-          stripe_customer?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "premier_customers_consumer_id_fkey"
-            columns: ["consumer_id"]
-            isOneToOne: false
-            referencedRelation: "consumers"
             referencedColumns: ["id"]
           },
         ]
@@ -3011,27 +2804,110 @@ export type Database = {
         }
         Relationships: []
       }
-      reservation_tickets: {
+      reservation_calls: {
+        Row: {
+          attempts: number
+          conversation_id: string | null
+          kind: string
+          last_at: string | null
+          log: NonNullable<Json>
+          next_at: string | null
+          note: string | null
+          planned: number
+          reservation_id: string
+          status: string
+          subkind: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          conversation_id?: string | null
+          kind: string
+          last_at?: string | null
+          log?: NonNullable<Json>
+          next_at?: string | null
+          note?: string | null
+          planned?: number
+          reservation_id: string
+          status: string
+          subkind?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          conversation_id?: string | null
+          kind?: string
+          last_at?: string | null
+          log?: NonNullable<Json>
+          next_at?: string | null
+          note?: string | null
+          planned?: number
+          reservation_id?: string
+          status?: string
+          subkind?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservation_calls_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reservation_changes: {
+        Row: {
+          answered_at: string | null
+          expires_at: string | null
+          id: string
+          note: string | null
+          party_size: number | null
+          proposed_at: string
+          reservation_id: string
+          reserved_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          expires_at?: string | null
+          id?: string
+          note?: string | null
+          party_size?: number | null
+          proposed_at?: string
+          reservation_id: string
+          reserved_at?: string | null
+          status: string
+        }
+        Update: {
+          answered_at?: string | null
+          expires_at?: string | null
+          id?: string
+          note?: string | null
+          party_size?: number | null
+          proposed_at?: string
+          reservation_id?: string
+          reserved_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservation_changes_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reservations: {
         Row: {
           alternatives: NonNullable<Json>
-          attempts: NonNullable<Json>
-          attempts_planned: number
-          attempts_state: string
-          call_attempts: number
-          callback_at: string | null
-          callback_attempts: number
-          callback_conversation_id: string | null
-          callback_next_attempt_at: string | null
-          callback_state: string
           cancelled_at: string | null
           cancelled_by: string | null
-          change_answered_at: string | null
-          change_expires_at: string | null
-          change_note: string | null
-          change_party_size: number | null
-          change_proposed_at: string | null
-          change_reserved_at: string | null
-          change_state: string
           claimed_at: string | null
           confirm_notify: string
           confirmed_at: string | null
@@ -3045,28 +2921,15 @@ export type Database = {
           guest_last_name: string | null
           id: string
           is_test: boolean
-          last_call_state: string | null
-          last_called_at: string | null
-          last_conversation_id: string | null
           modification_of: string | null
           negotiation_rounds: number
-          next_attempt_at: string | null
           notes: string | null
-          notice_attempts: number
-          notice_conversation_id: string | null
-          notice_kind: string | null
-          notice_next_at: string | null
-          notice_state: string
           outage_retries: number
           outcome_note: string | null
           party_size: number
           place_id: string
           place_phone: string | null
           reference_code: string | null
-          reminder_at: string | null
-          reminder_attempts: number
-          reminder_conversation_id: string | null
-          reminder_state: string
           reported_time: string | null
           reported_verdict: string | null
           request_id: string | null
@@ -3075,31 +2938,15 @@ export type Database = {
           reserved_at: string
           run_id: string | null
           seating: string
-          state: Database["public"]["Enums"]["reservation_state"]
+          status: Database["public"]["Enums"]["reservation_state"]
           time_window_minutes: number
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           alternatives?: NonNullable<Json>
-          attempts?: NonNullable<Json>
-          attempts_planned?: number
-          attempts_state?: string
-          call_attempts?: number
-          callback_at?: string | null
-          callback_attempts?: number
-          callback_conversation_id?: string | null
-          callback_next_attempt_at?: string | null
-          callback_state?: string
           cancelled_at?: string | null
           cancelled_by?: string | null
-          change_answered_at?: string | null
-          change_expires_at?: string | null
-          change_note?: string | null
-          change_party_size?: number | null
-          change_proposed_at?: string | null
-          change_reserved_at?: string | null
-          change_state?: string
           claimed_at?: string | null
           confirm_notify?: string
           confirmed_at?: string | null
@@ -3113,28 +2960,15 @@ export type Database = {
           guest_last_name?: string | null
           id?: string
           is_test?: boolean
-          last_call_state?: string | null
-          last_called_at?: string | null
-          last_conversation_id?: string | null
           modification_of?: string | null
           negotiation_rounds?: number
-          next_attempt_at?: string | null
           notes?: string | null
-          notice_attempts?: number
-          notice_conversation_id?: string | null
-          notice_kind?: string | null
-          notice_next_at?: string | null
-          notice_state?: string
           outage_retries?: number
           outcome_note?: string | null
           party_size: number
           place_id: string
           place_phone?: string | null
           reference_code?: string | null
-          reminder_at?: string | null
-          reminder_attempts?: number
-          reminder_conversation_id?: string | null
-          reminder_state?: string
           reported_time?: string | null
           reported_verdict?: string | null
           request_id?: string | null
@@ -3143,30 +2977,14 @@ export type Database = {
           reserved_at: string
           run_id?: string | null
           seating?: string
-          state?: Database["public"]["Enums"]["reservation_state"]
+          status?: Database["public"]["Enums"]["reservation_state"]
           time_window_minutes?: number
           updated_at?: string
         }
         Update: {
           alternatives?: NonNullable<Json>
-          attempts?: NonNullable<Json>
-          attempts_planned?: number
-          attempts_state?: string
-          call_attempts?: number
-          callback_at?: string | null
-          callback_attempts?: number
-          callback_conversation_id?: string | null
-          callback_next_attempt_at?: string | null
-          callback_state?: string
           cancelled_at?: string | null
           cancelled_by?: string | null
-          change_answered_at?: string | null
-          change_expires_at?: string | null
-          change_note?: string | null
-          change_party_size?: number | null
-          change_proposed_at?: string | null
-          change_reserved_at?: string | null
-          change_state?: string
           claimed_at?: string | null
           confirm_notify?: string
           confirmed_at?: string | null
@@ -3180,28 +2998,15 @@ export type Database = {
           guest_last_name?: string | null
           id?: string
           is_test?: boolean
-          last_call_state?: string | null
-          last_called_at?: string | null
-          last_conversation_id?: string | null
           modification_of?: string | null
           negotiation_rounds?: number
-          next_attempt_at?: string | null
           notes?: string | null
-          notice_attempts?: number
-          notice_conversation_id?: string | null
-          notice_kind?: string | null
-          notice_next_at?: string | null
-          notice_state?: string
           outage_retries?: number
           outcome_note?: string | null
           party_size?: number
           place_id?: string
           place_phone?: string | null
           reference_code?: string | null
-          reminder_at?: string | null
-          reminder_attempts?: number
-          reminder_conversation_id?: string | null
-          reminder_state?: string
           reported_time?: string | null
           reported_verdict?: string | null
           request_id?: string | null
@@ -3210,20 +3015,20 @@ export type Database = {
           reserved_at?: string
           run_id?: string | null
           seating?: string
-          state?: Database["public"]["Enums"]["reservation_state"]
+          status?: Database["public"]["Enums"]["reservation_state"]
           time_window_minutes?: number
           updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "reservation_tickets_consumer_id_fkey"
+            foreignKeyName: "reservations_consumer_id_fkey"
             columns: ["consumer_id"]
             isOneToOne: false
             referencedRelation: "consumers"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "reservation_tickets_place_id_fkey"
+            foreignKeyName: "reservations_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: false
             referencedRelation: "places"
@@ -3545,6 +3350,7 @@ export type Database = {
         Row: {
           amount_cents: number
           available_at: string
+          bill_id: string | null
           consumer_id: string | null
           created_at: string
           currency: string
@@ -3556,12 +3362,12 @@ export type Database = {
           place_id: string
           purchase_id: string | null
           reason: string | null
-          tab_id: string | null
         }
         ComputedFields: never
         Insert: {
           amount_cents: number
           available_at?: string
+          bill_id?: string | null
           consumer_id?: string | null
           created_at?: string
           currency: string
@@ -3573,11 +3379,11 @@ export type Database = {
           place_id: string
           purchase_id?: string | null
           reason?: string | null
-          tab_id?: string | null
         }
         Update: {
           amount_cents?: number
           available_at?: string
+          bill_id?: string | null
           consumer_id?: string | null
           created_at?: string
           currency?: string
@@ -3589,9 +3395,15 @@ export type Database = {
           place_id?: string
           purchase_id?: string | null
           reason?: string | null
-          tab_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "wallet_entries_bill_id_fkey"
+            columns: ["bill_id"]
+            isOneToOne: false
+            referencedRelation: "pay_bills"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "wallet_entries_consumer_id_fkey"
             columns: ["consumer_id"]
@@ -3625,13 +3437,6 @@ export type Database = {
             columns: ["purchase_id"]
             isOneToOne: false
             referencedRelation: "wallet_purchases"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "wallet_entries_tab_id_fkey"
-            columns: ["tab_id"]
-            isOneToOne: false
-            referencedRelation: "pay_tabs"
             referencedColumns: ["id"]
           },
         ]
@@ -3798,6 +3603,7 @@ export type Database = {
         Row: {
           amount_cents: number
           application_fee_cents: number
+          bill_id: string | null
           card_cents: number
           charge_amount_cents: number | null
           confirmed_by: string | null
@@ -3829,7 +3635,6 @@ export type Database = {
           stripe_checkout_session_id: string | null
           stripe_error: string | null
           stripe_payment_intent_id: string | null
-          tab_id: string | null
           ticket: string | null
           tip_cents: number
           tip_refunded_cents: number
@@ -3840,6 +3645,7 @@ export type Database = {
         Insert: {
           amount_cents: number
           application_fee_cents?: number
+          bill_id?: string | null
           card_cents?: number
           charge_amount_cents?: number | null
           confirmed_by?: string | null
@@ -3871,7 +3677,6 @@ export type Database = {
           stripe_checkout_session_id?: string | null
           stripe_error?: string | null
           stripe_payment_intent_id?: string | null
-          tab_id?: string | null
           ticket?: string | null
           tip_cents?: number
           tip_refunded_cents?: number
@@ -3881,6 +3686,7 @@ export type Database = {
         Update: {
           amount_cents?: number
           application_fee_cents?: number
+          bill_id?: string | null
           card_cents?: number
           charge_amount_cents?: number | null
           confirmed_by?: string | null
@@ -3912,7 +3718,6 @@ export type Database = {
           stripe_checkout_session_id?: string | null
           stripe_error?: string | null
           stripe_payment_intent_id?: string | null
-          tab_id?: string | null
           ticket?: string | null
           tip_cents?: number
           tip_refunded_cents?: number
@@ -3920,6 +3725,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "wallet_payments_bill_id_fkey"
+            columns: ["bill_id"]
+            isOneToOne: false
+            referencedRelation: "pay_bills"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "wallet_payments_consumer_id_fkey"
             columns: ["consumer_id"]
@@ -3932,13 +3744,6 @@ export type Database = {
             columns: ["place_id"]
             isOneToOne: false
             referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "wallet_payments_tab_id_fkey"
-            columns: ["tab_id"]
-            isOneToOne: false
-            referencedRelation: "pay_tabs"
             referencedColumns: ["id"]
           },
         ]
@@ -4185,226 +3990,7 @@ export type Database = {
       }
     }
     Views: {
-      profiles: {
-        Row: {
-          address: string | null
-          boost_tier: number | null
-          business_state: string | null
-          business_state_at: string | null
-          category: string | null
-          category_label: string | null
-          city: string | null
-          closes_at: string | null
-          content_state: Database["public"]["Enums"]["content_state"] | null
-          created_at: string | null
-          currency: string | null
-          description: string | null
-          embedding: string | null
-          embedding_source_text: string | null
-          enriched_at: string | null
-          enrichment_sources: Json | null
-          facebook_followers: number | null
-          facebook_url: string | null
-          family_keys: string[] | null
-          foursquare_place_id: string | null
-          foursquare_popularity: number | null
-          foursquare_popularity_at: string | null
-          foursquare_url: string | null
-          google_address: Json | null
-          google_maps_url: string | null
-          google_name: string | null
-          google_place_id: string | null
-          google_review_count: number | null
-          google_reviews: Json | null
-          google_source_types: Json | null
-          google_stars_overall: number | null
-          google_tags: string[] | null
-          google_types: Json | null
-          hours: Json | null
-          id: string | null
-          instagram_followers_count: number | null
-          instagram_url: string | null
-          lat: number | null
-          lng: number | null
-          menu_pdf_name: string | null
-          menu_pdf_url: string | null
-          menus: Json | null
-          name: string | null
-          opentable_url: string | null
-          payments_enabled: boolean | null
-          phone: string | null
-          photos: string[] | null
-          pitch: string | null
-          popular_times: Json | null
-          prepay_enabled: boolean | null
-          price_level: number | null
-          products: Json | null
-          profile_photo: string | null
-          request_count: number | null
-          reservation_channel: string | null
-          reservation_target: string | null
-          reservations_enabled: boolean | null
-          slug: string | null
-          source_sync: Json | null
-          state: Database["public"]["Enums"]["place_state"] | null
-          story: string | null
-          tags: string[] | null
-          timezone: string | null
-          uber_eats_url: string | null
-          updated_at: string | null
-          visiting_hours: Json | null
-          visiting_weights: number[] | null
-          website_url: string | null
-          whatsapp_url: string | null
-          zone: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          address?: string | null
-          boost_tier?: number | null
-          business_state?: string | null
-          business_state_at?: string | null
-          category?: string | null
-          category_label?: string | null
-          city?: string | null
-          closes_at?: string | null
-          content_state?: Database["public"]["Enums"]["content_state"] | null
-          created_at?: string | null
-          currency?: string | null
-          description?: string | null
-          embedding?: string | null
-          embedding_source_text?: string | null
-          enriched_at?: string | null
-          enrichment_sources?: Json | null
-          facebook_followers?: number | null
-          facebook_url?: string | null
-          family_keys?: string[] | null
-          foursquare_place_id?: string | null
-          foursquare_popularity?: number | null
-          foursquare_popularity_at?: string | null
-          foursquare_url?: string | null
-          google_address?: Json | null
-          google_maps_url?: string | null
-          google_name?: string | null
-          google_place_id?: string | null
-          google_review_count?: number | null
-          google_reviews?: Json | null
-          google_source_types?: Json | null
-          google_stars_overall?: number | null
-          google_tags?: string[] | null
-          google_types?: Json | null
-          hours?: Json | null
-          id?: string | null
-          instagram_followers_count?: number | null
-          instagram_url?: string | null
-          lat?: number | null
-          lng?: number | null
-          menu_pdf_name?: string | null
-          menu_pdf_url?: string | null
-          menus?: Json | null
-          name?: string | null
-          opentable_url?: string | null
-          payments_enabled?: boolean | null
-          phone?: string | null
-          photos?: string[] | null
-          pitch?: string | null
-          popular_times?: Json | null
-          prepay_enabled?: boolean | null
-          price_level?: number | null
-          products?: Json | null
-          profile_photo?: string | null
-          request_count?: number | null
-          reservation_channel?: string | null
-          reservation_target?: string | null
-          reservations_enabled?: boolean | null
-          slug?: string | null
-          source_sync?: Json | null
-          state?: Database["public"]["Enums"]["place_state"] | null
-          story?: string | null
-          tags?: string[] | null
-          timezone?: string | null
-          uber_eats_url?: string | null
-          updated_at?: string | null
-          visiting_hours?: Json | null
-          visiting_weights?: number[] | null
-          website_url?: string | null
-          whatsapp_url?: string | null
-          zone?: string | null
-        }
-        Update: {
-          address?: string | null
-          boost_tier?: number | null
-          business_state?: string | null
-          business_state_at?: string | null
-          category?: string | null
-          category_label?: string | null
-          city?: string | null
-          closes_at?: string | null
-          content_state?: Database["public"]["Enums"]["content_state"] | null
-          created_at?: string | null
-          currency?: string | null
-          description?: string | null
-          embedding?: string | null
-          embedding_source_text?: string | null
-          enriched_at?: string | null
-          enrichment_sources?: Json | null
-          facebook_followers?: number | null
-          facebook_url?: string | null
-          family_keys?: string[] | null
-          foursquare_place_id?: string | null
-          foursquare_popularity?: number | null
-          foursquare_popularity_at?: string | null
-          foursquare_url?: string | null
-          google_address?: Json | null
-          google_maps_url?: string | null
-          google_name?: string | null
-          google_place_id?: string | null
-          google_review_count?: number | null
-          google_reviews?: Json | null
-          google_source_types?: Json | null
-          google_stars_overall?: number | null
-          google_tags?: string[] | null
-          google_types?: Json | null
-          hours?: Json | null
-          id?: string | null
-          instagram_followers_count?: number | null
-          instagram_url?: string | null
-          lat?: number | null
-          lng?: number | null
-          menu_pdf_name?: string | null
-          menu_pdf_url?: string | null
-          menus?: Json | null
-          name?: string | null
-          opentable_url?: string | null
-          payments_enabled?: boolean | null
-          phone?: string | null
-          photos?: string[] | null
-          pitch?: string | null
-          popular_times?: Json | null
-          prepay_enabled?: boolean | null
-          price_level?: number | null
-          products?: Json | null
-          profile_photo?: string | null
-          request_count?: number | null
-          reservation_channel?: string | null
-          reservation_target?: string | null
-          reservations_enabled?: boolean | null
-          slug?: string | null
-          source_sync?: Json | null
-          state?: Database["public"]["Enums"]["place_state"] | null
-          story?: string | null
-          tags?: string[] | null
-          timezone?: string | null
-          uber_eats_url?: string | null
-          updated_at?: string | null
-          visiting_hours?: Json | null
-          visiting_weights?: number[] | null
-          website_url?: string | null
-          whatsapp_url?: string | null
-          zone?: string | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       admin_credit_lines: { Args: { p_livemode: boolean }; Returns: Json }
@@ -4437,7 +4023,7 @@ export type Database = {
           p_run_id: string
           p_source: string
         }
-        Returns: string
+        Returns: Json
       }
       admin_reset_database: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_reset_storage_count: {
@@ -4452,66 +4038,29 @@ export type Database = {
         }[]
       }
       admin_revoke_admin: { Args: { p_email: string }; Returns: number }
-      apply_place_request: {
-        Args: { p_consumer_id: string; p_place_id: string }
-        Returns: {
-          inserted: boolean
-          request_count: number
-        }[]
-      }
       atlas_family_slugs_valid: { Args: { slugs: string[] }; Returns: boolean }
-      bump_reservation_call_counter:
-        | { Args: { pid: string }; Returns: number }
-        | { Args: { local_day: string; pid: string }; Returns: number }
       business_search_take: {
         Args: { p_account_id: string; p_cap: number }
-        Returns: boolean
+        Returns: Json
       }
       catalog_rank_lanes: {
         Args: {
-          p_ad_distance_exp: number
-          p_ad_fsq_exp?: number
-          p_ad_fsq_factor?: number
-          p_ad_google_exp: number
-          p_ad_half_km: number
-          p_ad_offers_exp?: number
-          p_ad_premier_exp: number
-          p_ad_stars_exp: number
-          p_ad_timing_exp?: number
+          p_config: Json
           p_families: string[]
           p_known_families: string[]
           p_lat: number
           p_lng: number
-          p_organic_distance_exp: number
-          p_organic_fsq_exp?: number
-          p_organic_fsq_factor?: number
-          p_organic_google_exp: number
-          p_organic_half_km: number
-          p_organic_offers_exp?: number
-          p_organic_premier_exp: number
-          p_organic_stars_exp: number
-          p_organic_timing_exp?: number
-          p_premier_1: number
-          p_premier_2: number
           p_require_active: boolean
         }
         Returns: Json
       }
-      close_place_enrichment_run: {
-        Args: {
-          p_charges?: Json
-          p_cost_usd?: number
-          p_meta?: Json
-          p_outcome: string
-          p_reason?: string
-          p_run_id: string
-          p_stage?: string
-        }
+      consumer_bill_closed: {
+        Args: { p_consumer_id: string; p_now?: string; p_place_id: string }
         Returns: boolean
       }
-      close_stale_place_enrichment_runs: {
+      consumer_code_generate: {
         Args: Record<PropertyKey, never>
-        Returns: number
+        Returns: string
       }
       consumer_instagram_prove: {
         Args: {
@@ -4520,33 +4069,11 @@ export type Database = {
           p_handle: string
           p_private?: boolean
         }
-        Returns: string
+        Returns: Json
       }
       consumer_instagram_set_handle: {
         Args: { p_consumer_id: string; p_handle: string; p_show?: boolean }
         Returns: boolean
-      }
-      consumer_plan_sync: {
-        Args: {
-          p_cancel_at_period_end: boolean
-          p_consumer: string
-          p_livemode: boolean
-          p_paid_until: string
-          p_plan: string
-          p_subscription: string
-        }
-        Returns: {
-          plan: string
-          plan_cancel_at_period_end: boolean
-          plan_livemode: boolean
-          plan_paid_until: string
-          plan_stripe_subscription: string
-          reservation_cap_override: number
-        }[]
-      }
-      consumer_set_pay_method: {
-        Args: { p_consumer_id: string; p_method: string }
-        Returns: Json
       }
       consumer_social_level: {
         Args: {
@@ -4617,27 +4144,6 @@ export type Database = {
         Args: { p_hours: Json; p_visits: Json }
         Returns: number[]
       }
-      expire_saved_location_names: {
-        Args: Record<PropertyKey, never>
-        Returns: number
-      }
-      generate_consumer_code: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
-      guest_pay_phase: {
-        Args: {
-          a: Omit<
-            Database["public"]["Tables"]["guest_pay_attempts"]["Row"],
-            Database["public"]["Tables"]["guest_pay_attempts"]["ComputedFields"]
-          >
-        }
-        Returns: string
-      }
-      guest_ticket_closed: {
-        Args: { p_consumer_id: string; p_now?: string; p_place_id: string }
-        Returns: boolean
-      }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       loyalty_cards_contract_resign: {
         Args: {
@@ -4653,23 +4159,6 @@ export type Database = {
         }
         Returns: string
       }
-      open_place_enrichment_run: {
-        Args: {
-          p_actor_user_id?: string
-          p_cooldown_hours?: number
-          p_entry_stage?: string
-          p_meta?: Json
-          p_place_id: string
-          p_seeded_by: string
-          p_subprocesses?: Json
-          p_trigger: string
-        }
-        Returns: {
-          blocked: string
-          retry_after: string
-          run_id: string
-        }[]
-      }
       pay_bill_accept: {
         Args: {
           p_bill_id: string
@@ -4678,6 +4167,15 @@ export type Database = {
           p_token_hash: string
           p_version: number
           p_window_minutes?: number
+        }
+        Returns: Json
+      }
+      pay_bill_cash_receive: {
+        Args: {
+          p_amount_cents: number
+          p_bill_id: string
+          p_now?: string
+          p_place_id: string
         }
         Returns: Json
       }
@@ -4701,6 +4199,7 @@ export type Database = {
         }
         Returns: Json
       }
+      pay_bill_lock: { Args: { p_consumer_id: string }; Returns: undefined }
       pay_bill_open: {
         Args: {
           p_again_bill_id: string
@@ -4711,6 +4210,10 @@ export type Database = {
           p_now?: string
           p_place_id: string
         }
+        Returns: Json
+      }
+      pay_bill_pay: {
+        Args: { p_bill_id: string; p_now?: string }
         Returns: Json
       }
       pay_bill_quote: {
@@ -4732,6 +4235,15 @@ export type Database = {
           p_now?: string
           p_place_id: string
           p_version: number
+        }
+        Returns: Json
+      }
+      pay_bill_reissue_token: {
+        Args: {
+          p_bill_id: string
+          p_consumer_id: string
+          p_now?: string
+          p_token_hash: string
         }
         Returns: Json
       }
@@ -4765,62 +4277,7 @@ export type Database = {
         Args: { p_bill_id: string; p_now?: string; p_place_id: string }
         Returns: Json
       }
-      pay_guest_begin: {
-        Args: {
-          p_bill_cents: number
-          p_card_bill_cents: number
-          p_card_fee_cents: number
-          p_card_tip_cents: number
-          p_cash_bill_cents: number
-          p_cash_tip_cents: number
-          p_consumer_id: string
-          p_credit_cents: number
-          p_currency: string
-          p_livemode: boolean
-          p_now?: string
-          p_place_id: string
-          p_request_id: string
-          p_stripe_account_id: string
-          p_token_hash: string
-          p_window_minutes?: number
-        }
-        Returns: Json
-      }
-      pay_guest_claim_confirm: {
-        Args: {
-          p_attempt_id: string
-          p_key_hash: string
-          p_now?: string
-          p_place_id: string
-        }
-        Returns: Json
-      }
-      pay_guest_claim_end: {
-        Args: {
-          p_attempt_id: string
-          p_consumer_id?: string
-          p_now?: string
-          p_place_id?: string
-          p_reason: string
-        }
-        Returns: Json
-      }
-      pay_guest_close: {
-        Args: { p_attempt_id: string; p_now?: string }
-        Returns: Json
-      }
-      pay_guest_code_set: {
-        Args: {
-          p_consumer_id: string
-          p_now?: string
-          p_place_id?: string
-          p_short_hash?: string
-          p_token_hash: string
-          p_ttl?: string
-        }
-        Returns: Json
-      }
-      pay_guest_draft_set: {
+      pay_code_draft: {
         Args: {
           p_bill_cents: number
           p_now?: string
@@ -4830,105 +4287,20 @@ export type Database = {
         }
         Returns: Json
       }
-      pay_guest_finish_release: {
-        Args: { p_attempt_id: string; p_now?: string; p_reason: string }
-        Returns: Json
-      }
-      pay_guest_insert_closed: {
-        Args: {
-          p_attempt: Omit<
-            Database["public"]["Tables"]["guest_pay_attempts"]["Row"],
-            Database["public"]["Tables"]["guest_pay_attempts"]["ComputedFields"]
-          >
-          p_now: string
-        }
-        Returns: string
-      }
-      pay_guest_lock: { Args: { p_consumer_id: string }; Returns: undefined }
-      pay_guest_mark_held: {
-        Args: { p_attempt_id: string; p_now?: string }
-        Returns: Json
-      }
-      pay_guest_mark_review: {
-        Args: { p_attempt_id: string; p_now?: string }
-        Returns: undefined
-      }
-      pay_guest_receive: {
-        Args: {
-          p_amount_cents: number
-          p_attempt_id: string
-          p_now?: string
-          p_place_id: string
-        }
-        Returns: Json
-      }
-      pay_guest_reissue_token: {
-        Args: {
-          p_attempt_id: string
-          p_consumer_id: string
-          p_now?: string
-          p_token_hash: string
-        }
-        Returns: Json
-      }
-      pay_guest_sweep_list: {
-        Args: { p_limit?: number; p_now?: string }
-        Returns: {
-          attempt_id: string
-          charging_at: string
-          ending_reason: string
-          needs_review_at: string
-          payment_id: string
-          payment_intent: string
-          payment_status: string
-          phase: string
-          stripe_account_id: string
-          tender: string
-        }[]
-      }
-      pay_scan_place: {
+      pay_code_place: {
         Args: { p_bill_id: string; p_now?: string; p_token_hash: string }
         Returns: Json
       }
-      pay_tab_capture_failed: {
-        Args: { p_error?: string; p_tab_id: string }
-        Returns: Json
-      }
-      pay_tab_finish_signing: { Args: { p_payment_id: string }; Returns: Json }
-      pay_tab_grant_cashback: {
-        Args: { p_now?: string; p_tab_id: string }
-        Returns: number
-      }
-      pay_tab_guest_end: {
-        Args: { p_now?: string; p_tab_id: string }
-        Returns: boolean
-      }
-      pay_tab_guest_remint: {
+      pay_code_set: {
         Args: {
           p_consumer_id: string
           p_now?: string
-          p_tab_id: string
+          p_place_id?: string
+          p_short_hash?: string
           p_token_hash: string
+          p_ttl?: string
         }
         Returns: Json
-      }
-      pay_tab_guest_settle: {
-        Args: { p_now?: string; p_tab_id: string }
-        Returns: Json
-      }
-      pay_tab_verify: {
-        Args: {
-          p_now?: string
-          p_place_id: string
-          p_received_cents?: number
-          p_staff_key_hash: string
-          p_tab_id: string
-        }
-        Returns: Json
-      }
-      pay_tabs_close_guest: {
-        Args: { p_limit?: number; p_now?: string }
-        Returns: number
       }
       place_activity_feed: {
         Args: { p_before?: string; p_limit?: number; p_place_id?: string }
@@ -4996,6 +4368,11 @@ export type Database = {
         }
         Returns: boolean
       }
+      place_boost_recompute: { Args: { p_place_id: string }; Returns: number }
+      place_boosts_recompute_due: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       place_cashback_rates: {
         Args: { p_place_id: string }
         Returns: {
@@ -5007,7 +4384,7 @@ export type Database = {
       place_country_from_address: { Args: { p_address: Json }; Returns: string }
       place_create_ip_take: {
         Args: { p_ip: string; p_limit: number }
-        Returns: boolean
+        Returns: Json
       }
       place_create_open: {
         Args: {
@@ -5101,6 +4478,43 @@ export type Database = {
         }
         Returns: Json
       }
+      place_enrichment_run_close: {
+        Args: {
+          p_charges?: Json
+          p_cost_usd?: number
+          p_meta?: Json
+          p_outcome: string
+          p_reason?: string
+          p_run_id: string
+          p_stage?: string
+        }
+        Returns: boolean
+      }
+      place_enrichment_run_open: {
+        Args: {
+          p_actor_user_id?: string
+          p_cooldown_hours?: number
+          p_entry_stage?: string
+          p_meta?: Json
+          p_place_id: string
+          p_seeded_by: string
+          p_subprocesses?: Json
+          p_trigger: string
+        }
+        Returns: {
+          blocked: string
+          retry_after: string
+          run_id: string
+        }[]
+      }
+      place_enrichment_runs_close_stale: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      place_enrichment_unstick: {
+        Args: { older_than?: string }
+        Returns: number
+      }
       place_family_keys: {
         Args: { fallback: string; google_types: Json; stored: string[] }
         Returns: string[]
@@ -5143,6 +4557,13 @@ export type Database = {
           total: number
         }[]
       }
+      place_request_apply: {
+        Args: { p_consumer_id: string; p_place_id: string }
+        Returns: {
+          inserted: boolean
+          request_count: number
+        }[]
+      }
       place_shown_handle: {
         Args: {
           c: Omit<
@@ -5158,11 +4579,11 @@ export type Database = {
       }
       place_take_verification_send: {
         Args: { p_channel: string; p_consumer_id: string; p_place_id: string }
-        Returns: string
+        Returns: Json
       }
       place_transfer_owner: {
         Args: { p_place_id: string; p_to_manager_id: string }
-        Returns: boolean
+        Returns: Json
       }
       place_verification_approve: {
         Args: {
@@ -5239,6 +4660,10 @@ export type Database = {
           tip_cents: number
         }[]
       }
+      premier_ad_record: {
+        Args: { p_kind: string; p_place: string }
+        Returns: undefined
+      }
       premier_add_days: {
         Args: {
           p_by: string
@@ -5264,14 +4689,13 @@ export type Database = {
         Args: { p_new_id: string; p_new_len: string; p_place_id: string }
         Returns: undefined
       }
-      recompute_due_place_boosts: {
-        Args: Record<PropertyKey, never>
+      reservation_call_counter_bump: {
+        Args: { local_day: string; pid: string }
         Returns: number
       }
-      recompute_place_boost: { Args: { p_place_id: string }; Returns: number }
-      record_premier_ad: {
-        Args: { p_kind: string; p_place: string }
-        Returns: undefined
+      reservation_guard_holds: {
+        Args: { p_col: string; p_doc: Json; p_op: string; p_v: Json }
+        Returns: boolean
       }
       reservation_insert_capped: {
         Args: {
@@ -5294,6 +4718,20 @@ export type Database = {
         }
         Returns: Json
       }
+      reservation_write: {
+        Args: {
+          p_calls: Json
+          p_change: Json
+          p_guards: Json
+          p_id: string
+          p_row: Json
+        }
+        Returns: boolean
+      }
+      saved_location_names_expire: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       seed_place_categories: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -5306,10 +4744,6 @@ export type Database = {
       service_elevenlabs_api_key: {
         Args: Record<PropertyKey, never>
         Returns: string
-      }
-      unstick_enriching_places: {
-        Args: { older_than?: string }
-        Returns: number
       }
       visit_cashback_cap_cents: {
         Args: Record<PropertyKey, never>
@@ -5341,10 +4775,6 @@ export type Database = {
           spendable_cents: number
         }[]
       }
-      wallet_card_held: {
-        Args: { p_now?: string; p_payment_id: string; p_window?: string }
-        Returns: Json
-      }
       wallet_claim_gift: {
         Args: {
           p_livemode: boolean
@@ -5369,15 +4799,11 @@ export type Database = {
       wallet_expire_outside: { Args: { p_now?: string }; Returns: number }
       wallet_gift_link_guard: {
         Args: { p_bucket: string; p_max: number; p_miss?: boolean }
-        Returns: boolean
+        Returns: Json
       }
       wallet_give_up: {
         Args: { p_error: string; p_kind: string; p_row_id: string }
         Returns: Json
-      }
-      wallet_hold_cancelled: {
-        Args: { p_payment_id: string }
-        Returns: undefined
       }
       wallet_lock: {
         Args: { p_consumer_id: string; p_place_id: string }
@@ -5459,7 +4885,7 @@ export type Database = {
         Returns: Json
       }
       wallet_released_holds: {
-        Args: { p_limit?: number; p_tab_id?: string }
+        Args: { p_limit?: number }
         Returns: {
           id: string
           stripe_account_id: string
