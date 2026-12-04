@@ -142,7 +142,7 @@ export async function handleDm(d: HandleDeps, senderId: string, code: string): P
     console.error("ig_prove_failed", JSON.stringify({ code: proveErr.code ?? null }));
     return reply(d, senderId, DM_REPLY.failed);
   }
-  const outcome = readOutcome(proved, "verified").code;
+  const outcome = readOutcome(proved).code;
   console.log("instagram_dm", JSON.stringify({ outcome }));
   if (outcome === "verified") await reply(d, senderId, DM_REPLY.verified(profile.handle));
   else if (outcome === "wrong_account") await reply(d, senderId, DM_REPLY.wrongAccount);

@@ -61,7 +61,7 @@ function fakeAdmin(w: World): SupabaseClient {
         },
       };
     },
-    rpc: () => Promise.resolve({ data: w.outcome, error: null }),
+    rpc: () => Promise.resolve({ data: { ok: w.outcome === "verified", code: w.outcome }, error: null }),
     storage: {
       from: () => ({
         upload: (path: string) => {

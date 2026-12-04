@@ -111,16 +111,16 @@ select throws_ok(
 
 select is(
   array[
-    place_take_verification_send('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000b3103', 'sms'),
-    place_take_verification_send('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000b3103', 'call'),
-    place_take_verification_send('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000b3103', 'sms')
+    (place_take_verification_send('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000b3103', 'sms') ->> 'code'),
+    (place_take_verification_send('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000b3103', 'call') ->> 'code'),
+    (place_take_verification_send('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000b3103', 'sms') ->> 'code')
   ],
   array['ok', 'ok', 'ok'],
   'three sends to a place in a day are allowed'
 );
 
 select is(
-  place_take_verification_send('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000a3103', 'sms'),
+  (place_take_verification_send('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000a3103', 'sms') ->> 'code'),
   'place_limit',
   'the fourth send to a place in 24 hours is refused'
 );

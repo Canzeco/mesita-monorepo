@@ -365,7 +365,7 @@ export async function runRepick(
     if (rpcError) {
       return { ...base, after: verdict.after, outcome: "failed", reason: "db_error", error: sanitizeError(`${rpcError.code ?? ""} ${rpcError.message}`) };
     }
-    const { ok, code: answer } = readOutcome(answer_, "written");
+    const { ok, code: answer } = readOutcome(answer_);
     if (ok) return { ...base, after: verdict.after, outcome: "written" };
     const reason = answer === "owned" || answer === "generating" || answer === "stale" || answer === "missing" ? answer : "stale";
     return { ...base, after: null, outcome: "skipped", reason };

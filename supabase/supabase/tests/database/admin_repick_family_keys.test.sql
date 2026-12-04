@@ -30,7 +30,7 @@ update public.place_google set google_name = 'Repick Busy' where place_id = '000
 update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000054238';
 
 select is(
-  public.admin_repick_family_keys('00000000-0000-4000-8000-000000014238', null, array['coffee'], 'run-4238', null, 'repick-families-agent'),
+  (public.admin_repick_family_keys('00000000-0000-4000-8000-000000014238', null, array['coffee'], 'run-4238', null, 'repick-families-agent') ->> 'code'),
   'written', 'a null list compares (is not distinct from) and is written');
 
 select is(
@@ -44,27 +44,27 @@ select is(
   1, 'one undo row with the old and new lists, in the same transaction');
 
 select is(
-  public.admin_repick_family_keys('00000000-0000-4000-8000-000000024238', array['fancy'], array['steak'], 'run-4238', null, 'repick-families-agent'),
+  (public.admin_repick_family_keys('00000000-0000-4000-8000-000000024238', array['fancy'], array['steak'], 'run-4238', null, 'repick-families-agent') ->> 'code'),
   'stale', 'a list that changed since it was read is not overwritten');
 
 select is(
-  public.admin_repick_family_keys('00000000-0000-4000-8000-000000024238', array['fancy','dinner','steak'], array['steak','tacos'], 'run-4238', null, 'repick-families-agent'),
+  (public.admin_repick_family_keys('00000000-0000-4000-8000-000000024238', array['fancy','dinner','steak'], array['steak','tacos'], 'run-4238', null, 'repick-families-agent') ->> 'code'),
   'written', 'the read list compares and is replaced');
 
 select is(
-  public.admin_repick_family_keys('00000000-0000-4000-8000-000000034238', array['fancy'], array['coffee'], 'run-4238', null, 'repick-families-agent'),
+  (public.admin_repick_family_keys('00000000-0000-4000-8000-000000034238', array['fancy'], array['coffee'], 'run-4238', null, 'repick-families-agent') ->> 'code'),
   'owned', 'an operator-owned list is never touched');
 
 select is(
-  public.admin_repick_family_keys('00000000-0000-4000-8000-000000044238', array['fancy'], array['coffee'], 'run-4238', null, 'repick-families-agent'),
+  (public.admin_repick_family_keys('00000000-0000-4000-8000-000000044238', array['fancy'], array['coffee'], 'run-4238', null, 'repick-families-agent') ->> 'code'),
   'written', 'a malformed operator_fields is not ownership (same reading as readOperatorFields)');
 
 select is(
-  public.admin_repick_family_keys('00000000-0000-4000-8000-000000054238', array['fancy'], array['coffee'], 'run-4238', null, 'repick-families-agent'),
+  (public.admin_repick_family_keys('00000000-0000-4000-8000-000000054238', array['fancy'], array['coffee'], 'run-4238', null, 'repick-families-agent') ->> 'code'),
   'generating', 'a place with an Enrich in flight is skipped');
 
 select throws_ok(
-  $$select public.admin_repick_family_keys('00000000-0000-4000-8000-000000024238', array['steak','tacos'], array[]::text[], 'run-4238', null, 'repick-families-agent')$$,
+  $$select (public.admin_repick_family_keys('00000000-0000-4000-8000-000000024238', array['steak','tacos'], array[]::text[], 'run-4238', null, 'repick-families-agent') ->> 'code')$$,
   '22023', null, 'an empty list is refused: the re-pick never hides a place');
 
 -- The revert statement Docs › Atlas gives, run as written.

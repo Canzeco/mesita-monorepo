@@ -99,7 +99,7 @@ select is(
 
 -- ━━━ The IP counter ━━━
 select is(
-  array[place_create_ip_take('ip_5180', 2), place_create_ip_take('ip_5180', 2), place_create_ip_take('ip_5180', 2)],
+  array[(place_create_ip_take('ip_5180', 2) ->> 'ok')::boolean, (place_create_ip_take('ip_5180', 2) ->> 'ok')::boolean, (place_create_ip_take('ip_5180', 2) ->> 'ok')::boolean],
   array[true, true, false],
   'the start past the hour''s limit is refused'
 );
