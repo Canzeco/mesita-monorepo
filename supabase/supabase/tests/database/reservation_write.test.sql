@@ -29,7 +29,7 @@ select is(
 );
 
 select is(
-  (select string_agg(kind || ':' || status, ',' order by kind) from public.reservation_calls c
+  (select string_agg(c.kind || ':' || c.status, ',' order by c.kind) from public.reservation_calls c
      join public.reservations t on t.id = c.reservation_id
     where t.reference_code = '54510001'),
   'attempt:scheduled,callback:none,notice:none,reminder:idle',
