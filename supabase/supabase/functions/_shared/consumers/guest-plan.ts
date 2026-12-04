@@ -285,12 +285,12 @@ export async function reservationsThisMonth(
   monthStartIso: string,
 ): Promise<number> {
   const { count, error } = await admin
-    .from("reservation_tickets")
+    .from("reservations")
     .select("id", { count: "exact", head: true })
     .eq("consumer_id", consumerId)
     .eq("is_test", false)
     .gte("created_at", monthStartIso)
-    .not("state", "in", UNCOUNTED_STATES_FILTER);
+    .not("status", "in", UNCOUNTED_STATES_FILTER);
   if (error) throw new Error(`reservations_count: ${error.message}`);
   return count ?? 0;
 }

@@ -3,7 +3,7 @@
 // The Edge Functions keep one flat ticket (ReservationDoc: attempts_state,
 // callback_next_attempt_at, change_state, …), so every leg's patch logic and
 // every JSON response stays as it was. Storage is three tables:
-//   reservation_tickets   the reservation itself
+//   reservations          the reservation itself (was reservation_tickets)
 //   reservation_calls     one row per kind: attempt · callback · notice · reminder
 //   reservation_changes   one row per proposal; the newest is the ticket's change
 // reservation-doc.ts (the one writer) splits a patch with splitPatch and hands
@@ -55,7 +55,11 @@ export const CHANGE_FIELDS: Readonly<Record<string, string>> = {
   change_answered_at: "answered_at",
 };
 
-/** The 29 flat fields that live outside reservation_tickets. */
+/** Flat names of the reservation's own columns that differ from the table's
+ *  (MESITA-5451 renamed `state` to `status`; JSON keeps `state`). */
+export const ROW_COLUMNS: Readonly<Record<string, string>> = { state: "status" };
+
+/** The 29 flat fields that live outside the reservations table. */
 export const MOVED_FIELDS: ReadonlySet<string> = new Set([
   ...Object.keys(CALL_FIELDS),
   NOTE_FIELD,
@@ -126,7 +130,7 @@ export function splitPatch(patch: Record<string, unknown>): SplitPatch {
     } else if (k === NOTE_FIELD) {
       note = { v };
     } else {
-      row[k] = v;
+      row[ROW_COLUMNS[k] ?? k] = v;
     }
   }
   if (note) {
@@ -151,7 +155,7 @@ export function splitGuards(guards: FlatGuard[], rowName: (f: string) => string 
     if (call) return { t: call[0], c: call[1], op: g.op, v };
     if (g.field in CHANGE_FIELDS) return { t: "change", c: CHANGE_FIELDS[g.field], op: g.op, v };
     if (g.field === NOTE_FIELD) throw new Error("last_call_state cannot be a guard");
-    return { t: "row", c: rowName(g.field), op: g.op, v };
+    return { t: "row", c: rowName(ROW_COLUMNS[g.field] ?? g.field), op: g.op, v };
   });
 }
 
@@ -184,11 +188,12 @@ export function movedIn(select: string): string[] {
   return selectItems(select).filter((i) => MOVED_FIELDS.has(i));
 }
 
-/** A flat select → the ticket table's: moved fields out, `id` in when any
- *  were asked for (flattenLegs joins on it). */
+/** A flat select → the reservations table's: moved fields out, `id` in when
+ *  any were asked for (flattenLegs joins on it), renamed columns aliased back
+ *  to their flat names (`state:status`). */
 export function ticketSelect(select: string): string {
   const items = selectItems(select);
-  const kept = items.filter((i) => !MOVED_FIELDS.has(i));
+  const kept = items.filter((i) => !MOVED_FIELDS.has(i)).map((i) => ROW_COLUMNS[i] ? `${i}:${ROW_COLUMNS[i]}` : i);
   if (kept.length !== items.length && !kept.includes("id")) kept.unshift("id");
   return kept.join(", ");
 }

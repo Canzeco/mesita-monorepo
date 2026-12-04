@@ -38,7 +38,7 @@ function fakeHistoryAdmin(opts: {
   };
   return {
     from(table: string) {
-      if (table === "reservation_tickets") {
+      if (table === "reservations") {
         return {
           select: () => ({
             eq: () => Promise.resolve({ count: opts.reservations, error: null }),
@@ -167,7 +167,7 @@ Deno.test("consumer-account-delete never wipes tickets", async () => {
 });
 
 Deno.test("every money table alone makes a close soft (MESITA-4921)", async () => {
-  for (const [table] of HISTORY.filter(([t]) => t !== "reservation_tickets")) {
+  for (const [table] of HISTORY.filter(([t]) => t !== "reservations")) {
     const res = await deleteConsumerAccount(fakeHistoryAdmin({ reservations: 0, rows: { [table]: 1 } }), "c1");
     assert(res.ok, table);
     assertEquals(res.mode, "soft", table);

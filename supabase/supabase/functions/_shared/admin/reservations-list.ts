@@ -37,7 +37,7 @@ const ADMIN_COLUMNS =
 /** Every reservation ticket for the admin list, capped at ROW_CAP. */
 export async function listAllReservations(admin: SupabaseClient): Promise<Response> {
   const { data, error } = await admin
-    .from("reservation_tickets")
+    .from("reservations")
     .select(ticketSelect(ADMIN_COLUMNS))
     .order("created_at", { ascending: false })
     .order("id")

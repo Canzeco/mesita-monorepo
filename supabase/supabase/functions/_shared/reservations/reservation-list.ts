@@ -63,7 +63,7 @@ export async function listGuestReservations(
   // rejects it ("no relationship … in the schema cache"). attachPlaces does the
   // lookup; see _shared/reservation-places.ts.
   let q = admin
-    .from("reservation_tickets")
+    .from("reservations")
     .select(
       // attempts_state / call_attempts let the app separate `created` (no dial
       // yet) from `booking` (agent working it) — see the lifecycle in the
@@ -89,12 +89,12 @@ export async function listGuestReservations(
   // forever. The grace keeps tonight's booking in Upcoming while you're at it.
   const passedCutoff = new Date(Date.now() - PASSED_GRACE_MS).toISOString();
   if (scope === "upcoming") {
-    q = q.in("state", ["pending", "confirmed"]).gte("reserved_at", passedCutoff);
+    q = q.in("status", ["pending", "confirmed"]).gte("reserved_at", passedCutoff);
   } else if (scope === "past") {
     // Terminal outcomes at any date, OR a live ticket whose slot has passed.
     q = q.or(
-      `state.in.(${TERMINAL_STATES.join(",")}),` +
-        `and(state.in.(pending,confirmed),reserved_at.lt.${passedCutoff})`,
+      `status.in.(${TERMINAL_STATES.join(",")}),` +
+        `and(status.in.(pending,confirmed),reserved_at.lt.${passedCutoff})`,
     );
   }
 

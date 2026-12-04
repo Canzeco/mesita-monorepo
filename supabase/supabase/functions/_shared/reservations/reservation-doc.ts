@@ -1,5 +1,5 @@
 // STORAGE (MESITA-5451): the flat ReservationDoc below is one ticket across
-// three tables — reservation_tickets, reservation_calls (attempt · callback ·
+// three tables — reservations (was reservation_tickets), reservation_calls (attempt · callback ·
 // notice · reminder) and reservation_changes. The map is reservation-split.ts;
 // writes go through SQL reservation_write (one guarded transaction), reads
 // through readTicket / withLegs. The history below predates the split.
@@ -9,7 +9,7 @@
 // public.reservation_tickets — read/written by the LIVE Reservationist agent
 // fleet (a1-a4, ElevenLabs-backed) mid-call, not just by form submits.
 //
-// WRITE-SURFACE RESEARCH (grep `.from("reservation_tickets")` for
+// WRITE-SURFACE RESEARCH (grep `.from("reservations")` for
 // insert/update/upsert/delete across supabase/supabase/functions/, 2026-08-23):
 // no `.delete(`/`.upsert(` anywhere — every write is insert or update. 28
 // write call sites across 10 files:
@@ -45,9 +45,9 @@
 //     exact Postgres enum type, read live via pg_enum. `no_show` had no
 //     writer and leaves the enum in MESITA-2144.
 //   - party_size, if set, is a whole number 1–10 — the exact DB CHECK
-//     (reservation_tickets_party_size_check: party_size between 1 and 10, MESITA-3622).
+//     (reservations_party_size_check: party_size between 1 and 10, MESITA-3622).
 //   - consumer_notify, if set, is 'call' | 'app' — the exact DB CHECK
-//     (reservation_tickets_consumer_notify_check).
+//     (reservations_consumer_notify_check).
 //   - reference_code, if set, matches ^\d{8}$ — not a DB CHECK (the column is
 //     plain text; a unique index is what turns a collision into 23505), but
 //     the ONLY generator (_shared/reservations/reservation-code.ts's generateReservationCode)
@@ -88,7 +88,7 @@
 // correctly lives: in each EF's own business logic, not in the shape guard.
 //
 // CHANNEL SHAPE: place_phone/consumer_phone are validated as flat nullable
-// strings, on purpose — reservation_tickets stores PRE-RESOLVED phone numbers
+// strings, on purpose — reservations stores PRE-RESOLVED phone numbers
 // for this one ticket's calls, not the place's own {channel,value}+fallbacks[]
 // contact configuration (that shape lives on place_profiles.reservation_channel /
 // reservation_target, the place aggregate's concern, not this one's).
@@ -715,7 +715,7 @@ export async function readConsumerNotify(
   id: string,
 ): Promise<"call" | "app" | null> {
   const { data, error } = await admin
-    .from("reservation_tickets")
+    .from("reservations")
     .select("consumer_notify")
     .eq("id", id)
     .maybeSingle();
@@ -772,7 +772,7 @@ export async function readTicket<T = Record<string, unknown>>(
   select: string,
 ): Promise<{ row: T | null; error: string | null }> {
   const { data, error } = await admin
-    .from("reservation_tickets")
+    .from("reservations")
     .select(ticketSelect(select))
     .eq("id", id)
     .maybeSingle();
@@ -888,7 +888,7 @@ async function applyWrite(
  * THE reservation write door for single-row inserts/updates. Every insert or
  * by-id update of a reservation goes through this — it is the only place a
  * patch is checked against the aggregate's shape and closed key sets before
- * Postgres ever sees it. The flat patch is split across reservation_tickets,
+ * Postgres ever sees it. The flat patch is split across reservations,
  * reservation_calls and reservation_changes (MESITA-5451). `select`, when
  * given, re-reads exactly those flat columns after the write; omitted, the
  * write is fire-and-check-error. An update whose guards fail changes nothing:
@@ -911,7 +911,7 @@ export async function writeReservation(
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
     const { data, error } = await admin
-      .from("reservation_tickets")
+      .from("reservations")
       .insert(toPlaceIdPatch(parts.row))
       .select("id")
       .single();
@@ -983,9 +983,9 @@ async function ticketsAmong(
 ): Promise<SweepRow[]> {
   if (ids.length === 0) return [];
   const { data, error } = await where(
-    admin.from("reservation_tickets").select(select).in("id", [...new Set(ids)]),
+    admin.from("reservations").select(select).in("id", [...new Set(ids)]),
   );
-  if (error) throw new Error(`reservation_tickets read failed: ${error.message}`);
+  if (error) throw new Error(`reservations read failed: ${error.message}`);
   return (data ?? []) as SweepRow[];
 }
 
@@ -1041,9 +1041,9 @@ export async function expireStalePending(
   expiryFloor: string,
 ) {
   const { data, error } = await admin
-    .from("reservation_tickets")
+    .from("reservations")
     .select("id, consumer_id, reference_code, place_id")
-    .eq("state", "pending")
+    .eq("status", "pending")
     .lt("reserved_at", expiryFloor);
   if (error) return { data: [] as SweepRow[], error: error.message };
   return await sweepWrite(admin, (data ?? []) as SweepRow[], patch, [

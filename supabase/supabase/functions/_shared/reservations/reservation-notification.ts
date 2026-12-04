@@ -18,7 +18,7 @@
 //   change_proposed  the place asked to change the time or party size; the
 //                    guest accepts or declines in the app (MESITA-4073)
 //
-// Best-effort: the row is a courtesy copy of state reservation_tickets
+// Best-effort: the row is a courtesy copy of state reservations
 // already holds, so a failed insert is logged and swallowed — it never fails
 // the run that recorded the outcome.
 

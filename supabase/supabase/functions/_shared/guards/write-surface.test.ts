@@ -136,13 +136,13 @@ Deno.test("CONSUMER: no new writer of consumers outside the allowlist", async ()
   assertRatchet(await findWriters("consumers", WRITE_VERBS), CONSUMER_ALLOWLIST, "writer of consumers");
 });
 
-// ── RESERVATION (reservation_tickets) ───────────────────────────────────
+// ── RESERVATION (reservations) ───────────────────────────────────
 const RESERVATION_ALLOWLIST = [
   "_shared/reservations/reservation-doc.ts", // THE reservation door (writeReservation, MESITA-1280) and its one writer (MESITA-5448)
 ];
 
-Deno.test("RESERVATION: no new writer of reservation_tickets outside the allowlist", async () => {
-  assertRatchet(await findWriters("reservation_tickets", WRITE_VERBS), RESERVATION_ALLOWLIST, "writer of reservation_tickets");
+Deno.test("RESERVATION: no new writer of reservations outside the allowlist", async () => {
+  assertRatchet(await findWriters("reservations", WRITE_VERBS), RESERVATION_ALLOWLIST, "writer of reservations");
 });
 
 // ── CONFIG (app_config) ─────────────────────────────────────────────────
@@ -172,7 +172,7 @@ const HARD_DELETE_ALLOWLIST: string[] = [
 ];
 
 Deno.test("DELETION LAW (refusal half): no new hard DELETE on a place/consumer/reservation row", async () => {
-  const tables = ["place_profiles", "profiles", "consumers", "reservation_tickets", "places"];
+  const tables = ["place_profiles", "profiles", "consumers", "reservations", "places"];
   const found = new Set<string>();
   for (const t of tables) for (const f of await findWriters(t, DELETE_VERB)) found.add(f);
   assertRatchet(
@@ -239,7 +239,7 @@ const ONE_WRITER: Record<string, string> = {
   premier_refill_purchases: "_shared/premier/premier-purchase.ts",
   consumer_calendar_feeds: "_shared/reservations/calendar-feeds.ts",
   consumer_push_sends: "_shared/reservations/push.ts",
-  reservation_tickets: "_shared/reservations/reservation-doc.ts",
+  reservations: "_shared/reservations/reservation-doc.ts",
   consumer_notifications: "_shared/reservations/reservation-notification.ts",
   share_codes: "_shared/social/share-codes.ts",
   share_signups: "_shared/social/share-codes.ts",

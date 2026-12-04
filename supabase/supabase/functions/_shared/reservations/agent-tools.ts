@@ -304,7 +304,7 @@ export async function ticketByCode(
   const digits = typeof codeRaw === "string" ? phoneDigits(codeRaw) : "";
   if (!/^\d{8}$/.test(digits)) return null;
   const { data } = await admin
-    .from("reservation_tickets")
+    .from("reservations")
     .select(ticketSelect(TICKET_SELECT))
     .eq("reference_code", digits)
     .maybeSingle();
@@ -329,7 +329,7 @@ export async function ticketsOfConsumers(
 ): Promise<TicketRow[]> {
   if (consumerIds.length === 0) return [];
   const { data } = await admin
-    .from("reservation_tickets")
+    .from("reservations")
     .select(ticketSelect(TICKET_SELECT))
     .in("consumer_id", consumerIds)
     .order("created_at", { ascending: false })
@@ -348,7 +348,7 @@ export async function ticketsOfPlace(
 ): Promise<TicketRow[]> {
   const since = new Date(Date.now() - 6 * 3600_000).toISOString();
   const { data } = await admin
-    .from("reservation_tickets")
+    .from("reservations")
     .select(ticketSelect(TICKET_SELECT))
     .eq("place_id", projectId)
     .gte("reserved_at", since)

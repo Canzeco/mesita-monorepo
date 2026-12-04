@@ -472,7 +472,7 @@ export async function launchReservationCall(
   const elevenKey = await resolveElevenLabsKey();
   const keyOk = !!elevenKey?.startsWith("sk_");
 
-  // Fetch place separately — reservation_tickets.place_id has no
+  // Fetch place separately — reservations.place_id has no
   // PostgREST FK hint to places, so an embed 500s. places.id == projects.id.
   // deno-lint-ignore no-explicit-any
   const { row: r, error: rErr } = await readTicket<TicketRow & { place_id: string | null } & Record<string, any>>(

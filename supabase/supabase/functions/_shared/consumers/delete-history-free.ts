@@ -40,7 +40,7 @@ export type DeleteConsumerResult =
  * that points at consumers belongs here.
  */
 export const HISTORY = [
-  ["reservation_tickets", "consumer_id"],
+  ["reservations", "consumer_id"],
   ["guest_pay_attempts", "consumer_id"],
   ["pay_bills", "consumer_id"],
   ["pay_tabs", "consumer_id"],
@@ -143,7 +143,7 @@ export async function tombstoneDeletedConsumer(
 /**
  * THE blessed consumer delete. History → soft (deleted_at + auth tombstone).
  * History-free → hard-delete auth.users (consumers cascades). Never deletes
- * reservation_tickets.
+ * reservations.
  */
 export async function deleteConsumerAccount(
   admin: SupabaseClient,

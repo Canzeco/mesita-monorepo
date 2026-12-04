@@ -41,11 +41,11 @@ export async function serveCalendarFeed(req: Request, admin: SupabaseClient, tok
 
   const cutoff = new Date(Date.now() - PASSED_GRACE_MS).toISOString();
   const { data, error } = await admin
-    .from("reservation_tickets")
-    .select("id, reserved_at, party_size, state, place_id")
+    .from("reservations")
+    .select("id, reserved_at, party_size, state:status, place_id")
     .eq("consumer_id", feed.consumer_id)
     .eq("is_test", false)
-    .eq("state", "confirmed")
+    .eq("status", "confirmed")
     .gte("reserved_at", cutoff)
     .order("reserved_at", { ascending: true })
     .limit(MAX_EVENTS);

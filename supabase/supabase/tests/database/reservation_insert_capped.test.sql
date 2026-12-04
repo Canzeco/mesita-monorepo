@@ -49,7 +49,7 @@ select is(
 );
 
 select is(
-  (select count(*) from public.reservation_tickets
+  (select count(*) from public.reservations
     where consumer_id = '00000000-0000-4000-8000-0000000a4139'),
   1::bigint,
   'the refused ticket wrote no row'
@@ -89,7 +89,7 @@ select is(
 );
 
 -- A meal that already passed does not count as the live ticket.
-update public.reservation_tickets
+update public.reservations
   set reserved_at = now() - interval '2 days'
   where reference_code = '41390001';
 

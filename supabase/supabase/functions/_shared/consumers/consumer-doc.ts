@@ -2,7 +2,7 @@
 // as documents" §C, item 1 of 6). Picked as the FIRST aggregate to route
 // because its write surface is the smallest and most bounded of the six:
 // 7 call sites across 6 Edge Functions + 1 shared helper, against
-// reservation_tickets (10+ files, one with 15+ update sites) and
+// reservations (10+ files, one with 15+ update sites) and
 // visit_tickets (17 files) — see the MESITA-1247 report for the full count
 // per aggregate. place/projects/profiles is bigger still (16 files, 29 write
 // sites); config and vocab are explicitly out of scope for this issue.

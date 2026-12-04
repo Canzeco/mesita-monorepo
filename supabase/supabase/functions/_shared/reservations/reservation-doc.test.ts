@@ -427,7 +427,7 @@ Deno.test("writeReservation: a patch splits across the ticket, its calls and its
   assert(res.ok);
   assertEquals(rpcs[0].args, {
     p_id: "res-1",
-    p_row: { place_id: "place-1", state: "confirmed" },
+    p_row: { place_id: "place-1", status: "confirmed" },
     p_calls: {
       attempt: { status: "answered", note: "confirmed — calling the guest" },
       callback: { status: "scheduled", next_at: "2026-09-01T20:00:00.000Z", note: "confirmed — calling the guest" },
@@ -448,7 +448,7 @@ Deno.test("writeReservation: `match` guards go to the table that holds each fiel
   assert(res.ok);
   assertEquals(rpcs[0].args.p_guards, [
     { t: "row", c: "consumer_id", op: "eq", v: "consumer-9" },
-    { t: "row", c: "state", op: "eq", v: "confirmed" },
+    { t: "row", c: "status", op: "eq", v: "confirmed" },
     { t: "change", c: "status", op: "eq", v: "proposed" },
     { t: "callback", c: "status", op: "eq", v: "ringing" },
   ]);

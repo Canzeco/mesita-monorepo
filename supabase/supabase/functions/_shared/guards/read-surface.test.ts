@@ -43,7 +43,7 @@ const FUNCTIONS_DIR = new URL("../../", import.meta.url);
  *  lands on. A door exists for these, which is what makes a raw read here a
  *  decision rather than the only option. */
 const DOORED_TABLES = [
-  "reservation_tickets",
+  "reservations",
   "place_profiles",
   "profiles",
   "places",
@@ -150,10 +150,10 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   "agent-reservation-get/index.ts",
 ];
 
-Deno.test("RESERVATION READ: no new raw reader of reservation_tickets outside the allowlist", async () => {
+Deno.test("RESERVATION READ: no new raw reader of reservations outside the allowlist", async () => {
   assertRatchet(
-    "reservation_tickets",
-    await findReaders("reservation_tickets"),
+    "reservations",
+    await findReaders("reservations"),
     RESERVATION_TICKET_READ_ALLOWLIST,
   );
 });

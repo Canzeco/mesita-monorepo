@@ -30,7 +30,7 @@ select is(
 
 select is(
   (select string_agg(kind || ':' || status, ',' order by kind) from public.reservation_calls c
-     join public.reservation_tickets t on t.id = c.reservation_id
+     join public.reservations t on t.id = c.reservation_id
     where t.reference_code = '54510001'),
   'attempt:scheduled,callback:none,notice:none,reminder:idle',
   'a new reservation has its four calls, the booking call due'
@@ -38,7 +38,7 @@ select is(
 
 select is(
   public.reservation_write(
-    (select id from public.reservation_tickets where reference_code = '54510001'),
+    (select id from public.reservations where reference_code = '54510001'),
     '{"run_id": "00000000-0000-4000-8000-0000000b5451"}'::jsonb,
     '{"attempt": {"status": "running"}}'::jsonb,
     null,
@@ -49,18 +49,18 @@ select is(
 );
 
 select is(
-  (select run_id from public.reservation_tickets where reference_code = '54510001'),
+  (select run_id from public.reservations where reference_code = '54510001'),
   null,
   'the ticket is untouched after a failed guard'
 );
 
 select is(
   public.reservation_write(
-    (select id from public.reservation_tickets where reference_code = '54510001'),
+    (select id from public.reservations where reference_code = '54510001'),
     '{"run_id": "00000000-0000-4000-8000-0000000b5451"}'::jsonb,
     '{"attempt": {"status": "running", "note": "claimed"}}'::jsonb,
     null,
-    '[{"t": "row", "c": "state", "op": "eq", "v": "pending"}, {"t": "attempt", "c": "status", "op": "neq", "v": "running"}]'::jsonb
+    '[{"t": "row", "c": "status", "op": "eq", "v": "pending"}, {"t": "attempt", "c": "status", "op": "neq", "v": "running"}]'::jsonb
   ),
   true,
   'the claim lands when its guards hold'
@@ -68,7 +68,7 @@ select is(
 
 select is(
   (select c.status || '/' || c.note || '/' || t.run_id from public.reservation_calls c
-     join public.reservation_tickets t on t.id = c.reservation_id
+     join public.reservations t on t.id = c.reservation_id
     where t.reference_code = '54510001' and c.kind = 'attempt'),
   'running/claimed/00000000-0000-4000-8000-0000000b5451',
   'the ticket and its call were written together'
@@ -76,13 +76,13 @@ select is(
 
 select is(
   public.reservation_write(
-    (select id from public.reservation_tickets where reference_code = '54510001'),
+    (select id from public.reservations where reference_code = '54510001'),
     null,
     null,
     '{"status": "proposed", "party_size": 4, "proposed_at": "2026-12-04T10:00:00Z"}'::jsonb,
     null
   ) and public.reservation_write(
-    (select id from public.reservation_tickets where reference_code = '54510001'),
+    (select id from public.reservations where reference_code = '54510001'),
     null,
     null,
     '{"status": "proposed", "party_size": 3, "proposed_at": "2026-12-04T11:00:00Z"}'::jsonb,
@@ -94,7 +94,7 @@ select is(
 
 select is(
   (select string_agg(ch.status || ':' || ch.party_size, ',' order by ch.proposed_at) from public.reservation_changes ch
-     join public.reservation_tickets t on t.id = ch.reservation_id
+     join public.reservations t on t.id = ch.reservation_id
     where t.reference_code = '54510001'),
   'replaced:4,proposed:3',
   'every proposal is kept; the newest is open'
