@@ -2,7 +2,7 @@ import { fetch } from "expo/fetch";
 import { z } from "zod";
 
 import { callEdge, EdgeError, oneOf, onRefusal, type Refusal } from "@/lib/edge";
-import { currentSignGate, closeSignGate } from "@/lib/sign-gate";
+import { closeSignGate, currentSignGate, setAccountIncomplete } from "@/lib/sign-gate";
 import * as auth from "@/lib/supabase";
 
 const send = fetch as unknown as jest.Mock;
@@ -223,5 +223,24 @@ describe("a visitor without an account", () => {
     await failure({ mutation: true }, "consumer-activity-track", body);
     expect(currentSignGate()).toMatchObject({ reason: "save", intent: { kind: "save", placeId: "p1" } });
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+// MESITA-5522: an account mid-onboarding holds a session but browses as anonymous.
+describe("an account that has not finished onboarding", () => {
+  beforeEach(() => setAccountIncomplete(true));
+  afterEach(() => setAccountIncomplete(false));
+
+  test("its own profile and sign-in calls go, with its token", async () => {
+    send.mockResolvedValue(answer(200, { ok: true, id: "1" }));
+    expect(await callEdge(FN, {}, schema)).toEqual({ id: "1" });
+    expect(send.mock.calls[0][1].headers.Authorization).toBe("Bearer t1");
+  });
+
+  test("a member read or action does not leave", async () => {
+    expect(await failure({}, "consumer-wallet-get")).toMatchObject({ code: "sign_in" });
+    expect(await failure({ mutation: true }, "consumer-voucher-buy")).toMatchObject({ code: "sign_in" });
+    expect(send).not.toHaveBeenCalled();
+    closeSignGate();
   });
 });

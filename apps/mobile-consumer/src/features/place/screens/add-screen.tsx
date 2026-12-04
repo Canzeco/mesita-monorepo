@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { EmptyState } from "@/components/empty-state";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { useSession } from "@/features/auth";
+import { useGate } from "@/features/auth";
 import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
 import { createPlace, openWebAdd, suggestPlaces, WEB_ADD_LABEL } from "../api";
@@ -25,7 +25,7 @@ export function AddPlaceScreen({
   /** What the guest typed in Search before tapping Add (MESITA-5258). */
   initialTerm?: string;
 }) {
-  const member = useSession().guestId !== null;
+  const member = useGate().member;
   const [term, setTerm] = useState(initialTerm);
   const [token] = useState(() => Crypto.randomUUID());
   const [rows, setRows] = useState<{ placeId: string; mainText: string; secondaryText?: string | null }[]>([]);

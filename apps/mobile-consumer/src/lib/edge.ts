@@ -6,7 +6,7 @@ import { CONTRACT } from "@/lib/build";
 import { env } from "@/lib/env";
 import { forcedFetch } from "@/lib/pair-state";
 import { report } from "@/lib/report";
-import { openSignGate } from "@/lib/sign-gate";
+import { accountIncomplete, openSignGate } from "@/lib/sign-gate";
 import { currentToken, refreshToken, type Token } from "@/lib/supabase";
 
 // The one way to call the backend (Docs › Apps › A2 §7).
@@ -156,9 +156,10 @@ export async function callEdge<S extends z.ZodType>(
   // table, generated from place-profile, decides what a guest without an
   // account may call. Quiet calls never leave (no event, no paid Google
   // call); an action opens the "Sign in to …" card. Either way nothing was
-  // sent, so the refusal is the server's own `sign_in`.
-  if (token.kind === "anonymous") {
-    const gate = anonymousGate("anonymous", name, body, false);
+  // sent, so the refusal is the server's own `sign_in`. An account that has
+  // not finished onboarding is anonymous too, holding a session (MESITA-5522).
+  if (token.kind === "anonymous" || accountIncomplete()) {
+    const gate = anonymousGate("anonymous", name, body, token.kind === "member");
     const signIn = () =>
       new EdgeError({
         fn: name,

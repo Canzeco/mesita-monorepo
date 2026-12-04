@@ -7,7 +7,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { Window } from "@/components/window";
-import { useSession } from "@/features/auth";
+import { useGate } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
@@ -51,7 +51,7 @@ const HELP: Partial<Record<Device, string>> = {
 
 /** Where Home looks from: the phone's own place, or one typed in. */
 export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSignIn: () => void }) {
-  const member = useSession().guestId !== null;
+  const member = useGate().member;
   const { location, choose } = useActiveLocation();
   const [device, setDevice] = useState<Device>("idle");
   const [adding, setAdding] = useState(false);

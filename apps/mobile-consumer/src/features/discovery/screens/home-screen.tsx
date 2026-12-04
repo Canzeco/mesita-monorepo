@@ -15,7 +15,7 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
-import { useRequireAccount, useSession } from "@/features/auth";
+import { useGate, useRequireAccount } from "@/features/auth";
 import { openWebAdd, useAddOnWeb } from "@/features/place";
 import { colors, radius, text } from "@/theme";
 
@@ -86,7 +86,9 @@ const keepStripX = (x: number) => {
 export function HomeScreen(nav: Nav) {
   const { location, lens, selectLens, rankLens, chip, selectChip, pool } =
     useActiveLocation();
-  const member = useSession().guestId !== null;
+  // An account mid-onboarding browses as anonymous (MESITA-5522); only a
+  // guest with no account at all is welcomed.
+  const { member, signedIn } = useGate();
   const addOnWeb = useAddOnWeb();
   const shown: ChipKey = chip === "saved" && !member ? "all" : chip;
   const onSocial = lens === "social";
@@ -110,10 +112,10 @@ export function HomeScreen(nav: Nav) {
   const { onWelcome } = nav;
 
   useEffect(() => {
-    if (member || welcomed) return;
+    if (signedIn || welcomed) return;
     welcomed = true;
     onWelcome();
-  }, [member, onWelcome]);
+  }, [signedIn, onWelcome]);
 
   const state = (): HomeState => {
     if (location === undefined) return { kind: "loading" };

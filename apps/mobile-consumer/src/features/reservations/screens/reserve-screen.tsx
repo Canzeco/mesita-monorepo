@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/button";
 import { Text } from "@/components/text";
 import { Icon } from "@/components/icon";
-import { useMyProfile, useSession } from "@/features/auth";
+import { useGate, useMyProfile } from "@/features/auth";
 import { getPlaceDetail } from "@/features/place";
 import { pad, placeInstantIso, slotMinutes } from "@/generated/shared/lib/place-time";
 import { EdgeError } from "@/lib/edge";
@@ -142,7 +142,7 @@ export function ReserveScreen({
    *  booking after this screen's own cap check already passed. */
   onSeePlan: () => void;
 }) {
-  const member = useSession().guestId !== null;
+  const member = useGate().member;
   const profile = useMyProfile().data;
   const navigation = useNavigation();
   const queryClient = useQueryClient();

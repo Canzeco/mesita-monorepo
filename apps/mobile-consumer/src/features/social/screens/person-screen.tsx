@@ -8,7 +8,7 @@ import { ErrorState } from "@/components/error-state";
 import { InstagramMark } from "@/components/instagram-mark";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { useSession } from "@/features/auth";
+import { useGate } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
@@ -28,7 +28,7 @@ export function PersonScreen({
   onBlocked: () => void;
   onOpenPlace: (placeId: string) => void;
 }) {
-  const member = useSession().guestId !== null;
+  const member = useGate().member;
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["person", event.placeId, event.kind, event.at],

@@ -10,7 +10,7 @@ import { RemoveSaved } from "@/components/remove-saved";
 import { Pulse, Skeleton } from "@/components/skeleton";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { useSession } from "@/features/auth";
+import { useGate } from "@/features/auth";
 import { openWebAdd, useAddOnWeb } from "@/features/place";
 import { colors, radius, searchMapStyle, shadow, text, weight } from "@/theme";
 
@@ -79,7 +79,7 @@ const SEARCH_UNAVAILABLE = "Search is unavailable right now. Try again.";
 /** The web's Search: the map is the page; the bar, chips, ring and cards float on it. */
 export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOffers, onAdd, onSignIn, initialGid = null }: Nav) {
   const { location, mapChip, selectMapChip } = useActiveLocation();
-  const member = useSession().guestId !== null;
+  const member = useGate().member;
   // Adding a new place is paid: Add opens mesita.ai, never an in-app payment (MESITA-5180).
   const addOnWeb = useAddOnWeb();
   const saved = useSaved();

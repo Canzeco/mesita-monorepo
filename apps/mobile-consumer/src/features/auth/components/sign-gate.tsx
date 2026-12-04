@@ -6,7 +6,7 @@ import { Window } from "@/components/window";
 import { SIGN_GATE_COPY } from "@/generated/shared/lib/anonymous-gate";
 import { closeSignGate, keepSignIntent, useSignGate } from "@/lib/sign-gate";
 
-import { useSession } from "../store";
+import { useGate, useSignInHref } from "../hooks";
 import { rememberTarget } from "../target";
 import { PhotoSignCard } from "./photo-sign-card";
 
@@ -17,7 +17,8 @@ import { PhotoSignCard } from "./photo-sign-card";
 // pending Save) for after; Not now leaves them on the screen.
 export function SignGate() {
   const gate = useSignGate();
-  const member = useSession().guestId !== null;
+  const { member } = useGate();
+  const signInHref = useSignInHref();
   const router = useRouter();
   const here = usePathname();
 
@@ -32,7 +33,7 @@ export function SignGate() {
     rememberTarget(gate.path ?? here);
     keepSignIntent(gate.intent);
     closeSignGate();
-    router.push("/sign-in");
+    router.push(signInHref);
   };
 
   return (

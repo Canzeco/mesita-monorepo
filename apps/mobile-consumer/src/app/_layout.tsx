@@ -3,9 +3,21 @@ import { SplashScreen, Stack, useRouter, useSegments, type Href } from "expo-rou
 import { useEffect, useRef, type ComponentProps } from "react";
 
 import { headerOptions } from "@/components/header";
-import { listen, RouteError, ROUTE_GROUPS, SignGate, start, takeTarget, useGate, type RootRoute } from "@/features/auth";
+import {
+  listen,
+  noteMember,
+  RouteError,
+  ROUTE_GROUPS,
+  SignGate,
+  start,
+  takeTarget,
+  useGate,
+  useSignInHref,
+  type RootRoute,
+} from "@/features/auth";
 import { LocationProvider, usePendingSave } from "@/features/discovery";
 import { queryClient } from "@/lib/query";
+import { setAccountIncomplete } from "@/lib/sign-gate";
 import { startReporting } from "@/lib/report";
 import { followUpdates } from "@/lib/updates";
 
@@ -28,7 +40,9 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   "sign-in": { headerShown: false, presentation: "modal", statusBarStyle: "light" },
   update: { headerShown: false },
   suspended: { headerShown: false },
-  onboarding: { title: "About you", headerBackVisible: false, gestureEnabled: false },
+  // An account mid-onboarding may leave it and browse as anonymous, as on
+  // the web (MESITA-5522): Back is there.
+  onboarding: { title: "About you" },
   place: { headerShown: false },
   // The step wizard draws its own header (back, the place, the step
   // progress) — the web's ReserveStepNav, not a plain title bar.
@@ -64,12 +78,32 @@ const screens = (names: readonly RootRoute[], light: boolean = false) =>
   ));
 
 function Root() {
-  const { gate, member } = useGate();
+  const { gate, member, signedIn } = useGate();
+  const signInHref = useSignInHref();
   const router = useRouter();
   const segments = useSegments() as string[];
   // Signed out, the third tab is the photo.
-  const onPhoto = !member && segments[0] === "(tabs)" && segments[1] === "me";
+  const onPhoto = !signedIn && segments[0] === "(tabs)" && segments[1] === "me";
   usePendingSave();
+
+  // AN ACCOUNT MID-ONBOARDING BROWSES AS ANONYMOUS (MESITA-5522, the web's
+  // MESITA-4246): its calls go through the anonymous table, and a return
+  // asked for now waits until onboarding is done.
+  const onboarding = gate === "onboarding";
+  useEffect(() => {
+    setAccountIncomplete(onboarding);
+    noteMember(member);
+  }, [onboarding, member]);
+
+  // A sign-in that still owes the profile goes straight on to it, as the
+  // web's Sign does; an app reopened mid-onboarding just browses.
+  const signedInBefore = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (gate === "starting") return;
+    const before = signedInBefore.current;
+    signedInBefore.current = signedIn;
+    if (before === false && signedIn && onboarding) router.push("/onboarding");
+  }, [gate, signedIn, onboarding, router]);
 
   useEffect(() => {
     if (gate !== "starting") void SplashScreen.hideAsync();
@@ -88,15 +122,17 @@ function Root() {
   if (gate === "starting") return null;
 
   const open = gate === "open";
+  const browsing = open || onboarding;
   return (
     <>
     <Stack screenOptions={headerOptions}>
       <Stack.Protected guard={gate === "update"}>{screens(ROUTE_GROUPS.update)}</Stack.Protected>
       <Stack.Protected guard={gate === "suspended"}>{screens(ROUTE_GROUPS.suspended)}</Stack.Protected>
-      <Stack.Protected guard={gate === "onboarding"}>{screens(ROUTE_GROUPS.onboarding)}</Stack.Protected>
-      <Stack.Protected guard={open}>{screens(ROUTE_GROUPS.everyone, onPhoto)}</Stack.Protected>
-      <Stack.Protected guard={open && !member}>{screens(ROUTE_GROUPS.anonymousOnly)}</Stack.Protected>
-      <Stack.Protected guard={open && member} redirectTo={open ? "/sign-in" : undefined}>
+      <Stack.Protected guard={browsing}>{screens(ROUTE_GROUPS.everyone, onPhoto)}</Stack.Protected>
+      {/* After the tabs, so an app reopened mid-onboarding opens on Home. */}
+      <Stack.Protected guard={onboarding}>{screens(ROUTE_GROUPS.onboarding)}</Stack.Protected>
+      <Stack.Protected guard={browsing && !signedIn}>{screens(ROUTE_GROUPS.anonymousOnly)}</Stack.Protected>
+      <Stack.Protected guard={open && member} redirectTo={browsing ? signInHref : undefined}>
         {screens(ROUTE_GROUPS.membersOnly)}
       </Stack.Protected>
     </Stack>
