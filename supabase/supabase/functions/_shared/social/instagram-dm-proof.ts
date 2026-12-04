@@ -30,6 +30,7 @@ import { photoCopyEnabled, shouldCopyPhoto } from "./instagram-photo.ts";
 import { storeInstagramPhoto } from "./instagram-photo-store.ts";
 import { readInstagramPhotoFacts } from "../consumers/consumer-doc.ts";
 import { runInBackground } from "../core/background.ts";
+import { readOutcome } from "../core/rpc-outcome.ts";
 
 const GRAPH = `https://graph.instagram.com/${META_GRAPH_VERSION}`;
 const PROFILE_TIMEOUT_MS = 10_000;
@@ -130,7 +131,7 @@ export async function handleDm(d: HandleDeps, senderId: string, code: string): P
   const profile = await profileOf(d, senderId, { photo });
   if (!profile) return reply(d, senderId, DM_REPLY.failed);
 
-  const { data: outcome, error: proveErr } = await d.admin.rpc("consumer_instagram_prove", {
+  const { data: proved, error: proveErr } = await d.admin.rpc("consumer_instagram_prove", {
     p_code: code,
     p_handle: profile.handle,
     // MESITA-5455: the signature keeps both; neither is read any more.
@@ -141,6 +142,7 @@ export async function handleDm(d: HandleDeps, senderId: string, code: string): P
     console.error("ig_prove_failed", JSON.stringify({ code: proveErr.code ?? null }));
     return reply(d, senderId, DM_REPLY.failed);
   }
+  const outcome = readOutcome(proved, "verified").code;
   console.log("instagram_dm", JSON.stringify({ outcome }));
   if (outcome === "verified") await reply(d, senderId, DM_REPLY.verified(profile.handle));
   else if (outcome === "wrong_account") await reply(d, senderId, DM_REPLY.wrongAccount);

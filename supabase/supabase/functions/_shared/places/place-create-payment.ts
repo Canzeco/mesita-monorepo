@@ -33,6 +33,7 @@ import {
   findPlaceByGooglePlaceId,
 } from "./create-place.ts";
 import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
+import { readOutcome } from "../core/rpc-outcome.ts";
 
 export const PLACE_CREATE_CURRENCY = "usd";
 /** At most this many open Checkouts per guest (spec review 2). */
@@ -176,7 +177,7 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
     async ipTake(ipKey, limit) {
       const { data, error } = await admin.rpc("place_create_ip_take", { p_ip: ipKey, p_limit: limit });
       if (error) throw new Error(`place_create_ip_take: ${error.message}`);
-      return data === true;
+      return readOutcome(data).ok;
     },
     async hourStatuses(sinceIso, livemode) {
       const { data, error } = await admin
