@@ -6,6 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { AuthedUser, EFEnv } from "../core/auth.ts";
 import { type ActivityKind, eventPoint } from "./place-activity.ts";
+import { isUuid } from "../places/place-id.ts";
 import { applyPlaceRequest } from "../places/place-requests.ts";
 import { runGooglePlaceUpdate } from "../places/admin-google-place-update.ts";
 import { runReviewsUpdate } from "../places/reviews-update.ts";
@@ -18,7 +19,12 @@ export type ActivityBody = {
   quiet?: boolean;
   lat?: number;
   lng?: number;
+  anonymous_id?: string;
 };
+
+/** A reopen inside this is the same view (place_activity_to_events' rule for
+ *  a member, MESITA-3219). */
+const SAME_VIEW_MS = 30 * 60_000;
 
 /** One saved / viewed event on a Mesita place. A signed-out caller reaches
  *  here only with `viewed`. */
@@ -29,9 +35,23 @@ export async function recordActivity(
   const { env, admin, user, testGuest } = ctx;
   const { kind, placeId, body } = input;
   if (!user) {
+    // The visitor's session id (MESITA-5524): Business Views tells one
+    // visitor from another by it. A view without one still counts.
+    const anonymousId = isUuid(body.anonymous_id) ? body.anonymous_id.toLowerCase() : null;
+    if (anonymousId) {
+      const { data: seen, error: seenError } = await admin
+        .from("place_events")
+        .select("id")
+        .eq("anonymous_id", anonymousId)
+        .eq("place_id", placeId)
+        .gt("created_at", new Date(Date.now() - SAME_VIEW_MS).toISOString())
+        .limit(1);
+      if (seenError) return json({ ok: false, error: `anonymous_view: ${seenError.message}` }, 500);
+      if (seen && seen.length > 0) return json({ ok: true, kind, on: true, enriching: false });
+    }
     const { error } = await admin
       .from("place_events")
-      .insert({ consumer_id: null, place_id: placeId, kind: "viewed" });
+      .insert({ consumer_id: null, place_id: placeId, kind: "viewed", anonymous_id: anonymousId });
     if (error) {
       const status = error.code === "23503" ? 404 : 500;
       return json({ ok: false, error: `anonymous_view: ${error.message}` }, status);

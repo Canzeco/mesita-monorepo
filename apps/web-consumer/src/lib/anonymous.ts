@@ -40,6 +40,31 @@ export function currentViewer(): Viewer {
   return viewer;
 }
 
+const ANONYMOUS_ID_KEY = "mesita.anonymousId";
+let anonymousId: string | null = null;
+
+/** THE VISITOR'S SESSION ID (MESITA-5524): random, made here, kept for the
+ *  tab. It rides a signed-out view so Business Views can tell one visitor
+ *  from another ("Anonymous user · 4F2A91"). It names nobody: no account and
+ *  no row is made for it. */
+export function anonymousSessionId(): string {
+  if (anonymousId) return anonymousId;
+  try {
+    anonymousId = sessionStorage.getItem(ANONYMOUS_ID_KEY);
+  } catch {
+    // Private mode: the id lives as long as the page.
+  }
+  if (!anonymousId) {
+    anonymousId = crypto.randomUUID();
+    try {
+      sessionStorage.setItem(ANONYMOUS_ID_KEY, anonymousId);
+    } catch {
+      // Private mode.
+    }
+  }
+  return anonymousId;
+}
+
 const INTENT_KEY = "mesita.signIntent";
 
 /** The pending action, kept for the tab across Sign (sessionStorage). */

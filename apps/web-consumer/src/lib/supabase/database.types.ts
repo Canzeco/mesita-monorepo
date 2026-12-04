@@ -1657,6 +1657,7 @@ export type Database = {
       }
       place_events: {
         Row: {
+          anonymous_id: string | null
           consumer_id: string | null
           created_at: string
           id: number
@@ -1665,6 +1666,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          anonymous_id?: string | null
           consumer_id?: string | null
           created_at?: string
           id?: never
@@ -1672,6 +1674,7 @@ export type Database = {
           place_id: string
         }
         Update: {
+          anonymous_id?: string | null
           consumer_id?: string | null
           created_at?: string
           id?: never
