@@ -238,7 +238,7 @@ export type TriggerRow = {
    *
    * ENFORCED for the one event-driven emitter: the wrong-number refetch
    * (_shared/enrich/google-refetch.ts) passes on_reservation_failed's window to
-   * `open_place_enrichment_run`, which compares it against `max(started_at)`
+   * `place_enrichment_run_open`, which compares it against `max(started_at)`
    * for the pair under an advisory lock. The other rows have no emitter, so
    * their numbers round-trip and reach no enforcement site; admin Enrich and
    * the vote door start Render runs and open no run row (a press is explicit

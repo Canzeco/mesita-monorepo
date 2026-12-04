@@ -19,11 +19,12 @@ insert into public.consumers (id) values
   ('00000000-0000-4000-8000-0000000b4717');
 -- MESITA-4746: a story pays only a guest with the followers badge (public,
 -- more than 1,000 followers). Both story guests wear it; d does not.
-update public.consumers
-   set instagram_verified_at = now(), instagram_followers_count = 5000
- where id in ('00000000-0000-4000-8000-0000000a4717', '00000000-0000-4000-8000-0000000b4717');
+insert into public.consumer_instagram (consumer_id, instagram_verified_at, instagram_followers_count) values
+  ('00000000-0000-4000-8000-0000000a4717', now(), 5000),
+  ('00000000-0000-4000-8000-0000000b4717', now(), 5000);
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000d4747');
-insert into public.consumers (id, instagram_verified_at, instagram_followers_count)
+insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000d4747');
+insert into public.consumer_instagram (consumer_id, instagram_verified_at, instagram_followers_count)
 values ('00000000-0000-4000-8000-0000000d4747', now(), 500);
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000014717', 'mesita-4717-probe', 'active', 'generating', 'MXN', 'Steps Probe');
@@ -102,19 +103,31 @@ select is(
 
 -- ━━━ Pay: cashback 1 hour after the bill, cash and card only ━━━━━━━━━━━━━━━━
 
-insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                             paid_at, card_bill_cents, cash_bill_cents, cashback_bps)
-values ('00000000-0000-4000-8000-0000000f4717', '00000000-0000-4000-8000-000000014717',
-        '00000000-0000-4000-8000-0000000b4717', repeat('d', 64), 'mxn', now() + interval '1 day', 'paid', 30000, 0,
-        now(), 10000, 0, 500);
+-- A bill accepted with its frozen rate, paid at p_at by the one transition
+-- that pays (pay_bill_pay, MESITA-5452): p_cash is what the guest paid outside,
+-- tip included; the rest of the bill was credit.
+create function pg_temp.paid_bill(p_id uuid, p_place uuid, p_consumer uuid, p_bill integer, p_tip integer,
+    p_cash integer, p_bps integer, p_at timestamptz default now()) returns jsonb language plpgsql as $$
+begin
+  insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote,
+                                staff_key_hash, deadline_at, expires_at, tender, credit_cents, cash_cents, card_cents,
+                                held_at, cashback_line, cashback_bps)
+  values (p_id, p_consumer, p_place, false, 'mxn', 'accepted', 1, p_bill, p_tip, '{}'::jsonb, repeat('d', 64),
+          p_at + interval '10 minutes', p_at + interval '10 minutes', case when p_cash > 0 then 'cash' else 'credits' end,
+          p_bill + p_tip - p_cash, p_cash, 0, p_at, 'returning', p_bps);
+  return public.pay_bill_pay(p_id, p_at);
+end $$;
+
+select pg_temp.paid_bill('00000000-0000-4000-8000-0000000f4717', '00000000-0000-4000-8000-000000014717',
+  '00000000-0000-4000-8000-0000000b4717', 30000, 0, 10000, 500);
 
 select is(
-  (select available_at from public.wallet_entries where tab_id = '00000000-0000-4000-8000-0000000f4717' and kind = 'cashback'),
+  (select available_at from public.wallet_entries where bill_id = '00000000-0000-4000-8000-0000000f4717' and kind = 'cashback'),
   now() + interval '1 hour', 'cashback lands 1 hour after the bill');
 
 select is(
-  (select amount_cents from public.wallet_entries where tab_id = '00000000-0000-4000-8000-0000000f4717' and kind = 'cashback'),
-  500, 'Cashback 5% (the one line, MESITA-5124) of the MX$100 paid by card, not of the MX$300 bill (MX$200 was credit)');
+  (select amount_cents from public.wallet_entries where bill_id = '00000000-0000-4000-8000-0000000f4717' and kind = 'cashback'),
+  500, 'Cashback 5% (the one line, MESITA-5124) of the MX$100 paid outside, not of the MX$300 bill (MX$200 was credit)');
 
 select * from finish();
 rollback;

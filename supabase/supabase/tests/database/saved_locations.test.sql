@@ -73,15 +73,15 @@ select is(
 -- A privilege check, not a probe: executing the refused security-definer
 -- function from inside the probe crashed CI's local Postgres (MESITA-2400).
 select ok(
-  not has_function_privilege('anon', 'public.expire_saved_location_names()', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.expire_saved_location_names()', 'EXECUTE'),
+  not has_function_privilege('anon', 'public.saved_location_names_expire()', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.saved_location_names_expire()', 'EXECUTE'),
   'client roles cannot run the expiry job'
 );
 
 -- ━━━ Google's names expire; the guest's own never do ━━━━━━━━━━━━━━━━━━━━━━━
 
 select is(
-  public.expire_saved_location_names(),
+  public.saved_location_names_expire(),
   2,
   'the expiry clears exactly the rows named more than 30 days ago'
 );

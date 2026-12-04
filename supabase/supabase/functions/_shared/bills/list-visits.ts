@@ -3,11 +3,12 @@
 //
 // MESITA-5230 (Pato, 2026-11-29: "Visits must only be saved if the ticket was
 // completed. else don't even save it."): a visit is a PAID ticket. Only
-// pay_tabs with status paid are read; a bill or attempt that ended unpaid is
-// never a visit, and a live one shows on the QR screen, not here.
+// pay_bills with status paid are read (MESITA-5452: the bill is the visit); a
+// bill that ended unpaid is never a visit, and a live one shows on the QR
+// screen, not here.
 //
-//   pay_tabs (this guest, this money mode, paid, newest first, 51)
-//     └─ wallet_payments where tab_id in those tabs (LIST_PART_COLUMNS)
+//   pay_bills (this guest, this money mode, paid, newest first, 51)
+//     └─ wallet_payments where bill_id in those bills (LIST_PART_COLUMNS)
 //          → effectiveStatus per tab, part_payment_ids per tab
 //     └─ profiles (name, slug, round photo) for the places
 //
@@ -16,13 +17,14 @@
 // never leave: each row is mapped field by field.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { effectiveStatus, LIST_PART_COLUMNS, type TabPartRow, type TabRow } from "./tab.ts";
+import { billAsTab, effectiveStatus, LIST_PART_COLUMNS, type TabPartRow } from "./tab.ts";
+import type { BillRow } from "./pay-bill.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 
 export const VISITS_LIMIT = 50;
 
-const LIST_TAB_COLUMNS =
-  "id, place_id, status, currency, livemode, bill_cents, tip_cents, ticket, paid_at, expires_at, created_at, verified_at";
+const LIST_BILL_COLUMNS =
+  "id, consumer_id, place_id, status, currency, livemode, bill_cents, tip_cents, ticket, paid_at, deadline_at, created_at, updated_at, held_at, tender, credit_cents, cash_cents, card_cents, charging_at, end_reason";
 
 export type GuestVisit = {
   tab_id: string;
@@ -49,7 +51,7 @@ export type ListVisitsResult =
   | { ok: true; visits: GuestVisit[]; truncated: boolean }
   | { ok: false; error: string };
 
-type PartRow = { id: string; tab_id: string; status: string; paid_at: string | null };
+type PartRow = { id: string; bill_id: string; status: string; paid_at: string | null };
 
 export async function listVisits(
   admin: SupabaseClient,
@@ -61,8 +63,8 @@ export async function listVisits(
   before: string | null = null,
 ): Promise<ListVisitsResult> {
   let tabQuery = admin
-    .from("pay_tabs")
-    .select(LIST_TAB_COLUMNS)
+    .from("pay_bills")
+    .select(LIST_BILL_COLUMNS)
     .eq("consumer_id", consumerId)
     .eq("livemode", livemode)
     .eq("status", "paid");
@@ -71,28 +73,28 @@ export async function listVisits(
     .order("created_at", { ascending: false })
     .limit(VISITS_LIMIT + 1);
   if (tabError) return { ok: false, error: `tabs: ${tabError.message}` };
-  const all = (tabData ?? []) as Array<TabRow & { created_at: string }>;
+  const all = ((tabData ?? []) as BillRow[]).map(billAsTab);
   const truncated = all.length > VISITS_LIMIT;
   const tabs = all.slice(0, VISITS_LIMIT);
 
   if (tabs.length === 0) return { ok: true, visits: [], truncated: false };
 
-  const { data: partData, error: partError } = await admin.from("wallet_payments").select(LIST_PART_COLUMNS).in("tab_id", tabs.map((t) => t.id));
+  const { data: partData, error: partError } = await admin.from("wallet_payments").select(LIST_PART_COLUMNS).in("bill_id", tabs.map((t) => t.id));
   if (partError) return { ok: false, error: `parts: ${partError.message}` };
   const partsByTab = new Map<string, PartRow[]>();
   for (const p of (partData ?? []) as PartRow[]) {
-    const list = partsByTab.get(p.tab_id) ?? [];
+    const list = partsByTab.get(p.bill_id) ?? [];
     list.push(p);
-    partsByTab.set(p.tab_id, list);
+    partsByTab.set(p.bill_id, list);
   }
 
   // What each bill earned, for its row (MESITA-4893). Words on a list: a failed
   // read shows the visits without them.
-  const { data: backData, error: backError } = await admin.from("wallet_entries").select("tab_id, amount_cents").eq("consumer_id", consumerId).eq("kind", "cashback").in("tab_id", tabs.map((t) => t.id));
+  const { data: backData, error: backError } = await admin.from("wallet_entries").select("bill_id, amount_cents").eq("consumer_id", consumerId).eq("kind", "cashback").in("bill_id", tabs.map((t) => t.id));
   if (backError) console.error(`[list-visits] cashback: ${backError.message}`);
   const backByTab = new Map<string, number>();
-  for (const e of (backData ?? []) as Array<{ tab_id: string; amount_cents: number }>) {
-    backByTab.set(e.tab_id, (backByTab.get(e.tab_id) ?? 0) + e.amount_cents);
+  for (const e of (backData ?? []) as Array<{ bill_id: string; amount_cents: number }>) {
+    backByTab.set(e.bill_id, (backByTab.get(e.bill_id) ?? 0) + e.amount_cents);
   }
 
   const placesRes = await readWalletPlaces(admin, [...new Set(tabs.map((t) => t.place_id))]);
@@ -110,7 +112,7 @@ export async function listVisits(
       cashback_cents: backByTab.get(t.id) ?? 0,
       tip_cents: t.tip_cents,
       ticket: t.ticket,
-      created_at: t.created_at,
+      created_at: t.created_at ?? t.paid_at ?? t.expires_at,
       paid_at: t.paid_at,
       expires_at: t.expires_at,
       origin: "guest",

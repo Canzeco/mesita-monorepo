@@ -14,7 +14,7 @@
 // neither read nor written here. Loyalty Cards (the Offers switch) is
 // the only off: a rate is never 0. Earned on the part not paid with credit
 // (never the tip), Pending 1 hour, only where Loyalty Cards is On, at most
-// MX$1,000 a bill (MESITA-4831). The SQL function pay_tab_grant_cashback is
+// MX$1,000 a bill (MESITA-4831). The SQL function pay_bill_pay is
 // the one writer; this file reads and validates the package and says what a
 // bill would earn.
 
@@ -142,7 +142,7 @@ export function readCashbackInput(
 
 /** The line a new bill falls in (MESITA-5124, one line): always
  *  "returning", a first bill here included. Pure (mirrors pay_bill_quote and
- *  pay_tab_grant_cashback). */
+ *  pay_bill_pay). */
 export function cashbackLine(): CashbackLine {
   return "returning";
 }
@@ -159,7 +159,7 @@ export function maxCashbackBps(rates: Pick<CashbackRates, "returning_bps">): num
 }
 
 /** What a bill earns: the rate on the part not paid with credit (no tip),
- *  rounded down, at most CASHBACK_CAP_CENTS a bill (MESITA-4831). Pure (mirrors pay_tab_grant_cashback). */
+ *  rounded down, at most CASHBACK_CAP_CENTS a bill (MESITA-4831). Pure (mirrors pay_bill_pay). */
 export function cashbackCents(rates: CashbackRates, line: CashbackLine, earnCents: number): number {
   const bps = rateFor(rates, line);
   if (bps <= 0 || earnCents <= 0) return 0;

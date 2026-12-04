@@ -1,4 +1,4 @@
-// MESITA-3688 — consumer-visits-list: whose tabs, which mode, what leaves.
+// MESITA-3688 — consumer-visits-list: whose paid bills, which mode, what leaves (MESITA-5452: pay_bills).
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -22,8 +22,16 @@ function tab(i: number, extra: Record<string, unknown> = {}) {
     tip_cents: 0,
     ticket: `T${i}`,
     paid_at: FUTURE,
-    expires_at: FUTURE,
+    deadline_at: FUTURE,
     created_at: FUTURE,
+    updated_at: FUTURE,
+    held_at: FUTURE,
+    tender: "cash",
+    credit_cents: 0,
+    cash_cents: 30000,
+    card_cents: 0,
+    charging_at: FUTURE,
+    end_reason: null,
     // Columns a careless select would carry; the view must drop them.
     token_hash: "f".repeat(64),
     staff_key_hash: "e".repeat(64),
@@ -33,16 +41,14 @@ function tab(i: number, extra: Record<string, unknown> = {}) {
 }
 
 /** A query builder that records each call and answers from `rows`. */
-function stub(rows: { tabs: unknown[]; parts?: unknown[] | Error; attempts?: unknown[] }) {
+function stub(rows: { tabs: unknown[]; parts?: unknown[] | Error }) {
   const calls: Call[] = [];
   const client = {
     from(table: string) {
       const call: Call = { table, select: "", filters: [] };
       calls.push(call);
       const answer = () => {
-        if (table === "pay_tabs") return { data: rows.tabs.slice(0, call.limit ?? rows.tabs.length), error: null };
-        // MESITA-4524: tickets not yet closed.
-        if (table === "guest_pay_attempts") return { data: rows.attempts ?? [], error: null };
+        if (table === "pay_bills") return { data: rows.tabs.slice(0, call.limit ?? rows.tabs.length), error: null };
         if (table === "wallet_payments") {
           return rows.parts instanceof Error ? { data: null, error: { message: rows.parts.message } } : { data: rows.parts ?? [], error: null };
         }
@@ -68,12 +74,12 @@ function stub(rows: { tabs: unknown[]; parts?: unknown[] | Error; attempts?: unk
 Deno.test("a guest lists only their own tabs, in the wallet's money mode", async () => {
   const { client, calls } = stub({ tabs: [tab(1)] });
   await listVisits(client, ME, true, Date.now());
-  const tabs = calls.find((c) => c.table === "pay_tabs")!;
+  const tabs = calls.find((c) => c.table === "pay_bills")!;
   assertEquals(tabs.filters.filter((f) => f[0] === "eq"), [["eq", "consumer_id", ME], ["eq", "livemode", true], ["eq", "status", "paid"]]);
 });
 
 Deno.test("nothing secret leaves: no hashes, proof tokens or consumer id", async () => {
-  const { client, calls } = stub({ tabs: [tab(1)], parts: [{ id: "p1", tab_id: tab(1).id, status: "paid", paid_at: FUTURE, proof_token: "secret" }] });
+  const { client, calls } = stub({ tabs: [tab(1)], parts: [{ id: "p1", bill_id: tab(1).id, status: "paid", paid_at: FUTURE, proof_token: "secret" }] });
   const res = await listVisits(client, ME, false, Date.now());
   assert(res.ok);
   const out = JSON.stringify(res);
@@ -98,32 +104,31 @@ Deno.test("a failed parts read fails the whole call", async () => {
 
 Deno.test("an open tab past its time reads expired", async () => {
   const past = new Date(Date.now() - 60_000).toISOString();
-  const { client } = stub({ tabs: [tab(1, { status: "billed", paid_at: null, expires_at: past })], parts: [] });
+  const { client } = stub({ tabs: [tab(1, { status: "accepted", paid_at: null, charging_at: null, deadline_at: past })], parts: [] });
   const res = await listVisits(client, ME, false, Date.now());
   assertEquals(res.ok ? res.visits[0].status : null, "expired");
 });
 
-Deno.test("MESITA-3772: a guest's open payment is findable from any device (origin, verified_at)", async () => {
-  const { client, calls } = stub({ tabs: [tab(1, { verified_at: null, status: "paying" }), tab(2)] });
+Deno.test("MESITA-3772: the app's origin and verified_at keep their shape (verified = paid)", async () => {
+  const { client, calls } = stub({ tabs: [tab(1, { status: "accepted", paid_at: null }), tab(2)] });
   const res = await listVisits(client, ME, false, Date.now());
   assert(res.ok);
-  assert(calls.find((c) => c.table === "pay_tabs")!.select.includes("verified_at"));
-  assertEquals(res.visits.map((v) => [v.origin, v.verified_at, v.expires_at]), [["guest", null, FUTURE], ["guest", null, FUTURE]]);
+  assert(calls.find((c) => c.table === "pay_bills")!.select.includes("paid_at"));
+  assertEquals(res.visits.map((v) => [v.origin, v.verified_at, v.expires_at]), [["guest", null, FUTURE], ["guest", FUTURE, FUTURE]]);
 });
 
-Deno.test("MESITA-5230: only a paid ticket is a visit; an unfinished bill or attempt is never read", async () => {
+Deno.test("MESITA-5230: only a paid bill is a visit; an unfinished one is never read", async () => {
   const { client, calls } = stub({ tabs: [tab(1)], parts: [] });
   const res = await listVisits(client, ME, false, Date.now());
   assert(res.ok);
-  assertEquals(calls.find((c) => c.table === "pay_tabs")!.filters.filter((f) => f[0] === "eq" && f[1] === "status"), [["eq", "status", "paid"]]);
-  assertEquals(calls.filter((c) => c.table === "guest_pay_attempts" || c.table === "pay_bills"), []);
+  assertEquals(calls.find((c) => c.table === "pay_bills")!.filters.filter((f) => f[0] === "eq" && f[1] === "status"), [["eq", "status", "paid"]]);
 });
 
 Deno.test("MESITA-4595: `before` pages the visits back from that instant", async () => {
   const at = "2026-11-14T12:00:00.000Z";
   const { client, calls } = stub({ tabs: [tab(1)] });
   await listVisits(client, ME, false, Date.now(), at);
-  assertEquals(calls.find((c) => c.table === "pay_tabs")!.filters.filter((f) => f[0] === "lt"), [["lt", "created_at", at]]);
+  assertEquals(calls.find((c) => c.table === "pay_bills")!.filters.filter((f) => f[0] === "lt"), [["lt", "created_at", at]]);
   const first = stub({ tabs: [tab(1)] });
   await listVisits(first.client, ME, false, Date.now());
   assertEquals(first.calls.flatMap((c) => c.filters).filter((f) => f[0] === "lt"), []);

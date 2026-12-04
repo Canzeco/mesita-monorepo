@@ -9,6 +9,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readCheckoutSession } from "../wallet/checkout-session.ts";
 import { WALLET_CHECKOUT_TTL_SEC } from "../wallet/wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { markHoldCancelled } from "./pay.ts";
 
 export type OpenPayment = {
   id: string;
@@ -25,12 +26,6 @@ export type OpenPayment = {
  *  challenge the guest left) before the cron cancels it and frees the
  *  credit it held. */
 export const PI_TTL_MS = 10 * 60_000;
-
-/** How long the waiter has to sign a guest's bill (MESITA-4048, Pato: "not
- *  10mins to sign but 60 mins"; ten minutes since MESITA-3843). Passed as
- *  p_window to pay_tab_guest_pay (the bill opens) and to wallet_card_held (a
- *  card hold lands), whose SQL default is still '10 minutes'. */
-export const SIGN_WINDOW = "60 minutes";
 
 export type PaymentSettleOutcome = "paid" | "already_paid" | "pending" | "expired" | "mismatch" | "late_completion";
 
@@ -125,7 +120,8 @@ export async function settleByPaymentIntent(
   };
   const first = await decide(pi.status);
   if (first) return first;
-  if (pi.status === "requires_capture") return await settleHeld(admin, stripe, payment.id, piId, account, opts);
+  // A held card (MESITA-3856) waits: no bill captures one since MESITA-4708.
+  if (pi.status === "requires_capture") return "pending";
   if (pi.status === "processing" || nowMs - Date.parse(payment.created_at) < PI_TTL_MS) return "pending";
 
   let after: Record<string, unknown>;
@@ -139,102 +135,15 @@ export async function settleByPaymentIntent(
   return (await decide(after.status)) ?? "pending";
 }
 
-// ── MESITA-3856: a guest card held until the waiter signs ──────────────────
-
-export type CaptureOutcome = "paid" | "failed" | "confirming";
-
-/** Captures a held card the waiter signed for. Stripe answers: succeeded →
- *  the settle spends the credit and finishes the signature; a card error or
- *  a hold Stripe already let go → the bill ends, nothing charged; anything
- *  else (a timeout, a 5xx) → confirming, and the next read tries again with
- *  the same idempotency key. */
-export async function captureHeldCard(
-  admin: Pick<SupabaseClient, "rpc">,
-  stripe: StripeCall,
-  hold: { tabId: string; paymentId: string; paymentIntent: string; account: string },
-  opts?: { signal?: AbortSignal },
-): Promise<CaptureOutcome> {
-  const path = `payment_intents/${encodeURIComponent(hold.paymentIntent)}`;
-  let pi: Record<string, unknown>;
-  try {
-    pi = await stripe("POST", `${path}/capture`, {}, {
-      stripeAccount: hold.account,
-      idempotencyKey: `tabcap:${hold.tabId}`,
-      signal: opts?.signal,
-    });
-  } catch (err) {
-    if (!(err instanceof StripeError) || (err.httpStatus !== 400 && err.httpStatus !== 402)) {
-      console.error("[pay-tab]", JSON.stringify({ tab_id: hold.tabId, to: "signing", reason: "capture_unanswered" }));
-      return "confirming";
-    }
-    try {
-      pi = await stripe("GET", path, undefined, { stripeAccount: hold.account, signal: opts?.signal });
-    } catch {
-      return "confirming";
-    }
-    if (pi.status !== "succeeded") {
-      await failCapture(admin, stripe, hold, err.code || "capture_failed");
-      return "failed";
-    }
-  }
-  if (pi.status === "succeeded") {
-    await settlePaidPayment(admin, hold.paymentId, hold.paymentIntent);
-    console.log("[pay-tab]", JSON.stringify({ tab_id: hold.tabId, from: "signing", to: "paid", reason: "captured" }));
-    return "paid";
-  }
-  if (pi.status === "processing" || pi.status === "requires_capture") return "confirming";
-  await failCapture(admin, stripe, hold, `pi_${String(pi.status)}`);
-  return "failed";
-}
-
-async function failCapture(
-  admin: Pick<SupabaseClient, "rpc">,
-  stripe: StripeCall,
-  hold: { tabId: string; paymentId: string; paymentIntent: string; account: string },
-  code: string,
-): Promise<void> {
-  const { error } = await admin.rpc("pay_tab_capture_failed", { p_tab_id: hold.tabId, p_error: code.slice(0, 64) });
-  if (error) throw new Error(`pay_tab_capture_failed: ${error.message}`);
-  console.log("[pay-tab]", JSON.stringify({ tab_id: hold.tabId, from: "signing", to: "cancelled", reason: "capture_failed", code }));
-  await cancelReleasedHolds(admin, stripe, hold.tabId);
-}
-
-/** A held PaymentIntent read by the cron, the webhook or the guest's poll:
- *  the bill decides (wallet_card_held). keep → pending; capture → a
- *  signature is in progress, finish it; cancel → the bill ended, let the
- *  hold go and release the row. */
-async function settleHeld(
-  admin: Pick<SupabaseClient, "rpc">,
-  stripe: StripeCall,
-  paymentId: string,
-  piId: string,
-  account: string,
-  opts?: { signal?: AbortSignal },
-): Promise<PaymentSettleOutcome> {
-  const { data, error } = await admin.rpc("wallet_card_held", { p_payment_id: paymentId, p_window: SIGN_WINDOW });
-  if (error) throw new Error(`wallet_card_held: ${error.message}`);
-  const d = data as { ok?: boolean; decision?: string; tab_id?: string } | null;
-  if (!d?.ok) return "pending";
-  if (d.decision === "keep") return "pending";
-  if (d.decision === "capture" && d.tab_id) {
-    const out = await captureHeldCard(admin, stripe, { tabId: d.tab_id, paymentId, paymentIntent: piId, account }, opts);
-    return out === "paid" ? "paid" : out === "failed" ? "expired" : "pending";
-  }
-  await releasePayment(admin, paymentId, "failed", "hold_released");
-  await cancelReleasedHolds(admin, stripe, d.tab_id ?? null);
-  return "expired";
-}
-
 /** Cancels the Stripe hold of every card part whose bill ended unpaid (X,
  *  Reject, expiry, a failed capture) and stamps it, so a hold never
  *  outlives its bill by more than one cron tick. A Stripe error leaves the
  *  row for the next call. */
 export async function cancelReleasedHolds(
-  admin: Pick<SupabaseClient, "rpc">,
+  admin: SupabaseClient,
   stripe: StripeCall,
-  tabId: string | null,
 ): Promise<number> {
-  const { data, error } = await admin.rpc("wallet_released_holds", { p_tab_id: tabId, p_limit: 50 });
+  const { data, error } = await admin.rpc("wallet_released_holds", { p_limit: 50 });
   if (error) throw new Error(`wallet_released_holds: ${error.message}`);
   let n = 0;
   for (const r of (data ?? []) as Array<{ id: string; stripe_payment_intent_id: string; stripe_account_id: string }>) {
@@ -250,8 +159,8 @@ export async function cancelReleasedHolds(
         continue;
       }
     }
-    const done = await admin.rpc("wallet_hold_cancelled", { p_payment_id: r.id });
-    if (done.error) throw new Error(`wallet_hold_cancelled: ${done.error.message}`);
+    const done = await markHoldCancelled(admin, r.id, new Date().toISOString());
+    if (done.error) throw new Error(`hold_cancelled: ${done.error.message}`);
     n++;
   }
   return n;

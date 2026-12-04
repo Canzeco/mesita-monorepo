@@ -2,7 +2,7 @@
 // and leads with Add.
 //
 // The card lives on Mesita's own Stripe account, on the guest's one platform
-// customer (premier_customers, one per guest and mode; Premier's renewal
+// customer (consumer_stripe_customers, one per guest and mode; Premier's renewal
 // card sits on the same customer). Charges are direct charges on each
 // place's connected account (Docs › Credits, MESITA-3280 answer 6), so a
 // card saved here is cloned to a place's account before it pays there; that

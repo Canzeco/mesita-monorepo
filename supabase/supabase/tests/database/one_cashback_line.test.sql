@@ -61,17 +61,22 @@ values ('00000000-0000-4000-8000-000000014789', 'acct_test_4789', false, true);
 -- MESITA-5145: Cashback is off in the MVP (the guard refuses loyalty_cards);
 -- these bills were accepted before the switch, with the package's 5 % frozen.
 -- ── Where a paid bill and its cashback live (MESITA-5505: the only lines that
--- know; MESITA-5452 merges pay_tabs into pay_bills) ──
+-- know) ──
 -- A MX$100 cash bill paid at p_at with a frozen line and rate: its cashback is
 -- granted as it is paid.
 create function pg_temp.paid(p_id uuid, p_consumer uuid, p_at timestamptz, p_line text, p_bps integer)
-returns void language sql as $$
-  insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, expires_at, status, bill_cents, tip_cents,
-                               paid_at, cash_bill_cents, cashback_line, cashback_bps)
-  values (p_id, '00000000-0000-4000-8000-000000014789', p_consumer, md5(p_id::text) || md5(p_id::text), 'mxn',
-          now() + interval '1 day', 'paid', 10000, 0, p_at, 10000, p_line, p_bps); $$;
+returns void language plpgsql as $$
+begin
+  insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents,
+                                quote, staff_key_hash, deadline_at, expires_at, tender, credit_cents, cash_cents, card_cents,
+                                held_at, cashback_line, cashback_bps)
+  values (p_id, p_consumer, '00000000-0000-4000-8000-000000014789', false, 'mxn', 'accepted', 1, 10000, 0,
+          '{}'::jsonb, repeat('d', 64), p_at + interval '10 minutes', p_at + interval '10 minutes', 'cash', 0, 10000, 0,
+          p_at, p_line, p_bps);
+  perform public.pay_bill_pay(p_id, p_at);
+end $$;
 create function pg_temp.back(p_id uuid) returns text language sql as $$
-  select reason || ':' || amount_cents from public.wallet_entries where tab_id = p_id and kind = 'cashback'; $$;
+  select reason || ':' || amount_cents from public.wallet_entries where bill_id = p_id and kind = 'cashback'; $$;
 
 select pg_temp.paid('00000000-0000-4000-8000-0000000e4789', '00000000-0000-4000-8000-0000000a4789', now(), null, 500);
 select is(pg_temp.back('00000000-0000-4000-8000-0000000e4789'),

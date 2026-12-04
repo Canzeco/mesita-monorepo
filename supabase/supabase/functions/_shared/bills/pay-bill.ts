@@ -4,9 +4,9 @@
 // waiter's Receive, in any order, on the same version; the second one spends
 // the credits and grants the cashback.
 //
-//   consumer-pay-code-get  pay_guest_code_set   the QR, and the guest's poll
+//   consumer-pay-code-get  pay_code_set         the QR, and the guest's poll
 //   consumer-bill-answer   pay_bill_accept | pay_bill_decline | cancel
-//   service-sign-in          pay_scan_place       the scan: the QR's place, no code (MESITA-5464)
+//   service-sign-in          pay_code_place       the scan: the QR's place, no code (MESITA-5464)
 //   service-bill-open        pay_bill_open        the scan
 //   service-bill-send        pay_bill_send        the bill, or an edit
 //   service-bill-get         reads                the waiter's poll
@@ -20,12 +20,13 @@
 //    └───────────┴───────────────┴──▶ ended { guest ✕ | waiter ✕ | timer | left:<side> }
 //
 //   open / sent / declined  one locked update: status cancelled + ended_by
-//   accepted                release the attempt first, then write ended_by
-//                           (status stays 'accepted': the table ties it to attempt_id)
+//   accepted                one locked update too: its payment row fails (the
+//                           held credit is free), status cancelled or expired
 //   confirming              never ended: a payment going through finishes
 //
-// pay_bills is the proposal only. Once accepted, guest_pay_attempts is the
-// truth (guest-attempt.ts), and billState derives the state from it.
+// ONE ROW (MESITA-5452): pay_bills is the bill from open to paid or ended,
+// its payment included (tender, credit, cash, paid_at); a visit is a paid
+// bill. Its money row is the wallet_payments row with its bill_id.
 // The waiter reads the guest's photo and first name (MESITA-4878) and, from the
 // moment the bill is sent, what to collect and the credits this bill uses (Pato,
 // MESITA-4889: "Build it"): they may tap first. Never the cashback.
@@ -34,7 +35,6 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { MAX_PAYMENT_INPUT_CENTS } from "../wallet/money.ts";
 import { isUuid } from "../places/place-id.ts";
 import { isProofToken, mintProofToken, payCodeUrl } from "./proof.ts";
-import { type AttemptRow, endAttempt, readAttemptById } from "./guest-attempt.ts";
 import { callTabRpc } from "./tab.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 import { staffDeviceHash } from "./staff.ts";
@@ -47,7 +47,7 @@ export const TICKET_MIN = 10;
 export const BILL_ANSWER_MIN = TICKET_MIN;
 export const BILL_PAY_MIN = TICKET_MIN;
 
-export type BillStatus = "open" | "sent" | "accepted" | "declined" | "cancelled" | "expired";
+export type BillStatus = "open" | "sent" | "accepted" | "declined" | "paid" | "cancelled" | "expired";
 /** What both screens read. */
 export type BillState = "open" | "sent" | "accepted" | "confirming" | "paid" | "declined" | "cancelled" | "expired";
 
@@ -74,8 +74,8 @@ export type BillRow = {
   bill_cents: number | null;
   tip_cents: number;
   quote: BillQuote | null;
-  attempt_id: string | null;
   expires_at: string;
+  created_at: string;
   updated_at: string;
   /** The version the waiter tapped Receive on, before the guest paid. */
   received_version: number | null;
@@ -92,32 +92,42 @@ export type BillRow = {
   /** MESITA-5230: each side's last poll (stamped at most every 10 s). */
   guest_seen_at?: string | null;
   waiter_seen_at?: string | null;
+  // ── The payment (MESITA-5452), from the guest's Pay on ──
+  tender: "credits" | "card" | "cash" | null;
+  credit_cents: number | null;
+  /** What the guest pays outside, the tip included. */
+  cash_cents: number | null;
+  card_cents: number | null;
+  held_at: string | null;
+  /** The waiter's Receive claimed it: a payment is going through. */
+  charging_at: string | null;
+  paid_at: string | null;
+  needs_review_at: string | null;
+  ending_at: string | null;
+  end_reason: "declined" | "rejected" | "expired" | "cancelled" | null;
+  ticket: string | null;
 };
 
 export type EndedBy = "guest" | "waiter" | "timer";
 /** Who ends a ticket through endTicket. */
 export type EndBy = EndedBy | "left:guest" | "left:waiter";
 
-const BILL_COLUMNS =
-  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, attempt_id, expires_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at";
+export const BILL_COLUMNS =
+  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, expires_at, created_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at, tender, credit_cents, cash_cents, card_cents, held_at, charging_at, paid_at, needs_review_at, ending_at, end_reason, ticket";
 
-type AttemptFacts = Pick<AttemptRow, "status" | "charging_at" | "end_reason" | "expires_at" | "tab_id"> & { ending_at?: string | null; needs_review_at?: string | null };
+type StateFacts = Pick<BillRow, "status" | "deadline_at"> &
+  Partial<Pick<BillRow, "ended_by" | "left_by" | "not_mine" | "charging_at" | "ending_at" | "paid_at" | "end_reason">>;
 
-type StateFacts = Pick<BillRow, "status" | "deadline_at"> & Partial<Pick<BillRow, "ended_by" | "left_by" | "not_mine">>;
-
-/** One truth: the bill until Accept, the attempt after. A ticket past its
- *  clock reads `expired` ("Time ran out") even before the poll or the cron
- *  writes it; a ticket the timer ended reads `expired` too. Pure. */
-export function billState(b: StateFacts, a: AttemptFacts | null, nowMs: number): BillState {
+/** One truth, the bill row. A ticket past its clock reads `expired` ("Time
+ *  ran out") even before the poll or the cron writes it; a ticket the timer
+ *  ended reads `expired` too. Pure. */
+export function billState(b: StateFacts, nowMs: number): BillState {
   const late = Date.parse(b.deadline_at) <= nowMs;
+  if (b.status === "paid") return "paid";
   if (b.status === "accepted") {
-    if (!a) return "expired";
-    if (a.status === "closed") return "paid";
-    if (a.charging_at && a.status !== "released") return "confirming";
+    if (b.charging_at) return "confirming";
     if (b.ended_by === "timer") return "expired";
-    if (b.ended_by || b.left_by) return "cancelled";
-    if (a.status === "released") return a.end_reason === "expired" ? "expired" : "cancelled";
-    if (a.ending_at) return "cancelled";
+    if (b.ended_by || b.left_by || b.ending_at) return "cancelled";
     return late ? "expired" : "accepted";
   }
   if (b.ended_by === "timer") return "expired";
@@ -131,9 +141,9 @@ export function isLive(state: BillState): boolean {
   return state === "open" || state === "sent" || state === "declined" || state === "accepted" || state === "confirming";
 }
 
-const view = (b: BillRow, a: AttemptFacts | null, nowMs: number) => ({
+const view = (b: BillRow, nowMs: number) => ({
   id: b.id,
-  state: billState(b, a, nowMs),
+  state: billState(b, nowMs),
   version: b.version,
   currency: b.currency,
   bill_cents: b.bill_cents,
@@ -150,7 +160,7 @@ const view = (b: BillRow, a: AttemptFacts | null, nowMs: number) => ({
   not_mine: b.not_mine ?? false,
   // A PAYMENT STUCK IN CONFIRMING (MESITA-5274): past the review cap Mesita
   // settles it by hand; both phones say so instead of a spinner forever.
-  checking: billState(b, a, nowMs) === "confirming" && !!a?.needs_review_at,
+  checking: billState(b, nowMs) === "confirming" && !!b.needs_review_at,
 });
 
 /** Quiet this long and the other phone gets a line (MESITA-5271). */
@@ -163,13 +173,13 @@ export const QUIET_SHOWN_SECONDS = 20;
  *  turn) or has polled within QUIET_SHOWN_SECONDS. `closes_in_s` can be up to
  *  10 s early (stamps are throttled), so the screens say "about". Pure. */
 export function otherQuiet(
-  b: Pick<BillRow, "status" | "version" | "received_version" | "updated_at" | "deadline_at" | "ended_by" | "left_by" | "guest_seen_at" | "waiter_seen_at">,
-  a: AttemptFacts | null,
+  b: Pick<BillRow, "status" | "version" | "received_version" | "updated_at" | "deadline_at" | "ended_by" | "left_by" | "guest_seen_at" | "waiter_seen_at"> &
+    Partial<Pick<BillRow, "charging_at" | "ending_at">>,
   viewer: "guest" | "waiter",
   nowMs: number,
 ): { quiet_s: number; closes_in_s: number } | null {
   if (!["open", "sent", "declined", "accepted"].includes(b.status) || b.ended_by || b.left_by) return null;
-  if (b.status === "accepted" && (!a || !["opening", "due"].includes(a.status) || a.charging_at)) return null;
+  if (b.status === "accepted" && (b.charging_at || b.ending_at)) return null;
   // Before Send (and while a decline is fixed) only the waiter is watched.
   if (viewer === "waiter" && (b.status === "open" || b.status === "declined")) return null;
   // A side that gave its half may put the phone away.
@@ -188,26 +198,27 @@ export function otherQuiet(
 }
 
 /** The guest's read: every number they accept. Pure. */
-export function guestBillView(b: BillRow, a: AttemptFacts | null, nowMs: number) {
+export function guestBillView(b: BillRow, nowMs: number) {
   return {
-    ...view(b, a, nowMs),
+    ...view(b, nowMs),
     quote: b.status === "open" ? null : b.quote,
-    attempt_id: b.attempt_id,
-    tab_id: a?.tab_id ?? null,
-    other_quiet: otherQuiet(b, a, "guest", nowMs),
+    // The app's two ids for a bill it accepted and a bill paid: one row now.
+    attempt_id: b.tender ? b.id : null,
+    tab_id: b.status === "paid" ? b.id : null,
+    other_quiet: otherQuiet(b, "guest", nowMs),
   };
 }
 
 /** The waiter's read: what to collect and why, from the moment it is sent
  *  (MESITA-4889). Never the cashback. Pure. */
-export function staffBillView(b: BillRow, a: AttemptFacts | null, nowMs: number) {
-  const q = b.status === "accepted" || b.status === "sent" ? b.quote : null;
+export function staffBillView(b: BillRow, nowMs: number) {
+  const q = b.status === "accepted" || b.status === "paid" || b.status === "sent" ? b.quote : null;
   return {
-    ...view(b, a, nowMs),
+    ...view(b, nowMs),
     credit_cents: q?.credit_cents ?? 0,
     outside_bill_cents: q?.outside_bill_cents ?? null,
     outside_cents: q?.outside_cents ?? null,
-    other_quiet: otherQuiet(b, a, "waiter", nowMs),
+    other_quiet: otherQuiet(b, "waiter", nowMs),
   };
 }
 
@@ -289,8 +300,8 @@ export function typingOf(r: DraftRow | null, nowMs: number): Typing | null {
 }
 
 export async function readTyping(admin: SupabaseClient, consumerId: string, nowMs: number): Promise<Typing | null> {
-  const { data, error } = await admin.from("pay_guest_codes").select("draft_bill_cents, draft_tip_cents, draft_step, draft_at, scanned_at").eq("consumer_id", consumerId).maybeSingle();
-  if (error) throw new Error(`pay_guest_codes_draft: ${error.message}`);
+  const { data, error } = await admin.from("pay_codes").select("draft_bill_cents, draft_tip_cents, draft_step, draft_at, scanned_at").eq("consumer_id", consumerId).maybeSingle();
+  if (error) throw new Error(`pay_codes_draft: ${error.message}`);
   return typingOf(data as DraftRow | null, nowMs);
 }
 
@@ -300,29 +311,24 @@ export async function readBill(admin: SupabaseClient, id: string): Promise<BillR
   return (data as BillRow | null) ?? null;
 }
 
-export async function readBillAttempt(admin: SupabaseClient, b: BillRow): Promise<AttemptRow | null> {
-  return b.attempt_id ? await readAttemptById(admin, b.attempt_id) : null;
-}
-
 /** The bill a guest's screen should show: the newest that is not over. */
 export async function readGuestActiveBill(
   admin: SupabaseClient,
   consumerId: string,
   livemode: boolean,
   nowMs: number,
-): Promise<{ bill: BillRow; attempt: AttemptRow | null } | null> {
+): Promise<BillRow | null> {
   const { data, error } = await admin.from("pay_bills").select(BILL_COLUMNS)
     .eq("consumer_id", consumerId).eq("livemode", livemode)
     .in("status", ["open", "sent", "declined", "accepted"])
     .gte("updated_at", new Date(nowMs - 2 * 60 * 60_000).toISOString())
     .order("updated_at", { ascending: false }).limit(10);
   if (error) throw new Error(`pay_bills_active: ${error.message}`);
-  let typing: { bill: BillRow; attempt: AttemptRow | null } | null = null;
+  let typing: BillRow | null = null;
   for (const bill of (data ?? []) as BillRow[]) {
-    const attempt = await readBillAttempt(admin, bill);
-    const s = billState(bill, attempt, nowMs);
-    if (s === "sent" || s === "accepted" || s === "confirming" || s === "declined") return { bill, attempt };
-    if (s === "open") typing ??= { bill, attempt };
+    const s = billState(bill, nowMs);
+    if (s === "sent" || s === "accepted" || s === "confirming" || s === "declined") return bill;
+    if (s === "open") typing ??= bill;
   }
   return typing;
 }
@@ -355,7 +361,7 @@ export async function seeBill(admin: SupabaseClient, b: BillRow, side: "guest" |
   const by: EndBy | null = r.ok === true && r.deadline_passed === true ? "timer" : left ? `left:${left}` : null;
   if (!by) return b;
   try {
-    await endTicket(admin, null, b, by);
+    await endTicket(admin, b, by);
   } catch (err) {
     console.error(`[pay-bill] see ${b.id}: ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -366,61 +372,28 @@ export type EndResult =
   | { ok: true; outcome: "ended" | "already"; endedBy: EndedBy | null; leftBy: "guest" | "waiter" | null }
   | { ok: false; code: "paid" | "confirming" | "live" | "forbidden" | "gone" | "try_again" | "bad_request"; tabId?: string | null };
 
-const REASON: Record<EndBy, "cancelled" | "rejected" | "expired"> = {
-  guest: "cancelled",
-  waiter: "rejected",
-  timer: "expired",
-  "left:guest": "cancelled",
-  "left:waiter": "cancelled",
-};
-
 /** THE ONE DOOR that ends a ticket (MESITA-5236): either side's ✕, the timer
- *  and a silent side. Three shapes, by pay_bill_end's answer:
- *    ended / already   one locked update did it (or it was over)
- *    release           accepted: release the attempt, then write who ended it
- *    refusals          paid · confirming (a payment going through) · live
- *  A fresh ending logs one line and tells the guest (not for their own ✕).
- *  `scope` names the caller for pay_bill_end's checks. */
+ *  and a silent side. pay_bill_end does it in one locked transaction, an
+ *  accepted bill's held credit freed with it (MESITA-5452); it refuses a paid
+ *  bill, one whose payment is going through (confirming) and, for the timer,
+ *  one still on its clock (live). A fresh ending logs one line and tells the
+ *  guest (not for their own ✕). `scope` names the caller for its checks. */
 export async function endTicket(
   admin: SupabaseClient,
-  stripe: Parameters<typeof endAttempt>[1],
   b: BillRow,
   by: EndBy,
   scope: { placeId?: string; consumerId?: string } = {},
 ): Promise<EndResult> {
-  const call = () =>
-    callTabRpc(admin, "pay_bill_end", {
-      p_bill_id: b.id,
-      p_by: by,
-      p_place_id: scope.placeId ?? (by === "guest" ? null : b.place_id),
-      p_consumer_id: scope.consumerId ?? (by === "guest" ? b.consumer_id : null),
-    });
-  let r = await call();
-  if (r.ok === true && r.outcome === "release" && typeof r.attempt_id === "string") {
-    const out = await endAttempt(admin, stripe, r.attempt_id, REASON[by], { placeId: b.place_id, source: `end:${by}` });
-    if (!out.ok) {
-      // The race with Receive: the attempt closed first, so it is paid.
-      if (out.code === "already_final") {
-        const a = await readAttemptById(admin, r.attempt_id);
-        if (a?.status === "closed") return { ok: false, code: "paid", tabId: a.tab_id };
-      }
-      if (out.code === "charging") return { ok: false, code: "confirming" };
-      if (out.code !== "already_final") return { ok: false, code: "try_again" };
-    }
-    // THE REASON IS KEPT (MESITA-5274): the hold is already released, so the
-    // write of who ended it is tried twice; a failure left for the cron's
-    // orphan sweep, never recorded as "time ran out".
-    try {
-      r = await call();
-    } catch {
-      r = await call();
-    }
-  }
+  const r = await callTabRpc(admin, "pay_bill_end", {
+    p_bill_id: b.id,
+    p_by: by,
+    p_place_id: scope.placeId ?? (by === "guest" ? null : b.place_id),
+    p_consumer_id: scope.consumerId ?? (by === "guest" ? b.consumer_id : null),
+  });
   if (r.ok !== true) {
     const code = String(r.code ?? "gone");
     return { ok: false, code: (["paid", "confirming", "live", "forbidden", "gone", "bad_request"].includes(code) ? code : "try_again") as "gone", tabId: (r.tab_id as string | null | undefined) ?? null };
   }
-  if (r.outcome === "release") return { ok: false, code: "try_again" };
   const endedBy = (r.ended_by ?? null) as EndedBy | null;
   const leftBy = (r.left_by ?? null) as "guest" | "waiter" | null;
   if (r.outcome === "ended") {
@@ -468,13 +441,9 @@ async function tellGuest(admin: SupabaseClient, b: BillRow, by: Exclude<EndBy, "
  *  the twin of pay_bill_seen read from both sides at once, for the cron when no
  *  phone is left to poll. The waiter is checked first (its 60 s run out first).
  *  A ticket whose clock ran out is the timer's, not a silence. Pure. */
-export function silentSide(
-  b: Parameters<typeof otherQuiet>[0],
-  a: AttemptFacts | null,
-  nowMs: number,
-): "guest" | "waiter" | null {
-  if (otherQuiet(b, a, "guest", nowMs)?.closes_in_s === 0) return "waiter";
-  if (otherQuiet(b, a, "waiter", nowMs)?.closes_in_s === 0) return "guest";
+export function silentSide(b: Parameters<typeof otherQuiet>[0], nowMs: number): "guest" | "waiter" | null {
+  if (otherQuiet(b, "guest", nowMs)?.closes_in_s === 0) return "waiter";
+  if (otherQuiet(b, "waiter", nowMs)?.closes_in_s === 0) return "guest";
   return null;
 }
 
@@ -494,10 +463,9 @@ export async function sweepSilentBills(admin: SupabaseClient, livemode: boolean,
   let ended = 0, failed = 0;
   for (const b of (data ?? []) as BillRow[]) {
     try {
-      const a = b.status === "accepted" ? await readBillAttempt(admin, b) : null;
-      const side = silentSide(b, a, nowMs);
+      const side = silentSide(b, nowMs);
       if (!side) continue;
-      const r = await endTicket(admin, null, b, `left:${side}`);
+      const r = await endTicket(admin, b, `left:${side}`);
       if (r.ok && r.outcome === "ended") ended++;
       else if (!r.ok && r.code === "try_again") failed++;
     } catch (err) {
@@ -508,46 +476,9 @@ export async function sweepSilentBills(admin: SupabaseClient, livemode: boolean,
   return { ended, failed };
 }
 
-/** Who ended a ticket whose hold was released but whose bill was never told
- *  (MESITA-5274), from the attempt's own reason. Pure. */
-export function orphanEnder(endReason: string | null | undefined): EndBy | null {
-  if (endReason === "rejected") return "waiter";
-  if (endReason === "expired") return "timer";
-  if (endReason === "cancelled") return "guest";
-  return null;
-}
-
-/** THE ORPHAN SWEEP (MESITA-5274): an accepted ticket whose attempt is
- *  released but which never recorded who ended it (the second write failed)
- *  is finished from the attempt's reason, so both phones say why and the guest
- *  is told. */
-export async function sweepOrphanBills(admin: SupabaseClient, livemode: boolean, nowMs = Date.now()): Promise<{ ended: number; failed: number }> {
-  const { data, error } = await admin.from("pay_bills").select(BILL_COLUMNS)
-    .eq("livemode", livemode).eq("status", "accepted")
-    .is("ended_by", null).is("left_by", null)
-    .lte("updated_at", new Date(nowMs - GONE_SECONDS * 1000).toISOString())
-    .order("updated_at", { ascending: true }).limit(200);
-  if (error) throw new Error(`pay_bills_orphan_sweep: ${error.message}`);
-  let ended = 0, failed = 0;
-  for (const b of (data ?? []) as BillRow[]) {
-    try {
-      const a = await readBillAttempt(admin, b);
-      if (a?.status !== "released") continue;
-      const by = orphanEnder(a.end_reason) ?? "timer";
-      const r = await endTicket(admin, null, b, by);
-      if (r.ok && r.outcome === "ended") ended++;
-      else if (!r.ok && r.code === "try_again") failed++;
-    } catch (err) {
-      failed++;
-      console.error(`[pay-bill] orphan sweep ${b.id}: ${err instanceof Error ? err.message : String(err)}`);
-    }
-  }
-  return { ended, failed };
-}
-
 /** The settle cron's sweep (MESITA-5236): live tickets of this universe past
  *  their clock end through endTicket, so the hold comes back and the guest is
- *  told even with both phones gone. Runs before sweepGuestAttempts. */
+ *  told even with both phones gone. */
 export async function sweepBills(admin: SupabaseClient, livemode: boolean, nowMs = Date.now()): Promise<{ ended: number; failed: number }> {
   const { data, error } = await admin.from("pay_bills").select(BILL_COLUMNS)
     .eq("livemode", livemode).in("status", ["open", "sent", "declined", "accepted"])
@@ -558,7 +489,7 @@ export async function sweepBills(admin: SupabaseClient, livemode: boolean, nowMs
   let ended = 0, failed = 0;
   for (const b of (data ?? []) as BillRow[]) {
     try {
-      const r = await endTicket(admin, null, b, "timer");
+      const r = await endTicket(admin, b, "timer");
       if (r.ok && r.outcome === "ended") ended++;
       else if (!r.ok && r.code === "try_again") failed++;
     } catch (err) {

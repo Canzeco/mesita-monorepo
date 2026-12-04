@@ -2,7 +2,7 @@
 //
 // MESITA-3523, in-app since MESITA-4065: Add a card. Creates a SetupIntent on
 // the guest's platform customer (created once, shared with Premier:
-// premier_customers) and answers its client secret; the app confirms it with
+// consumer_stripe_customers) and answers its client secret; the app confirms it with
 // Stripe's Payment Element inside its own sheet (no Stripe page; Mesita never
 // sees the number). Nothing is charged. Cards live in the PAYMENTS mode
 // (PAYMENTS_STRIPE_MODE, MESITA-3573), the mode a bill's card part and a

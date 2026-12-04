@@ -14,6 +14,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { checkSuperAdmin } from "../core/auth-super-admin.ts";
 import { json } from "../core/http.ts";
+import { consumerSelect, foldInstagram } from "../consumers/consumer-instagram.ts";
 
 export type PlaceRole = "superadmin" | "owner" | "editor";
 
@@ -150,15 +151,19 @@ type ConsumerFacts = {
 async function consumerFacts(admin: SupabaseClient, ids: string[]): Promise<Map<string, ConsumerFacts>> {
   const out = new Map<string, ConsumerFacts>();
   if (ids.length === 0) return out;
+  const cols = "id, first_name, last_name, phone, instagram_handle, code";
   const { data, error } = await admin
     .from("consumers")
-    .select("id, first_name, last_name, phone, instagram_handle, code")
+    .select(consumerSelect(cols))
     .in("id", [...new Set(ids)]);
   if (error) {
     console.error("[place-access] consumers:", error.message);
     return out;
   }
-  for (const row of (data ?? []) as ConsumerFacts[]) out.set(row.id, row);
+  for (const raw of (data ?? []) as unknown as Record<string, unknown>[]) {
+    const row = foldInstagram(raw, cols) as unknown as ConsumerFacts;
+    out.set(row.id, row);
+  }
   return out;
 }
 

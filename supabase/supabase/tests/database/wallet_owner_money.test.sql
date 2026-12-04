@@ -144,9 +144,11 @@ select is(wallet_refund_credit('00000000-0000-4000-8000-0000000c3307') ->> 'outc
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000033548', 'mesita-3548-cash', 'active', 'generating', 'MXN', 'Cash Probe');
 update public.place_google set google_name = 'Cash Probe' where place_id = '00000000-0000-4000-8000-000000033548';
-insert into public.pay_tabs (id, place_id, consumer_id, token_hash, status, currency, bill_cents, paid_at, expires_at)
-values ('00000000-0000-4000-8000-0000000a3548', '00000000-0000-4000-8000-000000033548',
-        '00000000-0000-4000-8000-0000000b3307', repeat('a', 64), 'paid', 'mxn', 40000, now(), now() + interval '30 minutes');
+insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote,
+                              staff_key_hash, deadline_at, expires_at, tender, credit_cents, cash_cents, card_cents, paid_at)
+values ('00000000-0000-4000-8000-0000000a3548', '00000000-0000-4000-8000-0000000b3307', '00000000-0000-4000-8000-000000033548',
+        false, 'mxn', 'paid', 1, 40000, 3000, '{}'::jsonb, repeat('a', 64), now() + interval '30 minutes',
+        now() + interval '30 minutes', 'cash', 0, 26000, 17000, now());
 
 -- A: the waiter's code, bill MX$300: MX$100 credit, MX$200 in cash, a MX$30
 -- cash tip, Received (paid_at set: the trigger names the waiter).
@@ -156,10 +158,10 @@ insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, cre
 values ('00000000-0000-4000-8000-0000000c3548', '00000000-0000-4000-8000-0000000b3307',
         '00000000-0000-4000-8000-000000033548', 30000, 10000, 0, 20000, 3000, 'mxn', 'paid',
         30000, now(), '2026-11-04T10:00:00Z');
--- B: one tab, bill MX$400: a card row (MX$150 + a MX$20 card tip) and a cash
+-- B: one bill, MX$400: a card row (MX$150 + a MX$20 card tip) and a cash
 -- row (MX$250 + a MX$10 cash tip).
 insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, credit_cents, card_cents, outside_cents,
-                                    tip_cents, currency, status, stripe_account_id, tab_id, part,
+                                    tip_cents, currency, status, stripe_account_id, bill_id, part,
                                     charge_amount_cents, paid_at, created_at)
 values ('00000000-0000-4000-8000-0000000d3548', '00000000-0000-4000-8000-0000000b3307',
         '00000000-0000-4000-8000-000000033548', 15000, 0, 15000, 0, 2000, 'mxn', 'paid', 'acct_test_3548',
@@ -193,10 +195,10 @@ select is(
   50000, 'the row carries its outside part and the waiter''s bill');
 select is(
   (select string_agg(x ->> 'part' || ':' || (x ->> 'confirmed_by'), ',' order by x ->> 'part')
-     from c, jsonb_array_elements(j -> 'rows') x where x ->> 'tab_id' = '00000000-0000-4000-8000-0000000a3548'),
-  'card:stripe,outside:waiter', 'a tab''s card row and cash row both answer, each with its part and confirmer');
+     from c, jsonb_array_elements(j -> 'rows') x where x ->> 'bill_id' = '00000000-0000-4000-8000-0000000a3548'),
+  'card:stripe,outside:waiter', 'a bill''s card row and cash row both answer, each with its part and confirmer');
 select is((select j -> 'received_share' from c), '{"received": 2, "total": 3}'::jsonb,
-  'the tab is one bill; two of three waiter''s bills ended in Received');
+  'the bill''s rows are one bill; two of three waiter''s bills ended in Received');
 select ok((select j -> 'rows' -> 1 -> 'confirmed_by' = 'null'::jsonb from s), 'a voucher row has no confirmer');
 
 select * from finish();

@@ -34,7 +34,7 @@ import { snapshotFromStripe, updateAccountByStripeId } from "../business/payment
 import { purchasesByPaymentIntent, purchaseStore, recordPayWith, spreadGone } from "./purchase-pi.ts";
 import { expireOpenPurchase, flagPurchaseDispute } from "./purchases.ts";
 import { registerAndStamp } from "../business/pm-domains.ts";
-import { cancelReleasedHolds, releasePayment, settlePaidPayment, SIGN_WINDOW } from "../bills/settle-payment.ts";
+import { releasePayment, settlePaidPayment } from "../bills/settle-payment.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { fromStripeAmount } from "./money.ts";
@@ -493,21 +493,15 @@ async function dispatch(
     }
 
     case "payment_intent.amount_capturable_updated": {
-      // MESITA-3856: the bank held a guest's card. The bill decides: keep it
-      // for the waiter, or (the bill already ended) let it go.
+      // MESITA-3856: the bank held a guest's card. No card pays a bill since
+      // MESITA-4708 (and MESITA-5452 dropped the tab that held one), so the
+      // hold is kept like any payment's and the settle reads it.
       const meta = (obj.metadata ?? {}) as Record<string, unknown>;
       const piId = typeof obj.id === "string" ? obj.id : null;
       if (meta.mesita_kind !== "wallet_payment" || !piId) return ignored("not_mesita");
       const row = await paymentForIntent(admin, meta, piId);
       if (!row) return ignored("unknown_payment");
-      const { data, error } = await admin.rpc("wallet_card_held", { p_payment_id: row.id, p_window: SIGN_WINDOW });
-      if (error) throw new Error(`wallet_card_held: ${error.message}`);
-      const decision = (data as { decision?: string } | null)?.decision ?? "keep";
-      if (decision === "cancel") {
-        await releasePayment(admin, row.id, "failed", "hold_late");
-        await cancelReleasedHolds(admin, deps.stripe, null);
-      }
-      return { status: 200, body: { ok: true, payment_id: row.id, outcome: `held_${decision}` } };
+      return { status: 200, body: { ok: true, payment_id: row.id, outcome: "held_keep" } };
     }
 
     case "payment_intent.succeeded":
@@ -533,18 +527,8 @@ async function dispatch(
         return { status: 200, body: { ok: true, payment_id: row.id, outcome: "payment_failed_logged" } };
       }
       if (event.type === "payment_intent.succeeded") {
+        // No card pays a bill (MESITA-4708): the payment settles; no bill closes here.
         const outcome = await settlePaidPayment(admin, row.id, piId);
-        // A new guest pay has no waiter hold. Close that tab. An old hold
-        // (held_at set) and a cash bill stay for the sign path.
-        const attemptId = typeof meta.attempt_id === "string" ? meta.attempt_id : null;
-        const tabId = typeof meta.tab_id === "string" && meta.tab_id.length > 0 ? meta.tab_id : null;
-        if (attemptId) {
-          const { error } = await admin.rpc("pay_guest_close", { p_attempt_id: attemptId });
-          if (error) throw new Error(`pay_guest_close: ${error.message}`);
-        } else if (tabId) {
-          const { error } = await admin.rpc("pay_tab_guest_settle", { p_tab_id: tabId });
-          if (error) throw new Error(`pay_tab_guest_settle: ${error.message}`);
-        }
         return { status: 200, body: { ok: true, payment_id: row.id, outcome } };
       }
       // Canceled: a Checkout's own PI is checkout.session.expired's to release.

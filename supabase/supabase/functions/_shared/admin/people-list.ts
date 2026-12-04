@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
+import { consumerSelect, foldInstagram } from "../consumers/consumer-instagram.ts";
 import { nonBlank } from "../core/input.ts";
 import { toPlan } from "../social/place-activity.ts";
 import { authEmails, personName, readAllPages } from "./people.ts";
@@ -32,7 +33,7 @@ export async function listConsumers(admin: SupabaseClient): Promise<Response> {
   try {
     [rows, managed, emails] = await Promise.all([
       readAllPages<ConsumerRaw>((from, to) =>
-        admin.from("consumers").select(CONSUMER_SELECT).is("deleted_at", null)
+        admin.from("consumers").select(consumerSelect(CONSUMER_SELECT)).is("deleted_at", null)
           .order("created_at", { ascending: false }).order("id").range(from, to) as unknown as PromiseLike<
             { data: ConsumerRaw[] | null; error: { message: string } | null }
           >
@@ -51,7 +52,7 @@ export async function listConsumers(admin: SupabaseClient): Promise<Response> {
 
   return json({
     ok: true,
-    consumers: rows.map((r) => ({
+    consumers: rows.map((raw) => foldInstagram(raw, CONSUMER_SELECT)).map((r) => ({
       id: r.id,
       name: personName(r),
       code: nonBlank(r.code),

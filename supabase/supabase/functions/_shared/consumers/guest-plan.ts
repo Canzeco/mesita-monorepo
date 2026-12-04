@@ -4,7 +4,7 @@
 //
 // Pro is a monthly Stripe subscription on Mesita's own account, in Premier's
 // universe (STRIPE_MODE via boostStripeKey; test until Pato flips it), on the
-// guest's premier_customers customer. There is no webhook (the EF name is the
+// guest's consumer_stripe_customers customer. There is no webhook (the EF name is the
 // ACL): the subscription is read back from Stripe
 //   · on Checkout's return (consumer-plan-get with session_id),
 //   · on every open of Me › Plan (consumer-plan-get),
@@ -19,6 +19,7 @@
 import { UNCOUNTED_STATES_FILTER } from "../reservations/reservation-cap.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
+import { type ConsumerPlanPatch, writeConsumerPlan } from "./consumer-doc.ts";
 
 /** Pro's price: $1.00 a month (MESITA-5135, Pato: "make the plan $1/month
  *  not $3"; $3.00 under MESITA-5022, $1.00 under MESITA-3881, $2.00 under
@@ -135,18 +136,11 @@ export async function syncPlan(
 ): Promise<PlanRow> {
   const sub = await stripe("GET", `subscriptions/${encodeURIComponent(subscriptionId)}`);
   const patch = planPatch(subscriptionId, livemode, readSubscription(sub, Date.now()));
-  // Plan is outside the consumer door (consumer-doc.ts); this RPC is its one
-  // Stripe writer (migration 20261114130000).
-  const { data, error } = await admin.rpc("consumer_plan_sync", {
-    p_consumer: consumerId,
-    p_plan: patch.plan,
-    p_subscription: patch.plan_stripe_subscription,
-    p_livemode: patch.plan_livemode,
-    p_paid_until: patch.plan_paid_until,
-    p_cancel_at_period_end: patch.plan_cancel_at_period_end,
-  });
-  if (error) throw new Error(`plan_write: ${error.message}`);
-  const row = Array.isArray(data) ? data[0] : data;
+  // Plan is outside the patch door; writeConsumerPlan (consumer-doc.ts) is its
+  // one Stripe writer, a plain UPDATE of a live account (MESITA-5454).
+  const r = await writeConsumerPlan(admin, consumerId, patch as unknown as ConsumerPlanPatch);
+  if (!r.ok) throw new Error(`plan_write: ${r.error}`);
+  const row = r.row;
   if (!row) throw new Error("plan_write: no consumer row");
   return row as PlanRow;
 }

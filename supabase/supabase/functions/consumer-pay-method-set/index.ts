@@ -6,9 +6,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { callTabRpc } from "../_shared/bills/tab.ts";
+import { PAY_METHODS, type PayMethod, writeConsumerPayMethod } from "../_shared/consumers/consumer-doc.ts";
 
-const METHODS = new Set(["card", "apple_pay", "google_pay"]);
+const METHODS = new Set<string>(PAY_METHODS);
 
 serveJson("consumer-pay-method-set", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to choose how you pay" });
@@ -19,10 +19,8 @@ serveJson("consumer-pay-method-set", async (req) => {
   if (typeof method !== "string" || !METHODS.has(method)) {
     return json({ ok: false, code: "bad_method", error: "Choose a card, Apple Pay, or Google Pay." }, 400);
   }
-  const r = await callTabRpc(ctx.admin, "consumer_set_pay_method", {
-    p_consumer_id: ctx.user.id,
-    p_method: method,
-  });
-  if (r.ok !== true) return json({ ok: false, code: "bad_method", error: "Choose a card, Apple Pay, or Google Pay." }, 400);
-  return json({ ok: true, pay_method: r.pay_method });
+  const r = await writeConsumerPayMethod(ctx.admin, ctx.user.id, method as PayMethod);
+  if (!r.ok) return json({ ok: false, code: "write_failed", error: "Could not save. Try again." }, 500);
+  if (!r.found) return json({ ok: false, code: "bad_method", error: "Choose a card, Apple Pay, or Google Pay." }, 400);
+  return json({ ok: true, pay_method: method });
 });

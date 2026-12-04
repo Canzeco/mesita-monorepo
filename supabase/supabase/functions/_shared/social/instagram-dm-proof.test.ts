@@ -48,8 +48,10 @@ function fakeAdmin(w: World): SupabaseClient {
   return {
     from(table: string) {
       if (table === "consumer_instagram_claims") return chain({ data: w.claim, error: null });
+      // MESITA-5507: the photo yes lives in consumer_instagram, read as a 1:1 embed.
+      if (table === "consumer_instagram") return { select: () => chain({ data: w.consumer, error: null }) };
       return {
-        select: () => chain({ data: w.consumer, error: null }),
+        select: () => chain({ data: { ...w.consumer, consumer_instagram: w.consumer }, error: null }),
         update(patch: Record<string, unknown>) {
           w.updates.push(patch);
           const q: Record<string, unknown> = {};

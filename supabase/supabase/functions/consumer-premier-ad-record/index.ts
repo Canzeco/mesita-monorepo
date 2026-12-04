@@ -18,7 +18,7 @@ serveJson("consumer-premier-ad-record", async (req) => {
   if (!isUuid(placeId) || (kind !== "impression" && kind !== "tap")) {
     return json({ ok: true, ignored: true });
   }
-  const { error } = await ctx.admin.rpc("record_premier_ad", { p_place: placeId, p_kind: kind });
+  const { error } = await ctx.admin.rpc("premier_ad_record", { p_place: placeId, p_kind: kind });
   if (error) {
     console.error("[premier-ad]", error.message);
     return json({ ok: false, error: "could not record the ad" }, 500);

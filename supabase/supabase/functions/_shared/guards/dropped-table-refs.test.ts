@@ -69,6 +69,7 @@ const DROPPED_TABLES = [
   "business_plans",
   "businesses",
   "classes",
+  "consumer_code_counter", // MESITA-5453: consumer_code_seq
   "consumer_connectors",
   "consumer_invite_codes",
   "consumer_mcp_tokens",
@@ -83,6 +84,10 @@ const DROPPED_TABLES = [
   "credit_lots",
   "favorites",
   "guest_make_goods",
+  // MESITA-5452: pay_bills absorbed the attempt and the paid tab; pay_guest_codes is pay_codes.
+  "guest_pay_attempts",
+  "guest_suspensions", // MESITA-5453: consumer_suspensions
+  "guest_ticket_closures", // MESITA-5453: consumer_bill_closures
   "guests",
   "house_credits_contracts",
   "manager_invites",
@@ -97,6 +102,8 @@ const DROPPED_TABLES = [
   "organization_payment_accounts",
   "organizations",
   "partner_memberships",
+  "pay_guest_codes",
+  "pay_tabs",
   "place_api_keys",
   // The business plan (pledges, paid periods) and Mesita's fee invoice left
   // whole with MESITA-5423: Mesita never bills a place.
@@ -129,6 +136,7 @@ const DROPPED_TABLES = [
   "premier_code_attempts",
   "premier_code_redemptions",
   "premier_codes",
+  "premier_customers", // MESITA-5453: consumer_stripe_customers
   "profiles", // MESITA-5450: a place is places + four 1:1 tables; the views are gone
   "project_invites",
   "project_members",

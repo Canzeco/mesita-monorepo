@@ -2,7 +2,8 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState } from "react-native";
 
-import { useSession } from "@/features/auth";
+import { useGate, useSession } from "@/features/auth";
+import { takeSignIntent } from "@/lib/sign-gate";
 
 import {
   fillCatalog,
@@ -176,6 +177,23 @@ export function useToggleSaved() {
     onError: (_err, _vars, context) => client.setQueryData(key, context?.before),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
+}
+
+/** THE SAVE THAT SENT THEM TO SIGN IN, FINISHED (MESITA-5511, the web's
+ *  PendingSignIntent, MESITA-4246 H6): once the guest is back with an
+ *  account past onboarding, a Save asked for while signed out is made. */
+export function usePendingSave(): void {
+  const { gate, member } = useGate();
+  const { guestId } = useSession();
+  const client = useQueryClient();
+  useEffect(() => {
+    if (gate !== "open" || !member) return;
+    const intent = takeSignIntent();
+    if (intent?.kind !== "save") return;
+    void setSaved(intent.placeId, true)
+      .then(() => client.invalidateQueries({ queryKey: discoveryKeys.saved(guestId) }))
+      .catch(() => undefined);
+  }, [gate, member, guestId, client]);
 }
 
 export function withSaved(saved: SavedPlaces | undefined, place: CatalogPlace, on: boolean): SavedPlaces {

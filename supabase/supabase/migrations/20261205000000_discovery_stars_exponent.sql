@@ -1,22 +1,51 @@
--- MESITA-5510: catalog_rank_lanes reads its stars exponents again.
+-- MESITA-5510: catalog_rank_lanes reads a stars exponent per lane.
 --
--- p_organic_stars_exp / p_ad_stars_exp have been in the signature since
--- Ranking v2 (MESITA-4454) but the body never read them, so stars counted
--- only linearly inside stars × reviews: with live stars at 4.3–4.8 and
--- reviews at 249–8,045 (p10–p90), review count decided the order.
---
--- Popularity is now also × (R ÷ 5) ^ stars_exp, R the confidence-adjusted
+-- Stars counted only linearly inside stars × reviews: with live stars at
+-- 4.3–4.8 and reviews at 249–8,045 (p10–p90), review count decided the order.
+-- Popularity is now also × (R ÷ 5) ^ starsExp, R the confidence-adjusted
 -- rating (reviews × stars + 200 × 4.6) ÷ (reviews + 200): a place with few
--- reviews is pulled toward 4.6. Exponent 0 (or null) is 1×, the old score.
+-- reviews is pulled toward 4.6. A missing or 0 starsExp is 1×, the old score.
 -- Same math as starsMultiplier in _shared/discovery/pipeline-signals.ts.
--- Signature unchanged; body otherwise copied from 20261203110000.
+-- p_config's lanes gain `starsExp`; signature unchanged. Body otherwise
+-- copied from 20261204230000.
 
-CREATE OR REPLACE FUNCTION public.catalog_rank_lanes(p_lat double precision, p_lng double precision, p_organic_half_km double precision, p_organic_distance_exp double precision, p_organic_stars_exp double precision, p_organic_google_exp double precision, p_organic_premier_exp double precision, p_ad_half_km double precision, p_ad_distance_exp double precision, p_ad_stars_exp double precision, p_ad_google_exp double precision, p_ad_premier_exp double precision, p_premier_1 double precision, p_premier_2 double precision, p_families text[], p_known_families text[], p_require_active boolean, p_organic_fsq_factor double precision DEFAULT 1, p_organic_fsq_exp double precision DEFAULT 20, p_ad_fsq_factor double precision DEFAULT 1, p_ad_fsq_exp double precision DEFAULT 20, p_organic_offers_exp double precision DEFAULT 0, p_ad_offers_exp double precision DEFAULT 0, p_organic_timing_exp double precision DEFAULT 0, p_ad_timing_exp double precision DEFAULT 0)
- RETURNS jsonb
- LANGUAGE sql
- STABLE
- SET search_path TO 'public'
-AS $function$
+create or replace function public.catalog_rank_lanes(
+  p_lat double precision,
+  p_lng double precision,
+  p_families text[],
+  p_known_families text[],
+  p_require_active boolean,
+  p_config jsonb)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $function$
+declare
+  v_organic_half_km double precision := (p_config #>> '{organic,halfKm}')::double precision;
+  v_organic_distance_exp double precision := (p_config #>> '{organic,distanceExp}')::double precision;
+  v_organic_google_exp double precision := (p_config #>> '{organic,googleExp}')::double precision;
+  v_organic_stars_exp double precision := coalesce((p_config #>> '{organic,starsExp}')::double precision, 0);
+  v_organic_premier_exp double precision := (p_config #>> '{organic,premierExp}')::double precision;
+  v_organic_fsq_factor double precision := coalesce((p_config #>> '{organic,foursquareFactor}')::double precision, 1);
+  v_organic_fsq_exp double precision := coalesce((p_config #>> '{organic,foursquareExponent}')::double precision, 20);
+  v_organic_offers_exp double precision := coalesce((p_config #>> '{organic,offersExp}')::double precision, 0);
+  v_organic_timing_exp double precision := coalesce((p_config #>> '{organic,timingExp}')::double precision, 0);
+  v_ad_half_km double precision := (p_config #>> '{ad,halfKm}')::double precision;
+  v_ad_distance_exp double precision := (p_config #>> '{ad,distanceExp}')::double precision;
+  v_ad_google_exp double precision := (p_config #>> '{ad,googleExp}')::double precision;
+  v_ad_stars_exp double precision := coalesce((p_config #>> '{ad,starsExp}')::double precision, 0);
+  v_ad_premier_exp double precision := (p_config #>> '{ad,premierExp}')::double precision;
+  v_ad_fsq_factor double precision := coalesce((p_config #>> '{ad,foursquareFactor}')::double precision, 1);
+  v_ad_fsq_exp double precision := coalesce((p_config #>> '{ad,foursquareExponent}')::double precision, 20);
+  v_ad_offers_exp double precision := coalesce((p_config #>> '{ad,offersExp}')::double precision, 0);
+  v_ad_timing_exp double precision := coalesce((p_config #>> '{ad,timingExp}')::double precision, 0);
+  v_premier_1 double precision := (p_config ->> 'premier1')::double precision;
+  v_premier_2 double precision := (p_config ->> 'premier2')::double precision;
+begin
+  return (
+
   with growth as (
     select * from public.discovery_growth_bases(coalesce(p_require_active, false), p_known_families)
   ),
@@ -54,7 +83,7 @@ AS $function$
            -- Timing (MESITA-5421): Rush now, six periods from this hour, read
            -- only when a lane's exponent is above 0. Null = no hours = closed (MESITA-5318).
            case
-             when greatest(coalesce(p_organic_timing_exp, 0), coalesce(p_ad_timing_exp, 0)) > 0
+             when greatest(coalesce(v_organic_timing_exp, 0), coalesce(v_ad_timing_exp, 0)) > 0
                then public.discovery_availability(p.hours, p.timezone, p.lng::double precision, now(), pen.visiting_weights)
            end as avail
       from public.places p
@@ -76,7 +105,7 @@ AS $function$
                power(sin(radians(g.lng - p_lng) / 2), 2)
              )))
            end as km,
-           (case g.tier when 2 then p_premier_2 when 1 then p_premier_1 else 1 end)::double precision as factor
+           (case g.tier when 2 then v_premier_2 when 1 then v_premier_1 else 1 end)::double precision as factor
       from gated g
      where g.family_keys && coalesce(p_known_families, '{}'::text[])
   ),
@@ -86,15 +115,15 @@ AS $function$
               when p_lat is null or p_lng is null then 1
               when m.km is null then 0
               when m.km <= 0 then 1
-              when p_organic_half_km is null or p_organic_half_km <= 0 then 0
-              else 1 / (1 + power(m.km / p_organic_half_km, p_organic_distance_exp))
+              when v_organic_half_km is null or v_organic_half_km <= 0 then 0
+              else 1 / (1 + power(m.km / v_organic_half_km, v_organic_distance_exp))
             end) as prox_organic,
            (case
               when p_lat is null or p_lng is null then 1
               when m.km is null then 0
               when m.km <= 0 then 1
-              when p_ad_half_km is null or p_ad_half_km <= 0 then 0
-              else 1 / (1 + power(m.km / p_ad_half_km, p_ad_distance_exp))
+              when v_ad_half_km is null or v_ad_half_km <= 0 then 0
+              else 1 / (1 + power(m.km / v_ad_half_km, v_ad_distance_exp))
             end) as prox_ad,
            public.discovery_growth_weight(gr.elapsed_days, (select cap from cap), gr.kind) as w,
            case
@@ -114,20 +143,20 @@ AS $function$
     select p.*,
            (case
               when p.established <= 0 then 0::double precision
-              else power((1 - p.w) * p.established + p.w * p.growth_base, p_organic_google_exp)
-                   * public.discovery_foursquare_boost(p.fsq, p_organic_fsq_factor, p_organic_fsq_exp)
+              else power((1 - p.w) * p.established + p.w * p.growth_base, v_organic_google_exp)
+                   * public.discovery_foursquare_boost(p.fsq, v_organic_fsq_factor, v_organic_fsq_exp)
                    * (case
-                        when coalesce(p_organic_stars_exp, 0) <= 0 or p.adj_stars is null then 1::double precision
-                        else power(p.adj_stars / 5, p_organic_stars_exp)
+                        when v_organic_stars_exp <= 0 or p.adj_stars is null then 1::double precision
+                        else power(p.adj_stars / 5, v_organic_stars_exp)
                       end)
             end) as pop_organic,
            (case
               when p.established <= 0 then 0::double precision
-              else power((1 - p.w) * p.established + p.w * p.growth_base, p_ad_google_exp)
-                   * public.discovery_foursquare_boost(p.fsq, p_ad_fsq_factor, p_ad_fsq_exp)
+              else power((1 - p.w) * p.established + p.w * p.growth_base, v_ad_google_exp)
+                   * public.discovery_foursquare_boost(p.fsq, v_ad_fsq_factor, v_ad_fsq_exp)
                    * (case
-                        when coalesce(p_ad_stars_exp, 0) <= 0 or p.adj_stars is null then 1::double precision
-                        else power(p.adj_stars / 5, p_ad_stars_exp)
+                        when v_ad_stars_exp <= 0 or p.adj_stars is null then 1::double precision
+                        else power(p.adj_stars / 5, v_ad_stars_exp)
                       end)
             end) as pop_ad
       from parts p
@@ -135,15 +164,15 @@ AS $function$
   organic as (
     select x.id,
            x.km,
-           x.prox_organic * x.pop_organic * power(x.factor, coalesce(p_organic_premier_exp, 0))
+           x.prox_organic * x.pop_organic * power(x.factor, coalesce(v_organic_premier_exp, 0))
            * (case
-                when coalesce(p_organic_offers_exp, 0) <= 0 then 1
+                when coalesce(v_organic_offers_exp, 0) <= 0 then 1
                 when x.offer_points <= 0 then 0
-                else power(x.offer_points, p_organic_offers_exp)
+                else power(x.offer_points, v_organic_offers_exp)
               end)
            * (case
-                when coalesce(p_organic_timing_exp, 0) <= 0 then 1
-                else power(greatest(coalesce(x.avail, 0), 0.01), p_organic_timing_exp)
+                when coalesce(v_organic_timing_exp, 0) <= 0 then 1
+                else power(greatest(coalesce(x.avail, 0), 0.01), v_organic_timing_exp)
               end) as final
       from scored x
   ),
@@ -151,15 +180,15 @@ AS $function$
     select x.id,
            x.km,
            x.tier,
-           x.prox_ad * x.pop_ad * power(x.factor, coalesce(p_ad_premier_exp, 0))
+           x.prox_ad * x.pop_ad * power(x.factor, coalesce(v_ad_premier_exp, 0))
            * (case
-                when coalesce(p_ad_offers_exp, 0) <= 0 then 1
+                when coalesce(v_ad_offers_exp, 0) <= 0 then 1
                 when x.offer_points <= 0 then 0
-                else power(x.offer_points, p_ad_offers_exp)
+                else power(x.offer_points, v_ad_offers_exp)
               end)
            * (case
-                when coalesce(p_ad_timing_exp, 0) <= 0 then 1
-                else power(greatest(coalesce(x.avail, 0), 0.01), p_ad_timing_exp)
+                when coalesce(v_ad_timing_exp, 0) <= 0 then 1
+                else power(greatest(coalesce(x.avail, 0), 0.01), v_ad_timing_exp)
               end) as final
       from scored x
   )
@@ -179,5 +208,7 @@ AS $function$
         where i.tier in (1, 2)),
       '[]'::jsonb),
     'inorganic_total', (select count(*) from inorganic)
+  )
   );
+end;
 $function$;

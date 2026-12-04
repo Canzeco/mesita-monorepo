@@ -12,6 +12,7 @@ import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../in
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { LISTED_STATES } from "../places/place-state.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { readOutcome } from "../core/rpc-outcome.ts";
 
 type Row = {
   id: string;
@@ -100,7 +101,7 @@ export async function findPlaces(
   if (previewId) {
     const take = await admin.rpc("business_search_take", { p_account_id: user.id, p_cap: SEARCHES_PER_DAY });
     if (take.error) return json({ ok: false, error: `search_budget: ${take.error.message}` }, 500);
-    if (take.data !== true) {
+    if (!readOutcome(take.data).ok) {
       return json({ ok: false, code: "search_budget", error: "You've searched a lot today. Try again tomorrow." }, 429);
     }
     const keyRes = readGooglePlacesKey();
@@ -132,7 +133,7 @@ export async function findPlaces(
   // A daily budget per account before any Google spend (MESITA-3123).
   const budget = await admin.rpc("business_search_take", { p_account_id: user.id, p_cap: SEARCHES_PER_DAY });
   if (budget.error) return json({ ok: false, error: `search_budget: ${budget.error.message}` }, 500);
-  if (budget.data !== true) {
+  if (!readOutcome(budget.data).ok) {
     return json({ ok: false, code: "search_budget", error: "You've searched a lot today. Try again tomorrow." }, 429);
   }
 

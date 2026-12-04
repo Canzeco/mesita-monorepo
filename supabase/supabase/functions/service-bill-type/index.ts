@@ -28,7 +28,7 @@ serveJson("service-bill-type", async (req) => {
     return json({ ok: false, code: "bad_request", error: "That is not a bill being typed" }, 400);
   }
   try {
-    const r = await callTabRpc(ctx.admin, "pay_guest_draft_set", {
+    const r = await callTabRpc(ctx.admin, "pay_code_draft", {
       p_token_hash: await hashPayCode(token),
       p_bill_cents: bill,
       p_tip_cents: tip,

@@ -30,28 +30,20 @@ values ('00000000-0000-4000-8000-000000024889', 'acct_test_24889', false, true);
 -- MESITA-5452 merges guest_pay_attempts and pay_tabs into pay_bills) ──
 -- The guest's QR code.
 create function pg_temp.code(p_consumer uuid, p_hash text) returns jsonb language sql as $$
-  select public.pay_guest_code_set(p_consumer, p_hash); $$;
+  select public.pay_code_set(p_consumer, p_hash); $$;
 -- What a bill came to: state|credit|cash bill|cash tip|the guest's spend|its cashback.
 create function pg_temp.came(p_bill uuid) returns text language sql as $$
-  select concat_ws('|', case when a.status = 'closed' then 'paid' else a.status end, t.credit_cents, t.cash_bill_cents, t.cash_tip_cents,
-    (select coalesce(sum(amount_cents), 0) from public.wallet_entries e where e.consumer_id = a.consumer_id and e.kind = 'spend'),
-    (select coalesce(sum(amount_cents), 0) from public.wallet_entries e where e.tab_id = t.id and e.kind = 'cashback'))
-  from public.pay_bills b join public.guest_pay_attempts a on a.id = b.attempt_id
-  left join public.pay_tabs t on t.id = a.tab_id where b.id = p_bill; $$;
+  select concat_ws('|', b.status, b.credit_cents, b.cash_cents - b.tip_cents, b.tip_cents,
+    (select coalesce(sum(amount_cents), 0) from public.wallet_entries e where e.consumer_id = b.consumer_id and e.kind = 'spend'),
+    (select coalesce(sum(amount_cents), 0) from public.wallet_entries e where e.bill_id = b.id and e.kind = 'cashback'))
+  from public.pay_bills b where b.id = p_bill; $$;
 -- The guest's paid bills (their Visits).
 create function pg_temp.paid_count(p_consumer uuid) returns integer language sql as $$
-  select count(*)::integer from public.pay_tabs where consumer_id = p_consumer and status = 'paid'; $$;
+  select count(*)::integer from public.pay_bills where consumer_id = p_consumer and status = 'paid'; $$;
 -- The guest's ✕ on an accepted bill, finished.
 create function pg_temp.guest_ends(b public.pay_bills) returns jsonb language plpgsql as $$
-declare r jsonb;
 begin
-  r := public.pay_bill_end(b.id, 'guest', null, b.consumer_id);
-  if r->>'outcome' = 'release' then
-    perform public.pay_guest_claim_end((r->>'attempt_id')::uuid, 'cancelled');
-    perform public.pay_guest_finish_release((r->>'attempt_id')::uuid, 'cancelled');
-    r := public.pay_bill_end(b.id, 'guest', null, b.consumer_id);
-  end if;
-  return r;
+  return public.pay_bill_end(b.id, 'guest', null, b.consumer_id);
 end $$;
 
 -- A new guest with MX$220 of credit (or none) and a sent bill.
@@ -166,13 +158,13 @@ insert into auth.users (id) values ('00000000-0000-4000-8000-0000900d4889');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000900d4889') on conflict do nothing;
 
 -- ── Five closed tickets at one restaurant suspend the guest (MESITA-4899) ──
-select is((select count(*)::int from generate_series(1, 4) g where public.guest_ticket_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889')), 0, 'four do not');
-select is(public.guest_ticket_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000024889'), false, 'nor one at another place');
-select is(public.guest_ticket_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889'), true, 'the fifth at one place does');
-select is((select closures from public.guest_suspensions where consumer_id = '00000000-0000-4000-8000-0000900d4889' and reinstated_at is null), 5, 'and it is on record');
-update public.guest_suspensions set reinstated_at = now() + interval '1 second' where consumer_id = '00000000-0000-4000-8000-0000900d4889';
-select is(public.guest_ticket_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889', now() + interval '2 seconds'), false, 'reinstated, the count starts over');
-select ok(not has_table_privilege('authenticated', 'public.guest_suspensions', 'select') and not has_function_privilege('anon', 'public.guest_ticket_closed(uuid, uuid, timestamptz)', 'execute'), 'clients never touch it');
+select is((select count(*)::int from generate_series(1, 4) g where public.consumer_bill_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889')), 0, 'four do not');
+select is(public.consumer_bill_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000024889'), false, 'nor one at another place');
+select is(public.consumer_bill_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889'), true, 'the fifth at one place does');
+select is((select closures from public.consumer_suspensions where consumer_id = '00000000-0000-4000-8000-0000900d4889' and reinstated_at is null), 5, 'and it is on record');
+update public.consumer_suspensions set reinstated_at = now() + interval '1 second' where consumer_id = '00000000-0000-4000-8000-0000900d4889';
+select is(public.consumer_bill_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889', now() + interval '2 seconds'), false, 'reinstated, the count starts over');
+select ok(not has_table_privilege('authenticated', 'public.consumer_suspensions', 'select') and not has_function_privilege('anon', 'public.consumer_bill_closed(uuid, uuid, timestamptz)', 'execute'), 'clients never touch it');
 
 select * from finish();
 rollback;

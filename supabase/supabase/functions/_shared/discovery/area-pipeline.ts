@@ -705,19 +705,31 @@ function gateArgs(
   return {
     p_lat: anchor?.lat ?? null,
     p_lng: anchor?.lng ?? null,
-    p_premier_1: PREMIER_FACTOR[1],
-    p_premier_2: PREMIER_FACTOR[2],
     p_families: [...families],
     p_known_families: [...KNOWN_FAMILY_SLUGS],
     p_require_active: cfg.general.requireActive === true,
   };
 }
 
-/** `catalog_rank_lanes`' arguments (MESITA-4454): the mode's two recipe
- *  rows and the ad floor. No repeat penalty since MESITA-4463: the SQL
- *  argument stays (default 1) until MESITA-4457 drops it.
- *  Every number comes from the TypeScript config; SQL owns the arithmetic
- *  only. */
+/** One lane's numbers as `catalog_rank_lanes` reads them from p_config. */
+function laneConfig(row: ReturnType<typeof recipeRow>) {
+  return {
+    halfKm: row.halfKm,
+    distanceExp: row.distanceExp,
+    googleExp: row.googleExp,
+    starsExp: row.starsExp ?? 0,
+    premierExp: row.premierExp,
+    foursquareFactor: row.foursquareFactor,
+    foursquareExponent: row.foursquareExponent,
+    offersExp: row.offersExp,
+    timingExp: row.timingExp ?? 0,
+  };
+}
+
+/** `catalog_rank_lanes`' arguments (MESITA-4454): the gates, and the mode's
+ *  two recipe rows plus the Premier factors as one `p_config` (MESITA-5454:
+ *  was 25 positional numbers). Every number comes from the TypeScript
+ *  config; SQL owns the arithmetic only. */
 export function catalogRankLanesArgs(
   cfg: Pick<DiscoveryConfig, "general" | "map" | "params">,
   location: AreaLocation,
@@ -728,32 +740,24 @@ export function catalogRankLanesArgs(
   organicRow?: RecipeRow,
   /** Which row ranks the ad slots; absent = Premier. */
   adRow?: RecipeRow,
-): Record<string, unknown> {
+): CatalogRankLanesArgs {
   const org = organicRow ? recipeRow(organicRow, cfg) : recipeFor(mode, "organic", cfg);
   const ad = adRow ? recipeRow(adRow, cfg) : recipeFor(mode, "inorganic", cfg);
   return {
     ...gateArgs(cfg, location, families),
-    p_organic_half_km: org.halfKm,
-    p_organic_distance_exp: org.distanceExp,
-    p_organic_stars_exp: org.starsExp ?? 0, // MESITA-5510.
-    p_organic_google_exp: org.googleExp,
-    p_organic_premier_exp: org.premierExp,
-    p_organic_fsq_factor: org.foursquareFactor,
-    p_organic_fsq_exp: org.foursquareExponent,
-    p_organic_offers_exp: org.offersExp,
-    p_organic_timing_exp: org.timingExp ?? 0,
-    p_ad_half_km: ad.halfKm,
-    p_ad_distance_exp: ad.distanceExp,
-    p_ad_stars_exp: ad.starsExp ?? 0, // MESITA-5510.
-    p_ad_google_exp: ad.googleExp,
-    p_ad_premier_exp: ad.premierExp,
-    p_ad_fsq_factor: ad.foursquareFactor,
-    p_ad_fsq_exp: ad.foursquareExponent,
-    p_ad_offers_exp: ad.offersExp,
-    p_ad_timing_exp: ad.timingExp ?? 0,
-    // No p_ad_floor or p_repeat: the SQL has neither since MESITA-5036.
+    p_config: {
+      organic: laneConfig(org),
+      ad: laneConfig(ad),
+      premier1: PREMIER_FACTOR[1],
+      premier2: PREMIER_FACTOR[2],
+    },
   };
 }
+
+export type CatalogRankLaneConfig = ReturnType<typeof laneConfig>;
+export type CatalogRankLanesArgs = ReturnType<typeof gateArgs> & {
+  p_config: { organic: CatalogRankLaneConfig; ad: CatalogRankLaneConfig; premier1: number; premier2: number };
+};
 
 export type CatalogRankSummary = AreaPoolSummary & {
   /** Rows that passed the gates and were ranked (`ranked`). `read` is the

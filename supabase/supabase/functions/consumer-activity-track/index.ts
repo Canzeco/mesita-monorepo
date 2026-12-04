@@ -29,7 +29,7 @@
 // A VIEW COUNTS TOWARD ENRICH (Pato, MESITA-2642: "a profile views counter
 // in the background, and when it surpasses a certain amount we automatically
 // enrich the place"). A `viewed` also goes through applyPlaceRequest: each
-// signed-in guest counts once per place (apply_place_request), and reaching
+// signed-in guest counts once per place (place_request_apply), and reaching
 // the enrichment config's threshold ("Enrich after N views",
 // enrichRequestThreshold) starts the same Render run admin Enrich starts. It
 // replaced the guest vote (consumer-web-request-place, retired). A failure

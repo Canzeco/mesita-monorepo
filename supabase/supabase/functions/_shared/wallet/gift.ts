@@ -12,6 +12,7 @@ import { isProofToken } from "../bills/proof.ts";
 import { isUuid } from "../places/place-id.ts";
 import { MAX_PAYMENT_INPUT_CENTS } from "./money.ts";
 import type { MoneyCode } from "./money-codes.ts";
+import { readOutcome } from "../core/rpc-outcome.ts";
 
 /** At most this many open links per (sender, place). */
 export const GIFT_MAX_OPEN = 10;
@@ -141,7 +142,8 @@ export async function giftGuardOpen(admin: GuardClient, bucket: string, max: num
     console.error("[gift] guard read:", error.message);
     return true;
   }
-  return data !== false;
+  // An unreadable answer lets the link through, as a failed read does.
+  return data === null || data === undefined || readOutcome(data).ok;
 }
 
 /** Record one wrong key in the bucket. Best effort. */

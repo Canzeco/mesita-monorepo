@@ -3,7 +3,7 @@
 -- nothing owed still takes both taps, releases free the credit.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(68);
+select plan(69);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a4823'), ('00000000-0000-4000-8000-0000000b4823'), ('00000000-0000-4000-8000-0000000f4823');
@@ -32,23 +32,26 @@ values ('00000000-0000-4000-8000-000000014823', 'acct_test_14823', false, true);
 -- MESITA-5145: Cashback is off in the MVP (the guard refuses loyalty_cards).
 -- MX$300 of credit at the first place: an earlier bill accepted before the
 -- switch, its 10% frozen, still earns it.
-insert into public.pay_tabs (id, place_id, consumer_id, token_hash, currency, livemode, expires_at, status, bill_cents, tip_cents,
-                             paid_at, cash_bill_cents, cashback_bps)
-values ('00000000-0000-4000-8000-0000000d4823', '00000000-0000-4000-8000-000000014823', '00000000-0000-4000-8000-0000000a4823',
-        repeat('9', 64), 'mxn', false, now(), 'paid', 300000, 0, now() - interval '2 days', 300000, 1000);
+insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote,
+                              staff_key_hash, deadline_at, expires_at, created_at, tender, credit_cents, cash_cents, card_cents,
+                              held_at, cashback_line, cashback_bps)
+values ('00000000-0000-4000-8000-0000000d4823', '00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000014823',
+        false, 'mxn', 'accepted', 1, 300000, 0, '{}'::jsonb, repeat('9', 64), now() - interval '2 days', now() - interval '2 days',
+        now() - interval '2 days', 'cash', 0, 300000, 0, now() - interval '2 days', 'returning', 1000);
+select public.pay_bill_pay('00000000-0000-4000-8000-0000000d4823', now() - interval '2 days');
 
-select is((select sum(amount_cents)::int from public.wallet_entries where tab_id = '00000000-0000-4000-8000-0000000d4823'), 30000,
+select is((select sum(amount_cents)::int from public.wallet_entries where bill_id = '00000000-0000-4000-8000-0000000d4823'), 30000,
   'a bill accepted with a frozen rate still earns it, with Cashback off (MESITA-5145)');
 
 create temp table t (k text primary key, v jsonb);
 grant all on t to public;
 
 -- ── The code ──
-select is((public.pay_guest_code_set('00000000-0000-4000-8000-0000000a4823', repeat('a', 64))->>'ok'), 'true', 'a code is set');
+select is((public.pay_code_set('00000000-0000-4000-8000-0000000a4823', repeat('a', 64))->>'ok'), 'true', 'a code is set');
 select is((public.pay_bill_open(repeat('e', 64), null, '00000000-0000-4000-8000-000000014823', 'mxn', false, repeat('c', 64))->>'code'), 'code_gone', 'an unknown code opens nothing');
 insert into t select 'open', public.pay_bill_open(repeat('a', 64), null, '00000000-0000-4000-8000-000000014823', 'mxn', false, repeat('c', 64));
 select is((select v->>'outcome' from t where k = 'open'), 'opened', 'the QR opens a bill session');
-select is((public.pay_guest_code_set('00000000-0000-4000-8000-0000000a4823', repeat('2', 64))->>'ok'), 'true', 'the code rotates');
+select is((public.pay_code_set('00000000-0000-4000-8000-0000000a4823', repeat('2', 64))->>'ok'), 'true', 'the code rotates');
 select is((public.pay_bill_open(repeat('a', 64), null, '00000000-0000-4000-8000-000000014823', 'mxn', false, repeat('c', 64))->>'ok'), 'true', 'the previous QR works for five minutes');
 select is((public.pay_bill_open(repeat('a', 64), null, '00000000-0000-4000-8000-000000014823', 'mxn', false, repeat('c', 64), now() + interval '301 seconds')->>'code'), 'code_gone', 'and then it does not');
 
@@ -73,15 +76,16 @@ select is((public.pay_bill_open(repeat('2', 64), null, '00000000-0000-4000-8000-
 select is((public.pay_bill_open(repeat('2', 64), null, '00000000-0000-4000-8000-000000014823', 'mxn', false, repeat('f', 64))->>'bill_id'), (select v->>'bill_id' from t where k='open'), 'the same bill');
 -- The package changes meanwhile (an Admin save): the accepted bill is not touched.
 update public.cashback_defaults set returning_bps = 500 where id;
-select is((public.pay_guest_claim_confirm((select (v->>'attempt_id')::uuid from t where k='acc'), '00000000-0000-4000-8000-000000014823', repeat('c', 64))->>'outcome'), 'claimed', 'the waiter taps Received');
-insert into t select 'close', public.pay_guest_close((select (v->>'attempt_id')::uuid from t where k='acc'));
-select is((select v->>'outcome' from t where k='close'), 'closed', 'the bill is paid');
-select is((select count(*)::int from public.wallet_entries where tab_id = (select (v->>'tab_id')::uuid from t where k='close') and kind = 'cashback'), 0, 'the bill accepted with Cashback off earns none (MESITA-5145)');
+insert into t select 'close', public.pay_bill_receive((select (v->>'bill_id')::uuid from t where k='open'), '00000000-0000-4000-8000-000000014823', 2, repeat('c', 64));
+select is((select v->>'outcome' from t where k='close'), 'paid', 'the waiter taps Received');
+select is((select status from public.pay_bills where id = (select (v->>'bill_id')::uuid from t where k='open')), 'paid', 'the bill is paid');
+select is((select count(*)::int from public.wallet_entries where bill_id = (select (v->>'bill_id')::uuid from t where k='open') and kind = 'cashback'), 0, 'the bill accepted with Cashback off earns none (MESITA-5145)');
 select is((select sum(amount_cents)::int from public.wallet_entries where consumer_id = '00000000-0000-4000-8000-0000000a4823' and kind = 'spend'), -30000, 'the credit is spent once');
-select is((public.pay_guest_close((select (v->>'attempt_id')::uuid from t where k='acc'))->>'outcome'), 'already', 'Received twice moves nothing');
+select is((public.pay_bill_receive((select (v->>'bill_id')::uuid from t where k='open'), '00000000-0000-4000-8000-000000014823', 2, repeat('c', 64))->>'outcome')
+  || (select sum(amount_cents)::int from public.wallet_entries where consumer_id = '00000000-0000-4000-8000-0000000a4823' and kind = 'spend'), 'paid-30000', 'Received twice moves nothing');
 
 -- ── A refund takes the cashback back (MESITA-4831) ──
-insert into t select 'ref', public.wallet_refund_outside((select payment_id from public.guest_pay_attempts where id = (select (v->>'attempt_id')::uuid from t where k='acc')));
+insert into t select 'ref', public.wallet_refund_outside((select id from public.wallet_payments where bill_id = (select (v->>'bill_id')::uuid from t where k='open')));
 select is((select v->>'status' from t where k='ref'), 'refunded', 'a cash bill refunds');
 select is((select v->>'credit_refunded_cents' from t where k='ref'), '30000', 'its credits come back');
 select is((select v->>'cashback_reversed_cents' from t where k='ref'), '0', 'and it earned no cashback to take back');
@@ -103,15 +107,15 @@ values ('00000000-0000-4000-8000-0000000e4823', '00000000-0000-4000-8000-0000000
         20000, 'mxn', 'open', 'acct_test_4823', 'voucher_200', 2000, 1000, 'cs_test_4823');
 do $$ begin perform wallet_credit_purchase('00000000-0000-4000-8000-0000000e4823', 'pi_test_4823', now() - interval '1 minute', now() - interval '1 minute'); end $$;
 select is((public.pay_bill_open(repeat('2', 64), null, '00000000-0000-4000-8000-000000024823', 'mxn', false, repeat('d', 64))->>'code'), 'code_gone', 'after Not my bill the old QR opens nothing');
-select is((public.pay_guest_code_set('00000000-0000-4000-8000-0000000a4823', repeat('7', 64))->>'ok'), 'true', 'a new QR');
+select is((public.pay_code_set('00000000-0000-4000-8000-0000000a4823', repeat('7', 64))->>'ok'), 'true', 'a new QR');
 insert into t select 'o3', public.pay_bill_open(repeat('7', 64), null, '00000000-0000-4000-8000-000000024823', 'mxn', false, repeat('d', 64));
 -- Credits cover the bill but there is a tip: it waits for Received.
 insert into t select 's3', public.pay_bill_send((select (v->>'bill_id')::uuid from t where k='o3'), '00000000-0000-4000-8000-000000024823', 0, 10000, 1000, repeat('d', 64));
 insert into t select 'a3', public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='o3'), '00000000-0000-4000-8000-0000000a4823', 1, repeat('a', 63) || '1');
 select is((select v->>'status' from t where k='a3'), 'due', 'credits never pay the tip: the waiter still collects it');
 select is((public.pay_bill_open(null, (select (v->>'bill_id')::uuid from t where k='o3'), '00000000-0000-4000-8000-000000024823', 'mxn', false, repeat('d', 64))->>'code'), 'not_over', 'a live bill is not started over');
-select is((public.pay_guest_claim_end((select (v->>'attempt_id')::uuid from t where k='a3'), 'cancelled', '00000000-0000-4000-8000-0000000a4823', null)->>'outcome'), 'claimed', 'the guest cancels before Received');
-select is((public.pay_guest_finish_release((select (v->>'attempt_id')::uuid from t where k='a3'), 'cancelled')->>'outcome'), 'released', 'the bill is released');
+select is((public.pay_bill_end((select (v->>'bill_id')::uuid from t where k='o3'), 'guest', null, '00000000-0000-4000-8000-0000000a4823')->>'outcome'), 'ended', 'the guest cancels before Received');
+select is((select status || ':' || end_reason from public.pay_bills where id = (select (v->>'bill_id')::uuid from t where k='o3')), 'cancelled:cancelled', 'the bill is released');
 select is((select b.spendable_cents from public.wallet_balance('00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000024823', 'mxn', false) b), 22000, 'the credit is free again');
 select is((public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='o3'), '00000000-0000-4000-8000-0000000a4823', 1, repeat('a', 63) || '2')->>'code'), 'already_final', 'a released bill is over');
 -- Nothing owed outside: both taps close it.
@@ -121,7 +125,7 @@ insert into t select 'a4', public.pay_bill_accept((select (v->>'bill_id')::uuid 
 select is((select v->>'status' from t where k='a4'), 'opening', 'credits cover everything and no tip: it still waits for the waiter (MESITA-4889)');
 select is((public.pay_bill_receive((select (v->>'bill_id')::uuid from t where k='o4'), '00000000-0000-4000-8000-000000024823', 1, repeat('d', 64))->>'outcome'), 'paid', 'whose Receive closes it');
 select is((select b.spendable_cents from public.wallet_balance('00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000024823', 'mxn', false) b), 2000, 'the credit is spent');
-select is((select verified_key_hash from public.pay_tabs where id = (select tab_id from public.guest_pay_attempts where id = (select (v->>'attempt_id')::uuid from t where k='a4'))), repeat('d', 64), 'the waiter who received it is the one on record');
+select is((select confirmed_key_hash from public.pay_bills where id = (select (v->>'bill_id')::uuid from t where k='o4')), repeat('d', 64), 'the waiter who received it is the one on record');
 -- The offer changed between Send and Accept.
 insert into t select 'o5', public.pay_bill_open(repeat('7', 64), null, '00000000-0000-4000-8000-000000024823', 'mxn', false, repeat('d', 64));
 insert into t select 's5', public.pay_bill_send((select (v->>'bill_id')::uuid from t where k='o5'), '00000000-0000-4000-8000-000000024823', 0, 10000, 0, repeat('d', 64));
@@ -141,38 +145,38 @@ select is((public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='
 select ok(not has_table_privilege('authenticated', 'public.pay_bills', 'select'), 'guests never read pay_bills');
 select ok(not has_function_privilege('authenticated', 'public.pay_bill_accept(uuid, uuid, integer, text, integer, timestamptz)', 'execute'), 'guests never call accept');
 
-update public.pay_guest_codes set place_id = '00000000-0000-4000-8000-000000014823' where token_hash = repeat('7', 64);
-insert into t select 'qr', public.pay_guest_code_set('00000000-0000-4000-8000-0000000b4823', repeat('e', 63) || '1');
+update public.pay_codes set place_id = '00000000-0000-4000-8000-000000014823' where token_hash = repeat('7', 64);
+insert into t select 'qr', public.pay_code_set('00000000-0000-4000-8000-0000000b4823', repeat('e', 63) || '1');
 -- ── The scan (MESITA-5464): no code; a live QR or a recent bill names the place ──
-select is((public.pay_scan_place(repeat('e', 63) || '1', null)->>'code'), 'place_needed', 'a scan needs the QR opened on a place');
-select is((public.pay_scan_place(repeat('e', 63) || '9', null)->>'code'), 'code_gone', 'a dead QR names nothing');
-select is((public.pay_scan_place(null, gen_random_uuid())->>'code'), 'code_gone', 'nor an unknown bill');
-select is((public.pay_scan_place(null, (select (v->>'bill_id')::uuid from t where k='o5'))->>'place_id'), '00000000-0000-4000-8000-000000024823', 'a bill names its place');
-select ok(not has_function_privilege('authenticated', 'public.pay_scan_place(text, uuid, timestamptz)', 'execute'), 'guests never call the scan');
-select ok(not has_function_privilege('anon', 'public.pay_scan_place(text, uuid, timestamptz)', 'execute'), 'nor does anyone signed out');
-select is((public.pay_guest_code_set('00000000-0000-4000-8000-0000000b4823', repeat('e', 63) || '1', p_place_id => '00000000-0000-4000-8000-000000014823')->>'ok'), 'true', 'the QR names it');
-select is((public.pay_guest_code_set('00000000-0000-4000-8000-0000000b4823', repeat('e', 63) || '1')->>'ok'), 'true', 'and keeps it when minted again');
-select is((public.pay_scan_place(repeat('e', 63) || '1', null)->>'place_id'), '00000000-0000-4000-8000-000000014823', 'the scan names the QR''s place');
+select is((public.pay_code_place(repeat('e', 63) || '1', null)->>'code'), 'place_needed', 'a scan needs the QR opened on a place');
+select is((public.pay_code_place(repeat('e', 63) || '9', null)->>'code'), 'code_gone', 'a dead QR names nothing');
+select is((public.pay_code_place(null, gen_random_uuid())->>'code'), 'code_gone', 'nor an unknown bill');
+select is((public.pay_code_place(null, (select (v->>'bill_id')::uuid from t where k='o5'))->>'place_id'), '00000000-0000-4000-8000-000000024823', 'a bill names its place');
+select ok(not has_function_privilege('authenticated', 'public.pay_code_place(text, uuid, timestamptz)', 'execute'), 'guests never call the scan');
+select ok(not has_function_privilege('anon', 'public.pay_code_place(text, uuid, timestamptz)', 'execute'), 'nor does anyone signed out');
+select is((public.pay_code_set('00000000-0000-4000-8000-0000000b4823', repeat('e', 63) || '1', p_place_id => '00000000-0000-4000-8000-000000014823')->>'ok'), 'true', 'the QR names it');
+select is((public.pay_code_set('00000000-0000-4000-8000-0000000b4823', repeat('e', 63) || '1')->>'ok'), 'true', 'and keeps it when minted again');
+select is((public.pay_code_place(repeat('e', 63) || '1', null)->>'place_id'), '00000000-0000-4000-8000-000000014823', 'the scan names the QR''s place');
 -- ── 300 bills an hour per place, whatever the key ──
 insert into public.pay_bills (consumer_id, place_id, livemode, currency, status, staff_key_hash, expires_at)
 select '00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000014823', true, 'mxn', 'cancelled', repeat('0', 64), now() from generate_series(1, 300);
 select is((public.pay_bill_open(repeat('e', 63) || '1', null, '00000000-0000-4000-8000-000000014823', 'mxn', false, repeat('9', 64))->>'code'), 'too_many', 'a place opens 300 bills an hour at most');
 
 -- ── The bill as it is typed (MESITA-4883): display only ──
-select is((public.pay_guest_draft_set(repeat('e', 63) || '1', 50000, 5000, 'tip')->>'ok'), 'true', 'a holder of the live QR writes the draft');
-select is((select draft_bill_cents from public.pay_guest_codes where consumer_id = '00000000-0000-4000-8000-0000000b4823'), 50000, 'on that guest''s row');
-select is((public.pay_guest_draft_set(repeat('0', 64), 1, 0, 'bill')->>'code'), 'code_gone', 'an unknown QR writes nothing');
-select ok(not has_function_privilege('anon', 'public.pay_guest_draft_set(text, integer, integer, text, timestamptz)', 'execute'), 'clients never call it');
+select is((public.pay_code_draft(repeat('e', 63) || '1', 50000, 5000, 'tip')->>'ok'), 'true', 'a holder of the live QR writes the draft');
+select is((select draft_bill_cents from public.pay_codes where consumer_id = '00000000-0000-4000-8000-0000000b4823'), 50000, 'on that guest''s row');
+select is((public.pay_code_draft(repeat('0', 64), 1, 0, 'bill')->>'code'), 'code_gone', 'an unknown QR writes nothing');
+select ok(not has_function_privilege('anon', 'public.pay_code_draft(text, integer, integer, text, timestamptz)', 'execute'), 'clients never call it');
 
 -- ── The tip has a waiter (MESITA-4871) ──
 insert into public.consumers (id) select id from auth.users where id = '00000000-0000-4000-8000-0000000f4823';
-insert into t select 'qw', public.pay_guest_code_set('00000000-0000-4000-8000-0000000f4823', repeat('6', 64));
+insert into t select 'qw', public.pay_code_set('00000000-0000-4000-8000-0000000f4823', repeat('6', 64));
 insert into t select 'ow', public.pay_bill_open(repeat('6', 64), null, '00000000-0000-4000-8000-000000024823', 'mxn', false, repeat('d', 64));
 insert into t select 'sw', public.pay_bill_send((select (v->>'bill_id')::uuid from t where k='ow'), '00000000-0000-4000-8000-000000024823', 0, 10000, 1500, repeat('d', 64), 15, now());
 insert into t select 'aw', public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='ow'), '00000000-0000-4000-8000-0000000f4823', 1, repeat('6', 63) || '1');
 select is((select v->>'outcome' from t where k='aw'), 'accepted', 'the guest accepts the bill');
-insert into t select 'cw', public.pay_guest_claim_confirm((select (v->>'attempt_id')::uuid from t where k='aw'), '00000000-0000-4000-8000-000000024823', repeat('d', 64), now());
-insert into t select 'zw', public.pay_guest_close((select (v->>'attempt_id')::uuid from t where k='aw'), now());
+insert into t select 'cw', public.pay_bill_receive((select (v->>'bill_id')::uuid from t where k='ow'), '00000000-0000-4000-8000-000000024823', 1, repeat('d', 64), now());
+select is((select v->>'outcome' from t where k='cw'), 'paid', 'and the waiter''s Received pays it, tip and all');
 
 select * from finish();
 rollback;

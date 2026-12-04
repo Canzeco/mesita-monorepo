@@ -6,9 +6,15 @@ export const ROUTE_GROUPS = {
   update: ["update"],
   suspended: ["suspended"],
   onboarding: ["onboarding"],
-  everyone: ["(tabs)", "categories", "location", "open", "place", "reserve", "reservations", "social"],
+  // ANONYMOUS MODE (MESITA-5511, the web's OPEN_ROUTES, MESITA-4246): a
+  // guest without an account opens Home, Search, a place and its menu and
+  // contact (place/[id]'s own guard walls Offers and Report, place's Add).
+  // Categories and Location are Home's own windows. Reserve, Bookings, a
+  // person and the Wallet are a member's: a tap asks first (useMemberPush),
+  // a link goes to sign-in and comes back.
+  everyone: ["(tabs)", "categories", "location", "open", "place"],
   anonymousOnly: ["sign-in", "welcome"],
-  membersOnly: ["wallet"],
+  membersOnly: ["reserve", "reservations", "social", "wallet"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type RootRoute = (typeof ROUTE_GROUPS)[keyof typeof ROUTE_GROUPS][number];

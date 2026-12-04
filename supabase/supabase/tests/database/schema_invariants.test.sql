@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(195);
+select plan(199);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -674,12 +674,12 @@ select ok(
 select ok(
   (select is_nullable = 'YES' and column_default is null and data_type = 'boolean'
      from information_schema.columns
-    where table_schema = 'public' and table_name = 'consumers'
+    where table_schema = 'public' and table_name = 'consumer_instagram'
       and column_name = 'instagram_handle_shown')
     and not has_function_privilege('anon', 'public.place_shown_handle(public.consumers)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.place_shown_handle(public.consumers)', 'EXECUTE')
     and has_function_privilege('service_role', 'public.place_shown_handle(public.consumers)', 'EXECUTE'),
-  'consumers.instagram_handle_shown is a nullable boolean with no default; place_shown_handle is service_role only (MESITA-4659)'
+  'consumer_instagram.instagram_handle_shown is a nullable boolean with no default; place_shown_handle is service_role only (MESITA-4659)'
 );
 
 select ok(
@@ -735,20 +735,21 @@ select is(
   'no VIP money column is left: claims, payment settings, cashback rates (MESITA-5458)'
 );
 
--- MESITA-5458: split bills and waiter tabs are gone; a guest pays one bill
--- per pay request, once.
+-- MESITA-5452: one bill row from open to paid or ended. Its copies, their
+-- links and the pay_guest_codes name are gone; a guest has one live accepted
+-- bill; an accepted or paid bill names how it was paid.
 select ok(
-  (select count(*) = 0 from information_schema.columns
-    where table_schema = 'public' and table_name = 'pay_tabs'
-      and column_name in ('parent_tab_id', 'split_at', 'split_ways', 'origin'))
+  to_regclass('public.guest_pay_attempts') is null and to_regclass('public.pay_tabs') is null
+    and to_regclass('public.pay_guest_codes') is null and to_regclass('public.pay_codes') is not null
+    and not exists (select 1 from information_schema.columns where table_schema = 'public'
+                     and ((table_name = 'pay_bills' and column_name = 'attempt_id')
+                       or (table_name in ('wallet_payments', 'wallet_entries') and column_name = 'tab_id')))
     and not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace
-                     and proname in ('pay_tabs_split_guard', 'pay_tabs_follow_shares', 'pay_tab_left'))
-    and (select indexdef from pg_indexes where schemaname = 'public' and indexname = 'pay_tabs_guest_request')
-          = 'CREATE UNIQUE INDEX pay_tabs_guest_request ON public.pay_tabs USING btree (consumer_id, place_id, pay_request_id)'
-    and pg_get_constraintdef((select oid from pg_constraint where conname = 'pay_tabs_verified_chk'
-                               and conrelid = 'public.pay_tabs'::regclass))
-          = 'CHECK (((verified_at IS NULL) OR (verified_key_hash IS NOT NULL)))',
-  'pay_tabs has no split or origin column; one tab per guest pay request; a verified tab names its key (MESITA-5458)'
+                     and (proname ~ '^pay_(guest|tab)_' or proname in ('guest_pay_phase', 'pay_tabs_close_guest', 'pay_scan_place', 'wallet_card_held')))
+    and (select indexdef from pg_indexes where schemaname = 'public' and indexname = 'pay_bills_one_accepted')
+          = 'CREATE UNIQUE INDEX pay_bills_one_accepted ON public.pay_bills USING btree (consumer_id, livemode) WHERE (status = ''accepted''::text)'
+    and exists (select 1 from pg_constraint where conname = 'pay_bills_paid_has_tender' and conrelid = 'public.pay_bills'::regclass),
+  'one bill row: no attempt, tab or guest-code copies; one live accepted bill per guest; a paid bill names its tender (MESITA-5452)'
 );
 
 select ok(
@@ -801,7 +802,7 @@ select ok(
 );
 
 select col_default_is(
-  'public', 'consumers', 'use_instagram_photo', 'false',
+  'public', 'consumer_instagram', 'use_instagram_photo', 'false',
   'the Instagram photo is a permission: off by default (MESITA-5233)'
 );
 
@@ -810,10 +811,37 @@ select hasnt_column(
   'no Public profile switch: a verified Instagram always shows in Social (MESITA-2552)'
 );
 
+-- MESITA-5453: the guest's Instagram is consumer_instagram only.
+select is_empty(
+  $$select column_name from information_schema.columns
+     where table_schema = 'public' and table_name = 'consumers'
+       and (column_name like 'instagram\_%' or column_name = 'use_instagram_photo')$$,
+  'consumers holds no Instagram column: it lives in consumer_instagram (MESITA-5453)'
+);
+
+-- MESITA-5454: trigger functions live in schema internal, never an RPC.
+select is_empty(
+  $$select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.prorettype = 'trigger'::regtype
+       and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')$$,
+  'public holds no trigger function: they live in schema internal (MESITA-5454)'
+);
+select ok(
+  not has_schema_privilege('anon', 'internal', 'USAGE')
+    and not has_schema_privilege('authenticated', 'internal', 'USAGE'),
+  'clients cannot reach schema internal'
+);
+select throws_ok(
+  $$insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, livemode)
+    values (null, gen_random_uuid(), 'story', 100, 'mxn', false)$$,
+  '23514', null,
+  'a story entry is refused by the kind check (MESITA-4766, MESITA-5454)'
+);
+
 select has_function(
-  'public', 'apply_place_request',
+  'public', 'place_request_apply',
   array['uuid', 'uuid'],
-  'apply_place_request is the idempotent request door'
+  'place_request_apply is the idempotent request door'
 );
 
 select has_table(
@@ -821,7 +849,7 @@ select has_table(
   'a Premier ad keeps a shown count and an opened count (MESITA-4460)'
 );
 select has_function(
-  'public', 'record_premier_ad',
+  'public', 'premier_ad_record',
   array['uuid', 'text'],
   'only a paid Premier place moves its ad counters (MESITA-4460)'
 );
@@ -1110,7 +1138,7 @@ select ok(
 select is_empty(
   $$select r from unnest(array[
       'app_config', 'super_admins', 'place_categories', 'place_families',
-      'place_tags', 'consumer_code_counter'
+      'place_tags'
     ]) r
     where not exists (
       select 1 from public.admin_reset_preserve p where p.table_name = r
@@ -1434,8 +1462,8 @@ select is_empty(
 -- still names the dropped queue would fail every five minutes.
 select ok(
   (select prosrc not like '%place_research%'
-     from pg_proc where oid = 'public.close_stale_place_enrichment_runs()'::regprocedure),
-  'close_stale_place_enrichment_runs no longer reads place_research'
+     from pg_proc where oid = 'public.place_enrichment_runs_close_stale()'::regprocedure),
+  'place_enrichment_runs_close_stale no longer reads place_research'
 );
 
 -- Me › Notifications (MESITA-2080) is kept; its visit-ticket coupling is not.
@@ -1593,8 +1621,8 @@ select ok(
 -- The business plan (pledges, paid periods) and Mesita's fee invoice are gone;
 -- no client reads or writes what is left.
 select ok(
-  (select relrowsecurity from pg_class where oid = 'public.premier_customers'::regclass)
-    and not has_table_privilege('authenticated', 'public.premier_customers', 'SELECT')
+  (select relrowsecurity from pg_class where oid = 'public.consumer_stripe_customers'::regclass)
+    and not has_table_privilege('authenticated', 'public.consumer_stripe_customers', 'SELECT')
     and not has_function_privilege('anon', 'public.premier_add_days(uuid, smallint, integer, text, text, text)', 'EXECUTE')
     and (select relrowsecurity from pg_class where oid = 'public.place_manual_premier'::regclass)
     and not has_table_privilege('anon', 'public.place_manual_premier', 'SELECT')
@@ -1662,7 +1690,7 @@ select throws_ok(
 -- back by the same 400 days, so they stay back to back and never overlap.
 update public.place_manual_premier set starts_at = starts_at - interval '400 days', ends_at = ends_at - interval '400 days'
  where place_id = '00000000-0000-4000-8000-000000002995';
-select recompute_due_place_boosts();
+select place_boosts_recompute_due();
 
 select is(
   (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
@@ -1743,7 +1771,7 @@ select hasnt_column('public', 'places', 'google_primary_type',
 
 select ok(
   (select active from cron.job where jobname = 'unstick-enriching-places'
-      and command like '%public.unstick_enriching_places()%'),
+      and command like '%public.place_enrichment_unstick()%'),
   'the enriching sweep is scheduled and active'
 );
 
@@ -1755,7 +1783,7 @@ update public.place_enrichment set enriched_at = now() - interval '3 days' where
 update public.place_google set google_name = 'Unstick Never Probe' where place_id = '00000000-0000-4000-8000-000000002805';
 update public.place_enrichment set enriched_at = null where place_id = '00000000-0000-4000-8000-000000002805';
 
-do $$ begin perform public.unstick_enriching_places(); end $$;
+do $$ begin perform public.place_enrichment_unstick(); end $$;
 select is(
   (select content_status::text from public.places where id = '00000000-0000-4000-8000-000000002804'),
   'generating',
@@ -1765,7 +1793,7 @@ select is(
 -- Every row here was written this transaction, so a negative bound stands in
 -- for "older than the bound".
 select cmp_ok(
-  public.unstick_enriching_places(interval '-1 second'), '>=', 2,
+  public.place_enrichment_unstick(interval '-1 second'), '>=', 2,
   'the forced sweep resets the stuck places'
 );
 select is(

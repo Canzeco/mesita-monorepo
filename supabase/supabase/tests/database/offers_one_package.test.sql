@@ -135,11 +135,12 @@ create or replace function pg_temp.order_with(p_exp double precision)
 returns text language sql as $$
   select string_agg(case e #>> '{}' when '00000000-0000-4000-8000-000000015134' then 'on' else 'off' end, ',' order by o)
     from jsonb_array_elements(public.catalog_rank_lanes(
-      p_lat => 25.670, p_lng => -100.30,
-      p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 0, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
-      p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 0, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
-      p_premier_1 => 2, p_premier_2 => 5, p_families => null, p_known_families => array['tacos'], p_require_active => false,
-      p_organic_offers_exp => p_exp, p_ad_offers_exp => p_exp) -> 'ids') with ordinality as t(e, o)
+    p_lat => 25.670, p_lng => -100.30, p_families => null, p_known_families => array['tacos'], p_require_active => false,
+    p_config => jsonb_build_object(
+      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'offersExp', p_exp),
+      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1, 'offersExp', p_exp),
+      'premier1', 2,
+      'premier2', 5)) -> 'ids') with ordinality as t(e, o)
 $$;
 select is(pg_temp.order_with(0), 'off,on', 'without the offers factor the nearer place leads');
 select is(pg_temp.order_with(1), 'on,off', 'with it, the place that offers something leads; one that offers nothing scores 0');

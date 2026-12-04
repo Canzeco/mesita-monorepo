@@ -212,7 +212,7 @@ const CONSUMER_READ_ALLOWLIST = [
   "_shared/admin/reservations-list.ts",
   "_shared/reservations/reservation-book.ts",
   // Me › Plan (MESITA-3870): the caller's OWN plan columns (PLAN_COLUMNS),
-  // error checked. Writes go through the consumer_plan_sync RPC.
+  // error checked. Writes go through writeConsumerPlan (consumer-doc.ts).
   "_shared/consumers/plan-read.ts", // consumer-plan-get
   "_shared/consumers/plan-checkout.ts", // consumer-plan-start
   "consumer-plan-cancel/index.ts",
@@ -242,14 +242,13 @@ const CONSUMER_READ_ALLOWLIST = [
   "_shared/wallet/gift-link-preview.ts",
   // Payment methods (MESITA-4526): the caller's OWN pay_method, the default
   // way to pay. Read-only, error logged (null falls back to the card).
-  // Writes go through the consumer_set_pay_method RPC.
+  // Writes go through writeConsumerPayMethod (consumer-doc.ts).
   "_shared/wallet/cards.ts",
   // The guest door (MESITA-4931): is_test_guest only, error logged.
   "_shared/core/test-guest.ts",
   // Social's Verified mark (MESITA-5296): ids whose instagram_proved_at is
   // set, for the rows a Social EF already holds. Read-only, error logged
   // (a failed read shows Not verified).
-  "_shared/social/place-activity-read.ts",
 ];
 
 Deno.test("CONSUMER READ: no new raw reader of consumers outside the allowlist", async () => {

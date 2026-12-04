@@ -27,9 +27,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { cancelReleasedHolds, settlePayment } from "./settle-payment.ts";
-import { sweepGuestAttempts } from "./guest-attempt.ts";
 import { failStaleOpeningPurchase } from "../wallet/purchases.ts";
-import { sweepBills, sweepOrphanBills, sweepSilentBills } from "./pay-bill.ts";
+import { sweepBills, sweepSilentBills } from "./pay-bill.ts";
 import { availableAtFor, type OpenPurchase, settlePurchase } from "../wallet/wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
@@ -229,22 +228,16 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
   if (sweep.error) console.error("[settle-cron] wallet_expire_outside", sweep.error.message);
   else expired = Number(sweep.data ?? 0);
 
-  // MESITA-3707, MESITA-3843: guest tabs past their ten-minute window close
-  // (nothing unsigned is spent; held credit and cards are released).
-  const closed = await deps.admin.rpc("pay_tabs_close_guest");
-  if (closed.error) console.error("[settle-cron] pay_tabs_close_guest", closed.error.message);
-  else if (Number(closed.data ?? 0) > 0) console.log("[settle-cron] guest_tabs_closed", JSON.stringify({ count: Number(closed.data) }));
-  // MESITA-3856: the Stripe hold of every card whose bill ended lets go.
+  // MESITA-3856: the Stripe hold of every card whose payment ended lets go.
   try {
-    const holds = await cancelReleasedHolds(deps.admin, deps.stripe, null);
+    const holds = await cancelReleasedHolds(deps.admin, deps.stripe);
     if (holds > 0) console.log("[settle-cron] holds_cancelled", JSON.stringify({ count: holds }));
   } catch (err) {
     console.error("[settle-cron] holds_cancel", errorMessage(err));
   }
 
   // MESITA-5236: a visit ticket past its ten minutes ends here when no phone
-  // is left to end it: its hold comes back and the guest is told. Before the
-  // attempt sweep, so the bill records who ended it.
+  // is left to end it: its hold comes back and the guest is told.
   try {
     const swept = await sweepBills(deps.admin, deps.livemode, deps.now());
     if (swept.ended + swept.failed > 0) console.log("[settle-cron] bills_ended", JSON.stringify(swept));
@@ -258,22 +251,6 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
     if (silent.ended + silent.failed > 0) console.log("[settle-cron] bills_silent", JSON.stringify(silent));
   } catch (err) {
     console.error("[settle-cron] bills_silent", errorMessage(err));
-  }
-  // MESITA-5274: a released ticket that never wrote who ended it.
-  try {
-    const orphans = await sweepOrphanBills(deps.admin, deps.livemode, deps.now());
-    if (orphans.ended + orphans.failed > 0) console.log("[settle-cron] bills_orphan", JSON.stringify(orphans));
-  } catch (err) {
-    console.error("[settle-cron] bills_orphan", errorMessage(err));
-  }
-
-  // MESITA-4524: every guest pay ticket ends. Past its window it is let go
-  // (its hold cancelled and read back first); a confirmed card capture that
-  // has not answered is tried again; never released while money may move.
-  try {
-    await sweepGuestAttempts(deps.admin, deps.stripe, deps.now());
-  } catch (err) {
-    console.error("[settle-cron] guest_attempts", errorMessage(err));
   }
 
   // Pending credit that turned Available since the last ticks: one

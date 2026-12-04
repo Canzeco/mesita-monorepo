@@ -174,6 +174,16 @@ const LIVE_ELSEWHERE: Record<string, readonly string[]> = {
   plan: ["consumers"],
   // MESITA-5458: pay_tabs.origin left; a Pay Bill purchase still records it.
   origin: ["wallet_purchases"],
+  // MESITA-5453: the guest's Instagram left consumers for consumer_instagram.
+  instagram_handle: ["consumer_instagram"],
+  instagram_handle_shown: ["consumer_instagram"],
+  instagram_followers_count: ["consumer_instagram", "place_enrichment"],
+  instagram_followers_emulated: ["consumer_instagram"],
+  instagram_verified_at: ["consumer_instagram"],
+  instagram_proved_at: ["consumer_instagram"],
+  instagram_synced_at: ["consumer_instagram"],
+  use_instagram_photo: ["consumer_instagram"],
+  instagram_photo_asked_at: ["consumer_instagram"],
 };
 
 /** Dropped by a cut, then added back by a later migration. The cut lists stay
@@ -263,6 +273,33 @@ const WAITER_CODE_DROPPED_COLUMNS = {
   pay_guest_codes: ["wrong_codes"],
 } as const satisfies Record<string, readonly string[]>;
 
+/** MESITA-5452 — one bill row: 20261204140000_bills_contract.sql drops the
+ *  links to the copies pay_bills absorbed. */
+const BILLS_MERGE_DROPPED_COLUMNS = {
+  pay_bills: ["attempt_id"],
+  wallet_payments: ["tab_id"],
+  wallet_entries: ["tab_id"],
+} as const satisfies Record<string, readonly string[]>;
+
+/** MESITA-5453 — the guest's Instagram is its own 1:1 row (MESITA-5507):
+ *  20261204180000_consumer_instagram_contract.sql drops the nine copies. */
+const CONSUMER_INSTAGRAM_DROPPED_COLUMNS = {
+  consumers: [
+    "instagram_handle",
+    "instagram_handle_shown",
+    "instagram_followers_count",
+    "instagram_followers_emulated",
+    "instagram_verified_at",
+    "instagram_proved_at",
+    "instagram_synced_at",
+    "use_instagram_photo",
+    "instagram_photo_asked_at",
+  ],
+} as const satisfies Record<string, readonly string[]>;
+
+/** What consumerSelect embeds as consumer_instagram(…). */
+const INSTAGRAM_EMBEDDED = new Set<string>(CONSUMER_INSTAGRAM_DROPPED_COLUMNS.consumers);
+
 /** Every dropping table's columns, all cuts merged. */
 const DROPPED_BY_TABLE = new Map<string, Set<string>>();
 for (
@@ -278,6 +315,8 @@ for (
     DISCOUNT_DROPPED_COLUMNS,
     VIP_SPLIT_DROPPED_COLUMNS,
     WAITER_CODE_DROPPED_COLUMNS,
+    BILLS_MERGE_DROPPED_COLUMNS,
+    CONSUMER_INSTAGRAM_DROPPED_COLUMNS,
   ]
 ) {
   for (const [table, cols] of Object.entries(list)) {
@@ -671,7 +710,13 @@ function findDroppedColumnRefs(files: Files, paths: string[]): string[] {
 
     for (const m of src.matchAll(/\.select\(/g)) {
       const at = m.index! + m[0].length;
-      expandList(files, file, expressionAt(src, at), at, "select", tableAt(src, m.index!), report, new Set(), true);
+      const expr = expressionAt(src, at);
+      // MESITA-5453: consumerSelect (consumer-doc.ts) sends the Instagram
+      // columns of a consumers read into its consumer_instagram embed.
+      const viaDoor: Report = (f, a, column, via, table) =>
+        report(f, a, column, via, INSTAGRAM_EMBEDDED.has(column) ? "consumer_instagram" : table);
+      const embeds = /^\s*consumerSelect\(/.test(expr);
+      expandList(files, file, expr, at, "select", tableAt(src, m.index!), embeds ? viaDoor : report, new Set(), true);
     }
 
     for (const m of src.matchAll(FILTER_COLUMN)) {
