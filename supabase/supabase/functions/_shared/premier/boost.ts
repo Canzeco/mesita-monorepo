@@ -8,7 +8,7 @@
 // (source `admin`). recompute_place_boost keeps boost_tier in step.
 //
 //   place_manual_premier    the Upgrade days, running and queued
-//   premier_customers       one Stripe customer per guest (every guest checkout)
+//   consumer_stripe_customers       one Stripe customer per guest (every guest checkout)
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readPlaces } from "../places/place-read.ts";
@@ -65,7 +65,7 @@ export const customerKey = (consumerId: string, livemode: boolean) =>
 
 export async function readCustomer(admin: SupabaseClient, consumerId: string, livemode: boolean): Promise<string | null> {
   const { data, error } = await admin
-    .from("premier_customers")
+    .from("consumer_stripe_customers")
     .select("stripe_customer")
     .eq("consumer_id", consumerId)
     .eq("livemode", livemode)

@@ -28,7 +28,7 @@ export async function ensureCustomer(
   const id = idOf(created);
   if (!id) throw new Error("customer_create: no id");
   const { error } = await admin
-    .from("premier_customers")
+    .from("consumer_stripe_customers")
     .upsert({ consumer_id: consumerId, livemode, stripe_customer: id }, {
       onConflict: "consumer_id,livemode",
       ignoreDuplicates: true,

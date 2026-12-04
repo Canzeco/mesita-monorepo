@@ -158,13 +158,13 @@ insert into auth.users (id) values ('00000000-0000-4000-8000-0000900d4889');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000900d4889') on conflict do nothing;
 
 -- ── Five closed tickets at one restaurant suspend the guest (MESITA-4899) ──
-select is((select count(*)::int from generate_series(1, 4) g where public.guest_ticket_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889')), 0, 'four do not');
-select is(public.guest_ticket_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000024889'), false, 'nor one at another place');
-select is(public.guest_ticket_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889'), true, 'the fifth at one place does');
-select is((select closures from public.guest_suspensions where consumer_id = '00000000-0000-4000-8000-0000900d4889' and reinstated_at is null), 5, 'and it is on record');
-update public.guest_suspensions set reinstated_at = now() + interval '1 second' where consumer_id = '00000000-0000-4000-8000-0000900d4889';
-select is(public.guest_ticket_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889', now() + interval '2 seconds'), false, 'reinstated, the count starts over');
-select ok(not has_table_privilege('authenticated', 'public.guest_suspensions', 'select') and not has_function_privilege('anon', 'public.guest_ticket_closed(uuid, uuid, timestamptz)', 'execute'), 'clients never touch it');
+select is((select count(*)::int from generate_series(1, 4) g where public.consumer_bill_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889')), 0, 'four do not');
+select is(public.consumer_bill_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000024889'), false, 'nor one at another place');
+select is(public.consumer_bill_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889'), true, 'the fifth at one place does');
+select is((select closures from public.consumer_suspensions where consumer_id = '00000000-0000-4000-8000-0000900d4889' and reinstated_at is null), 5, 'and it is on record');
+update public.consumer_suspensions set reinstated_at = now() + interval '1 second' where consumer_id = '00000000-0000-4000-8000-0000900d4889';
+select is(public.consumer_bill_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889', now() + interval '2 seconds'), false, 'reinstated, the count starts over');
+select ok(not has_table_privilege('authenticated', 'public.consumer_suspensions', 'select') and not has_function_privilege('anon', 'public.consumer_bill_closed(uuid, uuid, timestamptz)', 'execute'), 'clients never touch it');
 
 select * from finish();
 rollback;

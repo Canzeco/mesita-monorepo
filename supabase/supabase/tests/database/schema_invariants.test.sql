@@ -1111,7 +1111,7 @@ select ok(
 select is_empty(
   $$select r from unnest(array[
       'app_config', 'super_admins', 'place_categories', 'place_families',
-      'place_tags', 'consumer_code_counter'
+      'place_tags'
     ]) r
     where not exists (
       select 1 from public.admin_reset_preserve p where p.table_name = r
@@ -1594,8 +1594,8 @@ select ok(
 -- The business plan (pledges, paid periods) and Mesita's fee invoice are gone;
 -- no client reads or writes what is left.
 select ok(
-  (select relrowsecurity from pg_class where oid = 'public.premier_customers'::regclass)
-    and not has_table_privilege('authenticated', 'public.premier_customers', 'SELECT')
+  (select relrowsecurity from pg_class where oid = 'public.consumer_stripe_customers'::regclass)
+    and not has_table_privilege('authenticated', 'public.consumer_stripe_customers', 'SELECT')
     and not has_function_privilege('anon', 'public.premier_add_days(uuid, smallint, integer, text, text, text)', 'EXECUTE')
     and (select relrowsecurity from pg_class where oid = 'public.place_manual_premier'::regclass)
     and not has_table_privilege('anon', 'public.place_manual_premier', 'SELECT')

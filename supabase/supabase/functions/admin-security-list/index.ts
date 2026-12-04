@@ -23,8 +23,8 @@ serveJson("admin-security-list", async (req) => {
   const ctx = await requireAdminRequest(req);
   if (ctx instanceof Response) return ctx;
   const [s, c] = await Promise.all([
-    ctx.admin.from("guest_suspensions").select(`id, closures, suspended_at, reinstated_at, ${WHO}`).order("reinstated_at", { ascending: false, nullsFirst: true }).order("suspended_at", { ascending: false }).limit(100),
-    ctx.admin.from("guest_ticket_closures").select(`id, created_at, ${WHO}`).order("created_at", { ascending: false }).limit(50),
+    ctx.admin.from("consumer_suspensions").select(`id, closures, suspended_at, reinstated_at, ${WHO}`).order("reinstated_at", { ascending: false, nullsFirst: true }).order("suspended_at", { ascending: false }).limit(100),
+    ctx.admin.from("consumer_bill_closures").select(`id, created_at, ${WHO}`).order("created_at", { ascending: false }).limit(50),
   ]);
   const error = s.error ?? c.error;
   if (error) return json({ ok: false, error: `security: ${error.message}` }, 500);

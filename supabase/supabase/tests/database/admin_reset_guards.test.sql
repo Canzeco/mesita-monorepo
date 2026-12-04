@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(17);
+select plan(18);
 
 insert into public.super_admins (email)
   select 'reset-guard-probe@mesita.test'
@@ -97,20 +97,20 @@ update public.premier_refill_purchases set livemode = false where id = '00000000
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000005e3590');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000005e3590');
-insert into public.premier_customers (consumer_id, livemode, stripe_customer)
+insert into public.consumer_stripe_customers (consumer_id, livemode, stripe_customer)
   values ('00000000-0000-4000-8000-0000005e3590', true, 'cus_live3590');
 
 create temp table r2 as select public.admin_reset_database() as r;
 
 select ok((select r->'refused' from r2) ? 'livemode', 'a livemode customer refuses the reset');
 select ok(
-  (select r->'livemode_rows' from r2) @> '[{"table": "premier_customers", "id": "cus_live3590"}]'::jsonb,
+  (select r->'livemode_rows' from r2) @> '[{"table": "consumer_stripe_customers", "id": "cus_live3590"}]'::jsonb,
   'the refusal lists the live Stripe id'
 );
 
 -- ━━━ the wipe: flow_state orphans go, Stripe ids come back ━━━
 
-update public.premier_customers set livemode = false, stripe_customer = 'cus_test3590'
+update public.consumer_stripe_customers set livemode = false, stripe_customer = 'cus_test3590'
  where consumer_id = '00000000-0000-4000-8000-0000005e3590';
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode)
   values ('00000000-0000-4000-8000-000000013590', 'acct_test3590', false);
@@ -144,6 +144,7 @@ select ok(
   (select r->'stripe_left_behind'->'customers' from r3) ? 'cus_test3590',
   'the reset returns the customer it left in Stripe'
 );
+select is(public.consumer_code_generate(), '0000-0000', 'guest codes start again at 0000-0000 (consumer_code_seq, MESITA-5453)');
 
 select * from finish();
 
