@@ -113,7 +113,7 @@ function fakeRank(order: string[], opts: { fail?: boolean; read?: number; premie
           // Popular's close ranking (the Nearby Organic row, 0.1 km) comes
           // back empty, so its "both" lane is empty and the feed is the
           // Popular lane alone, as these tests assume (MESITA-4548).
-          ids: args.p_organic_half_km === 0.1 ? [] : order,
+          ids: (args.p_config as { organic: { halfKm: number } }).organic.halfKm === 0.1 ? [] : order,
           premier: opts.premier ?? [],
           inorganic_total: (opts.premier ?? []).length + 2,
         },
@@ -232,7 +232,8 @@ Deno.test("catalog_rank_lanes' arguments are the mode's two recipe rows, the gat
   const cfg = DISCOVERY_DEFAULTS;
   const near = catalogRankLanesArgs(cfg, resolveAreaLocation(CENTER, null), ["dinner"], "nearby");
   assertEquals([near.p_lat, near.p_lng], [CENTER.lat, CENTER.lng]);
-  assertEquals([near.p_premier_1, near.p_premier_2], [PREMIER_FACTOR[1], PREMIER_FACTOR[2]]);
+  const c = near.p_config;
+  assertEquals([c.premier1, c.premier2], [PREMIER_FACTOR[1], PREMIER_FACTOR[2]]);
   assertEquals(near.p_families, ["dinner"]);
   assert((near.p_known_families as string[]).includes("dinner"));
   assertEquals((near.p_known_families as string[]).includes("undefined"), false);
@@ -240,18 +241,20 @@ Deno.test("catalog_rank_lanes' arguments are the mode's two recipe rows, the gat
   const o = cfg.params.recipes.nearby;
   const i = cfg.params.recipes.nearbyPremier;
   assertEquals(
-    [near.p_organic_half_km, near.p_organic_distance_exp, near.p_organic_google_exp, near.p_organic_premier_exp],
+    [c.organic.halfKm, c.organic.distanceExp, c.organic.googleExp, c.organic.premierExp],
     [o.halfKm, o.distanceExp, o.googleExp, 0],
   );
   assertEquals(
-    [near.p_ad_half_km, near.p_ad_distance_exp, near.p_ad_google_exp, near.p_ad_premier_exp],
+    [c.ad.halfKm, c.ad.distanceExp, c.ad.googleExp, c.ad.premierExp],
     [i.halfKm, i.distanceExp, i.googleExp, i.premierExp],
   );
   assertEquals(
-    [near.p_organic_fsq_factor, near.p_organic_fsq_exp, near.p_ad_fsq_factor, near.p_ad_fsq_exp],
+    [c.organic.foursquareFactor, c.organic.foursquareExponent, c.ad.foursquareFactor, c.ad.foursquareExponent],
     [o.foursquareFactor, o.foursquareExponent, i.foursquareFactor, i.foursquareExponent],
   );
-  assertEquals([near.p_organic_offers_exp, near.p_ad_offers_exp], [o.offersExp, i.offersExp]);
+  assertEquals([c.organic.offersExp, c.ad.offersExp], [o.offersExp, i.offersExp]);
+  // One jsonb, not 25 numbers (MESITA-5454): no positional recipe argument is sent.
+  assertEquals(Object.keys(near).sort(), ["p_config", "p_families", "p_known_families", "p_lat", "p_lng", "p_require_active"]);
   // No ad floor since MESITA-5029: none is sent.
   assert(!("p_ad_floor" in near));
   // No repeat penalty since MESITA-4463: no mode sends one.
@@ -259,12 +262,12 @@ Deno.test("catalog_rank_lanes' arguments are the mode's two recipe rows, the gat
   const popular = catalogRankLanesArgs(cfg, resolveAreaLocation(null, null), [], "popular");
   assertEquals([popular.p_lat, popular.p_lng], [null, null]);
   assert(!("p_repeat" in popular));
-  assertEquals(popular.p_organic_half_km, cfg.params.recipes.popular.halfKm);
-  assertEquals(popular.p_ad_half_km, cfg.params.recipes.popularPremier.halfKm);
+  assertEquals(popular.p_config.organic.halfKm, cfg.params.recipes.popular.halfKm);
+  assertEquals(popular.p_config.ad.halfKm, cfg.params.recipes.popularPremier.halfKm);
   // A named organic row ranks with that row (MESITA-5162).
   assertEquals(
     catalogRankLanesArgs(cfg, resolveAreaLocation(CENTER, null), ["tacos"], "nearby", "popular")
-      .p_organic_half_km,
+      .p_config.organic.halfKm,
     cfg.params.recipes.popular.halfKm,
   );
 });

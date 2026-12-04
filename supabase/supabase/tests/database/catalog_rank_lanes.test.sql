@@ -46,13 +46,12 @@ update public.places set content_status = 'generating'
 create or replace function pg_temp.lanes(p_lat double precision, p_lng double precision, p_families text[])
 returns jsonb language sql as $$
   select public.catalog_rank_lanes(
-    p_lat => p_lat, p_lng => p_lng,
-    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
-    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
-    p_premier_1 => 2, p_premier_2 => 3,
-    p_families => p_families,
-    p_known_families => array['tacos', 'coffee', 'dinner'],
-    p_require_active => false)
+    p_lat => p_lat, p_lng => p_lng, p_families => p_families, p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
+    p_config => jsonb_build_object(
+      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0),
+      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1),
+      'premier1', 2,
+      'premier2', 3))
 $$;
 
 -- Ids as their fixture letters, in order.
@@ -71,19 +70,16 @@ $$;
 -- MESITA-5252 drops the ignored factors: 25. MESITA-5287's Peak appended two
 -- defaulted Peak exponents (27), ignored since Visiting hours retired Peak;
 -- MESITA-5320 drops them: 25.
+-- MESITA-5454: the recipe numbers travel as one jsonb (p_config); the gates
+-- stay arguments. Six arguments.
 select has_function('public', 'catalog_rank_lanes',
-  array['double precision', 'double precision', 'double precision', 'double precision', 'double precision',
-        'double precision', 'double precision', 'double precision', 'double precision', 'double precision',
-        'double precision', 'double precision', 'double precision', 'double precision',
-        'text[]', 'text[]', 'boolean',
-        'double precision', 'double precision', 'double precision', 'double precision',
-        'double precision', 'double precision', 'double precision', 'double precision'],
-  'catalog_rank_lanes exists with its one signature');
+  array['double precision', 'double precision', 'text[]', 'text[]', 'boolean', 'jsonb'],
+  'catalog_rank_lanes takes (p_lat, p_lng, p_families, p_known_families, p_require_active, p_config)');
 
 select ok(
-  has_function_privilege('service_role', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
-  and not has_function_privilege('anon', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute')
-  and not has_function_privilege('authenticated', 'public.catalog_rank_lanes(double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, text[], text[], boolean, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision)', 'execute'),
+  has_function_privilege('service_role', 'public.catalog_rank_lanes(double precision, double precision, text[], text[], boolean, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.catalog_rank_lanes(double precision, double precision, text[], text[], boolean, jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.catalog_rank_lanes(double precision, double precision, text[], text[], boolean, jsonb)', 'execute'),
   'service role only');
 
 -- ━━━ Both lanes from a point ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -93,12 +89,12 @@ select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'ids
 
 select is(
   pg_temp.letters(public.catalog_rank_lanes(
-    p_lat => 25.67, p_lng => -100.30,
-    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
-    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
-    p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
-    p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
-    p_organic_offers_exp => 1, p_ad_offers_exp => 1) -> 'ids'),
+    p_lat => 25.67, p_lng => -100.30, p_families => array[]::text[], p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
+    p_config => jsonb_build_object(
+      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'offersExp', 1),
+      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1, 'offersExp', 1),
+      'premier1', 2,
+      'premier2', 3)) -> 'ids'),
   'ABCDEF',
   'Offers exponent 1 and no offer points scores every place 0, so distance orders them');
 
@@ -118,12 +114,12 @@ select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'ids
 
 select is(
   pg_temp.letters(public.catalog_rank_lanes(
-    p_lat => 25.67, p_lng => -100.30,
-    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
-    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 1,
-    p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
-    p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
-    p_organic_timing_exp => 10) -> 'ids'),
+    p_lat => 25.67, p_lng => -100.30, p_families => array[]::text[], p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
+    p_config => jsonb_build_object(
+      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'timingExp', 10),
+      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1),
+      'premier1', 2,
+      'premier2', 3)) -> 'ids'),
   'FADEBC',
   'a large organic Timing exponent lifts the one open place, far F, to the top');
 
@@ -177,11 +173,12 @@ select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'pre
 
 select is(
   pg_temp.letters(public.catalog_rank_lanes(
-    p_lat => 25.67, p_lng => -100.30,
-    p_organic_half_km => 1, p_organic_distance_exp => 2, p_organic_stars_exp => 2, p_organic_google_exp => 0.5, p_organic_premier_exp => 0,
-    p_ad_half_km => 1, p_ad_distance_exp => 2, p_ad_stars_exp => 2, p_ad_google_exp => 0.5, p_ad_premier_exp => 4,
-    p_premier_1 => 2, p_premier_2 => 3, p_families => array[]::text[],
-    p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false) -> 'inorganic'),
+    p_lat => 25.67, p_lng => -100.30, p_families => array[]::text[], p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
+    p_config => jsonb_build_object(
+      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0),
+      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 4),
+      'premier1', 2,
+      'premier2', 3)) -> 'inorganic'),
   'EDAFBC',
   'a larger Premier exponent lifts Pro and Max above the no-plan place next door');
 
