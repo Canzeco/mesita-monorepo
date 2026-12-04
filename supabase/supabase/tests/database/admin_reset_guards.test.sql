@@ -27,11 +27,11 @@ update public.place_google set google_name = 'Reset Guard Probe' where place_id 
 insert into public.premier_refill_purchases (id, place_id, tier, days, amount_cents, livemode, status)
   values ('00000000-0000-4000-8000-0000000f3590', '00000000-0000-4000-8000-000000013590', 1, 30, 1500, true, 'open');
 -- A test-mode bill being paid is not live money and must not block.
-insert into auth.users (id) values ('00000000-0000-4000-8000-0000000c3590');
-insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000c3590');
+insert into auth.users (id) values ('00000000-0000-4000-8000-00000b1e5452');
+insert into public.consumers (id) values ('00000000-0000-4000-8000-00000b1e5452');
 insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote,
                               staff_key_hash, deadline_at, expires_at, tender, credit_cents, cash_cents, card_cents)
-  values ('00000000-0000-4000-8000-0000000a3590', '00000000-0000-4000-8000-0000000c3590', '00000000-0000-4000-8000-000000013590',
+  values ('00000000-0000-4000-8000-0000000a3590', '00000000-0000-4000-8000-00000b1e5452', '00000000-0000-4000-8000-000000013590',
           false, 'mxn', 'accepted', 1, 1000, 0, '{}'::jsonb, repeat('a', 64), now() + interval '5 minutes',
           now() + interval '5 minutes', 'cash', 0, 1000, 0);
 
@@ -95,10 +95,10 @@ update public.premier_refill_purchases set livemode = false where id = '00000000
 
 -- ━━━ a live Stripe row refuses ━━━
 
-insert into auth.users (id) values ('00000000-0000-4000-8000-0000000c3590');
-insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000c3590');
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000005e3590');
+insert into public.consumers (id) values ('00000000-0000-4000-8000-0000005e3590');
 insert into public.premier_customers (consumer_id, livemode, stripe_customer)
-  values ('00000000-0000-4000-8000-0000000c3590', true, 'cus_live3590');
+  values ('00000000-0000-4000-8000-0000005e3590', true, 'cus_live3590');
 
 create temp table r2 as select public.admin_reset_database() as r;
 
@@ -111,7 +111,7 @@ select ok(
 -- ━━━ the wipe: flow_state orphans go, Stripe ids come back ━━━
 
 update public.premier_customers set livemode = false, stripe_customer = 'cus_test3590'
- where consumer_id = '00000000-0000-4000-8000-0000000c3590';
+ where consumer_id = '00000000-0000-4000-8000-0000005e3590';
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode)
   values ('00000000-0000-4000-8000-000000013590', 'acct_test3590', false);
 insert into auth.flow_state (id, user_id, provider_type, authentication_method)

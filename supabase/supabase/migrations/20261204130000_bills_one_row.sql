@@ -66,6 +66,24 @@ alter table public.wallet_payments add column bill_id uuid references public.pay
 create index wallet_payments_bill_idx on public.wallet_payments (bill_id) where bill_id is not null;
 alter table public.wallet_entries add column bill_id uuid references public.pay_bills (id) on delete restrict;
 create unique index wallet_entries_bill_cashback_once_idx on public.wallet_entries (bill_id) where kind = 'cashback';
+-- A bill's cashback names its bill (a tab's named its tab until the next PR).
+alter table public.wallet_entries drop constraint wallet_entries_kind_shape_chk;
+alter table public.wallet_entries add constraint wallet_entries_kind_shape_chk check (
+  case kind
+    when 'prepay' then amount_cents > 0 and purchase_id is not null and payment_id is null and gift_id is null
+    when 'voucher' then amount_cents > 0 and purchase_id is not null and payment_id is null and gift_id is null
+    when 'bonus' then amount_cents > 0 and purchase_id is not null and payment_id is null and gift_id is null
+    when 'cashback' then amount_cents > 0 and (tab_id is not null or bill_id is not null)
+      and purchase_id is null and payment_id is null and gift_id is null
+    when 'story' then amount_cents > 0 and tab_id is null and bill_id is null and purchase_id is null and payment_id is null and gift_id is null
+    when 'spend' then amount_cents < 0 and payment_id is not null and purchase_id is null and gift_id is null
+    when 'reversal' then amount_cents < 0 and (purchase_id is not null or payment_id is not null) and gift_id is null
+    when 'refund' then amount_cents > 0 and payment_id is not null and purchase_id is null and gift_id is null
+    when 'gift_out' then amount_cents < 0 and gift_id is not null and purchase_id is null and payment_id is null
+    when 'gift_in' then amount_cents > 0 and gift_id is not null and purchase_id is null and payment_id is null
+    when 'gift_back' then amount_cents > 0 and gift_id is not null and purchase_id is null and payment_id is null
+    else false
+  end);
 
 -- ── pay_codes (was pay_guest_codes) ────────────────────────────────────────
 
