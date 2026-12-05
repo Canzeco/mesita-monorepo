@@ -14,13 +14,13 @@ export default async function FamiliesPage() {
       description="The twenty-five Mesita Families, the Google categories Mesita allows, and the Mesita Tags. A place's families are inferred by the Description step, within the Limits below, or set by hand in the Business app. Places are not listed."
     >
       {map.ok ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6 sm:gap-8">
           {map.limits && <FieldLimitsCard limits={map.limits} />}
           <FamiliesExplorer map={map} />
           <FaqCard items={ATLAS_FAQS} />
         </div>
       ) : (
-        <Notice>{map.error}</Notice>
+        <Notice tone="error">{map.error}</Notice>
       )}
     </ConfigPageLayout>
   );

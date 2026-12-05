@@ -65,14 +65,27 @@ export function FieldLimitsCard({ limits }: { limits: FieldLimits }) {
         </>
       }
     >
-      <div className="mt-4">
+      {/* A phone stacks each field (two inputs side by side fit 375 px); from sm, the table. */}
+      <ul className="divide-border mt-4 divide-y sm:hidden">
+        {ROWS.map((r) => (
+          <LimitStack
+            key={r.field}
+            label={r.label}
+            unit={r.unit}
+            row={draft[r.field]}
+            disabled={pending}
+            onChange={(stage, v) => set(r.field, stage, v)}
+          />
+        ))}
+      </ul>
+      <div className="mt-4 hidden sm:block">
         <Table>
           <THead>
             <Tr>
               <Th>Field</Th>
-              <Th className="text-right">Create</Th>
-              <Th className="text-right">Enrich</Th>
-              <Th className="text-right">Max</Th>
+              <Th numeric>Create</Th>
+              <Th numeric>Enrich</Th>
+              <Th numeric>Max</Th>
             </Tr>
           </THead>
           <TBody>
@@ -89,30 +102,75 @@ export function FieldLimitsCard({ limits }: { limits: FieldLimits }) {
           </TBody>
         </Table>
       </div>
-      {error && <Notice className="mt-4">{error}</Notice>}
+      {error && (
+        <Notice tone="error" className="mt-4">
+          {error}
+        </Notice>
+      )}
       <SaveRow pending={pending} dirty={dirty} ok={ok} onClick={save} />
     </SectionCard>
   );
 }
 
-function LimitRow({
-  label,
-  unit,
-  row,
-  disabled,
-  onChange,
-}: {
+type LimitProps = {
   label: string;
   unit: string;
   row: FieldLimitRow;
   disabled: boolean;
   onChange: (stage: "create" | "enrich", value: number) => void;
-}) {
+};
+
+function LimitStack({ label, unit, row, disabled, onChange }: LimitProps) {
+  return (
+    <li className="py-3 first:pt-0">
+      <p className="text-sm font-medium">
+        {label}
+        <span className="text-muted-foreground type-label ml-2 font-normal">{unit}</span>
+      </p>
+      <div className="mt-2 grid grid-cols-3 items-end gap-2">
+        <div className="flex flex-col gap-1">
+          <span aria-hidden className="text-muted-foreground type-label">
+            Create
+          </span>
+          <NumberCell
+            ariaLabel={`${label}, Create`}
+            value={row.create}
+            min={row.min}
+            max={row.max}
+            disabled={disabled}
+            onChange={(v) => onChange("create", v)}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <span aria-hidden className="text-muted-foreground type-label">
+            Enrich
+          </span>
+          <NumberCell
+            ariaLabel={`${label}, Enrich`}
+            value={row.enrich}
+            min={row.min}
+            max={row.max}
+            disabled={disabled}
+            onChange={(v) => onChange("enrich", v)}
+          />
+        </div>
+        <div className="flex flex-col gap-1 text-right">
+          <span className="text-muted-foreground type-label">Max</span>
+          <span className="text-muted-foreground flex h-11 items-center justify-end text-sm tabular-nums">
+            {row.max}
+          </span>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function LimitRow({ label, unit, row, disabled, onChange }: LimitProps) {
   return (
     <Tr>
       <Td>
         {label}
-        <span className="text-muted-foreground ml-2 text-sm">{unit}</span>
+        <span className="text-muted-foreground type-label ml-2">{unit}</span>
       </Td>
       <Td className="text-right">
         <NumberCell
@@ -136,7 +194,9 @@ function LimitRow({
           className="ml-auto"
         />
       </Td>
-      <Td className="text-muted-foreground text-right tabular-nums">{row.max}</Td>
+      <Td numeric className="text-muted-foreground">
+        {row.max}
+      </Td>
     </Tr>
   );
 }
