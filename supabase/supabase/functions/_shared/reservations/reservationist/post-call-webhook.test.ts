@@ -1,5 +1,11 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { POST_CALL_WEBHOOK, postCallDrift, type PostCallState, postCallWebhookUrl } from "./post-call-webhook.ts";
+import {
+  POST_CALL_WEBHOOK,
+  postCallDrift,
+  type PostCallState,
+  postCallWebhookUrl,
+  retiredWebhooks,
+} from "./post-call-webhook.ts";
 import { webhook } from "./sync/modes/webhook.ts";
 import type { WorkspaceCtx } from "./sync/modes/context.ts";
 
@@ -191,6 +197,12 @@ Deno.test("webhook mode: a renamed function gets a new webhook, its secret saved
     assertEquals(text.includes("wsec_minted"), false, "the secret never leaves in the answer");
     assertEquals(
       ws.calls.indexOf("POST /v1/workspace/webhooks") < ws.calls.indexOf("PATCH /v1/convai/settings"),
+      true,
+    );
+    // Once the new one is selected, the webhook at the retired URL is deleted (MESITA-5624).
+    assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_new"]);
+    assertEquals(
+      ws.calls.indexOf("PATCH /v1/convai/settings") < ws.calls.indexOf("DELETE /v1/workspace/webhooks/wh_old"),
       true,
     );
   } finally {
@@ -566,5 +578,116 @@ Deno.test("webhook mode: a new webhook ElevenLabs would not delete is said to st
     assertEquals(String(out.error).endsWith("the saved secret is still wh_ours's, the webhook ElevenLabs signs with"), true);
   } finally {
     gone.restore();
+  }
+});
+
+// MESITA-5624: the webhook made by hand at the retired eleven-webhook-post-call
+// URL posts to nothing. Once the saved webhook is selected, the sync deletes
+// it, and never the webhook that carries call results.
+
+const RETIRED = "https://proj.supabase.co/functions/v1/eleven-webhook-post-call";
+const OLD = () => ({ webhook_id: "wh_old", webhook_url: RETIRED, auth_type: "hmac" });
+const OTHER = () => ({
+  webhook_id: "wh_other",
+  webhook_url: "https://other.supabase.co/functions/v1/eleven-webhook-post-call",
+  auth_type: "hmac",
+});
+
+Deno.test("retiredWebhooks: this project's retired door URLs only, never the selected webhook", () => {
+  const hooks = [{ webhook_id: "wh_1", webhook_url: URL_WANT, auth_type: "hmac" }, OLD(), OTHER(), { ...HAND }];
+  assertEquals(retiredWebhooks(state({ webhooks: hooks }), "https://proj.supabase.co/").map((w) => w.webhook_id), [
+    "wh_old",
+  ]);
+  // A selected webhook is never retired, wherever it posts: deleting it would lose every call result.
+  assertEquals(retiredWebhooks(state({ selectedId: "wh_old", webhooks: hooks }), "https://proj.supabase.co"), []);
+});
+
+Deno.test("webhook mode: with the saved webhook selected, a webhook at the retired URL is deleted and read back gone", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const { ws, restore } = fakeWorkspace({
+    selectedId: "wh_ours",
+    events: ["transcript", "call_initiation_failure"],
+    hooks: [{ webhook_id: "wh_ours", webhook_url: URL_WANT, auth_type: "hmac" }, OLD(), OTHER(), { ...HAND }],
+  });
+  try {
+    const st = store({ ...OURS });
+    const res = await webhook(ctx(st));
+    const out = await res.json();
+    assertEquals([res.status, out.ok, out.webhook_id, out.drift], [200, true, "wh_ours", []]);
+    assertEquals(out.actions, [`deleted webhook wh_old at the retired ${RETIRED}`]);
+    assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_ours", "wh_other", "wh_hand"]);
+    assertEquals(ws.calls.filter((c) => c.startsWith("DELETE ")), ["DELETE /v1/workspace/webhooks/wh_old"]);
+    // Read back after the delete: the workspace is read a third time.
+    assertEquals(ws.calls.filter((c) => c === "GET /v1/workspace/webhooks").length, 3);
+    assertEquals([st.vault, st.saves], [{ ...OURS }, 0]);
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("webhook mode: the selected webhook is never deleted, and nothing is while the saved one is not selected", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  // The hand-made webhook at the retired URL still carries call results, and its
+  // replacement could not be selected: deleting it would lose every call result.
+  const { ws, restore } = fakeWorkspace(
+    { selectedId: "wh_old", events: ["transcript", "call_initiation_failure"], hooks: [OLD()] },
+    { refuses: [SELECT] },
+  );
+  try {
+    const res = await webhook(ctx(store()));
+    const out = await res.json();
+    assertEquals([res.status, out.ok, ws.selectedId], [502, false, "wh_old"]);
+    assertEquals(ws.calls.includes("DELETE /v1/workspace/webhooks/wh_old"), false);
+    assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_old", "wh_new"]);
+  } finally {
+    restore();
+  }
+  // Saved and selected, ElevenLabs refusing the read back: no delete on a guess.
+  const blind = fakeWorkspace(
+    {
+      selectedId: "wh_ours",
+      events: ["transcript"],
+      hooks: [{ webhook_id: "wh_ours", webhook_url: URL_WANT, auth_type: "hmac" }, OLD()],
+    },
+    { blindAfterSelect: true },
+  );
+  try {
+    const res = await webhook(ctx(store({ ...OURS })));
+    assertEquals(res.status, 502);
+    assertEquals(blind.ws.calls.some((c) => c.startsWith("DELETE ")), false);
+  } finally {
+    blind.restore();
+  }
+});
+
+Deno.test("webhook mode: a retired webhook ElevenLabs would not delete, or kept after a 200, fails the run and is named", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const start = () => ({
+    selectedId: "wh_ours",
+    events: ["transcript", "call_initiation_failure"],
+    hooks: [{ webhook_id: "wh_ours", webhook_url: URL_WANT, auth_type: "hmac" }, OLD()],
+  });
+  const refused = fakeWorkspace(start(), { deleteAnswers: 500 });
+  try {
+    const st = store({ ...OURS }, { toolSecret: "tsec_tool" });
+    const res = await webhook(ctx(st));
+    const out = await res.json();
+    assertEquals([res.status, out.ok], [502, false]);
+    assertEquals(String(out.error).includes(`webhook wh_old at the retired ${RETIRED} could not be deleted (`), true);
+    assertEquals(JSON.stringify(out.actions).includes("deleted webhook wh_old"), false);
+    assertEquals([st.left, st.plain.toolSecret], [0, "tsec_tool"], "a run that is not right takes nothing out of app_config");
+    assertEquals(refused.ws.hooks.map((h) => h.webhook_id), ["wh_ours", "wh_old"]);
+  } finally {
+    refused.restore();
+  }
+  // ElevenLabs answers the DELETE 200 and still lists the webhook: the read back says so.
+  const kept = fakeWorkspace(start(), { deleteAnswers: 200 });
+  try {
+    const res = await webhook(ctx(store({ ...OURS })));
+    const out = await res.json();
+    assertEquals([res.status, out.ok], [502, false]);
+    assertEquals(String(out.error).includes(`webhook wh_old at the retired ${RETIRED} is still in the workspace`), true);
+  } finally {
+    kept.restore();
   }
 });
