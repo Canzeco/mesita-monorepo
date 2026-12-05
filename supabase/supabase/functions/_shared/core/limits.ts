@@ -105,9 +105,18 @@ export async function limitHitSince(admin: SupabaseClient, key: LimitKey, subjec
   return Array.isArray(data) && data.length > 0;
 }
 
-/** Takes one slot of `key` for `subject`. */
-export async function limitTake(admin: SupabaseClient, key: LimitKey, subject: LimitSubject): Promise<LimitTake> {
-  const { data, error } = await admin.rpc("limit_take", { p_key: key, p_subject: subject });
+/** Takes one slot of `key` for `subject`. With `ref` (MESITA-5896), the id
+ *  of the act the slot is for (a voucher buy's request_id, a uuid): a second
+ *  take with the same ref inside the window allows and takes nothing, so two
+ *  taps of one purchase at the same moment spend one slot. */
+export async function limitTake(admin: SupabaseClient, key: LimitKey, subject: LimitSubject, ref?: string): Promise<LimitTake> {
+  let args: Record<string, string> = { p_key: key, p_subject: subject };
+  if (ref !== undefined) {
+    const r = ref.trim().toLowerCase();
+    if (!UUID_RE.test(r)) return { status: "failed", error: "limit_take: the ref must be a uuid" };
+    args = { ...args, p_ref: r };
+  }
+  const { data, error } = await admin.rpc("limit_take", args);
   if (error) return { status: "failed", error: `limit_take: ${error.message}` };
   return readLimitTake(data);
 }
@@ -116,12 +125,21 @@ export async function limitTake(admin: SupabaseClient, key: LimitKey, subject: L
  *  take, for a door whose take guarded nothing in the end (MESITA-5760: a
  *  buy refused before its row). Any one of the subject's takes counts the
  *  same, so the newest is removed. Two give-backs racing on one row delete
- *  it once; the other slot stays taken, which errs toward fewer, never more. */
+ *  it once; the other slot stays taken, which errs toward fewer, never more.
+ *  With `ref` (MESITA-5896) it deletes that act's own take and no other: an
+ *  act that took nothing gives nothing back. */
 export async function limitGiveBack(
   admin: SupabaseClient,
   key: LimitKey,
   subject: LimitSubject,
+  ref?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (ref !== undefined) {
+    const { error: refErr } = await admin.from("app_limit_takes").delete()
+      .eq("key", key).eq("subject", subject).eq("ref", ref.trim().toLowerCase());
+    if (refErr) return { ok: false, error: `limit_give_back_delete: ${refErr.message}` };
+    return { ok: true };
+  }
   const { data, error } = await admin.from("app_limit_takes").select("id")
     .eq("key", key).eq("subject", subject)
     .order("at", { ascending: false }).order("id", { ascending: false }).limit(1);
