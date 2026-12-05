@@ -11,6 +11,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { writeConsumer } from "./consumer-doc.ts";
+import { followerRead } from "./consumer-instagram.ts";
 import { json } from "../core/http.ts";
 import { TOMBSTONE_EMAIL_DOMAIN } from "./tombstone-email.ts";
 
@@ -108,7 +109,7 @@ export async function tombstoneDeletedConsumer(
       social_private: true,
       phone: null,
       instagram_handle: null,
-      instagram_followers_count: null,
+      ...followerRead(null),
       instagram_verified_at: null,
       // MESITA-4659: the sharing choice goes with the handle.
       instagram_handle_shown: null,

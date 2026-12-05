@@ -38,6 +38,35 @@ const NO_ROW: Record<InstagramKey, null | boolean> = {
   instagram_photo_asked_at: null,
 };
 
+/** A follower count and the time it was read (MESITA-5589). Both set or both
+ *  null: the count is optional in Genesis, and null means unknown (the likes
+ *  ranking reads its configured default). */
+export type FollowerRead =
+  | { instagram_followers_count: number; instagram_synced_at: string }
+  | { instagram_followers_count: null; instagram_synced_at: null };
+
+/** The pair to write: a known count with its read time, else both null. Pure. */
+export function followerRead(count: number | null, readAt: Date = new Date()): FollowerRead {
+  return count === null
+    ? { instagram_followers_count: null, instagram_synced_at: null }
+    : { instagram_followers_count: count, instagram_synced_at: readAt.toISOString() };
+}
+
+/** Why a patch breaks the pair, or null: it names both or neither, and both
+ *  are null or both set (the DB CHECK consumer_instagram_follower_stamp_check). Pure. */
+export function followerReadError(patch: Record<string, unknown>): string | null {
+  const hasCount = "instagram_followers_count" in patch;
+  const hasTime = "instagram_synced_at" in patch;
+  if (!hasCount && !hasTime) return null;
+  if (hasCount !== hasTime) {
+    return "instagram_followers_count and instagram_synced_at are written together";
+  }
+  if ((patch.instagram_followers_count === null) !== (patch.instagram_synced_at === null)) {
+    return "instagram_followers_count and instagram_synced_at are both set or both null";
+  }
+  return null;
+}
+
 /** A patch cut in two: the `consumers` columns and the Instagram ones. Pure. */
 export function splitPatch<T extends Record<string, unknown>>(
   patch: T,

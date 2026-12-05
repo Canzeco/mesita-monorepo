@@ -28,6 +28,9 @@
 //   - instagram_followers_count, if set, is a non-negative integer — the
 //     exact DB CHECK (0034_consumer_membership, "consumer_instagram_
 //     followers_count >= 0").
+//   - instagram_followers_count and instagram_synced_at (when the count was
+//     read) are written together, both set or both null — the DB CHECK
+//     consumer_instagram_follower_stamp_check (MESITA-5589). Null = unknown.
 //   - deleted_at, if set, is a timestamp string or null — MESITA-1250:
 //     deletion is a state. Only `_shared/consumers/delete-history-free.ts` writes it.
 //
@@ -42,7 +45,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isNullableString } from "../core/doc-schema.ts";
 import { AVATAR_BUCKET, avatarObjectPath, isInstagramCopy } from "../social/instagram-photo.ts";
 import { PHOTO_WIDTHS, sizePath } from "../places/photo-sizes.ts";
-import { consumerSelect, foldInstagram, splitPatch } from "./consumer-instagram.ts";
+import { consumerSelect, foldInstagram, followerRead, followerReadError, splitPatch } from "./consumer-instagram.ts";
 
 // ── ConsumerDoc — the full row shape ────────────────────────────────────────
 
@@ -59,11 +62,13 @@ export type ConsumerDoc = {
   phone: string | null;
   avatar_url: string | null;
   instagram_handle: string | null;
+  // MESITA-5589: optional. Null = unknown; a changed handle clears it (DB
+  // trigger consumer_instagram_follower_stamp).
   instagram_followers_count: number | null;
-  // MESITA-2461: when the handle was proved (code in the bio). The DB CHECK
-  // refuses a handle without it; only consumer_instagram_verify sets both.
-  // A Sync (MESITA-3060) writes the follower count through
-  // consumer_instagram_sync and stamps instagram_synced_at, never this.
+  // When that count was read; set exactly when the count is (followerRead).
+  instagram_synced_at: string | null;
+  // When the handle was saved (consumer_instagram_set_handle). The DB CHECK
+  // refuses a handle without it.
   instagram_verified_at: string | null;
   // MESITA-5233: the guest's yes to copy the Instagram picture at the DM
   // check. Default false; reset when the handle changes.
@@ -106,6 +111,7 @@ export const CONSUMER_PATCH_KEYS = [
   "avatar_url",
   "instagram_handle",
   "instagram_followers_count",
+  "instagram_synced_at",
   "instagram_verified_at",
   "use_instagram_photo",
   "instagram_photo_asked_at",
@@ -269,6 +275,15 @@ export function validateConsumerPatch(
     }
     patch.instagram_followers_count = v as number | null;
   }
+  if ("instagram_synced_at" in raw) {
+    const v = raw.instagram_synced_at;
+    if (v !== null && (typeof v !== "string" || Number.isNaN(Date.parse(v)))) {
+      return { ok: false, error: "instagram_synced_at must be an ISO timestamp string or null" };
+    }
+    patch.instagram_synced_at = v as string | null;
+  }
+  const pairError = followerReadError(raw);
+  if (pairError) return { ok: false, error: pairError };
   if ("instagram_verified_at" in raw) {
     const v = raw.instagram_verified_at;
     if (!isNullableString(v)) {
@@ -559,7 +574,7 @@ export async function disconnectInstagram(
     id: consumerId,
     patch: {
       instagram_handle: null,
-      instagram_followers_count: null,
+      ...followerRead(null),
       instagram_verified_at: null,
       // MESITA-4659: a choice was about that handle; the next one starts hidden.
       instagram_handle_shown: null,
