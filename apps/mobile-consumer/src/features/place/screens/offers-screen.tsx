@@ -261,9 +261,9 @@ const styles = StyleSheet.create({
   topCreditRow: { flexDirection: "row", alignItems: "baseline", gap: 4, minWidth: 0 },
   topPending: { opacity: 0.7, flexShrink: 1 },
   headerPill: { backgroundColor: colors.onInk, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 4 },
+  credit: { ...text.xs, color: colors.muted, fontVariant: ["tabular-nums"], paddingHorizontal: space.xs },
   // A row per offer, one column (MESITA-5584): the colour block, the words,
   // the pick mark. The picked row wears an ink edge.
-  credit: { ...text.xs, color: colors.muted, fontVariant: ["tabular-nums"], paddingHorizontal: space.xs },
   list: { gap: space.sm },
   row: { flexDirection: "row", alignItems: "stretch", gap: 10, minHeight: 64, backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 3, borderColor: colors.paper, overflow: "hidden" },
   rowOn: { borderColor: colors.ink },
