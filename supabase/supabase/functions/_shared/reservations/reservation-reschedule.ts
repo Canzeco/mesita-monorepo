@@ -18,6 +18,7 @@ import { loadReservationsConfig } from "./reservations-config.ts";
 import { REMINDER_CLEAR } from "./reservation-reminder.ts";
 import { freshPlaceRound } from "./reservation-negotiation.ts";
 import { closeOpenChangePatch } from "./reservation-change.ts";
+import { asLog, keepForNewRound } from "./call-log.ts";
 import {
   RESERVATIONS_OFF_CODE,
   RESERVATIONS_OFF_MESSAGE,
@@ -50,10 +51,12 @@ export type RescheduleRow = {
   change_state: string | null;
   reported_verdict: string | null;
   reported_time: string | null;
+  /** The booking calls so far: a reschedule keeps them (MESITA-5654). */
+  attempts: unknown;
 };
 
 export const RESCHEDULE_COLUMNS =
-  "id, state, reserved_at, consumer_id, reference_code, reschedules_today, reschedules_day, modification_of, place_id, change_state, reported_verdict, reported_time";
+  "id, state, reserved_at, consumer_id, reference_code, reschedules_today, reschedules_day, modification_of, place_id, change_state, reported_verdict, reported_time, attempts";
 
 const MAX_PARTY = 10; // Pato, MESITA-3613: "max party size must be 10"
 
@@ -174,7 +177,10 @@ export async function rescheduleReservation(
     consumer_confirmed_at: null,
     confirmed_at: null,
     negotiation_rounds: 0,
-    attempts: [],
+    // The earlier booking calls stay in the log, closed and marked as an
+    // earlier round; the new round's rows follow them (MESITA-5654). A lost
+    // log is data loss: it is the record of what the place was already asked.
+    attempts: keepForNewRound(asLog(row.attempts)),
     // Queued like a new reservation (MESITA-3962): `scheduled` and due now,
     // so the minute cron places the call if the kick below is lost. It used
     // to reset to `idle`, which the cron never wakes: a lost kick left the

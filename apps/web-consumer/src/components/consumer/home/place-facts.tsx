@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { cardFacts } from "@/components/consumer/place-card";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 
-/** $ to $$$$ from a price range's low end ("$200–300MX" → $$), on the
+/** $ to $$$$ from a price range's low end ("MX$200–300" → $$), on the
  *  place screen's level ranges (place-price.ts LEVEL_RANGES). */
 export function priceSymbolsFromRange(
   range: string | null | undefined,

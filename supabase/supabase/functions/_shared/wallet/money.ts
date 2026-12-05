@@ -2,7 +2,8 @@
 // compute a price, a bonus or a fee; they show what an EF answered.
 //
 // Mesita's fee is 5% of each direct charge on the place's connected account,
-// recorded on the row (application_fee_cents). It is collected at the charge
+// recorded on the row (application_fee_cents) and computed in fee.ts alone
+// (voucherFeeCents, MESITA-5610). It is collected at the charge
 // only when money_config.collect_fee is on (fee.ts, MESITA-5548); the switch
 // is off, so no charge carries an application fee yet. The fee invoice
 // (MESITA-3461) is gone (MESITA-5423): a place is never billed.
@@ -343,13 +344,6 @@ export function voucherBonusBps(key: MoneyVoucherKey, bonus?: VoucherBonusBps | 
 
 export function voucherBonusCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, bonus?: VoucherBonusBps | null): number {
   return bps(voucherPriceCents(key, currency, bonus?.prices) ?? 0, voucherBonusBps(key, bonus));
-}
-
-/** Mesita's fee on one voucher: floor(price × fee_bps / 10000), the price
- *  only, never the bonus. MESITA-5409: fee_bps is the place's
- *  (place_credit_limit_info.fee_bps); the constant is only the fallback. */
-export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, feeBps: number = MESITA_FEE_BPS_VOUCHER, prices?: VoucherPriceTable | null): number {
-  return bps(voucherPriceCents(key, currency, prices) ?? 0, feeBps);
 }
 
 /** The best bonus among the vouchers a place sells now, as a whole percent

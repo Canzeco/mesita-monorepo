@@ -19,15 +19,18 @@ import { colors, radius, space } from "@/theme";
 
 import { BUY_REFUSAL, buyVoucher, isDefinitiveBuyRefusal, payCard, readPrepayStatus } from "../api";
 import { runBankCheck } from "../bank-check";
+import { buyAttemptKey, buyAttempts, buyStatusEnd, STILL_CONFIRMING } from "../buy-attempt";
 
 // BUY CREDITS WITH A SAVED CARD (MESITA-5430; the web's Offers checkout,
 // MESITA-4065: "the Offers page is the checkout ... a guest with no card adds
 // one in the app first"). One voucher, the guest's card, Pay; the bank's
 // check when it asks; then the purchase's status until it is paid, and the
 // place's Loyalty Card. Every amount is the server's catalog line, sent back
-// as `expected_cents` so a moved price is refused before any charge.
+// as `expected_cents` so a moved price is refused before any charge. Only a
+// paid purchase leaves for the Loyalty Card (MESITA-5645): one still
+// undecided keeps the screen, and its request id.
 
-/** How long a processing purchase is read before the screen lets go. */
+/** How long a processing purchase is read before the screen stops waiting. */
 const POLL_MS = 2_000;
 const POLL_FOR_MS = 60_000;
 
@@ -47,9 +50,13 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
   );
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
-  // One request id per voucher and card; a retry after an unknown outcome
-  // carries the same one, so it never charges twice.
-  const attempt = useRef<{ id: string; key: string; tries: number } | null>(null);
+  // Said while a purchase is undecided (MESITA-5645): not an error, not bought.
+  const [notice, setNotice] = useState<string | null>(null);
+  // One request id per place, voucher, card and price (buy-attempt.ts): a
+  // retry after an unknown outcome, or while the purchase is undecided,
+  // carries the same one, so it never charges twice. It is not the screen's:
+  // leaving and coming back sends the same id.
+  const paying = useRef(false);
 
   const money = detail.data?.money;
   const line = money?.catalog[voucher as VoucherKey];
@@ -79,52 +86,67 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     router.replace({ pathname: "/wallet/place/[id]", params: { id: placeId } });
   };
 
-  const waitFor = async (purchaseId: string) => {
+  const waitFor = async (purchaseId: string, key: string) => {
     setPhase("waiting");
     const until = Date.now() + POLL_FOR_MS;
     while (Date.now() < until) {
       const status = await readPrepayStatus(purchaseId).catch(() => "processing" as const);
-      if (status === "paid") return done();
-      if (status === "failed" || status === "expired") {
-        attempt.current = null;
+      const end = buyStatusEnd(status);
+      if (end === "bought") {
+        buyAttempts.end(key);
+        return done();
+      }
+      if (end === "failed") {
+        buyAttempts.end(key);
         setError(BUY_REFUSAL.failed);
         setPhase("idle");
         return;
       }
       await new Promise((r) => setTimeout(r, POLL_MS));
     }
-    // Still settling: the Loyalty Card shows it once it lands.
-    done();
+    // STILL UNDECIDED IS NOT BOUGHT (MESITA-5645): the bank has not answered,
+    // or the purchase is under review and was never paid. The screen stays
+    // and says so; the attempt keeps its request id, so Pay reads this same
+    // purchase again and cannot start a second one.
+    setNotice(STILL_CONFIRMING);
+    setPhase("idle");
   };
 
   const pay = async () => {
-    if (!line || !card.data || phase !== "idle") return;
-    const key = `${voucher}:${card.data.id}:${line.price_cents}`;
-    if (!attempt.current || attempt.current.key !== key) attempt.current = { id: Crypto.randomUUID(), key, tries: 0 };
-    attempt.current.tries += 1;
-    const firstTry = attempt.current.tries === 1;
+    // The ref stops a second tap in the same frame, before the phase is drawn.
+    if (!line || !card.data || phase !== "idle" || paying.current) return;
+    paying.current = true;
+    const key = buyAttemptKey({ placeId, voucher, cardId: card.data.id, priceCents: line.price_cents });
+    const attempt = buyAttempts.take(key, () => Crypto.randomUUID());
+    const firstTry = attempt.tries === 1;
     setError(null);
+    setNotice(null);
     setPhase("paying");
     try {
       const { purchaseId, card: step } = await buyVoucher({
         placeId,
-        requestId: attempt.current.id,
+        requestId: attempt.id,
         cardId: card.data.id,
         voucher,
         priceCents: line.price_cents,
         creditCents: line.credit_cents,
       });
-      if (step.status === "succeeded") return done();
+      if (step.status === "succeeded") {
+        buyAttempts.end(key);
+        return done();
+      }
       if (step.status === "requires_action") await runBankCheck(step).catch(() => undefined);
-      await waitFor(purchaseId);
+      await waitFor(purchaseId, key);
     } catch (err) {
       const code = err instanceof EdgeError ? err.code : null;
       const status = err instanceof EdgeError ? err.status : null;
-      if (isDefinitiveBuyRefusal(status, code, firstTry)) attempt.current = null;
+      if (isDefinitiveBuyRefusal(status, code, firstTry)) buyAttempts.end(key);
       if (code === "price_changed") void detail.refetch();
       if (code === "card_not_found") void card.refetch();
       setError((code && BUY_REFUSAL[code]) || BUY_REFUSAL.failed);
       setPhase("idle");
+    } finally {
+      paying.current = false;
     }
   };
 
@@ -178,6 +200,9 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
           <Text role="small" tone="muted">Add a card to buy credit. It stays saved for next time.</Text>
         )}
       </View>
+      {notice ? (
+        <Text role="small" accessibilityRole="alert">{notice}</Text>
+      ) : null}
       {error ? (
         <Text role="small" tone="danger" accessibilityRole="alert">{error}</Text>
       ) : null}

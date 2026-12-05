@@ -15,8 +15,9 @@ node_modules/
 .claude/settings.local.json
 .claude/.redeye-backup.json
 
-# gstack's per-repo scratch
-.gstack/
+# gstack's per-repo scratch; the verify policy is tracked
+.gstack/*
+!.gstack/pregate.json
 
 # the Claude Code desktop app's launch worktrees: never tracked, seeded from .worktreeinclude
 .claude/worktrees/

@@ -51,7 +51,7 @@ Deno.test("drift: in sync, a renamed function, a missing event, an extra one, a 
 // enable and leaves the webhook off, as it does for one it disabled itself.
 function fakeWorkspace(
   start: { selectedId: string | null; events: string[]; hooks: Array<Record<string, unknown>> },
-  opts: { refuses?: string[]; keepsDisabled?: boolean } = {},
+  opts: { refuses?: string[]; keepsDisabled?: boolean; appliesRefused?: boolean } = {},
 ) {
   const ws = { ...start, calls: [] as string[] };
   const real = globalThis.fetch;
@@ -62,6 +62,11 @@ function fakeWorkspace(
     ws.calls.push(`${method} ${path}`);
     const answer = (v: unknown) => Promise.resolve(new Response(JSON.stringify(v), { status: 200 }));
     if (opts.refuses?.includes(`${method} ${path}`)) {
+      // `appliesRefused`: ElevenLabs answers 500 to the settings PATCH and applied it all the same.
+      if (opts.appliesRefused && path === "/v1/convai/settings" && method === "PATCH") {
+        ws.selectedId = body.webhooks.post_call_webhook_id;
+        ws.events = body.webhooks.events;
+      }
       return Promise.resolve(new Response(JSON.stringify({ detail: "refused" }), { status: 500 }));
     }
     if (path.startsWith("/v1/workspace/webhooks/") && method === "PATCH") {
@@ -107,7 +112,7 @@ function store(vault: Store["vault"] = null, plain: Record<string, unknown> = {}
 
 function ctx(
   st: Store,
-  opts: { saveFails?: boolean; readFails?: boolean; leaveFails?: boolean } = {},
+  opts: { saveFails?: boolean; readFails?: boolean; leaveFails?: boolean; savesBeforeFailing?: number } = {},
   body: WorkspaceCtx["body"] = {},
 ): WorkspaceCtx {
   return {
@@ -132,7 +137,9 @@ function ctx(
             : { ok: true as const, id: st.vault?.id ?? "", secret: st.vault?.secret ?? "" },
         ),
       savePostCall: (id, secret) => {
-        if (opts.saveFails) return Promise.resolve({ error: { message: "db down" } });
+        if (opts.saveFails || (opts.savesBeforeFailing !== undefined && st.saves >= opts.savesBeforeFailing)) {
+          return Promise.resolve({ error: { message: "db down" } });
+        }
         st.saves++;
         st.vault = { id, secret };
         return Promise.resolve({ error: null });
@@ -377,5 +384,91 @@ Deno.test("webhook mode: a webhook ElevenLabs keeps disabled fails the run and n
     assertEquals(String(out.error).includes('"recreate": true'), true);
   } finally {
     refused.restore();
+  }
+});
+
+// MESITA-5639: a new webhook that could not be selected never leaves the door
+// checking with a secret ElevenLabs does not sign with: every call result
+// would be refused as bad_signature and wait for the cron.
+
+const OURS_LIVE = () => ({
+  selectedId: "wh_ours",
+  events: ["transcript", "call_initiation_failure"],
+  hooks: [{ webhook_id: "wh_ours", webhook_url: URL_WANT, auth_type: "hmac" }],
+});
+const SELECT = "PATCH /v1/convai/settings";
+
+Deno.test("webhook mode: recreate with a failing settings PATCH answers 502 and keeps the secret of the webhook still selected", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const { ws, restore } = fakeWorkspace(OURS_LIVE(), { refuses: [SELECT] });
+  try {
+    const st = store({ ...OURS });
+    const res = await webhook(ctx(st, {}, { recreate: true }));
+    const text = await res.text();
+    const out = JSON.parse(text);
+    assertEquals([res.status, out.ok, ws.selectedId], [502, false, "wh_ours"]);
+    assertEquals(st.vault, { ...OURS }, "the door still checks with the secret ElevenLabs signs with");
+    assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_ours"], "the new webhook, whose secret nobody holds, is gone");
+    assertEquals(String(out.error).startsWith("set post-call webhook: "), true);
+    assertEquals(String(out.error).endsWith("the saved secret is still wh_ours's, the webhook ElevenLabs signs with"), true);
+    assertEquals([text.includes("wsec_minted"), text.includes("wsec_ours"), st.left], [false, false, 0]);
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("webhook mode: a settings PATCH ElevenLabs refused and applied all the same keeps the new secret", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const { ws, restore } = fakeWorkspace(OURS_LIVE(), { refuses: [SELECT], appliesRefused: true });
+  try {
+    const st = store({ ...OURS });
+    const res = await webhook(ctx(st, {}, { recreate: true }));
+    assertEquals([res.status, ws.selectedId], [502, "wh_new"]);
+    assertEquals(st.vault, { id: "wh_new", secret: "wsec_minted" });
+    assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_ours", "wh_new"]);
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("webhook mode: with no saved secret for the selected webhook, a failed PATCH keeps the new one and the next run selects it", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const st = store({ id: "wh_gone", secret: "wsec_gone" });
+  const failing = fakeWorkspace(
+    { selectedId: "wh_hand", events: ["transcript", "call_initiation_failure"], hooks: [{ ...HAND }] },
+    { refuses: [SELECT] },
+  );
+  try {
+    const res = await webhook(ctx(st));
+    assertEquals([res.status, failing.ws.selectedId], [502, "wh_hand"]);
+    assertEquals(st.vault, { id: "wh_new", secret: "wsec_minted" });
+  } finally {
+    failing.restore();
+  }
+  const { selectedId, events, hooks } = failing.ws;
+  const next = fakeWorkspace({ selectedId, events, hooks });
+  try {
+    const res = await webhook(ctx(st));
+    const out = await res.json();
+    assertEquals([res.status, out.ok, next.ws.selectedId, st.saves], [200, true, "wh_new", 1]);
+    assertEquals(next.ws.calls.includes("POST /v1/workspace/webhooks"), false, "no second webhook is created");
+  } finally {
+    next.restore();
+  }
+});
+
+Deno.test("webhook mode: an old secret that could not be put back is said, and the new webhook stays for the next run", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const { ws, restore } = fakeWorkspace(OURS_LIVE(), { refuses: [SELECT] });
+  try {
+    const st = store({ ...OURS });
+    const res = await webhook(ctx(st, { savesBeforeFailing: 1 }, { recreate: true }));
+    const out = await res.json();
+    assertEquals([res.status, out.ok], [502, false]);
+    assertEquals(String(out.error).includes("could not be put back (db down)"), true);
+    assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_ours", "wh_new"]);
+    assertEquals(st.vault, { id: "wh_new", secret: "wsec_minted" });
+  } finally {
+    restore();
   }
 });
