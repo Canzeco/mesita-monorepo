@@ -11,7 +11,9 @@
 //
 // Body: { purchase_id: uuid }
 // Response: { ok: true, purchase_id, status: processing | requires_action |
-//   paid | failed | expired, voucher, origin, bonus_available_at (paid only;
+//   paid | failed | expired, ticket_status (MESITA-5545, the ticket catalog's
+//   voucher status: processing | paid_bonus_pending | completed | failed |
+//   disputed | refunded), voucher, origin, bonus_available_at (paid only;
 //   null otherwise) }
 // Refusals: 400 bad_body (field=purchase_id) · 401 sign_in · 404 not_found ·
 //   503 payments not configured · 502 stripe_unreachable
@@ -21,7 +23,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { purchaseStore } from "../_shared/wallet/purchase-pi.ts";
-import { purchaseStatus } from "../_shared/wallet/voucher-purchase.ts";
+import { purchaseStatus, purchaseTicketStatus, type StoredPurchase } from "../_shared/wallet/voucher-purchase.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { requoteLiveBill } from "../_shared/bills/pay-bill.ts";
@@ -51,7 +53,10 @@ serveJson("consumer-voucher-purchase-get", async (req) => {
   }
 
   let bonusAt: string | null = null;
-  const { data: extra } = await admin.from("wallet_purchases").select("origin").eq("id", row.id).maybeSingle();
+  // Read after the poll settled the row: what the catalog status is read from.
+  const { data: extra } = await admin.from("wallet_purchases").select("origin, status, dispute_status, paid_at").eq("id", row.id)
+    .maybeSingle();
+  const stored = extra as ({ origin: string | null } & StoredPurchase) | null;
   if (status === "paid") {
     // MESITA-5422: the credit re-prices a bill waiting on this guest here.
     await requoteLiveBill(admin, user.id, row.place_id);
@@ -63,8 +68,9 @@ serveJson("consumer-voucher-purchase-get", async (req) => {
     ok: true,
     purchase_id: row.id,
     status,
+    ticket_status: purchaseTicketStatus(status, stored, bonusAt, Date.now()),
     voucher: row.voucher,
-    origin: (extra as { origin: string | null } | null)?.origin ?? null,
+    origin: stored?.origin ?? null,
     bonus_available_at: bonusAt,
   });
 });

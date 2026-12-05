@@ -4,7 +4,7 @@
 
 import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { availableAtFor, balancesOf, creditTimesFor, classifySession, type OpenPurchase, settleAll, settlePurchase } from "./wallet.ts";
+import { availableAtFor, balancesOf, creditTimesFor, classifySession, type OpenPurchase, settleAll, settlePurchase, ticketStatusesOf, withTicketStatus } from "./wallet.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 
 const PURCHASE = "00000000-0000-4000-8000-0000000a3097";
@@ -160,3 +160,65 @@ Deno.test("balancesOf: spendable comes from SQL by (place, currency); unnamed re
   assertEquals(b[0].entries.map((e) => e.payment_id), ["p1", null]);
 });
 
+
+// MESITA-5545: an entry's ticket carries exactly one status from the catalog.
+Deno.test("ticketStatusesOf: each stored purchase and gift reads its catalog status; a disputed purchase reads disputed", () => {
+  const now = Date.parse("2026-12-04T12:00:00Z");
+  const bonus = (purchase_id: string, available_at: string) => ({ kind: "bonus", amount_cents: 1500, purchase_id, available_at });
+  const s = ticketStatusesOf(
+    [
+      { id: "opening", status: "opening" },
+      { id: "open", status: "open" },
+      { id: "held", status: "paid", paid_at: "2026-12-04T11:00:00Z" },
+      { id: "done", status: "paid", paid_at: "2026-12-04T08:00:00Z" },
+      { id: "nobonus", status: "paid", paid_at: "2026-12-04T11:00:00Z" },
+      { id: "failed", status: "failed" },
+      { id: "expired", status: "expired" },
+      { id: "disputed", status: "paid", paid_at: "2026-12-04T11:00:00Z", dispute_status: "needs_response" },
+      { id: "won", status: "paid", paid_at: "2026-12-01T11:00:00Z", dispute_status: "won" },
+      { id: "refunded", status: "refunded", paid_at: "2026-12-01T11:00:00Z", dispute_status: "under_review" },
+      { id: "part", status: "partly_refunded", paid_at: "2026-12-01T11:00:00Z" },
+      { id: "odd", status: "something_new" },
+    ],
+    [{ id: "g-open", status: "open" }, { id: "g-claimed", status: "claimed" }, { id: "g-back", status: "taken_back" }, { id: "g-odd", status: "lost" }],
+    [
+      bonus("held", "2026-12-04T14:00:00Z"),
+      bonus("done", "2026-12-04T11:00:00Z"),
+      // A held bonus never hides a dispute.
+      bonus("disputed", "2026-12-04T14:00:00Z"),
+      // The reversal of a bonus is not its landing time.
+      { kind: "bonus", amount_cents: -1500, purchase_id: "nobonus", available_at: "2026-12-04T14:00:00Z" },
+    ],
+    now,
+  );
+  assertEquals(Object.fromEntries(s), {
+    opening: "processing",
+    open: "processing",
+    held: "paid_bonus_pending",
+    done: "completed",
+    nobonus: "completed",
+    failed: "failed",
+    expired: "failed",
+    disputed: "disputed",
+    won: "completed",
+    refunded: "refunded",
+    part: "refunded",
+    "g-open": "sent",
+    "g-claimed": "received",
+    "g-back": "taken_back",
+  });
+});
+
+Deno.test("withTicketStatus adds ticket_status and changes no other field; a payment line reads null (MESITA-5545)", () => {
+  const now = Date.parse("2026-12-04T12:00:00Z");
+  const [b] = balancesOf([
+    { place_id: "a", kind: "voucher", amount_cents: 10000, currency: "mxn", created_at: "2026-12-04T10:00:00Z", purchase_id: "p1" },
+    { place_id: "a", kind: "gift_out", amount_cents: -300, currency: "mxn", created_at: "2026-12-04T09:00:00Z", gift_id: "g1" },
+    { place_id: "a", kind: "spend", amount_cents: -5000, currency: "mxn", created_at: "2026-12-04T08:00:00Z", payment_id: "pay1" },
+    { place_id: "a", kind: "voucher", amount_cents: 10000, currency: "mxn", created_at: "2026-12-04T07:00:00Z", purchase_id: "unread" },
+  ], now);
+  const statuses = ticketStatusesOf([{ id: "p1", status: "paid" }], [{ id: "g1", status: "open" }], [], now);
+  const out = b.entries.map((e) => withTicketStatus(e, statuses));
+  assertEquals(out.map((e) => e.ticket_status), ["completed", "sent", null, null]);
+  assertEquals(out.map(({ ticket_status: _t, ...rest }) => rest), b.entries);
+});
