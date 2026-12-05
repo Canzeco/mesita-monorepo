@@ -93,6 +93,15 @@ export function rpcRefusal(r: Record<string, unknown>): TabRefusal {
   return refuse(status, code, error, Object.keys(detail).length ? detail : undefined);
 }
 
+/** The bill pay_bill_cash_receive marked paid now: the bill row's own id as
+ *  the RPC answers it (MESITA-5892), or null for a second tap ("already") or
+ *  an answer without one. The place is told this id, never the app's
+ *  attempt_id. Pure. */
+export function receivedBillId(r: Record<string, unknown>): string | null {
+  if (r.ok !== true || r.outcome !== "received") return null;
+  return typeof r.tab_id === "string" && /^[0-9a-f-]{36}$/i.test(r.tab_id) ? r.tab_id : null;
+}
+
 export type TabRow = {
   id: string;
   place_id: string;

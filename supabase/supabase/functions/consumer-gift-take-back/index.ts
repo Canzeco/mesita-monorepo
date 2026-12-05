@@ -14,6 +14,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { giftRefusalStatus } from "../_shared/wallet/gift.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
+import { tellPlace } from "../_shared/business/place-live.ts";
 
 serveJson("consumer-gift-take-back", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to take it back" });
@@ -39,5 +40,7 @@ serveJson("consumer-gift-take-back", async (req) => {
       error: res.code === "claimed" ? "Your friend already took it" : "That link isn't yours",
     }, giftRefusalStatus(res.code));
   }
+  // MESITA-5892: the link taken back moves the gift's status on the place's Gifts page.
+  if (res.outcome === "taken_back") await tellPlace(admin, "gift", giftId);
   return json({ ok: true, outcome: res.outcome, gift_id: res.gift_id, amount_cents: res.amount_cents, currency: res.currency });
 });

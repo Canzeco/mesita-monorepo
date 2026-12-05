@@ -10,6 +10,7 @@ import { readCheckoutSession } from "../wallet/checkout-session.ts";
 import { WALLET_CHECKOUT_TTL_SEC } from "../wallet/wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { markHoldCancelled } from "./pay.ts";
+import { tellPlace } from "../business/place-live.ts";
 
 export type OpenPayment = {
   id: string;
@@ -32,14 +33,19 @@ export type PaymentSettleOutcome = "paid" | "already_paid" | "pending" | "expire
 type SettleAnswer = { ok?: boolean; outcome?: string; code?: string } | null;
 
 /** Stripe said paid: the hold becomes the spend (MESITA-3909).
- *  Idempotent through the RPC. */
-export async function settlePaidPayment(admin: Pick<SupabaseClient, "rpc">, paymentId: string, paymentIntent: string | null): Promise<PaymentSettleOutcome> {
+ *  Idempotent through the RPC. The one door every paid payment passes (the
+ *  Connect receiver's checkout.session.completed and payment_intent.succeeded,
+ *  the settle cron, the guest's payment poll), so the place is told here
+ *  (MESITA-5892): a fresh paid row sends one { kind: "payment", id } to its
+ *  topic and the open Money/Payments page re-reads; a replay sends nothing. */
+export async function settlePaidPayment(admin: SupabaseClient, paymentId: string, paymentIntent: string | null): Promise<PaymentSettleOutcome> {
   const { data, error } = await admin.rpc("wallet_settle_payment", { p_payment_id: paymentId, p_payment_intent: paymentIntent });
   if (error) throw new Error(`wallet_settle_payment: ${error.message}`);
   const res = data as SettleAnswer;
   if (!res?.ok) throw new Error(`wallet_settle_payment: ${res?.code ?? "unknown"}`);
   if (res.outcome === "already_paid") return "already_paid";
   if (res.outcome === "late_completion") return "late_completion";
+  await tellPlace(admin, "payment", paymentId);
   return "paid";
 }
 
@@ -54,7 +60,7 @@ export async function releasePayment(admin: Pick<SupabaseClient, "rpc">, payment
  *  what it says. A row with no session and no account cannot be paid: past
  *  the Checkout window it is closed so it stops being read. */
 export async function settlePayment(
-  admin: Pick<SupabaseClient, "rpc">,
+  admin: SupabaseClient,
   stripe: StripeCall,
   payment: OpenPayment,
   nowMs: number,
@@ -95,7 +101,7 @@ export async function settlePayment(
  *  Stripe answers canceled (a PI that succeeded meanwhile settles, never
  *  fails). */
 export async function settleByPaymentIntent(
-  admin: Pick<SupabaseClient, "rpc">,
+  admin: SupabaseClient,
   stripe: StripeCall,
   payment: OpenPayment,
   nowMs: number,
