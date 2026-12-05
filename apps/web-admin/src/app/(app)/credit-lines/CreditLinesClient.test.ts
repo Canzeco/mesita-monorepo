@@ -6,7 +6,7 @@ vi.mock("./actions", () => ({
   listCreditLines: vi.fn(),
 }));
 
-import { answersOf, noteRefusal } from "./CreditLinesClient";
+import { answersOf, decisionLog, earlierLines, logText, noteRefusal } from "./CreditLinesClient";
 
 // The row reads what the request stored (MESITA-5648). A line sent without a
 // questionnaire stores null, and a stored value of another shape must not
@@ -58,5 +58,55 @@ describe("noteRefusal", () => {
   it("keeps End as it was: a note, in its own words", () => {
     expect(noteRefusal("end", " ")).toBe("Write a note saying why the line ends.");
     expect(noteRefusal("end", "Paid off.")).toBeNull();
+  });
+});
+
+// The decision log (MESITA-5690): the name on a decision is the one stored,
+// and a line decided before names were kept must not read as decided by
+// someone else, or crash the page.
+describe("decisionLog", () => {
+  const base = { fx_source: "ecb" as const, decided_at: "2026-12-04T21:10:00Z", decision_note: null, ended_at: null, end_note: null };
+
+  it("has nothing for a pending request", () => {
+    expect(decisionLog({ ...base, status: "pending", decided_at: null })).toEqual([]);
+  });
+
+  it("names who approved and, after it, who ended", () => {
+    const log = decisionLog({
+      ...base, status: "approved", decided_by_email: "pato@mesita.app",
+      ended_at: "2026-12-06T18:00:00Z", end_note: "Paid off", ended_by_email: "ops@mesita.app",
+    });
+    expect(log.map((e) => [e.word, e.by, e.note])).toEqual([["Approved", "pato@mesita.app", null], ["Ended", "ops@mesita.app", "Paid off"]]);
+    expect(logText(log[0])).toMatch(/^Approved by pato@mesita\.app, Dec 4, 2026, /);
+  });
+
+  it("shows what is stored for a line decided before the name was kept", () => {
+    const [e] = decisionLog({ ...base, status: "rejected", decision_note: "Too soon" });
+    expect(e).toEqual({ word: "Rejected", by: null, at: base.decided_at, note: "Too soon" });
+    expect(logText(e)).toMatch(/^Rejected, Dec 4, 2026, /);
+  });
+
+  it("calls a granted line granted and a withdrawn request withdrawn", () => {
+    expect(decisionLog({ ...base, status: "approved", fx_source: "manual" })[0].word).toBe("Granted");
+    expect(decisionLog({ ...base, status: "withdrawn" })[0].word).toBe("Withdrawn");
+  });
+});
+
+describe("earlierLines", () => {
+  const line = (id: string, place_id: string, status: "pending" | "approved" | "rejected" | "withdrawn", signed_at: string) => ({ id, place_id, status, signed_at });
+  const lines = [
+    line("new", "p1", "pending", "2026-12-04T00:00:00Z"),
+    line("second", "p1", "approved", "2026-11-02T00:00:00Z"),
+    line("refused", "p1", "rejected", "2026-11-03T00:00:00Z"),
+    line("first", "p1", "approved", "2026-10-01T00:00:00Z"),
+    line("other", "p2", "approved", "2026-09-01T00:00:00Z"),
+  ];
+
+  it("lists the place's approved lines, oldest first, and no other place's", () => {
+    expect(earlierLines(lines, lines[0]).map((l) => l.id)).toEqual(["first", "second"]);
+  });
+
+  it("is empty for a first request", () => {
+    expect(earlierLines(lines, line("x", "p3", "pending", "2026-12-04T00:00:00Z"))).toEqual([]);
   });
 });
