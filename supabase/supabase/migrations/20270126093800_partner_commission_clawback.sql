@@ -94,8 +94,10 @@ comment on column public.partner_commissions.working_until is
 
 -- ── The status a row's numbers give ────────────────────────────────────────
 
+-- A take-back not settled yet (reversed + owed short of taken_back: a Stripe
+-- failure the cron retries) keeps the status it had.
 create or replace function public.partner_commission_status_after(
-  p_status text, p_commission integer, p_taken_back integer, p_owed integer, p_recovered integer
+  p_status text, p_commission integer, p_taken_back integer, p_reversed integer, p_owed integer, p_recovered integer
 ) returns text
 language sql
 immutable
@@ -103,14 +105,15 @@ set search_path = ''
 as $function$
   select case
     when p_status not in ('transferred', 'owed_back', 'reversed') then p_status
+    when p_reversed + p_owed < p_taken_back then p_status
     when p_taken_back < p_commission or p_commission = 0 then 'transferred'
     when p_owed > p_recovered then 'owed_back'
     else 'reversed'
   end;
 $function$;
 
-revoke all on function public.partner_commission_status_after(text, integer, integer, integer, integer) from public, anon, authenticated;
-grant execute on function public.partner_commission_status_after(text, integer, integer, integer, integer) to service_role;
+revoke all on function public.partner_commission_status_after(text, integer, integer, integer, integer, integer) from public, anon, authenticated;
+grant execute on function public.partner_commission_status_after(text, integer, integer, integer, integer, integer) to service_role;
 
 -- ── Netting ────────────────────────────────────────────────────────────────
 
@@ -154,9 +157,9 @@ begin
     v_take := least(v_left, d.outstanding);
     update public.partner_commissions
        set recovered_cents = recovered_cents + v_take,
-           status = public.partner_commission_status_after(status, commission_cents, taken_back_cents, owed_back_cents, recovered_cents + v_take),
+           status = public.partner_commission_status_after(status, commission_cents, taken_back_cents, reversed_cents, owed_back_cents, recovered_cents + v_take),
            reversed_at = case
-             when public.partner_commission_status_after(status, commission_cents, taken_back_cents, owed_back_cents, recovered_cents + v_take) = 'reversed'
+             when public.partner_commission_status_after(status, commission_cents, taken_back_cents, reversed_cents, owed_back_cents, recovered_cents + v_take) = 'reversed'
                then coalesce(reversed_at, now())
              else reversed_at
            end,
@@ -210,7 +213,7 @@ begin
                     (select recovered_cents from public.partner_commissions where id = d.id));
     update public.partner_commissions
        set recovered_cents = recovered_cents - v_give,
-           status = public.partner_commission_status_after(status, commission_cents, taken_back_cents, owed_back_cents, recovered_cents - v_give),
+           status = public.partner_commission_status_after(status, commission_cents, taken_back_cents, reversed_cents, owed_back_cents, recovered_cents - v_give),
            updated_at = now()
      where id = d.id;
   end loop;

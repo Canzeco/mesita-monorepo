@@ -634,8 +634,12 @@ export function refundTakeBackCents(row: Pick<CommissionRow, "amount_paid_cents"
 
 /** The status a commission's numbers give (partner_commission_status_after
  *  in SQL, the same rule). Pure. */
-export function statusAfter(row: Pick<CommissionRow, "status" | "commission_cents" | "taken_back_cents" | "owed_back_cents" | "recovered_cents">): PartnerCommissionStatus {
+export function statusAfter(
+  row: Pick<CommissionRow, "status" | "commission_cents" | "taken_back_cents" | "reversed_cents" | "owed_back_cents" | "recovered_cents">,
+): PartnerCommissionStatus {
   if (row.status !== "transferred" && row.status !== "owed_back" && row.status !== "reversed") return row.status;
+  // Not settled yet (a Stripe failure the cron retries): it keeps its status.
+  if (row.reversed_cents + row.owed_back_cents < row.taken_back_cents) return row.status;
   if (row.taken_back_cents < row.commission_cents || row.commission_cents === 0) return "transferred";
   return row.owed_back_cents > row.recovered_cents ? "owed_back" : "reversed";
 }
@@ -770,7 +774,7 @@ async function settleTakeBack(
   let after: CommissionRow | null = null;
   let current = row;
   for (let pass = 0; pass < 3 && !after; pass++) {
-    const status = statusAfter({ ...current, owed_back_cents: owed });
+    const status = statusAfter({ ...current, reversed_cents: reversed, owed_back_cents: owed } as CommissionRow);
     const patch: Record<string, unknown> = {
       reversed_cents: reversed,
       owed_back_cents: owed,
