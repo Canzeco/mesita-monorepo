@@ -6,7 +6,8 @@
 // readable ElevenLabs-Signature header is refused before anything is read.
 // A signed one is checked against ELEVENLABS_WEBHOOK_SECRET and, when that
 // does not open it, against the secret the sync saved when it created the
-// workspace webhook (agents_config.postCallWebhook.secret, one read). Every
+// workspace webhook (Vault, elevenlabs_post_call_webhook_secret, one read:
+// MESITA-5623). Every
 // request is counted in webhook_receipts as accepted or by the reason it was
 // refused, which is what Admin › API health reads.
 
@@ -22,7 +23,8 @@ import {
   supabaseOutcomeStore,
   verifyElevenSignature,
 } from "./reservation-call-outcome.ts";
-import { POST_CALL_DOOR_VERSION, storedPostCallWebhook } from "./reservationist/post-call-webhook.ts";
+import { POST_CALL_DOOR_VERSION } from "./reservationist/post-call-webhook.ts";
+import { AGENT_SECRET, readAgentSecret } from "../core/agent-secrets.ts";
 import { phoneTail, placesByCallerLine } from "./agent-tools.ts";
 import { callerNumber, placeCallKind, updatePlaceNotes } from "../places/place-notes.ts";
 import { rowPlaceId } from "../places/place-id.ts";
@@ -73,10 +75,9 @@ export async function postCallGate(
     const first = await checkPostCallSignature(raw, header, [envSecret], nowSec);
     if (first.ok) return first;
   }
-  const { data, error } = await admin.from("app_config").select("agents_config").eq("id", 1).maybeSingle();
-  if (error) return { ok: false, code: "config_read_failed", error: error.message };
-  const saved = storedPostCallWebhook(data?.agents_config).secret ?? "";
-  return checkPostCallSignature(raw, header, [envSecret, saved], nowSec);
+  const saved = await readAgentSecret(admin, AGENT_SECRET.postCall);
+  if (!saved.ok) return { ok: false, code: "config_read_failed", error: saved.error };
+  return checkPostCallSignature(raw, header, [envSecret, saved.secret], nowSec);
 }
 
 /** The door's answer to a request the gate refused, logged under its code.

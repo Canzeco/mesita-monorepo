@@ -23,25 +23,24 @@ async function sign(secret: string, t: number, raw: string): Promise<string> {
 const T = 1_800_000_000;
 const RAW = '{"type":"call_initiation_failure"}';
 
-/** app_config as the gate reads it: counts the reads, answers `row` or `error`. */
+/** Vault as the gate reads it (MESITA-5623): counts the reads, answers the
+ *  saved secret, none, or `error`. app_config is never touched: `from` throws. */
 function fakeAdmin(answer: { secret?: string; error?: string }) {
   const seen = { reads: 0 };
   const admin = {
     from: (table: string) => {
-      if (table !== "app_config") throw new Error(`unexpected table ${table}`);
-      const q = {
-        select: () => q,
-        eq: () => q,
-        maybeSingle: () => {
-          seen.reads++;
-          return Promise.resolve(
-            answer.error
-              ? { data: null, error: { message: answer.error } }
-              : { data: { agents_config: { postCallWebhook: { id: "wh_1", secret: answer.secret } } }, error: null },
-          );
-        },
-      };
-      return q;
+      throw new Error(`the gate must not read ${table}`);
+    },
+    rpc: (fn: string, args: { p_name?: string }) => {
+      if (fn !== "service_agent_secret" || args.p_name !== "elevenlabs_post_call_webhook_secret") {
+        throw new Error(`unexpected rpc ${fn}(${args.p_name})`);
+      }
+      seen.reads++;
+      return Promise.resolve(
+        answer.error
+          ? { data: null, error: { message: answer.error } }
+          : { data: answer.secret ? { secret: answer.secret, ref: "wh_1" } : null, error: null },
+      );
     },
   } as unknown as SupabaseClient;
   return { admin, seen };
@@ -69,13 +68,13 @@ Deno.test("gate: either secret opens the door; no secret, a wrong one and an old
   assertEquals(await checkPostCallSignature(RAW + " ", header, ["saved-by-sync"], T), { ok: false, code: "bad_signature" });
 });
 
-Deno.test("gate: no signature header, or one that does not parse, is 400 with no app_config read", async () => {
+Deno.test("gate: no signature header, or one that does not parse, is 400 with no Vault read", async () => {
   await withEnvSecret(null, async () => {
     for (const header of [null, "", "garbage", "t=abc,v0=00", `t=${T}`, `t=${T},v0=not-hex`]) {
       const { admin, seen } = fakeAdmin({ secret: "saved-by-sync" });
       const gate = await postCallGate(admin, RAW, header, T);
       assertEquals(gate, { ok: false, code: "bad_signature" }, `header ${JSON.stringify(header)}`);
-      assertEquals(seen.reads, 0, `header ${JSON.stringify(header)} must not read app_config`);
+      assertEquals(seen.reads, 0, `header ${JSON.stringify(header)} must not read Vault`);
       assertEquals(refusePostCall(gate as { ok: false; code: "bad_signature" }).status, 400);
     }
   });
@@ -99,7 +98,7 @@ Deno.test("gate: the env secret opens with no read; the saved one opens with one
   });
 });
 
-Deno.test("gate: a failed app_config read is config_read_failed, never not_configured or bad_signature", async () => {
+Deno.test("gate: a failed Vault read is config_read_failed, never not_configured or bad_signature", async () => {
   const header = await sign("saved-by-sync", T, RAW);
   await withEnvSecret(null, async () => {
     const { admin } = fakeAdmin({ error: "connection reset" });

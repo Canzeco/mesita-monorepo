@@ -1,16 +1,16 @@
-// internal-reservationist-sync · mode "webhook" (MESITA-5565, MESITA-5620).
+// internal-reservationist-sync · mode "webhook" (MESITA-5565, MESITA-5620, MESITA-5623).
 //
 // Make the workspace post-call webhook match post-call-webhook.ts: it posts
 // to THIS project's webhook-elevenlabs-post-call, signed, enabled, with
 // exactly the events `transcript` and `call_initiation_failure`. Idempotent.
 //
-//   1. The webhook this sync created (agents_config.postCallWebhook, id and
-//      secret) still posts here → keep it, select it if it is not selected.
+//   1. The webhook this sync created (its secret is in Vault, with the
+//      webhook's id) still posts here → keep it, select it if it is not selected.
 //   2. Anything else → create one. ElevenLabs shows a webhook's signing
 //      secret once, in the answer that creates it, so a webhook made by hand
 //      or by another project is never adopted: nothing can prove the door
 //      holds its secret, whatever ELEVENLABS_WEBHOOK_SECRET says. The new
-//      secret is saved to app_config.agents_config.postCallWebhook before
+//      secret is saved in Vault (elevenlabs_post_call_webhook_secret) before
 //      the webhook is selected; nothing is selected if the save fails.
 //   { recreate: true } forces 2: the way out when the door refuses every
 //   event as bad_signature, or when ElevenLabs keeps a webhook disabled.
@@ -18,6 +18,12 @@
 // Then it reads everything back. Any drift left, or a selected webhook whose
 // secret is not the saved one, is a 502: the deploy fails and says why.
 // A replaced webhook is left in the workspace, unselected; nothing is deleted.
+//
+// Last, when all of it is right: whatever app_config.agents_config still
+// holds of the two agent secrets in plain text leaves it (Vault has them).
+// This mode is the last step of the agents deploy, which has by then seen
+// the new sync function and the new door answer, so nothing live still reads
+// app_config for a secret (MESITA-5623). A removal that fails is a 502.
 
 import type { WorkspaceCtx } from "./context.ts";
 import { elFetch } from "../el-client.ts";
@@ -28,7 +34,6 @@ import {
   postCallWebhookUrl,
   readPostCallState,
   selectedWebhook,
-  storedPostCallWebhook,
   webhookAtUrl,
   type WorkspaceWebhook,
 } from "../../post-call-webhook.ts";
@@ -38,7 +43,7 @@ const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.l
 const RECREATE = 'run mode "webhook" with { "recreate": true } to replace it';
 
 export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
-  const { key, mode, env, agentsConfig, saveAgentsConfig } = ctx;
+  const { key, mode, env, secrets } = ctx;
   const url = postCallWebhookUrl(env.url);
   const actions: string[] = [];
   const fail = (error: string, status = 502) => json({ ok: false, mode, url, error, actions }, status);
@@ -46,7 +51,9 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
   const before = await readPostCallState(key);
   if (!before.ok) return fail(before.error);
   const state = before.state;
-  let stored = storedPostCallWebhook(agentsConfig);
+  const saved = await secrets.readPostCall();
+  if (!saved.ok) return fail(`secret_read: ${saved.error}`, 500);
+  let stored = { id: saved.id, secret: saved.secret };
 
   // 1 · A webhook that already posts here, kept only if its secret is the saved one.
   let target: WorkspaceWebhook | null = ctx.body.recreate === true ? null : webhookAtUrl(state, url, stored.id);
@@ -66,13 +73,13 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
     const id = made?.webhook_id?.trim() ?? "";
     const secret = made?.webhook_secret?.trim() ?? "";
     if (!id || !secret) return fail("create webhook: ElevenLabs answered no webhook_id or no webhook_secret");
-    stored = { id, url, secret, createdAt: new Date().toISOString() };
-    const { error: saveErr } = await saveAgentsConfig({ ...agentsConfig, postCallWebhook: stored });
+    const { error: saveErr } = await secrets.savePostCall(id, secret);
     if (saveErr) {
       // A webhook whose secret nobody holds must not stay in the workspace.
       await elFetch(key, `/v1/workspace/webhooks/${encodeURIComponent(id)}`, { method: "DELETE" });
-      return fail(`config_save: ${saveErr.message}`, 500);
+      return fail(`secret_save: ${saveErr.message}`, 500);
     }
+    stored = { id, secret };
     target = { webhook_id: id, name: POST_CALL_WEBHOOK.name, webhook_url: url, auth_type: "hmac" };
     actions.push(`created webhook ${id} and saved its secret`);
   }
@@ -121,6 +128,15 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
   };
   if (!secret.stored) {
     drift.push(`the saved secret is not the selected webhook's: every event could be refused (${RECREATE})`);
+  }
+  // All right: the plain-text copies leave app_config. Not before, so a
+  // deploy that failed above never leaves an older function without a secret.
+  if (drift.length === 0) {
+    const left = await secrets.leaveAppConfig();
+    if (!left.ok) drift.push(`the secrets could not be removed from app_config: ${left.error}`);
+    else if (left.removed.length) {
+      actions.push(`removed ${left.removed.join(", ")} from app_config.agents_config (Vault holds the secrets)`);
+    }
   }
   const ok = drift.length === 0;
   return json({
