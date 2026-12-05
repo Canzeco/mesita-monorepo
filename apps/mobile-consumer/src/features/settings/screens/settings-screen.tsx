@@ -9,6 +9,8 @@ import { CREDITS_FAQS } from "@/generated/shared/lib/credits-help";
 import { CONTRACT } from "@/lib/build";
 import { colors, pressedStyle, space } from "@/theme";
 
+import { LanguageRow } from "../components/language-row";
+
 const TERMS = "https://landing.mesita.ai/terms";
 const PRIVACY = "https://landing.mesita.ai/privacy";
 
@@ -34,6 +36,8 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
       </SettingsGroup>
       <SettingsGroup title="Account">
         <SettingsRow icon="phone" label="Phone" sub={phone?.trim() || "Not set"} />
+        {/* Language (MESITA-5827): only while guest_language is on. */}
+        <LanguageRow />
         <SettingsRow icon="coins" label="Refunds" sub="Money returned to you" onPress={nav.onRefunds} />
       </SettingsGroup>
       <SettingsGroup title="Help">

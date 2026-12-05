@@ -1,5 +1,7 @@
 // Pure rules: who is looking, and which gate the app is in.
 
+import type { AppLanguage } from "@/lib/i18n/language";
+
 export type Gate = "starting" | "update" | "suspended" | "onboarding" | "open";
 
 export type Profile = {
@@ -23,6 +25,13 @@ export type Profile = {
   /** MESITA-5233: the photo yes and what its switch says (the server decides). */
   usePhoto: boolean;
   instagramPhotoState: "not_live" | "off" | "kept" | "own_photo" | "copied" | "pending" | "upload" | null;
+  /** MESITA-5707: the language the guest chose; null = never chose, the
+   *  app follows the phone's. */
+  locale: AppLanguage | null;
+  /** MESITA-5827: the `guest_language` flag, which consumer-profile-get
+   *  answers beside the row. A write's answer has no flags: undefined, and
+   *  setMyProfile keeps the one last read. */
+  guestLanguage?: boolean;
 };
 
 export type Session = {

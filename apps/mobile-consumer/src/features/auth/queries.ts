@@ -33,6 +33,9 @@ export function rereadMyProfile(guestId: string): Promise<Profile> {
   });
 }
 
+/** A write's answer has no flags (MESITA-5827): the ones last read stay. */
 export function setMyProfile(profile: Profile): void {
-  queryClient.setQueryData(profileKeys.mine(profile.id), profile);
+  queryClient.setQueryData<Profile>(profileKeys.mine(profile.id), (before) =>
+    profile.guestLanguage === undefined && before?.guestLanguage !== undefined ? { ...profile, guestLanguage: before.guestLanguage } : profile,
+  );
 }
