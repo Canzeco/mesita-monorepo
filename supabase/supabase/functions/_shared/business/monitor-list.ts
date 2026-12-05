@@ -7,7 +7,7 @@ import { readBoostPlace } from "../premier/boost.ts";
 import { chunked } from "../core/postgrest.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
-import { maskMonitorRow, type VoucherMoneyRow, withVoucherBreakdown } from "./monitor.ts";
+import { maskMonitorRow, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVoucherBreakdown } from "./monitor.ts";
 import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./monitor-analytics.ts";
 
 const DEFAULT_TIMEZONE = "America/Mexico_City";
@@ -42,6 +42,7 @@ export async function listMonitor(
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
 
   const livemode = paymentsLivemode();
+  const currency = placeCurrency(placeRes.place);
   const wantsAnalytics = !before && b.customer == null && b.id == null && (b.kind === "visits" || b.kind === "vouchers" || b.kind === "gifts");
   const analyticsP = wantsAnalytics ? readAnalytics(admin, b.place_id, livemode, b.kind as "visits" | "vouchers" | "gifts") : null;
   const { data, error } = await admin.rpc("place_monitor_list", {
@@ -78,7 +79,9 @@ export async function listMonitor(
     test_mode: !livemode,
     kind: b.kind,
     timezone: usableTimezone(placeRes.place?.timezone),
-    rows: rows.map(maskMonitorRow),
+    // MESITA-5850: the place's currency, for the totals, and each row's own.
+    currency,
+    rows: withRowCurrency(rows.map(maskMonitorRow), currency),
     next: s.next ?? null,
     ...(analytics ? { analytics: analytics.value } : {}),
     // MESITA-5649: a voucher row has no refund; this line says who makes one.

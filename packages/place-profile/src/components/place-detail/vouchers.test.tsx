@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { TEST_BAND_TEXT } from "../TestBand";
+import { PlaceProfileI18nProvider, usePlaceProfileT } from "../../i18n";
 import type { PlaceDetail, PlaceMoney } from "../../place-detail";
 import { placeMoneyFrom } from "../../place-to-detail";
 import { pesos, readyClock, VouchersPane } from "./vouchers";
@@ -48,6 +49,22 @@ describe("Vouchers tab", () => {
     );
     expect(html).not.toContain('data-voucher="voucher_story"');
     expect(row(html, "voucher_200")).not.toContain("data-voucher-locked");
+  });
+
+  // The button that takes money reads in the guest's language, and its
+  // sentence carries both amounts in every language (MESITA-5650).
+  it("the pay button reads in Spanish for a Spanish guest, with both amounts filled", () => {
+    const live = { ...OFFER, test_mode: false };
+    const pane = <VouchersPane place={{ money: live, name: "Probe", photos: [] } as unknown as PlaceDetail} actions={{ onBuyVoucher: () => {} }} />;
+    expect(renderToStaticMarkup(pane)).toContain("Select an offer");
+    const spanish = renderToStaticMarkup(<PlaceProfileI18nProvider locale="es-MX">{pane}</PlaceProfileI18nProvider>);
+    expect(spanish).toContain("Elige una oferta");
+    expect(spanish).not.toContain("Select an offer");
+    function Label() {
+      return <>{usePlaceProfileT()("payGet", { pay: "MX$100", get: "MX$110" })}</>;
+    }
+    expect(renderToStaticMarkup(<Label />)).toBe("Pay MX$100 · Get MX$110");
+    expect(renderToStaticMarkup(<PlaceProfileI18nProvider locale="es-MX"><Label /></PlaceProfileI18nProvider>)).toBe("Paga MX$100 · Recibe MX$110");
   });
 
   it("shows no test notice on the Offers page, test mode or not (MESITA-3454, Pato's call for now)", () => {

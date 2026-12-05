@@ -35,6 +35,28 @@ export function maskMonitorRow(row: RawRow): Record<string, unknown> {
   };
 }
 
+// ── The currency (MESITA-5850) ────────────────────────────────────────────
+// Pato: "every amount carries its currency, and it is the right one". The
+// list reads say it, so no screen guesses one: the page says the place's, for
+// its totals, and every row says its own.
+
+/** The currency a place's amounts are in: places.currency, upper case. The
+ *  column is NOT NULL (default MXN) and the door has already found the place. */
+export function placeCurrency(place: { currency?: string | null } | null | undefined): string {
+  return String(place?.currency || "MXN").toUpperCase();
+}
+
+/** Pure: every row with its currency beside the payload, upper case. A row
+ *  whose payload carries one (a voucher, a payment, a credit, a gift) keeps
+ *  its own; a row without (a visit: a bill has no currency column) takes the
+ *  place's. The payload stays as the list read it. */
+export function withRowCurrency<R extends { payload?: unknown }>(rows: R[], place: string): Array<R & { currency: string }> {
+  return rows.map((row) => {
+    const own = (row.payload as Record<string, unknown> | null | undefined)?.currency;
+    return { ...row, currency: typeof own === "string" && own.trim() ? own.trim().toUpperCase() : place };
+  });
+}
+
 // ── A voucher's money breakdown (MESITA-5585, Genesis D3) ─────────────────
 // Pato: "Mesita's 5% fee and the split are clear and graphic in the voucher
 // ticket in Monitor". Every number is read from the purchase row and its
