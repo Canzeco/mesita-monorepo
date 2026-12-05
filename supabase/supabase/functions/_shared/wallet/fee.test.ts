@@ -4,12 +4,17 @@
 // the PaymentIntent carries the rows' stored fee; a retry follows the rows;
 // two taps at once make one charge with one fee; a mark that fails charges
 // nothing. The refund side of a marked row is money-admin.test.ts's.
+//
+// MESITA-5608 (money): the switch flips between two tries of one tap. The
+// key is the purchase's alone, so Stripe refuses the second body; that reads
+// as in progress and fails no row; a charge without the fee is never
+// confirmed on rows that say it carries one.
 
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { runVoucherCard } from "./voucher-card.ts";
-import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { chargeFeeParams, controllerFees, FEE_AT_CHARGE, FEE_PAYER, feeAtCharge, storedFeeCents } from "./fee.ts";
+import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { chargeFeeParams, chargeFollowsRows, controllerFees, FEE_AT_CHARGE, FEE_PAYER, feeAtCharge, storedFeeCents } from "./fee.ts";
 import { moneyConfigFrom } from "./money-config.ts";
 import { CONNECT_CONTROLLER, CONNECT_CONTROLLER_NO_DASHBOARD } from "../business/payments.ts";
 
@@ -37,23 +42,58 @@ function row(over: Partial<PurchaseCardRow> = {}): PurchaseCardRow {
   };
 }
 
-/** One world: the rows, a Stripe that honours Idempotency-Key (the same key
- *  answers the same object and makes nothing new), and one ordered log. */
+/** A point one try stops at until the test lets it go on. */
+function gate() {
+  let open!: () => void;
+  let hit!: () => void;
+  const released = new Promise<void>((r) => (open = r));
+  const reached = new Promise<void>((r) => (hit = r));
+  return {
+    reached,
+    released,
+    open,
+    pass: async () => {
+      hit();
+      await released;
+    },
+  };
+}
+
+/** A try that read the rows, then waited: what it holds is stale. */
+function stale(store: PurchaseStore, wait: Promise<void>): PurchaseStore {
+  return {
+    ...store,
+    followers: async (id) => {
+      const f = await store.followers(id);
+      await wait;
+      return f;
+    },
+  };
+}
+
+/** One world: the rows, a Stripe that honours Idempotency-Key as its docs
+ *  say (the same key and body answer the same object and make nothing new;
+ *  the same key with another body is refused, 400 idempotency_error), and
+ *  one ordered log. `hooks` stop a try before the row names its
+ *  PaymentIntent, or inside Stripe's confirm. */
 function world(initial: PurchaseCardRow, followers: PurchaseCardRow[] = [], opts: { markFails?: boolean } = {}) {
   const rows = new Map<string, PurchaseCardRow>([[initial.id, { ...initial }], ...followers.map((f) => [f.id, { ...f, basket_lead_id: initial.id }] as const)]);
   const log: string[] = [];
   const creates: Array<{ params: Record<string, unknown>; key: string }> = [];
-  const made = new Map<string, Record<string, unknown>>();
+  const made = new Map<string, { body: string; pi: Record<string, unknown> }>();
+  const calls: string[] = [];
+  const hooks: { beforeOpenPi?: () => Promise<void> | void; atConfirm?: () => Promise<void> } = {};
   const mine = (id: string) => [...rows.values()].filter((r) => r.id === id || r.basket_lead_id === id);
   const store: PurchaseStore = {
     read: (id) => Promise.resolve(rows.has(id) ? { ...rows.get(id)! } : null),
     followers: (leadId) => Promise.resolve([...rows.values()].filter((r) => r.basket_lead_id === leadId).map((r) => ({ ...r }))),
-    openPi: (id, pi) => {
+    openPi: async (id, pi) => {
+      await hooks.beforeOpenPi?.();
       log.push(`openPi:${pi}`);
       for (const r of mine(id)) {
         if (r.status === "opening" && !r.stripe_payment_intent_id) rows.set(r.id, { ...r, status: "open", stripe_payment_intent_id: pi });
       }
-      return Promise.resolve(mine(id).every((r) => r.stripe_payment_intent_id === pi));
+      return mine(id).every((r) => r.stripe_payment_intent_id === pi);
     },
     release: (id) => {
       const r = rows.get(id)!;
@@ -76,20 +116,34 @@ function world(initial: PurchaseCardRow, followers: PurchaseCardRow[] = [], opts
       return Promise.resolve(mine(id).every((r) => r.fee_collected === FEE_AT_CHARGE));
     },
   };
-  const stripe: StripeCall = (method, path, params, o) => {
+  const stripe: StripeCall = async (method, path, params, o) => {
     const key = String((o as Record<string, unknown> | undefined)?.idempotencyKey ?? "");
     if (method === "POST" && path === "payment_intents") {
       creates.push({ params: params as Record<string, unknown>, key });
-      if (!made.has(key)) {
-        log.push("pi.create");
-        made.set(key, { id: "pi_1", status: "requires_confirmation", client_secret: "pi_1_secret", amount: (params as Record<string, unknown>).amount });
+      const body = JSON.stringify(params);
+      const first = made.get(key);
+      if (first && first.body !== body) {
+        throw new StripeError(path, "idempotency_error", "", 400, "Keys for idempotent requests can only be used with the same parameters they were first used with.");
       }
-      return Promise.resolve(made.get(key)!);
+      if (!first) {
+        log.push("pi.create");
+        made.set(key, { body, pi: { id: "pi_1", status: "requires_confirmation", client_secret: "pi_1_secret", amount: (params as Record<string, unknown>).amount } });
+      }
+      return made.get(key)!.pi;
     }
-    if (path === "payment_methods") return Promise.resolve({ id: "pm_cloned" });
-    return Promise.resolve({ id: "pi_1", status: "succeeded" });
+    if (path === "payment_methods") return { id: "pm_cloned" };
+    if (method === "POST" && path.endsWith("/confirm")) {
+      calls.push("confirm");
+      await hooks.atConfirm?.();
+      return { id: "pi_1", status: "succeeded" };
+    }
+    if (method === "POST" && path.endsWith("/cancel")) {
+      calls.push("cancel");
+      return { id: "pi_1", status: "canceled" };
+    }
+    return { id: "pi_1", status: "succeeded" };
   };
-  return { store, stripe, log, creates, row: (id: string) => rows.get(id)! };
+  return { store, stripe, log, creates, calls, hooks, row: (id: string) => rows.get(id)! };
 }
 
 const ARGS = {
@@ -225,4 +279,163 @@ Deno.test("who pays Stripe: Mesita once the fee is collected; today's accounts s
   assertEquals(controllerFees(true), { payer: "application" });
   assertEquals(controllerFees(false), { payer: "account" });
   for (const c of [CONNECT_CONTROLLER, CONNECT_CONTROLLER_NO_DASHBOARD]) assertEquals(c.fees, { payer: "account" });
+});
+
+// ── MESITA-5608: the switch flips between two tries of one tap ─────────────
+
+Deno.test("switch unchanged: a retry after the first try died reuses the purchase's key and gets the same PaymentIntent", async () => {
+  for (const collectFee of [false, true]) {
+    const w = world(row());
+    // The first try dies after Stripe made the PaymentIntent, before the row names it.
+    w.hooks.beforeOpenPi = () => {
+      throw new Error("died");
+    };
+    await assertRejects(() => runVoucherCard(w.store, w.stripe, { ...ARGS, collectFee }), Error, "died");
+    assertEquals(w.row(LEAD).status, "opening");
+    w.hooks.beforeOpenPi = undefined;
+    const res = await runVoucherCard(w.store, w.stripe, { ...ARGS, collectFee });
+    assert(res.ok && "card" in res && res.card.status === "succeeded");
+    assertEquals(w.creates.map((c) => c.key), [`vouchercard-pi:${LEAD}`, `vouchercard-pi:${LEAD}`]);
+    assertEquals(w.creates[0].params, w.creates[1].params);
+    assertEquals(w.log.filter((l) => l === "pi.create").length, 1);
+    assertEquals(w.row(LEAD).status, "paid");
+  }
+});
+
+Deno.test("on to off, the twin is confirming the charge: the retry answers in_progress and the row is not failed", async () => {
+  const w = world(row());
+  const hold = gate();
+  const confirming = gate();
+  w.hooks.atConfirm = confirming.pass;
+  // B read the rows before A marked them; by the time B decides, the switch is off.
+  const b = runVoucherCard(stale(w.store, hold.released), w.stripe, { ...ARGS, collectFee: false });
+  const a = runVoucherCard(w.store, w.stripe, { ...ARGS, collectFee: true });
+  await confirming.reached;
+  assertEquals(w.row(LEAD).status, "open");
+  hold.open();
+  const rb = await b;
+  assert(!rb.ok);
+  assertEquals(rb.code, "in_progress");
+  // Same key, the other body: Stripe refused it, and nothing was released.
+  assertEquals(w.creates.map((c) => c.key), [`vouchercard-pi:${LEAD}`, `vouchercard-pi:${LEAD}`]);
+  assertEquals(w.creates[0].params.application_fee_amount, 5000);
+  assertEquals("application_fee_amount" in w.creates[1].params, false);
+  assertEquals(w.row(LEAD).status, "open");
+  confirming.open();
+  const ra = await a;
+  assert(ra.ok && "card" in ra && ra.card.status === "succeeded");
+  assertEquals(w.row(LEAD).status, "paid");
+  assertEquals(w.row(LEAD).fee_collected, FEE_AT_CHARGE);
+  assertEquals(w.log.filter((l) => l === "pi.create").length, 1);
+  assertEquals(w.log.filter((l) => l === "credit:lead").length, 1);
+});
+
+Deno.test("off to on, the twin is confirming the charge: the retry cannot mark the rows, charges nothing and fails no row", async () => {
+  const w = world(row());
+  const hold = gate();
+  const confirming = gate();
+  w.hooks.atConfirm = confirming.pass;
+  const b = runVoucherCard(stale(w.store, hold.released), w.stripe, { ...ARGS, collectFee: true });
+  const a = runVoucherCard(w.store, w.stripe, { ...ARGS, collectFee: false });
+  await confirming.reached;
+  hold.open();
+  await assertRejects(() => b, Error, "fee_mark_failed");
+  assertEquals(w.creates.length, 1);
+  assertEquals(w.row(LEAD).status, "open");
+  confirming.open();
+  const ra = await a;
+  assert(ra.ok && "card" in ra && ra.card.status === "succeeded");
+  assertEquals(w.row(LEAD).status, "paid");
+  // The charge carried no fee and the row says so.
+  assertEquals("application_fee_amount" in w.creates[0].params, false);
+  assertEquals(w.row(LEAD).fee_collected, "invoice");
+});
+
+Deno.test("off to on, between the PaymentIntent and the row: the retry answers in_progress; the charge without the fee is cancelled, never confirmed", async () => {
+  for (const pay_source of ["card", "express"]) {
+    const w = world(row({ pay_source }));
+    const naming = gate();
+    w.hooks.beforeOpenPi = naming.pass;
+    const a = runVoucherCard(w.store, w.stripe, { ...ARGS, collectFee: false });
+    await naming.reached;
+    // The twin reads the switch on: it marks the rows, then Stripe refuses its body.
+    const rb = await runVoucherCard(w.store, w.stripe, { ...ARGS, collectFee: true });
+    assert(!rb.ok);
+    assertEquals(rb.code, "in_progress");
+    assertEquals(new Set(w.creates.map((c) => c.key)).size, 1);
+    assertEquals(w.row(LEAD).status, "opening");
+    assertEquals(w.row(LEAD).fee_collected, FEE_AT_CHARGE);
+    naming.open();
+    // The one PaymentIntent has no fee and the rows say it has: no money moves.
+    const ra = await a;
+    assert(!ra.ok);
+    assertEquals(ra.code, "card_failed");
+    assertEquals(w.calls, ["cancel"]);
+    assertEquals(w.row(LEAD).status, "failed");
+    assertEquals(w.log.filter((l) => l.startsWith("credit")).length, 0);
+    assertEquals(w.log.filter((l) => l === "pi.create").length, 1);
+  }
+});
+
+Deno.test("express, on to off: the retry answers in_progress and the open rows stay open for the browser's confirm", async () => {
+  const w = world(row({ pay_source: "express" }));
+  const hold = gate();
+  const b = runVoucherCard(stale(w.store, hold.released), w.stripe, { ...ARGS, collectFee: false });
+  const ra = await runVoucherCard(w.store, w.stripe, { ...ARGS, collectFee: true });
+  assert(ra.ok && "express" in ra && ra.express.status === "requires_payment_method");
+  hold.open();
+  const rb = await b;
+  assert(!rb.ok);
+  assertEquals(rb.code, "in_progress");
+  assertEquals(w.creates.map((c) => c.key), [`voucherexpress-pi:${LEAD}`, `voucherexpress-pi:${LEAD}`]);
+  assertEquals(w.row(LEAD).status, "open");
+  assertEquals(w.calls, []);
+});
+
+Deno.test("the first try died after Stripe made the PaymentIntent, then the switch flipped: the retry never fails the row", async () => {
+  // Off to on: the other body is refused; the row waits for the cron (ten minutes, no charge).
+  const up = world(row());
+  up.hooks.beforeOpenPi = () => {
+    throw new Error("died");
+  };
+  await assertRejects(() => runVoucherCard(up.store, up.stripe, { ...ARGS, collectFee: false }), Error, "died");
+  up.hooks.beforeOpenPi = undefined;
+  const refused = await runVoucherCard(up.store, up.stripe, { ...ARGS, collectFee: true });
+  assert(!refused.ok);
+  assertEquals(refused.code, "in_progress");
+  assertEquals(up.row(LEAD).status, "opening");
+  assertEquals(up.calls, []);
+
+  // On to off: the rows were marked, the retry follows them: the same body, the same PaymentIntent.
+  const down = world(row());
+  down.hooks.beforeOpenPi = () => {
+    throw new Error("died");
+  };
+  await assertRejects(() => runVoucherCard(down.store, down.stripe, { ...ARGS, collectFee: true }), Error, "died");
+  down.hooks.beforeOpenPi = undefined;
+  const again = await runVoucherCard(down.store, down.stripe, { ...ARGS, collectFee: false });
+  assert(again.ok && "card" in again && again.card.status === "succeeded");
+  assertEquals(down.creates[0].params, down.creates[1].params);
+  assertEquals(down.creates[1].params.application_fee_amount, 5000);
+  assertEquals(down.log.filter((l) => l === "pi.create").length, 1);
+  assertEquals(down.row(LEAD).status, "paid");
+});
+
+Deno.test("a charge follows its rows: only a charge sent without the fee over rows marked since is refused", async () => {
+  const reads: string[] = [];
+  const at = (fee_collected: string) => ({
+    read: (id: string) => {
+      reads.push(id);
+      return Promise.resolve({ application_fee_cents: 5000, fee_collected });
+    },
+  });
+  const rows = [{ application_fee_cents: 5000, fee_collected: "invoice" }];
+  assertEquals(await chargeFollowsRows(at("invoice"), LEAD, rows, {}), true);
+  assertEquals(await chargeFollowsRows(at(FEE_AT_CHARGE), LEAD, rows, {}), false);
+  assertEquals(await chargeFollowsRows({ read: () => Promise.resolve(null) }, LEAD, rows, {}), false);
+  assertEquals(reads.length, 2);
+  // A charge that carries the fee marked its rows first; rows with no fee have nothing to disagree on: no read.
+  assertEquals(await chargeFollowsRows(at("invoice"), LEAD, rows, { application_fee_amount: 5000 }), true);
+  assertEquals(await chargeFollowsRows(at(FEE_AT_CHARGE), LEAD, [{ application_fee_cents: 0 }], {}), true);
+  assertEquals(reads.length, 2);
 });
