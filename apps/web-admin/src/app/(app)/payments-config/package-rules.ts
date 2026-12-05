@@ -121,8 +121,26 @@ export const PRICE_MULT_NAME: Record<PriceMultField, string> = {
  *  cents (lower-case code) and the four multipliers. */
 export type VoucherPriceConfig = { voucher_base_cents: Record<string, number> } & Record<PriceMultField, number>;
 
-/** The save's ranges and Stripe's cap, as the server sent them. */
-export type VoucherPriceLimits = { base_min_cents: number; base_max_cents: number; mult_max: number; price_max_cents: number };
+/** The save's ranges and Stripe's cap, as the server sent them.
+ *  `base_floor_cents` (MESITA-5634) is Stripe's minimum charge per currency
+ *  (lower-case code), the least a base may be; empty from an older server. */
+export type VoucherPriceLimits = { base_min_cents: number; base_max_cents: number; mult_max: number; price_max_cents: number; base_floor_cents: Record<string, number> };
+
+/** The order the currencies are listed in (MESITA-5634): the stored base is
+ *  a jsonb object, which answers its keys sorted (CAD, MXN, USD) after a
+ *  save, so the order is never read from the object. */
+const CURRENCY_ORDER = ["mxn", "usd", "cad"];
+/** A configuration's currencies: MXN, USD, CAD, then any other by code. */
+export function priceCurrencies(c: VoucherPriceConfig): string[] {
+  const rank = (cur: string) => (CURRENCY_ORDER.includes(cur) ? CURRENCY_ORDER.indexOf(cur) : CURRENCY_ORDER.length);
+  return Object.keys(c.voucher_base_cents).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}
+
+/** The least a currency's base may be: the range's minimum, or Stripe's
+ *  minimum charge when that is more. */
+export function baseMinCents(cur: string, l: VoucherPriceLimits): number {
+  return Math.max(l.base_min_cents, l.base_floor_cents[cur] ?? 0);
+}
 
 const whole = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
 
@@ -151,7 +169,14 @@ export function readPriceLimits(v: unknown): VoucherPriceLimits | null {
   const r = v as Record<string, unknown>;
   const keys = ["base_min_cents", "base_max_cents", "mult_max", "price_max_cents"] as const;
   if (!keys.every((k) => whole(r[k]) && (r[k] as number) > 0)) return null;
-  return { base_min_cents: r.base_min_cents as number, base_max_cents: r.base_max_cents as number, mult_max: r.mult_max as number, price_max_cents: r.price_max_cents as number };
+  const floor = r.base_floor_cents && typeof r.base_floor_cents === "object" && !Array.isArray(r.base_floor_cents) ? Object.entries(r.base_floor_cents as Record<string, unknown>) : [];
+  return {
+    base_min_cents: r.base_min_cents as number,
+    base_max_cents: r.base_max_cents as number,
+    mult_max: r.mult_max as number,
+    price_max_cents: r.price_max_cents as number,
+    base_floor_cents: Object.fromEntries(floor.filter(([, v]) => whole(v) && (v as number) > 0)) as Record<string, number>,
+  };
 }
 
 /** "999,999.99": cents as a plain amount. */
@@ -175,6 +200,8 @@ export function voucherPriceErrors(c: VoucherPriceConfig, l: VoucherPriceLimits)
     if (!whole(b)) out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be a whole number of cents.`;
     else if (b < l.base_min_cents || b > l.base_max_cents) {
       out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be between ${amountText(l.base_min_cents)} and ${amountText(l.base_max_cents)}.`;
+    } else if (b < baseMinCents(cur, l)) {
+      out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be at least ${amountText(baseMinCents(cur, l))}, the least Stripe charges.`;
     }
   }
   for (const f of PRICE_MULT_FIELDS) {

@@ -14,11 +14,11 @@ import { catalogLines, readPlaceOutstanding, vouchersOnSale, vouchersLeft } from
 import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
-import { stripeStateOf } from "./payments.ts";
 import { readCameBack } from "./came-back.ts";
 import { type CreditLineRow, type CreditLineView, lineViews, readCatalog, readLineUse, readPlaceLines } from "./credit-lines.ts";
 import { type AnswerValue, CREDIT_QUESTIONNAIRE, prefillAnswers, type Question, storedQuestionnaire } from "./credit-questionnaire.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { readOnboardingState } from "./onboarding-state.ts";
 
 type CreditLimitStep = { step: "credits" | "stripe"; limit_cents: number };
 type CreditLimitView = {
@@ -151,10 +151,20 @@ export async function readPaymentsPage(
     timer.mark("waveB");
     return { outstanding, catalogBase };
   });
+  // MESITA-5633: the page's Stripe and Credit Account steps come from the one
+  // onboarding reader, over the account and the agreement read here (no second
+  // query), so blocked_by and the two doors' refusals are one rule.
+  const contractP = readContract(admin, placeId);
+  const onboardingP = readOnboardingState(admin, placeId, {
+    steps: ["stripe_ready", "credit_account_signed"],
+    account: accountP,
+    contract: contractP,
+  });
   const [
     account,
     settings,
     contract,
+    onboarding,
     placeRes,
     summaryRes,
     dueRes,
@@ -169,7 +179,8 @@ export async function readPaymentsPage(
   ] = await Promise.all([
     accountP,
     readSettings(admin, placeId),
-    readContract(admin, placeId),
+    contractP,
+    onboardingP,
     placeP,
     // CREDITS BALANCE (MESITA-3946, Pato: "Credits Balance"): the credit guests
     // hold here now, Available + Pending, the sum Operations › Money shows. An
@@ -239,7 +250,8 @@ export async function readPaymentsPage(
   // MESITA-5134: the read-only package table and the one Prepay flag, by the
   // guest's own rule (moneyState, the pause and the Credits Limit).
   const catalog = catalogLines(currency.toLowerCase(), voucherBonusFrom(cashback, prices));
-  const charging = stripeStateOf(account, livemode) === "charging";
+  // Never null here: the two reads these derive from answered above.
+  const charging = onboarding.stripe_ready === true;
   const state = moneyState(settings, { charges_enabled: charging }, null);
   const sale = vouchersOnSale(
     state,
@@ -259,7 +271,7 @@ export async function readPaymentsPage(
   const blocked_by = creditLineBlock({
     canEdit,
     charging,
-    contractSigned: contract.signed,
+    contractSigned: onboarding.credit_account_signed === true,
     supported: catalogBase ? catalogBase.supported : null,
     pending: pendingLine !== null,
     fxError: catalogBase ? catalogBase.fx_error?.code ?? null : "fx_unavailable",

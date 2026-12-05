@@ -1,8 +1,8 @@
 // A fake supabase-js client for the money tests (MESITA-3305): records every
 // table operation and RPC, answers each from a handler the test writes.
 // Only the chain the money modules use is modelled (from · select · insert ·
-// update · delete · eq · in · is · not · order · limit · maybeSingle ·
-// single · await). Test support only: nothing under functions/ imports it
+// update · delete · eq · in · is · not · lt · gt · gte · order · range ·
+// limit · maybeSingle · single · await). Test support only: nothing under functions/ imports it
 // outside *.test.ts.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -74,7 +74,18 @@ class Builder implements PromiseLike<FakeResult> {
     this.op.filters[`${k}:lt`] = v;
     return this;
   }
+  gt(k: string, v: unknown) {
+    this.op.filters[`${k}:gt`] = v;
+    return this;
+  }
+  gte(k: string, v: unknown) {
+    this.op.filters[`${k}:gte`] = v;
+    return this;
+  }
   order() {
+    return this;
+  }
+  range() {
     return this;
   }
   limit() {
