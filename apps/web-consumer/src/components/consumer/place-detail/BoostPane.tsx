@@ -11,17 +11,19 @@ import {
   type PartnerCode,
 } from "@/components/consumer/PartnerCodeField";
 import {
+  apiGetBoost,
   apiStartRefill,
   currentPlan,
   packPrice,
   placeNoRefund,
   planDate,
   planRows,
+  refusedKey,
+  runningEnd,
+  samePack,
   suitePlanName,
   BOOST_TIERS,
-  shortDate,
   usd,
-  START_REFUSED,
   type PlaceBoost,
   type RefillDays,
   type RefillPack,
@@ -38,7 +40,7 @@ import {
   PRIMARY_BUTTON_CLASS,
   SHEET_TITLE_CLASS,
 } from "@/lib/ui-classes";
-import { cn, errMsg } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 // THE UPGRADE SHEET'S BODY (MESITA-3168; Premier MESITA-2925; the place's fourth
 // tab from MESITA-2861 until the sheet, MESITA-3201, see BoostSheet). A guest buys
@@ -81,6 +83,14 @@ import { cn, errMsg } from "@/lib/utils";
 // discounted one with the list price struck through beside it; a typed code
 // not yet good keeps every button off. The start sends the code and checks
 // it again; Stripe charges the start's amount.
+//
+// NEVER THE WRONG LINE (MESITA-5900). "Anyone can buy this" shows only once
+// the read says nobody owns the place. A `can_upgrade: false` claims an owner
+// only when the plans read says so too (owner "other", or every pack refused
+// `owner_only`); a seat read that failed reads a neutral line. Before
+// Checkout the page reads the plans again and opens Checkout only when the
+// pack still has the amount on its button; otherwise the row shows the new
+// one and the guest presses again. Every word is in the useT catalogs.
 
 /** A Premier level as visibility, in words a guest gets at once (Pato,
  *  MESITA-3906: "Free: organic visibility, Pro: High visibility boost, Max: Max
@@ -108,19 +118,19 @@ const BUY_CLASS: Record<number, string> = {
   2: "bg-premier-deep text-premier-foreground",
 };
 
-/** What a guest should know before paying: the money, nothing else (Pato,
- *  MESITA-3915: "delete the it doesn't guarantee more views"). */
-const TERMS =
-  "One year. Charged once by Stripe, in US dollars. Nothing renews. Starts after any days already running.";
-
+/** Who gave refill days, by the catalog's word (`upgrade.origin.*`). */
 const ORIGIN: Record<RefillDays["source"], string> = {
   admin: "Added by Mesita",
   purchase: "Bought by a guest",
 };
 
+type T = ReturnType<typeof useT>;
+
+/** Two reads ask the same money of the same pack: amount, currency, kind,
+ *  end date and whether it is for sale. */
 export function BoostPane({
   place,
-  boost,
+  boost: read,
   loading,
   failed,
   onRetry,
@@ -133,8 +143,16 @@ export function BoostPane({
 }) {
   const getSupabase = useLazyBrowserSupabase();
   const t = useT();
+  const locale = useLocale();
   const [starting, setStarting] = useState<TierRank | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  // The read taken on a press whose pack had moved (MESITA-5900): shown in
+  // place of the hook's read until the hook brings a newer one.
+  const [reread, setReread] = useState<{
+    base: PlaceBoost | null;
+    data: PlaceBoost;
+  } | null>(null);
+  const boost = reread && reread.base === read ? reread.data : read;
   // The partner code, on the plan rows for a signed-in guest (MESITA-5761).
   const partner = usePartnerCode({
     enabled: boost?.plans === true && boost.signed_in && place.can_upgrade !== false,
@@ -145,15 +163,30 @@ export function BoostPane({
 
   // SOMEONE ELSE'S PLACE (MESITA-5730): opened by its address on a claimed
   // place by anyone but the owner, signed in or out. One plain state, no Buy.
-  if (place.can_upgrade === false) return <OwnerManaged />;
+  // `can_upgrade: false` is also what a failed seat read answers, so the
+  // owner is claimed only when the plans read agrees (MESITA-5900).
+  if (place.can_upgrade === false) {
+    if (boost && ownerManaged(boost)) return <OwnerManaged />;
+    if (!boost && loading && !failed)
+      return (
+        <div className="flex justify-center py-16" aria-busy>
+          <Loader2
+            className="text-muted-foreground h-6 w-6 animate-spin"
+            aria-hidden
+          />
+        </div>
+      );
+    return <PlansUnknown />;
+  }
 
-  const claimed = boost?.owner === "you" || boost?.owner === "other";
+  // "Anyone can buy this" only once the read says nobody owns the place.
+  const unowned = boost?.owner === "none";
   const packs = boost?.packs ?? [];
   const level = loading || !boost ? null : boost.level;
   // genesis_premier_plans on (MESITA-5747): the current plan and only what
   // can be bought next. Off, or before the first read, the page from before.
   const plans = boost?.plans === true;
-  const messages = loading || plans ? [] : statusLines(boost);
+  const messages = loading || plans ? [] : statusLines(boost, t, locale);
   if (boost && !boost.signed_in) messages.push(t("upgrade.signIn"));
 
   async function start(tier: TierRank) {
@@ -161,6 +194,29 @@ export function BoostPane({
     setStarting(tier);
     setStartError(null);
     try {
+      // THE AMOUNT ON THE BUTTON IS THE AMOUNT CHARGED (MESITA-5900): the
+      // start prices the pack again on the press (an upgrade's difference
+      // moves with each day), so the page reads it again first and opens
+      // Checkout only when nothing moved; otherwise the row shows the new
+      // amount and the guest presses again.
+      const shown = boost?.packs.find((p) => p.tier === tier);
+      const fresh = await apiGetBoost(getSupabase(), place.id);
+      const next = fresh.packs.find((p) => p.tier === tier);
+      if (!samePack(shown, next)) {
+        setReread({ base: read, data: fresh });
+        setStartError(
+          next?.available
+            ? t("upgrade.priceChanged", {
+                price: packPrice({
+                  price_cents: partner.charge(next.price_cents),
+                  currency: next.currency,
+                }),
+              })
+            : refusedText(t, next?.code),
+        );
+        setStarting(null);
+        return;
+      }
       const res = await apiStartRefill(getSupabase(), {
         placeId: place.id,
         tier,
@@ -177,31 +233,32 @@ export function BoostPane({
         setStarting(null);
         return;
       }
-      setStartError(refusal(err, "Couldn't open checkout. Try again."));
+      setStartError(refusal(t, err));
       setStarting(null);
     }
   }
 
   return (
     <section className="mt-5 flex flex-col gap-3" aria-labelledby="boost-title">
-      {/* "Anyone can buy this" only while nobody owns the place: on a
-          claimed one the owner reads the first sentence alone. */}
+      {/* "Anyone can buy this" only once the read says nobody owns the
+          place: on a claimed one, and while the read is out, the first
+          sentence alone. */}
       <p className="text-muted-foreground text-sm">
-        {claimed
-          ? t("upgrade.lead")
-          : `${t("upgrade.lead")} ${t("upgrade.anyone")}`}
+        {unowned
+          ? `${t("upgrade.lead")} ${t("upgrade.anyone")}`
+          : t("upgrade.lead")}
       </p>
 
       <div className="flex flex-col gap-2 empty:hidden" aria-live="polite">
         {failed && (
           <div className={cn(ERROR_BOX_CLASS, "text-sm")} role="alert">
-            Couldn&apos;t load the plans for this place.{" "}
+            {t("upgrade.loadFailed")}{" "}
             <button
               type="button"
               onClick={onRetry}
               className="font-semibold underline"
             >
-              Try again
+              {t("upgrade.tryAgain")}
             </button>
           </div>
         )}
@@ -237,7 +294,7 @@ export function BoostPane({
               <PlanFace rank={0} />
               <div className="min-w-0 flex-1 text-sm">
                 <p className="font-semibold">{suitePlanName(0)}</p>
-                <p className="text-muted-foreground">{VISIBILITY[0]}</p>
+                <p className="text-muted-foreground">{perk(t, 0)}</p>
                 <p className="font-semibold tabular-nums">{usd(0)}</p>
               </div>
               {level === 0 ? (
@@ -247,28 +304,28 @@ export function BoostPane({
                     "bg-muted text-muted-foreground flex h-11 items-center justify-center rounded-lg text-sm font-semibold",
                   )}
                 >
-                  Now
+                  {t("upgrade.now")}
                 </span>
               ) : null}
             </div>
-            {BOOST_TIERS.map((t) => {
-              const p = packs.find((x) => x.tier === t.rank);
+            {BOOST_TIERS.map((tier) => {
+              const p = packs.find((x) => x.tier === tier.rank);
               const off = !loading && !!p && !p.available;
-              const reason = loading ? null : packReason(p);
-              const name = suitePlanName(t.rank);
+              const reason = loading ? null : packReason(t, p);
+              const name = suitePlanName(tier.rank);
               return (
-                <div key={t.rank} className={ROW_CLASS}>
-                  <PlanFace rank={t.rank} />
+                <div key={tier.rank} className={ROW_CLASS}>
+                  <PlanFace rank={tier.rank} />
                   <div className="min-w-0 flex-1 text-sm">
                     <p className="font-semibold">{name}</p>
                     {/* Words alone (MESITA-3374): the face already wears the
                     rosette, so the line does not repeat it. */}
                     <p className="text-muted-foreground">
-                      {VISIBILITY[t.rank]}, Premier yellow tag
+                      {`${perk(t, tier.rank)}, ${t("upgrade.yellowTag")}`}
                     </p>
                     <p className="font-semibold tabular-nums">
                       {p ? (
-                        `${usd(p.price_cents)} for one year`
+                        t("upgrade.forOneYear", { price: usd(p.price_cents) })
                       ) : (
                         <span className="bg-muted inline-block h-3.5 w-24 rounded align-middle" />
                       )}
@@ -279,7 +336,7 @@ export function BoostPane({
                   </div>
                   <button
                     type="button"
-                    onClick={() => void start(t.rank)}
+                    onClick={() => void start(tier.rank)}
                     disabled={
                       loading ||
                       !p ||
@@ -289,7 +346,11 @@ export function BoostPane({
                     }
                     aria-label={
                       p
-                        ? `Buy one year of ${name}, ${VISIBILITY[t.rank]}, for ${usd(p.price_cents)}`
+                        ? t("upgrade.buyLabel", {
+                            plan: name,
+                            perk: perk(t, tier.rank),
+                            price: usd(p.price_cents),
+                          })
                         : undefined
                     }
                     className={cn(
@@ -298,13 +359,13 @@ export function BoostPane({
                       "h-11",
                       off
                         ? "bg-muted text-muted-foreground"
-                        : BUY_CLASS[t.rank],
+                        : BUY_CLASS[tier.rank],
                     )}
                   >
-                    {starting === t.rank ? (
+                    {starting === tier.rank ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                     ) : (
-                      "Buy"
+                      t("upgrade.buy")
                     )}
                   </button>
                 </div>
@@ -313,7 +374,7 @@ export function BoostPane({
           </div>
 
           <p className="text-muted-foreground text-xs leading-relaxed">
-            {TERMS}
+            {t("upgrade.yearTerms")}
           </p>
         </>
       )}
@@ -379,8 +440,7 @@ function PlanRows({
   const current = currentPlan(boost);
   const level = current?.tier ?? boost.level;
   const rows = planRows(boost);
-  const perk = (rank: number) =>
-    t(`upgrade.perk.${rank}`, { defaultValue: VISIBILITY[rank] });
+  const perkOf = (rank: number) => perk(t, rank);
   return (
     <>
       <div className={cn(BOX_CLASS, "divide-border divide-y")}>
@@ -390,8 +450,8 @@ function PlanRows({
             <p className="font-semibold">{suitePlanName(level)}</p>
             <p className="text-muted-foreground">
               {level === 0
-                ? perk(0)
-                : `${t("upgrade.yourPlan")} · ${perk(level)}`}
+                ? perkOf(0)
+                : `${t("upgrade.yourPlan")} · ${perkOf(level)}`}
             </p>
             <p className="font-semibold tabular-nums">
               {current
@@ -430,10 +490,10 @@ function PlanRows({
                 : name;
           const detail =
             kind === "upgrade"
-              ? `${perk(tier)}. ${t("upgrade.differenceOnly")}`
+              ? `${perkOf(tier)}. ${t("upgrade.differenceOnly")}`
               : kind === "renew"
                 ? t("upgrade.renewAfter")
-                : `${perk(tier)}, ${t("upgrade.yellowTag")}`;
+                : `${perkOf(tier)}, ${t("upgrade.yellowTag")}`;
           const amount = !row.buyable
             ? null
             : kind === "new"
@@ -441,7 +501,7 @@ function PlanRows({
               : ends
                 ? t("upgrade.priceEnds", { price, date: ends })
                 : price;
-          const reason = row.buyable ? null : refusedLine(t, pack.code);
+          const reason = row.buyable ? null : refusedText(t, pack.code);
           const action =
             kind === "upgrade"
               ? t("upgrade.upgrade")
@@ -509,22 +569,33 @@ function PlanRows({
   );
 }
 
+/** A Premier level as visibility, in the guest's language. */
+function perk(t: T, rank: number): string {
+  return t(`upgrade.perk.${rank}`, { defaultValue: VISIBILITY[rank] });
+}
+
 /** A refused pack's one line, in the guest's language; English is the
  *  server's word (START_REFUSED). */
-function refusedLine(
-  t: ReturnType<typeof useT>,
-  code: string | undefined,
-): string {
-  const english = (code && START_REFUSED[code]) ?? "Not for sale here now.";
-  return t(`upgrade.refused.${code ?? "other"}`, { defaultValue: english });
+function refusedText(t: T, code: string | null | undefined): string {
+  const { key, defaultValue } = refusedKey(code);
+  return t(key, { defaultValue });
 }
 
 /** Why this plan can't be bought, or what buying it will do: the server's words. */
-function packReason(p: RefillPack | undefined): string | null {
+function packReason(t: T, p: RefillPack | undefined): string | null {
   if (!p) return null;
-  if (!p.available)
-    return (p.code && START_REFUSED[p.code]) ?? "Not for sale here now.";
+  if (!p.available) return refusedText(t, p.code);
   return p.notice ? `${p.notice}.` : null;
+}
+
+/** The plans read agrees the place has an owner who is not this viewer:
+ *  someone else owns it, or the server refuses every pack `owner_only`. */
+function ownerManaged(boost: PlaceBoost): boolean {
+  return (
+    boost.owner === "other" ||
+    (boost.packs.length > 0 &&
+      boost.packs.every((p) => p.code === "owner_only"))
+  );
 }
 
 /** Who runs the place, small, under the terms (Pato, MESITA-3336: "a box
@@ -538,6 +609,7 @@ function OwnerBox({
   place: PlaceDetail;
   owner: NonNullable<PlaceBoost["owner"]>;
 }) {
+  const t = useT();
   const other = owner === "other";
   const Icon = other ? Phone : ChevronRight;
   return (
@@ -549,17 +621,17 @@ function OwnerBox({
       <span className="min-w-0 flex-1 text-xs">
         <span className="text-foreground block font-semibold">
           {other
-            ? "This business has an owner"
+            ? t("upgrade.ownerBox.otherTitle")
             : owner === "you"
-              ? "You run this business"
-              : "Is this business yours?"}
+              ? t("upgrade.ownerBox.youTitle")
+              : t("upgrade.ownerBox.noneTitle")}
         </span>
         <span className="text-muted-foreground block">
           {other
-            ? `Think that's wrong? Call Mesita at ${MESITA_PHONE}`
+            ? t("upgrade.ownerBox.otherLine", { phone: MESITA_PHONE })
             : owner === "you"
-              ? "Open it in Mesita Business."
-              : "Claim it in Mesita Business to edit its page, reviews and plan."}
+              ? t("upgrade.ownerBox.youLine")
+              : t("upgrade.ownerBox.noneLine")}
         </span>
       </span>
       <Icon className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
@@ -567,39 +639,79 @@ function OwnerBox({
   );
 }
 
-/** A refused start in one line, from the server's code. */
-function refusal(err: unknown, fallback: string): string {
-  if (err instanceof EFError && err.code && START_REFUSED[err.code])
-    return START_REFUSED[err.code];
-  return errMsg(err, fallback);
+/** A refused start in one line, from the server's code, in the guest's
+ *  language; anything else is the page's own "Couldn't open checkout". */
+function refusal(t: T, err: unknown): string {
+  if (err instanceof EFError && err.code && refusedKey(err.code).key !== "upgrade.refused.other")
+    return refusedText(t, err.code);
+  return t("upgrade.startFailed");
 }
 
-/** What runs the place's level now, highest first, then what runs after it. */
-function statusLines(boost: PlaceBoost | null): string[] {
+/** What runs the place's level now, highest first, then what runs after it
+ *  (the page with genesis_premier_plans off). Each tier's date is the end
+ *  of its days running now (runningEnd), never a later grant's. */
+function statusLines(
+  boost: PlaceBoost | null,
+  t: T,
+  locale: string,
+): string[] {
   if (!boost || boost.level === 0) return [];
   const lines: Array<{ tier: number; text: string }> = [];
   // Refill days, one line per tier: 5X runs first, then 2X.
   for (const tier of [2, 1]) {
     const rows = boost.refill.filter((r) => r.tier === tier);
-    if (rows.length === 0) continue;
-    const ends = rows.reduce(
-      (max, r) => (r.ends_at > max ? r.ends_at : max),
-      rows[0].ends_at,
-    );
-    const sources = [...new Set(rows.map((r) => ORIGIN[r.source]))];
+    const ends = runningEnd(boost.refill, tier);
+    if (rows.length === 0 || !ends) continue;
+    const sources = [
+      ...new Set(
+        rows.map((r) =>
+          t(`upgrade.origin.${r.source}`, { defaultValue: ORIGIN[r.source] }),
+        ),
+      ),
+    ];
     lines.push({
       tier,
-      text: `${suitePlanName(tier)} until ${shortDate(ends)}. ${sources.join(". ")}.`,
+      text: `${t("upgrade.statusUntil", {
+        plan: suitePlanName(tier),
+        date: planDate(ends, locale),
+      })} ${sources.join(". ")}.`,
     });
   }
   const sub = boost.subscription;
   if (sub) {
     lines.push({
       tier: sub.tier,
-      text: `${suitePlanName(sub.tier)} is this place's plan.`,
+      text: t("upgrade.subscriptionPlan", { plan: suitePlanName(sub.tier) }),
     });
   }
   return lines.sort((x, y) => y.tier - x.tier).map((l) => l.text);
+}
+
+/** The Upgrade page when the place read said no but the plans read does not
+ *  say who owns the place (MESITA-5900): the seat read failed, so nothing
+ *  claims an owner and nothing is for sale. Try again reads the page anew. */
+function PlansUnknown() {
+  const t = useT();
+  return (
+    <div className="flex flex-col items-center px-6 py-16 text-center">
+      <span className="bg-muted text-foreground flex h-14 w-14 items-center justify-center rounded-xl">
+        <BadgeCheck className="h-7 w-7" aria-hidden />
+      </span>
+      <h3 className={cn(SHEET_TITLE_CLASS, "mt-4")}>
+        {t("upgrade.unknownTitle")}
+      </h3>
+      <p className="text-muted-foreground mt-1.5 max-w-[30ch] text-sm leading-relaxed">
+        {t("upgrade.unknownLine")}
+      </p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="mt-3 text-sm font-semibold underline"
+      >
+        {t("upgrade.tryAgain")}
+      </button>
+    </div>
+  );
 }
 
 /** The Upgrade page on a claimed place, for anyone but its owner (Pato,
@@ -625,16 +737,17 @@ function OwnerManaged() {
 /** The Upgrade sheet on a Google-only card (MESITA-2797): no Mesita row, so
  *  nothing to buy yet. */
 export function BoostUnavailable() {
+  const t = useT();
   return (
     <div className="flex flex-col items-center px-6 py-16 text-center">
       <span className="bg-muted text-foreground flex h-14 w-14 items-center justify-center rounded-xl">
         <BadgeCheck className="h-7 w-7" aria-hidden />
       </span>
       <h3 className={cn(SHEET_TITLE_CLASS, "mt-4")}>
-        Premier isn&apos;t open here yet
+        {t("upgrade.unavailableTitle")}
       </h3>
       <p className="text-muted-foreground mt-1.5 max-w-[30ch] text-sm leading-relaxed">
-        You can make this place Premier once it has its Mesita profile.
+        {t("upgrade.unavailableLine")}
       </p>
     </div>
   );

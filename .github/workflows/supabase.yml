@@ -109,8 +109,11 @@ jobs:
       - name: Lint
         run: deno lint --rules-exclude=no-unversioned-import,no-import-prefix
 
+      # The same task a lander runs locally, so the two cannot drift: the
+      # guard tests build temp repos and run git and bash (MESITA-5904).
       - name: Test
-        run: deno test --allow-all
+        working-directory: ${{ github.workspace }}/supabase
+        run: deno task test
 
       # `supabase functions deploy` builds its list from config.toml's
       # [functions.*] blocks, NOT from the folders on disk, and aborts the whole

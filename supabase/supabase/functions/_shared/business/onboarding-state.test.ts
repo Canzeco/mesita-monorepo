@@ -6,7 +6,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { ReadEnv } from "../integrations/stripe/stripe.ts";
 import { LOYALTY_CARDS_TERMS_VERSION } from "./payments.ts";
-import { SEEDED, storedTerms, termsRead } from "./credit-account-terms.test.ts";
+import { SEEDED, storedTerms, termsRead } from "./credit-account-terms.fixtures.ts";
 import { everApprovedLineByPlace, readOnboardingState } from "./onboarding-state.ts";
 
 type Err = { message: string } | null;

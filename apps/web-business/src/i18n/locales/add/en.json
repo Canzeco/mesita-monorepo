@@ -1,0 +1,6 @@
+{
+  "dialogLabel": "Add a place",
+  "photoBy": "Photo: {{author}}",
+  "notOnMesita": "Not on Mesita yet. Adding it creates its profile from the Google Maps listing. It doesn't make the place yours: you prove that next.",
+  "adding": "Adding it to Mesita. This takes a few seconds; then you prove it's yours."
+}

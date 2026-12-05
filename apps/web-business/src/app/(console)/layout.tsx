@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getIdentityCached } from "@/lib/identity";
 import { BusinessShell } from "@/components/shell/BusinessShell";
+import { I18nProvider } from "@/i18n/I18nProvider";
+import { getConsoleLanguage } from "@/i18n/server";
 
 // The wall (MESITA-3103): a session, then one identity read for the frame.
 // Each place's data is still asked of the server per place.
@@ -19,7 +21,8 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
       data: { user },
     },
     identity,
-  ] = await Promise.all([supabase.auth.getUser(), getIdentityCached()]);
+    language,
+  ] = await Promise.all([supabase.auth.getUser(), getIdentityCached(), getConsoleLanguage()]);
   if (!user) redirect("/");
 
   if (!identity.ok && identity.code === "google_only") redirect("/auth/signout?error=google_only");
@@ -32,15 +35,20 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
     : [];
   const isSuperAdmin = identity.ok && identity.data.isSuperAdmin;
 
+  // MESITA-5825/5898: the console's language, read here and only here, so
+  // the public routes stay static; each new answer (a router.refresh) moves
+  // the provider with no reload.
   return (
-    <BusinessShell
-      places={places}
-      isSuperAdmin={isSuperAdmin}
-      email={identity.ok ? identity.data.email : null}
-      // MESITA-5597: the Onboard row shows only while the server says its flag is on.
-      onboard={identity.ok && identity.data.flags.genesis_onboard === true}
-    >
-      {children}
-    </BusinessShell>
+    <I18nProvider answer={language}>
+      <BusinessShell
+        places={places}
+        isSuperAdmin={isSuperAdmin}
+        email={identity.ok ? identity.data.email : null}
+        // MESITA-5597: the Onboard row shows only while the server says its flag is on.
+        onboard={identity.ok && identity.data.flags.genesis_onboard === true}
+      >
+        {children}
+      </BusinessShell>
+    </I18nProvider>
   );
 }

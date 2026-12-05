@@ -1,20 +1,28 @@
 "use client";
 
-// The console's language for every page under the root layout (MESITA-5825).
-// The server decides the first language (./server.ts) and hands it here, so
-// the first paint and html lang agree; the Language row on Account changes
-// it at once through `choose`, with no reload.
+// The console's language (MESITA-5825, MESITA-5898).
+//
+// Two places mount it, and only these two:
+//   - the (console) layout, with the server's answer (./server.ts): the first
+//     paint is already in the right language, and a new answer (a
+//     router.refresh, the flag turned off, another browser's choice) moves
+//     the console to it with no reload;
+//   - PublicI18n, around the landing and /auth/*, with no answer: those
+//     routes stay static, so they paint English and then read the choice
+//     saved on this browser.
+// The Language row on Account changes it at once through `choose`.
 //
 // The place screen preview (packages/place-profile) is given the same
 // language through its own provider.
 
-import { createContext, useCallback, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 import { PlaceProfileI18nProvider } from "@mesita/place-profile";
 import { createConsoleI18n } from "./config";
 import {
-  browserLanguage,
+  choiceFromCookieHeader,
   type ConsoleLanguage,
+  type ConsoleLanguageAnswer,
   LANGUAGE_COOKIE,
   LANGUAGE_COOKIE_MAX_AGE,
   placeProfileLocale,
@@ -47,32 +55,43 @@ function saveChoice(choice: ConsoleLanguage | null) {
     : `${LANGUAGE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
 }
 
-export function I18nProvider({
-  enabled,
-  language: first,
-  choice: firstChoice,
-  children,
-}: {
-  enabled: boolean;
-  language: ConsoleLanguage;
-  choice: ConsoleLanguage | null;
-  children: ReactNode;
-}) {
-  const [i18n] = useState(() => createConsoleI18n(enabled ? first : "en"));
-  const [language, setLanguage] = useState<ConsoleLanguage>(enabled ? first : "en");
-  const [choice, setChoice] = useState<ConsoleLanguage | null>(enabled ? firstChoice : null);
+const ENGLISH: ConsoleLanguageAnswer = { enabled: false, language: "en", choice: null, browser: "en" };
+
+/** The answer as one string, so a new one is noticed by value. */
+const answerKey = (a: ConsoleLanguageAnswer) => `${a.enabled}|${a.language}|${a.choice ?? ""}|${a.browser}`;
+
+export function I18nProvider({ answer, children }: { answer: ConsoleLanguageAnswer; children: ReactNode }) {
+  const [i18n] = useState(() => createConsoleI18n(answer.language));
+  const [state, setState] = useState(answer);
+  const [seen, setSeen] = useState(() => answerKey(answer));
+
+  // A new answer from the server wins over what this page holds: the flag
+  // turned off reads English, a choice saved elsewhere reads that choice.
+  // Adjusted while rendering (React's "storing information from previous
+  // renders"); the catalogs follow in the effect below, which re-renders
+  // every useT() reader through react-i18next.
+  const key = answerKey(answer);
+  if (key !== seen) {
+    setSeen(key);
+    setState(answer);
+  }
+
+  const { enabled, language, choice } = state;
+
+  useEffect(() => {
+    if (i18n.language !== language) void i18n.changeLanguage(language);
+    document.documentElement.lang = language;
+  }, [i18n, language]);
 
   const choose = useCallback(
     (next: ConsoleLanguage | null) => {
       if (!enabled) return;
       saveChoice(next);
-      const lang = next ?? browserLanguage(navigator.languages?.length ? navigator.languages : [navigator.language]);
-      setChoice(next);
-      setLanguage(lang);
-      void i18n.changeLanguage(lang);
-      document.documentElement.lang = lang;
+      // "Browser language" is the server's reading of this browser's
+      // Accept-Language, the same one the next page load paints.
+      setState((s) => ({ ...s, choice: next, language: next ?? s.browser }));
     },
-    [enabled, i18n],
+    [enabled],
   );
 
   const value = useMemo(() => ({ enabled, language, choice, choose }), [enabled, language, choice, choose]);
@@ -84,4 +103,18 @@ export function I18nProvider({
       </I18nextProvider>
     </LanguageContext.Provider>
   );
+}
+
+/** The landing's and /auth/*'s provider (MESITA-5898): static routes have no
+ *  server answer, so they start in English and then take the choice saved
+ *  on this browser, which Account's row writes only while the flag is on. A
+ *  browser with no saved choice stays English. */
+export function PublicI18n({ children }: { children: ReactNode }) {
+  const [answer, setAnswer] = useState(ENGLISH);
+  useEffect(() => {
+    const saved = choiceFromCookieHeader(document.cookie);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the cookie exists only in the browser; a static page cannot read it while rendering
+    if (saved) setAnswer({ enabled: true, language: saved, choice: saved, browser: "en" });
+  }, []);
+  return <I18nProvider answer={answer}>{children}</I18nProvider>;
 }

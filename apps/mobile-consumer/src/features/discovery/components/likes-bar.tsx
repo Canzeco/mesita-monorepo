@@ -1,11 +1,14 @@
 import { Image } from "expo-image";
+import { useId } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, Ellipse, G } from "react-native-svg";
 
 import { Text } from "@/components/text";
+import { likesSentence } from "@/generated/shared/lib/likes";
+import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors, text, weight } from "@/theme";
 
-import { likesSentence, type PlaceLikes } from "../model";
+import type { PlaceLikes } from "../model";
 
 const FACE = 24;
 
@@ -19,18 +22,22 @@ const FACE = 24;
  * face's. A face is the photo, else its initials in the same disc, else the
  * one no-photo face. One line: the words truncate, the faces keep their size.
  * A label inside the card's Pressable: a tap opens the place. An answer with
- * no lead name keeps the old line, "likes this" / "like this".
+ * no lead name keeps the old line, "likes this" / "like this". The sentence
+ * is the web's own rule (MESITA-5910, generated/shared/lib/likes) in the
+ * guest's language, `home.likes.*` of the catalogs.
  */
 export function LikesBar({ likes }: { likes: PlaceLikes }) {
+  const t = useT();
+  const locale = useLocale();
   const faces = likes.faces.slice(0, 3);
   if (faces.length === 0) return null;
-  const sentence = likesSentence(likes);
+  const sentence = likesSentence(likes, (key, vars) => t(key, vars), locale === "en" ? "en-US" : locale);
   return (
     <View
       style={styles.bar}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={sentence ?? `Liked by ${likes.total} ${likes.total === 1 ? "person" : "people"}`}
+      accessibilityLabel={sentence ?? t("home.likes.label", { count: likes.total })}
       testID="home-likes"
     >
       <View style={styles.faces}>
@@ -52,23 +59,25 @@ export function LikesBar({ likes }: { likes: PlaceLikes }) {
         })}
       </View>
       <Text numberOfLines={1} style={styles.words}>
-        {sentence ?? (likes.total === 1 ? "likes this" : "like this")}
+        {sentence ?? t("home.likes.noName", { count: likes.total })}
       </Text>
     </View>
   );
 }
 
 /** The web's DefaultAvatar at a face's size: no photo and no name to take
- *  initials from (or an older answer without them). */
+ *  initials from (or an older answer without them). Each face clips by its
+ *  own id: two on one screen never share a ClipPath (MESITA-5910). */
 function NoPhotoFace() {
+  const clip = `like-no-photo-${useId().replace(/[^\w-]/g, "")}`;
   return (
     <Svg width="100%" height="100%" viewBox="0 0 100 100">
       <Defs>
-        <ClipPath id="like-no-photo">
+        <ClipPath id={clip}>
           <Circle cx="50" cy="50" r="50" />
         </ClipPath>
       </Defs>
-      <G clipPath="url(#like-no-photo)">
+      <G clipPath={`url(#${clip})`}>
         <Circle cx="50" cy="50" r="50" fill={colors.noPhotoField} />
         <Circle cx="50" cy="41" r="19.7" fill={colors.noPhotoFigure} />
         <Ellipse cx="50" cy="86.5" rx="34.4" ry="19.6" fill={colors.noPhotoFigure} />

@@ -4,6 +4,8 @@
     "payBill": "Pay Bill",
     "payBillWithAmount": "Pay Bill: use {{amount}} at the table",
     "noCheckout": "No checkout here",
+    "checkoutReadFailed": "Couldn't check Pay here",
+    "checkoutRetry": "Try again",
     "checkoutLimit": "You've reached the Pay Bill checkout limit for this hour. Try again later.",
     "reconnecting": "Reconnecting…",
     "closesIn": "Closes in about {{time}}",
@@ -61,7 +63,36 @@
       "no_pro": "This place's Mesita Pro has ended; reload to see the plans.",
       "in_progress": "A payment for this plan is already open. Try again in a few minutes.",
       "stripe_unavailable": "Payments are not available right now.",
-      "other": "Not for sale here now."
+      "other": "Not for sale here now.",
+      "not_found": "This place isn't on Mesita yet.",
+      "paid_higher": "This place's own plan is already higher.",
+      "downgrade": "This place has Mesita Max running; Mesita Pro can't replace it.",
+      "upgrade_needed": "This place has Mesita Pro running; moving it to Mesita Max isn't open yet.",
+      "partner_code_unavailable": "The code could not be checked. Try again."
+    },
+    "loadFailed": "Couldn't load the plans for this place.",
+    "tryAgain": "Try again",
+    "startFailed": "Couldn't open checkout. Try again.",
+    "priceChanged": "The amount is now {{price}}. Check it and press again.",
+    "unknownTitle": "Plans can't be shown right now",
+    "unknownLine": "We couldn't check who runs this place. Try again in a moment.",
+    "unavailableTitle": "Premier isn't open here yet",
+    "unavailableLine": "You can make this place Premier once it has its Mesita profile.",
+    "yearTerms": "One year. Charged once by Stripe, in US dollars. Nothing renews. Starts after any days already running.",
+    "buyLabel": "Buy one year of {{plan}}, {{perk}}, for {{price}}",
+    "statusUntil": "{{plan}} until {{date}}.",
+    "subscriptionPlan": "{{plan}} is this place's plan.",
+    "origin": {
+      "admin": "Added by Mesita",
+      "purchase": "Bought by a guest"
+    },
+    "ownerBox": {
+      "otherTitle": "This business has an owner",
+      "otherLine": "Think that's wrong? Call Mesita at {{phone}}",
+      "youTitle": "You run this business",
+      "youLine": "Open it in Mesita Business.",
+      "noneTitle": "Is this business yours?",
+      "noneLine": "Claim it in Mesita Business to edit its page, reviews and plan."
     }
   },
   "bookings": {

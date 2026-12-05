@@ -1,0 +1,20 @@
+{
+  "requestLimit": "Tu lugar llegó a su límite de solicitudes de crédito. Puedes volver a pedir el {{date}}.",
+  "requestLimitSoon": "Tu lugar llegó a su límite de solicitudes de crédito. Puedes volver a pedir en unos días.",
+  "decisionApproved": "Mesita aprobó tu línea de crédito de {{amount}}.",
+  "decisionRejected": "Mesita no aprobó tu solicitud de una línea de crédito de {{amount}}.",
+  "decisionReason": "El motivo de Mesita: {{reason}}",
+  "decisionNoReason": "No se dio un motivo.",
+  "loadError": "El crédito no cargó.",
+  "honored": "El crédito que tus clientes ya tienen siempre se respeta.",
+  "ownerOnly": "Solo el dueño puede firmar o pedir crédito.",
+  "agreementAbout": "Tu acuerdo con Mesita para manejar créditos.",
+  "agreementNewVersion": "Hay una nueva versión lista para firmar.",
+  "linesOldestFirst": "Las ventas usan primero la línea más antigua.",
+  "pickAmount": "Elige un monto.",
+  "rateFrozen": "{{rate}} {{currency}} por USD (BCE, {{date}}), fijo al enviar.",
+  "aboutBusiness": "Sobre tu negocio. Mesita lee estas respuestas junto con tu solicitud.",
+  "fee": "Comisión de Mesita: {{min}}–{{max}} del precio de cada voucher (no del bono); {{today}} hoy; cambia dentro del rango con 30 días de aviso.",
+  "termsChanged": "Los términos cambiaron desde tu última línea de crédito. Léelos antes de firmar.",
+  "signingAs": "Firmas como {{name}}. Si Mesita aprueba, queda activa al instante."
+}

@@ -340,7 +340,7 @@ Deno.test("cleanup: bad usage exits 2 and touches nothing", async () => {
   assertEquals(cap.calls, []);
 });
 
-Deno.test("supabase-deploy.yml: the integration deploys; the workflow only cleans up, on main", async () => {
+Deno.test("supabase-deploy.yml: the integration deploys; the workflow proves each push deployed and cleans up, on main", async () => {
   const wf = await Deno.readTextFile(WORKFLOW);
   assertEquals(/functions deploy/.test(wf), false, "a second deployer races the Supabase GitHub integration");
   assertEquals(wf.includes("leftover=("), false, "the hand-kept slug list is back");
@@ -352,4 +352,9 @@ Deno.test("supabase-deploy.yml: the integration deploys; the workflow only clean
   assertStringIncludes(wf, "MAX_DELETE: ${{ inputs.max_delete }}");
   assertEquals(/^permissions:/m.test(wf), false, "contents: write belongs to the cleanup job only");
   assertEquals(wf.match(/contents: write/g)?.length, 1);
+  // MESITA-5904: each push to main is proven against the cloud, and no
+  // concurrency group lets a later push replace that wait.
+  assertStringIncludes(wf, "if: github.event_name == 'push' && github.ref == 'refs/heads/main'");
+  assertStringIncludes(wf, "run: deno task deploy-proof --sha \"$GITHUB_SHA\" --before \"$BEFORE\"");
+  assertEquals(/^concurrency:/m.test(wf), false, "a workflow-level group would cancel a waiting proof");
 });

@@ -9,8 +9,10 @@
 // the claim call (business-place-code-call).
 //
 // Body: { place_id: uuid, name?: string, role?: string, contact?: string, note?: string }
+//   contact is stored in E.164 (MESITA-5909): a local number takes the place's
+//   country (MXN → +52, USD → +1); one that cannot be read is invalid_contact.
 // Response: { ok: true, outcome: "pending" | "already_pending" | "already_owner" | "needs_details" }
-//         | { ok: false, code: "no_account" | "too_many_requests" | "invalid", error }
+//         | { ok: false, code: "no_account" | "too_many_requests" | "invalid" | "invalid_contact", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

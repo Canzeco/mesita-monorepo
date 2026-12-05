@@ -48,5 +48,16 @@
     "errorTitle": "Couldn't load Partners",
     "errorLine": "Check your connection and try again.",
     "retry": "Try again"
+  },
+  "home": {
+    "likes": {
+      "one": "{{name}} likes this",
+      "others_one": "{{name}} and {{others}} other like this",
+      "others_other": "{{name}} and {{others}} others like this",
+      "noName_one": "likes this",
+      "noName_other": "like this",
+      "label_one": "Liked by {{count}} person",
+      "label_other": "Liked by {{count}} people"
+    }
   }
 }

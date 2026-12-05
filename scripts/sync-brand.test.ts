@@ -128,3 +128,29 @@ Deno.test("next/font imports are read in single and double quotes, aliases inclu
     { family: "Outfit", variable: "--font-wordmark", applied: true },
   ]);
 });
+
+Deno.test("a nested brace in the options does not hide the variable", () => {
+  const source = `import { Outfit } from "next/font/google";\n` +
+    `const o = Outfit({\n  axes: {},\n  fallback: pick({ a: "}" }),\n  // variable: "--font-wrong"\n  variable: "--font-wordmark",\n  preload: false,\n});\n` +
+    `<html className={o.variable}>`;
+  assertEquals(nextFontLoads(source), [{ family: "Outfit", variable: "--font-wordmark", applied: true }]);
+});
+
+// `--out` or `--brand` with no value once fell through to the default and
+// wrote into the repo (MESITA-5902). The run may write only into a temp
+// folder, so a regression fails on permission instead of touching the repo.
+for (const args of [["--out"], ["--out", "--check"], ["--brand"]]) {
+  Deno.test(`sync-brand ${args.join(" ")} with no value exits non-zero and writes nothing`, async () => {
+    const dir = await Deno.makeTempDir({ prefix: "MESITA-5902-sync-brand-" });
+    const { code, stderr } = await new Deno.Command(Deno.execPath(), {
+      args: ["run", "--allow-read", `--allow-write=${dir}`, SCRIPT, ...args],
+      stdout: "null",
+      stderr: "piped",
+    }).output();
+    const err = new TextDecoder().decode(stderr);
+    assertEquals(code, 2, err);
+    assert(err.includes(`${args[0]} needs a value`), err);
+    assertEquals([...Deno.readDirSync(dir)], []);
+    await Deno.remove(dir, { recursive: true });
+  });
+}
