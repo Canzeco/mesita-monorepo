@@ -1,0 +1,9 @@
+{
+  "$schema": "https://github.com/garrytan/gstack/docs/pregate.md#pregate-v1",
+  "runner": "deno task verify tests {files}",
+  "dependencies": {
+    "**": [],
+    "supabase/supabase/tests/database/**": []
+  },
+  "local": ["render.yml/test"]
+}

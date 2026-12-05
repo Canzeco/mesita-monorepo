@@ -2,6 +2,9 @@
 
 // Reservations Config — the Reservationist's operating limits.
 //
+// The FAQs render here, last, so the Give up sentence follows a save without
+// a reload (MESITA-5641).
+//
 // MINIMAL PAGE (Pato, 2026-08-21: "make this much simpler by far … simple and
 // clean UI minimalist few words"; 2026-10-10, MESITA-2122: "remove stupid
 // stuff"). TWO boxes: Testing, and Retries (the retry protocol's two numbers,
@@ -16,20 +19,28 @@
 // overwrite the live singleton (MESITA-737).
 
 import { useMemo } from "react";
-import { Notice } from "@/components/admin-ui";
+import { FaqCard, Notice } from "@/components/admin-ui";
 import { SaveRow } from "@/components/admin-ui/config";
 import { useConfigEditor } from "@/components/admin-ui/use-config-editor";
 import { getReservationsConfig, updateReservationsConfig } from "./actions";
-import { type ReservationsConfig, testNumberInvalid } from "./catalog";
+import {
+  type ReservationsConfig,
+  retryInvalid,
+  testNumberInvalid,
+} from "./catalog";
+import { reservationsFaqs } from "./faqs";
 import { RetriesCard } from "./RetriesCard";
 import { TestingCard } from "./TestingCard";
 
 export function ReservationsConfigClient({
   initialConfig,
   loadError,
+  children,
 }: {
   initialConfig: ReservationsConfig;
   loadError: string | null;
+  /** Call cost, a server card that streams in between Save and the FAQs. */
+  children?: React.ReactNode;
 }) {
   const {
     cfg,
@@ -48,6 +59,9 @@ export function ReservationsConfigClient({
   });
 
   const testInvalid = testNumberInvalid(cfg.testCall);
+  // A retry number the save EF would refuse holds Save; its field says why
+  // (MESITA-5641).
+  const blocked = testInvalid || retryInvalid(cfg.retry);
 
   const dirty = useMemo(
     () => JSON.stringify(cfg) !== JSON.stringify(saved),
@@ -59,7 +73,8 @@ export function ReservationsConfigClient({
     setOk(false);
   };
 
-  const save = () =>
+  const save = () => {
+    if (blocked) return;
     saveWith(async (c) => {
       const payload: ReservationsConfig = {
         ...c,
@@ -67,6 +82,7 @@ export function ReservationsConfigClient({
       };
       return updateReservationsConfig(payload);
     });
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -79,7 +95,7 @@ export function ReservationsConfigClient({
       <RetriesCard cfg={cfg} pending={pending} patch={patch} />
       <SaveRow
         pending={pending}
-        dirty={dirty && !testInvalid}
+        dirty={dirty && !blocked}
         ok={ok}
         onClick={save}
         loadError={
@@ -87,6 +103,13 @@ export function ReservationsConfigClient({
         }
       />
       {error && <Notice className="mt-4">{error}</Notice>}
+      {children}
+      {/* The Give up sentence states the number as saved, not as typed. */}
+      <FaqCard
+        items={reservationsFaqs(
+          loadBlocked ? null : saved.retry.expireBeforeMinutes,
+        )}
+      />
     </div>
   );
 }

@@ -386,6 +386,46 @@
         "note": "Copied from ~/Desktop/Mesita/mesita-brand/logo (Oct 2026, MESITA-2476): the mark is the full lockup height, the wordmark cap band is 0.73x it, gap = 0.26x the mark width; both bottoms sit on one line."
       }
     },
+    "betaTag": {
+      "_": "The product is a beta and says so (Genesis L4, N1.2): one small tag, the word Beta in a thin pill, to the right of the wordmark. It is type, not outlines: the family, the weight and the floor are names of `type` above. Every length under `pill` and `gap` is in the tag's own type size. sync-brand recomputes the minimum sizes and refuses a wrong one, a tag that is not the word Beta, and a family or weight that some product does not load.",
+      "text": "Beta",
+      "type": {
+        "family": "body",
+        "weight": "semibold",
+        "floor": "meta",
+        "tracking": "0.02em",
+        "capHeight": 0.727,
+        "advance": 2.25,
+        "note": "`floor` is the step of type.scale the tag never goes under. `capHeight` and `advance` are the family's cap height and the width of the word with its tracking, per unit of type size: the SVG files centre and pin the word with them, so another font cannot move the pill."
+      },
+      "size": {
+        "ofXHeight": 0.5,
+        "ofWrittenWordmark": 0.28,
+        "note": "Beside the drawn wordmark the tag's type size is half the wordmark's x-height. Beside the word set as type (type.wordmark) it is 0.28 of that word's size, the same proportion, and never under the floor."
+      },
+      "pill": {
+        "height": 1.6,
+        "padX": 0.6,
+        "stroke": 0.12,
+        "radius": "full"
+      },
+      "gap": 1,
+      "align": "x-height-centre",
+      "color": "wordmark",
+      "colorNote": "The tag has no colour of its own: it is drawn in the colour of the wordmark beside it, word and pill. Never a fill, never an action or a status colour.",
+      "lockups": [
+        "wordmark",
+        "horizontal"
+      ],
+      "lockupsNote": "The stacked lockup and the bare mark take no tag.",
+      "clearSpace": "The tag is part of the lockup: the logo's clear space (art.clearSpace) is kept around the lockup with its tag, measured from the pill's outer edge. Nothing sits between the wordmark and the tag.",
+      "minSize": {
+        "wordmarkPx": 170,
+        "horizontalPx": 231
+      },
+      "minSizeNote": "The width at which the tag's type is the floor, 10px. A drawn lockup with the tag is never set narrower. Under it, and at the wordmark's own minimum size, use the component beside the wordmark: it holds the tag at the floor while the wordmark goes on shrinking.",
+      "use": "Beside the wordmark where a product names itself: the guest app's header, the rail and the sign-in page of Mesita Business. Once per screen. Never on the app icon, never alone, never in capitals, and no other word: the product is never called anything but a beta."
+    },
     "clearSpace": 0.35,
     "minSize": {
       "markPx": 16,
