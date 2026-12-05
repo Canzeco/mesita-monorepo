@@ -7,15 +7,17 @@
 // or rejects it in Admin › Manage › Credit lines. Idempotent on request_id.
 //
 // Owner (or Mesita staff) only; the place's Stripe account must charge in
-// this server's mode; US$1,000 · 10,000 · 100,000 only; one pending request
-// per place per mode.
+// this server's mode and its Credit Account must be signed at the current
+// terms version, in that order (MESITA-5577: both read from the one
+// onboarding state, _shared/business/onboarding-state.ts); US$1,000 · 10,000
+// · 100,000 only; one pending request per place per mode.
 //
 // Body: { place_id, request_id: uuid, usd_cents, fx_date?: "YYYY-MM-DD" }
 //   fx_date is the rate date the box previewed; a different server rate date
 //   answers rate_changed with the new rate so the box refreshes.
 // Response: { ok: true, replay, line: CreditLineView }
 // Errors (code · HTTP): bad_request 400 · not_owner 403 · stripe_not_charging
-//   409 · amount_not_in_catalog 400 · currency_unsupported 409 ·
+//   409 · needs_contract 409 · amount_not_in_catalog 400 · currency_unsupported 409 ·
 //   pending_exists 409 (line_id) · fx_unavailable 503 (retry_after_s) ·
 //   fx_stale 503 · rate_changed 409 (fx_rate, fx_date, local_cents) ·
 //   request_id_conflict 409 (line_id, usd_cents)

@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
-import { readAccount, stripeStateOf } from "./payments.ts";
+import { readOnboardingState } from "./onboarding-state.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { fxStore, usdRate } from "./fx.ts";
@@ -29,13 +29,20 @@ export async function sendCreditLineRequest(
 ): Promise<Response> {
   const { placeId, user, isOwner } = ctx;
   const livemode = paymentsLivemode();
-  const [account, placeRes, terms, fee] = await Promise.all([
-    readAccount(admin, placeId),
+  // MESITA-5577: Stripe and the Credit Account come from the one onboarding
+  // state, in the payments livemode, never from this door's own queries.
+  const [onboarding, placeRes, terms, fee] = await Promise.all([
+    readOnboardingState(admin, placeId),
     readVoucherPlace(admin, placeId),
     readCreditTerms(admin),
     readFeeTerms(admin),
   ]);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
+  // A step that could not be read is unknown, not "no": a 500, as the failed
+  // account read always was, never a false "Connect Stripe first".
+  if (onboarding.stripe_ready === null || onboarding.credit_account_signed === null) {
+    return json({ ok: false, error: "Couldn't read the place's onboarding state" }, 500);
+  }
   const currency = String(placeRes.place?.currency ?? "MXN").toUpperCase();
 
   const one = async (q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
@@ -48,7 +55,8 @@ export async function sendCreditLineRequest(
     byRequestId: (requestId) => one(admin.from("place_credit_lines").select(CREDIT_LINE_COLUMNS)
       .eq("place_id", placeId).eq("request_id", requestId).maybeSingle()),
     isOwner,
-    stripeCharging: stripeStateOf(account, livemode) === "charging",
+    stripeCharging: onboarding.stripe_ready,
+    contractSigned: onboarding.credit_account_signed,
     currency,
     pending: () => one(admin.from("place_credit_lines").select(CREDIT_LINE_COLUMNS)
       .eq("place_id", placeId).eq("livemode", livemode).eq("status", "pending").maybeSingle()),
