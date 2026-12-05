@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 import { placeTabHref, returnUrl, type PlaceTab } from "@/lib/routes";
 import { openPaymentDashboard, type PaymentAccount, startPaymentOnboarding, type StripeStage } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
+import { dateLocale } from "@/i18n/date-locale";
 import { ACTION, CONTROLS, STACK, STACK_TEXT, VALUE } from "./rows";
 
 /** The Stripe Account's seven values, in the owner's words. */
@@ -26,10 +27,16 @@ const STAGE_LABEL: Record<StripeStage, string> = {
   restricted: "Restricted",
 };
 
-const COUNTRY: Record<string, string> = {
-  MX: "Mexico", US: "United States", CA: "Canada", GB: "United Kingdom", BR: "Brazil", JP: "Japan",
-  ES: "Spain", FR: "France", DE: "Germany", IT: "Italy", NL: "Netherlands", PT: "Portugal", IE: "Ireland", BE: "Belgium", AT: "Austria",
-};
+/** The account's country in the console's language (MESITA-5955): Stripe's
+ *  two-letter code read by the runtime, "Mexico" / "México" / "México"; the
+ *  bare code when the runtime cannot name it. */
+function countryName(code: string, language: string): string {
+  try {
+    return new Intl.DisplayNames([dateLocale(language)], { type: "region" }).of(code.toUpperCase()) ?? code;
+  } catch {
+    return code;
+  }
+}
 
 /** The row's line as a catalog key (`offers.*`, MESITA-5795) and its button. */
 function accountCopy(a: PaymentAccount): { line: string; count?: number; button: string | null; open: boolean } {
@@ -78,6 +85,7 @@ export function StripeRow({
   onOpen: () => void;
 }) {
   const t = useT();
+  const { language } = useLanguage();
   const copy = accountCopy(account);
   const text = t(copy.line, { count: copy.count });
   const ready = account.state === "ready";
@@ -94,7 +102,7 @@ export function StripeRow({
           <Name className="font-sans text-base font-semibold tracking-[-0.015em]">Stripe</Name>
           <p className="text-muted-foreground sm:truncate">
             {ready
-              ? [account.country ? COUNTRY[account.country] ?? account.country : null, text].filter(Boolean).join(" · ")
+              ? [account.country ? countryName(account.country, language) : null, text].filter(Boolean).join(" · ")
               : text}
           </p>
         </div>

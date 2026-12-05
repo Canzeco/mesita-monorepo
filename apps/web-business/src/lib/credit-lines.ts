@@ -57,7 +57,21 @@ export type CreditLineOption = {
   local_cents: number;
   open?: boolean;
   closed_reason?: string | null;
+  /** The size whose approved line opens this one; null when the lines could
+   *  not be read. The dialog says why in the owner's language from it
+   *  (MESITA-5955); closed_reason is the server's English. */
+  needs_usd_cents?: number | null;
 };
+
+/** Why a closed size is closed, as a catalog key and its values (MESITA-5955):
+ *  the size below it to be approved first, else the lines that could not be
+ *  read (a closed size with no size named), else the plain "not open yet". */
+export function closedReason(o: CreditLineOption): { key: string; values: Record<string, string> } {
+  const amount = money(o.usd_cents, "USD");
+  if (typeof o.needs_usd_cents === "number") return { key: "credit.sizeOpensOnce", values: { amount, needs: money(o.needs_usd_cents, "USD") } };
+  if (o.closed_reason) return { key: "credit.linesUnread", values: {} };
+  return { key: "credit.sizeClosed", values: { amount } };
+}
 
 /** Whether the dialog offers this size (MESITA-5686). */
 export const sizeOpen = (o: CreditLineOption): boolean => o.open !== false;

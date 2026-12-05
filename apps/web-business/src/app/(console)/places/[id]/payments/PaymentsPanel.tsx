@@ -176,7 +176,7 @@ export function PaymentsPanel({
   /** Everything the server holds now: after an unknown outcome, and to move
    *  the credit lines box once Offers flip or a line moves. */
   async function refetch(): Promise<PlacePayments | null> {
-    const r = await attempt(getPlacePayments(placeId));
+    const r = await attempt(getPlacePayments(placeId, language));
     if (!r.ok) return null;
     setSettings(r.data.settings);
     setCreditLimit(r.data.credit_limit ?? null);

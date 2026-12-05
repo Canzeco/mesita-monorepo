@@ -8,7 +8,7 @@
 // server snapshot (limit, lines, catalog) and refetches it as one.
 
 import { useState } from "react";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
 import { GaugeIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
@@ -69,6 +69,7 @@ export function useCreditLines({
   onPageError: (message: string) => void;
 }): UseCreditLines {
   const t = useT();
+  const { language } = useLanguage();
   const [openedAt] = useState(() => Date.now());
   const [busy, setBusy] = useState<"send" | "withdraw" | null>(null);
   const [usd, setUsd] = useState<number | null>(null);
@@ -126,7 +127,10 @@ export function useCreditLines({
     const questions = catalog.questionnaire?.questions ?? [];
     let questionnaire: Record<string, AnswerValue> | null = null;
     if (questions.length > 0) {
-      const built = answersFromDraft(questions, draft ?? {});
+      const built = answersFromDraft(questions, draft ?? {}, {
+        blank: (label) => t("credit.answerBlank", { label }),
+        whole: (label) => t("credit.answerWhole", { label }),
+      });
       if (!built.ok) {
         setBadField(built.field);
         setBadFieldTick((n) => n + 1);
@@ -139,7 +143,7 @@ export function useCreditLines({
     setDialogError(null);
     setBadField(null);
     // MESITA-5849: the version of the text this dialog shows is the one signed.
-    const r = await attempt(requestCreditLine(placeId, requestId, option.usd_cents, catalog.fx?.rate_date ?? null, catalog.terms.version, questionnaire));
+    const r = await attempt(requestCreditLine(placeId, requestId, option.usd_cents, catalog.fx?.rate_date ?? null, catalog.terms.version, questionnaire, language));
     setBusy(null);
     if (!r.ok && r.code === "bad_questionnaire") {
       setBadField(refusedField("extra" in r ? r.extra : null, questions));

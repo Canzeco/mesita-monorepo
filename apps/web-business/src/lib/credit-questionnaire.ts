@@ -98,14 +98,28 @@ export type AnswersResult =
   /** The first question left blank, in the list's order. */
   | { ok: false; field: string; error: string };
 
+/** The two sentences the dialog says itself, about one question's label:
+ *  English here, the console's catalog (credit.answerBlank,
+ *  credit.answerWhole) from the dialog (MESITA-5955). */
+export type DraftSentences = { blank: (label: string) => string; whole: (label: string) => string };
+
+const ENGLISH_SENTENCES: DraftSentences = {
+  blank: (label) => `Answer "${label}"`,
+  whole: (label) => `"${label}" must be a whole number`,
+};
+
 /** The body's `questionnaire`: one answer per question on screen, as the
  *  door reads it (text trimmed, a whole number as a number). A blank answer
  *  stops here with the door's own sentence; every other rule is the door's. */
-export function answersFromDraft(questions: readonly Question[], draft: AnswerDraft): AnswersResult {
+export function answersFromDraft(
+  questions: readonly Question[],
+  draft: AnswerDraft,
+  say: DraftSentences = ENGLISH_SENTENCES,
+): AnswersResult {
   const answers: Record<string, AnswerValue> = {};
   for (const q of questions) {
     const raw = draft[q.key];
-    const blank = { ok: false as const, field: q.key, error: `Answer "${q.label}"` };
+    const blank = { ok: false as const, field: q.key, error: say.blank(q.label) };
     if (q.kind === "boolean") {
       if (typeof raw !== "boolean") return blank;
       answers[q.key] = raw;
@@ -114,7 +128,7 @@ export function answersFromDraft(questions: readonly Question[], draft: AnswerDr
     const text = typeof raw === "string" ? raw.trim() : "";
     if (!text) return blank;
     if (q.kind === "integer") {
-      if (!/^-?\d{1,15}$/.test(text)) return { ok: false, field: q.key, error: `"${q.label}" must be a whole number` };
+      if (!/^-?\d{1,15}$/.test(text)) return { ok: false, field: q.key, error: say.whole(q.label) };
       answers[q.key] = Number(text);
     } else {
       answers[q.key] = text;

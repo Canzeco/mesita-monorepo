@@ -25,10 +25,14 @@ describe("requestCreditLine", () => {
         fn: "business-credit-line-request",
         body: {
           place_id: "p1", request_id: "11111111-1111-4111-8111-111111111111", usd_cents: 100_000, fx_date: "2026-12-02",
-          terms_version: shown, questionnaire: { locations: 2 },
+          terms_version: shown, questionnaire: { locations: 2 }, lang: "en",
         },
       });
       expect(r.ok && r.data.terms_version).toBe(shown);
     }
+  });
+  it("sends the console's language, so a refused answer reads in it (MESITA-5955)", async () => {
+    await requestCreditLine("p1", "11111111-1111-4111-8111-111111111111", 100_000, "2026-12-02", "credit-2026-12", { locations: 2 }, "es-MX");
+    expect(calls.at(-1)?.body.lang).toBe("es-MX");
   });
 });
