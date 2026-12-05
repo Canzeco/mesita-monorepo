@@ -143,6 +143,25 @@ export const ENTRY_PATHS = {
   cover: "/",
 } as const;
 
+// ─── THE PARTNERS SITE (MESITA-5772) ────────────────────────────────────────
+// partners.mesita.ai is served by this app: its proxy rewrites every address
+// on that host into app/(partners)/partners, and answers 404 for that folder
+// on every other host. It is not a shell screen: no row above, no bar, no
+// edge wall (the console reads the session itself; the partner Edge
+// Functions are the wall).
+
+/** The partners site's host. */
+export const PARTNERS_HOST = "partners.mesita.ai";
+
+/** Where the partners site's pages live in the route tree. Never a link:
+ *  on the partners host the console is `/`. */
+export const PARTNERS_ROOT = "/partners";
+
+/** Is this request's Host header the partners site? A port is ignored. */
+export function isPartnersHost(host: string | null | undefined): boolean {
+  return (host ?? "").toLowerCase().split(":")[0] === PARTNERS_HOST;
+}
+
 /** The address of a row with no params (a tab, a Me page). */
 export function routeHref(id: RouteId): string {
   return ROUTE_MAP[id].pattern;

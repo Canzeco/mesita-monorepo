@@ -359,5 +359,38 @@
       "fewSeconds": "This takes a few seconds.",
       "wrong": "Something went wrong"
     }
+  },
+  "partners": {
+    "title": "Partners",
+    "program": "Bring new restaurants to Mesita and earn 30%.",
+    "signTitle": "Sign in to open your partner console.",
+    "terms": "By continuing you accept the Terms and Privacy Policy. SMS rates may apply.",
+    "comingSoon": "Coming soon",
+    "comingSoonBody": "The Partners program opens soon. Come back here to join.",
+    "loadFailed": "Your console didn't load.",
+    "tryAgain": "Try again",
+    "stripeTitle": "Stripe",
+    "stripeBody": "Connect Stripe so Mesita can send you your 30%.",
+    "stripeReadyBody": "Stripe is ready to receive your commissions.",
+    "statusNone": "Not started",
+    "statusOnboarding": "Setting up",
+    "statusReady": "Ready",
+    "connect": "Connect Stripe",
+    "continueStripe": "Continue on Stripe",
+    "stripeFailed": "Stripe couldn't open the setup right now. Try again in a minute.",
+    "stripeOff": "Stripe isn't available right now. Try again later.",
+    "deactivated": "This account is no longer in the Partners program.",
+    "failed": "Something went wrong. Try again.",
+    "codeTitle": "Your code",
+    "codeBody": "Places that enter your code pay 10% less, and you earn 30% of what they pay.",
+    "codeNeedsStripe": "Connect Stripe first to create your code.",
+    "codeLabel": "Choose your code",
+    "codeRules": "4 to 15 letters and numbers, no spaces.",
+    "create": "Create code",
+    "copy": "Copy",
+    "copied": "Copied",
+    "expires": "Expires on {{date}}",
+    "expired": "Your code {{code}} expired on {{date}}. Create another one.",
+    "turnedOff": "Your code {{code}} was turned off on {{date}}. Create another one."
   }
 }

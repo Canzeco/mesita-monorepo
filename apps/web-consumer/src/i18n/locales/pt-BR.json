@@ -359,5 +359,38 @@
       "fewSeconds": "Isso leva alguns segundos.",
       "wrong": "Algo deu errado"
     }
+  },
+  "partners": {
+    "title": "Partners",
+    "program": "Traga novos restaurantes para a Mesita e ganhe 30%.",
+    "signTitle": "Entre para abrir seu console de partner.",
+    "terms": "Ao continuar, você aceita os Termos e a Política de Privacidade. Tarifas de SMS podem ser cobradas.",
+    "comingSoon": "Em breve",
+    "comingSoonBody": "O programa de Partners abre em breve. Volte aqui para participar.",
+    "loadFailed": "Seu console não carregou.",
+    "tryAgain": "Tentar de novo",
+    "stripeTitle": "Stripe",
+    "stripeBody": "Conecte o Stripe para a Mesita enviar seus 30%.",
+    "stripeReadyBody": "O Stripe está pronto para receber suas comissões.",
+    "statusNone": "Não iniciado",
+    "statusOnboarding": "Em configuração",
+    "statusReady": "Pronto",
+    "connect": "Conectar Stripe",
+    "continueStripe": "Continuar no Stripe",
+    "stripeFailed": "O Stripe não conseguiu abrir a configuração agora. Tente de novo em um minuto.",
+    "stripeOff": "O Stripe não está disponível agora. Tente mais tarde.",
+    "deactivated": "Esta conta não está mais no programa de Partners.",
+    "failed": "Algo deu errado. Tente de novo.",
+    "codeTitle": "Seu código",
+    "codeBody": "Lugares que digitam seu código pagam 10% menos, e você ganha 30% do que eles pagam.",
+    "codeNeedsStripe": "Conecte o Stripe primeiro para criar seu código.",
+    "codeLabel": "Escolha seu código",
+    "codeRules": "De 4 a 15 letras e números, sem espaços.",
+    "create": "Criar código",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "expires": "Vence em {{date}}",
+    "expired": "Seu código {{code}} venceu em {{date}}. Crie outro.",
+    "turnedOff": "Seu código {{code}} foi desativado em {{date}}. Crie outro."
   }
 }

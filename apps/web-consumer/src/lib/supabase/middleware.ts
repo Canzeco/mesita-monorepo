@@ -1,7 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
-import { isAtRoute, isOpenToAnonymous, rollHomePath, shellRoots } from "@/lib/routes/map";
+import {
+  isAtRoute,
+  isOpenToAnonymous,
+  isPartnersHost,
+  PARTNERS_ROOT,
+  rollHomePath,
+  shellRoots,
+} from "@/lib/routes/map";
 import { href } from "@/lib/routes/href";
 import { anonymousBrowseOn } from "@/lib/anonymous-flag";
 
@@ -84,6 +91,53 @@ export function homeRollTarget(
   return qs ? `${path}?${qs}` : path!;
 }
 
+// THE PARTNERS SITE (MESITA-5772). partners.mesita.ai is this app too, with
+// its own pages: every address on that host is rewritten into
+// app/(partners)/partners, so the consumer app's screens are not reachable
+// there, and that folder answers 404 on every other host. The browser keeps
+// the address it asked for (`/` is the console). What both sites share
+// passes as it is: the sign-in round trip under /auth (the provider's
+// callback, post-signin, clear-session), /api and the generated icons.
+// Post-signin sends a guest who has not finished their profile to /sign,
+// the consumer app's onboarding: on the partners host /sign goes back to
+// the console, which needs no profile, keeping its query (`?error=oauth`).
+const SHARED_WITH_PARTNERS = ["/auth", "/api", "/og", "/apple-icon"];
+
+export type PartnersHostRoute =
+  /** Not the partners host and not a partners address: the consumer rules. */
+  | { kind: "consumer" }
+  /** The partners host, an address both sites share: served as it is. */
+  | { kind: "shared" }
+  /** The partners host: serve this route-tree path under the same URL. */
+  | { kind: "rewrite"; path: string }
+  /** The partners host: send the browser to this address. */
+  | { kind: "redirect"; path: string }
+  /** A partners page asked for on another host. */
+  | { kind: "not_found" };
+
+/** Where a request goes, by its host and path (pure; exported for tests). */
+export function partnersHostRoute(
+  host: string | null | undefined,
+  pathname: string,
+): PartnersHostRoute {
+  if (!isPartnersHost(host)) {
+    return isAtRoute(pathname, PARTNERS_ROOT)
+      ? { kind: "not_found" }
+      : { kind: "consumer" };
+  }
+  if (SHARED_WITH_PARTNERS.some((root) => isAtRoute(pathname, root))) {
+    return { kind: "shared" };
+  }
+  if (isAtRoute(pathname, href("sign")) || isAtRoute(pathname, "/onboard")) {
+    return { kind: "redirect", path: "/" };
+  }
+  const path = pathname === "/" ? PARTNERS_ROOT : `${PARTNERS_ROOT}${pathname}`;
+  return { kind: "rewrite", path: path.replace(/\/+$/, "") || PARTNERS_ROOT };
+}
+
+/** A route-tree path no page serves: a rewrite here renders the 404. */
+const NOWHERE = "/404";
+
 // Exported for the route-contract test suite (gate matrix).
 export function shouldGate(
   pathname: string,
@@ -100,6 +154,18 @@ export async function updateSupabaseSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const pathname = request.nextUrl.pathname;
+  const site = partnersHostRoute(request.headers.get("host"), pathname);
+
+  // A partners page on another host is not there.
+  if (site.kind === "not_found") {
+    const nowhere = request.nextUrl.clone();
+    nowhere.pathname = NOWHERE;
+    return NextResponse.rewrite(nowhere);
+  }
+
+  // The route-tree path this request renders: the partners site's rewrite,
+  // or the address itself.
+  const servedPath = site.kind === "rewrite" ? site.path : pathname;
 
   function nextWithPathname(req: NextRequest = request) {
     const requestHeaders = new Headers(req.headers);
@@ -107,10 +173,22 @@ export async function updateSupabaseSession(request: NextRequest) {
     // the path and the query to build a `?next=` that survives sign-in with
     // its params intact (a shared /place/<id>?ref=ig link is worthless if the
     // ref dies at the auth wall), and the loading boundaries pick the
-    // target's placeholder by path.
-    requestHeaders.set("x-pathname", pathname);
+    // target's placeholder by path. On the partners host it is the path the
+    // rewrite serves, so the root layout knows the page.
+    requestHeaders.set("x-pathname", servedPath);
     requestHeaders.set("x-search", request.nextUrl.search);
+    if (site.kind === "rewrite") {
+      const dest = request.nextUrl.clone();
+      dest.pathname = site.path;
+      return NextResponse.rewrite(dest, { request: { headers: requestHeaders } });
+    }
     return NextResponse.next({ request: { headers: requestHeaders } });
+  }
+
+  if (site.kind === "redirect") {
+    const dest = request.nextUrl.clone();
+    dest.pathname = site.path;
+    return NextResponse.redirect(dest);
   }
 
   if (!url || !publishableKey) {
@@ -157,6 +235,10 @@ export async function updateSupabaseSession(request: NextRequest) {
   // so both get the same wall. An anonymous session left over from the
   // MESITA-2066 era is a session, not an account, and counts as signed out.
   const registered = claims !== null && claims.is_anonymous !== true;
+
+  // The partners site has none of the consumer app's walls or bounces: its
+  // console reads the session itself. The session is refreshed above.
+  if (site.kind !== "consumer") return response;
 
   // Every early return below is a NEW response. Carry whatever setAll wrote
   // (a refreshed token) onto it, or the redirect silently logs the guest out.
