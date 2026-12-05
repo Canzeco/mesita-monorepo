@@ -19,7 +19,7 @@
 // over it.
 
 import { efInvoke } from "@/lib/supabase-ef";
-import { copyPayload, readCheckoutCopy, readMaxChars, type CheckoutCopy, type CheckoutCopyChanges } from "./checkout-copy-rules";
+import { copyPayload, noStampRefusal, readCheckoutCopy, readMaxChars, type CheckoutCopy, type CheckoutCopyChanges } from "./checkout-copy-rules";
 
 type CheckoutCopyAnswer = { config?: unknown; maxChars?: unknown; updatedAt?: string | null };
 
@@ -59,10 +59,14 @@ export async function updateCheckoutCopy(
 ): Promise<CheckoutCopyResult> {
   const config = copyPayload(changes);
   if (Object.keys(config).length === 0) return { ok: false, error: "Nothing to save.", code: null, status: 0 };
+  // MESITA-5887: a save without the stamp would land over whatever is stored,
+  // unguarded. It is refused here, never sent.
+  const refusal = noStampRefusal(expectedUpdatedAt);
+  if (refusal) return { ok: false, error: refusal, code: "no_stamp", status: 0 };
   const r = await efInvoke<CheckoutCopyAnswer>("admin-config-update", {
     section: "checkout_copy",
     config,
-    ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+    expectedUpdatedAt,
   });
   if (r.ok) return loaded("admin-config-update", r.data);
   if (r.status === 409 || r.code === "config_conflict") {
