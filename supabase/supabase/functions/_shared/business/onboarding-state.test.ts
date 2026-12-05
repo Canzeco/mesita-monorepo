@@ -6,6 +6,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { ReadEnv } from "../integrations/stripe/stripe.ts";
 import { LOYALTY_CARDS_TERMS_VERSION } from "./payments.ts";
+import { SEEDED, storedTerms, termsRead } from "./credit-account-terms.test.ts";
 import { everApprovedLineByPlace, readOnboardingState } from "./onboarding-state.ts";
 
 type Err = { message: string } | null;
@@ -14,6 +15,8 @@ type Rows = {
   accountError?: Err;
   contract?: { signed_at: string; terms_version: string } | null;
   contractError?: Err;
+  /** The newest stored Credit Account version (MESITA-5709); default the seed. */
+  terms?: Awaited<ReturnType<typeof storedTerms>>;
   /** Approved, not-ended lines in the place's currency, by livemode. */
   lines?: { livemode: boolean }[];
   linesError?: Err;
@@ -31,6 +34,7 @@ function fake(rows: Rows) {
   const seen: { lineLivemode: boolean[]; everLivemode: boolean[] } = { lineLivemode: [], everLivemode: [] };
   const client = {
     from: (table: string) => {
+      if (table === "credit_account_terms") return termsRead(() => rows.terms ?? SEEDED).chain;
       if (table === "place_credit_lines") {
         return {
           select: () => ({
@@ -114,6 +118,16 @@ Deno.test("an account that cannot charge yet is not ready; an outdated signature
   assertEquals(state.credit_account_signed, false);
 });
 
+// MESITA-5709: the current version is the newest stored row. Publishing a new
+// one is an insert: a place signed at the old one reads unsigned at once.
+Deno.test("a newer stored version makes a signed place unsigned, no deploy", async () => {
+  const before = fake({ contract: signed });
+  assertEquals((await readOnboardingState(before.client, PLACE, { env: TEST_MODE, steps: ["credit_account_signed"] })), { credit_account_signed: true });
+  const terms = await storedTerms("package-2027-01", "Mesita credits agreement (version package-2027-01).");
+  const after = fake({ contract: signed, terms });
+  assertEquals((await readOnboardingState(after.client, PLACE, { env: TEST_MODE, steps: ["credit_account_signed"] })), { credit_account_signed: false });
+});
+
 // The bug this issue fixes: business-place-get read Premier's mode
 // (STRIPE_MODE). The two switches are independent, so set them apart.
 Deno.test("the state follows the payments mode, not Premier's", async () => {
@@ -181,7 +195,15 @@ Deno.test("only the steps asked for are read; rows the caller holds are not read
     env: TEST_MODE,
     steps: ["stripe_ready", "credit_account_signed"],
     account: Promise.resolve({ charges_enabled: true, livemode: false }),
-    contract: Promise.resolve({ signed: false, outdated: true, signed_at: "2026-11-01T00:00:00Z", terms_version: "an-older-version", signed_by_email: null, signed_text: null }),
+    contract: Promise.resolve({
+      signed: false,
+      outdated: true,
+      signed_at: "2026-11-01T00:00:00Z",
+      terms_version: "an-older-version",
+      signed_by_email: null,
+      signed_text: null,
+      current_version: LOYALTY_CARDS_TERMS_VERSION,
+    }),
   });
   assertEquals(state, { stripe_ready: true, credit_account_signed: false });
 
