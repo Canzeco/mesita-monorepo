@@ -40,7 +40,7 @@ import { GaugeIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/s
 import { Card } from "@/components/shell/Page";
 import { ACTION, CONTROLS, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VALUE } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
-import { headline, money, type CreditLineView } from "@/lib/credit-lines";
+import { headline, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -83,21 +83,6 @@ const OFFER_ROWS: OfferRow[] = [
   { key: "voucher_1000", name: "Medium", note: "As many as they like", field: "medium_bonus_bps", times: 10 },
   { key: "voucher_5000", name: "Big", note: "One per purchase", field: "big_bonus_bps", times: 100 },
 ];
-
-/** An amount in whole units where it is whole: MX$10,000, MX$20, $12.50. */
-function wholeMoney(cents: number, currency: string): string {
-  const whole = Math.round(cents) % 100 === 0;
-  try {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: currency.toUpperCase(),
-      minimumFractionDigits: whole ? 0 : 2,
-      maximumFractionDigits: whole ? 0 : 2,
-    }).format(cents / 100);
-  } catch {
-    return moneyLabel(cents, currency);
-  }
-}
 
 const pct = (bps: number) => `${bps / 100}%`;
 
@@ -259,7 +244,7 @@ export function PaymentsPanel({
               <>
                 {room ? (
                   <span className={cn("font-semibold", room.over ? "text-destructive" : "text-foreground")}>
-                    {room.over ? `Over by ${money(room.cents, currency)}` : `${money(room.cents, currency)} left`}
+                    {room.over ? `Over by ${moneyLabel(room.cents, currency)}` : `${moneyLabel(room.cents, currency)} left`}
                   </span>
                 ) : null}
                 {[
@@ -300,7 +285,7 @@ export function PaymentsPanel({
             <p className={cn(BLOCKED, "border-border border-t px-5 py-3 text-sm sm:px-6")} data-offers-paused>
               {atLimit && creditLimit ? (
                 <>
-                  Voucher sales stopped: guests hold {wholeMoney(creditLimit.outstanding_cents, creditLimit.currency)} of your credit. Sales resume as they spend it, or{" "}
+                  Voucher sales stopped: guests hold {moneyLabel(creditLimit.outstanding_cents, creditLimit.currency)} of your credit. Sales resume as they spend it, or{" "}
                   {step("request a credit line", `${creditHref}#credit-lines`)}.
                 </>
               )
@@ -326,7 +311,7 @@ export function PaymentsPanel({
               const deal =
                 price === null || credit === null
                   ? `${pct(bps)} back on every bill`
-                  : `Guest pays ${wholeMoney(price, currency)}, gets ${wholeMoney(credit, currency)} (+${pct(bps)})`;
+                  : `Guest pays ${moneyLabel(price, currency)}, gets ${moneyLabel(credit, currency)} (+${pct(bps)})`;
               // On is always allowed off; on needs both modules.
               const locked = pending || (!isOn && !modulesOn);
               return [
