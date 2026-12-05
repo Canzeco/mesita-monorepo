@@ -86,7 +86,7 @@ export const UPDATION_FAQS: readonly Faq[] = [
       <>
         <p>
           One paid scrape brings Google&apos;s stars and review count and the 100 newest Google reviews; the
-          Instagram and Facebook follower counts are refreshed too, and Foursquare&apos;s popularity when
+          Instagram and Facebook follower counts are refreshed too, and the Foursquare raw score when
           Foursquare is connected.
         </p>
         <p>
@@ -143,7 +143,7 @@ export const UPDATION_FAQS: readonly Faq[] = [
     a: (
       <p>
         Every Fast Update saves the review count with the date. Discovery uses those saved counts to measure how
-        fast a place is getting reviews now (the recent part of Google popularity). A place that is never
+        fast a place is getting reviews now (the recent part of the Google score). A place that is never
         updated scores on its lifetime reviews only.
       </p>
     ),
