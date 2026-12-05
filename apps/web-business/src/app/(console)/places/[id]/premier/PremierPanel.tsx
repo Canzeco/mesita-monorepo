@@ -3,32 +3,41 @@
 // Premier. One full-width card says each thing once:
 //   · the level guests see now (Pro or Max, the Premier seal), or none;
 //   · how often an ad slot showed the place and how often a guest opened it;
-//   · the Upgrade days, running and queued, as rows of one table: the level,
-//     from, until and where they came from.
+//   · the Upgrade days, running and queued: a table from `sm`, one stacked
+//     row each below it, so nothing scrolls sideways at 375 px.
 // Pro and Max are paid visibility; guests see them marked Ad (package law).
 //
 // With genesis_premier_plans on (MESITA-5749; the read carries `shop`) the
 // owner manages the plan here: the plan running now and its end date, then
-// the actions the read offers (Buy Pro, Buy Max, Upgrade to Max for the
-// difference with the same end date, Renew), each with the server's amount.
-// A button goes to Stripe Checkout through business-premier-start; on return
-// (`?refill=`) the page polls the read until the purchase settles. An editor
-// reads the plan and the counts and no button. Off, the page reads as before:
-// read-only, guests upgrade the place from the Mesita app.
+// one card per plan the read offers (Buy Pro, Buy Max, Upgrade to Max for the
+// difference with the same end date, Renew), each with the server's amount in
+// its currency (moneyLabel) and its period. The cards sit side by side from
+// `sm` and stack on a phone (MESITA-5792). A button goes to Stripe Checkout
+// through business-premier-start; on return (`?refill=`) the page polls the
+// read until the purchase settles. An editor reads the plan and the counts
+// and no button. Off, the page reads as before: read-only, guests upgrade the
+// place from the Mesita app.
 //
 // With genesis_partners on too (MESITA-5763; the read's `partner_codes`) an
-// optional Partner code field sits above the buttons. The code is upper-cased
+// optional Partner code field sits above the plans. The code is upper-cased
 // as typed and checked after a pause (business-partner-code-check, for this
-// place): a valid one shows a tick and the discount, and every button shows
-// the server's price with a code (`with_code_cents`); a wrong one says why.
-// While a typed code is unchecked or wrong no button leads to Stripe. The
-// start sends the code and the server checks it again. The field starts
-// empty on every visit: nothing remembers the last code.
+// place): a valid one shows a tick and the discount, and every plan shows
+// the server's price with a code (`with_code_cents`) beside the struck list
+// price; a wrong one says why. While a typed code is unchecked or wrong no
+// button leads to Stripe. The start sends the code and the server checks it
+// again. The field starts empty on every visit: nothing remembers the last
+// code.
 //
 // Every level, date, amount and count is the server's (business-premier-get).
+// Sentences read from the console catalogs (premier.*); buttons, labels and
+// the plan names stay English (Spanglish by design, Docs › Design §B Voice).
+// The no-refunds line is the configured one, in the reader's language.
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { LockSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { PremierRosette } from "@mesita/place-profile";
+import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
   checkPartnerCode,
   getPremier,
@@ -39,36 +48,35 @@ import {
 } from "@/lib/business-api";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { Card } from "@/components/shell/Page";
+import { useLanguage, useT } from "@/i18n/useT";
 import { day } from "@/lib/format";
 import { REFILL_ORIGIN } from "@/lib/premier-origin";
+import { placeTabHref } from "@/lib/routes";
 import { CTA_BUTTON_CLASS, ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import { ACTION, QUIET } from "../payments/rows";
 
-/** The level's name and the visibility it gives, in the guest Upgrade's
- *  words (MESITA-3910). Index = Premier level. */
+/** The level's name, index = Premier level. A product name: English always. */
 const LEVEL_NAME = ["No Premier", "Pro", "Max"] as const;
-const LEVEL_VISIBILITY = ["Organic visibility", "High visibility boost", "Max visibility boost"] as const;
 
 const levelOf = (n: number) => (n === 1 || n === 2 ? n : 0);
 
-/** Why the server would not sell a plan now, in the owner's words. A code
+/** The refusals the owner reads in words (premier.refused.<code>). A code
  *  missing here hides the plan (downgrade: Pro can't replace a running Max;
  *  owner_only: the editor line says it once). */
-const REFUSED: Record<string, string> = {
-  archived: "This place is closed on Mesita.",
-  unlisted: "This place is hidden on Mesita right now.",
-  paid_higher: "The place's plan is already higher.",
-  cap_reached: "A year of days is queued already.",
-  upgrade_needed: "Moving Pro to Max isn't open yet.",
-  no_pro: "Pro has ended; reload to see the plans.",
-  in_progress: "A payment for this plan is already open. Try again in a few minutes.",
-  stripe_unavailable: "Payments are not available right now.",
-  not_available: "Buying Premier here isn't available yet.",
-  owner_only: "Only the owner manages the plan.",
-  below_minimum: "This amount is too small to pay by card with a code.",
-};
-
-const OWNER_ONLY_LINE = "Only the owner manages the plan.";
+const REFUSED = new Set([
+  "archived",
+  "unlisted",
+  "paid_higher",
+  "cap_reached",
+  "upgrade_needed",
+  "no_pro",
+  "in_progress",
+  "stripe_unavailable",
+  "not_available",
+  "owner_only",
+  "below_minimum",
+]);
 
 /** Purchase statuses still moving: the page keeps reading until they settle. */
 const SETTLING = new Set(["open", "paid"]);
@@ -89,34 +97,35 @@ type CodeState =
   | { kind: "ok"; code: string; percent: number }
   | { kind: "bad"; message: string };
 
+type T = ReturnType<typeof useT>;
+
 /** The typed text as a code: no spaces, capitals. */
 function asCode(raw: string): string {
   return raw.replace(/\s+/g, "").toUpperCase().slice(0, CODE_MAX);
 }
 
-function money(cents: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
-  } catch {
-    return `${(cents / 100).toFixed(2)} ${currency.toUpperCase()}`;
-  }
+/** The visibility a level gives, in the guest Upgrade's words (MESITA-3910). */
+function visibility(t: T, level: 0 | 1 | 2): string {
+  return t(`premier.visibility${level}`);
 }
 
-/** The button's words and the line under it, from the server's kind.
- *  `withCode`: a valid partner code is typed, so the amount is the server's
- *  price with a code. */
-function packLabel(p: PremierPack, withCode = false): { action: string; detail: string } {
+/** The button's words (English) and the plan's period, from the server's
+ *  kind: a new plan reads "per year" (or its days), an upgrade "the
+ *  difference" with the same end date, a renewal its new end date. */
+function packLabel(t: T, p: PremierPack): { action: string; period: string; until: string | null } {
   const name = LEVEL_NAME[p.tier];
-  const cents = withCode && typeof p.with_code_cents === "number" ? p.with_code_cents : p.price_cents;
-  const price = money(cents, p.currency);
-  const until = p.ends_at ? day(p.ends_at) : "";
+  const until = p.ends_at ? day(p.ends_at) : null;
   switch (p.kind) {
     case "upgrade":
-      return { action: `Upgrade to ${name}`, detail: `${price}, the difference · same end date, ${until}` };
+      return { action: `Upgrade to ${name}`, period: t("premier.periodUpgrade"), until };
     case "renew":
-      return { action: `Renew ${name}`, detail: until ? `${price} · until ${until}` : price };
+      return { action: `Renew ${name}`, period: t("premier.periodRenew"), until };
     default:
-      return { action: `Buy ${name}`, detail: until ? `${price} · until ${until}` : `${price} · ${p.days} days` };
+      return {
+        action: `Buy ${name}`,
+        period: p.days >= 365 && p.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: p.days }),
+        until,
+      };
   }
 }
 
@@ -143,6 +152,7 @@ export function PremierPanel({
   data: PlacePremier | null;
   loadError: string | null;
 }) {
+  const t = useT();
   // Checkout's return: read again until the purchase leaves open/paid, then
   // drop `?refill=` so a reload doesn't ask about it again.
   const firstStatus = initial?.shop?.purchase?.status;
@@ -185,11 +195,21 @@ export function PremierPanel({
     };
   }, [placeId, sessionId, firstStatus]);
 
+  // A failed read: the destructive card the other Business pages use, with
+  // one way back (MESITA-5802).
   if (!data) {
     return (
-      <Card>
-        <p className="font-semibold">Premier didn&apos;t load.</p>
-        <p className="text-muted-foreground mt-1 text-sm">{loadError}</p>
+      <Card className="border-destructive/40 bg-destructive/5 flex items-start gap-3">
+        <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />
+        <div className="min-w-0">
+          <p className="text-destructive font-semibold" role="alert">
+            {t("premier.loadError")}
+          </p>
+          {loadError ? <p className="text-muted-foreground mt-1 text-sm break-words">{loadError}</p> : null}
+          <Link href={placeTabHref(placeId, "premier")} className={cn(ACTION, QUIET, "mt-4")}>
+            Try again
+          </Link>
+        </div>
       </Card>
     );
   }
@@ -203,24 +223,37 @@ export function PremierPanel({
     <div className="flex flex-col gap-3">
       <Card className="overflow-hidden p-0 sm:p-0">
         <div className="px-5 py-5 sm:px-6">
-          <p className="font-display flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
-            {level > 0 ? `${LEVEL_NAME[level]} · ${LEVEL_VISIBILITY[level]}` : LEVEL_VISIBILITY[0]}
+          <h2 className="font-display flex flex-wrap items-center gap-x-2 gap-y-1.5 text-2xl font-semibold tracking-tight">
+            <span className="min-w-0 break-words">
+              {level > 0 ? `${LEVEL_NAME[level]} · ${visibility(t, level)}` : visibility(t, 0)}
+            </span>
             {level > 0 ? <Seal /> : null}
-          </p>
+          </h2>
           {shop ? (
-            <p className="text-muted-foreground mt-1 text-sm">
-              {shop.plan ? `${LEVEL_NAME[shop.plan.tier]} until ${day(shop.plan.ends_at)}.` : "No plan running."}{" "}
-              Pro and Max put this place in ad slots, marked Ad.
+            <p className="mt-1.5 text-sm">
+              {shop.plan ? (
+                <span className="font-semibold">
+                  {t("premier.planUntil", { plan: `Premier ${LEVEL_NAME[shop.plan.tier]}`, date: day(shop.plan.ends_at) })}
+                </span>
+              ) : (
+                <span className="font-semibold">{t("premier.noPlan")}</span>
+              )}{" "}
+              <span className="text-muted-foreground">{t("premier.aboutPlans")}</span>
             </p>
           ) : (
-            <p className="text-muted-foreground mt-1 text-sm">
-              Guests can upgrade this place to Pro or Max from the Mesita app. Mesita never charges the place for it.
-            </p>
+            <p className="text-muted-foreground mt-1.5 text-sm">{t("premier.aboutGuests")}</p>
           )}
           {level > 0 || shown > 0 || opened > 0 ? (
-            <p className="text-muted-foreground mt-1 text-sm">
-              Shown {shown.toLocaleString("en-US")} times · Opened {opened.toLocaleString("en-US")} times
-            </p>
+            <dl className="mt-4 grid max-w-sm grid-cols-2 gap-3">
+              <div className="bg-muted/40 rounded-xl px-3.5 py-2.5">
+                <dt className="text-muted-foreground text-xs">{t("premier.shown")}</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums">{shown.toLocaleString("en-US")}</dd>
+              </div>
+              <div className="bg-muted/40 rounded-xl px-3.5 py-2.5">
+                <dt className="text-muted-foreground text-xs">{t("premier.opened")}</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums">{opened.toLocaleString("en-US")}</dd>
+              </div>
+            </dl>
           ) : null}
         </div>
 
@@ -235,23 +268,39 @@ export function PremierPanel({
         ) : null}
 
         {data.upgrades.length > 0 ? (
-          <div className="border-border overflow-x-auto border-t">
-            <table className="w-full border-collapse text-sm">
+          <div className="border-border border-t">
+            {/* A phone: one stacked row per Upgrade, nothing scrolls sideways. */}
+            <ul className="divide-border divide-y sm:hidden">
+              {data.upgrades.map((u) => (
+                <li key={`${u.starts_at}-${u.ends_at}-${u.tier}`} className="px-5 py-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-semibold">{LEVEL_NAME[levelOf(u.tier)]}</span>
+                    <span className="text-muted-foreground min-w-0 text-right text-sm">
+                      {shop && u.origin === "guest" ? "Bought" : REFILL_ORIGIN[u.origin] ?? REFILL_ORIGIN.mesita}
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground mt-0.5 text-sm tabular-nums">
+                    {day(u.starts_at)} – {day(u.ends_at)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden w-full border-collapse text-sm sm:table">
               <thead>
                 <tr className="text-muted-foreground bg-muted/40 text-left">
-                  <th scope="col" className="px-5 py-2.5 font-normal sm:px-6">Upgrade</th>
+                  <th scope="col" className="px-6 py-2.5 font-normal">Upgrade</th>
                   <th scope="col" className="px-3 py-2.5 font-normal">From</th>
                   <th scope="col" className="px-3 py-2.5 font-normal">Until</th>
-                  <th scope="col" className="px-5 py-2.5 font-normal sm:px-6">From whom</th>
+                  <th scope="col" className="px-6 py-2.5 font-normal">From whom</th>
                 </tr>
               </thead>
               <tbody className="divide-border divide-y">
                 {data.upgrades.map((u) => (
                   <tr key={`${u.starts_at}-${u.ends_at}-${u.tier}`}>
-                    <td className="px-5 py-3 font-semibold sm:px-6">{LEVEL_NAME[levelOf(u.tier)]}</td>
+                    <td className="px-6 py-3 font-semibold">{LEVEL_NAME[levelOf(u.tier)]}</td>
                     <td className="px-3 py-3 tabular-nums">{day(u.starts_at)}</td>
                     <td className="px-3 py-3 tabular-nums">{day(u.ends_at)}</td>
-                    <td className="px-5 py-3 sm:px-6">
+                    <td className="px-6 py-3">
                       {/* With plans on the owner buys too, and the read says only "a purchase". */}
                       {shop && u.origin === "guest" ? "Bought" : REFILL_ORIGIN[u.origin] ?? REFILL_ORIGIN.mesita}
                     </td>
@@ -262,9 +311,7 @@ export function PremierPanel({
           </div>
         ) : (
           <p className="text-muted-foreground border-border border-t px-5 py-4 text-sm sm:px-6">
-            {shop
-              ? "No Upgrade now. An Upgrade is a level for a set time, bought or given by Mesita."
-              : "No Upgrade now. An Upgrade is a level for a set time, bought by a guest or given by Mesita."}
+            {shop ? t("premier.noUpgradeShop") : t("premier.noUpgrade")}
           </p>
         )}
       </Card>
@@ -272,8 +319,8 @@ export function PremierPanel({
   );
 }
 
-/** The owner's buttons, or the editor's one line; the purchase just returned
- *  from Checkout; the no-refunds line under the buttons. */
+/** The owner's plan cards, or the editor's one line; the purchase just
+ *  returned from Checkout; the no-refunds line under the plans. */
 function PlanActions({
   placeId,
   shop,
@@ -287,6 +334,8 @@ function PlanActions({
   polling: boolean;
   gaveUp: boolean;
 }) {
+  const t = useT();
+  const { language } = useLanguage();
   const [busy, setBusy] = useState<1 | 2 | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
@@ -328,7 +377,9 @@ function PlanActions({
   // seat that may not buy) reads one line and no button.
   const ownerOnly = editor || (shop.packs.length > 0 && shop.packs.every((p) => p.code === "owner_only"));
   const offered = shop.packs.filter((p) => p.available);
-  const refused = shop.packs.filter((p) => !p.available && p.code && p.code !== "owner_only" && p.code !== "downgrade" && REFUSED[p.code]);
+  const refused = shop.packs.filter((p) => !p.available && p.code && p.code !== "owner_only" && p.code !== "downgrade" && REFUSED.has(p.code));
+  // Pro then Max, whichever the server offers or refuses.
+  const plans = [...offered, ...refused].sort((a, b) => a.tier - b.tier);
 
   const showCode = shop.partner_codes && offered.length > 0;
   const withCode = showCode && codeState.kind === "ok";
@@ -351,27 +402,33 @@ function PlanActions({
       setCodeState({ kind: "bad", message: res.error });
       return;
     }
-    setError((res.code && REFUSED[res.code]) || res.error);
+    setError(res.code && REFUSED.has(res.code) ? t(`premier.refused.${res.code}`) : res.error);
   }
 
   const purchase = shop.purchase;
+  // The configured no-refunds line in the reader's language; English when the
+  // catalog has no Spanish twin or the reader is in another language.
+  const noRefund = shop.no_refund ? (language === "es-MX" && shop.no_refund.es ? shop.no_refund.es : shop.no_refund.en) : "";
 
   return (
     <div className="border-border border-t px-5 py-4 sm:px-6">
       {purchase ? (
-        <p className="mb-3 text-sm font-medium" role="status" aria-live="polite">
+        <p className="bg-muted/60 mb-4 rounded-xl px-3.5 py-2.5 text-sm font-medium" role="status" aria-live="polite">
           {purchase.line}
-          {polling ? " · checking…" : null}
-          {gaveUp ? " · this can take a minute; reload to check again." : null}
+          {polling ? ` · ${t("premier.checking")}` : null}
+          {gaveUp ? ` · ${t("premier.gaveUp")}` : null}
         </p>
       ) : purchase === null ? (
-        <p className="text-muted-foreground mb-3 text-sm" role="status">
-          That payment isn&apos;t one of yours at this place.
+        <p className="text-muted-foreground bg-muted/60 mb-4 rounded-xl px-3.5 py-2.5 text-sm" role="status">
+          {t("premier.notYours")}
         </p>
       ) : null}
 
       {ownerOnly ? (
-        <p className="text-muted-foreground text-sm">{OWNER_ONLY_LINE}</p>
+        <p className="text-muted-foreground flex items-start gap-2 text-sm">
+          <LockSimpleIcon size={16} weight="bold" className="mt-0.5 shrink-0" aria-hidden />
+          <span>{t("premier.ownerOnly")}</span>
+        </p>
       ) : (
         <>
           {showCode ? (
@@ -382,32 +439,54 @@ function PlanActions({
               onChange={onType}
             />
           ) : null}
-          {offered.length > 0 ? (
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              {offered.map((p) => {
-                const { action, detail } = packLabel(p, withCode);
+          {plans.length > 0 ? (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {plans.map((p) => {
+                const tier = levelOf(p.tier);
+                if (!p.available) {
+                  return (
+                    <li key={`${p.tier}-${p.kind ?? "new"}-${p.available}`} className="border-border flex flex-col rounded-2xl border p-4">
+                      <p className="font-display text-lg font-semibold">Premier {LEVEL_NAME[p.tier]}</p>
+                      <p className="text-muted-foreground text-sm">{visibility(t, tier)}</p>
+                      <p className="text-muted-foreground mt-3 text-sm">{t(`premier.refused.${p.code}`)}</p>
+                    </li>
+                  );
+                }
+                const { action, period, until } = packLabel(t, p);
+                const coded = withCode && typeof p.with_code_cents === "number";
                 return (
-                  <button
-                    key={p.tier}
-                    type="button"
-                    onClick={() => buy(p.tier)}
-                    disabled={busy !== null || polling || codeBlocks}
-                    className={cn(CTA_BUTTON_CLASS, "w-full flex-col items-start gap-0 rounded-2xl text-left disabled:opacity-60 sm:w-auto")}
-                  >
-                    <span>{busy === p.tier ? "Opening checkout…" : action}</span>
-                    <span className="text-xs font-normal opacity-80">{detail}</span>
-                  </button>
+                  <li key={`${p.tier}-${p.kind ?? "new"}-${p.available}`} className="border-border flex flex-col rounded-2xl border p-4">
+                    <p className="font-display text-lg font-semibold">Premier {LEVEL_NAME[p.tier]}</p>
+                    <p className="text-muted-foreground text-sm">{visibility(t, tier)}</p>
+                    <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-display text-3xl font-semibold tracking-tight tabular-nums">
+                        {moneyLabel(coded ? (p.with_code_cents as number) : p.price_cents, p.currency)}
+                      </span>
+                      {coded ? (
+                        <span className="text-muted-foreground text-sm tabular-nums line-through">
+                          {moneyLabel(p.price_cents, p.currency)}
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="text-muted-foreground text-sm">{period}</p>
+                    {until ? (
+                      <p className="text-muted-foreground text-sm tabular-nums">{t("premier.until", { date: until })}</p>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => buy(p.tier)}
+                      disabled={busy !== null || polling || codeBlocks}
+                      className={cn(CTA_BUTTON_CLASS, "mt-4 h-11 w-full justify-center disabled:opacity-60")}
+                    >
+                      {busy === p.tier ? "Opening checkout…" : action}
+                    </button>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           ) : null}
-          {refused.map((p) => (
-            <p key={p.tier} className="text-muted-foreground mt-2 text-sm">
-              {LEVEL_NAME[p.tier]}: {REFUSED[p.code ?? ""]}
-            </p>
-          ))}
-          {error ? <p className={`${ERROR_BOX_CLASS} mt-3`}>{error}</p> : null}
-          {shop.no_refund?.en ? <p className="text-muted-foreground mt-3 text-xs">{shop.no_refund.en}</p> : null}
+          {error ? <p className={`${ERROR_BOX_CLASS} mt-3`} role="alert">{error}</p> : null}
+          {noRefund ? <p className="text-muted-foreground mt-3 text-xs">{noRefund}</p> : null}
         </>
       )}
     </div>
@@ -427,9 +506,10 @@ function PartnerCodeField({
   disabled: boolean;
   onChange: (v: string) => void;
 }) {
+  const t = useT();
   const bad = state.kind === "bad";
   return (
-    <div className="mb-3 flex flex-col gap-1.5 sm:max-w-xs">
+    <div className="mb-4 flex flex-col gap-1.5 sm:max-w-xs">
       <label htmlFor="partner-code" className="text-sm font-medium">
         Partner code <span className="text-muted-foreground font-normal">(optional)</span>
       </label>
@@ -447,14 +527,14 @@ function PartnerCodeField({
         enterKeyHint="done"
         aria-invalid={bad || undefined}
         aria-describedby="partner-code-state"
-        className={cn(INPUT_BASE, "h-11 px-3.5 font-mono tracking-wider uppercase", bad && "border-destructive/60")}
+        className={cn(INPUT_BASE, "h-11 px-3.5 font-mono text-base tracking-wider uppercase sm:text-sm", bad && "border-destructive/60")}
       />
       <p id="partner-code-state" role="status" aria-live="polite" className="min-h-5 text-sm">
-        {state.kind === "checking" ? <span className="text-muted-foreground">Checking…</span> : null}
+        {state.kind === "checking" ? <span className="text-muted-foreground">{t("premier.checking")}</span> : null}
         {state.kind === "ok" ? (
-          <span className="font-medium text-emerald-700">
+          <span className="text-status-green-foreground font-medium">
             <span aria-hidden>✓ </span>
-            {state.percent}% off
+            {t("premier.percentOff", { percent: state.percent })}
           </span>
         ) : null}
         {bad ? <span className="text-destructive">{state.message}</span> : null}
