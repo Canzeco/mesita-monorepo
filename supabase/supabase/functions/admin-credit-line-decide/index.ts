@@ -4,11 +4,12 @@
 // line, or end an approved one, under the row lock (admin_decide_credit_line).
 // Approve re-checks that the place's Stripe account charges in the line's
 // mode and that the place's currency is the line's; it is live at once, no
-// second signature. Reject takes an optional note the place reads. End needs
-// a note; the limit drops at once and new sales above it are refused (credit
-// already sold stays honoured). super_admins only.
+// second signature. Reject needs a note, the reason the place reads
+// (MESITA-5550). End needs a note; the limit drops at once and new sales
+// above it are refused (credit already sold stays honoured). super_admins only.
 //
-// Body: { line_id, action: "approve" | "reject" | "end", note?: string (≤ 500) }
+// Body: { line_id, action: "approve" | "reject" | "end", note?: string (≤ 500;
+//   required for reject and end) }
 // Response: { ok: true, limit_before_cents, limit_after_cents }
 // Errors: bad_request 400 · not_found 404 · not_pending 409 (status) ·
 //   not_approved 409 (status) · currency_mismatch 409 · stripe_not_charging
@@ -28,7 +29,6 @@ const MESSAGES: Partial<Record<CreditLineErrorCode, string>> = {
   not_approved: "Only a live credit line can be ended",
   currency_mismatch: "The place's currency is no longer the line's",
   stripe_not_charging: "The place's Stripe account does not charge in this mode",
-  note_required: "Write a note saying why the line ends",
 };
 
 serveJson("admin-credit-line-decide", async (req) => {
@@ -46,6 +46,9 @@ serveJson("admin-credit-line-decide", async (req) => {
   if (error) return json({ ok: false, error: `admin_decide_credit_line: ${error.message}` }, 500);
   const res = (data ?? {}) as { ok?: boolean; code?: CreditLineErrorCode; [k: string]: unknown };
   if (!res.ok) {
+    if (res.code === "note_required") {
+      return creditLineError("note_required", action === "reject" ? "Write a note saying why the request is rejected" : "Write a note saying why the line ends");
+    }
     const code = res.code && MESSAGES[res.code] ? res.code : "bad_request";
     const { ok: _ok, code: _code, ...extra } = res;
     return creditLineError(code, MESSAGES[code]!, extra);
