@@ -32,7 +32,7 @@
 // again here (the place's own owner's code is own_code). Refused:
 // { ok: false, code: "not_found" | "expired" | "own_code", error, message: { en, es } },
 // no purchase, no Checkout. Applied: the answer adds partner_code, list_cents,
-// discount_cents. Flag off: ignored, the answer adds partner_code: "not_available".
+// discount_cents. Flag off: a sent code is refused with partner_codes_off.
 // A discounted amount under Stripe's minimum: { ok: false, code: "below_minimum" }.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

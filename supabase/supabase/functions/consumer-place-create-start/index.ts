@@ -21,7 +21,7 @@
 //       partner_code?: string  (MESITA-5752, behind genesis_partners) a
 //         partner's code: 10% off the whole payment, rounded half up, checked
 //         again here. Refused: not_found · expired · own_code, no Checkout.
-//         Flag off: ignored, and the answer carries partner_code: "not_available".
+//         Flag off: a sent code is refused with partner_codes_off, nothing opens.
 // Response (HTTP 200 unless noted):
 //   { ok: true, exists: true, place: { id, slug } }
 //   { ok: true, url, row_id, amount_cents, currency: "usd" }
