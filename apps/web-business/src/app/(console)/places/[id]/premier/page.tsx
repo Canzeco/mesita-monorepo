@@ -4,15 +4,29 @@ import { PremierPanel } from "./PremierPanel";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Premier" };
 
-// Premier (MESITA-3103), read-only since MESITA-5423: the level guests see,
-// the ad counts and the Upgrade days, running and queued (PremierPanel). A
-// place never buys a plan; guests upgrade it from the Mesita app.
-export default async function PremierPage({ params }: { params: Promise<{ id: string }> }) {
+// Premier (MESITA-3103): the level guests see, the ad counts and the Upgrade
+// days, running and queued (PremierPanel). With genesis_premier_plans on
+// (MESITA-5749) the owner also buys, upgrades or renews the plan here;
+// `?refill=` is Stripe Checkout's return, and the read answers that purchase.
+export default async function PremierPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ refill?: string | string[] }>;
+}) {
   const { id } = await params;
-  const res = await getPremier(id);
+  const { refill } = await searchParams;
+  const sessionId = typeof refill === "string" && refill ? refill : null;
+  const res = await getPremier(id, sessionId);
   return (
     <div className="pb-8">
-      <PremierPanel data={res.ok ? res.data : null} loadError={res.ok ? null : res.error} />
+      <PremierPanel
+        placeId={id}
+        sessionId={sessionId}
+        data={res.ok ? res.data : null}
+        loadError={res.ok ? null : res.error}
+      />
     </div>
   );
 }
