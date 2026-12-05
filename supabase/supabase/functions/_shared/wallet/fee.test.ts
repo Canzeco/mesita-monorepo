@@ -14,6 +14,13 @@
 // Stripe returned (recordFeeReturned), below; the doors that call it are
 // connect-events.test.ts's and money-admin.test.ts's, the SQL is pgTAP's
 // (wallet_fee_returned.test.sql and its _concurrent twin).
+//
+// MESITA-5610 (money): the fee has one home. The amount of a charge's fee is
+// computed by voucherFeeCents in fee.ts and by no other file; the word a
+// marked row carries is written in fee.ts alone; and the one statement that
+// marks a row (markPurchaseFeeAtCharge) is pinned below, filter for filter,
+// because pgTAP runs that same statement against Postgres
+// (wallet_fee_at_charge.test.sql and its _concurrent twin).
 
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
@@ -30,7 +37,11 @@ import {
   recordFeeReturned,
   spreadFeeReturned,
   storedFeeCents,
+  voucherFeeCents,
 } from "./fee.ts";
+import { voucherPricesFrom } from "./money.ts";
+import { markPurchaseFeeAtCharge } from "./purchases.ts";
+import { fakeAdmin } from "../testing/fake-admin.ts";
 import { moneyConfigFrom } from "./money-config.ts";
 import { CONNECT_CONTROLLER, CONNECT_CONTROLLER_NO_DASHBOARD } from "../business/payments.ts";
 
@@ -543,4 +554,54 @@ Deno.test("a charge follows its rows: only a charge sent without the fee over ro
   assertEquals(await chargeFollowsRows(at("invoice"), LEAD, rows, { application_fee_amount: 5000 }), true);
   assertEquals(await chargeFollowsRows(at(FEE_AT_CHARGE), LEAD, [{ application_fee_cents: 0 }], {}), true);
   assertEquals(reads.length, 2);
+});
+
+// ── One home (MESITA-5610) ─────────────────────────────────────────────────
+
+Deno.test("the fee of a charge: the voucher's price times the place's fee, rounded down, never on the bonus", () => {
+  // The code's prices and the fallback 5%.
+  assertEquals(voucherFeeCents("voucher_200"), 5_00);
+  assertEquals(voucherFeeCents("voucher_5000"), 500_00);
+  // The place's own fee (MESITA-5409).
+  assertEquals(voucherFeeCents("voucher_200", "mxn", 1000), 10_00);
+  assertEquals(voucherFeeCents("voucher_200", "mxn", 0), 0);
+  // A stored price table (MESITA-5551): the fee is on the stored price.
+  const t = voucherPricesFrom({ voucher_base_cents: { mxn: 15000, usd: 500, cad: 500 }, welcome_price_mult: 1, small_price_mult: 2, medium_price_mult: 10, big_price_mult: 50 });
+  assertEquals(voucherFeeCents("voucher_200", "mxn", 500, t), 15_00);
+  // Rounded down to the cent: 333 bps of MX$300.00 is 999.0; of US$10.00 is 33.3.
+  assertEquals(voucherFeeCents("voucher_200", "mxn", 333, t), 9_99);
+  assertEquals(voucherFeeCents("voucher_200", "usd", 333, t), 33);
+});
+
+Deno.test("marking a purchase: one statement, the fee's word on the lead and its followers, only while opening with no PaymentIntent; the amount is not written", async () => {
+  const fake = fakeAdmin({ table: () => ({ data: [{ id: "lead" }] }) });
+  const { error } = await markPurchaseFeeAtCharge(fake.client, "lead");
+  assertEquals(error, null);
+  assertEquals(fake.rpcs, []);
+  assertEquals(fake.ops.length, 1);
+  const op = fake.ops[0];
+  assertEquals([op.table, op.kind], ["wallet_purchases", "update"]);
+  // What wallet_fee_at_charge.test.sql runs: the same filters, the same two columns.
+  assertEquals(op.filters, { or: "id.eq.lead,basket_lead_id.eq.lead", status: "opening", "stripe_payment_intent_id:is": null });
+  const set = op.payload as Record<string, unknown>;
+  assertEquals(Object.keys(set).sort(), ["fee_collected", "updated_at"]);
+  assertEquals(set.fee_collected, FEE_AT_CHARGE);
+});
+
+Deno.test("one home: no other file of the wallet writes the fee's word or computes a fee", async () => {
+  const dir = new URL(".", import.meta.url);
+  const word: string[] = [];
+  const computes: string[] = [];
+  for await (const e of Deno.readDir(dir)) {
+    if (!e.isFile || !e.name.endsWith(".ts")) continue;
+    const src = await Deno.readTextFile(new URL(e.name, dir));
+    // The word, quoted, in any file (tests import the constant too).
+    if (src.includes(`"${FEE_AT_CHARGE}"`) || src.includes(`'${FEE_AT_CHARGE}'`)) word.push(e.name);
+    // A fee computed: a rate applied with a fee's basis points, or a
+    // function that answers fee cents.
+    if (e.name.endsWith(".test.ts") || e.name === "fee.ts") continue;
+    if (/\bbps\([^;\n]*fee/i.test(src) || /function \w*FeeCents\(/.test(src)) computes.push(e.name);
+  }
+  assertEquals(word, ["fee.ts"]);
+  assertEquals(computes, []);
 });

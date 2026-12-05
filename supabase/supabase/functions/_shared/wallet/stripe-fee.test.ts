@@ -3,6 +3,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { recordStripeFee, spreadFee, type StoredStripeFee, type StripeFeeStore, stripeFeeOfBalanceTransaction } from "./stripe-fee.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
+import { STRIPE_FEE_LINE_OF_MESITA } from "./fee.ts";
 
 // MX$1,000 on a Mexican account: 3.6% + MX$3, plus 16% IVA on the fee.
 const BT = {
@@ -11,7 +12,7 @@ const BT = {
   fee_details: [
     { amount: 3_900, currency: "mxn", type: "stripe_fee" },
     { amount: 624, currency: "mxn", type: "tax" },
-    { amount: 5_000, currency: "mxn", type: "application_fee" },
+    { amount: 5_000, currency: "mxn", type: STRIPE_FEE_LINE_OF_MESITA },
   ],
 };
 
@@ -24,7 +25,7 @@ Deno.test("no balance transaction, or one with no Stripe fee line, is no fee: no
   assertEquals(stripeFeeOfBalanceTransaction("txn_1"), null);
   assertEquals(stripeFeeOfBalanceTransaction({ currency: "mxn", fee: 4_524 }), null);
   // Mesita is the fee payer: the charge carries only the application fee.
-  assertEquals(stripeFeeOfBalanceTransaction({ currency: "mxn", fee_details: [{ amount: 5_000, currency: "mxn", type: "application_fee" }] }), null);
+  assertEquals(stripeFeeOfBalanceTransaction({ currency: "mxn", fee_details: [{ amount: 5_000, currency: "mxn", type: STRIPE_FEE_LINE_OF_MESITA }] }), null);
   // A line in another currency than the transaction is not added up.
   assertEquals(stripeFeeOfBalanceTransaction({ currency: "mxn", fee_details: [{ amount: 100, currency: "usd", type: "stripe_fee" }] }), null);
 });

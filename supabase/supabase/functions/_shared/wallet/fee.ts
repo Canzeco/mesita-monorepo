@@ -4,9 +4,12 @@
 // how much Stripe is asked for, whether a refund returns it, and who pays
 // Stripe's own processing fee. No other file decides any of the four.
 //
-//   The amount   is never computed here: it is the row's stored
-//                application_fee_cents (the place's fee_bps at the moment of
-//                the buy, voucherFeeCents, written by openPurchaseRow).
+//   The amount   is computed here and nowhere else (MESITA-5610):
+//                voucherFeeCents, the voucher's price times the place's
+//                fee_bps at the moment of the buy. openPurchaseRow stores it
+//                on the row (application_fee_cents) and the charge only ever
+//                reads the stored number, so a fee that moves in
+//                configuration never changes a purchase already opened.
 //   The switch   is money_config.collect_fee, OFF by default. Off: the
 //                PaymentIntent is today's, with no application fee, and
 //                Mesita receives nothing. On: the PaymentIntent carries
@@ -49,7 +52,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { fromStripeAmount, toStripeAmount } from "./money.ts";
+import { bps, fromStripeAmount, MESITA_FEE_BPS_VOUCHER, MONEY_CURRENCY, toStripeAmount, voucherPriceCents, type VoucherPriceTable } from "./money.ts";
+import type { MoneyVoucherKey } from "./money-state.ts";
 
 /** Who pays Stripe's processing fee. */
 export type FeePayer = "application" | "account";
@@ -67,8 +71,24 @@ export function controllerFees(collecting: boolean): { payer: FeePayer } {
   return { payer: collecting ? FEE_PAYER : "account" };
 }
 
-/** wallet_purchases.fee_collected on a charge that carries the fee. */
+/** wallet_purchases.fee_collected on a charge that carries the fee. The one
+ *  place the word is written (MESITA-5610): every reader and the writer
+ *  (purchases.ts, markPurchaseFeeAtCharge) import it. */
 export const FEE_AT_CHARGE = "application_fee";
+
+/** Stripe's name for Mesita's fee among a balance transaction's fee_details
+ *  lines (`type`). It is the word the mark borrows, so it is spelled here
+ *  too: stripe-fee.ts skips that line when it adds up Stripe's own fee. */
+export const STRIPE_FEE_LINE_OF_MESITA = FEE_AT_CHARGE;
+
+/** Mesita's fee on one voucher: floor(price × fee_bps / 10000), the price
+ *  only, never the bonus. MESITA-5409: fee_bps is the place's
+ *  (place_credit_limit_info.fee_bps); the constant is only the fallback.
+ *  The one computation of a charge's fee (MESITA-5610): its result is stored
+ *  on the row when the purchase opens and read from there ever after. */
+export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, feeBps: number = MESITA_FEE_BPS_VOUCHER, prices?: VoucherPriceTable | null): number {
+  return bps(voucherPriceCents(key, currency, prices) ?? 0, feeBps);
+}
 
 /** The fee columns of a purchase (or payment) row. */
 export type FeeRow = { application_fee_cents?: number | null; fee_collected?: string | null };
