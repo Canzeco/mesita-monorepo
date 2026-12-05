@@ -1021,8 +1021,10 @@ function decideBooking(
   }
 
   // A placed call Mesita could not read counts as an unanswered attempt
-  // (MESITA-5561): the claim is released and the next attempt is scheduled
-  // while attempts remain and the table's time has not passed. That call
+  // (MESITA-5561): the next attempt is scheduled while attempts remain and
+  // the table's time has not passed. The claim is not touched here:
+  // decideLegOutcome releases it only when no other leg of the ticket is in
+  // flight (MESITA-5922), so a running notice keeps its clock. That call
   // opens by asking whether the table is already noted (unreadCallNote), so
   // a place that may have said yes is not asked blindly for a second one.
   // Null = no retry is left: the caller ends the ticket.
@@ -1034,7 +1036,6 @@ function decideBooking(
         attempts,
         attempts_state: "scheduled",
         next_attempt_at: next.at.toISOString(),
-        claimed_at: null,
         // The call is over: the next attempt starts from a blank verdict.
         reported_verdict: null,
         last_call_state: cut(
