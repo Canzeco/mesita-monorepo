@@ -11,6 +11,10 @@ on:
       - "apps/*/public/brand/**"
       - "apps/mobile-consumer/src/generated/brand.ts"
       - "scripts/sync-brand.ts"
+      # The typography decision is checked against what each app loads: the
+      # families of its root layout and the sizes of its type-* roles.
+      - "apps/*/src/app/layout.tsx"
+      - "apps/*/src/lib/type-roles.ts"
       # The phone's tokens and tab order come from the web guest app
       # (scripts/sync-brand-mobile.ts): its globals.css, above, and its routes.
       - "apps/mobile-consumer/src/generated/design-tokens.ts"
@@ -49,6 +53,8 @@ jobs:
               - 'apps/*/public/brand/**'
               - 'apps/mobile-consumer/src/generated/brand.ts'
               - 'scripts/sync-brand.ts'
+              - 'apps/*/src/app/layout.tsx'
+              - 'apps/*/src/lib/type-roles.ts'
               - 'apps/mobile-consumer/src/generated/design-tokens.ts'
               - 'apps/mobile-consumer/src/generated/route-map.ts'
               - 'apps/web-consumer/src/lib/routes/map.ts'
