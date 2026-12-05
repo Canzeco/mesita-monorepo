@@ -9,12 +9,20 @@
 // Body: { place_id: uuid }
 // Response: { ok: true, role: "owner" | "superadmin", place, profile,
 //             manager: { method, expires_at, role } | null,
-//             can_sell: boolean | null }
+//             can_sell: boolean | null,
+//             onboarding: { stripe_ready, credit_account_signed,
+//                           has_approved_line }, each boolean | null }
 //   place.scores is null for anyone but Mesita staff (MESITA-5466): only the
-//   staff Admin page draws the Scores card, so owners no longer pay its reads.  MESITA-3384: the place's Stripe account
-//               charges in this server's mode (stripeStateOf "charging", the rule
-//               the voucher sale reads); false draws the Connect nudge on
-//               Payments and its dot in the menu; null when the read failed
+//   staff Admin page draws the Scores card, so owners no longer pay its reads.
+//   onboarding (MESITA-5549): the three steps before a place sells credits,
+//               derived from its rows in the payments Stripe mode, never
+//               stored (_shared/business/onboarding-state.ts); a step is null
+//               when its read failed.
+//   can_sell (MESITA-3384) is onboarding.stripe_ready: the place's Stripe
+//               account charges in the payments mode (stripeStateOf
+//               "charging", the rule the voucher sale reads); false draws the
+//               Connect nudge on Payments and its dot in the menu; null when
+//               the read failed. It read Premier's mode until MESITA-5549.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -24,8 +32,7 @@ import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { buildPlaceOverview } from "../_shared/places/place-overview.ts";
 import { readStaffScores } from "../_shared/places/staff-scores.ts";
 import { anonymousReviews } from "../_shared/places/anonymous-reviews.ts";
-import { stripeStateByPlace } from "../_shared/business/payments.ts";
-import { boostLivemode } from "../_shared/integrations/stripe/stripe.ts";
+import { readOnboardingState } from "../_shared/business/onboarding-state.ts";
 import { startTimer } from "../_shared/core/timing.ts";
 
 serveJson("business-place-get", async (req) => {
@@ -47,12 +54,12 @@ serveJson("business-place-get", async (req) => {
   // Everything starts together (MESITA-5466); these used to wait for each
   // other. Promise.all handles every input, so an early 404/500 from the
   // overview leaves no unhandled rejection.
-  const [res, stripe, scores] = await Promise.all([
+  const [res, onboarding, scores] = await Promise.all([
     buildPlaceOverview(admin, placeId, { internal: access.role === "superadmin" }).then((r) => {
       timer.mark("overview");
       return r;
     }),
-    stripeStateByPlace(admin, [placeId], boostLivemode()),
+    readOnboardingState(admin, placeId),
     readStaffScores(admin, placeId, access.role, timer),
   ]);
   if (!res.ok) return json({ ok: false, error: res.error }, res.status);
@@ -70,6 +77,7 @@ serveJson("business-place-get", async (req) => {
     },
     profile: res.overview.profile,
     manager: access.manager ? { method: access.manager.method, expires_at: access.manager.expires_at, role: access.manager.role } : null,
-    can_sell: stripe ? stripe.get(placeId) === "charging" : null,
+    can_sell: onboarding.stripe_ready,
+    onboarding,
   });
 });
