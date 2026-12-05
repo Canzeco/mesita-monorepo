@@ -15,7 +15,7 @@
 // Body: { lat?: number, lng?: number } (the client rounds to 3 decimals)
 // Response: { ok: true, places: [{ place_id, name, photo, address, marks: { tier, mesita_pay },
 //             distance_m | null, currency, available_cents,
-//             pending_cents, outside_ok, test_mode,
+//             pending_cents, outside_ok, checkout_ok, test_mode,
 //             paid_recent: { payment_id, total_cents, paid_at } | null,
 //             offers_ok, credits_ok, vouchers_on_sale, preview_voucher,
 //             offers: { sell, cashback_pct, cashback_flat, voucher_pct,
@@ -40,6 +40,12 @@
 //   outside_ok = Cash Payments on at an active place (the bill can be paid
 //   outside; MESITA-5464: no waiter code needed). An outside-only place
 //   carries no Mesita Payments mark.
+//   MESITA-5732: checkout_ok = Pay Bill is on at the place: it is active
+//   and neither Mesita (`admin_pay_off`) nor the owner (Pay Bill off)
+//   switched it off, the rule service-bill-open opens a bill by
+//   (checkoutOk). The list shows Pay only then. With door "pay" the
+//   checkout places lead, credit first inside each group. A search hit
+//   asks consumer-pay-place-name-get for the same flag.
 //   MESITA-5263: batch = the Paypage Inorganic lane's Batch size (Admin ›
 //   Discovery › Lanes): how many places Pay Bill and Buy Credits show at
 //   once; the list adds the next batch as the guest scrolls. Every place

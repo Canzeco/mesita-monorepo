@@ -49,11 +49,14 @@ select ok(
   'the answers stay EF-only with the rest of the line');
 
 -- ━━━ A line without answers ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- Lines signed before the answers were required. The door refuses a new
+-- request without them (MESITA-5651, credit-line-send.test.ts); the column
+-- stays nullable for these.
 
 create temp table l0 as
   select pg_temp.request('00000000-0000-4000-8000-0000000b5598', null, now() - interval '2 days') as id;
 select is((select questionnaire from public.place_credit_lines where id = (select id from l0)), null,
-  'a request sent without answers stores none');
+  'a line stored without answers reads none');
 select throws_ok(
   $$update public.place_credit_lines set questionnaire = pg_temp.answers() where id = (select id from l0)$$,
   '23514', null, 'a line sent without answers never gains them');
@@ -77,8 +80,10 @@ select is(
   public.admin_decide_credit_line((select id from l1), 'approve', null, '00000000-0000-4000-8000-0000000a5598') ->> 'code',
   'stripe_not_charging', 'deciding a line with answers reaches its own guards, not the freeze');
 
--- The same request_id sent twice at once: the unique key lets one row in,
--- so the second send (other answers) is the door's request_id_conflict.
+-- One request_id, inserted a second time in this same transaction: the
+-- unique key keeps one row, so a second send (other answers) reaches the
+-- door as 23505 and it answers request_id_conflict. Not two overlapping
+-- transactions: the key is what makes those safe, and it is what is pinned.
 select throws_ok(
   $$select pg_temp.request('00000000-0000-4000-8000-0000000c5598', pg_temp.answers(4), now())$$,
   '23505', null, 'one request_id is one row, whatever answers the second send carries');

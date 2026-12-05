@@ -61,6 +61,12 @@ function bonusTag(line: VoucherCatalogLine): string {
   return line.price_cents > 0 ? `+${Math.round((line.bonus_cents * 100) / line.price_cents)}%` : UNREAD;
 }
 
+/** All the credit the guest holds here, ready or still landing: a paid
+ *  purchase raises it, nothing else on this screen does. */
+function creditHeld(box: PlaceMoney | undefined): number {
+  return (box?.balance?.available_cents ?? 0) + (box?.balance?.pending_cents ?? 0);
+}
+
 function isVoucherKey(value: string): value is VoucherKey {
   return value in NAME;
 }
@@ -120,6 +126,8 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const insets = useSafeAreaInsets();
   // The guest's own pick; until the first tap (undefined), the asked offer.
   const [picked, setPicked] = useState<VoucherKey | null | undefined>(undefined);
+  // The guest's credit here when the checkout opened; null until then.
+  const [creditAtCheckout, setCreditAtCheckout] = useState<number | null>(null);
   const back = () => router.back();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
@@ -145,14 +153,22 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const currency = moneyBox?.currency ?? "mxn";
   const creditLine = placeCreditWords(moneyBox?.place_credit, currency);
   const asked = isVoucherKey(offerKey) ? offerKey : null;
-  const want = picked !== undefined ? picked : asked;
+  // THE PICK CLEARS AFTER A PURCHASE (MESITA-5650, the web's): the checkout
+  // re-reads this place when a purchase is paid, and the guest's credit here
+  // is then more than it was when the checkout opened. Back from a checkout
+  // that charged nothing, the pick stays.
+  const credit = creditHeld(moneyBox);
+  const bought = creditAtCheckout !== null && credit > creditAtCheckout;
+  const want = bought ? null : picked !== undefined ? picked : asked;
   // Only a voucher this guest can buy now, with a price, is ever the pick.
   const selected = want && offerLockWord(moneyBox, want) === null && moneyBox?.catalog[want] ? want : null;
   const chosen = selected ? moneyBox?.catalog[selected] : undefined;
   const buy = () => {
     if (!selected) return;
     const path = `/wallet/place/${id}/buy?voucher=${selected}&name=${encodeURIComponent(NAME[selected])}`;
-    if (requireAccount(path)) router.push({ pathname: "/wallet/place/[id]/buy", params: { id, voucher: selected, name: NAME[selected] } });
+    if (!requireAccount(path)) return;
+    setCreditAtCheckout(credit);
+    router.push({ pathname: "/wallet/place/[id]/buy", params: { id, voucher: selected, name: NAME[selected] } });
   };
   return (
     <View style={styles.screen}>
@@ -188,7 +204,10 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
               accessibilityLabel={blocked ? `${SHORT[key]}, ${lock}` : words ? `${SHORT[key]}, ${words.title}` : SHORT[key]}
               accessibilityState={{ disabled: blocked || !line, selected: on }}
               disabled={blocked || !line}
-              onPress={() => setPicked(key)}
+              onPress={() => {
+                setPicked(key);
+                setCreditAtCheckout(null);
+              }}
               style={({ pressed }) => [styles.row, on && styles.rowOn, blocked && !moneyBox?.test_mode && styles.rowOff, pressed && pressedStyle]}
               testID={`voucher-${key}`}
             >
@@ -211,14 +230,16 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                   </>
                 )}
               </View>
+              {/* The pick circle only on a row a tap can pick (MESITA-5650,
+                  the web's): a row with no price yet draws no mark. */}
               <View style={styles.rowMark}>
                 {blocked ? (
                   lock === "Sold out" ? null : <Icon name="lock" size={16} strokeWidth={2.5} color={colors.muted} />
-                ) : (
+                ) : line ? (
                   <View style={[styles.radio, on && styles.radioOn]}>
                     {on ? <Icon name="check" size={12} strokeWidth={3.5} color={colors.onInk} /> : null}
                   </View>
-                )}
+                ) : null}
               </View>
             </Pressable>
           );

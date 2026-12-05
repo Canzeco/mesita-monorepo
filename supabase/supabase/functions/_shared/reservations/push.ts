@@ -20,13 +20,16 @@
 //   · when a device registers (consumer-push-register), the guest's recent
 //     notification rows are offered again through the same claim, so an
 //     outcome that happened before the device existed still arrives, unless
-//     the table no longer stands: the guest cancelled it or its time passed;
+//     the table no longer stands (the guest cancelled it or its time passed)
+//     or the row is an offer the guest has already answered (MESITA-5853);
 //   · a row that reached one device is not sent again when a second device
 //     registers.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { deleteDeadPushTokens } from "../consumers/push-tokens.ts";
+import { changeIsOpen } from "./reservation-change.ts";
 import { readTicket } from "./reservation-doc.ts";
+import { offerOpen } from "./reservation-negotiation.ts";
 
 const EXPO_PUSH = "https://exp.host/--/api/v2/push/send";
 const TRIES = 3;
@@ -134,7 +137,16 @@ export async function deliverPush(tokens: string[], message: PushMessage, post: 
 
 type TokenRow = { token?: string | null };
 type NoticeRow = { id?: unknown; payload?: unknown };
-type ReservationRow = { consumer_id?: unknown; state?: unknown; reserved_at?: unknown; cancelled_by?: unknown };
+type ReservationRow = {
+  consumer_id?: unknown;
+  state?: unknown;
+  reserved_at?: unknown;
+  cancelled_by?: unknown;
+  reported_verdict?: unknown;
+  attempts_state?: unknown;
+  change_state?: unknown;
+  change_expires_at?: unknown;
+};
 
 /** What a send needs to know: one Me › Notifications row about a reservation,
  *  just written (notifyReservationOutcome) or stored
@@ -232,8 +244,10 @@ export const OFFER_WINDOW_HOURS = 24;
 /** At most this many reservations are caught up at once, the newest ones. */
 export const OFFER_MAX = 5;
 
-/** What the catch-up reads of a reservation to know whether its table stands. */
-const RESERVATION_NOW = "consumer_id, state, reserved_at, cancelled_by";
+/** What the catch-up reads of a reservation to know whether its table stands
+ *  and whether an offer on it still waits for the guest. */
+const RESERVATION_NOW =
+  "consumer_id, state, reserved_at, cancelled_by, reported_verdict, attempts_state, change_state, change_expires_at";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -256,12 +270,47 @@ function tableStands(reservation: ReservationRow | null, n: PushNotice, now: Dat
   return outcome === "place_cancelled" && reservation.cancelled_by !== "consumer";
 }
 
+const str = (value: unknown): string | null => (typeof value === "string" ? value : null);
+
+/** Whether a stored notification is still news at `now`. Every outcome but
+ *  two is: it says what happened. A `counter_offer` and a `change_proposed`
+ *  ask the guest for an answer, so they are news only while the reservation
+ *  still waits for it (MESITA-5853): the counter-offer is open (offerOpen)
+ *  or the proposed change can still be answered (changeIsOpen). The answer is
+ *  read from the reservation itself: accepting or refusing an offer in the
+ *  app writes no notification row, so the offer's row stays the newest one. */
+function stillWaits(reservation: ReservationRow, outcome: string, now: Date): boolean {
+  const state = str(reservation.state) ?? "";
+  const reserved_at = str(reservation.reserved_at) ?? "";
+  if (outcome === "counter_offer") {
+    return offerOpen({
+      state,
+      reserved_at,
+      attempts_state: str(reservation.attempts_state),
+      reported_verdict: str(reservation.reported_verdict),
+      alternatives: null,
+    });
+  }
+  if (outcome === "change_proposed") {
+    return changeIsOpen({
+      state,
+      reserved_at,
+      change_state: str(reservation.change_state),
+      change_expires_at: str(reservation.change_expires_at),
+      change_reserved_at: null,
+      change_party_size: null,
+    }, now);
+  }
+  return true;
+}
+
 /** A device just registered: offer the guest the reservation outcomes they
  *  have not been pushed. The source is Me › Notifications itself, the rows of
  *  the last OFFER_WINDOW_HOURS, and only the newest row of each reservation:
  *  a table that was offered another time and then confirmed is pushed as
- *  confirmed, not as both. The reservation is read too, and a table that no
- *  longer stands is skipped (tableStands, MESITA-5638). Each goes through the
+ *  confirmed, not as both. The reservation is read too: a table that no
+ *  longer stands is skipped (tableStands, MESITA-5638), and so is an offer
+ *  the guest has already answered (stillWaits, MESITA-5853). Each goes through the
  *  same claim as the outcome's own send, so what was already sent, is being
  *  sent, or is out of tries is skipped. Answers how many pushes went out.
  *  Never throws. */
@@ -306,12 +355,13 @@ export async function offerUnsentReservationPushes(
 
     // The reservation as it is now, through its door (readTicket): the
     // notification row says what happened, not whether the table still
-    // stands. Newest first, until OFFER_MAX standing tables are found.
+    // stands or its offer still waits. Newest first, until OFFER_MAX rows
+    // that are still news are found.
     const standing: PushNotice[] = [];
     for (const notice of latest.values()) {
       if (standing.length >= OFFER_MAX) break;
       const { row } = await readTicket<ReservationRow>(admin, notice.reservationId, RESERVATION_NOW);
-      if (tableStands(row, notice, now)) standing.push(notice);
+      if (row && tableStands(row, notice, now) && stillWaits(row, notice.outcome, now)) standing.push(notice);
     }
 
     let sent = 0;

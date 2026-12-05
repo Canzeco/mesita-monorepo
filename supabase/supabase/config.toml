@@ -217,8 +217,9 @@ verify_jwt = false
 verify_jwt = false
 
 # MESITA-3526: the Pay QR door. Sign-in names the place a scanned table QR
-# points at; the guest has no session yet. Name only, never whether the place
-# takes payments; profiles RLS decides which places answer.
+# points at; the guest has no session yet. The name and whether Pay Bill is on
+# there (`checkout_ok`, MESITA-5732: the Pay list asks for a search hit),
+# nothing else; profiles RLS decides which places answer.
 [functions.consumer-pay-place-name-get]
 verify_jwt = false
 
@@ -500,6 +501,12 @@ verify_jwt = true
 # MESITA-3305 (W2b): the money ledger's backstop, every 5 minutes.
 # Kill switch: select cron.unschedule('settle-wallet');
 [functions.cron-wallet-settle]
+verify_jwt = true
+
+# MESITA-5720: the bill sweep, every minute: a visit ticket past its clock,
+# or whose side went silent, ends.
+# Kill switch: select cron.unschedule('sweep-bills');
+[functions.cron-bills-sweep]
 verify_jwt = true
 
 # Kill switch: select cron.unschedule('sync-premier');
@@ -789,7 +796,7 @@ verify_jwt = false
 # the WhatsApp rail that was its only user.
 
 # MESITA-3103: web-business, the place's own console. Every door opens with
-# a session; place doors then ask place-access (a live place_managers row or
+# a session; place doors then ask place-access (a live place_members row or
 # super_admins), and the two queue doors are super-admin only.
 [functions.business-identity-get]
 verify_jwt = true
