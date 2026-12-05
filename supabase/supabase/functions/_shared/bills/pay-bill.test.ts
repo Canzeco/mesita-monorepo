@@ -2,7 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { STORED_STATUSES, ticketStatuses, VISIT_CANCEL_REASONS } from "../tickets/catalog.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { GRACE_FLOOR_SECONDS, PAY_BILL_GRACE_DEFAULT, payBillGraceFrom, readPayBillGrace } from "../wallet/money-config.ts";
-import { billState, type BillRow, billTicket, endedOf, GONE_SECONDS, goneSeconds, GUEST_GONE_SECONDS, guestBillView, isLive, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView, sweepSilentBills } from "./pay-bill.ts";
+import { billRefusal, billState, type BillRow, billTicket, endedOf, GONE_SECONDS, goneSeconds, GUEST_GONE_SECONDS, guestBillView, isLive, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView, sweepSilentBills } from "./pay-bill.ts";
 
 const NOW = Date.parse("2026-11-24T12:00:00Z");
 /** Nothing saved on Admin › Offers: 180 s for a silent guest, 60 for a waiter. */
@@ -483,4 +483,15 @@ Deno.test("MESITA-5613: the pins cover every stored status, every ending and eve
     sorted(listed.map((p) => p.want.split("/")[1]).filter((r) => r !== "none")),
     Object.keys(VISIT_CANCEL_REASONS).sort(),
   );
+});
+
+Deno.test("checkout_limit: the waiter is told the guest can't start another checkout, with when a slot frees (MESITA-5762)", () => {
+  const r = billRefusal({ ok: false, code: "checkout_limit", retry_at: "2026-11-24T13:00:00Z" });
+  assertEquals(r.status, 429);
+  assertEquals(r.body, {
+    ok: false,
+    code: "checkout_limit",
+    retry_at: "2026-11-24T13:00:00Z",
+    error: "This guest can't start another checkout right now. Try again later.",
+  });
 });

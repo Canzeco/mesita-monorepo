@@ -23,6 +23,8 @@
 //   timed_out | guest_disconnected | waiter_disconnected | closed); else null.
 //   `state` stays the handshake's step.
 //   typing (MESITA-4883): what the waiter is typing now, before a bill is sent.
+//   checkout_limit (MESITA-5762): true when a waiter's scan was refused in the
+//   last two minutes for this guest's hourly checkout limit and no bill runs.
 //   401 sign_in
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
