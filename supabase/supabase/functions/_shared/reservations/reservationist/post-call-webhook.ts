@@ -12,7 +12,7 @@
 // A webhook's URL cannot be edited: a new URL is a new webhook, and
 // ElevenLabs mints that webhook's signing secret once, at creation.
 
-import { elFetch } from "./sync/el-client.ts";
+import { type ElFetcher, elFetch } from "./sync/el-client.ts";
 
 export const POST_CALL_WEBHOOK = {
   /** The webhook's display name in the ElevenLabs workspace. */
@@ -24,6 +24,15 @@ export const POST_CALL_WEBHOOK = {
   /** The event types the function then receives. */
   delivers: ["post_call_transcription", "call_initiation_failure"],
 } as const;
+
+/**
+ * What the deployed door can do. A GET to the door answers it (405, `door`),
+ * and sync-agents.sh waits for this number before it runs mode "webhook", so
+ * no webhook is created or selected while the door that is live could not
+ * check its signature (MESITA-5620). Add one whenever the door changes how
+ * it checks a signature or where it reads a secret.
+ */
+export const POST_CALL_DOOR_VERSION = 2;
 
 export function postCallWebhookUrl(supabaseUrl: string): string {
   return `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/${POST_CALL_WEBHOOK.function}`;
@@ -92,13 +101,17 @@ export function postCallDrift(state: PostCallState, wantUrl: string): string[] {
   return out;
 }
 
-/** Read-only: the ConvAI webhook settings and the workspace webhooks. */
+/** Read-only: the ConvAI webhook settings and the workspace webhooks, read
+ *  together. `fetcher` is the caller's fetch when it has a deadline. */
 export async function readPostCallState(
   key: string,
+  fetcher?: ElFetcher,
 ): Promise<{ ok: true; state: PostCallState } | { ok: false; error: string }> {
-  const settings = await elFetch(key, "/v1/convai/settings");
+  const [settings, hooks] = await Promise.all([
+    elFetch(key, "/v1/convai/settings", { fetch: fetcher }),
+    elFetch(key, "/v1/workspace/webhooks", { fetch: fetcher }),
+  ]);
   if (!settings.ok) return { ok: false, error: settings.error };
-  const hooks = await elFetch(key, "/v1/workspace/webhooks");
   if (!hooks.ok) return { ok: false, error: hooks.error };
   const wh = ((settings.body as { webhooks?: Record<string, unknown> } | null)?.webhooks ?? {}) as Record<
     string,

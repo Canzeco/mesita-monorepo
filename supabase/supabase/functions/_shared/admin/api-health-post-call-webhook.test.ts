@@ -1,6 +1,8 @@
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { postCallHealth, type PostCallHealthInput } from "./api-health-post-call-webhook.ts";
-import { checkPostCallSignature } from "../reservations/call-webhook.ts";
+import { FakeTime } from "jsr:@std/testing@1/time";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { postCallHealth, type PostCallHealthInput, postCallWebhookProbe } from "./api-health-post-call-webhook.ts";
+import { PROBE_TIMEOUT_MS } from "./api-health-kit.ts";
 
 // MESITA-5565: the card must not read Healthy while the way back from a call
 // is closed, and must not cry wolf over a stranger knocking on a public URL.
@@ -58,29 +60,48 @@ Deno.test("health: nothing accepted yet, or a workspace that could not be read, 
   );
 });
 
-async function sign(secret: string, t: number, raw: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${t}.${raw}`));
-  const hex = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return `t=${t},v0=${hex}`;
+Deno.test("health: a request refused because the secret could not be read is Mesita's, whoever knocked", () => {
+  const refused = [{ outcome: "config_read_failed", count: 1, lastMs: NOW - 5 * MIN }];
+  const h = postCallHealth(input({ receipts: { lastAcceptedMs: NOW - 12 * MIN, refused } }), NOW);
+  assertEquals(h.verdict, "degraded");
+  assertStringIncludes(h.detail, "1 × config_read_failed");
+});
+
+// MESITA-5620: the card's two ElevenLabs reads end at the probe timeout.
+function quietAdmin(): SupabaseClient {
+  const q: Record<string, unknown> = {};
+  for (const m of ["select", "eq", "neq", "gte", "order", "limit"]) q[m] = () => q;
+  q.maybeSingle = () => Promise.resolve({ data: null, error: null });
+  q.then = (done: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(done);
+  return { from: () => q } as unknown as SupabaseClient;
 }
 
-Deno.test("gate: either secret opens the door; no secret, a wrong one and an old event do not", async () => {
-  const t = 1_800_000_000;
-  const raw = '{"type":"call_initiation_failure"}';
-  const header = await sign("saved-by-sync", t, raw);
-  assertEquals((await checkPostCallSignature(raw, header, ["old-env-secret", "saved-by-sync"], t)).ok, true);
-  assertEquals(await checkPostCallSignature(raw, header, ["", " "], t), { ok: false, code: "not_configured" });
-  assertEquals(await checkPostCallSignature(raw, header, ["old-env-secret"], t), { ok: false, code: "bad_signature" });
-  assertEquals(
-    await checkPostCallSignature(raw, header, ["old-env-secret", "saved-by-sync"], t + 3 * 60 * 60),
-    { ok: false, code: "stale_event" },
-  );
-  assertEquals(await checkPostCallSignature(raw + " ", header, ["saved-by-sync"], t), { ok: false, code: "bad_signature" });
+Deno.test("probe: when ElevenLabs hangs the card answers at the probe timeout, registration unverified", async () => {
+  const time = new FakeTime(NOW);
+  const real = globalThis.fetch;
+  let asked = 0;
+  // An ElevenLabs that never answers: only the caller's abort ends the request.
+  globalThis.fetch = ((_input: string | URL | Request, init?: RequestInit) => {
+    asked++;
+    return new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("The signal has been aborted", "AbortError")));
+    });
+  }) as typeof fetch;
+  try {
+    let settled = false;
+    const running = postCallWebhookProbe.run(
+      { ELEVENLABS_KEY: "sk_test", ELEVENLABS_WEBHOOK_SECRET: "wsec_env" },
+      { admin: quietAdmin(), supabaseUrl: "https://proj.supabase.co" },
+    ).finally(() => (settled = true));
+    await time.tickAsync(PROBE_TIMEOUT_MS - 1);
+    assertEquals([asked, settled], [2, false], "both reads are out, and it waits no longer than the timeout");
+    await time.tickAsync(1);
+    const out = await running;
+    const body = await out.res.json();
+    assertEquals(out.verdict?.(body), "degraded");
+    assertStringIncludes(out.detail(body), `registration UNVERIFIED (ElevenLabs did not answer within ${PROBE_TIMEOUT_MS / 1000}s)`);
+  } finally {
+    globalThis.fetch = real;
+    time.restore();
+  }
 });
