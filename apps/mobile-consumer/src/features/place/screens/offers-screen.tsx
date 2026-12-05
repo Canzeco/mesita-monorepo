@@ -11,7 +11,8 @@ import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
+import { checkoutLines, CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
+import { useLocale } from "@/lib/i18n/useT";
 import { ALWAYS_SHOWN, offerLockWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
@@ -124,6 +125,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const router = useRouter();
   const requireAccount = useRequireAccount();
   const insets = useSafeAreaInsets();
+  const locale = useLocale();
   // The guest's own pick; until the first tap (undefined), the asked offer.
   const [picked, setPicked] = useState<VoucherKey | null | undefined>(undefined);
   // The guest's credit here when the checkout opened; null until then.
@@ -149,6 +151,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   }
   const place = query.data;
   const moneyBox = place?.money;
+  const legal = checkoutLines(moneyBox?.checkout_copy, locale);
   const sell = moneyBox?.sell ?? [];
   const currency = moneyBox?.currency ?? "mxn";
   const creditLine = placeCreditWords(moneyBox?.place_credit, currency);
@@ -252,6 +255,12 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       </View>
       <Text role="caption" tone="muted">{HOW_IT_WORKS}</Text>
       <Text role="caption" tone="muted">{CREDITS_FOOTER}</Text>
+      {/* NOT REFUNDABLE, INVOICE FROM THE PLACE (Genesis B6, MESITA-5655),
+          the web's: Admin › Offers' wording, in the guest's language. */}
+      <View testID="offers-legal">
+        <Text role="caption" tone="muted">{legal.noRefund}</Text>
+        <Text role="caption" tone="muted">{legal.invoice}</Text>
+      </View>
       </ScrollView>
       {/* ONE BUTTON (MESITA-5584): nothing picked, it waits; a row picked,
           it reads that row's pay and get amounts and opens the checkout. */}

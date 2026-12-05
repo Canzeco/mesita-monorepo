@@ -86,4 +86,4 @@ export { GOOGLE_TYPE_EMOJI, googleTypeEmoji } from "./lib/google-type-emoji";
 export { AboutBox } from "./components/AboutBox";
 export { SizedImage, SizedImg } from "./components/SizedPhoto";
 export { isStoredPhoto, photoUrl, type PhotoSize } from "./photo-url";
-export { PlaceProfileI18nProvider, usePlaceProfileT, type PlaceProfileCatalogKey, type PlaceProfileLocale } from "./i18n";
+export { PlaceProfileI18nProvider, usePlaceProfileLocale, usePlaceProfileT, type PlaceProfileCatalogKey, type PlaceProfileLocale } from "./i18n";

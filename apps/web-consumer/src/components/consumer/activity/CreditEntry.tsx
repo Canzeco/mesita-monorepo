@@ -51,7 +51,8 @@ import { BadgeDollarSign, Copy } from "lucide-react";
 import { readyIn } from "./VoucherSteps";
 import { clockTime } from "@mesita/place-profile/lib/money";
 import { voucherParts } from "@mesita/place-profile/lib/offers";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
+import { checkoutCopyFrom, checkoutLines } from "@mesita/place-profile/lib/credits-help";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { EmptyState } from "@/components/shared/EmptyState";
 import type { TicketRowKind } from "./ActivityRow";
@@ -158,6 +159,7 @@ function CopyPurchaseId({ id }: { id: string }) {
 
 export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: string }) {
   const t = useT();
+  const locale = useLocale();
   const getSupabase = useLazyBrowserSupabase();
   // The same read and key Tickets holds, so a tap from the list paints at once.
   const wallet = useCachedQuery<Wallet>(WALLET_CACHE_KEY, () => apiGetWallet(getSupabase()), {
@@ -296,6 +298,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
     const out = e.kind === "gift_out" || e.kind === "reversal";
     const canGift = wallet.data.can_send === true && b.spendable_cents > 0;
     const loyaltyCard = { label: "Open the Loyalty Card", href: href("walletPlace", { placeId: placeId }) };
+    const legal = bought && !refund ? checkoutLines(checkoutCopyFrom(wallet.data.checkout_copy), locale) : null;
     const received = e.kind === "gift_in";
     const given = e.kind === "gift_out" || e.kind === "gift_back";
     return (
@@ -388,6 +391,18 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
             />
           </TicketPanel>
         )}
+
+        {/* NOT REFUNDABLE, INVOICE FROM THE PLACE (Genesis B6, MESITA-5655):
+            a purchase's ticket prints the two lines Buy Credits prints, in
+            the guest's language, from the wallet read's checkout_copy
+            (consumer-wallet-get, money_config.checkout_copy); an older answer
+            without it prints the defaults. */}
+        {legal ? (
+          <p className="text-muted-foreground flex flex-col text-center text-xs" data-credit-legal>
+            <span>{legal.noRefund}</span>
+            <span>{legal.invoice}</span>
+          </p>
+        ) : null}
 
         {given ? (
           <TicketActions primary={loyaltyCard} />

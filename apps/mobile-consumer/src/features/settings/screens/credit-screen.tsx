@@ -9,6 +9,8 @@ import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
+import { useLocale } from "@/lib/i18n/useT";
+import { checkoutLines } from "@/generated/shared/lib/credits-help";
 import { colors, radius, space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
@@ -68,8 +70,10 @@ function RefundBody({ credit }: { credit: Credit }) {
 
 function Body({ credit, now }: { credit: Credit; now: number }) {
   const router = useRouter();
+  const locale = useLocale();
   if (credit.refundCard) return <RefundBody credit={credit} />;
   const parts = credit.parts;
+  const legal = credit.legal ? checkoutLines(credit.legal.copy, locale) : null;
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {credit.testMode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
@@ -120,6 +124,14 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
         <Panel title="Purchase">
           <Line label="Purchase number" value={credit.purchase} />
         </Panel>
+      ) : null}
+      {legal ? (
+        // NOT REFUNDABLE, INVOICE FROM THE PLACE (MESITA-5655), the web
+        // ticket's two lines from the wallet read's checkout_copy.
+        <View testID="credit-legal">
+          <Text role="caption" tone="muted">{legal.noRefund}</Text>
+          <Text role="caption" tone="muted">{legal.invoice}</Text>
+        </View>
       ) : null}
       {credit.canPay ? (
         <Pressable accessibilityRole="button" onPress={() => router.push("/pay/code")} style={styles.action}>

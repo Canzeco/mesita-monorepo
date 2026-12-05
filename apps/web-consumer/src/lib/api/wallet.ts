@@ -105,6 +105,11 @@ export type Wallet = {
   cards?: SavedCard[] | null;
   /** The default way to pay (MESITA-4526), with `withCards` only. */
   pay_method?: PayMethod | null;
+  /** MESITA-5655: the voucher ticket's no-refund statement and invoice line,
+   *  { no_refund: { en, es }, invoice: { en, es } }, from
+   *  money_config.checkout_copy. Read with checkoutCopyFrom; absent from an
+   *  older server (the ticket prints the defaults). */
+  checkout_copy?: unknown;
 };
 
 export async function apiGetWallet(
