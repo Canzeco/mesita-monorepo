@@ -292,8 +292,9 @@ function HandleForm({ current, onDone }: { current: string | null; onDone: () =>
 
 // VERIFY BY ONE DM. Verify fetches the code, so the send button is a plain
 // link: the tap copies the code and opens Instagram in one gesture (an await
-// would get the tab blocked on iOS). While the DM bot is off the button stays,
-// disabled, with a line that says so (MESITA-5296: "still leave the button").
+// would get the tab blocked on iOS). Verify shows only while the server answers
+// channel "dm"; off (no Meta secrets, or instagram_verification off: Genesis,
+// MESITA-5750) there is no way to verify, only a line that says so.
 function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; handle: string; onEdit: () => void }) {
   const supabase = useBrowserSupabase();
   const reload = useReload();
@@ -437,16 +438,18 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
           </>
         ) : !verified ? (
           <>
-            <Button
-              type="button"
-              onClick={() => void start()}
-              disabled={busy || !live}
-              className={cn(ME_BUTTON_CLASS, "w-full")}
-              data-instagram-verify-start
-            >
-              {busy ? <Spinner size="sm" /> : null}
-              Verify
-            </Button>
+            {live && (
+              <Button
+                type="button"
+                onClick={() => void start()}
+                disabled={busy}
+                className={cn(ME_BUTTON_CLASS, "w-full")}
+                data-instagram-verify-start
+              >
+                {busy ? <Spinner size="sm" /> : null}
+                Verify
+              </Button>
+            )}
             {channel && !live && (
               <p className="text-muted-foreground type-label text-center" data-instagram-verify-off>
                 Verification isn&apos;t available yet. Your handle is saved.

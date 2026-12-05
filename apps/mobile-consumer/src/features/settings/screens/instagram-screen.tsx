@@ -17,8 +17,9 @@ import { disconnectInstagram, instagramChannel, instagramDmStatus, setInstagramH
 const ADD_LINE = "Add your Instagram username. It shows in Social only if you choose Public + Instagram.";
 
 /** The web's Me › Instagram (MESITA-5296): the handle, Verified or Not
- *  verified, and Verify (one DM). No VIP, no follower question. While the DM
- *  bot is off the Verify button stays, disabled, with a line. */
+ *  verified, and Verify (one DM). No VIP, no follower question. Verify shows
+ *  only while the server answers channel "dm"; off (Genesis, MESITA-5750)
+ *  there is no way to verify, only a line. */
 export function InstagramScreen() {
   const guestId = useSession().guestId;
   const profile = useMyProfile().data;
@@ -198,7 +199,7 @@ export function InstagramScreen() {
         </>
       ) : !proved ? (
         <>
-          <Button label="Verify" busy={busy} disabled={!live} onPress={start} />
+          {live ? <Button label="Verify" busy={busy} onPress={start} /> : null}
           {channel.data?.channel === "off" ? <Text role="caption" tone="muted">{"Verification isn't available yet. Your handle is saved."}</Text> : null}
         </>
       ) : null}
