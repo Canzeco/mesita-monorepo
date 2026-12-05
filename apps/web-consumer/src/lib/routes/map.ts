@@ -107,6 +107,8 @@ export const ROUTE_MAP = {
   meProfile: row("/me/profile", "me", "page", "me"),
   meInstagram: row("/me/instagram", "me", "page", "me"),
   mePhone: row("/me/phone", "me", "page", "me"),
+  // The Welcome list: phone, Instagram, photo (MESITA-5748).
+  meWelcome: row("/me/welcome", "me", "page", "me"),
   mePlan: row("/me/plan", "me", "page", "me"),
   meGift: row("/me/gift", "me", "page", "me"),
   meSaved: row("/me/saved", "me", "page", "me"),

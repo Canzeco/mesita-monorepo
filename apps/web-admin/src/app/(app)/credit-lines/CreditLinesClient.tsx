@@ -9,6 +9,13 @@
 // MESITA-5648; Reject, reason required), then Live lines (End, note required), then History (rejected,
 // withdrawn, ended), then Grant credit line, the escape hatch. All places tab:
 // every place with a Stripe account and its limit (it replaces Credits Limit).
+//
+// The decision log (MESITA-5690): Live and History say who decided each line
+// and when, with the note; a pending request's details list the place's
+// earlier lines with what each one holds. Read only.
+//
+// All places carries Mesita's two switches per place, Vouchers and Pay Bill
+// (MESITA-5724, PlaceActions.tsx).
 
 import { Fragment, useState } from "react";
 import { ClockIcon, HandCoinsIcon, ListChecksIcon, PlusCircleIcon, StorefrontIcon } from "@phosphor-icons/react";
@@ -32,6 +39,7 @@ import {
 } from "@/components/admin-ui";
 import { formatDateTime, formatShortDate } from "@/lib/format";
 import { decideCreditLine, grantCreditLine, listCreditLines, type AdminCreditLine, type CreditLinesData } from "./actions";
+import { PlaceActions } from "./PlaceActions";
 
 function money(cents: number | null, currency: string, whole = false): string {
   if (cents === null) return "—";
@@ -77,6 +85,43 @@ function source(l: AdminCreditLine): string {
   if (l.fx_source === "manual") return "Granted";
   if (l.fx_source === "identity") return "USD";
   return `${l.fx_rate} (ECB, ${l.fx_date ? formatShortDate(l.fx_date) : "?"})`;
+}
+
+export type LogEntry = { word: string; by: string | null; at: string | null; note: string | null };
+
+/**
+ * What was decided about a line, in order (MESITA-5690): the decision
+ * (approved, rejected, withdrawn, granted or carried over) and, for an ended
+ * line, the end. Each entry holds what the line stores: a line decided before
+ * the decider was kept, or by an account that is gone, has no name. A pending
+ * request has none.
+ */
+export function decisionLog(l: Pick<AdminCreditLine, "status" | "fx_source" | "decided_at" | "decision_note" | "ended_at" | "end_note" | "decided_by_email" | "ended_by_email">): LogEntry[] {
+  if (l.status === "pending") return [];
+  const word = l.status === "rejected" ? "Rejected"
+    : l.status === "withdrawn" ? "Withdrawn"
+    : l.fx_source === "manual" ? "Granted"
+    : l.fx_source === "legacy" ? "Carried over"
+    : "Approved";
+  const log: LogEntry[] = [{ word, by: l.decided_by_email ?? null, at: l.decided_at, note: l.decision_note }];
+  if (l.ended_at) log.push({ word: "Ended", by: l.ended_by_email ?? null, at: l.ended_at, note: l.end_note });
+  return log;
+}
+
+/** "Approved by pato@mesita.app, Dec 4, 2026, 3:10 PM": the name and the time only where stored. */
+export function logText(e: LogEntry): string {
+  return `${e.word}${e.by ? ` by ${e.by}` : ""}${e.at ? `, ${formatDateTime(e.at)}` : ""}`;
+}
+
+/**
+ * The lines the place was approved for before this request, oldest first
+ * (MESITA-5690): live and ended ones. A rejected or withdrawn request was
+ * never a line. Empty = this is the place's first request.
+ */
+export function earlierLines<T extends Pick<AdminCreditLine, "id" | "place_id" | "status" | "signed_at">>(lines: T[], request: Pick<AdminCreditLine, "id" | "place_id">): T[] {
+  return lines
+    .filter((x) => x.place_id === request.place_id && x.id !== request.id && x.status === "approved")
+    .sort((a, b) => a.signed_at.localeCompare(b.signed_at) || a.id.localeCompare(b.id));
 }
 
 /** Why Approve is off, or null. */
@@ -184,6 +229,63 @@ export function CreditLinesClient({
     );
   };
 
+  const decisions = (l: AdminCreditLine) => {
+    const log = decisionLog(l);
+    if (log.length === 0) return null;
+    return (
+      <div className="border-border mt-4 border-t pt-3 text-sm">
+        <div className="font-semibold">Decisions</div>
+        <ul className="mt-2 flex flex-col gap-2">
+          {log.map((e) => (
+            <li key={e.word}>
+              <div>{logText(e)}</div>
+              {e.note ? <div className="text-muted-foreground break-words">{e.note}</div> : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  };
+
+  // What Pato decides a new request with: each line the place already had,
+  // and what it holds now (place_credit_line_chain, per live line).
+  const earlier = (l: AdminCreditLine) => {
+    const list = earlierLines(lines, l);
+    return (
+      <div className="border-border mt-4 border-t pt-3 text-sm">
+        <div className="font-semibold">Earlier lines</div>
+        {list.length === 0 ? (
+          <p className="text-muted-foreground mt-1">First request</p>
+        ) : (
+          <Table className="mt-2 min-w-[640px]">
+            <THead>
+              <Tr>
+                <Th numeric>Size</Th>
+                <Th numeric>Local limit</Th>
+                <Th>Approved on</Th>
+                <Th numeric>Used</Th>
+                <Th numeric>Remaining</Th>
+                <Th>State</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              {list.map((x) => (
+                <Tr key={x.id}>
+                  <Td numeric>{x.usd_cents === null ? source(x) : money(x.usd_cents, "USD")}</Td>
+                  <Td numeric>{money(x.local_cents, x.currency)}</Td>
+                  <Td className="whitespace-nowrap">{x.decided_at ? formatDateTime(x.decided_at) : "—"}</Td>
+                  <Td numeric>{money(x.used_cents ?? null, x.currency)}</Td>
+                  <Td numeric>{money(x.remaining_cents ?? null, x.currency)}</Td>
+                  <Td className="whitespace-nowrap">{x.ended_at ? `Ended ${formatShortDate(x.ended_at)}` : "Live"}</Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
+        )}
+      </div>
+    );
+  };
+
   const details = (l: AdminCreditLine) => (
     <Tr>
       <Td colSpan={8} className="bg-muted/40">
@@ -202,9 +304,8 @@ export function CreditLinesClient({
           <dd>{l.terms_version}</dd>
           <dt className="text-muted-foreground">Signed by</dt>
           <dd>{l.signed_by_email ?? "—"}</dd>
-          <dt className="text-muted-foreground">Note</dt>
-          <dd>{l.end_note ?? l.decision_note ?? "—"}</dd>
         </dl>
+        {l.status === "pending" ? earlier(l) : decisions(l)}
         {answers(l)}
       </Td>
     </Tr>
@@ -230,6 +331,7 @@ export function CreditLinesClient({
         <TBody>
           {list.map((l) => {
             const block = approveBlock(l);
+            const last = decisionLog(l).at(-1);
             return (
               <Fragment key={l.id}>
                 <Tr>
@@ -262,8 +364,14 @@ export function CreditLinesClient({
                     ) : kind === "live" ? (
                       <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "end", line: l }); }}>End</Button>
                     ) : (
-                      <Chip tone="neutral">{l.ended_at ? `Ended ${formatShortDate(l.ended_at)}` : l.status === "rejected" ? "Rejected" : "Withdrawn"}</Chip>
+                      <Chip tone="neutral">{last?.word ?? "—"}</Chip>
                     )}
+                    {kind !== "pending" && last ? (
+                      <div className="text-muted-foreground mt-1 text-xs">
+                        <div>{logText(last)}</div>
+                        {last.note ? <div className="break-words">{last.note}</div> : null}
+                      </div>
+                    ) : null}
                     {kind === "pending" && block ? <div className="text-muted-foreground mt-1 text-xs">{block}</div> : null}
                   </Td>
                 </Tr>
@@ -364,12 +472,12 @@ export function CreditLinesClient({
           </SectionCard>
         </>
       ) : (
-        <SectionCard icon={<StorefrontIcon aria-hidden />} title="All places" subtitle="Every place with a Stripe account in this mode: its limit (the sum of its live lines) and the credit its guests hold.">
+        <SectionCard icon={<StorefrontIcon aria-hidden />} title="All places" subtitle="Every place with a Stripe account in this mode: its limit (the sum of its live lines), the credit its guests hold, and Mesita's switches over its vouchers and Pay Bill (off stops new sales whatever the owner set; credit already sold stays honoured).">
           <div className="mt-4">
             {(data?.places ?? []).length === 0 ? (
               <EmptyState>No place has a Stripe account in this mode.</EmptyState>
             ) : (
-              <Table className="min-w-[640px]">
+              <Table className="min-w-[900px]">
                 <THead>
                   <Tr>
                     <Th>Place</Th>
@@ -377,6 +485,7 @@ export function CreditLinesClient({
                     <Th numeric>Limit</Th>
                     <Th numeric>Outstanding</Th>
                     <Th numeric>Used</Th>
+                    <Th>Mesita allows</Th>
                   </Tr>
                 </THead>
                 <TBody>
@@ -391,6 +500,18 @@ export function CreditLinesClient({
                           <Td numeric>{money(p.limit_cents, p.currency)}</Td>
                           <Td numeric>{money(p.outstanding_cents, p.currency)}</Td>
                           <Td numeric>{used === null ? (p.outstanding_cents > 0 ? <Chip tone="danger">Over</Chip> : "—") : used >= 80 ? <Chip tone={used > 100 ? "danger" : "warning"}>{`${used}%`}</Chip> : `${used}%`}</Td>
+                          <Td>
+                            {p.offers ? (
+                              <PlaceActions
+                                placeId={p.place_id}
+                                placeName={p.place_name || p.place_id}
+                                offers={p.offers}
+                                onChanged={async (message) => { setDone(message); await reload(); }}
+                              />
+                            ) : (
+                              <span className="text-muted-foreground text-sm">Not read</span>
+                            )}
+                          </Td>
                         </Tr>
                       );
                     })}

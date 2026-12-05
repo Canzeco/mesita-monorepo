@@ -20,6 +20,7 @@ import {
   settleRefillPurchase,
 } from "./premier-purchase.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { readPlaceNoRefund } from "../wallet/money-config.ts";
 
 /** The Premier tab's answer; `user` is null for a signed-out read. */
 export async function readRefill(
@@ -74,7 +75,7 @@ export async function readRefill(
 
   // ── The place's Premier now ─────────────────────────────────────────────
   const nowIso = new Date().toISOString();
-  const [checks, rowsRes, managers] = await Promise.all([
+  const [checks, rowsRes, managers, noRefund] = await Promise.all([
     Promise.all(([1, 2] as RefillTier[]).map((t) => checkRefill(admin, placeId, t))),
     admin
       .from("place_manual_premier")
@@ -87,6 +88,8 @@ export async function readRefill(
       (rows) => ({ rows, error: null }),
       (err: unknown) => ({ rows: [] as ManagerRow[], error: err instanceof Error ? err.message : String(err) }),
     ),
+    // MESITA-5670: the no-refunds line the Upgrade page prints; never fails.
+    readPlaceNoRefund(admin),
   ]);
   if (rowsRes.error) return json({ ok: false, error: `refill: ${rowsRes.error.message}` }, 500);
   if (managers.error) return json({ ok: false, error: `managers: ${managers.error}` }, 500);
@@ -128,6 +131,7 @@ export async function readRefill(
         ...(notice ? { notice } : {}),
       };
     }),
+    no_refund: noRefund,
     ...(purchase === undefined ? {} : { purchase }),
   });
 }

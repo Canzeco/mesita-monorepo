@@ -4,13 +4,18 @@
 // credit line in this server's Stripe mode, pending first, each with its
 // place's risk signals (account age, Stripe charging, current limit,
 // outstanding, 30-day voucher sales, 90-day refunds and disputes) from one
-// query (admin_credit_lines). Also the places Grant credit line can target:
-// every place with a Stripe account (name, currency, limit, outstanding).
-// super_admins only.
+// query (admin_credit_lines). Each line also names who decided and who ended
+// it (decided_by_email, ended_by_email: null when the account is gone) and,
+// while it is live, its used_cents and remaining_cents, the figures of
+// place_credit_line_chain (MESITA-5690). Also the places Grant credit line
+// can target: every place with a Stripe account (name, currency, limit,
+// outstanding) and, for All places, Mesita's two switches on it as
+// admin-place-offers-set stored them (MESITA-5724). super_admins only.
 //
 // Body: { status?: "pending" }  pending = the badge's read: the summary only
 // Response: { ok: true, test_mode, pending: { count, oldest_signed_at },
-//             lines?: [...], places?: [{ place_id, place_name, currency, limit_cents, outstanding_cents }] }
+//             lines?: [...], places?: [{ place_id, place_name, currency, limit_cents, outstanding_cents,
+//             offers: { vouchers_off, pay_off, by_email, at, note } }] }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJsonOr, serveJson } from "../_shared/core/http.ts";

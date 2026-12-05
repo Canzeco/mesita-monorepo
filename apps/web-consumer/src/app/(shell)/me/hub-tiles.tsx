@@ -2,6 +2,7 @@ import { KeptScroll } from "@/components/consumer/nav/KeptScroll";
 import { Fragment, type ReactNode } from "react";
 import {
   Bell,
+  CircleCheck,
   CreditCard,
   Gem,
   Heart,
@@ -122,6 +123,14 @@ import { DestGrid, type DestShape } from "./profile-sections";
 // display anything of info of the user ... don't display info
 // preliminarily"). The header card holds the four facts; every summary is a
 // static description of what its page holds.
+//
+// WELCOME IS THE ONE EXCEPTION (Pato, 2026-12-04, Genesis C2, MESITA-5748:
+// "the Me page gets one more box in its grid, named Welcome, one word"). Its
+// cell says whether the guest's three-item list is complete: the number
+// still to do, or a check. So its place moves too: first in the grid while
+// any of the three is missing, last before Settings once all are done (it
+// stays, because losing an item reopens it). `meHubGrid` holds that order;
+// never the header.
 
 /** One cell: a destination, a route to `/me/<box>`. */
 export type HubTile = {
@@ -138,6 +147,15 @@ export type HubTile = {
  *  Profile · Saved / Phone · Instagram / Method · Notifications /
  *  Tickets · Plan / Settings). */
 export const ME_HUB_GRID: readonly HubTile[] = [
+  // WELCOME LEADS WHILE ITS LIST IS OPEN (MESITA-5748), the order a guest
+  // with nothing done sees and the fallback draws; `meHubGrid(true)` moves
+  // it to the end. "Welcome" stays English in every language.
+  {
+    Icon: CircleCheck,
+    title: "Welcome",
+    summary: "Three to finish",
+    href: href("meWelcome"),
+  },
   // PATO'S ORDER (2026-11-30, MESITA-5346: "Profile Saved / Phone Instagram
   // / ... so on"), two to a row; the rest keep MESITA-5223's order
   // ("Profile. Instagram. / Saved. Method. / Notifications. Tickets. /
@@ -219,6 +237,15 @@ export const ME_HUB_SETTINGS: HubTile = {
   href: href("meSettings"),
 };
 
+/** The grid in the order this guest sees (MESITA-5748): Welcome first while
+ *  its list is open, last before Settings once the three are done. */
+export function meHubGrid(welcomeDone: boolean): readonly HubTile[] {
+  if (!welcomeDone) return ME_HUB_GRID;
+  const welcome = ME_HUB_GRID.filter((cell) => cell.href === href("meWelcome"));
+  const rest = ME_HUB_GRID.filter((cell) => cell.href !== href("meWelcome"));
+  return [...rest, ...welcome];
+}
+
 // NO GIFT BOX (Pato, 2026-11-21, MESITA-4523: "remove gift from here"):
 // Send Gift is a black button on Pay (MESITA-4520). MESITA-4420 to 4476
 // had a full-width Gift box under Settings that opened Pay.
@@ -231,12 +258,16 @@ export const ME_HUB_SETTINGS: HubTile = {
 export function MeHubFrame({
   bar,
   lead,
+  welcomeDone = false,
   tile,
   children,
 }: {
   bar: ReactNode;
   /** One row above the grid. */
   lead?: ReactNode;
+  /** The guest's Welcome list is complete: its cell goes last (MESITA-5748).
+   *  The fallback knows no guest, so it draws the open order. */
+  welcomeDone?: boolean;
   tile: (cell: HubTile, shape: DestShape) => ReactNode;
   children?: ReactNode;
 }) {
@@ -249,7 +280,7 @@ export function MeHubFrame({
           {bar}
           {lead}
           <DestGrid>
-            {ME_HUB_GRID.map((cell) => (
+            {meHubGrid(welcomeDone).map((cell) => (
               <Fragment key={cell.title}>{tile(cell, "cell")}</Fragment>
             ))}
             {/* SETTINGS CLOSES THE GRID, one cell like the rest, alone in the
