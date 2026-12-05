@@ -30,6 +30,7 @@ import {
 import { placeZone } from "../core/local-time.ts";
 import { keepOriginalPatch } from "./reservation-change.ts";
 import { CALL_FIELDS, type CallKind, type CallRow } from "./reservation-split.ts";
+import { MOOT_NOTICE_PATCH, MOOT_REMINDER_PATCH } from "./call-log.ts";
 
 import { fetchConversation, resolveElevenLabsKey } from "../integrations/elevenlabs/elevenlabs.ts";
 import {
@@ -184,23 +185,13 @@ export async function sweepReservations(
   }
 
   // ── 2 · Moot notices: nobody needs a release call about a passed slot ──────
-  const { data: mootRows } = await skipMootNotices(
-    admin,
-    validated({
-      notice_state: "skipped",
-      notice_next_at: null,
-      last_call_state: "cancel notice skipped — the slot already passed",
-    }),
-    expiryFloor,
-  );
+  // Each note lands on its own leg's call only (MESITA-5562, call-log.ts):
+  // the booking call keeps the line that says why the ticket ended.
+  const { data: mootRows } = await skipMootNotices(admin, validated({ ...MOOT_NOTICE_PATCH }), expiryFloor);
 
   const { data: mootReminderRows } = await skipMootReminders(
     admin,
-    validated({
-      reminder_state: "skipped",
-      reminder_at: null,
-      last_call_state: "reminder skipped — the slot already passed",
-    }),
+    validated({ ...MOOT_REMINDER_PATCH }),
     expiryFloor,
   );
 

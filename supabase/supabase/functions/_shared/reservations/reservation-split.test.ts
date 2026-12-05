@@ -12,9 +12,9 @@ import {
   ticketSelect,
 } from "./reservation-split.ts";
 
-Deno.test("split: the 29 moved fields, each on one table", () => {
-  assertEquals(Object.keys(CALL_FIELDS).length + 1 + Object.keys(CHANGE_FIELDS).length, 29);
-  assertEquals(MOVED_FIELDS.size, 29);
+Deno.test("split: the 32 moved fields, each on one table", () => {
+  assertEquals(Object.keys(CALL_FIELDS).length + 1 + Object.keys(CHANGE_FIELDS).length, 32);
+  assertEquals(MOVED_FIELDS.size, 32);
 });
 
 Deno.test("split: ticketSelect drops moved fields, keeps embeds, adds id", () => {

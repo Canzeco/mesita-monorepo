@@ -13,8 +13,9 @@
 export const CALL_KINDS = ["attempt", "callback", "notice", "reminder"] as const;
 export type CallKind = typeof CALL_KINDS[number];
 
-/** Flat field → [kind, reservation_calls column]. 21 fields; the 22nd,
- *  last_call_state, is every call's `note` (NOTE_FIELD). */
+/** Flat field → [kind, reservation_calls column]. 24 fields; the 25th,
+ *  last_call_state, is every call's `note` (NOTE_FIELD). Every kind keeps its
+ *  own `log`, one row per call (MESITA-5562). */
 export const CALL_FIELDS: Readonly<Record<string, readonly [CallKind, string]>> = {
   attempts_state: ["attempt", "status"],
   call_attempts: ["attempt", "attempts"],
@@ -28,15 +29,18 @@ export const CALL_FIELDS: Readonly<Record<string, readonly [CallKind, string]>> 
   callback_next_attempt_at: ["callback", "next_at"],
   callback_at: ["callback", "last_at"],
   callback_conversation_id: ["callback", "conversation_id"],
+  callback_log: ["callback", "log"],
   notice_state: ["notice", "status"],
   notice_kind: ["notice", "subkind"],
   notice_attempts: ["notice", "attempts"],
   notice_next_at: ["notice", "next_at"],
   notice_conversation_id: ["notice", "conversation_id"],
+  notice_log: ["notice", "log"],
   reminder_state: ["reminder", "status"],
   reminder_attempts: ["reminder", "attempts"],
   reminder_at: ["reminder", "next_at"],
   reminder_conversation_id: ["reminder", "conversation_id"],
+  reminder_log: ["reminder", "log"],
 };
 
 /** decision (MESITA-5451): the ticket's one "what happened last" line is
@@ -59,7 +63,7 @@ export const CHANGE_FIELDS: Readonly<Record<string, string>> = {
  *  (MESITA-5451 renamed `state` to `status`; JSON keeps `state`). */
 export const ROW_COLUMNS: Readonly<Record<string, string>> = { state: "status" };
 
-/** The 29 flat fields that live outside the reservations table. */
+/** The 32 flat fields that live outside the reservations table. */
 export const MOVED_FIELDS: ReadonlySet<string> = new Set([
   ...Object.keys(CALL_FIELDS),
   NOTE_FIELD,
