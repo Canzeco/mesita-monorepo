@@ -11,8 +11,10 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Visits" };
 
 // Visits (MESITA-4538): every bill, one list, each linked to the payments that
-// paid it. Expandable rows since MESITA-4732 (design review 2026-11-23), not a
-// table. No off state: Mesita Credits are always accepted.
+// paid it. Rows since MESITA-4732 (design review 2026-11-23), not a table; a
+// row opens its modal (MESITA-5379). A failed read is the Monitor frame's
+// error card, an empty list its empty state. No off state: Mesita Credits are
+// always accepted.
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
   const sp = await searchParams;
