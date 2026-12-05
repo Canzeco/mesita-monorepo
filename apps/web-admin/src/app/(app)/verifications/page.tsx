@@ -1,5 +1,14 @@
 import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr";
-import { Chip, EmptyState, FOCUS_RING_CLASS, Notice, PageContainer, PageHeader, SectionCard } from "@/components/admin-ui";
+import {
+  Chip,
+  EmptyState,
+  FOCUS_RING_CLASS,
+  Notice,
+  PageContainer,
+  PageHeader,
+  SectionCard,
+  TOUCH_TARGET_CLASS,
+} from "@/components/admin-ui";
 import { PlaceDoor } from "@/components/PlaceDoor";
 import { businessPlaceHref } from "@/lib/business-url";
 import { formatAbsoluteUtc } from "@/lib/format";
@@ -27,8 +36,12 @@ function waited(iso: string, now: number): string {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
 
-const LINK_CLASS = `w-fit rounded-sm font-semibold underline underline-offset-4 ${FOCUS_RING_CLASS}`;
+// The row's two doors: underlined text, each with the kit's 44px hit area so
+// a thumb finds it at 375 px (MESITA-5751).
+const LINK_CLASS = `w-fit rounded-sm text-sm font-semibold underline underline-offset-4 ${TOUCH_TARGET_CLASS} ${FOCUS_RING_CLASS}`;
 
+// One request, read top to bottom on a phone: the place and how long it has
+// waited, who is asking, what they wrote, then the two things to do.
 function Row({ r, now }: { r: PendingVerification; now: number }) {
   const href = businessPlaceHref(r.place_id, "admin");
   const digits = r.contact?.replace(/\D/g, "") ?? "";
@@ -36,30 +49,37 @@ function Row({ r, now }: { r: PendingVerification; now: number }) {
     .filter(Boolean)
     .join(" · ");
   return (
-    <li className="border-border flex flex-col gap-1.5 border-t py-3 first:border-t-0 first:pt-0" data-admin-verification>
+    <li className="border-border flex flex-col gap-2 border-t py-4 first:border-t-0 first:pt-0" data-admin-verification>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <PlaceDoor href={href} className={`text-sm font-semibold underline-offset-2 hover:underline ${FOCUS_RING_CLASS} rounded-sm`}>
+        <PlaceDoor
+          href={href}
+          className={`min-w-0 rounded-sm text-sm font-semibold break-words underline-offset-2 hover:underline ${FOCUS_RING_CLASS}`}
+        >
           {r.place_name ?? "Unnamed place"}
         </PlaceDoor>
         <Chip>{cap(r.role)}</Chip>
-        <span className="text-muted-foreground type-meta" title={formatAbsoluteUtc(r.created_at)}>
+        <span className="text-muted-foreground type-label whitespace-nowrap" title={formatAbsoluteUtc(r.created_at)}>
           waiting {waited(r.created_at, now)}
         </span>
       </div>
-      <span className="text-muted-foreground text-sm break-words">{who}</span>
-      {digits ? (
-        <a href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer" className={`text-sm ${LINK_CLASS}`}>
-          WhatsApp {r.contact}
-        </a>
-      ) : (
-        <span className="text-muted-foreground text-sm">No WhatsApp number on this request</span>
-      )}
-      {r.note ? <p className="text-sm leading-relaxed break-words whitespace-pre-line">&ldquo;{r.note}&rdquo;</p> : null}
-      {href ? (
-        <a href={href} className={`text-sm ${LINK_CLASS}`}>
-          Open the place to approve or reject
-        </a>
+      <span className="text-muted-foreground text-sm leading-relaxed break-words">{who}</span>
+      {r.note ? (
+        <p className="border-border text-sm leading-relaxed break-words whitespace-pre-line border-l-2 pl-3">&ldquo;{r.note}&rdquo;</p>
       ) : null}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
+        {digits ? (
+          <a href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer" className={`${LINK_CLASS} break-all`}>
+            WhatsApp {r.contact}
+          </a>
+        ) : (
+          <span className="text-muted-foreground text-sm">No WhatsApp number on this request</span>
+        )}
+        {href ? (
+          <a href={href} className={LINK_CLASS}>
+            Open the place to approve or reject
+          </a>
+        ) : null}
+      </div>
     </li>
   );
 }
