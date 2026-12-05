@@ -1,7 +1,9 @@
 // One feature flag as the page draws it. The list is the server's
 // (_shared/core/flags.ts in supabase): the console keeps no copy of the names.
-/** Shown when the save was refused: someone saved since this page loaded,
- *  or the page holds no stamp to save against. The page offers Reload beside it. */
+/** The words actions.ts answers a refused save with (someone saved since this
+ *  page loaded, or the page holds no stamp): the page offers Reload beside it.
+ *  Kept equal to actions.ts's CONFLICT; if they drift, the page shows the
+ *  server's words as a plain error, without the Reload button. */
 export const FLAGS_CONFLICT = "Config changed, reload";
 
 export type FlagRow = {
