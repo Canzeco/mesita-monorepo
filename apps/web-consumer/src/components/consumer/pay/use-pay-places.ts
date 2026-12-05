@@ -161,31 +161,61 @@ export function usePayPlacePages(
   };
 }
 
+/** ONE READ PER PLACE (MESITA-5908): a hit remounts on every key the guest
+ *  types, so the answers are kept by place_id for the page's life (this
+ *  module's), and a read in flight is shared, never repeated. Only an answer
+ *  is kept: a failed read is forgotten, so its retry asks again. */
+const checkoutAnswers = new Map<string, boolean>();
+const checkoutReads = new Map<string, Promise<boolean>>();
+
+function readCheckout(getSupabase: () => Parameters<typeof apiPayPlaceCheckout>[0], placeId: string): Promise<boolean> {
+  const inFlight = checkoutReads.get(placeId);
+  if (inFlight) return inFlight;
+  const read = apiPayPlaceCheckout(getSupabase(), placeId)
+    .then((ok) => {
+      checkoutAnswers.set(placeId, ok);
+      return ok;
+    })
+    .finally(() => checkoutReads.delete(placeId));
+  checkoutReads.set(placeId, read);
+  return read;
+}
+
 /** A SEARCH HIT'S CHECKOUT (Pato, 2026-12-04, MESITA-5782): a Mesita place
  *  found by name is not in the loaded list, so its Pay Bill flag is read
- *  alone (consumer-pay-place-name-get). null while it loads, and after a
- *  failed read: the hit draws no Pay until the server says yes. Nothing is
- *  read while `placeId` is null. */
-export function usePayPlaceCheckout(placeId: string | null): boolean | null {
+ *  alone (consumer-pay-place-name-get). `ok` is null while it loads and after
+ *  a failed read: the hit draws no Pay until the server says yes. A failed
+ *  read sets `failed` and `retry` asks again (MESITA-5908). Nothing is read
+ *  while `placeId` is null. */
+export function usePayPlaceCheckout(placeId: string | null): { ok: boolean | null; failed: boolean; retry: () => void } {
   const getSupabase = useLazyBrowserSupabase();
-  const [answer, setAnswer] = useState<{ id: string; ok: boolean | null } | null>(null);
+  const [answer, setAnswer] = useState<{ id: string; ok: boolean | null; failed: boolean } | null>(null);
+  const [nonce, setNonce] = useState(0);
+  const kept = placeId ? checkoutAnswers.get(placeId) : undefined;
 
   useEffect(() => {
-    if (!placeId) return;
+    if (!placeId || checkoutAnswers.has(placeId)) return;
     let cancelled = false;
-    void apiPayPlaceCheckout(getSupabase(), placeId)
+    void readCheckout(getSupabase, placeId)
       .then((ok) => {
-        if (!cancelled) setAnswer({ id: placeId, ok });
+        if (!cancelled) setAnswer({ id: placeId, ok, failed: false });
       })
       .catch(() => {
-        if (!cancelled) setAnswer({ id: placeId, ok: null });
+        if (!cancelled) setAnswer({ id: placeId, ok: null, failed: true });
       });
     return () => {
       cancelled = true;
     };
     // getSupabase is a new function each render (useLazyBrowserSupabase).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placeId]);
+  }, [placeId, nonce]);
 
-  return placeId && answer?.id === placeId ? answer.ok : null;
+  const retry = useCallback(() => {
+    setAnswer(null);
+    setNonce((n) => n + 1);
+  }, []);
+  if (!placeId) return { ok: null, failed: false, retry };
+  if (kept !== undefined) return { ok: kept, failed: false, retry };
+  const mine = answer?.id === placeId ? answer : null;
+  return { ok: mine?.ok ?? null, failed: mine?.failed === true, retry };
 }

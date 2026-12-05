@@ -10,8 +10,11 @@
 // whatever the switches read by then.
 //
 // Credit is the place's debt (MESITA-3408): no owner switch stops a guest
-// spending it. `pay` is credit or both whenever spendable > 0. Mesita's
-// `admin_pay_off` (MESITA-5557) is the one exception: it reads `none`.
+// spending it. `pay` is credit or both whenever spendable > 0, except where
+// Pay Bill is off: Mesita's `admin_pay_off` (MESITA-5557) or the owner's
+// switch (`cash_payments` explicitly false, MESITA-5908) reads `none`, the
+// bill-open gate's own rule (payBillOffBy), so no surface offers a Pay that
+// no waiter can open.
 //
 // `mesita_pay` is the green mark (the key keeps its old name: renaming a key
 // breaks readers; the products are Mesita Payments and Mesita Prepayments,
@@ -196,9 +199,13 @@ export function moneyState(settings: MoneySettings, account: MoneyAccount, balan
     else sell.push(key);
   }
   const credit = (balance?.spendable_cents ?? 0) > 0;
-  // Pay Bill switched off by Mesita: no way to pay here, credit included
-  // (the credit stays the place's debt; it is not spent while this is set).
-  const pay: PayWay = adminPayOff ? "none" : credit && cards ? "both" : credit ? "credit" : cards ? "card" : "none";
+  // Pay Bill switched off, by Mesita or by the owner (MESITA-5908: the
+  // owner's switch is `cash_payments` explicitly false, as the bill-open gate
+  // payBillOffBy reads it; absent reads on): no way to pay here, credit
+  // included (the credit stays the place's debt; it is not spent while
+  // Pay Bill is off, since no bill can be opened).
+  const payBillOff = adminPayOff || settings.cash_payments === false;
+  const pay: PayWay = payBillOff ? "none" : credit && cards ? "both" : credit ? "credit" : cards ? "card" : "none";
   const mesita_pay = sell.length > 0;
   return {
     sell,

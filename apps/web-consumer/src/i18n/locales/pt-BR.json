@@ -4,6 +4,8 @@
     "payBill": "Pay Bill",
     "payBillWithAmount": "Pay Bill: use {{amount}} na mesa",
     "noCheckout": "Sem checkout aqui",
+    "checkoutReadFailed": "Não deu para verificar o Pay aqui",
+    "checkoutRetry": "Tentar novamente",
     "checkoutLimit": "Você atingiu o limite de checkouts do Pay Bill nesta hora. Tente de novo mais tarde.",
     "reconnecting": "Reconectando…",
     "closesIn": "Fecha em cerca de {{time}}",
