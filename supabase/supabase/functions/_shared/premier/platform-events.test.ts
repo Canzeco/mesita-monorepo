@@ -9,7 +9,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { signPayload } from "../wallet/connect-events.ts";
 import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.ts";
-import { type StripeCall } from "../integrations/stripe/stripe.ts";
+import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import type { CreatePlaceOutcome } from "../places/create-place.ts";
 import type { PlaceCreateDb, PlaceCreateRow, PlaceDeps, Where } from "../places/place-create-payment.ts";
 import type { RefillPurchase } from "./premier-purchase.ts";
@@ -590,9 +590,11 @@ const FEE_ACCT = "acct_place_5839";
 const LEAD = "00000000-0000-4000-8000-0000000e5839";
 const FOLLOWER = "00000000-0000-4000-8000-0000000f5839";
 
-function feeWorld(opts: { marked?: boolean; knownAccount?: boolean; feeReturned?: number; feeCurrency?: string; basket?: boolean } = {}) {
+function feeWorld(
+  opts: { marked?: boolean; knownAccount?: boolean; feeReturned?: number; feeCurrency?: string; basket?: boolean; chargeError?: Error; feeReadError?: Error } = {},
+) {
   const marked = opts.marked ?? true;
-  const purchases = [
+  const purchases: Array<Record<string, unknown> & { id: string }> = [
     { id: LEAD, amount_cents: 20000, application_fee_cents: marked ? 1000 : 0, fee_collected: marked ? "application_fee" : "invoice", currency: "mxn" },
     ...(opts.basket ? [{ id: FOLLOWER, amount_cents: 20000, application_fee_cents: 1000, fee_collected: "application_fee", currency: "mxn" }] : []),
   ];
@@ -607,7 +609,13 @@ function feeWorld(opts: { marked?: boolean; knownAccount?: boolean; feeReturned?
       return { data: (opts.knownAccount ?? true) && op.filters.stripe_account_id === FEE_ACCT ? { stripe_account_id: FEE_ACCT } : null };
     }
     if (op.table === "wallet_purchases" && op.kind === "select") {
-      return { data: op.filters.stripe_payment_intent_id === "pi_fee" ? purchases.map((p) => ({ ...p })) : [] };
+      return { data: op.filters.stripe_payment_intent_id === "pi_fee" ? purchases.map((p) => ({ stripe_fee_cents: null, ...p })) : [] };
+    }
+    if (op.table === "wallet_purchases" && op.kind === "update") {
+      // MESITA-5888: setPurchaseStripeFee, once per row (only while none is stored).
+      const p = purchases.find((r) => r.id === op.filters.id);
+      if (p && p.stripe_fee_cents == null) Object.assign(p, op.payload as Record<string, unknown>);
+      return { data: null };
     }
     if (op.table === "wallet_reconcile_findings") {
       if (op.kind === "insert") findings.push(op.payload as Record<string, unknown>);
@@ -617,6 +625,10 @@ function feeWorld(opts: { marked?: boolean; knownAccount?: boolean; feeReturned?
   };
   const rpc = async (name: string, args: Record<string, unknown>): Promise<FakeResult> => {
     await tick();
+    if (name === "wallet_note_finding") {
+      findings.push({ check_key: args.p_check, subject_kind: args.p_subject_kind, subject_id: args.p_subject_id, detail: args.p_detail });
+      return { data: "finding-1" };
+    }
     assertEquals(name, "wallet_fee_returned");
     const id = String(args.p_purchase_id);
     feeRefunded.set(id, Math.max(feeRefunded.get(id) ?? 0, Number(args.p_fee_returned)));
@@ -630,7 +642,21 @@ function feeWorld(opts: { marked?: boolean; knownAccount?: boolean; feeReturned?
     stripeCalls.push(`${method} ${path}`);
     if (path === "charges/ch_fee") {
       assertEquals(o?.stripeAccount, FEE_ACCT);
+      if (opts.chargeError) throw opts.chargeError;
       return { id: "ch_fee", payment_intent: "pi_fee", application_fee: "fee_5839" };
+    }
+    if (path === "payment_intents/pi_fee") {
+      // MESITA-5888: Mesita pays Stripe, so the place's side carries no Stripe fee line.
+      assertEquals(o?.stripeAccount, FEE_ACCT);
+      if (opts.feeReadError) throw opts.feeReadError;
+      return {
+        id: "pi_fee",
+        latest_charge: { id: "ch_fee", application_fee: "fee_5839", balance_transaction: { currency: "mxn", fee_details: [{ type: "application_fee", amount: 1000, currency: "mxn" }] } },
+      };
+    }
+    if (path === "application_fees") {
+      assertEquals(o?.stripeAccount, undefined);
+      return { data: [{ id: "fee_5839", charge: "ch_fee", balance_transaction: { currency: "mxn", fee_details: [{ type: "stripe_fee", amount: 868, currency: "mxn" }] } }] };
     }
     if (path === "application_fees/fee_5839") {
       assertEquals(o?.stripeAccount, undefined);
@@ -645,7 +671,7 @@ function feeWorld(opts: { marked?: boolean; knownAccount?: boolean; feeReturned?
     stripe: () => Promise.reject(new Error("Premier's key is not the fee's")),
     payments: { stripe, livemode: false },
   };
-  return { deps, admin, feeRefunded, events, findings, stripeCalls, state };
+  return { deps, admin, feeRefunded, events, findings, stripeCalls, state, purchases };
 }
 
 function feeEvent(extra: Partial<PlatformEvent> = {}, object: Record<string, unknown> = {}): PlatformEvent {
@@ -721,7 +747,7 @@ Deno.test("fee refunded: a fee Stripe holds in another currency records nothing 
   const f = feeWorld({ feeCurrency: "usd" });
   const r = await handlePlatformEvent(f.deps, feeEvent());
   assertEquals(r.body, { ok: true, kind: "voucher_fee", purchase_id: LEAD, outcome: "not_recorded", fee_returned_cents: null });
-  assertEquals(f.admin.rpcs, []);
+  assertEquals(f.admin.rpcs.map((c) => c.name), ["wallet_note_finding"]);
   assertEquals([f.findings[0]?.check_key, f.findings[0]?.subject_id], ["fee_currency_mismatch", LEAD]);
 });
 
@@ -756,4 +782,67 @@ Deno.test("fee refunded: it runs in the payments universe; without the payments 
   const none = await handlePlatformEvent({ ...g.deps, payments: null }, feeEvent());
   assertEquals([none.status, none.body.code], [503, "not_configured"]);
   assertEquals([g.admin.ops.length, g.stripeCalls.length], [0, 0]);
+});
+
+// ── MESITA-5888 (money): a charge Stripe refuses to show ends the event (no
+//    retries for days), and application_fee.created stores Stripe's fee
+//    when Stripe creates Mesita's, not when an admin first opens a ticket. ──
+
+Deno.test("fee refunded: a Stripe 4xx on the charge answers ignored and finishes the event; a 5xx or a 429 answers 500 so Stripe retries", async () => {
+  const gone = feeWorld({ chargeError: new StripeError("charges/ch_fee", "invalid_request_error", "resource_missing", 404, "No such charge") });
+  const e = feeEvent();
+  assertEquals(await handlePlatformEvent(gone.deps, e), { status: 200, body: { ok: true, ignored: "charge_unreadable" } });
+  assertEquals(typeof gone.events.get(e.id)?.processed_at, "string");
+  assertEquals(gone.admin.rpcs, []);
+  const denied = feeWorld({ chargeError: new StripeError("charges/ch_fee", "invalid_request_error", "account_invalid", 403, "No access") });
+  assertEquals((await handlePlatformEvent(denied.deps, feeEvent())).body, { ok: true, ignored: "charge_unreadable" });
+
+  for (const status of [429, 500]) {
+    const busy = feeWorld({ chargeError: new StripeError("charges/ch_fee", "api_error", "", status, "try later") });
+    const r = await handlePlatformEvent(busy.deps, feeEvent());
+    assertEquals([r.status, r.body.code], [500, "settle_failed"], String(status));
+  }
+});
+
+function feeCreated(extra: Partial<PlatformEvent> = {}): PlatformEvent {
+  return event(
+    "application_fee.created",
+    { id: "fee_5839", object: "application_fee", account: FEE_ACCT, charge: "ch_fee", amount: 1000, amount_refunded: 0, currency: "mxn", refunded: false },
+    extra,
+  );
+}
+
+Deno.test("fee created: Stripe's fee on the platform's side is stored on the rows at once; the same event again changes nothing", async () => {
+  const f = feeWorld();
+  const e = feeCreated();
+  const r = await handlePlatformEvent(f.deps, e);
+  assertEquals(r, { status: 200, body: { ok: true, kind: "voucher_stripe_fee", purchase_id: LEAD, outcome: "recorded" } });
+  assertEquals(
+    [f.purchases[0].stripe_fee_cents, f.purchases[0].stripe_fee_currency, f.purchases[0].stripe_fee_payer],
+    [868, "mxn", "application"],
+  );
+  assertEquals(f.stripeCalls, ["GET charges/ch_fee", "GET payment_intents/pi_fee", "GET application_fees"]);
+  assertEquals((await handlePlatformEvent(f.deps, e)).body, { ok: true, ignored: "replay" });
+  // A later delivery of another id finds the fee already stored: no Stripe fee read.
+  const again = await handlePlatformEvent(f.deps, feeCreated({ id: "evt_fee_created_2" }));
+  assertEquals(again.body.outcome, "already");
+});
+
+Deno.test("fee created: a basket's fee is spread over its rows, and the parts add up to Stripe's number", async () => {
+  const f = feeWorld({ basket: true });
+  await handlePlatformEvent(f.deps, feeCreated());
+  assertEquals(f.purchases.map((p) => p.stripe_fee_cents), [434, 434]);
+});
+
+Deno.test("fee created: a fee read that fails answers 500 so Stripe delivers again; an unknown account or charge is ignored", async () => {
+  const down = feeWorld({ feeReadError: new Error("stripe down") });
+  const e = feeCreated();
+  const r = await handlePlatformEvent(down.deps, e);
+  assertEquals([r.status, r.body.reason], [500, "stripe_fee_failed"]);
+  assertEquals(down.events.get(e.id)?.processed_at, null);
+
+  const stranger = feeWorld({ knownAccount: false });
+  assertEquals((await handlePlatformEvent(stranger.deps, feeCreated())).body, { ok: true, ignored: "unknown_account" });
+  const gone = feeWorld({ chargeError: new StripeError("charges/ch_fee", "invalid_request_error", "resource_missing", 404, "No such charge") });
+  assertEquals((await handlePlatformEvent(gone.deps, feeCreated())).body, { ok: true, ignored: "charge_unreadable" });
 });
