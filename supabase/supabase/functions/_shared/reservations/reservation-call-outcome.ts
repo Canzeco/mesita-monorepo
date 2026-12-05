@@ -205,7 +205,7 @@ export function hadUnreadCall(attempts: ReadonlyArray<{ result: string }>): bool
  */
 export function unreadCallNote(v: ReservationLegVars): string {
   const ask =
-    `Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de ${v.guestName} para el ${v.dateEs} a las ${v.timeEs}. Si ya la tienen, no pidas otra: confirma los datos y regístrala como confirmada. Si no la tienen, pídela como siempre.`;
+    `Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de ${v.guestName} para el ${v.dateEs} a las ${v.timeEs}${v.timeEs.endsWith(".") ? "" : "."} Si ya la tienen, no pidas otra: confirma los datos y regístrala como confirmada. Si no la tienen, pídela como siempre.`;
   return v.placeNotes ? `${ask} ${v.placeNotes}` : ask;
 }
 
