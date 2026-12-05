@@ -15,6 +15,14 @@ name: migration versions
 #     now" step (supabase.yml) fetches main itself, so the re-run goes red and
 #     the PR cannot merge on its old green.
 #
+# That re-run starts about a minute after the push, and a PR merged inside the
+# minute merged on its old green (MESITA-5840: twice in half an hour). What
+# closes the minute is not here: a PR that adds a migration names it on the
+# one line of supabase/supabase/migrations.newest (the same step refuses it
+# otherwise), so two such PRs conflict and GitHub refuses the second at the
+# merge itself. This workflow is what says so in words, and what catches a PR
+# whose green is older than that rule.
+#
 # NO concurrency group, on purpose: `supabase CI` cancels its push run when
 # the next push arrives, so its version check often never finished on a merge
 # commit. Each run here is a minute and judges its own commit; none is
@@ -24,6 +32,7 @@ on:
     branches: [main]
     paths:
       - "supabase/supabase/migrations/**"
+      - "supabase/supabase/migrations.newest"
       - ".github/workflows/migration-versions.yml"
 
 permissions:
@@ -50,6 +59,7 @@ jobs:
         working-directory: supabase/supabase/functions
         run: deno test --allow-all _shared/guards/migration-versions.test.ts
 
+      # Also: a landed migration is named in migrations.newest (MESITA-5840).
       - name: What just landed is later than everything main held (MESITA-5636)
         if: ${{ !cancelled() }}
         working-directory: supabase
@@ -79,6 +89,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHECK_JOB: deno lint · test
         run: |
+          # The runner's bash is `bash -e`. A refusal is exit 1 from the
+          # judge inside `out=$(...)`, which -e took as the script failing: the
+          # job died on the first refused PR, before re-running anything, and
+          # read red on every such push (MESITA-5840). Every exit code below is
+          # read by hand, so -e is off.
+          set +e
           set -uo pipefail
           problems=0
           gh pr list --state open --base main --limit 500 --json number,headRefOid \
@@ -87,14 +103,15 @@ jobs:
             # refs/pull/<n>/merge is GitHub's merge of the PR into main; its
             # first parent is the main it was made on, so the diff is exactly
             # what the PR adds, however stale that main is. A PR that
-            # conflicts with main has no usable merge ref and cannot merge.
+            # conflicts with main has no usable merge ref and cannot merge: it
+            # is skipped, and is judged by its own check once it takes main in.
             if ! git fetch --quiet --no-tags --depth=2 --filter=blob:none origin "refs/pull/$pr/merge" 2>/dev/null; then
               echo "#$pr: no merge ref (it conflicts with main, so it cannot merge as it is)"
               continue
             fi
             merge=$(git rev-parse FETCH_HEAD)
-            out=$(cd supabase && deno task -q migration-versions --base "$merge^1" --head "$merge" --main HEAD 2>&1)
-            code=$?
+            code=0
+            out=$(cd supabase && deno task -q migration-versions --base "$merge^1" --head "$merge" --main HEAD 2>&1) || code=$?
             if [ "$code" -eq 0 ]; then continue; fi
             if [ "$code" -ne 1 ]; then
               echo "::warning::#$pr could not be judged: $out"
