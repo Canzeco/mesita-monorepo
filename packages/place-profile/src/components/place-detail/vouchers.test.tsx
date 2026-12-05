@@ -82,9 +82,12 @@ describe("Vouchers tab", () => {
     expect(pesos(22000, "mxn")).toBe("MX$220");
     expect(pesos(120000, "mxn")).toBe("MX$1,200");
     expect(pesos(1050, "mxn")).toBe("MX$10.50");
-    expect(row(render(OFFER), "voucher_1000").replace(/<[^>]+>/g, "")).toContain("Get MX$1,150Pay MX$1,000");
+    // The row (MESITA-5584): pay and get, then what lands now and in 3 h (B5).
+    const medium = row(render(OFFER), "voucher_1000").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(medium).toContain("Pay MX$1,000 · Get MX$1,150");
+    expect(medium).toContain("MX$1,000 now · +MX$150 in 3 h");
     expect(row(render(OFFER), "voucher_1000")).toContain("+15%");
-    expect(row(render(OFFER), "voucher_200").replace(/<[^>]+>/g, "")).toContain("Get MX$110Pay MX$100");
+    expect(row(render(OFFER), "voucher_200").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("Pay MX$100 · Get MX$110");
   });
 
   it("no amount on the page reads without its currency (MESITA-5559)", () => {
