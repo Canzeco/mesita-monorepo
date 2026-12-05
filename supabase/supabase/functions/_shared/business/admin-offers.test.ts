@@ -27,7 +27,6 @@ const OWNER_ROW = {
   voucher_200: true,
   voucher_1000: true,
   voucher_5000: true,
-  guest_check: false,
 };
 
 const ACCOUNT: AccountRow = {

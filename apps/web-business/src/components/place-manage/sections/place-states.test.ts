@@ -26,7 +26,6 @@ const settings = (o: Partial<PaymentSettings> = {}): PaymentSettings => ({
   voucher_1000: false,
   voucher_5000: false,
   voucher_welcome: false,
-  guest_check: false,
   ...o,
 });
 const base = { reservations: false, contract: { signed: true, signed_at: "2026-11-09T00:00:00Z", terms_version: "draft-2026-11" } };
