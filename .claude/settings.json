@@ -33,7 +33,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/preflight.sh\" session-start",
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -f \"$d/scripts/preflight.sh\" ] || d=$(git rev-parse --show-toplevel 2>/dev/null); CLAUDE_PROJECT_DIR=\"$d\" exec bash \"$d/scripts/preflight.sh\" session-start",
             "timeout": 300
           }
         ]
@@ -45,7 +45,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/preflight.sh\" claude",
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -f \"$d/scripts/preflight.sh\" ] || d=$(git rev-parse --show-toplevel 2>/dev/null); [ -f \"$d/scripts/preflight.sh\" ] || { echo \"PREFLIGHT REFUSED: no scripts/preflight.sh under CLAUDE_PROJECT_DIR (${CLAUDE_PROJECT_DIR:-unset}) or in the checkout holding $PWD, so the write gate cannot judge this call. Run the session from a checkout of the repo.\" >&2; exit 2; }; CLAUDE_PROJECT_DIR=\"$d\" exec bash \"$d/scripts/preflight.sh\" claude",
             "timeout": 20,
             "onFailure": "block"
           }
@@ -57,7 +57,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/redeye-hook.sh\"",
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -f \"$d/scripts/redeye-hook.sh\" ] || d=$(git rev-parse --show-toplevel 2>/dev/null); exec bash \"$d/scripts/redeye-hook.sh\"",
             "timeout": 30
           }
         ]

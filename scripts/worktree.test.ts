@@ -113,7 +113,12 @@ async function gatedCommit(cwd: string, rel: string, msg: string): Promise<Exec>
  */
 async function gate(mode: string, stdin: string, env: Record<string, string> = {}, opts: { cwd?: string; path?: string } = {}): Promise<Exec> {
   const args = opts.path ? ["-c", 'PATH="$1" exec bash "$2" "$3"', "_", opts.path, PREFLIGHT_SH, mode] : [PREFLIGHT_SH, mode];
-  const c = new Deno.Command("bash", { args, cwd: opts.cwd, stdin: "piped", stdout: "piped", stderr: "piped", env });
+  return await bashFed(args, stdin, env, opts.cwd);
+}
+
+/** bash with `args`, fed `stdin`. */
+async function bashFed(args: string[], stdin: string, env: Record<string, string>, cwd?: string): Promise<Exec> {
+  const c = new Deno.Command("bash", { args, cwd, stdin: "piped", stdout: "piped", stderr: "piped", env });
   const child = c.spawn();
   const w = child.stdin.getWriter();
   await w.write(new TextEncoder().encode(stdin));
@@ -126,6 +131,16 @@ async function gate(mode: string, stdin: string, env: Record<string, string> = {
 /** The Claude Code PreToolUse hook, fed the stdin contract the harness uses. */
 async function claudeHook(input: Record<string, unknown>, env: Record<string, string> = {}, opts: { cwd?: string; path?: string } = {}): Promise<Exec> {
   return await gate("claude", JSON.stringify(input), env, opts);
+}
+
+/**
+ * The PreToolUse command a tracked hook config spells, run the way a harness runs it: by a shell,
+ * in the session's `cwd`, the payload on stdin. An empty `projectDir` is CLAUDE_PROJECT_DIR unset.
+ */
+async function configuredHook(config: string, input: Record<string, unknown>, cwd: string, projectDir = ""): Promise<Exec> {
+  const json = JSON.parse(await Deno.readTextFile(join(PREFLIGHT_SH, "..", "..", config)));
+  const command: string = json.hooks.PreToolUse[0].hooks[0].command;
+  return await bashFed(["-c", command], JSON.stringify(input), { CLAUDE_PROJECT_DIR: projectDir }, cwd);
 }
 
 /** A PATH holding only the tools the gate runs, plus `reader`; null when this host has no such reader. */
@@ -556,6 +571,45 @@ Deno.test("the Claude Code hook reads its payload with jq, deno or python3, and 
   // A reader that deno is not (session-start would run deno task redeye --auto in the fixture).
   const quiet = await gatePath(f.tmp, "jq") ?? await gatePath(f.tmp, "python3");
   if (quiet) assert(!(await gate("session-start", "", { MESITA_CLOUD: "0" }, { cwd: ws, path: quiet })).stdout.includes("NO JSON READER"));
+});
+
+Deno.test("the hook commands the configs spell find the gate from the checkout when the project dir is unset, stale or another repository, and refuse the call when there is no gate to run", async () => {
+  const f = await makeFixture();
+  // The commands run a checkout's own copy of the gate, so the fixture tracks one, like every real branch.
+  await commitFile(f.main, "scripts/preflight.sh", await Deno.readTextFile(PREFLIGHT_SH), "track the gate");
+  const stale = join(f.tmp, "first-folder");
+  await Deno.mkdir(stale);
+  const other = join(f.tmp, "other-repo");
+  await git(f.tmp, "init", "-q", other);
+  const read = (cwd: string) => ({ cwd, tool_name: "Bash", tool_input: { command: "git status" } });
+  const intoLobby = (cwd: string) => ({ cwd, tool_name: "Write", tool_input: { file_path: join(f.main, "README") } });
+  // Claude Code: a session that started in another folder keeps CLAUDE_PROJECT_DIR there. A project
+  // dir that is another repository must not become the fleet, or the lobby write would pass as foreign.
+  for (const projectDir of ["", stale, other]) {
+    const ran = await configuredHook(".claude/settings.json", read(f.main), f.main, projectDir);
+    assertEquals(ran.code, 0, `project dir '${projectDir}': ${ran.stderr}`);
+    const refused = await configuredHook(".claude/settings.json", intoLobby(f.main), f.main, projectDir);
+    assertEquals(refused.code, 2, `project dir '${projectDir}': ${refused.stderr}`);
+    assertStringIncludes(refused.stderr, "SHARED CHECKOUT");
+  }
+  // A project dir that holds the gate still decides: the session's cwd in another repository changes nothing.
+  const foreign = await configuredHook(".claude/settings.json", { cwd: other, tool_name: "Write", tool_input: { file_path: join(other, "a.txt") } }, other, f.main);
+  assertEquals(foreign.code, 0, foreign.stderr);
+  const escape = await configuredHook(".claude/settings.json", intoLobby(other), other, f.main);
+  assertEquals(escape.code, 2, escape.stderr);
+  assertStringIncludes(escape.stderr, "SHARED CHECKOUT");
+  // Codex runs a hook in the session's cwd, which may be a subdirectory of the checkout.
+  const sub = join(f.main, "apps");
+  assertEquals((await configuredHook(".codex/hooks.json", read(sub), sub)).code, 0);
+  const codex = await configuredHook(".codex/hooks.json", intoLobby(sub), sub);
+  assertEquals(codex.code, 2, codex.stderr);
+  assertStringIncludes(codex.stderr, "SHARED CHECKOUT");
+  // No gate anywhere: nothing can judge the call, so nothing passes, not even a read.
+  for (const config of [".claude/settings.json", ".codex/hooks.json"]) {
+    const blind = await configuredHook(config, read(f.tmp), f.tmp, stale);
+    assertEquals(blind.code, 2, `${config}: ${blind.stderr}`);
+    assertStringIncludes(blind.stderr, "PREFLIGHT REFUSED: no scripts/preflight.sh");
+  }
 });
 
 Deno.test("the Cursor hook denies git commit and push outside a claimed workspace, allows them inside, and with no reader denies them unread", async () => {
