@@ -459,6 +459,9 @@
     "instagram": {
       "dmOff": "Verifying by DM is off right now. The handle is saved.",
       "photoNotSaved": "Couldn't save your photo choice. Try again, or Skip and set it in Me › Instagram.",
+      "useButton": "Use my Instagram photo",
+      "usePhoto": "Use photo",
+      "cancel": "Cancel",
       "acknowledge": "@{{handle}} is my own Instagram account, and I agree to Mesita using its profile picture as my photo.",
       "addLine": "Add your Instagram username. It shows in Social only if you choose Public + Instagram.",
       "ask": {

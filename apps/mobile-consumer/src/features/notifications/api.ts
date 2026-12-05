@@ -2,11 +2,13 @@ import { z } from "zod";
 
 import { callEdge } from "@/lib/edge";
 
-import { noticeSentence, type NoticeView } from "./copy";
+import { noticeView, type NoticeView } from "./copy";
 
 const SHOWN = new Set(["reservation", "booking", "credit_ready", "credit_arrived", "ticket_ended", "bill_paid"]);
 
-export type Notice = { id: string; kind: string; when: string; sentence: string; photo: string | null; view: NoticeView | null };
+/** A notice as read: its words are not here but drawn from kind + payload
+ *  (noticeSentence), so they follow the app's language (MESITA-5941). */
+export type Notice = { id: string; kind: string; when: string; payload: Record<string, unknown> | null; photo: string | null; view: NoticeView | null };
 
 export function listNotices(signal?: AbortSignal): Promise<Notice[]> {
   return callEdge(
@@ -28,9 +30,9 @@ export function listNotices(signal?: AbortSignal): Promise<Notice[]> {
   ).then((answer) =>
     answer.notifications.flatMap((row) => {
       if (!SHOWN.has(row.kind)) return [];
-      const said = noticeSentence(row.kind, row.payload ?? null);
-      const photo = row.payload?.place_photo_url;
-      return [{ id: row.id, kind: row.kind, when: row.created_at, sentence: said.sentence, photo: typeof photo === "string" && photo.length > 0 ? photo : null, view: said.view }];
+      const payload = row.payload ?? null;
+      const photo = payload?.place_photo_url;
+      return [{ id: row.id, kind: row.kind, when: row.created_at, payload, photo: typeof photo === "string" && photo.length > 0 ? photo : null, view: noticeView(row.kind, payload) }];
     }),
   );
 }
