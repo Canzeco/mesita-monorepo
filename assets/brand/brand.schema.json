@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mesita.ai/brand.schema.json",
   "title": "Mesita brand source",
-  "description": "The shape of assets/brand/brand.json, for editors. scripts/sync-brand.ts is the gate: it recomputes every action colour's contrast and refuses a wrong one.",
+  "description": "The shape of assets/brand/brand.json, for editors. scripts/sync-brand.ts is the gate: it recomputes the contrast of every action and status colour and refuses a wrong one.",
   "type": "object",
   "required": ["name", "wordmark", "color", "type", "art", "targets", "appIcons"],
   "properties": {
@@ -12,7 +12,7 @@
     "wordmark": { "type": "string" },
     "color": {
       "type": "object",
-      "required": ["hue", "pink", "role", "action", "gradient"],
+      "required": ["hue", "pink", "role", "action", "status", "gradient"],
       "additionalProperties": false,
       "properties": {
         "hue": { "type": "number" },
@@ -32,6 +32,14 @@
           "description": "One colour per thing a person does. Emitted as --action-<name> and --action-<name>-foreground.",
           "required": ["buy-credits", "pay-bill", "reserve", "business"],
           "propertyNames": { "pattern": "^(_|[a-z][a-z0-9]*(-[a-z0-9]+)*)$" },
+          "properties": { "_": { "type": "string" } },
+          "additionalProperties": { "$ref": "#/$defs/action" }
+        },
+        "status": {
+          "type": "object",
+          "description": "One colour per colour name of the ticket status catalog (STATUS_COLORS in packages/place-profile/src/lib/ticket-catalog.ts), in its order: a soft fill and the words on it. Emitted as --status-<name> and --status-<name>-foreground.",
+          "required": ["green", "amber", "blue", "grey", "red"],
+          "propertyNames": { "enum": ["_", "green", "amber", "blue", "grey", "red"] },
           "properties": { "_": { "type": "string" } },
           "additionalProperties": { "$ref": "#/$defs/action" }
         },

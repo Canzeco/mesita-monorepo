@@ -43,6 +43,24 @@
   --action-business: oklch(0.16 0.035 15);
   --action-business-foreground: oklch(0.978 0.005 15);
 
+  /* STATUS COLOURS: one per colour name of the ticket status catalog. A
+     soft fill and the words on it; the ratio is measured. Never a button. */
+  /* It worked: the ticket reached the result the person wanted. The status box of Confirmed, Completed and Received. (6.49:1) */
+  --status-green: oklch(0.962 0.044 156.743);
+  --status-green-foreground: oklch(0.448 0.119 151.328);
+  /* Waiting on someone: nothing is final yet. The status box of Pending, In progress, Processing and Sent. (8.13:1) */
+  --status-amber: oklch(0.962 0.059 95.617);
+  --status-amber-foreground: oklch(0.414 0.112 45.904);
+  /* Under way: Mesita is working on it and the person has nothing to do. The status box of Calling and of Paid, bonus pending. (7.23:1) */
+  --status-blue: oklch(0.932 0.032 255.585);
+  --status-blue-foreground: oklch(0.424 0.199 265.638);
+  /* Over, with nothing lost: nothing more happens. The status box of Cancelled and Expired reservations, Refunded and Taken back. (5.73:1) */
+  --status-grey: oklch(0.952 0 0);
+  --status-grey-foreground: oklch(0.48 0 0);
+  /* It did not go through, or it is in question. The status box of Declined, Failed, Disputed and a Cancelled visit. Never the Reserve button: that is the action colour reserve. (6.85:1) */
+  --status-red: oklch(0.936 0.032 17.717);
+  --status-red-foreground: oklch(0.444 0.177 26.899);
+
   /* Both endpoints were outside sRGB and silently clipped by the browser,
      so the ramp rendered differently per display. Snapped to the in-gamut
      chroma ceiling at each lightness. */
