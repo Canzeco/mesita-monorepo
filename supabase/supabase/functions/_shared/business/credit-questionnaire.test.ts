@@ -1,6 +1,8 @@
 // MESITA-5598: the credit request questionnaire's one check. What a request
 // stores is what the owner signed with it, so a wrong answer must be refused
 // before the row is written, with the question it is about.
+// MESITA-5651: no answers is refused, a replay is compared with the stored
+// answers and not with today's list, and the sales ranges name the currency.
 
 import { assertEquals } from "jsr:@std/assert@1";
 import {
@@ -8,10 +10,10 @@ import {
   CREDIT_QUESTIONNAIRE,
   prefillAnswers,
   type Question,
-  sameQuestionnaire,
+  sameAnswers,
   storedQuestionnaire,
 } from "./credit-questionnaire.ts";
-import { CREDIT_LINE_ERRORS, parseCreditLineRequest } from "./credit-lines.ts";
+import { creditQuestions } from "./credit-lines.ts";
 import { creditQuestionnaireView } from "./payments-page.ts";
 
 export const ANSWERS = {
@@ -78,37 +80,82 @@ Deno.test("questionnaire: an unknown key, a wrong type, an over-length, empty or
   assertEquals(reason({ ...ANSWERS, signer: null }), "missing:signer");
   assertEquals(reason([ANSWERS]), "not_an_object:null");
   assertEquals(reason("answers"), "not_an_object:null");
+  // MESITA-5651: a request with no answers at all.
+  assertEquals(reason(null), "missing:null");
+  assertEquals(reason(undefined), "missing:null");
   // A key the object only inherits is not an answer.
   assertEquals(reason(Object.create(ANSWERS)), "missing:legal_name");
 });
 
-Deno.test("questionnaire: the request body carries it; a refusal is bad_questionnaire 400 with field and reason", () => {
-  const REQ = "11111111-1111-4111-8111-111111111111";
-  const base = { request_id: REQ, usd_cents: 100_000 };
-  const none = parseCreditLineRequest(base);
-  assertEquals("code" in none ? null : none.questionnaire, null, "no answers yet is allowed");
-  assertEquals("code" in parseCreditLineRequest({ ...base, questionnaire: null }), false);
-  const good = parseCreditLineRequest({ ...base, questionnaire: ANSWERS });
-  assertEquals("code" in good ? null : good.questionnaire?.length, 10);
-  const bad = parseCreditLineRequest({ ...base, questionnaire: { ...ANSWERS, tax_id: "x".repeat(21) } });
-  assertEquals("code" in bad ? [bad.code, bad.extra] : null, ["bad_questionnaire", { field: "tax_id", reason: "too_long" }]);
-  assertEquals(CREDIT_LINE_ERRORS.bad_questionnaire, { status: 400, retryable: false });
-  // An empty object is a questionnaire with every answer missing, not "none".
-  const empty = parseCreditLineRequest({ ...base, questionnaire: {} });
-  assertEquals("code" in empty ? empty.extra : null, { field: "legal_name", reason: "missing" });
+Deno.test("questionnaire: an answer far over the limit is refused on its length, without expanding it", () => {
+  const one: Question[] = [{ key: "tax_id", label: "Tax ID (RFC)", kind: "text", max: 20 }];
+  // Counting characters walks the string. For the length of this test that
+  // walk throws, so a refusal proves the long answer was never expanded.
+  const walk = String.prototype[Symbol.iterator];
+  let walked = 0;
+  String.prototype[Symbol.iterator] = function (this: string) {
+    walked++;
+    throw new Error("an over-long answer was expanded");
+  };
+  try {
+    assertEquals(reason({ tax_id: "x".repeat(41) }, one), "too_long:tax_id", "one over twice the limit");
+    assertEquals(reason({ tax_id: "x".repeat(2_000_000) }, one), "too_long:tax_id");
+    assertEquals(walked, 0);
+  } finally {
+    String.prototype[Symbol.iterator] = walk;
+  }
+  // Up to twice the limit the characters are counted: 40 units, 20 characters.
+  assertEquals(reason({ tax_id: "𝒳".repeat(20) }, one), "ok");
+  assertEquals(reason({ tax_id: "x".repeat(40) }, one), "too_long:tax_id");
 });
 
-Deno.test("questionnaire: the same answers are the same request; one changed value, or answers against none, is not", () => {
+Deno.test("questionnaire: the sales ranges read in the place's currency, US$ for a USD place and MX$ for an MXN place", () => {
+  const ranges = (currency: string) => {
+    const q = creditQuestions(currency).find((x) => x.key === "monthly_sales");
+    return q?.kind === "choice" ? q.options : [];
+  };
+  assertEquals(ranges("USD"), [
+    { value: "under_100k", label: "Under US$100,000" },
+    { value: "100k_500k", label: "US$100,000 to US$500,000" },
+    { value: "500k_1m", label: "US$500,000 to US$1,000,000" },
+    { value: "1m_5m", label: "US$1,000,000 to US$5,000,000" },
+    { value: "over_5m", label: "Over US$5,000,000" },
+  ]);
+  assertEquals(ranges("MXN").map((o) => o.label), [
+    "Under MX$100,000", "MX$100,000 to MX$500,000", "MX$500,000 to MX$1,000,000", "MX$1,000,000 to MX$5,000,000", "Over MX$5,000,000",
+  ]);
+  assertEquals(ranges("mxn"), ranges("MXN"));
+  assertEquals(ranges("EUR")[0].label, "Under €100,000");
+  // The module's own default list is the MXN one, in the one money format.
+  assertEquals(creditQuestions("MXN"), CREDIT_QUESTIONNAIRE);
+  // Only the labels differ: the values a request stores are the same everywhere.
+  assertEquals(ranges("USD").map((o) => o.value), ranges("MXN").map((o) => o.value));
+  const usd = checkQuestionnaire(ANSWERS, creditQuestions("USD"));
+  assertEquals(usd.ok && usd.questionnaire[4].display, "US$500,000 to US$1,000,000");
+});
+
+Deno.test("questionnaire: the answers as sent are the stored ones or not, whatever today's list asks", () => {
   const a = checkQuestionnaire(ANSWERS);
-  const b = checkQuestionnaire({ ...ANSWERS, locations: 4 });
-  if (!a.ok || !b.ok) throw new Error("fixtures must be valid");
-  assertEquals(sameQuestionnaire(a.questionnaire, storedQuestionnaire(JSON.parse(JSON.stringify(a.questionnaire)))), true);
-  assertEquals(sameQuestionnaire(a.questionnaire, b.questionnaire), false);
-  assertEquals(sameQuestionnaire(a.questionnaire, null), false);
-  assertEquals(sameQuestionnaire(null, a.questionnaire), false);
-  assertEquals(sameQuestionnaire(null, null), true);
-  // A relabelled question is still the same answer.
-  assertEquals(sameQuestionnaire(a.questionnaire, a.questionnaire.map((x) => ({ ...x, label: "Renamed" }))), true);
+  if (!a.ok) throw new Error("fixture must be valid");
+  const stored = storedQuestionnaire(JSON.parse(JSON.stringify(a.questionnaire)));
+  assertEquals(sameAnswers(stored, ANSWERS), true);
+  assertEquals(sameAnswers(stored, { ...ANSWERS, signer: "  Ana Pérez, owner " }), true, "text is compared trimmed, as it was stored");
+  assertEquals(sameAnswers(stored, { ...ANSWERS, locations: 4 }), false);
+  assertEquals(sameAnswers(stored, { ...ANSWERS, locations: "3" }), false, "a number is not its text");
+  const { signer: _signer, ...fewer } = ANSWERS;
+  assertEquals(sameAnswers(stored, fewer), false);
+  assertEquals(sameAnswers(stored, { ...ANSWERS, extra: 1 }), false);
+  assertEquals(sameAnswers(stored, Object.create(ANSWERS)), false, "inherited keys are not answers");
+  assertEquals(sameAnswers(stored, null), false);
+  assertEquals(sameAnswers(stored, [ANSWERS]), false);
+  assertEquals(sameAnswers(stored, "answers"), false);
+  assertEquals(sameAnswers(null, ANSWERS), false);
+  assertEquals(sameAnswers(null, null), true);
+  assertEquals(sameAnswers(null, undefined), true);
+  // A relabelled question is still the same answer, and so is one today's
+  // list no longer asks.
+  assertEquals(sameAnswers(stored!.map((x) => ({ ...x, label: "Renamed" })), ANSWERS), true);
+  assertEquals(sameAnswers([{ key: "retired", label: "Retired", value: "x", display: "x" }], { retired: "x" }), true);
 });
 
 Deno.test("questionnaire: what the row holds is read back, or null when it is not the stored shape", () => {
@@ -143,10 +190,15 @@ Deno.test("questionnaire: the page sends the questions to every reader and the l
     line("2026-12-03T00:00:00Z", b.questionnaire),
     line("2026-12-04T00:00:00Z", null),
   ];
-  const owner = creditQuestionnaireView(rows, true);
+  const owner = creditQuestionnaireView(rows, true, "MXN");
   assertEquals(owner.questions, CREDIT_QUESTIONNAIRE);
   assertEquals(owner.last_answers, { ...ANSWERS, locations: 4 }, "the newest request that carried answers");
-  assertEquals(creditQuestionnaireView(rows, false), { questions: CREDIT_QUESTIONNAIRE, last_answers: null });
-  assertEquals(creditQuestionnaireView([line("2026-12-04T00:00:00Z", null)], true).last_answers, null);
-  assertEquals(creditQuestionnaireView(null, true).last_answers, null, "a failed read of the lines");
+  assertEquals(creditQuestionnaireView(rows, false, "MXN"), { questions: CREDIT_QUESTIONNAIRE, last_answers: null });
+  assertEquals(creditQuestionnaireView([line("2026-12-04T00:00:00Z", null)], true, "MXN").last_answers, null);
+  assertEquals(creditQuestionnaireView(null, true, "MXN").last_answers, null, "a failed read of the lines");
+  // MESITA-5651: the list the page answers is the place's own, and the last
+  // answers pre-fill it whatever currency the ranges read in.
+  const usd = creditQuestionnaireView(rows, true, "USD");
+  assertEquals(usd.questions, creditQuestions("USD"));
+  assertEquals(usd.last_answers, { ...ANSWERS, locations: 4 });
 });

@@ -71,6 +71,31 @@ Deno.test("a page of 500 vouchers reads its money at most 100 ids a query, and e
   }
 });
 
+// MESITA-5850: the list read says the currency, so no screen guesses one. A
+// wrong label on money is a wrong amount to whoever reads it.
+Deno.test("a USD place's page says USD, a visit takes the place's currency and a row that carries one keeps its own", async () => {
+  const visit = { id: "b1", at: "2026-12-04T18:00:00+00:00", payload: { status: "paid", bill_cents: 2_900, tip_cents: 0 }, links: [] };
+  const gift = { id: "g1", at: "2026-12-04T18:00:00+00:00", payload: { status: "claimed", amount_cents: 5_000, currency: "mxn" }, links: [] };
+  const a = fakeAdmin({
+    rpc: () => ({ data: { rows: [visit, gift], next: null } }),
+    table: (op: FakeOp): FakeResult =>
+      op.table === "places" ? { data: { id: PLACE, name: "The Terrace", state: "live", boost_tier: 0, timezone: "America/New_York", currency: "usd" } } : { data: [] },
+  });
+  const res = await listMonitor(a.client, { place_id: PLACE, kind: "visits" }, { rank: 0, at: "2026-12-05T00:00:00+00:00", id: PLACE });
+  const body = await res.json();
+  assertEquals(body.currency, "USD");
+  assertEquals(body.rows.map((r: { currency: string }) => r.currency), ["USD", "MXN"]);
+  // The payload goes out as the list read it.
+  assertEquals(body.rows[0].payload, visit.payload);
+  assertEquals(body.rows[1].payload, gift.payload);
+});
+
+Deno.test("an MXN place's rows say MXN", async () => {
+  const { body } = await page(admin());
+  assertEquals((body as unknown as { currency: string }).currency, "MXN");
+  assert(body.rows.every((r) => r.currency === "MXN"));
+});
+
 for (const fail of ["purchases", "bonus", "throw"] as const) {
   Deno.test(`the money read failing (${fail}) still answers the Vouchers rows, without the breakdown keys, and logs`, async () => {
     const { res, body, errors } = await page(admin(fail));

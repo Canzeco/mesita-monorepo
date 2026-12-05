@@ -79,3 +79,18 @@ export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[
   }
   return { stripe, account, line, rejection, complete: o.has_approved_line === true };
 }
+
+/** Whether the place has its Manage pages Offers and Credit, or Onboard in
+ *  their place (MESITA-5683, Genesis A1 point 33): a Stripe account that
+ *  charges and one approved credit line. The one rule for the side menu and
+ *  for the three addresses; derived on each read, never stored.
+ *  A step the server could not read is unknown, never "no": it counts as it
+ *  would if true, so a failed read cannot lock an owner out of Offers. */
+export function placeOnboarded(o: OnboardingState): boolean {
+  return o.stripe_ready !== false && o.has_approved_line !== false;
+}
+
+/** The read of a step `placeOnboarded` uses failed: the caller logs it. */
+export function onboardGateUnread(o: OnboardingState): boolean {
+  return o.stripe_ready === null || o.has_approved_line === null;
+}

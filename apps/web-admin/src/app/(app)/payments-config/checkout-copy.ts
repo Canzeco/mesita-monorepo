@@ -5,46 +5,76 @@
 // line on Buy Credits, and the owner's voucher-refund line (MESITA-5649),
 // each in English and Spanish, stored under
 // app_config.money_config.checkout_copy. The server validates and merges; a
-// save sends only the lines it changes. The card that calls these is a later
-// issue; until then the lines read their defaults.
+// save sends only the lines it changes. The card that calls these is
+// CheckoutCopyCard on Admin › Offers (MESITA-5653).
+//
+// THE 409. A save carries the `updatedAt` the card loaded, and that stamp is
+// the whole app_config row's: a save of the Money card, the flags or any
+// other section in between also answers 409 `config_conflict`. Nothing was
+// written. This reads the section again and hands the fresh lines back with
+// the refusal, so the card shows what is stored now and tells the admin to
+// check and save again. It never sends the save a second time by itself: the
+// wording is legal text, and a person reads what is stored before writing
+// over it.
 
-import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
+import { copyPayload, readCheckoutCopy, readMaxChars, type CheckoutCopy, type CheckoutCopyChanges } from "./checkout-copy-rules";
 
-type Line = { en: string; es: string };
-export type CheckoutCopy = {
-  /** The statement that credits are not refundable. */
-  no_refund: Line;
-  /** "Need an invoice? Ask the restaurant directly." */
-  invoice: Line;
-  /** MESITA-5649: what a place's owner reads where a refund of a voucher
-   *  purchase would be (the Business Console's voucher row, and the 403
-   *  staff_only refusal): Mesita makes those. */
-  staff_refund: Line;
-};
-export type CheckoutCopyChanges = { [K in keyof CheckoutCopy]?: Partial<Line> };
+type CheckoutCopyAnswer = { config?: unknown; maxChars?: unknown; updatedAt?: string | null };
 
-/** `maxChars` is the server's length bound for one line. */
-type CheckoutCopyAnswer = { config: CheckoutCopy; maxChars: number; updatedAt: string | null };
-type CheckoutCopyResult = ActionResult<CheckoutCopyAnswer>;
+/** What the section holds: the three lines, the server's length bound for one
+ *  line, and the stamp a save must carry. */
+export type CheckoutCopyLoaded = { config: CheckoutCopy; maxChars: number | null; updatedAt: string | null };
+
+/** A failure keeps the server's code and status, so the card tells a
+ *  conflict from a refusal without reading the sentence. `fresh` is the
+ *  section read again after a 409, null when that read failed too. */
+type CheckoutCopyFailure = { ok: false; error: string; code: string | null; status: number; fresh?: CheckoutCopyLoaded | null };
+
+export type CheckoutCopyResult = ({ ok: true } & CheckoutCopyLoaded) | CheckoutCopyFailure;
+
+/** Shown when the save was refused because the configuration moved. */
+const CONFLICT = "Nothing was saved: the configuration changed since this card loaded.";
+
+function loaded(fn: string, data: CheckoutCopyAnswer): CheckoutCopyResult {
+  const config = readCheckoutCopy(data.config);
+  if (!config) return { ok: false, error: `${fn} answered no checkout copy`, code: null, status: 0 };
+  return { ok: true, config, maxChars: readMaxChars(data.maxChars), updatedAt: data.updatedAt ?? null };
+}
 
 export async function getCheckoutCopy(): Promise<CheckoutCopyResult> {
   const r = await efInvoke<CheckoutCopyAnswer>("admin-config-get", { section: "checkout_copy" });
-  if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, config: r.data.config, maxChars: r.data.maxChars, updatedAt: r.data.updatedAt ?? null };
+  if (!r.ok) return { ok: false, error: r.error, code: r.code, status: r.status };
+  return loaded("admin-config-get", r.data);
 }
 
 /** Saves only the lines in `changes`. `expectedUpdatedAt` is the `updatedAt`
- *  the page loaded: a save over a newer one is refused, and the page reloads. */
+ *  the card loaded: a save over a newer one is refused (409
+ *  `config_conflict`), writes nothing, and comes back with the section as it
+ *  is stored now. */
 export async function updateCheckoutCopy(
   changes: CheckoutCopyChanges,
   expectedUpdatedAt: string | null,
 ): Promise<CheckoutCopyResult> {
+  const config = copyPayload(changes);
+  if (Object.keys(config).length === 0) return { ok: false, error: "Nothing to save.", code: null, status: 0 };
   const r = await efInvoke<CheckoutCopyAnswer>("admin-config-update", {
     section: "checkout_copy",
-    config: changes,
+    config,
     ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
   });
-  if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, config: r.data.config, maxChars: r.data.maxChars, updatedAt: r.data.updatedAt ?? null };
+  if (r.ok) return loaded("admin-config-update", r.data);
+  if (r.status === 409 || r.code === "config_conflict") {
+    const again = await getCheckoutCopy();
+    return again.ok
+      ? {
+          ok: false,
+          error: `${CONFLICT} The card has read the stored lines again. Reload, or check them here and save again.`,
+          code: "config_conflict",
+          status: 409,
+          fresh: { config: again.config, maxChars: again.maxChars, updatedAt: again.updatedAt },
+        }
+      : { ok: false, error: `${CONFLICT} Reload, then save again.`, code: "config_conflict", status: 409, fresh: null };
+  }
+  return { ok: false, error: r.error, code: r.code, status: r.status };
 }

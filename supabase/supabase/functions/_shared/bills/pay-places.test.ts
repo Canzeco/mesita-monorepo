@@ -2,14 +2,16 @@
 // MESITA-4708: no card places; rows list by credit, outside or offers.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { NEAR_RADIUS_M, OPEN_ALL_BELOW, PAY_PLACES_LIMIT, type PayPlaceInput, payPlaces, readLocation } from "./pay-places.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { checkoutOk, NEAR_RADIUS_M, OPEN_ALL_BELOW, orderForDoor, pageOf, PAY_PLACES_LIMIT, type PayPlaceInput, payPlaces, readLocation } from "./pay-places.ts";
+import { payBillOffBy, readPayBillOff } from "./pay-bill.ts";
 
 const AT = { lat: 25.6866, lng: -100.3161 };
 
 function row(id: string, over: Partial<PayPlaceInput> = {}): PayPlaceInput {
   return {
     place_id: id, name: id, lat: AT.lat, lng: AT.lng, tier: null, mesita_pay: true, currency: "mxn",
-    available_cents: 0, pending_cents: 0, outside_ok: true, offers_ok: false, paid_recent: null, photo: null, address: null, ...over,
+    available_cents: 0, pending_cents: 0, outside_ok: true, checkout_ok: true, offers_ok: false, paid_recent: null, photo: null, address: null, ...over,
   };
 }
 // ~1 km and ~5 km north of AT.
@@ -85,4 +87,103 @@ Deno.test("payPlaces: an outside-only place is listed and obeys the radius", () 
   assertEquals(small.map((p) => [p.place_id, p.outside_ok]), [["o", true], ["f", true]]);
   const big = payPlaces([out, none, far], { at: AT, outsidePlaceCount: 25, testMode: true });
   assertEquals(big.map((p) => p.place_id), ["o"]);
+});
+
+// ── Checkout (MESITA-5732) ─────────────────────────────────────────────────
+
+Deno.test("checkout_ok: the owner's Pay Bill switch off is false; Mesita's override is false whatever the owner's says", () => {
+  const ok = (row: Record<string, unknown> | null, active = true) => checkoutOk(active, payBillOffBy(row));
+  assertEquals(ok({ cash_payments: true, admin_pay_off: false }), true);
+  assertEquals(ok({ cash_payments: false, admin_pay_off: false }), false);
+  assertEquals(ok({ cash_payments: true, admin_pay_off: true }), false);
+  assertEquals(ok({ cash_payments: false, admin_pay_off: true }), false);
+  // No row, or a row that names no switch: nobody switched it off.
+  assertEquals(ok(null), true);
+  assertEquals(ok({}), true);
+  // A place that is not active takes no bill, whatever its switches say.
+  assertEquals(ok({ cash_payments: true, admin_pay_off: false }, false), false);
+});
+
+Deno.test("checkout_ok and service-bill-open agree: no place lists as payable that refuses a bill, and none the reverse", async () => {
+  const admin = (row: Record<string, unknown> | null) =>
+    ({
+      from: () => ({
+        select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: row, error: null }) }) }),
+      }),
+    }) as unknown as SupabaseClient;
+  // service-bill-open's own steps, in its order: `gone` unless the place is
+  // active, then `pay_off` when readPayBillOff names who switched it off;
+  // otherwise it opens the bill.
+  const doorOpens = async (state: string | null, row: Record<string, unknown> | null) => {
+    if (state !== "active") return false;
+    return (await readPayBillOff(admin(row), "p")) === null;
+  };
+  const switches = [true, false, null, undefined];
+  const rows: Array<Record<string, unknown> | null> = [null];
+  for (const cash_payments of switches) for (const admin_pay_off of switches) rows.push({ cash_payments, admin_pay_off });
+  let payable = 0;
+  for (const state of ["active", "paused", "closed", null]) {
+    for (const r of rows) {
+      const listed = checkoutOk(state === "active", payBillOffBy(r));
+      assertEquals(listed, await doorOpens(state, r), `state=${state} row=${JSON.stringify(r)}`);
+      if (listed) payable++;
+    }
+  }
+  // The matrix holds both answers, so the agreement is not an empty one.
+  assertEquals(payable !== 0 && payable !== 4 * rows.length, true);
+});
+
+Deno.test("payPlaces carries checkout_ok beside outside_ok, each its own answer", () => {
+  const list = payPlaces(
+    [row("on", { checkout_ok: true, outside_ok: false, on_mesita: true }), row("off", { checkout_ok: false, outside_ok: true, ...north(1) })],
+    { at: AT, outsidePlaceCount: 1, testMode: true },
+  );
+  assertEquals(list.map((p) => [p.place_id, p.checkout_ok, p.outside_ok]), [["on", true, false], ["off", false, true]]);
+});
+
+Deno.test("door pay: every checkout place is listed before every place without it, across pages; credit leads inside each group", () => {
+  // Nearest first out of payPlaces: a place every 100 m, checkout and credit mixed.
+  const rows: PayPlaceInput[] = [];
+  for (let i = 0; i !== 23; i++) {
+    rows.push(row(`p${String(i).padStart(2, "0")}`, { ...north(i / 10), on_mesita: true, checkout_ok: i % 3 !== 0, available_cents: i % 4 === 0 ? 500 : 0 }));
+  }
+  const all = payPlaces(rows, { at: AT, outsidePlaceCount: 1, testMode: true });
+  const ordered = orderForDoor(all, "pay", new Set());
+  // Read it the way the list does: page after page from next_offset.
+  const seen: typeof all = [];
+  let pages = 0;
+  for (let offset: number | null = 0; offset !== null; pages++) {
+    const next: { page: typeof all; next_offset: number | null } = pageOf(ordered, offset, 5);
+    seen.push(...next.page);
+    offset = next.next_offset;
+  }
+  assertEquals(pages, 5);
+  assertEquals(seen.length, 23);
+  const firstWithout = seen.findIndex((p) => !p.checkout_ok);
+  assertEquals(firstWithout, seen.filter((p) => p.checkout_ok).length);
+  assertEquals(seen.slice(firstWithout).some((p) => p.checkout_ok), false);
+  // Inside each group: credit first, then the list's own order (nearest).
+  for (const group of [seen.slice(0, firstWithout), seen.slice(firstWithout)]) {
+    const credit = group.filter((p) => p.available_cents !== 0);
+    const rest = group.filter((p) => p.available_cents === 0);
+    assertEquals(credit.length !== 0 && rest.length !== 0, true);
+    assertEquals(group.map((p) => p.place_id), [...credit, ...rest].map((p) => p.place_id));
+    for (const part of [credit, rest]) {
+      assertEquals(part.map((p) => p.place_id), [...part].sort((a, b) => (a.distance_m ?? 0) - (b.distance_m ?? 0)).map((p) => p.place_id));
+    }
+  }
+});
+
+Deno.test("door credits keeps its order: sellers first, then the list's own; checkout does not move a place", () => {
+  const rows = [
+    row("a", { ...north(0.1), on_mesita: true, checkout_ok: false }),
+    row("b", { ...north(0.2), on_mesita: true, checkout_ok: true, available_cents: 900 }),
+    row("c", { ...north(0.3), on_mesita: true, checkout_ok: false }),
+    row("d", { ...north(0.4), on_mesita: true, checkout_ok: true }),
+  ];
+  const all = payPlaces(rows, { at: AT, outsidePlaceCount: 1, testMode: true });
+  assertEquals(orderForDoor(all, "credits", new Set(["c", "d"])).map((p) => p.place_id), ["c", "d", "a", "b"]);
+  assertEquals(orderForDoor(all, "credits", new Set()).map((p) => p.place_id), ["a", "b", "c", "d"]);
+  // The same four from Pay Bill: checkout first, credit first inside it.
+  assertEquals(orderForDoor(all, "pay", new Set(["c", "d"])).map((p) => p.place_id), ["b", "d", "a", "c"]);
 });

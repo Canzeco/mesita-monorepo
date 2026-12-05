@@ -1,8 +1,12 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { STORED_STATUSES, ticketStatuses, VISIT_CANCEL_REASONS } from "../tickets/catalog.ts";
-import { billState, type BillRow, billTicket, endedOf, goneSeconds, guestBillView, isLive, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView } from "./pay-bill.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { GRACE_FLOOR_SECONDS, PAY_BILL_GRACE_DEFAULT, payBillGraceFrom, readPayBillGrace } from "../wallet/money-config.ts";
+import { billState, type BillRow, billTicket, endedOf, GONE_SECONDS, goneSeconds, GUEST_GONE_SECONDS, guestBillView, isLive, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView, sweepSilentBills } from "./pay-bill.ts";
 
 const NOW = Date.parse("2026-11-24T12:00:00Z");
+/** Nothing saved on Admin › Offers: 180 s for a silent guest, 60 for a waiter. */
+const GRACE = PAY_BILL_GRACE_DEFAULT;
 const later = "2026-11-24T12:10:00Z";
 const before = "2026-11-24T11:50:00Z";
 const bill: BillRow = {
@@ -32,25 +36,25 @@ Deno.test("one row is the truth, before and after the guest's Pay", () => {
 });
 
 Deno.test("the app's attempt and tab ids are the bill's own id", () => {
-  assertEquals([guestBillView(bill, NOW).attempt_id, guestBillView(bill, NOW).tab_id], [null, null]);
-  assertEquals([guestBillView(acc, NOW).attempt_id, guestBillView(acc, NOW).tab_id], ["b", null]);
-  const paid = guestBillView({ ...acc, status: "paid", paid_at: before }, NOW);
+  assertEquals([guestBillView(bill, NOW, GRACE).attempt_id, guestBillView(bill, NOW, GRACE).tab_id], [null, null]);
+  assertEquals([guestBillView(acc, NOW, GRACE).attempt_id, guestBillView(acc, NOW, GRACE).tab_id], ["b", null]);
+  const paid = guestBillView({ ...acc, status: "paid", paid_at: before }, NOW, GRACE);
   assertEquals([paid.attempt_id, paid.tab_id, paid.state], ["b", "b", "paid"]);
 });
 
 Deno.test("the waiter reads what to collect once the bill is sent, never the cashback", () => {
-  const o = staffBillView({ ...bill, status: "open" }, NOW);
+  const o = staffBillView({ ...bill, status: "open" }, NOW, GRACE);
   assertEquals([o.credit_cents, o.outside_cents], [0, null]);
-  const v = staffBillView(bill, NOW);
+  const v = staffBillView(bill, NOW, GRACE);
   assertEquals([v.credit_cents, v.outside_cents], [20000, 35000]);
   assertEquals("cashback_cents" in v, false);
-  const a = staffBillView(acc, NOW);
+  const a = staffBillView(acc, NOW, GRACE);
   assertEquals([a.credit_cents, a.outside_cents], [20000, 35000]);
 });
 
 Deno.test("the waiter is ready only on the version on screen", () => {
-  assertEquals(staffBillView({ ...bill, received_version: 1 }, NOW).waiter_ready, true);
-  assertEquals(staffBillView({ ...bill, version: 2, received_version: 1 }, NOW).waiter_ready, false);
+  assertEquals(staffBillView({ ...bill, received_version: 1 }, NOW, GRACE).waiter_ready, true);
+  assertEquals(staffBillView({ ...bill, version: 2, received_version: 1 }, NOW, GRACE).waiter_ready, false);
   assertEquals(billState({ ...acc, ending_at: before }, NOW), "cancelled");
 });
 
@@ -88,9 +92,9 @@ Deno.test("who ended it decides the state", () => {
 });
 
 Deno.test("both screens read one clock and the ending", () => {
-  const v = guestBillView({ ...acc, status: "cancelled", ended_by: "waiter", end_reason: "rejected" }, NOW);
+  const v = guestBillView({ ...acc, status: "cancelled", ended_by: "waiter", end_reason: "rejected" }, NOW, GRACE);
   assertEquals([v.expires_at, v.deadline_at, v.ended_by, v.state], [later, later, "waiter", "cancelled"]);
-  const w = staffBillView({ ...bill, took_cents: 35000, status: "cancelled", ended_by: "timer" }, NOW);
+  const w = staffBillView({ ...bill, took_cents: 35000, status: "cancelled", ended_by: "timer" }, NOW, GRACE);
   assertEquals([w.took_cents, w.state], [35000, "expired"]);
 });
 
@@ -103,34 +107,34 @@ Deno.test("the guest's notification names what ended it", () => {
 
 // MESITA-5271: whose turn it is, and the guest's extra slack.
 Deno.test("a silent guest gets three minutes, a silent waiter one", () => {
-  assertEquals(goneSeconds("waiter"), 180); // the waiter's poll judges the guest
-  assertEquals(goneSeconds("guest"), 60); // the guest's poll judges the waiter
+  assertEquals(goneSeconds("waiter", GRACE), 180); // the waiter's poll judges the guest
+  assertEquals(goneSeconds("guest", GRACE), 60); // the guest's poll judges the waiter
 });
 
 Deno.test("the other phone is quiet only on its turn, counted from Send", () => {
   const at = (s: number) => new Date(NOW - s * 1000).toISOString();
   // Sent 40 s ago; the guest last polled 5 minutes ago (phone locked while the waiter typed).
   const sent = { ...bill, status: "sent" as const, updated_at: at(40), guest_seen_at: at(300), waiter_seen_at: at(1) };
-  assertEquals(otherQuiet(sent, "waiter", NOW), { quiet_s: 40, closes_in_s: 140 });
+  assertEquals(otherQuiet(sent, "waiter", NOW, GRACE), { quiet_s: 40, closes_in_s: 140 });
   // The guest polled 3 s ago: nothing to say.
-  assertEquals(otherQuiet({ ...sent, guest_seen_at: at(3) }, "waiter", NOW), null);
+  assertEquals(otherQuiet({ ...sent, guest_seen_at: at(3) }, "waiter", NOW, GRACE), null);
   // Before Send the guest is never watched; the waiter is.
   const open = { ...sent, status: "open" as const, updated_at: at(200), waiter_seen_at: at(30) };
-  assertEquals(otherQuiet(open, "waiter", NOW), null);
-  assertEquals(otherQuiet(open, "guest", NOW), { quiet_s: 30, closes_in_s: 30 });
+  assertEquals(otherQuiet(open, "waiter", NOW, GRACE), null);
+  assertEquals(otherQuiet(open, "guest", NOW, GRACE), { quiet_s: 30, closes_in_s: 30 });
   // The waiter tapped Receive: they may walk away.
-  assertEquals(otherQuiet({ ...sent, received_version: 1 }, "guest", NOW), null);
+  assertEquals(otherQuiet({ ...sent, received_version: 1 }, "guest", NOW, GRACE), null);
   // The guest tapped Pay: the guest may pocket the phone, the waiter is watched.
   const paid = { ...sent, status: "accepted" as const, waiter_seen_at: at(70) };
-  assertEquals(otherQuiet(paid, "waiter", NOW), null);
-  assertEquals(otherQuiet(paid, "guest", NOW), { quiet_s: 40, closes_in_s: 20 });
+  assertEquals(otherQuiet(paid, "waiter", NOW, GRACE), null);
+  assertEquals(otherQuiet(paid, "guest", NOW, GRACE), { quiet_s: 40, closes_in_s: 20 });
   // Confirming and ended tickets are never "quiet".
-  assertEquals(otherQuiet({ ...paid, charging_at: at(2) }, "guest", NOW), null);
-  assertEquals(otherQuiet({ ...sent, ended_by: "waiter" }, "waiter", NOW), null);
+  assertEquals(otherQuiet({ ...paid, charging_at: at(2) }, "guest", NOW, GRACE), null);
+  assertEquals(otherQuiet({ ...sent, ended_by: "waiter" }, "waiter", NOW, GRACE), null);
   // A 15 s gap is a slow poll, not a silent phone.
-  assertEquals(otherQuiet({ ...sent, guest_seen_at: at(15) }, "waiter", NOW), null);
+  assertEquals(otherQuiet({ ...sent, guest_seen_at: at(15) }, "waiter", NOW, GRACE), null);
   // The 10:00 runs out before the silence would: say nothing, the clock is on screen.
-  assertEquals(otherQuiet({ ...sent, deadline_at: new Date(NOW + 30_000).toISOString() }, "waiter", NOW), null);
+  assertEquals(otherQuiet({ ...sent, deadline_at: new Date(NOW + 30_000).toISOString() }, "waiter", NOW, GRACE), null);
 });
 
 // MESITA-5273: the cron's read of a ticket nobody polls.
@@ -138,20 +142,143 @@ Deno.test("the silent sweep ends the side whose turn it is, past its limit", () 
   const at = (s: number) => new Date(NOW - s * 1000).toISOString();
   const sent = { ...bill, status: "sent" as const, updated_at: at(200), guest_seen_at: at(200), waiter_seen_at: at(200) };
   // Both gone 200 s after Send: the waiter's 60 s ran out first.
-  assertEquals(silentSide(sent, NOW), "waiter");
+  assertEquals(silentSide(sent, NOW, GRACE), "waiter");
   // The waiter tapped Receive: only the guest is watched, 180 s.
-  assertEquals(silentSide({ ...sent, received_version: 1 }, NOW), "guest");
-  assertEquals(silentSide({ ...sent, received_version: 1, updated_at: at(100), guest_seen_at: at(100) }, NOW), null);
+  assertEquals(silentSide({ ...sent, received_version: 1 }, NOW, GRACE), "guest");
+  assertEquals(silentSide({ ...sent, received_version: 1, updated_at: at(100), guest_seen_at: at(100) }, NOW, GRACE), null);
   // Before Send only the waiter is watched.
-  assertEquals(silentSide({ ...sent, status: "open" as const, waiter_seen_at: at(30), updated_at: at(30) }, NOW), null);
+  assertEquals(silentSide({ ...sent, status: "open" as const, waiter_seen_at: at(30), updated_at: at(30) }, NOW, GRACE), null);
   // Past its clock it is the timer's.
-  assertEquals(silentSide({ ...sent, deadline_at: at(1) }, NOW), null);
+  assertEquals(silentSide({ ...sent, deadline_at: at(1) }, NOW, GRACE), null);
 });
+
+// ── MESITA-5715: the grace saved on Admin › Offers is the one obeyed ─────────
+// Data loss: a number read wrong ends a live ticket early, the guest's hold
+// freed and the waiter's bill gone.
+
+Deno.test("MESITA-5715: with nothing stored the grace is today's 180 and 60", async () => {
+  assertEquals([GUEST_GONE_SECONDS, GONE_SECONDS], [180, 60]);
+  for (const stored of [null, undefined, {}, "x", [], { sending_live: true }]) {
+    assertEquals(payBillGraceFrom(stored), { guest_seconds: 180, waiter_seconds: 60 });
+  }
+  // The row read from app_config, and a read that fails: both the defaults.
+  assertEquals(await readPayBillGrace(sweepAdmin({ money: null }).admin), { guest_seconds: 180, waiter_seconds: 60 });
+  assertEquals(await readPayBillGrace(sweepAdmin({ money: { guest_grace_seconds: 90 }, configError: "down" }).admin), { guest_seconds: 180, waiter_seconds: 60 });
+});
+
+Deno.test("MESITA-5715: a stored grace is read; below the floor it is the floor; malformed or over the ceiling is the default", () => {
+  assertEquals(payBillGraceFrom({ guest_grace_seconds: 90, waiter_grace_seconds: 45 }), { guest_seconds: 90, waiter_seconds: 45 });
+  // One key saved: the other keeps its default.
+  assertEquals(payBillGraceFrom({ waiter_grace_seconds: 30 }), { guest_seconds: 180, waiter_seconds: 30 });
+  assertEquals(GRACE_FLOOR_SECONDS, 20);
+  // 1 to 19: a save refuses these now, a blob may still hold one. Never obeyed as written.
+  for (const low of [1, 5, 19]) {
+    assertEquals(payBillGraceFrom({ guest_grace_seconds: low, waiter_grace_seconds: low }), { guest_seconds: 20, waiter_seconds: 20 });
+  }
+  assertEquals(payBillGraceFrom({ guest_grace_seconds: 20, waiter_grace_seconds: 600 }), { guest_seconds: 20, waiter_seconds: 600 });
+  for (const bad of [0, -3, 601, 90.5, "90", null, true, NaN, Infinity]) {
+    assertEquals(payBillGraceFrom({ guest_grace_seconds: bad, waiter_grace_seconds: bad }), { guest_seconds: 180, waiter_seconds: 60 }, `read ${String(bad)}`);
+  }
+});
+
+Deno.test("MESITA-5715: the poll's limit and the Closes-in line count down to the stored grace", () => {
+  const at = (s: number) => new Date(NOW - s * 1000).toISOString();
+  const grace = payBillGraceFrom({ guest_grace_seconds: 90, waiter_grace_seconds: 45 });
+  // What seeBill hands pay_bill_seen as p_gone_seconds.
+  assertEquals([goneSeconds("waiter", grace), goneSeconds("guest", grace)], [90, 45]);
+  const sent = { ...bill, status: "sent" as const, updated_at: at(40), guest_seen_at: at(40), waiter_seen_at: at(40) };
+  // The waiter's screen counts the guest down to 90, the guest's the waiter to 45.
+  assertEquals(staffBillView(sent, NOW, grace).other_quiet, { quiet_s: 40, closes_in_s: 50 });
+  assertEquals(guestBillView(sent, NOW, grace).other_quiet, { quiet_s: 40, closes_in_s: 5 });
+  // The same bill with nothing stored.
+  assertEquals(staffBillView(sent, NOW, GRACE).other_quiet, { quiet_s: 40, closes_in_s: 140 });
+  assertEquals(guestBillView(sent, NOW, GRACE).other_quiet, { quiet_s: 40, closes_in_s: 20 });
+});
+
+/** The database the silent sweep touches: app_config's money blob, the live
+ *  pay_bills (the `updated_at` cut applied as the query sends it), and
+ *  pay_bill_end, which records the bills it was asked to end. */
+function sweepAdmin(o: { money: unknown; bills?: BillRow[]; configError?: string }) {
+  const ended: Array<{ id: string; by: string }> = [];
+  const cuts: string[] = [];
+  const chain = (table: string) => {
+    let cut: string | null = null;
+    const answer = () => {
+      if (table === "app_config") return o.configError ? { data: null, error: { message: o.configError } } : { data: { money_config: o.money }, error: null };
+      if (table === "pay_bills") return { data: (o.bills ?? []).filter((b) => cut === null || b.updated_at <= cut), error: null };
+      return { data: [], error: null };
+    };
+    const q: Record<string, unknown> = {};
+    for (const m of ["select", "eq", "in", "is", "gt", "order", "limit", "insert"]) q[m] = () => q;
+    q.lte = (col: string, v: string) => {
+      if (table === "pay_bills" && col === "updated_at") { cut = v; cuts.push(v); }
+      return q;
+    };
+    q.maybeSingle = () => Promise.resolve(answer());
+    q.then = (ok: (v: unknown) => unknown, no?: (e: unknown) => unknown) => Promise.resolve(answer()).then(ok, no);
+    return q;
+  };
+  const admin = {
+    from: chain,
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      if (fn !== "pay_bill_end") throw new Error(`unexpected rpc ${fn}`);
+      ended.push({ id: String(args.p_bill_id), by: String(args.p_by) });
+      return Promise.resolve({ data: { ok: true, outcome: "ended", left_by: String(args.p_by).split(":")[1] ?? null }, error: null });
+    },
+  } as unknown as SupabaseClient;
+  return { admin, ended, cuts };
+}
+
+/** A sent bill the waiter already tapped Receive on, so only the guest is
+ *  watched, and the guest last polled `s` seconds ago. Nobody polls now. */
+function guestSilentFor(id: string, s: number): BillRow {
+  const t = new Date(NOW - s * 1000).toISOString();
+  return { ...bill, id, received_version: 1, updated_at: t, guest_seen_at: t, waiter_seen_at: t };
+}
+
+Deno.test("MESITA-5715: with guest_grace_seconds 90 stored, the sweep ends a guest silent 100 s and not one silent 80 s", async () => {
+  const quiet = silenceLogs();
+  try {
+    const bills = [guestSilentFor("silent-100", 100), guestSilentFor("silent-80", 80)];
+    const db = sweepAdmin({ money: { guest_grace_seconds: 90 }, bills });
+    assertEquals(await sweepSilentBills(db.admin, false, NOW), { ended: 1, failed: 0 });
+    assertEquals(db.ended, [{ id: "silent-100", by: "left:guest" }]);
+    // The read's cut is the shorter grace (the waiter's default 60), not a constant.
+    assertEquals(db.cuts, [new Date(NOW - 60_000).toISOString()]);
+
+    // Nothing stored: 180 s. Neither is ended; one silent 190 s is.
+    const none = sweepAdmin({ money: null, bills: [...bills, guestSilentFor("silent-190", 190)] });
+    assertEquals(await sweepSilentBills(none.admin, false, NOW), { ended: 1, failed: 0 });
+    assertEquals(none.ended, [{ id: "silent-190", by: "left:guest" }]);
+
+    // A stored 5 is read as the floor, 20: a guest silent 15 s keeps the ticket,
+    // and the cut reads no bill younger than 20 s.
+    const low = sweepAdmin({ money: { guest_grace_seconds: 5, waiter_grace_seconds: 5 }, bills: [guestSilentFor("silent-15", 15), guestSilentFor("silent-25", 25)] });
+    assertEquals(await sweepSilentBills(low.admin, false, NOW), { ended: 1, failed: 0 });
+    assertEquals(low.ended, [{ id: "silent-25", by: "left:guest" }]);
+    assertEquals(low.cuts, [new Date(NOW - 20_000).toISOString()]);
+
+    // The config cannot be read: the defaults, so nothing under 180 s ends.
+    const down = sweepAdmin({ money: { guest_grace_seconds: 90 }, bills, configError: "down" });
+    assertEquals(await sweepSilentBills(down.admin, false, NOW), { ended: 0, failed: 0 });
+    assertEquals(down.ended, []);
+  } finally {
+    quiet.restore();
+  }
+});
+
+/** endTicket logs each ending and a failed config read logs one line. */
+function silenceLogs() {
+  const { log, error } = console;
+  console.log = () => {};
+  console.error = () => {};
+  return { restore: () => { console.log = log; console.error = error; } };
+}
 
 Deno.test("a payment past the review cap reads checking", () => {
   const charging = { ...acc, charging_at: before };
-  assertEquals(guestBillView(charging, NOW).checking, false);
-  assertEquals(guestBillView({ ...charging, needs_review_at: before }, NOW).checking, true);
+  assertEquals(guestBillView(charging, NOW, GRACE).checking, false);
+  assertEquals(guestBillView({ ...charging, needs_review_at: before }, NOW, GRACE).checking, true);
 });
 
 // ── MESITA-5543: every bill read carries the catalog status and the cancel reason ──
@@ -223,14 +350,14 @@ Deno.test("MESITA-5543: both screens' reads carry the two fields, and `state` is
     { ...bill, status: "cancelled", not_mine: true, ended_by: "guest" },
   ];
   for (const row of rows) {
-    for (const v of [guestBillView(row, NOW), staffBillView(row, NOW)]) {
+    for (const v of [guestBillView(row, NOW, GRACE), staffBillView(row, NOW, GRACE)]) {
       assertEquals(v.state, billState(row, NOW));
       assertEquals({ ticket_status: v.ticket_status, cancel_reason: v.cancel_reason }, billTicket(row, NOW));
     }
   }
-  const g = guestBillView({ ...bill, status: "cancelled", not_mine: true, ended_by: "guest" }, NOW);
+  const g = guestBillView({ ...bill, status: "cancelled", not_mine: true, ended_by: "guest" }, NOW, GRACE);
   assertEquals([g.state, g.ticket_status, g.cancel_reason], ["cancelled", "cancelled", "not_my_bill"]);
-  const w = staffBillView({ ...bill, status: "cancelled", ended_by: "timer" }, NOW);
+  const w = staffBillView({ ...bill, status: "cancelled", ended_by: "timer" }, NOW, GRACE);
   assertEquals([w.state, w.ticket_status, w.cancel_reason], ["expired", "cancelled", "timed_out"]);
 });
 

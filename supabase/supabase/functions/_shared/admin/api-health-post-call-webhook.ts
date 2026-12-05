@@ -160,17 +160,20 @@ export const postCallWebhookProbe: ProbeSpec = {
       // Both reads share the probe's deadline: a silent ElevenLabs is "unverified", not a hung card.
       // A timeout is the probe's own deadline ending a read, never a word in
       // ElevenLabs' error: elFetch keeps only the text (MESITA-5639).
-      let timedOut = false;
+      // One flag per read: the two run together and the error shown is one
+      // read's, so a read that stalled must not rename the other's real HTTP
+      // error (MESITA-5852). elFetch hands a thrown error's message on as is.
+      const timedOut = new Map<string, string>();
       const read = await readPostCallState(key, async (url, init) => {
         try {
           return await timedFetch(url, init);
         } catch (err) {
-          if (err instanceof ProbeTimeout) timedOut = true;
+          if (err instanceof ProbeTimeout) timedOut.set(new URL(url).pathname, err.message);
           throw err;
         }
       });
       if (!read.ok) {
-        registration.error = timedOut
+        registration.error = [...timedOut.values()].includes(read.error)
           ? `ElevenLabs did not answer within ${PROBE_TIMEOUT_MS / 1000}s`
           : read.error.slice(0, 160);
       } else {

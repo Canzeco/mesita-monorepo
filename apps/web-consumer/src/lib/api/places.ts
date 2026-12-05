@@ -13,14 +13,23 @@ import type { ResolvedTag } from "@/lib/adapters/place-to-detail";
 import type { PlaceDetail } from "@/lib/place-detail";
 import { readRankAdIds, type RankMode } from "@/lib/catalog-modes";
 
-/** Home's like bar (MESITA-5226): the newest likers, newest first, and the
- *  total. A face is the photo, else age and sex. No id, no name. */
+/** Home's likes preview (MESITA-5226; named since MESITA-5687): the server's
+ *  top three likers in its order, the stored total, and the first name of the
+ *  first face. A face is the photo, else its initials. `sex` and `age` still
+ *  ride the wire; the bar does not draw them. No id, no other name. */
 export type PlaceLikeFace = {
   avatarUrl: string | null;
   sex: "female" | "male" | "other" | null;
   age: number | null;
+  /** One or two capitals for a face with no photo. Absent on an older answer. */
+  initials?: string | null;
 };
-export type PlaceLikes = { total: number; faces: PlaceLikeFace[] };
+export type PlaceLikes = {
+  total: number;
+  faces: PlaceLikeFace[];
+  /** Null when the lead gave no first name; absent on an older answer. */
+  lead?: { name: string } | null;
+};
 
 export type Place = {
   /** Home's like bar (MESITA-5226); null or absent = no likes to show. */

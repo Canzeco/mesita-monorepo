@@ -50,7 +50,9 @@
 //                          { <question key>: answer } | null }  MESITA-5598:
 //                          the credit request questionnaire
 //                          (_shared/business/credit-questionnaire.ts, the one
-//                          place its list is edited) and the answers of the
+//                          place its list is edited), its monthly sales
+//                          ranges in the place's currency ("MX$…", "US$…",
+//                          MESITA-5651), and the answers of the
 //                          place's newest request that carried any, to
 //                          pre-fill the next one; last_answers is null with
 //                          none, on a failed read of the lines, and for a

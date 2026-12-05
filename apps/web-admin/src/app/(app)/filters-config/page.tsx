@@ -18,7 +18,8 @@ import {
 // Discovery: ONE page, no subpages (MESITA-2327). Numbers first since
 // MESITA-4694 (Pato: "make it cleaner … simpler"): a pinned jump row, then
 // the sections in the order the guest meets them: Home (Lanes, Feeds,
-// Timing periods (read only, MESITA-5421), Social, Score overlay), then Search (Map, Search bars), and last the explanation, closed.
+// Timing periods (read only, MESITA-5421), Score overlay), then Search (Map, Search bars), then Social, the last box
+// (MESITA-5693), and after it the explanation, closed.
 // Consumer Deep (Soon) and Premier Prices left the page (MESITA-3828); their
 // stored settings stay on the config blob.
 export default async function DiscoveryPage() {
@@ -40,9 +41,9 @@ export default async function DiscoveryPage() {
           <LanesBox {...seed} />
           <TimingWeightsBox />
           <FeedsBox {...seed} />
-          <SocialDiscoveryBox {...seed} />
           <MapDisplayBox {...seed} />
           <SearchbarsBox {...seed} />
+          <SocialDiscoveryBox {...seed} />
           <FaqCard items={DISCOVERY_FAQS} />
         </div>
       </DiscoverySaveScope>
