@@ -6,6 +6,8 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import {
+  cancelGate,
+  cancelRefusalReply,
   cancelTicket,
   cleanNote,
   esDate,
@@ -174,15 +176,18 @@ export async function cancelForPlaceLine(
       error: "caller number does not match this reservation's place",
     }, 403);
   }
-  if (ticket.state === "cancelled") {
-    return json({ ok: true, already: true, reference_code: ticket.reference_code });
+  // Only a live table is called off (MESITA-5919): a declined, unreachable
+  // or unresolved ticket was never the place's to hold, and a past
+  // one is a no-show, not a cancel (a3's search reads the book from six
+  // hours ago). Refused before any write, notification, push or call — and
+  // again under the write, which lands only on a live ticket.
+  const res = cancelGate(ticket.state, ticket.reserved_at, Date.now()) ??
+    // Leg 6: the place calls it off, so the GUEST must hear — a2 rings them
+    // with call_context "cancelled_by_venue".
+    await cancelTicket(admin, ticket.id, "business", cleanNote(body.reason), "guest_cancel");
+  if (res.kind !== "cancelled") {
+    return cancelRefusalReply(res, { reference_code: ticket.reference_code })!;
   }
-
-  // Leg 6: the place calls it off, so the GUEST must hear — a2 rings them
-  // with call_context "cancelled_by_venue". The flag below used to be a
-  // dead letter; the notice columns + this engine fire make it real.
-  const err = await cancelTicket(admin, ticket.id, "business", cleanNote(body.reason), "guest_cancel");
-  if (err) return json({ ok: false, error: err }, 500);
 
   await notifyReservationOutcome(admin, {
     consumerId: ticket.consumer_id,
@@ -192,7 +197,9 @@ export async function cancelForPlaceLine(
     placeName: place?.name ?? null,
     placePhotos: place?.photos ?? null,
   });
-  await fireCancelNotice(env, "agent-place-reservation-cancel", ticket.id);
+  // Only the cancel that armed the notice rings; one already dialing on this
+  // ticket is never re-armed.
+  if (res.noticeArmed) await fireCancelNotice(env, "agent-place-reservation-cancel", ticket.id);
 
   return json({
     ok: true,

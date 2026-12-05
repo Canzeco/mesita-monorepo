@@ -16,6 +16,7 @@ import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import {
   cancelAsGuest,
+  cancelRefusalReply,
   cleanNote,
   guestOwnsTicket,
   ticketByCode,
@@ -40,10 +41,6 @@ serveJson("agent-guest-reservation-cancel", async (req) => {
       error: "caller number does not match this reservation's guest",
     }, 403);
   }
-  if (ticket.state === "cancelled") {
-    return json({ ok: true, already: true, reference_code: ticket.reference_code });
-  }
-
   // Leg 5: a confirmed table means the place is holding it — it must hear.
   const res = await cancelAsGuest(
     admin,
@@ -52,12 +49,14 @@ serveJson("agent-guest-reservation-cancel", async (req) => {
     ticket,
     cleanNote(body.reason),
   );
-  if (!res.ok) return json({ ok: false, error: res.error }, 500);
+  if (res.kind !== "cancelled") {
+    return cancelRefusalReply(res, { reference_code: ticket.reference_code })!;
+  }
 
   return json({
     ok: true,
     cancelled: true,
     reference_code: ticket.reference_code,
-    place_notified: res.placeNotified,
+    place_notified: res.noticeArmed,
   });
 });
