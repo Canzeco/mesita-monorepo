@@ -171,7 +171,9 @@ export const SUPERSEDED_OUTCOME = "rescheduled by the guest before this call's r
 export function keepForNewRound(log: ReservationAttempt[], now: Date = new Date()): ReservationAttempt[] {
   return capped(log.map((e) => {
     const row: ReservationAttempt = { ...e, earlier_round: true };
-    if (typeof row.ended_at !== "string") {
+    // Open = still dialing or ringing. A row closed before `ended_at`
+    // existed has a result and no end: it keeps what it says.
+    if (row.result === "dialing" || row.result === "ringing") {
       row.result = "superseded";
       row.ended_at = now.toISOString();
       row.duration_secs = null;

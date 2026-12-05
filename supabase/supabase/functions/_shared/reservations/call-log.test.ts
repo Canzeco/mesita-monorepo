@@ -126,6 +126,10 @@ Deno.test("reschedule: the earlier booking rows stay, closed, and the new round 
   assertEquals(kept[1].outcome, SUPERSEDED_OUTCOME);
   assertEquals(validateReservationPatch({ attempts: kept }).ok, true);
 
+  // A row closed before `ended_at` existed keeps its result.
+  const legacy = [{ n: 1, started_at: T0.toISOString(), conversation_id: "conv_old", result: "confirmed" }];
+  assertEquals(keepForNewRound(legacy, T1), [{ ...legacy[0], earlier_round: true }]);
+
   // The new round: its rows take the next numbers, and an unread call of the
   // old terms does not make its first call ask "already noted?".
   assertEquals(nextRowNumber(kept), 3);
