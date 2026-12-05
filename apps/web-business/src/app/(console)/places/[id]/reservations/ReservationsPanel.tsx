@@ -3,12 +3,16 @@
 // The Reservations switch (MESITA-2786/2787; its own page since MESITA-3600).
 // It saves the moment it flips, as the operator's answer, so a later Enrich
 // cannot reopen or close bookings (reservationsPatch). No "Mesita" prefix
-// (MESITA-3588: the booking is between the guest and the place). Same row
-// anatomy as Payments: mark · title and line · On/Off · switch. Under it the
+// (MESITA-3588: the booking is between the guest and the place). Under it the
 // Reservations phone (MESITA-3601, Pato: "You can add another phone number for
 // Reservations, not necessarily the one in Google"): the number the
 // Reservationist dials, reservation_target, else Google's phone; Use Google's
 // number clears it. The server stores it as E.164 and repeats the rule.
+//
+// Design pass (MESITA-5805): the state is said in words beside the title, an
+// On chip in status green with a dot or an Off chip in grey, so the switch is
+// never the only sign; the phone's field and Save take their own line under
+// the text, full width on a phone, so nothing scrolls sideways at 375 px.
 
 import { useState } from "react";
 import { CalendarCheckIcon, PhoneIcon } from "@phosphor-icons/react/dist/ssr";
@@ -18,16 +22,50 @@ import { reservationsPatch } from "@/components/place-manage/sections/action-pat
 import { Card } from "@/components/shell/Page";
 import { Switch } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
-import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
+import { useT } from "@/i18n/useT";
+import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 
-const QUIET =
-  "border-border hover:bg-muted h-9 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-40";
+const QUIET = cn(
+  "border-border hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-40",
+  FOCUS_RING_CLASS,
+);
 
-const MARK_ROW = "grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-4 px-5 py-3 text-sm sm:px-6";
+const ROW = "flex gap-4 px-5 py-4 text-sm sm:px-6";
+
+/** The row's mark: tinted in status green while the thing it names works. */
+function Mark({ on, children }: { on: boolean; children: React.ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "grid size-10 shrink-0 place-items-center rounded-xl",
+        on ? "bg-status-green text-status-green-foreground" : "bg-muted text-muted-foreground",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** On or Off in words, so the switch is never the only sign of the state. */
+function StateChip({ on, saving }: { on: boolean; saving: boolean }) {
+  return (
+    <span
+      aria-live="polite"
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs leading-none font-semibold whitespace-nowrap",
+        on ? "bg-status-green text-status-green-foreground" : "bg-status-grey text-status-grey-foreground",
+      )}
+    >
+      {on ? <span aria-hidden className="size-1.5 rounded-full bg-current" /> : null}
+      {saving ? "Saving…" : on ? "On" : "Off"}
+    </span>
+  );
+}
 
 export function ReservationsPanel() {
+  const t = useT();
   const { place, setPlace } = usePlaceContext();
   const [pending, setPending] = useState<"switch" | "phone" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,55 +89,65 @@ export function ReservationsPanel() {
     <>
       <Card className="flex flex-col p-0 sm:p-0">
         <ul className="divide-border divide-y">
-          <li className={MARK_ROW} data-place-state="reservations">
-            <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", on ? "bg-orange-100 text-orange-700" : "bg-muted text-muted-foreground")}>
+          <li className={cn(ROW, "items-center")} data-place-state="reservations">
+            <Mark on={on}>
               <CalendarCheckIcon size={22} weight={on ? "fill" : "regular"} aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <p className="font-medium">Reservations</p>
-              <p className="text-muted-foreground">Guests ask for a table on Mesita; Mesita&apos;s AI agent calls your phone to book it.</p>
+            </Mark>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-semibold">Reservations</h2>
+                <StateChip on={on} saving={pending === "switch"} />
+              </div>
+              <p className="text-muted-foreground mt-0.5">{on ? t("general.reservationsAbout") : t("general.reservationsOffAbout")}</p>
             </div>
-            <p className={cn("font-semibold whitespace-nowrap", !on && "text-muted-foreground")}>{on ? "On" : "Off"}</p>
             <Switch on={on} pending={pending !== null} onClick={() => void save("switch", reservationsPatch(place))} label={`Reservations: ${on ? "on" : "off"}`} />
           </li>
-          <li className="flex min-h-16 flex-wrap items-center gap-4 px-5 py-3 text-sm sm:px-6" data-place-state="reservation_target">
-            <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", number ? "bg-orange-100 text-orange-700" : "bg-muted text-muted-foreground")}>
+          <li className={cn(ROW, "items-start")} data-place-state="reservation_target">
+            <Mark on={!!number}>
               <PhoneIcon size={22} weight={number ? "fill" : "regular"} aria-hidden />
-            </span>
-            {/* The minimum is what lets the box wrap under the text on a phone. */}
-            <div className="min-w-48 flex-1">
-              <p className="font-medium">Reservations phone</p>
-              <p className="text-muted-foreground">
-                The number Mesita calls to book. {own ? "Your own number." : google ? "Google's number." : "Google lists no number: add one."}
-              </p>
-            </div>
-            <p className={cn("font-semibold whitespace-nowrap tabular-nums", !number && "text-muted-foreground")}>{number || "None"}</p>
-            <div className="flex shrink-0 flex-wrap items-center gap-3">
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && draft.trim() && pending === null) void save("phone", { id: place.id, reservation_target: draft });
-                }}
-                inputMode="tel"
-                autoComplete="off"
-                placeholder="+52 81 8378 2164"
-                aria-label="Reservations phone"
-                className={cn(INPUT_BASE, "h-10 w-44 px-3 tabular-nums")}
-              />
-              <button type="button" className={QUIET} disabled={!draft.trim() || pending !== null} onClick={() => void save("phone", { id: place.id, reservation_target: draft })}>
-                {pending === "phone" ? "Saving…" : "Save"}
-              </button>
-              {own ? (
-                <button type="button" className={QUIET} disabled={pending !== null} onClick={() => void save("phone", { id: place.id, reservation_target: null })}>
-                  Use Google&apos;s number
+            </Mark>
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <div>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <p className="font-semibold">Reservations phone</p>
+                  <p className={cn("font-semibold tabular-nums", !number && "text-muted-foreground")}>{number || "None"}</p>
+                </div>
+                <p className="text-muted-foreground mt-0.5">
+                  {t("general.phoneAbout")} {own ? t("general.phoneOwn") : google ? t("general.phoneGoogle") : t("general.phoneNone")}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && draft.trim() && pending === null) void save("phone", { id: place.id, reservation_target: draft });
+                  }}
+                  inputMode="tel"
+                  autoComplete="off"
+                  placeholder="+52 81 8378 2164"
+                  aria-label="Reservations phone"
+                  // 16 px on a phone, so iOS does not zoom into the field.
+                  className={cn(INPUT_BASE, "h-10 min-w-0 flex-1 px-3 text-base tabular-nums sm:max-w-56 sm:text-sm")}
+                />
+                <button type="button" className={QUIET} disabled={!draft.trim() || pending !== null} onClick={() => void save("phone", { id: place.id, reservation_target: draft })}>
+                  {pending === "phone" ? "Saving…" : "Save"}
                 </button>
-              ) : null}
+                {own ? (
+                  <button type="button" className={QUIET} disabled={pending !== null} onClick={() => void save("phone", { id: place.id, reservation_target: null })}>
+                    Use Google&apos;s number
+                  </button>
+                ) : null}
+              </div>
             </div>
           </li>
         </ul>
       </Card>
-      {error ? <p className={ERROR_BOX_CLASS}>{error}</p> : null}
+      {error ? (
+        <p role="alert" className={ERROR_BOX_CLASS}>
+          {error}
+        </p>
+      ) : null}
     </>
   );
 }
