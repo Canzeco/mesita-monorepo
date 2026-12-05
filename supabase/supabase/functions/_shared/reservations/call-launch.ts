@@ -25,6 +25,7 @@ import {
   type NoticeKind,
   type ReservationAttempt,
   readTicket,
+  type FlatGuard,
   type ReservationPatch,
   validateReservationPatch,
   writeReservation,
@@ -39,7 +40,7 @@ import { changeToSpeech } from "./reservation-change.ts";
 import { dialNumber } from "./place-reservable.ts";
 import { loadPlaceNotes, notesForCall } from "../places/place-notes.ts";
 import { type GuestCallContext, runCallbackRetry, runCancelNotice, runIntents, runReminder } from "./call-legs.ts";
-import { NOT_BOOKED_STATES } from "./reservation-call-outcome.ts";
+import { cancelOwedAfter, NOT_BOOKED_STATES } from "./reservation-call-outcome.ts";
 import { asLog } from "./call-log.ts";
 import { readPlaces } from "../places/place-read.ts";
 
@@ -82,6 +83,8 @@ type TicketRow = {
   confirm_notify?: string | null;
   /** "If we can't book you: App + call me" (MESITA-4188, MESITA-5920). */
   consumer_notify?: string | null;
+  /** Who called the table off (consumer · business · agent), or null. */
+  cancelled_by?: string | null;
   /** A change the place asked for and the guest did not take (MESITA-4073). */
   change_reserved_at: string | null;
   change_party_size: number | null;
@@ -137,7 +140,9 @@ export function noticeGate(
 ): { ring: true } | { ring: false; why: string; moot?: boolean } {
   // The two notices about a LIVE table: the guest kept the original
   // (change_declined, MESITA-4073) or took one of the place's offered times
-  // (offer_taken, MESITA-5918). Moot once the table is no longer confirmed.
+  // (offer_taken, MESITA-5918). Moot once the table is no longer confirmed;
+  // on a cancelled one the engine first turns it into the cancel notice the
+  // cancel owed (cancelNoticeInstead, MESITA-5927).
   if (noticeKind === "change_declined" || noticeKind === "offer_taken") {
     return state === "confirmed"
       ? { ring: true }
@@ -150,6 +155,47 @@ export function noticeGate(
     return { ring: false, why: "no cancellation notice owed" };
   }
   return { ring: true };
+}
+
+/** A notice that is waiting to be rung, not dialing: the only ones the engine
+ *  may claim (claimNoticeLeg) or turn into another. */
+const NOTICE_WAITING = ["pending", "scheduled"];
+
+/**
+ * A notice about a live table (change_declined, offer_taken) waiting on a
+ * ticket that is now cancelled (MESITA-5927): the cancel landed while it was
+ * claimed, so it could not arm its own notice (MESITA-5919), and the reaper
+ * put the claim back unplaced, with no outcome to arm it (MESITA-5925). The
+ * engine turns it into the cancel notice the cancel owed — the place when the
+ * guest walked away, the guest when the place called it off — pending,
+ * attempts 0, in one write guarded on what was read: the ticket still
+ * cancelled, the notice still the same kind and still waiting. null = no
+ * cancel owed instead.
+ */
+export function cancelNoticeInstead(
+  t: { state: string; notice_kind: string | null; cancelled_by?: string | null },
+): {
+  kind: "place_cancel" | "guest_cancel";
+  patch: ReservationPatch;
+  match: Record<string, string>;
+  guards: FlatGuard[];
+} | null {
+  const owed = cancelOwedAfter(t);
+  if (!owed) return null;
+  return {
+    kind: owed,
+    patch: {
+      notice_kind: owed,
+      notice_state: "pending",
+      notice_attempts: 0,
+      notice_next_at: null,
+      last_call_state: `the ${t.notice_kind} notice was never placed and the table was cancelled meanwhile; ${
+        owed === "place_cancel" ? "the place" : "the guest"
+      } is owed the cancel notice`,
+    },
+    match: { state: "cancelled", notice_kind: String(t.notice_kind) },
+    guards: [{ field: "notice_state", op: "in", v: NOTICE_WAITING }],
+  };
 }
 
 // Legs 5/6 · claim the owed cancellation notice, then ring the side that
@@ -550,7 +596,7 @@ export async function launchReservationCall(
   const { row: r, error: rErr } = await readTicket<TicketRow & { place_id: string | null } & Record<string, any>>(
     admin,
     reservationId,
-    "id, consumer_id, reference_code, reserved_at, party_size, notes, state, place_id, is_test, place_phone, consumer_phone, attempts_state, attempts, callback_log, notice_log, reminder_log, call_attempts, callback_attempts, consumer_confirmed_at, consumer_notify, confirm_notify, alternatives, notice_kind, notice_state, notice_attempts, reminder_state, reminder_attempts, outage_retries, modification_of, reported_verdict, guest_first_name, guest_last_name, time_window_minutes, seating, change_reserved_at, change_party_size, consumer:consumers(full_name, first_name, last_name, phone)",
+    "id, consumer_id, reference_code, reserved_at, party_size, notes, state, place_id, is_test, place_phone, consumer_phone, attempts_state, attempts, callback_log, notice_log, reminder_log, call_attempts, callback_attempts, consumer_confirmed_at, consumer_notify, confirm_notify, alternatives, notice_kind, notice_state, notice_attempts, cancelled_by, reminder_state, reminder_attempts, outage_retries, modification_of, reported_verdict, guest_first_name, guest_last_name, time_window_minutes, seating, change_reserved_at, change_party_size, consumer:consumers(full_name, first_name, last_name, phone)",
   );
   if (rErr) return json({ ok: false, error: rErr }, 500);
   if (!r) return json({ ok: false, error: "reservation not found" }, 404);
@@ -566,6 +612,24 @@ export async function launchReservationCall(
       return json({ ok: true, skipped: "intents already running" });
     }
   } else if (intent === "cancel_notice") {
+    // A kept-table or pick notice the reaper put back on a ticket cancelled
+    // meanwhile becomes the cancel notice, and rings now (MESITA-5927).
+    const instead = cancelNoticeInstead(r);
+    if (instead) {
+      const turned = await writeReservation(admin, {
+        mode: "update",
+        id: reservationId,
+        patch: instead.patch,
+        match: instead.match,
+        guards: instead.guards,
+        select: "id",
+      });
+      if (!turned.ok && turned.code !== "PGRST116") return json({ ok: false, error: turned.error }, 500);
+      // Lost: another engine turned or claimed it, or the notice moved on.
+      if (!turned.ok || !turned.row) return json({ ok: true, skipped: "notice changed meanwhile" });
+      r.notice_kind = instead.kind;
+      r.notice_attempts = 0;
+    }
     // A notice is owed by its columns, not by one state: 'cancelled' is the
     // normal case, and a failed MODIFICATION leaves the ticket unreachable/
     // unresolved while the place still holds the OLD slot. Only the two
