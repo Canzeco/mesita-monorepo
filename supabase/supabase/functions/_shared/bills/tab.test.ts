@@ -103,7 +103,7 @@ Deno.test("a ticket already paid reads back as its refusal: another guest's, or 
 });
 
 Deno.test("guest view: each part says what it charged, and the timeline is there (MESITA-3780)", () => {
-  const extra = { placeName: null, spendableCents: 0, cashOk: true, nowMs: NOW };
+  const extra = { placeName: null, spendableCents: 0, cashOk: true, nowMs: NOW, ticket: { ticket_status: "in_progress" as const, cancel_reason: null } };
   const v = guestTabView(guestTab({ created_at: "2026-11-09T09:30:00Z", billed_at: "2026-11-09T09:40:00Z" }),
     [cardPart({ tip_cents: 1500 }), cashPart({ id: "cash", part: "outside" })], extra);
   const [card, cash] = v.parts;
@@ -112,4 +112,12 @@ Deno.test("guest view: each part says what it charged, and the timeline is there
   assertEquals([v.created_at, v.billed_at], ["2026-11-09T09:30:00Z", "2026-11-09T09:40:00Z"]);
   // The proof token never leaves the server.
   assertEquals(JSON.stringify(v).includes("proof_token"), false);
+});
+
+Deno.test("MESITA-5543: the guest's tab carries the bill's catalog status and cancel reason beside the older word", () => {
+  const extra = { placeName: null, spendableCents: 0, cashOk: true, nowMs: Date.parse("2026-11-09T10:10:00Z") };
+  const live = guestTabView(tab(), [], { ...extra, ticket: { ticket_status: "in_progress", cancel_reason: null } });
+  assertEquals([live.status, live.ticket_status, live.cancel_reason], ["paying", "in_progress", null]);
+  const ended = guestTabView(tab({ status: "cancelled" }), [], { ...extra, ticket: { ticket_status: "cancelled", cancel_reason: "waiter_cancelled" } });
+  assertEquals([ended.status, ended.ticket_status, ended.cancel_reason], ["cancelled", "cancelled", "waiter_cancelled"]);
 });

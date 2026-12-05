@@ -40,6 +40,7 @@ import { readWalletPlaces } from "../wallet/wallet.ts";
 import { staffDeviceHash } from "./staff.ts";
 import { checkScanToken } from "./scan-token.ts";
 import { insertConsumerNotification } from "../reservations/reservation-notification.ts";
+import { type TicketStatusKey, visitCancelReason, type VisitCancelReason, visitTicketStatus } from "../tickets/catalog.ts";
 
 /** A ticket's whole life (MESITA-5236). The older names stay for callers
  *  that still pass a window; the database ignores it now. */
@@ -141,9 +142,28 @@ export function isLive(state: BillState): boolean {
   return state === "open" || state === "sent" || state === "declined" || state === "accepted" || state === "confirming";
 }
 
+/** The bill as a ticket of the catalog (MESITA-5538): its one status and,
+ *  on a Cancelled one, why. Every bill read carries these two (MESITA-5543). */
+export type BillTicket = { ticket_status: TicketStatusKey<"visit">; cancel_reason: VisitCancelReason | null };
+
+/** THE ONE PLACE a bill becomes a catalog status (MESITA-5543): billState()
+ *  read by the catalog's own mappers, so a ticket past its clock is Cancelled
+ *  (Timed out) before any sweep writes it, as `state` already says. A payment
+ *  going through (confirming) is an accepted bill. Pure. */
+export function billTicket(b: StateFacts, nowMs: number): BillTicket {
+  const state = billState(b, nowMs);
+  const facts = { status: state === "confirming" ? "accepted" : state, ended_by: b.ended_by, left_by: b.left_by, not_mine: b.not_mine };
+  const ticket_status = visitTicketStatus(facts);
+  if (!ticket_status) throw new Error(`bill_ticket: no catalog status for ${state}`);
+  return { ticket_status, cancel_reason: visitCancelReason(facts) };
+}
+
 const view = (b: BillRow, nowMs: number) => ({
   id: b.id,
   state: billState(b, nowMs),
+  // The catalog's status and the reason of a Cancelled one (MESITA-5543).
+  // `state` stays: it is the handshake's step, and installed builds read it.
+  ...billTicket(b, nowMs),
   version: b.version,
   currency: b.currency,
   bill_cents: b.bill_cents,
