@@ -52,18 +52,6 @@ export type PlaceLikes = {
   lead: { name: string } | null;
 };
 
-/** The sentence beside the faces, and the bar's accessible label, the web's
- *  likesSentence (MESITA-5687): "Ana likes this" · "Ana and 1 other like
- *  this" · "Ana and 7,012 others like this". Null when the answer names no
- *  lead: the bar then reads as it did before the name. */
-export function likesSentence(likes: PlaceLikes): string | null {
-  const name = likes.lead?.name?.trim();
-  if (!name) return null;
-  const others = Math.max(0, Math.trunc(likes.total) - 1);
-  if (others === 0) return `${name} likes this`;
-  return `${name} and ${others.toLocaleString("en-US")} ${others === 1 ? "other" : "others"} like this`;
-}
-
 export type CatalogPlace = {
   id: string;
   slug: string | null;

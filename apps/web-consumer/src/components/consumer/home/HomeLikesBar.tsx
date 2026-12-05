@@ -1,25 +1,11 @@
 "use client";
 
-import type { TFunction } from "i18next";
 import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
+import { likesSentence } from "@mesita/place-profile/lib/likes";
 import { useLocale, useT } from "@/i18n/useT";
 import { CARD_BUTTON_BOX } from "@/components/consumer/place-card";
 import type { PlaceLikes } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
-
-/** The sentence beside the faces, and the bar's accessible label (MESITA-5687):
- *  "Ana likes this" · "Ana and 1 other like this" · "Ana and 7,012 others like
- *  this". Null when the answer names no lead (an older answer, or a lead who
- *  gave no first name): the bar then reads as it did before the name.
- *  IN THE GUEST'S LANGUAGE (MESITA-5818): `home.likes.*` of the catalogs, a
- *  plural form per language, the number written the language's way. */
-export function likesSentence(likes: PlaceLikes, t: TFunction, locale = "en-US"): string | null {
-  const name = likes.lead?.name?.trim();
-  if (!name) return null;
-  const others = Math.max(0, Math.trunc(likes.total) - 1);
-  if (others === 0) return t("home.likes.one", { name });
-  return t("home.likes.others", { name, count: others, others: others.toLocaleString(locale) });
-}
 
 /**
  * HOME'S LIKES PREVIEW (Pato, 2026-12-04, Genesis J2, MESITA-5687: "one name,
@@ -41,7 +27,9 @@ export function HomeLikesBar({ likes }: { likes: PlaceLikes }) {
   const locale = useLocale();
   const faces = likes.faces.slice(0, 3);
   if (faces.length === 0) return null;
-  const sentence = likesSentence(likes, t, locale === "en" ? "en-US" : locale);
+  // The one rule, shared with the phone (MESITA-5910); the words are
+  // `home.likes.*` of this app's catalogs (MESITA-5818).
+  const sentence = likesSentence(likes, (key, vars) => t(key, vars), locale === "en" ? "en-US" : locale);
   return (
     <span
       className={cn(CARD_BUTTON_BOX, "pointer-events-none flex min-w-0 items-center gap-1.5")}
