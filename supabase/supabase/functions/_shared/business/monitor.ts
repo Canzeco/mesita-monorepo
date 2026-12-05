@@ -7,6 +7,7 @@
 import { maskGuest } from "../wallet/money-admin.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { StripeError } from "../integrations/stripe/stripe.ts";
+import { type CurrencyTotal, currenciesOf, currencyCode, totalsByCurrency } from "./monitor-analytics.ts";
 
 export const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments", "credits"] as const;
 export type MonitorKind = (typeof MONITOR_KINDS)[number];
@@ -212,41 +213,52 @@ export async function readPayouts(
 // synthesized here, never stored (Rules §2). Any Stripe failure drops the
 // card (null); the payouts list still answers on its own.
 
+//
+// MESITA-5868: every amount names its currency, Stripe's own. The balance
+// answers one line per currency it holds (not only MXN) and the payout totals
+// sum per payout currency, so a US account reads US$ and a payout in another
+// currency never adds into the MXN total. The place's currency is no input.
+
 export type PayoutsAnalytics = {
-  available_cents: number;
-  pending_cents: number;
-  in_transit_cents: number;
-  paid_cents: number;
+  available: CurrencyTotal[];
+  pending: CurrencyTotal[];
+  in_transit: CurrencyTotal[];
+  paid: CurrencyTotal[];
   payouts: number;
-  paid7d_cents: number;
-  paid30d_cents: number;
+  paid7d: CurrencyTotal[];
+  paid30d: CurrencyTotal[];
   failed: number;
 };
 
-type RawPayout = { amount: number; status: string; arrival_date: number | null };
+type RawPayout = { amount: number; currency: string | null; status: string; arrival_date: number | null };
+type BalanceEntry = { amount?: number; currency?: string };
 
 const DAY_S = 86_400;
 
-/** Pure: the grid's numbers from the balance and every payout. Amounts are
- *  the account's MXN; Stripe lists one balance entry per currency. */
+/** Pure: the grid's numbers from the balance and every payout. Stripe lists
+ *  one balance entry per currency; every total is one line per currency the
+ *  account knows (the balance's, then any other its payouts are in). */
 export function synthesizePayouts(
-  balance: { available?: Array<{ amount?: number; currency?: string }>; pending?: Array<{ amount?: number; currency?: string }> },
+  balance: { available?: BalanceEntry[]; pending?: BalanceEntry[] },
   payouts: RawPayout[],
   nowSec: number,
 ): PayoutsAnalytics {
-  const mxn = (xs?: Array<{ amount?: number; currency?: string }>) =>
-    (xs ?? []).filter((x) => (x.currency ?? "mxn") === "mxn").reduce((s, x) => s + Number(x.amount ?? 0), 0);
+  const entries = (xs?: BalanceEntry[]) => (xs ?? []).map((x) => ({ currency: currencyCode(x.currency), cents: Number(x.amount ?? 0) }));
+  const money = (xs: RawPayout[]) => xs.map((p) => ({ currency: currencyCode(p.currency), cents: p.amount }));
+  const available = entries(balance.available);
+  const pending = entries(balance.pending);
+  const known = currenciesOf(available, pending, money(payouts));
+  const sum = (xs: Array<{ currency: string | null; cents: number }>) => totalsByCurrency(xs, known);
   const paid = payouts.filter((p) => p.status === "paid");
-  const paidSince = (days: number) =>
-    paid.filter((p) => (p.arrival_date ?? 0) >= nowSec - days * DAY_S).reduce((s, p) => s + p.amount, 0);
+  const paidSince = (days: number) => sum(money(paid.filter((p) => (p.arrival_date ?? 0) >= nowSec - days * DAY_S)));
   return {
-    available_cents: mxn(balance.available),
-    pending_cents: mxn(balance.pending),
-    in_transit_cents: payouts.filter((p) => p.status === "in_transit" || p.status === "pending").reduce((s, p) => s + p.amount, 0),
-    paid_cents: paid.reduce((s, p) => s + p.amount, 0),
+    available: sum(available),
+    pending: sum(pending),
+    in_transit: sum(money(payouts.filter((p) => p.status === "in_transit" || p.status === "pending"))),
+    paid: sum(money(paid)),
     payouts: paid.length,
-    paid7d_cents: paidSince(7),
-    paid30d_cents: paidSince(30),
+    paid7d: paidSince(7),
+    paid30d: paidSince(30),
     failed: payouts.filter((p) => p.status === "failed").length,
   };
 }
@@ -261,6 +273,7 @@ export async function readPayoutsAnalytics(stripe: StripeCall, account: string):
       for (const p of data) {
         all.push({
           amount: Number(p.amount ?? 0),
+          currency: typeof p.currency === "string" ? p.currency : null,
           status: String(p.status ?? ""),
           arrival_date: typeof p.arrival_date === "number" ? p.arrival_date : null,
         });
