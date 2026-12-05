@@ -34,7 +34,6 @@
     "nothingCharged": "Nothing was charged. The guest's credits are untouched.",
     "nothingChargedTook": "Nothing was charged in Mesita. Give back what you took, or send the bill again.",
     "took": "You took {{amount}}, give it back to the guest",
-    "scanAgain": "Scan again",
     "why": {
       "youCancelled": "You cancelled",
       "guestCancelled": "The guest cancelled",
@@ -65,7 +64,8 @@
     "title": "Why are you cancelling?",
     "sub": "The checkout ends for you and the guest.",
     "note": "Add a note (optional)",
-    "failed": "Couldn't cancel. Try again."
+    "failed": "Couldn't cancel. Try again.",
+    "dropNote": "Discard the note you typed?"
   },
   "clock": {
     "left": "{{time}} left",
@@ -138,5 +138,15 @@
     "wrong_code_limit": "Too many wrong codes. This checkout ended.",
     "not_available": "Waiter codes are not on yet",
     "refused": "That did not go through. Try again."
+  },
+  "home": {
+    "line": "Scan a guest's Mesita QR to send their bill. You type the bill and the tip."
+  },
+  "proof": {
+    "checking": "Checking the payment",
+    "invalid": "This proof is not valid. Ask the guest to show it again.",
+    "failed": "Couldn't check this proof. Try again.",
+    "alreadySeen": "Already seen · {{time}}",
+    "now": "now {{time}}"
   }
 }

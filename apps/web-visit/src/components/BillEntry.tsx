@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { amountText, moneyLabel, moneyParts, readAmount } from "@mesita/place-profile/lib/money";
 import type { TFunction } from "i18next";
-import { amountParts, CODE_DIGITS, type Key, percentTip, pressAmount, pressCode, tipFor } from "@/lib/waiter-pad";
+import { amountParts, CODE_DIGITS, type Key, padAfter, percentTip, pressAmount, tipFor } from "@/lib/waiter-pad";
 import { EN_T } from "@/i18n/config";
 import { useT } from "@/i18n/I18nProvider";
 
@@ -179,7 +179,9 @@ export function GuestCheck({
   clear: number;
   /** The last clear was a wrong code: the dots shake. */
   shake: boolean;
-  onCode: (code: string) => void;
+  /** The full code; false when the page could not take it now (another call
+   *  in flight), and the pad clears. */
+  onCode: (code: string) => boolean;
   onYes: () => void;
   onNo: () => void;
   timer?: React.ReactNode;
@@ -199,9 +201,7 @@ export function GuestCheck({
   const pad = codeStep === "needed";
   const press = (k: Key) => {
     if (busy) return;
-    const next = pressCode(code, k);
-    setCode(next);
-    if (next.length === CODE_DIGITS && next !== code) onCode(next);
+    setCode(padAfter(code, k, onCode));
   };
   return (
     <main className="wp" data-bill="guest" data-code={codeStep}>

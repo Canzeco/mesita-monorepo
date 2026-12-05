@@ -22,7 +22,6 @@
     "noCodes": "Este lugar aún no tiene códigos de mesero. Pídele al dueño que los cree.",
     "wrongRetry": "Código incorrecto. Inténtalo de nuevo.",
     "wrong_one": "Código incorrecto. Queda 1 intento.",
-    "wrong_many": "Código incorrecto. Quedan {{count}} intentos.",
     "wrong_other": "Código incorrecto. Quedan {{count}} intentos.",
     "waiter": "Mesero: {{name}}"
   },
@@ -35,7 +34,6 @@
     "nothingCharged": "No se cobró nada. Los créditos del cliente siguen intactos.",
     "nothingChargedTook": "No se cobró nada en Mesita. Devuelve lo que recibiste o envía la cuenta de nuevo.",
     "took": "Recibiste {{amount}}, devuélveselo al cliente",
-    "scanAgain": "Escanea de nuevo",
     "why": {
       "youCancelled": "Cancelaste",
       "guestCancelled": "El cliente canceló",
@@ -66,7 +64,8 @@
     "title": "¿Por qué cancelas?",
     "sub": "El checkout termina para ti y para el cliente.",
     "note": "Agrega una nota (opcional)",
-    "failed": "No se pudo cancelar. Inténtalo de nuevo."
+    "failed": "No se pudo cancelar. Inténtalo de nuevo.",
+    "dropNote": "¿Descartar la nota que escribiste?"
   },
   "clock": {
     "left": "Quedan {{time}}",
@@ -139,5 +138,15 @@
     "wrong_code_limit": "Demasiados códigos incorrectos. Este checkout terminó.",
     "not_available": "Los códigos de mesero aún no están activos",
     "refused": "No se pudo completar. Inténtalo de nuevo."
+  },
+  "home": {
+    "line": "Escanea el QR de Mesita de un cliente para enviarle su cuenta. Tú escribes la cuenta y la propina."
+  },
+  "proof": {
+    "checking": "Revisando el pago",
+    "invalid": "Este comprobante no es válido. Pídele al cliente que lo muestre de nuevo.",
+    "failed": "No se pudo revisar este comprobante. Inténtalo de nuevo.",
+    "alreadySeen": "Ya visto · {{time}}",
+    "now": "ahora {{time}}"
   }
 }

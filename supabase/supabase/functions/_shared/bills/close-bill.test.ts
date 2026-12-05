@@ -6,7 +6,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { VISIT_CANCEL_REASONS } from "../tickets/catalog.ts";
 import { PAY_BILL_GRACE_DEFAULT } from "../wallet/money-config.ts";
-import { CANCEL_NOTE_MAX, cancelWhy, closeBillAction, WAITER_CANCEL_REASONS } from "./close-bill.ts";
+import { cancelWhy, closeBillAction, WAITER_CANCEL_NOTE_MAX, WAITER_CANCEL_REASONS } from "./close-bill.ts";
 import { type BillRow, guestBillView, staffBillView } from "./pay-bill.ts";
 
 const NOW = Date.parse("2026-12-04T12:00:00Z");
@@ -51,7 +51,7 @@ function fakeDb(row: Partial<BillRow> & { cancel_note?: string | null } = {}) {
         if (db.status === "paid") return { ok: false, code: "paid", tab_id: db.id };
         const reason = (args.p_reason as string | undefined) ?? null;
         const note = typeof args.p_note === "string" ? args.p_note.trim() || null : null;
-        if ((reason && !(reason in VISIT_CANCEL_REASONS)) || (note && note.length > CANCEL_NOTE_MAX)) {
+        if ((reason && !(reason in VISIT_CANCEL_REASONS)) || (note && [...note].length > WAITER_CANCEL_NOTE_MAX)) {
           return { ok: false, code: "bad_request" };
         }
         Object.assign(db, { status: "cancelled", ended_by: "waiter", cancel_reason: reason ?? "waiter_cancelled", cancel_note: note });
@@ -98,6 +98,9 @@ Deno.test("MESITA-5777: a note is plain text, trimmed, at most 140 characters, a
   assertEquals(cancelWhy({ note: "   " }), { ok: true, reason: null, note: null });
   assertEquals(cancelWhy({ reason: "other", note: "é".repeat(140) }).ok, true);
   assertEquals(cancelWhy({ reason: "other", note: "é".repeat(141) }).ok, false);
+  // MESITA-5938: code points, as the waiter's field counts: 140 emoji are 280 UTF-16 units.
+  assertEquals(cancelWhy({ reason: "other", note: "😀".repeat(WAITER_CANCEL_NOTE_MAX) }).ok, true);
+  assertEquals(cancelWhy({ reason: "other", note: "😀".repeat(WAITER_CANCEL_NOTE_MAX + 1) }).ok, false);
   assertEquals(cancelWhy({ reason: "other", note: "a\u0000b" }).ok, false);
   assertEquals(cancelWhy({ reason: "other", note: 42 }).ok, false);
   assertEquals(cancelWhy({ reason: "WRONG_AMOUNT" }).ok, false);
