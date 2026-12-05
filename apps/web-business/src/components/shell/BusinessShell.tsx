@@ -35,6 +35,7 @@
 // Hiding a row is never the gate: every place door asks the server
 // (business-* → place-access) and a stranger gets 404.
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { Outfit } from "next/font/google";
 import { usePathname } from "next/navigation";
@@ -42,6 +43,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { StorefrontIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { MesitaMark } from "@/components/brand/MesitaMark";
+import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import { ACCOUNT, PLACES, placeIdFromPathname, placeTabHref, type PlaceTab } from "@/lib/routes";
 import { needsStripeConnect, useTrustedShellPlace } from "@/lib/shell-place";
 import { cn } from "@/lib/utils";
@@ -239,6 +241,7 @@ export function BusinessShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const flags = useMemo(() => ({ onboard }), [onboard]);
   // A remembered pick (MESITA-3152) counts only while you still run it, or,
   // for Mesita staff, who open any place, once the server confirms it still
   // opens (MESITA-3590: after a Reset it named a deleted place).
@@ -295,7 +298,10 @@ export function BusinessShell({
       </aside>
 
       <div className="pl-16 lg:pl-60">
-        <main className="mx-auto w-full px-4 pt-6 pb-10 sm:px-6 sm:pt-8 lg:px-8">{children}</main>
+        {/* The pages read the open tab with the server's flags (MESITA-5661). */}
+        <main className="mx-auto w-full px-4 pt-6 pb-10 sm:px-6 sm:pt-8 lg:px-8">
+          <PlaceTabFlagsProvider value={flags}>{children}</PlaceTabFlagsProvider>
+        </main>
       </div>
     </div>
   );
