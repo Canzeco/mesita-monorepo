@@ -103,7 +103,8 @@ function LimitsCard({ initial, loadError }: { initial: Limits | null; loadError:
           }
         : d,
     );
-    setDrafts(({ [limit.key]: _done, ...rest }) => rest);
+    // A switch save leaves an unsaved number in place; only a number save clears it.
+    if (change.max !== undefined) setDrafts(({ [limit.key]: _done, ...rest }) => rest);
     setSaved(limit.key);
   };
 
