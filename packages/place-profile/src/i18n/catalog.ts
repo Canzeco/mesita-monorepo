@@ -25,9 +25,10 @@ export type PlaceProfileLocale = "en" | "es-MX" | "pt-BR";
 // unlock". One phrase per requirement, the word that joins the last two,
 // and the sentence around them (`{items}`); lib/offers.ts welcomeMissingWords
 // composes it, web and phone alike (this file travels to the phone with it).
-// PREPAY'S HOW IT WORKS (MESITA-5951): the four scene titles (`prepayScene*`,
-// the amount or wait in braces) and the bare wait the clock shows
-// (`waitSpan*`, "3 hours" with no "in"; lib/offers.ts bonusWaitSpan).
+// PREPAY'S WAIT SCENE (MESITA-5951): its title (`prepaySceneWait`, the wait
+// in braces) and the bare wait the clock shows (`waitSpan*`, "3 hours" with
+// no "in"; lib/offers.ts bonusWaitSpan). The other scenes' Pay and Get and
+// the Credits label are glossary words and stay English.
 export type PlaceProfileCatalogKey =
   | "selectOffer"
   | "payGet"
@@ -75,11 +76,7 @@ export type PlaceProfileCatalogKey =
   | "prepayStepGet"
   | "prepayStepWait"
   | "prepayStepBonus"
-  | "prepayScenePay"
-  | "prepaySceneGet"
   | "prepaySceneWait"
-  | "prepaySceneBonus"
-  | "prepaySceneCredits"
   | "waitSpanHour"
   | "waitSpanHours"
   | "waitSpanMinute"
@@ -216,11 +213,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     prepayStepGet: "What you paid is in your Wallet right away, as credits to spend here.",
     prepayStepWait: "Nothing to do. Your bonus lands by itself.",
     prepayStepBonus: "Your bonus is added: {get} in credits from the {pay} you paid.",
-    prepayScenePay: "Pay {pay}",
-    prepaySceneGet: "Get {pay}",
     prepaySceneWait: "Wait {wait}",
-    prepaySceneBonus: "Get {bonus} more",
-    prepaySceneCredits: "Credits",
     waitSpanHour: "1 hour",
     waitSpanHours: "{n} hours",
     waitSpanMinute: "1 minute",
@@ -354,11 +347,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     prepayStepGet: "Lo que pagaste queda en tu Wallet al instante, como créditos para gastar aquí.",
     prepayStepWait: "No tienes que hacer nada. Tu bono llega solo.",
     prepayStepBonus: "Se suma tu bono: {get} en créditos por los {pay} que pagaste.",
-    prepayScenePay: "Paga {pay}",
-    prepaySceneGet: "Recibe {pay}",
     prepaySceneWait: "Espera {wait}",
-    prepaySceneBonus: "Recibe {bonus} más",
-    prepaySceneCredits: "Créditos",
     waitSpanHour: "1 hora",
     waitSpanHours: "{n} horas",
     waitSpanMinute: "1 minuto",
@@ -492,11 +481,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     prepayStepGet: "O que você pagou já fica na sua Wallet, como créditos para gastar aqui.",
     prepayStepWait: "Você não precisa fazer nada. Seu bônus chega sozinho.",
     prepayStepBonus: "Seu bônus é somado: {get} em créditos pelos {pay} que você pagou.",
-    prepayScenePay: "Pague {pay}",
-    prepaySceneGet: "Receba {pay}",
     prepaySceneWait: "Aguarde {wait}",
-    prepaySceneBonus: "Receba mais {bonus}",
-    prepaySceneCredits: "Créditos",
     waitSpanHour: "1 hora",
     waitSpanHours: "{n} horas",
     waitSpanMinute: "1 minuto",

@@ -728,7 +728,6 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
   const wait = bonusWaitSpan(bonusAfterSec(line), locale);
   const hasBonus = line.bonus_cents > 0;
   const waits = hasBonus && bonusWaitSec(bonusAfterSec(line)) > 0;
-  const credits = t("prepaySceneCredits");
   const scenes: { art: ReactNode; title: string; text: string }[] = [
     {
       art: (
@@ -737,23 +736,23 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
             <span className="text-sm leading-none font-semibold">{p.short}</span>
             <span className="text-2xl leading-none font-bold">{bonusValue(line)}</span>
           </span>
-          <span className="text-foreground text-2xl leading-tight font-bold tabular-nums">{t("prepayScenePay", { pay })}</span>
+          <span className="text-foreground text-2xl leading-tight font-bold tabular-nums">Pay {pay}</span>
         </>
       ),
-      title: t("prepayScenePay", { pay }),
+      title: `Pay ${pay}`,
       text: t("prepayStepPay"),
     },
     {
-      art: <ArtCredit label={credits} amount={pay} />,
-      title: t("prepaySceneGet", { pay }),
+      art: <ArtCredit label="Credits" amount={pay} />,
+      title: `Get ${pay}`,
       text: t("prepayStepGet"),
     },
   ];
   if (waits) scenes.push({ art: <ArtClock text={wait} />, title: t("prepaySceneWait", { wait }), text: t("prepayStepWait") });
   if (hasBonus) {
     scenes.push({
-      art: <ArtCredit label={credits} amount={get} />,
-      title: t("prepaySceneBonus", { bonus }),
+      art: <ArtCredit label="Credits" amount={get} />,
+      title: `Get ${bonus} more`,
       text: t("prepayStepBonus", { get, pay }),
     });
   }
