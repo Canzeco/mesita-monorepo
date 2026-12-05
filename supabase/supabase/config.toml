@@ -496,6 +496,12 @@ verify_jwt = true
 [functions.cron-wallet-settle]
 verify_jwt = true
 
+# MESITA-5720: the bill sweep, every minute: a visit ticket past its clock,
+# or whose side went silent, ends.
+# Kill switch: select cron.unschedule('sweep-bills');
+[functions.cron-bills-sweep]
+verify_jwt = true
+
 # Kill switch: select cron.unschedule('sync-premier');
 [functions.cron-premier-sync]
 verify_jwt = true
@@ -783,7 +789,7 @@ verify_jwt = false
 # the WhatsApp rail that was its only user.
 
 # MESITA-3103: web-business, the place's own console. Every door opens with
-# a session; place doors then ask place-access (a live place_managers row or
+# a session; place doors then ask place-access (a live place_members row or
 # super_admins), and the two queue doors are super-admin only.
 [functions.business-identity-get]
 verify_jwt = true
