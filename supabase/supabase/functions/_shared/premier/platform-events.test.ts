@@ -87,6 +87,15 @@ function world(seed: { row?: Partial<PlaceCreateRow>; pack?: Partial<RefillPurch
       refunded_at: null,
       place_id: null,
       created_at: new Date(NOW_SEC * 1000).toISOString(),
+      plan_tier: 0,
+      place_amount_cents: 100,
+      plan_amount_cents: 0,
+      plan_status: "none",
+      plan_grant_attempts: 0,
+      plan_granted_at: null,
+      plan_refund_code: null,
+      plan_refund_id: null,
+      plan_refunded_at: null,
       ...seed.row,
     });
     sessions.set("cs_row", {
@@ -147,6 +156,7 @@ function world(seed: { row?: Partial<PlaceCreateRow>; pack?: Partial<RefillPurch
       return { ...r };
     },
     due: never,
+    duePlans: never,
     open: never,
     ipTake: never,
     hourStatuses: never,
@@ -166,6 +176,7 @@ function world(seed: { row?: Partial<PlaceCreateRow>; pack?: Partial<RefillPurch
       await tick();
       return "taqueria";
     },
+    addPlanDays: never,
   };
 
   const table = (op: FakeOp): FakeResult => {
