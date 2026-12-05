@@ -29,3 +29,18 @@ export async function deletePushToken(
     .eq("consumer_id", consumerId)
     .eq("install_id", installId);
 }
+
+/** Drop the guest's tokens Expo says no device holds any more
+ *  (`DeviceNotRegistered`, MESITA-5638), by their value: the sender knows the
+ *  token it offered, not the install it came from. */
+export async function deleteDeadPushTokens(
+  admin: SupabaseClient,
+  consumerId: string,
+  tokens: string[],
+) {
+  return await admin
+    .from("consumer_push_tokens")
+    .delete()
+    .eq("consumer_id", consumerId)
+    .in("token", tokens);
+}
