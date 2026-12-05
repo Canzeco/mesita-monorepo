@@ -11,6 +11,7 @@ import { apiListReservations } from "@/lib/api/reservations";
 import type { ReservationItem } from "@/lib/reservation-types";
 import { toReservationItem } from "@/lib/reservations-adapter";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
+import { useReservationEvents } from "@/lib/use-live-reservations";
 import { isAwaitingPlace, usePollWhile } from "@/lib/use-poll-while";
 import { SHEET_TITLE_CLASS } from "@/lib/ui-classes";
 import { useT } from "@/i18n/useT";
@@ -71,6 +72,13 @@ function useReservationById(id: string): {
       cancelled = true;
     };
   }, [supabase, id, nonce]);
+
+  // Live (MESITA-5800): this reservation changed on the server, or the
+  // channel was away, so read it again now. The poll below stays the
+  // fallback when no channel is open.
+  useReservationEvents((event) => {
+    if (event.resync || event.id === id.toLowerCase()) reload();
+  });
 
   // While the place hasn't answered, read again every 10 s (MESITA-3619).
   usePollWhile(state.state === "found" && isAwaitingPlace(state.r.state), reload);

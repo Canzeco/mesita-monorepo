@@ -1,4 +1,5 @@
 import { HOME_WORDMARK_CLASS } from "@/components/brand/home-wordmark";
+import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { HEADER_BAND_HEIGHT } from "@/components/consumer/nav/header-size";
 import { BAR } from "@/components/consumer/search/header-classes";
 import { cn } from "@/lib/utils";
@@ -66,7 +67,19 @@ export function PayHeader({
           (header-size.ts); 60px over a 44px row before. */}
       <div className={cn(HEADER_BAND_HEIGHT, action ? "grid grid-cols-3 items-center gap-2 px-2" : "flex items-center px-3")}>
         <h1 className={cn("flex min-w-0 items-center pl-2 text-xl font-semibold tracking-tight", action && "col-span-2")}>
-          <span className={title === "Mesita" ? HOME_WORDMARK_CLASS : "min-w-0 truncate"}>{title}</span>
+          {title === "Mesita" ? (
+            // Home's wordmark with the generated Beta tag (MESITA-5739); the
+            // heading's name is "Mesita Beta".
+            <span className={HOME_WORDMARK_CLASS}>
+              <span aria-hidden="true">
+                Mesita
+                <MesitaBetaTag />
+              </span>
+              <span className="sr-only">Mesita Beta</span>
+            </span>
+          ) : (
+            <span className="min-w-0 truncate">{title}</span>
+          )}
         </h1>
         {action ? <div className="min-w-0">{action}</div> : null}
       </div>

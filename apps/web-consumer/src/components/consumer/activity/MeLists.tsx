@@ -68,6 +68,7 @@ import { toReservationItem } from "@/lib/reservations-adapter";
 import { isOver } from "@/lib/reservation-status";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useCachedQuery } from "@/lib/use-cached-query";
+import { useReservationEvents } from "@/lib/use-live-reservations";
 import { useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
 import {
@@ -144,6 +145,8 @@ function ordered(rows: Row[]): { upcoming: Row[]; past: Row[] } {
 export function useReservations() {
   const t = useT();
   const getSupabase = useLazyBrowserSupabase();
+  // Live (MESITA-5800): a reservation that changes is read again at once.
+  useReservationEvents();
   const reservations = useCachedQuery<ReservationsRead>(
     RESERVATIONS_KEY,
     async () => {

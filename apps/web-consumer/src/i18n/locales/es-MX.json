@@ -28,7 +28,37 @@
     "lead": "Sube este lugar en Mesita.",
     "anyone": "Cualquiera puede comprarlo para este lugar.",
     "ownerManagesTitle": "El dueño administra este plan",
-    "ownerManagesLine": "Este lugar tiene dueño, que administra su plan desde Mesita Business."
+    "ownerManagesLine": "Este lugar tiene dueño, que administra su plan desde Mesita Business.",
+    "signIn": "Inicia sesión para mejorar este lugar.",
+    "yourPlan": "Tu plan",
+    "until": "Hasta el {{date}}",
+    "now": "Ahora",
+    "upgradeTo": "Upgrade a {{plan}}",
+    "renew": "Renovar {{plan}}",
+    "differenceOnly": "Misma fecha de fin, pagas solo la diferencia.",
+    "renewAfter": "Un año más, después del actual.",
+    "yellowTag": "etiqueta amarilla Premier",
+    "forOneYear": "{{price}} por un año",
+    "priceEnds": "{{price}}, termina el {{date}}",
+    "buy": "Comprar",
+    "upgrade": "Upgrade",
+    "renewButton": "Renovar",
+    "terms": "Un solo pago con Stripe. Nada se renueva solo.",
+    "perk": {
+      "0": "Visibilidad orgánica",
+      "1": "Alta visibilidad",
+      "2": "Máxima visibilidad"
+    },
+    "refused": {
+      "cap_reached": "Ya hay un año más en cola.",
+      "owner_only": "El dueño administra el plan de este lugar desde Mesita Business.",
+      "archived": "Este lugar está cerrado en Mesita.",
+      "unlisted": "Este lugar está oculto en Mesita por ahora.",
+      "no_pro": "El Mesita Pro de este lugar terminó; recarga para ver los planes.",
+      "in_progress": "Ya hay un pago abierto para este plan. Intenta de nuevo en unos minutos.",
+      "stripe_unavailable": "Los pagos no están disponibles por ahora.",
+      "other": "No está a la venta aquí por ahora."
+    }
   },
   "bookings": {
     "list": {

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Outfit } from "next/font/google";
+import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { MesitaMark } from "@/components/brand/MesitaMark";
 
 // EVERY SIGN-IN MODAL WEARS THE MOUNTAIN (Pato, 2026-11-18, MESITA-4338:
@@ -50,10 +51,16 @@ export function PhotoSignCard({
       <div className="absolute inset-0 flex flex-col justify-between p-5">
         <span className="flex items-center gap-2 self-start select-none">
           <MesitaMark className="h-7 w-7" />
+          {/* The generated Beta tag inside the word's span (MESITA-5739): a
+              screen reader hears "Mesita Beta". */}
           <span
-            className={`${wordmarkFont.className} text-2xl leading-none tracking-[-0.03em]`}
+            className={`${wordmarkFont.className} text-2xl leading-none tracking-[-0.03em] whitespace-nowrap`}
           >
-            Mesita
+            <span aria-hidden="true">
+              Mesita
+              <MesitaBetaTag />
+            </span>
+            <span className="sr-only">Mesita Beta</span>
           </span>
         </span>
         <div className="flex flex-col">
