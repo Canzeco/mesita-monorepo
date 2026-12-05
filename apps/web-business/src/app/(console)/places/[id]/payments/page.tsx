@@ -22,9 +22,11 @@ export const metadata = { title: "Offers" };
 // two disagree the place is asked once more (MESITA-5661) and the dot goes on
 // this load; `getManagePlace` is the layout's request-cached read, no new call.
 // THE GATE (MESITA-5683), only while `genesis_onboard` is on: a place that is
-// not onboarded yet (placeOnboarded: a Stripe account that charges and an
-// approved credit line) is sent to Onboard, from that same read after the
-// Stripe refresh. An unread step never sends anyone away.
+// not onboarded yet (placeOnboarded: no credit line approved yet) is sent to
+// Onboard, from that same read after the Stripe refresh. One-way
+// (MESITA-5865): a place that held a line stays here even after it ended, or
+// after its Stripe account stopped charging. An unread step never sends
+// anyone away.
 export default async function PaymentsPage({
   params,
   searchParams,
