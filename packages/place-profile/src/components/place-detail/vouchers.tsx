@@ -936,7 +936,7 @@ function PrepaySection({
                     {row}
                   </button>
                 ) : (
-                  <div className="flex min-h-16 items-stretch gap-2.5" aria-disabled={blocked || undefined}>
+                  <div className="flex min-h-16 items-stretch gap-2.5">
                     {row}
                   </div>
                 )}

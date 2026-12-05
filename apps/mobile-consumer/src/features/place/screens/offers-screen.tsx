@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -11,11 +12,11 @@ import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
-import { ALWAYS_SHOWN, offerLockWord, OFFERS_PAGE_TONE, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, offerLockWord, OFFERS_PAGE_TONE, prepayRowWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, leading, pressedStyle, radius, space, text, toneFill, tracking, weight } from "@/theme";
+import { colors, disabledOpacity, pressedStyle, radius, space, text, toneFill, tracking, weight } from "@/theme";
 
 import { getPlaceDetail } from "../api";
 
@@ -58,24 +59,6 @@ const UNREAD = "…";
 /** The badge, "+15%": the server's catalog line only. */
 function bonusTag(line: VoucherCatalogLine): string {
   return line.price_cents > 0 ? `+${Math.round((line.bonus_cents * 100) / line.price_cents)}%` : UNREAD;
-}
-
-const LIMIT: Record<VoucherKey, string> = {
-  voucher_welcome: "Only one.",
-  voucher_200: "Buy again while the place has credit left.",
-  voucher_1000: "Buy again while the place has credit left.",
-  voucher_5000: "Buy again while the place has credit left.",
-};
-
-/** PAID NOW, BONUS IN 3 HOURS (MESITA-5145): before the guest pays, both
- *  parts: "MX$1,000 to use now · +MX$150 bonus in 3 hours". */
-function offerFacts(key: VoucherKey, line: VoucherCatalogLine, currency: string) {
-  const bonus = line.price_cents > 0 ? `${Math.round((line.bonus_cents / line.price_cents) * 100)}% bonus` : null;
-  return {
-    pay: `${prepaySplitWords(line, currency)}.`,
-    limit: LIMIT[key],
-    bonus,
-  };
 }
 
 function isVoucherKey(value: string): value is VoucherKey {
@@ -124,11 +107,19 @@ function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: Place
   );
 }
 
-/** What this place sells. Buy opens the native checkout with the guest's saved
- *  card (MESITA-5430; it was the web in the in-app browser, MESITA-5113). */
+/** What this place sells: ONE COLUMN OF FOUR ROWS, ONE WAY TO BUY (Pato,
+ *  2026-12-04, Genesis B3, MESITA-5584, the web's PrepaySection). A tap
+ *  picks a row, one at a time; the button at the bottom reads the row's own
+ *  words, "Pay MX$1,000 · Get MX$1,150", and opens the native checkout with
+ *  the guest's saved card (MESITA-5430). An asked offer (`key`) opens picked
+ *  when it can be bought; its own page between the list and the checkout
+ *  went. */
 export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: string }) {
   const router = useRouter();
   const requireAccount = useRequireAccount();
+  const insets = useSafeAreaInsets();
+  // The guest's own pick; until the first tap (undefined), the asked offer.
+  const [picked, setPicked] = useState<VoucherKey | null | undefined>(undefined);
   const back = () => router.back();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
@@ -151,112 +142,83 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const place = query.data;
   const moneyBox = place?.money;
   const sell = moneyBox?.sell ?? [];
+  const currency = moneyBox?.currency ?? "mxn";
   const asked = isVoucherKey(offerKey) ? offerKey : null;
-  if (offerKey && asked && moneyBox && sell.includes(asked)) {
-    const line = moneyBox.catalog[asked];
-    const currency = moneyBox.currency ?? "mxn";
-    return (
-      <View style={styles.screen}>
-        <Header onBack={back} place={place} moneyBox={moneyBox} />
-        <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-          {moneyBox.test_mode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
-          <Text role="title">{NAME[asked]}</Text>
-          {line ? (
-            <View style={styles.facts}>
-              <Text role="body">{offerFacts(asked, line, currency).pay}</Text>
-              <Text role="small" tone="muted">{LIMIT[asked]}</Text>
-              {line.bonus_cents > 0 ? <Text role="caption" tone="muted">{offerFacts(asked, line, currency).bonus}</Text> : null}
-            </View>
-          ) : (
-            <Text role="body">{"This offer isn't priced yet."}</Text>
-          )}
-          <Button
-            label="Buy Credits"
-            onPress={() => {
-              const path = `/wallet/place/${id}/buy?voucher=${asked}&name=${encodeURIComponent(NAME[asked])}`;
-              if (requireAccount(path)) router.push({ pathname: "/wallet/place/[id]/buy", params: { id, voucher: asked, name: NAME[asked] } });
-            }}
-          />
-          <Button kind="secondary" label="All offers" onPress={() => router.setParams({ key: "" })} />
-        </ScrollView>
-      </View>
-    );
-  }
-  if (offerKey) {
-    return (
-      <View style={styles.screen}>
-        <Header onBack={back} place={place} moneyBox={moneyBox} />
-        <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-          <Text role="body">{"This offer isn't here."}</Text>
-          <Button kind="secondary" label="All offers" onPress={() => router.setParams({ key: "" })} />
-        </ScrollView>
-      </View>
-    );
-  }
+  const want = picked !== undefined ? picked : asked;
+  // Only a voucher this guest can buy now, with a price, is ever the pick.
+  const selected = want && offerLockWord(moneyBox, want) === null && moneyBox?.catalog[want] ? want : null;
+  const chosen = selected ? moneyBox?.catalog[selected] : undefined;
+  const buy = () => {
+    if (!selected) return;
+    const path = `/wallet/place/${id}/buy?voucher=${selected}&name=${encodeURIComponent(NAME[selected])}`;
+    if (requireAccount(path)) router.push({ pathname: "/wallet/place/[id]/buy", params: { id, voucher: selected, name: NAME[selected] } });
+  };
   return (
     <View style={styles.screen}>
       <Header onBack={back} place={place} moneyBox={moneyBox} />
       <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {moneyBox?.test_mode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
       {moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit" ? <Text role="strong">This place has sold all its credit for now.</Text> : null}
-      {(
-        // TILES (MESITA-5360, the web's: Pato, 2026-12-01, "i do prefer d"):
-        // two columns of white cards in the server's order. The offer's
-        // colour is the tile's top, with the name and "+N%" big; under it
-        // "Get $150", "Pay $100", then the rule or the stock word.
-        // THE FOUR, ALWAYS (Pato, 2026-12-02, MESITA-5439, the web's): Welcome,
-        // Small, Medium, Big on every page; one the guest can't buy is a grey,
-        // locked tile with its reason.
-        <View style={styles.grid} testID="offers-list">
-          {[...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k))].map((key) => {
-            const line = moneyBox?.catalog[key];
-            const currency = moneyBox?.currency ?? "mxn";
-            const words = line ? prepayRowWords(line, currency) : null;
-            const fill = toneFill(OFFERS_PAGE_TONE[key]);
-            const stock = stockWord(moneyBox, key);
-            const lock = offerLockWord(moneyBox, key);
-            const blocked = lock !== null;
-            const top = blocked ? { bg: colors.bone, ink: colors.muted } : fill;
-            return (
-              <Pressable
-                key={key}
-                accessibilityRole="button"
-                accessibilityLabel={blocked ? `${SHORT[key]}, ${lock}` : SHORT[key]}
-                accessibilityState={{ disabled: blocked }}
-                disabled={blocked}
-                onPress={() => router.setParams({ key })}
-                style={({ pressed }) => [styles.tile, pressed && pressedStyle]}
-                testID={`voucher-${key}`}
-              >
-                <View style={[styles.tileTop, { backgroundColor: top.bg }]}>
-                  <Text style={[styles.name, { color: top.ink }]}>{SHORT[key]}</Text>
-                  <Text style={[styles.bonusWords, { color: top.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
-                </View>
-                <View style={styles.body}>
-                  {/* The whole credit, always (MESITA-5333). */}
-                  <Text style={styles.deal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                    {words ? words.get : UNREAD}
-                  </Text>
-                  <Text style={styles.foot}>{words ? words.pay : UNREAD}</Text>
-                  {blocked ? (
-                    lock === "Sold out" ? <Text style={styles.foot}>{lock}</Text> : (
-                      <View style={styles.lockRow}>
-                        <Icon name="lock" size={14} strokeWidth={2.5} color={colors.ink} />
-                        <Text style={[styles.foot, styles.few]}>{lock}</Text>
-                      </View>
-                    )
-                  ) : (
-                    <>
-                      {RULE[key] ? <Text style={styles.foot}>{RULE[key]}</Text> : null}
-                      {stock ? <Text style={styles.foot}>{stock}</Text> : null}
-                    </>
-                  )}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
+      {/* ROWS (MESITA-5584, the web's): one column in the server's order.
+          Left, the offer's colour with its name and "+N%". Middle, "Pay
+          MX$1,000 · Get MX$1,150" and under it "MX$1,000 now · +MX$150 in
+          3 h". Right, the pick mark. THE FOUR, ALWAYS (Pato, 2026-12-02,
+          MESITA-5439): one the guest can't buy keeps its row, grey, with its
+          word and a lock, and can't be picked. Two columns of tiles before
+          (MESITA-5360). */}
+      <View style={styles.list} testID="offers-list">
+        {[...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k))].map((key) => {
+          const line = moneyBox?.catalog[key];
+          const words = line ? prepayRowWords(line, currency) : null;
+          const fill = toneFill(OFFERS_PAGE_TONE[key]);
+          const stock = stockWord(moneyBox, key);
+          const lock = offerLockWord(moneyBox, key);
+          const blocked = lock !== null;
+          const on = selected === key;
+          const left = blocked ? { bg: colors.bone, ink: colors.muted } : fill;
+          return (
+            <Pressable
+              key={key}
+              accessibilityRole="button"
+              accessibilityLabel={blocked ? `${SHORT[key]}, ${lock}` : words ? `${SHORT[key]}, ${words.title}` : SHORT[key]}
+              accessibilityState={{ disabled: blocked || !line, selected: on }}
+              disabled={blocked || !line}
+              onPress={() => setPicked(key)}
+              style={({ pressed }) => [styles.row, on && styles.rowOn, blocked && !moneyBox?.test_mode && styles.rowOff, pressed && pressedStyle]}
+              testID={`voucher-${key}`}
+            >
+              <View style={[styles.rowLeft, { backgroundColor: left.bg }]}>
+                <Text style={[styles.name, { color: left.ink }]} numberOfLines={1}>{SHORT[key]}</Text>
+                <Text style={[styles.bonusWords, { color: left.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
+              </View>
+              <View style={styles.rowBody}>
+                <Text style={[styles.deal, blocked && styles.dealOff]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {words ? words.title : UNREAD}
+                </Text>
+                {/* Now and in 3 h, on every voucher before the purchase (B5). */}
+                {words ? <Text style={styles.foot}>{words.split}</Text> : null}
+                {blocked ? (
+                  <Text style={[styles.foot, styles.few]}>{lock}</Text>
+                ) : (
+                  <>
+                    {RULE[key] ? <Text style={styles.foot}>{RULE[key]}</Text> : null}
+                    {stock ? <Text style={styles.foot}>{stock}</Text> : null}
+                  </>
+                )}
+              </View>
+              <View style={styles.rowMark}>
+                {blocked ? (
+                  lock === "Sold out" ? null : <Icon name="lock" size={16} strokeWidth={2.5} color={colors.muted} />
+                ) : (
+                  <View style={[styles.radio, on && styles.radioOn]}>
+                    {on ? <Icon name="check" size={12} strokeWidth={3.5} color={colors.onInk} /> : null}
+                  </View>
+                )}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
       {/* IN PERSON ONLY, ITS OWN BOX (MESITA-5302), above the steps. */}
       <View style={styles.inPerson} testID="offers-in-person">
         <Text role="strong">{IN_PERSON.title}</Text>
@@ -265,6 +227,16 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       <Text role="caption" tone="muted">{HOW_IT_WORKS}</Text>
       <Text role="caption" tone="muted">{CREDITS_FOOTER}</Text>
       </ScrollView>
+      {/* ONE BUTTON (MESITA-5584): nothing picked, it waits; a row picked,
+          it reads that row's pay and get amounts and opens the checkout. */}
+      <View style={[styles.footer, { paddingBottom: space.lg + insets.bottom }]}>
+        <Button
+          label={chosen ? prepayRowWords(chosen, currency).title : "Select an offer"}
+          disabled={!chosen}
+          onPress={buy}
+          testID="offers-pay"
+        />
+      </View>
     </View>
   );
 }
@@ -284,16 +256,23 @@ const styles = StyleSheet.create({
   topCreditRow: { flexDirection: "row", alignItems: "baseline", gap: 4, minWidth: 0 },
   topPending: { opacity: 0.7, flexShrink: 1 },
   headerPill: { backgroundColor: colors.onInk, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 4 },
-  // A tile per offer, two to a row (MESITA-5360): half the row less half the gap.
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
-  tile: { flexBasis: "47%", flexGrow: 1, minWidth: 0, backgroundColor: colors.paper, borderRadius: radius["2xl"], overflow: "hidden" },
-  tileTop: { gap: 2, paddingHorizontal: 14, paddingVertical: space.md },
-  name: { ...text.sm, fontWeight: weight.bold },
-  bonusWords: { ...text["3xl"], lineHeight: text["3xl"].fontSize, fontWeight: weight.bold, letterSpacing: text["3xl"].fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
-  body: { flex: 1, gap: 2, paddingHorizontal: 14, paddingTop: space.md, paddingBottom: 14 },
-  deal: { ...text.xl, lineHeight: text.xl.fontSize * leading.tight, fontWeight: weight.bold, letterSpacing: text.xl.fontSize * tracking.tight, color: colors.ink, fontVariant: ["tabular-nums"] },
-  foot: { ...text.sm, color: colors.muted, fontVariant: ["tabular-nums"] },
+  // A row per offer, one column (MESITA-5584): the colour block, the words,
+  // the pick mark. The picked row wears an ink edge.
+  list: { gap: space.sm },
+  row: { flexDirection: "row", alignItems: "stretch", gap: 10, minHeight: 64, backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 3, borderColor: colors.paper, overflow: "hidden" },
+  rowOn: { borderColor: colors.ink },
+  rowOff: { opacity: disabledOpacity },
+  rowLeft: { width: 72, justifyContent: "center", gap: 2, paddingHorizontal: space.sm },
+  name: { ...text.xs, fontWeight: weight.bold },
+  bonusWords: { ...text.lg, lineHeight: text.lg.fontSize, fontWeight: weight.bold, letterSpacing: text.lg.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
+  rowBody: { flex: 1, minWidth: 0, justifyContent: "center", gap: 2, paddingVertical: space.sm },
+  deal: { ...text.sm, fontWeight: weight.bold, letterSpacing: text.sm.fontSize * tracking.tight, color: colors.ink, fontVariant: ["tabular-nums"] },
+  dealOff: { color: colors.muted },
+  foot: { ...text.xs, color: colors.muted, fontVariant: ["tabular-nums"] },
   few: { fontWeight: weight.bold, color: colors.ink },
-  lockRow: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  rowMark: { width: 28, alignItems: "flex-start", justifyContent: "center" },
+  radio: { width: 20, height: 20, borderRadius: radius.full, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  radioOn: { borderColor: colors.ink, backgroundColor: colors.ink },
+  footer: { padding: space.lg, backgroundColor: colors.paper, borderTopWidth: 1, borderColor: colors.border },
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
 });
