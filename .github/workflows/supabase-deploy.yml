@@ -9,7 +9,7 @@ name: supabase deploy
 #
 # It also proves each push deployed (MESITA-5904). The integration's
 # "Supabase Preview" check stays green when Supabase's API fails under it, so
-# the `functions deployed` job reads the cloud: every declared function
+# the `deploy proof` job reads the cloud: every declared function
 # ACTIVE, and every function the push changed redeployed after it. It lists
 # their names in the run summary and turns the commit red when the cloud
 # still lacks one 25 minutes after the push.
@@ -46,7 +46,7 @@ jobs:
   # One push, one proof: no concurrency group, so a later push never cancels
   # or replaces this push's wait.
   proof:
-    name: functions deployed
+    name: deploy proof
     # The job holds the access token, so it never runs a branch's script.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
