@@ -213,7 +213,7 @@ export const VOUCHER_PRICE_MULT_MAX = 1000;
  *  would let a base × multiplier reach ten times that. Every currency that
  *  sells (VOUCHER_CURRENCY_LIST) has two decimals, so the ledger's centavos
  *  are Stripe's unit. TWIN of cashback_defaults_voucher_price_cap_check
- *  (20261206120000_voucher_price_cap.sql). */
+ *  (20261208120000_voucher_price_cap.sql). */
 export const VOUCHER_PRICE_MAX_CENTS = 99_999_999;
 
 const isWholePositive = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v > 0;
