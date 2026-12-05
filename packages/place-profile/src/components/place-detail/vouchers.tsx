@@ -10,7 +10,7 @@ import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { moneyLabel } from "../../lib/money";
 import { checkoutLines, CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
-import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
+import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, offerReasonWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
@@ -179,16 +179,6 @@ function priceValue(line: VoucherCatalogLine | undefined, currency: string): str
 export const READY_LINE = "Use it right away · bonus in 3 hours";
 
 
-/** One tag per state, objective: where it stands for this guest at this place. */
-function tag(reason: VoucherReason | undefined): string {
-  if (!reason) return "Available here";
-  if (reason === "off" || reason === "needs_account" || reason === "needs_loyalty_cards") return "Not at this place yet";
-  if (reason === "paused") return "Paused for a moment";
-  if (reason === "used") return "You had yours here";
-  if (reason === "needs_visit") return "One per visit";
-  return "Coming soon";
-}
-
 
 /** A section title on the one-screen Offers page: 16px (MESITA-3452). */
 // The Panel heading's face since MESITA-4196 (16px display, as the Reserve page).
@@ -302,8 +292,9 @@ function offerRules(money: PlaceDetail["money"]) {
     soldOutAll ? { state: "sold_out", max_qty: 0 } : (money?.stock?.[k] ?? null);
   const maxQty = (k: MoneyVoucherKey) => Math.min(BASKET_MAX[k], stockOf(k)?.max_qty ?? BASKET_MAX[k]);
   // Why a blocked offer is locked, in a word or two (MESITA-5439), the
-  // phone's words too (lib/offers).
-  const lockWord = (k: MoneyVoucherKey): string => offerLockWord(money, k) ?? tag(unavailable[k]);
+  // phone's words too (lib/offers). A row the client locks while the server
+  // sells it reads its client-side reason in the same words (MESITA-5719).
+  const lockWord = (k: MoneyVoucherKey): string => offerLockWord(money, k) ?? offerReasonWord(unavailable[k]);
   // The place's credit in one line (MESITA-5599); null draws no line.
   const creditLine = placeCreditWords(money?.place_credit, money?.currency ?? "mxn");
   return { unavailable, dim, buyable, show, stockOf, maxQty, soldOutAll, lockWord, creditLine };
