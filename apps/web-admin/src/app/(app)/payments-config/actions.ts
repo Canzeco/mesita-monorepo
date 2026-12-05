@@ -256,6 +256,9 @@ export type VoucherTicket = {
   stripe_fee_currency: string | null;
   stripe_fee_payer: "account" | "application" | null;
   mesita_net_cents: number | null;
+  /** MESITA-5888: Mesita's fee Stripe gave back with a refund; the server's
+   *  net already leaves it out. 0 when none came back. */
+  mesita_fee_refunded_cents: number;
   mesita_fee_at_charge: boolean;
 };
 
@@ -376,6 +379,7 @@ export async function getVoucherTicket(purchaseId: string): Promise<ActionResult
       stripe_fee_currency: typeof a.stripe_fee_currency === "string" ? a.stripe_fee_currency.toUpperCase() : null,
       stripe_fee_payer: a.stripe_fee_payer === "account" || a.stripe_fee_payer === "application" ? a.stripe_fee_payer : null,
       mesita_net_cents: centsOrNull(a.mesita_net_cents),
+      mesita_fee_refunded_cents: centsOrNull(a.mesita_fee_refunded_cents) ?? 0,
       mesita_fee_at_charge: a.mesita_fee_at_charge === true,
     },
   };
