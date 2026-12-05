@@ -3,7 +3,7 @@
 // action a place is offered, and whether a retry replays or renews the
 // signed request.
 import { describe, expect, it } from "vitest";
-import { afterSend, creditLineCase, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
+import { afterSend, blockSentence, creditLineCase, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
 
 describe("afterSend", () => {
   it("success closes, refreshes and takes a new request id", () => {
@@ -72,6 +72,13 @@ describe("creditLineCase", () => {
   });
   it("an outdated agreement with a live line keeps the usage line and Request more", () => {
     expect(creditLineCase(base({ agreementSigned: false }))).toMatchObject({ case: 8, action: "request_more" });
+  });
+  it("a live line the server blocks with needs_contract offers the signature, never a dead Request more", () => {
+    const c = creditLineCase(base({ agreementSigned: false, catalog: catalog({ can_request: false, blocked_by: "needs_contract" }) }));
+    expect(c).toMatchObject({ case: 8, action: "none", link: { href: "#loyalty-cards-agreement" } });
+    expect(c.line).toContain("MX$35,356 of MX$50,000 used");
+    expect(blockSentence("needs_contract")).toContain("Sign the Credits Agreement");
+    expect(blockSentence(null)).toBeNull();
   });
   it("5: no catalog offers nothing, but a live line keeps its usage", () => {
     expect(creditLineCase(base({ catalog: null }))).toMatchObject({ case: 5, action: "none" });

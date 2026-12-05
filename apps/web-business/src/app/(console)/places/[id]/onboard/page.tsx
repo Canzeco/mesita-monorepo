@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getPlacePayments } from "@/lib/business-api";
 import { flagOn } from "@/lib/identity";
 import { getManagePlace } from "@/lib/place-view";
+import { getPlaceAndRole } from "@/components/place-manage/actions";
 import { Card } from "@/components/shell/Page";
 import { OnboardPanel } from "./OnboardPanel";
 
@@ -16,6 +17,7 @@ export const metadata = { title: "Onboard" };
 // Two reads, both already made for the place: the onboarding state
 // (business-place-get, the layout's request-cached read) says which steps are
 // locked; business-payments-get (the Offers and Credit read) fills the rows.
+// The first is asked once more only when the two disagree about Stripe.
 export default async function OnboardPage({
   params,
   searchParams,
@@ -27,12 +29,23 @@ export default async function OnboardPage({
   if (!on) notFound();
   const [manage, payments] = await Promise.all([getManagePlace(id), getPlacePayments(id)]);
   if (!manage) notFound();
+  // business-place-get reads the STORED Stripe snapshot, and only
+  // business-payments-get refreshes it from Stripe. The layout's read starts
+  // before that refresh, so right after Stripe's setup (before its webhook
+  // lands) it can still say "not ready" while the fresh account charges. The
+  // locks are then asked again, after the refresh, so step 2 opens on this
+  // load and not on a reload the owner has to think of.
+  let onboarding = manage.onboarding;
+  if (payments.ok && payments.data.account.charges_enabled && onboarding.stripe_ready !== true) {
+    const again = await getPlaceAndRole(id).catch(() => null);
+    if (again?.ok) onboarding = again.data.onboarding;
+  }
   return (
     <div className="flex flex-col gap-4 pb-8">
       {payments.ok ? (
         <OnboardPanel
           placeId={id}
-          onboarding={manage.onboarding}
+          onboarding={onboarding}
           initial={payments.data}
           back={stripe === "return" ? "return" : stripe === "refresh" ? "refresh" : null}
         />

@@ -233,7 +233,7 @@ export function OnboardPanel({
       <AgreementDialog contract={contract} currency={currency} flow={agreement} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
       {back === "return" && steps.stripe !== "done" && !error ? (
-        <p className="text-muted-foreground text-sm">Stripe is still checking your details. This page updates when it answers.</p>
+        <p className="text-muted-foreground text-sm">Stripe is still checking your details. Reload this page in a moment.</p>
       ) : null}
       {error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40")}>

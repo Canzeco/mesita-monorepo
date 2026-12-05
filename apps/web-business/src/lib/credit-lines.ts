@@ -168,7 +168,35 @@ export type CreditLineCaseInputs = {
   /** Where "Connect Stripe first" goes: the Stripe card on Offers, a page
    *  away from the Credit page (MESITA-5460). */
   stripeHref?: string;
+  /** Where "Sign the Credits Agreement" goes when the agreement row is on
+   *  another page; this page's own row by default. */
+  agreementHref?: string;
 };
+
+/** Why the server will not take a request now (`blocked_by`), in the owner's
+ *  words; null when it will. Shown next to a send button that is off, so it
+ *  is never off without a reason (MESITA-5577, MESITA-5597). */
+export function blockSentence(block: CreditLineBlock | null): string | null {
+  switch (block) {
+    case null:
+      return null;
+    case "needs_contract":
+      return "Sign the Credits Agreement first: a request needs your signature on its current terms.";
+    case "stripe_not_charging":
+      return "Connect Stripe first: a request needs Stripe taking payments.";
+    case "not_owner":
+      return "Only the owner can request a credit line.";
+    case "currency_unsupported":
+      return "Credit lines aren't available in your currency yet.";
+    case "pending_exists":
+      return "A request is already waiting for Mesita.";
+    case "fx_unavailable":
+    case "fx_stale":
+      return "Exchange rate unavailable, try again later.";
+    default:
+      return "Requests are closed right now. Reload the page.";
+  }
+}
 
 const WEEK_MS = 7 * 86_400_000;
 const SUPPORT = "mailto:support@mesita.ai?subject=Credit%20line";
@@ -193,7 +221,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
       : { case: 3, line: "The owner needs to connect Stripe.", link: null, action: "none" };
   }
   if (!i.agreementSigned && !live) {
-    return { case: 4, line: "", link: { href: "#loyalty-cards-agreement", label: "Sign the Credits Agreement first" }, action: "none" };
+    return { case: 4, line: "", link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credits Agreement first" }, action: "none" };
   }
 
   const fee = i.limit.fee_bps != null ? ` · Mesita fee ${bpsPct(i.limit.fee_bps)}` : "";
@@ -215,6 +243,11 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   const approved = signed
     .filter((l) => l.state === "live" && l.decided_at && i.now - Date.parse(l.decided_at) < WEEK_MS)
     .sort((a, b) => Date.parse(b.decided_at!) - Date.parse(a.decided_at!))[0] ?? null;
+  // The signature is missing or older than the current terms (MESITA-5577):
+  // the server refuses a request, so the row offers the signature instead.
+  if (owner && !pending && i.catalog.blocked_by === "needs_contract") {
+    return { case: 8, line: usage, link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credits Agreement to request more" }, action: "none" };
+  }
   const suffix = pending
     ? ` · ${usd(pending)} waiting for Mesita`
     : approved
