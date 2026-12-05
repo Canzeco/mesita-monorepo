@@ -69,7 +69,7 @@ export function NoticesScreen() {
         <View key={row.id} style={styles.row}>
           {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
           <View style={styles.words}>
-            <Text role="body">{`${row.place} ${row.sentence} ${shortAgo(row.when, now)}`}</Text>
+            <Text role="body">{[row.place, row.sentence, shortAgo(row.when, now)].filter(Boolean).join(" ")}</Text>
           </View>
           {row.view ? (
             <Pressable accessibilityRole="button" onPress={() => openNotice(router, row)} style={styles.view}>

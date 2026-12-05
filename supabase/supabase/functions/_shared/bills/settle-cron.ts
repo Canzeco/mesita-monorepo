@@ -22,8 +22,9 @@
 //     directly; place_charges_sweep only wrapped it)
 //   each tick logs the needs_review count with console.error
 //   Pending credit that turned Available writes one Me › Notifications row
-//     per guest, place and ready time (wallet_notify_ready_credit,
-//     MESITA-3293), best-effort: a failure is logged, never fails the tick
+//     per guest, place and ready time (wallet_notify_ready_credit_rows,
+//     MESITA-3293) and pushes it, switch bonus_credited (MESITA-5757),
+//     best-effort: a failure is logged, never fails the tick
 //   it ends no visit ticket: the bill sweep has its own one-minute job
 //     (sweep-cron.ts, cron-bills-sweep, MESITA-5720)
 
@@ -33,6 +34,7 @@ import { failStaleOpeningPurchase } from "../wallet/purchases.ts";
 import { availableAtFor, type OpenPurchase, settlePurchase } from "../wallet/wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
+import { type ReadyRow, sendBonusReadyPushes } from "../wallet/credit-push.ts";
 
 export type SettleConfig = {
   settle_rows: number;
@@ -237,13 +239,17 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
     console.error("[settle-cron] holds_cancel", errorMessage(err));
   }
 
-  // Pending credit that turned Available since the last ticks: one
-  // notification per guest, place and ready time, never twice (the
-  // function's unique key). Only this key's universe.
+  // Pending credit that turned Available since the last ticks (the bonus):
+  // one notification per guest, place and ready time, never twice (the
+  // function's unique key). Only this key's universe. Each row written is
+  // pushed through the one sender, behind its switch (MESITA-5757).
   let notified = 0;
-  const ready = await deps.admin.rpc("wallet_notify_ready_credit", { p_livemode: deps.livemode });
-  if (ready.error) console.error("[settle-cron] wallet_notify_ready_credit", ready.error.message);
-  else if (typeof ready.data === "number") notified = ready.data;
+  const ready = await deps.admin.rpc("wallet_notify_ready_credit_rows", { p_livemode: deps.livemode });
+  if (ready.error) console.error("[settle-cron] wallet_notify_ready_credit_rows", ready.error.message);
+  else if (Array.isArray(ready.data)) {
+    notified = ready.data.length;
+    await sendBonusReadyPushes(deps.admin, ready.data as ReadyRow[]);
+  }
 
   const [p, y] = await Promise.all([
     deps.admin.from("wallet_purchases").select("id", { count: "exact", head: true }).eq("status", "needs_review"),

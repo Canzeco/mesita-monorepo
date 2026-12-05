@@ -4,7 +4,7 @@ import { callEdge } from "@/lib/edge";
 
 import { noticeSentence, type NoticeView } from "./copy";
 
-const SHOWN = new Set(["reservation", "booking", "credit_ready", "ticket_ended"]);
+const SHOWN = new Set(["reservation", "booking", "credit_ready", "credit_arrived", "ticket_ended"]);
 
 export type Notice = { id: string; kind: string; when: string; place: string; sentence: string; photo: string | null; view: NoticeView | null };
 

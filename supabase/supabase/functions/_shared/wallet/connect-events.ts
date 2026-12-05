@@ -59,6 +59,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { tellPlace } from "../business/place-live.ts";
+import { runInBackground } from "../core/background.ts";
+import { sendCreditArrivedPush } from "./credit-push.ts";
 import { snapshotFromStripe, updateAccountByStripeId } from "../business/payments.ts";
 import { purchasesByPaymentIntent, purchaseStore, recordPayWith, spreadGone } from "./purchase-pi.ts";
 import { expireOpenPurchase, flagPurchaseDispute } from "./purchases.ts";
@@ -537,7 +539,11 @@ async function dispatch(
       const res = data as { ok?: boolean; outcome?: string; code?: string } | null;
       if (!res?.ok) throw new Error(`wallet_credit_purchase: ${res?.code ?? "unknown"}`);
       // MESITA-5806: the place's open Monitor shows the new voucher.
-      if (res.outcome !== "already_paid") await tellPlace(admin, "voucher", row.id);
+      if (res.outcome !== "already_paid") {
+        await tellPlace(admin, "voucher", row.id);
+        // MESITA-5757: the guest's phone hears that the credit arrived.
+        runInBackground(sendCreditArrivedPush(admin, res));
+      }
       // MESITA-5603: Stripe's own fee on the charge, by the one writer.
       if (pi) await recordStripeFee(stripeFeeStore(admin), deps.stripe, { paymentIntent: pi, account: event.account as string });
       return { status: 200, body: { ok: true, purchase_id: row.id, outcome: res.outcome ?? "credited" } };

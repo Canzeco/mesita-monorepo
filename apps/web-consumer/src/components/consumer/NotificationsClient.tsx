@@ -22,8 +22,9 @@ import { newestNotificationAt } from "./use-unseen-notifications";
 // Notifications is YOUR activity and nothing else (Pato, 2026-08-17): an
 // inbox of things that happened to YOU, with no switcher.
 //
-// ONLY KNOWN ROWS RENDER: reservation updates and credit_ready (Pending
-// credit turned Available, MESITA-3293). The list EF already returns only
+// ONLY KNOWN ROWS RENDER: reservation updates, credit_ready (Pending
+// credit turned Available, MESITA-3293), credit_arrived (a voucher purchase
+// credited, MESITA-5757) and ticket_ended. The list EF already returns only
 // those kinds; filtering on `NOTIFICATION_KINDS` here keeps a row this
 // screen cannot render off the list.
 
