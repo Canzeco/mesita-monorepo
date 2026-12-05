@@ -33,7 +33,7 @@
     "yourPlan": "Seu plano",
     "until": "Até {{date}}",
     "now": "Agora",
-    "upgradeTo": "Mudar para {{plan}}",
+    "upgradeTo": "Upgrade para {{plan}}",
     "renew": "Renovar {{plan}}",
     "differenceOnly": "Mesma data de fim, você paga só a diferença.",
     "renewAfter": "Mais um ano, depois do atual.",
@@ -41,7 +41,7 @@
     "forOneYear": "{{price}} por um ano",
     "priceEnds": "{{price}}, termina em {{date}}",
     "buy": "Comprar",
-    "upgrade": "Melhorar",
+    "upgrade": "Upgrade",
     "renewButton": "Renovar",
     "terms": "Um só pagamento pelo Stripe. Nada se renova sozinho.",
     "perk": {
