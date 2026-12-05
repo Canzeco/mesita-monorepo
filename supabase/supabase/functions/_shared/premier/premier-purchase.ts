@@ -182,7 +182,7 @@ export const REFILL_REFUSED: Record<string, string> = {
   downgrade: "This place has Mesita Max running; Mesita Pro can't replace it.",
   upgrade_needed: "This place has Mesita Pro running; moving it to Mesita Max isn't open yet.",
   no_pro: "This place's Mesita Pro has ended; reload to see the plans.",
-  in_progress: "A payment for this plan at this place is already open. Try again in a few minutes.",
+  in_progress: "A payment for a plan at this place is already open. Try again in a few minutes.",
   stripe_unavailable: "Payments are not available right now.",
 };
 

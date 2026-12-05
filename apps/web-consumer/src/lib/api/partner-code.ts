@@ -48,15 +48,17 @@ export function partnerSentenceOf(body: Record<string, unknown> | null | undefin
 }
 
 /** A start's refusal that refused the partner code (the start's own check,
- *  MESITA-5752): the word and its sentence, else null. A start's other
- *  `not_found` (the place is not on Mesita) carries no sentence, so it is
- *  never read as a code refusal. */
+ *  MESITA-5752): the word and its sentence, else null. The Upgrade starts
+ *  call the code's not-found `code_not_found` (MESITA-5893), read here as
+ *  the check's `not_found`; a start's other `not_found` (the place is not
+ *  on Mesita) carries no sentence, so it is never read as a code refusal. */
 export function partnerStartRefusal(
   code: string | null | undefined,
   message: PartnerSentence | null | undefined,
 ): { status: PartnerCodeRefusal; message: PartnerSentence } | null {
-  if (!code || !REFUSALS.has(code) || !message) return null;
-  return { status: code as PartnerCodeRefusal, message };
+  const word = code === "code_not_found" ? "not_found" : code;
+  if (!word || !REFUSALS.has(word) || !message) return null;
+  return { status: word as PartnerCodeRefusal, message };
 }
 
 /** partnerStartRefusal for a start that threw (the Upgrade page's). */

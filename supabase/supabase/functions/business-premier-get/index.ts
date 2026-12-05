@@ -17,7 +17,7 @@
 //
 // Body: { place_id: uuid, session_id?: string }
 // Response: { ok, role, level: 0|1|2,
-//             upgrades: [{ tier, starts_at, ends_at, origin: guest|mesita }],
+//             upgrades: [{ tier, starts_at, ends_at, origin: owner|guest|mesita }],
 //             ads: { impressions, taps },
 //             -- genesis_premier_plans on:
 //             plans: true,
