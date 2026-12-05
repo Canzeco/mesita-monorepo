@@ -71,7 +71,7 @@ export function SectionCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             {icon}
-            <h2 className="font-display text-base font-semibold tracking-tight">
+            <h2 className="font-display text-base font-semibold">
               {title}
             </h2>
           </div>
@@ -130,11 +130,12 @@ export function Switch({
       aria-pressed={on}
       aria-label={label}
       className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-50 ${
-        on ? "bg-foreground" : "bg-foreground/25"
+        // ON wears the brand's near-black, Mesita Business's action colour.
+        on ? "bg-action-business" : "bg-foreground/25"
       }`}
     >
       <span
-        className={`bg-background inline-block h-5 w-5 rounded-full shadow transition-transform ${
+        className={`bg-action-business-foreground inline-block h-5 w-5 rounded-full shadow transition-transform ${
           on ? "translate-x-6" : "translate-x-1"
         }`}
       />
@@ -377,7 +378,7 @@ export function QueryConcatCaps({
 }
 
 const PILL_ON =
-  "bg-foreground text-background inline-flex h-9 items-center rounded-lg px-3.5 type-body font-bold tabular-nums transition disabled:opacity-50";
+  "bg-action-business text-action-business-foreground inline-flex h-9 items-center rounded-lg px-3.5 type-body font-bold tabular-nums transition disabled:opacity-50";
 const PILL_OFF =
   "border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted inline-flex h-9 items-center rounded-lg border px-3.5 type-body font-semibold tabular-nums transition disabled:opacity-50";
 
@@ -486,12 +487,14 @@ export function TextField({
   );
 }
 
+// The primary button is the page's main action: the brand's near-black with
+// its page-ground words (--action-business, Docs › Design §B; MESITA-5673).
 const BUTTON_TONE = {
-  primary: "bg-foreground text-background hover:opacity-90",
+  primary: "bg-action-business text-action-business-foreground hover:opacity-90",
   secondary:
     "border-border text-muted-foreground hover:bg-muted hover:text-foreground border",
-  /** Filled raw-red (Database reset). `size="icon"` is quiet: glyph, red on hover. */
-  danger: "bg-red-600 text-white hover:bg-red-700",
+  /** Filled destructive red (a reset, a removal). `size="icon"` is quiet: glyph, red on hover. */
+  danger: "bg-destructive text-destructive-foreground hover:opacity-90",
   ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
 } as const;
 
@@ -504,7 +507,7 @@ const BUTTON_SIZE = {
 const BUTTON_ICON_DANGER =
   "text-muted-foreground hover:bg-destructive/10 hover:text-destructive";
 
-/** Config-skin button. `danger` is the raw-red exception (Database reset). */
+/** Config-skin button. `danger` is the destructive fill, never the Reserve red. */
 export function Button({
   tone = "primary",
   size = "md",

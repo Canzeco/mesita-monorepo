@@ -22,6 +22,8 @@ import {
 } from "@/lib/monitor";
 import { voucherName } from "@/lib/ticket-desk";
 import { HeaderActions } from "@/components/shell/HeaderActions";
+import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
+import { cn } from "@/lib/utils";
 import { CUSTOMER_COLUMNS, MONITOR_COLUMNS, TABLE_KINDS, guestText, safeCell, type TableKind } from "@/lib/monitor-columns";
 
 const MAX = 5000;
@@ -119,10 +121,20 @@ export function ExportButton({
   const [error, setError] = useState<string | null>(null);
   return (
     <span className="flex items-center gap-2">
-      {error ? <span className="text-destructive text-xs">{error}</span> : null}
+      {error ? (
+        <span role="alert" className="text-destructive text-xs">
+          {error}
+        </span>
+      ) : null}
       <button
         type="button"
-        className="bg-card border-border text-foreground hover:bg-muted inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold disabled:opacity-50"
+        // A secondary action beside the page's title: outlined, never the
+        // near-black of a main action; a 44 px touch target (MESITA-5673).
+        className={cn(
+          "bg-card border-border text-foreground hover:bg-muted inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold disabled:opacity-50",
+          FOCUS_RING_CLASS,
+          TOUCH_TARGET_CLASS,
+        )}
         disabled={busy}
         onClick={async () => {
           setBusy(true);

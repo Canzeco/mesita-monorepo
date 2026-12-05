@@ -59,7 +59,7 @@ export function SectionCard({
             </span>
           )}
           <div className="min-w-0">
-            <h2 className="font-display text-base font-semibold tracking-tight">{title}</h2>
+            <h2 className="font-display text-base font-semibold">{title}</h2>
             {subtitle && (
               <p className="text-muted-foreground mt-0.5 max-w-2xl text-xs leading-relaxed">
                 {subtitle}
@@ -351,7 +351,7 @@ export function ConfirmDialog({
       className="border-border bg-card m-auto hidden w-[min(28rem,calc(100vw-2rem))] rounded-2xl border p-0 shadow-elev backdrop:bg-black/40 open:block"
     >
       <div className="p-5">
-        <h2 id={titleId} className="font-display text-base font-semibold tracking-tight">
+        <h2 id={titleId} className="font-display text-base font-semibold">
           {title}
         </h2>
         <div className="text-muted-foreground mt-2 text-sm leading-relaxed">{body}</div>
@@ -377,14 +377,8 @@ export function ConfirmDialog({
               "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-50 " +
               (danger
                 ? "bg-destructive text-destructive-foreground hover:opacity-90"
-                // `text-primary-foreground`, NOT `text-background` (MESITA-1948).
-                // `--background` names the PAGE, and a page colour moves:
-                // web-business, which shared this module until MESITA-2089,
-                // turned its page grey, so a `text-background` label on this
-                // ink fill went grey-on-black there. `--primary-foreground` is
-                // the label colour on a filled control, which is what this
-                // pair always meant.
-                : "bg-foreground text-primary-foreground hover:opacity-90")
+                // The main action: the brand's near-black (MESITA-5673).
+                : "bg-action-business text-action-business-foreground hover:opacity-90")
             }
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
@@ -520,7 +514,7 @@ export function CopyIdButton({ id }: { id: string }) {
     >
       {copied ? (
         <>
-          <Check className="h-3.5 w-3.5 text-green-600" /> Copied
+          <Check className="text-status-green-foreground h-3.5 w-3.5" /> Copied
         </>
       ) : (
         <>

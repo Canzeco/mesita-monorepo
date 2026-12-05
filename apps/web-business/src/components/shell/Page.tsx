@@ -17,7 +17,7 @@ export function PageHeader({
   return (
     <header className="border-border bg-card -mx-4 -mt-6 mb-6 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-5 sm:-mx-6 sm:-mt-8 sm:mb-8 sm:px-6 lg:-mx-8 lg:px-8">
       <div className="min-w-0">
-        <h1 className="font-display text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="font-display text-2xl font-semibold">{title}</h1>
         {sub ? <p className="text-muted-foreground mt-0.5 text-sm">{sub}</p> : null}
       </div>
       {right}

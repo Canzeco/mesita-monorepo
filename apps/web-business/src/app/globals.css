@@ -182,7 +182,28 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  /* The brand's roles as utilities (MESITA-5673), read from the generated
+     BRAND-TOKENS block. Near-black is Mesita Business's action colour: the
+     main action of a page and an ON switch (bg-action-business
+     text-action-business-foreground). The five status colours are the ticket
+     catalog's boxes (bg-status-green text-status-green-foreground…). */
+  --color-action-business: var(--action-business);
+  --color-action-business-foreground: var(--action-business-foreground);
+  /* Buy Credits green: on a voucher's money bar, the bonus that comes with
+     the credits (RowModal's split bar). */
+  --color-action-buy-credits: var(--action-buy-credits);
+  --color-status-green: var(--status-green);
+  --color-status-green-foreground: var(--status-green-foreground);
+  --color-status-amber: var(--status-amber);
+  --color-status-amber-foreground: var(--status-amber-foreground);
+  --color-status-blue: var(--status-blue);
+  --color-status-blue-foreground: var(--status-blue-foreground);
+  --color-status-grey: var(--status-grey);
+  --color-status-grey-foreground: var(--status-grey-foreground);
+  --color-status-red: var(--status-red);
+  --color-status-red-foreground: var(--status-red-foreground);
   --font-sans: var(--font-body);
+  --font-wordmark: var(--font-wordmark);
   --font-display: var(--font-display);
 }
 
@@ -200,7 +221,8 @@
   h3,
   .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
+    /* The brand's display tracking (brand.json type), never a page's own. */
+    letter-spacing: var(--type-tracking-display);
   }
 }
 
@@ -333,14 +355,15 @@
   }
 }
 
-/* The rail Mesita staff see (MESITA-3297): web-admin's dark rail, in ink. Only
-   the tokens the rail draws with change, and only inside it. */
+/* The rail Mesita staff see (MESITA-3297): web-admin's dark rail, in the
+   brand's near-black (--action-business, MESITA-5673) with its page-ground
+   words. Only the tokens the rail draws with change, and only inside it. */
 .staff-rail {
-  --card: oklch(0.16 0.035 15);
-  --foreground: oklch(0.978 0.005 15);
-  --muted: oklch(0.978 0.005 15 / 0.15);
-  --muted-foreground: oklch(0.978 0.005 15 / 0.55);
-  --border: oklch(0.978 0.005 15 / 0.1);
+  --card: var(--action-business);
+  --foreground: var(--action-business-foreground);
+  --muted: color-mix(in oklab, var(--action-business-foreground) 15%, transparent);
+  --muted-foreground: color-mix(in oklab, var(--action-business-foreground) 55%, transparent);
+  --border: color-mix(in oklab, var(--action-business-foreground) 10%, transparent);
   color-scheme: dark;
 }
 
