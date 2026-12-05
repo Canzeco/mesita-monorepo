@@ -14,12 +14,17 @@
 // MESITA-5686: sizes open in order, US$1,000 first. The server marks each
 // size open or closed (`sizeOpen`); a closed one is greyed, cannot be picked,
 // and its reason reads under the chips. The rule is the server's alone.
+//
+// MESITA-5766: a place sends at most the month's number of requests (Pato's,
+// in Admin). Past it the server answers request_limit and the dialog says so
+// in the owner's language.
 
 import { useEffect, useRef, useState } from "react";
 import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { blockSentence, bpsPct, money, shortDay, sizeOpen, type CreditLineCatalog } from "@/lib/credit-lines";
+import { blockSentence, bpsPct, money, REQUEST_LIMIT, shortDay, sizeOpen, type CreditLineCatalog } from "@/lib/credit-lines";
 import { digitsOnly, isMoneyQuestion, type Question } from "@/lib/credit-questionnaire";
+import { useT } from "@/i18n/useT";
 import { QUIET } from "./rows";
 import type { UseCreditLines } from "./CreditLineRow";
 
@@ -125,6 +130,7 @@ function QuestionField({ q, currency, flow, disabled }: { q: Question; currency:
 export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: CreditLineCatalog; currency: string; flow: UseCreditLines }) {
   // MESITA-5849: open from the start when the terms changed since the
   // place's last signed line.
+  const t = useT();
   const [showTerms, setShowTerms] = useState(flow.termsChanged);
   const firstChip = useRef<HTMLButtonElement>(null);
   const sending = flow.busy === "send";
@@ -258,8 +264,8 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
           </p>
         ) : null}
         {flow.dialogError ? (
-          <p role="alert" className="text-destructive">
-            {flow.dialogError}
+          <p role="alert" className="text-destructive" data-credit-request-limit={flow.dialogError === REQUEST_LIMIT || undefined}>
+            {flow.dialogError === REQUEST_LIMIT ? t("credit.requestLimit") : flow.dialogError}
           </p>
         ) : null}
         <div className="flex justify-end gap-2">

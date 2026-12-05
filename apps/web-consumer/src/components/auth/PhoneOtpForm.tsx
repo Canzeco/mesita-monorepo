@@ -17,6 +17,15 @@ import { INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { AUTH_BUTTON_SIZE, AUTH_ERROR_ON_PHOTO } from "./auth-ui";
 import { rememberSignWay } from "./last-sign-in";
+import { deviceLanguage } from "@/i18n/language";
+
+// MESITA-5758: a signed-out guest has no saved language, so the per-number
+// refusal ("too many codes") reads in the browser's language.
+function browserLanguage() {
+  return deviceLanguage(
+    navigator.languages?.length ? navigator.languages : [navigator.language],
+  );
+}
 
 // GREEN FOR THE PHONE (Pato, 2026-11-17, MESITA-4286: "use a more standard
 // login button. and since its phone registration maybe a green box
@@ -93,7 +102,7 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
     });
     setLoading(false);
     if (sendError) {
-      setError(otpErrorMessage(sendError));
+      setError(otpErrorMessage(sendError, OTP_LENGTH, browserLanguage()));
       return false;
     }
     setCooldown(RESEND_COOLDOWN_SECONDS);

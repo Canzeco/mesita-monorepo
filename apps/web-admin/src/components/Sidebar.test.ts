@@ -71,7 +71,7 @@ describe("Extra rail", () => {
 });
 
 describe("Manage rail", () => {
-  it("is exactly Admins · Database · Multiple Places · Single Place · Reservations · Consumers · Managers · Money issues · Credit lines", () => {
+  it("is exactly Admins · Database · Multiple Places · Single Place · Reservations · Consumers · Managers · Money issues · Credit lines · Notifications", () => {
     expect(MANAGE_NAV.map((i) => i.label)).toEqual([
       "Admins",
       "Database",
@@ -82,6 +82,7 @@ describe("Manage rail", () => {
       "Managers",
       "Money issues",
       "Credit lines",
+      "Notifications",
     ]);
   });
 
@@ -91,7 +92,7 @@ describe("Manage rail", () => {
     for (const a of hrefs)
       for (const b of hrefs)
         if (a !== b) expect(b.startsWith(`${a}/`), `${a} lights on ${b}`).toBe(false);
-    for (const href of ["/manage-multiple", "/manage-single", "/manage-reservations", "/consumers", "/managers", "/money-issues", "/credit-lines"])
+    for (const href of ["/manage-multiple", "/manage-single", "/manage-reservations", "/consumers", "/managers", "/money-issues", "/credit-lines", "/notifications"])
       expect(existsSync(join(APP, ...href.split("/").filter(Boolean), "page.tsx")), href).toBe(true);
   });
 });

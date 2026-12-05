@@ -92,7 +92,7 @@
       "title": "Move your table",
       "now": "{{place}} · now {{when}}",
       "explain": "Pick a new slot and Mesita calls {{place}} again to confirm it. Your table isn't moved until they say yes.",
-      "sent": "New time sent. Mesita calls the place as soon as it is open.",
+      "sent": "New time sent. Mesita is calling the place now.",
       "failed": "Couldn't update the reservation.",
       "loading": "Loading…",
       "loadFailed": "Couldn't load this reservation. Go back and try again.",
@@ -161,8 +161,8 @@
       "doneWhen": "When",
       "donePeople": "People",
       "callsTest": "Mesita calls your number, not {{place}}. Answer as the waiter.",
-      "callsPlace": "Mesita calls {{place}} as soon as it is open",
-      "callsPlaceMove": "Mesita calls {{place}} as soon as it is open to move your table",
+      "callsPlace": "Mesita is calling {{place}} now",
+      "callsPlaceMove": "Mesita is calling {{place}} now to move your table",
       "willUpdate": "We'll update this reservation once the place answers.",
       "leftThisMonth": "{{left}} of {{cap}} reservations left this month.",
       "usedCap": "You've used your {{cap}} reservations this month.",
@@ -173,5 +173,10 @@
       "paymentFailed": "Your payment didn't go through. Try again.",
       "paymentCheckFailed": "Couldn't check your payment. Try again."
     }
+  },
+  "signIn": {
+    "tooManyCodes_one": "Too many codes for this number. Try again in {{count}} minute.",
+    "tooManyCodes_other": "Too many codes for this number. Try again in {{count}} minutes.",
+    "tooManyCodesLater": "Too many codes for this number. Try again in an hour."
   }
 }

@@ -5,7 +5,7 @@
 // feeds which guard, and that a replay answers before the onboarding read.
 // Money path: a wrong wire lets a place request a line with no signature.
 
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { ReadEnv, StripeCall } from "../integrations/stripe/stripe.ts";
@@ -33,6 +33,10 @@ type World = {
   lines?: Line[];
   /** Another call stores this line between this call's lookup and its insert. */
   racer?: Line;
+  /** MESITA-5766: credit_requests_per_place_month's number; none allows all. */
+  limit?: number;
+  /** limit_take cannot be asked. */
+  limitError?: boolean;
 };
 
 const SIGNED = { signed_at: "2026-12-01T00:00:00Z", terms_version: LOYALTY_CARDS_TERMS_VERSION };
@@ -48,8 +52,24 @@ function fake(world: World) {
     /** Inserts the unique key on request_id refused. */
     refused: 0,
     onboardingReads: 0,
+    /** MESITA-5766: limit_take's calls, its allowed takes and its hits. */
+    limitCalls: [] as unknown[],
+    takes: 0,
+    hits: 0,
   };
   const client = {
+    // limit_take, as the migration answers it, counting this place's takes.
+    rpc: (fn: string, args: unknown) => {
+      if (fn !== "limit_take") throw new Error(`unexpected rpc ${fn}`);
+      state.limitCalls.push(args);
+      if (world.limitError) return Promise.resolve({ data: null, error: BOOM });
+      if (world.limit === undefined || state.takes < world.limit) {
+        state.takes++;
+        return Promise.resolve({ data: { ok: true, code: "ok" }, error: null });
+      }
+      state.hits++;
+      return Promise.resolve({ data: { ok: false, code: "limit", max: world.limit, retry_at: "2027-01-03T12:00:00Z" }, error: null });
+    },
     from: (table: string) => {
       const filters: Record<string, unknown> = {};
       let insert: Line | null = null;
@@ -359,4 +379,57 @@ Deno.test("request door: two overlapping sends of one request store one line, an
   const outcomes = (await Promise.all(mixed.map((r) => r.json()))).map((b) => (b.ok ? b.line.terms_version : b.code));
   assertEquals(outcomes, [CREDIT_TERMS_VERSION, "terms_changed"]);
   assertEquals(terms.state.inserts.map((l) => l.terms_version), [CREDIT_TERMS_VERSION]);
+});
+
+// MESITA-5766, money path: a place sends at most the month's number of
+// requests. The count is limit_take's (pinned in tests/database/app_limits.test.sql);
+// this pins the door: the key and the subject, the refusal, nothing stored.
+Deno.test("request door: with the limit at 1, a second request in the month is request_limit, 429, and writes no line", async () => {
+  const { client, state } = fake({ account: CHARGING, contract: SIGNED, limit: 1 });
+  const first = await send(client);
+  assertEquals(first.status, 200);
+  assertEquals(state.limitCalls, [{ p_key: "credit_requests_per_place_month", p_subject: PLACE }]);
+  // Mesita rejected the first; the place asks again with a new request.
+  state.lines[0].status = "rejected";
+  const again = await send(client, stripe(true).call, true, { ...ASK, request_id: "77777777-7777-4777-8777-777777777777" });
+  const body = await again.json();
+  assertEquals([again.status, body.ok, body.code, body.retryable, body.retry_at], [429, false, "request_limit", false, "2027-01-03T12:00:00Z"]);
+  assertEquals([state.inserts.length, state.lines.length, state.takes, state.hits], [1, 1, 1, 1]);
+});
+
+Deno.test("request door: a retry that answers the stored request takes no slot", async () => {
+  const { client, state } = fake({ account: CHARGING, contract: SIGNED, limit: 1 });
+  assertEquals((await send(client)).status, 200);
+  for (let i = 0; i < 3; i++) {
+    const res = await send(client);
+    const body = await res.json();
+    assertEquals([res.status, body.replay], [200, true]);
+  }
+  assertEquals([state.limitCalls.length, state.takes, state.hits, state.inserts.length], [1, 1, 0, 1]);
+});
+
+Deno.test("request door: a request refused by an earlier guard takes no slot", async () => {
+  const { client, state } = fake({ account: CHARGING, contract: SIGNED, limit: 1 });
+  const res = await send(client, stripe(true).call, true, { ...ASK, terms_version: null });
+  assertEquals((await res.json()).code, "terms_changed");
+  assertEquals(state.limitCalls.length, 0);
+});
+
+// A throw is serveJson's 500, as a failed place_credit_lines read is.
+Deno.test("request door: a limit that cannot be asked throws (a 500) and writes no line", async () => {
+  const { client, state } = fake({ account: CHARGING, contract: SIGNED, limitError: true });
+  await assertRejects(() => send(client), Error, "credit request limit: limit_take: boom");
+  assertEquals(state.inserts.length, 0);
+});
+
+// The concurrent case: requests with different ids overlap over one count.
+// The pending index lets one line wait at a time; here none waits, so only
+// the count stops them. With the limit at 2, two of three are stored.
+Deno.test("request door: overlapping new requests past the limit store only what the limit allows", async () => {
+  const { client, state } = fake({ account: CHARGING, contract: SIGNED, limit: 2 });
+  const ids = ["81111111-1111-4111-8111-111111111111", "82222222-2222-4222-8222-222222222222", "83333333-3333-4333-8333-333333333333"];
+  const res = await Promise.all(ids.map((request_id) => send(client, stripe(true).call, true, { ...ASK, request_id })));
+  const codes = (await Promise.all(res.map((r) => r.json()))).map((b) => (b.ok ? "stored" : b.code)).sort();
+  assertEquals(codes, ["request_limit", "stored", "stored"]);
+  assertEquals([state.takes, state.hits, state.inserts.length], [2, 1, 2]);
 });
