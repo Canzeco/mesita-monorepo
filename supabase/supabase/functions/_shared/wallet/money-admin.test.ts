@@ -9,6 +9,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { maskGuest, paymentNeedsStripe, type PaymentRow, type PurchaseRow, refundPayment, refundPurchase, splitPaymentRefund } from "./money-admin.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
+import { FEE_AT_CHARGE } from "./fee.ts";
 
 Deno.test("maskGuest: the name when set, else two characters of the email's local part, never the email", () => {
   assertEquals(maskGuest("Ana Ruiz", "ana@example.com"), "Ana Ruiz");
@@ -55,7 +56,7 @@ function fakeAdmin(calls: Call[], basket: PurchaseRow[] = []): SupabaseClient {
 
 const PURCHASE: PurchaseRow = {
   id: "pu-1", consumer_id: "c-1", place_id: "pl-1", amount_cents: 20000, bonus_cents: 2000, refunded_cents: 0,
-  application_fee_cents: 1000, fee_collected: "application_fee", stripe_account_id: "acct_place", stripe_payment_intent_id: "pi_1", voucher: "voucher_200",
+  application_fee_cents: 1000, fee_collected: FEE_AT_CHARGE, stripe_account_id: "acct_place", stripe_payment_intent_id: "pi_1", voucher: "voucher_200",
   status: "paid", paid_at: "2026-11-01T00:00:00Z", livemode: false, currency: "mxn",
   created_at: "2026-11-01T00:00:00Z",
 };
