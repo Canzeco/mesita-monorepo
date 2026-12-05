@@ -16,6 +16,8 @@ import {
 import { getBillOfferStats, getVoucherPrices, getVoucherSales, type VoucherPriceRow } from "./actions";
 import { CashbackDefaultsCard, type PackagePriceLabels } from "./CashbackDefaultsCard";
 import { VoucherPricesCard } from "./VoucherPricesCard";
+import { MoneyConfigCard } from "./MoneyConfigCard";
+import { getMoneyConfig } from "./money-config";
 import { FeeRangeCard } from "./FeeRangeCard";
 import { PreviewOrderCard } from "./PreviewOrderCard";
 import { BillOfferStatsCard } from "./BillOfferStatsCard";
@@ -70,7 +72,7 @@ function priceLabelsOf(rows: readonly VoucherPriceRow[], currencies: readonly st
 const wait = (sec: number) => (sec <= 0 ? "At once" : sec % 3600 === 0 ? `${sec / 3600} h` : `${Math.round(sec / 60)} min`);
 
 export default async function PaymentsConfigPage() {
-  const [res, stats, sales] = await Promise.all([getVoucherPrices(), getBillOfferStats(), getVoucherSales()]);
+  const [res, stats, sales, money] = await Promise.all([getVoucherPrices(), getBillOfferStats(), getVoucherSales(), getMoneyConfig()]);
   const rows: VoucherPriceRow[] = res.ok
     ? [...res.vouchers]
         // Only what sells is listed: Welcome is a voucher again (MESITA-5124).
@@ -79,9 +81,19 @@ export default async function PaymentsConfigPage() {
     : [];
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader title="Offers" description="The same rates at every place: four vouchers, each switched on or off by the place. Cashback is off in the MVP. The voucher prices are set here too, for every place." />
+      <PageHeader title="Offers" description="The same rates at every place: four vouchers, each switched on or off by the place. Cashback is off in the MVP. The voucher prices and the money switches are set here too, for every place." />
       {/* MESITA-5138: the chargeback alert, first — Big ($MX10,000 at +50%) first within it. */}
       {sales.ok ? <VoucherDisputeAlertCard disputes={sales.disputes} /> : <Notice>Couldn&apos;t load voucher disputes: {sales.error}</Notice>}
+      {/* MESITA-5595: the money section of app_config, for every place: the
+          buying pause, the wallets, the pay window, the Pay Bill graces,
+          and today's ECB rate, read-only. */}
+      <MoneyConfigCard
+        initialConfig={money.ok ? money.config : null}
+        initialUpdatedAt={money.ok ? money.updatedAt : null}
+        initialLimits={money.ok ? money.limits : null}
+        initialFx={money.ok ? money.fx : null}
+        loadError={money.ok ? null : money.error}
+      />
       {/* MESITA-5409: Mesita's fee range (Credits Limit is now Manage › Credit lines). */}
       <FeeRangeCard initial={res.ok ? res.fee_range : null} />
       {/* MESITA-4698: Stage 1 of a place's Offers; editable since MESITA-4700. */}
