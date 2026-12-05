@@ -24,13 +24,22 @@
 // Run from the repo root:
 //     deno task sync-brand
 // Pass --check to verify without writing (STRICT: any drift exits 1).
+// For scripts/sync-brand.test.ts only: --brand <file> reads another source,
+// and --out <dir> writes every generated file under <dir> instead.
 //
 // Worktree conflicts on generated files: regenerate, never hand-merge.
 
 import { dirname, fromFileUrl, join } from "@std/path";
+import { nextFontLoads, validate } from "./brand-check.ts";
 
 const repoRoot = dirname(dirname(fromFileUrl(import.meta.url)));
 const check = Deno.args.includes("--check");
+const argValue = (flag: string) => {
+  const i = Deno.args.indexOf(flag);
+  return i === -1 ? undefined : Deno.args[i + 1];
+};
+const brandPath = argValue("--brand") ?? join(repoRoot, "assets", "brand", "brand.json");
+const outRoot = argValue("--out");
 
 // Same convention as sync-rules.ts: the START marker carries the notice, the
 // END marker is bare.
@@ -118,9 +127,19 @@ type Brand = {
   appIcons: Record<string, string>;
 };
 
-const brand: Brand = JSON.parse(
-  await Deno.readTextFile(join(repoRoot, "assets", "brand", "brand.json")),
+const brandSource: unknown = JSON.parse(await Deno.readTextFile(brandPath));
+
+// The shape first: the schema requires every key read below, so a missing key
+// stops the run here, by its path, and never reaches a file as `undefined`.
+const shapeErrors = validate(
+  JSON.parse(await Deno.readTextFile(join(repoRoot, "assets", "brand", "brand.schema.json"))),
+  brandSource,
 );
+if (shapeErrors.length > 0) {
+  console.error(shapeErrors.map((e) => `assets/brand/brand.json ${e}`).join("\n"));
+  Deno.exit(1);
+}
+const brand = brandSource as Brand;
 
 const PINK = brand.color.pink["500"].hex;
 const INK = brand.color.role["brand-ink"].hex!;
@@ -174,24 +193,26 @@ const fills = (group: Record<string, Action | string>) =>
 const ACTIONS = fills(brand.color.action);
 const STATUSES = fills(brand.color.status);
 
-const actionErrors: string[] = [];
+/** Every way brand.json disagrees with itself or with what an app loads: its
+ *  colours, its type and its Beta tag. Any one stops the run before a write. */
+const brandErrors: string[] = [];
 for (const [group, name, a] of [
   ...ACTIONS.map(([name, a]) => ["action", name, a] as const),
   ...STATUSES.map(([name, a]) => ["status", name, a] as const),
 ]) {
   const at = `assets/brand/brand.json color.${group}.${name}`;
   for (const key of ["hex", "on"] as const) {
-    if (!HEX.test(a[key])) actionErrors.push(`${at}.${key}: "${a[key]}" is not a lowercase #rrggbb`);
+    if (!HEX.test(a[key])) brandErrors.push(`${at}.${key}: "${a[key]}" is not a lowercase #rrggbb`);
   }
   for (const [key, hexKey] of [["oklch", "hex"], ["onOklch", "on"]] as const) {
     const value = a[key];
     if (value === undefined) continue;
     const hex = oklchToHex(value);
-    if (hex === null) actionErrors.push(`${at}.${key}: "${value}" is not an oklch(L C h) inside sRGB`);
-    else if (hex !== a[hexKey]) actionErrors.push(`${at}.${hexKey}: "${a[hexKey]}" but ${value} is ${hex}`);
+    if (hex === null) brandErrors.push(`${at}.${key}: "${value}" is not an oklch(L C h) inside sRGB`);
+    else if (hex !== a[hexKey]) brandErrors.push(`${at}.${hexKey}: "${a[hexKey]}" but ${value} is ${hex}`);
   }
   if (HEX.test(a.hex) && HEX.test(a.on) && contrast(a.hex, a.on) !== a.contrast) {
-    actionErrors.push(`${at}.contrast: ${a.contrast} but ${a.on} on ${a.hex} measures ${contrast(a.hex, a.on)}`);
+    brandErrors.push(`${at}.contrast: ${a.contrast} but ${a.on} on ${a.hex} measures ${contrast(a.hex, a.on)}`);
   }
 }
 
@@ -202,8 +223,8 @@ for (const [name, role] of Object.entries(brand.color.role)) {
   if (role.oklch === undefined || role.hex === undefined) continue;
   const at = `assets/brand/brand.json color.role.${name}`;
   const hex = oklchToHex(role.oklch);
-  if (hex === null) actionErrors.push(`${at}.oklch: "${role.oklch}" is not an oklch(L C h) inside sRGB`);
-  else if (hex !== role.hex) actionErrors.push(`${at}.hex: "${role.hex}" but ${role.oklch} is ${hex}`);
+  if (hex === null) brandErrors.push(`${at}.oklch: "${role.oklch}" is not an oklch(L C h) inside sRGB`);
+  else if (hex !== role.hex) brandErrors.push(`${at}.hex: "${role.hex}" but ${role.oklch} is ${hex}`);
 }
 
 // The status colours are the ticket status catalog's colour names, in its
@@ -215,18 +236,18 @@ const catalogColors = /export const STATUS_COLORS[^=]*=\s*\[([^\]]*)\]/
   .match(/[a-z]+/g) ?? [];
 const statusNames = STATUSES.map(([name]) => name);
 if (catalogColors.length === 0) {
-  actionErrors.push(`${CATALOG}: STATUS_COLORS not found`);
+  brandErrors.push(`${CATALOG}: STATUS_COLORS not found`);
 } else if (catalogColors.join(" ") !== statusNames.join(" ")) {
-  actionErrors.push(
+  brandErrors.push(
     `assets/brand/brand.json color.status: [${statusNames.join(", ")}] but ${CATALOG} STATUS_COLORS is [${catalogColors.join(", ")}]`,
   );
 }
 
 // ── typography: one decision, checked against what each app loads ──────────
 // brand.json names the families, the scale and the weights. Two places in an
-// app could still pick their own: the families its root layout loads from
-// next/font, and the sizes of its type-* roles. Both are read as text and
-// refused when they are not the ones stated.
+// app could still pick their own: the families it loads from next/font, and
+// the sizes of its type-* roles. Both are read as text and refused when they
+// are not the ones stated.
 const TYPE = brand.type;
 const FAMILIES = { body: TYPE.body, display: TYPE.display, wordmark: TYPE.wordmark };
 /** The entries of one group, without its `_` note. */
@@ -242,16 +263,16 @@ const rem = (px: number) => `${Number((px / 16).toFixed(5))}rem`;
 
 for (const [what, t] of [...Object.entries(FAMILIES), ...WEIGHTS.map(([n, w]) => [`weight.${n}`, w] as const)]) {
   for (const app of t.apps ?? []) {
-    if (!ALL_APPS.includes(app)) actionErrors.push(`assets/brand/brand.json type.${what}.apps: "${app}" is not in targets`);
+    if (!ALL_APPS.includes(app)) brandErrors.push(`assets/brand/brand.json type.${what}.apps: "${app}" is not in targets`);
   }
 }
 for (const [name, step] of SCALE) {
   if (!(step.size > 0) || !(step.line >= step.size)) {
-    actionErrors.push(`assets/brand/brand.json type.scale.${name}: a line of ${step.line} under a size of ${step.size}`);
+    brandErrors.push(`assets/brand/brand.json type.scale.${name}: a line of ${step.line} under a size of ${step.size}`);
   }
 }
 if (!WEIGHTS.some(([, w]) => w.value === TYPE.wordmark.weight)) {
-  actionErrors.push(`assets/brand/brand.json type.wordmark.weight: ${TYPE.wordmark.weight} is not one of type.weight`);
+  brandErrors.push(`assets/brand/brand.json type.wordmark.weight: ${TYPE.wordmark.weight} is not one of type.weight`);
 }
 
 /** A file of the repo as text, or null when the app has none. */
@@ -266,30 +287,55 @@ async function readOptional(relPath: string): Promise<string | null> {
 
 /** next/font names a family by its Google Fonts name, spaces as underscores. */
 const fontImport = (f: Family) => f.family.replaceAll(" ", "_");
+/** The custom property a family's `css` names: var(--font-body) → --font-body. */
+const fontVariable = (f: Family) => /^var\((--[\w-]+)\)$/.exec(f.css)![1];
+
+/** Every .ts and .tsx file under a folder, as repo paths. */
+async function sourceFiles(relDir: string): Promise<string[]> {
+  const found: string[] = [];
+  try {
+    for await (const e of Deno.readDir(join(repoRoot, relDir))) {
+      const rel = `${relDir}/${e.name}`;
+      if (e.isDirectory && e.name !== "node_modules") found.push(...await sourceFiles(rel));
+      else if (e.isFile && /\.tsx?$/.test(e.name)) found.push(rel);
+    }
+  } catch (e) {
+    if (!(e instanceof Deno.errors.NotFound)) throw e;
+  }
+  return found.sort();
+}
+
+// The fonts of each web app. Its root layout loads every family brand.json
+// gives the app (type.<role>.apps; absent, every app) with next/font/google,
+// gives each one the custom property its `css` names (--font-body,
+// --font-display, --font-wordmark) and puts that on <html>. No file under its
+// src/ loads, from next/font/google, a family brand.json does not give it.
 for (const app of brand.targets.web) {
   const layoutPath = `apps/${app}/src/app/layout.tsx`;
   const layout = await readOptional(layoutPath);
   if (layout === null) {
-    actionErrors.push(`${layoutPath}: missing`);
+    brandErrors.push(`${layoutPath}: missing`);
   } else {
-    const loaded = [...layout.matchAll(/import\s*\{([^}]*)\}\s*from\s*"next\/font\/google"/g)]
-      .flatMap((m) => m[1].split(","))
-      .map((n) => n.trim())
-      .filter(Boolean);
-    const at = `${layoutPath}: next/font/google`;
-    // Body and display are loaded here. The wordmark family may be loaded
-    // beside the component that writes the word instead.
-    for (const role of ["body", "display"] as const) {
-      if (usedBy(FAMILIES[role], app) && !loaded.includes(fontImport(FAMILIES[role]))) {
-        actionErrors.push(`${at} does not load ${FAMILIES[role].family}, the ${role} family assets/brand/brand.json gives ${app}`);
+    const loads = nextFontLoads(layout);
+    for (const [role, f] of Object.entries(FAMILIES)) {
+      if (!usedBy(f, app)) continue;
+      const load = loads.find((l) => l.family === fontImport(f));
+      const variable = fontVariable(f);
+      const gives = `the ${role} family assets/brand/brand.json gives ${app}`;
+      if (load === undefined) {
+        brandErrors.push(`${layoutPath}: does not load ${f.family} from next/font/google, ${gives}`);
+      } else if (load.variable !== variable || !load.applied) {
+        brandErrors.push(`${layoutPath}: loads ${f.family} but does not set ${variable} on the page (variable: "${variable}" and its .variable in a className), ${gives}`);
       }
     }
-    for (const name of loaded) {
-      const role = Object.entries(FAMILIES).find(([, f]) => fontImport(f) === name)?.[0];
+  }
+  for (const file of await sourceFiles(`apps/${app}/src`)) {
+    for (const { family } of nextFontLoads((await readOptional(file))!)) {
+      const role = Object.entries(FAMILIES).find(([, f]) => fontImport(f) === family)?.[0];
       if (role === undefined) {
-        actionErrors.push(`${at} loads ${name}, which is not a family of assets/brand/brand.json type`);
+        brandErrors.push(`${file}: next/font/google loads ${family}, which is not a family of assets/brand/brand.json type`);
       } else if (!usedBy(FAMILIES[role as keyof typeof FAMILIES], app)) {
-        actionErrors.push(`${at} loads ${name}, and assets/brand/brand.json type.${role}.apps does not name ${app}`);
+        brandErrors.push(`${file}: next/font/google loads ${family}, and assets/brand/brand.json type.${role}.apps does not name ${app}`);
       }
     }
   }
@@ -301,9 +347,9 @@ for (const app of brand.targets.web) {
   for (const m of roles?.matchAll(/name:\s*"([a-z0-9]+)",\s*size:\s*"([\d.]+)rem"/g) ?? []) {
     const step = SCALE.find(([name]) => name === m[1])?.[1];
     if (step === undefined) {
-      actionErrors.push(`${rolesPath}: the role "${m[1]}" is not a step of assets/brand/brand.json type.scale`);
+      brandErrors.push(`${rolesPath}: the role "${m[1]}" is not a step of assets/brand/brand.json type.scale`);
     } else if (`${m[2]}rem` !== rem(step.size)) {
-      actionErrors.push(`${rolesPath}: the role "${m[1]}" is ${m[2]}rem but assets/brand/brand.json type.scale.${m[1]} is ${rem(step.size)}`);
+      brandErrors.push(`${rolesPath}: the role "${m[1]}" is ${m[2]}rem but assets/brand/brand.json type.scale.${m[1]} is ${rem(step.size)}`);
     }
   }
 }
@@ -337,22 +383,22 @@ const TAG_AT = "assets/brand/brand.json art.betaTag";
 const TAG_FAMILY: Family | undefined = FAMILIES[TAG.type.family];
 const TAG_WEIGHT = WEIGHTS.find(([name]) => name === TAG.type.weight)?.[1];
 const TAG_FLOOR = SCALE.find(([name]) => name === TAG.type.floor)?.[1];
-if (TAG.text !== "Beta") actionErrors.push(`${TAG_AT}.text: "${TAG.text}" but the tag says Beta and nothing else`);
+if (TAG.text !== "Beta") brandErrors.push(`${TAG_AT}.text: "${TAG.text}" but the tag says Beta and nothing else`);
 if (TAG_FAMILY === undefined) {
-  actionErrors.push(`${TAG_AT}.type.family: "${TAG.type.family}" is not a family of type`);
+  brandErrors.push(`${TAG_AT}.type.family: "${TAG.type.family}" is not a family of type`);
 } else {
   for (const app of ALL_APPS) {
-    if (!usedBy(TAG_FAMILY, app)) actionErrors.push(`${TAG_AT}.type.family: ${app} does not load ${TAG_FAMILY.family}`);
+    if (!usedBy(TAG_FAMILY, app)) brandErrors.push(`${TAG_AT}.type.family: ${app} does not load ${TAG_FAMILY.family}`);
   }
 }
 if (TAG_WEIGHT === undefined) {
-  actionErrors.push(`${TAG_AT}.type.weight: "${TAG.type.weight}" is not one of type.weight`);
+  brandErrors.push(`${TAG_AT}.type.weight: "${TAG.type.weight}" is not one of type.weight`);
 } else {
   for (const app of ALL_APPS) {
-    if (!usedBy(TAG_WEIGHT, app)) actionErrors.push(`${TAG_AT}.type.weight: ${app} does not use ${TAG.type.weight}`);
+    if (!usedBy(TAG_WEIGHT, app)) brandErrors.push(`${TAG_AT}.type.weight: ${app} does not use ${TAG.type.weight}`);
   }
 }
-if (TAG_FLOOR === undefined) actionErrors.push(`${TAG_AT}.type.floor: "${TAG.type.floor}" is not a step of type.scale`);
+if (TAG_FLOOR === undefined) brandErrors.push(`${TAG_AT}.type.floor: "${TAG.type.floor}" is not a step of type.scale`);
 
 /** A length, to two decimals, without a trailing zero. */
 const num = (v: number) => String(Number(v.toFixed(2)));
@@ -364,17 +410,17 @@ const TAG_GAP = TAG.gap * TAG_SIZE;
 const TAG_X = wordmark.ink.x[1] + TAG_GAP;
 const TAG_Y = wordmark.xHeight.center - TAG_H / 2;
 if (TAG_Y < wordmark.ink.y[0] || TAG_Y + TAG_H > wordmark.ink.y[1]) {
-  actionErrors.push(`${TAG_AT}.pill.height: the pill is taller than the wordmark`);
+  brandErrors.push(`${TAG_AT}.pill.height: the pill is taller than the wordmark`);
 }
 if (2 * TAG.pill.padX >= TAG.pill.height) {
   // Each end of the pill is a half circle: the word must clear both.
-  actionErrors.push(`${TAG_AT}.pill.padX: ${TAG.pill.padX} leaves the word no room at ${TAG.pill.height} high`);
+  brandErrors.push(`${TAG_AT}.pill.padX: ${TAG.pill.padX} leaves the word no room at ${TAG.pill.height} high`);
 }
 // The horizontal lockup places the wordmark's outlines with one translate and
 // one scale; the tag is drawn in the same group, so it needs both.
 const HORIZONTAL_PLACE = /^translate\(([\d.-]+) ([\d.-]+)\) scale\(([\d.]+)\)$/.exec(lockup.horizontal.wordmarkTransform);
 if (HORIZONTAL_PLACE === null) {
-  actionErrors.push(`assets/brand/brand.json art.lockup.horizontal.wordmarkTransform: not "translate(x y) scale(s)"`);
+  brandErrors.push(`assets/brand/brand.json art.lockup.horizontal.wordmarkTransform: not "translate(x y) scale(s)"`);
 }
 const HORIZONTAL_SCALE = Number(HORIZONTAL_PLACE?.[3] ?? 1);
 const HORIZONTAL_BETA_W = Number(HORIZONTAL_PLACE?.[1] ?? 0) + (TAG_X + TAG_W) * HORIZONTAL_SCALE;
@@ -388,14 +434,14 @@ const TAG_MIN = {
 };
 for (const key of ["wordmarkPx", "horizontalPx"] as const) {
   if (TAG.minSize[key] !== TAG_MIN[key]) {
-    actionErrors.push(
+    brandErrors.push(
       `${TAG_AT}.minSize.${key}: ${TAG.minSize[key]} but the tag's type is ${TAG_FLOOR?.size}px, its floor, at ${TAG_MIN[key]}px wide`,
     );
   }
 }
 
-if (actionErrors.length > 0) {
-  console.error(actionErrors.join("\n"));
+if (brandErrors.length > 0) {
+  console.error(brandErrors.join("\n"));
   Deno.exit(1);
 }
 
@@ -428,6 +474,12 @@ function gradientCss(key: "pink" | "brand"): string {
 let updated = 0, drifted = 0, failed = 0;
 
 async function write(relPath: string, next: string): Promise<void> {
+  if (outRoot !== undefined) {
+    const out = join(outRoot, relPath);
+    await Deno.mkdir(dirname(out), { recursive: true });
+    await Deno.writeTextFile(out, next);
+    return;
+  }
   const path = join(repoRoot, relPath);
   let current: string | null;
   try {
