@@ -11,7 +11,8 @@
 //
 // Body: { purchase_id: uuid }
 // Response: { ok: true, purchase_id, status: processing | requires_action |
-//   paid | failed | expired, ticket_status (MESITA-5545, the ticket catalog's
+//   paid | failed | expired (MESITA-5611: a purchase under review that was
+//   never paid reads processing, as its ticket_status does), ticket_status (MESITA-5545, the ticket catalog's
 //   voucher status: processing | paid_bonus_pending | completed | failed |
 //   disputed | refunded), voucher, origin, bonus_available_at (paid only;
 //   null otherwise) }
@@ -54,8 +55,10 @@ serveJson("consumer-voucher-purchase-get", async (req) => {
 
   let bonusAt: string | null = null;
   // Read after the poll settled the row: what the catalog status is read from.
-  const { data: extra } = await admin.from("wallet_purchases").select("origin, status, dispute_status, paid_at").eq("id", row.id)
-    .maybeSingle();
+  const { data: extra, error: extraErr } = await admin.from("wallet_purchases").select("origin, status, dispute_status, paid_at")
+    .eq("id", row.id).maybeSingle();
+  // MESITA-5611: a failed read is logged; the poll's answer stands in below.
+  if (extraErr) console.error("[consumer-voucher-purchase-get] stored_read", JSON.stringify({ purchase_id: row.id, error: extraErr.message }));
   const stored = extra as ({ origin: string | null } & StoredPurchase) | null;
   if (status === "paid") {
     // MESITA-5422: the credit re-prices a bill waiting on this guest here.

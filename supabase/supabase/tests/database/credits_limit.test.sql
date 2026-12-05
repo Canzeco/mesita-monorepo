@@ -4,19 +4,25 @@
 -- end under the row lock; Mesita's fee clamped to the newest signed line's
 -- range; a grant never moves the fee. (Replaces the MESITA-3947/4732 tiers
 -- and the per-place override.)
+--
+-- MESITA-5590 — each ledger entry names the line it drew on or repaid:
+-- credit issued draws on the oldest live line with room, credit removed
+-- repays the oldest line that is owed (an ended one included), what no line
+-- can hold names none, a gift names none; the chain reads those links.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(47);
+select plan(56);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5409');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5409');
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000015409', 'mesita-5409-lines', 'active', 'generating', 'MXN', 'Lines Probe'),
   ('00000000-0000-4000-8000-000000025409', 'mesita-5409-fee', 'active', 'generating', 'MXN', 'Lines Probe Fee'),
-  ('00000000-0000-4000-8000-000000035409', 'mesita-5409-lock', 'active', 'generating', 'MXN', 'Lines Probe Lock');
+  ('00000000-0000-4000-8000-000000035409', 'mesita-5409-lock', 'active', 'generating', 'MXN', 'Lines Probe Lock'),
+  ('00000000-0000-4000-8000-000000045409', 'mesita-5590-links', 'active', 'generating', 'MXN', 'Lines Probe Links');
 update public.place_google set google_name = 'Lines Probe' where place_id = '00000000-0000-4000-8000-000000015409';
 update public.place_google set google_name = 'Lines Probe Fee' where place_id = '00000000-0000-4000-8000-000000025409';
 update public.place_google set google_name = 'Lines Probe Lock' where place_id = '00000000-0000-4000-8000-000000035409';
@@ -260,6 +266,91 @@ select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409'
 select ok(public.place_currency_open('00000000-0000-4000-8000-000000035409'), 'no money, no line: the currency is open');
 select public.admin_grant_credit_line('00000000-0000-4000-8000-000000035409', false, 100000, 'Lock probe', '00000000-0000-4000-8000-0000000a5409', null);
 select ok(not public.place_currency_open('00000000-0000-4000-8000-000000035409'), 'an approved line locks it');
+
+-- ━━━ Each ledger entry names its line (MESITA-5590) ━━━━━━━━━━━━━━━━━━━━━━━━
+
+select ok(
+  not has_table_privilege('anon', 'public.wallet_entry_lines', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.wallet_entry_lines', 'SELECT')
+    and (select relrowsecurity from pg_class where oid = 'public.wallet_entry_lines'::regclass),
+  'wallet_entry_lines is EF-only, RLS on');
+
+-- Two live lines: the older MX$1,000, the newer MX$3,000.
+insert into public.place_credit_lines (place_id, livemode, request_id, currency, fx_source, local_cents,
+                                       fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at, signed_at)
+select '00000000-0000-4000-8000-000000045409', false, gen_random_uuid(), 'MXN', 'legacy', v.local_cents, 500, 500, 500,
+       'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now(), v.signed_at
+  from (values (100000, now() - interval '3 days'), (300000, now() - interval '2 days')) v(local_cents, signed_at);
+
+-- One ledger entry at the place: credit issued (voucher) or taken back (reversal).
+create function pg_temp.entry(p_kind text, p_cents int) returns uuid language plpgsql as $$
+declare
+  v_purchase uuid;
+  v_entry uuid;
+begin
+  insert into public.wallet_purchases (consumer_id, place_id, amount_cents, currency, status, livemode,
+                                       stripe_account_id, voucher, bonus_cents, application_fee_cents, paid_at)
+  values ('00000000-0000-4000-8000-0000000a5409', '00000000-0000-4000-8000-000000045409', abs(p_cents), 'mxn', 'paid', false,
+          'acct_test_5409', 'voucher_1000', 0, 0, now())
+  returning id into v_purchase;
+  insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, purchase_id, livemode, reason)
+  values ('00000000-0000-4000-8000-0000000a5409', '00000000-0000-4000-8000-000000045409', p_kind, p_cents, 'mxn', v_purchase, false,
+          case when p_kind = 'reversal' then 'refund' end)
+  returning id into v_entry;
+  return v_entry;
+end $$;
+-- An entry's links, in line order: "line number:cents" (1 = the oldest line, none = no line).
+create function pg_temp.links(p_entry uuid) returns text language sql as $$
+  select string_agg(t.line || ':' || t.cents, ' ' order by t.line)
+    from (select coalesce((select x.n::text
+                             from (select id, row_number() over (order by signed_at, id) as n
+                                     from public.place_credit_lines
+                                    where place_id = '00000000-0000-4000-8000-000000045409') x
+                            where x.id = k.line_id), 'none') as line,
+                 k.amount_cents as cents
+            from public.wallet_entry_lines k
+           where k.entry_id = p_entry) t; $$;
+create function pg_temp.chain4() returns bigint[] language sql as $$
+  select array_agg(used_cents order by seq)
+    from public.place_credit_line_chain('00000000-0000-4000-8000-000000045409', false); $$;
+
+select is(pg_temp.links(pg_temp.entry('voucher', 250000)) || ' ' || pg_temp.chain4()::text, '1:100000 2:150000 {100000,150000}',
+  'credit issued draws on the oldest line with room, then the next');
+select is(pg_temp.links(pg_temp.entry('reversal', -120000)) || ' ' || pg_temp.chain4()::text, '1:-100000 2:-20000 {0,130000}',
+  'credit removed repays the oldest line first; the newer moves only once the older reads zero');
+
+-- The newer line is ended while it is still owed MX$1,300.
+update public.place_credit_lines set ended_at = now(), end_note = 'x'
+ where place_id = '00000000-0000-4000-8000-000000045409' and local_cents = 300000;
+select is(pg_temp.chain4(), array[100000]::bigint[],
+  'what an ended line still holds shows on the live line, up to its amount');
+select is(pg_temp.links(pg_temp.entry('reversal', -50000)) || ' ' || pg_temp.chain4()::text, '2:-50000 {80000}',
+  'an ended line that is owed is still repaid, oldest owed first');
+select is(pg_temp.links(pg_temp.entry('voucher', 150000)), '1:100000 none:50000',
+  'credit beyond every live line names no line for the rest: the links still sum to the entry');
+
+-- A gift moves credit between two guests: the place owes the same.
+insert into public.wallet_gifts (id, sender_id, place_id, amount_cents, currency, livemode, token_hash, request_id)
+values ('00000000-0000-4000-8000-0000000c5409', '00000000-0000-4000-8000-0000000a5409', '00000000-0000-4000-8000-000000045409',
+        10000, 'mxn', false, repeat('a', 64), gen_random_uuid());
+insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, gift_id, livemode)
+values ('00000000-0000-4000-8000-0000000a5409', '00000000-0000-4000-8000-000000045409', 'gift_out', -10000, 'mxn',
+        '00000000-0000-4000-8000-0000000c5409', false);
+select is(
+  (select count(*)::integer from public.wallet_entry_lines k join public.wallet_entries e on e.id = k.entry_id
+    where e.gift_id = '00000000-0000-4000-8000-0000000c5409'),
+  0, 'a gift names no line');
+
+select is(
+  (select coalesce(sum(k.amount_cents), 0)::integer from public.wallet_entry_lines k join public.wallet_entries e on e.id = k.entry_id
+    where e.place_id = '00000000-0000-4000-8000-000000045409'),
+  public.wallet_place_outstanding('00000000-0000-4000-8000-000000045409', 'mxn', false),
+  'Σ links = the place''s outstanding');
+select is(
+  (select count(*)::integer from public.wallet_entries e
+    where e.place_id = '00000000-0000-4000-8000-000000045409' and e.gift_id is null
+      and e.amount_cents <> coalesce((select sum(k.amount_cents) from public.wallet_entry_lines k where k.entry_id = e.id), 0)),
+  0, 'every issuing and removing entry has links that sum to its amount');
 
 select * from finish();
 rollback;

@@ -59,9 +59,14 @@ export type PlaceMoney = {
   /** Why vouchers_on_sale is false; `limit` (the place sold all its credit)
    *  keeps the rows on show, each Sold out (MESITA-5300). */
   vouchers_paused?: "off" | "stripe" | "paused" | "limit" | null;
-  /** MESITA-5300: each voucher's stock under the place's Credits Limit, a word
-   *  and how many fit; absent or null when unknown (no stock word). */
-  stock?: Partial<Record<VoucherKey, { state: "plenty" | "few" | "sold_out"; max_qty: number }>> | null;
+  /** MESITA-5300: each voucher under the place's Credits Limit, whether it
+   *  fits and how many fit; absent or null when unknown. No "few" since
+   *  MESITA-5583 (an older answer's "few" reads as plenty). */
+  stock?: Partial<Record<VoucherKey, { state: "plenty" | "sold_out"; max_qty: number }>> | null;
+  /** MESITA-5583 (Genesis B4): the credit the place can still issue and its
+   *  limit, centavos of `currency`; null when the server could not read it,
+   *  absent on older reads. */
+  place_credit?: { available_cents: number; limit_cents: number } | null;
   /** Every other voucher and why. */
   unavailable: Partial<Record<VoucherKey, VoucherReason>>;
   catalog: Partial<Record<VoucherKey, VoucherCatalogLine>>;

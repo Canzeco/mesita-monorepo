@@ -13,6 +13,10 @@
 //            in_wallet?: boolean (MESITA-3582, signed in only),
 //            cashback: null | { welcome_bps, returning_bps,
 //                               line: welcome|returning|null } }
+//   MESITA-5583 (Genesis B4): money.place_credit = { available_cents,
+//   limit_cents }, the credit the place can still issue and its limit, from
+//   the same room the buy door counts (readCreditRoom); null when that read
+//   failed. money.stock says plenty or sold_out per voucher, never "few".
 //   MESITA-4698: the place's two cashback lines (MESITA-4709), null where Loyalty Cards
 //   is Off (no cashback is earned there); `line` is the one this caller's
 //   next bill falls in (null when signed out).

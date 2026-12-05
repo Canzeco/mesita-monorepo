@@ -16,6 +16,7 @@ import type { PlacePreview } from "../integrations/google/google-places.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { evaluatePlaceForMap } from "../discovery/map-engine.ts";
 import { mainGoogleCategoryOnMesita } from "./categories.ts";
+import { moneyLabel } from "../core/money-label.ts";
 import { googleTypesPrimaryFirst } from "../integrations/google/google-table-b.ts";
 
 export type AddRefusal =
@@ -39,16 +40,6 @@ type Gates = Pick<
   EnrichmentConfig,
   "enrichConsumerMinGoogleReviews" | "enrichConsumerCreatesPerMonth" | "enrichAllowAnyGoogleCategory"
 > & Partial<Pick<EnrichmentConfig, "enrichConsumerCreatePaid" | "enrichConsumerCreatePriceCents">>;
-
-/** "US$1", "US$2.50": the price as the Add flow writes it (MESITA-5180). */
-export function usdPrice(cents: number): string {
-  const whole = cents % 100 === 0;
-  const n = (cents / 100).toLocaleString("en-US", {
-    minimumFractionDigits: whole ? 0 : 2,
-    maximumFractionDigits: whole ? 0 : 2,
-  });
-  return "US$" + n;
-}
 
 /** Pure: the verdict from facts already read. Order: who, then the place, then the month. */
 export function addVerdict(input: {
@@ -83,7 +74,7 @@ export function addVerdict(input: {
   if (input.placeRulesRefusal) return refuse("place_rules", input.placeRulesRefusal);
   // A paid add has no count limit (MESITA-5180, Pato: "there is not limit").
   if (config.enrichConsumerCreatePaid === true) {
-    const price = usdPrice(config.enrichConsumerCreatePriceCents ?? 1000);
+    const price = moneyLabel(config.enrichConsumerCreatePriceCents ?? 1000, "USD");
     return { canAdd: true, code: null, message: `Adding a place to Mesita costs ${price}.`, monthly: null };
   }
   if (input.usedThisMonth >= limit) {

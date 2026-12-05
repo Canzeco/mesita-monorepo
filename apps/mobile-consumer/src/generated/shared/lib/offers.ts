@@ -113,7 +113,7 @@ export type OfferLockInput = {
   unavailable: Partial<Record<string, VoucherReason>>;
   vouchers_on_sale?: boolean | null;
   vouchers_paused?: "off" | "stripe" | "paused" | "limit" | null;
-  stock?: Partial<Record<string, { state: "plenty" | "few" | "sold_out" }>> | null;
+  stock?: Partial<Record<string, { state: "plenty" | "sold_out" }>> | null;
 };
 
 /** Why this guest can't buy `key` here now, in one or two words; null when

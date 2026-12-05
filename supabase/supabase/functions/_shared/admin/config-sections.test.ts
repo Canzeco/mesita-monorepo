@@ -226,13 +226,14 @@ const CASES: Record<string, SectionCase> = {
   flags: {
     // One flag flipped on. A name that is not a flag (retired, or a typo) is
     // dropped, and the flag the save did not send stays off.
-    valid: { config: { genesis_onboard: true, retired_flag: true } },
+    // The stamp the page loaded rides along: flags refuse a save without it.
+    valid: { config: { genesis_onboard: true, retired_flag: true }, expectedUpdatedAt: STAMP },
     assertSaved: (saved, row) => {
       assertEquals(saved.config, { credit_account_document: false, genesis_onboard: true });
       assertEquals(row.feature_flags, { credit_account_document: false, genesis_onboard: true });
     },
     // Refused, never read as off: "yes" is not a switch position.
-    invalid: { config: { genesis_onboard: "yes" } },
+    invalid: { config: { genesis_onboard: "yes" }, expectedUpdatedAt: STAMP },
     refuse: { status: 400, contains: "genesis_onboard must be true or false" },
   },
 
@@ -515,4 +516,65 @@ Deno.test("flags: expectedUpdatedAt makes the write conditional; a stale page ge
   );
   assertEquals(bad.status, 400);
   assertEquals(row.feature_flags, { credit_account_document: true, genesis_onboard: true });
+});
+
+// ── MESITA-5617: a flags save with no stamp is refused, never written blind ──
+
+Deno.test("flags: a save with no expectedUpdatedAt gets 409 config_conflict and writes nothing", async () => {
+  const row = seedRow();
+  row.feature_flags = { genesis_onboard: true };
+  const admin = fakeAdmin(row);
+  const before = { ...row };
+  for (const stamp of [{}, { expectedUpdatedAt: null }, { expectedUpdatedAt: "" }]) {
+    const res = await writeConfigSection(
+      { admin, userId: USER, body: { config: { genesis_onboard: false }, ...stamp } },
+      "flags",
+    );
+    assertEquals(res.status, 409, `a save with ${JSON.stringify(stamp)} was not refused`);
+    const refused = await body(res);
+    assertEquals([refused.ok, refused.code], [false, "config_conflict"]);
+    assertEquals(row, before, `a save with ${JSON.stringify(stamp)} still wrote`);
+  }
+  // The same save with the stamp the page loaded lands.
+  const ok = await writeConfigSection(
+    { admin, userId: USER, body: { config: { genesis_onboard: false }, expectedUpdatedAt: STAMP } },
+    "flags",
+  );
+  assertEquals(ok.status, 200);
+  assertEquals(row.feature_flags, { credit_account_document: false, genesis_onboard: false });
+});
+
+// ── MESITA-5588: the likes ranking parameters are saved or refused, and the
+// Social box's latestEvents save and theirs never erase each other ──────────
+
+Deno.test("discovery: valid likes parameters land, an out-of-range one is 400 and writes nothing, latestEvents is untouched", async () => {
+  const row = seedRow();
+  row.discovery_config = { social: { latestEvents: 30 } };
+  const admin = fakeAdmin(row);
+  const save = (social: Row) => writeConfigSection({ admin, userId: USER, body: { config: { social } } }, "discovery");
+
+  const ok = await save({ halfLifeHours: 24, followerCap: 5000, unknownFollowers: 50 });
+  assertEquals(ok.status, 200);
+  const landed = { latestEvents: 30, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 50 };
+  assertEquals((row.discovery_config as Row).social, landed);
+  assertEquals(((await body(ok)).config as Row).social, landed);
+
+  for (
+    const [bad, key] of [
+      [{ halfLifeHours: 0 }, "halfLifeHours"],
+      [{ followerCap: 10_000_001 }, "followerCap"],
+      [{ unknownFollowers: -1 }, "unknownFollowers"],
+      [{ halfLifeHours: 12, followerCap: "lots" }, "followerCap"],
+    ] as Array<[Row, string]>
+  ) {
+    const res = await save(bad);
+    assertEquals(res.status, 400);
+    assertStringIncludes(String((await body(res)).error), `social.${key}`);
+    assertEquals((row.discovery_config as Row).social, landed);
+  }
+
+  // The Social box as it is today sends latestEvents alone: the three stay.
+  const box = await save({ latestEvents: 80 });
+  assertEquals(box.status, 200);
+  assertEquals((row.discovery_config as Row).social, { ...landed, latestEvents: 80 });
 });

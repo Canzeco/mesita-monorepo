@@ -1,13 +1,13 @@
 // Credit lines (MESITA-5409): the shared request, response and error shapes,
-// the catalog, the chain rule and the reads every credit-line EF uses.
+// the catalog and the reads every credit-line EF uses.
 // Mirrored by apps/web-business and apps/web-admin (credit-lines.ts there).
 //
 // A place's limit is the sum of its approved, not-ended lines in the current
-// livemode and its currency (SQL: place_credit_limit_info). Lines fill
-// strictly oldest first (signed_at, then id): used_i = clamp(outstanding −
-// Σ earlier, 0, local_i), so redemption empties the newest line first. It is
-// computed, never stored (SQL: place_credit_line_chain; chainLevels is its
-// twin here, for the screens and tests).
+// livemode and its currency (SQL: place_credit_limit_info). Credit issued
+// draws on the oldest line with room (signed_at, then id) and a spend repays
+// the oldest line that is owed; each ledger entry names its line
+// (wallet_entry_lines, MESITA-5590). What each line holds is read from SQL
+// (place_credit_line_chain, through readLineUse): the rule lives there only.
 //
 // The one writer of place_credit_lines (MESITA-5448): insertCreditLine and
 // withdrawCreditLine.
@@ -139,30 +139,21 @@ export function lineKind(source: CreditLineRow["fx_source"]): CreditLineKind {
   return source === "legacy" ? "legacy" : source === "manual" ? "manual" : "signed";
 }
 
-/** The chain rule, oldest first: used_i = clamp(outstanding − Σ earlier, 0, local_i). */
-export function chainLevels(localCentsOldestFirst: readonly number[], outstandingCents: number): number[] {
-  let before = 0;
-  const owed = Math.max(outstandingCents, 0);
-  return localCentsOldestFirst.map((local) => {
-    const used = Math.min(Math.max(owed - before, 0), local);
-    before += local;
-    return used;
-  });
-}
+/** What each live line holds, by line id (SQL: place_credit_line_chain). */
+export type LineUse = ReadonlyMap<string, number>;
 
 const byChainOrder = (a: CreditLineRow, b: CreditLineRow) =>
   a.signed_at < b.signed_at ? -1 : a.signed_at > b.signed_at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 
 /** Every line of a place as the screens read it. Only live lines in the
  *  place's currency are in the chain (seq, used, remaining). */
-export function lineViews(rows: readonly CreditLineRow[], placeCurrency: string, outstandingCents: number): CreditLineView[] {
+export function lineViews(rows: readonly CreditLineRow[], placeCurrency: string, use: LineUse): CreditLineView[] {
   const sorted = [...rows].sort(byChainOrder);
   const live = sorted.filter((r) => lineState(r) === "live" && r.currency === placeCurrency.toUpperCase());
-  const used = chainLevels(live.map((r) => Number(r.local_cents)), outstandingCents);
   const seqOf = new Map(live.map((r, i) => [r.id, i]));
   return sorted.map((r) => {
     const i = seqOf.get(r.id);
-    const u = i === undefined ? 0 : used[i];
+    const u = i === undefined ? 0 : Math.min(Math.max(use.get(r.id) ?? 0, 0), Number(r.local_cents));
     return {
       id: r.id,
       seq: i === undefined ? null : i + 1,
@@ -195,6 +186,14 @@ export async function readPlaceLines(admin: SupabaseClient, placeId: string, liv
     .eq("place_id", placeId).eq("livemode", livemode).order("signed_at", { ascending: true }).order("id", { ascending: true });
   if (error) throw new Error(`place_credit_lines: ${error.message}`);
   return (data ?? []) as CreditLineRow[];
+}
+
+/** What each live line of a place holds: the sum of the ledger links that
+ *  drew on it or repaid it, the oldest line repaid first (MESITA-5590). */
+export async function readLineUse(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<LineUse> {
+  const { data, error } = await admin.rpc("place_credit_line_chain", { p_place_id: placeId, p_livemode: livemode });
+  if (error) throw new Error(`place_credit_line_chain: ${error.message}`);
+  return new Map(((data ?? []) as { line_id: string; used_cents: number | string }[]).map((r) => [r.line_id, Number(r.used_cents)]));
 }
 
 /** Inserts a signed pending line (business-credit-line-request); 23505 on a unique index. */

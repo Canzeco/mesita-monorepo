@@ -12,23 +12,6 @@ import { withVouchersUpTo } from "../business/payments.ts";
 import { proofUrl } from "./proof.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 
-/** "$170.00MX" or "$170.50MX": always two decimals (MESITA-3767), MX after
- *  the amount (MESITA-3491): the one sentence the server writes with money in it. */
-export function moneyText(cents: number, currency: string): string {
-  const c = Math.round(cents);
-  try {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: currency.toUpperCase(),
-      // Yen and Chilean pesos have no cents (MESITA-3923).
-      minimumFractionDigits: ["JPY", "CLP"].includes(currency.toUpperCase()) ? 0 : 2,
-      maximumFractionDigits: ["JPY", "CLP"].includes(currency.toUpperCase()) ? 0 : 2,
-    }).format(c / 100).replace(/^(-?)MX\$(.*)$/, "$1$$$2MX");
-  } catch {
-    return `${(c / 100).toFixed(2)} ${currency.toUpperCase()}`;
-  }
-}
-
 // ── Reads ────────────────────────────────────────────────────────────────────
 
 export type PaymentRow = {

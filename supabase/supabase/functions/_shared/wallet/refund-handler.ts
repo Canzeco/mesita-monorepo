@@ -18,6 +18,7 @@ import {
 import { purchasesByPaymentIntent } from "./purchase-pi.ts";
 import { creditStillOwed, spentShortfall } from "../admin/money-issues.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import type { PlaceRole } from "../business/place-access.ts";
 
 export type RefundKind = "purchase" | "payment";
 export type RefundRow = PurchaseRow & PaymentRow;
@@ -146,6 +147,18 @@ export function adminRefundReply(kind: RefundKind, id: string, by: string) {
 }
 
 // ── business-payment-refund ─────────────────────────────────────────
+
+/** MESITA-5558 (Genesis A6): vouchers are not refunded. Only Mesita staff
+ *  refund a voucher purchase, to correct an error; the place's owner is
+ *  refused before any row is read. A payment keeps its own rule. Pure. */
+export function refuseOwnerPurchaseRefund(kind: RefundKind, role: PlaceRole): Response | null {
+  if (kind !== "purchase" || role === "superadmin") return null;
+  return json({
+    ok: false,
+    code: "staff_only",
+    error: "Voucher purchases are not refunded. If a charge was a mistake, write to Mesita.",
+  }, 403);
+}
 
 /** MESITA-3843: a guest's bill the waiter signed is final in Mesita
  *  (MESITA-5452: a paid bill). */

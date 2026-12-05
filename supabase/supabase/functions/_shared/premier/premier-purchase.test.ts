@@ -81,7 +81,7 @@ const PAID_SESSION = {
   livemode: false,
 };
 
-Deno.test("packs: one year, Pro 99 USD and Max 999 USD, card only, named with the price", () => {
+Deno.test("packs: one year, Pro US$99 and Max US$999, card only, named with the price", () => {
   assertEquals(REFILL_PACK_DAYS, 365);
   assertEquals(REFILL_PACK_CENTS, { 1: 9900, 2: 99900 });
   const p = refillCheckoutParams({
@@ -97,7 +97,7 @@ Deno.test("packs: one year, Pro 99 USD and Max 999 USD, card only, named with th
   assertEquals(p.mode, "payment");
   assertEquals(p.payment_method_types, ["card"]);
   assertEquals(p.line_items[0].price_data.unit_amount, 9900);
-  assertEquals(p.line_items[0].price_data.product_data.name.includes("99 USD for one year"), true);
+  assertEquals(p.line_items[0].price_data.product_data.name.includes(" · US$99 for one year"), true);
   assertEquals(p.line_items[0].price_data.currency, "usd");
   assertEquals(p.success_url, "https://mesita.ai/place/x?refill={CHECKOUT_SESSION_ID}");
 });

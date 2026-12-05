@@ -75,11 +75,19 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   if (st && stock) {
     for (const k of VOUCHER_KEYS) {
       const e = st[k] as { state?: unknown; max_qty?: unknown } | undefined;
+      // "few" left the answer with MESITA-5583; one from a server still deploying reads as plenty.
       if (e && (e.state === "plenty" || e.state === "few" || e.state === "sold_out") && typeof e.max_qty === "number" && Number.isFinite(e.max_qty)) {
-        stock[k] = { state: e.state, max_qty: Math.max(0, Math.floor(e.max_qty)) };
+        stock[k] = { state: e.state === "sold_out" ? "sold_out" : "plenty", max_qty: Math.max(0, Math.floor(e.max_qty)) };
       }
     }
   }
+  // MESITA-5583: the place's credit, two whole non-negative numbers or nothing.
+  const pc = m.place_credit && typeof m.place_credit === "object" ? (m.place_credit as Record<string, unknown>) : null;
+  const cents = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? Math.floor(x) : null);
+  const pcAvailable = pc ? cents(pc.available_cents) : null;
+  const pcLimit = pc ? cents(pc.limit_cents) : null;
+  const placeCredit: PlaceMoney["place_credit"] =
+    pcAvailable !== null && pcLimit !== null ? { available_cents: Math.min(pcAvailable, pcLimit), limit_cents: pcLimit } : m.place_credit === null ? null : undefined;
   const unavailable: PlaceMoney["unavailable"] = {};
   const u = (m.unavailable && typeof m.unavailable === "object" ? m.unavailable : {}) as Record<string, unknown>;
   for (const k of VOUCHER_KEYS) if (typeof u[k] === "string") unavailable[k] = u[k] as VoucherReason;
@@ -136,6 +144,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
     ...(previewOrder && previewOrder.length > 0 ? { preview_order: previewOrder } : {}),
     ...(paused !== undefined ? { vouchers_paused: paused } : {}),
     ...(stock !== undefined ? { stock } : {}),
+    ...(placeCredit !== undefined ? { place_credit: placeCredit } : {}),
     unavailable,
     catalog,
     balance,

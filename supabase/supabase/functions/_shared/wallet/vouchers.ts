@@ -9,7 +9,7 @@
 // a price for the client: the client shows what this answers.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { moneyText } from "../bills/pay.ts";
+import { moneyLabel } from "../core/money-label.ts";
 import { MESITA_FEE_BPS_VOUCHER, MIN_CHARGE_CENTS, MONEY_CURRENCY, VOUCHER_CATALOG, type VoucherBonusBps, voucherBonusCents, voucherFeeCents, currencyForCountry, voucherPriceCents } from "./money.ts";
 import { type PreviewOrderKey, readCashbackRates, readPreviewOrder, readVoucherPrices, voucherBonusFrom } from "./cashback.ts";
 import type { MoneyCode } from "./money-codes.ts";
@@ -71,18 +71,34 @@ export type VoucherOffer = {
   /** MESITA-5158: Admin › Offers' preview order, carried for the client's
    *  previewVoucherOf; absent reads the fixed order. */
   preview_order?: PreviewOrderKey[];
-  /** MESITA-5300: each selling voucher's stock under the place's Credits
-   *  Limit, as a word and how many fit in a basket, never a count or money
-   *  (they would reveal what the place owes). Null when the room is unknown. */
+  /** Each selling voucher under the place's Credits Limit: whether it fits
+   *  and how many fit in a basket (MESITA-5300). Null when the room is unknown. */
   stock: OfferStock | null;
+  /** THE PLACE'S CREDIT, IN MONEY (Pato, 2026-12-04, Genesis B4, MESITA-5583:
+   *  "show the place's available credit to the guest"; reverses MESITA-5300's
+   *  "never money"): what the place can still issue and its limit, centavos
+   *  of `currency`. Null when the room is unknown. */
+  place_credit: PlaceCredit | null;
 };
 
-/** One voucher's stock as the guest reads it (MESITA-5300). */
-export type StockWord = "plenty" | "few" | "sold_out";
+/** One voucher's stock as the guest reads it. No "few" since MESITA-5583:
+ *  the only limit is the place's real capacity (Genesis B4), no invented
+ *  scarcity. */
+export type StockWord = "plenty" | "sold_out";
 export type OfferStock = Partial<Record<MoneyVoucherKey, { state: StockWord; max_qty: number }>>;
 
-/** Fewer than this many fitting reads "Few left" (MESITA-5300). */
-export const FEW_LEFT_BELOW = 5;
+/** The place's credit as the guest reads it (MESITA-5583). */
+export type PlaceCredit = { available_cents: number; limit_cents: number };
+
+/** Available = limit − outstanding, never below zero nor above the limit:
+ *  the same room the buy door counts (overCreditLimit, wallet_open_purchase)
+ *  and the Business Credit page's headline. A null limit issues nothing (the
+ *  buy door refuses every buy): 0 of 0. A null room is unknown. Pure. */
+export function placeCredit(room: CreditRoom): PlaceCredit | null {
+  if (!room) return null;
+  const limit = room.limitCents === null ? 0 : Math.max(room.limitCents, 0);
+  return { available_cents: Math.min(Math.max(limit - room.outstandingCents, 0), limit), limit_cents: limit };
+}
 
 /** How many of each voucher fit in the room, each bought alone (MESITA-5300):
  *  floor((limit − outstanding) / credit), credit being price + bonus, the
@@ -97,10 +113,9 @@ export function vouchersLeft(room: CreditRoom, lines: Record<MoneyVoucherKey, Vo
   ) as Record<MoneyVoucherKey, number>;
 }
 
-/** THE STOCK THE GUEST SEES (Pato, 2026-11-30, MESITA-5300: "the stock is not
- *  unlimited … like it's not unlimited but we have a lot"): Plenty left,
- *  Few left (fewer than FEW_LEFT_BELOW fit), Sold out; max_qty = what fits,
- *  within the basket cap. All the offers share one room, so a basket can
+/** THE STOCK THE GUEST SEES (MESITA-5300; MESITA-5583 took "few" out): a
+ *  voucher that does not fit is Sold out; max_qty = what fits, within the
+ *  basket cap. All the offers share one room, so a basket can
  *  still be refused as a whole (place_cap). Pure. */
 export function offerStock(room: CreditRoom, lines: Record<MoneyVoucherKey, VoucherCatalogLine>): OfferStock | null {
   const left = vouchersLeft(room, lines);
@@ -109,7 +124,7 @@ export function offerStock(room: CreditRoom, lines: Record<MoneyVoucherKey, Vouc
   for (const k of SELLING_VOUCHERS) {
     const n = left[k];
     const cap = BASKET_ONE_ONLY.has(k) ? 1 : BASKET_MAX_QTY;
-    out[k] = { state: n <= 0 ? "sold_out" : n < FEW_LEFT_BELOW ? "few" : "plenty", max_qty: Math.max(Math.min(n, cap), 0) };
+    out[k] = { state: n <= 0 ? "sold_out" : "plenty", max_qty: Math.max(Math.min(n, cap), 0) };
   }
   return out;
 }
@@ -252,6 +267,7 @@ export function offerFrom(i: OfferInput): VoucherOffer {
     preview_voucher: onSale.vouchers_on_sale ? previewVoucher(sell) : null,
     ...(i.previewOrder ? { preview_order: i.previewOrder } : {}),
     stock: offerStock(i.room ?? null, catalog),
+    place_credit: placeCredit(i.room ?? null),
   };
 }
 
@@ -612,8 +628,10 @@ export function sameUnits(a: readonly (string | null)[], b: readonly (string | n
   return x.every((v, i) => v === y[i]);
 }
 
-/** "$100.00MX voucher" / "$10.00 voucher" for the open ones, in the
- *  place's currency (MESITA-3914); the earned ones by name. `priceCents` is
+/** "MX$100 voucher" / "US$10 voucher" for the open ones, in the place's
+ *  currency (MESITA-3914) and the one money format (MESITA-5616: the card
+ *  statement line and the wallet sheet read like the app's screens); the
+ *  earned ones by name. `priceCents` is
  *  the price this purchase was opened at (MESITA-5551); absent, the code's
  *  seed price. */
 export function voucherName(k: MoneyVoucherKey, currency: string = MONEY_CURRENCY, priceCents?: number): string {
@@ -621,7 +639,7 @@ export function voucherName(k: MoneyVoucherKey, currency: string = MONEY_CURRENC
     case "voucher_200":
     case "voucher_1000":
     case "voucher_5000":
-      return `${moneyText(priceCents ?? catalogLines(currency)[k].price_cents, currency)} voucher`;
+      return `${moneyLabel(priceCents ?? catalogLines(currency)[k].price_cents, currency)} voucher`;
     case "voucher_welcome": return "Welcome voucher";
   }
 }

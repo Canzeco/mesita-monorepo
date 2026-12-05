@@ -20,13 +20,19 @@ import { type TicketStatusKey, voucherTicketStatus } from "../tickets/catalog.ts
  *  (card pay opens again). */
 export type PurchaseStatus = "processing" | "requires_action" | "paid" | "failed" | "expired";
 
-const PAID = new Set(["paid", "refunded", "partly_refunded", "needs_review"]);
+const PAID = new Set(["paid", "refunded", "partly_refunded"]);
 
-/** A stored row's status as the screen reads it, before Stripe. Pure. */
-export function storedStatus(status: string): PurchaseStatus | null {
-  if (PAID.has(status)) return "paid";
-  if (status === "failed") return "failed";
-  if (status === "expired") return "expired";
+/** A stored row's status as the screen reads it, before Stripe; null for a
+ *  row still open (Stripe decides). `needs_review` is two stored cases, as in
+ *  the catalog's voucherTicketStatus (MESITA-5611): with `paid_at` it was
+ *  paid (a refund the credit could not fully cover); without it the settle
+ *  gave up and the payment's fate is unknown, so the screen waits
+ *  (processing) and never reads paid. Pure. */
+export function storedStatus(row: { status: string; paid_at?: string | null }): PurchaseStatus | null {
+  if (PAID.has(row.status)) return "paid";
+  if (row.status === "needs_review") return row.paid_at ? "paid" : "processing";
+  if (row.status === "failed") return "failed";
+  if (row.status === "expired") return "expired";
   return null;
 }
 
@@ -82,7 +88,9 @@ async function releaseAll(store: PurchaseStore, lead: PurchaseCardRow, code: str
 
 /** The purchase's status for its guest. A row still open with a
  *  PaymentIntent reads it on the place's account: succeeded credits it,
- *  canceled releases it, anything else only answers. */
+ *  canceled releases it, anything else only answers. A row under review
+ *  (never paid) answers processing and touches nothing: Admin's retry
+ *  settle decides it. */
 export async function purchaseStatus(
   store: PurchaseStore,
   stripe: StripeCall,
@@ -90,7 +98,7 @@ export async function purchaseStatus(
   nowMs: number,
   opts?: { signal?: AbortSignal },
 ): Promise<PurchaseStatus> {
-  const stored = storedStatus(row.status);
+  const stored = storedStatus(row);
   if (stored) return stored;
   const piId = row.stripe_payment_intent_id;
   if (!piId || !row.stripe_account_id) return "processing";
@@ -110,16 +118,19 @@ export type CancelResult = { result: "cancelled" | "credited" } | { result: "in_
  *  account FIRST, then release the row only when Stripe says canceled. A
  *  PaymentIntent that already succeeded is credited and answers credited
  *  (the guest's credit applies to the bill); one still processing at the
- *  bank answers in_progress (the screen keeps waiting). A row with no
- *  PaymentIntent yet is released. Idempotent. */
+ *  bank, or under review with nothing paid, answers in_progress (the screen
+ *  keeps waiting). A row with no PaymentIntent yet is released. Idempotent. */
 export async function cancelPurchase(
   store: PurchaseStore,
   stripe: StripeCall,
   row: PurchaseCardRow,
   nowMs: number,
 ): Promise<CancelResult> {
-  const stored = storedStatus(row.status);
+  const stored = storedStatus(row);
   if (stored === "paid") return { result: "credited" };
+  // Under review, never paid (MESITA-5611): neither credited nor released
+  // here; the guest's screen keeps waiting.
+  if (stored === "processing") return { result: "in_progress" };
   if (stored) return { result: "cancelled" };
   const piId = row.stripe_payment_intent_id;
   const account = row.stripe_account_id;

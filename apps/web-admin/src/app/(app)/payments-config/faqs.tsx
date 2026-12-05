@@ -15,8 +15,8 @@ export const OFFERS_FAQS: readonly Faq[] = [
     q: "Who decides which vouchers a place sells?",
     a: (
       <p>
-        The rates are the same at every place and are set here. Each place switches each voucher on or off for
-        itself. The prices change only in code.
+        The rates and the prices are the same at every place and are set here. Each place switches each voucher
+        on or off for itself.
       </p>
     ),
   },

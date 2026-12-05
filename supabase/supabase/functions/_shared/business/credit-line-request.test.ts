@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { type NewLine, type RequestDeps, requestCreditLine } from "./credit-line-request.ts";
-import { chainLevels, CREDIT_LINE_ERRORS, type CreditLineRow, lineViews, parseCreditLineRequest } from "./credit-lines.ts";
+import { CREDIT_LINE_ERRORS, type CreditLineRow, lineViews, parseCreditLineRequest } from "./credit-lines.ts";
 
 const REQ = "11111111-1111-4111-8111-111111111111";
 
@@ -136,24 +136,16 @@ Deno.test("request body: request_id uuid, integer usd_cents, optional fx_date", 
   assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000 }), { request_id: REQ, usd_cents: 100_000, fx_date: null });
 });
 
-Deno.test("chain: lines fill oldest first, redemption empties the newest first (Docs worked example)", () => {
-  assertEquals(chainLevels([1_000_000, 1_800_000], 1_500_000), [1_000_000, 500_000]);
-  assertEquals(chainLevels([1_000_000, 1_800_000], 0), [0, 0]);
-  assertEquals(chainLevels([1_000_000, 1_800_000], 1_000_000), [1_000_000, 0], "exactly full: the next line is untouched");
-  assertEquals(chainLevels([1_000_000, 1_800_000], 3_000_000), [1_000_000, 1_800_000], "over the limit: every line full");
-  assertEquals(chainLevels([1_000_000], -5), [0]);
-});
-
-Deno.test("chain: only live lines in the place's currency are in the chain, in signed order", () => {
+Deno.test("chain: only live lines in the place's currency are in the chain, in signed order, each with the use SQL read", () => {
   const views = lineViews([
     row({ id: "b", status: "approved", decided_at: "x", signed_at: "2026-12-02T00:00:00Z", local_cents: 1_800_000 }),
     row({ id: "a", status: "approved", decided_at: "x", signed_at: "2026-12-01T00:00:00Z", local_cents: 1_000_000, fx_source: "legacy", usd_cents: null, fx_rate: null, fx_date: null }),
     row({ id: "c", status: "rejected", decided_at: "x", signed_at: "2026-12-03T00:00:00Z" }),
     row({ id: "d", status: "approved", decided_at: "x", ended_at: "y", end_note: "z", signed_at: "2026-11-01T00:00:00Z" }),
-  ], "mxn", 1_500_000);
+  ], "mxn", new Map([["a", 200_000], ["b", 500_000], ["d", 900_000]]));
   assertEquals(views.map((v) => [v.id, v.state, v.kind, v.seq, v.used_cents, v.remaining_cents]), [
     ["d", "ended", "signed", null, 0, 0],
-    ["a", "live", "legacy", 1, 1_000_000, 0],
+    ["a", "live", "legacy", 1, 200_000, 800_000],
     ["b", "live", "signed", 2, 500_000, 1_300_000],
     ["c", "rejected", "signed", null, 0, 0],
   ]);

@@ -80,6 +80,6 @@ export async function sendCreditLineRequest(
       local_cents: outcome.line.local_cents, fx_date: outcome.line.fx_date, livemode, by: user.id,
     }));
   }
-  const [view] = lineViews([outcome.line], currency, 0);
+  const [view] = lineViews([outcome.line], currency, new Map());
   return json({ ok: true, replay: outcome.replay, line: view });
 }

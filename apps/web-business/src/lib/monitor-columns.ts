@@ -11,12 +11,14 @@ import {
   linkLabel,
   money,
   rowStatus,
+  rowTicket,
   shortId,
   when,
   type CustomerRow,
   type MonitorKind,
   type MonitorRow,
 } from "@/lib/monitor";
+import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 
 export type TableKind = "visits" | "vouchers" | "gifts" | "payments";
 export const TABLE_KINDS: readonly MonitorKind[] = ["visits", "vouchers", "gifts", "payments"];
@@ -31,6 +33,9 @@ export type Column<R> = {
   /** Right-aligned, tabular figures. */
   numeric?: boolean;
   text: (row: R, timezone: string) => string;
+  /** The cell is a ticket's status box in this catalog colour (the CSV keeps
+   *  the word). */
+  tone?: (row: R) => StatusColor | null;
   /** Columns that share this name sit under one header above them. */
   group?: string;
   /** The cell links here on screen (the CSV keeps the words). */
@@ -40,6 +45,8 @@ export type Column<R> = {
 const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
 const dash = (cents: number) => (cents > 0 ? money(cents) : "—");
 const isSplit = (row: MonitorRow) => row.payload.split === true;
+/** The Status cell of a ticket table: the catalog's colour for the row. */
+const tone = (kind: TableKind) => (row: MonitorRow) => rowTicket(kind, row)?.color ?? null;
 
 /** The guest cell's words, for the CSV (the screen draws face and name). */
 export function guestText(row: MonitorRow): string {
@@ -53,7 +60,7 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
   // stands apart.
   visits: [
     { label: "When", text: (r, tz) => when(r.at, tz) },
-    { label: "Status", text: (r) => (isSplit(r) ? `Split · ${n(r, "shares")}` : rowStatus("visits", r)) },
+    { label: "Status", text: (r) => (isSplit(r) ? `Split · ${n(r, "shares")}` : rowStatus("visits", r)), tone: tone("visits") },
     // CREDIT OR CASH, NEVER CARD (Pato, 2026-11-22, MESITA-4703: "credits or
     // cash, but never mesita pay, mesita pay only for vouchers"): no Card
     // column; Cash is what was paid outside (cash or the place's terminal).
@@ -81,14 +88,14 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
     { label: "Paid", numeric: true, text: (r) => money(n(r, "amount_cents")) },
     { label: "Bonus", numeric: true, text: (r) => dash(n(r, "bonus_cents")) },
     { label: "Refunded", numeric: true, text: (r) => dash(n(r, "refunded_cents")) },
-    { label: "Status", text: (r) => rowStatus("vouchers", r) },
+    { label: "Status", text: (r) => rowStatus("vouchers", r), tone: tone("vouchers") },
     { label: "ID", text: (r) => shortId(r.id) },
   ],
   gifts: [
     { label: "To", text: (r) => r.other ?? (r.payload.status === "open" ? "Not taken yet" : "—") },
     { label: "When", text: (r, tz) => when(r.at, tz) },
     { label: "Amount", numeric: true, text: (r) => money(n(r, "amount_cents"), String(r.payload.currency ?? "mxn")) },
-    { label: "Status", text: (r) => rowStatus("gifts", r) },
+    { label: "Status", text: (r) => rowStatus("gifts", r), tone: tone("gifts") },
     { label: "ID", text: (r) => shortId(r.id) },
   ],
   // Stripe card charges only (MESITA-4682, Pato: "just mention the Stripe

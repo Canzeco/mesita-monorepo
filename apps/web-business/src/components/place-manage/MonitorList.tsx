@@ -25,6 +25,7 @@ import {
   rowAmount,
   rowDetail,
   rowStatus,
+  rowTicket,
   shortId,
   statusWorthShowing,
   when,
@@ -40,7 +41,7 @@ import { cn } from "@/lib/utils";
 import { GuestAvatar } from "./GuestAvatar";
 import { MonitorTable } from "./MonitorTable";
 import { MONITOR_COLUMNS, TABLE_KINDS, type TableKind } from "@/lib/monitor-columns";
-import { CardBadge, CashBadge, CreditBadge, VisitBadge, VoucherBadge } from "./VoucherBadge";
+import { CardBadge, CashBadge, CreditBadge, StatusBox, VisitBadge, VoucherBadge } from "./VoucherBadge";
 import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { Line, OPENS, RowModal, useOpenRow, type ModalAction } from "./RowModal";
@@ -112,7 +113,7 @@ function MethodBadges({ row }: { row: MonitorRow }) {
 /** The row's badge: the voucher, the visit's status, how it was paid, or the credit's kind. */
 function RowBadge({ kind, row }: { kind: MonitorKind; row: MonitorRow }) {
   if (kind === "vouchers") return <VoucherBadge code={(row.payload.voucher as string | null) ?? null} />;
-  if (kind === "visits") return <VisitBadge status={rowStatus(kind, row)} />;
+  if (kind === "visits") return <VisitBadge status={rowStatus(kind, row)} color={rowTicket(kind, row)?.color ?? "grey"} />;
   // Card, Cash or Credit, one badge per part (MESITA-4567, Pato: "payments
   // must include cash option").
   if (kind === "payments") return <MethodBadges row={row} />;
@@ -140,7 +141,11 @@ export function MonitorRowModal({
   const lines = TABLE_KINDS.includes(kind)
     ? MONITOR_COLUMNS[kind as TableKind]
         .filter((c) => c.label !== "When" && c.label !== "ID" && !(kind === "gifts" && c.label === "To"))
-        .map((c) => <Line key={c.label} label={c.group ? `${c.group} · ${c.label}` : c.label} value={c.text(row, timezone)} />)
+        .map((c) => {
+          const color = c.tone?.(row) ?? null;
+          const text = c.text(row, timezone);
+          return <Line key={c.label} label={c.group ? `${c.group} · ${c.label}` : c.label} value={color ? <StatusBox label={text} color={color} /> : text} />;
+        })
     : [
         <Line key="status" label="Status" value={rowStatus(kind, row)} />,
         ...(rowDetail(kind, row) ? [<Line key="detail" label="Detail" value={rowDetail(kind, row)} />] : []),

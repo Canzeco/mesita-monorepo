@@ -104,7 +104,7 @@ export function giftRefusalStatus(code: string | undefined): number {
 // ─── The link's public preview (MESITA-4229) ────────────────────────
 // A signed-out friend who taps a gift link lands on sign-in with
 // `?next=/wallet/gift/<token>`; consumer-gift-preview-get lets that page
-// (and its link card) say "$200.00MX of credit at Orinoco". An OPEN or a
+// (and its link card) say "MX$200 of credit at Orinoco". An OPEN or a
 // CLAIMED link of this payments mode answers, with its state, amount and
 // currency: never who took it, or any id. A claimed link answers so its card
 // can say "Claimed" (Pato, 2026-11-18, MESITA-4367: "if the gift gets

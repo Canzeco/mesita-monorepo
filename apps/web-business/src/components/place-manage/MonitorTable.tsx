@@ -9,6 +9,7 @@ import Link from "next/link";
 import type { Column } from "@/lib/monitor-columns";
 import { cn } from "@/lib/utils";
 import { OPENS, rowOpener } from "./RowModal";
+import { StatusBox } from "./VoucherBadge";
 
 const CELL = "px-3 py-2.5 text-sm whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5";
 const STICKY = "bg-card sticky left-0 z-10 border-border border-r";
@@ -96,9 +97,13 @@ export function MonitorTable<R>({
               {columns.map((c) => {
                 const text = c.text(row, timezone);
                 const href = onOpen ? null : (c.href?.(row, placeId) ?? null);
+                // A ticket's status wears the catalog's colour (MESITA-5581).
+                const color = c.tone?.(row) ?? null;
                 return (
                   <td key={c.label} className={cn(CELL, c.numeric && "text-right tabular-nums", c.label === "ID" && "text-muted-foreground font-mono text-xs")}>
-                    {href ? (
+                    {color ? (
+                      <StatusBox label={text} color={color} />
+                    ) : href ? (
                       <Link href={href} className="font-medium underline-offset-2 hover:underline">
                         {text}
                       </Link>

@@ -93,8 +93,9 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
     write: writeReservationsSection,
   },
   // Feature flags (MESITA-5537). Read names each flag's reader; write merges
-  // per flag, refuses a value that is not true or false and, with
-  // `expectedUpdatedAt`, a stale page with 409 `config_conflict` (MESITA-5569).
+  // per flag, refuses a value that is not true or false, and requires
+  // `expectedUpdatedAt`: a stale or missing one is 409 `config_conflict`
+  // (MESITA-5569, MESITA-5617).
   flags: {
     column: "feature_flags",
     normalize: flagsFrom,

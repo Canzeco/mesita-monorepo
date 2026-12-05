@@ -4,6 +4,7 @@
 import { renderWorkspaceName } from "./api-health-render-owners.ts";
 import { inactiveAccountLine, twilioFailureDetail } from "./api-health-twilio-failure.ts";
 import { postCallWebhookProbe } from "./api-health-post-call-webhook.ts";
+import { moneyLabel } from "../core/money-label.ts";
 import {
   errorLine,
   firstKey,
@@ -90,7 +91,7 @@ export const PROBES: ProbeSpec[] = [
             const used = num(b, "data", "totalUsageCreditsUsdBeforeVolumeDiscount") ??
               num(b, "data", "monthlyUsageUsd");
             if (used !== null) {
-              spend = `$${used.toFixed(2)} used this month`;
+              spend = `${moneyLabel(Math.round(used * 100), "USD")} used this month`;
               spendUnknown = false;
             }
           }
@@ -145,7 +146,7 @@ export const PROBES: ProbeSpec[] = [
             const cur = str(b, "currency") ?? "";
             const amount = raw === null ? null : Number(raw);
             if (amount !== null && Number.isFinite(amount)) {
-              balance = `${amount.toFixed(2)} ${cur}`.trim();
+              balance = cur ? moneyLabel(Math.round(amount * 100), cur) : amount.toFixed(2);
               balanceUnknown = false;
               broke = amount <= 0;
             }

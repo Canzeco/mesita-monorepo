@@ -19,6 +19,13 @@
 // MESITA-4682: Visits rows carry how each bill was settled (card, credit,
 // outside) and split tables; Payments lists Stripe card charges only.
 //
+// MESITA-5585 (Genesis D3): a Vouchers row's payload also carries its money
+// breakdown, read from the purchase row and its bonus entry: paid_cents,
+// place_share_cents, mesita_share_cents (the stored application_fee_cents;
+// both shares null on a purchase stored before fees were recorded),
+// credits_now_cents, bonus_cents, bonus_available_at, credit_line_cents and
+// payment_method (card | express | apple_pay | google_pay).
+//
 // MESITA-4766: the Stories list (MESITA-4732) went with Instagram Stories.
 // Credits rows carry the cashback line (reason).
 

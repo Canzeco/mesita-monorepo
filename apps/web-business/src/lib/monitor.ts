@@ -4,6 +4,13 @@
 // the server sends raw values, this says them.
 
 import { moneyLabel } from "@mesita/place-profile/lib/money";
+import {
+  giftTicketStatus,
+  ticketStatus,
+  VISIT_CANCEL_REASONS,
+  type StatusColor,
+  type TicketType,
+} from "@mesita/place-profile/lib/ticket-catalog";
 
 export const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments", "credits"] as const;
 export type MonitorKind = (typeof MONITOR_KINDS)[number];
@@ -184,37 +191,35 @@ function raw(v: unknown): string {
 }
 
 // ── Status words ────────────────────────────────────────────────────────
+// A visit, a voucher and a gift are tickets: their word and colour come from
+// the ticket status catalog (MESITA-5581), keyed by the `ticket_status` the
+// server sends in the payload (MESITA-5544). Payments and payouts are not
+// tickets and keep their own words.
 
-const VISIT: Record<string, string> = {
-  waiting_bill: "Open",
-  billed: "Billed",
-  paying: "Paying",
-  paid: "Paid",
-  expired: "Expired",
-  cancelled: "Cancelled",
-  // MESITA-5275: a checkout that ended without being paid.
-  not_paid: "Not paid",
-};
+const TICKET_TYPE: Partial<Record<MonitorKind, TicketType>> = { visits: "visit", vouchers: "voucher", gifts: "gift" };
 
-/** Why a checkout ended Not paid (MESITA-5275), from the bill's own record;
- *  null on any other visit. */
-export function notPaidReason(row: MonitorRow): string | null {
-  const p = row.payload;
-  if (p.status !== "not_paid") return null;
-  if (p.not_mine === true) return "The guest said it wasn't their bill";
-  if (p.ended_by === "guest") return "The guest cancelled";
-  if (p.ended_by === "waiter") return "The waiter cancelled";
-  if (p.ended_by === "timer") return "Time ran out";
-  if (p.left_by === "guest") return "The guest's phone stopped answering";
-  if (p.left_by === "waiter") return "The waiter's phone stopped answering";
-  return "Closed before it was paid";
+/** A ticket's status as the catalog says it: the word and its colour. */
+export type RowTicket = { label: string; color: StatusColor };
+
+/** The catalog status of a Visits, Vouchers or Gifts row; null on a kind that
+ *  is not a ticket. A key the catalog does not hold (a server older or newer
+ *  than this app) reads as its raw word in grey, never blank. */
+export function rowTicket(kind: MonitorKind, row: MonitorRow): RowTicket | null {
+  const type = TICKET_TYPE[kind];
+  if (!type) return null;
+  const key = row.payload.ticket_status;
+  const status = typeof key === "string" ? ticketStatus(type, key) : null;
+  return status ? { label: status.label, color: status.color } : { label: raw(key ?? row.payload.status), color: "grey" };
 }
-const PURCHASE: Record<string, string> = {
-  paid: "Paid",
-  refunded: "Refunded",
-  partly_refunded: "Partly refunded",
-  needs_review: "Needs review",
-};
+
+/** Why a visit ended Cancelled, in the catalog's words; null on any other
+ *  visit. The server sends the reason's key as `cancel_reason`. */
+export function cancelReason(row: MonitorRow): string | null {
+  const key = row.payload.cancel_reason;
+  if (typeof key !== "string") return null;
+  return Object.hasOwn(VISIT_CANCEL_REASONS, key) ?VISIT_CANCEL_REASONS[key as keyof typeof VISIT_CANCEL_REASONS] : raw(key);
+}
+
 const PAYMENT: Record<string, string> = {
   opening: "Opening",
   open: "Open",
@@ -232,7 +237,6 @@ const PAYOUT: Record<string, string> = {
   failed: "Failed",
   canceled: "Canceled",
 };
-const GIFT: Record<string, string> = { open: "Open link", claimed: "Claimed", taken_back: "Taken back" };
 /** The cashback line a credit came from (wallet_entries.reason). One line
  *  since MESITA-5124, stored as "returning"; Welcome names receipts from
  *  before. */
@@ -252,12 +256,16 @@ export function payoutStatus(status: string): string {
 
 /** The one status word on a row. */
 export function rowStatus(kind: MonitorKind, row: MonitorRow): string {
-  const p = row.payload;
-  if (kind === "visits") return VISIT[String(p.status)] ?? raw(p.status);
-  if (kind === "vouchers") return PURCHASE[String(p.status)] ?? raw(p.status);
-  if (kind === "payments") return PAYMENT[String(p.status)] ?? raw(p.status);
-  if (kind === "gifts") return GIFT[String(p.status)] ?? raw(p.status);
+  const ticket = rowTicket(kind, row);
+  if (ticket) return ticket.label;
+  if (kind === "payments") return PAYMENT[String(row.payload.status)] ?? raw(row.payload.status);
   return creditLabel(row);
+}
+
+/** A gift's stored status (wallet_gifts.status) as the catalog's word. */
+function giftWord(stored: unknown): string {
+  const key = giftTicketStatus({ status: String(stored) });
+  return (key && ticketStatus("gift", key)?.label) ?? raw(stored);
 }
 
 /** What a credit ledger row is (MESITA-4538, the wallet_entries kind map). */
@@ -285,7 +293,7 @@ export function creditLabel(row: MonitorRow): string {
       return "Taken back (refund or dispute)";
     case "gift_out":
       if (p.gift_status === "open") return "Gift link (open)";
-      return `Gift sent to ${other} · ${GIFT[String(p.gift_status)] ?? raw(p.gift_status)}`;
+      return `Gift sent to ${other} · ${giftWord(p.gift_status)}`;
     case "gift_in":
       return `Gift from ${other}`;
     case "gift_back":
@@ -295,10 +303,11 @@ export function creditLabel(row: MonitorRow): string {
   }
 }
 
-/** Whether the status word is worth showing: "Paid" on a paid bill or
- *  voucher is the normal case and only adds noise (MESITA-4554). */
+/** Whether the status word is worth showing: "Paid" on a paid card payment
+ *  is the normal case and only adds noise (MESITA-4554). A ticket always
+ *  says its status. */
 export function statusWorthShowing(kind: MonitorKind, row: MonitorRow): boolean {
-  if (kind === "payments" || kind === "vouchers") return row.payload.status !== "paid";
+  if (kind === "payments") return row.payload.status !== "paid";
   return true;
 }
 

@@ -98,3 +98,100 @@ export function readDefaults(d: Partial<Record<PackageField, unknown>> | null | 
   }
   return out;
 }
+
+// ── THE VOUCHER PRICES (MESITA-5586) ──────────────────────────────────────
+// The four prices are configuration (MESITA-5551): a base per currency times
+// a multiplier per voucher, on the same row as the bonuses. The server owns
+// the rules (voucherPriceRuleBroken in _shared/wallet/money.ts, the row's
+// CHECKs, and admin-cashback-defaults-save's 400 `invalid_prices`); this only
+// says the broken rule beside its number before a save, from the limits the
+// server sent (`price_limits`), so no number is copied here.
+
+/** The four multiplier fields, Welcome first. */
+export const PRICE_MULT_FIELDS = ["welcome_price_mult", "small_price_mult", "medium_price_mult", "big_price_mult"] as const;
+export type PriceMultField = (typeof PRICE_MULT_FIELDS)[number];
+export const PRICE_MULT_NAME: Record<PriceMultField, string> = {
+  welcome_price_mult: "Welcome",
+  small_price_mult: "Small",
+  medium_price_mult: "Medium",
+  big_price_mult: "Big",
+};
+
+/** The stored prices, in the save's own shape: the base per currency in
+ *  cents (lower-case code) and the four multipliers. */
+export type VoucherPriceConfig = { voucher_base_cents: Record<string, number> } & Record<PriceMultField, number>;
+
+/** The save's ranges and Stripe's cap, as the server sent them. */
+export type VoucherPriceLimits = { base_min_cents: number; base_max_cents: number; mult_max: number; price_max_cents: number };
+
+const whole = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
+
+/** The server's `price_config`, or null when it sent none or a broken one
+ *  (an older build, or a failed read): the card stays read-only. */
+export function readPriceConfig(v: unknown): VoucherPriceConfig | null {
+  if (!v || typeof v !== "object") return null;
+  const r = v as Record<string, unknown>;
+  const bases = r.voucher_base_cents;
+  if (!bases || typeof bases !== "object" || Array.isArray(bases)) return null;
+  const entries = Object.entries(bases as Record<string, unknown>);
+  if (entries.length === 0 || !entries.every(([, c]) => whole(c))) return null;
+  if (!PRICE_MULT_FIELDS.every((f) => whole(r[f]))) return null;
+  return {
+    voucher_base_cents: Object.fromEntries(entries) as Record<string, number>,
+    welcome_price_mult: r.welcome_price_mult as number,
+    small_price_mult: r.small_price_mult as number,
+    medium_price_mult: r.medium_price_mult as number,
+    big_price_mult: r.big_price_mult as number,
+  };
+}
+
+/** The server's `price_limits`, or null when it sent none. */
+export function readPriceLimits(v: unknown): VoucherPriceLimits | null {
+  if (!v || typeof v !== "object") return null;
+  const r = v as Record<string, unknown>;
+  const keys = ["base_min_cents", "base_max_cents", "mult_max", "price_max_cents"] as const;
+  if (!keys.every((k) => whole(r[k]) && (r[k] as number) > 0)) return null;
+  return { base_min_cents: r.base_min_cents as number, base_max_cents: r.base_max_cents as number, mult_max: r.mult_max as number, price_max_cents: r.price_max_cents as number };
+}
+
+/** "999,999.99": cents as a plain amount. */
+export function amountText(cents: number): string {
+  return (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** True when the two configurations hold the same numbers. */
+export function samePrices(a: VoucherPriceConfig, b: VoucherPriceConfig): boolean {
+  const curs = new Set([...Object.keys(a.voucher_base_cents), ...Object.keys(b.voucher_base_cents)]);
+  for (const c of curs) if (a.voucher_base_cents[c] !== b.voucher_base_cents[c]) return false;
+  return PRICE_MULT_FIELDS.every((f) => a[f] === b[f]);
+}
+
+/** Each number's broken rule, in the server's words; empty when it saves.
+ *  Keys: `base:<currency>` for a base, the field's name for a multiplier. A
+ *  price above the cap is named beside the multiplier that makes it. */
+export function voucherPriceErrors(c: VoucherPriceConfig, l: VoucherPriceLimits): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [cur, b] of Object.entries(c.voucher_base_cents)) {
+    if (!whole(b)) out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be a whole number of cents.`;
+    else if (b < l.base_min_cents || b > l.base_max_cents) {
+      out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be between ${amountText(l.base_min_cents)} and ${amountText(l.base_max_cents)}.`;
+    }
+  }
+  for (const f of PRICE_MULT_FIELDS) {
+    if (!whole(c[f]) || c[f] < 1 || c[f] > l.mult_max) out[f] = `${PRICE_MULT_NAME[f]}'s multiplier must be a whole number between 1 and ${l.mult_max}.`;
+  }
+  if (!out.small_price_mult && !out.medium_price_mult && c.small_price_mult > c.medium_price_mult) out.small_price_mult = "Small's multiplier must be at most Medium's.";
+  if (!out.medium_price_mult && !out.big_price_mult && c.medium_price_mult > c.big_price_mult) out.medium_price_mult = "Medium's multiplier must be at most Big's.";
+  for (const f of PRICE_MULT_FIELDS) {
+    if (out[f]) continue;
+    for (const [cur, b] of Object.entries(c.voucher_base_cents)) {
+      if (out[`base:${cur}`]) continue;
+      const price = b * c[f];
+      if (price > l.price_max_cents) {
+        out[f] = `${PRICE_MULT_NAME[f]} in ${cur.toUpperCase()} would cost ${amountText(price)}: a price must be at most ${amountText(l.price_max_cents)}, the most Stripe charges.`;
+        break;
+      }
+    }
+  }
+  return out;
+}
