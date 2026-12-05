@@ -4,6 +4,13 @@
 import { json } from "../core/http.ts";
 import type { OpenRequest } from "../core/request.ts";
 import { cancelAsGuest, cancelRefusalReply } from "./agent-tools.ts";
+import {
+  offerOpen,
+  type OfferTicket,
+  pendingUntil,
+} from "./reservation-negotiation.ts";
+import { placeZoneOf } from "./reservation-confirm.ts";
+import { placeZone } from "../core/local-time.ts";
 
 /** The owned ticket's columns a cancel reads. */
 export type GuestCancelRow = {
@@ -14,10 +21,38 @@ export type GuestCancelRow = {
   reference_code: string | null;
   reported_verdict: string | null;
   modification_of: string | null;
+  attempts_state: string | null;
+  alternatives: unknown;
+  place_id: string | null;
 };
 
 export const GUEST_CANCEL_COLUMNS =
-  "id, state, reserved_at, consumer_id, reference_code, reported_verdict, modification_of";
+  "id, state, reserved_at, consumer_id, reference_code, reported_verdict, modification_of, attempts_state, alternatives, place_id";
+
+/** When the guest's cancel door closes: at the ticket's time, or, while the
+ *  place's counter-offer is open, at that offer's deadline when it is later
+ *  (MESITA-5917): the place still holds the times it offered, and the cancel
+ *  tells it to free them. The list reads the same line as Pending. */
+export function guestCancelUntil(row: OfferTicket, zone: string): string {
+  if (!offerOpen(row)) return row.reserved_at;
+  const until = pendingUntil(row, zone);
+  return Number.isFinite(until.getTime())
+    ? until.toISOString()
+    : row.reserved_at;
+}
+
+/** guestCancelUntil for any guest door, app or voice (a2/a3): only an open
+ *  counter-offer needs the place's zone, so only it reads it. */
+export async function guestCancelUntilOf(
+  admin: OpenRequest["admin"],
+  row: OfferTicket & { place_id: string | null },
+): Promise<string> {
+  if (!offerOpen(row)) return row.reserved_at;
+  const zone = row.place_id
+    ? await placeZoneOf(admin, row.place_id)
+    : placeZone(null);
+  return guestCancelUntil(row, zone);
+}
 
 /** Cancels the guest's own ticket; idempotent on a cancelled one, 409 on a
  *  final one or one whose time has passed (MESITA-5919). */
@@ -28,6 +63,9 @@ export async function cancelOwnReservation(
   row: GuestCancelRow,
 ): Promise<Response> {
   const { env, admin } = ctx;
+  // An open counter-offer keeps the door open until its deadline
+  // (MESITA-5917); only it needs the place's zone.
+  const cancel_until = await guestCancelUntilOf(admin, row);
   // A CONFIRMED table means the place is holding it — it must HEAR about the
   // cancel or this becomes a Mesita-made no-show (Docs › Reservations §B
   // leg 5). So does an open counter-offer: the place is holding its options
@@ -48,6 +86,7 @@ export async function cancelOwnReservation(
       id,
       state: row.state,
       reserved_at: row.reserved_at,
+      cancel_until,
       reported_verdict: row.reported_verdict,
       modification_of: row.modification_of,
     },

@@ -4,9 +4,16 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { attachPlaces } from "../reservations/reservation-places.ts";
-import { PASSED_GRACE_MS, ticketSelect } from "../reservations/reservation-doc.ts";
+import {
+  PASSED_GRACE_MS,
+  ticketSelect,
+} from "../reservations/reservation-doc.ts";
 import { withTicketStatus } from "../reservations/reservation-list.ts";
-import { CALL_COLUMNS, type CallRow, flattenLegs } from "../reservations/reservation-split.ts";
+import {
+  CALL_COLUMNS,
+  type CallRow,
+  flattenLegs,
+} from "../reservations/reservation-split.ts";
 import { callLegViews } from "../reservations/call-log.ts";
 
 const ROW_CAP = 500;
@@ -24,6 +31,10 @@ type TicketRow = {
   guest_last_name: string | null;
   is_test: boolean | null;
   attempts_state: string | null;
+  /** With alternatives: an open counter-offer reads Pending until its
+   *  deadline, as on the guest's list (MESITA-5917). */
+  reported_verdict: string | null;
+  alternatives: unknown;
   created_at: string;
   confirmed_at: string | null;
   cancelled_at: string | null;
@@ -35,10 +46,12 @@ type GuestRow = { id: string; first_name: string | null; code: string | null };
 /** The flat columns the admin list reads (attempts_state comes from
  *  reservation_calls, MESITA-5451). */
 const ADMIN_COLUMNS =
-  "id, reserved_at, party_size, state, reference_code, notes, guest_first_name, guest_last_name, is_test, attempts_state, created_at, confirmed_at, cancelled_at, consumer_id, place_id";
+  "id, reserved_at, party_size, state, reference_code, notes, guest_first_name, guest_last_name, is_test, attempts_state, reported_verdict, alternatives, created_at, confirmed_at, cancelled_at, consumer_id, place_id";
 
 /** Every reservation ticket for the admin list, capped at ROW_CAP. */
-export async function listAllReservations(admin: SupabaseClient): Promise<Response> {
+export async function listAllReservations(
+  admin: SupabaseClient,
+): Promise<Response> {
   const { data, error } = await admin
     .from("reservations")
     .select(ticketSelect(ADMIN_COLUMNS))
@@ -62,7 +75,10 @@ export async function listAllReservations(admin: SupabaseClient): Promise<Respon
       .in("reservation_id", ticketIds.slice(i, i + LOOKUP_CHUNK));
     if (c.error) {
       console.error("[admin-reservations-list] calls_read", c.error.message);
-      return json({ ok: false, error: `tickets_read: ${c.error.message}` }, 500);
+      return json(
+        { ok: false, error: `tickets_read: ${c.error.message}` },
+        500,
+      );
     }
     calls.push(...((c.data ?? []) as unknown as CallRow[]));
   }
@@ -72,10 +88,17 @@ export async function listAllReservations(admin: SupabaseClient): Promise<Respon
     if (list) list.push(c);
     else callsOf.set(c.reservation_id, [c]);
   }
-  const rows = flattenLegs(page.slice(0, ROW_CAP), ADMIN_COLUMNS, calls, []) as unknown as TicketRow[];
+  const rows = flattenLegs(
+    page.slice(0, ROW_CAP),
+    ADMIN_COLUMNS,
+    calls,
+    [],
+  ) as unknown as TicketRow[];
 
   const guests = new Map<string, GuestRow>();
-  const consumerIds = [...new Set(rows.map((r) => r.consumer_id).filter((v): v is string => !!v))];
+  const consumerIds = [
+    ...new Set(rows.map((r) => r.consumer_id).filter((v): v is string => !!v)),
+  ];
   for (let i = 0; i < consumerIds.length; i += LOOKUP_CHUNK) {
     const g = await admin
       .from("consumers")
@@ -91,7 +114,9 @@ export async function listAllReservations(admin: SupabaseClient): Promise<Respon
   // attachPlaces does one `.in()` per call; keep each under the URL limit.
   const withPlaces: Awaited<ReturnType<typeof attachPlaces<TicketRow>>> = [];
   for (let i = 0; i < rows.length; i += LOOKUP_CHUNK) {
-    withPlaces.push(...(await attachPlaces(admin, rows.slice(i, i + LOOKUP_CHUNK))));
+    withPlaces.push(
+      ...(await attachPlaces(admin, rows.slice(i, i + LOOKUP_CHUNK))),
+    );
   }
 
   // "Passed" is derived, never stored (same rule as the guest's list): a
@@ -112,7 +137,8 @@ export async function listAllReservations(admin: SupabaseClient): Promise<Respon
         // The one status from the ticket catalog (MESITA-5546), beside the
         // older `state`, `passed` and `attempts_state`.
         ticket_status: withTicketStatus(r, nowMs).ticket_status,
-        passed: r.state === "confirmed" && Date.parse(r.reserved_at) < passedCutoff,
+        passed: r.state === "confirmed" &&
+          Date.parse(r.reserved_at) < passedCutoff,
         reference_code: r.reference_code,
         notes: r.notes,
         guest_first_name: r.guest_first_name,
@@ -127,7 +153,12 @@ export async function listAllReservations(admin: SupabaseClient): Promise<Respon
         consumer_first_name: guest?.first_name?.trim() || null,
         member_number: guest?.code ?? null,
         place: r.place
-          ? { id: r.place.id, slug: r.place.slug, name: r.place.name, timezone: r.place.timezone }
+          ? {
+            id: r.place.id,
+            slug: r.place.slug,
+            name: r.place.name,
+            timezone: r.place.timezone,
+          }
           : null,
       };
     }),

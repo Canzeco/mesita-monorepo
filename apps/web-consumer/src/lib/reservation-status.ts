@@ -36,6 +36,9 @@ export type ReservationStatusFacts = {
   state: string;
   reserved_at: string;
   ticket_status?: string | null;
+  /** An open counter-offer keeps a pending table waiting past its time
+   *  (MESITA-5917): the list answers the instant it stops. */
+  pending_until?: string | null;
   attempts_state?: string | null;
   alternatives?: unknown[] | null;
   change_state?: string | null;
@@ -50,7 +53,10 @@ export type ReservationStatusFacts = {
  *  time has ended. */
 export function reservationStatus(r: ReservationStatusFacts, nowMs: number = Date.now()): TicketStatus<"reservation"> {
   const mapped = (): ReservationStatusKey =>
-    reservationTicketStatus({ status: r.state, attempts_state: r.attempts_state, reserved_at: r.reserved_at }, nowMs) ??
+    reservationTicketStatus(
+      { status: r.state, attempts_state: r.attempts_state, reserved_at: r.reserved_at, pending_until: r.pending_until },
+      nowMs,
+    ) ??
     "pending";
   const status = statusFrom("reservation", r.ticket_status, mapped);
   const now = mapped();

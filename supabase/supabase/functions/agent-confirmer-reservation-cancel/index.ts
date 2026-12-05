@@ -20,6 +20,7 @@ import {
   staleRunReply,
   ticketByCode,
 } from "../_shared/reservations/agent-tools.ts";
+import { guestCancelUntilOf } from "../_shared/reservations/reservation-guest-cancel.ts";
 
 serveJson("agent-confirmer-reservation-cancel", async (req) => {
   const ctx = await requireAgentRequest(req);
@@ -32,7 +33,12 @@ serveJson("agent-confirmer-reservation-cancel", async (req) => {
     run_id?: unknown;
   }>(req, {});
   const ticket = await ticketByCode(admin, body.reference_code);
-  if (!ticket) return json({ ok: false, error: "reservation not found for that reference_code" }, 404);
+  if (!ticket) {
+    return json({
+      ok: false,
+      error: "reservation not found for that reference_code",
+    }, 404);
+  }
   // Stale-run guard: a call from an orphaned run writes nothing.
   const stale = staleRunReply(body, ticket);
   if (stale) return stale;
@@ -44,7 +50,15 @@ serveJson("agent-confirmer-reservation-cancel", async (req) => {
     admin,
     env,
     "agent-confirmer-reservation-cancel",
-    ticket,
+    // An open counter-offer keeps the door open until its deadline, as in
+    // the app (MESITA-5917).
+    {
+      ...ticket,
+      cancel_until: await guestCancelUntilOf(admin, {
+        ...ticket,
+        attempts_state: ticket.attempts_state ?? null,
+      }),
+    },
     cleanNote(body.reason),
   );
   if (res.kind !== "cancelled") {

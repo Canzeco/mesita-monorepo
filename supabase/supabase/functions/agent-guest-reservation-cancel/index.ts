@@ -21,6 +21,7 @@ import {
   guestOwnsTicket,
   ticketByCode,
 } from "../_shared/reservations/agent-tools.ts";
+import { guestCancelUntilOf } from "../_shared/reservations/reservation-guest-cancel.ts";
 
 serveJson("agent-guest-reservation-cancel", async (req) => {
   const ctx = await requireAgentRequest(req);
@@ -34,7 +35,12 @@ serveJson("agent-guest-reservation-cancel", async (req) => {
   }>(req, {});
 
   const ticket = await ticketByCode(admin, body.reference_code);
-  if (!ticket) return json({ ok: false, error: "reservation not found for that reference_code" }, 404);
+  if (!ticket) {
+    return json({
+      ok: false,
+      error: "reservation not found for that reference_code",
+    }, 404);
+  }
   if (!guestOwnsTicket(ticket, body.caller_phone)) {
     return json({
       ok: false,
@@ -46,7 +52,15 @@ serveJson("agent-guest-reservation-cancel", async (req) => {
     admin,
     env,
     "agent-guest-reservation-cancel",
-    ticket,
+    // An open counter-offer keeps the door open until its deadline, as in
+    // the app (MESITA-5917).
+    {
+      ...ticket,
+      cancel_until: await guestCancelUntilOf(admin, {
+        ...ticket,
+        attempts_state: ticket.attempts_state ?? null,
+      }),
+    },
     cleanNote(body.reason),
   );
   if (res.kind !== "cancelled") {

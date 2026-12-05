@@ -128,18 +128,26 @@ export const RESERVATION_COMPLETED_AFTER_MS = 4 * 3600_000;
 
 /** A reservation row as a catalog status; null for a status the table does
  *  not hold. `attempts_state` is the booking call's own state
- *  (reservation_calls, kind attempt): `running` is a call on the line now. */
+ *  (reservation_calls, kind attempt): `running` is a call on the line now.
+ *  `pending_until` is the instant a pending ticket stops waiting when that is
+ *  later than its time: an open counter-offer waits for the guest until its
+ *  deadline, 30 minutes before the latest time the place offered
+ *  (MESITA-5917). It never ends a ticket before its own time. */
 export function reservationTicketStatus(
-  r: { status: string; attempts_state?: string | null; reserved_at: string },
+  r: { status: string; attempts_state?: string | null; reserved_at: string; pending_until?: string | null },
   nowMs: number,
 ): TicketStatusKey<"reservation"> | null {
   const at = Date.parse(r.reserved_at);
   const passed = (graceMs: number) => Number.isFinite(at) && at + graceMs < nowMs;
   switch (r.status) {
-    case "pending":
-      // Nothing rings after the table's time.
-      if (passed(0)) return "expired";
+    case "pending": {
+      // Nothing rings after the table's time, and an open offer waits no
+      // longer than its deadline.
+      const until = r.pending_until ? Date.parse(r.pending_until) : NaN;
+      const waiting = Number.isFinite(until) && until >= nowMs;
+      if (passed(0) && !waiting) return "expired";
       return r.attempts_state === "running" ? "calling" : "pending";
+    }
     case "confirmed":
       return passed(RESERVATION_COMPLETED_AFTER_MS) ? "completed" : "confirmed";
     case "declined":

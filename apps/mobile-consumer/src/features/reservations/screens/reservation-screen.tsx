@@ -13,7 +13,7 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
 import { answerReservationChange, cancelReservation, confirmReservation, listReservations, type Reservation } from "../api";
-import { isLive, RESERVATION_FLOW, reservationStatus, stepLabel, type ReservationStatusKey } from "../status";
+import { canCancel, isLive, RESERVATION_FLOW, reservationStatus, stepLabel, type ReservationStatusKey } from "../status";
 import { whenLine } from "../when";
 import { KeepInCalendar } from "./keep-in-calendar";
 
@@ -278,7 +278,7 @@ export function ReservationScreen({
       {/* Confirmed and still ahead only (MESITA-5308). */}
       {row.state === "confirmed" && isLive(row, now) ? <KeepInCalendar /> : null}
       {isLive(row, now) ? <Button label="Reschedule" kind="secondary" onPress={onReschedule} /> : null}
-      {isLive(row, now) && !ask ? (
+      {canCancel(row, now) && !ask ? (
         <Button label="Cancel reservation" kind="danger" onPress={() => setAsk(true)} />
       ) : null}
       {ask ? (
