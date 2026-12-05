@@ -76,12 +76,16 @@ Deno.test("notify: inserts exactly the row", async () => {
   const inserted: unknown[] = [];
   const admin = {
     from: (table: string) => {
-      if (table === "reservations") {
+      // The push that follows the row: no send yet, and no device to send to.
+      if (table === "consumer_push_sends") {
         return {
           select: () => ({
-            eq: () => ({ maybeSingle: () => Promise.resolve({ data: { consumer_notify: "call" }, error: null }) }),
+            eq: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }) }),
           }),
         };
+      }
+      if (table === "consumer_push_tokens") {
+        return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
       }
       assertEquals(table, "consumer_notifications");
       return {
