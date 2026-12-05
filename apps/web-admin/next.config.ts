@@ -49,6 +49,10 @@ const nextConfig: NextConfig = {
     return [
       // The empty landing page is gone (MESITA-3261); old bookmarks still land.
       { source: "/central", destination: "/manage-multiple", permanent: false },
+      // Money issues is a card on Offers now (MESITA-5706); the old address
+      // lands on it.
+      { source: "/money-issues", destination: "/payments-config#money-issues", permanent: false },
+      { source: "/money-issues/:path*", destination: "/payments-config#money-issues", permanent: false },
       ...retired.flatMap((source) => [
         { source, destination: "/filters-config", permanent: false },
         { source: `${source}/:path*`, destination: "/filters-config", permanent: false },

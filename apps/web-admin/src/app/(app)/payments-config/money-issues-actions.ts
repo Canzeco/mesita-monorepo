@@ -1,6 +1,7 @@
 "use server";
 
-// Manage › Money issues (MESITA-5413).
+// Admin › Offers' Money issues card (MESITA-5413; on Offers since
+// MESITA-5706). The four EFs stay staff only (requireAdminRequest).
 
 import { efInvoke } from "@/lib/supabase-ef";
 

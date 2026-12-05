@@ -17,7 +17,6 @@ import { FAMILIES_PARENT } from "@/app/(app)/families/nav";
 import { SECURITY_PARENT } from "@/app/(app)/security/nav";
 import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
-import { MONEY_ISSUES_PARENT } from "@/app/(app)/money-issues/nav";
 import { NOTIFICATIONS_PARENT } from "@/app/(app)/notifications/nav";
 import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/nav";
 import {
@@ -69,7 +68,8 @@ const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCir
 // (MESITA-5386): Consumers is every guest; Managers is everyone who runs a
 // place on Mesita Business (not Admins). Notifications closes it (Pato,
 // 2026-12-04, MESITA-5728): which events send a push, under Manage and not
-// under Activity.
+// under Activity. Money issues left the rail (Pato, 2026-12-04, MESITA-5706):
+// its three fixes are a card on Configurations › Offers.
 export const MANAGE_NAV: NavItem[] = [
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
   DB_PARENT,
@@ -78,7 +78,6 @@ export const MANAGE_NAV: NavItem[] = [
   MANAGE_RESERVATIONS_PARENT,
   CONSUMERS_PARENT,
   MANAGERS_PARENT,
-  MONEY_ISSUES_PARENT,
   CREDIT_LINES_PARENT,
   NOTIFICATIONS_PARENT,
 ];
