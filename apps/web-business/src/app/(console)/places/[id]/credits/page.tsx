@@ -1,11 +1,16 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { getPlacePayments } from "@/lib/business-api";
 import { flagOn } from "@/lib/identity";
 import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
-import { onboardGateHref } from "@/lib/routes";
+import { onboardGateHref, placeTabHref } from "@/lib/routes";
 import { ShellOnboarded } from "@/lib/shell-place";
+import { cn } from "@/lib/utils";
+import { getServerT } from "@/i18n/server";
 import { Card } from "@/components/shell/Page";
+import { ACTION, QUIET } from "../payments/rows";
 import { CreditsPanel } from "./CreditsPanel";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +28,10 @@ export const metadata = { title: "Credit" };
 // gate.
 // MESITA-5737: the layout's same read carries Mesita's unread decision on a
 // request (`creditDecision`); it is shown on top and marked read.
+// MESITA-5802 (design pass): a failed read is the destructive card Offers
+// uses, with one way back.
 export default async function CreditPage({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, gate] = await Promise.all([params, flagOn("genesis_onboard")]);
+  const [{ id }, gate, t] = await Promise.all([params, flagOn("genesis_onboard"), getServerT()]);
   // getManagePlace is request-cached: the layout already asked it.
   const [manage, payments] = await Promise.all([getManagePlace(id), getPlacePayments(id)]);
   const view = gate && manage ? await stripeViewAfterRefresh(id, manage, payments.ok && payments.data.account.charges_enabled) : null;
@@ -36,9 +43,17 @@ export default async function CreditPage({ params }: { params: Promise<{ id: str
       {payments.ok ? (
         <CreditsPanel placeId={id} initial={payments.data} decision={manage?.creditDecision ?? null} />
       ) : (
-        <Card>
-          <p className="font-semibold">Credit didn&apos;t load.</p>
-          <p className="text-muted-foreground mt-1 text-sm">{payments.error}</p>
+        <Card className="border-destructive/40 bg-destructive/5 flex items-start gap-3">
+          <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />
+          <div className="min-w-0">
+            <p className="text-destructive font-semibold" role="alert">
+              {t("credit.loadError")}
+            </p>
+            <p className="text-muted-foreground mt-1 text-sm break-words">{payments.error}</p>
+            <Link href={placeTabHref(id, "credits")} className={cn(ACTION, QUIET, "mt-4")}>
+              Try again
+            </Link>
+          </div>
         </Card>
       )}
     </div>

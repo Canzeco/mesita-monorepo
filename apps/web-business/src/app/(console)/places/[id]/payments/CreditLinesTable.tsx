@@ -1,13 +1,24 @@
 "use client";
 
 // Credit › the lines (MESITA-5432; Credit page since MESITA-5460; always
-// open since MESITA-5465, Pato: "you have a lot of space more"): a table of
-// the live lines (oldest first) and their history. A row's Line cell opens its rate, terms and disclosed fee range.
-// A pending request shows only on the Credit line row.
+// open since MESITA-5465, Pato: "you have a lot of space more"): the live
+// lines (oldest first) and their history. A line opens its rate, terms and
+// disclosed fee range. A pending request shows only on the Credit line row.
+//
+// MESITA-5802 (design pass): one stacked row per line at every width, so
+// nothing scrolls sideways at 375 px. A row reads its number, the line in
+// US$ and the place's currency, a status box (Live green, Not approved red,
+// Withdrawn and Ended grey), then when it was signed and what is used; a
+// live line's room left stands on the right.
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
+import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { day } from "@/lib/format";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { useT } from "@/i18n/useT";
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
+import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { bpsPct, money, shortDay, type CreditLineView } from "@/lib/credit-lines";
 
 function lineLabel(l: CreditLineView): string {
@@ -22,7 +33,15 @@ function statusOf(l: CreditLineView): string {
   return `Withdrawn ${day(l.decided_at)}`;
 }
 
+function stateBox(l: CreditLineView): { label: string; color: StatusColor } {
+  if (l.state === "live") return { label: "Live", color: "green" };
+  if (l.state === "rejected") return { label: "Not approved", color: "red" };
+  if (l.state === "ended") return { label: "Ended", color: "grey" };
+  return { label: "Withdrawn", color: "grey" };
+}
+
 export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
+  const t = useT();
   const [open, setOpen] = useState<string | null>(null);
   const live = lines.filter((l) => l.state === "live").sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
   const history = lines.filter((l) => l.state === "rejected" || l.state === "withdrawn" || l.state === "ended").reverse();
@@ -34,79 +53,76 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
   const row = (l: CreditLineView, inHistory: boolean) => {
     const expanded = open === l.id;
     const note = l.state === "ended" ? l.end_note : l.decision_note;
+    const box = stateBox(l);
+    const detail = inHistory
+      ? `Signed ${day(l.signed_at)} · ${statusOf(l)}`
+      : `Signed ${day(l.signed_at)} · ${money(l.used_cents, l.currency)} used`;
     return (
-      <Fragment key={l.id}>
-        <tr className={cn("border-border border-t", inHistory && "text-muted-foreground")}>
-          <td className="py-2.5 pr-3 align-top tabular-nums">{l.seq ?? "—"}</td>
-          <td className="py-2.5 pr-3 align-top">
-            <button type="button" className="text-left" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : l.id)}>
-              <span className={cn(!inHistory && "font-medium")}>{lineLabel(l)}</span>
-              <span className="text-muted-foreground block sm:hidden">{day(l.signed_at)}</span>
-            </button>
-          </td>
-          <td className="hidden py-2.5 pr-3 align-top sm:table-cell">{day(l.signed_at)}</td>
-          <td className="hidden py-2.5 pr-3 text-right align-top tabular-nums sm:table-cell">{inHistory ? "—" : money(l.used_cents, l.currency)}</td>
-          <td className={cn("py-2.5 text-right align-top tabular-nums", !inHistory && "font-semibold")}>
-            {inHistory ? statusOf(l) : money(l.remaining_cents, l.currency)}
-          </td>
-        </tr>
+      <li key={l.id} data-credit-line={l.state}>
+        <button
+          type="button"
+          className={cn("flex min-h-11 w-full items-start gap-3 py-3 text-left", FOCUS_RING_CLASS)}
+          aria-expanded={expanded}
+          onClick={() => setOpen(expanded ? null : l.id)}
+        >
+          <span className="text-muted-foreground w-5 shrink-0 tabular-nums">{l.seq ?? "—"}</span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className={cn("tabular-nums break-words", inHistory ? "text-muted-foreground" : "font-medium")}>{lineLabel(l)}</span>
+              <StatusBox label={box.label} color={box.color} />
+            </span>
+            <span className="text-muted-foreground mt-1 block text-xs break-words">{detail}</span>
+          </span>
+          {inHistory ? null : (
+            <span className="shrink-0 text-right">
+              <span className="block font-semibold whitespace-nowrap tabular-nums">{money(l.remaining_cents, l.currency)}</span>
+              <span className="text-muted-foreground block text-xs">left</span>
+            </span>
+          )}
+          <CaretDownIcon size={16} className={cn("text-muted-foreground mt-0.5 shrink-0 transition-transform", expanded && "rotate-180")} aria-hidden />
+        </button>
         {expanded ? (
-          <tr>
-            <td colSpan={5} className="pb-3">
-              <dl className="text-muted-foreground grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
-                {l.kind === "signed" ? (
-                  <>
-                    <dt>Rate</dt>
-                    <dd>{l.fx_source === "identity" ? "US dollars, no conversion" : `${l.fx_rate} ${l.currency} per USD (ECB, ${shortDay(l.fx_date)}), frozen when sent`}</dd>
-                  </>
-                ) : null}
-                <dt>Terms</dt>
-                <dd>{l.terms_version}</dd>
-                <dt>Disclosed range</dt>
-                <dd>{`${bpsPct(l.fee_min_bps)}–${bpsPct(l.fee_max_bps)} of each voucher's price`}</dd>
-                {l.signed_by_email ? (
-                  <>
-                    <dt>Signed by</dt>
-                    <dd>{l.signed_by_email}</dd>
-                  </>
-                ) : null}
-                {note ? (
-                  <>
-                    <dt>Note</dt>
-                    <dd>{note}</dd>
-                  </>
-                ) : null}
-              </dl>
-            </td>
-          </tr>
+          <dl className="text-muted-foreground mb-3 ml-8 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+            {l.kind === "signed" ? (
+              <>
+                <dt>Rate</dt>
+                <dd className="break-words">{l.fx_source === "identity" ? "US dollars, no conversion" : `${l.fx_rate} ${l.currency} per USD (ECB, ${shortDay(l.fx_date)}), frozen when sent`}</dd>
+              </>
+            ) : null}
+            <dt>Terms</dt>
+            <dd className="break-words">{l.terms_version}</dd>
+            <dt>Disclosed range</dt>
+            <dd>{`${bpsPct(l.fee_min_bps)}–${bpsPct(l.fee_max_bps)} of each voucher's price`}</dd>
+            {l.signed_by_email ? (
+              <>
+                <dt>Signed by</dt>
+                <dd className="break-all">{l.signed_by_email}</dd>
+              </>
+            ) : null}
+            {note ? (
+              <>
+                <dt>Note</dt>
+                <dd className="break-words">{note}</dd>
+              </>
+            ) : null}
+          </dl>
         ) : null}
-      </Fragment>
+      </li>
     );
   };
 
   return (
-    <section className="border-border border-t px-5 pt-4 pb-4 text-sm sm:px-6" aria-labelledby="credit-lines-title">
-      <div>
+    <section className="border-border border-t px-5 pt-4 pb-2 text-sm sm:px-6" aria-labelledby="credit-lines-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h3 id="credit-lines-title" className="font-medium">
           {summary}
         </h3>
-        {live.length > 0 ? <p className="text-muted-foreground mb-2">Sales use the oldest line first.</p> : null}
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="text-muted-foreground text-left">
-              <th className="py-2 pr-3 font-medium">#</th>
-              <th className="py-2 pr-3 font-medium">Line</th>
-              <th className="hidden py-2 pr-3 font-medium sm:table-cell">Signed</th>
-              <th className="hidden py-2 pr-3 text-right font-medium sm:table-cell">Used</th>
-              <th className="py-2 text-right font-medium">Left</th>
-            </tr>
-          </thead>
-          <tbody>
-            {live.map((l) => row(l, false))}
-            {history.map((l) => row(l, true))}
-          </tbody>
-        </table>
+        {live.length > 0 ? <p className="text-muted-foreground text-xs">{t("credit.linesOldestFirst")}</p> : null}
       </div>
+      <ul className="divide-border border-border mt-2 divide-y border-t">
+        {live.map((l) => row(l, false))}
+        {history.map((l) => row(l, true))}
+      </ul>
     </section>
   );
 }

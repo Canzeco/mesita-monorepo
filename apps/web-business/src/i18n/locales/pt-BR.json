@@ -38,7 +38,19 @@
     "decisionApproved": "A Mesita aprovou sua linha de crédito de {{amount}}.",
     "decisionRejected": "A Mesita não aprovou seu pedido de uma linha de crédito de {{amount}}.",
     "decisionReason": "O motivo da Mesita: {{reason}}",
-    "decisionNoReason": "Nenhum motivo foi informado."
+    "decisionNoReason": "Nenhum motivo foi informado.",
+    "loadError": "O crédito não carregou.",
+    "honored": "O crédito que seus clientes já têm é sempre honrado.",
+    "ownerOnly": "Só o dono pode assinar ou pedir crédito.",
+    "agreementAbout": "Seu acordo com a Mesita para operar créditos.",
+    "agreementNewVersion": "Uma nova versão está pronta para assinar.",
+    "linesOldestFirst": "As vendas usam primeiro a linha mais antiga.",
+    "pickAmount": "Escolha um valor.",
+    "rateFrozen": "{{rate}} {{currency}} por USD (BCE, {{date}}), fixado ao enviar.",
+    "aboutBusiness": "Sobre o seu negócio. A Mesita lê estas respostas com o seu pedido.",
+    "fee": "Taxa da Mesita: {{min}}–{{max}} do preço de cada voucher (não do bônus); {{today}} hoje; muda dentro da faixa com 30 dias de aviso.",
+    "termsChanged": "Os termos mudaram desde a sua última linha de crédito. Leia antes de assinar.",
+    "signingAs": "Você assina como {{name}}. Se a Mesita aprovar, fica ativa na hora."
   },
   "waiterCodes": {
     "title": "Códigos de garçons",
