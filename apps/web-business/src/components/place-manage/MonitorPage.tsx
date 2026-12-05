@@ -1,6 +1,7 @@
 // One Monitor page (MESITA-4538): the place's list of one kind, read on the
 // server with the URL's filters (?id= one row, ?customer= one guest), in one
-// card. The server is the door: an editor gets the owner-only card.
+// card. The server is the door: an editor gets the owner-only card. Live
+// since MESITA-5806: an event on the place's channel re-reads it in place.
 import { listMonitor } from "@/lib/business-api";
 import { customerParam, uuidParam, type MonitorKind } from "@/lib/monitor";
 import { getPlacePayments } from "@/lib/business-api";
@@ -11,6 +12,7 @@ import { Payouts } from "./Payouts";
 import { MonitorAnalytics } from "./MonitorAnalytics";
 import { CapabilityNote, CapabilityOff, monitorCapabilityOff } from "./CapabilityOff";
 import { MONITOR_COLUMNS, TABLE_KINDS, type TableKind } from "@/lib/monitor-columns";
+import { LiveRefresh } from "@/lib/realtime/live-page";
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -40,6 +42,7 @@ export async function MonitorPage({
       : undefined;
     return (
       <div className="flex flex-col gap-4 pb-8">
+        <LiveRefresh />
         <CapabilityOff placeId={placeId} off={off} columns={columns} />
       </div>
     );
@@ -52,6 +55,8 @@ export async function MonitorPage({
       : null;
   return (
     <div className="flex flex-col gap-4 pb-8">
+      {/* MESITA-5806: a place event re-reads this page; the list keeps its place. */}
+      <LiveRefresh />
       <MonitorToolbar>
         <ExportButton placeId={placeId} kind={kind} filter={filter} name={page === "money" ? "payments" : page} />
       </MonitorToolbar>

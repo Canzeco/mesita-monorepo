@@ -1,6 +1,7 @@
 "use server";
 
-// Manage › Money issues (MESITA-5413).
+// Admin › Offers' Money issues card (MESITA-5413; on Offers since
+// MESITA-5706). The four EFs stay staff only (requireAdminRequest).
 
 import { efInvoke } from "@/lib/supabase-ef";
 
@@ -29,6 +30,8 @@ export type Finding = {
   subject_kind: string;
   subject_id: string;
   detail: Record<string, unknown>;
+  /** The currency of the purchase or payment the finding is about. */
+  currency?: string | null;
   first_seen_at: string;
   last_seen_at: string;
   state: "open" | "cleared";

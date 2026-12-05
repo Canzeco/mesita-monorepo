@@ -14,7 +14,9 @@ export type PlaceProfileLocale = "en" | "es-MX" | "pt-BR";
 // money reads here in each of its states. `payGet` is a sentence with two
 // amounts, written `{pay}` and `{get}`; the hook fills them. "Prepay", the
 // first key (MESITA-5148), lost its caller with MESITA-5584 and went.
-export type PlaceProfileCatalogKey = "selectOffer" | "payGet" | "pay" | "paying" | "addCard";
+// TODAY'S LIMIT (MESITA-5760): the line a buy refused with `daily_limit`
+// leaves under the basket. It names no number: the number is Pato's to edit.
+export type PlaceProfileCatalogKey = "selectOffer" | "payGet" | "pay" | "paying" | "addCard" | "dailyLimit";
 
 export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonly<Record<PlaceProfileCatalogKey, string>>>> = {
   en: {
@@ -23,6 +25,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     pay: "Pay",
     paying: "Paying…",
     addCard: "Add a card",
+    dailyLimit: "You've reached today's limit. You can buy again tomorrow.",
   },
   "es-MX": {
     selectOffer: "Elige una oferta",
@@ -30,6 +33,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     pay: "Pay",
     paying: "Pagando…",
     addCard: "Agrega una tarjeta",
+    dailyLimit: "Llegaste al límite de hoy. Puedes volver a comprar mañana.",
   },
   "pt-BR": {
     selectOffer: "Escolha uma oferta",
@@ -37,5 +41,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     pay: "Pay",
     paying: "Pagando…",
     addCard: "Adicione um cartão",
+    dailyLimit: "Você atingiu o limite de hoje. Pode comprar de novo amanhã.",
   },
 };

@@ -62,7 +62,19 @@
 //   not_yet | needs_card_payments | needs_instagram | voucher_retired |
 //   welcome_used | welcome_first | price_changed (+lines) |
 //   below_minimum | place_cap (MESITA-3947)
+//   429 daily_limit (+retry_at; MESITA-5760)
 //   502 card_failed | stripe_unreachable · 503 payments not configured
+//
+// THE GATES, IN ORDER (MESITA-5760 lists them all): body shape → the card or
+// express choice → the place is active → the replay (the same request_id:
+// reads its PaymentIntent and runs no other gate, takes no limit slot) →
+// express kill switch → each voucher's offer gates (buyRefusal) → prices as
+// shown (price_changed) → the place's payments account → Stripe configured →
+// THE DAILY LIMIT (limit_take voucher_buys_per_guest_day for the guest: past
+// Pato's number, 429 daily_limit, logged in app_limit_hits, and nothing is
+// written and Stripe is never asked) → the saved card is the guest's own
+// (Stripe) → the rows open under the place's credit room (place_cap) and the
+// one-open-purchase rule (MESITA-5848) → the PaymentIntent.
 // The client secret of a bank check is returned, never logged.
 //
 // MESITA-4384: EXPRESS PAY (Apple Pay / Google Pay through Stripe's Express

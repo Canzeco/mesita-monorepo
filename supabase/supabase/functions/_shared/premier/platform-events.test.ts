@@ -26,10 +26,39 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 // ── The world ──────────────────────────────────────────────────────────────
 
+type EventRow = { processed_at: string | null; received_at: string; last_error: string | null };
+
+/** stripe_platform_events as Postgres runs it: the insert's unique key, and
+ *  each UPDATE applied only when its filters (processed_at is null, the
+ *  claim's or-filter) still hold, one at a time. */
+function eventTable(events: Map<string, EventRow>, op: FakeOp): FakeResult {
+  if (op.kind === "insert") {
+    const id = (op.payload as { id: string }).id;
+    if (events.has(id)) return { error: { code: "23505", message: "duplicate key" } };
+    events.set(id, { processed_at: null, received_at: new Date(NOW_SEC * 1000).toISOString(), last_error: null });
+    return { data: null };
+  }
+  const id = String(op.filters.id);
+  const row = events.get(id);
+  if (op.kind === "select") return { data: row ? { ...row } : null };
+  if (op.kind === "delete") events.delete(id);
+  if (op.kind === "update") {
+    if (!row) return { data: [] };
+    if ("processed_at:is" in op.filters && row.processed_at !== null) return { data: [] };
+    if (typeof op.filters.or === "string") {
+      const cutoff = op.filters.or.split("received_at.lt.")[1];
+      if (!row.last_error && !(Date.parse(row.received_at) < Date.parse(cutoff))) return { data: [] };
+    }
+    Object.assign(row, op.payload);
+    return { data: [{ id }] };
+  }
+  return { data: null };
+}
+
 function world(seed: { row?: Partial<PlaceCreateRow>; pack?: Partial<RefillPurchase> } = {}) {
   const rows = new Map<string, PlaceCreateRow>();
   const packs = new Map<string, RefillPurchase>();
-  const events = new Map<string, { processed_at: string | null }>();
+  const events = new Map<string, EventRow>();
   const sessions = new Map<string, Record<string, unknown>>();
   const grants: string[] = [];
   const background: Promise<unknown>[] = [];
@@ -140,18 +169,7 @@ function world(seed: { row?: Partial<PlaceCreateRow>; pack?: Partial<RefillPurch
   };
 
   const table = (op: FakeOp): FakeResult => {
-    if (op.table === "stripe_platform_events") {
-      if (op.kind === "insert") {
-        const id = (op.payload as { id: string }).id;
-        if (events.has(id)) return { error: { code: "23505", message: "duplicate key" } };
-        events.set(id, { processed_at: null });
-        return { data: null };
-      }
-      const id = String(op.filters.id);
-      if (op.kind === "delete") events.delete(id);
-      if (op.kind === "update") Object.assign(events.get(id) ?? {}, op.payload);
-      return { data: null };
-    }
+    if (op.table === "stripe_platform_events") return eventTable(events, op);
     if (op.table === "premier_refill_purchases") {
       const found = [...packs.values()].find((p) =>
         op.filters.id !== undefined ? p.id === op.filters.id : p.stripe_payment_intent_id === op.filters.stripe_payment_intent_id
@@ -307,8 +325,9 @@ Deno.test("the payload is never trusted: a completed event for a session Stripe 
   assertEquals([r.status, r.body.reason], [500, "still_open"]);
   assertEquals(w.rows.get(ROW)!.status, "open");
   assertEquals(w.creates(), 0);
-  // The event row is gone, so Stripe's next delivery runs the work.
-  assertEquals(w.events.has(e.id), false);
+  // The event row stays unprocessed with why, so Stripe's next delivery runs the work.
+  assertEquals(w.events.get(e.id)!.processed_at, null);
+  assert(w.events.get(e.id)!.last_error?.includes("still open"));
 });
 
 // ── checkout.session.completed: an Upgrade pack ────────────────────────────
@@ -430,19 +449,93 @@ Deno.test("a dispute finds its row by PaymentIntent and marks it disputed: a pai
   assertEquals([w.creates(), w.grants.length, w.admin.rpcs.length], [0, 0, 0]);
 });
 
-Deno.test("a row a runner holds is not stamped: the event answers 5xx and is forgotten, so Stripe delivers it again", async () => {
+Deno.test("a row a runner holds is not stamped: the event answers 5xx and stays unprocessed, so Stripe's next delivery runs it", async () => {
   const w = world({ row: { status: "creating", payment_intent_id: "pi_row" } });
   const e = event("charge.refunded", charge({ mesita_kind: "place_create", row_id: ROW }, "pi_row"));
   const r = await handlePlatformEvent(w.deps, e);
   assertEquals([r.status, r.body.code], [500, "settle_failed"]);
   assertEquals(w.rows.get(ROW)!.status, "creating");
-  assertEquals(w.events.has(e.id), false);
+  assertEquals(w.events.get(e.id)!.processed_at, null);
+  assert(w.events.get(e.id)!.last_error?.startsWith("row_busy"));
 
   // The runner finished: the same event, delivered again, lands.
   w.rows.get(ROW)!.status = "created";
   w.rows.get(ROW)!.place_id = PLACE;
   const again = await handlePlatformEvent(w.deps, e);
   assertEquals([again.status, again.body.outcome, w.rows.get(ROW)!.status], [200, "refunded", "refunded"]);
+});
+
+// ── MESITA-5874: an event whose work died halfway ──────────────────────────
+
+const OLD = new Date((NOW_SEC - 11 * 60) * 1000).toISOString();
+const FRESH = new Date((NOW_SEC - 60) * 1000).toISOString();
+
+Deno.test("an event whose delivery died before it finished (row unprocessed, older than the window) is run again by Stripe's retry and stamps the row", async () => {
+  const w = world({
+    row: { status: "created", payment_intent_id: "pi_row", place_id: PLACE },
+    pack: { status: "granted", stripe_payment_intent_id: "pi_pack", ends_at: "2028-01-15T00:00:00Z" },
+  });
+  // What the dead deliveries left: their rows, no processed_at, no note.
+  const refund = event("charge.refunded", charge({ mesita_kind: "place_create", row_id: ROW }, "pi_row"));
+  const dispute = event("charge.dispute.created", { id: "dp_5874", object: "dispute", payment_intent: "pi_pack", status: "needs_response" });
+  for (const e of [refund, dispute]) w.events.set(e.id, { processed_at: null, received_at: OLD, last_error: null });
+
+  const a = await handlePlatformEvent(w.deps, refund);
+  assertEquals(a.body, { ok: true, kind: "place_create", row_id: ROW, outcome: "refunded", from: "created" });
+  assertEquals(w.rows.get(ROW)!.status, "refunded");
+  assert(w.events.get(refund.id)!.processed_at);
+
+  const b = await handlePlatformEvent(w.deps, dispute);
+  assertEquals(b.body, { ok: true, kind: "premier_refill", purchase_id: PACK, outcome: "disputed", from: "granted" });
+  assertEquals(w.packs.get(PACK)!.status, "disputed");
+  assert(w.events.get(dispute.id)!.processed_at);
+
+  // Finished: the same events again are replays and move nothing.
+  const again = await Promise.all([handlePlatformEvent(w.deps, refund), handlePlatformEvent(w.deps, dispute)]);
+  assertEquals(again.map((x) => x.body.ignored), ["replay", "replay"]);
+});
+
+Deno.test("a duplicate of an event another delivery is working on (fresh unprocessed row) is not run: 409, so Stripe comes back, and nothing moves", async () => {
+  const w = world({ row: { status: "created", payment_intent_id: "pi_row", place_id: PLACE } });
+  const e = event("charge.refunded", charge({ mesita_kind: "place_create", row_id: ROW }, "pi_row"));
+  w.events.set(e.id, { processed_at: null, received_at: FRESH, last_error: null });
+  const r = await handlePlatformEvent(w.deps, e);
+  assertEquals(r, { status: 409, body: { ok: false, code: "replay_in_progress", event_id: e.id } });
+  assertEquals(w.rows.get(ROW)!.status, "created");
+  assertEquals(w.events.get(e.id), { processed_at: null, received_at: FRESH, last_error: null });
+});
+
+Deno.test("two retries at once of a dead event: one takes the row and runs the work, the other answers 409; the pack's days are written once", async () => {
+  const w = world({ pack: {} });
+  const e = event("checkout.session.completed", w.pay("cs_pack", "pi_pack"));
+  w.events.set(e.id, { processed_at: null, received_at: OLD, last_error: null });
+  const answers = await Promise.all([handlePlatformEvent(w.deps, e), handlePlatformEvent(w.deps, e)]);
+  assertEquals(answers.map((a) => a.status).sort(), [200, 409]);
+  assertEquals(w.grants, [PACK]);
+  assertEquals(w.admin.rpcs.length, 1);
+  assert(w.events.get(e.id)!.processed_at);
+});
+
+Deno.test("a refund on a row that never settles is not silent: an error line each time, and the event row stays unprocessed with why for the nightly check", async () => {
+  const w = world({ pack: { status: "open" } });
+  const e = event("charge.refunded", charge({ mesita_kind: "premier_refill", purchase_id: PACK }, "pi_pack"));
+  const lines: string[] = [];
+  const real = console.error;
+  console.error = (...args: unknown[]) => void lines.push(args.map(String).join(" "));
+  try {
+    // Stripe's deliveries over its three days: every one finds the pack open.
+    for (let i = 0; i < 3; i++) {
+      const r = await handlePlatformEvent(w.deps, e);
+      assertEquals([r.status, r.body.code], [500, "settle_failed"]);
+    }
+  } finally {
+    console.error = real;
+  }
+  assertEquals(lines.filter((l) => l.includes("stamp_waiting") && l.includes(e.id)).length, 3);
+  const row = w.events.get(e.id)!;
+  assertEquals(row.processed_at, null);
+  assertEquals(row.last_error, `row_busy: premier_refill ${PACK} is open`);
+  assertEquals(w.packs.get(PACK)!.status, "open");
 });
 
 // ── What is not Mesita's to settle here ────────────────────────────────────
@@ -473,4 +566,183 @@ Deno.test("another mesita_kind, an unmatched dispute, an unknown type and the ot
   assertEquals(JSON.stringify([[...w.rows.values()], [...w.packs.values()]]), before);
   assertEquals(w.stripeCalls, []);
   assertEquals(w.admin.rpcs.length, 0);
+});
+
+// ── MESITA-5839 (money): application_fee.refunded. Mesita's fee on a voucher
+//    charge is an ApplicationFee on Mesita's own account, so a fee returned
+//    by hand in Stripe's dashboard reaches the purchase rows only through this
+//    endpoint. The rows take Stripe's cumulative amount_refunded, read now;
+//    wallet_fee_returned only moves up (pgTAP: wallet_fee_returned.test.sql),
+//    modelled here the way SQL answers it. ─────────────────────────────────────
+
+const FEE_ACCT = "acct_place_5839";
+const LEAD = "00000000-0000-4000-8000-0000000e5839";
+const FOLLOWER = "00000000-0000-4000-8000-0000000f5839";
+
+function feeWorld(opts: { marked?: boolean; knownAccount?: boolean; feeReturned?: number; feeCurrency?: string; basket?: boolean } = {}) {
+  const marked = opts.marked ?? true;
+  const purchases = [
+    { id: LEAD, amount_cents: 20000, application_fee_cents: marked ? 1000 : 0, fee_collected: marked ? "application_fee" : "invoice", currency: "mxn" },
+    ...(opts.basket ? [{ id: FOLLOWER, amount_cents: 20000, application_fee_cents: 1000, fee_collected: "application_fee", currency: "mxn" }] : []),
+  ];
+  const feeRefunded = new Map<string, number>();
+  const events = new Map<string, EventRow>();
+  const findings: Record<string, unknown>[] = [];
+  const state = { feeReturned: opts.feeReturned ?? 1000 };
+
+  const table = (op: FakeOp): FakeResult => {
+    if (op.table === "stripe_platform_events") return eventTable(events, op);
+    if (op.table === "place_payment_accounts" && op.kind === "select") {
+      return { data: (opts.knownAccount ?? true) && op.filters.stripe_account_id === FEE_ACCT ? { stripe_account_id: FEE_ACCT } : null };
+    }
+    if (op.table === "wallet_purchases" && op.kind === "select") {
+      return { data: op.filters.stripe_payment_intent_id === "pi_fee" ? purchases.map((p) => ({ ...p })) : [] };
+    }
+    if (op.table === "wallet_reconcile_findings") {
+      if (op.kind === "insert") findings.push(op.payload as Record<string, unknown>);
+      return { data: null };
+    }
+    throw new Error(`unexpected ${op.kind} on ${op.table}`);
+  };
+  const rpc = async (name: string, args: Record<string, unknown>): Promise<FakeResult> => {
+    await tick();
+    assertEquals(name, "wallet_fee_returned");
+    const id = String(args.p_purchase_id);
+    feeRefunded.set(id, Math.max(feeRefunded.get(id) ?? 0, Number(args.p_fee_returned)));
+    return { data: { ok: true } };
+  };
+  const admin = fakeAdmin({ table, rpc });
+
+  const stripeCalls: string[] = [];
+  const stripe: StripeCall = async (method, path, _p, o) => {
+    await tick();
+    stripeCalls.push(`${method} ${path}`);
+    if (path === "charges/ch_fee") {
+      assertEquals(o?.stripeAccount, FEE_ACCT);
+      return { id: "ch_fee", payment_intent: "pi_fee", application_fee: "fee_5839" };
+    }
+    if (path === "application_fees/fee_5839") {
+      assertEquals(o?.stripeAccount, undefined);
+      return { id: "fee_5839", amount: opts.basket ? 2000 : 1000, amount_refunded: state.feeReturned, currency: opts.feeCurrency ?? "mxn" };
+    }
+    throw new Error(`unexpected Stripe call ${method} ${path}`);
+  };
+  const w = world();
+  const deps: PlatformDeps = {
+    ...w.deps,
+    admin: admin.client,
+    stripe: () => Promise.reject(new Error("Premier's key is not the fee's")),
+    payments: { stripe, livemode: false },
+  };
+  return { deps, admin, feeRefunded, events, findings, stripeCalls, state };
+}
+
+function feeEvent(extra: Partial<PlatformEvent> = {}, object: Record<string, unknown> = {}): PlatformEvent {
+  return event(
+    "application_fee.refunded",
+    { id: "fee_5839", object: "application_fee", account: FEE_ACCT, charge: "ch_fee", amount: 1000, amount_refunded: 1000, currency: "mxn", refunded: true, ...object },
+    extra,
+  );
+}
+
+Deno.test("fee refunded: a signed event writes Stripe's amount_refunded on the purchase; the same event again changes nothing", async () => {
+  const f = feeWorld({ feeReturned: 1000 });
+  const e = feeEvent();
+  const raw = JSON.stringify(e);
+  const first = await receivePlatformEvent(
+    { raw, signature: await signPayload(SECRET, raw, NOW_SEC), secret: SECRET, nowSec: NOW_SEC },
+    (ev) => handlePlatformEvent(f.deps, ev),
+  );
+  assertEquals(first, { status: 200, body: { ok: true, kind: "voucher_fee", purchase_id: LEAD, outcome: "fee_returned", fee_returned_cents: 1000 } });
+  assertEquals(f.feeRefunded.get(LEAD), 1000);
+  assertEquals(f.admin.rpcs, [{ name: "wallet_fee_returned", args: { p_purchase_id: LEAD, p_fee_returned: 1000 } }]);
+  assertEquals(typeof f.events.get(e.id)?.processed_at, "string");
+
+  const again = await handlePlatformEvent(f.deps, e);
+  assertEquals(again, { status: 200, body: { ok: true, ignored: "replay" } });
+  assertEquals(f.admin.rpcs.length, 1);
+  assertEquals(f.stripeCalls, ["GET charges/ch_fee", "GET application_fees/fee_5839"]);
+});
+
+Deno.test("fee refunded: a basket's fee is spread over its rows in order, the same rule as every refund path", async () => {
+  const f = feeWorld({ basket: true, feeReturned: 1500 });
+  await handlePlatformEvent(f.deps, feeEvent());
+  assertEquals([f.feeRefunded.get(LEAD), f.feeRefunded.get(FOLLOWER)], [1000, 500]);
+});
+
+Deno.test("fee refunded: deliveries at once (the same event twice, and a later refund of the same fee) end on Stripe's one number", async () => {
+  const f = feeWorld({ feeReturned: 1000 });
+  const e1 = feeEvent({}, { amount_refunded: 250, refunded: false });
+  const e2 = feeEvent({}, { amount_refunded: 1000 });
+  const [a, b, c] = await Promise.all([handlePlatformEvent(f.deps, e1), handlePlatformEvent(f.deps, e1), handlePlatformEvent(f.deps, e2)]);
+  // The second delivery of e1 meets the first's row: finished (replay) or still working (409, Stripe comes back).
+  const seen = (r: typeof a) => String(r.body.ignored ?? r.body.outcome ?? r.body.code);
+  const pair = [seen(a), seen(b)].sort();
+  assert(pair[0] === "fee_returned" && (pair[1] === "replay" || pair[1] === "replay_in_progress"), pair.join(","));
+  assertEquals(c.body.outcome, "fee_returned");
+  assertEquals(f.feeRefunded.get(LEAD), 1000);
+  assertEquals(f.admin.rpcs.length, 2);
+  // An earlier event delivered last reads Stripe now, so it never moves the row back.
+  await handlePlatformEvent(f.deps, feeEvent({}, { amount_refunded: 100 }));
+  assertEquals(f.feeRefunded.get(LEAD), 1000);
+  assert(f.admin.rpcs.every((r) => r.args.p_fee_returned === 1000));
+});
+
+Deno.test("fee refunded: a fee of a charge whose rows are not marked, of an unknown account, or of another shape is acknowledged and ignored", async () => {
+  const unmarked = feeWorld({ marked: false });
+  const r = await handlePlatformEvent(unmarked.deps, feeEvent());
+  assertEquals(r, { status: 200, body: { ok: true, ignored: "no_marked_row" } });
+  assertEquals(unmarked.admin.rpcs, []);
+  assertEquals(unmarked.stripeCalls, ["GET charges/ch_fee"]);
+
+  const stranger = feeWorld({ knownAccount: false });
+  const s = await handlePlatformEvent(stranger.deps, feeEvent());
+  assertEquals(s.body, { ok: true, ignored: "unknown_account" });
+  assertEquals(stranger.stripeCalls, []);
+
+  const odd = feeWorld();
+  const o = await handlePlatformEvent(odd.deps, feeEvent({}, { charge: null }));
+  assertEquals(o.body, { ok: true, ignored: "fee_shape" });
+  assertEquals([odd.stripeCalls, odd.admin.rpcs.length], [[], 0]);
+});
+
+Deno.test("fee refunded: a fee Stripe holds in another currency records nothing and leaves a finding on Money issues", async () => {
+  const f = feeWorld({ feeCurrency: "usd" });
+  const r = await handlePlatformEvent(f.deps, feeEvent());
+  assertEquals(r.body, { ok: true, kind: "voucher_fee", purchase_id: LEAD, outcome: "not_recorded", fee_returned_cents: null });
+  assertEquals(f.admin.rpcs, []);
+  assertEquals([f.findings[0]?.check_key, f.findings[0]?.subject_id], ["fee_currency_mismatch", LEAD]);
+});
+
+Deno.test("fee refunded: a Stripe read that fails answers 500 and leaves the event unprocessed with why, so Stripe's retry records it", async () => {
+  const f = feeWorld();
+  const real = f.deps.payments!.stripe;
+  let down = true;
+  f.deps.payments = {
+    livemode: false,
+    stripe: (m, p, b, o) => down && p.startsWith("application_fees/") ? Promise.reject(new Error("stripe down")) : real(m, p, b, o),
+  };
+  const e = feeEvent();
+  const first = await handlePlatformEvent(f.deps, e);
+  assertEquals([first.status, first.body.code], [500, "settle_failed"]);
+  assertEquals(f.events.get(e.id)?.processed_at, null);
+  assert(f.events.get(e.id)?.last_error);
+  down = false;
+  const retry = await handlePlatformEvent(f.deps, e);
+  assertEquals(retry.body.fee_returned_cents, 1000);
+  assertEquals(f.feeRefunded.get(LEAD), 1000);
+});
+
+Deno.test("fee refunded: it runs in the payments universe; without the payments key it answers 503 and touches nothing", async () => {
+  const f = feeWorld();
+  // Premier live, payments test: a test fee event is the payments universe's, so it runs.
+  const mixed = await handlePlatformEvent({ ...f.deps, livemode: true }, feeEvent());
+  assertEquals(mixed.body.outcome, "fee_returned");
+  const live = await handlePlatformEvent(f.deps, feeEvent({ livemode: true }));
+  assertEquals(live.body, { ok: true, ignored: "livemode" });
+
+  const g = feeWorld();
+  const none = await handlePlatformEvent({ ...g.deps, payments: null }, feeEvent());
+  assertEquals([none.status, none.body.code], [503, "not_configured"]);
+  assertEquals([g.admin.ops.length, g.stripeCalls.length], [0, 0]);
 });

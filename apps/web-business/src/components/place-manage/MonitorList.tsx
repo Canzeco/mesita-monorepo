@@ -12,6 +12,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useLivePage } from "@/lib/realtime/live-page";
+import { FRESH_ROW } from "@/lib/realtime/live-merge";
 import { Card } from "@/components/shell/Page";
 import { listMonitor } from "@/lib/business-api";
 import {
@@ -191,12 +193,25 @@ export function MonitorRowModal({
 
 /** A list row (the credit ledger): face · name, badge, one quiet line · the
  *  amount. The whole row opens its modal; no links on it (MESITA-5379). */
-export function MonitorRowItem({ kind, row, timezone, onOpen }: { kind: MonitorKind; row: MonitorRow; timezone: string; onOpen: () => void }) {
+export function MonitorRowItem({
+  kind,
+  row,
+  timezone,
+  onOpen,
+  fresh = false,
+}: {
+  kind: MonitorKind;
+  row: MonitorRow;
+  timezone: string;
+  onOpen: () => void;
+  /** Just arrived over Realtime (MESITA-5806): marked for a moment. */
+  fresh?: boolean;
+}) {
   const detail = rowDetail(kind, row);
   const lead = statusWorthShowing(kind, row) ? rowStatus(kind, row) : null;
   const name = row.guest ?? "Deleted guest";
   return (
-    <li id={row.id}>
+    <li id={row.id} className={cn(fresh && FRESH_ROW)}>
       <button type="button" onClick={onOpen} className={cn(ROW, OPENS, "w-full text-left")}>
         <GuestAvatar face={row.customer ? (row.face ?? null) : null} size={32} />
         {/* One line that wraps (Pato: "too big … make it cleaner"). */}
@@ -268,7 +283,8 @@ export function MonitorList({
   /** The unfiltered page, for Show all. */
   clearHref: string;
 }) {
-  const [page, setPage] = useState(initial);
+  // MESITA-5806: the server's re-read on a place event lands here in place.
+  const { page, setPage, fresh } = useLivePage(initial, rowKeyOf);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const filtered = Boolean(filter.id || filter.customer);
@@ -311,11 +327,19 @@ export function MonitorList({
           columns={MONITOR_COLUMNS[kind as TableKind]}
           timezone={page.timezone}
           onOpen={(row) => modal.open(row.id)}
+          fresh={(row) => fresh.has(row.id)}
         />
       ) : (
         <ul className="divide-border divide-y">
           {page.rows.map((row) => (
-            <MonitorRowItem key={row.id} kind={kind} row={row} timezone={page.timezone} onOpen={() => modal.open(row.id)} />
+            <MonitorRowItem
+              key={row.id}
+              kind={kind}
+              row={row}
+              timezone={page.timezone}
+              onOpen={() => modal.open(row.id)}
+              fresh={fresh.has(row.id)}
+            />
           ))}
         </ul>
       )}
@@ -344,6 +368,11 @@ export function MonitorList({
       ) : null}
     </div>
   );
+}
+
+/** A Monitor row's key, for merging a re-read. */
+function rowKeyOf(row: MonitorRow): string {
+  return row.id;
 }
 
 /** The card every Monitor page wears around its list. */

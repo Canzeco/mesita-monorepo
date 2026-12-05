@@ -68,6 +68,8 @@ function creditReadyLabel(payload: unknown): string {
  *  ("Taquería Orinoco confirmed your table."). */
 function outcomeSentence(outcome: string | null): string {
   switch (outcome) {
+    case "made":
+      return "is being asked for your table.";
     case "confirmed":
       return "confirmed your table.";
     case "declined":

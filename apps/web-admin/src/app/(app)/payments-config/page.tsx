@@ -25,6 +25,8 @@ import { VoucherSalesCard } from "./VoucherSalesCard";
 import { VoucherDisputeAlertCard } from "./VoucherDisputeAlertCard";
 import { CheckoutCopyCard } from "./CheckoutCopyCard";
 import { getCheckoutCopy } from "./checkout-copy";
+import { MoneyIssuesCard } from "./MoneyIssuesCard";
+import { listMoneyIssues } from "./money-issues-actions";
 import { voucherCostLines } from "./package-rules";
 import { OFFERS_FAQS } from "./faqs";
 
@@ -79,13 +81,14 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
   // MESITA-5603: `?ticket=` opens one voucher purchase's ticket in the sales card.
   const { ticket: ticketParam } = await searchParams;
   const ticketId = typeof ticketParam === "string" && UUID.test(ticketParam) ? ticketParam : null;
-  const [res, stats, sales, money, copy, ticket] = await Promise.all([
+  const [res, stats, sales, money, copy, ticket, issues] = await Promise.all([
     getVoucherPrices(),
     getBillOfferStats(),
     getVoucherSales(),
     getMoneyConfig(),
     getCheckoutCopy(),
     ticketId ? getVoucherTicket(ticketId) : null,
+    listMoneyIssues(),
   ]);
   const rows: VoucherPriceRow[] = res.ok
     ? [...res.vouchers]
@@ -156,6 +159,11 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
       ) : (
         <Notice>Couldn&apos;t load voucher sales: {sales.error}</Notice>
       )}
+      {/* MESITA-5706: Money issues left the rail for this card, under the
+          sales: the nightly check, stuck purchases and payments, with Retry
+          settle, Refund (staff only) and Mark resolved. `/money-issues`
+          lands on its anchor. */}
+      <MoneyIssuesCard initial={issues.ok ? issues : null} loadError={issues.ok ? null : issues.error} />
       <SectionCard
           icon={<TicketIcon aria-hidden />}
           title="Vouchers"

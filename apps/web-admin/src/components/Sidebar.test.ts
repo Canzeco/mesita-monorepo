@@ -71,7 +71,7 @@ describe("Extra rail", () => {
 });
 
 describe("Manage rail", () => {
-  it("is exactly Admins · Database · Multiple Places · Single Place · Reservations · Consumers · Managers · Money issues · Credit lines · Notifications", () => {
+  it("is exactly Admins · Database · Multiple Places · Single Place · Reservations · Consumers · Managers · Credit lines · Notifications", () => {
     expect(MANAGE_NAV.map((i) => i.label)).toEqual([
       "Admins",
       "Database",
@@ -80,7 +80,6 @@ describe("Manage rail", () => {
       "Reservations",
       "Consumers",
       "Managers",
-      "Money issues",
       "Credit lines",
       "Notifications",
     ]);
@@ -92,7 +91,14 @@ describe("Manage rail", () => {
     for (const a of hrefs)
       for (const b of hrefs)
         if (a !== b) expect(b.startsWith(`${a}/`), `${a} lights on ${b}`).toBe(false);
-    for (const href of ["/manage-multiple", "/manage-single", "/manage-reservations", "/consumers", "/managers", "/money-issues", "/credit-lines", "/notifications"])
+    for (const href of ["/manage-multiple", "/manage-single", "/manage-reservations", "/consumers", "/managers", "/credit-lines", "/notifications"])
       expect(existsSync(join(APP, ...href.split("/").filter(Boolean), "page.tsx")), href).toBe(true);
+  });
+
+  // Pato, 2026-12-04 (MESITA-5706): Money issues is a card on Offers, not a
+  // page; its old address redirects there (next.config.ts).
+  it("has no Money issues row or page", () => {
+    expect(MANAGE_NAV.map((i) => i.href)).not.toContain("/money-issues");
+    expect(existsSync(join(APP, "money-issues"))).toBe(false);
   });
 });

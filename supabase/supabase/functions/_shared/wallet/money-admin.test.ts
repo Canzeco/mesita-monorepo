@@ -44,6 +44,19 @@ function fakeAdmin(calls: Call[], basket: PurchaseRow[] = []): SupabaseClient {
           calls.push({ fn: `update:${table}`, args: patch });
           return { eq: () => Promise.resolve({ error: null }) };
         },
+        upsert(row: Record<string, unknown>, opts: Record<string, unknown>) {
+          calls.push({ fn: `upsert:${table}`, args: { ...row, on_conflict: opts?.onConflict } });
+          return Promise.resolve({ error: null });
+        },
+        delete() {
+          const filters: Record<string, unknown> = {};
+          calls.push({ fn: `delete:${table}`, args: filters });
+          const chain = {
+            eq: (k: string, v: unknown) => (filters[k] = v, chain),
+            then: (ok: (v: { error: null }) => unknown) => Promise.resolve({ error: null }).then(ok),
+          };
+          return chain;
+        },
       };
     },
     rpc(fn: string, args: Record<string, unknown>) {
@@ -131,6 +144,24 @@ Deno.test("refundPurchase: a fee read that fails after the refund never fails th
   assertEquals(r, { ok: true, card_refunded_cents: 5000, credit_refunded_cents: 0, status: "refunded" });
   assertEquals(calls.some((c) => c.fn === "wallet_refund_purchase"), true);
   assertEquals(calls.some((c) => c.fn === "wallet_fee_returned"), false);
+  // MESITA-5839: and Pato sees it on Money issues, not only in a log line.
+  const finding = calls.find((c) => c.fn === "upsert:wallet_reconcile_findings");
+  assertEquals(
+    [finding?.args.check_key, finding?.args.subject_kind, finding?.args.subject_id, finding?.args.on_conflict],
+    ["fee_returned_failed", "purchase", "pu-1", "check_key,subject_kind,subject_id"],
+  );
+  assertEquals((finding?.args.detail as Record<string, unknown>).charge, "ch_1");
+});
+
+Deno.test("refundPurchase: a fee read that succeeds clears an earlier fee_returned_failed finding and writes none", async () => {
+  const calls: Call[] = [];
+  await refundPurchase({ admin: fakeAdmin(calls), stripe: feeRefundStripe([], 250), actor: "op" }, PURCHASE, 5000);
+  assertEquals(calls.some((c) => c.fn === "upsert:wallet_reconcile_findings"), false);
+  assertEquals(calls.find((c) => c.fn === "delete:wallet_reconcile_findings")?.args, {
+    check_key: "fee_returned_failed",
+    subject_kind: "purchase",
+    subject_id: "pu-1",
+  });
 });
 
 Deno.test("refundPurchase: a charge that carried no fee (collect_fee off) makes the one refund call and no fee read or write", async () => {
@@ -140,6 +171,7 @@ Deno.test("refundPurchase: a charge that carried no fee (collect_fee off) makes 
   assertEquals(r.ok, true);
   assertEquals(seen.map((s) => s.path), ["refunds"]);
   assertEquals(calls.some((c) => c.fn === "wallet_fee_returned"), false);
+  assertEquals(calls.some((c) => c.fn.endsWith(":wallet_reconcile_findings")), false);
 });
 
 Deno.test("refundPayment: a credit-only payment makes no Stripe call and goes through wallet_refund_credit", async () => {

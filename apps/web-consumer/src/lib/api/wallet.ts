@@ -265,6 +265,8 @@ export const BUY_REFUSAL: Record<string, string> = {
   voucher_retired: "This voucher isn't sold any more.",
   below_minimum: "This amount is below the card minimum.",
   place_cap: "This place can't take more credit for now. Try again later.",
+  // MESITA-5760: the guest's voucher purchases today reached the limit.
+  daily_limit: "You've reached today's limit. You can buy again tomorrow.",
   in_progress: "Your purchase is already on its way.",
   // A saved card (MESITA-3552; required since MESITA-4065)
   card_required: "Add a card to buy credit.",

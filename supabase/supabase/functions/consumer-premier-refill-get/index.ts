@@ -21,12 +21,17 @@
 //             refill: [{ tier, starts_at, ends_at, source: "admin" | "code" | "purchase" }],
 //             subscription: null  (always: a place never buys a plan,
 //                          MESITA-5423; kept for older app builds),
-//             packs: [{ tier, days, price_cents, currency, available, code?, notice? }],
+//             packs: [{ tier, days, price_cents, currency, available, code?, notice?,
+//                       kind?, ends_at? }],
 //             no_refund: { en, es },
 //             purchase?: { status, line, tier, ends_at } | null }
 // no_refund (MESITA-5670) is money_config.checkout_copy.place_no_refund, the
 // no-refunds line for what a place pays Mesita; its default with none stored.
-// purchase.status: open · expired · paid · granted · refunded · refund_needed.
+// purchase.status: open · expired · paid · granted · refunded · refund_needed · disputed.
+// With genesis_premier_plans on (MESITA-5703) each pack says what the server
+// would sell now: `kind` (new · upgrade · renew), `price_cents` the amount it
+// would charge (an upgrade's quote for the difference), `days` (an upgrade's
+// Pro days turned into Max) and `ends_at`, the plan's end date after buying.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

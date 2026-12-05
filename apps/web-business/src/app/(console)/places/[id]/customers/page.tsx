@@ -5,6 +5,7 @@ import { MonitorCard, MonitorError } from "@/components/place-manage/MonitorList
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { CustomersAnalyticsCard } from "@/components/place-manage/MonitorAnalytics";
+import { LiveRefresh } from "@/lib/realtime/live-page";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Customers" };
@@ -19,6 +20,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!r.ok) return <MonitorError code={r.code} error={r.error} />;
   return (
     <div className="flex flex-col gap-4 pb-8">
+      {/* MESITA-5806: a place event re-reads this page; the list keeps its place. */}
+      <LiveRefresh />
       <MonitorToolbar>
         <ExportButton placeId={id} kind="customers" filter={{ id: customer }} name="customers" />
       </MonitorToolbar>

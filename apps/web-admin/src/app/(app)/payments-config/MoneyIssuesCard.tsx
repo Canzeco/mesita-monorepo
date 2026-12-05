@@ -1,37 +1,58 @@
 "use client";
 
-// Manage › Money issues (MESITA-5413, Pato 2026-12-01: "a failed transaction
-// fixable from the admin without touching the database").
+// MONEY ISSUES (MESITA-5413, Pato 2026-12-01: "a failed transaction fixable
+// from the admin without touching the database"). Its own page left the rail
+// for this card on Admin › Offers (MESITA-5706, Genesis M table point 24:
+// "No refunds on vouchers; refund tooling stays admin-only for errors").
+// `/money-issues` redirects to `#money-issues` (next.config.ts).
 //
 // Order: the nightly check first (a check that failed to run, then open
 // findings), then stuck or failed purchases, then payments. Each row has the
 // three fixes: Retry settle (asks Stripe again now), Refund (full; refused
 // when the guest already spent part of the credit) and Mark resolved (a note,
-// no money moves).
+// no money moves). Every amount reads in the one format (moneyLabel).
 
 import { useState } from "react";
-import { CheckCircleIcon, CreditCardIcon, ReceiptIcon, WarningIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, CreditCardIcon, ReceiptIcon, WarningIcon, WarningOctagonIcon } from "@phosphor-icons/react";
+import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { Button, Chip, ConfirmDialog, EmptyState, Notice, SectionCard, TBody, TextAreaField, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
 import { formatDateTime } from "@/lib/format";
-import { listMoneyIssues, refundIssue, resolveIssue, retrySettle, type IssueRow, type MoneyIssues } from "./actions";
+import { listMoneyIssues, refundIssue, resolveIssue, retrySettle, type Finding, type IssueRow, type MoneyIssues } from "./money-issues-actions";
+
+/** The card's anchor: `/money-issues` lands here (next.config.ts). */
+const MONEY_ISSUES_ANCHOR = "money-issues";
 
 const CHECK_NAMES: Record<string, string> = {
   negative_balance: "A guest's credit at a place is below zero",
   purchase_credit_sum: "A paid purchase's credit doesn't match its price + bonus",
   duplicate_intent: "One Stripe charge on two rows",
   refund_over_charge: "Refunded more than was charged",
+  stripe_event_unfinished: "A Stripe event never finished",
+  // MESITA-5839: written by the refund paths, not the nightly run.
+  fee_currency_mismatch: "Mesita's fee at Stripe is in another currency than its purchase",
+  fee_returned_failed: "Couldn't read from Stripe how much of Mesita's fee a refund returned",
 };
 
-function money(cents: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
-  } catch {
-    return `${(cents / 100).toFixed(2)} ${currency.toUpperCase()}`;
-  }
+/** A finding's detail as "key: value" lines. Every amount (a *_cents key, or
+ *  Stripe's amount_refunded on a fee finding) reads through moneyLabel in the
+ *  detail's own currency or else the subject's; an amount with no currency
+ *  known says so instead of printing a bare number. */
+function detailLines(f: Finding): string[] {
+  const d = f.detail ?? {};
+  const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+  return Object.entries(d)
+    .filter(([k]) => k !== "currency" && k !== "row_currency" && k !== "fee_currency")
+    .map(([k, v]) => {
+      const currency = k === "amount_refunded" ? str(d.fee_currency) : str(d.currency) ?? str(d.row_currency) ?? f.currency ?? null;
+      const isAmount = (k.endsWith("_cents") || k === "amount_refunded") && typeof v === "number";
+      const label = k.replace(/_cents$/, "").replaceAll("_", " ");
+      if (isAmount) return `${label}: ${currency ? moneyLabel(v, currency) : "amount in an unknown currency"}`;
+      return `${label}: ${typeof v === "string" ? v : JSON.stringify(v)}`;
+    });
 }
 
 function why(r: IssueRow): string {
-  if (r.status === "needs_review") return (r.uncovered_cents ?? 0) > 0 ? `Refund couldn't take back ${money(r.uncovered_cents ?? 0, r.currency)}` : "The settle check gave up";
+  if (r.status === "needs_review") return (r.uncovered_cents ?? 0) > 0 ? `Refund couldn't take back ${moneyLabel(r.uncovered_cents ?? 0, r.currency)}` : "The settle check gave up";
   if (r.status === "failed") return "Failed after Stripe started a charge";
   return "Stuck waiting for Stripe";
 }
@@ -40,7 +61,22 @@ type Ask =
   | { action: "retry" | "refund"; kind: "purchase" | "payment"; row: IssueRow }
   | { action: "resolve"; kind: "purchase" | "payment" | "finding"; id: string; label: string };
 
-export function MoneyIssuesClient({ initial, loadError }: { initial: MoneyIssues | null; loadError: string | null }) {
+function Part({ icon, title, subtitle, children }: { icon: React.ReactNode; title: string; subtitle: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div>
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          <span className="text-muted-foreground flex">{icon}</span>
+          {title}
+        </p>
+        <p className="text-muted-foreground mt-1 text-sm">{subtitle}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues | null; loadError: string | null }) {
   const [data, setData] = useState(initial);
   const [asking, setAsking] = useState<Ask | null>(null);
   const [note, setNote] = useState("");
@@ -82,7 +118,7 @@ export function MoneyIssuesClient({ initial, loadError }: { initial: MoneyIssues
     list.length === 0 ? (
       <EmptyState>No money issues.</EmptyState>
     ) : (
-      <Table className="min-w-[760px]">
+      <Table className="min-w-[760px]" data-admin-money-issues={kind}>
         <THead>
           <Tr>
             <Th>Restaurant</Th>
@@ -96,11 +132,11 @@ export function MoneyIssuesClient({ initial, loadError }: { initial: MoneyIssues
           {list.map((r) => (
             <Tr key={r.id}>
               <Td className="font-semibold">{r.place_name}</Td>
-              <Td numeric>{money(r.amount_cents, r.currency)}</Td>
+              <Td numeric className="whitespace-nowrap">{moneyLabel(r.amount_cents, r.currency)}</Td>
               <Td>
                 <div>{why(r)}</div>
-                {r.stripe_error ? <div className="text-xs text-muted-foreground">{r.stripe_error}</div> : null}
-                {r.stripe_payment_intent_id ? <div className="font-mono text-xs text-muted-foreground">{r.stripe_payment_intent_id}</div> : null}
+                {r.stripe_error ? <div className="text-muted-foreground text-xs">{r.stripe_error}</div> : null}
+                {r.stripe_payment_intent_id ? <div className="text-muted-foreground font-mono text-xs">{r.stripe_payment_intent_id}</div> : null}
               </Td>
               <Td className="whitespace-nowrap">{formatDateTime(r.created_at)}</Td>
               <Td numeric>
@@ -109,7 +145,7 @@ export function MoneyIssuesClient({ initial, loadError }: { initial: MoneyIssues
                   {r.paid_at ? (
                     <Button tone="secondary" size="sm" onClick={() => { setError(null); setAsking({ action: "refund", kind, row: r }); }}>Refund</Button>
                   ) : null}
-                  <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "resolve", kind, id: r.id, label: `${r.place_name}, ${money(r.amount_cents, r.currency)}` }); }}>Mark resolved</Button>
+                  <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "resolve", kind, id: r.id, label: `${r.place_name}, ${moneyLabel(r.amount_cents, r.currency)}` }); }}>Mark resolved</Button>
                 </div>
               </Td>
             </Tr>
@@ -119,20 +155,26 @@ export function MoneyIssuesClient({ initial, loadError }: { initial: MoneyIssues
     );
 
   return (
-    <>
-      {loadError ? <Notice>{`Couldn't load Money issues: ${loadError}`}</Notice> : null}
-      {done ? <Notice>{done}</Notice> : null}
-      {data && !data.livemode ? <Chip tone="neutral">Test mode</Chip> : null}
+    <SectionCard
+      id={MONEY_ISSUES_ANCHOR}
+      className="scroll-mt-6"
+      icon={<WarningOctagonIcon aria-hidden />}
+      title="Money issues"
+      subtitle="Payments that got stuck or failed, and what the nightly money check found. Fix them here, never in the database. Only Mesita staff can refund."
+      right={data && !data.livemode ? <Chip tone="neutral">Test mode</Chip> : null}
+    >
+      <div className="mt-4 flex flex-col gap-6" data-admin-money-issues-card>
+        {loadError ? <Notice>{`Couldn't load money issues: ${loadError}`}</Notice> : null}
+        {done ? <Notice>{done}</Notice> : null}
 
-      <SectionCard icon={<WarningIcon aria-hidden />} title="Nightly money check" subtitle="Runs every night at 3:00 Monterrey time. A finding stays here until a later check no longer sees it, or you mark it resolved.">
-        <div className="mt-4 flex flex-col gap-4">
+        <Part icon={<WarningIcon aria-hidden />} title="Nightly money check" subtitle="Runs every night at 3:00 Monterrey time. A finding stays here until a later check no longer sees it, or you mark it resolved.">
           {failedChecks.map((c) => (
             <Notice key={c.check_key}>{`Check "${CHECK_NAMES[c.check_key] ?? c.check_key}" failed to run at ${formatDateTime(c.ran_at)}: ${c.error ?? "unknown error"}`}</Notice>
           ))}
           {openFindings.length === 0 ? (
             <EmptyState>{data && data.checks.length === 0 ? "The check hasn't run yet." : "Nothing found."}</EmptyState>
           ) : (
-            <Table className="min-w-[640px]">
+            <Table className="min-w-[640px]" data-admin-money-issues="finding">
               <THead>
                 <Tr>
                   <Th>Check</Th>
@@ -145,7 +187,9 @@ export function MoneyIssuesClient({ initial, loadError }: { initial: MoneyIssues
                 {openFindings.map((f) => (
                   <Tr key={f.id}>
                     <Td className="font-semibold">{CHECK_NAMES[f.check_key] ?? f.check_key}</Td>
-                    <Td className="font-mono text-xs">{JSON.stringify(f.detail)}</Td>
+                    <Td className="text-xs">
+                      {detailLines(f).map((line, i) => <div key={`${i}:${line}`}>{line}</div>)}
+                    </Td>
                     <Td className="whitespace-nowrap">{formatDateTime(f.first_seen_at)}</Td>
                     <Td numeric>
                       <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "resolve", kind: "finding", id: f.id, label: CHECK_NAMES[f.check_key] ?? f.check_key }); }}>Mark resolved</Button>
@@ -156,21 +200,21 @@ export function MoneyIssuesClient({ initial, loadError }: { initial: MoneyIssues
             </Table>
           )}
           {cleared.length > 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground text-sm">
               <CheckCircleIcon aria-hidden className="mr-1 inline" />
               {`Cleared in the last 7 days: ${cleared.map((f) => CHECK_NAMES[f.check_key] ?? f.check_key).join(" · ")}`}
             </p>
           ) : null}
-        </div>
-      </SectionCard>
+        </Part>
 
-      <SectionCard icon={<ReceiptIcon aria-hidden />} title="Credit purchases" subtitle="Stuck for more than 30 minutes, given up on, or failed after a charge started.">
-        <div className="mt-4">{data ? rows("purchase", data.purchases) : <EmptyState>{"Couldn't load the list. Reload the page."}</EmptyState>}</div>
-      </SectionCard>
+        <Part icon={<ReceiptIcon aria-hidden />} title="Credit purchases" subtitle="Stuck for more than 30 minutes, given up on, or failed after a charge started.">
+          {data ? rows("purchase", data.purchases) : <EmptyState>{"Couldn't load the list. Reload the page."}</EmptyState>}
+        </Part>
 
-      <SectionCard icon={<CreditCardIcon aria-hidden />} title="Bill payments" subtitle="Stuck for more than 30 minutes, given up on, or failed after a charge started.">
-        <div className="mt-4">{data ? rows("payment", data.payments) : <EmptyState>{"Couldn't load the list. Reload the page."}</EmptyState>}</div>
-      </SectionCard>
+        <Part icon={<CreditCardIcon aria-hidden />} title="Bill payments" subtitle="Stuck for more than 30 minutes, given up on, or failed after a charge started.">
+          {data ? rows("payment", data.payments) : <EmptyState>{"Couldn't load the list. Reload the page."}</EmptyState>}
+        </Part>
+      </div>
 
       <ConfirmDialog
         open={asking !== null}
@@ -181,7 +225,7 @@ export function MoneyIssuesClient({ initial, loadError }: { initial: MoneyIssues
             <p className="text-sm">Mesita asks Stripe about this {asking.kind} now and settles it the way the 5-minute check would. Safe to repeat.</p>
           ) : asking?.action === "refund" ? (
             <p className="text-sm">
-              {`Refunds ${money(asking.row.amount_cents - asking.row.refunded_cents, asking.row.currency)} to the guest's card at ${asking.row.place_name} and takes back the credit and any bonus. If the guest already spent part of it, the refund is refused. This can't be undone.`}
+              {`Refunds ${moneyLabel(asking.row.amount_cents - asking.row.refunded_cents, asking.row.currency)} to the guest's card at ${asking.row.place_name} and takes back the credit and any bonus. If the guest already spent part of it, the refund is refused. This can't be undone.`}
             </p>
           ) : asking?.action === "resolve" ? (
             <div className="flex flex-col gap-2 text-sm">
@@ -194,6 +238,6 @@ export function MoneyIssuesClient({ initial, loadError }: { initial: MoneyIssues
         onConfirm={confirm}
         onCancel={() => setAsking(null)}
       />
-    </>
+    </SectionCard>
   );
 }

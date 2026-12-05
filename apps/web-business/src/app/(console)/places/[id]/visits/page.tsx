@@ -5,6 +5,7 @@ import { MonitorAnalytics } from "@/components/place-manage/MonitorAnalytics";
 import { MonitorCard, MonitorError } from "@/components/place-manage/MonitorList";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { VisitRows } from "@/components/place-manage/VisitRows";
+import { LiveRefresh } from "@/lib/realtime/live-page";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Visits" };
@@ -22,6 +23,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const analytics = r.data.analytics ? ({ kind: "visits" as const, ...r.data.analytics } as Parameters<typeof MonitorAnalytics>[0]["analytics"]) : null;
   return (
     <div className="flex flex-col gap-4 pb-8">
+      {/* MESITA-5806: a place event re-reads this page; the list keeps its place. */}
+      <LiveRefresh />
       <MonitorToolbar>
         <ExportButton placeId={id} kind="visits" filter={filter} name="visits" />
       </MonitorToolbar>

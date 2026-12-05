@@ -210,6 +210,8 @@ const ACCOUNT_DELETION_TABLES = new Set(DISPATCH[ACCOUNT_DELETION]);
 
 const ONE_WRITER: Record<string, string> = {
   app_config: "_shared/admin/write-config.ts",
+  // MESITA-5760: limitGiveBack; takes are otherwise written by limit_take.
+  app_limit_takes: "_shared/core/limits.ts",
   wallet_payments: "_shared/bills/pay.ts",
   place_credit_lines: "_shared/business/credit-lines.ts",
   fx_daily_rates: "_shared/business/fx.ts",
@@ -240,7 +242,7 @@ const ONE_WRITER: Record<string, string> = {
   consumer_stripe_customers: "_shared/premier/boost-writes.ts",
   premier_refill_purchases: "_shared/premier/premier-purchase.ts",
   consumer_calendar_feeds: "_shared/reservations/calendar-feeds.ts",
-  consumer_push_sends: "_shared/reservations/push.ts",
+  consumer_push_sends: "_shared/notifications/push.ts",
   reservations: "_shared/reservations/reservation-doc.ts",
   consumer_notifications: "_shared/reservations/reservation-notification.ts",
   share_codes: "_shared/social/share-codes.ts",
@@ -252,6 +254,8 @@ const ONE_WRITER: Record<string, string> = {
   wallet_purchases: "_shared/wallet/purchases.ts",
   consumer_suspensions: "admin-consumer-reinstate/index.ts",
   wallet_money_issue_resolutions: "admin-money-issue-resolve/index.ts",
+  // MESITA-5839: a fee row that disagrees with Stripe (the nightly check's own findings are SQL's).
+  wallet_reconcile_findings: "_shared/wallet/fee.ts",
   cashback_defaults: "_shared/wallet/cashback-save.ts",
   place_settings: "_shared/places/place-doc.ts",
   loyalty_cards_contracts: "_shared/business/loyalty-cards-contract.ts",

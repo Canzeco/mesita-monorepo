@@ -47,6 +47,19 @@ async function resolvedIds(admin: SupabaseClient, kind: string, ids: string[]): 
   return new Set(((data ?? []) as { subject_id: string }[]).map((r) => r.subject_id));
 }
 
+/** A finding's amounts are minor units with no currency of their own
+ *  (purchase_credit_sum, refund_over_charge): the card reads them in the
+ *  currency of the purchase or payment the finding is about (MESITA-5706). */
+async function subjectCurrencies(admin: SupabaseClient, table: "wallet_purchases" | "wallet_payments", ids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const unique = [...new Set(ids)];
+  for (let i = 0; i < unique.length; i += 500) {
+    const { data, error } = await admin.from(table).select("id, currency").in("id", unique.slice(i, i + 500));
+    if (error) throw new Error(`${table} currency: ${error.message}`);
+    for (const r of (data ?? []) as { id: string; currency: string | null }[]) if (r.currency) out.set(r.id, r.currency);
+  }
+  return out;
+}
 
 export async function listMoneyIssues(admin: SupabaseClient): Promise<Response> {
   const livemode = paymentsLivemode();
@@ -68,15 +81,20 @@ export async function listMoneyIssues(admin: SupabaseClient): Promise<Response> 
     type Row = Record<string, unknown> & { id: string; place_id: string };
     const purchases = (pRes.data ?? []) as Row[];
     const payments = (wRes.data ?? []) as Row[];
-    const findings = (fRes.data ?? []) as unknown as { id: string; check_key: string; last_seen_at: string }[];
+    const findings = (fRes.data ?? []) as unknown as { id: string; check_key: string; subject_kind: string; subject_id: string; last_seen_at: string }[];
     const runs = (rRes.data ?? []) as { check_key: string; ran_at: string; ok: boolean; found: number; error: string | null }[];
 
-    const [doneP, doneW, doneF, placeNames] = await Promise.all([
+    const subjects = (kind: string) => findings.filter((f) => f.subject_kind === kind).map((f) => f.subject_id);
+    const [doneP, doneW, doneF, placeNames, purchaseCur, paymentCur] = await Promise.all([
       resolvedIds(admin, "purchase", purchases.map((r) => r.id)),
       resolvedIds(admin, "payment", payments.map((r) => r.id)),
       resolvedIds(admin, "finding", findings.map((r) => r.id)),
       names(admin, [...purchases, ...payments].map((r) => r.place_id)),
+      subjectCurrencies(admin, "wallet_purchases", subjects("purchase")),
+      subjectCurrencies(admin, "wallet_payments", subjects("payment")),
     ]);
+    const currencyOf = (f: (typeof findings)[number]) =>
+      (f.subject_kind === "purchase" ? purchaseCur : f.subject_kind === "payment" ? paymentCur : null)?.get(f.subject_id) ?? null;
 
     const latest = new Map<string, (typeof runs)[number]>();
     const lastOk = new Map<string, string>();
@@ -92,7 +110,7 @@ export async function listMoneyIssues(admin: SupabaseClient): Promise<Response> 
       purchases: purchases.filter((r) => !doneP.has(r.id)).map(place),
       payments: payments.filter((r) => !doneW.has(r.id)).map(place),
       findings: findings
-        .map((f) => ({ ...f, state: findingState(f, lastOk.get(f.check_key) ?? null, doneF.has(f.id), nowMs) }))
+        .map((f) => ({ ...f, currency: currencyOf(f), state:findingState(f, lastOk.get(f.check_key) ?? null, doneF.has(f.id), nowMs) }))
         .filter((f) => f.state === "open" || f.state === "cleared")
         .sort((a, b) => (a.state === b.state ? 0 : a.state === "open" ? -1 : 1)),
       checks: [...latest.values()],

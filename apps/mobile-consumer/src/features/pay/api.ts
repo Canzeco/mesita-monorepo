@@ -277,7 +277,9 @@ const typingSchema = z
 
 export type PayCode = { url: string; expiresAt: string };
 /** `serverTime` and `readAt` (this phone's clock mid-read) give the ticket clock's skew. */
-export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing: BillTyping | null; serverTime: string | null; readAt: number };
+/** `checkoutLimit` (MESITA-5762): a waiter's scan was refused in the last two
+ *  minutes for the guest's hourly checkout limit, and no bill runs. */
+export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing: BillTyping | null; serverTime: string | null; readAt: number; checkoutLimit: boolean };
 
 export function readPayCode(
   args: { placeId?: string; billId?: string; mint?: boolean },
@@ -296,6 +298,7 @@ export function readPayCode(
       bill: billSchema.nullish().catch(null),
       typing: typingSchema,
       server_time: z.string().nullish().catch(null),
+      checkout_limit: z.boolean().nullish().catch(null),
     }),
     { signal },
   ).then((answer) => ({
@@ -304,6 +307,7 @@ export function readPayCode(
     typing: answer.typing ?? null,
     serverTime: answer.server_time ?? null,
     readAt: Math.round((sent + Date.now()) / 2),
+    checkoutLimit: answer.checkout_limit === true,
   }));
 }
 
@@ -473,6 +477,9 @@ export const BUY_REFUSAL: Record<string, string> = {
   not_vip: "This voucher isn't sold any more.",
   below_minimum: "This amount is below the card minimum.",
   place_cap: "This place can't take more credit for now. Try again later.",
+  // MESITA-5760: the guest's voucher purchases today reached the limit (the
+  // buy screen says it in the guest's language: pay.dailyLimit).
+  daily_limit: "You've reached today's limit. You can buy again tomorrow.",
   in_progress: "Your purchase is already on its way.",
   card_required: "Add a card to buy credit.",
   card_not_found: "That card was removed. Choose another card.",

@@ -12,6 +12,46 @@ import { readMoneyConfig } from "./money-config.ts";
 import { purchaseStore } from "./purchase-pi.ts";
 import { basketUnits, type BasketItem, buyRefusal, priceChanged, type PurchaseOrigin, sameUnits, voucherOffer } from "./vouchers.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
+
+/** MESITA-5760: what the guest reads when today's purchases are used up.
+ *  No number: the limit is Pato's to change (app_limits). */
+export const DAILY_LIMIT_ERROR = "You've reached today's limit. You can buy again tomorrow.";
+
+/** MESITA-5760 (Genesis M3, point 24): one slot of the guest's daily voucher
+ *  purchases (app_limits voucher_buys_per_guest_day, limit_take). Null when
+ *  the buy may go on; otherwise the answer to send, and nothing was written
+ *  beyond limit_take's own take or hit. A refusal is 429 `daily_limit` with
+ *  `retry_at` (when a slot frees); limit_take logs it in app_limit_hits. A
+ *  take that could not be asked refuses too (500): a money door never sells
+ *  past a limit it could not read. */
+export async function takeVoucherBuySlot(admin: SupabaseClient, userId: string): Promise<Response | null> {
+  const take = await limitTake(admin, "voucher_buys_per_guest_day", limitSubjectId(userId));
+  if (take.status === "allowed") return null;
+  if (take.status === "refused") {
+    console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: "daily_limit", retry_at: take.retryAt }));
+    return json({ ok: false, code: "daily_limit", error: DAILY_LIMIT_ERROR, retry_at: take.retryAt }, 429);
+  }
+  console.error("[consumer-voucher-buy]", JSON.stringify({ outcome: "limit_failed", error: take.error }));
+  return json({ ok: false, error: "Couldn't start the purchase. Try again." }, 500);
+}
+
+/** MESITA-5760: after a tap that took a slot, keeps it only when a purchase
+ *  row of this request_id exists. With none (the tap was refused before its
+ *  row, or resumed an earlier purchase), the slot goes back: the same
+ *  request_id tapped again finds no row, skips the replay and takes again,
+ *  and one purchase never costs two slots. A row's tap keeps its slot, and
+ *  its retries are the replay, which takes none. Never throws: a slot that
+ *  could not be given back only errs toward fewer buys. */
+export async function settleVoucherBuySlot(admin: SupabaseClient, userId: string, requestId: string): Promise<void> {
+  try {
+    if (await readRequestRow(admin, userId, requestId)) return;
+    const back = await limitGiveBack(admin, "voucher_buys_per_guest_day", limitSubjectId(userId));
+    if (!back.ok) console.error("[consumer-voucher-buy]", JSON.stringify({ outcome: "limit_give_back_failed", error: back.error }));
+  } catch (e) {
+    console.error("[consumer-voucher-buy]", JSON.stringify({ outcome: "limit_give_back_failed", error: e instanceof Error ? e.message : String(e) }));
+  }
+}
 
 /** The buy past the body gates: `cardPmId` is "" when `express`. */
 export async function buyVoucher(
@@ -113,9 +153,19 @@ export async function buyVoucher(
   const key = paymentsStripeKey();
   if (!key) return json({ ok: false, error: "Payments are not available right now" }, 503);
 
-  const stripe = stripeClient(key);
+  // MESITA-5760: the guest's daily purchases, after every gate of this buy
+  // and before Stripe is asked (the card check included) or any row or
+  // capacity hold opens. The replay above (the same request_id: a retried
+  // tap) returned already, so it takes no second slot. A tap that ends with
+  // no row of its own under this request_id (card_not_found, Stripe
+  // unreachable, place_cap, in_progress, a resumed earlier purchase, a throw)
+  // gives its slot back in the finally, so the guest's retry of the same
+  // request_id, which finds no row and takes again, is not counted twice.
+  const overLimit = await takeVoucherBuySlot(admin, userId);
+  if (overLimit) return overLimit;
 
-  {
+  try {
+    const stripe = stripeClient(key);
     // A saved card: it must be on this guest's own customer, never an id
     // the browser made up. Express pay has no card yet (the wallet brings it).
     let source: { kind: "card"; customer: string; platformPm: string } | { kind: "express" } = { kind: "express" };
@@ -160,5 +210,7 @@ export async function buyVoucher(
     }
     console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: card.card.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id, ...earlier }));
     return json({ ok: true, purchase_id: card.purchase_id, card: card.card, ...earlier });
+  } finally {
+    await settleVoucherBuySlot(admin, userId, requestId);
   }
 }

@@ -3,8 +3,9 @@
 // The signed-in guest's own install. Body: { install_id, token }
 // A guest id in the body is ignored. An empty token writes no row.
 // The test guest's token is not stored.
-// Once the token is saved, the guest's recent reservation outcomes that were
-// never pushed are offered to it, after the answer (MESITA-5621).
+// Once the token is saved, the guest's recent notifications that were
+// never pushed are offered to it, behind their switches, after the answer
+// (MESITA-5621, MESITA-5723: _shared/notifications/push.ts).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runInBackground } from "../_shared/core/background.ts";

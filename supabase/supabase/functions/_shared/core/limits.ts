@@ -4,7 +4,10 @@
 // subject's takes inside the window and either records one more, or records
 // a hit in public.app_limit_hits and refuses with the time a slot frees.
 //
-// THE one caller of limit_take. A door takes a slot before the thing it
+// THE one caller of limit_take from an Edge Function. (One door takes its
+// slot in SQL instead: pay_bill_open, inside the transaction that writes the
+// bill, because only it knows whether a scan opens a new checkout or answers
+// one already running, MESITA-5762.) A door takes a slot before the thing it
 // guards (before Stripe is asked, before the SMS is sent):
 //
 //   const take = await limitTake(admin, "voucher_buys_per_guest_day", limitSubjectId(user.id));
@@ -93,9 +96,39 @@ export function readLimitTake(data: unknown): LimitTake {
   return { status: "failed", error: "limit_take: unreadable answer" };
 }
 
+/** Whether `subject` was refused `key` at or after `sinceIso` (a read of
+ *  app_limit_hits, never a take): the guest's screen says a refusal the
+ *  other side met, MESITA-5762. A failed read throws. */
+export async function limitHitSince(admin: SupabaseClient, key: LimitKey, subject: LimitSubject, sinceIso: string): Promise<boolean> {
+  const { data, error } = await admin.from("app_limit_hits").select("id").eq("key", key).eq("subject", subject).gte("at", sinceIso).limit(1);
+  if (error) throw new Error(`app_limit_hits: ${error.message}`);
+  return Array.isArray(data) && data.length > 0;
+}
+
 /** Takes one slot of `key` for `subject`. */
 export async function limitTake(admin: SupabaseClient, key: LimitKey, subject: LimitSubject): Promise<LimitTake> {
   const { data, error } = await admin.rpc("limit_take", { p_key: key, p_subject: subject });
   if (error) return { status: "failed", error: `limit_take: ${error.message}` };
   return readLimitTake(data);
+}
+
+/** Gives back one slot of `key` for `subject`: deletes the subject's newest
+ *  take, for a door whose take guarded nothing in the end (MESITA-5760: a
+ *  buy refused before its row). Any one of the subject's takes counts the
+ *  same, so the newest is removed. Two give-backs racing on one row delete
+ *  it once; the other slot stays taken, which errs toward fewer, never more. */
+export async function limitGiveBack(
+  admin: SupabaseClient,
+  key: LimitKey,
+  subject: LimitSubject,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await admin.from("app_limit_takes").select("id")
+    .eq("key", key).eq("subject", subject)
+    .order("at", { ascending: false }).order("id", { ascending: false }).limit(1);
+  if (error) return { ok: false, error: `limit_give_back_read: ${error.message}` };
+  const id = (data as Array<{ id: number }> | null)?.[0]?.id;
+  if (id === undefined) return { ok: true };
+  const { error: delErr } = await admin.from("app_limit_takes").delete().eq("id", id);
+  if (delErr) return { ok: false, error: `limit_give_back_delete: ${delErr.message}` };
+  return { ok: true };
 }

@@ -3,6 +3,7 @@
 // mode, run the caller's refusal, refund. Each caller keeps its own door.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { tellPlace } from "../business/place-live.ts";
 import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
 import {
@@ -87,6 +88,8 @@ export async function handleRefund(
     const result: RefundResult = kind === "purchase"
       ? await refundPurchase({ ...stripeDeps, stripe }, row, options.amountCents)
       : await refundPayment({ ...stripeDeps, stripe }, row, options.amountCents);
+    // MESITA-5806: the place's open Monitor shows the refund.
+    if (result.ok) await tellPlace(admin, kind === "purchase" ? "voucher" : "payment", row.id, row.place_id);
     return options.reply(result);
   };
 
