@@ -24,7 +24,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Gift } from "lucide-react";
-import { clockTime } from "@mesita/place-profile/lib/money";
 import { StepBody, StepFooter, TicketHeader } from "@/components/consumer/pay/pay-flow";
 import { EmptyState } from "@/components/shared/EmptyState";
 import {
@@ -36,7 +35,7 @@ import {
   type Wallet,
 } from "@/lib/api/wallet";
 import { href } from "@/lib/routes/href";
-import { findGift, GIFT_STEPS, giftHoldUntil, giftStatus, giftStep, readyIn } from "@/lib/gift-ticket";
+import { findGift, GIFT_STEP_KEYS, giftHoldUntil, giftStatus, giftStep, giftWhen as when, readyIn } from "@/lib/gift-ticket";
 import { goBack, navigateTo } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { ticketsHref } from "@/lib/ticket-kinds";
@@ -46,12 +45,6 @@ import { TakeBack } from "./GiftTakeBack";
 import { PlaceMark, TicketHero, TicketLine, TicketPanel, TicketSkeleton } from "./TicketParts";
 import { useLocale, useT } from "@/i18n/useT";
 import { say } from "@/i18n/say";
-
-// The date is already here: clockTime against its own day is the time alone.
-// The date reads in the screen's language (MESITA-5951): "Sat, Dec 5",
-// "sáb, 5 dic", "sáb., 5 de dez.".
-const when = (iso: string, lng: string) =>
-  `${new Date(iso).toLocaleDateString(lng === "en" ? "en-US" : lng, { weekday: "short", month: "short", day: "numeric" })} · ${clockTime(iso, new Date(iso))}`;
 
 const nameOf = (p: GiftPerson | null, none: string, lng?: string) => (p ? (p.you ? say("pay.code.you", undefined, lng) : p.name) : none);
 
@@ -98,6 +91,8 @@ function StepView({ g, view }: { g: GiftTicket; view: 1 | 2 | 3 }) {
     return (
       <>
         <GiftHero g={g} />
+        {/* "Sent" and "Received" are the gift's ticket statuses, glossary
+            words that stay English in every language (MESITA-5953). */}
         <TicketPanel title="Sent">
           <TicketLine label={t("tickets.gift.from")} value={nameOf(g.sender, t("tickets.gift.someone"), locale)} />
           <TicketLine label={t("tickets.gift.when")} value={when(g.created_at, locale)} />
@@ -146,7 +141,9 @@ function StepView({ g, view }: { g: GiftTicket; view: 1 | 2 | 3 }) {
 }
 
 function GiftTicketSteps({ g, reread }: { g: GiftTicket; reread: () => void }) {
+  const t = useT();
   const router = useRouter();
+  const steps = GIFT_STEP_KEYS.map((key) => t(key));
   const at = giftStep(g);
   // Starts on the step the gift stands on; a re-read that moves it (a friend
   // took it, it was taken back) moves the page with it.
@@ -158,7 +155,7 @@ function GiftTicketSteps({ g, reread }: { g: GiftTicket; reread: () => void }) {
   const footer = (primary: { label: string; onClick: () => void }) => (
     <StepFooter
       strip={view === 3 ? "done" : view}
-      steps={GIFT_STEPS}
+      steps={steps}
       primary={{ label: primary.label, onClick: primary.onClick, disabled: false, busy: false }}
     />
   );
@@ -172,7 +169,7 @@ function GiftTicketSteps({ g, reread }: { g: GiftTicket; reread: () => void }) {
 
   return (
     <>
-      <TicketHeader title={GIFT_STEPS[view - 1]} onBack={view > 1 ? () => go((view - 1) as 1 | 2) : undefined} onClose={close} />
+      <TicketHeader title={steps[view - 1]} onBack={view > 1 ? () => go((view - 1) as 1 | 2) : undefined} onClose={close} />
       <div className="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))]" data-gift-ticket={view}>
         <StepBody className="text-left">
           <StepView g={g} view={view} />

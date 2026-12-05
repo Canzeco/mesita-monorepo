@@ -14,21 +14,8 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
-import { getGift, giftOutcome, giftSentence, giftStep, readyIn, takeBackGift, type Gift } from "../gift";
+import { GIFT_STEP_KEYS, getGift, giftOutcome, giftSentence, giftStep, giftWhen as when, readyIn, takeBackGift, type Gift } from "../gift";
 import { useLocale, useT } from "@/lib/i18n/useT";
-
-const STEPS = ["Send", "Receive", "Receipt"] as const;
-
-/** The date and time in the phone's language (MESITA-5951): "Sat, Dec 5 ·
- *  7:30 PM", "sáb, 5 dic · 19:30". */
-function when(iso: string, lng: string): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  const tag = lng === "en" ? "en-US" : lng;
-  const day = date.toLocaleDateString(tag, { weekday: "short", month: "short", day: "numeric" });
-  const time = date.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" });
-  return `${day} · ${time}`;
-}
 
 function Line({ label, value }: { label: string; value: string }) {
   return (
@@ -54,6 +41,8 @@ function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
       <Text role="small" tone="muted">{gift.place}</Text>
       {step === 0 ? (
         <View style={styles.panel}>
+          {/* "Sent" and "Received" are the gift's ticket statuses, glossary
+              words that stay English in every language (MESITA-5953). */}
           <Text role="strong">Sent</Text>
           <Line label={t("tickets.gift.from")} value={from} />
           <Line label={t("tickets.gift.when")} value={when(gift.createdAt, locale)} />
@@ -157,9 +146,9 @@ export function GiftScreen({ id }: { id: string }) {
         <Button label={primary.label} busy={busy} onPress={primary.onPress} />
       </ScrollView>
       <View style={styles.steps}>
-        {STEPS.map((label, index) => (
-          <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: step === index }} onPress={() => go(index)} style={styles.step}>
-            <Text role="caption" tone={step === index ? "ink" : "muted"}>{label}</Text>
+        {GIFT_STEP_KEYS.map((key, index) => (
+          <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: step === index }} onPress={() => go(index)} style={styles.step}>
+            <Text role="caption" tone={step === index ? "ink" : "muted"}>{t(key)}</Text>
           </Pressable>
         ))}
       </View>

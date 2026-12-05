@@ -10,6 +10,7 @@
 //                 (MESITA-5580): Sent · Received · Taken back. The gift has
 //                 no words of its own any more.
 
+import { clockTime } from "@mesita/place-profile/lib/money";
 import { giftTicketStatus } from "@mesita/place-profile/lib/ticket-catalog";
 
 import type { GiftTicket, Wallet, WalletEntry } from "./api/wallet";
@@ -19,8 +20,31 @@ import { say } from "@/i18n/say";
 export const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
 
 /** THE GIFT TICKET'S STEPS (Pato, 2026-11-21, MESITA-4637: "TRY TO KEEP A
- *  SIMILAR STRUCTURE FOR A GIFT TICKET. 1. Send 2. Receive 3. Receipt"). */
-export const GIFT_STEPS = ["Send", "Receive", "Receipt"] as const;
+ *  SIMILAR STRUCTURE FOR A GIFT TICKET. 1. Send 2. Receive 3. Receipt"), as
+ *  catalog keys: explanations, so they read in the guest's language
+ *  ("Enviar", "Recibir", "Recibo"; MESITA-5953). */
+export const GIFT_STEP_KEYS = ["tickets.gift.stepSend", "tickets.gift.stepReceive", "tickets.gift.stepReceipt"] as const;
+
+/** The tag a date is written in: `lng` when the runtime accepts it, else
+ *  "en-US", so a tag that is not BCP-47 reads English instead of throwing a
+ *  RangeError (MESITA-5953). "en" is "en-US". */
+export function dateTag(lng: string | null | undefined): string {
+  if (!lng || lng === "en") return "en-US";
+  try {
+    new Intl.DateTimeFormat(lng);
+    return lng;
+  } catch {
+    return "en-US";
+  }
+}
+
+/** A gift's date in the screen's language (MESITA-5951): "Sat, Dec 5",
+ *  "sáb, 5 dic", "sáb., 5 de dez.", then the time; clockTime against its own
+ *  day is the time alone. */
+export function giftWhen(iso: string, lng: string | null | undefined): string {
+  const date = new Date(iso);
+  return `${date.toLocaleDateString(dateTag(lng), { weekday: "short", month: "short", day: "numeric" })} · ${clockTime(iso, date)}`;
+}
 
 /** The step a gift stands on: a waiting gift on Receive, a taken or taken
  *  back one on its Receipt. */

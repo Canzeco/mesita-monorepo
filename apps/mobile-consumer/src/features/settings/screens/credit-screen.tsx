@@ -95,7 +95,7 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
               key={part.key}
               label={part.label}
               value={part.amount}
-              sub={part.releaseAt ? `${part.words} · in ${readyIn(part.releaseAt, now)}` : part.words}
+              sub={part.releaseAt ? `${part.words} · ${t("tickets.gift.inTime", { time: readyIn(part.releaseAt, now) })}` : part.words}
             />
           ))}
           <Line label={t("tickets.credit.total")} value={parts.total} />
