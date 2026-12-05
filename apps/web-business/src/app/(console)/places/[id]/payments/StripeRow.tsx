@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { placeTabHref, returnUrl, type PlaceTab } from "@/lib/routes";
 import { openPaymentDashboard, type PaymentAccount, startPaymentOnboarding, type StripeStage } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
+import { useT } from "@/i18n/useT";
 import { ACTION, CONTROLS, STACK, STACK_TEXT, VALUE } from "./rows";
 
 /** The Stripe Account's seven values, in the owner's words. */
@@ -30,20 +31,22 @@ const COUNTRY: Record<string, string> = {
   ES: "Spain", FR: "France", DE: "Germany", IT: "Italy", NL: "Netherlands", PT: "Portugal", IE: "Ireland", BE: "Belgium", AT: "Austria",
 };
 
-function accountCopy(a: PaymentAccount): { line: string; button: string | null; open: boolean } {
+/** The row's line as a catalog key (`offers.*`, MESITA-5795) and its button. */
+function accountCopy(a: PaymentAccount): { line: string; count?: number; button: string | null; open: boolean } {
   switch (a.state) {
     case "none":
-      return { line: "Your own account, where voucher sales land. Offers need it.", button: "Connect Stripe", open: false };
+      return { line: "offers.stripeNone", button: "Connect Stripe", open: false };
     case "onboarding":
-      return { line: "Setup not finished.", button: "Continue setup", open: false };
+      return { line: "offers.stripeOnboarding", button: "Continue setup", open: false };
     case "restricted":
       return {
-        line: a.requirements_due > 0 ? `Stripe needs ${a.requirements_due} more ${a.requirements_due === 1 ? "thing" : "things"} from you.` : "Stripe is reviewing your account.",
+        line: a.requirements_due > 0 ? "offers.stripeNeeds" : "offers.stripeReviewing",
+        count: a.requirements_due,
         button: "Finish setup",
         open: false,
       };
     case "ready":
-      return { line: a.payouts_enabled ? "Payments and payouts on" : "Payouts still being set up", button: "Open Stripe", open: true };
+      return { line: a.payouts_enabled ? "offers.stripePayoutsOn" : "offers.stripePayoutsPending", button: "Open Stripe", open: true };
   }
 }
 
@@ -77,7 +80,9 @@ export function StripeRow({
   disabled: boolean;
   onOpen: () => void;
 }) {
+  const t = useT();
   const copy = accountCopy(account);
+  const text = t(copy.line, { count: copy.count });
   const ready = account.state === "ready";
   const stage: StripeStage = account.stage ?? (ready ? "connected" : account.state === "none" ? "none" : "onboarding");
   const Row = heading ? "header" : "div";
@@ -85,15 +90,15 @@ export function StripeRow({
   return (
     <Row className={cn("flex scroll-mt-24 items-center gap-4 px-5 py-4 text-sm sm:px-6", STACK)} data-place-state="stripe">
       <div className={cn("flex items-center gap-4", STACK_TEXT)}>
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#635BFF] text-white">
-          <StripeLogoIcon size={20} weight="bold" aria-hidden />
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#635BFF] text-white">
+          <StripeLogoIcon size={22} weight="bold" aria-hidden />
         </span>
         <div className="min-w-0">
           <Name className="font-sans text-base font-semibold tracking-[-0.015em]">Stripe</Name>
           <p className="text-muted-foreground sm:truncate">
             {ready
-              ? [account.country ? COUNTRY[account.country] ?? account.country : null, copy.line].filter(Boolean).join(" · ")
-              : copy.line}
+              ? [account.country ? COUNTRY[account.country] ?? account.country : null, text].filter(Boolean).join(" · ")
+              : text}
           </p>
         </div>
       </div>
