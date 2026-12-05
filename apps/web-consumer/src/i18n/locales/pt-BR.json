@@ -173,5 +173,10 @@
       "paymentFailed": "Seu pagamento não foi aprovado. Tente novamente.",
       "paymentCheckFailed": "Não foi possível verificar seu pagamento. Tente novamente."
     }
+  },
+  "signIn": {
+    "tooManyCodes_one": "Você pediu códigos demais para este número. Tente de novo em {{count}} minuto.",
+    "tooManyCodes_other": "Você pediu códigos demais para este número. Tente de novo em {{count}} minutos.",
+    "tooManyCodesLater": "Você pediu códigos demais para este número. Tente de novo em uma hora."
   }
 }
