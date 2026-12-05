@@ -1,10 +1,11 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BetaTag } from "@/components/beta-tag";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { colors, pressedStyle, radius } from "@/theme";
+import { colors, pressedStyle, radius, type as roles } from "@/theme";
 import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 
 type Props = {
@@ -22,9 +23,11 @@ export function HomeHeader({ location, missing = false, onPress }: Props) {
   return (
     <View style={[styles.band, { paddingTop: insets.top }]}>
       <View style={styles.row}>
-        <Text role="wordmark" accessibilityRole="header">
-          Mesita
-        </Text>
+        {/* Mesita Beta (MESITA-5739): the word and its generated Beta tag, one header to a screen reader. */}
+        <View accessible accessibilityRole="header" accessibilityLabel="Mesita Beta" style={styles.wordmark}>
+          <Text role="wordmark">Mesita</Text>
+          <BetaTag wordmarkSize={roles.wordmark.fontSize} color={colors.ink} />
+        </View>
         {location === null && !missing ? (
           <Skeleton style={styles.waiting} />
         ) : (
@@ -50,6 +53,7 @@ export function HomeHeader({ location, missing = false, onPress }: Props) {
 const styles = StyleSheet.create({
   band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },
   row: { height: HEADER_HEIGHT, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 8 },
+  wordmark: { flexDirection: "row", alignItems: "center", flexShrink: 0 },
   location: {
     height: HEADER_CONTROL,
     maxWidth: "65%",
