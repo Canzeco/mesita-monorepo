@@ -6,8 +6,11 @@
 //
 //   { reference_code,
 //     verdict: "confirmed" | "counter_offer" | "declined"
-//            | "unreachable"   // never reached anyone who can book: voicemail,
-//                              // IVR dead-end, "call back later"  → RETRYABLE
+//            | "unreachable"   // a person answered but nobody who can book:
+//                              // switchboard dead-end, "call back later" → RETRYABLE
+//            | "machine"       // a phone menu, recording or voicemail answered
+//                              // and no person came on (MESITA-5859): the
+//                              // call counts as no answer           → RETRYABLE
 //            | "wrong_number", // the line is not this place           → TERMINAL
 //     alternatives?: string[],   // speakable options: "afuera a las 10"
 //     note?: string,
@@ -29,8 +32,8 @@
 //
 // on_reservation_failed emitter (MESITA-1189): a "wrong_number" verdict is the
 // ONE terminal, unambiguous signal that the stored channel is stale — declined
-// and counter_offer mean the place answered (channel works), unreachable is
-// documented and implemented as retryable (voicemail, IVR, "call back later").
+// and counter_offer mean the place answered (channel works), unreachable and
+// machine are retryable (a menu, a recording, "call back later").
 // Firing on those would burn the cooldown window on a channel that isn't
 // actually broken. The trigger buys only the Google refetch, which runs past
 // the response (_shared/enrich/google-refetch.ts, MESITA-2420): the agent is mid-call
