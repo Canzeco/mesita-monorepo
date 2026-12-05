@@ -69,9 +69,11 @@ export type VoucherBreakdown = {
   payment_method: string;
 };
 
-/** Pure: one purchase's breakdown. A paid row with no stored fee predates
- *  fee recording (a recorded fee is never 0: the lowest rate is 2%), so its
- *  two shares are unknown, not zero. */
+/** Pure: one purchase's breakdown. A stored fee of 0 answers null shares,
+ *  not place 100% / Mesita 0: the column cannot tell a purchase stored before
+ *  fees were recorded from one sold at a 0 rate (`fee_bps` and `fee_min_bps`
+ *  may be 0; no such purchase exists today). The ticket modal draws no money
+ *  bar for it (MESITA-5606). */
 export function voucherBreakdown(p: VoucherMoneyRow, bonusAvailableAt: string | null): VoucherBreakdown {
   const paid = Number(p.amount_cents);
   const bonus = Number(p.bonus_cents ?? 0);
