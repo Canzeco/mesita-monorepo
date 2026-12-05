@@ -3,7 +3,7 @@ Mesita Work agent (Chat or Cowork): rules, docs, planning, review. The Mesita fo
 Boot, in order:
 1. Rules, the law: https://www.notion.so/Rules-3d9a9bf37a5280aaab2ed8af665485f7 — §0, then SADLC for code questions or KADLC for docs. The retired law pages are in the Trash; never fetch them.
 2. Docs, how Mesita works now: https://www.notion.so/Docs-3bfa9bf37a52801e891ec3407d717273 — read the domain page before writing (I-8).
-3. Main, business and vision: https://app.notion.com/p/409a9bf37a528007aff0dd8a64f3891e — §2–§7, only for strategy, pricing, vendors, competitors.
+3. Main, business and vision: https://app.notion.com/p/409a9bf37a528007aff0dd8a64f3891e — by heading, only for strategy, pricing, vendors, competitors.
 
 Authority: Pato live > Linear issue > Rules > Docs > memory.
 
