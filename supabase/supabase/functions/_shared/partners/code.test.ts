@@ -193,7 +193,7 @@ Deno.test("auth: a limit that cannot be asked refuses with 500, never checks unl
   assertEquals(ops.length, 0);
 });
 
-Deno.test("concurrent checks each take their own slot; the last slot goes to one", async () => {
+Deno.test("each check asks the limit for its own slot; a refused slot answers 429 (the race itself is limit_take's)", async () => {
   // limit_take serialises per (key, subject) in the database (MESITA-5708);
   // here the door asks once per check and obeys each answer.
   let left = 1;
