@@ -352,7 +352,7 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
           <Spinner size="sm" label="Confirming" />
           {tr("pay.offer.confirmingBank")}
         </p>
-        {billGone ? <p className="text-destructive">{billOfferErrorLine("bill_expired")}</p> : null}
+        {billGone ? <p className="text-destructive">{billOfferErrorLine("bill_expired", null, locale)}</p> : null}
         <button
           type="button"
           className={cn("self-start font-semibold underline underline-offset-2", !armed && "text-muted-foreground cursor-not-allowed no-underline")}
@@ -368,16 +368,16 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
     box = (
       <div className={BOX} data-bill-offer="bought">
         <p className="font-semibold text-green-700" role="status">
-          {boughtWords(partCents, currency)}
+          {boughtWords(partCents, currency, locale)}
         </p>
-        {error === "credited" ? <p className="text-muted-foreground">{billOfferErrorLine("credited")}</p> : null}
+        {error === "credited" ? <p className="text-muted-foreground">{billOfferErrorLine("credited", null, locale)}</p> : null}
       </div>
     );
   } else if (phase === "card" || phase === "dismissed" || (phase === "idle" && !offer && loaded)) {
     box =
       error && phase !== "dismissed" ? (
         <p className="text-destructive shrink-0 text-sm" role="alert" data-bill-offer="error">
-          {error === "daily_limit" ? limitLine : billOfferErrorLine(error, newPrice)}
+          {error === "daily_limit" ? limitLine : billOfferErrorLine(error, newPrice, locale)}
         </p>
       ) : null;
   } else if (phase === "idle" && !loaded) {
@@ -387,14 +387,14 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
       </div>
     );
   } else if (showing && offer) {
-    const words = billOfferWords(offer, currency, place);
+    const words = billOfferWords(offer, currency, place, locale);
     box = (
       <section className={BOX} aria-label={words.heading} data-bill-offer="offer">
         <p className="font-semibold">{words.heading}</p>
         <p>{words.pays}</p>
         <p>{words.stays}</p>
         <p className="text-muted-foreground text-xs">{words.bonusWhen}</p>
-        {error === "price_changed" ? <p className="text-destructive" role="alert">{billOfferErrorLine("price_changed", newPrice)}</p> : null}
+        {error === "price_changed" ? <p className="text-destructive" role="alert">{billOfferErrorLine("price_changed", newPrice, locale)}</p> : null}
         <div className="mt-1 flex items-center gap-4">
           <button
             type="button"

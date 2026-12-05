@@ -99,9 +99,9 @@ export function visitStatus(v: { ticket_status?: string | null; state?: string |
  *  quiet sentence (MESITA-5804: from `state`, never the tab word). An
  *  accepted bill (the guest is paying) says nothing, and so does a read
  *  without the step: a visit read in progress is an accepted bill. */
-export function visitStepNote(state: string | null | undefined): string | null {
-  if (state === "open") return say("tickets.step.open");
-  if (state === "sent" || state === "declined") return say("tickets.step.sent");
+export function visitStepNote(state: string | null | undefined, lng?: string): string | null {
+  if (state === "open") return say("tickets.step.open", undefined, lng);
+  if (state === "sent" || state === "declined") return say("tickets.step.sent", undefined, lng);
   return null;
 }
 

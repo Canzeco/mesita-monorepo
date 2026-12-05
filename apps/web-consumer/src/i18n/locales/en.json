@@ -393,6 +393,19 @@
       "youLine": "Open it in Mesita Business.",
       "noneTitle": "Is this business yours?",
       "noneLine": "Claim it in Mesita Business to edit its page, reviews and plan."
+    },
+    "partnerCode": {
+      "label": "Partner code (optional)",
+      "checking": "Checking the code…",
+      "off": "{{pct}}% off",
+      "failed": "Couldn't check this code. Try again.",
+      "refused": {
+        "not_found": "This code doesn't exist",
+        "expired": "This code has expired",
+        "own_code": "You can't use your own code",
+        "limit": "Too many codes tried. Try again later",
+        "partner_codes_off": "Partner codes aren't available right now. Remove the code to pay the full price"
+      }
     }
   },
   "bookings": {
@@ -982,7 +995,9 @@
       "readyIn": "Ready in {{time}}",
       "takeBackTitle": "Take back this gift",
       "takeBackAmount": "Take back {{amount}}?",
-      "takeBackBody": "The link stops working and the credit is back in your balance at {{place}}."
+      "takeBackBody": "The link stops working and the credit is back in your balance at {{place}}.",
+      "sent": "Sent",
+      "giftSent": "Gift sent"
     },
     "loadFailed": {
       "all": "Couldn't load your tickets",
@@ -1261,6 +1276,9 @@
       "cardFailed": "Couldn't load your card.",
       "opening": "Opening your card…",
       "saved": "Card saved."
+    },
+    "gift": {
+      "nothingYet": "Nothing to gift yet"
     }
   }
 }

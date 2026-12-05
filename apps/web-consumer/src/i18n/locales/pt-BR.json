@@ -393,6 +393,19 @@
       "youLine": "Abra no Mesita Business.",
       "noneTitle": "Este negócio é seu?",
       "noneLine": "Faça o Claim no Mesita Business para editar a página, as avaliações e o plano."
+    },
+    "partnerCode": {
+      "label": "Código de partner (opcional)",
+      "checking": "Verificando o código…",
+      "off": "{{pct}}% de desconto",
+      "failed": "Não foi possível verificar este código. Tente de novo.",
+      "refused": {
+        "not_found": "Este código não existe",
+        "expired": "Este código expirou",
+        "own_code": "Você não pode usar o seu próprio código",
+        "limit": "Muitos códigos tentados. Tente mais tarde",
+        "partner_codes_off": "Os códigos de partner não estão disponíveis agora. Remova o código para pagar o preço cheio"
+      }
     }
   },
   "bookings": {
@@ -989,7 +1002,9 @@
       "readyIn": "Disponível em {{time}}",
       "takeBackTitle": "Pegar este presente de volta",
       "takeBackAmount": "Pegar {{amount}} de volta?",
-      "takeBackBody": "O link para de funcionar e o crédito volta para o seu saldo em {{place}}."
+      "takeBackBody": "O link para de funcionar e o crédito volta para o seu saldo em {{place}}.",
+      "sent": "Sent",
+      "giftSent": "Presente enviado"
     },
     "loadFailed": {
       "all": "Não foi possível carregar seus tickets",
@@ -1277,6 +1292,9 @@
       "cardFailed": "Não conseguimos carregar seu cartão.",
       "opening": "Abrindo seu cartão…",
       "saved": "Cartão salvo."
+    },
+    "gift": {
+      "nothingYet": "Ainda não há nada para presentear"
     }
   }
 }

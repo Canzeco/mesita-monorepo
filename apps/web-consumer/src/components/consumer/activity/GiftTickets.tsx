@@ -33,7 +33,7 @@ import { timeAgo } from "@/lib/time-ago";
 import { cn } from "@/lib/utils";
 import { ActivityRows } from "./ActivityRow";
 import { TakeBack } from "./GiftTakeBack";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 import { say } from "@/i18n/say";
 
 /** When the gift last moved: taken, taken back, or sent. */
@@ -115,12 +115,13 @@ export function GiftFaces({ g, size = "row" }: { g: GiftTicket; size?: keyof typ
   );
 }
 
-/** "You sent MX$3", "Ana sent you MX$150", "Ana sent MX$20". */
-export function giftSentence(g: GiftTicket): string {
+/** "You sent MX$3", "Ana sent you MX$150", "Ana sent MX$20", in `lng`
+ *  (the screen's language, MESITA-5937). */
+export function giftSentence(g: GiftTicket, lng?: string): string {
   const amount = money(g.amount_cents, g.currency);
-  if (g.sender.you) return say("tickets.gift.youSent", { amount });
-  if (g.recipient?.you) return say("tickets.gift.sentYou", { name: g.sender.name, amount });
-  return say("tickets.gift.theySent", { name: g.sender.name, amount });
+  if (g.sender.you) return say("tickets.gift.youSent", { amount }, lng);
+  if (g.recipient?.you) return say("tickets.gift.sentYou", { name: g.sender.name, amount }, lng);
+  return say("tickets.gift.theySent", { name: g.sender.name, amount }, lng);
 }
 
 /** The other person, from where the guest stands: null while nobody is. */
@@ -129,20 +130,25 @@ function otherPerson(g: GiftTicket): GiftPerson | null {
   return g.status === "taken_back" ? null : g.recipient;
 }
 
-/** "To Ana", "From Ana", "Waiting for a friend", "Sent" (taken back). */
-function whoLine(g: GiftTicket): string {
-  if (!g.sender.you) return say("tickets.gift.fromName", { name: g.sender.name });
-  if (g.status === "open") return say("pay.send.waitingFriend");
-  return g.recipient && g.status === "claimed" ? say("tickets.gift.toName", { name: g.recipient.name }) : "Sent";
+/** Who the gift is with, from where the guest stands: "To Ana", "From
+ *  Ana", "Waiting for a friend", or "Sent" with nobody (taken back). `sent`
+ *  is that last case as a flag, so no branch reads the word, which changes
+ *  with the language (MESITA-5937). */
+export function whoLine(g: GiftTicket, lng?: string): { text: string; sent: boolean } {
+  if (!g.sender.you) return { text: say("tickets.gift.fromName", { name: g.sender.name }, lng), sent: false };
+  if (g.status === "open") return { text: say("pay.send.waitingFriend", undefined, lng), sent: false };
+  return g.recipient && g.status === "claimed"
+    ? { text: say("tickets.gift.toName", { name: g.recipient.name }, lng), sent: false }
+    : { text: say("tickets.gift.sent", undefined, lng), sent: true };
 }
 
 /** On a place's own card the title says it is a gift (MESITA-5215): "Gift to
  *  Ana", "Gift from Ana", "Gift sent"; "Waiting for a friend" says itself. */
-function giftTitle(g: GiftTicket, who: string): string {
-  if (g.status === "open" && g.sender.you) return who;
-  if (who === "Sent") return "Gift sent";
-  if (!g.sender.you) return say("tickets.gift.giftFrom", { name: g.sender.name });
-  return g.recipient ? say("tickets.gift.giftTo", { name: g.recipient.name }) : who;
+export function giftTitle(g: GiftTicket, who: { text: string; sent: boolean }, lng?: string): string {
+  if (g.status === "open" && g.sender.you) return who.text;
+  if (who.sent) return say("tickets.gift.giftSent", undefined, lng);
+  if (!g.sender.you) return say("tickets.gift.giftFrom", { name: g.sender.name }, lng);
+  return g.recipient ? say("tickets.gift.giftTo", { name: g.recipient.name }, lng) : who.text;
 }
 
 const MARK = "bg-muted text-foreground flex h-12 w-12 items-center justify-center rounded-full object-cover";
@@ -197,16 +203,17 @@ export function GiftTicketRow({
   onChanged?: () => void;
 }) {
   const t = useT();
+  const locale = useLocale();
   // The one status, from the catalog (MESITA-5580): Sent · Received · Taken back.
   const status = giftStatus(g);
   const place = g.place?.name ?? t("pay.code.aPlace");
   const back = g.status === "taken_back";
-  const who = whoLine(g);
+  const who = whoLine(g, locale);
   const ago = timeAgo(movedAt(g));
   // The receiver's credit still on hold is a fact on the grey line, never a
   // status: "Ready in 1 hr".
   const hold = giftHoldUntil(g);
-  const facts = [showPlace ? who : "", hold ? t("tickets.gift.readyIn", { time: readyIn(hold) }) : "", ago];
+  const facts = [showPlace ? who.text : "", hold ? t("tickets.gift.readyIn", { time: readyIn(hold, undefined, locale) }) : "", ago];
   const sign =
     g.status !== "claimed" ? "" : g.sender.you ? "−" : g.recipient?.you ? "+" : "";
   // TAKE BACK ON THE ROW (MESITA-4324, Pato: "remove the waiting for a
@@ -218,7 +225,7 @@ export function GiftTicketRow({
     <li className="relative">
       <PushLink
         href={href("gift", { giftId: g.gift_id })}
-        aria-label={`Gift, ${money(g.amount_cents, g.currency)} at ${place}, ${who}, ${status.label}`}
+        aria-label={`Gift, ${money(g.amount_cents, g.currency)} at ${place}, ${who.text}, ${status.label}`}
         className="hover:bg-muted/40 active:bg-muted/60 absolute inset-0 transition"
         data-gift-ticket={g.status}
       />
@@ -227,7 +234,7 @@ export function GiftTicketRow({
         {/* Lines wrap and the row grows; nothing truncates (MESITA-4343). */}
         <span className="min-w-0 flex-1">
           <span className={cn("block text-base font-semibold break-words", back && "text-muted-foreground")}>
-            {showPlace ? place : giftTitle(g, who)}
+            {showPlace ? place : giftTitle(g, who, locale)}
           </span>
           <span className="text-muted-foreground mt-1 block text-sm break-words tabular-nums">
             {facts.filter(Boolean).join(" · ")}
