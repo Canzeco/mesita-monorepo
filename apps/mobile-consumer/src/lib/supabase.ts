@@ -5,8 +5,9 @@ import { AppState } from "react-native";
 import { env } from "@/lib/env";
 import { secret } from "@/lib/storage";
 
-// Supabase Auth only: sign-in (phone, Apple, Google) and the session. Functions are called by
-// callEdge, and the database by nobody.
+// Supabase Auth: sign-in (phone, Apple, Google) and the session. Functions are called by
+// callEdge, and the database by nobody. Its Realtime socket carries the guest's one channel,
+// opened only by lib/realtime (MESITA-5814): nudges, never data.
 
 const SESSION = "mesita.session";
 

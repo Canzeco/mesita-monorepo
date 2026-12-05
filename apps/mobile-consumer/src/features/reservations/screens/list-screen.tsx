@@ -21,6 +21,7 @@ import { HEADER_HEIGHT } from "@/components/header";
 export type BookingsTab = ReservationHalf | "calendar";
 
 export function ReservationsScreen({ onOpen, onFind, half, onHalf, calendar }: { onOpen: (id: string) => void; onFind?: () => void; half: BookingsTab; onHalf: (half: BookingsTab) => void; calendar: ReactNode }) {
+  // Live: useReservationsLive (root layout) reads it again on a reservation event.
   const query = useQuery({ queryKey: ["reservations"], queryFn: ({ signal }) => listReservations(signal) });
   const copy = useErrorCopy(query.error);
   const now = useNow();

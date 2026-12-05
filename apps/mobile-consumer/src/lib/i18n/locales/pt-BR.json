@@ -59,5 +59,10 @@
       "label_one": "Curtido por {{count}} pessoa",
       "label_other": "Curtido por {{count}} pessoas"
     }
+  },
+  "social": {
+    "newPosts_one": "{{count}} nova publicação",
+    "newPosts_many": "{{count}} novas publicações",
+    "newPosts_other": "{{count}} novas publicações"
   }
 }
