@@ -109,7 +109,7 @@ export const START_REFUSED: Record<string, string> = {
   stripe_unavailable: "Payments are not available right now.",
   // MESITA-5668's refusal, in the words of the Upgrade page's owner state
   // (MESITA-5730).
-  owner_only: "The owner manages this place's plan from the Business Console.",
+  owner_only: "The owner manages this place's plan from Mesita Business.",
 };
 
 export async function apiGetBoost(
