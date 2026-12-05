@@ -44,6 +44,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BadgeDollarSign, Banknote, Clock3, Copy, CreditCard, Undo2, UtensilsCrossed, WalletCards } from "lucide-react";
 import { clockTime } from "@mesita/place-profile/lib/money";
 import { useT } from "@/i18n/useT";
+import { useTranslation } from "react-i18next";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { apiGetTab, type GuestTab, type GuestVisit, type TabRead } from "@/lib/api/tab";
@@ -64,7 +65,7 @@ import {
   type TicketTone,
 } from "./TicketParts";
 import { readyIn, VoucherSteps } from "./VoucherSteps";
-import { VISIT_CANCEL_REASONS, type VisitCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
+import { visitCancelGuestSentence } from "@mesita/place-profile/lib/ticket-catalog";
 import { visitStatus } from "@/lib/ticket-rows";
 
 type Part = GuestTab["parts"][number];
@@ -178,6 +179,7 @@ const PART_NAME: Record<string, string> = { card: "Card", outside: "Cash or card
 
 function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["back"]> | null }) {
   const t = useT();
+  const { language } = useTranslation().i18n;
   const m = (c: number) => money(c, tab.currency);
   const paid = tab.status === "paid";
   const open = tab.status === "waiting_bill" || tab.status === "billed" || tab.status === "paying";
@@ -205,19 +207,16 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   // Completed · Cancelled, the word and colour its row wears. What the
   // status does not say is one quiet sentence under the place: the waiter's
   // signature still missing, the bill's step, or why a Cancelled one ended
-  // (the catalog's reason; an older answer carries none).
+  // (the catalog's sentence for the guest, in the app's language,
+  // MESITA-5642; an older answer carries no reason).
   const status = visitStatus(tab);
-  const reason =
-    tab.cancel_reason && Object.prototype.hasOwnProperty.call(VISIT_CANCEL_REASONS, tab.cancel_reason)
-      ? VISIT_CANCEL_REASONS[tab.cancel_reason as VisitCancelReason]
-      : VISIT_CANCEL_REASONS[tab.status === "expired" ? "timed_out" : "closed"];
   const statusNote =
     status.key === "completed"
       ? guestTab && !tab.verified_at
         ? "Waiting for the waiter's signature."
         : null
       : status.key === "cancelled"
-        ? `${reason}. Nothing was paid.`
+        ? visitCancelGuestSentence(tab.cancel_reason, tab.status, language)
         : tab.status === "paying"
           ? null
           : tab.status === "billed"

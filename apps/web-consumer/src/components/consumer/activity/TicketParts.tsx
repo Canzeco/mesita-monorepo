@@ -43,12 +43,14 @@ import { KindBadge } from "./KindBadge";
  *  MESITA-5580), and "ink" for a plain line that is no ticket's status. */
 export type TicketTone = StatusTone | "ink";
 
+/** A line's state word in its colour: the brand's status inks (the same
+ *  tokens the box wears, MESITA-5642), written out whole for Tailwind. */
 const TONE: Record<TicketTone, string> = {
-  green: "text-green-700",
-  amber: "text-amber-800",
-  blue: "text-blue-700",
+  green: "text-status-green-foreground",
+  amber: "text-status-amber-foreground",
+  blue: "text-status-blue-foreground",
   ink: "text-foreground",
-  grey: "text-muted-foreground",
+  grey: "text-status-grey-foreground",
   red: "text-status-red-foreground",
 };
 

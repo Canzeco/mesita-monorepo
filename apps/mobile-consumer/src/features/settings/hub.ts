@@ -140,8 +140,10 @@ export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
     answer.visits.map((row) => {
       const tip = row.tip_cents ?? 0;
       const total = row.bill_cents == null ? null : (row.bill_cents + tip);
-      const open = row.status === "waiting_bill" || row.status === "billed" || row.status === "paying";
+      // Open and the label are one read of the catalog status (MESITA-5642):
+      // a row is open exactly when it reads In progress.
       const state = visitStatus(row);
+      const open = state.key === "in_progress";
       const mark = open ? state.label : "";
       return {
         id: row.tab_id,

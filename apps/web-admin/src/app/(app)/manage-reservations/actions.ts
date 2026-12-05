@@ -2,7 +2,7 @@
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
-import { reservationTicketStatus, ticketStatus } from "@mesita/place-profile/lib/ticket-catalog";
+import { ticketStatus } from "@mesita/place-profile/lib/ticket-catalog";
 
 /** One call of one leg (MESITA-5562). A call logged before that issue carries
  *  only the first four fields. */
@@ -64,12 +64,10 @@ export type ListReservationsResult = ActionResult<{
 
 type ServerReservation = Omit<AdminReservation, "ticket_status"> & { ticket_status?: unknown };
 
-/** The row's catalog status. The server's `ticket_status` when it is a
- *  reservation key of the catalog; a server that has not sent one yet is
- *  read through the catalog's own mapper, so the word never comes from here. */
-function catalogStatus(r: ServerReservation, nowMs: number): string | null {
-  if (typeof r.ticket_status === "string" && ticketStatus("reservation", r.ticket_status)) return r.ticket_status;
-  return reservationTicketStatus({ status: r.state, attempts_state: r.attempts_state, reserved_at: r.reserved_at }, nowMs);
+/** The row's catalog status: the server's `ticket_status` (MESITA-5546) when
+ *  it is a reservation key of the catalog, else none. Nothing is mapped here. */
+function catalogStatus(r: ServerReservation): string | null {
+  return typeof r.ticket_status === "string" && ticketStatus("reservation", r.ticket_status) ? r.ticket_status : null;
 }
 
 /** Every reservation ticket, newest first (admin-reservations-list,
@@ -80,7 +78,6 @@ export async function listReservations(): Promise<ListReservationsResult> {
     {},
   );
   if (!r.ok) return { ok: false, error: r.error };
-  const nowMs = Date.now();
-  const reservations = (r.data.reservations ?? []).map((row) => ({ ...row, ticket_status: catalogStatus(row, nowMs) }));
+  const reservations = (r.data.reservations ?? []).map((row) => ({ ...row, ticket_status: catalogStatus(row) }));
   return { ok: true, reservations, capped: r.data.capped === true };
 }
