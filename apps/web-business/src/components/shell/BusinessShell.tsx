@@ -314,8 +314,10 @@ export function BusinessShell({
           aria-label="Close menu"
           tabIndex={-1}
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
-          // Before the rail in the page, so the rail (also z-30) draws over it.
+          className="fixed inset-0 z-[45] bg-black/40 lg:hidden"
+          // Above the page's sticky z-40 save bar and alerts, below the z-50
+          // dialogs; before the rail in the page, so the open rail (also
+          // z-[45]) draws over it.
         />
       ) : null}
       {/* Dark for Mesita staff only (Pato, MESITA-3297); owners and editors
@@ -333,7 +335,7 @@ export function BusinessShell({
         }}
         className={cn(
           "group/rail border-border bg-card text-foreground fixed inset-y-0 left-0 z-30 flex w-16 flex-col border-r px-2 pt-5 pb-3 lg:w-60 lg:px-3",
-          "data-[open]:w-60 data-[open]:px-3 data-[open]:shadow-elev lg:data-[open]:shadow-none",
+          "data-[open]:z-[45] data-[open]:w-60 data-[open]:px-3 data-[open]:shadow-elev lg:data-[open]:shadow-none",
           isSuperAdmin && "staff-rail",
         )}
       >

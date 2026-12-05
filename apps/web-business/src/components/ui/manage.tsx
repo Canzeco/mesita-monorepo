@@ -377,13 +377,6 @@ export function ConfirmDialog({
               "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-50 " +
               (danger
                 ? "bg-destructive text-destructive-foreground hover:opacity-90"
-                // `text-primary-foreground`, NOT `text-background` (MESITA-1948).
-                // `--background` names the PAGE, and a page colour moves:
-                // web-business, which shared this module until MESITA-2089,
-                // turned its page grey, so a `text-background` label on this
-                // ink fill went grey-on-black there. `--primary-foreground` is
-                // the label colour on a filled control, which is what this
-                // pair always meant.
                 // The main action: the brand's near-black (MESITA-5673).
                 : "bg-action-business text-action-business-foreground hover:opacity-90")
             }
