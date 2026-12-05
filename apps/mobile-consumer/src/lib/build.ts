@@ -8,7 +8,8 @@ import * as Updates from "expo-updates";
 export const CONTRACT = 2;
 
 /** Store release 1 has not shipped: every tester's build, production variant
- *  included, comes from TestFlight or the Expo builds page. */
+ *  included, comes from TestFlight or the Expo builds page. Flip it together
+ *  with MOBILE_STORE_RELEASE in scripts/release.mjs when store release 1 ships. */
 export const STORE_RELEASED = false;
 
 export const variant: string = Constants.expoConfig?.extra?.variant ?? "production";
