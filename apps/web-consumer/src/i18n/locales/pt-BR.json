@@ -137,6 +137,41 @@
       "creditsStay": "Seus {{amount}} em créditos ficam na sua Wallet.",
       "cashGone": "O Mesita não devolve o dinheiro que você já deu ao garçom. Peça ao lugar.",
       "nothingIsPaid": "Nada está pago."
+    },
+    "tab": {
+      "notYours": "Esta conta não está no seu perfil",
+      "openFailed": "Não foi possível abrir sua conta. Verifique sua conexão.",
+      "expired": "Esta conta expirou",
+      "cancelled": "Esta conta foi cancelada",
+      "nothingPaidAt": "Nada foi pago em {{place}}.",
+      "inCredit": "{{amount}} em crédito",
+      "inCash": "{{amount}} em dinheiro",
+      "plusTip": "{{bill}} + {{tip}} de gorjeta"
+    },
+    "proof": {
+      "notYours": "Este pagamento não está na sua conta",
+      "stillConfirming": "Ainda confirmando",
+      "stripeSlow": "Vamos mostrar o comprovante assim que a Stripe responder.",
+      "failed": "O pagamento não foi concluído",
+      "review": "Estamos verificando este pagamento.",
+      "showStaff": "Mostre isto à equipe",
+      "parts": "{{credit}} de crédito · {{card}} no cartão",
+      "reconnecting": "Reconectando",
+      "qrLabel": "Comprovante de pagamento",
+      "notHere": "Esse pagamento não está aqui.",
+      "openFailed": "Não foi possível abrir este pagamento"
+    },
+    "checkConnection": "Verifique sua conexão e tente novamente.",
+    "tile": {
+      "prepay": "Prepay para ganhar bônus",
+      "pay": "Dinheiro, cartão ou Credits",
+      "seeBill": "Ver sua conta"
+    },
+    "pending": {
+      "review": "Conta para revisar",
+      "atPlace": "Pague no lugar",
+      "yourBill": "Sua conta",
+      "waitingWaiter": "Aguardando o garçom"
     }
   },
   "welcome": {

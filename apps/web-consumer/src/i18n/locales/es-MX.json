@@ -137,6 +137,41 @@
       "creditsStay": "Tus {{amount}} de créditos se quedan en tu Wallet.",
       "cashGone": "Mesita no devuelve el dinero que ya le diste al mesero. Pídeselo al lugar.",
       "nothingIsPaid": "No hay nada pagado."
+    },
+    "tab": {
+      "notYours": "Esta cuenta no está en tu cuenta de Mesita",
+      "openFailed": "No pudimos abrir tu cuenta. Revisa tu conexión.",
+      "expired": "Esta cuenta expiró",
+      "cancelled": "Esta cuenta se canceló",
+      "nothingPaidAt": "No se pagó nada en {{place}}.",
+      "inCredit": "{{amount}} en crédito",
+      "inCash": "{{amount}} en efectivo",
+      "plusTip": "{{bill}} + {{tip}} de propina"
+    },
+    "proof": {
+      "notYours": "Este pago no está en tu cuenta",
+      "stillConfirming": "Aún confirmando",
+      "stripeSlow": "Mostraremos el comprobante en cuanto Stripe responda.",
+      "failed": "El pago no se completó",
+      "review": "Estamos revisando este pago.",
+      "showStaff": "Muéstrale esto al personal",
+      "parts": "{{credit}} de crédito · {{card}} con tarjeta",
+      "reconnecting": "Reconectando",
+      "qrLabel": "Comprobante de pago",
+      "notHere": "Ese pago no está aquí.",
+      "openFailed": "No pudimos abrir este pago"
+    },
+    "checkConnection": "Revisa tu conexión e inténtalo de nuevo.",
+    "tile": {
+      "prepay": "Prepay para ganar bono",
+      "pay": "Efectivo, tarjeta o Credits",
+      "seeBill": "Ver tu cuenta"
+    },
+    "pending": {
+      "review": "Cuenta por revisar",
+      "atPlace": "Paga en el lugar",
+      "yourBill": "Tu cuenta",
+      "waitingWaiter": "Esperando al mesero"
     }
   },
   "welcome": {

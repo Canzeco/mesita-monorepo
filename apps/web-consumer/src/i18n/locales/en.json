@@ -137,6 +137,41 @@
       "creditsStay": "Your {{amount}} of credits stay in your Wallet.",
       "cashGone": "Money you already gave the waiter is not returned by Mesita. Ask the place for it.",
       "nothingIsPaid": "Nothing is paid."
+    },
+    "tab": {
+      "notYours": "This bill isn't on your account",
+      "openFailed": "Couldn't open your bill. Check your connection.",
+      "expired": "This bill expired",
+      "cancelled": "This bill was cancelled",
+      "nothingPaidAt": "Nothing was paid at {{place}}.",
+      "inCredit": "{{amount}} credit",
+      "inCash": "{{amount}} cash",
+      "plusTip": "{{bill}} + {{tip}} tip"
+    },
+    "proof": {
+      "notYours": "This payment isn't on your account",
+      "stillConfirming": "Still confirming",
+      "stripeSlow": "We'll show the proof as soon as Stripe answers.",
+      "failed": "Payment didn't go through",
+      "review": "We're checking this payment.",
+      "showStaff": "Show this to the staff",
+      "parts": "{{credit}} from credit · {{card}} by card",
+      "reconnecting": "Reconnecting",
+      "qrLabel": "Payment proof",
+      "notHere": "That payment isn't here.",
+      "openFailed": "Couldn't open this payment"
+    },
+    "checkConnection": "Check your connection and try again.",
+    "tile": {
+      "prepay": "Prepay to Get Bonus",
+      "pay": "Cash, Card, or Credits",
+      "seeBill": "See your bill"
+    },
+    "pending": {
+      "review": "Bill to review",
+      "atPlace": "Pay at the place",
+      "yourBill": "Your bill",
+      "waitingWaiter": "Waiting for the waiter"
     }
   },
   "welcome": {
