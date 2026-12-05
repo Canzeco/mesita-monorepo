@@ -1406,7 +1406,8 @@ async function openAndCheckout(deps: StartDeps, stripe: StripeCall, openArgs: Op
     }
     if (take.status === "refused") {
       logEvent("daily_limit", { consumer_id: input.consumerId, retry_at: take.retryAt });
-      return { status: 200, body: { ok: false, ...DAILY_ADD_REFUSAL, retry_at: take.retryAt } };
+      // MESITA-5896: 429, as the free and Business doors answer it.
+      return { status: 429, body: { ok: false, ...DAILY_ADD_REFUSAL, retry_at: take.retryAt } };
     }
     logEvent("daily_limit_failed", { consumer_id: input.consumerId, error: take.error }, "error");
     return refuse("limit_unavailable", "Couldn't start this payment. Try again.", 503);

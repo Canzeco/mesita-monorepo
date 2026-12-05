@@ -729,7 +729,7 @@ Deno.test("daily limit at 2: the account's third place is refused before Stripe 
   }
   assertEquals(checkoutsOpened(s), 2);
   const third = await startPlaceCreate(startDeps(m, s, p.places, {}, daily), { ...START, googlePlaceId: "g3" });
-  assertEquals(third.status, 200);
+  assertEquals(third.status, 429, "every add door answers the daily limit with 429 (MESITA-5896)");
   assertEquals(third.body.ok, false);
   assertEquals(third.body.code, "create_quota_exceeded");
   assertEquals(third.body.error, "You've reached the daily limit for adding new places. Try again tomorrow.");

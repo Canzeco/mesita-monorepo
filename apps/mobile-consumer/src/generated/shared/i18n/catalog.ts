@@ -16,6 +16,10 @@ export type PlaceProfileLocale = "en" | "es-MX" | "pt-BR";
 // first key (MESITA-5148), lost its caller with MESITA-5584 and went.
 // TODAY'S LIMIT (MESITA-5760): the line a buy refused with `daily_limit`
 // leaves under the basket. It names no number: the number is Pato's to edit.
+// MESITA-5896: it says when buying opens again, from the refusal's
+// `retry_at` (lib/limit-reopen.ts picks the key): at a time today
+// (`{time}`), tomorrow at a time, or on a date (`{date}`); `dailyLimit`
+// alone when the answer named no time.
 // WELCOME'S MISSING REQUIREMENTS (MESITA-5785): the grey Welcome row names
 // what the server lists as missing, "Verify your phone and add a photo to
 // unlock". One phrase per requirement, the word that joins the last two,
@@ -28,6 +32,9 @@ export type PlaceProfileCatalogKey =
   | "paying"
   | "addCard"
   | "dailyLimit"
+  | "dailyLimitToday"
+  | "dailyLimitTomorrow"
+  | "dailyLimitOn"
   | "welcomeNeedsPhone"
   | "welcomeNeedsInstagram"
   | "welcomeNeedsPhoto"
@@ -41,7 +48,10 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     pay: "Pay",
     paying: "Paying…",
     addCard: "Add a card",
-    dailyLimit: "You've reached today's limit. You can buy again tomorrow.",
+    dailyLimit: "You've reached the purchase limit for now. Try again later.",
+    dailyLimitToday: "You've reached the purchase limit for now. You can buy again at {time}.",
+    dailyLimitTomorrow: "You've reached the purchase limit for now. You can buy again tomorrow at {time}.",
+    dailyLimitOn: "You've reached the purchase limit for now. You can buy again on {date}.",
     welcomeNeedsPhone: "verify your phone",
     welcomeNeedsInstagram: "add your Instagram",
     welcomeNeedsPhoto: "add a photo",
@@ -54,7 +64,10 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     pay: "Pay",
     paying: "Pagando…",
     addCard: "Agrega una tarjeta",
-    dailyLimit: "Llegaste al límite de hoy. Puedes volver a comprar mañana.",
+    dailyLimit: "Llegaste al límite de compras por ahora. Inténtalo más tarde.",
+    dailyLimitToday: "Llegaste al límite de compras por ahora. Puedes volver a comprar hoy desde las {time}.",
+    dailyLimitTomorrow: "Llegaste al límite de compras por ahora. Puedes volver a comprar mañana desde las {time}.",
+    dailyLimitOn: "Llegaste al límite de compras por ahora. Puedes volver a comprar el {date}.",
     welcomeNeedsPhone: "verifica tu teléfono",
     welcomeNeedsInstagram: "agrega tu Instagram",
     welcomeNeedsPhoto: "agrega una foto",
@@ -67,7 +80,10 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     pay: "Pay",
     paying: "Pagando…",
     addCard: "Adicione um cartão",
-    dailyLimit: "Você atingiu o limite de hoje. Pode comprar de novo amanhã.",
+    dailyLimit: "Você atingiu o limite de compras por agora. Tente de novo mais tarde.",
+    dailyLimitToday: "Você atingiu o limite de compras por agora. Pode comprar de novo hoje a partir das {time}.",
+    dailyLimitTomorrow: "Você atingiu o limite de compras por agora. Pode comprar de novo amanhã a partir das {time}.",
+    dailyLimitOn: "Você atingiu o limite de compras por agora. Pode comprar de novo em {date}.",
     welcomeNeedsPhone: "verifique seu telefone",
     welcomeNeedsInstagram: "adicione seu Instagram",
     welcomeNeedsPhoto: "adicione uma foto",

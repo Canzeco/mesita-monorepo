@@ -15,7 +15,8 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { getPlaceDetail, paidPurchases } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
-import { useT } from "@/lib/i18n/useT";
+import { useLocale, useT } from "@/lib/i18n/useT";
+import { limitReopenLine } from "@/generated/shared/lib/limit-reopen";
 import { colors, radius, space } from "@/theme";
 
 import { BUY_REFUSAL, buyVoucher, payCard, readPrepayStatus } from "../api";
@@ -40,6 +41,12 @@ type Phase = "idle" | "paying" | "waiting";
 export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher: string; name: string }) {
   const router = useRouter();
   const t = useT();
+  const locale = useLocale();
+  const dailyLimitLine = (err: unknown) => {
+    const retryAt = err instanceof EdgeError && typeof err.body.retry_at === "string" ? err.body.retry_at : null;
+    const line = limitReopenLine(retryAt, Date.now(), locale);
+    return t(`pay.${line.key}`, line.values);
+  };
   const client = useQueryClient();
   const detail = useQuery({ queryKey: ["place-detail", placeId], queryFn: ({ signal }) => getPlaceDetail(placeId, signal) });
   const card = useQuery({ queryKey: ["pay-card"], queryFn: ({ signal }) => payCard(signal) });
@@ -173,8 +180,9 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
       if (code === "price_changed") void detail.refetch();
       if (code === "card_not_found") void card.refetch();
       if (!alive.current) return;
-      // MESITA-5760: today's limit reads in the guest's language.
-      setError(code === "daily_limit" ? t("pay.dailyLimit") : (code && BUY_REFUSAL[code]) || BUY_REFUSAL.failed);
+      // MESITA-5760: the limit reads in the guest's language; MESITA-5896:
+      // with when buying opens again, from the refusal's retry_at.
+      setError(code === "daily_limit" ? dailyLimitLine(err) : (code && BUY_REFUSAL[code]) || BUY_REFUSAL.failed);
       setPhase("idle");
     } finally {
       paying.current = false;

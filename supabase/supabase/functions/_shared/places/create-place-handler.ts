@@ -49,6 +49,10 @@ export type CreatePlaceOptions<S> = {
   minGoogleReviews?: (state: S) => number;
   /** A failed create's extra audit (admin: the operator event). */
   onFailed?: (created: Extract<CreatePlaceOutcome, { ok: false }>) => Promise<void>;
+  /** MESITA-5896: the place's verdict refused it (createMinimalPlace's 422:
+   *  too few reviews, a category not on Mesita, permanently closed). Nothing
+   *  was added: the consumer and Business doors give the add's slot back. */
+  onVerdictRefused?: (state: S) => Promise<void>;
   /** After the created line: the caller's side effects and its 201. */
   reply: (created: CreatedOk, state: S) => Promise<Response>;
 };
@@ -98,6 +102,7 @@ export async function handleCreatePlace<S>(
       await log({ outcome: "failed", code: `status_${created.status}` });
     }
     if (options.onFailed) await options.onFailed(created);
+    if (created.status === 422 && options.onVerdictRefused) await options.onVerdictRefused(state);
     return json(created.body, created.status);
   }
 
