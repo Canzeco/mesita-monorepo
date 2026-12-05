@@ -135,7 +135,7 @@ strip_quotes() { printf '%s' "$1" | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g"; }
 
 # shell_code <command> strip|keep: the text of a command that the shell runs as commands.
 #   strip  drops what the shell only passes along: quoted strings (on one line or many), comments
-#          and heredoc bodies. A $(…) or `…` inside double quotes or an unquoted heredoc body is
+#          and heredoc bodies (a `<<` inside parentheses, such as $((1<<2)), opens none). A $(…) or `…` inside double quotes or an unquoted heredoc body is
 #          still a command and stays. A quoted word right after `>` is that redirect's target and stays.
 #   keep   keeps quoted strings and heredoc bodies too, each from the start of a line: for a
 #          command that hands its text to a shell (bash -c '…', eval "…", bash <<'EOF').
@@ -210,7 +210,7 @@ shell_code() {
               ;;
             '<')
               if [ "${rest:0:3}" = '<<<' ]; then lo+='<<<'; rest=${rest:3}; prev='<'
-              elif [ "${rest:0:2}" = '<<' ]; then
+              elif [ "${rest:0:2}" = '<<' ] && [ "${dp[$n]}" -eq 0 ]; then
                 rest=${rest:2}; tabs=0; delim=""; q=0
                 if [ "${rest:0:1}" = '-' ]; then tabs=1; rest=${rest:1}; fi
                 while [ "${rest:0:1}" = ' ' ] || [ "${rest:0:1}" = "$tab" ]; do rest=${rest:1}; done
@@ -297,8 +297,11 @@ EOF
   [ "$n" -eq 0 ] && [ "$hi" -eq "$hn" ]
 }
 
-# A command that hands text to a shell: what it quotes, or feeds through a heredoc, runs.
-RUNS_TEXT='(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?(eval|source|\.|(ba|z|da|k|fi)?sh)([[:space:]]|$)|(^|[[:space:]])(ba|z|da|k|fi)?sh[[:space:]]+(-[A-Za-z]+[[:space:]]+)*-[A-Za-z]*c([[:space:]]|$)'
+# A command that hands text to a shell: what it quotes, or feeds through a heredoc, runs. It fails
+# closed: a shell word anywhere outside quotes counts, bare or by path (/bin/bash) and behind any
+# wrapper (env, timeout 60, sudo -u x, nohup); so do eval and source; `.` counts at a command's
+# start or behind a wrapper.
+RUNS_TEXT='(^|[^[:alnum:]_.-])((ba|z|da|k|fi)?sh|eval|source)([[:space:]]|$)|(^|[;&|`(]|&&|\|\|)[[:space:]]*((sudo|doas|env|nice|nohup|command|builtin|exec|time|timeout|stdbuf|xargs)([[:space:]]+[^[:space:];&|]+)*[[:space:]]+)?\.([[:space:]]|$)'
 
 # The command as the gate reads it: shell_code's strip, its keep when the command runs text, and
 # the old line-by-line strip when shell_code could not follow the command to its end.
@@ -364,8 +367,9 @@ shell_targets() {
     esac
   done
   # A verb that names no absolute path writes where the command runs. A path in the middle of a
-  # word (apps/x.ts, origin/main) is not one, and neither is a redirect's target.
-  if [ "$verb" -eq 0 ] && ! printf '%s\n' "$redir" | sed -E 's/[0-9]*>>?[[:space:]]*[^[:space:];&|]+//g' | grep -qE '(^|[[:space:]=])/[^[:space:];|&<>'\''"`]'; then
+  # word (apps/x.ts, origin/main) is not one, and neither is a redirect's target. A path from ~,
+  # $HOME or $TMPDIR is one.
+  if [ "$verb" -eq 0 ] && ! printf '%s\n' "$redir" | sed -E 's/[0-9]*>>?[[:space:]]*[^[:space:];&|]+//g' | grep -qE '(^|[[:space:]=])(~|\$\{?(HOME|TMPDIR)\}?)?/[^[:space:];|&<>'\''"`]'; then
     printf '.\n'
   fi
   return 0
@@ -391,6 +395,11 @@ judge_targets() {
     saw=0
     case "$t" in
       /*) target=$t ;;
+      '~' | '~/'*) target="$HOME${t#\~}" ;;
+      '$HOME' | '$HOME/'*) target="$HOME${t#\$HOME}" ;;
+      '${HOME}' | '${HOME}/'*) target="$HOME${t#\$\{HOME\}}" ;;
+      '$TMPDIR'*) target="${TMPDIR:-/tmp}/${t#\$TMPDIR}" ;;
+      '${TMPDIR}'*) target="${TMPDIR:-/tmp}/${t#\$\{TMPDIR\}}" ;;
       *) target="$cwd/$t" ;;
     esac
     verdict "$target" || return 1

@@ -712,6 +712,13 @@ Deno.test("quoted text, a heredoc body and a comment are not a write; the real w
   await refused(f.main, `bash <<'EOF'\necho hi > apps/x.ts\nEOF`, "a heredoc fed to a shell is a script");
   await refused(f.main, `bash -c '\necho hi > apps/x.ts\n'`, "a string handed to bash -c is a script");
   await refused(f.main, `bash -c 'echo hi > apps/x.ts'`, "bash -c on one line");
+  await refused(ws, `/bin/bash <<'EOF'\ntouch ${f.main}/apps/x.ts\nEOF`, "a shell called by its path");
+  await refused(ws, `env bash <<'EOF'\necho hi > ${f.main}/apps/x.ts\nEOF`, "a shell behind env");
+  await refused(ws, `timeout 60 bash <<'EOF'\nrm -rf ${f.main}/apps\nEOF`, "a shell behind timeout");
+  await refused(ws, `sudo -u nobody bash <<'EOF'\ntouch ${f.main}/apps/x.ts\nEOF`, "a shell behind sudo with options");
+  await refused(ws, `/bin/bash -c '\ntouch ${f.main}/apps/x.ts\n'`, "a -c string after a shell's path");
+  await refused(ws, `nohup . <<'EOF'\ntouch ${f.main}/apps/x.ts\nEOF`, "a dot behind a wrapper");
+  await refused(f.main, `echo $((1<<2))\necho hi > apps/x.ts\n2`, "a shift in $(( )) opens no heredoc");
   await refused(f.main, `# don't stop reading here\necho hi > apps/x.ts`, "an apostrophe in a comment opens no quote");
   await refused(f.main, `echo it\\'s; echo hi > apps/x.ts`, "an escaped apostrophe opens no quote");
 
@@ -719,6 +726,12 @@ Deno.test("quoted text, a heredoc body and a comment are not a write; the real w
   await passes(f.main, `gh pr merge 12 --squash --body "Closes MESITA-74\n\nCo-Authored-By: An Agent <agent@example.com>" 2>&1`, "gh pr merge with an address in its body");
   await passes(f.main, `cd ${ws} && gh pr merge 12 --squash --subject 'a > b' 2>&1 | tail -5`, "gh pr merge after cd");
   await passes(f.main, `grep -rn "/**" scripts | head -3`, "a JSDoc opener in a search");
+
+  // A path from ~, $HOME or $TMPDIR is outside the lobby.
+  await passes(f.main, `mkdir -p ~/tmp/x`, "mkdir under ~");
+  await passes(f.main, `rm -rf $TMPDIR/x`, "rm under $TMPDIR");
+  await passes(f.main, `echo hi > "$HOME/x"`, "a quoted redirect under $HOME");
+  await passes(f.main, `echo hi > "\${TMPDIR}x"`, "a quoted redirect under \${TMPDIR}");
 
   // sed -n is a read, even on a path that holds -…i.
   await passes(f.main, `sed -n '1,5p' ${f.main}/mesita-monorepo/scripts/a-file.txt`, "sed -n on a path with -…i");
