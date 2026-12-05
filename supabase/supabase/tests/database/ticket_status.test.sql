@@ -163,19 +163,19 @@ select is(
   array['paid/completed'],
   'place_visit_rows: a visit is a paid bill, and its catalog status is Completed');
 select is(
-  (select r -> 'payload' ->> 'status' || '/' || (r -> 'payload' ->> 'ticket_status') || '/' || coalesce(r -> 'payload' ->> 'ticket_reason', 'none')
+  (select r -> 'payload' ->> 'status' || '/' || (r -> 'payload' ->> 'ticket_status') || '/' || coalesce(r -> 'payload' ->> 'cancel_reason', 'none')
      from jsonb_array_elements(public.place_monitor_list('00000000-0000-4000-8000-000000015544', false, 'visits') -> 'rows') r
     where r ->> 'id' = '00000000-0000-4000-8000-000000215544'),
   'paid/completed/none',
   'Monitor visit: a paid bill reads Completed, with no reason');
 select is(
-  (select r -> 'payload' ->> 'status' || '/' || (r -> 'payload' ->> 'ticket_status') || '/' || (r -> 'payload' ->> 'ticket_reason')
+  (select r -> 'payload' ->> 'status' || '/' || (r -> 'payload' ->> 'ticket_status') || '/' || (r -> 'payload' ->> 'cancel_reason')
      from jsonb_array_elements(public.place_monitor_list('00000000-0000-4000-8000-000000015544', false, 'visits') -> 'rows') r
     where r ->> 'id' = '00000000-0000-4000-8000-000000225544'),
   'not_paid/cancelled/waiter_cancelled',
   'Monitor visit: a bill the waiter cancelled reads Cancelled and carries its reason');
 select is(
-  (select r -> 'payload' ->> 'status' || '/' || (r -> 'payload' ->> 'ticket_status') || '/' || (r -> 'payload' ->> 'ticket_reason')
+  (select r -> 'payload' ->> 'status' || '/' || (r -> 'payload' ->> 'ticket_status') || '/' || (r -> 'payload' ->> 'cancel_reason')
      from jsonb_array_elements(public.place_monitor_list('00000000-0000-4000-8000-000000015544', false, 'visits') -> 'rows') r
     where r ->> 'id' = '00000000-0000-4000-8000-000000235544'),
   'not_paid/cancelled/timed_out',

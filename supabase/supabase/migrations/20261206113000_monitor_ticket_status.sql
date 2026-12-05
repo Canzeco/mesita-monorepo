@@ -16,7 +16,7 @@
 --    it had, in the same order, and the new one last: every call main makes
 --    still resolves and reads.
 -- 3. place_monitor_list adds payload keys: `ticket_status` on visits,
---    vouchers and gifts, and `ticket_reason` on visits (null unless
+--    vouchers and gifts, and `cancel_reason` on visits (null unless
 --    Cancelled). Nothing is removed or renamed, and the rows listed are the
 --    same rows. Body copied from 20261204130000_bills_one_row.sql (the live
 --    function); only those keys are new.
@@ -123,7 +123,8 @@ grant execute on function public.place_visit_rows(uuid, boolean) to service_role
 -- ━━━ 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 -- Business › Monitor: a visit's cashback and payments follow the bill. Visits,
 -- vouchers and gifts carry `ticket_status`, the catalog's key; a visit also
--- `ticket_reason`, set when it is Cancelled.
+-- `cancel_reason`, set when it is Cancelled: the two names every bill read
+-- carries (MESITA-5543).
 create or replace function public.place_monitor_list(
   p_place_id uuid, p_livemode boolean, p_kind text, p_customer text default null, p_id uuid default null, p_before jsonb default null)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -147,7 +148,7 @@ begin
            jsonb_build_object(
              'status', t.status,
              'ticket_status', t.ticket_status,
-             'ticket_reason', null,
+             'cancel_reason', null,
              'bill_cents', t.bill_cents,
              'tip_cents', t.tip_cents,
              'card_cents', t.card_bill_cents,
@@ -172,9 +173,8 @@ begin
     select pb.id, pb.updated_at, 0, pb.consumer_id, null::uuid,
            jsonb_build_object(
              'status', 'not_paid',
-             -- The catalog reads the bill's stored status, not the list's word.
-             'ticket_status', public.ticket_visit_status(pb.status),
-             'ticket_reason', public.ticket_visit_cancel_reason(pb.status, pb.ended_by, pb.left_by, pb.not_mine),
+             'ticket_status', public.ticket_visit_status(st.state),
+             'cancel_reason', public.ticket_visit_cancel_reason(st.state, pb.ended_by, pb.left_by, pb.not_mine),
              'bill_cents', pb.bill_cents,
              'tip_cents', pb.tip_cents,
              'ended_by', pb.ended_by,
@@ -182,6 +182,16 @@ begin
              'not_mine', pb.not_mine),
            '[]'::jsonb
       from public.pay_bills pb
+           -- The bill's state as billState() reads it (_shared/bills/pay-bill.ts,
+           -- MESITA-5543) for the rows this branch lists: a bill somebody ended
+           -- is over whatever step its status column still holds.
+           cross join lateral (
+             select case
+                      when pb.status = 'paid' then 'paid'
+                      when pb.status = 'accepted' and pb.charging_at is not null then 'accepted'
+                      when pb.ended_by = 'timer' or pb.status = 'expired' then 'expired'
+                      else 'cancelled'
+                    end as state) st
      where p_kind = 'visits'
        and pb.place_id = p_place_id and pb.livemode = p_livemode
        and (pb.ended_by is not null or pb.left_by is not null or pb.not_mine
