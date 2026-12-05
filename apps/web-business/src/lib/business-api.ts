@@ -487,7 +487,7 @@ export type PlacePayments = {
   /** MESITA-5134: the one Prepay flag and why not (the paused banner);
    *  absent from an older server. */
   vouchers_on_sale?: boolean;
-  vouchers_paused?: "off" | "stripe" | "paused" | "limit" | null;
+  vouchers_paused?: "off" | "stripe" | "paused" | "no_line" | "limit" | null;
   /** MESITA-5409: the limit (Σ live credit lines), what guests hold and
    *  Mesita's fee today; null when the read failed (the box hides). */
   credit_limit: CreditLimit | null;
@@ -605,7 +605,7 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
       catalog: readCatalog((r.data as { catalog?: unknown }).catalog),
       fee_bps: num((r.data as { fee_bps?: unknown }).fee_bps),
       ...(typeof r.data.vouchers_on_sale === "boolean" ? { vouchers_on_sale: r.data.vouchers_on_sale } : {}),
-      ...(["off", "stripe", "paused", "limit", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
+      ...(["off", "stripe", "paused", "no_line", "limit", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
       credit_limit: readCreditLimit(r.data.credit_limit),
       credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
       credit_line_catalog: catalogWithQuestionnaire(r.data),

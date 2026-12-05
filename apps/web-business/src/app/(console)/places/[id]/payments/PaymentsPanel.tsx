@@ -165,6 +165,10 @@ export function PaymentsPanel({
   // The one Prepay flag (MESITA-5134): the server's, with the pause and the
   // Credits Limit folded in; an older server's read falls back to the rule.
   const [sale, setSale] = useState({ on: initial.vouchers_on_sale, why: initial.vouchers_paused });
+  // No approved, live credit line (MESITA-5744's `no_line`, read here since
+  // MESITA-5880): nothing is used up, so the banner only invites a request,
+  // never "guests hold MX$0 of your credit".
+  const noLine = sale.why === "no_line";
   const atLimit = sale.why === "limit" || (sale.why === undefined && !!creditLimit && creditLimit.limit_cents !== null && creditLimit.outstanding_cents >= creditLimit.limit_cents);
   const onSale = sale.on ?? (state.vouchers_on_sale && !atLimit);
 
@@ -333,7 +337,13 @@ export function PaymentsPanel({
           {/* PAUSED: a voucher on, vouchers not on sale. Held credit keeps working. */}
           {anyVoucherOn && !onSale ? (
             <p className={cn(WAITING, "bg-status-amber border-border border-t px-5 py-3 sm:px-6")} data-offers-paused>
-              {atLimit && creditLimit ? (
+              {noLine ? (
+                // No line yet (MESITA-5880): only the request, no amount;
+                // once one waits, it says so instead of inviting another.
+                <span data-offers-no-line>
+                  {t("offers.pausedNoLine")} {pendingLine ? `${t("offers.creditWaiting")}.` : <>{step(t("offers.pausedNoLineLink"), `${creditHref}#credit-lines`)}.</>}
+                </span>
+              ) : atLimit && creditLimit ? (
                 <>
                   {t("offers.pausedLimit", { amount: moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) })}{" "}
                   {step(t("offers.pausedLimitLink"), `${creditHref}#credit-lines`)}.
