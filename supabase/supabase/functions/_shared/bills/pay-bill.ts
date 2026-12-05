@@ -42,6 +42,7 @@ import { staffDeviceHash } from "./staff.ts";
 import { checkScanToken } from "./scan-token.ts";
 import { insertConsumerNotification } from "../reservations/reservation-notification.ts";
 import { type TicketStatusKey, visitCancelReason, type VisitCancelReason, visitTicketStatus } from "../tickets/catalog.ts";
+import { tellPlace } from "../business/place-live.ts";
 
 /** A ticket's whole life (MESITA-5236). The older names stay for callers
  *  that still pass a window; the database ignores it now. */
@@ -441,6 +442,8 @@ export async function endTicket(
       livemode: b.livemode,
     }));
     if (by !== "guest") await tellGuest(admin, b, by);
+    // MESITA-5806: the place's open Monitor re-reads its lists.
+    await tellPlace(admin, "bill", b.id, b.place_id);
     return { ok: true, outcome: "ended", endedBy, leftBy };
   }
   return { ok: true, outcome: "already", endedBy, leftBy };

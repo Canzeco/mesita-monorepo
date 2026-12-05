@@ -8,10 +8,11 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { publishToUser, type UserEvent, userEventPayload, userTopic } from "./realtime.ts";
+import { placeTopic, publishToPlace, publishToUser, type UserEvent, userEventPayload, userTopic } from "./realtime.ts";
 
 const GUEST = "00000000-0000-4000-8000-00000000a570";
 const ROW = "00000000-0000-4000-8000-00000000b570";
+const PLACE = "00000000-0000-4000-8000-00000000c580";
 const KEY = "service-key-for-the-test";
 
 type Seen = { url: string; headers: Headers; body: unknown };
@@ -125,4 +126,37 @@ Deno.test("a failed publish answers false and never throws", async () => {
     // deno-lint-ignore no-explicit-any
   } as any as SupabaseClient;
   assertEquals(await publishToUser(broken, GUEST, { kind: "notification" }), false);
+});
+
+// ━━━ The place's topic (MESITA-5806) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Deno.test("place: with the flag off nothing is published", async () => {
+  for (const flags of [{}, { realtime: false }, null]) {
+    const { admin, broadcasts } = stubbed({ flags });
+    assertEquals(await publishToPlace(admin, PLACE, { kind: "voucher", id: ROW }), false);
+    assertEquals(broadcasts().length, 0, JSON.stringify(flags));
+  }
+});
+
+Deno.test("place: with the flag on, one private broadcast goes to place:<id>, kind and id only", async () => {
+  const { admin, broadcasts } = stubbed({ flags: { realtime: true } });
+  const loud = { kind: "voucher", id: ROW, amount_cents: 1500, guest: "Ana" } as UserEvent;
+  assertEquals(await publishToPlace(admin, PLACE.toUpperCase(), loud), true);
+  const sent = broadcasts();
+  assertEquals(sent.length, 1);
+  assertEquals(sent[0].body, {
+    messages: [{ topic: `place:${PLACE}`, event: "change", payload: { kind: "voucher", id: ROW }, private: true }],
+  });
+  assertEquals(sent[0].headers.get("authorization"), `Bearer ${KEY}`);
+  assertEquals(admin.getChannels().length, 0);
+  assertEquals(placeTopic(PLACE), `place:${PLACE}`);
+});
+
+Deno.test("place: a bad id or event is refused before the flag read; a failure is false, never a throw", async () => {
+  const { admin, seen } = stubbed({ flags: { realtime: true } });
+  assertEquals(await publishToPlace(admin, "place-1", { kind: "bill" }), false);
+  assertEquals(await publishToPlace(admin, PLACE, { kind: "Bill paid" }), false);
+  assertEquals(seen.length, 0);
+  const down = stubbed({ flags: { realtime: true }, broadcast: () => Promise.reject(new TypeError("network down")) });
+  assertEquals(await publishToPlace(down.admin, PLACE, { kind: "bill", id: ROW }), false);
 });

@@ -6,6 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { callTabRpc } from "./tab.ts";
 import { billRefusal, type BillRow, endTicket } from "./pay-bill.ts";
+import { tellPlace } from "../business/place-live.ts";
 
 /** One waiter action on `bill`; `body.action` is already one of the four. */
 export async function closeBillAction(
@@ -41,6 +42,8 @@ export async function closeBillAction(
       const refusal = billRefusal(r);
       return json(refusal.body, refusal.status);
     }
+    // MESITA-5806: the bill is paid; the place's open Monitor shows the visit.
+    await tellPlace(admin, "bill", bill.id, staff.placeId);
     return json({ ok: true, outcome: "received" });
   }
 
@@ -58,6 +61,8 @@ export async function closeBillAction(
       const refusal = billRefusal(r);
       return json(refusal.body, refusal.status);
     }
+    // MESITA-5806: a receive that pays the bill shows on the place's open Monitor.
+    await tellPlace(admin, "bill", bill.id, staff.placeId);
     return json({ ok: true, outcome: r.outcome });
   }
 

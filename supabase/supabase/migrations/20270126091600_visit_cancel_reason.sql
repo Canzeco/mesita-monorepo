@@ -108,7 +108,11 @@ grant execute on function public.ticket_visit_cancel_reason(text, text, text, bo
 -- ━━━ 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 -- A row that is cancelled or expired with no reason gets the derived one, in
 -- the statement that wrote it. Reads nothing but the row. Trigger functions
--- live in schema internal, never an RPC (MESITA-5454).
+-- live in schema internal, never an RPC (MESITA-5454). It derives from the raw
+-- status where readers derive from the computed state: the two agree because
+-- the 4-argument helper looks at status = 'expired' only after ended_by; a
+-- change to that order must change this trigger too. It fires only when the
+-- status or the reason is written, never on heartbeat or poll writes.
 create or replace function internal.pay_bill_cancel_reason_fill()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
@@ -123,7 +127,7 @@ revoke all on function internal.pay_bill_cancel_reason_fill() from public, anon,
 
 drop trigger if exists pay_bills_cancel_reason on public.pay_bills;
 create trigger pay_bills_cancel_reason
-  before insert or update on public.pay_bills
+  before insert or update of status, cancel_reason on public.pay_bills
   for each row execute function internal.pay_bill_cancel_reason_fill();
 
 -- ━━━ 5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

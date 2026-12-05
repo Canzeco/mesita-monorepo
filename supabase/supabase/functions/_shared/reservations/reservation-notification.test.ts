@@ -14,6 +14,15 @@ import {
   reservationNotificationRow,
 } from "./reservation-notification.ts";
 
+/** app_config row 1 as readPushSwitches reads it (notifications/policy.ts). */
+function switchesRow(switches: Record<string, unknown>) {
+  return {
+    select: () => ({
+      eq: () => ({ maybeSingle: () => Promise.resolve({ data: { notifications_config: switches }, error: null }) }),
+    }),
+  };
+}
+
 const NOTICE: ReservationNotice = {
   consumerId: "c1",
   reservationId: "r1",
@@ -76,7 +85,8 @@ Deno.test("notify: inserts exactly the row", async () => {
   const inserted: unknown[] = [];
   const admin = {
     from: (table: string) => {
-      // The push that follows the row: no device to send to.
+      // The push that follows the row: its switch is on, no device to send to.
+      if (table === "app_config") return switchesRow({});
       if (table === "consumer_push_tokens") {
         return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
       }
@@ -102,7 +112,7 @@ Deno.test("notify: inserts exactly the row", async () => {
 Deno.test("notify: the push follows a written row, and a row that failed is not pushed", async () => {
   const claims: Record<string, unknown>[] = [];
   const rowIds: unknown[] = [];
-  const run = async (insertError: { message: string } | null) => {
+  const run = async (insertError: { message: string } | null, switches: Record<string, unknown> = {}) => {
     const touched: string[] = [];
     const admin = {
       rpc: (fn: string, args: Record<string, unknown>) => {
@@ -112,6 +122,7 @@ Deno.test("notify: the push follows a written row, and a row that failed is not 
       },
       from: (table: string) => {
         touched.push(table);
+        if (table === "app_config") return switchesRow(switches);
         if (table === "consumer_push_tokens") {
           return {
             select: () => ({ eq: () => Promise.resolve({ data: [{ token: "ExponentPushToken[x]" }], error: null }) }),
@@ -134,15 +145,35 @@ Deno.test("notify: the push follows a written row, and a row that failed is not 
     }
     return touched;
   };
-  // Written: the sender reads the guest's devices and asks for the claim.
-  assertEquals(await run(null), ["consumer_notifications", "consumer_push_tokens", "rpc:consumer_push_send_claim"]);
-  // The claim is for the row just written, by its id (MESITA-5638).
+  // Written: the sender reads the switch, the guest's devices, and asks for the claim.
+  assertEquals(await run(null), [
+    "consumer_notifications",
+    "app_config",
+    "consumer_push_tokens",
+    "rpc:consumer_push_event_claim",
+  ]);
+  // The claim is for the row just written, by its id (MESITA-5638), named by
+  // its switch and its reservation (MESITA-5723).
   assertEquals(typeof rowIds[0], "string");
   assertEquals(claims, [{
     p_notification_id: rowIds[0],
-    p_reservation_id: NOTICE.reservationId,
-    p_outcome: NOTICE.outcome,
+    p_event_type: "reservation_finished",
+    p_subject_id: NOTICE.reservationId,
   }]);
   // Not written: the sender is never reached, so no try is used and nothing is sent.
   assertEquals(await run({ message: "42703" }), ["consumer_notifications"]);
+
+  // MESITA-5723 acceptance: with "Reservation finished" off, a confirmed
+  // reservation still writes its row, and no push is sent: no device is read
+  // and no try is taken.
+  claims.length = 0;
+  assertEquals(await run(null, { reservation_finished: false }), ["consumer_notifications", "app_config"]);
+  assertEquals(claims, []);
+  // Another event type's switch does not silence this one.
+  assertEquals(await run(null, { reservation_made: false, reservation_needs_answer: false }), [
+    "consumer_notifications",
+    "app_config",
+    "consumer_push_tokens",
+    "rpc:consumer_push_event_claim",
+  ]);
 });

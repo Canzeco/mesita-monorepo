@@ -3,12 +3,18 @@
 // A reservation reaches the guest two ways: the a2 Confirmer call and this
 // row, which web-consumer renders (components/consumer/notification-row.tsx)
 // as one line per outcome under the place's name and photo. Every outcome the
-// guest has to know about or act on writes one row and sends one push
-// (./push.ts), whatever consumer_notify says: an `app` guest has no other
-// channel, and a `call` guest can miss the ring.
+// guest has to know about or act on writes one row and asks for one push
+// (./push.ts, through the one sender _shared/notifications/push.ts),
+// whatever consumer_notify says: an `app` guest has no other channel, and a
+// `call` guest can miss the ring. The row is written whatever the push
+// switches say (MESITA-5723); the switch of the outcome's event type decides
+// only whether the phone hears of it.
 //
 //   outcome          written when
 //   ───────────────  ─────────────────────────────────────────────────────────
+//   made             the guest booked: the ticket exists and Mesita is about
+//                    to call the place (consumer-reservation-create,
+//                    reservation-book.ts, MESITA-5723)
 //   confirmed        the place confirmed (internal-reservation-call-place)
 //   counter_offer    the place offered alternatives — the guest picks one
 //   declined         the place said no
@@ -38,6 +44,7 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
 export const CONSUMER_NOTIFICATION_KINDS = [...RESERVATION_NOTIFICATION_KINDS, "credit_ready", "ticket_ended"] as const;
 
 export type ReservationOutcome =
+  | "made"
   | "confirmed"
   | "counter_offer"
   | "declined"

@@ -110,6 +110,9 @@ export const MONEY_CODES = [
   // verified phone, an Instagram handle or a profile photo; the answer's
   // `missing` names which (phone, instagram, photo)
   "requirements_missing",
+  // MESITA-5760 (Genesis M3, point 24): the guest's voucher purchases today
+  // reached app_limits voucher_buys_per_guest_day (429, with retry_at)
+  "daily_limit",
 ] as const;
 
 export type MoneyCode = (typeof MONEY_CODES)[number];

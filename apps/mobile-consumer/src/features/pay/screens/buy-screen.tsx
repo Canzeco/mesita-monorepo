@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { getPlaceDetail } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
+import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
 import { BUY_REFUSAL, buyVoucher, payCard, readPrepayStatus } from "../api";
@@ -38,6 +39,7 @@ type Phase = "idle" | "paying" | "waiting";
 
 export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher: string; name: string }) {
   const router = useRouter();
+  const t = useT();
   const client = useQueryClient();
   const detail = useQuery({ queryKey: ["place-detail", placeId], queryFn: ({ signal }) => getPlaceDetail(placeId, signal) });
   const card = useQuery({ queryKey: ["pay-card"], queryFn: ({ signal }) => payCard(signal) });
@@ -169,7 +171,8 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
       if (code === "price_changed") void detail.refetch();
       if (code === "card_not_found") void card.refetch();
       if (!alive.current) return;
-      setError((code && BUY_REFUSAL[code]) || BUY_REFUSAL.failed);
+      // MESITA-5760: today's limit reads in the guest's language.
+      setError(code === "daily_limit" ? t("pay.dailyLimit") : (code && BUY_REFUSAL[code]) || BUY_REFUSAL.failed);
       setPhase("idle");
     } finally {
       paying.current = false;

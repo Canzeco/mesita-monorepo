@@ -10,6 +10,7 @@
 // runs when the guest opens the Wallet.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { tellPlace } from "../business/place-live.ts";
 import { readCheckoutSession } from "./checkout-session.ts";
 import { VOUCHER_CATALOG } from "./money.ts";
 import { purchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
@@ -166,7 +167,10 @@ export async function settlePurchase(
   if (error) throw new Error(`wallet_credit: ${error.message}`);
   const res = data as { ok?: boolean; outcome?: SettleOutcome; code?: string } | null;
   if (!res?.ok) throw new Error(`wallet_credit: ${res?.code ?? "unknown"}`);
-  return res.outcome === "already_paid" ? "already_paid" : "credited";
+  if (res.outcome === "already_paid") return "already_paid";
+  // MESITA-5806: the place's open Monitor shows the new voucher.
+  await tellPlace(admin, "voucher", purchase.id);
+  return "credited";
 }
 
 async function expirePurchase(admin: SupabaseClient, id: string): Promise<void> {

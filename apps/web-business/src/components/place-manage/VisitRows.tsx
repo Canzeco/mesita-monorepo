@@ -33,6 +33,8 @@ import { FilterBanner, rowActions } from "./MonitorList";
 import { VisitBadge } from "./VoucherBadge";
 import { Line, OPENS, RowModal, useOpenRow } from "./RowModal";
 import { attempt } from "@/lib/attempt";
+import { useLivePage } from "@/lib/realtime/live-page";
+import { FRESH_ROW } from "@/lib/realtime/live-merge";
 
 const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
 const isSplit = (row: MonitorRow) => row.payload.split === true;
@@ -88,12 +90,12 @@ function Breakdown({ row }: { row: MonitorRow }) {
   );
 }
 
-function VisitRow({ row, timezone, onOpen }: { row: MonitorRow; timezone: string; onOpen: () => void }) {
+function VisitRow({ row, timezone, onOpen, fresh }: { row: MonitorRow; timezone: string; onOpen: () => void; fresh: boolean }) {
   const name = row.guest ?? "Deleted guest";
   const credit = isSplit(row) ? 0 : n(row, "credit_cents");
   const why = cancelReason(row);
   return (
-    <li id={row.id}>
+    <li id={row.id} className={cn(fresh && FRESH_ROW)}>
       <button
         type="button"
         onClick={onOpen}
@@ -137,6 +139,10 @@ function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row:
   );
 }
 
+function visitKey(row: MonitorRow): string {
+  return row.id;
+}
+
 export function VisitRows({
   placeId,
   initial,
@@ -149,7 +155,8 @@ export function VisitRows({
   /** The unfiltered page, for Show all. */
   clearHref: string;
 }) {
-  const [page, setPage] = useState(initial);
+  // MESITA-5806: the server's re-read on a place event lands here in place.
+  const { page, setPage, fresh } = useLivePage(initial, visitKey);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const filtered = Boolean(filter.id || filter.customer);
@@ -185,7 +192,7 @@ export function VisitRows({
       ) : (
         <ul className="divide-border divide-y">
           {page.rows.map((row) => (
-            <VisitRow key={row.id} row={row} timezone={page.timezone} onOpen={() => modal.open(row.id)} />
+            <VisitRow key={row.id} row={row} timezone={page.timezone} onOpen={() => modal.open(row.id)} fresh={fresh.has(row.id)} />
           ))}
         </ul>
       )}

@@ -12,6 +12,8 @@ function cents(payload: Record<string, unknown> | null): number | null {
 
 function outcome(value: string | null): string {
   switch (value) {
+    case "made":
+      return "is being asked for your table.";
     case "confirmed":
       return "confirmed your table.";
     case "declined":

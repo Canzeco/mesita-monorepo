@@ -111,3 +111,24 @@ export async function limitTake(admin: SupabaseClient, key: LimitKey, subject: L
   if (error) return { status: "failed", error: `limit_take: ${error.message}` };
   return readLimitTake(data);
 }
+
+/** Gives back one slot of `key` for `subject`: deletes the subject's newest
+ *  take, for a door whose take guarded nothing in the end (MESITA-5760: a
+ *  buy refused before its row). Any one of the subject's takes counts the
+ *  same, so the newest is removed. Two give-backs racing on one row delete
+ *  it once; the other slot stays taken, which errs toward fewer, never more. */
+export async function limitGiveBack(
+  admin: SupabaseClient,
+  key: LimitKey,
+  subject: LimitSubject,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await admin.from("app_limit_takes").select("id")
+    .eq("key", key).eq("subject", subject)
+    .order("at", { ascending: false }).order("id", { ascending: false }).limit(1);
+  if (error) return { ok: false, error: `limit_give_back_read: ${error.message}` };
+  const id = (data as Array<{ id: number }> | null)?.[0]?.id;
+  if (id === undefined) return { ok: true };
+  const { error: delErr } = await admin.from("app_limit_takes").delete().eq("id", id);
+  if (delErr) return { ok: false, error: `limit_give_back_delete: ${delErr.message}` };
+  return { ok: true };
+}
