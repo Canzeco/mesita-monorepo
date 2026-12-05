@@ -114,7 +114,7 @@ Deno.test("a code past expires_at has expired", async () => {
   assertEquals(await checkPartnerCode(atExpiry.client, { code: "MESA2026", payerId: PAYER }, NOW), { status: "expired" });
 });
 
-Deno.test("MESITA-5784: a code less than a day past its date works only when partner_code_renews says it renews", async () => {
+Deno.test("MESITA-5784, MESITA-5934: a code less than the 25h grace past its date works only when partner_code_renews says it renews", async () => {
   const past = (iso: string, renews: unknown) => {
     const fake = fakeAdmin({ table: db([codeRow({ expires_at: iso })]), rpc: () => ({ data: renews }) });
     return { fake, run: () => checkPartnerCode(fake.client, { code: "MESA2026", payerId: PAYER }, NOW) };
@@ -127,8 +127,11 @@ Deno.test("MESITA-5784: a code less than a day past its date works only when par
     assertEquals(await past("2026-12-05T01:00:00Z", answer).run(), { status: "expired" }, JSON.stringify(answer));
   }
 
-  // A day or more past: expired without asking.
-  const old = past("2026-12-04T12:00:00Z", true);
+  // A full day past (a late run) still asks: the grace is 25 hours.
+  assertEquals(await past("2026-12-04T12:00:00Z", true).run(), { status: "ok", code: "MESA2026", discountPercent: 10 });
+
+  // 25 hours or more past: expired without asking.
+  const old = past("2026-12-04T11:00:00Z", true);
   assertEquals(await old.run(), { status: "expired" });
   assertEquals(old.fake.rpcs, []);
 

@@ -10,7 +10,8 @@
 //   not_found  "This code doesn't exist": unknown, malformed, deactivated by
 //              Pato or the partner, or its partner left the program
 //   expired    "This code has expired": past expires_at, unless it is less
-//              than a day past and renews at the next daily roll (MESITA-5784)
+//              than the grace (25h) past and renews at the next daily roll
+//              (MESITA-5784, MESITA-5934)
 //   own_code   the payer is the code's partner, or the code's partner owns
 //              the place being paid for (open question 11: no)
 //
@@ -43,8 +44,10 @@ import { isLiveManager } from "../business/place-access.ts";
 import { isUuid } from "../places/place-id.ts";
 import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
-import { insertPartnerCode } from "./admin.ts";
-import { partnerCodeView, partnersNotAvailable, readPartner, readPartnerCodes } from "./reads.ts";
+import { inRenewalGrace, insertPartnerCode, PARTNER_CODE_MONTHS, partnerCodeRenews } from "./admin.ts";
+import { partnerCodeView, partnersNotAvailable, readPartner, readPartnerCodeView } from "./reads.ts";
+
+export { PARTNER_CODE_MONTHS, PARTNER_CODE_RENEWAL_GRACE_MS } from "./admin.ts";
 
 /** What a valid code takes off what a place pays Mesita (I1). */
 export const PARTNER_DISCOUNT_PERCENT = 10;
@@ -119,7 +122,7 @@ export async function checkPartnerCode(
 
   const expires = Date.parse(row.expires_at);
   if (!Number.isFinite(expires)) return { status: "expired" };
-  if (expires <= now && !(await renewsInGrace(admin, row.code, expires, now))) return { status: "expired" };
+  if (expires <= now && !(inRenewalGrace(row, now) && await partnerCodeRenews(admin, row.code))) return { status: "expired" };
 
   const partnerAccount = row.partner.consumer_id;
   if (partnerAccount && partnerAccount === input.payerId) return { status: "own_code" };
@@ -139,25 +142,11 @@ export async function checkPartnerCode(
   return { status: "ok", code: row.code, discountPercent: PARTNER_DISCOUNT_PERCENT };
 }
 
-// ── Renewal (MESITA-5784; Genesis I2, point 20, open question 12) ──────────
-//
-// A code that earned in its 12 months (a paid purchase used it) renews for 12
-// more: the daily pg_cron job partner-codes-roll moves its expires_at. Between
-// its date and that run the code would read expired, so for less than a day
-// past expires_at the check asks the same SQL rule the roll uses
-// (partner_code_renews) and, if it renews, treats the code as live.
-
-/** How long past expires_at a code that will renew still works. */
-export const PARTNER_CODE_RENEWAL_GRACE_MS = 24 * 60 * 60 * 1000;
-
-/** Whether a code past its date by less than the grace renews at the next
- *  roll. Throws on a failed read. */
-async function renewsInGrace(admin: SupabaseClient, code: string, expires: number, now: number): Promise<boolean> {
-  if (now - expires >= PARTNER_CODE_RENEWAL_GRACE_MS) return false;
-  const { data, error } = await admin.rpc("partner_code_renews", { p_code: code });
-  if (error) throw new Error(`partner_code_renews: ${error.message}`);
-  return data === true;
-}
+// Renewal (MESITA-5784; Genesis I2, point 20, open question 12): a code that
+// earned in its 12 months renews for 12 more at the daily roll. Between its
+// date and that run the check asks the roll's own rule for a code past its
+// date by less than the grace (admin.ts inRenewalGrace, partnerCodeRenews)
+// and, if it renews, treats the code as live.
 
 /** How many list amounts one check prices. */
 export const MAX_PRICED_AMOUNTS = 8;
@@ -347,7 +336,8 @@ export function partnerAnswerFields(
 // that has not left the program). The word is any one the partner chooses:
 // trimmed, upper-cased, then 4 to 15 letters and digits, no spaces. One
 // live code per partner: a partner with a live code answers
-// has_active_code. A word is unique across Mesita for ever: a word another
+// has_active_code, and so does one whose code is in its renewal grace and
+// renews (MESITA-5934). A word is unique across Mesita for ever: a word another
 // partner holds or ever held (or this partner held before) answers taken.
 // The code works for PARTNER_CODE_MONTHS from its creation. The reads below
 // answer the common case; under a race the database is the last word
@@ -358,9 +348,6 @@ export function partnerAnswerFields(
 // that lookup takes a slot of partner_code_checks_per_session, the same
 // budget as the checkout's check: a word cannot be probed faster by creating
 // than by checking (MESITA-5894).
-
-/** How long a new code works. */
-export const PARTNER_CODE_MONTHS = 12;
 
 /** When a code created at `now` expires: the same instant PARTNER_CODE_MONTHS
  *  calendar months later, in UTC. Pure. */
@@ -443,7 +430,9 @@ export async function createPartnerCode(
     if (!partner) return createRefusal("not_partner", 403, "not_partner");
     if (partner.deactivated_at) return createRefusal("partner_deactivated", 409, "partner_deactivated");
 
-    const current = partnerCodeView(await readPartnerCodes(admin, partner.id), now);
+    // A code in its renewal grace that renews reads active: its partner keeps
+    // it and cannot make a second one that would cost the renewal (MESITA-5934).
+    const current = await readPartnerCodeView(admin, partner.id, now);
     if (current?.status === "active") return createRefusal("has_active_code", 409, "has_active_code", { partner_code: current });
 
     // Past here the answer says whether the word exists: one slot.
@@ -466,7 +455,7 @@ export async function createPartnerCode(
       // database's clock. Read again: a live one is answered with its code;
       // else the guest is told to try again, never "you have a code" with
       // no code.
-      const live = partnerCodeView(await readPartnerCodes(admin, partner.id), now);
+      const live = await readPartnerCodeView(admin, partner.id, now);
       if (live?.status === "active") return createRefusal("has_active_code", 409, "has_active_code", { partner_code: live });
       return createRefusal("try_again", 409, "try_again");
     }
