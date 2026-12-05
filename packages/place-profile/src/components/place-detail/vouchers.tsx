@@ -123,8 +123,8 @@ const STANDARD: Product[] = [
   // stock for it to be clearer"): "Unlimited stock"; "Unlimited" before.
   // NOT UNLIMITED (Pato, 2026-11-30, MESITA-5300: "the stock is not
   // unlimited … like it's not unlimited but we have a lot"): the row's stock
-  // word is the server's (Few left · Sold out, stockWord; plenty says nothing, MESITA-5362); no
-  // word when the room is unknown.
+  // word is the server's (Sold out; plenty says nothing, MESITA-5362; "Few
+  // left" left with MESITA-5583); no word when the room is unknown.
   { key: "voucher_200", name: "Small Bonus", limit: "", short: "Small", brief: "" },
   { key: "voucher_1000", name: "Medium Bonus", limit: "", short: "Medium", brief: "" },
   { key: "voucher_5000", name: "Big Bonus", limit: "", short: "Big", brief: "" },
@@ -291,7 +291,7 @@ function offerRules(money: PlaceDetail["money"]) {
   };
   // MESITA-5300: the stock word and how many fit (the basket cap otherwise).
   const soldOutAll = money?.vouchers_on_sale === false && money?.vouchers_paused === "limit";
-  const stockOf = (k: MoneyVoucherKey): { state: "plenty" | "few" | "sold_out"; max_qty: number } | null =>
+  const stockOf = (k: MoneyVoucherKey): { state: "plenty" | "sold_out"; max_qty: number } | null =>
     soldOutAll ? { state: "sold_out", max_qty: 0 } : (money?.stock?.[k] ?? null);
   const maxQty = (k: MoneyVoucherKey) => Math.min(BASKET_MAX[k], stockOf(k)?.max_qty ?? BASKET_MAX[k]);
   // Why a blocked offer is locked, in a word or two (MESITA-5439), the
@@ -917,11 +917,10 @@ function PrepaySection({
                 const soldOut = stock?.state === "sold_out";
                 const blocked = !loading && !can;
                 const why = blocked && !soldOut ? co.lockWord(p.key) : "";
-                // The rule and the stock word (MESITA-5300): Welcome keeps "Only
-                // one per guest"; the others say Few left, and nothing while there
-                // is plenty (Pato, 2026-12-01, MESITA-5362: "Yes, drop it").
-                const stockWord = stock?.state === "few" ? "Few left" : "";
-                const rules = [p.brief, p.key === "voucher_welcome" ? "" : stockWord].filter(Boolean);
+                // The rule: Welcome keeps "Only one per guest"; the others say
+                // nothing while they fit (Pato, 2026-12-01, MESITA-5362: "Yes,
+                // drop it"; "Few left" went with MESITA-5583, Genesis B4).
+                const rules = [p.brief].filter(Boolean);
                 const n = basket[p.key] ?? 0;
                 return (
                   // A TILE (Pato, 2026-12-01, MESITA-5360: "i do prefer d" of the
@@ -964,9 +963,7 @@ function PrepaySection({
                         // A line each: no line starts with a separator dot.
                         <span className="text-muted-foreground flex flex-col text-sm" data-voucher-limit data-voucher-stock={stock?.state}>
                           {rules.map((r) => (
-                            <span key={r} className={cn(r === "Few left" && "text-foreground font-bold")}>
-                              {r}
-                            </span>
+                            <span key={r}>{r}</span>
                           ))}
                         </span>
                       ) : null}
