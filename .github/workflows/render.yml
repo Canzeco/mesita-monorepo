@@ -15,7 +15,10 @@ on:
 
 concurrency:
   group: render-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A PR's superseded commit is cancelled. On main a running run finishes and
+  # only a waiting one gives way to a newer push, so a wave of merges still
+  # ends with a completed run (MESITA-5656).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   changes:

@@ -29,16 +29,21 @@
 //   3 · reaper     claims stuck > 10 min whose call was NEVER PLACED are
 //                  ZOMBIES (isolate died while dialing — deploy, wall kill):
 //                  back to 'scheduled', due now, attempts and reported_verdict
-//                  intact; the engine re-claims and resumes.
-//   3b · owed      claims stuck > 10 min whose call WAS placed (a
-//                  conversation id is on the ticket) are never redialed:
-//                  the conversation is read ONCE per sweep and applied
-//                  through the same door as webhook-elevenlabs-post-call
+//                  intact; the engine re-claims and resumes. A leg in flight
+//                  with no claim time at all is taken at once (MESITA-5564).
+//   3b · owed      a call that WAS placed (a conversation id is on the
+//                  ticket) is never redialed: from the first sweep after
+//                  it was placed (MESITA-5564) the conversation is read
+//                  ONCE per sweep and applied through the same door as
+//                  webhook-elevenlabs-post-call
 //                  (_shared/reservations/reservation-call-outcome.ts). Still live after
 //                  30 min → given up (a1: its reported verdict, else the
 //                  call counts as an unanswered attempt and the next one is
 //                  scheduled, MESITA-5561). Works with no webhook secret
 //                  set; the webhook only makes it faster (MESITA-3618).
+//   3c · claims    claimed_at is the clock of a call being dialed or on
+//                  the line; a ticket that still carries one with no such
+//                  call loses it (MESITA-5564).
 //   4 · wakes      due bookings (reserved_at-bounded) → intent book · due
 //                  callbacks → callback_retry · owed notices → cancel_notice
 //                  · due reminders (config-gated) → reminder

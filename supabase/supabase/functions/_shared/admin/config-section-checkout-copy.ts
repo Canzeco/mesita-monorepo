@@ -6,6 +6,11 @@
 //   no_refund   the statement that credits are not refundable
 //   invoice     "Need an invoice? Ask the restaurant directly."
 //
+// and, beside them (MESITA-5649), the owner's line:
+//
+//   staff_refund   what a place's owner reads where a refund of a voucher
+//                  purchase would be: Mesita makes those
+//
 // They live under ONE key of app_config.money_config, `checkout_copy`, so no
 // column is added and the wallet's one money read (readMoneyConfig) carries
 // them to the offer. The rules for a line (text, not empty, one line, at most

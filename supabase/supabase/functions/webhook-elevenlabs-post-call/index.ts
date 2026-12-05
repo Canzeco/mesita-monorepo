@@ -7,7 +7,7 @@
 // conversation id; this door finds the ticket and leg by that id — the place
 // call (a1), the guest call (a2), the cancellation notice or the reminder —
 // and applies the outcome through _shared/reservations/reservation-call-outcome.ts, the
-// same door the retry cron uses for a call still owed after 10 min.
+// same door the retry cron uses for a call still owed, read once per sweep.
 //
 // Auth: verify_jwt = false — ElevenLabs holds no Supabase JWT. The gate is
 // ElevenLabs' HMAC: `ElevenLabs-Signature: t=<secs>,v0=<hex>` over
