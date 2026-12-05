@@ -68,7 +68,7 @@
       "heading": "Compra créditos por {{price}} aquí y paga esta cuenta con ellos",
       "pays": "{{amount}} paga esta cuenta",
       "stays": "{{left}} + {{bonus}} de bono se quedan en {{place}} para tu próxima visita",
-      "bought": "✓ Créditos comprados · {{amount}} aplicado a esta cuenta",
+      "bought": "✓ Credits comprados · {{amount}} aplicado a esta cuenta",
       "placeCap": "Este lugar llegó a su límite de crédito.",
       "welcomeFirst": "Compra Welcome primero.",
       "priceChangedTo": "El precio cambió: {{price}}.",

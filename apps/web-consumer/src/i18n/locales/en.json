@@ -65,7 +65,7 @@
       "bonusHours_other": "The bonus lands in {{count}} hours.",
       "bonusMinutes_one": "The bonus lands in {{count}} minute.",
       "bonusMinutes_other": "The bonus lands in {{count}} minutes.",
-      "heading": "Buy Credits for {{price}} here and pay this bill with it",
+      "heading": "Buy credits for {{price}} here and pay this bill with it",
       "pays": "{{amount}} pays this bill",
       "stays": "{{left}} + {{bonus}} bonus stays at {{place}} for your next visit",
       "bought": "✓ Credits bought · {{amount}} applied to this bill",

@@ -135,7 +135,7 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     await act(async () => release({ money: MONEY }));
     await flush();
     const box = q('[data-bill-offer="offer"]')!;
-    expect(box.textContent).toContain("Buy Credits for MX$1,000 here and pay this bill with it");
+    expect(box.textContent).toContain("Buy credits for MX$1,000 here and pay this bill with it");
     expect(box.textContent).toContain("MX$500 pays this bill");
     expect(box.textContent).toContain("MX$500 + MX$150 bonus stays at Probe for your next visit");
     const prepay = q("[data-bill-offer-prepay]")!;

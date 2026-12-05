@@ -162,7 +162,7 @@
       "dailyLimit": "You've reached the purchase limit for now. Try again later.",
       "declined": "Your card was declined. Pay this bill by card.",
       "expired": "We couldn't confirm your credit purchase. Pay by card; if it lands, it stays as credits.",
-      "heading": "Buy Credits for {{price}} here and pay this bill with it",
+      "heading": "Buy credits for {{price}} here and pay this bill with it",
       "pays": "{{amount}} pays this bill",
       "placeCap": "This place's credit limit is reached.",
       "priceChanged": "The price changed.",

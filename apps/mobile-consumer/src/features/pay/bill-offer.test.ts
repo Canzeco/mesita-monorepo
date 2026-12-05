@@ -42,7 +42,7 @@ test("the box's amounts", () => {
   const offer = pick(50_000);
   if (!offer) throw new Error("no offer");
   const words = billOfferWords(offer, "mxn", "Casa");
-  expect(words.heading).toBe("Buy Credits for MX$1,000 here and pay this bill with it");
+  expect(words.heading).toBe("Buy credits for MX$1,000 here and pay this bill with it");
   expect(words.pays).toBe("MX$500 pays this bill");
   expect(words.stays).toBe("MX$500 + MX$150 bonus stays at Casa for your next visit");
   expect(words.button).toBe("Buy Credits MX$1,000");

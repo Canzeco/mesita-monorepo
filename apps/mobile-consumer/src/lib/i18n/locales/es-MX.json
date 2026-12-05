@@ -156,7 +156,7 @@
       "bonusMinutes_one": "El bono llega en {{count}} minuto.",
       "bonusMinutes_other": "El bono llega en {{count}} minutos.",
       "bonusNow": "El bono llega ahora.",
-      "bought": "✓ Créditos comprados · {{amount}} aplicado a esta cuenta",
+      "bought": "✓ Credits comprados · {{amount}} aplicado a esta cuenta",
       "confirmingBank": "Confirmando con tu banco…",
       "credited": "Tu compra de créditos se completó; créditos aplicados.",
       "dailyLimit": "Llegaste al límite de compras por ahora. Inténtalo más tarde.",

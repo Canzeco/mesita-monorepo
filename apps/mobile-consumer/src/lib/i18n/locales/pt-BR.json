@@ -156,7 +156,7 @@
       "bonusMinutes_one": "O bônus cai em {{count}} minuto.",
       "bonusMinutes_other": "O bônus cai em {{count}} minutos.",
       "bonusNow": "O bônus cai agora.",
-      "bought": "✓ Créditos comprados · {{amount}} aplicado a esta conta",
+      "bought": "✓ Credits comprados · {{amount}} aplicado a esta conta",
       "confirmingBank": "Confirmando com seu banco…",
       "credited": "Sua compra de créditos foi concluída; créditos aplicados.",
       "dailyLimit": "Você atingiu o limite de compras por enquanto. Tente mais tarde.",
