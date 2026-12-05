@@ -359,7 +359,10 @@ export type PlacePayments = {
   /** MESITA-5134: the package's voucher lines in the place's currency (the
    *  server's prices; the table never works one out). Empty from an older
    *  server. */
-  catalog: Partial<Record<"voucher_welcome" | "voucher_200" | "voucher_1000" | "voucher_5000", { price_cents: number; bonus_cents: number; credit_cents: number }>>;
+  catalog: Partial<Record<"voucher_welcome" | "voucher_200" | "voucher_1000" | "voucher_5000", VoucherLine>>;
+  /** MESITA-5695: the place's own fee in basis points, the one the buy
+   *  charges; null when the server could not read it (or an older server). */
+  fee_bps: number | null;
   /** MESITA-5134: the one Prepay flag and why not (the paused banner);
    *  absent from an older server. */
   vouchers_on_sale?: boolean;
@@ -391,13 +394,39 @@ function readPackage(v: unknown): OffersPackage | null {
   return Object.fromEntries(keys.map((k) => [k, o[k] as number])) as OffersPackage;
 }
 
+/** One voucher's catalog line (MESITA-5134) and how one sale of it divides
+ *  (MESITA-5695): `fee_cents` is Mesita's, `place_cents` the place's, the two
+ *  add up to `price_cents`; both null when the server sent no split.
+ *  `bonus_after_sec` is the bonus wait; null from an older server. */
+export type VoucherLine = {
+  price_cents: number;
+  bonus_cents: number;
+  credit_cents: number;
+  bonus_after_sec: number | null;
+  fee_cents: number | null;
+  place_cents: number | null;
+};
+
+const num = (x: unknown) => (typeof x === "number" ? x : null);
+
 function readCatalog(v: unknown): PlacePayments["catalog"] {
   const out: PlacePayments["catalog"] = {};
   if (!v || typeof v !== "object") return out;
   for (const k of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const) {
     const l = (v as Record<string, unknown>)[k] as Record<string, unknown> | undefined;
     if (l && typeof l.price_cents === "number" && typeof l.bonus_cents === "number" && typeof l.credit_cents === "number") {
-      out[k] = { price_cents: l.price_cents, bonus_cents: l.bonus_cents, credit_cents: l.credit_cents };
+      // A split that does not add up to the price is no split (never shown half right).
+      const fee = num(l.fee_cents);
+      const place = num(l.place_cents);
+      const split = fee !== null && place !== null && fee + place === l.price_cents;
+      out[k] = {
+        price_cents: l.price_cents,
+        bonus_cents: l.bonus_cents,
+        credit_cents: l.credit_cents,
+        bonus_after_sec: num(l.bonus_after_sec),
+        fee_cents: split ? fee : null,
+        place_cents: split ? place : null,
+      };
     }
   }
   return out;
@@ -453,6 +482,7 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
       cash_due: Array.isArray(r.data.cash_due) ? r.data.cash_due : [],
       package: readPackage((r.data as { cashback?: unknown }).cashback),
       catalog: readCatalog((r.data as { catalog?: unknown }).catalog),
+      fee_bps: num((r.data as { fee_bps?: unknown }).fee_bps),
       ...(typeof r.data.vouchers_on_sale === "boolean" ? { vouchers_on_sale: r.data.vouchers_on_sale } : {}),
       ...(["off", "stripe", "paused", "limit", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
       credit_limit: readCreditLimit(r.data.credit_limit),
