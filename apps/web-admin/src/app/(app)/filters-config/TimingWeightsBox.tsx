@@ -4,7 +4,7 @@
 // public.discovery_timing_periods()), so the box has no Save.
 
 import { Clock } from "lucide-react";
-import { SectionCard } from "@/components/admin-ui";
+import { SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import { TIMING_OPEN_NOW, TIMING_PERIOD_HOURS } from "./catalog";
 
 const COUNT = 1 + TIMING_PERIOD_HOURS.length;
@@ -34,32 +34,36 @@ export function TimingWeightsBox() {
       className="scroll-mt-20"
     >
       <div className="mt-4 flex flex-col gap-3">
-        <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
+        <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
           Timing = (average of p0 … p{COUNT - 1}) ^ Timing exponent
         </code>
-        <table className="w-fit text-xs tabular-nums">
-          <thead>
-            <tr className="text-muted-foreground">
-              <th className="pr-6 text-left font-medium">Period</th>
-              <th className="pr-6 text-left font-medium">Hours ahead</th>
-              <th className="pr-6 text-right font-medium">Hours</th>
-              <th className="pr-6 text-left font-medium">Reads</th>
-              <th className="text-right font-medium">Worth</th>
-            </tr>
-          </thead>
-          <tbody>
+        {/* The kit table (MESITA-5711): it scrolls inside the card on a
+            phone, the period pinned, so the page never scrolls sideways. */}
+        <Table>
+          <THead>
+            <Tr>
+              <Th sticky>Period</Th>
+              <Th>Hours ahead</Th>
+              <Th numeric>Hours</Th>
+              <Th>Reads</Th>
+              <Th numeric>Worth</Th>
+            </Tr>
+          </THead>
+          <TBody>
             {ROWS.map((r) => (
-              <tr key={r.name}>
-                <th className="text-muted-foreground pr-6 text-left font-medium">{r.name}</th>
-                <td className="pr-6 whitespace-nowrap">{r.ahead}</td>
-                <td className="pr-6 text-right">{r.hours}</td>
-                <td className="pr-6">{r.reads}</td>
-                <td className="text-right">1/{COUNT}</td>
-              </tr>
+              <Tr key={r.name}>
+                <Td sticky className="font-medium tabular-nums">
+                  {r.name}
+                </Td>
+                <Td className="whitespace-nowrap tabular-nums">{r.ahead}</Td>
+                <Td numeric>{r.hours}</Td>
+                <Td className="text-muted-foreground min-w-48">{r.reads}</Td>
+                <Td numeric>1/{COUNT}</Td>
+              </Tr>
             ))}
-          </tbody>
-        </table>
-        <p className="text-muted-foreground text-xs">
+          </TBody>
+        </Table>
+        <p className="text-muted-foreground type-meta">
           Rush is read with an average hour of the week as 1, so a result of 1 leaves the score as it is. p0 is the
           same Open or Closed the guest sees on the card. The periods are fixed in the code and the database; each
           lane&apos;s Timing exponent, in Lanes, sets how hard Timing moves the score.

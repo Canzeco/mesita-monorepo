@@ -127,16 +127,18 @@ export const RANKING_FAQS: readonly Faq[] = [
   {
     q: "Which screen reads which lane?",
     a: (
-      <table className="w-fit text-xs">
-        <tbody>
-          {USES.map(([screen, lane]) => (
-            <tr key={screen}>
-              <td className="text-foreground pr-6 align-top font-medium">{screen}</td>
-              <td>{lane}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="max-w-full overflow-x-auto">
+        <table className="w-fit text-xs">
+          <tbody>
+            {USES.map(([screen, lane]) => (
+              <tr key={screen}>
+                <td className="text-foreground pr-6 align-top font-medium">{screen}</td>
+                <td>{lane}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     ),
   },
   {
@@ -176,31 +178,33 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           It mixes two numbers. <strong>Lifetime</strong> is stars × reviews: everything the place has ever
           earned. <strong>Recent</strong> is how fast it is getting new reviews now. The mix is
         </p>
-        <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
+        <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
           Google = ((1 − w) × lifetime + w × recent) ^ Google exponent
         </code>
         <p>
           w is the recent share. It grows with how many days of review history we have: 20% plus 2% for every
           day, from day 7 on, and it stops at 80%.
         </p>
-        <table className="w-fit text-xs tabular-nums">
-          <thead>
-            <tr className="text-foreground">
-              <th className="pr-6 text-left font-medium">History</th>
-              <th className="pr-6 text-left font-medium">Recent</th>
-              <th className="text-left font-medium">Lifetime</th>
-            </tr>
-          </thead>
-          <tbody>
-            {MIX.map(([days, recent, lifetime]) => (
-              <tr key={days}>
-                <td className="pr-6">{days}</td>
-                <td className="pr-6">{recent}</td>
-                <td>{lifetime}</td>
+        <div className="max-w-full overflow-x-auto">
+          <table className="w-fit text-xs tabular-nums">
+            <thead>
+              <tr className="text-foreground">
+                <th className="pr-6 text-left font-medium">History</th>
+                <th className="pr-6 text-left font-medium">Recent</th>
+                <th className="text-left font-medium">Lifetime</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {MIX.map(([days, recent, lifetime]) => (
+                <tr key={days}>
+                  <td className="pr-6">{days}</td>
+                  <td className="pr-6">{recent}</td>
+                  <td>{lifetime}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <p>So a place with a month of history ends at 20% lifetime and 80% recent, and stays there.</p>
       </>
     ),
@@ -245,7 +249,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     q: "How does Foursquare change the score?",
     a: (
       <>
-        <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
+        <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
           Foursquare boost = 1 + Foursquare raw score ^ Foursquare exponent
         </code>
         <p>
@@ -288,7 +292,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           <li>Rush is read with an average hour of the week as 1 (10 units).</li>
           <li>A place with no opening hours reads as always closed and ranks last.</li>
         </ul>
-        <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
+        <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
           Timing = Rush now ^ Timing exponent
         </code>
         <p>
@@ -297,26 +301,28 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           while it is closed. On a Wednesday at 13:00, for places with no Visiting hours table (a place open fewer
           hours holds more units in each):
         </p>
-        <table className="w-fit text-xs tabular-nums">
-          <thead>
-            <tr className="text-foreground">
-              <th className="pr-6 text-left font-medium">Place</th>
-              <th className="pr-6 text-left font-medium">Rush now</th>
-              <th className="pr-6 text-left font-medium">Timing at exponent 0.5</th>
-              <th className="text-left font-medium">Timing at exponent 3</th>
-            </tr>
-          </thead>
-          <tbody>
-            {TIMING_X.map(([place, rush, popular, nearby]) => (
-              <tr key={place}>
-                <td className="pr-6">{place}</td>
-                <td className="pr-6">{rush}</td>
-                <td className="pr-6">{popular}</td>
-                <td>{nearby}</td>
+        <div className="max-w-full overflow-x-auto">
+          <table className="w-fit text-xs tabular-nums">
+            <thead>
+              <tr className="text-foreground">
+                <th className="pr-6 text-left font-medium">Place</th>
+                <th className="pr-6 text-left font-medium">Rush now</th>
+                <th className="pr-6 text-left font-medium">Timing at exponent 0.5</th>
+                <th className="text-left font-medium">Timing at exponent 3</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {TIMING_X.map(([place, rush, popular, nearby]) => (
+                <tr key={place}>
+                  <td className="pr-6">{place}</td>
+                  <td className="pr-6">{rush}</td>
+                  <td className="pr-6">{popular}</td>
+                  <td>{nearby}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </>
     ),
   },

@@ -172,15 +172,25 @@ function Save({ editor, dirty, slices }: { editor: Editor; dirty: boolean; slice
       return stamp ? stamp.queue(write) : write();
     });
   useUnsavedGuard(dirty);
+  // The card's foot (MESITA-5711): a hairline, then what went wrong, Save, and
+  // one status line under it. A failed load says so here too: Save stays off
+  // and the numbers above are the defaults, never the live ones (MESITA-737).
   return (
-    <>
-      {/* One status line: unsaved, else when it was last saved. */}
-      {dirty && !pending ? (
-        <p className="text-muted-foreground mt-4 type-meta">Unsaved changes</p>
-      ) : updatedAt ? (
-        <p className="text-muted-foreground mt-4 type-meta">Last saved {formatShortDate(updatedAt)}</p>
+    <div className="border-border mt-6 border-t">
+      {error ? (
+        <Notice tone="error" className="mt-4">
+          {loadBlocked ? (
+            <>
+              The live numbers did not load: {error}
+              <span className="block font-normal">
+                The numbers shown are the defaults. Save stays off until a reload reads the live ones.
+              </span>
+            </>
+          ) : (
+            error
+          )}
+        </Notice>
       ) : null}
-      {error && !loadBlocked ? <Notice className="mt-4">{error}</Notice> : null}
       <SaveRow
         pending={pending}
         dirty={dirty}
@@ -188,7 +198,13 @@ function Save({ editor, dirty, slices }: { editor: Editor; dirty: boolean; slice
         onClick={save}
         loadError={loadBlocked ? error : null}
       />
-    </>
+      {/* One status line: unsaved, else when it was last saved. */}
+      {dirty && !pending ? (
+        <p className="text-muted-foreground mt-2 type-meta">Unsaved changes</p>
+      ) : updatedAt ? (
+        <p className="text-muted-foreground mt-2 type-meta">Last saved {formatShortDate(updatedAt)}</p>
+      ) : null}
+    </div>
   );
 }
 
@@ -205,8 +221,9 @@ function useUnsavedGuard(dirty: boolean) {
 }
 
 /** The card's `right` slot: "Unsaved" beside the title while it has edits, so
- *  it shows from the top of the card and when jumped to. */
-const unsaved = (dirty: boolean) => (dirty ? <Chip>Unsaved</Chip> : undefined);
+ *  it shows from the top of the card and when jumped to. Warning: it asks for
+ *  attention, a Save (Docs › Design §C chip tones, MESITA-5711). */
+const unsaved = (dirty: boolean) => (dirty ? <Chip tone="warning">Unsaved</Chip> : undefined);
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -402,7 +419,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           <TBody>
             {LANE_ROWS.map(({ row, name, group }) => (
               <Tr key={row}>
-                <Td sticky className="font-medium">
+                <Td sticky className="min-w-36 font-medium">
                   {name}
                   <span className="text-muted-foreground type-meta block font-normal">
                     {laneNote(row, group)}
@@ -584,8 +601,8 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
       <div className="mt-4 flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 type-body">
           <span className="text-muted-foreground">Batch sizes are in Lanes</span>
-          <span aria-hidden className="bg-border h-5 w-px" />
-          <label className="flex items-center gap-2">
+          <span aria-hidden className="bg-border hidden h-5 w-px sm:block" />
+          <label className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <NumberCell
               ariaLabel={`Places between ads (${A.min}–${A.max}, 0 = no ads)`}
               value={mix.adEvery}
@@ -595,6 +612,9 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
               onChange={(adEvery) => patchMix({ adEvery })}
             />
             <span>{mix.adEvery === 0 ? "no ads" : mix.adEvery === 1 ? "place between ads" : "places between ads"}</span>
+            <span className="text-muted-foreground type-meta tabular-nums">
+              {A.min}–{A.max}, 0 = no ads
+            </span>
           </label>
         </div>
         <Table>
@@ -617,14 +637,14 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
               const w = feedWeave(cfg, key);
               return (
                 <Tr key={key}>
-                  <Td sticky className="font-medium">
+                  <Td sticky className="min-w-36 font-medium">
                     {f.name}
                     <span className="text-muted-foreground type-meta block font-normal">
                       {lanesOf(key)}
                       {f.distance ? "" : " · no distance"}
                     </span>
                   </Td>
-                  <Td className="min-w-56">
+                  <Td className="min-w-40 sm:min-w-56">
                     <FirstScreen slots={firstScreenSlots(cfg, key)} />
                   </Td>
                   <Td numeric className="type-meta text-muted-foreground whitespace-nowrap">
@@ -761,12 +781,11 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
         <Group title="Likes ranking">
           <Meta>
             The Home preview names a place&apos;s top three likes. A newer like ranks higher, and so does a
-            like from someone with more followers, up to the cap:{" "}
-            <span className="text-foreground tabular-nums">
-              score = (1/2)^(age hours / H) × log10(1 + min(followers, F max))
-            </span>
-            .
+            like from someone with more followers, up to the cap:
           </Meta>
+          <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+            score = (1/2)^(age hours / H) × log10(1 + min(followers, F max))
+          </code>
           <div className="grid gap-3 sm:grid-cols-2">
             {LIKES_FIELDS.map((k) => (
               <NumberField
