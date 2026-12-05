@@ -2,11 +2,12 @@
 # each still has a caller outside this repo's current code.
 # supabase/scripts/cleanup-retired-efs.sh reads this file from origin/main
 # and never deletes a slug listed here (whole line, text before any #).
-# Take a slug off once its caller is gone; the next cleanup run deletes it.
+# Take a slug off once its caller is gone, or once every call it gets could
+# only be refused; the next cleanup run deletes it.
 # MESITA-5872: read from function_edge_logs, 2026-11-28 to 2026-12-05.
-
-# Google Calendar subscriptions hold this feed URL (Google-Calendar-Importer).
-consumer-web-get-calendar-feed
+# MESITA-5877: consumer-web-get-calendar-feed left the list. Google still
+# calls it with two tokens no row holds (a link reset or a deleted account),
+# so it can only answer 404, and a deleted function answers the same.
 
 # Phone builds 11, 14 and 15 of apps/mobile-consumer, made before the renames
 # (6d9ff9aed), call these names (user agent Mesita/<build>).
