@@ -1,8 +1,7 @@
 // MESITA-5383: the mobile reserve flow's plan rules, ported from the web's
-// lib/__tests__/reserve-plan.test.ts (MESITA-4393). Money path: Pro is
-// offered only when it would unblock the guest, and the form never blocks
-// on a lifted cap or an old Edge Function.
-import { blocked, capApplies, offerPro, type GuestPlanView } from "./reserve-plan";
+// lib/__tests__/reserve-plan.test.ts (MESITA-4393): the form never blocks
+// on a lifted cap or an old Edge Function. No Pro offer (MESITA-5870).
+import { blocked, capApplies, type GuestPlanView } from "./reserve-plan";
 
 const view = (over: Partial<GuestPlanView> = {}): GuestPlanView => ({
   plan: "free",
@@ -19,24 +18,11 @@ const view = (over: Partial<GuestPlanView> = {}): GuestPlanView => ({
   ...over,
 });
 
-describe("offerPro", () => {
-  it("offers Pro to a Free guest with none left and no operator cap", () => {
-    expect(offerPro(view())).toBe(true);
-    expect(offerPro(view({ used: 9 }))).toBe(true);
-  });
-  it("never offers Pro when Pro would not help", () => {
-    expect(offerPro(view({ plan: "premium", cap: 10, used: 10 }))).toBe(false);
-    expect(offerPro(view({ plan: "premium", granted: true, cap: 10, used: 10 }))).toBe(false);
-    expect(offerPro(view({ cap_override: true }))).toBe(false);
-    expect(offerPro(view({ used: 10 }))).toBe(false);
-    expect(offerPro(view({ used: 2 }))).toBe(false);
-    expect(offerPro(view({ cap_lifted: true }))).toBe(false);
-  });
-  it("fails open when the server did not send the flags", () => {
+describe("fails open", () => {
+  it("never blocks when the server did not send the flags", () => {
     const old = view();
     delete old.cap_lifted;
     delete old.cap_override;
-    expect(offerPro(old)).toBe(false);
     expect(blocked(old)).toBe(false);
     expect(capApplies({ view: old, checking: false, hasLiveTable: false })).toBe(false);
   });
