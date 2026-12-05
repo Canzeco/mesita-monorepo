@@ -2,7 +2,7 @@
 //
 // The "mesita." wordmark as outlines, not live text — the logo must not
 // reflow if a font fails to load or a user overrides fonts. The letters
-// are Red Hat Display, from ~/Desktop/Mesita/mesita-brand (MESITA-2476).
+// are Red Hat Display ExtraBold, from ~/Desktop/Mesita/mesita-brand (MESITA-2476).
 export function MesitaWordmark({ className }: { className?: string }) {
   return (
     <svg

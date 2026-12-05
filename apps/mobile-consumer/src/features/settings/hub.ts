@@ -140,8 +140,10 @@ export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
     answer.visits.map((row) => {
       const tip = row.tip_cents ?? 0;
       const total = row.bill_cents == null ? null : (row.bill_cents + tip);
-      const open = row.status === "waiting_bill" || row.status === "billed" || row.status === "paying";
+      // Open and the label are one read of the catalog status (MESITA-5642):
+      // a row is open exactly when it reads In progress.
       const state = visitStatus(row);
+      const open = state.key === "in_progress";
       const mark = open ? state.label : "";
       return {
         id: row.tab_id,
@@ -267,9 +269,8 @@ export function getPlan(signal?: AbortSignal): Promise<Plan> {
     name: row.plan === "premium" ? "Mesita One" : "Free",
     used: row.used,
     cap: row.cap,
-    // A plan price, not an amount: the web's dollars() (me/plan-words.ts) prints
-    // whole dollars ("$3 USD a month"), never moneyLabel's cents.
-    price: row.price_cents % 100 === 0 ? `$${row.price_cents / 100}` : `$${(row.price_cents / 100).toFixed(2)}`,
+    // The one money format, as the web's dollars() (me/plan-words.ts): "US$1".
+    price: moneyLabel(row.price_cents, row.currency),
   }));
 }
 

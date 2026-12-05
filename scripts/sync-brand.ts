@@ -3,8 +3,9 @@
 // (assets/brand/brand.json) into every app that renders it.
 //
 // CONTRACT (MESITA — brand system v1):
-//   assets/brand/brand.json  = SOURCE OF TRUTH. Colour ramp, type, logo geometry,
-//                              and the two brand path outlines. Hand-edited.
+//   assets/brand/brand.json  = SOURCE OF TRUTH. Colour ramp, type (families,
+//                              scale, weights), logo geometry, and the two
+//                              brand path outlines. Hand-edited.
 //   assets/brand/svg/*.svg   = FULLY GENERATED logo assets (currentColor + fixed-fill).
 //   assets/brand/tokens.css  = FULLY GENERATED canonical token layer.
 //   app globals.css          = generated BRAND-TOKENS block between the markers;
@@ -54,6 +55,12 @@ type Action = {
   use: string;
   today: string;
 };
+/** One typeface. `apps` names the only products that load it; without it,
+ *  every product does. */
+type Family = { family: string; fallback: string; css: string; use: string; tracking?: string; apps?: string[] };
+/** One step of the type scale: size and line height, in pixels at a 16px root. */
+type Step = { size: number; line: number; use: string };
+type Weight = { value: number; use: string; apps?: string[] };
 type Swatch = { oklch: string; hex: string; onWhite: number };
 type Brand = {
   name: string;
@@ -74,7 +81,13 @@ type Brand = {
       }
     >;
   };
-  type: Record<string, { family: string; css: string; use: string; tracking?: string }>;
+  type: {
+    body: Family;
+    display: Family;
+    wordmark: Family & { weight: number; tracking: string; drawnFrom: string };
+    scale: Record<string, Step | string>;
+    weight: Record<string, Weight | string>;
+  };
   art: {
     mark: { viewBox: string; ink: { w: number; h: number; x: number[]; y: number[] }; centroid: { x: number; y: number }; opticalCenterPct: number; d: string };
     wordmark: { ink: { w: number; h: number; x: number[]; y: number[] }; baseline: number; xHeight: Record<string, number>; aspect: number; d: string };
@@ -189,6 +202,111 @@ if (catalogColors.length === 0) {
     `assets/brand/brand.json color.status: [${statusNames.join(", ")}] but ${CATALOG} STATUS_COLORS is [${catalogColors.join(", ")}]`,
   );
 }
+
+// ── typography: one decision, checked against what each app loads ──────────
+// brand.json names the families, the scale and the weights. Two places in an
+// app could still pick their own: the families its root layout loads from
+// next/font, and the sizes of its type-* roles. Both are read as text and
+// refused when they are not the ones stated.
+const TYPE = brand.type;
+const FAMILIES = { body: TYPE.body, display: TYPE.display, wordmark: TYPE.wordmark };
+/** The entries of one group, without its `_` note. */
+const entries = <T>(group: Record<string, T | string>) =>
+  Object.entries(group).filter((e): e is [string, T] => typeof e[1] !== "string");
+const SCALE = entries<Step>(TYPE.scale);
+const WEIGHTS = entries<Weight>(TYPE.weight);
+const ALL_APPS = [...brand.targets.web, ...brand.targets.native];
+/** Whether a product uses a family or a weight. */
+const usedBy = (t: { apps?: string[] }, app: string) => t.apps === undefined || t.apps.includes(app);
+/** Pixels at a 16px root, as rem: at most five decimals, no trailing zero. */
+const rem = (px: number) => `${Number((px / 16).toFixed(5))}rem`;
+
+for (const [what, t] of [...Object.entries(FAMILIES), ...WEIGHTS.map(([n, w]) => [`weight.${n}`, w] as const)]) {
+  for (const app of t.apps ?? []) {
+    if (!ALL_APPS.includes(app)) actionErrors.push(`assets/brand/brand.json type.${what}.apps: "${app}" is not in targets`);
+  }
+}
+for (const [name, step] of SCALE) {
+  if (!(step.size > 0) || !(step.line >= step.size)) {
+    actionErrors.push(`assets/brand/brand.json type.scale.${name}: a line of ${step.line} under a size of ${step.size}`);
+  }
+}
+if (!WEIGHTS.some(([, w]) => w.value === TYPE.wordmark.weight)) {
+  actionErrors.push(`assets/brand/brand.json type.wordmark.weight: ${TYPE.wordmark.weight} is not one of type.weight`);
+}
+
+/** A file of the repo as text, or null when the app has none. */
+async function readOptional(relPath: string): Promise<string | null> {
+  try {
+    return await Deno.readTextFile(join(repoRoot, relPath));
+  } catch (e) {
+    if (e instanceof Deno.errors.NotFound) return null;
+    throw e;
+  }
+}
+
+/** next/font names a family by its Google Fonts name, spaces as underscores. */
+const fontImport = (f: Family) => f.family.replaceAll(" ", "_");
+for (const app of brand.targets.web) {
+  const layoutPath = `apps/${app}/src/app/layout.tsx`;
+  const layout = await readOptional(layoutPath);
+  if (layout === null) {
+    actionErrors.push(`${layoutPath}: missing`);
+  } else {
+    const loaded = [...layout.matchAll(/import\s*\{([^}]*)\}\s*from\s*"next\/font\/google"/g)]
+      .flatMap((m) => m[1].split(","))
+      .map((n) => n.trim())
+      .filter(Boolean);
+    const at = `${layoutPath}: next/font/google`;
+    // Body and display are loaded here. The wordmark family may be loaded
+    // beside the component that writes the word instead.
+    for (const role of ["body", "display"] as const) {
+      if (usedBy(FAMILIES[role], app) && !loaded.includes(fontImport(FAMILIES[role]))) {
+        actionErrors.push(`${at} does not load ${FAMILIES[role].family}, the ${role} family assets/brand/brand.json gives ${app}`);
+      }
+    }
+    for (const name of loaded) {
+      const role = Object.entries(FAMILIES).find(([, f]) => fontImport(f) === name)?.[0];
+      if (role === undefined) {
+        actionErrors.push(`${at} loads ${name}, which is not a family of assets/brand/brand.json type`);
+      } else if (!usedBy(FAMILIES[role as keyof typeof FAMILIES], app)) {
+        actionErrors.push(`${at} loads ${name}, and assets/brand/brand.json type.${role}.apps does not name ${app}`);
+      }
+    }
+  }
+
+  // The type-* roles are sizes below xs. An app that has them states each in
+  // rem; it must be the scale's size for that name.
+  const rolesPath = `apps/${app}/src/lib/type-roles.ts`;
+  const roles = await readOptional(rolesPath);
+  for (const m of roles?.matchAll(/name:\s*"([a-z0-9]+)",\s*size:\s*"([\d.]+)rem"/g) ?? []) {
+    const step = SCALE.find(([name]) => name === m[1])?.[1];
+    if (step === undefined) {
+      actionErrors.push(`${rolesPath}: the role "${m[1]}" is not a step of assets/brand/brand.json type.scale`);
+    } else if (`${m[2]}rem` !== rem(step.size)) {
+      actionErrors.push(`${rolesPath}: the role "${m[1]}" is ${m[2]}rem but assets/brand/brand.json type.scale.${m[1]} is ${rem(step.size)}`);
+    }
+  }
+}
+
+/** The scale and one product's weights, as custom properties. Named --type-*
+ *  on purpose: --text-*, --font-* and --font-weight-* are Tailwind's own
+ *  theme names and next/font's variables, and a value here would override
+ *  them. No screen reads these yet. */
+const typeCss = (app: string | null) =>
+  SCALE
+    .map(([name, step]) =>
+      `  --type-size-${name}: ${rem(step.size)}; /* ${step.size}px · ${step.use} */\n` +
+      `  --type-line-${name}: ${rem(step.line)}; /* ${step.line}px */`
+    )
+    .join("\n") +
+  "\n" +
+  WEIGHTS
+    .filter(([, w]) => app === null || usedBy(w, app))
+    .map(([name, w]) => `  --type-weight-${name}: ${w.value}; /* ${w.use} */`)
+    .join("\n") +
+  `\n  --type-tracking-display: ${TYPE.display.tracking};\n` +
+  `  --type-tracking-wordmark: ${TYPE.wordmark.tracking};`;
 
 if (actionErrors.length > 0) {
   console.error(actionErrors.join("\n"));
@@ -356,16 +474,21 @@ const tokensCss =
   `  --gradient-pink: ${gradientCss("pink")};\n` +
   `  /* ${brand.color.gradient.brand.use}\n     ${brand.color.gradient.brand.note} */\n` +
   `  --gradient-brand: ${gradientCss("brand")};\n\n` +
-  `  --font-display: ${brand.type.display.family}, Georgia, serif;\n` +
-  `  --font-body: ${brand.type.body.family}, system-ui, sans-serif;\n` +
-  `  --tracking-display: ${brand.type.display.tracking};\n}\n`;
+  `  /* TYPE: three families, one scale, the weights. An app's layout.tsx loads\n` +
+  `     a family with next/font and gives it the same custom property. */\n` +
+  Object.entries(FAMILIES)
+    .map(([role, f]) => `  /* ${f.use} */\n  --font-${role}: ${f.family}, ${f.fallback};`)
+    .join("\n") +
+  `\n  --tracking-display: ${TYPE.display.tracking};\n\n` +
+  `  /* The scale: size, then line height, in rem at a 16px root. */\n` +
+  `${typeCss(null)}\n}\n`;
 
 await write("assets/brand/tokens.css", tokensCss);
 
 // ── 3. per-app CSS token block ─────────────────────────────────────────────
 // Only the BRAND layer is generated. Each app keeps its own semantic tokens
 // (surfaces, tier colours, app-specific gradients) outside the markers.
-const appTokenBlock =
+const appTokenBlock = (app: string) =>
   `  /* --- Mesita brand · generated from assets/brand/brand.json --- */\n` +
   rampCss +
   `\n\n  /* THE Mesita pink. Logo fill, primary buttons, active states. */\n` +
@@ -384,19 +507,22 @@ const appTokenBlock =
   `  /* ${brand.color.gradient.brand.use}\n` +
   `     Renamed from --gradient-peacock (a pre-pivot bird name on a pink\n` +
   `     gradient); its first stop was also clipping out of sRGB. */\n` +
-  `  --gradient-brand: ${gradientCss("brand")};`;
+  `  --gradient-brand: ${gradientCss("brand")};\n\n` +
+  `  /* TYPE: one scale (size, then line height, in rem at a 16px root) and\n` +
+  `     this app's weights. The families are loaded in layout.tsx. */\n` +
+  typeCss(app);
 
 for (const app of brand.targets.web) {
   await writeBlock(
     `apps/${app}/src/app/globals.css`,
     CSS_START,
     CSS_END,
-    appTokenBlock,
+    appTokenBlock(app),
   );
 }
 
 // ── 4. web logo components ─────────────────────────────────────────────────
-const webComponents = (): Record<string, string> => ({
+const webComponents = (app: string): Record<string, string> => ({
   "brand-data.ts":
     `// ${FILE_NOTICE}\n` +
     `//\n` +
@@ -454,13 +580,36 @@ const webComponents = (): Record<string, string> => ({
     `  markOpticalCenterPct: ${mark.opticalCenterPct},\n` +
     `} as const;\n\n` +
     `export const BRAND_TYPE = {\n` +
-    Object.entries(brand.type)
+    Object.entries(FAMILIES)
       .map(
         ([role, t]) =>
-          `  ${role}: {\n    family: "${t.family}",\n    use: ${JSON.stringify(t.use)},\n  },`,
+          `  ${role}: {\n    family: "${t.family}",\n    token: "--font-${role}",\n` +
+          `    loaded: ${usedBy(t, app)},\n    use: ${JSON.stringify(t.use)},\n  },`,
       )
       .join("\n") +
-    `\n} as const;\n`,
+    `\n} as const;\n\n` +
+    `// The one type scale: \`size\` and \`line\` are pixels at a 16px root, and\n` +
+    `// the two tokens hold them in rem.\n` +
+    `export const BRAND_TYPE_SCALE = [\n` +
+    SCALE
+      .map(
+        ([name, step]) =>
+          `  {\n    step: "${name}",\n    token: "--type-size-${name}",\n    lineToken: "--type-line-${name}",\n` +
+          `    size: ${step.size},\n    line: ${step.line},\n    use: ${JSON.stringify(step.use)},\n  },`,
+      )
+      .join("\n") +
+    `\n] as const;\n\n` +
+    `// The weights this app may set.\n` +
+    `export const BRAND_TYPE_WEIGHTS = [\n` +
+    WEIGHTS
+      .filter(([, w]) => usedBy(w, app))
+      .map(
+        ([name, w]) =>
+          `  {\n    name: "${name}",\n    token: "--type-weight-${name}",\n    value: ${w.value},\n` +
+          `    use: ${JSON.stringify(w.use)},\n  },`,
+      )
+      .join("\n") +
+    `\n] as const;\n`,
 
   "MesitaMark.tsx":
     `// ${FILE_NOTICE}\n` +
@@ -496,7 +645,7 @@ const webComponents = (): Record<string, string> => ({
     `//\n` +
     `// The "mesita." wordmark as outlines, not live text — the logo must not\n` +
     `// reflow if a font fails to load or a user overrides fonts. The letters\n` +
-    `// are Red Hat Display, from ~/Desktop/Mesita/mesita-brand (MESITA-2476).\n` +
+    `// are ${TYPE.wordmark.drawnFrom}, from ~/Desktop/Mesita/mesita-brand (MESITA-2476).\n` +
     `export function MesitaWordmark({ className }: { className?: string }) {\n` +
     `  return (\n` +
     `    <svg\n` +
@@ -574,7 +723,7 @@ const webComponents = (): Record<string, string> => ({
 });
 
 for (const app of brand.targets.web) {
-  for (const [file, source] of Object.entries(webComponents())) {
+  for (const [file, source] of Object.entries(webComponents(app))) {
     await write(`apps/${app}/src/components/brand/${file}`, source);
   }
   // public copies for OG images, <img> tags, and anything outside React
@@ -667,13 +816,27 @@ for (const [app, tile] of Object.entries(brand.appIcons)) {
 }
 
 // ── 5. native ──────────────────────────────────────────────────────────────
-// The phone app has no CSS: it reads the one value it uses (Notion Docs › Apps
-// › A2 §9, the pink colors the mark and nothing else) from a typed module.
+// The phone app has no CSS: it reads the one colour it uses (Notion Docs › Apps
+// › A2 §9, the pink colors the mark and nothing else) and its type from a
+// typed module. Sizes are points and weights are React Native's strings.
 for (const app of brand.targets.native) {
+  const body = TYPE.body.family;
   await write(
     `apps/${app}/src/generated/brand.ts`,
     `// ${FILE_NOTICE}\n\n` +
-      `export const BRAND = { pink: "${PINK}" } as const;\n`,
+      `export const BRAND = { pink: "${PINK}" } as const;\n\n` +
+      `export const BRAND_TYPE = {\n` +
+      `  body: { fontFamily: "${body}" },\n` +
+      `  wordmark: { fontFamily: "${TYPE.wordmark.family}", fontWeight: "${TYPE.wordmark.weight}" },\n` +
+      `  weight: {\n${
+        WEIGHTS.filter(([, w]) => usedBy(w, app)).map(([name, w]) => `    ${name}: "${w.value}",`).join("\n")
+      }\n  },\n` +
+      `  scale: {\n${
+        SCALE.map(([name, step]) =>
+          `    ${/^[a-z]/.test(name) ? name : `"${name}"`}: { fontFamily: "${body}", fontSize: ${step.size}, lineHeight: ${step.line} },`
+        ).join("\n")
+      }\n  },\n` +
+      `} as const;\n`,
   );
 }
 

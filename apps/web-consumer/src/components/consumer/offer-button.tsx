@@ -196,7 +196,7 @@ export function listCardReservable(place: {
  *  all four cells and "Prepay 60%" + "Pay 10%": about 8px spare with 3px
  *  inside each cell (BANNER_CELL), none with 6px.
  *  Reserve opens Reserve; an offer cell opens the place (MESITA-4455). A live
- *  table says Booking, or Booked once the place confirms, in the red button
+ *  table says its catalog status (Pending, Calling, Confirmed), in the red button
  *  (MESITA-5014).
  *  ALL BLACK ON THE MAP (Pato, 2026-11-28, MESITA-5141: "in the map keep all
  *  the colors of the banners black, to avoid confusions. all black, reserve
@@ -223,6 +223,7 @@ export function PlaceBannerRow({
   offerHref,
   reservable,
   reserveLabel,
+  reserveStatus,
   reserveDetail,
   premier = false,
   className,
@@ -262,6 +263,8 @@ export function PlaceBannerRow({
   reservable: boolean;
   /** A live table: the reserve button says this instead of Reserve. */
   reserveLabel?: string;
+  /** That table's catalog status key (MESITA-5642), the cell's data mark. */
+  reserveStatus?: string;
   /** The table's day and time, for the button's spoken label. */
   reserveDetail?: string;
   className?: string;
@@ -294,7 +297,7 @@ export function PlaceBannerRow({
               ? `${reserveLabel} at ${name}${reserveDetail ? `, ${reserveDetail}` : ""}. Change or cancel it.`
               : `Reserve at ${name}`
           }
-          data-card-table={holding ? (reserveLabel === "Booked" ? "booked" : "booking") : undefined}
+          data-card-table={holding ? reserveStatus : undefined}
           className={cn(CARD_BUTTON_BOX, BANNER_CELL, mono ? ink : "bg-reserve text-reserve-foreground", cellClassName)}
           data-tile-reserve
         >

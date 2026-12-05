@@ -8,11 +8,10 @@
 // the mounted (hidden) form, so leaving and coming back keeps it.
 
 import { useState } from "react";
-import { usePathname } from "next/navigation";
 import { PlaceProvider } from "@/components/place-manage/PlaceContext";
 import { PlaceSaveBar } from "@/components/place-manage/PlaceSaveBar";
 import type { AdminPlace, ProfileRead } from "@/components/place-manage/actions";
-import { placeTabFromPathname } from "@/lib/routes";
+import { usePlaceTab } from "@/lib/place-tab";
 
 export function PlaceManageShell({
   placeId,
@@ -27,7 +26,7 @@ export function PlaceManageShell({
 }) {
   const [place, setPlace] = useState<AdminPlace>(initialPlace);
   const [profile, setProfile] = useState<ProfileRead>(initialProfile);
-  const tab = placeTabFromPathname(usePathname());
+  const tab = usePlaceTab();
 
   return (
     <PlaceProvider

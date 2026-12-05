@@ -12,6 +12,7 @@ import {
   closeUnansweredChanges,
   expireStalePending,
   expireUnansweredChanges,
+  expireParkedOutOfTime,
   expireUnconfirmed,
   hasLiveWork,
   reapUnplacedClaims,
@@ -24,7 +25,7 @@ import {
   writeReservation,
 } from "./reservation-doc.ts";
 import { deadEndPatch, deadEndOutcome } from "./reservation-dead-end.ts";
-import { pastExpiryLine } from "./reservation-retry.ts";
+import { parkedOutOfTime, pastExpiryLine } from "./reservation-retry.ts";
 import {
   OPEN_OFFER_MATCH,
   type OfferTicket,
@@ -191,6 +192,21 @@ export async function sweepReservations(
     (t) => pastExpiryLine(t, lead, now),
   );
   if (unconfirmedErr) failed.push({ id: "*", intent: "expire_unconfirmed", error: unconfirmedErr });
+  // A ticket parked on a try that falls past that line ends now, not when
+  // the line comes: no call can still be made in time, and the guest should
+  // not read Pending until then (MESITA-5640). The outcome path no longer
+  // parks such a try; this catches the ones parked before it learned to, and
+  // a lead raised on Admin › Reservations after the try was parked.
+  const { data: outOfTimeRows, error: outOfTimeErr } = await expireParkedOutOfTime(
+    admin,
+    validated(deadEndPatch(
+      "expired",
+      `expired: the next try would ring less than ${lead} min before the table's time`,
+    )),
+    validated({ notice_kind: "place_cancel", notice_state: "pending", notice_attempts: 0, notice_next_at: null }),
+    (t) => parkedOutOfTime(t, lead),
+  );
+  if (outOfTimeErr) failed.push({ id: "*", intent: "expire_out_of_time", error: outOfTimeErr });
   // The backstop: any pending ticket whose table's time passed 4 h ago
   // (parked on an outage clock, never launched, or left 'running' by a run
   // that died: no call is on the line that long after the table, MESITA-5564).
@@ -202,7 +218,7 @@ export async function sweepReservations(
     )),
     expiryFloor,
   );
-  const expRows = [...(unconfirmedRows ?? []), ...(staleRows ?? [])];
+  const expRows = [...(unconfirmedRows ?? []), ...(outOfTimeRows ?? []), ...(staleRows ?? [])];
   // A dead end tells the guest (_shared/reservations/reservation-dead-end.ts).
   const expired = expRows as Array<
     { id: string; consumer_id: string; reference_code: string | null; place_id: string | null }
@@ -392,6 +408,7 @@ export async function sweepReservations(
     changes_expired: (changeRows ?? []).length + (changeClosedRows ?? []).length,
     expired: expRows.length,
     expired_unconfirmed: (unconfirmedRows ?? []).length,
+    expired_out_of_time: (outOfTimeRows ?? []).length,
     moot_notices: (mootRows ?? []).length,
     moot_reminders: (mootReminderRows ?? []).length,
     reaped,

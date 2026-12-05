@@ -5,10 +5,9 @@
 // editor. showModal() makes the page behind inert and Escape closes it.
 
 import { useRef, useState } from "react";
-import { usePathname } from "next/navigation";
 import { EyeIcon } from "@phosphor-icons/react/dist/ssr";
 import { X } from "lucide-react";
-import { placeTabFromPathname } from "@/lib/routes";
+import { usePlaceTab } from "@/lib/place-tab";
 import { PlacePreview } from "./PlacePreview";
 import { Card } from "@/components/shell/Page";
 
@@ -16,7 +15,8 @@ export function PreviewButton() {
   const dialog = useRef<HTMLDialogElement | null>(null);
   // The guest view renders only while the modal is open.
   const [open, setOpen] = useState(false);
-  if (placeTabFromPathname(usePathname()) !== "profile") return null;
+  const tab = usePlaceTab();
+  if (tab !== "profile") return null;
 
   return (
     <>

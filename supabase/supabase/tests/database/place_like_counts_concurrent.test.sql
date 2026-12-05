@@ -88,7 +88,7 @@ create function pg_temp.stored() returns integer language sql as $$
                     where place_id = '00000000-0000-4000-8001-000000015587'), 0);
 $$;
 
-select plan(15);
+select plan(16);
 
 select pg_temp.sweep();
 
@@ -135,6 +135,12 @@ select is(
   (select r from extensions.dblink_get_result('race_b') as t(r text)),
   'INSERT 0 1', 'once Ana commits, Beto''s like goes through');
 select is(pg_temp.stored(), 2, 'and both likes count');
+-- MESITA-5601: the stored top three is recomputed by each like. Beto's, which
+-- waited, must read the likes afresh and seat Ana too.
+select is(
+  (select cardinality(consumer_ids) from public.place_like_preview
+    where place_id = '00000000-0000-4000-8001-000000015587'),
+  2, 'and the place''s stored likes preview seats both, not only the one that committed last');
 
 -- ━━━ Ana goes private and has not committed; her like lands ━━━━━━━━━━━━━━━━━
 

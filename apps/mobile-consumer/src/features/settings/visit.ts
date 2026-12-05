@@ -2,26 +2,23 @@ import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
-import { VISIT_CANCEL_REASONS } from "@/generated/shared/lib/ticket-catalog";
+import { visitCancelGuestSentence } from "@/generated/shared/lib/ticket-catalog";
 import { callEdge } from "@/lib/edge";
+import i18n from "@/lib/i18n/config";
 
 import { visitStatus } from "./hub";
 
 /** What a visit's status does not say (the web's VisitSummary): the waiter's
  *  signature still missing, the bill's step, or why a Cancelled one ended
- *  (the catalog's reason; an older answer carries none). */
+ *  (the catalog's sentence for the guest, in the app's language,
+ *  MESITA-5642; an older answer carries no reason). */
 export function visitNote(
   key: string,
   v: { status: string; cancel_reason?: string | null; guestTyped: boolean; verified: boolean },
+  language: string = i18n.language,
 ): string | null {
   if (key === "completed") return v.guestTyped && !v.verified ? "Waiting for the waiter's signature." : null;
-  if (key === "cancelled") {
-    const reasons: Record<string, string> = VISIT_CANCEL_REASONS;
-    const reason = v.cancel_reason && Object.prototype.hasOwnProperty.call(reasons, v.cancel_reason)
-      ? reasons[v.cancel_reason]
-      : reasons[v.status === "expired" ? "timed_out" : "closed"];
-    return `${reason}. Nothing was paid.`;
-  }
+  if (key === "cancelled") return visitCancelGuestSentence(v.cancel_reason, v.status, language);
   if (v.status === "paying") return null;
   return v.status === "billed" ? "Not paid yet." : "Waiting for the bill.";
 }
