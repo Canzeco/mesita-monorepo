@@ -3,7 +3,7 @@
 // place can never swap pages; the receiver's held credit reads "ready in".
 import { describe, expect, it } from "vitest";
 import type { GiftTicket } from "@/lib/api/wallet";
-import { findGift, giftHoldUntil, giftOfEntry, giftStatus } from "@/lib/gift-ticket";
+import { dateTag, findGift, giftHoldUntil, giftOfEntry, giftStatus, giftWhen } from "@/lib/gift-ticket";
 
 const NOW = Date.parse("2026-11-15T12:00:00Z");
 const person = (name: string, you = false) => ({ name, photo: null, you });
@@ -80,5 +80,17 @@ describe("giftStatus", () => {
       entry: { kind: "gift_out", at: "2026-11-15T10:00:00Z", available_at: "2026-11-15T13:00:00Z" },
     });
     expect(giftHoldUntil(g, NOW)).toBeNull();
+  });
+});
+
+describe("giftWhen (MESITA-5953)", () => {
+  it("a tag that is not BCP-47 reads English instead of throwing a RangeError", () => {
+    expect(dateTag("not a tag!")).toBe("en-US");
+    expect(dateTag("")).toBe("en-US");
+    expect(dateTag("en")).toBe("en-US");
+    expect(dateTag("pt-BR")).toBe("pt-BR");
+    const at = "2026-12-05T19:30:00Z";
+    expect(() => giftWhen(at, "not a tag!")).not.toThrow();
+    expect(giftWhen(at, "not a tag!")).toBe(giftWhen(at, "en"));
   });
 });

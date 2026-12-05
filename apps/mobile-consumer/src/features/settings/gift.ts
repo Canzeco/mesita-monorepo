@@ -109,6 +109,34 @@ export function giftStep(gift: Pick<Gift, "status">): 1 | 2 {
   return gift.status === "open" ? 1 : 2;
 }
 
+/** The gift ticket's three steps, as catalog keys (MESITA-5953): Send,
+ *  Receive, Receipt in English, "Enviar", "Recibir", "Recibo" in es-MX. */
+export const GIFT_STEP_KEYS = ["tickets.gift.stepSend", "tickets.gift.stepReceive", "tickets.gift.stepReceipt"] as const;
+
+/** The tag a date is written in: `lng` when the runtime accepts it, else
+ *  "en-US", so a tag that is not BCP-47 reads English instead of throwing a
+ *  RangeError (MESITA-5953). "en" is "en-US". */
+export function dateTag(lng: string | null | undefined): string {
+  if (!lng || lng === "en") return "en-US";
+  try {
+    new Intl.DateTimeFormat(lng);
+    return lng;
+  } catch {
+    return "en-US";
+  }
+}
+
+/** The date and time in the phone's language (MESITA-5951): "Sat, Dec 5 ·
+ *  7:30 PM", "sáb, 5 dic · 19:30". Empty for no date. */
+export function giftWhen(iso: string, lng: string | null | undefined): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  const tag = dateTag(lng);
+  const day = date.toLocaleDateString(tag, { weekday: "short", month: "short", day: "numeric" });
+  const time = date.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" });
+  return `${day} · ${time}`;
+}
+
 /** How long until `iso`: "5 min", "1 hr", "3 days", in the phone's language
  *  (MESITA-5951, the web's gift-ticket.ts readyIn twin). */
 export function readyIn(iso: string, now = Date.now()): string {
