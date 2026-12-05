@@ -1,3 +1,115 @@
+/* The Mesita brand's custom properties. Nothing on the waiter page reads
+   them yet: its look below is its own until the design pass. */
+:root {
+  /* BRAND-TOKENS:START (generated — do not hand-edit; run: deno task sync-brand) */
+  /* --- Mesita brand · generated from assets/brand/brand.json --- */
+  --brand-pink-50: oklch(0.971 0.014 5); /* #fef2f4 · 1.09:1 on white */
+  --brand-pink-100: oklch(0.941 0.03 5); /* #fee4e9 · 1.2:1 on white */
+  --brand-pink-200: oklch(0.892 0.059 5); /* #ffccd6 · 1.41:1 on white */
+  --brand-pink-300: oklch(0.823 0.104 5); /* #ffa9bc · 1.8:1 on white */
+  --brand-pink-400: oklch(0.74 0.167 5); /* #ff789d · 2.49:1 on white */
+  --brand-pink-500: oklch(0.65 0.24 5); /* #fb2b7b · 3.66:1 on white */
+  --brand-pink-600: oklch(0.585 0.235 5); /* #e10069 · 4.77:1 on white */
+  --brand-pink-700: oklch(0.51 0.205 5); /* #bb0056 · 6.47:1 on white */
+  --brand-pink-800: oklch(0.43 0.17 5); /* #940543 · 8.89:1 on white */
+  --brand-pink-900: oklch(0.36 0.135 5); /* #710b34 · 11.67:1 on white */
+  --brand-pink-950: oklch(0.265 0.095 5); /* #47071f · 15.93:1 on white */
+
+  /* THE Mesita pink. Logo fill, primary buttons, active states. */
+  --brand-pink: var(--brand-pink-500);
+  /* Pink text at body size on white — clears AA (4.77:1). --brand-pink does NOT (3.66:1). */
+  --brand-pink-text: var(--brand-pink-600);
+  /* Pressed states, pink on tinted surfaces. */
+  --brand-pink-deep: var(--brand-pink-700);
+
+  /* ACTION COLOURS: one per thing a person does. Never a status, never
+     an error. The ratio is the words on the fill, measured. */
+  /* Money that works for the guest: buying credits ahead and the bonus that comes with them. The Buy Credits tile, its modal, its button on a place row and the offer boxes that sell credits. Ink words on it, never white. (10.23:1) */
+  --action-buy-credits: #00d66f;
+  --action-buy-credits-foreground: #0a0a0a;
+  /* Paying at the table: the bill of a visit that is happening now. The Pay Bill tile, its modal and the Pay button on a place row. Ink words on it, never white. (9.24:1) */
+  --action-pay-bill: #38bdf8;
+  --action-pay-bill-foreground: #0a0a0a;
+  /* Booking a table for later. The Reserve button, the reservation pickers and the Reserve page's step bar. White words on it. Never an error: that is each app's --destructive. (4.56:1) */
+  --action-reserve: #da3743;
+  --action-reserve-foreground: #ffffff;
+  /* The owner's side: the main action of a Mesita Business page. The primary buttons of Mesita Business (Save, Continue, sign in) and its ON switches. Its page-ground colour for the words on it. (18.21:1) */
+  --action-business: oklch(0.16 0.035 15);
+  --action-business-foreground: oklch(0.978 0.005 15);
+
+  /* STATUS COLOURS: one per colour name of the ticket status catalog. A
+     soft fill and the words on it; the ratio is measured. Never a button. */
+  /* It worked: the ticket reached the result the person wanted. The status box of Confirmed, Completed and Received. (6.49:1) */
+  --status-green: oklch(0.962 0.044 156.743);
+  --status-green-foreground: oklch(0.448 0.119 151.328);
+  /* Waiting on someone: nothing is final yet. The status box of Pending, In progress, Processing and Sent. (8.13:1) */
+  --status-amber: oklch(0.962 0.059 95.617);
+  --status-amber-foreground: oklch(0.414 0.112 45.904);
+  /* Under way: Mesita is working on it and the person has nothing to do. The status box of Calling and of Paid, bonus pending. (7.23:1) */
+  --status-blue: oklch(0.932 0.032 255.585);
+  --status-blue-foreground: oklch(0.424 0.199 265.638);
+  /* Over, with nothing lost: nothing more happens. The status box of Cancelled and Expired reservations, Refunded and Taken back. (5.73:1) */
+  --status-grey: oklch(0.952 0 0);
+  --status-grey-foreground: oklch(0.48 0 0);
+  /* It did not go through, or it is in question. The status box of Declined, Failed, Disputed and a Cancelled visit. Never the Reserve button: that is the action colour reserve. (6.85:1) */
+  --status-red: oklch(0.936 0.032 17.717);
+  --status-red-foreground: oklch(0.444 0.177 26.899);
+
+  /* Both endpoints were outside sRGB and silently clipped by the browser,
+     so the ramp rendered differently per display. Snapped to the in-gamut
+     chroma ceiling at each lightness. */
+  --gradient-pink: linear-gradient(
+    135deg,
+    oklch(0.72 0.199 355),
+    oklch(0.6 0.241 5)
+  );
+
+  /* Three-stop brand wash for full-bleed panels and tiles (auth panes, 404, badges).
+     Renamed from --gradient-peacock (a pre-pivot bird name on a pink
+     gradient); its first stop was also clipping out of sRGB. */
+  --gradient-brand: linear-gradient(
+    135deg,
+    oklch(0.68 0.221 5),
+    oklch(0.62 0.24 0) 50%,
+    oklch(0.65 0.22 355)
+  );
+
+  /* TYPE: one scale (size, then line height, in rem at a 16px root) and
+     this app's weights. The families are loaded in layout.tsx. */
+  --type-size-meta: 0.625rem; /* 10px · Dense meta: the floor. Nothing is smaller. */
+  --type-line-meta: 0.875rem; /* 14px */
+  --type-size-label: 0.6875rem; /* 11px · Group labels and dense chips. */
+  --type-line-label: 0.9625rem; /* 15.4px */
+  --type-size-eyebrow: 0.75rem; /* 12px · The uppercase line above a title; its weight and tracking are the role's. */
+  --type-line-eyebrow: 0.975rem; /* 15.6px */
+  --type-size-body: 0.8125rem; /* 13px · Help text and field labels in a dense screen. */
+  --type-line-body: 1.21875rem; /* 19.5px */
+  --type-size-xs: 0.75rem; /* 12px · Captions, status boxes, small buttons. */
+  --type-line-xs: 1rem; /* 16px */
+  --type-size-sm: 0.875rem; /* 14px · Row text and console body. */
+  --type-line-sm: 1.25rem; /* 20px */
+  --type-size-base: 1rem; /* 16px · Body text; the floor of a form control. */
+  --type-line-base: 1.5rem; /* 24px */
+  --type-size-lg: 1.125rem; /* 18px · Section headings. */
+  --type-line-lg: 1.75rem; /* 28px */
+  --type-size-xl: 1.25rem; /* 20px · Sub-titles. */
+  --type-line-xl: 1.75rem; /* 28px */
+  --type-size-2xl: 1.5rem; /* 24px · Screen and page titles. */
+  --type-line-2xl: 2rem; /* 32px */
+  --type-size-3xl: 1.875rem; /* 30px · Large titles; the written wordmark. */
+  --type-line-3xl: 2.25rem; /* 36px */
+  --type-size-4xl: 2.25rem; /* 36px · Section titles of the landing. */
+  --type-line-4xl: 2.5rem; /* 40px */
+  --type-size-5xl: 3rem; /* 48px · Hero figures and the landing hero on a phone. */
+  --type-line-5xl: 3rem; /* 48px */
+  --type-weight-normal: 400; /* Running text. */
+  --type-weight-semibold: 600; /* Names, titles and buttons. */
+  --type-weight-bold: 700; /* A figure that leads (money, a bonus), and the written wordmark. */
+  --type-tracking-display: -0.015em;
+  --type-tracking-wordmark: -0.03em;
+  /* BRAND-TOKENS:END */
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
