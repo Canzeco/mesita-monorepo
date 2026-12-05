@@ -11,10 +11,12 @@
 //   consumer-place-create-start  opens Stripe Checkout for one Google
 //                                    place, or says why not.
 //
-// Every amount comes from the server; nothing here computes money.
+// Every amount comes from the server; nothing here computes money (a
+// partner code's discounted total is lib/api/partner-code.ts's).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EFError, invokeEF } from "./_invoke";
+import { partnerSentenceOf, type PartnerSentence } from "./partner-code";
 
 export const GET_PLACE_CREATE = "consumer-place-create-get";
 export const START_PLACE_CREATE = "consumer-place-create-start";
@@ -147,8 +149,10 @@ export type StartPlaceCreateAnswer =
   | { kind: "checkout"; url: string; rowId: string; amountCents: number }
   /** Charging is off: the old free create. */
   | { kind: "free" }
-  /** Refused: the server's code (or `network`) and its words, if any. */
-  | { kind: "refused"; code: string; error: string | null };
+  /** Refused: the server's code (or `network`) and its words, if any.
+   *  `message`: the sentence in both languages a refused partner code
+   *  carries (not_found · expired · own_code, MESITA-5752). */
+  | { kind: "refused"; code: string; error: string | null; message?: PartnerSentence };
 
 type StartBody = {
   exists?: boolean;
@@ -185,7 +189,9 @@ export function readStartAnswer(res: StartBody): StartPlaceCreateAnswer {
 
 /** Start paying for one new place. Never throws: every outcome is a kind.
  *  `plan` is the picked product (MESITA-5712); left out, the server sells
- *  the place only. The server prices it; no amount is ever sent. */
+ *  the place only. `partnerCode`: a code the check answered ok
+ *  (MESITA-5761); the server checks it again and takes its discount. The
+ *  server prices it; no amount is ever sent. */
 export async function apiStartPlaceCreate(
   client: SupabaseClient,
   input: {
@@ -193,6 +199,7 @@ export async function apiStartPlaceCreate(
     name?: string | null;
     returnUrl: string;
     plan?: PlaceCreatePlan;
+    partnerCode?: string | null;
   },
 ): Promise<StartPlaceCreateAnswer> {
   try {
@@ -201,6 +208,7 @@ export async function apiStartPlaceCreate(
       ...(input.name?.trim() ? { name: input.name.trim() } : {}),
       return_url: input.returnUrl,
       ...(input.plan !== undefined ? { plan: input.plan } : {}),
+      ...(input.partnerCode ? { partner_code: input.partnerCode } : {}),
     });
     return readStartAnswer(res);
   } catch (err) {
@@ -211,7 +219,10 @@ export async function apiStartPlaceCreate(
         err.code === "sign_in_required" ? "sign_in" : (err.code ?? "network");
       const said =
         err.body && typeof err.body.error === "string" ? err.body.error : null;
-      return { kind: "refused", code, error: said };
+      const message = partnerSentenceOf(err.body);
+      return message
+        ? { kind: "refused", code, error: said, message }
+        : { kind: "refused", code, error: said };
     }
     return { kind: "refused", code: "network", error: null };
   }

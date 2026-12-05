@@ -34,6 +34,7 @@ export const START_REFUSED: Record<string, string> = {
   limit_unavailable: "Couldn't start this payment. Try again soon.",
   network: "Couldn't reach Mesita. Check your connection and try again.",
   plans_off: "Plans aren't on sale with a new place right now. Close this and try again.",
+  partner_code_unavailable: "The code could not be checked. Try again.",
 };
 
 /** Refusals a second tap may fix; the rest keep Pay off. */
@@ -43,6 +44,7 @@ const RETRYABLE = new Set([
   "limit_unavailable",
   "network",
   "slow_down",
+  "partner_code_unavailable",
 ]);
 
 /** What the confirm does with a start answer. Checkout is reached ONLY

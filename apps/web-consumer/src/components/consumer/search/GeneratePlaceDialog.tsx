@@ -53,6 +53,14 @@
 // (MESITA-5670), all in the guest's language. The rows take the perks'
 // place and the hero runs shorter, so the card fits a 375px phone. One
 // option or none (flag off): the card is the one-price card above.
+//
+// A PARTNER CODE (Genesis I2, MESITA-5761). While partner codes are on, a
+// paid card carries the one PartnerCodeField under what it sells: a code
+// the check answers ok turns every total and the pay button to the
+// discounted amount (each row's list price struck through beside it); a
+// typed code not yet good keeps Pay off. The start sends the code and checks
+// it again; a code it refuses comes back to the field, and Stripe charges
+// the start's amount.
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
@@ -63,6 +71,11 @@ import {
   GenerateTile,
 } from "@/components/consumer/GeneratingPlace";
 import { Screen } from "@/components/consumer/nav/Screen";
+import {
+  PartnerCodeField,
+  StruckPrice,
+  usePartnerCode,
+} from "@/components/consumer/PartnerCodeField";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { useOpenPlaceHref } from "@/lib/use-open-place-href";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
@@ -79,6 +92,7 @@ import {
   type PlaceCreatePricing,
 } from "@/lib/api/place-create";
 import { placeNoRefund } from "@/lib/api/boost";
+import { partnerStartRefusal } from "@/lib/api/partner-code";
 import { useLocale, useT } from "@/i18n/useT";
 import {
   defaultPlaceCreatePlan,
@@ -243,6 +257,8 @@ function GenerateBody({
   );
   const [plan, setPlan] = useState<PlaceCreatePlan | null>(null);
   const locale = useLocale();
+  // The partner code, on a paid card only (MESITA-5761).
+  const partner = usePartnerCode({ enabled: paidCents !== null });
   const needsPricing = paidCents !== null && pricing === undefined;
   useEffect(() => {
     if (!needsPricing) return;
@@ -326,8 +342,20 @@ function GenerateBody({
       returnUrl: placeCreateReturnUrl(window.location.origin),
       // The picked product; the server prices it (MESITA-5745).
       ...(picked ? { plan: picked.plan } : {}),
+      // A code the check answered ok; the start checks it again.
+      partnerCode: partner.applied?.code ?? null,
     });
     if (run.current !== mine) return;
+    // The start refused the code itself: the field says why, Pay stays off.
+    if (answer.kind === "refused") {
+      const refusal = partnerStartRefusal(answer.code, answer.message);
+      if (refusal) {
+        partner.refuse(refusal.status, refusal.message);
+        setPhase("confirm");
+        onBusy(false);
+        return;
+      }
+    }
     const step = paidConfirmStep(answer);
     if (step.go === "checkout") {
       // The page leaves; the card holds "Opening checkout…" until it does.
@@ -383,11 +411,10 @@ function GenerateBody({
     ? pickedPlaceCreateOption(options, plan ?? defaultPlaceCreatePlan(options))
     : null;
   const words = options ? placeCreateCardWords(locale) : null;
-  const price = picked
-    ? placeCreatePrice(picked.total_cents)
-    : paidCents !== null
-      ? placeCreatePrice(paidCents)
-      : null;
+  // What the card sells, at its list price; a partner code charges less.
+  const listCents = picked ? picked.total_cents : paidCents;
+  const price =
+    listCents !== null ? placeCreatePrice(partner.charge(listCents)) : null;
   const placeName = preview?.name || target.name;
   const openingCheckout = words ? words.opening : t("search.generate.openingCheckout");
   const title = price
@@ -505,7 +532,12 @@ function GenerateBody({
             label={words.options}
             recommended={words.recommended}
             locale={locale}
+            charge={partner.charge}
           />
+        ) : null}
+
+        {price && !failed && !refused ? (
+          <PartnerCodeField state={partner} disabled={running} className="mt-4" />
         ) : null}
 
         {!failed && !refused && !options ? (
@@ -545,7 +577,12 @@ function GenerateBody({
               ref={primaryRef}
               type="button"
               onClick={primary}
-              disabled={(refused && !failed) || (failed && !canRetry) || needsPricing}
+              disabled={
+                (refused && !failed) ||
+                (failed && !canRetry) ||
+                needsPricing ||
+                (price !== null && partner.blocking)
+              }
               className={cn(
                 PRIMARY_BUTTON_CLASS,
                 "h-12 w-full rounded-xl disabled:pointer-events-none disabled:opacity-40",
@@ -615,6 +652,7 @@ function PlaceCreateOptions({
   label,
   recommended,
   locale,
+  charge,
 }: {
   options: PlaceCreateOption[];
   picked: PlaceCreatePlan;
@@ -623,6 +661,8 @@ function PlaceCreateOptions({
   label: string;
   recommended: string;
   locale: string;
+  /** What a total charges with the partner code (MESITA-5761). */
+  charge: (listCents: number) => number;
 }) {
   const name = useId();
   return (
@@ -678,7 +718,10 @@ function PlaceCreateOptions({
               <span className="text-muted-foreground block text-xs leading-snug">{row.line}</span>
             </span>
             <span className="text-foreground shrink-0 text-sm font-semibold tabular-nums">
-              {row.total}
+              <StruckPrice
+                list={row.total}
+                now={placeCreatePrice(charge(o.total_cents))}
+              />
             </span>
           </label>
         );
