@@ -163,6 +163,14 @@ export async function readMoneyConfig(admin: SupabaseClient): Promise<MoneyConfi
   return moneyConfigFrom(res.row?.money_config);
 }
 
+/** MESITA-5670: the no-refunds line for what a place pays Mesita (adding a
+ *  place, Premier), both languages, as consumer-place-create-get and
+ *  consumer-premier-refill-get answer it. Never fails: with nothing stored,
+ *  or when the read fails, it is the default (readMoneyConfig). */
+export async function readPlaceNoRefund(admin: SupabaseClient): Promise<CheckoutCopy["place_no_refund"]> {
+  return (await readMoneyConfig(admin)).checkout_copy.place_no_refund;
+}
+
 /** Sending credit is on in test mode always; in live mode only once
  *  sending_live is set (MESITA-3292). */
 export function sendingOn(config: MoneyConfig, livemode: boolean): boolean {

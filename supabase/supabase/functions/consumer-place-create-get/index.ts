@@ -1,7 +1,10 @@
 // Supabase Edge Function — consumer-place-create-get
 //
 // MESITA-5180: the paid add's return screen and its pricing.
-//   {}                       → { ok, paid, price_cents, currency: "usd" }
+//   {}                       → { ok, paid, price_cents, currency: "usd",
+//                                no_refund: { en, es } }: no_refund is
+//                                money_config.checkout_copy.place_no_refund
+//                                (MESITA-5670), its default with none stored
 //   { row_id }               → the caller's own row, advanced first: open →
 //                              paid when Stripe says paid, paid → creating
 //                              with the create run past the answer (H2)
@@ -19,6 +22,7 @@ import { runInBackground } from "../_shared/core/background.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { loadEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
+import { readPlaceNoRefund } from "../_shared/wallet/money-config.ts";
 import {
   advanceForPoll,
   logEvent,
@@ -37,12 +41,13 @@ serveJson("consumer-place-create-get", async (req) => {
 
   const body = await readJsonOr<Record<string, unknown>>(req, {});
   if (body.row_id === undefined || body.row_id === null) {
-    const config = await loadEnrichmentConfig(admin);
+    const [config, noRefund] = await Promise.all([loadEnrichmentConfig(admin), readPlaceNoRefund(admin)]);
     return json({
       ok: true,
       paid: config.enrichConsumerCreatePaid,
       price_cents: config.enrichConsumerCreatePriceCents,
       currency: PLACE_CREATE_CURRENCY,
+      no_refund: noRefund,
     });
   }
   if (!isUuid(body.row_id)) return json(NOT_FOUND, 404);
