@@ -24,7 +24,7 @@ update public.consumer_instagram
  where instagram_followers_count is null
    and instagram_synced_at is not null;
 
-create or replace function public.consumer_instagram_follower_stamp()
+create or replace function internal.consumer_instagram_follower_stamp()
 returns trigger
 language plpgsql
 set search_path = public
@@ -44,12 +44,12 @@ begin
 end;
 $function$;
 
-revoke all on function public.consumer_instagram_follower_stamp() from public, anon, authenticated;
+revoke all on function internal.consumer_instagram_follower_stamp() from public, anon, authenticated;
 
 drop trigger if exists consumer_instagram_follower_stamp on public.consumer_instagram;
 create trigger consumer_instagram_follower_stamp
   before update on public.consumer_instagram
-  for each row execute function public.consumer_instagram_follower_stamp();
+  for each row execute function internal.consumer_instagram_follower_stamp();
 
 alter table public.consumer_instagram
   drop constraint if exists consumer_instagram_follower_stamp_check;
