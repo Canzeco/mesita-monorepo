@@ -6,6 +6,7 @@ import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
 import { type DisputeInput, type SoldVoucher, voucherDisputes, voucherSalesByWeek, WINDOW_WEEKS } from "./voucher-sales.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { chunked } from "../core/postgrest.ts";
 import { adminVoucherTicket, recentVoucherPurchases, TICKET_COLUMNS, type TicketPurchaseRow } from "./voucher-ticket.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { recordStripeFee, stripeFeeStore } from "../wallet/stripe-fee.ts";
@@ -19,6 +20,9 @@ const MAX_ROWS = 50_000;
  *  reads (admin-bill-offer-stats-get). */
 const SOLD = ["paid", "refunded", "partly_refunded", "needs_review"];
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Ids per side read (MESITA-5652): an `in` list rides in the URL, and 500
+ *  uuids is a request that can be refused for its length. */
+export const SIDE_CHUNK = 100;
 
 // deno-lint-ignore no-explicit-any
 async function readAll<T>(where: string, page: (from: number, to: number) => PromiseLike<{ data: any; error: { message: string } | null }>): Promise<T[]> {
@@ -37,37 +41,50 @@ async function readAll<T>(where: string, page: (from: number, to: number) => Pro
 const SALES_COLUMNS = "id, place_id, voucher, amount_cents, bonus_cents, currency, paid_at";
 const DISPUTE_COLUMNS = `${SALES_COLUMNS}, status, dispute_status, disputed_at`;
 
+function sideReadFailed(where: string, err: unknown): void {
+  console.error("[admin-voucher-sales-get] side read failed", JSON.stringify({ where, error: errorMessage(err) }));
+}
+
+/** A side read (MESITA-5652): a failure is logged and the names read so far
+ *  are returned; a place without one shows its id. */
 async function readPlaceNames(admin: SupabaseClient, placeIds: readonly string[]): Promise<Map<string, string>> {
   const names = new Map<string, string>();
-  const ids = [...new Set(placeIds)];
-  for (let i = 0; i < ids.length; i += 500) {
-    const chunk = ids.slice(i, i + 500);
-    const { data, error } = await readPlaces(admin, "id, name").in("id", chunk);
-    if (error) throw new Error(`places_read: ${error.message}`);
-    for (const row of (data ?? []) as { id: string; name: string | null }[]) names.set(row.id, row.name ?? row.id);
+  try {
+    for (const chunk of chunked([...new Set(placeIds)], SIDE_CHUNK)) {
+      const { data, error } = await readPlaces(admin, "id, name").in("id", chunk);
+      if (error) throw new Error(`places_read: ${error.message}`);
+      for (const row of (data ?? []) as { id: string; name: string | null }[]) names.set(row.id, row.name ?? row.id);
+    }
+  } catch (err) {
+    sideReadFailed("place_names", err);
   }
   return names;
 }
 
 /** When each purchase's bonus lands: its bonus entry's `available_at`, the
  *  same line the wallet read gives the catalog (wallet.ts ticketStatusesOf).
- *  A purchase with no bonus entry is not in the map. */
+ *  A purchase with no bonus entry is not in the map. A side read
+ *  (MESITA-5652): a failure is logged and the times read so far are returned,
+ *  so a dispute row falls back to the status it has without the bonus time. */
 async function readBonusTimes(admin: SupabaseClient, purchaseIds: readonly string[]): Promise<Map<string, string>> {
   const times = new Map<string, string>();
-  const ids = [...new Set(purchaseIds)];
-  for (let i = 0; i < ids.length; i += 500) {
-    const chunk = ids.slice(i, i + 500);
-    const rows = await readAll<{ purchase_id: string | null; available_at: string | null }>("bonus_times", (a, b) =>
-      admin.from("wallet_entries").select("purchase_id, available_at").eq("kind", "bonus").gt("amount_cents", 0).in("purchase_id", chunk)
-        .order("id", { ascending: true }).range(a, b));
-    for (const row of rows) {
-      if (row.purchase_id && row.available_at) times.set(row.purchase_id, row.available_at);
+  try {
+    for (const chunk of chunked([...new Set(purchaseIds)], SIDE_CHUNK)) {
+      const rows = await readAll<{ purchase_id: string | null; available_at: string | null }>("bonus_times", (a, b) =>
+        admin.from("wallet_entries").select("purchase_id, available_at").eq("kind", "bonus").gt("amount_cents", 0).in("purchase_id", chunk)
+          .order("id", { ascending: true }).range(a, b));
+      for (const row of rows) {
+        if (row.purchase_id && row.available_at) times.set(row.purchase_id, row.available_at);
+      }
     }
+  } catch (err) {
+    sideReadFailed("bonus_times", err);
   }
   return times;
 }
 
-/** The weeks and the dispute alert, or a 500 when a read fails. */
+/** The weeks and the dispute alert, or a 500 when a purchase read fails. The
+ *  place names and the bonus times are side reads: they never fail it. */
 export async function readVoucherSales(admin: SupabaseClient): Promise<Response> {
   const nowMs = Date.now();
   const since = new Date(nowMs - WINDOW_WEEKS * 7 * DAY_MS).toISOString();

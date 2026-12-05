@@ -4,12 +4,15 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { readBoostPlace } from "../premier/boost.ts";
+import { chunked } from "../core/postgrest.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { maskMonitorRow, type VoucherMoneyRow, withVoucherBreakdown } from "./monitor.ts";
 import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./monitor-analytics.ts";
 
 const DEFAULT_TIMEZONE = "America/Mexico_City";
 const PAGE = 1000;
+/** Ids per side read (MESITA-5652): an `in` list rides in the URL. */
+export const SIDE_CHUNK = 100;
 
 function usableTimezone(timezone: string | null | undefined): string {
   if (!timezone) return DEFAULT_TIMEZONE;
@@ -61,14 +64,13 @@ export async function listMonitor(
 
   const s = (data ?? {}) as { rows?: Array<Record<string, unknown>>; next?: unknown };
   let rows = s.rows ?? [];
-  // MESITA-5585: a voucher row also answers its money breakdown.
+  // MESITA-5585: a voucher row also answers its money breakdown. It is a
+  // side read (MESITA-5652): when it fails the rows go out as the list read
+  // them, without the breakdown keys.
   if (b.kind === "vouchers" && rows.length) {
     const money = await readVoucherMoney(admin, b.place_id, livemode, rows.map((r) => String(r.id)));
-    if ("error" in money) {
-      console.error(`[monitor] breakdown place=${b.place_id} error=${money.error}`);
-      return json({ ok: false, error: `voucher breakdown: ${money.error}` }, 500);
-    }
-    rows = withVoucherBreakdown(rows, money.purchases, money.bonusAt);
+    if ("error" in money) console.error(`[monitor] breakdown place=${b.place_id} error=${money.error}`);
+    else rows = withVoucherBreakdown(rows, money.purchases, money.bonusAt);
   }
   return json({
     ok: true,
@@ -82,34 +84,43 @@ export async function listMonitor(
 }
 
 /** The money columns of one page of voucher purchases and when each bonus
- *  lands (MESITA-5585): the stored fee, the payment method, the bonus entry. */
+ *  lands (MESITA-5585): the stored fee, the payment method, the bonus entry.
+ *  At most SIDE_CHUNK ids per query. Any failure, a thrown one included, is
+ *  `{ error }` for the whole page: never half a breakdown (MESITA-5652). */
 async function readVoucherMoney(
   admin: SupabaseClient,
   placeId: string,
   livemode: boolean,
   ids: string[],
 ): Promise<{ purchases: VoucherMoneyRow[]; bonusAt: Array<{ purchase_id: string | null; available_at: string }> } | { error: string }> {
-  const [purchases, bonus] = await Promise.all([
-    admin
-      .from("wallet_purchases")
-      .select("id, amount_cents, bonus_cents, application_fee_cents, pay_source, pay_with")
-      .eq("place_id", placeId)
-      .eq("livemode", livemode)
-      .in("id", ids),
-    admin
-      .from("wallet_entries")
-      .select("purchase_id, available_at")
-      .eq("place_id", placeId)
-      .eq("livemode", livemode)
-      .eq("kind", "bonus")
-      .in("purchase_id", ids),
-  ]);
-  if (purchases.error) return { error: `wallet_purchases: ${purchases.error.message}` };
-  if (bonus.error) return { error: `wallet_entries: ${bonus.error.message}` };
-  return {
-    purchases: (purchases.data ?? []) as VoucherMoneyRow[],
-    bonusAt: (bonus.data ?? []) as Array<{ purchase_id: string | null; available_at: string }>,
-  };
+  const purchases: VoucherMoneyRow[] = [];
+  const bonusAt: Array<{ purchase_id: string | null; available_at: string }> = [];
+  try {
+    for (const chunk of chunked([...new Set(ids)], SIDE_CHUNK)) {
+      const [p, bonus] = await Promise.all([
+        admin
+          .from("wallet_purchases")
+          .select("id, amount_cents, bonus_cents, application_fee_cents, pay_source, pay_with")
+          .eq("place_id", placeId)
+          .eq("livemode", livemode)
+          .in("id", chunk),
+        admin
+          .from("wallet_entries")
+          .select("purchase_id, available_at")
+          .eq("place_id", placeId)
+          .eq("livemode", livemode)
+          .eq("kind", "bonus")
+          .in("purchase_id", chunk),
+      ]);
+      if (p.error) return { error: `wallet_purchases: ${p.error.message}` };
+      if (bonus.error) return { error: `wallet_entries: ${bonus.error.message}` };
+      purchases.push(...((p.data ?? []) as VoucherMoneyRow[]));
+      bonusAt.push(...((bonus.data ?? []) as Array<{ purchase_id: string | null; available_at: string }>));
+    }
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+  return { purchases, bonusAt };
 }
 
 /** Every raw row the list shows, in pages. Same filters as place_monitor_list. */

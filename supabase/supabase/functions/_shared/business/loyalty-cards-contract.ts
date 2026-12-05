@@ -9,6 +9,12 @@
 // reverses "the contract is independent of Stripe" (2026-11-09) for new
 // signatures only: a signature already stored is never read against Stripe,
 // so it stays valid and answers already_signed as before.
+//
+// MESITA-5633: the Stripe step is read fresh. The stored account row is a
+// snapshot only business-payments-get refreshes, so an owner signing right
+// after Stripe onboarding was told to connect Stripe. The reader now asks
+// Stripe before it answers "no" (onboarding-state.ts, Fresh), and signing
+// reads that one step only.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
@@ -17,14 +23,14 @@ import type { PlaceRole } from "./place-access.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { LOYALTY_CARDS_TERMS_TEXT, LOYALTY_CARDS_TERMS_VERSION, readContract, sha256Hex } from "./payments.ts";
 import { NEEDS_STRIPE } from "./payment-offers.ts";
-import { type OnboardingState, readOnboardingState } from "./onboarding-state.ts";
+import { type OnboardingRead, readOnboardingState } from "./onboarding-state.ts";
 
 /** Signs (or re-signs an outdated) agreement for a place the caller manages. */
 export async function signLoyaltyCardsContract(
   admin: SupabaseClient,
   ctx: { placeId: string; user: AuthedUser; role: PlaceRole; headers: Headers },
-  /** The onboarding state's reader; a parameter only so a test can answer it. */
-  onboardingOf: (admin: SupabaseClient, placeId: string) => Promise<OnboardingState> = readOnboardingState,
+  /** The env reader and the Stripe caller; parameters only so a test can answer them. */
+  deps: Pick<OnboardingRead, "env" | "stripe"> = {},
 ): Promise<Response> {
   const { placeId, user, role, headers } = ctx;
   const existing = await readContract(admin, placeId);
@@ -32,7 +38,7 @@ export async function signLoyaltyCardsContract(
 
   // MESITA-5577: no new signature before Stripe charges. An unknown (failed
   // read) is a 500, never a false "Connect Stripe first" and never a signature.
-  const { stripe_ready } = await onboardingOf(admin, placeId);
+  const { stripe_ready } = await readOnboardingState(admin, placeId, { ...deps, steps: ["stripe_ready"], fresh: true });
   if (stripe_ready === null) return json({ ok: false, error: "Couldn't read the place's Stripe account" }, 500);
   if (!stripe_ready) {
     return json({ ...NEEDS_STRIPE, error: "Connect Stripe first: the Credit Account is signed once your Stripe account takes cards." }, 409);
