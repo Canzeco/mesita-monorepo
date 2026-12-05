@@ -1,13 +1,16 @@
 // MESITA-3618: calls end by message. Pins the three things that keep a
 // booking from being lost or a place from being rung twice: the webhook's
 // signature gate, an outcome that applies exactly once, and a placed call the
-// cron never redials.
+// cron never redials while its result can still arrive (an unread result
+// counts as an unanswered attempt, MESITA-5561).
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   applyCallResult,
   decideLegOutcome,
   GIVE_UP,
+  giveUp,
+  hadUnreadCall,
   INITIATION_FAILURE,
   type OutcomeStore,
   type OutcomeTicket,
@@ -15,6 +18,7 @@ import {
   readConversation,
   reaperTakes,
   signElevenPayload,
+  unreadCallNote,
   verifyElevenSignature,
 } from "./reservation-call-outcome.ts";
 import { OUTAGE_MAX_RETRIES } from "./reservation-run.ts";
@@ -235,12 +239,91 @@ Deno.test("no redial: the reaper never takes a placed call, only one that never 
   assertEquals(reaperTakes({ reminder_state: "ringing", reminder_conversation_id: "x" }), false);
 });
 
-Deno.test("no redial: giving up on a placed call never schedules another and keeps the verdict", async () => {
+Deno.test("unread: a call given up on attempt 1 of 2 goes to attempt 2, with why on the note (MESITA-5561)", async () => {
   const silent = memoryStore(placedBooking());
-  await applyCallResult(silent.store, "conv_1", GIVE_UP);
-  assertEquals(silent.table.row.attempts_state, "exhausted");
-  assertEquals(silent.table.row.state, "unresolved");
+  const res = await applyCallResult(silent.store, "conv_1", giveUp("read failed: conversation HTTP 404"));
+  assertEquals(res.applied && res.state, "scheduled");
+  const row = silent.table.row;
+  assertEquals(row.state, "pending");
+  assertEquals(row.attempts_state, "scheduled");
+  assertEquals(row.claimed_at, null);
+  assert(typeof row.next_attempt_at === "string" && Date.parse(row.next_attempt_at) > Date.now());
+  assertEquals((row.attempts as Array<{ result: string }>)[0].result, "unknown");
+  assert(String(row.last_call_state).includes("read failed: conversation HTTP 404"));
+  assert(String(row.last_call_state).includes("counted as no answer"));
+  assertEquals(silent.notified, []);
+  assert(hadUnreadCall(row.attempts as Array<{ result: string }>));
+});
 
+Deno.test("unread: a call given up on the last attempt, or too close to the table, ends unresolved", async () => {
+  const last = memoryStore(placedBooking({ call_attempts: 2 }));
+  await applyCallResult(last.store, "conv_1", giveUp("status in-progress never final"));
+  assertEquals(last.table.row.attempts_state, "exhausted");
+  assertEquals(last.table.row.state, "unresolved");
+  assert(String(last.table.row.last_call_state).includes("attempts spent"));
+  assertEquals(last.notified, ["unresolved"]);
+
+  const late = memoryStore(placedBooking({ reserved_at: new Date(Date.now() + 2 * 60_000).toISOString() }));
+  await applyCallResult(late.store, "conv_1", GIVE_UP);
+  assertEquals(late.table.row.state, "unresolved");
+  assert(String(late.table.row.last_call_state).includes("the table's time would pass"));
+});
+
+Deno.test("unread: an answered call with no verdict from a1 goes to attempt 2; on the last one it ends", async () => {
+  const one = memoryStore(placedBooking());
+  await applyCallResult(one.store, "conv_1", DONE_SUCCESS);
+  assertEquals(one.table.row.state, "pending");
+  assertEquals(one.table.row.attempts_state, "scheduled");
+  assertEquals(one.table.row.claimed_at, null);
+  assertEquals((one.table.row.attempts as Array<{ result: string }>)[0].result, "no_verdict");
+  assert(String(one.table.row.last_call_state).includes("a1 reported no verdict"));
+  assertEquals(one.notified, []);
+
+  const two = memoryStore(placedBooking({ call_attempts: 2 }));
+  await applyCallResult(two.store, "conv_1", DONE_SUCCESS);
+  assertEquals(two.table.row.state, "unresolved");
+  assertEquals(two.table.row.attempts_state, "answered");
+  assertEquals(two.notified, ["unresolved"]);
+});
+
+Deno.test("unread: the give-up racing a late webhook schedules exactly one next attempt", async () => {
+  const { store, table, notified } = memoryStore(placedBooking());
+  const both = await Promise.all([
+    applyCallResult(store, "conv_1", giveUp("status initiated never final")),
+    applyCallResult(store, "conv_1", INITIATION_FAILURE),
+  ]);
+  assertEquals(both.filter((r) => r.applied).length, 1);
+  assertEquals(table.row.attempts_state, "scheduled");
+  assertEquals(table.row.state, "pending");
+  assertEquals(notified, []);
+  // The first call's result arriving after the retry was scheduled changes nothing.
+  const lateYes = await applyCallResult(store, "conv_1", DONE_SUCCESS);
+  assertEquals(lateYes, { applied: false, reason: "not_awaiting" });
+});
+
+Deno.test("unread: the call after an unread one asks first whether the table is already noted", () => {
+  const vars = {
+    placeName: "Lugar",
+    guestName: "Ana Ruiz",
+    referenceCode: "12345678",
+    partySize: 2,
+    dateEs: "sábado 2 de agosto",
+    timeEs: "8:30 p.m.",
+    specialRequests: "",
+    runId: "run-b",
+    placeNotes: "Reservan por teléfono.",
+  };
+  assertEquals(hadUnreadCall([{ result: "no_answer" }, { result: "placement failed: 400" }]), false);
+  assertEquals(hadUnreadCall([{ result: "unknown" }]), true);
+  assertEquals(hadUnreadCall([{ result: "no_verdict" }]), true);
+  const note = unreadCallNote(vars);
+  assert(note.includes("Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de Ana Ruiz"));
+  assert(note.includes("sábado 2 de agosto a las 8:30 p.m."));
+  assert(note.includes("no pidas otra"));
+  assert(note.endsWith("Reservan por teléfono."));
+});
+
+Deno.test("unread: a verdict a1 reported outranks the give-up", async () => {
   const said = memoryStore(placedBooking({ reported_verdict: "confirmed" }));
   await applyCallResult(said.store, "conv_1", GIVE_UP);
   assertEquals(said.table.row.state, "confirmed");

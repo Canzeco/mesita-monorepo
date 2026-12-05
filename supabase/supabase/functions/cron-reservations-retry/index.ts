@@ -35,9 +35,10 @@
 //                  the conversation is read ONCE per sweep and applied
 //                  through the same door as webhook-elevenlabs-post-call
 //                  (_shared/reservations/reservation-call-outcome.ts). Still live after
-//                  30 min → given up (a1: its reported verdict, else
-//                  unresolved). Works with no webhook secret set; the webhook
-//                  only makes it faster (MESITA-3618).
+//                  30 min → given up (a1: its reported verdict, else the
+//                  call counts as an unanswered attempt and the next one is
+//                  scheduled, MESITA-5561). Works with no webhook secret
+//                  set; the webhook only makes it faster (MESITA-3618).
 //   4 · wakes      due bookings (reserved_at-bounded) → intent book · due
 //                  callbacks → callback_retry · owed notices → cancel_notice
 //                  · due reminders (config-gated) → reminder

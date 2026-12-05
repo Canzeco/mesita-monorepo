@@ -36,7 +36,7 @@ import {
   applyCallResult,
   AWAITING,
   type CallResult,
-  GIVE_UP,
+  giveUp,
   type OutcomeTicket,
   OUTCOME_TICKET_COLUMNS,
   owedCallStep,
@@ -227,7 +227,9 @@ export async function sweepReservations(
     reaped[rule.leg] = (data ?? []).length;
   }
 
-  // ── 3b · Owed outcomes: a placed call is read once, never redialed ───────
+  // ── 3b · Owed outcomes: a placed call is read once per sweep ─────────────
+  // A result still unreadable 30 min after the claim is given up WITH its
+  // reason; a booking call then counts as an unanswered attempt (MESITA-5561).
   const owed = { due: 0, applied: 0, waiting: 0 };
   const elevenKey = await resolveElevenLabsKey();
   for (const leg of Object.keys(AWAITING) as Array<keyof typeof AWAITING>) {
@@ -249,17 +251,25 @@ export async function sweepReservations(
       owed.due++;
       const conv = String((row as unknown as Record<string, unknown>)[a.conv]);
       let result: CallResult | null = null;
+      // Why this sweep could not read the result, kept for the give-up.
+      let unread = "no ElevenLabs key to read the call";
       if (elevenKey?.startsWith("sk_")) {
         const got = await fetchConversation(elevenKey, conv);
-        if (got.ok) result = readConversation(got.body);
-        else console.error(`[reservation-retries] read ${conv} failed: ${got.error}`);
+        if (got.ok) {
+          result = readConversation(got.body);
+          unread = `status ${result.status} never final`;
+        } else {
+          unread = `read failed: ${got.error}`;
+          console.error(`[reservation-retries] read ${conv} failed: ${got.error}`);
+        }
       }
       if (!result?.final) {
         if (owedCallStep(row.claimed_at, Date.now()) === "read") {
           owed.waiting++;
           continue;
         }
-        result = GIVE_UP;
+        console.error(`[reservation-retries] ${leg} call ${conv} on ${row.id} given up: ${unread}`);
+        result = giveUp(unread);
       }
       try {
         const applied = await applyCallResult(store, conv, result);
