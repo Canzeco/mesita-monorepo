@@ -6,7 +6,7 @@
 // a pay) or when Pending credit turned Available, as `{ kind: "balance", id:
 // <place id> }`; and when a voucher purchase changed status, as `{ kind:
 // "purchase", id: <purchase id> }` (migration
-// 20270126091500_realtime_guest_balance.sql). No amount travels: a screen
+// 20270126091600_realtime_guest_balance.sql). No amount travels: a screen
 // that shows a balance hears the event and re-reads through its Edge
 // Function, and the server's answer is what it draws.
 //
