@@ -62,7 +62,8 @@ const TWIN_FOLDER: Record<(typeof TWINS)[number], string> = {
 // lib/reserve-times.ts: the place screen's red Reserve box (MESITA-5142).
 // lib/anonymous-gate.ts: anonymous mode's call table and sign-in card words (MESITA-5511).
 // lib/credits-help.ts: credits in person only, How it works and FAQs (MESITA-5302).
-export const MOBILE_MODULES = ["lib/anonymous-gate.ts", "lib/credits-help.ts", "lib/home-seen.ts", "lib/offers.ts", "lib/place-price.ts", "lib/reserve-times.ts", "place-to-detail.ts", "premier.ts"] as const;
+// lib/ticket-catalog.ts: every ticket's status word and colour (MESITA-5580).
+export const MOBILE_MODULES = ["lib/anonymous-gate.ts", "lib/credits-help.ts", "lib/home-seen.ts", "lib/offers.ts", "lib/place-price.ts", "lib/reserve-times.ts", "lib/ticket-catalog.ts", "place-to-detail.ts", "premier.ts"] as const;
 
 /** Package modules the Edge Functions run too: each one's source under
  *  PACKAGE_DIR and its copy under SOURCE_DIR. Such a module imports nothing:

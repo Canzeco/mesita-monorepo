@@ -162,13 +162,17 @@ export const colors = {
   good: "#008236",
 
   /** A ticket's ONE status box (MESITA-5279), the web's lib/ticket-status.ts:
-   *  green done, amber waiting, blue on its way, grey over (fill + muted). */
+   *  the ticket catalog's five colours (MESITA-5580): green it worked, amber
+   *  waiting, blue under way, grey over (fill + muted), red it did not go
+   *  through. */
   statusGreen: "#dcfce7",
   statusGreenInk: "#016630",
   statusAmber: "#fef3c6",
   statusAmberInk: "#7b3306",
   statusBlue: "#dbeafe",
   statusBlueInk: "#193cb8",
+  statusRed: "#ffe2e2",
+  statusRedInk: "#9f0712",
 
   /** Pay's test-mode strip (the web's amber banner). */
   testBanner: "#fde68a",
