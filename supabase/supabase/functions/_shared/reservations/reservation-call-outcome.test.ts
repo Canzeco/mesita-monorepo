@@ -1439,7 +1439,10 @@ Deno.test("log: a call closed without its row keeps its real result, and the nex
 // other park. A late retry used to be written as scheduled and ended by the
 // next sweep within a minute.
 Deno.test("park: a platform kill whose retry falls past the give-up line ends the reservation at once", async () => {
-  const KILLED = readConversation({ status: "failed", metadata: { error: { code: 1002 } } });
+  const KILLED = readConversation({
+    status: "failed",
+    metadata: { error: { code: 1002 } },
+  });
   // Three tries made, so the line holds; the table is 2 h 5 min away and the
   // lead is 120 min: the outage retry (12–18 min) falls past the line.
   const late = memoryStore(
@@ -1459,13 +1462,19 @@ Deno.test("park: a platform kill whose retry falls past the give-up line ends th
   assertEquals(late.table.row.call_attempts, 2);
   assertEquals(late.notified, ["unresolved"]);
   assert(
-    String(late.table.row.last_call_state).startsWith("intent 3: platform killed the call (code 1002) — the next try"),
+    String(late.table.row.last_call_state).startsWith(
+      "intent 3: platform killed the call (code 1002) — the next try",
+    ),
     String(late.table.row.last_call_state),
   );
-  assertEquals((late.table.row.attempts as LogRow[]).map((a) => a.result), ["platform_killed"]);
+  assertEquals((late.table.row.attempts as LogRow[]).map((a) => a.result), [
+    "platform_killed",
+  ]);
 
   // The same kill with the table a day away parks on the outage clock.
-  const early = memoryStore(placedBooking({ call_attempts: 3, attempts_planned: 6 }));
+  const early = memoryStore(
+    placedBooking({ call_attempts: 3, attempts_planned: 6 }),
+  );
   await applyCallResult(early.store, "conv_1", KILLED);
   assertEquals(early.table.row.state, "pending");
   assertEquals(early.table.row.attempts_state, "scheduled");
@@ -1603,7 +1612,10 @@ const PICK_GONE = readConversation({
       role: "agent",
       tool_calls: [{
         tool_name: "a1_report_outcome",
-        params_as_json: JSON.stringify({ verdict: "declined", call_context: "offer_taken" }),
+        params_as_json: JSON.stringify({
+          verdict: "declined",
+          call_context: "offer_taken",
+        }),
       }],
     },
   ],
@@ -1615,13 +1627,18 @@ Deno.test("a pick's notice a person heard is delivered; the table stays confirme
   await applyCallResult(store, "conv_n", DONE_SUCCESS);
   assertEquals(table.row.notice_state, "done");
   assertEquals(table.row.state, "confirmed");
-  assertEquals(table.row.last_call_state, "offer-taken notice (place) delivered");
+  assertEquals(
+    table.row.last_call_state,
+    "offer-taken notice (place) delivered",
+  );
   assertEquals(notified, []);
 });
 
 Deno.test("a place that no longer has the picked time ends the ticket, tells the guest and calls the one who asked", async () => {
   assert(PICK_GONE.goneReported && !PICK_GONE.machineReported);
-  const { store, table, notified, kicked } = memoryStore(pickNotice({ consumer_notify: "call" }));
+  const { store, table, notified, kicked } = memoryStore(
+    pickNotice({ consumer_notify: "call" }),
+  );
   const out = await applyCallResult(store, "conv_n", PICK_GONE);
   assert(out.applied);
   assertEquals(table.row.state, "unresolved");
@@ -1658,13 +1675,20 @@ Deno.test("a pick's notice rides the cancel-notice ladder: voicemail or a menu r
   const lastVm = memoryStore(pickNotice({ notice_attempts: 1 }));
   await applyCallResult(lastVm.store, "conv_n", VOICEMAIL);
   assertEquals(lastVm.table.row.notice_state, "done");
-  assertEquals(lastVm.table.row.last_call_state, "offer-taken notice (place) delivered — voicemail only");
+  assertEquals(
+    lastVm.table.row.last_call_state,
+    "offer-taken notice (place) delivered — voicemail only",
+  );
 
   const lastMenu = memoryStore(pickNotice({ notice_attempts: 1 }));
   await applyCallResult(lastMenu.store, "conv_n", MENU_ON_NOTICE);
   assertEquals(lastMenu.table.row.notice_state, "failed");
   assertEquals(lastMenu.table.row.state, "confirmed");
-  assert(String(lastMenu.table.row.last_call_state).startsWith("offer-taken notice (place) NOT delivered"));
+  assert(
+    String(lastMenu.table.row.last_call_state).startsWith(
+      "offer-taken notice (place) NOT delivered",
+    ),
+  );
 });
 
 Deno.test("a guest cancel notice nobody spoke on is retried too; the guest's voicemail keeps its rung (MESITA-5890)", async () => {
@@ -1728,23 +1752,32 @@ Deno.test("a guest cancel landing while the kept-table notice dials leaves the p
   assertEquals(log.length, 1);
   assertEquals(log[0].result, "answered");
   // The retry cron wakes it, and the engine's gate rings it: one more call.
-  assertEquals(noticeGate("cancelled", String(m.table.row.notice_kind)), { ring: true });
+  assertEquals(noticeGate("cancelled", String(m.table.row.notice_kind)), {
+    ring: true,
+  });
   // A second delivery of the same call changes nothing.
   const snapshot = structuredClone(m.table.row);
-  assertEquals(await applyCallResult(m.store, "conv_n", DONE_SUCCESS), { applied: false, reason: "not_awaiting" });
+  assertEquals(await applyCallResult(m.store, "conv_n", DONE_SUCCESS), {
+    applied: false,
+    reason: "not_awaiting",
+  });
   assertEquals(m.table.row, snapshot);
 });
 
 Deno.test("the place is owed the cancel whatever the kept-table call earned: no answer, voicemail, a menu, a platform kill, its last rung (MESITA-5925)", async () => {
-  const killed = readConversation({ status: "failed", metadata: { error: { code: 1002 } } });
-  const cases: [ReturnType<typeof readConversation>, Partial<OutcomeTicket>][] = [
-    [NOBODY_SPOKE, {}],
-    [VOICEMAIL, {}],
-    [MENU_ON_NOTICE, {}],
-    [killed, {}],
-    [NOBODY_SPOKE, { notice_attempts: 5 }],
-    [killed, { outage_retries: OUTAGE_MAX_RETRIES }],
-  ];
+  const killed = readConversation({
+    status: "failed",
+    metadata: { error: { code: 1002 } },
+  });
+  const cases: [ReturnType<typeof readConversation>, Partial<OutcomeTicket>][] =
+    [
+      [NOBODY_SPOKE, {}],
+      [VOICEMAIL, {}],
+      [MENU_ON_NOTICE, {}],
+      [killed, {}],
+      [NOBODY_SPOKE, { notice_attempts: 5 }],
+      [killed, { outage_retries: OUTAGE_MAX_RETRIES }],
+    ];
   for (const [r, over] of cases) {
     const m = memoryStore(keptTableCancelled(over));
     await applyCallResult(m.store, "conv_n", r);
