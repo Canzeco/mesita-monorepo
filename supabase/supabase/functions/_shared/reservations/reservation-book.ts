@@ -12,6 +12,7 @@ import { attachPlaces } from "./reservation-places.ts";
 import {
   ALREADY_RESERVED_CODE,
   ALREADY_RESERVED_MESSAGE,
+  bookedInTestMode,
   type CreateGuardStore,
   type CreateTicket,
   guardCreate,
@@ -322,6 +323,10 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   const capLifted =
     (settingsRow?.reservations_config as { unlimitedReservations?: unknown } | null)
       ?.unlimitedReservations === true;
+  // MESITA-5921: test mode on now marks this booking a test, once and for
+  // good. A test booking stays out of the cap's count, the calendar feed,
+  // and wears Admin's Test chip.
+  const isTest = bookedInTestMode(settingsRow?.reservations_config);
 
   // Pro is paid by subscription (MESITA-3870, _shared/consumers/guest-plan.ts): a
   // paid period that ran out is read back from Stripe once before the
@@ -365,6 +370,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     p_month_start: monthStart.toISOString(),
     p_cap: cap,
     p_live_since: liveSince,
+    p_is_test: isTest,
   });
   if (inserted.kind === "replay") {
     const [withPlace] = await attachPlaces(admin, [inserted.row as { project_id?: string | null }]);
@@ -462,6 +468,8 @@ export type CappedInsertArgs = {
   p_month_start: string;
   p_cap: number | null;
   p_live_since: string;
+  /** Test mode was on when the booking was made (MESITA-5921). */
+  p_is_test: boolean;
 };
 
 type TicketRow = { id: string } & Record<string, unknown>;

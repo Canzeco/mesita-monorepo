@@ -17,6 +17,16 @@
 // move it.
 
 import { PASSED_GRACE_MS } from "./reservation-doc.ts";
+import { coerceReservationsCallConfig } from "./reservations-config.ts";
+
+/** MESITA-5921: a booking is a test when test mode
+ *  (reservations_config.testCall.enabled) is on at the moment it is made.
+ *  Read with the call path's own coercion, so a missing or malformed config
+ *  reads as on, exactly as the call then rings the test line: the booking is
+ *  a test whenever its call is. Stamped once at create, never changed. */
+export function bookedInTestMode(reservationsConfig: unknown): boolean {
+  return coerceReservationsCallConfig(reservationsConfig).testCall.enabled;
+}
 
 export const ALREADY_RESERVED_CODE = "already_reserved";
 export const ALREADY_RESERVED_MESSAGE =

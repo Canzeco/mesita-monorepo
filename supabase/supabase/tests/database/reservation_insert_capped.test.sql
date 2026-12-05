@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(7);
+select plan(12);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a4139');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a4139');
@@ -123,6 +123,63 @@ select is(
   )->>'code',
   'reference_taken',
   'a reference code already in use is handed back to the caller to redraw'
+);
+
+-- MESITA-5921 — a booking made in test mode is stored as a test, and the
+-- cap does not count it. A fresh guest, cap 1.
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5921');
+insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5921');
+
+select is(
+  (public.reservation_insert_capped(
+    '00000000-0000-4000-8000-0000000a5921',
+    '00000000-0000-4000-8000-000000014139',
+    '59210001',
+    now() + interval '2 days',
+    2, null, 'call', 'app', 'Ada', 'Lovelace',
+    null, 30, 'any',
+    now() - interval '1 day',
+    1,
+    now() - interval '4 hours',
+    true
+  )->>'ok')::boolean,
+  true,
+  'a test booking inserts'
+);
+
+select is(
+  (select is_test from public.reservations where reference_code = '59210001'),
+  true,
+  'a booking made with test mode on is stored is_test = true'
+);
+
+select is(
+  (public.reservation_insert_capped(
+    '00000000-0000-4000-8000-0000000a5921',
+    '00000000-0000-4000-8000-000000024139',
+    '59210002',
+    now() + interval '2 days',
+    2, null, 'call', 'app', 'Ada', 'Lovelace',
+    null, 30, 'any',
+    now() - interval '1 day',
+    1,
+    now() - interval '4 hours',
+    false
+  )->>'ok')::boolean,
+  true,
+  'the test booking is not counted: a cap of 1 still takes a real one'
+);
+
+select is(
+  (select is_test from public.reservations where reference_code = '59210002'),
+  false,
+  'a booking made with test mode off is stored is_test = false'
+);
+
+select is(
+  (select is_test from public.reservations where reference_code = '41390001'),
+  false,
+  'a caller that sends no p_is_test books a real reservation'
 );
 
 select * from finish();
