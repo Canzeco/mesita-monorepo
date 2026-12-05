@@ -2,8 +2,77 @@
 // payouts read answers a missing account or a Stripe failure instead of
 // failing the page (money surfaces; MVP test rule: money, auth, data loss).
 import { assertEquals } from "jsr:@std/assert@1";
-import { maskMonitorRow, payoutBank, readPayouts } from "./monitor.ts";
+import { maskMonitorRow, payoutBank, readPayouts, voucherBreakdown, withVoucherBreakdown } from "./monitor.ts";
 import { StripeError, type StripeCall } from "../integrations/stripe/stripe.ts";
+
+// MESITA-5585 (Genesis D3): a voucher row's money breakdown is read from the
+// purchase row, never recomputed from a rate.
+const MEDIUM = { id: "v1", amount_cents: 100_000, bonus_cents: 15_000, application_fee_cents: 5_000, pay_source: "card", pay_with: null };
+
+Deno.test("a voucher answers the split: the place's share plus Mesita's is what the guest paid", () => {
+  const b = voucherBreakdown(MEDIUM, "2026-12-04T21:00:00+00:00");
+  assertEquals(b, {
+    paid_cents: 100_000,
+    place_share_cents: 95_000,
+    mesita_share_cents: 5_000,
+    credits_now_cents: 100_000,
+    bonus_cents: 15_000,
+    bonus_available_at: "2026-12-04T21:00:00+00:00",
+    credit_line_cents: 115_000,
+    payment_method: "card",
+  });
+  assertEquals(b.credits_now_cents + b.bonus_cents, b.credit_line_cents);
+});
+
+Deno.test("Mesita's share is the stored fee to the centavo, whatever the rate was", () => {
+  // 333 is no round rate of 9 999: the stored number is the answer.
+  for (const [amount, fee] of [[9_999, 333], [10_000, 200], [1_000_000, 100_000], [501, 1]]) {
+    const b = voucherBreakdown({ ...MEDIUM, amount_cents: amount, application_fee_cents: fee }, null);
+    assertEquals(b.mesita_share_cents, fee);
+    assertEquals(b.place_share_cents! + b.mesita_share_cents!, b.paid_cents);
+  }
+});
+
+Deno.test("a purchase stored before fees were recorded answers nulls, not zeros", () => {
+  const b = voucherBreakdown({ ...MEDIUM, application_fee_cents: 0 }, null);
+  assertEquals(b.place_share_cents, null);
+  assertEquals(b.mesita_share_cents, null);
+  assertEquals(b.paid_cents, 100_000);
+  assertEquals(b.credit_line_cents, 115_000);
+});
+
+Deno.test("a voucher with no bonus has no release time and draws its price", () => {
+  const b = voucherBreakdown({ ...MEDIUM, bonus_cents: 0 }, null);
+  assertEquals(b.bonus_available_at, null);
+  assertEquals(b.credit_line_cents, b.paid_cents);
+});
+
+Deno.test("the payment method is the wallet on an express purchase, else the card", () => {
+  assertEquals(voucherBreakdown({ ...MEDIUM, pay_source: "express", pay_with: "apple_pay" }, null).payment_method, "apple_pay");
+  assertEquals(voucherBreakdown({ ...MEDIUM, pay_source: "express", pay_with: "express" }, null).payment_method, "express");
+  assertEquals(voucherBreakdown(MEDIUM, null).payment_method, "card");
+});
+
+Deno.test("the breakdown is added to the row; what the list reads stays as it was", () => {
+  const payload = { status: "paid", ticket_status: "paid_bonus_pending", voucher: "voucher_2000", amount_cents: 100_000, bonus_cents: 15_000, refunded_cents: 0, currency: "mxn" };
+  const rows = [
+    { id: "v1", at: "2026-12-04T18:00:00+00:00", payload, links: [] },
+    { id: "gone", at: "2026-12-03T18:00:00+00:00", payload, links: [] },
+  ];
+  const out = withVoucherBreakdown(rows, [MEDIUM], [
+    { purchase_id: "v1", available_at: "2026-12-04T20:00:00+00:00" },
+    { purchase_id: "v1", available_at: "2026-12-04T21:00:00+00:00" },
+    { purchase_id: "other", available_at: "2027-01-01T00:00:00+00:00" },
+  ]);
+  const p = out[0].payload as Record<string, unknown>;
+  for (const [k, v] of Object.entries(payload)) assertEquals(p[k], v);
+  assertEquals(p.mesita_share_cents, 5_000);
+  assertEquals(p.place_share_cents, 95_000);
+  assertEquals(p.bonus_available_at, "2026-12-04T21:00:00+00:00");
+  assertEquals(out[0].at, rows[0].at);
+  // A row whose purchase was not read is returned untouched.
+  assertEquals(out[1], rows[1]);
+});
 
 Deno.test("a list row never carries an email", () => {
   const row = maskMonitorRow({
