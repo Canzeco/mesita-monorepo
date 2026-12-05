@@ -72,9 +72,10 @@ create function pg_temp.conn() returns text language sql as $$
                 current_database(), current_user);
 $$;
 
--- What the receivers send, as text for the other sessions.
-create function pg_temp.settle(p_id text) returns text language sql as $$
-  select format($q$select public.premier_refill_settle(%L, 'pi_test_5874')$q$, p_id);
+-- What the receivers send, as text for the other sessions. Each pack settles
+-- with its own intent: stripe_payment_intent_id is unique.
+create function pg_temp.settle(p_id text, p_intent text) returns text language sql as $$
+  select format($q$select public.premier_refill_settle(%L, %L)$q$, p_id, p_intent);
 $$;
 -- stampRefillPurchase(purchase read as paid, 'refunded').
 create function pg_temp.refund_pack(p_id text) returns text language sql as $$
@@ -127,7 +128,7 @@ create function pg_temp.pack_days(p_id text) returns integer language sql as $$
    where place_id = '00000000-0000-4000-8000-000000587400' and request_id = 'purchase:' || p_id;
 $$;
 
-select plan(14);
+select plan(15);
 
 select pg_temp.sweep();
 
@@ -143,7 +144,7 @@ insert into public.premier_refill_purchases
   ('00000000-0000-4000-8000-0000000b5874', '00000000-0000-4000-8000-0000000a5874',
    '00000000-0000-4000-8000-000000587400', 1, 30, 9900, 'open', null, 'cs_test_5874_b', null),
   ('00000000-0000-4000-8000-0000000c5874', '00000000-0000-4000-8000-0000000a5874',
-   '00000000-0000-4000-8000-000000587400', 1, 30, 9900, 'paid', now(), 'cs_test_5874_c', 'pi_test_5874');
+   '00000000-0000-4000-8000-000000587400', 1, 30, 9900, 'paid', now(), 'cs_test_5874_c', 'pi_test_5874_c');
 insert into public.place_creation_payments
   (id, consumer_id, google_place_id, amount_cents, livemode, status, checkout_session_id, payment_intent_id, paid_at) values
   ('00000000-0000-4000-8000-0000000d5874', '00000000-0000-4000-8000-0000000a5874', 'g_5874_d', 100, false, 'paid',
@@ -159,9 +160,9 @@ select pg_temp.fresh_b();
 
 do $$ begin perform extensions.dblink_exec('race_a', 'begin'); end; $$;
 select is(
-  (select r ->> 'outcome' from extensions.dblink('race_a', pg_temp.settle('00000000-0000-4000-8000-0000000b5874')) as t(r jsonb)),
+  (select r ->> 'outcome' from extensions.dblink('race_a', pg_temp.settle('00000000-0000-4000-8000-0000000b5874', 'pi_test_5874_b')) as t(r jsonb)),
   'granted', 'the first settle grants the pack and has not committed');
-do $$ begin perform extensions.dblink_send_query('race_b', pg_temp.settle('00000000-0000-4000-8000-0000000b5874')); end; $$;
+do $$ begin perform extensions.dblink_send_query('race_b', pg_temp.settle('00000000-0000-4000-8000-0000000b5874', 'pi_test_5874_b')); end; $$;
 select ok(pg_temp.waits_for_lock((select pid from race_b)),
   'the second settle, started while the first is in flight, waits on the purchase');
 do $$ begin perform extensions.dblink_exec('race_a', 'commit'); end; $$;
@@ -175,7 +176,7 @@ select is(pg_temp.pack_days('00000000-0000-4000-8000-0000000b5874'), 1, 'and the
 select pg_temp.fresh_b();
 do $$ begin perform extensions.dblink_exec('race_a', 'begin'); end; $$;
 select is(
-  (select r ->> 'outcome' from extensions.dblink('race_a', pg_temp.settle('00000000-0000-4000-8000-0000000c5874')) as t(r jsonb)),
+  (select r ->> 'outcome' from extensions.dblink('race_a', pg_temp.settle('00000000-0000-4000-8000-0000000c5874', 'pi_test_5874_c')) as t(r jsonb)),
   'granted', 'the settle grants the paid pack and has not committed');
 do $$ begin perform extensions.dblink_send_query('race_b', pg_temp.refund_pack('00000000-0000-4000-8000-0000000c5874')); end; $$;
 select ok(pg_temp.waits_for_lock((select pid from race_b)),
@@ -211,7 +212,8 @@ select is(
   (select count(*)::int from extensions.dblink('race_a', pg_temp.dispute_add('00000000-0000-4000-8000-0000000e5874')) as t(id uuid)),
   1, 'the dispute stamp takes the other paid row and has not committed');
 do $$ begin perform extensions.dblink_send_query('race_b', pg_temp.claim_create('00000000-0000-4000-8000-0000000e5874')); end; $$;
-do $$ begin perform pg_temp.waits_for_lock((select pid from race_b)); end; $$;
+select ok(pg_temp.waits_for_lock((select pid from race_b)),
+  'the create claim, read from paid, waits on the row the dispute holds');
 do $$ begin perform extensions.dblink_exec('race_a', 'commit'); end; $$;
 select is(
   (select count(*)::int from extensions.dblink_get_result('race_b') as t(id uuid)),

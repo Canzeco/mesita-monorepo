@@ -202,7 +202,9 @@ export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): 
     return ignored("unknown_account");
   }
 
-  // The replay guard: inserted before the work, deleted on a failure.
+  // The replay guard: inserted before the work, deleted on a failure. A
+  // duplicate of a row left unprocessed (dead or failed) is taken and run
+  // again, whatever its type (duplicateVerdict).
   const nowMs = deps.nowMs ?? Date.now();
   const { error: insErr } = await deps.admin.from("stripe_connect_events").insert({
     id: event.id,
