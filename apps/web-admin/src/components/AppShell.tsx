@@ -90,13 +90,16 @@ export function AppShell({ children }: AppShellProps) {
           aria-label="Admin navigation"
         >
           <Sidebar onNavigate={close} />
+          {/* bg-card: the secondary tone has no fill of its own, and on the
+              dimmed scrim a bare outline read as nothing. top-6 lines it up
+              with the wordmark row. */}
           {open && (
             <Button
               tone="secondary"
               size="icon"
               onClick={close}
               aria-label="Close menu"
-              className="absolute top-3 -right-12"
+              className="bg-card absolute top-6 -right-12"
             >
               <X className="h-4 w-4" />
             </Button>

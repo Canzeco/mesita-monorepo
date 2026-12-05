@@ -45,7 +45,7 @@ export function SectionCard({
                 {icon}
               </span>
             ) : null}
-            <h2 className="font-display text-base font-semibold tracking-tight">{title}</h2>
+            <h2 className="font-display text-base font-semibold">{title}</h2>
           </div>
           {subtitle ? (
             <p className="text-muted-foreground mt-1 max-w-3xl text-sm leading-relaxed">{subtitle}</p>

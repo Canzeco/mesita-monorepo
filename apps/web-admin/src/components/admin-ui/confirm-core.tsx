@@ -79,7 +79,7 @@ export function ConfirmPanel({
 }) {
   return (
     <>
-      <Title className="font-display text-base font-semibold tracking-tight">{title}</Title>
+      <Title className="font-display text-base font-semibold">{title}</Title>
       <Description asChild={Description !== "div" ? true : undefined}>
         <div className="text-muted-foreground mt-2 text-sm leading-relaxed">{body}</div>
       </Description>

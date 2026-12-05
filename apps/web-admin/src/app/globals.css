@@ -113,15 +113,18 @@
   --type-tracking-wordmark: -0.03em;
   /* BRAND-TOKENS:END */
 
-  /* Status tones (MESITA-3948), admin-local, not in brand.json. Text in each
-     tone clears WCAG AA on its -subtle fill and on --card: success 5.17:1 and
-     5.66:1, warning 5.12:1 and 5.68:1. Info has no hue: it is muted. */
-  --success: oklch(0.5 0.12 155);
+  /* The kit's tones (MESITA-3948) wear the brand's status colours
+     (MESITA-5671): success is the catalog's green (it worked), warning its
+     amber (waiting on someone). The words are each colour's -foreground,
+     which clears AA on its own fill and on --card (green 6.49:1, amber
+     8.13:1, measured by sync-brand). Info has no hue: it is muted. Danger is
+     the catalog's red in a chip and --destructive in an error notice. */
+  --success: var(--status-green-foreground);
   --success-foreground: var(--paper);
-  --success-subtle: oklch(0.965 0.03 155);
-  --warning: oklch(0.52 0.12 65);
+  --success-subtle: var(--status-green);
+  --warning: var(--status-amber-foreground);
   --warning-foreground: var(--paper);
-  --warning-subtle: oklch(0.965 0.04 85);
+  --warning-subtle: var(--status-amber);
 
   /* Mesita — pink-red brand accents on a near-neutral canvas. The canvas,
      borders, and body text carry only a whisper of the brand hue (chroma
@@ -227,7 +230,9 @@
   h3,
   .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
+    /* The brand's display tracking (brand.json type); the kit's titles carry
+       no tracking class of their own, so this is the one source. */
+    letter-spacing: var(--type-tracking-display);
   }
 }
 

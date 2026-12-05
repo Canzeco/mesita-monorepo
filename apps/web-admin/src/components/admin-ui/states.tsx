@@ -113,7 +113,7 @@ export function Soon({
       <span className="bg-muted/60 text-muted-foreground flex h-11 w-11 items-center justify-center rounded-full">
         <Icon className="h-5 w-5" />
       </span>
-      <p className="font-display text-foreground text-base font-semibold tracking-tight">{title}</p>
+      <p className="font-display text-foreground text-base font-semibold">{title}</p>
       <p className="text-muted-foreground max-w-md text-sm leading-relaxed">{body}</p>
       {footer}
       <Chip className="mt-1">Soon</Chip>
