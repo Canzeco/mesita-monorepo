@@ -59,5 +59,9 @@
       "label_one": "Liked by {{count}} person",
       "label_other": "Liked by {{count}} people"
     }
+  },
+  "social": {
+    "newPosts_one": "{{count}} new post",
+    "newPosts_other": "{{count}} new posts"
   }
 }

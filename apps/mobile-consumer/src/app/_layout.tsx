@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { SplashScreen, Stack, useRouter, useSegments, type Href } from "expo-router";
-import { useEffect, useRef, type ComponentProps } from "react";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { headerOptions } from "@/components/header";
 import {
@@ -12,13 +12,17 @@ import {
   start,
   takeTarget,
   useGate,
+  useMyProfile,
   useSignInHref,
   type RootRoute,
 } from "@/features/auth";
 import { LocationProvider, usePendingSave } from "@/features/discovery";
 import { useRegisterPush } from "@/features/notifications";
+import { useReservationsLive } from "@/features/reservations";
 import { useFollowLanguage } from "@/features/settings";
+import { useWalletLive } from "@/features/wallet";
 import { queryClient } from "@/lib/query";
+import { RealtimeProvider } from "@/lib/realtime";
 import { setAccountIncomplete } from "@/lib/sign-gate";
 import { startReporting } from "@/lib/report";
 import { followUpdates } from "@/lib/updates";
@@ -63,7 +67,9 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <LocationProvider>
-        <Root />
+        <Live>
+          <Root />
+        </Live>
       </LocationProvider>
     </QueryClientProvider>
   );
@@ -79,6 +85,19 @@ const screens = (names: readonly RootRoute[], light: boolean = false) =>
     />
   ));
 
+/** The guest's one Realtime channel (MESITA-5814): a member past onboarding,
+ *  with the server's `realtime` flag on. Anyone else opens nothing. */
+function Live({ children }: { children: ReactNode }) {
+  const { gate, member } = useGate();
+  const profile = useMyProfile().data;
+  const userId = gate === "open" && member && profile ? profile.id : null;
+  return (
+    <RealtimeProvider userId={userId} enabled={profile?.realtime === true}>
+      {children}
+    </RealtimeProvider>
+  );
+}
+
 function Root() {
   const { gate, member, signedIn } = useGate();
   const signInHref = useSignInHref();
@@ -91,6 +110,9 @@ function Root() {
   useFollowLanguage();
   // A member whose phone allows notifications registers on launch (MESITA-5626).
   useRegisterPush(member);
+  // Bookings and the balance follow the guest's channel (MESITA-5814).
+  useReservationsLive();
+  useWalletLive();
 
   // AN ACCOUNT MID-ONBOARDING BROWSES AS ANONYMOUS (MESITA-5522, the web's
   // MESITA-4246): its calls go through the anonymous table, and a return
