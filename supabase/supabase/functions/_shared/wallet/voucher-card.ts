@@ -48,6 +48,7 @@ import { type BuyRefusal, openPurchaseRow, type PurchaseOrigin, REFUSAL_FOR, sam
 import { availableAtFor, type VoucherPlace } from "./wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { chargeFeeParams } from "./fee.ts";
+import { storedStatus } from "./voucher-purchase.ts";
 
 export type CardBuyRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
 export type CardBuyOk = { ok: true; purchase_id: string; card: CardStep };
@@ -119,7 +120,18 @@ function inFlight(err: unknown): boolean {
   return err instanceof StripeError && (err.code === "idempotency_key_in_use" || err.httpStatus === 409);
 }
 
-const PAID = new Set(["paid", "refunded", "partly_refunded", "needs_review"]);
+/** The same tap again, read from the stored rows alone, before Stripe
+ *  (MESITA-5629). One vocabulary: each row is read by voucher-purchase.ts's
+ *  storedStatus, the poll's own rule. `processing`: a row is under review
+ *  and was never paid (`needs_review`, `paid_at` null), so the purchase is
+ *  not bought and the screen waits; `paid`: every row was paid (paid,
+ *  refunded, partly refunded, or flagged after it was paid); null: Stripe
+ *  or the lead's status decides. Pure. */
+export function replayStatus(rows: ReadonlyArray<{ status: string; paid_at?: string | null }>): "paid" | "processing" | null {
+  const read = rows.map(storedStatus);
+  if (read.includes("processing")) return "processing";
+  return read.every((s) => s === "paid") ? "paid" : null;
+}
 
 async function cancelQuietly(stripe: StripeCall, account: string, piId: string, purchaseId: string): Promise<void> {
   try {
@@ -375,14 +387,21 @@ export async function runVoucherCard(
 
   if (row.stripe_payment_intent_id) {
     // The same tap again: read where its PI stands.
-    if (all.every((r) => PAID.has(r.status))) {
+    const stored = replayStatus(all);
+    // Under review, never paid (MESITA-5629): answer only. No Stripe call,
+    // no credit, no release; Admin's retry settle decides it.
+    if (stored === "processing") {
+      const step = { status: "processing" as const, payment_intent_id: row.stripe_payment_intent_id };
+      return express ? expressDone(step) : done(step);
+    }
+    if (stored === "paid") {
       if (express) {
         const payWith = row.pay_with === "apple_pay" || row.pay_with === "google_pay" ? row.pay_with : "express";
         return expressDone({ status: "succeeded", payment_intent_id: row.stripe_payment_intent_id, pay_with: payWith });
       }
       return done({ status: "succeeded", payment_intent_id: row.stripe_payment_intent_id });
     }
-    if (row.status !== "open" && !PAID.has(row.status)) return closed();
+    if (row.status !== "open" && storedStatus(row) !== "paid") return closed();
     if (express) {
       const pi = await stripe("GET", `payment_intents/${encodeURIComponent(row.stripe_payment_intent_id)}`, { expand: ["latest_charge"] }, { stripeAccount: account });
       const r = await expressStepOf(store, stripe, ref, pi, {
