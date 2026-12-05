@@ -1,0 +1,38 @@
+{
+  "empty": {
+    "visits": "Ainda não há visitas.",
+    "vouchers": "Ainda não há vouchers.",
+    "payments": "Ainda não há pagamentos.",
+    "credits": "Ainda não há movimentos de crédito.",
+    "gifts": "Nenhum presente foi resgatado ainda."
+  },
+  "emptyFiltered": "Nada corresponde a este filtro.",
+  "showingId": {
+    "visits": "Mostrando a visita {{id}}",
+    "vouchers": "Mostrando o voucher {{id}}",
+    "payments": "Mostrando o pagamento {{id}}",
+    "credits": "Mostrando o movimento de crédito {{id}}",
+    "gifts": "Mostrando o presente {{id}}"
+  },
+  "showingGuest": {
+    "visits": "Mostrando as visitas de {{guest}}",
+    "vouchers": "Mostrando os vouchers de {{guest}}",
+    "payments": "Mostrando os pagamentos de {{guest}}",
+    "credits": "Mostrando os movimentos de crédito de {{guest}}",
+    "gifts": "Mostrando os presentes de {{guest}}"
+  },
+  "thisGuest": "este cliente",
+  "ownerOnlyTitle": "Só o dono vê isto.",
+  "ownerOnlyBody": "O dinheiro deste lugar só o dono pode ver.",
+  "failedTitle": "Isto não carregou.",
+  "currencyMissing": "Esta lista está sendo atualizada. Recarregue em um minuto.",
+  "offStripe": "O Stripe não está conectado",
+  "offVouchers": "Os vouchers pré-pagos estão desativados",
+  "waitingBill": "Aguardando a conta",
+  "noBill": "Sem conta",
+  "noBillYet": "Ainda sem conta",
+  "splitCaption": "A divisão como foi registrada na compra.",
+  "splitCaptionRefunded": "A divisão como foi registrada na compra, antes do reembolso.",
+  "bonusFrom": "Disponível a partir de {{when}}",
+  "bonusUnrecorded": "O horário de liberação não foi registrado"
+}

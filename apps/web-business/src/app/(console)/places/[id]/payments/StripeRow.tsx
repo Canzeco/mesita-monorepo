@@ -59,9 +59,6 @@ export function openStripe(placeId: string, account: PaymentAccount, backTo: Pla
   );
 }
 
-/** Back from Stripe's setup and the account is not ready yet. Nothing polls:
- *  the line says what the owner does to see the answer (MESITA-5661). */
-export const STRIPE_CHECKING = "Stripe is still checking your details. Reload this page in a moment.";
 
 export function StripeRow({
   account,

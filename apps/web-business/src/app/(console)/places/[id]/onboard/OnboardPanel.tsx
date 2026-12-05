@@ -261,6 +261,7 @@ export function OnboardPanel({
     agreementSigned: signed,
     now: flow.openedAt,
     formatDay: day,
+    t,
   });
 
   const stripeLine = steps.stripe === "done" ? t("onboard.stripe.done") : steps.stripe === "unknown" ? t("onboard.stripe.unknown") : t("onboard.stripe.open");

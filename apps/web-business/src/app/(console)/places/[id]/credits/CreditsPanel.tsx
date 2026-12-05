@@ -82,6 +82,7 @@ export function CreditsPanel({
     agreementSigned: contract.signed,
     now: flow.openedAt,
     formatDay: day,
+    t,
     stripeHref: `${placeTabHref(placeId, "payments")}#stripe-account`,
   });
 

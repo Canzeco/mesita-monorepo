@@ -7,6 +7,7 @@
 import { efInvoke } from "@/lib/supabase-ef";
 import type { RefillOrigin } from "@/lib/premier-origin";
 import { CURRENCY_MISSING, namesCurrency } from "@/lib/monitor";
+import { EN_T } from "@/i18n/english";
 import type { CustomerCursor, CustomersPage, MonitorCursor, MonitorFilter, MonitorKind, MonitorPage, PayoutsAnswer } from "@/lib/monitor";
 
 import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
@@ -684,7 +685,7 @@ export async function listMonitor(
   });
   if (!r.ok) return fail(r);
   // MESITA-5850: every amount reads in the currency the server names.
-  if (!namesCurrency(r.data)) return { ok: false, error: CURRENCY_MISSING, code: null };
+  if (!namesCurrency(r.data)) return { ok: false, error: EN_T("monitor.currencyMissing"), code: CURRENCY_MISSING };
   return { ok: true, data: { ...r.data, kind, rows: r.data.rows ?? [], next: r.data.next ?? null } };
 }
 
@@ -696,7 +697,7 @@ export async function listCustomers(placeId: string, customer?: string | null, b
     ...(before ? { before } : {}),
   });
   if (!r.ok) return fail(r);
-  if (!namesCurrency(r.data)) return { ok: false, error: CURRENCY_MISSING, code: null };
+  if (!namesCurrency(r.data)) return { ok: false, error: EN_T("monitor.currencyMissing"), code: CURRENCY_MISSING };
   return { ok: true, data: { ...r.data, rows: r.data.rows ?? [], next: r.data.next ?? null } };
 }
 

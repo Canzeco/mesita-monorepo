@@ -67,5 +67,6 @@
   "stripeNeeds_other": "Stripe needs {{count}} more things from you.",
   "stripeReviewing": "Stripe is reviewing your account.",
   "stripePayoutsOn": "Payments and payouts on",
-  "stripePayoutsPending": "Payouts still being set up"
+  "stripePayoutsPending": "Payouts still being set up",
+  "amountChanged": "Amount changed. Refresh this list."
 }

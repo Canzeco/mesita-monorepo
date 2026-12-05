@@ -18,7 +18,7 @@ import { CUSTOMER_COLUMNS } from "@/lib/monitor-columns";
 import { MonitorTable } from "./MonitorTable";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { FilterBanner, MonitorEmpty } from "./MonitorList";
+import { FilterBanner, MonitorEmpty, monitorErrorText } from "./MonitorList";
 import { GuestAvatar } from "./GuestAvatar";
 import { attempt } from "@/lib/attempt";
 import { useLivePage } from "@/lib/realtime/live-page";
@@ -116,7 +116,7 @@ export function CustomersList({ placeId, initial, customer }: { placeId: string;
     setError(null);
     const r = await attempt(listCustomers(placeId, customer, page.next));
     setBusy(false);
-    if (!r.ok) return setError(r.error);
+    if (!r.ok) return setError(monitorErrorText(t, r));
     setPage({ ...r.data, rows: [...page.rows, ...r.data.rows] });
   }
 

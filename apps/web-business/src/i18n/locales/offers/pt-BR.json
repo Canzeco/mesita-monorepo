@@ -67,5 +67,6 @@
   "stripeNeeds_other": "O Stripe precisa de mais {{count}} coisas suas.",
   "stripeReviewing": "O Stripe está revisando sua conta.",
   "stripePayoutsOn": "Pagamentos e repasses ativados",
-  "stripePayoutsPending": "Os repasses ainda estão sendo configurados"
+  "stripePayoutsPending": "Os repasses ainda estão sendo configurados",
+  "amountChanged": "O valor mudou. Atualize esta lista."
 }

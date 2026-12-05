@@ -1,0 +1,38 @@
+{
+  "empty": {
+    "visits": "No visits yet.",
+    "vouchers": "No vouchers yet.",
+    "payments": "No payments yet.",
+    "credits": "No credit movements yet.",
+    "gifts": "No gifts claimed yet."
+  },
+  "emptyFiltered": "Nothing matches this filter.",
+  "showingId": {
+    "visits": "Showing visit {{id}}",
+    "vouchers": "Showing voucher {{id}}",
+    "payments": "Showing payment {{id}}",
+    "credits": "Showing credit movement {{id}}",
+    "gifts": "Showing gift {{id}}"
+  },
+  "showingGuest": {
+    "visits": "Showing {{guest}}'s visits",
+    "vouchers": "Showing {{guest}}'s vouchers",
+    "payments": "Showing {{guest}}'s payments",
+    "credits": "Showing {{guest}}'s credit movements",
+    "gifts": "Showing {{guest}}'s gifts"
+  },
+  "thisGuest": "this guest",
+  "ownerOnlyTitle": "Only the owner sees these.",
+  "ownerOnlyBody": "Money at this place is the owner's to read.",
+  "failedTitle": "These didn't load.",
+  "currencyMissing": "This list is being updated. Reload in a minute.",
+  "offStripe": "Stripe isn't connected",
+  "offVouchers": "Prepaid vouchers are off",
+  "waitingBill": "Waiting for the bill",
+  "noBill": "No bill",
+  "noBillYet": "No bill yet",
+  "splitCaption": "The split as recorded at purchase.",
+  "splitCaptionRefunded": "The split as recorded at purchase, before the refund.",
+  "bonusFrom": "Available from {{when}}",
+  "bonusUnrecorded": "Release time not recorded"
+}

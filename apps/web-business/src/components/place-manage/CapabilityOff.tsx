@@ -13,22 +13,24 @@ import { stripeTakesCards, vouchersLive } from "@/lib/offers-state";
 import { placeTabHref } from "@/lib/routes";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import { getServerT } from "@/i18n/server";
 import { MonitorCard } from "./MonitorList";
 
 /** The Offers boxes a Monitor page can point at (ids on /places/<id>/payments). */
 export type OffersAnchor = "stripe-account" | "visit-checkout" | "prepaid-vouchers";
 
-export type CapabilityOffState = { line: string; anchor: OffersAnchor };
+/** `line` is a catalog key (MESITA-5832), said in the owner's language. */
+export type CapabilityOffState = { line: "monitor.offStripe" | "monitor.offVouchers"; anchor: OffersAnchor };
 
 /** Why a Monitor page has nothing new to show, or null when it is on. */
 export function monitorCapabilityOff(kind: "vouchers" | "payouts", p: PlacePayments): CapabilityOffState | null {
   if (kind === "payouts") {
-    return stripeTakesCards(p) ? null : { line: "Stripe isn't connected", anchor: "stripe-account" };
+    return stripeTakesCards(p) ? null : { line: "monitor.offStripe", anchor: "stripe-account" };
   }
   // Vouchers: the same rule Offers draws (offers-state): Accept Prepayments
   // on, the Stripe Account taking cards, and Small, Medium or Big on.
   if (vouchersLive(p)) return null;
-  return { line: "Prepaid vouchers are off", anchor: "prepaid-vouchers" };
+  return { line: "monitor.offVouchers", anchor: "prepaid-vouchers" };
 }
 
 function offersHref(placeId: string, anchor: OffersAnchor): string {
@@ -36,7 +38,8 @@ function offersHref(placeId: string, anchor: OffersAnchor): string {
 }
 
 /** The empty frame: the table's header row (when it is a table), the line and the button. */
-export function CapabilityOff({ placeId, off, columns }: { placeId: string; off: CapabilityOffState; columns?: string[] }) {
+export async function CapabilityOff({ placeId, off, columns }: { placeId: string; off: CapabilityOffState; columns?: string[] }) {
+  const t = await getServerT();
   return (
     <MonitorCard>
       {columns?.length ? (
@@ -59,7 +62,7 @@ export function CapabilityOff({ placeId, off, columns }: { placeId: string; off:
         </div>
       ) : null}
       <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
-        <p className="text-sm font-medium">{off.line}</p>
+        <p className="text-sm font-medium">{t(off.line)}</p>
         <Link
           href={offersHref(placeId, off.anchor)}
           // The page's one action: the brand's near-black (MESITA-5673).
@@ -77,10 +80,11 @@ export function CapabilityOff({ placeId, off, columns }: { placeId: string; off:
 }
 
 /** Past rows still show; this one quiet line sits above them. */
-export function CapabilityNote({ placeId, off }: { placeId: string; off: CapabilityOffState }) {
+export async function CapabilityNote({ placeId, off }: { placeId: string; off: CapabilityOffState }) {
+  const t = await getServerT();
   return (
     <p className="text-muted-foreground text-sm">
-      {off.line}.{" "}
+      {t(off.line)}.{" "}
       <Link href={offersHref(placeId, off.anchor)} className="text-foreground font-medium underline underline-offset-2">
         Turn on in Offers
       </Link>

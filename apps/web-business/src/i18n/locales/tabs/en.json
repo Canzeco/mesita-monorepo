@@ -1,0 +1,19 @@
+{
+  "views": "Who saw your place online.",
+  "visits": "Every bill at your place and how it was paid.",
+  "vouchers": "Prepayments guests bought here.",
+  "gifts": "Credit a guest sent a friend.",
+  "money": "Card payments through Stripe.",
+  "payouts": "Money Stripe sent to your bank.",
+  "credits": "Your agreement with Mesita and your credit lines: how much guests can prepay here.",
+  "customers": "Guests who saved, visited or hold credit here.",
+  "profile": "What guests read about your place.",
+  "premier": "Ad spots on Home and the Map. Marked as an ad.",
+  "onboard": "Three steps before guests can prepay here: Stripe, your Credit Account, your first credit line.",
+  "payments": "Set up once, then turn on the offers you want.",
+  "general": "Reservations and Settings.",
+  "reservations": "Whether guests can ask for a table here.",
+  "all": "Mesita Suite is the Shopify for independent restaurants: one platform for marketing, payments and operations.",
+  "settings": "Place and team.",
+  "admin": "Mesita staff only."
+}

@@ -16,8 +16,10 @@ import all from "./locales/all";
 import claim from "./locales/claim";
 import credit from "./locales/credit";
 import customers from "./locales/customers";
+import errors from "./locales/errors";
 import general from "./locales/general";
 import language from "./locales/language";
+import monitor from "./locales/monitor";
 import offers from "./locales/offers";
 import onboard from "./locales/onboard";
 import onboarding from "./locales/onboarding";
@@ -27,6 +29,7 @@ import premier from "./locales/premier";
 import profile from "./locales/profile";
 import search from "./locales/search";
 import signin from "./locales/signin";
+import tabs from "./locales/tabs";
 import views from "./locales/views";
 import waiterCodes from "./locales/waiterCodes";
 
@@ -37,8 +40,10 @@ const NAMESPACES = {
   claim,
   credit,
   customers,
+  errors,
   general,
   language,
+  monitor,
   offers,
   onboard,
   onboarding,
@@ -48,6 +53,7 @@ const NAMESPACES = {
   profile,
   search,
   signin,
+  tabs,
   views,
   waiterCodes,
 } as const;
