@@ -14,6 +14,8 @@
     "sync-brand:check": "deno run --allow-read scripts/sync-brand.ts --check",
     "sync-brand:mobile": "deno run --allow-read --allow-write scripts/sync-brand-mobile.ts",
     "sync-brand:mobile:check": "deno run --allow-read scripts/sync-brand-mobile.ts --check",
+    "sync-brand:raster:check": "deno run --allow-read scripts/check-brand-raster.ts",
+    "test:brand": "deno test --allow-read --allow-write scripts/check-brand-raster.test.ts",
     "agent-test": "bash supabase/scripts/sync-agents.sh --tests-only",
     "sync-elevenlabs": "deno run --allow-read --allow-write scripts/sync-elevenlabs.ts",
     "sync-shared": "deno run --allow-read --allow-write scripts/sync-shared.ts",

@@ -9,6 +9,7 @@ import type { RefillOrigin } from "@/lib/premier-origin";
 import type { CustomerCursor, CustomersPage, MonitorCursor, MonitorFilter, MonitorKind, MonitorPage, PayoutsAnswer } from "@/lib/monitor";
 
 import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
+import { type AnswerValue, readCreditQuestionnaire } from "@/lib/credit-questionnaire";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; code?: string | null };
 
@@ -295,8 +296,8 @@ export async function decideVerification(
 /** The owner's switches. `pay_cards` is the Mesita Payments switch (MESITA-3396; the key is
  *  never renamed, renaming resets live config). Cash and Credits left with
  *  MESITA-3408. Mirrors PAYMENT_KEYS in supabase/_shared/payments.ts. */
-/** The owner's on/off switches (Main §10, MESITA-3589): Loyalty Cards, Cash
- *  Payments, Mesita Payments (`pay_cards`), Mesita Prepayments
+/** The owner's on/off switches (Main §10, MESITA-3589): Loyalty Cards, Pay
+ *  Bill (`cash_payments`, MESITA-5605), Mesita Payments (`pay_cards`), Mesita Prepayments
  *  (`prepayments`, MESITA-3597) and its six vouchers. */
 export type PaymentKey =
   /** MESITA-3946: Accept Stripe Payments, over App Payments and App Prepayments. */
@@ -311,7 +312,10 @@ export type PaymentKey =
   | "voucher_5000"
   /** MESITA-5271: "Is this your guest?" before the bill; Off by default. */
   | "guest_check";
-export type PaymentSettings = Record<PaymentKey, boolean>;
+/** `admin_vouchers_off` and `admin_pay_off` are Mesita's switches above the
+ *  owner's (MESITA-5557): read-only here, never a key this app sets; absent
+ *  from an older server. */
+export type PaymentSettings = Record<PaymentKey, boolean> & { admin_vouchers_off?: boolean; admin_pay_off?: boolean };
 /** The Loyalty Cards Agreement (MESITA-3589), independent of Stripe. */
 /** `signed` only at the current terms version (MESITA-5134); `outdated`: an
  *  older version is live, so the place signs the new one. */
@@ -452,9 +456,17 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
       ...(["off", "stripe", "paused", "limit", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
       credit_limit: readCreditLimit(r.data.credit_limit),
       credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
-      credit_line_catalog: readCreditLineCatalog((r.data as { credit_line_catalog?: unknown }).credit_line_catalog),
+      credit_line_catalog: catalogWithQuestionnaire(r.data),
     },
   };
+}
+
+/** MESITA-5646: the request box and the questionnaire it asks, as one object
+ *  for the dialog (`credit_line_catalog` and `credit_questionnaire` on the wire). */
+function catalogWithQuestionnaire(data: unknown): CreditLineCatalog | null {
+  const d = data as { credit_line_catalog?: unknown; credit_questionnaire?: unknown };
+  const catalog = readCreditLineCatalog(d.credit_line_catalog);
+  return catalog ? { ...catalog, questionnaire: readCreditQuestionnaire(d.credit_questionnaire) } : null;
 }
 
 /** MESITA-5409: sends (signs) a credit line request. Idempotent on
@@ -465,9 +477,13 @@ export async function requestCreditLine(
   requestId: string,
   usdCents: number,
   fxDate: string | null,
+  /** MESITA-5646: the questionnaire's answers by question key; null only
+   *  when the server sent no questions. */
+  questionnaire: Record<string, AnswerValue> | null = null,
 ): Promise<{ ok: true; data: CreditLineView } | { ok: false; error: string; code: string | null; extra: Record<string, unknown> | null }> {
   const r = await efInvoke<{ line: CreditLineView }>("business-credit-line-request", {
     place_id: placeId, request_id: requestId, usd_cents: usdCents, fx_date: fxDate,
+    ...(questionnaire ? { questionnaire } : {}),
   });
   if (!r.ok) return { ok: false, error: r.error, code: r.code, extra: r.data && typeof r.data === "object" ? (r.data as Record<string, unknown>) : null };
   return { ok: true, data: r.data.line };
@@ -527,17 +543,20 @@ export async function getPayouts(placeId: string, before?: string | null): Promi
  *  Stripe, then the credit part as credit. */
 export type MoneyRefund = { card_refunded_cents: number; credit_refunded_cents: number; status: string | null };
 
-/** The owner refunds one row of their own place, full (no amount) or partial.
- *  Owners and Mesita staff only; an editor gets `forbidden`. */
-export async function refundPlaceMoneyRow(
+/** The owner refunds one payment of their own place, full (no amount) or
+ *  partial. Owners and Mesita staff only; an editor gets `forbidden`. A
+ *  voucher purchase is never sent from here (MESITA-5649): only Mesita staff
+ *  refund one, the server answers an owner 403 `staff_only`, and the voucher
+ *  row draws `refund_note` where a button would be. */
+export async function refundPlacePayment(
   placeId: string,
-  row: { kind: "voucher" | "payment"; id: string },
+  paymentId: string,
   amountCents: number | null,
 ): Promise<Result<MoneyRefund>> {
   const r = await efInvoke<MoneyRefund>("business-payment-refund", {
     place_id: placeId,
-    kind: row.kind === "voucher" ? "purchase" : "payment",
-    id: row.id,
+    kind: "payment",
+    id: paymentId,
     ...(amountCents ? { amount_cents: amountCents } : {}),
   });
   if (!r.ok) return fail(r);

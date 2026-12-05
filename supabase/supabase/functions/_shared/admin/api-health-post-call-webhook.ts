@@ -4,25 +4,33 @@
 // way back: is webhook-elevenlabs-post-call accepting signed events? Three
 // facts, each from where it lives:
 //   · the secret      env ELEVENLABS_WEBHOOK_SECRET, or the one the sync saved
+//                     in Vault (read here only to say it is there, MESITA-5623)
 //   · the registration  read live from ElevenLabs and compared with the spec
 //                     (URL, signed, enabled, both events), plus ElevenLabs'
 //                     own record of its last failed delivery. The reads end
-//                     at PROBE_TIMEOUT_MS (MESITA-5620)
+//                     at PROBE_TIMEOUT_MS, body included (MESITA-5620, MESITA-5639)
 //   · the receipts    webhook_receipts: the last accepted event and anything
 //                     refused in the last day
 // A refused request is ElevenLabs' only if ElevenLabs also reports a failed
 // delivery; the URL is public, so anyone can knock.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { firstKeyedSecret, PROBE_TIMEOUT_MS, type ProbeSpec, timedFetch, type Verdict } from "./api-health-kit.ts";
+import {
+  firstKeyedSecret,
+  PROBE_TIMEOUT_MS,
+  ProbeTimeout,
+  type ProbeSpec,
+  timedFetch,
+  type Verdict,
+} from "./api-health-kit.ts";
 import {
   POST_CALL_WEBHOOK,
   postCallDrift,
   postCallWebhookUrl,
   readPostCallState,
   selectedWebhook,
-  storedPostCallWebhook,
 } from "../reservations/reservationist/post-call-webhook.ts";
+import { AGENT_SECRET, readAgentSecret } from "../core/agent-secrets.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -139,8 +147,9 @@ export const postCallWebhookProbe: ProbeSpec = {
   envKeys: ["ELEVENLABS_WEBHOOK_SECRET", "ELEVENLABS_KEY", "ELEVEN_KEY"],
   run: async (keys, ctx) => {
     const now = Date.now();
-    const { data: settings } = await ctx.admin.from("app_config").select("agents_config").eq("id", 1).maybeSingle();
-    const stored = storedPostCallWebhook(settings?.agents_config);
+    // A read that fails counts as no saved secret: the card must not say one is there.
+    const saved = await readAgentSecret(ctx.admin, AGENT_SECRET.postCall);
+    const stored = saved.ok ? { id: saved.ref, secret: saved.secret } : { id: "", secret: "" };
 
     const registration: PostCallHealthInput["registration"] = { drift: null, lastFailure: null };
     let selectedId: string | null = null;
@@ -149,9 +158,19 @@ export const postCallWebhookProbe: ProbeSpec = {
       registration.error = "no ElevenLabs key";
     } else {
       // Both reads share the probe's deadline: a silent ElevenLabs is "unverified", not a hung card.
-      const read = await readPostCallState(key, timedFetch);
+      // A timeout is the probe's own deadline ending a read, never a word in
+      // ElevenLabs' error: elFetch keeps only the text (MESITA-5639).
+      let timedOut = false;
+      const read = await readPostCallState(key, async (url, init) => {
+        try {
+          return await timedFetch(url, init);
+        } catch (err) {
+          if (err instanceof ProbeTimeout) timedOut = true;
+          throw err;
+        }
+      });
       if (!read.ok) {
-        registration.error = /abort/i.test(read.error)
+        registration.error = timedOut
           ? `ElevenLabs did not answer within ${PROBE_TIMEOUT_MS / 1000}s`
           : read.error.slice(0, 160);
       } else {

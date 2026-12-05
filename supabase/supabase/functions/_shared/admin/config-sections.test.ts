@@ -277,6 +277,10 @@ const CASES: Record<string, SectionCase> = {
           en: "Need an invoice? Ask the restaurant directly.",
           es: "¿Necesitas factura? Pídela directamente al restaurante.",
         },
+        staff_refund: {
+          en: "Voucher purchases are not refunded. If a charge was a mistake, write to Mesita.",
+          es: "Las compras de vouchers no se reembolsan. Si un cargo fue un error, escribe a Mesita.",
+        },
       });
       assertEquals(row.money_config, { checkout_copy: { no_refund: { es: "Sin reembolsos." } } });
     },

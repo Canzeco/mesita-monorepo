@@ -225,6 +225,8 @@ export type ReservationAttempt = {
   outcome?: string | null;
   /** The agent's summary of the conversation, from ElevenLabs. */
   summary?: string | null;
+  /** A booking row from before the guest's last reschedule (call-log.ts). */
+  earlier_round?: boolean;
 };
 
 export type ReservationDoc = {
@@ -532,7 +534,8 @@ function isReservationAttempt(v: unknown): v is ReservationAttempt {
     (o.duration_secs === undefined || o.duration_secs === null ||
       (typeof o.duration_secs === "number" && Number.isFinite(o.duration_secs) && o.duration_secs >= 0)) &&
     (o.outcome === undefined || o.outcome === null || typeof o.outcome === "string") &&
-    (o.summary === undefined || o.summary === null || typeof o.summary === "string")
+    (o.summary === undefined || o.summary === null || typeof o.summary === "string") &&
+    (o.earlier_round === undefined || typeof o.earlier_round === "boolean")
   );
 }
 
@@ -1065,7 +1068,13 @@ export async function closeUnansweredChanges(
   ]);
 }
 
-/** Cron 1: pending tickets past the expiry floor, not mid-run → `patch`. */
+/**
+ * Cron 1: pending tickets past the expiry floor → `patch`. A ticket whose
+ * attempt still reads 'running' is taken too (MESITA-5564): nothing rings at
+ * or after the table's time and a call is given up 30 min after its claim,
+ * so a run still 'running' hours past the table is a dead one, and this
+ * backstop is the last way out of pending.
+ */
 export async function expireStalePending(
   admin: SupabaseClient,
   patch: Record<string, unknown>,
@@ -1080,7 +1089,6 @@ export async function expireStalePending(
   return await sweepWrite(admin, (data ?? []) as SweepRow[], patch, [
     { field: "state", op: "eq", v: "pending" },
     { field: "reserved_at", op: "lt", v: expiryFloor },
-    { field: "attempts_state", op: "neq", v: "running" },
   ]);
 }
 
@@ -1094,7 +1102,17 @@ export type WaitingTicket = SweepRow & {
   modification_of: string | null;
   attempts_state: string;
   call_attempts: number;
+  next_attempt_at: string | null;
 };
+
+const WAITING_COLUMNS =
+  "id, consumer_id, reference_code, place_id, state, reserved_at, modification_of, attempts_state, call_attempts, next_attempt_at";
+/** A ticket still waiting on a retry, both immediate tries rung. */
+const WAITING_GUARDS: FlatGuard[] = [
+  { field: "state", op: "eq", v: "pending" },
+  { field: "attempts_state", op: "eq", v: "scheduled" },
+  { field: "call_attempts", op: "not_in", v: [0, 1] },
+];
 
 /**
  * Cron 1: pending tickets parked for a retry whose table is before `line`
@@ -1115,16 +1133,11 @@ export async function expireUnconfirmed(
   const waiting = await readTicketsAmong<WaitingTicket>(
     admin,
     ids,
-    "id, consumer_id, reference_code, place_id, state, reserved_at, modification_of, attempts_state, call_attempts",
+    WAITING_COLUMNS,
     (q) => q.eq("status", "pending").lt("reserved_at", line),
   );
   const due = waiting.filter(past);
-  const guards: FlatGuard[] = [
-    { field: "state", op: "eq", v: "pending" },
-    { field: "reserved_at", op: "lt", v: line },
-    { field: "attempts_state", op: "eq", v: "scheduled" },
-    { field: "call_attempts", op: "not_in", v: [0, 1] },
-  ];
+  const guards: FlatGuard[] = [...WAITING_GUARDS, { field: "reserved_at", op: "lt", v: line }];
   const plain = await sweepWrite(admin, due.filter((t) => !t.modification_of), patch, guards);
   const moved = await sweepWrite(
     admin,
@@ -1133,6 +1146,40 @@ export async function expireUnconfirmed(
     guards,
   );
   return { data: [...plain.data, ...moved.data] as WaitingTicket[], error: plain.error ?? moved.error };
+}
+
+/**
+ * Cron 1: pending tickets parked on a try that `late` says can no longer ring
+ * in time (parkedOutOfTime: the try falls past the expiry line) → `patch`,
+ * now and not when the line comes (MESITA-5640). `release` as above. The
+ * guards repeat the rule under the row lock: a ticket whose call started, or
+ * whose table the guest moved later, between the read and the write is left
+ * alone.
+ */
+export async function expireParkedOutOfTime(
+  admin: SupabaseClient,
+  patch: Record<string, unknown>,
+  release: Record<string, unknown>,
+  late: (t: WaitingTicket) => boolean,
+) {
+  const ids = await callTicketIds(admin, "attempt", ["scheduled"]);
+  const waiting = await readTicketsAmong<WaitingTicket>(
+    admin,
+    ids,
+    WAITING_COLUMNS,
+    (q) => q.eq("status", "pending"),
+  );
+  const data: WaitingTicket[] = [];
+  let error: string | null = null;
+  for (const t of waiting.filter(late)) {
+    const res = await sweepWrite(admin, [t], t.modification_of ? { ...patch, ...release } : patch, [
+      ...WAITING_GUARDS,
+      { field: "reserved_at", op: "lte", v: t.reserved_at },
+    ]);
+    data.push(...(res.data as WaitingTicket[]));
+    error ??= res.error;
+  }
+  return { data, error };
 }
 
 /** Cron 2: owed notices whose slot passed the expiry floor → `patch`. */
@@ -1165,9 +1212,11 @@ export async function skipMootReminders(
   ]);
 }
 
-/** Cron 3: claims stale since `staleClaim` whose call was never placed
- *  (`convNull` still null, when given) → `patch`. `field` and `convNull`
- *  are flat names of one leg's status and conversation id. */
+/** Cron 3: claims whose call was never placed (`convNull` still null, when
+ *  given) and that are stale since `staleClaim`, or carry no claim time at
+ *  all (MESITA-5564: a leg in flight with no clock has no other way out)
+ *  → `patch`. `field` and `convNull` are flat names of one leg's status and
+ *  conversation id. */
 export async function reapUnplacedClaims(
   admin: SupabaseClient,
   patch: Record<string, unknown>,
@@ -1180,16 +1229,55 @@ export async function reapUnplacedClaims(
   const rows = await ticketsAmong(
     admin,
     ids,
-    "id",
-    (q) => q.not("claimed_at", "is", null).lt("claimed_at", staleClaim),
+    "id, claimed_at",
+    (q) => q.or(`claimed_at.is.null,claimed_at.lt.${staleClaim}`),
   );
-  const guards: FlatGuard[] = [
-    { field: rule.field, op: "in", v: rule.states },
+  const unplaced: FlatGuard[] = [{ field: rule.field, op: "in", v: rule.states }];
+  if (rule.convNull) unplaced.push({ field: rule.convNull, op: "is_null" });
+  // The same condition again under the row lock, one shape per kind of row.
+  const stale = await sweepWrite(admin, rows.filter((r) => r.claimed_at != null), patch, [
+    ...unplaced,
     { field: "claimed_at", op: "not_null" },
     { field: "claimed_at", op: "lt", v: staleClaim },
-  ];
-  if (rule.convNull) guards.push({ field: rule.convNull, op: "is_null" });
-  return await sweepWrite(admin, rows, patch, guards);
+  ]);
+  const clockless = await sweepWrite(admin, rows.filter((r) => r.claimed_at == null), patch, [
+    ...unplaced,
+    { field: "claimed_at", op: "is_null" },
+  ]);
+  return { data: [...stale.data, ...clockless.data], error: stale.error ?? clockless.error };
+}
+
+/** Call statuses that mean a call is being dialed or is on the line, on any
+ *  kind (the outcome door's IN_FLIGHT, flattened). */
+const IN_FLIGHT_CALL_STATUSES = ["running", "calling", "ringing"];
+
+/**
+ * Cron 3c (MESITA-5564): a ticket that still carries a claim time while none
+ * of its four calls is being dialed or is on the line → `patch` (claimed_at
+ * null). The outcome door releases the claim itself; this takes the ones a
+ * run left behind without passing it (a dead end, a parked retry) and the
+ * tickets that finished before the door did. `inFlight` is each leg's status
+ * field and its in-flight states, checked again under the row lock, so a
+ * claim made between the read and the write is left alone.
+ */
+export async function releaseIdleClaims(
+  admin: SupabaseClient,
+  patch: Record<string, unknown>,
+  inFlight: ReadonlyArray<{ field: string; states: readonly string[] }>,
+) {
+  const [claimed, live] = await Promise.all([
+    admin.from("reservations").select("id").not("claimed_at", "is", null),
+    admin.from("reservation_calls").select("reservation_id").in("status", IN_FLIGHT_CALL_STATUSES),
+  ]);
+  for (const r of [claimed, live]) {
+    if (r.error) return { data: [] as SweepRow[], error: r.error.message };
+  }
+  const busy = new Set((live.data ?? []).map((c) => String((c as { reservation_id: string }).reservation_id)));
+  const rows = ((claimed.data ?? []) as SweepRow[]).filter((r) => !busy.has(r.id));
+  return await sweepWrite(admin, rows, patch, [
+    { field: "claimed_at", op: "not_null" },
+    ...inFlight.map((f): FlatGuard => ({ field: f.field, op: "not_in", v: [...f.states] })),
+  ]);
 }
 
 /** Call engine: claim a ticket's owed notice, compare-and-swap on notice_state. */

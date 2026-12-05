@@ -7,13 +7,16 @@
 //
 //   the buying pause   the kill switch on every voucher sale
 //   the wallets        which express wallets checkout may offer
-//   the pay window     the TICKET's clock: how long a guest pay ticket lives
+//   the pay window     the PURCHASE's clock (MESITA-5659): how long a guest
+//                      has to pay for a voucher; read when the purchase
+//                      opens and kept on it
 //   the two graces     the DISCONNECT tolerance: how long a silent guest or
 //                      waiter is waited for mid-ticket
 //
 // The window and the graces are different things and sit apart. Each knob
-// says beside itself whether anything reads it (KnobState): the graces are
-// stored, not enforced, until the Pay Bill reader ships.
+// says beside itself whether anything reads it (KnobState): the pay window
+// is enforced; the graces are stored, not enforced, until the Pay Bill
+// reader ships.
 //
 // Every rule is the server's. The ranges printed are the ones it sent
 // (`limits`), a refusal is shown in its own words, and Save sends only the
@@ -26,7 +29,7 @@ import { Button, Notice, NumberField, ReadField, SectionCard, SwitchRow } from "
 import { KnobState, SaveRow } from "@/components/admin-ui/config";
 import { useConfigEditor } from "@/components/admin-ui/use-config-editor";
 import { formatShortDate } from "@/lib/format";
-import { getMoneyConfig, updateMoneyConfig } from "./money-config";
+import { getMoneyConfig, updateMoneyConfig, type MoneyRead } from "./money-config";
 import {
   EXPRESS_WALLETS,
   moneyChanges,
@@ -42,8 +45,8 @@ const NOT_ENFORCED = "Stored, not enforced until the Pay Bill reader ships.";
 const NUMBERS: Record<MoneyNumberKey, { label: string; hint: string; state: React.ReactNode }> = {
   guest_pay_window_minutes: {
     label: "Pay window (minutes)",
-    hint: "The ticket's clock: how long a guest's pay ticket stays live before it expires.",
-    state: <KnobState kind="not-wired" reason="Stored; no ticket reads it yet." />,
+    hint: "How long a guest has to finish paying for a voucher, counted from the tap that opens the purchase. Unpaid after it, the payment is cancelled and the place gets its room back. A purchase already open keeps the minutes it started with.",
+    state: <KnobState kind="enforced" reason="A voucher purchase reads it when it opens." />,
   },
   guest_grace_seconds: {
     label: "Guest grace (seconds)",
@@ -90,14 +93,22 @@ export function MoneyConfigCard({
   const [limits, setLimits] = useState<MoneyLimits | null>(initialLimits);
   const [fx, setFx] = useState<MoneyFxRow[] | null>(initialFx);
   const [conflict, setConflict] = useState(false);
+  // ONE READ PER LOAD (MESITA-5657). The page already read the section on the
+  // server; when that read succeeded the editor's mount load is answered from
+  // it, with no second call. Only a failed server read is fetched again, to
+  // unblock Save. A seed that went stale is caught where it matters: the save
+  // carries its `updatedAt`, and a 409 re-reads the section then.
+  const seed = initialConfig;
+  const seededRead: MoneyRead | null =
+    seed && !loadError ? { ok: true, config: seed, updatedAt: initialUpdatedAt, limits: initialLimits, fx: initialFx } : null;
   const { cfg, setCfg, saved, setOk, pending, error, loadBlocked, ok, updatedAt, saveWith } = useConfigEditor<
     MoneyConfig | null,
-    Awaited<ReturnType<typeof getMoneyConfig>>
+    MoneyRead
   >({
     initialConfig,
     initialUpdatedAt,
     loadError,
-    load: getMoneyConfig,
+    load: seededRead ? () => Promise.resolve(seededRead) : getMoneyConfig,
     onLoaded: (r) => {
       setLimits(r.limits);
       setFx(r.fx);
@@ -202,9 +213,10 @@ export function MoneyConfigCard({
 
           <div className="flex flex-col gap-3" data-admin-money-fx>
             <div>
-              <p className="text-sm font-semibold">Exchange rate today</p>
+              <p className="text-sm font-semibold">Exchange rate</p>
               <p className="text-muted-foreground text-sm">
-                Read-only: the European Central Bank&apos;s reference rate, the one a credit line signed today is frozen at. It cannot be edited.
+                Read-only: the newest European Central Bank reference rate on file, under the day it was published. A credit line freezes the rate of the
+                day it is signed. It cannot be edited.
               </p>
             </div>
             {fx === null ? (

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
+import { moneyLabel } from "@/generated/shared/lib/money";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -34,8 +35,8 @@ export function PlanScreen() {
         </View>
       </View>
       {/* Free 3, Pro 10, Pro US$1 (MESITA-5135); web's plan-perks.ts holds the same numbers. */}
-      <PlanRow title="Free" perk="3 reservations per month" price="$0" current={plan.name === "Free"} />
-      <PlanRow title="Mesita One" perk="10 reservations per month" soon={["Better prepay rates", "MCP connector"]} price={plan.price ? `${plan.price} USD a month` : "$1 USD a month"} current={plan.name === "Mesita One"} />
+      <PlanRow title="Free" perk="3 reservations per month" price={moneyLabel(0, "USD")} current={plan.name === "Free"} />
+      <PlanRow title="Mesita One" perk="10 reservations per month" soon={["Better prepay rates", "MCP connector"]} price={`${plan.price} a month`} current={plan.name === "Mesita One"} />
       {plan.name === "Free" ? <Text role="caption" tone="muted">Mesita One is on the web.</Text> : null}
     </ScrollView>
   );

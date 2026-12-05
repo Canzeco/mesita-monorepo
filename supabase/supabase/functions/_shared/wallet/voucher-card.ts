@@ -27,6 +27,17 @@
 // makes one clone, one PI and one confirm. A new tap after a failure is a new
 // request_id and a new row.
 //
+// One purchase, one key, one PaymentIntent, also across a flip of the fee
+// switch (MESITA-5608). A retry whose body differs from the first try's
+// (with or without application_fee_amount) is refused by Stripe's
+// idempotency layer (400 idempotency_error): that answer proves a twin made,
+// or is making, this purchase's PaymentIntent, so it reads as in progress
+// and releases nothing. A second key would be a second PaymentIntent, and
+// Stripe says to change a request's parameters only once the first is known
+// to have failed, which a retry cannot know. The PaymentIntent's owner then
+// checks it against the rows before it can take money (fee.ts,
+// chargeFollowsRows).
+//
 // A basket (MESITA-3841) is the same machinery on several rows: the lead (the
 // tap's request_id, metadata.purchase_id) and its followers, ONE clone, ONE
 // PaymentIntent for the sum, stored on every row at once (openPi); a
@@ -42,12 +53,12 @@ import { toStripeAmount } from "./money.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { MoneyVoucherKey } from "./money-state.ts";
 import type { AccountRow } from "../business/payments.ts";
-import { PURCHASE_PI_TTL_MS, type PurchaseStore, purchaseStore, recordPayWith } from "./purchase-pi.ts";
+import { purchasePayWindowMs, type PurchaseStore, purchaseStore, recordPayWith } from "./purchase-pi.ts";
 import { type CardStep, isPaymentMethodId } from "../bills/tab-card.ts";
 import { type BuyRefusal, openPurchaseRow, type PurchaseOrigin, REFUSAL_FOR, sameUnits, type VoucherCatalogLine, voucherMetadata, voucherName } from "./vouchers.ts";
 import { availableAtFor, type VoucherPlace } from "./wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
-import { chargeFeeParams } from "./fee.ts";
+import { chargeFeeParams, chargeFollowsRows, type FeeRow } from "./fee.ts";
 import { storedStatus } from "./voucher-purchase.ts";
 
 export type CardBuyRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
@@ -115,9 +126,17 @@ function stripeCode(err: unknown): string {
   return "stripe_unreachable";
 }
 
-/** The twin request is still talking to Stripe under the same key. */
-function inFlight(err: unknown): boolean {
-  return err instanceof StripeError && (err.code === "idempotency_key_in_use" || err.httpStatus === 409);
+/** The twin request is still talking to Stripe under the same key (409
+ *  idempotency_key_in_use), or it already ran under that key with another
+ *  body (400 idempotency_error, MESITA-5608: the fee switch moved between
+ *  the two tries). Either way the purchase's PaymentIntent is the twin's:
+ *  the caller answers in_progress and releases nothing. */
+function inFlight(err: unknown, purchaseId: string): boolean {
+  if (!(err instanceof StripeError)) return false;
+  if (err.code === "idempotency_key_in_use" || err.httpStatus === 409) return true;
+  if (err.type !== "idempotency_error") return false;
+  console.error("[voucher-card] key_mismatch", JSON.stringify({ purchase_id: purchaseId, path: err.path }));
+  return true;
 }
 
 /** The same tap again, read from the stored rows alone, before Stripe
@@ -149,6 +168,15 @@ type Units = { id: string; account: string; rows: Array<{ id: string; availableA
 
 async function releaseAll(store: PurchaseStore, row: Units, code: string): Promise<void> {
   for (const r of row.rows) await store.release(r.id, code);
+}
+
+/** MESITA-5608: the PaymentIntent the rows now name does not carry the fee
+ *  they say it does. Nothing was confirmed: cancel it and fail the rows. */
+async function refuseFeeMoved(store: PurchaseStore, stripe: StripeCall, row: Units, piId: string): Promise<CardBuyRefusal> {
+  console.error("[voucher-card] fee_moved", JSON.stringify({ purchase_id: row.id }));
+  await cancelQuietly(stripe, row.account, piId, row.id);
+  await releaseAll(store, row, "fee_moved");
+  return refuse(502, "card_failed", "Couldn't start the payment. Try again.");
 }
 
 /** A PaymentIntent's state as the guest's next step. Credits every row of a
@@ -199,15 +227,16 @@ async function stepOf(
  *  Never stepOf's default branch: a requires_payment_method PI here is the
  *  normal state BEFORE the browser confirms (and after a wallet decline, when
  *  the same PI takes another payment method), so it is kept, with its rows
- *  open, while it is younger than PURCHASE_PI_TTL_MS; the cron's
- *  cancel-then-release clears it after that. A succeeded PI credits every
+ *  open, while it is inside its own pay window (MESITA-5659: the row's
+ *  pay_window_minutes, kept from the open); the cron's cancel-then-release
+ *  clears it after that. A succeeded PI credits every
  *  row and records the wallet (the one writer, purchase-pi.ts). */
 async function expressStepOf(
   store: PurchaseStore,
   stripe: StripeCall,
   row: Units,
   pi: Record<string, unknown>,
-  ctx: { publishableKey: string | null; amount: number; createdAt: string; nowMs: number },
+  ctx: { publishableKey: string | null; amount: number; createdAt: string; payWindowMinutes: number | null; nowMs: number },
 ): Promise<{ ok: true; step: ExpressStep } | CardBuyRefusal> {
   const piId = String(pi.id);
   switch (pi.status) {
@@ -223,7 +252,7 @@ async function expressStepOf(
       return refuse(409, "closed", "That payment was cancelled. Tap again to start over.");
     default: {
       // requires_payment_method | requires_action | requires_confirmation.
-      if (ctx.nowMs - Date.parse(ctx.createdAt) >= PURCHASE_PI_TTL_MS) {
+      if (ctx.nowMs - Date.parse(ctx.createdAt) >= purchasePayWindowMs(ctx.payWindowMinutes)) {
         // Too old to take a payment now; the cron cancels it, then releases.
         return refuse(409, "closed", "That payment timed out. Tap again to start over.");
       }
@@ -276,6 +305,8 @@ async function openExpressIntent(
     followerKeys: MoneyVoucherKey[];
     /** MESITA-5548: `{}` or the application fee (fee.ts). */
     fee: { application_fee_amount?: number };
+    /** The rows as they were read before the fee was decided. */
+    feeRows: readonly FeeRow[];
   },
 ): Promise<ExpressBuyOk | CardBuyRefusal> {
   if (!args.publishableKey) {
@@ -307,7 +338,7 @@ async function openExpressIntent(
       },
     }, { stripeAccount: ref.account, idempotencyKey: `voucherexpress-pi:${ref.id}` });
   } catch (err) {
-    if (inFlight(err)) return refuse(409, "in_progress", "Your purchase is already on its way.");
+    if (inFlight(err, ref.id)) return refuse(409, "in_progress", "Your purchase is already on its way.");
     const code = stripeCode(err);
     console.error("[voucher-card] express_start_failed", JSON.stringify({ purchase_id: ref.id, code }));
     await releaseAll(store, ref, code);
@@ -319,6 +350,8 @@ async function openExpressIntent(
     await releaseAll(store, ref, "pi_write");
     return refuse(502, "card_failed", "Couldn't start the payment. Try again.");
   }
+  // MESITA-5608: never hand the browser a charge whose fee is not the rows'.
+  if (!(await chargeFollowsRows(store, ref.id, args.feeRows, args.fee))) return await refuseFeeMoved(store, stripe, ref, piId);
   const secret = typeof pi.client_secret === "string" ? pi.client_secret : null;
   if (!secret) {
     await cancelQuietly(stripe, ref.account, piId, ref.id);
@@ -408,6 +441,7 @@ export async function runVoucherCard(
         publishableKey: args.publishableKey,
         amount: toStripeAmount(amount, args.currency),
         createdAt: row.created_at,
+        payWindowMinutes: row.pay_window_minutes ?? null,
         nowMs: args.nowMs,
       });
       return r.ok ? expressDone(r.step) : r;
@@ -426,7 +460,7 @@ export async function runVoucherCard(
   // MESITA-5548: Mesita's fee, when the switch is on (fee.ts decides, and
   // marks the rows first). A throw leaves the rows `opening`: no charge.
   const fee = await chargeFeeParams(store, row.id, all, { collect: args.collectFee === true, currency: args.currency });
-  if (express) return await openExpressIntent(store, stripe, ref, { ...args, amount, bonus, count: all.length, followerKeys, fee });
+  if (express) return await openExpressIntent(store, stripe, ref, { ...args, amount, bonus, count: all.length, followerKeys, fee, feeRows: all });
   if (!args.customer || !args.platformPm) throw new Error("card_source_missing");
 
   let pi: Record<string, unknown>;
@@ -455,7 +489,7 @@ export async function runVoucherCard(
       }),
     }, { stripeAccount: account, idempotencyKey: `vouchercard-pi:${row.id}` });
   } catch (err) {
-    if (inFlight(err)) return refuse(409, "in_progress", "Your purchase is already on its way.");
+    if (inFlight(err, row.id)) return refuse(409, "in_progress", "Your purchase is already on its way.");
     const code = stripeCode(err);
     console.error("[voucher-card] start_failed", JSON.stringify({ purchase_id: row.id, code }));
     await releaseAll(store, ref, code);
@@ -469,6 +503,8 @@ export async function runVoucherCard(
     await releaseAll(store, ref, "pi_write");
     return refuse(502, "card_failed", "Couldn't start the card payment. Try again.");
   }
+  // MESITA-5608: never confirm a charge whose fee is not the rows'.
+  if (!(await chargeFollowsRows(store, row.id, all, fee))) return await refuseFeeMoved(store, stripe, ref, piId);
 
   let confirmed: Record<string, unknown>;
   try {
@@ -477,7 +513,7 @@ export async function runVoucherCard(
       idempotencyKey: `vouchercard-confirm:${row.id}`,
     });
   } catch (err) {
-    if (inFlight(err)) return refuse(409, "in_progress", "Your purchase is already on its way.");
+    if (inFlight(err, row.id)) return refuse(409, "in_progress", "Your purchase is already on its way.");
     if (err instanceof StripeError && err.type === "card_error") {
       // A decline: Stripe left the PI requires_payment_method. Read it for
       // the decline code, then cancel and release.
@@ -547,6 +583,9 @@ export async function openVoucherCard(
     origin?: PurchaseOrigin | null;
     /** MESITA-5548: money_config.collect_fee (fee.ts). */
     collectFee?: boolean;
+    /** MESITA-5659: money_config.guest_pay_window_minutes as it reads now;
+     *  openPurchaseRow keeps it on the rows. */
+    payWindowMinutes?: number;
     /** MESITA-5551: the offer's catalog the guest's lines were checked
      *  against; openPurchaseRow refuses a price that moved since. */
     seen?: Record<MoneyVoucherKey, Pick<VoucherCatalogLine, "price_cents" | "credit_cents">>;

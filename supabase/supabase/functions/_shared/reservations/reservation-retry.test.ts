@@ -1,5 +1,12 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { atOrAfterOpening, firstCallPlan, nextAttemptAt, pastExpiryLine } from "./reservation-retry.ts";
+import {
+  atOrAfterOpening,
+  firstCallPlan,
+  nextAttemptAt,
+  parkedOutOfTime,
+  pastExpiryLine,
+  tryInTime,
+} from "./reservation-retry.ts";
 
 // CDMX (UTC−6, no DST). 2026-08-10 is a Monday.
 const ZONE = "America/Mexico_City";
@@ -120,4 +127,47 @@ Deno.test("a table asked for inside the lead still gets both immediate tries", (
   assertEquals(pastExpiryLine(waiting({ call_attempts: 0 }), 120, now), false);
   assertEquals(pastExpiryLine(waiting({ call_attempts: 1 }), 120, now), false);
   assertEquals(pastExpiryLine(waiting({ call_attempts: 2 }), 120, now), true);
+});
+
+// ── A try past the line is never parked (MESITA-5640) ──────────────────────
+// Parked, it never rings: the sweep ends the ticket at the line, and until
+// then the guest reads Pending with no call coming.
+
+Deno.test("from try 3 on, a try is in time only before the expiry line", () => {
+  const table = cdmx(20).toISOString(); // line at 18:00 with a 120 min lead
+  assertEquals(tryInTime(cdmx(17, 59), table, 2, 120), true);
+  assertEquals(tryInTime(cdmx(18), table, 2, 120), false);
+  assertEquals(tryInTime(cdmx(18, 30), table, 2, 120), false);
+  // The lead is the configured number; 0 leaves only the table's time.
+  assertEquals(tryInTime(cdmx(18, 30), table, 2, 60), true);
+  assertEquals(tryInTime(cdmx(19, 59), table, 5, 0), true);
+  assertEquals(tryInTime(cdmx(20), table, 5, 0), false);
+});
+
+Deno.test("try 2 is bound by the table's time alone", () => {
+  const table = cdmx(20).toISOString();
+  assertEquals(tryInTime(cdmx(19, 30), table, 1, 120), true);
+  assertEquals(tryInTime(cdmx(20), table, 1, 120), false);
+  // No table time to compare with: nothing stops the try.
+  assertEquals(tryInTime(cdmx(19, 30), null, 3, 120), true);
+});
+
+Deno.test("the sweep ends a ticket already parked on a try past the line, whatever the hour", () => {
+  // Table at 20:00, line at 18:00. Parked at 09:05 for a try at 18:30: the
+  // line is 9 hours away and the ticket ends now.
+  const parked = (over: Record<string, unknown> = {}) => ({
+    ...waiting({ call_attempts: 2 }),
+    next_attempt_at: cdmx(18, 30).toISOString() as string | null,
+    ...over,
+  });
+  assertEquals(pastExpiryLine(parked(), 120, cdmx(9, 5)), false);
+  assertEquals(parkedOutOfTime(parked(), 120), true);
+  // A try before the line is left to ring.
+  assertEquals(parkedOutOfTime(parked({ next_attempt_at: cdmx(13, 30).toISOString() }), 120), false);
+  // Never a call on the line, an offer, a finished ticket, try 2, or no time.
+  assertEquals(parkedOutOfTime(parked({ attempts_state: "running" }), 120), false);
+  assertEquals(parkedOutOfTime(parked({ attempts_state: "answered" }), 120), false);
+  assertEquals(parkedOutOfTime(parked({ state: "confirmed" }), 120), false);
+  assertEquals(parkedOutOfTime(parked({ call_attempts: 1 }), 120), false);
+  assertEquals(parkedOutOfTime(parked({ next_attempt_at: null }), 120), false);
 });

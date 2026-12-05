@@ -8,9 +8,10 @@
 //                                     or a call that never connected
 //                                     (call_initiation_failure).
 //   cron-reservations-retry  the fallback: a placed call with no
-//                                     result 10 min after its claim is read
-//                                     ONCE per sweep (GET the conversation)
-//                                     and applied here. Works with no webhook
+//                                     result yet is read ONCE per sweep (GET
+//                                     the conversation), from the first sweep
+//                                     after it was placed (MESITA-5564), and
+//                                     applied here. Works with no webhook
 //                                     secret set.
 //
 // Both build a CallResult and call applyCallResult. The leg is found by the
@@ -39,12 +40,17 @@
 // Every outcome also closes the call's row in its leg's log (MESITA-5562,
 // call-log.ts): when it ended, how long it lasted, the line it earned and the
 // agent's summary. The row is written in the same compare-and-swap patch.
+//
+// Every outcome also releases the ticket's claim (MESITA-5564): claimed_at is
+// the time of a call that is being dialed or is on the line, so it is cleared
+// once no leg is (claimHeld). The minute sweep clears the ones a run left
+// behind without passing this door.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
-import { RETRY_SEED } from "./reservations-config.ts";
-import { nextAttemptAt } from "./reservation-retry.ts";
+import { loadReservationsConfig, RETRY_SEED } from "./reservations-config.ts";
+import { lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
 import { REMINDER_MAX_ATTEMPTS, reminderParkPatch } from "./reservation-reminder.ts";
@@ -56,7 +62,7 @@ import type { ReservationLegVars } from "./reservation-legs.ts";
 import { rowPlaceId } from "../places/place-id.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { readPlaces } from "../places/place-read.ts";
-import { asLog, type CallFacts, callFacts, closeEntry, LOG_FIELD } from "./call-log.ts";
+import { asLog, type CallFacts, callFacts, closeEntry, LOG_FIELD, NO_FACTS, withEntry } from "./call-log.ts";
 
 // ── The signature ──────────────────────────────────────────────────────────
 
@@ -280,6 +286,23 @@ export type OutcomePlace = {
   timezone?: string | null;
 };
 
+/** Per leg: the states that hold the ticket's claim — the call is being
+ *  dialed or is on the line. Everything else is parked or over. */
+export const IN_FLIGHT: Record<Leg, { field: string; states: readonly string[] }> = {
+  book: { field: "attempts_state", states: ["running"] },
+  callback: { field: "callback_state", states: ["calling", "ringing"] },
+  notice: { field: "notice_state", states: ["running"] },
+  reminder: { field: "reminder_state", states: ["calling", "ringing"] },
+};
+
+/** Whether any leg of this ticket is dialing or on the line. Only then does
+ *  claimed_at mean something (MESITA-5564). */
+export function claimHeld(row: Record<string, unknown>): boolean {
+  return (Object.keys(IN_FLIGHT) as Leg[]).some((leg) =>
+    IN_FLIGHT[leg].states.includes(String(row[IN_FLIGHT[leg].field]))
+  );
+}
+
 /** Which leg of this ticket is waiting on this very conversation, or null. */
 export function awaitingLeg(t: OutcomeTicket, conversationId: string): Leg | null {
   const row = t as unknown as Record<string, unknown>;
@@ -305,16 +328,24 @@ const num = (v: number | null | undefined) => (typeof v === "number" ? v : 0);
 const cut = (s: string) => s.slice(0, 200);
 
 /** The patch one finished call earns — the rules the poller applied — with
- *  the call's row in its leg's log closed (MESITA-5562). */
+ *  the call's row in its leg's log closed (MESITA-5562) and the ticket's
+ *  claim released (MESITA-5564). */
 export function decideLegOutcome(
   leg: Leg,
   t: OutcomeTicket,
   r: CallResult,
   place: OutcomePlace | null,
   now: Date = new Date(),
+  /** retry.expireBeforeMinutes, for a booking call's next try. */
+  expireBeforeMinutes: number = RETRY_SEED.expireBeforeMinutes,
 ): LegDecision {
-  const d = decideLeg(leg, t, r, place, now);
+  const decided = decideLeg(leg, t, r, place, now, expireBeforeMinutes);
   const row = t as unknown as Record<string, unknown>;
+  // The call is over. The claim goes with it unless another leg of the same
+  // ticket is still dialing or on the line: that call's clock is the claim.
+  const d: LegDecision = claimHeld({ ...row, ...decided.patch })
+    ? decided
+    : { ...decided, patch: { ...decided.patch, claimed_at: null } };
   const conv = row[AWAITING[leg].conv];
   if (typeof conv !== "string" || conv === "") return d;
   const field = LOG_FIELD[leg];
@@ -350,6 +381,7 @@ function decideLeg(
   r: CallResult,
   place: OutcomePlace | null,
   now: Date,
+  expireBeforeMinutes: number,
 ): LegDecision {
   const zone = placeZone(place);
   const reservedAt = t.reserved_at ? new Date(t.reserved_at) : null;
@@ -357,7 +389,15 @@ function decideLeg(
     classifyFailedConversation(r.errorCode) === "platform";
   const outageRetries = num(t.outage_retries);
 
-  if (leg === "book") return withNotBookedCall(decideBooking(t, r, place, platformKill, now), t, zone, reservedAt, now);
+  if (leg === "book") {
+    return withNotBookedCall(
+      decideBooking(t, r, place, platformKill, now, expireBeforeMinutes),
+      t,
+      zone,
+      reservedAt,
+      now,
+    );
+  }
 
   if (leg === "callback") {
     const label = t.state === "confirmed"
@@ -574,14 +614,28 @@ function decideBooking(
   place: OutcomePlace | null,
   platformKill: boolean,
   now: Date,
+  expireBeforeMinutes: number,
 ): LegDecision {
   const zone = placeZone(place);
   const n = num(t.call_attempts);
   // What the launch stamped from Admin › Reservations (retry.maxAttempts).
   const planned = num(t.attempts_planned) || RETRY_SEED.maxAttempts;
-  const attempts: ReservationAttempt[] = Array.isArray(t.attempts)
+  // The next try, when one is left AND it can still ring: before the table's
+  // time (MESITA-3958) and, from try 3 on, before the line where the sweep
+  // stops trying (MESITA-5640). Otherwise the ticket ends with this call, so
+  // the guest is told now and no try is parked that would never ring.
+  const planNext = n < planned ? nextAttemptAt(place?.hours ?? null, zone, n, now) : null;
+  const next = planNext && tryInTime(planNext.at, t.reserved_at, n, expireBeforeMinutes) ? planNext : null;
+  const spent = planNext ? lateTryNote(planNext.at, t.reserved_at, expireBeforeMinutes) : "attempts spent";
+  const prior: ReservationAttempt[] = Array.isArray(t.attempts)
     ? (t.attempts as ReservationAttempt[]).map((a) => ({ ...a }))
     : [];
+  // A call with no row gets one here, so the result this decision sets is the
+  // one its row closes with: "unknown" would make the next call open with the
+  // "already noted?" question although this call was read (MESITA-5654).
+  const attempts = typeof t.last_conversation_id === "string" && t.last_conversation_id !== ""
+    ? withEntry(prior, t.last_conversation_id, r.facts ?? NO_FACTS, now)
+    : prior;
   const entry = [...attempts].reverse().find((a) => a.conversation_id === t.last_conversation_id) ??
     null;
   const setResult = (result: string) => {
@@ -597,7 +651,8 @@ function decideBooking(
   if (!reported && platformKill) {
     // The platform killed a placed call: park on the outage clock, attempt
     // NOT charged. Its row stays in the log (MESITA-5562): the call was
-    // placed, and the retry dials under the same intent number.
+    // placed. The retry dials under the same intent number and takes the
+    // next row number (MESITA-5654).
     setResult("platform_killed");
     const next = outageRetryAt(num(t.outage_retries), now);
     return {
@@ -626,9 +681,7 @@ function decideBooking(
 
   if (!reported && r.final && !r.answered) {
     setResult("no_answer");
-    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, n, now) : null;
-    // Never ring the place at or after the table's time (MESITA-3958).
-    if (next && beforeTable(next.at, t.reserved_at)) {
+    if (next) {
       // The place's own hours decide when we try again; the cron wakes it.
       return {
         patch: {
@@ -647,7 +700,8 @@ function decideBooking(
         state: "unreachable",
         callback_state: "skipped",
         ...releaseOldHold,
-        last_call_state: `no answer after ${planned} intent${planned === 1 ? "" : "s"}`,
+        // The calls made, not the configured maximum (MESITA-5640).
+        last_call_state: cut(`no answer after ${n} intent${n === 1 ? "" : "s"}${planNext ? ` — ${spent}` : ""}`),
       },
       notify: "unreachable",
     };
@@ -661,8 +715,7 @@ function decideBooking(
   // Null = no retry is left: the caller ends the ticket.
   const retryUnread = (result: string, why: string): LegDecision | null => {
     setResult(result);
-    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, n, now) : null;
-    if (!next || !beforeTable(next.at, t.reserved_at)) return null;
+    if (!next) return null;
     return {
       patch: {
         attempts,
@@ -675,8 +728,6 @@ function decideBooking(
       },
     };
   };
-  const spent = n < planned ? "the table's time would pass before the retry" : "attempts spent";
-
   if (!reported && !r.final) {
     // Never learned the end of the call.
     const why = `outcome unknown (${r.unread ?? `status ${r.status}`})`;
@@ -717,8 +768,7 @@ function decideBooking(
   }
   if (verdict === "unreachable") {
     setResult("unreachable");
-    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, n, now) : null;
-    if (next && beforeTable(next.at, t.reserved_at)) {
+    if (next) {
       return {
         patch: {
           attempts,
@@ -738,7 +788,7 @@ function decideBooking(
         state: "unreachable",
         callback_state: "skipped",
         ...releaseOldHold,
-        last_call_state: `intent ${n}: no one who books was reached — giving up`,
+        last_call_state: cut(`intent ${n}: no one who books was reached — ${planNext ? spent : "giving up"}`),
       },
       notify: "unreachable",
     };
@@ -856,6 +906,8 @@ export type OutcomeStore = {
   place(placeId: string): Promise<OutcomePlace | null>;
   /** Compare-and-swap update; true when the row matched. */
   write(id: string, patch: ReservationPatch, match: Record<string, string>): Promise<boolean>;
+  /** retry.expireBeforeMinutes as Admin › Reservations has it now. */
+  expireBeforeMinutes(): Promise<number>;
   notify(t: OutcomeTicket, place: OutcomePlace | null, outcome: ReservationOutcome): Promise<void>;
   kickCallback(reservationId: string): Promise<void>;
 };
@@ -881,7 +933,9 @@ export async function applyCallResult(
   if (!leg) return { applied: false, reason: "not_awaiting" };
   const placeId = rowPlaceId(t as unknown as Record<string, unknown>);
   const place = placeId ? await store.place(placeId) : null;
-  const decision = decideLegOutcome(leg, t, result, place, now);
+  // Only a booking call plans a next try against the expiry line.
+  const lead = leg === "book" ? await store.expireBeforeMinutes() : undefined;
+  const decision = decideLegOutcome(leg, t, result, place, now, lead);
   const a = AWAITING[leg];
   const match: Record<string, string> = { [a.field]: a.state, [a.conv]: conversationId };
   if (t.run_id) match.run_id = t.run_id;
@@ -916,6 +970,10 @@ export function supabaseOutcomeStore(admin: SupabaseClient, env: EFEnv, caller: 
       const res = await writeReservation(admin, { mode: "update", id, patch, match, select: "id" });
       return res.ok && !!res.row;
     },
+    async expireBeforeMinutes() {
+      // A failed read answers the seed (loadReservationsConfig).
+      return (await loadReservationsConfig(admin)).retry.expireBeforeMinutes;
+    },
     async notify(t, place, outcome) {
       await notifyReservationOutcome(admin, {
         consumerId: t.consumer_id,
@@ -939,11 +997,21 @@ export function supabaseOutcomeStore(admin: SupabaseClient, env: EFEnv, caller: 
 
 // ── The cron's two nets (cron-reservations-retry) ─────────────────
 
-/** A claim older than this with no result: the cron steps in. */
+/** A claim older than this whose call was never placed: its worker is dead
+ *  (the edge runtime kills a run at ~400 s) and the reaper steps in. A placed
+ *  call does not wait for this: it is read from the first sweep. */
 export const STALE_CLAIM_MS = 10 * 60_000;
 /** A placed call still without a final result this long after its claim is
  *  given up (giveUp): a booking call then counts as an unanswered attempt. */
 export const GIVE_UP_AFTER_MS = 30 * 60_000;
+
+/** Whether the reaper may take an unplaced claim: it is older than
+ *  STALE_CLAIM_MS, or the ticket carries no claim time at all — a leg in
+ *  flight with no clock would otherwise wait forever (MESITA-5564). */
+export function claimStale(claimedAtIso: string | null | undefined, nowMs: number): boolean {
+  const claimed = claimedAtIso ? Date.parse(claimedAtIso) : NaN;
+  return !Number.isFinite(claimed) || nowMs - claimed >= STALE_CLAIM_MS;
+}
 
 /**
  * The reaper: a stale claim whose call was NEVER PLACED (the worker died
@@ -985,9 +1053,56 @@ export function reaperTakes(row: Record<string, unknown>): boolean {
   );
 }
 
-/** What the cron does with a placed call still owed: read the conversation
- *  once (this sweep), or give up when it is past GIVE_UP_AFTER_MS. */
-export function owedCallStep(claimedAtIso: string | null | undefined, nowMs: number): "read" | "read_or_give_up" {
+/** When this leg's call on the line was placed: its row in the leg's log. */
+export function callPlacedAt(t: OutcomeTicket, leg: Leg): string | null {
+  const row = t as unknown as Record<string, unknown>;
+  const conv = row[AWAITING[leg].conv];
+  if (typeof conv !== "string" || conv === "") return null;
+  const entry = [...asLog(row[LOG_FIELD[leg]])].reverse().find((e) => e.conversation_id === conv);
+  return entry?.started_at ?? null;
+}
+
+/**
+ * What the cron does with a placed call still owed: read the conversation
+ * once (this sweep), or give up when it is past GIVE_UP_AFTER_MS. The clock
+ * is the claim; with no claim time, the moment the call was placed. A call
+ * with neither has no clock to wait on: it is read once and given up at that
+ * same read, so it never waits forever (MESITA-5564).
+ */
+export function owedCallStep(
+  claimedAtIso: string | null | undefined,
+  nowMs: number,
+  placedAtIso: string | null = null,
+): "read" | "read_or_give_up" {
   const claimed = claimedAtIso ? Date.parse(claimedAtIso) : NaN;
-  return Number.isFinite(claimed) && nowMs - claimed >= GIVE_UP_AFTER_MS ? "read_or_give_up" : "read";
+  const placed = placedAtIso ? Date.parse(placedAtIso) : NaN;
+  const since = Number.isFinite(claimed) ? claimed : placed;
+  return !Number.isFinite(since) || nowMs - since >= GIVE_UP_AFTER_MS ? "read_or_give_up" : "read";
+}
+
+/**
+ * What the minute sweep does with a leg that is dialing or on the line, the
+ * queries' own semantics (retry-sweep.ts steps 3 and 3b):
+ *   read / read_or_give_up   a placed call: its conversation is read
+ *   reap                     never placed, claim stale or missing: rescheduled
+ *   dialing                  never placed, claim fresh: its worker is alive
+ * Null = the leg is not in flight (or is in a shape the engine never writes:
+ * a guest call 'ringing' with no conversation id). Only `dialing` waits, and
+ * for at most STALE_CLAIM_MS.
+ */
+export function inFlightStep(
+  leg: Leg,
+  t: OutcomeTicket,
+  nowMs: number,
+): "read" | "read_or_give_up" | "reap" | "dialing" | null {
+  const row = t as unknown as Record<string, unknown>;
+  const state = String(row[IN_FLIGHT[leg].field]);
+  if (!IN_FLIGHT[leg].states.includes(state)) return null;
+  const a = AWAITING[leg];
+  if (state === a.state && row[a.conv] != null) {
+    return owedCallStep(t.claimed_at, nowMs, callPlacedAt(t, leg));
+  }
+  const rule = REAP_UNPLACED.find((r) => r.leg === leg);
+  if (!rule || !rule.states.includes(state) || (rule.convNull !== null && row[rule.convNull] != null)) return null;
+  return claimStale(t.claimed_at, nowMs) ? "reap" : "dialing";
 }

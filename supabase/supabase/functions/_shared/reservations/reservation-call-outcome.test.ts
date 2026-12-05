@@ -11,7 +11,9 @@ import {
   GIVE_UP,
   giveUp,
   hadUnreadCall,
+  inFlightStep,
   INITIATION_FAILURE,
+  type OutcomePlace,
   type OutcomeStore,
   type OutcomeTicket,
   owedCallStep,
@@ -87,7 +89,11 @@ function placedBooking(over: Partial<OutcomeTicket> = {}): OutcomeTicket {
   };
 }
 
-function memoryStore(row: OutcomeTicket) {
+function memoryStore(
+  row: OutcomeTicket,
+  place: OutcomePlace = { name: "Lugar", hours: null, lng: -99.1 },
+  lead = 120,
+) {
   const table = { row: { ...row } as Record<string, unknown> };
   const notified: ReservationOutcome[] = [];
   const kicked: string[] = [];
@@ -98,7 +104,8 @@ function memoryStore(row: OutcomeTicket) {
         .reminder_conversation_id].includes(id);
       return Promise.resolve(hit ? (structuredClone(r) as OutcomeTicket) : null);
     },
-    place: () => Promise.resolve({ name: "Lugar", hours: null, lng: -99.1 }),
+    place: () => Promise.resolve(place),
+    expireBeforeMinutes: () => Promise.resolve(lead),
     write(id, patch, match) {
       // The production store goes through writeReservation: every patch the
       // door decides must pass the same validator.
@@ -233,6 +240,92 @@ Deno.test("no answer on intent 2 of 6 at a closed place parks until 30 min after
   assertEquals(noon.notify, "unreachable");
 });
 
+// ── No try is parked that cannot ring in time (MESITA-5640) ────────────────
+// A ticket left Pending with no call coming is a dead end a build cannot
+// catch: the guest reads Pending for hours and the place is never rung.
+
+// The place opens at 13:00 every day; Mexico City is UTC−6.
+const OPENS_AT_ONE = {
+  name: "Lugar",
+  hours: {
+    monday: [{ open: "13:00", close: "22:00" }],
+    tuesday: [{ open: "13:00", close: "22:00" }],
+  },
+  lng: -99.1,
+};
+// Monday 2026-08-10, 23:05 in Mexico City: try 2 just rang out.
+const AFTER_TRY_TWO = new Date(Date.UTC(2026, 7, 11, 5, 5));
+const twoTries = (reservedAt: string, over: Partial<OutcomeTicket> = {}) =>
+  placedBooking({ call_attempts: 2, attempts_planned: 6, reserved_at: reservedAt, consumer_notify: "app", ...over });
+
+Deno.test("apply: booked while closed for a table too soon after opening, try 2 unanswered ends it at once and tells the guest", async () => {
+  // Table tomorrow at 14:00. Try 3 would ring at 13:30, past the line at
+  // 12:00 (2 hours before the table), where the sweep would end the ticket.
+  const s = memoryStore(twoTries("2026-08-11T20:00:00.000Z"), OPENS_AT_ONE);
+  const res = await applyCallResult(s.store, "conv_1", INITIATION_FAILURE, AFTER_TRY_TWO);
+  assertEquals(res.applied, true);
+  assertEquals(s.table.row.state, "unreachable");
+  assertEquals(s.table.row.attempts_state, "exhausted");
+  assertEquals(s.table.row.next_attempt_at, null);
+  assertEquals(s.notified, ["unreachable"]);
+  // The note counts the calls made (2), not the maximum (6).
+  assertEquals(
+    s.table.row.last_call_state,
+    "no answer after 2 intents — the next try would ring less than 120 min before the table's time",
+  );
+});
+
+Deno.test("apply: a try that falls before the expiry line is still parked, and one on the line is not", async () => {
+  // Table tomorrow at 20:00: try 3 at 13:30 is well before the line at 18:00.
+  const early = memoryStore(twoTries("2026-08-12T02:00:00.000Z"), OPENS_AT_ONE);
+  await applyCallResult(early.store, "conv_1", INITIATION_FAILURE, AFTER_TRY_TWO);
+  assertEquals(early.table.row.state, "pending");
+  assertEquals(early.table.row.attempts_state, "scheduled");
+  assertEquals(early.table.row.next_attempt_at, "2026-08-11T19:30:00.000Z");
+  assertEquals(early.notified, []);
+
+  // Table at 15:30: try 3 at 13:30 sits exactly on the line. The sweep that
+  // would wake it expires it first, so it is not parked either.
+  const onLine = memoryStore(twoTries("2026-08-11T21:30:00.000Z"), OPENS_AT_ONE);
+  await applyCallResult(onLine.store, "conv_1", INITIATION_FAILURE, AFTER_TRY_TWO);
+  assertEquals(onLine.table.row.state, "unreachable");
+
+  // The lead is the number on Admin › Reservations: at 60 minutes a 15:00
+  // table keeps its 13:30 try (the line is 14:00).
+  const shortLead = memoryStore(twoTries("2026-08-11T21:00:00.000Z"), OPENS_AT_ONE, 60);
+  await applyCallResult(shortLead.store, "conv_1", INITIATION_FAILURE, AFTER_TRY_TWO);
+  assertEquals(shortLead.table.row.attempts_state, "scheduled");
+});
+
+Deno.test("apply: try 2 is still parked inside the lead; only the table's time stops it", async () => {
+  // Asked at 23:05 for a table 40 minutes away: try 1 rang out, try 2 rings.
+  const s = memoryStore(
+    placedBooking({ call_attempts: 1, attempts_planned: 6, reserved_at: "2026-08-11T05:45:00.000Z" }),
+    OPENS_AT_ONE,
+  );
+  await applyCallResult(s.store, "conv_1", INITIATION_FAILURE, AFTER_TRY_TWO);
+  assertEquals(s.table.row.attempts_state, "scheduled");
+  assertEquals(s.table.row.next_attempt_at, "2026-08-11T05:10:00.000Z");
+});
+
+Deno.test("an unread call or nobody who books, with the next try past the line, ends at once too", () => {
+  const t = twoTries("2026-08-11T20:00:00.000Z");
+  const unread = decideLegOutcome("book", t, giveUp("status in-progress never final"), OPENS_AT_ONE, AFTER_TRY_TWO);
+  assertEquals(unread.patch.state, "unresolved");
+  assertEquals(unread.notify, "unresolved");
+  assert(String(unread.patch.last_call_state).includes("less than 120 min before the table's time"));
+
+  const nobody = decideLegOutcome(
+    "book",
+    { ...t, reported_verdict: "unreachable" },
+    DONE_SUCCESS,
+    OPENS_AT_ONE,
+    AFTER_TRY_TWO,
+  );
+  assertEquals(nobody.patch.state, "unreachable");
+  assertEquals(nobody.patch.next_attempt_at, null);
+});
+
 Deno.test("apply: a guest call that was answered closes the callback leg", async () => {
   const { store, table } = memoryStore(placedBooking({
     state: "confirmed",
@@ -350,8 +443,101 @@ Deno.test("unread: a verdict a1 reported outranks the give-up", async () => {
 
 Deno.test("no redial: the cron reads a fresh owed call and gives up only after 30 min", () => {
   const now = Date.now();
+  // Read from the first sweep after the call is placed, not after 10 min.
+  assertEquals(owedCallStep(new Date(now - 20_000).toISOString(), now), "read");
   assertEquals(owedCallStep(new Date(now - 12 * 60_000).toISOString(), now), "read");
   assertEquals(owedCallStep(new Date(now - 31 * 60_000).toISOString(), now), "read_or_give_up");
+});
+
+// ── Calling ends with the call; no pending ticket waits forever (MESITA-5564) ─
+
+Deno.test("no way out: a pending ticket with a running attempt always gets a sweep step", () => {
+  const now = Date.now();
+  const ago = (min: number) => new Date(now - min * 60_000).toISOString();
+  const running = (over: Partial<OutcomeTicket>) => inFlightStep("book", placedBooking(over), now);
+
+  // Never placed: reaped once its claim is stale, and at once with no claim
+  // time; only a fresh claim waits, because its worker is still dialing.
+  assertEquals(running({ last_conversation_id: null, claimed_at: ago(1) }), "dialing");
+  assertEquals(running({ last_conversation_id: null, claimed_at: ago(11) }), "reap");
+  assertEquals(running({ last_conversation_id: null, claimed_at: null }), "reap");
+
+  // Placed: read from the first sweep; given up 30 min after the claim.
+  assertEquals(running({ claimed_at: ago(0.5) }), "read");
+  assertEquals(running({ claimed_at: ago(31) }), "read_or_give_up");
+
+  // Placed with no claim time: the clock is the call's own log row; with no
+  // row either, it is read once and given up at that read.
+  const row = (min: number) => [{ n: 1, started_at: ago(min), conversation_id: "conv_1", result: "ringing" }];
+  assertEquals(running({ claimed_at: null, attempts: row(2) }), "read");
+  assertEquals(running({ claimed_at: null, attempts: row(31) }), "read_or_give_up");
+  assertEquals(running({ claimed_at: null, attempts: [] }), "read_or_give_up");
+
+  // Every shape above is a step, never "nothing": no running attempt is left
+  // without a way out. A leg that is not in flight is not the sweep's.
+  assertEquals(inFlightStep("book", placedBooking({ attempts_state: "scheduled" }), now), null);
+});
+
+Deno.test("no way out: a placed call with no claim time and no readable result is given up, not left running", async () => {
+  const stuck = memoryStore(placedBooking({ claimed_at: null, attempts: [] }));
+  assertEquals(inFlightStep("book", stuck.table.row as unknown as OutcomeTicket, Date.now()), "read_or_give_up");
+  const res = await applyCallResult(stuck.store, "conv_1", giveUp("status initiated never final"));
+  assertEquals(res.applied && res.state, "scheduled");
+  assertEquals(stuck.table.row.attempts_state, "scheduled");
+  assertEquals(inFlightStep("book", stuck.table.row as unknown as OutcomeTicket, Date.now()), null);
+});
+
+Deno.test("claim: every finished call releases the claim, on every leg", async () => {
+  const yes = memoryStore(placedBooking({ reported_verdict: "confirmed", consumer_notify: "app" }));
+  await applyCallResult(yes.store, "conv_1", DONE_SUCCESS);
+  assertEquals(yes.table.row.state, "confirmed");
+  assertEquals(yes.table.row.claimed_at, null);
+
+  const no = memoryStore(placedBooking({ reported_verdict: "declined", consumer_notify: "app" }));
+  await applyCallResult(no.store, "conv_1", DONE_SUCCESS);
+  assertEquals(no.table.row.state, "declined");
+  assertEquals(no.table.row.claimed_at, null);
+
+  const silent = memoryStore(placedBooking());
+  await applyCallResult(silent.store, "conv_1", INITIATION_FAILURE);
+  assertEquals(silent.table.row.attempts_state, "scheduled");
+  assertEquals(silent.table.row.claimed_at, null);
+
+  const guest = memoryStore(placedBooking({
+    state: "confirmed",
+    attempts_state: "answered",
+    callback_state: "ringing",
+    callback_conversation_id: "conv_g",
+  }));
+  await applyCallResult(guest.store, "conv_g", DONE_SUCCESS);
+  assertEquals(guest.table.row.claimed_at, null);
+
+  const notice = memoryStore(placedBooking({
+    state: "cancelled",
+    attempts_state: "cancelled",
+    notice_kind: "place_cancel",
+    notice_state: "running",
+    notice_conversation_id: "conv_n",
+  }));
+  await applyCallResult(notice.store, "conv_n", DONE_SUCCESS);
+  assertEquals(notice.table.row.notice_state, "done");
+  assertEquals(notice.table.row.claimed_at, null);
+});
+
+Deno.test("claim: a finished call leaves the claim of another call still dialing or on the line", async () => {
+  const claimedAt = new Date(Date.now() - 60_000).toISOString();
+  const both = memoryStore(placedBooking({
+    state: "cancelled",
+    attempts_state: "cancelled",
+    claimed_at: claimedAt,
+    notice_kind: "place_cancel",
+    notice_state: "running",
+    notice_conversation_id: "conv_n",
+    reminder_state: "calling",
+  }));
+  await applyCallResult(both.store, "conv_n", DONE_SUCCESS);
+  assertEquals(both.table.row.notice_state, "done");
+  assertEquals(both.table.row.claimed_at, claimedAt);
 });
 
 // ── Reading a conversation ─────────────────────────────────────────────────
@@ -521,4 +707,33 @@ Deno.test("log: a call the platform killed keeps its row, uncharged", async () =
   const [row] = table.row.attempts as LogRow[];
   assertEquals(row.result, "platform_killed");
   assert(row.outcome?.includes("platform killed the call"));
+});
+
+// MESITA-5654: a call whose row is missing used to close as "unknown", which
+// reads as "Mesita never learned how it ended".
+Deno.test("log: a call closed without its row keeps its real result, and the next call is not opened as after an unread one", async () => {
+  const lost = () => memoryStore(placedBooking({ attempts: [] }));
+
+  const noAnswer = lost();
+  await applyCallResult(noAnswer.store, "conv_1", INITIATION_FAILURE);
+  const [row] = noAnswer.table.row.attempts as LogRow[];
+  assertEquals([row.n, row.conversation_id, row.result], [1, "conv_1", "no_answer"]);
+  assert(row.ended_at);
+  assert(row.outcome?.startsWith("intent 1: no answer"), row.outcome ?? "");
+  assertEquals(noAnswer.table.row.attempts_state, "scheduled");
+  assertEquals(hadUnreadCall(noAnswer.table.row.attempts as LogRow[]), false);
+
+  const yes = memoryStore(placedBooking({ attempts: [], reported_verdict: "confirmed" }));
+  await applyCallResult(yes.store, "conv_1", DONE_SUCCESS);
+  assertEquals((yes.table.row.attempts as LogRow[]).map((a) => a.result), ["confirmed"]);
+
+  const killed = lost();
+  await applyCallResult(killed.store, "conv_1", readConversation({ status: "failed", metadata: { error: { code: 1002 } } }));
+  assertEquals((killed.table.row.attempts as LogRow[]).map((a) => a.result), ["platform_killed"]);
+
+  // A call that really was not read still says so.
+  const unread = lost();
+  await applyCallResult(unread.store, "conv_1", giveUp("status in-progress never final"));
+  assertEquals((unread.table.row.attempts as LogRow[]).map((a) => a.result), ["unknown"]);
+  assert(hadUnreadCall(unread.table.row.attempts as LogRow[]));
 });

@@ -51,7 +51,7 @@ Deno.test("drift: in sync, a renamed function, a missing event, an extra one, a 
 // enable and leaves the webhook off, as it does for one it disabled itself.
 function fakeWorkspace(
   start: { selectedId: string | null; events: string[]; hooks: Array<Record<string, unknown>> },
-  opts: { refuses?: string[]; keepsDisabled?: boolean } = {},
+  opts: { refuses?: string[]; keepsDisabled?: boolean; appliesRefused?: boolean } = {},
 ) {
   const ws = { ...start, calls: [] as string[] };
   const real = globalThis.fetch;
@@ -62,6 +62,11 @@ function fakeWorkspace(
     ws.calls.push(`${method} ${path}`);
     const answer = (v: unknown) => Promise.resolve(new Response(JSON.stringify(v), { status: 200 }));
     if (opts.refuses?.includes(`${method} ${path}`)) {
+      // `appliesRefused`: ElevenLabs answers 500 to the settings PATCH and applied it all the same.
+      if (opts.appliesRefused && path === "/v1/convai/settings" && method === "PATCH") {
+        ws.selectedId = body.webhooks.post_call_webhook_id;
+        ws.events = body.webhooks.events;
+      }
       return Promise.resolve(new Response(JSON.stringify({ detail: "refused" }), { status: 500 }));
     }
     if (path.startsWith("/v1/workspace/webhooks/") && method === "PATCH") {
@@ -91,10 +96,23 @@ function fakeWorkspace(
   return { ws, restore: () => (globalThis.fetch = real) };
 }
 
+/** Vault and app_config as mode webhook sees them (MESITA-5623). `vault` is
+ *  the saved post-call secret; `plain` is what app_config.agents_config still
+ *  holds. A save writes `vault`; leaving app_config empties `plain`. */
+type Store = {
+  vault: { id: string; secret: string } | null;
+  plain: Record<string, unknown>;
+  saves: number;
+  left: number;
+};
+
+function store(vault: Store["vault"] = null, plain: Record<string, unknown> = {}): Store {
+  return { vault, plain, saves: 0, left: 0 };
+}
+
 function ctx(
-  agentsConfig: Record<string, unknown>,
-  saved: unknown[],
-  saveFails = false,
+  st: Store,
+  opts: { saveFails?: boolean; readFails?: boolean; leaveFails?: boolean; savesBeforeFailing?: number } = {},
   body: WorkspaceCtx["body"] = {},
 ): WorkspaceCtx {
   return {
@@ -102,20 +120,42 @@ function ctx(
     mode: "webhook",
     body,
     env: { url: "https://proj.supabase.co", anonKey: "a", serviceKey: "s" },
-    agentsConfig,
-    toolSecret: "t",
+    agentsConfig: st.plain,
+    toolSecret: "tsec_tool",
     configuredAgents: {},
     toolRows: [],
     toolIdByName: new Map(),
     listedAgents: [],
-    saveAgentsConfig: (next) => {
-      saved.push(next);
-      return Promise.resolve({ error: saveFails ? { message: "db down" } : null });
+    saveAgentsConfig: () => {
+      throw new Error("mode webhook must not write app_config.agents_config");
+    },
+    secrets: {
+      readPostCall: () =>
+        Promise.resolve(
+          opts.readFails
+            ? { ok: false as const, error: "vault down" }
+            : { ok: true as const, id: st.vault?.id ?? "", secret: st.vault?.secret ?? "" },
+        ),
+      savePostCall: (id, secret) => {
+        if (opts.saveFails || (opts.savesBeforeFailing !== undefined && st.saves >= opts.savesBeforeFailing)) {
+          return Promise.resolve({ error: { message: "db down" } });
+        }
+        st.saves++;
+        st.vault = { id, secret };
+        return Promise.resolve({ error: null });
+      },
+      leaveAppConfig: () => {
+        if (opts.leaveFails) return Promise.resolve({ ok: false as const, error: "db down" });
+        st.left++;
+        const removed = ["toolSecret", "postCallWebhook"].filter((k) => k in st.plain);
+        for (const k of removed) delete st.plain[k];
+        return Promise.resolve({ ok: true as const, removed });
+      },
     },
   };
 }
 
-Deno.test("webhook mode: a renamed function gets a new webhook, its secret saved, both events on", async () => {
+Deno.test("webhook mode: a renamed function gets a new webhook, its secret saved in Vault, both events on", async () => {
   Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
   const { ws, restore } = fakeWorkspace({
     selectedId: "wh_old",
@@ -127,14 +167,14 @@ Deno.test("webhook mode: a renamed function gets a new webhook, its secret saved
     }],
   });
   try {
-    const saved: unknown[] = [];
-    const res = await webhook(ctx({ toolSecret: "t", agents: { a1: { id: "x" } } }, saved));
+    const st = store(null, { agents: { a1: { id: "x" } } });
+    const res = await webhook(ctx(st));
     const text = await res.text();
     const out = JSON.parse(text);
     assertEquals([res.status, out.ok, out.drift, out.webhook_id], [200, true, [], "wh_new"]);
     assertEquals([ws.selectedId, ws.events], ["wh_new", ["transcript", "call_initiation_failure"]]);
-    const kept = saved[0] as { toolSecret: string; agents: unknown; postCallWebhook: { id: string; secret: string } };
-    assertEquals([kept.toolSecret, kept.postCallWebhook.id, kept.postCallWebhook.secret], ["t", "wh_new", "wsec_minted"]);
+    assertEquals(st.vault, { id: "wh_new", secret: "wsec_minted" });
+    assertEquals(st.plain, { agents: { a1: { id: "x" } } }, "app_config keeps its agents and gains no secret");
     assertEquals(text.includes("wsec_minted"), false, "the secret never leaves in the answer");
     assertEquals(
       ws.calls.indexOf("POST /v1/workspace/webhooks") < ws.calls.indexOf("PATCH /v1/convai/settings"),
@@ -153,10 +193,10 @@ Deno.test("webhook mode: a second run changes nothing", async () => {
     hooks: [{ webhook_id: "wh_new", webhook_url: URL_WANT, auth_type: "hmac" }],
   });
   try {
-    const saved: unknown[] = [];
-    const res = await webhook(ctx({ postCallWebhook: { id: "wh_new", url: URL_WANT, secret: "wsec_minted" } }, saved));
+    const st = store({ id: "wh_new", secret: "wsec_minted" });
+    const res = await webhook(ctx(st));
     const out = await res.json();
-    assertEquals([out.ok, out.actions, saved.length], [true, ["already correct"], 0]);
+    assertEquals([out.ok, out.actions, st.saves], [true, ["already correct"], 0]);
     assertEquals(ws.calls.some((c) => !c.startsWith("GET ")), false);
   } finally {
     restore();
@@ -166,10 +206,68 @@ Deno.test("webhook mode: a second run changes nothing", async () => {
 Deno.test("webhook mode: a secret that could not be saved selects nothing and removes the new webhook", async () => {
   const { ws, restore } = fakeWorkspace({ selectedId: null, events: [], hooks: [] });
   try {
-    const res = await webhook(ctx({}, [], true));
+    const st = store(null, { toolSecret: "tsec_tool" });
+    const res = await webhook(ctx(st, { saveFails: true }));
     assertEquals([res.status, ws.selectedId, ws.hooks.length], [500, null, 0]);
+    assertEquals([st.left, st.plain.toolSecret], [0, "tsec_tool"], "a failed run takes nothing out of app_config");
   } finally {
     restore();
+  }
+});
+
+// MESITA-5623: both secrets live in Vault. The run that ends right is the one
+// that takes the plain-text copies out of app_config, and no answer carries one.
+
+Deno.test("webhook mode: a run that ends right takes both secrets out of app_config and says only their keys", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const { restore } = fakeWorkspace({
+    selectedId: "wh_ours",
+    events: ["transcript", "call_initiation_failure"],
+    hooks: [{ webhook_id: "wh_ours", webhook_url: URL_WANT, auth_type: "hmac" }],
+  });
+  try {
+    const st = store({ id: "wh_ours", secret: "wsec_ours" }, {
+      agents: { a1: { id: "x" } },
+      toolSecret: "tsec_tool",
+      postCallWebhook: { id: "wh_ours", url: URL_WANT, secret: "wsec_ours" },
+    });
+    const res = await webhook(ctx(st));
+    const text = await res.text();
+    const out = JSON.parse(text);
+    assertEquals([res.status, out.ok, st.left], [200, true, 1]);
+    assertEquals(st.plain, { agents: { a1: { id: "x" } } });
+    assertEquals(out.actions, ["removed toolSecret, postCallWebhook from app_config.agents_config (Vault holds the secrets)"]);
+    assertEquals([text.includes("wsec_ours"), text.includes("tsec_tool")], [false, false], "no secret in the answer");
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("webhook mode: secrets that could not leave app_config, or a secret that could not be read, fail the run", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const start = () => ({
+    selectedId: "wh_ours",
+    events: ["transcript", "call_initiation_failure"],
+    hooks: [{ webhook_id: "wh_ours", webhook_url: URL_WANT, auth_type: "hmac" }],
+  });
+  const stuck = fakeWorkspace(start());
+  try {
+    const res = await webhook(ctx(store({ id: "wh_ours", secret: "wsec_ours" }), { leaveFails: true }));
+    const out = await res.json();
+    assertEquals([res.status, out.ok], [502, false]);
+    assertEquals(String(out.error).includes("could not be removed from app_config: db down"), true);
+  } finally {
+    stuck.restore();
+  }
+  const blind = fakeWorkspace(start());
+  try {
+    const res = await webhook(ctx(store({ id: "wh_ours", secret: "wsec_ours" }), { readFails: true }));
+    const out = await res.json();
+    assertEquals([res.status, out.error], [500, "secret_read: vault down"]);
+    // Nothing was created on a guess that no secret is saved.
+    assertEquals(blind.ws.calls.some((c) => !c.startsWith("GET ")), false);
+  } finally {
+    blind.restore();
   }
 });
 
@@ -177,7 +275,7 @@ Deno.test("webhook mode: a secret that could not be saved selects nothing and re
 // did not create is one whose secret Mesita cannot know, whatever the env says.
 
 const HAND = { webhook_id: "wh_hand", webhook_url: URL_WANT, auth_type: "hmac" };
-const OURS = { postCallWebhook: { id: "wh_ours", url: URL_WANT, secret: "wsec_ours" } };
+const OURS = { id: "wh_ours", secret: "wsec_ours" };
 
 Deno.test("webhook mode: a webhook made by hand is never adopted, even with the env secret set; a new one replaces it", async () => {
   Deno.env.set("ELEVENLABS_WEBHOOK_SECRET", "a-secret-nobody-can-match-to-wh_hand");
@@ -187,13 +285,13 @@ Deno.test("webhook mode: a webhook made by hand is never adopted, even with the 
     hooks: [{ ...HAND }],
   });
   try {
-    const saved: unknown[] = [];
     // The saved webhook is another one, long gone: its secret is not wh_hand's either.
-    const res = await webhook(ctx({ postCallWebhook: { id: "wh_gone", url: URL_WANT, secret: "wsec_gone" } }, saved));
+    const st = store({ id: "wh_gone", secret: "wsec_gone" });
+    const res = await webhook(ctx(st));
     const out = await res.json();
     assertEquals([res.status, out.ok, out.webhook_id, out.secret], [200, true, "wh_new", { env: true, stored: true }]);
     assertEquals(ws.selectedId, "wh_new");
-    assertEquals((saved[0] as typeof OURS).postCallWebhook.secret, "wsec_minted");
+    assertEquals(st.vault, { id: "wh_new", secret: "wsec_minted" });
     assertEquals(out.actions[0], "webhook wh_hand posts here but its secret is not saved: replaced, not adopted");
     assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_hand", "wh_new"], "the old webhook stays, unselected");
   } finally {
@@ -209,10 +307,10 @@ Deno.test("webhook mode: a hand-made webhook that cannot be replaced does not en
     { refuses: ["POST /v1/workspace/webhooks"] },
   );
   try {
-    const saved: unknown[] = [];
-    const res = await webhook(ctx({}, saved));
+    const st = store();
+    const res = await webhook(ctx(st));
     const out = await res.json();
-    assertEquals([res.status, out.ok, saved.length, ws.selectedId], [502, false, 0, "wh_hand"]);
+    assertEquals([res.status, out.ok, st.saves, ws.selectedId], [502, false, 0, "wh_hand"]);
     assertEquals(String(out.error).startsWith("create webhook: "), true);
   } finally {
     Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
@@ -220,7 +318,7 @@ Deno.test("webhook mode: a hand-made webhook that cannot be replaced does not en
   }
 });
 
-Deno.test("webhook mode: recreate replaces even the webhook whose secret is saved", async () => {
+Deno.test("webhook mode: recreate replaces even the webhook whose secret is saved, and saves the new secret in Vault", async () => {
   Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
   const { ws, restore } = fakeWorkspace({
     selectedId: "wh_ours",
@@ -228,12 +326,13 @@ Deno.test("webhook mode: recreate replaces even the webhook whose secret is save
     hooks: [{ webhook_id: "wh_ours", webhook_url: URL_WANT, auth_type: "hmac" }],
   });
   try {
-    const saved: unknown[] = [];
-    const res = await webhook(ctx({ ...OURS, toolSecret: "t" }, saved, false, { recreate: true }));
-    const out = await res.json();
+    const st = store({ ...OURS });
+    const res = await webhook(ctx(st, {}, { recreate: true }));
+    const text = await res.text();
+    const out = JSON.parse(text);
     assertEquals([res.status, out.ok, out.webhook_id, ws.selectedId], [200, true, "wh_new", "wh_new"]);
-    const kept = saved[0] as { toolSecret: string; postCallWebhook: { id: string; secret: string } };
-    assertEquals([kept.toolSecret, kept.postCallWebhook.id, kept.postCallWebhook.secret], ["t", "wh_new", "wsec_minted"]);
+    assertEquals([st.vault, st.saves], [{ id: "wh_new", secret: "wsec_minted" }, 1]);
+    assertEquals([text.includes("wsec_minted"), text.includes("wsec_ours")], [false, false]);
     assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_ours", "wh_new"]);
   } finally {
     restore();
@@ -248,11 +347,11 @@ Deno.test("webhook mode: its own webhook, switched off, is switched back on and 
     hooks: [{ webhook_id: "wh_ours", webhook_url: URL_WANT, auth_type: "hmac", is_disabled: true }],
   });
   try {
-    const saved: unknown[] = [];
-    const res = await webhook(ctx({ ...OURS }, saved));
+    const st = store({ ...OURS });
+    const res = await webhook(ctx(st));
     const out = await res.json();
     assertEquals([res.status, out.ok, out.drift, out.actions], [200, true, [], ["enabled webhook wh_ours"]]);
-    assertEquals([ws.hooks[0].is_disabled, saved.length], [false, 0]);
+    assertEquals([ws.hooks[0].is_disabled, st.saves], [false, 0]);
     assertEquals(ws.calls.includes("PATCH /v1/workspace/webhooks/wh_ours"), true);
   } finally {
     restore();
@@ -269,7 +368,7 @@ Deno.test("webhook mode: a webhook ElevenLabs keeps disabled fails the run and n
   // The enable is answered, and the webhook is still off on the read back.
   const stuck = fakeWorkspace(start(), { keepsDisabled: true });
   try {
-    const res = await webhook(ctx({ ...OURS }, []));
+    const res = await webhook(ctx(store({ ...OURS })));
     const out = await res.json();
     assertEquals([res.status, out.ok], [502, false]);
     assertEquals(String(out.error).includes('stayed disabled: run mode "webhook" with { "recreate": true }'), true);
@@ -279,11 +378,97 @@ Deno.test("webhook mode: a webhook ElevenLabs keeps disabled fails the run and n
   // The enable itself is refused.
   const refused = fakeWorkspace(start(), { refuses: ["PATCH /v1/workspace/webhooks/wh_ours"] });
   try {
-    const res = await webhook(ctx({ ...OURS }, []));
+    const res = await webhook(ctx(store({ ...OURS })));
     const out = await res.json();
     assertEquals([res.status, out.ok], [502, false]);
     assertEquals(String(out.error).includes('"recreate": true'), true);
   } finally {
     refused.restore();
+  }
+});
+
+// MESITA-5639: a new webhook that could not be selected never leaves the door
+// checking with a secret ElevenLabs does not sign with: every call result
+// would be refused as bad_signature and wait for the cron.
+
+const OURS_LIVE = () => ({
+  selectedId: "wh_ours",
+  events: ["transcript", "call_initiation_failure"],
+  hooks: [{ webhook_id: "wh_ours", webhook_url: URL_WANT, auth_type: "hmac" }],
+});
+const SELECT = "PATCH /v1/convai/settings";
+
+Deno.test("webhook mode: recreate with a failing settings PATCH answers 502 and keeps the secret of the webhook still selected", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const { ws, restore } = fakeWorkspace(OURS_LIVE(), { refuses: [SELECT] });
+  try {
+    const st = store({ ...OURS });
+    const res = await webhook(ctx(st, {}, { recreate: true }));
+    const text = await res.text();
+    const out = JSON.parse(text);
+    assertEquals([res.status, out.ok, ws.selectedId], [502, false, "wh_ours"]);
+    assertEquals(st.vault, { ...OURS }, "the door still checks with the secret ElevenLabs signs with");
+    assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_ours"], "the new webhook, whose secret nobody holds, is gone");
+    assertEquals(String(out.error).startsWith("set post-call webhook: "), true);
+    assertEquals(String(out.error).endsWith("the saved secret is still wh_ours's, the webhook ElevenLabs signs with"), true);
+    assertEquals([text.includes("wsec_minted"), text.includes("wsec_ours"), st.left], [false, false, 0]);
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("webhook mode: a settings PATCH ElevenLabs refused and applied all the same keeps the new secret", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const { ws, restore } = fakeWorkspace(OURS_LIVE(), { refuses: [SELECT], appliesRefused: true });
+  try {
+    const st = store({ ...OURS });
+    const res = await webhook(ctx(st, {}, { recreate: true }));
+    assertEquals([res.status, ws.selectedId], [502, "wh_new"]);
+    assertEquals(st.vault, { id: "wh_new", secret: "wsec_minted" });
+    assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_ours", "wh_new"]);
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("webhook mode: with no saved secret for the selected webhook, a failed PATCH keeps the new one and the next run selects it", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const st = store({ id: "wh_gone", secret: "wsec_gone" });
+  const failing = fakeWorkspace(
+    { selectedId: "wh_hand", events: ["transcript", "call_initiation_failure"], hooks: [{ ...HAND }] },
+    { refuses: [SELECT] },
+  );
+  try {
+    const res = await webhook(ctx(st));
+    assertEquals([res.status, failing.ws.selectedId], [502, "wh_hand"]);
+    assertEquals(st.vault, { id: "wh_new", secret: "wsec_minted" });
+  } finally {
+    failing.restore();
+  }
+  const { selectedId, events, hooks } = failing.ws;
+  const next = fakeWorkspace({ selectedId, events, hooks });
+  try {
+    const res = await webhook(ctx(st));
+    const out = await res.json();
+    assertEquals([res.status, out.ok, next.ws.selectedId, st.saves], [200, true, "wh_new", 1]);
+    assertEquals(next.ws.calls.includes("POST /v1/workspace/webhooks"), false, "no second webhook is created");
+  } finally {
+    next.restore();
+  }
+});
+
+Deno.test("webhook mode: an old secret that could not be put back is said, and the new webhook stays for the next run", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const { ws, restore } = fakeWorkspace(OURS_LIVE(), { refuses: [SELECT] });
+  try {
+    const st = store({ ...OURS });
+    const res = await webhook(ctx(st, { savesBeforeFailing: 1 }, { recreate: true }));
+    const out = await res.json();
+    assertEquals([res.status, out.ok], [502, false]);
+    assertEquals(String(out.error).includes("could not be put back (db down)"), true);
+    assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_ours", "wh_new"]);
+    assertEquals(st.vault, { id: "wh_new", secret: "wsec_minted" });
+  } finally {
+    restore();
   }
 });

@@ -11,6 +11,14 @@ on:
       - "apps/*/public/brand/**"
       - "apps/mobile-consumer/src/generated/brand.ts"
       - "scripts/sync-brand.ts"
+      # The typography decision is checked against what each app loads: the
+      # families of its root layout and the sizes of its type-* roles.
+      - "apps/*/src/app/layout.tsx"
+      - "apps/*/src/lib/type-roles.ts"
+      # The PNG, PDF and favicon exports are read back for their colours.
+      - "scripts/check-brand-raster.ts"
+      - "scripts/check-brand-raster.test.ts"
+      - "scripts/render-brand-raster.mjs"
       # The phone's tokens and tab order come from the web guest app
       # (scripts/sync-brand-mobile.ts): its globals.css, above, and its routes.
       - "apps/mobile-consumer/src/generated/design-tokens.ts"
@@ -27,7 +35,10 @@ on:
 
 concurrency:
   group: brand-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A PR's superseded commit is cancelled. On main a running run finishes and
+  # only a waiting one gives way to a newer push, so a wave of merges still
+  # ends with a completed run (MESITA-5656).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   changes:
@@ -49,6 +60,11 @@ jobs:
               - 'apps/*/public/brand/**'
               - 'apps/mobile-consumer/src/generated/brand.ts'
               - 'scripts/sync-brand.ts'
+              - 'apps/*/src/app/layout.tsx'
+              - 'apps/*/src/lib/type-roles.ts'
+              - 'scripts/check-brand-raster.ts'
+              - 'scripts/check-brand-raster.test.ts'
+              - 'scripts/render-brand-raster.mjs'
               - 'apps/mobile-consumer/src/generated/design-tokens.ts'
               - 'apps/mobile-consumer/src/generated/route-map.ts'
               - 'apps/web-consumer/src/lib/routes/map.ts'
@@ -77,11 +93,18 @@ jobs:
       # apps is generated from assets/brand/brand.json. This fails the build if
       # any of them was hand-edited or left stale — the same contract sync-rules
       # enforces for the instruction files.
-      #
-      # png/ and pdf/ are NOT checked: they come from
-      # scripts/render-brand-raster.mjs, which needs a local browser.
       - name: Check
         run: deno task sync-brand:check
+
+      # png/, pdf/ and favicon/ come from scripts/render-brand-raster.mjs,
+      # which needs a local Chrome, so nothing here can redraw them. Their
+      # colours are read out of the files instead and held to brand.json: a
+      # colour change that nobody redrew fails here (MESITA-5658).
+      - name: Check the PNG, PDF and favicon exports' colours
+        run: deno task sync-brand:raster:check
+
+      - name: Test the export check
+        run: deno task test:brand
 
       # The phone's colours, corner radii and tab order are generated from the
       # web guest app. Nothing ran this check, so a token the web deleted

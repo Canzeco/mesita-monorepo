@@ -9,7 +9,11 @@
 //
 // Body: { place_id, kind: visits|vouchers|gifts|payments|credits,
 //         customer?: key, id?: uuid, before?: { rank, at, id } }
-// Response: { ok, test_mode, kind, timezone, rows, next, analytics? }
+// Response: { ok, test_mode, kind, timezone, rows, next, analytics?, refund_note? }
+//
+// MESITA-5649: a Vouchers page carries `refund_note` = { en, es }, the line
+// the console draws where a refund would be (only Mesita staff refund a
+// voucher purchase), from money_config.checkout_copy.staff_refund.
 //
 // MESITA-4677 (Pato: "add analytics to visits and vouchers too"; gifts since
 // MESITA-5368): on the first, unfiltered page of visits, vouchers or gifts,

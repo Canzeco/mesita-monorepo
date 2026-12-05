@@ -1,6 +1,9 @@
 // Credit lines (MESITA-5409): the twin of supabase/functions/_shared/
 // credit-lines.ts as Business reads it. Display only: every amount, rate and
 // state is the server's.
+import { moneyLabel } from "@mesita/place-profile/lib/money";
+
+import type { CreditQuestionnaire } from "./credit-questionnaire";
 
 export type CreditLineState = "pending" | "live" | "rejected" | "withdrawn" | "ended";
 export type CreditLineKind = "signed" | "legacy" | "manual";
@@ -43,6 +46,10 @@ export type CreditLineBlock =
   | "fx_stale";
 
 export type CreditLineCatalog = {
+  /** MESITA-5646: the request questionnaire (`credit_questionnaire` on the
+   *  wire, a sibling of the catalog), carried here so the request dialog
+   *  reads one object; null from an older server: the dialog asks nothing. */
+  questionnaire?: CreditQuestionnaire | null;
   currency: string;
   supported: boolean;
   fx: { rate: string; rate_date: string; source: "ecb" | "identity" } | null;
@@ -80,15 +87,10 @@ export function headline(limitCents: number, outstandingCents: number): { over: 
 
 export const bpsPct = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`;
 
-/** MX$18,000 · US$1,000: whole units where whole (MESITA-5432: the one
- *  formatter for the Credit line row, its table and the request dialog). */
-export function money(cents: number, currency: string): string {
-  const cur = currency.toUpperCase();
-  const whole = Math.round(cents) % 100 === 0;
-  const n = new Intl.NumberFormat("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(cents / 100);
-  const sym = cur === "USD" ? "US$" : cur === "MXN" ? "MX$" : cur === "CAD" ? "CA$" : `${cur} `;
-  return `${sym}${n}`;
-}
+/** The Credit line row, its table and the request dialog (MESITA-5432) read
+ *  in the one money format, the consumer app's: MX$18,000 · US$1,000 ·
+ *  MX$170.50. */
+export const money = (cents: number, currency: string): string => moneyLabel(cents, currency);
 
 /** The ECB date in words, "28 Nov" (a bare YYYY-MM-DD only; every other date
  *  on the page uses `day()`). */
@@ -132,6 +134,11 @@ export function afterSend(r: SendResult): AfterSend {
   }
   if (r.code === "request_id_conflict") {
     return { close: false, newRequestId: true, refresh: true, dialogError: r.error, pageError: null };
+  }
+  // MESITA-5646: the question list changed under an open dialog. Refetch it
+  // so the dialog draws today's questions; what was typed stays, by key.
+  if (r.code === "bad_questionnaire" && r.extra?.reason === "unknown_question") {
+    return { close: false, newRequestId: false, refresh: true, dialogError: r.error, pageError: null };
   }
   if (r.code === null) {
     return { close: false, newRequestId: false, refresh: true, dialogError: r.error, pageError: null };

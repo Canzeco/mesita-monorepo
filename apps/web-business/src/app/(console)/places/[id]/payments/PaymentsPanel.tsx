@@ -19,7 +19,16 @@
 //                                            "N%", and its own switch, disabled
 //                                            until Stripe and the agreement are
 //                                            done; the paused banner over it
-//   Visit Checkout     #visit-checkout     · cash waiting for Received; no
+//   Visit Checkout     #visit-checkout     · THE PAY BILL SWITCH (MESITA-5605,
+//                                            Pato 2026-12-04: "Pay Bill is
+//                                            switchable per place"): one
+//                                            switch, the stored key
+//                                            `cash_payments`; Off and no bill
+//                                            opens here. Mesita's switch
+//                                            (`admin_pay_off`) sits above it:
+//                                            while set this one reads Off and
+//                                            is locked, with the reason. Then
+//                                            cash waiting for Received; no
 //                                            waiter codes since MESITA-5464
 // A SWITCH SAVES AT ONCE (business-payment-set, one key a call): pending
 // while it saves; a refusal (a code from the server) leaves it where it was
@@ -39,13 +48,13 @@ import type { Icon } from "@phosphor-icons/react";
 import { GaugeIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { ACTION, CONTROLS, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VALUE } from "./rows";
-import { openStripe, StripeRow } from "./StripeRow";
-import { headline, money, type CreditLineView } from "@/lib/credit-lines";
+import { openStripe, STRIPE_CHECKING, StripeRow } from "./StripeRow";
+import { headline, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { placeTabHref } from "@/lib/routes";
-import { OFFER_KEYS, type OfferKey, PACKAGE_SEED, stripeTakesCards } from "@/lib/offers-state";
+import { OFFER_KEYS, type OfferKey, PACKAGE_SEED, PAY_BILL_KEY, payBillSwitch, stripeTakesCards } from "@/lib/offers-state";
 import { ticketWhen } from "@/lib/ticket-desk";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
@@ -84,22 +93,10 @@ const OFFER_ROWS: OfferRow[] = [
   { key: "voucher_5000", name: "Big", note: "One per purchase", field: "big_bonus_bps", times: 100 },
 ];
 
-/** An amount in whole units where it is whole: MX$10,000, MX$20, $12.50. */
-function wholeMoney(cents: number, currency: string): string {
-  const whole = Math.round(cents) % 100 === 0;
-  try {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: currency.toUpperCase(),
-      minimumFractionDigits: whole ? 0 : 2,
-      maximumFractionDigits: whole ? 0 : 2,
-    }).format(cents / 100);
-  } catch {
-    return moneyLabel(cents, currency);
-  }
-}
-
 const pct = (bps: number) => `${bps / 100}%`;
+
+/** Every switch on this page: the four offers and Pay Bill (MESITA-5605). */
+type SwitchKey = OfferKey | typeof PAY_BILL_KEY;
 
 /** The quiet grey pill (Cancel in the dialogs). */
 const QUIET_PILL_CLASS = QUIET;
@@ -122,8 +119,8 @@ export function PaymentsPanel({
   const currency = initial.currency ?? "MXN";
   const pkg: OffersPackage = initial.package ?? PACKAGE_SEED;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
-  const [askingOff, setAskingOff] = useState<OfferKey | null>(null);
-  const [busy, setBusy] = useState<OfferKey | "stripe" | null>(null);
+  const [askingOff, setAskingOff] = useState<SwitchKey | null>(null);
+  const [busy, setBusy] = useState<SwitchKey | "stripe" | null>(null);
   // The cash row being marked received (MESITA-4900: one request per tap).
   const [receiving, setReceiving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(back === "refresh" ? "The Stripe setup link expired. Open it again." : null);
@@ -174,8 +171,11 @@ export function PaymentsPanel({
   const creditHref = placeTabHref(placeId, "credits");
   const pendingLine = lines.some((l) => l.state === "pending");
 
-  /** One offer's switch: one key a call (MESITA-5134). */
-  async function setOffer(key: OfferKey, enabled: boolean) {
+  // Pay Bill (MESITA-5605): the owner's switch under Mesita's.
+  const payBill = payBillSwitch(settings);
+
+  /** One switch, an offer's or Pay Bill's: one key a call (MESITA-5134). */
+  async function setOffer(key: SwitchKey, enabled: boolean) {
     setBusy(key);
     setError(null);
     try {
@@ -259,7 +259,7 @@ export function PaymentsPanel({
               <>
                 {room ? (
                   <span className={cn("font-semibold", room.over ? "text-destructive" : "text-foreground")}>
-                    {room.over ? `Over by ${money(room.cents, currency)}` : `${money(room.cents, currency)} left`}
+                    {room.over ? `Over by ${moneyLabel(room.cents, currency)}` : `${moneyLabel(room.cents, currency)} left`}
                   </span>
                 ) : null}
                 {[
@@ -300,7 +300,7 @@ export function PaymentsPanel({
             <p className={cn(BLOCKED, "border-border border-t px-5 py-3 text-sm sm:px-6")} data-offers-paused>
               {atLimit && creditLimit ? (
                 <>
-                  Voucher sales stopped: guests hold {wholeMoney(creditLimit.outstanding_cents, creditLimit.currency)} of your credit. Sales resume as they spend it, or{" "}
+                  Voucher sales stopped: guests hold {moneyLabel(creditLimit.outstanding_cents, creditLimit.currency)} of your credit. Sales resume as they spend it, or{" "}
                   {step("request a credit line", `${creditHref}#credit-lines`)}.
                 </>
               )
@@ -326,7 +326,7 @@ export function PaymentsPanel({
               const deal =
                 price === null || credit === null
                   ? `${pct(bps)} back on every bill`
-                  : `Guest pays ${wholeMoney(price, currency)}, gets ${wholeMoney(credit, currency)} (+${pct(bps)})`;
+                  : `Guest pays ${moneyLabel(price, currency)}, gets ${moneyLabel(credit, currency)} (+${pct(bps)})`;
               // On is always allowed off; on needs both modules.
               const locked = pending || (!isOn && !modulesOn);
               return [
@@ -374,7 +374,29 @@ export function PaymentsPanel({
           {head(ReceiptIcon, "Visit Checkout", {
             id: "visit-checkout-enabled",
             state: "visit_checkout",
-            line: line("Guests pay the bill here in cash, on your terminal or with credit."),
+            line: (
+              <>
+                {line(payBill.on ? "Guests pay the bill here in cash, on your terminal or with credit." : "Off: no bill can be opened here.")}
+                {payBill.byMesita ? (
+                  <p className={BLOCKED} data-pay-bill-locked>
+                    Mesita switched Pay Bill off at this place.
+                  </p>
+                ) : null}
+              </>
+            ),
+            control: (
+              <div className="flex shrink-0 items-center gap-4" data-pay-bill-switch>
+                <p className={cn(VALUE, !payBill.on && "text-muted-foreground")} aria-live="polite">
+                  {busy === PAY_BILL_KEY ? "Saving…" : payBill.on ? "On" : "Off"}
+                </p>
+                <Switch
+                  on={payBill.on}
+                  pending={pending || payBill.byMesita}
+                  onClick={() => (payBill.on ? setAskingOff(PAY_BILL_KEY) : void setOffer(PAY_BILL_KEY, true))}
+                  label={`Pay Bill: ${payBill.on ? "on" : "off"}`}
+                />
+              </div>
+            ),
           })}
           {cashDue.length > 0 ? (
             <ul className="divide-border border-border divide-y border-t" data-cash-due>
@@ -422,10 +444,12 @@ export function PaymentsPanel({
             onClick={(e) => e.stopPropagation()}
           >
             <h2 id="hc-offers-off-title" className="text-base font-semibold">
-              Turn {OFFER_ROWS.find((r) => r.key === askingOff)?.name ?? "this offer"} off?
+              Turn {askingOff === PAY_BILL_KEY ? "Pay Bill" : OFFER_ROWS.find((r) => r.key === askingOff)?.name ?? "this offer"} off?
             </h2>
             <p className="text-muted-foreground mt-2">
-              Guests stop buying this voucher here. Credit they already hold still works.
+              {askingOff === PAY_BILL_KEY
+                ? "No bill can be opened here until you turn it back on. Credit guests hold stays theirs."
+                : "Guests stop buying this voucher here. Credit they already hold still works."}
             </p>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET_PILL_CLASS)} autoFocus onClick={() => setAskingOff(null)}>
@@ -447,7 +471,7 @@ export function PaymentsPanel({
         </div>
       ) : null}
       {back === "return" && account.state !== "ready" && !error ? (
-        <p className="text-muted-foreground text-sm">Stripe is still checking your details. This page updates when it answers.</p>
+        <p className="text-muted-foreground text-sm">{STRIPE_CHECKING}</p>
       ) : null}
       {error ? (
         // In view from every box: the row that failed may be far above (MESITA-4900).

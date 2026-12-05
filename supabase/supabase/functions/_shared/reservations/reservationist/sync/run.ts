@@ -4,6 +4,7 @@
 import { json } from "../../../core/http.ts";
 import { adminClient } from "../../../core/auth.ts";
 import { writeAgentsConfig } from "../../../admin/write-config.ts";
+import { AGENT_SECRET, moveAgentSecretsToVault, readAgentSecret, saveAgentSecret } from "../../../core/agent-secrets.ts";
 import { elFetch, type ToolRow } from "./el-client.ts";
 import { type BaseCtx, type ConfiguredAgents, type Mode, type WorkspaceCtx } from "./modes/context.ts";
 import { calls } from "./modes/calls.ts";
@@ -45,8 +46,8 @@ const MODES: Record<Mode, ModeEntry> = {
   webhook: { stage: "workspace", run: webhook },
 };
 
-// The tool secret + agent state — read live so a SQL rotation propagates on
-// the next sync — then the workspace's tools and agents.
+// The tool secret (Vault, MESITA-5623) + agent state — read live so a SQL
+// rotation propagates on the next sync — then the workspace's tools and agents.
 async function loadWorkspace(base: BaseCtx): Promise<WorkspaceCtx | Response> {
   const admin = adminClient(base.env);
   const { data: settings } = await admin
@@ -55,9 +56,11 @@ async function loadWorkspace(base: BaseCtx): Promise<WorkspaceCtx | Response> {
     .eq("id", 1)
     .maybeSingle();
   const agentsConfig = (settings?.agents_config ?? {}) as Record<string, unknown>;
-  const toolSecret = ((agentsConfig.toolSecret as string | undefined) ?? "").trim();
+  const tool = await readAgentSecret(admin, AGENT_SECRET.tool);
+  if (!tool.ok) return json({ ok: false, error: `the agents' tool secret could not be read: ${tool.error}` }, 500);
+  const toolSecret = tool.secret;
   if (!toolSecret) {
-    return json({ ok: false, error: "app_config.agents_config.toolSecret missing" }, 500);
+    return json({ ok: false, error: `the agents' tool secret is not in Vault (${AGENT_SECRET.tool})` }, 500);
   }
   const configuredAgents = (agentsConfig.agents ?? {}) as ConfiguredAgents;
 
@@ -85,6 +88,14 @@ async function loadWorkspace(base: BaseCtx): Promise<WorkspaceCtx | Response> {
     saveAgentsConfig: async (next) => {
       const { error } = await writeAgentsConfig(admin, next);
       return { error };
+    },
+    secrets: {
+      readPostCall: async () => {
+        const saved = await readAgentSecret(admin, AGENT_SECRET.postCall);
+        return saved.ok ? { ok: true, id: saved.ref, secret: saved.secret } : saved;
+      },
+      savePostCall: (id, secret) => saveAgentSecret(admin, AGENT_SECRET.postCall, secret, id),
+      leaveAppConfig: () => moveAgentSecretsToVault(admin),
     },
   };
 }

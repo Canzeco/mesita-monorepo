@@ -11,7 +11,9 @@
 //           `retry.maxAttempts`), or when the ticket is still unconfirmed
 //           `retry.expireBeforeMinutes` before the table's time: it ends as
 //           expired and the guest is told (pastExpiryLine; the minute cron
-//           applies it, retry-sweep.ts step 1)
+//           applies it, retry-sweep.ts step 1). A try that would itself
+//           ring past that line is never parked: the ticket ends when the
+//           call before it ends (tryInTime, MESITA-5640)
 //
 // This reverses MESITA-5009 ("call even when the place is closed") for try 3
 // onward: a place that did not pick up twice in five minutes is probably
@@ -152,6 +154,63 @@ export function pastExpiryLine(
   const table = Date.parse(t.reserved_at);
   if (!Number.isFinite(table)) return false;
   return table - expireBeforeMinutes * 60_000 < now.getTime();
+}
+
+/**
+ * May a try set for `at` be parked, after `attemptsDone` tries have rung?
+ * Never at or after the table's time (MESITA-3958). From try 3 on, only
+ * before the expiry line, `expireBeforeMinutes` before the table: the sweep
+ * would end the ticket at that line anyway, so a try parked past it never
+ * rings and the guest reads Pending for nothing (MESITA-5640). A try exactly
+ * on the line counts as late: the sweep that would wake it ends it first.
+ * Try 2 is bound by the table's time alone, as in pastExpiryLine.
+ */
+export function tryInTime(
+  at: Date,
+  reservedAt: string | null | undefined,
+  attemptsDone: number,
+  expireBeforeMinutes: number,
+): boolean {
+  const table = reservedAt ? Date.parse(reservedAt) : NaN;
+  if (!Number.isFinite(table)) return true;
+  if (at.getTime() >= table) return false;
+  if (attemptsDone < IMMEDIATE_TRIES) return true;
+  return at.getTime() < table - expireBeforeMinutes * 60_000;
+}
+
+/** Why a try set for `at` is not parked (tryInTime said no), for the note. */
+export function lateTryNote(
+  at: Date,
+  reservedAt: string | null | undefined,
+  expireBeforeMinutes: number,
+): string {
+  const table = reservedAt ? Date.parse(reservedAt) : NaN;
+  return Number.isFinite(table) && at.getTime() >= table
+    ? "the table's time would pass before the retry"
+    : `the next try would ring less than ${expireBeforeMinutes} min before the table's time`;
+}
+
+/**
+ * Is a waiting ticket parked on a try that can no longer ring in time? The
+ * sweep ends it at once instead of at the expiry line (MESITA-5640): tickets
+ * parked before the outcome path learned the rule, or whose lead was raised
+ * on Admin › Reservations after they were parked.
+ */
+export function parkedOutOfTime(
+  t: {
+    state: string;
+    attempts_state: string;
+    call_attempts: number;
+    reserved_at: string;
+    next_attempt_at: string | null;
+  },
+  expireBeforeMinutes: number,
+): boolean {
+  if (t.state !== "pending" || t.attempts_state !== "scheduled") return false;
+  if (t.call_attempts < IMMEDIATE_TRIES) return false;
+  const at = t.next_attempt_at ? Date.parse(t.next_attempt_at) : NaN;
+  if (!Number.isFinite(at)) return false;
+  return !tryInTime(new Date(at), t.reserved_at, t.call_attempts, expireBeforeMinutes);
 }
 
 export type FirstCallPlan =

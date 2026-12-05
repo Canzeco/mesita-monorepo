@@ -17,10 +17,26 @@
 //                is written BEFORE the PaymentIntent is created, so a charge
 //                with a fee always has rows that say so, and a retry of the
 //                same tap follows the row, not a switch that moved meanwhile.
-//   The refund   of a row marked 'application_fee' asks Stripe to return the
-//                fee's share with the money (refund_application_fee; Stripe
-//                returns it in proportion). The ledger's share is
-//                fee_refunded_cents, written by wallet_refund_purchase.
+//   The key      of the PaymentIntent is the purchase's alone, whatever the
+//                switch says (MESITA-5608): one purchase, one PaymentIntent.
+//                Two tries of one tap that read the switch differently send
+//                two bodies under it; Stripe refuses the second (400
+//                idempotency_error) and voucher-card.ts reads that as "in
+//                progress", releasing nothing. The try that owns the
+//                PaymentIntent checks it against the rows once they name it
+//                (chargeFollowsRows) and before it can take money.
+//   The refund   Mesita makes of a row marked 'application_fee' asks Stripe to
+//                return the fee's share with the money
+//                (refund_application_fee; Stripe returns it in proportion).
+//                A refund the place makes on its own Stripe account and a
+//                lost dispute return none: Stripe returns an application fee
+//                only when the platform asks, and Mesita does not ask on
+//                those two (decision, MESITA-5609), so Mesita keeps the fee.
+//   The ledger   says what Stripe says (MESITA-5609): fee_refunded_cents of
+//                a marked row is the charge's ApplicationFee.amount_refunded,
+//                read from Stripe after every refund and lost dispute and
+//                written by wallet_fee_returned (recordFeeReturned). It is
+//                never a share worked out here.
 //   The payer    of Stripe's processing fee is FEE_PAYER. Stripe fixes it on
 //                the connected account at creation (controller.fees.payer)
 //                and it can never change, so it is a property of the
@@ -31,7 +47,9 @@
 // (MESITA-5077): today's US platform is refused an application fee on a
 // Mexican account (MESITA-3280). The switch is Pato's.
 
-import { toStripeAmount } from "./money.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import type { StripeCall } from "../integrations/stripe/stripe.ts";
+import { fromStripeAmount, toStripeAmount } from "./money.ts";
 
 /** Who pays Stripe's processing fee. */
 export type FeePayer = "application" | "account";
@@ -72,6 +90,29 @@ export function storedFeeCents(rows: readonly FeeRow[]): number {
  *  so afterwards. */
 export type FeeStore = { markFee?(leadId: string): Promise<boolean> };
 
+/** Whether the PaymentIntent this try created still says what the rows say,
+ *  read AFTER the rows name it (MESITA-5608). From then on no mark can land
+ *  (markFee writes only rows with no PaymentIntent), so the answer is final.
+ *
+ *  A try that sent the fee marked its rows first and a mark is never undone:
+ *  true. A try that sent none can have been overtaken: a twin that read the
+ *  switch on marked the rows between this try's read and its PaymentIntent.
+ *  The twin's own create was refused by Stripe (same key, other body), so
+ *  this PaymentIntent, with no fee, is the only one. False then: the caller
+ *  cancels it and fails the rows before anything is confirmed, so no row
+ *  says "fee taken at the charge" over a charge that took none. */
+export async function chargeFollowsRows(
+  store: { read(id: string): Promise<FeeRow | null> },
+  leadId: string,
+  rows: readonly FeeRow[],
+  sent: { application_fee_amount?: number },
+): Promise<boolean> {
+  if (sent.application_fee_amount !== undefined) return true;
+  if (storedFeeCents(rows) <= 0) return true;
+  const lead = await store.read(leadId);
+  return lead !== null && lead.fee_collected !== FEE_AT_CHARGE;
+}
+
 /** The fee part of a voucher PaymentIntent's create params: `{}` (today's
  *  charge, byte for byte) or `{ application_fee_amount }`.
  *
@@ -93,4 +134,75 @@ export async function chargeFeeParams(
     if (!store.markFee || !(await store.markFee(leadId))) throw new Error("fee_mark_failed");
   }
   return { application_fee_amount: toStripeAmount(cents, args.currency) };
+}
+
+// ── What Stripe returned of the fee (MESITA-5609) ──────────────────────────
+
+/** A purchase row as the fee's ledger needs it. */
+export type FeeLedgerRow = FeeRow & { id: string; currency?: string | null };
+
+/** Stripe's cumulative fee returned on one charge, as each marked row's
+ *  cumulative share: in the rows' order (the one order every refund path
+ *  spreads over, purchasesByPaymentIntent), row i takes min(its fee, what is
+ *  left). The twin of spreadGone: Stripe returns the fee in proportion to the
+ *  money refunded, and the money is spread over the rows the same way. A
+ *  single purchase is one row with all of it. Pure. */
+export function spreadFeeReturned(rows: readonly FeeLedgerRow[], returnedCents: number): Array<{ id: string; cents: number }> {
+  let left = Math.max(0, returnedCents);
+  return rows.filter(feeAtCharge).map((r) => {
+    const cents = Math.min(Math.max(0, r.application_fee_cents ?? 0), left);
+    left -= cents;
+    return { id: r.id, cents };
+  });
+}
+
+function feeIdOf(ref: unknown): string | null {
+  if (typeof ref === "string") return ref || null;
+  if (ref && typeof ref === "object") return String((ref as { id?: unknown }).id ?? "") || null;
+  return null;
+}
+
+/** Writes on a charge's rows what Stripe has returned of Mesita's fee, and
+ *  answers it in the ledger's units; null when there is nothing to read.
+ *
+ *  `feeRef` is the charge's `application_fee` (its id, or the object). The
+ *  ApplicationFee lives on Mesita's own account, so it is read with no
+ *  Stripe-Account, and always read now: the number is Stripe's cumulative
+ *  amount_refunded, never one worked out from the refund. A refund the place
+ *  made on its own Stripe account and a lost dispute read 0 there, so
+ *  nothing is recorded for them.
+ *
+ *  A charge with no application fee, or rows not marked 'application_fee'
+ *  (every charge while collect_fee is off), makes no Stripe call and no
+ *  write. A read or write that fails throws: the Connect receiver answers
+ *  500 and Stripe retries; the write only moves up (wallet_fee_returned), so
+ *  a replay or two callers at once end on the same number. */
+export async function recordFeeReturned(
+  admin: SupabaseClient,
+  stripe: StripeCall,
+  feeRef: unknown,
+  rows: readonly FeeLedgerRow[],
+): Promise<number | null> {
+  const feeId = feeIdOf(feeRef);
+  const marked = rows.filter(feeAtCharge);
+  if (!feeId || marked.length === 0) return null;
+  const fee = await stripe("GET", `application_fees/${encodeURIComponent(feeId)}`);
+  if (typeof fee.amount_refunded !== "number") throw new Error(`application_fee_shape: ${feeId}`);
+  const currency = typeof fee.currency === "string" ? fee.currency.toLowerCase() : null;
+  const rowCurrency = (marked[0].currency ?? "").toLowerCase();
+  if (currency && rowCurrency && currency !== rowCurrency) {
+    // A fee Stripe holds in another currency is not the ledger's number:
+    // nothing is recorded, and the line says so.
+    console.error("[fee] fee_currency_mismatch", JSON.stringify({ fee: feeId, fee_currency: currency, row_currency: rowCurrency }));
+    return null;
+  }
+  const returned = fromStripeAmount(fee.amount_refunded, currency ?? rowCurrency);
+  for (const share of spreadFeeReturned(marked, returned)) {
+    if (share.cents <= 0) continue;
+    const { data, error } = await admin.rpc("wallet_fee_returned", { p_purchase_id: share.id, p_fee_returned: share.cents });
+    if (error) throw new Error(`wallet_fee_returned: ${error.message}`);
+    const res = data as { ok?: boolean; code?: string } | null;
+    if (!res?.ok) throw new Error(`wallet_fee_returned: ${res?.code ?? "unknown"}`);
+  }
+  return returned;
 }

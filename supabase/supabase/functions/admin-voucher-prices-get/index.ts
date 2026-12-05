@@ -14,6 +14,10 @@
 // the read failed (the card stays read-only); `price_limits` are the save's
 // ranges and Stripe's cap (99,999,999), so the screen names a broken rule
 // from the server's numbers. Each voucher's `multiplier` is its stored one.
+// MESITA-5634: `price_stamp` is the stored prices as one opaque string; a
+// price save sends it back as `expected_price_stamp` and is refused (409)
+// when the stored prices are no longer those. `price_limits.base_floor_cents`
+// is Stripe's minimum charge per selling currency, the least a base may be.
 // MESITA-5134: the bonuses are THE PACKAGE, the cashback_defaults row that
 // Admin › Offers edits for every place (admin-cashback-defaults-save);
 // each voucher also names its size.
@@ -22,7 +26,9 @@
 //             unsupported, cashback_defaults, preview_order, prices_stored,
 //             price_config: { voucher_base_cents: { mxn, usd, cad }, welcome_price_mult,
 //                             small_price_mult, medium_price_mult, big_price_mult } | null,
-//             price_limits: { base_min_cents, base_max_cents, mult_max, price_max_cents } }
+//             price_stamp: string | null,
+//             price_limits: { base_min_cents, base_max_cents, mult_max, price_max_cents,
+//                             base_floor_cents: { mxn, usd, cad } } }
 // Super-admins only. The body lives in _shared/wallet/voucher-prices-admin.ts.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";

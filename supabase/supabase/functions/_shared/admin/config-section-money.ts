@@ -3,12 +3,14 @@
 // Five keys of app_config.money_config, edited from the admin console:
 //
 //   buying_paused             the kill switch on every voucher sale
-//   guest_pay_window_minutes  how long a guest pay ticket stays live (5-120)
+//   guest_pay_window_minutes  the minutes a guest has to pay for a voucher (5-120)
 //   express_wallets           the wallets express pay may offer
 //   guest_grace_seconds       how long a silent GUEST is tolerated mid-ticket
 //   waiter_grace_seconds      how long a silent WAITER is tolerated
 //
-// Two different things, one section: the pay window is the ticket's clock;
+// Two different things, one section: the pay window is the voucher
+// purchase's clock (MESITA-5659: read when a purchase opens, kept on its
+// rows, _shared/wallet/purchase-pi.ts purchasePayWindowMs);
 // the two grace keys are the disconnect tolerance (Genesis E3). The grace
 // keys read today's constants in _shared/bills/pay-bill.ts (180 and 60) until
 // someone saves another value. They are STORED here, not yet enforced:
@@ -28,16 +30,25 @@
 //
 // MESITA-5595, for the card on Admin › Offers: every answer carries `limits`,
 // the ranges the validator below refuses by, so the screen prints the
-// server's numbers and never a copy; the READ also carries `fx`, today's
-// USD → local rate of each voucher currency with its ECB date, read through
-// _shared/business/fx.ts (the one rate source, the rate a credit line signed
-// now would freeze). A rate that cannot be read is a row with `rate: null`
-// and the reason; it never fails the read of the section.
+// server's numbers and never a copy; the READ also carries `fx`, the USD →
+// local rate of each voucher currency with its ECB date. A rate that cannot
+// be read is a row with `rate: null` and the reason; it never fails the read
+// of the section.
+//
+// THE READ ONLY READS (MESITA-5657). `fx` is the newest row fx_daily_rates
+// already holds, through fxStore().latest: no call to the rate provider and
+// no insert, whatever the day. admin-config-get is a get door, and the
+// switches on the card (the buying pause among them) must not wait on a
+// provider they have nothing to do with. The one writer of fx_daily_rates
+// stays usdRate() in _shared/business/fx.ts, run when a credit line is
+// previewed or signed (credit-lines.ts, credit-line-send.ts) and when a
+// reservation call is costed (reservations/call-cost.ts). On a day none of
+// those ran, the card shows the last stored rate under its own date.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord } from "../core/config-coerce.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
 import { GONE_SECONDS, GUEST_GONE_SECONDS } from "../bills/pay-bill.ts";
-import { fxStore, fxSupported, rate4, usdRate } from "../business/fx.ts";
+import { fxStore, fxSupported, normRate, rate4 } from "../business/fx.ts";
 import { VOUCHER_CURRENCY_LIST } from "../wallet/money.ts";
 import {
   EXPRESS_WALLETS,
@@ -92,8 +103,9 @@ export const MONEY_LIMITS = {
   waiter_grace_seconds: GRACE_SECONDS,
 } as const;
 
-/** Today's USD → `quote` rate as the card shows it: 4 decimals and the ECB
- *  day it was published. `rate: null` carries the reason it could not be read. */
+/** The newest stored USD → `quote` rate as the card shows it: 4 decimals and
+ *  the ECB day it was published, which may be before today. `rate: null`
+ *  carries the reason there is none to show. */
 export type MoneyFxRow =
   | { quote: string; rate: string; rate_date: string }
   | { quote: string; rate: null; rate_date: null; error: string };
@@ -101,16 +113,22 @@ export type MoneyFxRow =
 export type MoneyFxReader = (admin: SupabaseClient) => Promise<MoneyFxRow[]>;
 
 const FX_UNREADABLE = "Exchange rate unavailable, try again later";
+export const FX_NONE_STORED = "No exchange rate stored yet. One is stored when a credit line is previewed or signed.";
 
-/** One row per voucher currency other than the dollar itself. Never throws. */
+/** One row per voucher currency other than the dollar itself: the newest
+ *  stored rate, read and nothing else. Never fetches, never writes, never
+ *  throws (MESITA-5657). */
 export const readMoneyFx: MoneyFxReader = (admin) => {
   const quotes = VOUCHER_CURRENCY_LIST.map((c) => c.code.toUpperCase())
     .filter((c) => c !== "USD" && fxSupported(c));
+  const { latest } = fxStore(admin);
   return Promise.all(quotes.map(async (quote): Promise<MoneyFxRow> => {
     try {
-      const fx = await usdRate(fxStore(admin), quote);
-      if (fx.ok) return { quote, rate: rate4(fx.rate), rate_date: fx.rate_date };
-      return { quote, rate: null, rate_date: null, error: fx.error };
+      const row = await latest(quote);
+      if (!row) return { quote, rate: null, rate_date: null, error: FX_NONE_STORED };
+      const rate = normRate(row.rate);
+      if (!rate) return { quote, rate: null, rate_date: null, error: FX_UNREADABLE };
+      return { quote, rate: rate4(rate), rate_date: row.rate_date };
     } catch {
       return { quote, rate: null, rate_date: null, error: FX_UNREADABLE };
     }

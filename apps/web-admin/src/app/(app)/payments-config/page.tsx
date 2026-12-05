@@ -13,7 +13,7 @@ import {
   Th,
   Tr,
 } from "@/components/admin-ui";
-import { getBillOfferStats, getVoucherPrices, getVoucherSales, type VoucherPriceRow } from "./actions";
+import { getBillOfferStats, getVoucherPrices, getVoucherSales, getVoucherTicket, type VoucherPriceRow } from "./actions";
 import { CashbackDefaultsCard, type PackagePriceLabels } from "./CashbackDefaultsCard";
 import { VoucherPricesCard } from "./VoucherPricesCard";
 import { MoneyConfigCard } from "./MoneyConfigCard";
@@ -71,8 +71,19 @@ function priceLabelsOf(rows: readonly VoucherPriceRow[], currencies: readonly st
 
 const wait = (sec: number) => (sec <= 0 ? "At once" : sec % 3600 === 0 ? `${sec / 3600} h` : `${Math.round(sec / 60)} min`);
 
-export default async function PaymentsConfigPage() {
-  const [res, stats, sales, money] = await Promise.all([getVoucherPrices(), getBillOfferStats(), getVoucherSales(), getMoneyConfig()]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function PaymentsConfigPage({ searchParams }: { searchParams: Promise<{ ticket?: string }> }) {
+  // MESITA-5603: `?ticket=` opens one voucher purchase's ticket in the sales card.
+  const { ticket: ticketParam } = await searchParams;
+  const ticketId = typeof ticketParam === "string" && UUID.test(ticketParam) ? ticketParam : null;
+  const [res, stats, sales, money, ticket] = await Promise.all([
+    getVoucherPrices(),
+    getBillOfferStats(),
+    getVoucherSales(),
+    getMoneyConfig(),
+    ticketId ? getVoucherTicket(ticketId) : null,
+  ]);
   const rows: VoucherPriceRow[] = res.ok
     ? [...res.vouchers]
         // Only what sells is listed: Welcome is a voucher again (MESITA-5124).
@@ -100,7 +111,7 @@ export default async function PaymentsConfigPage() {
       <CashbackDefaultsCard initial={res.ok ? res.cashback_defaults : null} priceLabels={res.ok ? priceLabelsOf(rows, res.currencies) : {}} />
       {/* MESITA-5586: the voucher prices, a base per currency and a
           multiplier per voucher; a save is the price at the next read. */}
-      <VoucherPricesCard initial={res.ok ? res.price_config : null} limits={res.ok ? res.price_limits : null} />
+      <VoucherPricesCard initial={res.ok ? res.price_config : null} limits={res.ok ? res.price_limits : null} stamp={res.ok ? res.price_stamp : null} />
       {/* THE PREVIEW ORDER (MESITA-5134; editable since MESITA-5158): Home's
           card, Search, the Wallet and the place screen show one voucher. */}
       <PreviewOrderCard
@@ -132,7 +143,7 @@ export default async function PaymentsConfigPage() {
       <BillOfferStatsCard stats={stats} />
       {/* MESITA-5138: counts and money, Welcome/Small/Medium/Big, by week. */}
       {sales.ok ? (
-        <VoucherSalesCard weeks={sales.weeks} windowWeeks={sales.window_weeks} />
+        <VoucherSalesCard weeks={sales.weeks} windowWeeks={sales.window_weeks} purchases={sales.purchases} ticket={ticket} />
       ) : (
         <Notice>Couldn&apos;t load voucher sales: {sales.error}</Notice>
       )}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TICKET_CATALOG, VISIT_CANCEL_REASONS } from "@mesita/place-profile/lib/ticket-catalog";
-import { cancelReason, creditLabel, payoutStatus, rowStatus, rowTicket, statusWorthShowing, type MonitorRow } from "@/lib/monitor";
+import { moneyLabel } from "@mesita/place-profile/lib/money";
+import { cancelReason, creditLabel, money, payoutStatus, rowAmount, rowDetail, rowStatus, rowTicket, signedMoney, statusWorthShowing, VOUCHER_INVOICE_LINE, voucherTicket, type MonitorRow } from "@/lib/monitor";
 import { MONITOR_COLUMNS } from "@/lib/monitor-columns";
 
 const row = (payload: Record<string, unknown>, over: Partial<MonitorRow> = {}): MonitorRow => ({
@@ -71,6 +72,33 @@ describe("Monitor rows read the ticket status catalog", () => {
   });
 });
 
+describe("Monitor amounts read in the one money format", () => {
+  it("names the currency on every amount, whole when whole and with cents when it has them", () => {
+    expect(money(115_000)).toBe("MX$1,150");
+    expect(money(17_050)).toBe("MX$170.50");
+    expect(money(2_900, "usd")).toBe("US$29");
+    expect(money(115_000)).toBe(moneyLabel(115_000, "MXN"));
+    expect(rowAmount("visits", row({ bill_cents: 100_000, tip_cents: 15_000 }))).toBe("MX$1,150");
+    expect(rowAmount("vouchers", row({ amount_cents: 100_000 }))).toBe("MX$1,000");
+    expect(rowAmount("payments", row({ amount_cents: 10_000, tip_cents: 1_050, outside_cents: 0 }))).toBe("MX$110.50");
+    expect(rowAmount("gifts", row({ amount_cents: 2_000, currency: "usd" }))).toBe("US$20");
+    expect(rowDetail("vouchers", row({ bonus_cents: 10_000 }))).toBe("+MX$100 bonus");
+    expect(rowDetail("payments", row({ card_cents: 50_000, credit_cents: 20_050, tip_cents: 5_000 }))).toBe("Card MX$500 · Credit MX$200.50 · Tip MX$50");
+    const amount = (kind: "vouchers" | "gifts" | "payments") => MONITOR_COLUMNS[kind].find((c) => c.label === "Paid" || c.label === "Amount")!;
+    expect(amount("vouchers").text(row({ amount_cents: 100_000 }), "America/Mexico_City")).toBe("MX$1,000");
+    expect(amount("gifts").text(row({ amount_cents: 2_000, currency: "usd" }), "America/Mexico_City")).toBe("US$20");
+  });
+
+  it("keeps the + and the − on the credit ledger", () => {
+    expect(signedMoney(5_000)).toBe("+MX$50");
+    expect(signedMoney(-5_000)).toBe("−MX$50");
+    expect(signedMoney(-1_250, "usd")).toBe("−US$12.50");
+    expect(signedMoney(0)).toBe("MX$0");
+    expect(rowAmount("credits", row({ kind: "spend", amount_cents: -115_000, currency: "mxn" }))).toBe("−MX$1,150");
+    expect(rowAmount("credits", row({ kind: "bonus", amount_cents: 10_000 }))).toBe("+MX$100");
+  });
+});
+
 describe("Monitor rows that are not tickets", () => {
   it("reads payments and payouts as before", () => {
     expect(rowTicket("payments", row({ status: "paid", ticket_status: "completed" }))).toBeNull();
@@ -91,5 +119,89 @@ describe("Monitor rows that are not tickets", () => {
     expect(creditLabel(row({ kind: "gift_out", gift_status: "taken_back" }, { other: "Luis" }))).toBe("Gift sent to Luis · Taken back");
     expect(creditLabel(row({ kind: "gift_out", gift_status: "open" }))).toBe("Gift link (open)");
     expect(creditLabel(row({ kind: "spend" }))).toBe("Spent on a visit");
+  });
+});
+
+// MESITA-5606: the voucher ticket prints the server's breakdown. The modal
+// computes nothing, so these pin that every printed figure is one the row
+// carried, and that a row with less draws less instead of a broken bar.
+describe("The voucher ticket reads the row's breakdown", () => {
+  const TZ = "America/Mexico_City";
+  const full = {
+    status: "paid",
+    ticket_status: "paid_bonus_pending",
+    amount_cents: 100_000,
+    paid_cents: 100_000,
+    place_share_cents: 95_000,
+    mesita_share_cents: 5_000,
+    credits_now_cents: 100_000,
+    bonus_cents: 15_000,
+    bonus_available_at: "2026-12-04T21:00:00Z",
+    credit_line_cents: 115_000,
+    payment_method: "apple_pay",
+  };
+  const value = (t: NonNullable<ReturnType<typeof voucherTicket>>, label: string) => t.fields.find((f) => f.label === label)?.value;
+
+  it("draws both bars from the server's figures and lists every field", () => {
+    const t = voucherTicket(row(full), TZ)!;
+    expect(t.paid).toMatchObject({
+      total: "MX$1,000",
+      parts: [
+        { label: "Place", cents: 95_000, amount: "MX$950" },
+        { label: "Mesita", cents: 5_000, amount: "MX$50" },
+      ],
+    });
+    expect(t.credits).toMatchObject({
+      total: "MX$1,150",
+      parts: [
+        { label: "Credits now", cents: 100_000, amount: "MX$1,000" },
+        { label: "Bonus", cents: 15_000, amount: "MX$150" },
+      ],
+    });
+    expect(t.credits!.parts[1].note).toMatch(/^Available from 4 Dec/);
+    expect(t.fields.map((f) => f.label)).toEqual([
+      "Guest",
+      "Amount paid",
+      "Place share (accrued)",
+      "Mesita share (accrued)",
+      "Credits now",
+      "Bonus",
+      "Credit line drawn",
+      "Payment method",
+      "Status",
+      "Date",
+      "Purchase number",
+    ]);
+    expect(value(t, "Payment method")).toBe("Apple Pay");
+    expect(t.fields.find((f) => f.label === "Status")).toMatchObject({ value: "Paid, bonus pending", status: "blue" });
+    expect(value(t, "Purchase number")).toBe("#0B6F8A");
+    expect(VOUCHER_INVOICE_LINE).toBe("Need an invoice? Ask the restaurant directly.");
+  });
+
+  it("a purchase with no stored fee has no money bar and no share lines, and keeps the rest", () => {
+    const t = voucherTicket(row({ ...full, place_share_cents: null, mesita_share_cents: null }), TZ)!;
+    expect(t.paid).toBeNull();
+    expect(t.credits).not.toBeNull();
+    expect(t.fields.some((f) => f.label.includes("share"))).toBe(false);
+    expect(value(t, "Amount paid")).toBe("MX$1,000");
+  });
+
+  it("a refunded purchase keeps its original split, says so, and lists the refund beside it", () => {
+    const t = voucherTicket(row({ ...full, refunded_cents: 100_000, ticket_status: "refunded" }), TZ)!;
+    expect(t.paid!.parts.map((p) => p.amount)).toEqual(["MX$950", "MX$50"]);
+    expect(t.paid!.caption).toMatch(/before the refund/);
+    expect(value(t, "Refunded")).toBe("MX$1,000");
+  });
+
+  it("a bonus the ledger never wrote has no release time, and no bonus draws one part", () => {
+    const legacy = voucherTicket(row({ ...full, bonus_available_at: null }), TZ)!;
+    expect(legacy.credits!.parts[1].note).toBe("Release time not recorded");
+    const plain = voucherTicket(row({ ...full, bonus_cents: 0, bonus_available_at: null, credit_line_cents: 100_000 }), TZ)!;
+    expect(plain.credits!.parts.map((p) => p.label)).toEqual(["Credits now"]);
+    expect(plain.fields.some((f) => f.label === "Bonus")).toBe(false);
+  });
+
+  it("a row that came without the breakdown is no ticket: the modal draws it as before", () => {
+    expect(voucherTicket(row({ status: "paid", amount_cents: 100_000, bonus_cents: 15_000 }), TZ)).toBeNull();
   });
 });

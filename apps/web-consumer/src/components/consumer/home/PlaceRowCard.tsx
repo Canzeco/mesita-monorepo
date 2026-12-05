@@ -192,7 +192,7 @@ export function PlaceRowCard({
   // TWO SLOTS, THE EMPTY ONE IS SOCIAL PROOF (Pato, 2026-11-30, MESITA-5248:
   // "there is only space for 2 buttons. but in the case 1 button is left, you
   // can use social proof, a gray button … last three persons that liked"):
-  // Prepay (green) and Reserve/Booked (red) each own a slot; when either is
+  // Prepay (green) and Reserve (red; a live table says its status) each own a slot; when either is
   // missing, the grey "like this" bar takes it, if someone liked the place.
   // MESITA-5226 showed it only when both were missing.
   // SOCIAL PROOF ON TOP, ALWAYS (Pato, 2026-11-30, MESITA-5348: "put the
@@ -328,7 +328,8 @@ export function PlaceRowCard({
             hours={place.hours}
             timezone={place.timezone}
             reservable={reservable}
-            reserveLabel={table && !google ? (table.confirmed ? "Booked" : "Booking") : undefined}
+            reserveLabel={table && !google ? table.label : undefined}
+            reserveStatus={table && !google ? table.status : undefined}
             reserveDetail={table?.when}
             reserveHref={href("placeReserve", { id: place.slug || place.id })}
             offerHref={href("placeOffers", { id: place.slug || place.id }, { rewards: "prepayment" })}

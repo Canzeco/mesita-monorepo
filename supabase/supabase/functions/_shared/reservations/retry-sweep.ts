@@ -12,10 +12,12 @@ import {
   closeUnansweredChanges,
   expireStalePending,
   expireUnansweredChanges,
+  expireParkedOutOfTime,
   expireUnconfirmed,
   hasLiveWork,
   reapUnplacedClaims,
   readTicketsAmong,
+  releaseIdleClaims,
   type ReservationPatch,
   skipMootNotices,
   skipMootReminders,
@@ -23,7 +25,7 @@ import {
   writeReservation,
 } from "./reservation-doc.ts";
 import { deadEndPatch, deadEndOutcome } from "./reservation-dead-end.ts";
-import { pastExpiryLine } from "./reservation-retry.ts";
+import { parkedOutOfTime, pastExpiryLine } from "./reservation-retry.ts";
 import {
   OPEN_OFFER_MATCH,
   type OfferTicket,
@@ -38,8 +40,10 @@ import { fetchConversation, resolveElevenLabsKey } from "../integrations/elevenl
 import {
   applyCallResult,
   AWAITING,
+  callPlacedAt,
   type CallResult,
   giveUp,
+  IN_FLIGHT,
   type OutcomeTicket,
   OUTCOME_TICKET_COLUMNS,
   owedCallStep,
@@ -188,8 +192,24 @@ export async function sweepReservations(
     (t) => pastExpiryLine(t, lead, now),
   );
   if (unconfirmedErr) failed.push({ id: "*", intent: "expire_unconfirmed", error: unconfirmedErr });
-  // The backstop: any pending ticket with no call on the line whose table's
-  // time passed 4 h ago (parked on an outage clock, never launched).
+  // A ticket parked on a try that falls past that line ends now, not when
+  // the line comes: no call can still be made in time, and the guest should
+  // not read Pending until then (MESITA-5640). The outcome path no longer
+  // parks such a try; this catches the ones parked before it learned to, and
+  // a lead raised on Admin › Reservations after the try was parked.
+  const { data: outOfTimeRows, error: outOfTimeErr } = await expireParkedOutOfTime(
+    admin,
+    validated(deadEndPatch(
+      "expired",
+      `expired: the next try would ring less than ${lead} min before the table's time`,
+    )),
+    validated({ notice_kind: "place_cancel", notice_state: "pending", notice_attempts: 0, notice_next_at: null }),
+    (t) => parkedOutOfTime(t, lead),
+  );
+  if (outOfTimeErr) failed.push({ id: "*", intent: "expire_out_of_time", error: outOfTimeErr });
+  // The backstop: any pending ticket whose table's time passed 4 h ago
+  // (parked on an outage clock, never launched, or left 'running' by a run
+  // that died: no call is on the line that long after the table, MESITA-5564).
   const { data: staleRows } = await expireStalePending(
     admin,
     validated(deadEndPatch(
@@ -198,7 +218,7 @@ export async function sweepReservations(
     )),
     expiryFloor,
   );
-  const expRows = [...(unconfirmedRows ?? []), ...(staleRows ?? [])];
+  const expRows = [...(unconfirmedRows ?? []), ...(outOfTimeRows ?? []), ...(staleRows ?? [])];
   // A dead end tells the guest (_shared/reservations/reservation-dead-end.ts).
   const expired = expRows as Array<
     { id: string; consumer_id: string; reference_code: string | null; place_id: string | null }
@@ -221,6 +241,8 @@ export async function sweepReservations(
   );
 
   // ── 3 · Reaper: zombie claims self-heal here ───────────────────────────────
+  // A claim 10 min old whose call was never placed, or a leg in flight with
+  // no claim time at all (MESITA-5564): back to 'scheduled', due now.
   const reaped: Record<string, number> = {};
   for (const rule of REAP_UNPLACED) {
     const due = rule.leg === "book"
@@ -244,8 +266,11 @@ export async function sweepReservations(
   }
 
   // ── 3b · Owed outcomes: a placed call is read once per sweep ─────────────
+  // From the first sweep after it was placed (MESITA-5564): a call that ended
+  // with no webhook stops reading as running within the minute, not after 10.
   // A result still unreadable 30 min after the claim is given up WITH its
   // reason; a booking call then counts as an unanswered attempt (MESITA-5561).
+  // A call with no claim time is read too, on the clock of its own log row.
   const owed = { due: 0, applied: 0, waiting: 0 };
   const elevenKey = await resolveElevenLabsKey();
   for (const leg of Object.keys(AWAITING) as Array<keyof typeof AWAITING>) {
@@ -257,11 +282,8 @@ export async function sweepReservations(
       admin,
       awaitingIds,
       OUTCOME_TICKET_COLUMNS,
-      (q) =>
-        q.not("claimed_at", "is", null)
-          .lt("claimed_at", staleClaim)
-          .order("claimed_at", { ascending: true })
-          .limit(limit),
+      // Oldest claim first; a call with no claim time before all of them.
+      (q) => q.order("claimed_at", { ascending: true, nullsFirst: true }).limit(limit),
     );
     for (const row of rows) {
       owed.due++;
@@ -280,7 +302,7 @@ export async function sweepReservations(
         }
       }
       if (!result?.final) {
-        if (owedCallStep(row.claimed_at, Date.now()) === "read") {
+        if (owedCallStep(row.claimed_at, Date.now(), callPlacedAt(row, leg)) === "read") {
           owed.waiting++;
           continue;
         }
@@ -295,6 +317,17 @@ export async function sweepReservations(
       }
     }
   }
+
+  // ── 3c · Idle claims: no call in flight, no claim time ────────────────────
+  // claimed_at is the clock of a call being dialed or on the line. The outcome
+  // door clears it; this clears what a run left behind without passing that
+  // door (a dead end, a parked retry, the expiry above), MESITA-5564.
+  const { data: releasedRows, error: releaseErr } = await releaseIdleClaims(
+    admin,
+    validated({ claimed_at: null }),
+    Object.values(IN_FLIGHT),
+  );
+  if (releaseErr) failed.push({ id: "*", intent: "release_claims", error: releaseErr });
 
   // ── 4 · Wakes ──────────────────────────────────────────────────────────────
   // Sequential on purpose: each engine call acks early (its legs run in the
@@ -375,10 +408,12 @@ export async function sweepReservations(
     changes_expired: (changeRows ?? []).length + (changeClosedRows ?? []).length,
     expired: expRows.length,
     expired_unconfirmed: (unconfirmedRows ?? []).length,
+    expired_out_of_time: (outOfTimeRows ?? []).length,
     moot_notices: (mootRows ?? []).length,
     moot_reminders: (mootReminderRows ?? []).length,
     reaped,
     owed,
+    claims_released: (releasedRows ?? []).length,
     bookings,
     callbacks,
     notices,

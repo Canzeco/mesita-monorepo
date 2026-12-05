@@ -35,6 +35,21 @@ export const PACKAGE_SEED = {
   big_bonus_bps: 5000,
 } as const;
 
+/** THE PAY BILL SWITCH (MESITA-5605, Pato 2026-12-04: "Pay Bill is
+ *  switchable per place"): the owner's switch on Offers › Visit Checkout. The
+ *  stored key is `cash_payments`, the one that already meant "a bill can be
+ *  paid here" (on at every place since MESITA-4752; the key keeps its name:
+ *  renaming resets live config). Off, and service-bill-open opens no bill. */
+export const PAY_BILL_KEY = "cash_payments" as const;
+
+/** What the Pay Bill switch shows. Mesita's switch (`admin_pay_off`,
+ *  MESITA-5557) sits above the owner's: while it is set the switch reads Off
+ *  and is locked (`byMesita`), whatever the owner stored. */
+export function payBillSwitch(settings: PaymentSettings): { on: boolean; byMesita: boolean } {
+  const byMesita = settings.admin_pay_off === true;
+  return { on: !byMesita && settings[PAY_BILL_KEY] === true, byMesita };
+}
+
 /** MESITA-5134: the offers a place turns on or off, one key each: Welcome,
  *  Small, Medium, Big. The rates are Mesita's, fixed for every place.
  *  CASHBACK OFF IN THE MVP (MESITA-5145): `loyalty_cards` is no longer a
