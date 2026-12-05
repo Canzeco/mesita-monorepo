@@ -1,17 +1,20 @@
 import { Fragment } from "react";
 import { ChevronDown } from "lucide-react";
-import { CREDITS_FAQS } from "@mesita/place-profile/lib/credits-help";
+import { creditsHelp } from "@mesita/place-profile/lib/credits-help";
+import { useLocale } from "@/i18n/useT";
 import { RowDivider } from "@/components/consumer/me/settings-rows";
 
 /** SETTINGS › FAQs (Pato, 2026-11-30, MESITA-5302: "in settings inside
  *  settings add a FAQs section in consumer"): one row per question; a tap
  *  opens its short answer in place. The words are place-profile's
- *  lib/credits-help, the phone's too. No state, so the fallback draws it. */
+ *  lib/credits-help, the phone's too, in the guest's language (MESITA-5923).
+ *  No state, so the fallback draws it. */
 export function SettingsFaqs() {
+  const faqs = creditsHelp(useLocale()).faqs;
   return (
     <>
-      {CREDITS_FAQS.map((f, i) => (
-        <Fragment key={f.q}>
+      {faqs.map((f, i) => (
+        <Fragment key={i}>
           {i > 0 ? <RowDivider /> : null}
           <details className="group" data-settings-faq={i + 1}>
             <summary className="hover:bg-muted flex min-h-11 w-full cursor-pointer list-none items-center gap-3 px-4 py-3 text-left transition [&::-webkit-details-marker]:hidden">

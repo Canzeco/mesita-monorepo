@@ -22,6 +22,12 @@ function fill(text: string, vars?: Vars): string {
   return vars ? text.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m)) : text;
 }
 
+/** The language say() reads (English before i18next starts), for words that
+ *  come from place-profile's own catalog (MESITA-5923). */
+export function sayLocale(): string {
+  return i18n.isInitialized ? i18n.language : "en";
+}
+
 /** The sentence at `key`, with `vars` filled in; the key itself when the
  *  catalog has no such sentence. */
 export function say(key: string, vars?: Vars): string {

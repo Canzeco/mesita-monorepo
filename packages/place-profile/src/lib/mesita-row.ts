@@ -6,11 +6,14 @@
 // server's list-vouchers read (place.money) through the shared slides.
 
 import type { PlaceDetail } from "../place-detail";
+import type { PlaceProfileCatalogKey } from "../i18n/catalog";
 import { rowOfferSlides, type OfferSlide } from "./offers";
 import { isReserveActionEnabled } from "./place-profile-actions";
 
-/** `note`: what the Off sheet says instead of its standard line (MESITA-3604). */
-export type MesitaTileState = { works: boolean; note?: string };
+/** `note`: what the Off sheet says instead of its standard line (MESITA-3604),
+ *  in English; `noteKey`: the same sentence's catalog key, so a screen in
+ *  another language reads its translation (MESITA-5923). */
+export type MesitaTileState = { works: boolean; note?: string; noteKey?: PlaceProfileCatalogKey };
 export type MesitaRowState = {
   reserve: MesitaTileState;
   /** Offers works when at least one slide shows; `loading` while the first
@@ -18,7 +21,8 @@ export type MesitaRowState = {
   offers: MesitaTileState & { loading: boolean; slides: OfferSlide[] };
 };
 
-/** The Offers Off sheet while Mesita pauses voucher sales. */
+/** The Offers Off sheet while Mesita pauses voucher sales, in English (the
+ *  catalog's `prepayPaused`; the row hands both). */
 export const PREPAY_PAUSED = "Prepay is paused for a moment. Try again soon.";
 
 export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" | "money">, loading = false): MesitaRowState {
@@ -39,6 +43,6 @@ export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" |
     reserve,
     offers: slides.length > 0
       ? { works: true, loading: false, slides }
-      : { works: false, loading: false, slides, ...(paused ? { note: PREPAY_PAUSED } : {}) },
+      : { works: false, loading: false, slides, ...(paused ? { note: PREPAY_PAUSED, noteKey: "prepayPaused" as const } : {}) },
   };
 }

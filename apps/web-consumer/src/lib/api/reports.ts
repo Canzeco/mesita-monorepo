@@ -6,21 +6,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { invokeEF } from "./_invoke";
 
-/** The reasons, in the sheet's order, with the note box's prompt for each.
- *  The keys are the CHECK on place_reports.reason
- *  (supabase/.../_shared/places/place-reports.ts, which pins this list). */
+/** The reasons, in the sheet's order. The keys are the CHECK on
+ *  place_reports.reason (supabase/.../_shared/places/place-reports.ts, which
+ *  pins this list); each one's label and note prompt are the catalog's
+ *  place.report.reason.<key> and place.report.prompt.<key> (MESITA-5923:
+ *  the English copies here went unread). */
 export const PLACE_REPORT_REASONS = [
-  { key: "closed", label: "Permanently closed", prompt: "Anything to add? (optional)" },
-  { key: "wrong_info", label: "Wrong information", prompt: "What's wrong? (optional)" },
-  {
-    key: "wrong_links",
-    label: "Wrong or broken link",
-    prompt: "Which link? Instagram, Facebook, website, menu…",
-  },
-  { key: "wrong_location", label: "Wrong location", prompt: "Anything to add? (optional)" },
-  { key: "inappropriate_photos", label: "Inappropriate photos", prompt: "Anything to add? (optional)" },
-  { key: "duplicate", label: "Duplicate place", prompt: "Anything to add? (optional)" },
-  { key: "other", label: "Something else", prompt: "Tell us what's wrong" },
+  { key: "closed" },
+  { key: "wrong_info" },
+  { key: "wrong_links" },
+  { key: "wrong_location" },
+  { key: "inappropriate_photos" },
+  { key: "duplicate" },
+  { key: "other" },
 ] as const;
 
 export type PlaceReportReason = (typeof PLACE_REPORT_REASONS)[number]["key"];

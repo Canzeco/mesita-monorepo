@@ -5,7 +5,7 @@
 import type { RewardsSection } from "../rewards-section";
 import { PREVIEW_ORDER, type MoneyVoucherKey, type VoucherReason } from "../money-state";
 import { WELCOME_REQUIREMENTS, type VoucherCatalogLine, type WelcomeRequirement } from "../place-detail";
-import { PLACE_PROFILE_CATALOGS, type PlaceProfileCatalogKey, type PlaceProfileLocale } from "../i18n/catalog";
+import { placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
 import { DEFAULT_CURRENCY, moneyLabel } from "./money";
 
 /** One offer on the moving button (MESITA-3467). */
@@ -125,13 +125,13 @@ export type OfferLockInput = {
  *  admin_vouchers_off, MESITA-5557) switched it off, "You had yours here"
  *  for a used Welcome. "Paused for now" is Mesita's buying pause (or Stripe
  *  not charging); "Not at this place yet" is a place that can't sell at all
- *  (no read, no Stripe account, Loyalty Cards off). English in every
- *  language: the catalog translates no lock word. */
-export function offerReasonWord(reason: VoucherReason | undefined): string {
-  if (reason === "used") return "You had yours here";
-  if (reason === "off") return "Not available";
-  if (reason === "paused") return "Paused for now";
-  return "Not at this place yet";
+ *  (no read, no Stripe account, Loyalty Cards off). In the guest's language
+ *  (MESITA-5923; English with no locale); "Sold out" stays English. */
+export function offerReasonWord(reason: VoucherReason | undefined, locale?: string | null): string {
+  if (reason === "used") return placeProfileWord(locale, "lockUsed");
+  if (reason === "off") return placeProfileWord(locale, "lockOff");
+  if (reason === "paused") return placeProfileWord(locale, "lockPaused");
+  return placeProfileWord(locale, "lockNotHere");
 }
 
 /** Why this guest can't buy `key` here now, in one or two words; null when
@@ -140,19 +140,18 @@ export function offerReasonWord(reason: VoucherReason | undefined): string {
  *  doesn't sell yet. NO CREDIT LINE IS NOT SOLD OUT (Pato, 2026-12-04,
  *  Genesis B2 point 5, MESITA-5744): a place with no approved credit line
  *  has sold nothing; every voucher reads the place's "Not at this place yet". */
-export function offerLockWord(m: OfferLockInput | null | undefined, key: MoneyVoucherKey): string | null {
-  if (!m) return "Not at this place yet";
-  if (m.vouchers_on_sale === false && m.vouchers_paused === "no_line") return offerReasonWord(undefined);
+export function offerLockWord(m: OfferLockInput | null | undefined, key: MoneyVoucherKey, locale?: string | null): string | null {
+  if (!m) return offerReasonWord(undefined, locale);
+  if (m.vouchers_on_sale === false && m.vouchers_paused === "no_line") return offerReasonWord(undefined, locale);
   if ((m.vouchers_on_sale === false && m.vouchers_paused === "limit") || m.stock?.[key]?.state === "sold_out") return "Sold out";
   if (m.vouchers_on_sale !== false && m.sell.includes(key)) return null;
   const reason = m.unavailable[key];
-  if (reason === "used" || reason === "off") return offerReasonWord(reason);
-  if (m.vouchers_paused === "paused" || m.vouchers_paused === "stripe") return offerReasonWord("paused");
-  // MESITA-5785: Welcome names what the guest still lacks (English here; a
-  // screen in another language calls welcomeMissingWords with its locale).
+  if (reason === "used" || reason === "off") return offerReasonWord(reason, locale);
+  if (m.vouchers_paused === "paused" || m.vouchers_paused === "stripe") return offerReasonWord("paused", locale);
+  // MESITA-5785: Welcome names what the guest still lacks.
   const missing = offerWelcomeMissing(m, key);
-  if (missing) return welcomeMissingWords(missing, "en");
-  return offerReasonWord(reason);
+  if (missing) return welcomeMissingWords(missing, locale ?? "en");
+  return offerReasonWord(reason, locale);
 }
 
 /** WELCOME SAYS WHAT IS MISSING (Pato, 2026-12-04, Genesis C3 and B2 point 8,
@@ -185,8 +184,7 @@ const NEEDS_WORD: Record<WelcomeRequirement, PlaceProfileCatalogKey> = {
 export function welcomeMissingWords(missing: readonly WelcomeRequirement[] | null | undefined, locale: string | null | undefined): string | null {
   const items = WELCOME_REQUIREMENTS.filter((r) => missing?.includes(r));
   if (items.length === 0) return null;
-  const lang: PlaceProfileLocale = locale === "es-MX" || locale === "pt-BR" ? locale : locale?.startsWith("es") ? "es-MX" : locale?.startsWith("pt") ? "pt-BR" : "en";
-  const word = (k: PlaceProfileCatalogKey) => PLACE_PROFILE_CATALOGS[lang][k] ?? PLACE_PROFILE_CATALOGS.en[k];
+  const word = (k: PlaceProfileCatalogKey) => placeProfileWord(locale, k);
   const phrases = items.map((r) => word(NEEDS_WORD[r]));
   const list = phrases.length === 1 ? phrases[0] : `${phrases.slice(0, -1).join(", ")} ${word("listAnd")} ${phrases[phrases.length - 1]}`;
   const sentence = word("welcomeUnlock").replace("{items}", list);
@@ -383,13 +381,14 @@ export function rowOfferSlides(
 /** The bonus wait when a catalog line is older than `bonus_after_sec`. */
 export const BONUS_WAIT_SEC_DEFAULT = 3 * 60 * 60;
 
-/** "in 3 hours", "in 90 minutes", "now". */
-export function bonusWaitWords(sec: number | null | undefined): string {
+/** "in 3 hours", "in 90 minutes", "now", in the guest's language
+ *  (MESITA-5923; English with no locale). */
+export function bonusWaitWords(sec: number | null | undefined, locale?: string | null): string {
   const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
-  if (s === 0) return "now";
-  if (s % 3600 === 0) return `in ${s / 3600} hour${s === 3600 ? "" : "s"}`;
+  if (s === 0) return placeProfileWord(locale, "waitNow");
+  if (s % 3600 === 0) return s === 3600 ? placeProfileWord(locale, "waitHour") : placeProfileWord(locale, "waitHours", { n: s / 3600 });
   const m = Math.round(s / 60);
-  return `in ${m} minute${m === 1 ? "" : "s"}`;
+  return m === 1 ? placeProfileWord(locale, "waitMinute") : placeProfileWord(locale, "waitMinutes", { n: m });
 }
 
 /** The catalog line's bonus wait: `bonus_after_sec`, else 3 hours. */
@@ -402,10 +401,12 @@ export function bonusAfterSec(line: Pick<VoucherCatalogLine, "bonus_after_sec"> 
 export function prepaySplitWords(
   line: Pick<VoucherCatalogLine, "price_cents" | "bonus_cents" | "bonus_after_sec">,
   currency: string,
+  locale?: string | null,
 ): string {
-  const now = `${moneyLabel(line.price_cents, currency)} to use now`;
+  const now = placeProfileWord(locale, "splitUseNow", { amount: moneyLabel(line.price_cents, currency) });
   if (line.bonus_cents <= 0) return now;
-  return `${now} · +${moneyLabel(line.bonus_cents, currency)} bonus ${bonusWaitWords(bonusAfterSec(line))}`;
+  const bonus = placeProfileWord(locale, "splitBonus", { amount: moneyLabel(line.bonus_cents, currency), wait: bonusWaitWords(bonusAfterSec(line), locale) });
+  return `${now} · ${bonus}`;
 }
 
 /** "in 3h", "in 30m", "now": the Offers row's short bonus wait. */
@@ -416,12 +417,13 @@ export function bonusWaitShort(sec: number | null | undefined): string {
   return `in ${Math.round(s / 60)}m`;
 }
 
-/** "in 3 h", "in 30 min", "now": the catalog row's bonus wait (MESITA-5584). */
-export function bonusWaitRow(sec: number | null | undefined): string {
+/** "in 3 h", "in 30 min", "now": the catalog row's bonus wait (MESITA-5584),
+ *  in the guest's language (MESITA-5923; English with no locale). */
+export function bonusWaitRow(sec: number | null | undefined, locale?: string | null): string {
   const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
-  if (s === 0) return "now";
-  if (s % 3600 === 0) return `in ${s / 3600} h`;
-  return `in ${Math.round(s / 60)} min`;
+  if (s === 0) return placeProfileWord(locale, "waitNow");
+  if (s % 3600 === 0) return placeProfileWord(locale, "waitRowHours", { n: s / 3600 });
+  return placeProfileWord(locale, "waitRowMinutes", { n: Math.round(s / 60) });
 }
 
 /** A Prepay row in words. MESITA-5206 made the row explain itself; Pato,
@@ -429,10 +431,13 @@ export function bonusWaitRow(sec: number | null | undefined): string {
  *  in 3h". The title is ALWAYS "Pay X · Get Y", Y the whole credit (Pato,
  *  2026-11-30, MESITA-5333: "must ALWAYS BE pay X, get Y. not Get X + Z, is
  *  clearer"); the two lines under it split Y and say when each part arrives. Whole amounts, no cents, no
- *  MX. `later` is null with no bonus. Web and phone read the same words. */
+ *  MX. `later` is null with no bonus. Web and phone read the same words.
+ *  `split` reads in the guest's language (MESITA-5923); the Pay and Get
+ *  words stay English. */
 export function prepayRowWords(
   line: Pick<VoucherCatalogLine, "price_cents" | "bonus_cents" | "credit_cents" | "bonus_after_sec">,
   currency: string,
+  locale?: string | null,
 ): {
   pay: string;
   get: string;
@@ -452,10 +457,10 @@ export function prepayRowWords(
   const wait = bonusWaitShort(bonusAfterSec(line));
   const pay = `Pay ${whole(line.price_cents)}`;
   const get = `Get ${whole(line.price_cents + Math.max(0, line.bonus_cents))}`;
-  const nowPart = `${whole(line.price_cents)} now`;
+  const nowPart = placeProfileWord(locale, "splitNow", { amount: whole(line.price_cents) });
   return {
     title: `${pay} · ${get}`,
-    split: bonus ? `${nowPart} · +${whole(line.bonus_cents)} ${bonusWaitRow(bonusAfterSec(line))}` : nowPart,
+    split: bonus ? `${nowPart} · +${whole(line.bonus_cents)} ${bonusWaitRow(bonusAfterSec(line), locale)}` : nowPart,
     tiles: {
       now: whole(line.price_cents),
       later: bonus ? `+${whole(line.bonus_cents)}` : null,
@@ -475,14 +480,15 @@ export function prepayRowWords(
  *  Business Credit page's. Null, so no line, when the read carries no
  *  amounts (older server, failed capacity read) or the place has no limit at
  *  all (0 of 0 says nothing a guest can use). Web and phone read the same
- *  words. */
+ *  words, in the guest's language (MESITA-5923). */
 export function placeCreditWords(
   credit: { available_cents: number; limit_cents: number } | null | undefined,
   currency: string,
+  locale?: string | null,
 ): string | null {
   if (!credit || !Number.isFinite(credit.available_cents) || !Number.isFinite(credit.limit_cents) || credit.limit_cents <= 0) return null;
   const available = Math.min(Math.max(credit.available_cents, 0), credit.limit_cents);
-  return `${moneyLabel(available, currency)} of ${moneyLabel(credit.limit_cents, currency)} credits available`;
+  return placeProfileWord(locale, "placeCredit", { available: moneyLabel(available, currency), limit: moneyLabel(credit.limit_cents, currency) });
 }
 
 /** "18:40" in the place's timezone (the device's when unknown). */
@@ -497,19 +503,20 @@ export function placeClock(iso: string, timeZone?: string | null): string {
 
 /** The receipt's bonus words: "+MX$150 lands at 18:40", or "+MX$150
  *  landed" once its time has passed. `more` adds "· more pending" when other
- *  bonuses wait too. */
+ *  bonuses wait too. In `opts.locale`'s language (MESITA-5923; English
+ *  with none). */
 export function bonusLandsWords(
   bonusCents: number,
   currency: string,
   landsAt: string | null | undefined,
-  opts: { timeZone?: string | null; now?: Date; more?: boolean } = {},
+  opts: { timeZone?: string | null; now?: Date; more?: boolean; locale?: string | null } = {},
 ): string {
   const amount = `+${moneyLabel(bonusCents, currency)}`;
   const now = opts.now ?? new Date();
   const base = !landsAt || new Date(landsAt).getTime() <= now.getTime()
-    ? `${amount} landed`
-    : `${amount} lands at ${placeClock(landsAt, opts.timeZone)}`;
-  return opts.more ? `${base} · more pending` : base;
+    ? placeProfileWord(opts.locale, "bonusLanded", { amount })
+    : placeProfileWord(opts.locale, "bonusLandsAt", { amount, time: placeClock(landsAt, opts.timeZone) });
+  return opts.more ? `${base} · ${placeProfileWord(opts.locale, "bonusMorePending")}` : base;
 }
 
 /** The Prepay receipt: "MX$1,000 ready now. +MX$150 lands at 18:40." */
@@ -518,9 +525,9 @@ export function prepayReceiptWords(
   bonusCents: number,
   currency: string,
   bonusAt: string | null | undefined,
-  opts: { timeZone?: string | null; now?: Date } = {},
+  opts: { timeZone?: string | null; now?: Date; locale?: string | null } = {},
 ): string {
-  const ready = `${moneyLabel(paidCents, currency)} ready now.`;
+  const ready = placeProfileWord(opts.locale, "receiptReady", { amount: moneyLabel(paidCents, currency) });
   if (bonusCents <= 0) return ready;
   return `${ready} ${bonusLandsWords(bonusCents, currency, bonusAt, opts)}.`;
 }
@@ -532,7 +539,8 @@ export type VoucherPart = {
   label: string;
   /** "MX$1,000", and the bonus with its sign: "+MX$150". */
   amount: string;
-  /** "Available now" · "Processing" · "Available at 18:40" · "Available". */
+  /** "Available now" · "Processing" · "Available at 18:40" · "Available",
+   *  in the guest's language ("Processing", a ticket status, stays English). */
   words: string;
   /** Spendable now. */
   available: boolean;
@@ -546,7 +554,9 @@ export type VoucherPart = {
  *  "Available" once it is released. Whether a part is on hold is the wallet
  *  line's own `pending`, the server's word, never this device's clock: a bonus
  *  whose time has passed but is still held reads "Available soon". The total
- *  is the two amounts added. Null when the purchase came with no bonus. */
+ *  is the two amounts added. Null when the purchase came with no bonus.
+ *  The words read in `opts.locale`'s language (MESITA-5923); the labels
+ *  Paid and Bonus stay English, as the receipt's rows do. */
 export function voucherParts(
   v: {
     paidCents: number;
@@ -557,8 +567,9 @@ export function voucherParts(
     bonusAt?: string | null;
     currency: string;
   },
-  opts: { timeZone?: string | null; now?: Date } = {},
+  opts: { timeZone?: string | null; now?: Date; locale?: string | null } = {},
 ): { parts: [VoucherPart, VoucherPart]; total: string } | null {
+  const w = (k: PlaceProfileCatalogKey, values?: Record<string, string>) => placeProfileWord(opts.locale, k, values);
   if (!(v.bonusCents > 0)) return null;
   const now = (opts.now ?? new Date()).getTime();
   const at = v.bonusAt ? new Date(v.bonusAt).getTime() : NaN;
@@ -569,7 +580,7 @@ export function voucherParts(
         key: "paid",
         label: "Paid",
         amount: moneyLabel(v.paidCents, v.currency),
-        words: v.paidPending ? "Processing" : "Available now",
+        words: v.paidPending ? "Processing" : w("partAvailableNow"),
         available: !v.paidPending,
         releaseAt: null,
       },
@@ -578,10 +589,10 @@ export function voucherParts(
         label: "Bonus",
         amount: `+${moneyLabel(v.bonusCents, v.currency)}`,
         words: !v.bonusPending
-          ? "Available"
+          ? w("partAvailable")
           : ahead
-            ? `Available at ${placeClock(v.bonusAt as string, opts.timeZone)}`
-            : "Available soon",
+            ? w("partAvailableAt", { time: placeClock(v.bonusAt as string, opts.timeZone) })
+            : w("partAvailableSoon"),
         available: !v.bonusPending,
         releaseAt: ahead ? (v.bonusAt as string) : null,
       },

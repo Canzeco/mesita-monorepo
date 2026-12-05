@@ -20,7 +20,7 @@ import { inertButtonProps } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
 import { cn } from "../../lib/cn";
 import { usePlaceProfileT } from "../../i18n";
-import { mesitaRowState, PREPAY_PAUSED } from "../../lib/mesita-row";
+import { mesitaRowState } from "../../lib/mesita-row";
 import { DEFAULT_CURRENCY, moneyLabel } from "../../lib/money";
 import { reserveTimes } from "../../lib/reserve-times";
 import { OfferTrack, offersLabel, ROW_TICK_MS, ROW_TICKS_PER_CHANGE, useOfferSlide, type OfferSlide } from "./offer-slides";
@@ -332,7 +332,7 @@ export function MesitaActions({
   const t = usePlaceProfileT();
   // The paused line in the guest's language (MESITA-5822): lib/mesita-row
   // names it in English for the phone's copy too.
-  const offersNote = row.offers.note === PREPAY_PAUSED ? t("prepayPaused") : row.offers.note;
+  const offersNote = row.offers.noteKey ? t(row.offers.noteKey) : row.offers.note;
   // AN OFF TILE STILL ANSWERS (Pato, MESITA-3583): it opens one sheet saying why.
   const [offOpen, setOffOpen] = useState<OffTile | null>(null);
   const onReserve = actions?.onReserve;

@@ -538,7 +538,10 @@
       "paymentProcessing": "Your payment is still processing. Check back in a minute.",
       "paymentNotChecked": "We couldn't check your payment yet.",
       "paymentFailed": "Your payment didn't go through. Try again.",
-      "paymentCheckFailed": "Couldn't check your payment. Try again."
+      "paymentCheckFailed": "Couldn't check your payment. Try again.",
+      "chooseAbove": "Choose an option above",
+      "addFirstName": "Add your first name",
+      "addLastName": "Add your last name"
     }
   },
   "signIn": {

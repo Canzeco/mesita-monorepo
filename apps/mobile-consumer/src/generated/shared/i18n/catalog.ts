@@ -93,7 +93,74 @@ export type PlaceProfileCatalogKey =
   | "receiptReadyNow"
   | "receiptYouGet"
   | "receiptBonusAt"
-  | "receiptBonusLater";
+  | "receiptBonusLater"
+  // THE SHARED WORD MODULES (MESITA-5923): the sentences lib/credits-help.ts
+  // and lib/offers.ts write, read here by locale (placeProfileWord) so one
+  // catalog serves the place screen, Settings › FAQs, the tickets and the
+  // phone. Lock words, buttons and product names (Pay, Get, Prepay, Welcome,
+  // Small, Medium, Big, Sold out, Processing) stay English.
+  | "inPersonTitle"
+  | "inPersonText"
+  | "creditsFooter"
+  | "ruleBuyTitle"
+  | "ruleBuyText"
+  | "ruleBonusTitle"
+  | "ruleBonusText"
+  | "ruleTableTitle"
+  | "ruleTableText"
+  | "ruleExpireTitle"
+  | "ruleExpireText"
+  | "ruleGiftTitle"
+  | "ruleGiftText"
+  | "answerNo"
+  | "faqWhatQ"
+  | "faqWhatA"
+  | "faqDeliveryQ"
+  | "faqNoAppQ"
+  | "faqNoAppA"
+  | "faqBonusQ"
+  | "faqBonusA"
+  | "faqExpireQ"
+  | "faqExpireA"
+  | "faqTipQ"
+  | "faqTipA"
+  | "faqHowQ"
+  | "faqHowA"
+  | "faqGiftQ"
+  | "faqGiftA"
+  | "faqRefundQ"
+  | "faqRefundA"
+  | "faqVerifiedQ"
+  | "faqVerifiedA"
+  | "faqAddQ"
+  | "faqAddA"
+  | "lockUsed"
+  | "lockOff"
+  | "lockPaused"
+  | "lockNotHere"
+  | "welcomeOnlyOne"
+  | "waitNow"
+  | "waitHour"
+  | "waitHours"
+  | "waitMinute"
+  | "waitMinutes"
+  | "waitRowHours"
+  | "waitRowMinutes"
+  | "splitNow"
+  | "splitUseNow"
+  | "splitBonus"
+  | "placeCredit"
+  | "bonusLandsAt"
+  | "bonusLanded"
+  | "bonusMorePending"
+  | "receiptReady"
+  | "confirmBonusLands"
+  | "confirmBonusNow"
+  | "confirmBonusAt"
+  | "partAvailableNow"
+  | "partAvailableAt"
+  | "partAvailableSoon"
+  | "partAvailable";
 
 export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonly<Record<PlaceProfileCatalogKey, string>>>> = {
   en: {
@@ -160,6 +227,70 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptYouGet: "You get",
     receiptBonusAt: "Bonus lands at {time}",
     receiptBonusLater: "Bonus in 3 hours",
+    inPersonTitle: "In person, with the Mesita app",
+    inPersonText:
+      "Credits are for visits inside the restaurant, and you pay with them only in the Mesita app: open Pay Bill and show your QR to your waiter. They don't work in Uber Eats, DoorDash, Rappi or any other delivery app.",
+    creditsFooter: "Credits work only here, in person, with the Mesita app, and never expire.",
+    ruleBuyTitle: "Buy credits",
+    ruleBuyText: "Pick an offer and pay with your card. What you pay is yours to use right away.",
+    ruleBonusTitle: "Get your bonus",
+    ruleBonusText: "Your bonus lands 3 hours later, by itself.",
+    ruleTableTitle: "Pay at the table",
+    ruleTableText: "Open Pay Bill and show your QR to your waiter. Credits pay any bill at this place, never the tip.",
+    ruleExpireTitle: "Never expire",
+    ruleExpireText: "Credits stay on your card until you use them.",
+    ruleGiftTitle: "Send a gift",
+    ruleGiftText: "Tap Send Gift to share a link. The first friend who accepts it gets the credit.",
+    answerNo: "No.",
+    faqWhatQ: "What are credits?",
+    faqWhatA: "Money you prepay at one place, plus a bonus. You spend them on your bills at that place only.",
+    faqDeliveryQ: "Can I use credits for delivery?",
+    faqNoAppQ: "Can I pay with credits without the app?",
+    faqNoAppA: "No. Credits work only in the Mesita app. Open Pay Bill and show your QR to your waiter.",
+    faqBonusQ: "When does my bonus arrive?",
+    faqBonusA: "3 hours after you buy. What you paid is ready right away.",
+    faqExpireQ: "Do credits expire?",
+    faqExpireA: "No, never.",
+    faqTipQ: "Can credits pay the tip?",
+    faqTipA: "No. Credits pay the bill only. Pay the tip by card or cash.",
+    faqHowQ: "How do I pay with credits?",
+    faqHowA: "At the place, open Pay Bill and show your QR to your waiter.",
+    faqGiftQ: "Can I send credits to a friend?",
+    faqGiftA: "Yes. On the place's card, tap Send Gift and share the link. The first person who accepts it gets the credit. Until then, you can take it back.",
+    faqRefundQ: "Can I get a refund?",
+    faqRefundA: "Ask the place, or write to us from Contact. A refunded purchase takes back its credits and bonus. Refunds show in Settings › Refunds.",
+    faqVerifiedQ: "What does Verified mean on Instagram?",
+    faqVerifiedA:
+      "Verified means you proved the handle is yours by sending us a one-time code from that account. Not verified means it's saved but not checked.",
+    faqAddQ: "How do I add a place?",
+    faqAddA: "Tap Add a place on Home or Search and find it. An AI builds its profile from the web. If adding costs something, you see the price before you pay.",
+    lockUsed: "You had yours here",
+    lockOff: "Not available",
+    lockPaused: "Paused for now",
+    lockNotHere: "Not at this place yet",
+    welcomeOnlyOne: "Only one per guest",
+    waitNow: "now",
+    waitHour: "in 1 hour",
+    waitHours: "in {n} hours",
+    waitMinute: "in 1 minute",
+    waitMinutes: "in {n} minutes",
+    waitRowHours: "in {n} h",
+    waitRowMinutes: "in {n} min",
+    splitNow: "{amount} now",
+    splitUseNow: "{amount} to use now",
+    splitBonus: "+{amount} bonus {wait}",
+    placeCredit: "{available} of {limit} credits available",
+    bonusLandsAt: "{amount} lands at {time}",
+    bonusLanded: "{amount} landed",
+    bonusMorePending: "more pending",
+    receiptReady: "{amount} ready now.",
+    confirmBonusLands: "Bonus, lands {wait}",
+    confirmBonusNow: "Bonus, now",
+    confirmBonusAt: "at {time}",
+    partAvailableNow: "Available now",
+    partAvailableAt: "Available at {time}",
+    partAvailableSoon: "Available soon",
+    partAvailable: "Available",
   },
   "es-MX": {
     selectOffer: "Elige una oferta",
@@ -225,6 +356,70 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptYouGet: "Recibes",
     receiptBonusAt: "El bono llega a las {time}",
     receiptBonusLater: "Bono en 3 horas",
+    inPersonTitle: "En persona, con la app de Mesita",
+    inPersonText:
+      "Los créditos son para visitas dentro del restaurante, y solo pagas con ellos en la app de Mesita: abre Pay Bill y muestra tu QR a tu mesero. No funcionan en Uber Eats, DoorDash, Rappi ni en ninguna otra app de entregas.",
+    creditsFooter: "Los créditos solo funcionan aquí, en persona, con la app de Mesita, y nunca vencen.",
+    ruleBuyTitle: "Compra créditos",
+    ruleBuyText: "Elige una oferta y paga con tu tarjeta. Lo que pagas es tuyo para usarlo de inmediato.",
+    ruleBonusTitle: "Recibe tu bono",
+    ruleBonusText: "Tu bono llega 3 horas después, solo.",
+    ruleTableTitle: "Paga en la mesa",
+    ruleTableText: "Abre Pay Bill y muestra tu QR a tu mesero. Los créditos pagan cualquier cuenta en este lugar, nunca la propina.",
+    ruleExpireTitle: "Nunca vencen",
+    ruleExpireText: "Los créditos se quedan en tu tarjeta hasta que los uses.",
+    ruleGiftTitle: "Envía un regalo",
+    ruleGiftText: "Toca Send Gift para compartir un enlace. El primer amigo que lo acepte recibe el crédito.",
+    answerNo: "No.",
+    faqWhatQ: "¿Qué son los créditos?",
+    faqWhatA: "Dinero que prepagas en un lugar, más un bono. Los gastas solo en tus cuentas de ese lugar.",
+    faqDeliveryQ: "¿Puedo usar créditos para pedidos a domicilio?",
+    faqNoAppQ: "¿Puedo pagar con créditos sin la app?",
+    faqNoAppA: "No. Los créditos solo funcionan en la app de Mesita. Abre Pay Bill y muestra tu QR a tu mesero.",
+    faqBonusQ: "¿Cuándo llega mi bono?",
+    faqBonusA: "3 horas después de tu compra. Lo que pagaste está listo de inmediato.",
+    faqExpireQ: "¿Los créditos vencen?",
+    faqExpireA: "No, nunca.",
+    faqTipQ: "¿Los créditos pueden pagar la propina?",
+    faqTipA: "No. Los créditos solo pagan la cuenta. Paga la propina con tarjeta o en efectivo.",
+    faqHowQ: "¿Cómo pago con créditos?",
+    faqHowA: "En el lugar, abre Pay Bill y muestra tu QR a tu mesero.",
+    faqGiftQ: "¿Puedo enviar créditos a un amigo?",
+    faqGiftA: "Sí. En la tarjeta del lugar, toca Send Gift y comparte el enlace. La primera persona que lo acepte recibe el crédito. Hasta entonces, puedes recuperarlo.",
+    faqRefundQ: "¿Puedo pedir un reembolso?",
+    faqRefundA: "Pregúntale al lugar o escríbenos desde Contact. Una compra reembolsada retira sus créditos y su bono. Los reembolsos aparecen en Settings › Refunds.",
+    faqVerifiedQ: "¿Qué significa Verified en Instagram?",
+    faqVerifiedA:
+      "Verified significa que demostraste que la cuenta es tuya enviándonos un código de un solo uso desde ella. Not verified significa que está guardada pero sin comprobar.",
+    faqAddQ: "¿Cómo agrego un lugar?",
+    faqAddA: "Toca Add a place en Home o Search y búscalo. Una IA arma su perfil con lo que hay en la web. Si agregarlo cuesta algo, ves el precio antes de pagar.",
+    lockUsed: "Ya tuviste el tuyo aquí",
+    lockOff: "No disponible",
+    lockPaused: "En pausa por ahora",
+    lockNotHere: "Aún no en este lugar",
+    welcomeOnlyOne: "Solo uno por persona",
+    waitNow: "ahora",
+    waitHour: "en 1 hora",
+    waitHours: "en {n} horas",
+    waitMinute: "en 1 minuto",
+    waitMinutes: "en {n} minutos",
+    waitRowHours: "en {n} h",
+    waitRowMinutes: "en {n} min",
+    splitNow: "{amount} ahora",
+    splitUseNow: "{amount} para usar ya",
+    splitBonus: "+{amount} de bono {wait}",
+    placeCredit: "{available} de {limit} en créditos disponibles",
+    bonusLandsAt: "{amount} llega a las {time}",
+    bonusLanded: "{amount} ya llegó",
+    bonusMorePending: "más pendientes",
+    receiptReady: "{amount} listo ya.",
+    confirmBonusLands: "Bono, llega {wait}",
+    confirmBonusNow: "Bono, ahora",
+    confirmBonusAt: "a las {time}",
+    partAvailableNow: "Disponible ya",
+    partAvailableAt: "Disponible a las {time}",
+    partAvailableSoon: "Disponible pronto",
+    partAvailable: "Disponible",
   },
   "pt-BR": {
     selectOffer: "Escolha uma oferta",
@@ -290,5 +485,90 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptYouGet: "Você recebe",
     receiptBonusAt: "O bônus chega às {time}",
     receiptBonusLater: "Bônus em 3 horas",
+    inPersonTitle: "Pessoalmente, com o app Mesita",
+    inPersonText:
+      "Os créditos são para visitas dentro do restaurante, e você paga com eles só no app Mesita: abra Pay Bill e mostre seu QR ao garçom. Eles não funcionam no Uber Eats, DoorDash, Rappi nem em nenhum outro app de delivery.",
+    creditsFooter: "Os créditos só funcionam aqui, pessoalmente, com o app Mesita, e nunca expiram.",
+    ruleBuyTitle: "Compre créditos",
+    ruleBuyText: "Escolha uma oferta e pague com seu cartão. O que você paga já é seu para usar na hora.",
+    ruleBonusTitle: "Receba seu bônus",
+    ruleBonusText: "Seu bônus chega 3 horas depois, sozinho.",
+    ruleTableTitle: "Pague na mesa",
+    ruleTableText: "Abra Pay Bill e mostre seu QR ao garçom. Os créditos pagam qualquer conta neste lugar, nunca a gorjeta.",
+    ruleExpireTitle: "Nunca expiram",
+    ruleExpireText: "Os créditos ficam no seu cartão até você usá-los.",
+    ruleGiftTitle: "Envie um presente",
+    ruleGiftText: "Toque em Send Gift para compartilhar um link. O primeiro amigo que aceitar recebe o crédito.",
+    answerNo: "Não.",
+    faqWhatQ: "O que são créditos?",
+    faqWhatA: "Dinheiro que você paga antes em um lugar, mais um bônus. Você os usa só nas suas contas desse lugar.",
+    faqDeliveryQ: "Posso usar créditos para delivery?",
+    faqNoAppQ: "Posso pagar com créditos sem o app?",
+    faqNoAppA: "Não. Os créditos só funcionam no app Mesita. Abra Pay Bill e mostre seu QR ao garçom.",
+    faqBonusQ: "Quando meu bônus chega?",
+    faqBonusA: "3 horas depois da compra. O que você pagou fica pronto na hora.",
+    faqExpireQ: "Os créditos expiram?",
+    faqExpireA: "Não, nunca.",
+    faqTipQ: "Os créditos podem pagar a gorjeta?",
+    faqTipA: "Não. Os créditos pagam só a conta. Pague a gorjeta com cartão ou em dinheiro.",
+    faqHowQ: "Como pago com créditos?",
+    faqHowA: "No lugar, abra Pay Bill e mostre seu QR ao garçom.",
+    faqGiftQ: "Posso enviar créditos a um amigo?",
+    faqGiftA: "Sim. No cartão do lugar, toque em Send Gift e compartilhe o link. A primeira pessoa que aceitar recebe o crédito. Até lá, você pode pegá-lo de volta.",
+    faqRefundQ: "Posso pedir reembolso?",
+    faqRefundA: "Pergunte ao lugar ou escreva para nós em Contact. Uma compra reembolsada retira seus créditos e o bônus. Os reembolsos aparecem em Settings › Refunds.",
+    faqVerifiedQ: "O que significa Verified no Instagram?",
+    faqVerifiedA:
+      "Verified significa que você provou que a conta é sua enviando um código de uso único a partir dela. Not verified significa que está salva, mas não conferida.",
+    faqAddQ: "Como adiciono um lugar?",
+    faqAddA: "Toque em Add a place em Home ou Search e encontre-o. Uma IA monta o perfil com o que há na web. Se adicionar custar algo, você vê o preço antes de pagar.",
+    lockUsed: "Você já teve o seu aqui",
+    lockOff: "Indisponível",
+    lockPaused: "Pausado por enquanto",
+    lockNotHere: "Ainda não neste lugar",
+    welcomeOnlyOne: "Só um por pessoa",
+    waitNow: "agora",
+    waitHour: "em 1 hora",
+    waitHours: "em {n} horas",
+    waitMinute: "em 1 minuto",
+    waitMinutes: "em {n} minutos",
+    waitRowHours: "em {n} h",
+    waitRowMinutes: "em {n} min",
+    splitNow: "{amount} agora",
+    splitUseNow: "{amount} para usar agora",
+    splitBonus: "+{amount} de bônus {wait}",
+    placeCredit: "{available} de {limit} em créditos disponíveis",
+    bonusLandsAt: "{amount} chega às {time}",
+    bonusLanded: "{amount} já chegou",
+    bonusMorePending: "mais pendentes",
+    receiptReady: "{amount} pronto agora.",
+    confirmBonusLands: "Bônus, chega {wait}",
+    confirmBonusNow: "Bônus, agora",
+    confirmBonusAt: "às {time}",
+    partAvailableNow: "Disponível agora",
+    partAvailableAt: "Disponível às {time}",
+    partAvailableSoon: "Disponível em breve",
+    partAvailable: "Disponível",
   },
 };
+
+/** Any language tag as one of the three ("es", "es-MX" read Spanish; "pt",
+ *  "pt-BR" Portuguese; anything else, or none, English). */
+export function placeProfileLocaleOf(locale: string | null | undefined): PlaceProfileLocale {
+  if (locale === "es-MX" || locale === "pt-BR" || locale === "en") return locale;
+  const base = (locale ?? "").trim().toLowerCase().split(/[-_]/)[0];
+  return base === "es" ? "es-MX" : base === "pt" ? "pt-BR" : "en";
+}
+
+/** One sentence of the catalog in `locale` (MESITA-5923), outside React: the
+ *  shared word modules (lib/credits-help.ts, lib/offers.ts) and the phone
+ *  read it; components call usePlaceProfileT. A sentence with amounts names
+ *  them in braces and the caller hands them over. */
+export function placeProfileWord(
+  locale: string | null | undefined,
+  key: PlaceProfileCatalogKey,
+  values?: Readonly<Record<string, string | number>>,
+): string {
+  const words = PLACE_PROFILE_CATALOGS[placeProfileLocaleOf(locale)][key] ?? PLACE_PROFILE_CATALOGS.en[key];
+  return values ? words.replace(/\{(\w+)\}/g, (slot, name: string) => (values[name] === undefined ? slot : String(values[name]))) : words;
+}

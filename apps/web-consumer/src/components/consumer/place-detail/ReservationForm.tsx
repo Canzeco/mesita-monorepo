@@ -96,9 +96,11 @@ function resolveSubmitLabel(args: {
   rescheduling: boolean;
   whenLabel: string;
   missing: string | null;
+  /** "Choose an option above", in the guest's language (MESITA-5923). */
+  chooseAbove: string;
 }): string {
   if (args.checking) return "Checking your reservations…";
-  if (args.awaitingChoice) return "Choose an option above";
+  if (args.awaitingChoice) return args.chooseAbove;
   if (!args.time) return "No times left";
   // The button says what is missing instead of greying out mutely.
   if (args.missing) return args.missing;
@@ -319,9 +321,9 @@ export function ReservationForm({
   const missing = rescheduling
     ? null
     : !firstName.trim()
-      ? "Add your first name"
+      ? t("bookings.reserve.addFirstName")
       : !lastName.trim()
-        ? "Add your last name"
+        ? t("bookings.reserve.addLastName")
         : null;
 
   async function submit() {
@@ -407,6 +409,7 @@ export function ReservationForm({
     rescheduling,
     whenLabel,
     missing,
+    chooseAbove: t("bookings.reserve.chooseAbove"),
   });
 
   // Test (MESITA-5000) only on a new booking, and only while the agent dials
@@ -547,7 +550,7 @@ export function ReservationForm({
   const nextLabel = checking
     ? "Checking your reservations…"
     : awaitingChoice
-      ? "Choose an option above"
+      ? t("bookings.reserve.chooseAbove")
       : !time
         ? "No times left"
         : step === "when"

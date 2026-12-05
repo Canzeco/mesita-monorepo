@@ -16,7 +16,7 @@ import type {
   ActivityItem,
   TicketRowKind,
 } from "@/components/consumer/activity/ActivityRow";
-import { say } from "@/i18n/say";
+import { say, sayLocale } from "@/i18n/say";
 
 /** A list of tickets: Reservations, or one kind of ticket. */
 /** Refunds are a list of their own in Settings since MESITA-4402, not a
@@ -477,7 +477,7 @@ export function billCreditLines(args: {
   const pending = args.pendingCents ?? 0;
   if (pending > 0) {
     left += args.nextBonusAt
-      ? ` · ${bonusLandsWords(pending, args.currency, args.nextBonusAt, { timeZone: args.timeZone, now: args.now, more: args.morePending })}`
+      ? ` · ${bonusLandsWords(pending, args.currency, args.nextBonusAt, { timeZone: args.timeZone, now: args.now, more: args.morePending, locale: sayLocale() })}`
       : ` · ${say("pay.row.pending", { amount: `+${money(pending, args.currency)}` })}`;
   }
   return { paid, left };

@@ -6,11 +6,11 @@ import { Wallet, Check, Clock, ChevronDown, CircleCheck, CreditCard, Info, Lock,
 import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
-import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
+import { type PlaceProfileCatalogKey, usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { limitReopenLine } from "../../lib/limit-reopen";
 import { moneyLabel } from "../../lib/money";
-import { checkoutLines, CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
+import { checkoutLines, creditsHelp } from "../../lib/credits-help";
 import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, offerReasonWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE, welcomeMissingWords } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
@@ -88,8 +88,8 @@ type Product = {
   limit: string;
   /** The card's title in a three-across row (MESITA-3451). */
   short: string;
-  /** The card's limit in a three-across row. */
-  brief: string;
+  /** The card's limit in a three-across row, a catalog key (MESITA-5923). */
+  brief: PlaceProfileCatalogKey | null;
 };
 
 // SMALL, MEDIUM AND BIG VOUCHER SINCE MESITA-3452 (Pato: "rename the other
@@ -126,9 +126,9 @@ const STANDARD: Product[] = [
   // unlimited … like it's not unlimited but we have a lot"): the row's stock
   // word is the server's (Sold out; plenty says nothing, MESITA-5362; "Few
   // left" left with MESITA-5583); no word when the room is unknown.
-  { key: "voucher_200", name: "Small Bonus", limit: "", short: "Small", brief: "" },
-  { key: "voucher_1000", name: "Medium Bonus", limit: "", short: "Medium", brief: "" },
-  { key: "voucher_5000", name: "Big Bonus", limit: "", short: "Big", brief: "" },
+  { key: "voucher_200", name: "Small Bonus", limit: "", short: "Small", brief: null },
+  { key: "voucher_1000", name: "Medium Bonus", limit: "", short: "Medium", brief: null },
+  { key: "voucher_5000", name: "Big Bonus", limit: "", short: "Big", brief: null },
 ];
 
 // SPECIAL OFFERS: WELCOME (Pato, 2026-11-22, MESITA-4645: "RETURN
@@ -142,7 +142,7 @@ const STANDARD: Product[] = [
 const SPECIAL: Product[] = [
   // "Only one per guest" (MESITA-5291); "Only one" (MESITA-5254) and
   // "First time here · once" before.
-  { key: "voucher_welcome", name: "Welcome Bonus", limit: "Only one.", short: "Welcome", brief: "Only one per guest" },
+  { key: "voucher_welcome", name: "Welcome Bonus", limit: "Only one.", short: "Welcome", brief: "welcomeOnlyOne" },
 ];
 
 /** "MX$1,200" from cents: the one money format (moneyLabel, MESITA-5559).
@@ -229,7 +229,7 @@ const READY_IN = "bonus in 3 hr";
 
 /** Who may buy what, once for every list of the six vouchers (VouchersPane,
  *  and the Loyalty Card's Vouchers via voucherOffers, MESITA-3822). */
-function offerRules(money: PlaceDetail["money"]) {
+function offerRules(money: PlaceDetail["money"], locale?: string | null) {
   // A Google-only card or an older read has no money: every switch reads off.
   // Only `unavailable` is valid from this local call: the read strips
   // `pay_cards`, so its mesita_pay is not the server's.
@@ -300,12 +300,13 @@ function offerRules(money: PlaceDetail["money"]) {
   // Why a blocked offer is locked, in a word or two (MESITA-5439), the
   // phone's words too (lib/offers). A row the client locks while the server
   // sells it reads its client-side reason in the same words (MESITA-5719).
-  const lockWord = (k: MoneyVoucherKey): string => offerLockWord(money, k) ?? offerReasonWord(unavailable[k]);
+  // In the guest's language (MESITA-5923).
+  const lockWord = (k: MoneyVoucherKey): string => offerLockWord(money, k, locale) ?? offerReasonWord(unavailable[k], locale);
   // MESITA-5785: Welcome locked only for what the guest still lacks; the
   // row names it and links to Me › Welcome.
   const welcomeMissing = (k: MoneyVoucherKey) => offerWelcomeMissing(money, k);
   // The place's credit in one line (MESITA-5599); null draws no line.
-  const creditLine = placeCreditWords(money?.place_credit, money?.currency ?? "mxn");
+  const creditLine = placeCreditWords(money?.place_credit, money?.currency ?? "mxn", locale);
   return { unavailable, dim, buyable, show, stockOf, maxQty, soldOutAll, lockWord, welcomeMissing, creditLine };
 }
 
@@ -363,8 +364,8 @@ function listedProducts(): Product[] {
 
 /** The vouchers in the Offers page's order, Welcome · Small · Medium ·
  *  Big (MESITA-4645). */
-export function voucherOffers(money: PlaceDetail["money"]): VoucherOffer[] {
-  const { dim, buyable, show, lockWord } = offerRules(money);
+export function voucherOffers(money: PlaceDetail["money"], locale?: string | null): VoucherOffer[] {
+  const { dim, buyable, show, lockWord } = offerRules(money, locale);
   const catalog = money?.catalog ?? {};
   const currency = money?.currency ?? "mxn";
   return listedProducts().filter((p) => show(p.key) !== "hidden").map((p) => {
@@ -469,10 +470,11 @@ function basketTotals(items: VoucherBasketItem[], catalog: Partial<Record<MoneyV
 /** The reads the Offers page pays with: the rules, the catalog and the cards. */
 function useOfferCheckout(place: PlaceDetail, actions: PlaceActions | undefined) {
   const money = place.money;
+  const locale = usePlaceProfileLocale();
   // The host is still asking list-vouchers and the place read carried no
   // offer: draw the rows, never a guess (MESITA-3388).
   const loading = actions?.vouchersLoading === true && !money;
-  const rules = offerRules(money);
+  const rules = offerRules(money, locale);
   const catalog = money?.catalog ?? {};
   const currency = money?.currency ?? "mxn";
   const live = Boolean(actions?.onBuyVoucher);
@@ -638,6 +640,7 @@ function Scenes({ children, note }: { children: ReactNode; note: string }) {
  *  restaurant … cannot be used in external delivery apps"): its own box at
  *  the top of every How it works, never a clause in the closing line. */
 function InPersonNote() {
+  const IN_PERSON = creditsHelp(usePlaceProfileLocale()).inPerson;
   return (
     <div className="bg-muted flex items-start gap-3 rounded-2xl p-4" data-how-in-person>
       <span className="bg-foreground text-background flex h-10 w-10 shrink-0 items-center justify-center rounded-full" aria-hidden>
@@ -657,11 +660,12 @@ function InPersonNote() {
  *  and the rules from lib/credits-help, the one source. */
 export function CreditsHowItWorks() {
   const t = usePlaceProfileT();
+  const rules = creditsHelp(usePlaceProfileLocale()).rules;
   return (
     <HowItWorks tab="credits" title={t("creditsHowTitle")} lead={t("creditsHowLead")}>
       <InPersonNote />
       <ol className="mt-1 flex flex-col gap-4" data-how-steps>
-        {CREDIT_RULES.map((r, i) => (
+        {rules.map((r, i) => (
           <li key={r.title} className="flex flex-col" data-how-rule={i + 1}>
             <h4 className="text-foreground flex items-center gap-2 text-base leading-tight font-semibold">
               <span className="bg-foreground text-background flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums">{i + 1}</span>
@@ -884,7 +888,7 @@ function PrepaySection({
             const line = catalog[p.key];
             const can = !loading && buyable(p.key);
             const bonus = bonusValue(line);
-            const words = line ? prepayRowWords(line, currency) : null;
+            const words = line ? prepayRowWords(line, currency, locale) : null;
             const stock = stockOf(p.key);
             const soldOut = stock?.state === "sold_out";
             const blocked = !loading && !can;
@@ -897,7 +901,7 @@ function PrepaySection({
             // The rule: Welcome keeps "Only one per guest"; the others say
             // nothing while they fit (Pato, 2026-12-01, MESITA-5362: "Yes,
             // drop it"; "Few left" went with MESITA-5583, Genesis B4).
-            const rules = [p.brief].filter(Boolean);
+            const rules = p.brief ? [t(p.brief)] : [];
             const picked = selected === p.key && can;
             const selectable = can && co.live;
             const row = (
@@ -1179,7 +1183,7 @@ export function VouchersPane({
         {/* ONE LINE UNDER THE LIST (MESITA-5071). */}
         <p className="text-muted-foreground shrink-0 text-center text-sm" data-offers-footer>
           {/* IN PERSON (MESITA-5302). */}
-          {CREDITS_FOOTER}
+          {creditsHelp(locale).footer}
         </p>
         {/* NOT REFUNDABLE, INVOICE FROM THE PLACE (Genesis B6, MESITA-5655):
             Admin › Offers' wording (money_config.checkout_copy). */}
@@ -1227,6 +1231,7 @@ function ConfirmPay({
   onCancel: () => void;
 }) {
   const t = usePlaceProfileT();
+  const locale = usePlaceProfileLocale();
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     button.current?.focus();
@@ -1263,8 +1268,8 @@ function ConfirmPay({
           {bonus ? (
             <div className={row} data-offer-confirm-bonus>
               <dt className="text-muted-foreground">
-                Bonus, {bonusWaitWords(wait).replace(/^in /, "lands in ")}
-                {at ? <span className="block text-sm">at {at}</span> : null}
+                {wait > 0 ? t("confirmBonusLands", { wait: bonusWaitWords(wait, locale) }) : t("confirmBonusNow")}
+                {at ? <span className="block text-sm">{t("confirmBonusAt", { time: at })}</span> : null}
               </dt>
               <dd className="font-semibold text-[#00A85A]">+{bonus}</dd>
             </div>
@@ -1341,6 +1346,7 @@ function PlaceFull({ name, onClose }: { name: string; onClose: () => void }) {
  *  the credit now, the bonus and when, then Done. */
 function BasketReceipt({ receipt, onDone }: { receipt: Receipt; onDone: () => void }) {
   const t = usePlaceProfileT();
+  const locale = usePlaceProfileLocale();
   const bonusAt = receipt.readyAt ? readyClock(receipt.readyAt) : "";
   const at = new Date(receipt.at);
   const when = Number.isNaN(at.getTime())
@@ -1355,7 +1361,7 @@ function BasketReceipt({ receipt, onDone }: { receipt: Receipt; onDone: () => vo
           <h3 className={OFFERS_TITLE_CLASS}>{paid ? "Paid" : t("receiptConfirmingTitle")}</h3>
           <p className="text-muted-foreground text-sm">
             {paid
-              ? `${receipt.pay} ready now.${receipt.bonusCents > 0 ? ` ${bonusLandsWords(receipt.bonusCents, receipt.currency, receipt.readyAt)}.` : ""}`
+              ? `${t("receiptReady", { amount: receipt.pay })}${receipt.bonusCents > 0 ? ` ${bonusLandsWords(receipt.bonusCents, receipt.currency, receipt.readyAt, { locale })}.` : ""}`
               : t("receiptConfirmingLine")}
           </p>
         </div>

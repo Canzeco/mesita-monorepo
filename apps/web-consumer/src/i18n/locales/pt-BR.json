@@ -540,7 +540,10 @@
       "paymentProcessing": "Seu pagamento ainda está em processamento. Volte em um minuto.",
       "paymentNotChecked": "Ainda não conseguimos verificar seu pagamento.",
       "paymentFailed": "Seu pagamento não foi aprovado. Tente novamente.",
-      "paymentCheckFailed": "Não foi possível verificar seu pagamento. Tente novamente."
+      "paymentCheckFailed": "Não foi possível verificar seu pagamento. Tente novamente.",
+      "chooseAbove": "Escolha uma opção acima",
+      "addFirstName": "Adicione seu nome",
+      "addLastName": "Adicione seu sobrenome"
     }
   },
   "signIn": {

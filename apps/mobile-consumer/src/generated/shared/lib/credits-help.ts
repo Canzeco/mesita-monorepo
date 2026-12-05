@@ -4,22 +4,75 @@
 // rappi … only for in-person visits". One source for every place that
 // explains credits: the Offers page's How it works, the Loyalty Card's How it
 // works, and Settings › FAQs, on the web and (copied by `deno task
-// sync-shared`) on the phone. Pure words, no imports.
+// sync-shared`) on the phone. Pure words: its one import is the catalog.
 //
 // Every line is a rule the code enforces today (Docs › Credits): the bonus
 // lands 3 hours after the purchase; credits pay a bill at their own place,
 // never the tip; they never expire; Send Gift makes a one-time link; a
 // refunded purchase takes back its credits and bonus.
 
-/** The in-person rule, said first and on its own (Pato: "super important").
- *  Only through the Mesita app (MESITA-5359). */
-export const IN_PERSON = {
-  title: "In person, with the Mesita app",
-  text: "Credits are for visits inside the restaurant, and you pay with them only in the Mesita app: open Pay Bill and show your QR to your waiter. They don't work in Uber Eats, DoorDash, Rappi or any other delivery app.",
-} as const;
+import { placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
 
-/** The one line under the Offers list. */
-export const CREDITS_FOOTER = "Credits work only here, in person, with the Mesita app, and never expire.";
+/** THE WORDS IN THREE LANGUAGES (MESITA-5923): every sentence below lives in
+ *  the place screen's catalog (i18n/catalog.ts), read by locale ("es",
+ *  "es-MX" Spanish; "pt", "pt-BR" Portuguese; any other English). The
+ *  constants are the English, for a caller with no locale yet (the phone
+ *  until MESITA-5833). */
+export type CreditsHelp = {
+  /** The in-person rule, said first and on its own (Pato: "super
+   *  important"). Only through the Mesita app (MESITA-5359). */
+  inPerson: { title: string; text: string };
+  /** The one line under the Offers list. */
+  footer: string;
+  /** How credits work, in order: the Loyalty Card's How it works, and the
+   *  closing rules of the Offers page's. */
+  rules: readonly { title: string; text: string }[];
+  /** Settings › FAQs: short answers, plain words. */
+  faqs: readonly { q: string; a: string }[];
+};
+
+const RULES: readonly [PlaceProfileCatalogKey, PlaceProfileCatalogKey][] = [
+  ["ruleBuyTitle", "ruleBuyText"],
+  ["ruleBonusTitle", "ruleBonusText"],
+  ["ruleTableTitle", "ruleTableText"],
+  ["ruleExpireTitle", "ruleExpireText"],
+  ["ruleGiftTitle", "ruleGiftText"],
+];
+
+const FAQS: readonly [PlaceProfileCatalogKey, PlaceProfileCatalogKey | null][] = [
+  ["faqWhatQ", "faqWhatA"],
+  // "No." and the in-person rule.
+  ["faqDeliveryQ", null],
+  ["faqNoAppQ", "faqNoAppA"],
+  ["faqBonusQ", "faqBonusA"],
+  ["faqExpireQ", "faqExpireA"],
+  ["faqTipQ", "faqTipA"],
+  ["faqHowQ", "faqHowA"],
+  ["faqGiftQ", "faqGiftA"],
+  ["faqRefundQ", "faqRefundA"],
+  ["faqVerifiedQ", "faqVerifiedA"],
+  ["faqAddQ", "faqAddA"],
+];
+
+/** Every credits explanation in the guest's language. */
+export function creditsHelp(locale: string | null | undefined): CreditsHelp {
+  const w = (k: PlaceProfileCatalogKey) => placeProfileWord(locale, k);
+  const inPerson = { title: w("inPersonTitle"), text: w("inPersonText") };
+  return {
+    inPerson,
+    footer: w("creditsFooter"),
+    rules: RULES.map(([title, text]) => ({ title: w(title), text: w(text) })),
+    faqs: FAQS.map(([q, a]) => ({ q: w(q), a: a ? w(a) : `${w("answerNo")} ${inPerson.text}` })),
+  };
+}
+
+const ENGLISH = creditsHelp("en");
+
+/** The in-person rule in English. */
+export const IN_PERSON: { readonly title: string; readonly text: string } = ENGLISH.inPerson;
+
+/** The one line under the Offers list, in English. */
+export const CREDITS_FOOTER: string = ENGLISH.footer;
 
 /** THE TWO LEGAL LINES (MESITA-5655, Genesis B6): the no-refund statement and
  *  the invoice line, in English and Spanish. The server sends them from
@@ -79,36 +132,8 @@ export function checkoutLines(
   };
 }
 
-/** How credits work, in order: the Loyalty Card's How it works, and the
- *  closing rules of the Offers page's. */
-export const CREDIT_RULES: readonly { title: string; text: string }[] = [
-  { title: "Buy credits", text: "Pick an offer and pay with your card. What you pay is yours to use right away." },
-  { title: "Get your bonus", text: "Your bonus lands 3 hours later, by itself." },
-  { title: "Pay at the table", text: "Open Pay Bill and show your QR to your waiter. Credits pay any bill at this place, never the tip." },
-  { title: "Never expire", text: "Credits stay on your card until you use them." },
-  { title: "Send a gift", text: "Tap Send Gift to share a link. The first friend who accepts it gets the credit." },
-];
+/** How credits work, in English. */
+export const CREDIT_RULES: readonly { title: string; text: string }[] = ENGLISH.rules;
 
-/** Settings › FAQs: short answers, plain words. */
-export const CREDITS_FAQS: readonly { q: string; a: string }[] = [
-  { q: "What are credits?", a: "Money you prepay at one place, plus a bonus. You spend them on your bills at that place only." },
-  { q: "Can I use credits for delivery?", a: `No. ${IN_PERSON.text}` },
-  { q: "Can I pay with credits without the app?", a: "No. Credits work only in the Mesita app. Open Pay Bill and show your QR to your waiter." },
-  { q: "When does my bonus arrive?", a: "3 hours after you buy. What you paid is ready right away." },
-  { q: "Do credits expire?", a: "No, never." },
-  { q: "Can credits pay the tip?", a: "No. Credits pay the bill only. Pay the tip by card or cash." },
-  { q: "How do I pay with credits?", a: "At the place, open Pay Bill and show your QR to your waiter." },
-  {
-    q: "Can I send credits to a friend?",
-    a: "Yes. On the place's card, tap Send Gift and share the link. The first person who accepts it gets the credit. Until then, you can take it back.",
-  },
-  {
-    q: "Can I get a refund?",
-    a: "Ask the place, or write to us from Contact. A refunded purchase takes back its credits and bonus. Refunds show in Settings › Refunds.",
-  },
-  {
-    q: "What does Verified mean on Instagram?",
-    a: "Verified means you proved the handle is yours by sending us a one-time code from that account. Not verified means it's saved but not checked.",
-  },
-  { q: "How do I add a place?", a: "Tap Add a place on Home or Search and find it. An AI builds its profile from the web. If adding costs something, you see the price before you pay." },
-];
+/** Settings › FAQs, in English. */
+export const CREDITS_FAQS: readonly { q: string; a: string }[] = ENGLISH.faqs;
