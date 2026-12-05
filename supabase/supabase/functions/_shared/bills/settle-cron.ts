@@ -24,11 +24,12 @@
 //   Pending credit that turned Available writes one Me › Notifications row
 //     per guest, place and ready time (wallet_notify_ready_credit,
 //     MESITA-3293), best-effort: a failure is logged, never fails the tick
+//   it ends no visit ticket: the bill sweep has its own one-minute job
+//     (sweep-cron.ts, cron-bills-sweep, MESITA-5720)
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { cancelReleasedHolds, settlePayment } from "./settle-payment.ts";
 import { failStaleOpeningPurchase } from "../wallet/purchases.ts";
-import { sweepBills, sweepSilentBills } from "./pay-bill.ts";
 import { availableAtFor, type OpenPurchase, settlePurchase } from "../wallet/wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
@@ -234,23 +235,6 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
     if (holds > 0) console.log("[settle-cron] holds_cancelled", JSON.stringify({ count: holds }));
   } catch (err) {
     console.error("[settle-cron] holds_cancel", errorMessage(err));
-  }
-
-  // MESITA-5236: a visit ticket past its ten minutes ends here when no phone
-  // is left to end it: its hold comes back and the guest is told.
-  try {
-    const swept = await sweepBills(deps.admin, deps.livemode, deps.now());
-    if (swept.ended + swept.failed > 0) console.log("[settle-cron] bills_ended", JSON.stringify(swept));
-  } catch (err) {
-    console.error("[settle-cron] bills_sweep", errorMessage(err));
-  }
-  // MESITA-5273: and a ticket whose side went silent on its turn, when no phone
-  // is left to poll it, ends here too, minutes before its clock would.
-  try {
-    const silent = await sweepSilentBills(deps.admin, deps.livemode, deps.now());
-    if (silent.ended + silent.failed > 0) console.log("[settle-cron] bills_silent", JSON.stringify(silent));
-  } catch (err) {
-    console.error("[settle-cron] bills_silent", errorMessage(err));
   }
 
   // Pending credit that turned Available since the last ticks: one
