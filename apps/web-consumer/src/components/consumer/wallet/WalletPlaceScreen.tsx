@@ -14,6 +14,8 @@ import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { LoyaltyCardSkeleton, PlaceCredit, PlacePhotoMark, PlaceTitleBones } from "./PlaceCredit";
 import { useWallet } from "./use-wallet";
+import { useT } from "@/i18n/useT";
+import { say } from "@/i18n/say";
 
 // /wallet/place/<placeId> — a place's Loyalty Card, full screen (MESITA-3533's
 // sheet as a page, MESITA-3614). Reached from its card on the Wallet's
@@ -29,6 +31,7 @@ import { useWallet } from "./use-wallet";
 // the place's Offers page (MESITA-3883), so this page asks nothing else.
 
 export function WalletPlaceScreen({ placeId }: { placeId: string }) {
+  const t = useT();
   const router = useRouter();
   // An old `?gift=1` link (Me › Gift and a ticket's Gift credit, MESITA-3771)
   // opened the send sheet here; the send page is its own address now
@@ -56,11 +59,11 @@ export function WalletPlaceScreen({ placeId }: { placeId: string }) {
     async (id: string) => {
       try {
         await apiRemoveLoyaltyCard(getSupabase(), id);
-        toast.success("Removed from Wallet.");
+        toast.success(say("pay.wallet.removed"));
         back();
       } catch (err) {
         const code = err instanceof EFError ? err.code : null;
-        toast.error(code === "has_credit" ? "This card has credit, so it stays in your Wallet." : "Couldn't remove it. Try again.");
+        toast.error(code === "has_credit" ? say("pay.wallet.hasCredit") : say("pay.wallet.removeFailed"));
         if (code === "has_credit") reread();
       }
     },
@@ -82,7 +85,7 @@ export function WalletPlaceScreen({ placeId }: { placeId: string }) {
             the loading frame. With a card, PlaceCredit draws it over the list. */}
         {confirming && !row ? (
           <p className="text-muted-foreground mt-4 text-sm" role="status">
-            Confirming a payment…
+            {t("pay.card.confirming")}
           </p>
         ) : null}
         {row ? (
@@ -105,8 +108,8 @@ export function WalletPlaceScreen({ placeId }: { placeId: string }) {
         {row ? null : failed ? (
           <EmptyState
             icon={WalletIcon}
-            title="Couldn't load your credit"
-            description="Check your connection and try again."
+            title={t("pay.wallet.creditFailed")}
+            description={t("pay.checkConnection")}
             action={{ label: "Try again", onClick: reread }}
           />
         ) : (

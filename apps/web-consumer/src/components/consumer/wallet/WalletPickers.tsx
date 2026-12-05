@@ -21,10 +21,11 @@
 
 /** The last row of both pickers, and the explainer it opens. */
 function AddCreditsCardRow() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <AddRow line="Add a Loyalty Card" ariaLabel="Add a Loyalty Card" onClick={() => setOpen(true)} />
+      <AddRow line={t("pay.wallet.addCard")} ariaLabel={t("pay.wallet.addCard")} onClick={() => setOpen(true)} />
       <AddCreditsCardDialog open={open} onClose={() => setOpen(false)} />
     </>
   );
@@ -41,6 +42,7 @@ import { placeHref } from "@/lib/place-route";
 import { useWallet } from "./use-wallet";
 import { AddCreditsCardDialog } from "./AddCreditsCardDialog";
 import { AddRow, CreditsRow, RowsSkeleton } from "./WalletLists";
+import { useT } from "@/i18n/useT";
 
 /** A place's prepay page from the Prepay picker: its Offers at Prepayments.
  *  A paid offer ends on the Loyalty Card, which replaces Offers (MESITA-4601). */
@@ -56,6 +58,7 @@ export function prepayReturnHref(placeIdOrSlug: string): string {
 
 /** /wallet/send — pick the Loyalty Card to send credit from. */
 export function SendGiftPage() {
+  const t = useT();
   const { wallet, credits, failed, reread } = useWallet();
   // CLEANER (Pato, 2026-11-23, MESITA-4760: "this must be cleaner, like
   // select a card"): the banner says the task, then the cards edge to edge,
@@ -80,26 +83,26 @@ export function SendGiftPage() {
         <div className="px-5 py-5">
           <EmptyState
             icon={Gift}
-            title="Couldn't load your Wallet"
-            description="Check your connection and try again."
+            title={t("pay.wallet.walletFailed")}
+            description={t("pay.checkConnection")}
             action={{ label: "Try again", onClick: reread }}
           />
         </div>
       ) : credits === null ? (
         flushList([
           <RowsSkeleton key="bones" count={3} />,
-          <AddRow key="add" line="Add a Loyalty Card" ariaLabel="Add a Loyalty Card" disabled />,
+          <AddRow key="add" line={t("pay.wallet.addCard")} ariaLabel={t("pay.wallet.addCard")} disabled />,
         ])
       ) : wallet?.can_send !== true ? (
         <div className="px-5 py-5">
-          <EmptyState icon={Gift} title="Sending credit isn't open yet" />
+          <EmptyState icon={Gift} title={t("pay.wallet.sendingClosed")} />
         </div>
       ) : credits.length === 0 ? (
         <div className="px-5 py-5">
           <EmptyState
             icon={Gift}
-            title="No Loyalty Cards yet"
-            description="Buy credits at a place first."
+            title={t("pay.wallet.noCards")}
+            description={t("pay.wallet.buyFirst")}
             action={{ label: "Buy Credits", href: payModalPath("prepay") }}
           />
         </div>
