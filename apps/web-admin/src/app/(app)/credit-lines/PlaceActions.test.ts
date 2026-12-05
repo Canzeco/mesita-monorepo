@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./actions", () => ({ setPlaceOffer: vi.fn(), closePlace: vi.fn(), readClosureStatement: vi.fn() }));
 
-import { closeNoteRefusal, guestName, offerNote, offerNoteRefusal, statementCsv } from "./PlaceActions";
+import { closeNoteRefusal, csvCell, guestName, offerNote, offerNoteRefusal, statementCsv } from "./PlaceActions";
 
 const offers = (o: Partial<{ vouchers_off: boolean; pay_off: boolean; note: string | null }>) => ({
   vouchers_off: false,
@@ -101,6 +101,14 @@ describe("statementCsv", () => {
   it("reads 0.00 and no guest rows for a place that owes nothing", () => {
     const csv = statementCsv({ ...base, owed_cents: 0, in_flight_cents: 0, outstanding_cents: 0, guests: [] });
     expect(csv.trim().split("\n")).toEqual(["Guest,Balance (MXN),Of which open gifts (MXN)", "Total outstanding,0.00,"]);
+  });
+
+  it("never lets a typed name run as a spreadsheet formula, and keeps negative amounts numbers", () => {
+    expect(csvCell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
+    expect(csvCell("@SUM(A1)")).toBe("'@SUM(A1)");
+    expect(csvCell("+1,2")).toBe("\"'+1,2\"");
+    expect(csvCell("-20.00")).toBe("-20.00");
+    expect(csvCell("Ana")).toBe("Ana");
   });
 });
 
