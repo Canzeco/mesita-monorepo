@@ -930,3 +930,10 @@ verify_jwt = true
 # MESITA-5060: a share link was opened. Public: the friend has no account yet.
 [functions.consumer-share-open-track]
 verify_jwt = false
+
+# MESITA-5716: a typed partner code is checked at once (signed-in callers only).
+[functions.consumer-partner-code-check]
+verify_jwt = true
+
+[functions.business-partner-code-check]
+verify_jwt = true

@@ -18,7 +18,7 @@
 //   discover{Website,Instagram,Facebook,Opentable,Ubereats}N (0–10)
 //   imageAnalysisPrompt / imageSortingPrompt
 //   createOnOpenConsumer / createOnOpenAdmin (boolean, MESITA-2298)
-//   consumerCreatesPerDay (1–10000, MESITA-2376)
+//   consumerCreatesPerDay (1–10000, MESITA-2376): the Add sheet's previews per day
 //   consumerMinGoogleReviews (0–100000), consumerCreatesPerMonth (1–10000),
 //     allowAnyGoogleCategory (boolean, every app): the Create gates (MESITA-4681)
 //   consumerCreatePaid (boolean), consumerCreatePriceCents (50–10000),

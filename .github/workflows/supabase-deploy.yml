@@ -17,6 +17,7 @@ on:
       - "supabase/supabase/functions/**"
       - "supabase/supabase/config.toml"
       - "supabase/scripts/cleanup-retired-efs.sh"
+      - "supabase/scripts/retired-efs-keep.txt"
       - ".github/workflows/supabase-deploy.yml"
   # A folder deleted from main becomes deletable 3 days later, whether or not
   # another supabase merge comes along to run this.

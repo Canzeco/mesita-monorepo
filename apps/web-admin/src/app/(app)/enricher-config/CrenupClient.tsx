@@ -274,7 +274,7 @@ export function CrenupClient({
                 <Fields>
                   <NumberField
                     icon={<Users className="text-muted-foreground h-4 w-4" />}
-                    label="Guest creates per day"
+                    label="Guest previews per day"
                     value={settings.consumerCreatesPerDay}
                     min={1}
                     max={10000}
@@ -283,16 +283,11 @@ export function CrenupClient({
                   />
                 </Fields>
                 <p className="text-muted-foreground text-sm leading-relaxed">
-                  How many places one guest may create in 24 hours. Past it, the
-                  open says the daily limit is reached. 1000 while testing; lower
-                  it before launch.
+                  How many new places one guest may preview on the Add sheet in
+                  24 hours (each preview is one Google call). How many places an
+                  account may add in a day is Security › Limits. 1000 while
+                  testing; lower it before launch.
                 </p>
-                {settings.consumerCreatePaid && (
-                  <KnobState
-                    kind="fallback"
-                    reason="Charge to add a place is on: this daily limit applies only while charging is off."
-                  />
-                )}
                 {/* The Create gates (Pato, 2026-11-22, MESITA-4681). A guest
                     still sees any place's preview; Generate follows these. */}
                 <Fields>

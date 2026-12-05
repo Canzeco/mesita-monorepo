@@ -5,16 +5,17 @@
 // the consumer app's Add a place does (consumer-place-create):
 //   1. a Google account (requireBusinessRequest),
 //   2. GET: a google_place_id Mesita holds answers 200 `created: false`,
-//      before the quota and any Google spend,
-//   3. the caller's consumers row (ensureConsumer), then the per-person
-//      rolling 24 h create quota — metered BEFORE any Google spend,
+//      before the daily add limit and any Google spend,
+//   3. the caller's consumers row (ensureConsumer), then the account's daily
+//      add limit (places_added_per_account_day, one count with the Consumer
+//      App's adds) — taken BEFORE any Google spend,
 //   4. createMinimalPlace (dedupe → Google spine → ready), 201
 //      `created: true`; a lost unique-index race answers like step 2.
 // Every outcome leaves one place_open_events row.
 //
 // The consumer app's "Create the profile on open" switch does not gate this
 // door: putting its own place on Mesita is what the Business app is for; the
-// quota is the abuse budget. (Pato's live instruction, 2026-11-02, reverses
+// daily add limit is the abuse budget. (Pato's live instruction, 2026-11-02, reverses
 // MESITA-1632's "a business account must never create a place".)
 //
 // CREATED ≠ OWNED: this writes no place_members row. The owner goes on to
@@ -52,7 +53,7 @@ serveJson("business-place-create", async (req) => {
     callerName: CALLER,
     lookup: "await",
     log,
-    gate: () => businessCreateGate(admin, user, googlePlaceId, log),
+    gate: () => businessCreateGate(admin, user, log),
     reply: businessCreateReply(admin),
   });
 });

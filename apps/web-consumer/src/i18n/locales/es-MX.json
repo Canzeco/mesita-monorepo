@@ -93,7 +93,7 @@
       "title": "Mueve tu mesa",
       "now": "{{place}} · ahora {{when}}",
       "explain": "Elige un nuevo horario y Mesita vuelve a llamar a {{place}} para confirmarlo. Tu mesa no se mueve hasta que digan que sí.",
-      "sent": "Nuevo horario enviado. Mesita llama al lugar en cuanto abra.",
+      "sent": "Nuevo horario enviado. Mesita está llamando al lugar ahora.",
       "failed": "No pudimos actualizar la reserva.",
       "loading": "Cargando…",
       "loadFailed": "No pudimos cargar esta reserva. Regresa e inténtalo de nuevo.",
@@ -162,8 +162,8 @@
       "doneWhen": "Cuándo",
       "donePeople": "Personas",
       "callsTest": "Mesita llama a tu número, no a {{place}}. Contesta como el mesero.",
-      "callsPlace": "Mesita llama a {{place}} en cuanto abra",
-      "callsPlaceMove": "Mesita llama a {{place}} en cuanto abra para mover tu mesa",
+      "callsPlace": "Mesita está llamando a {{place}} ahora",
+      "callsPlaceMove": "Mesita está llamando a {{place}} ahora para mover tu mesa",
       "willUpdate": "Actualizaremos esta reserva cuando el lugar responda.",
       "leftThisMonth": "Te quedan {{left}} de {{cap}} reservas este mes.",
       "usedCap": "Ya usaste tus {{cap}} reservas de este mes.",
@@ -174,5 +174,10 @@
       "paymentFailed": "Tu pago no pasó. Inténtalo de nuevo.",
       "paymentCheckFailed": "No pudimos revisar tu pago. Inténtalo de nuevo."
     }
+  },
+  "signIn": {
+    "tooManyCodes_one": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minuto.",
+    "tooManyCodes_other": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
+    "tooManyCodesLater": "Pediste demasiados códigos para este número. Intenta de nuevo en una hora."
   }
 }
