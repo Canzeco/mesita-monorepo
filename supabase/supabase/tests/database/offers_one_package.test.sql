@@ -13,8 +13,11 @@ create extension if not exists pgtap with schema public;
 
 select plan(36);
 
-insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5134'), ('00000000-0000-4000-8000-0000000a5134');
-insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5134');
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5134'), ('00000000-0000-4000-8000-0000000a5134'),
+  ('00000000-0000-4000-8000-0000000d5134');
+-- d5134: a second guest, so the limit below is tested apart from MESITA-5848's
+-- one open purchase per guest, place and voucher.
+insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5134'), ('00000000-0000-4000-8000-0000000d5134');
 
 -- ━━━ The seed and the rules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -173,12 +176,12 @@ select is(
   'duplicate', 'the same request_id again opens nothing: the caller resumes');
 select is(
   public.wallet_open_purchase(
-    jsonb_build_object('consumer_id', '00000000-0000-4000-8000-0000000a5134', 'place_id', '00000000-0000-4000-8000-000000015134',
+    jsonb_build_object('consumer_id', '00000000-0000-4000-8000-0000000d5134', 'place_id', '00000000-0000-4000-8000-000000015134',
       'amount_cents', 1000000, 'currency', 'mxn', 'livemode', false, 'stripe_account_id', 'acct_test_5134',
       'voucher', 'voucher_5000', 'bonus_cents', 500000, 'application_fee_cents', 50000,
       'request_id', '00000000-0000-4000-8000-0000000c5134', 'pay_source', 'card'),
     '[]'::jsonb, 2000000) ->> 'code',
-  'place_cap', 'a second Big that would pass the limit with the first still in flight is refused');
+  'place_cap', 'another guest''s Big that would pass the limit with the first still in flight is refused');
 update public.wallet_purchases set created_at = now() - interval '31 minutes'
  where place_id = '00000000-0000-4000-8000-000000015134';
 select is(public.wallet_place_outstanding('00000000-0000-4000-8000-000000015134', 'MXN', false), 0,
