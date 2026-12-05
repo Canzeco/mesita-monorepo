@@ -1,9 +1,17 @@
 // Business › Payments' request box (MESITA-5577): blocked_by names the step
 // the request door would refuse on. Moved here from
 // loyalty-cards-contract.test.ts (MESITA-5633): the rule is the page's.
+//
+// MESITA-5695 (money shown to the owner): the Offers page's "?" panel reads
+// how one sale divides from here. The place's share and Mesita's fee add up
+// to what the guest pays, at the place's own fee, and equal the fee the buy
+// stores (voucherFeeCents) for the same voucher.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { creditLineBlock } from "./payments-page.ts";
+import { creditLineBlock, voucherSplits } from "./payments-page.ts";
+import { catalogLines } from "../wallet/vouchers.ts";
+import { placeFeeBps, voucherFeeCents } from "../wallet/fee.ts";
+import { MONEY_VOUCHER_KEYS } from "../wallet/money-state.ts";
 
 Deno.test("blocked_by: the first missing step, in the request's own order", () => {
   const ready = { canEdit: true, charging: true, contractSigned: true, supported: true, pending: false, fxError: null };
@@ -15,4 +23,33 @@ Deno.test("blocked_by: the first missing step, in the request's own order", () =
   assertEquals(creditLineBlock({ ...ready, pending: true, fxError: "fx_stale" }), "pending_exists");
   assertEquals(creditLineBlock({ ...ready, fxError: "fx_stale" }), "fx_stale");
   assertEquals(creditLineBlock({ ...ready, supported: null, fxError: "fx_unavailable" }), "fx_unavailable", "no catalog read");
+});
+
+Deno.test("voucherSplits: fee + place = price at the place's fee; an unknown fee splits nothing", () => {
+  const lines = catalogLines("mxn");
+  const at5 = voucherSplits(lines, 500);
+  assertEquals(at5.voucher_1000.price_cents, 1_000_00);
+  assertEquals(at5.voucher_1000.fee_cents, 50_00);
+  assertEquals(at5.voucher_1000.place_cents, 950_00);
+  assertEquals(at5.voucher_1000.credit_cents, lines.voucher_1000.credit_cents, "the catalog line is kept whole");
+  for (const k of MONEY_VOUCHER_KEYS) {
+    assertEquals(at5[k].fee_cents! + at5[k].place_cents!, lines[k].price_cents, k);
+    assertEquals(at5[k].fee_cents, voucherFeeCents(k, "mxn", 500), `${k}: the buy's own fee`);
+  }
+  // A place whose signed range gives another fee reads its own, rounded down.
+  const at333 = voucherSplits(lines, 333);
+  assertEquals(at333.voucher_200.fee_cents, 3_33);
+  assertEquals(at333.voucher_200.place_cents, 96_67);
+  const unknown = voucherSplits(lines, null);
+  assertEquals([unknown.voucher_1000.fee_cents, unknown.voucher_1000.place_cents], [null, null]);
+});
+
+Deno.test("placeFeeBps: the place's fee as answered, the constant when missing or out of range", () => {
+  assertEquals(placeFeeBps(700), 700);
+  assertEquals(placeFeeBps("300"), 300);
+  assertEquals(placeFeeBps(0), 0);
+  assertEquals(placeFeeBps(null), 500);
+  assertEquals(placeFeeBps(undefined), 500);
+  assertEquals(placeFeeBps(2001), 500);
+  assertEquals(placeFeeBps(12.5), 500);
 });

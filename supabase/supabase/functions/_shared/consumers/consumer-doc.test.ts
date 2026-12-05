@@ -353,3 +353,15 @@ Deno.test("writeConsumer: appear_anonymous never reaches the database", async ()
   assertEquals(r, { ok: false, ...REMOVED_FIELD_APPEAR_ANONYMOUS });
   assertEquals(touched, false);
 });
+
+// MESITA-5707: the write door holds the same three codes as the DB CHECK.
+Deno.test("validateConsumerPatch: locale is en, es-MX, pt-BR or null only", () => {
+  for (const v of ["en", "es-MX", "pt-BR", null] as const) {
+    const res = validateConsumerPatch({ locale: v });
+    assert(res.ok, String(v));
+    assertEquals(res.patch, { locale: v });
+  }
+  for (const v of ["fr", "es", "", 5, "pt-br"]) {
+    assert(!validateConsumerPatch({ locale: v }).ok, String(v));
+  }
+});

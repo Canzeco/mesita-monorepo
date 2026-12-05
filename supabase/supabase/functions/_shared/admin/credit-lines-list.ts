@@ -6,6 +6,31 @@ import { json } from "../core/http.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { rate4 } from "../business/fx.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { ADMIN_OFFERS_COLUMNS, adminOffersView } from "../business/admin-offers.ts";
+
+/** Mesita's two switches on one place (MESITA-5724), as All places shows
+ *  them: the flags and the stamp of the last write to either, with the
+ *  writer's email (null when the account is gone or nothing was written). */
+export type PlaceOffersRow = {
+  vouchers_off: boolean;
+  pay_off: boolean;
+  by_email: string | null;
+  at: string | null;
+  note: string | null;
+};
+
+/** Pure: a place_settings row (or none) and the writers' emails as the row's
+ *  switches. A place with no settings row sells as its owner set it. */
+export function placeOffersRow(placeId: string, row: Record<string, unknown> | null, emailOf: Map<string, string>): PlaceOffersRow {
+  const v = adminOffersView(placeId, row);
+  return {
+    vouchers_off: v.admin_vouchers_off,
+    pay_off: v.admin_pay_off,
+    by_email: v.by ? emailOf.get(v.by) ?? null : null,
+    at: v.at,
+    note: v.note,
+  };
+}
 
 type Line = { status: string; signed_at: string; fx_rate: string | number | null; [k: string]: unknown };
 
@@ -32,14 +57,26 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
   const ids = ((accountsRes.data ?? []) as { place_id: string }[]).map((a) => a.place_id);
   // The "All places" tab and Grant's picker: every place with a Stripe
   // account in this mode, with its limit and outstanding in one batched read.
-  const [profilesRes, roomRes] = ids.length
+  // MESITA-5724: and Mesita's two switches per place (place_settings, set
+  // by admin-place-offers-set), so the tab shows them as stored.
+  const [profilesRes, roomRes, offersRes] = ids.length
     ? await Promise.all([
       readPlaces(admin, "id, name, google_name", { raw: true }).in("id", ids),
       admin.rpc("place_credit_room_batch", { p_place_ids: ids, p_livemode: livemode }),
+      admin.from("place_settings").select(`place_id, ${ADMIN_OFFERS_COLUMNS}`).in("place_id", ids),
     ])
-    : [{ data: [], error: null }, { data: [], error: null }];
+    : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
   if (profilesRes.error) return json({ ok: false, error: `place_profiles: ${profilesRes.error.message}` }, 500);
   if (roomRes.error) return json({ ok: false, error: `place_credit_room_batch: ${roomRes.error.message}` }, 500);
+  if (offersRes.error) return json({ ok: false, error: `place_settings: ${offersRes.error.message}` }, 500);
+  const offersOf = new Map(((offersRes.data ?? []) as Record<string, unknown>[]).map((r) => [String(r.place_id), r]));
+  // The writers are a handful of staff accounts: one auth read each.
+  const writers = [...new Set([...offersOf.values()].map((r) => r.admin_offers_by).filter((v): v is string => typeof v === "string"))];
+  const emailOf = new Map<string, string>();
+  await Promise.all(writers.map(async (id) => {
+    const { data } = await admin.auth.admin.getUserById(id);
+    if (data?.user?.email) emailOf.set(id, data.user.email);
+  }));
   const nameOf = new Map(((profilesRes.data ?? []) as { id: string; name: string | null; google_name: string | null }[])
     .map((p) => [p.id, p.name || p.google_name || ""]));
   const places = ((roomRes.data ?? []) as { place_id: string; currency: string; outstanding_cents: number; limit_cents: number | null }[])
@@ -49,6 +86,7 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
       currency: p.currency.toUpperCase(),
       limit_cents: p.limit_cents === null ? null : Number(p.limit_cents),
       outstanding_cents: Number(p.outstanding_cents),
+      offers: placeOffersRow(p.place_id, offersOf.get(p.place_id) ?? null, emailOf),
     }))
     .sort((a, b) => a.place_name.localeCompare(b.place_name));
   return json({

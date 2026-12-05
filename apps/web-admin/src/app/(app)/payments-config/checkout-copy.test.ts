@@ -29,6 +29,7 @@ const STORED: CheckoutCopy = {
   no_refund: { en: "Credits are not refundable.", es: "Los créditos no son reembolsables." },
   invoice: { en: "Need an invoice? Ask the restaurant directly.", es: "¿Necesitas factura? Pídela directamente al restaurante." },
   staff_refund: { en: "Voucher purchases are not refunded.", es: "Las compras de vouchers no se reembolsan." },
+  place_no_refund: { en: "No refunds once the place is added or the plan starts.", es: "No hay reembolsos una vez agregado el lugar o iniciado el plan." },
 };
 const LAWYER_ES = "Todas las ventas son finales. Los créditos no se reembolsan.";
 
@@ -121,6 +122,8 @@ describe("checkout copy: a refused save", () => {
   it("names the box of each line and language, and no box for a refusal about something else", () => {
     expect(refusedField("no_refund.en must be at most 300 characters")).toBe("no_refund.en");
     expect(refusedField("staff_refund.es must not hold invisible or text-direction characters")).toBe("staff_refund.es");
+    // MESITA-5670: a refusal of the places' line lands under its own box, not no_refund's.
+    expect(refusedField("place_no_refund.en must not be empty")).toBe("place_no_refund.en");
     expect(refusedField("invoice must be an object of en and es")).toBeNull();
     expect(refusedField("expectedUpdatedAt must be a timestamp")).toBeNull();
     expect(refusedField("no_refund.fr must be text")).toBeNull();
