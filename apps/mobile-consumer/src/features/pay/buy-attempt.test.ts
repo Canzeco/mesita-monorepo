@@ -148,10 +148,10 @@ test("money: the purchase's event reads its status at once, and a read in flight
   const end = waitForPurchase({
     read,
     alive: () => true,
-    everyMs: 2_000,
-    forMs: 60_000,
     // Live: the long wait; the event ends it.
-    sleep: () => sleep(10_000),
+    everyMs: () => 10_000,
+    forMs: 60_000,
+    sleep,
   });
   await new Promise((r) => setImmediate(r));
   expect(reads).toBe(1);
@@ -166,4 +166,26 @@ test("money: the purchase's event reads its status at once, and a read in flight
   for (const fn of timers.splice(0)) fn();
   await new Promise((r) => setImmediate(r));
   expect(reads).toBe(2);
+});
+
+// MESITA-5936 (money): with the channel joined the waits are long, but none
+// runs past forMs: "still confirming" shows by 60 s, not up to 10 s after.
+test("money: the last live wait is cut to the time left, so the wait ends at forMs", async () => {
+  const c = clock();
+  const waits: number[] = [];
+  const end = await waitForPurchase({
+    read: () => Promise.resolve("processing"),
+    alive: () => true,
+    everyMs: () => 7_000,
+    forMs: 60_000,
+    now: c.now,
+    sleep: (ms) => {
+      waits.push(ms);
+      return c.sleep(ms);
+    },
+  });
+  expect(end).toBe("waiting");
+  expect(c.now()).toBe(60_000);
+  expect(waits.at(-1)).toBe(4_000);
+  expect(Math.max(...waits)).toBe(7_000);
 });

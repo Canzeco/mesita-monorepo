@@ -38,13 +38,14 @@ export function useLiveConnected(): boolean {
 }
 
 /**
- * A Social feed's new posts (MESITA-5798): while the screen is mounted it
- * holds the shared `feed:all` channel open, and the handler hears `{ kind:
- * "feed", id: <place id> }` for each like the feed would show, or `{ resync:
- * true }` after the channel was away. Returns whether that channel is joined:
- * a screen that polls keeps polling while it is false.
+ * A Social feed's new posts (MESITA-5798): while `on` (the screen is on
+ * screen: MESITA-5936, Home stays mounted under the other tabs) it holds the
+ * shared `feed:all` channel open, and the handler hears `{ kind: "feed", id:
+ * <place id> }` for each like anywhere, or `{ resync: true }` after the
+ * channel was away (a return after `on` was false included). Returns whether
+ * that channel is joined: a screen that polls keeps polling while it is false.
  */
-export function useLiveFeed(handler: LiveHandler): boolean {
+export function useLiveFeed(handler: LiveHandler, on: boolean = true): boolean {
   const feed = useContext(LiveFeedContext);
   const latest = useRef(handler);
   useEffect(() => {
@@ -53,13 +54,13 @@ export function useLiveFeed(handler: LiveHandler): boolean {
   const listeners = feed?.listeners ?? null;
   const hold = feed?.hold ?? null;
   useEffect(() => {
-    if (!listeners || !hold) return;
+    if (!listeners || !hold || !on) return;
     const off = listeners.add(FEED_KIND, (event) => latest.current(event));
     const release = hold();
     return () => {
       release();
       off();
     };
-  }, [listeners, hold]);
-  return feed?.joined ?? false;
+  }, [listeners, hold, on]);
+  return on && (feed?.joined ?? false);
 }
