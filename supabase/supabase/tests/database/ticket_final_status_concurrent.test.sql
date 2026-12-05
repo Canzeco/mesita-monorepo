@@ -275,7 +275,7 @@ select is((select pg_temp.said(r) from s where n = 1),
   'a claim in flight: the direct take-back waits for it, then is refused');
 select is(
   (select concat_ws('|', status, recipient_id = pg_temp.friend(1), taken_back_at is null) from public.wallet_gifts where id = pg_temp.guest(1)),
-  'claimed|true|true', 'the gift is the friend''s, and was not taken back');
+  'claimed|t|t', 'the gift is the friend''s, and was not taken back');
 select is(
   (select coalesce(sum(amount_cents), 0)::integer from public.wallet_entries
     where gift_id = pg_temp.guest(1) and consumer_id = pg_temp.friend(1)),

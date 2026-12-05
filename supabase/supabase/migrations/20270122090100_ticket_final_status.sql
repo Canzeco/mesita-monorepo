@@ -63,9 +63,10 @@ $$;
 
 -- The trigger of the three tables; its one argument is the ticket type.
 -- A type it does not know is refused too: a mis-wired trigger never lets a
--- move through.
-create or replace function public.ticket_refuse_final_move()
-returns trigger language plpgsql set search_path = public as $$
+-- move through. Trigger functions live in schema internal, never an RPC
+-- (MESITA-5454); security definer like the rest, so any writer may fire it.
+create or replace function internal.ticket_refuse_final_move()
+returns trigger language plpgsql security definer set search_path = public as $$
 declare
   v_type text := tg_argv[0];
 begin
@@ -86,20 +87,20 @@ end
 $$;
 
 revoke all on function public.ticket_stored_final(text, text) from public, anon, authenticated;
-revoke all on function public.ticket_refuse_final_move() from public, anon, authenticated;
+revoke all on function internal.ticket_refuse_final_move() from public, anon, authenticated;
 grant execute on function public.ticket_stored_final(text, text) to service_role;
 
 drop trigger if exists pay_bills_final_status on public.pay_bills;
 create trigger pay_bills_final_status
   before update of status on public.pay_bills
-  for each row execute function public.ticket_refuse_final_move('visit');
+  for each row execute function internal.ticket_refuse_final_move('visit');
 
 drop trigger if exists wallet_purchases_final_status on public.wallet_purchases;
 create trigger wallet_purchases_final_status
   before update of status on public.wallet_purchases
-  for each row execute function public.ticket_refuse_final_move('voucher');
+  for each row execute function internal.ticket_refuse_final_move('voucher');
 
 drop trigger if exists wallet_gifts_final_status on public.wallet_gifts;
 create trigger wallet_gifts_final_status
   before update of status on public.wallet_gifts
-  for each row execute function public.ticket_refuse_final_move('gift');
+  for each row execute function internal.ticket_refuse_final_move('gift');
