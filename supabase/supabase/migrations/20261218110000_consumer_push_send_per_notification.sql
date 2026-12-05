@@ -35,7 +35,8 @@ alter table public.consumer_push_sends
 
 do $$
 begin
-  -- The old key, by whatever name it holds: (reservation_id, outcome).
+  -- The old key: the primary key on (reservation_id, outcome), under the name
+  -- it was created with, consumer_push_sends_pkey.
   if exists (
     select 1
       from pg_constraint c

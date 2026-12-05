@@ -23,6 +23,8 @@ import { PreviewOrderCard } from "./PreviewOrderCard";
 import { BillOfferStatsCard } from "./BillOfferStatsCard";
 import { VoucherSalesCard } from "./VoucherSalesCard";
 import { VoucherDisputeAlertCard } from "./VoucherDisputeAlertCard";
+import { CheckoutCopyCard } from "./CheckoutCopyCard";
+import { getCheckoutCopy } from "./checkout-copy";
 import { voucherCostLines } from "./package-rules";
 import { OFFERS_FAQS } from "./faqs";
 
@@ -77,11 +79,12 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
   // MESITA-5603: `?ticket=` opens one voucher purchase's ticket in the sales card.
   const { ticket: ticketParam } = await searchParams;
   const ticketId = typeof ticketParam === "string" && UUID.test(ticketParam) ? ticketParam : null;
-  const [res, stats, sales, money, ticket] = await Promise.all([
+  const [res, stats, sales, money, copy, ticket] = await Promise.all([
     getVoucherPrices(),
     getBillOfferStats(),
     getVoucherSales(),
     getMoneyConfig(),
+    getCheckoutCopy(),
     ticketId ? getVoucherTicket(ticketId) : null,
   ]);
   const rows: VoucherPriceRow[] = res.ok
@@ -126,6 +129,12 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
               }
             : {}
         }
+      />
+      {/* MESITA-5653: the legal lines about refunds and invoices, in English
+          and Spanish: the `checkout_copy` section, edited without a deploy. */}
+      <CheckoutCopyCard
+        initial={copy.ok ? { config: copy.config, maxChars: copy.maxChars, updatedAt: copy.updatedAt } : null}
+        loadError={copy.ok ? null : copy.error}
       />
       {/* WHAT EACH VOUCHER COSTS THE PLACE (MESITA-5145): from the one global
           row (cashback_defaults) and the catalog's MXN prices, in the page. */}
