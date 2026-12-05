@@ -14,6 +14,9 @@ import { attempt } from "@/lib/attempt";
 import { requestCreditLine, withdrawCreditLine } from "@/lib/business-api";
 import { afterSend, money, termsChangedSinceLastLine, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
 import { answersFromDraft, draftFromLast, refusedField, type AnswerDraft, type AnswerValue } from "@/lib/credit-questionnaire";
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { ACTION, CONTROLS, MARK, QUIET, ROW, STACK, STACK_TEXT, VALUE } from "./rows";
 
 const newRequestId = () => crypto.randomUUID();
@@ -183,7 +186,7 @@ function Bar({ lines, limitCents, outstandingCents }: { lines: CreditLineView[];
     : live;
   const over = Math.max(outstandingCents - limitCents, 0);
   return (
-    <div className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden>
+    <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden>
       {shown.map((l) => (
         <div key={l.id} className="bg-muted min-w-1 overflow-hidden" style={{ flexGrow: l.local_cents, flexBasis: 0 }}>
           <div className="bg-foreground h-full" style={{ width: `${l.local_cents > 0 ? Math.min(100, (l.used_cents / l.local_cents) * 100) : 0}%` }} />
@@ -192,6 +195,24 @@ function Bar({ lines, limitCents, outstandingCents }: { lines: CreditLineView[];
       {over > 0 ? <div className="bg-destructive min-w-1" style={{ flexGrow: over, flexBasis: 0 }} /> : null}
     </div>
   );
+}
+
+/** The row's state in one status box (MESITA-5802): a request waiting on
+ *  Mesita is Pending (the catalog's amber), a live limit is Live (green), the
+ *  last request turned down is Not approved (red), a step still missing is
+ *  Not available (grey). Read from the row's case and the lines; it decides
+ *  nothing. */
+function rowState(rowCase: CreditLineRowCase, lines: CreditLineView[]): { label: string; color: StatusColor } | null {
+  const pending = lines.some((l) => l.state === "pending");
+  const live = lines.some((l) => l.state === "live");
+  const lastSigned = lines
+    .filter((l) => l.kind === "signed")
+    .sort((a, b) => Date.parse(b.signed_at) - Date.parse(a.signed_at))[0];
+  if (rowCase.case === 2 || rowCase.case === 3 || rowCase.case === 4) return { label: "Not available", color: "grey" };
+  if (pending && (rowCase.case === 6 || rowCase.case === 8)) return { label: "Pending", color: "amber" };
+  if (rowCase.case === 7 && lastSigned?.state === "rejected") return { label: "Not approved", color: "red" };
+  if (live && (rowCase.case === 5 || rowCase.case === 8)) return { label: "Live", color: "green" };
+  return null;
 }
 
 export function CreditLineRow({
@@ -213,7 +234,8 @@ export function CreditLineRow({
   /** The 36px tile; off when the row sits in the Credits card under its own header. */
   mark?: boolean;
 }) {
-  const value = room ? (room.over ? `Over by ${money(room.cents, currency)}` : `${money(room.cents, currency)} left`) : "—";
+  const value = room ? (room.over ? `Over by ${money(room.cents, currency)}` : `${money(room.cents, currency)} left`) : null;
+  const state = rowState(rowCase, lines);
   const button =
     rowCase.action === "request" ? (
       <button type="button" className={ACTION} disabled={flow.busy !== null} onClick={flow.openDialog}>
@@ -239,12 +261,13 @@ export function CreditLineRow({
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div>
             <p className="font-medium">Credit line</p>
-            <p className="text-muted-foreground">
+            {/* Case 1 is a failed read: the destructive tone, not grey. */}
+            <p className={cn("break-words", rowCase.case === 1 ? "text-destructive" : "text-muted-foreground")}>
               {rowCase.line}
               {rowCase.link ? (
                 <>
                   {rowCase.line ? " " : null}
-                  <a className="underline underline-offset-2" href={rowCase.link.href}>
+                  <a className={cn("text-foreground font-medium underline underline-offset-2", FOCUS_RING_CLASS)} href={rowCase.link.href}>
                     {rowCase.link.label}
                   </a>
                 </>
@@ -252,7 +275,7 @@ export function CreditLineRow({
             </p>
             {/* MESITA-5604: the reason Mesita wrote when it did not approve. */}
             {rowCase.reason ? (
-              <p className="text-muted-foreground mt-1 text-xs break-words" data-credit-reason>
+              <p className="bg-status-red text-status-red-foreground mt-2 rounded-lg px-3 py-2 text-xs break-words" data-credit-reason>
                 Reason: {rowCase.reason}
               </p>
             ) : null}
@@ -261,9 +284,22 @@ export function CreditLineRow({
         </div>
       </div>
       <div className={CONTROLS}>
-        <p className={cn(VALUE, !room && "text-muted-foreground", room?.over && "text-destructive")} data-credit-value>
-          {value}
-        </p>
+        <div className="flex min-w-0 flex-col items-start gap-1 sm:items-end">
+          {state ? (
+            <span data-credit-state={state.label}>
+              <StatusBox label={state.label} color={state.color} />
+            </span>
+          ) : null}
+          {value ? (
+            <p className={cn(VALUE, "text-left sm:text-right", room?.over && "text-destructive")} data-credit-value>
+              {value}
+            </p>
+          ) : state ? null : (
+            <p className={cn(VALUE, "text-muted-foreground")} data-credit-value>
+              —
+            </p>
+          )}
+        </div>
         {button}
       </div>
     </li>

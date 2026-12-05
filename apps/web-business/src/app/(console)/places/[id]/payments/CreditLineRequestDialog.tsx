@@ -18,9 +18,14 @@
 // MESITA-5766: a place sends at most the month's number of requests (Pato's,
 // in Admin). Past it the server answers request_limit and the dialog says so
 // in the owner's language.
+//
+// MESITA-5802 (design pass): at 375 px the box keeps 20 px of padding, the
+// fields take 16 px text (no zoom on focus), a block or a refusal is a tinted
+// box (amber for a step to take, red for an error), and Cancel and Sign and
+// send share the foot's width. Its sentences read from the console catalogs.
 
 import { useEffect, useRef, useState } from "react";
-import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
+import { ERROR_BOX_CLASS, FOCUS_RING_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { blockSentence, bpsPct, money, REQUEST_LIMIT, shortDay, sizeOpen, type CreditLineCatalog } from "@/lib/credit-lines";
 import { digitsOnly, isMoneyQuestion, type Question } from "@/lib/credit-questionnaire";
@@ -28,7 +33,8 @@ import { useT } from "@/i18n/useT";
 import { QUIET } from "./rows";
 import type { UseCreditLines } from "./CreditLineRow";
 
-const FIELD = "border-border bg-card focus:border-foreground h-10 w-full rounded-lg border px-3 text-sm outline-none disabled:opacity-50";
+// 16 px text on a phone, so iOS does not zoom into a field (MESITA-5802).
+const FIELD = "border-border bg-card focus:border-foreground h-11 w-full rounded-lg border px-3 text-base outline-none disabled:opacity-50 sm:h-10 sm:text-sm";
 const BAD = "border-destructive focus:border-destructive";
 const fieldId = (key: string) => `credit-q-${key}`;
 
@@ -176,7 +182,7 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
         role="dialog"
         aria-modal="true"
         aria-labelledby="credit-request-title"
-        className="bg-background flex max-h-[90dvh] w-full max-w-md flex-col gap-4 rounded-2xl p-6 text-sm shadow-xl"
+        className="bg-background flex max-h-[90dvh] w-full max-w-md flex-col gap-4 rounded-2xl p-5 text-sm shadow-xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.key === "Escape" && close()}
         data-credit-request-box
@@ -184,7 +190,7 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
         <h2 id="credit-request-title" className="text-base font-semibold">
           Request a credit line
         </h2>
-        <div className="-mx-6 -my-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-1" data-credit-request-body>
+        <div className="-mx-5 -my-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-1 sm:-mx-6 sm:px-6" data-credit-request-body>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Amount">
             {catalog.options.map((o, i) => {
               const open = sizeOpen(o);
@@ -221,60 +227,61 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
               <div data-credit-preview>
                 <p className="text-base font-semibold">{`= ${money(option.local_cents, currency)}`}</p>
                 {catalog.fx.source === "identity" ? null : (
-                  <p className="text-muted-foreground">{`${Number(catalog.fx.rate).toFixed(4)} ${currency} per USD (ECB, ${shortDay(catalog.fx.rate_date)}), frozen when you send.`}</p>
+                  <p className="text-muted-foreground">{t("credit.rateFrozen", { rate: Number(catalog.fx.rate).toFixed(4), currency, date: shortDay(catalog.fx.rate_date) })}</p>
                 )}
               </div>
             ) : (
-              <p className="text-muted-foreground">Pick an amount.</p>
+              <p className="text-muted-foreground">{t("credit.pickAmount")}</p>
             )
           ) : (
-            <p className="text-destructive">{catalog.fx_error?.error ?? "Exchange rate unavailable, try again later"}</p>
+            <p className={cn(ERROR_BOX_CLASS, "text-sm")}>{catalog.fx_error?.error ?? "Exchange rate unavailable, try again later"}</p>
           )}
           {questions.length > 0 ? (
             <fieldset className="border-border flex flex-col gap-4 border-t pt-4" data-credit-questionnaire>
               <legend className="sr-only">About your business</legend>
-              <p className="text-muted-foreground">About your business. Mesita reads these answers with your request.</p>
+              <p className="text-muted-foreground">{t("credit.aboutBusiness")}</p>
               {questions.map((q) => (
                 <QuestionField key={q.key} q={q} currency={currency} flow={flow} disabled={sending} />
               ))}
             </fieldset>
           ) : null}
           <p className="text-muted-foreground">
-            {`Mesita fee: ${bpsPct(catalog.fee.min_bps)}–${bpsPct(catalog.fee.max_bps)} of each voucher's price (not the bonus); ${bpsPct(catalog.fee.fee_bps)} today; changes inside the range with 30 days' notice.`}
+            {t("credit.fee", { min: bpsPct(catalog.fee.min_bps), max: bpsPct(catalog.fee.max_bps), today: bpsPct(catalog.fee.fee_bps) })}
           </p>
           {flow.termsChanged ? (
-            <p className="text-foreground" data-credit-terms-changed>
-              The terms changed since your last credit line. Read them before you sign.
+            <p className="bg-status-amber text-status-amber-foreground rounded-lg px-3 py-2" data-credit-terms-changed>
+              {t("credit.termsChanged")}
             </p>
           ) : null}
-          <button type="button" className="self-start underline underline-offset-2" aria-expanded={showTerms} onClick={() => setShowTerms((v) => !v)}>
+          <button type="button" className={cn("min-h-11 self-start underline underline-offset-2", FOCUS_RING_CLASS)} aria-expanded={showTerms} onClick={() => setShowTerms((v) => !v)}>
             {showTerms ? "Hide terms" : "Read terms"}
           </button>
           {showTerms ? (
-            <div className="bg-muted/40 border-border rounded-lg border p-3 text-xs whitespace-pre-line" data-credit-terms>
+            <div className="bg-muted/40 border-border rounded-lg border p-3 text-xs break-words whitespace-pre-line" data-credit-terms>
               {catalog.terms.text}
             </div>
           ) : null}
-          <p className="text-muted-foreground">{`Signing as ${catalog.signer.name ?? catalog.signer.email ?? "the owner"}. If Mesita approves, it's live at once.`}</p>
+          <p className="text-muted-foreground break-words">{t("credit.signingAs", { name: catalog.signer.name ?? catalog.signer.email ?? "the owner" })}</p>
         </div>
         {/* The send button is off whenever the server would refuse: say why. */}
         {!catalog.can_request ? (
-          <p className="text-destructive" data-credit-blocked={catalog.blocked_by ?? "unknown"}>
+          <p className="bg-status-amber text-status-amber-foreground rounded-lg px-3 py-2" data-credit-blocked={catalog.blocked_by ?? "unknown"}>
             {blockSentence(catalog.blocked_by) ?? "Requests are closed right now. Reload the page."}
           </p>
         ) : null}
         {flow.dialogError ? (
-          <p role="alert" className="text-destructive" data-credit-request-limit={flow.dialogError === REQUEST_LIMIT || undefined}>
+          <p role="alert" className={cn(ERROR_BOX_CLASS, "text-sm break-words")} data-credit-request-limit={flow.dialogError === REQUEST_LIMIT || undefined}>
             {flow.dialogError === REQUEST_LIMIT ? t("credit.requestLimit") : flow.dialogError}
           </p>
         ) : null}
-        <div className="flex justify-end gap-2">
-          <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-sm", QUIET)} disabled={sending} onClick={close}>
+        {/* The foot: a rule above, and two buttons that share the width on a phone. */}
+        <div className="border-border -mx-5 flex gap-2 border-t px-5 pt-4 sm:-mx-6 sm:justify-end sm:px-6">
+          <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 flex-1 justify-center px-4 text-sm sm:flex-none", QUIET)} disabled={sending} onClick={close}>
             Cancel
           </button>
           <button
             type="button"
-            className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-sm")}
+            className={cn(PILL_BUTTON_CLASS, "h-10 flex-1 justify-center px-4 text-sm sm:flex-none")}
             disabled={!option || !optionOpen || !catalog.fx || sending || !catalog.can_request}
             onClick={() => void flow.send()}
           >

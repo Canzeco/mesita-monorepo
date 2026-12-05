@@ -11,6 +11,8 @@
 //   #credit-lines            · the limit is the sum of the live lines;
 //                              a rejected last request shows Mesita's reason
 // The owner and Mesita staff sign and request; the server refuses anyone else.
+// MESITA-5802 (design pass): each row leads with its mark tile and says its
+// state in a status box; the sentences read from the console catalogs.
 
 import { useState } from "react";
 import { TestBand } from "@mesita/place-profile";
@@ -29,6 +31,7 @@ import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type Pla
 import { attempt } from "@/lib/attempt";
 import type { CreditDecision } from "@/lib/credit-lines";
 import { CreditDecisionNotice } from "./CreditDecisionNotice";
+import { useT } from "@/i18n/useT";
 
 const FOOT = "border-border bg-muted/40 text-muted-foreground space-y-1 border-t px-5 py-3 text-xs sm:px-6";
 
@@ -42,6 +45,7 @@ export function CreditsPanel({
   /** MESITA-5737: Mesita's unread decision on a request, shown on top. */
   decision?: CreditDecision | null;
 }) {
+  const t = useT();
   const currency = initial.currency ?? "MXN";
   const { can_edit: canEdit, test_mode: testMode } = initial;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
@@ -99,12 +103,12 @@ export function CreditsPanel({
       <Card className="flex flex-col overflow-hidden p-0 sm:p-0">
         {/* No card header since MESITA-5465: the page title says Credit. */}
         <ul className="divide-border divide-y">
-          <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} onView={() => setViewing(true)} />
-          <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} mark={false} />
+          <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} onView={() => setViewing(true)} mark />
+          <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} />
         </ul>
         <CreditLinesTable lines={lines} />
         <footer className={FOOT}>
-          <p>Credit your guests already hold is always honored.</p>
+          <p>{t("credit.honored")}</p>
         </footer>
       </Card>
 
@@ -112,11 +116,11 @@ export function CreditsPanel({
       <SignedAgreementDialog contract={contract} open={viewing} onClose={() => setViewing(false)} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
       {error ? (
-        <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40")}>
+        <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40 text-sm break-words shadow-sm")}>
           {error}
         </p>
       ) : null}
-      {!canEdit ? <p className="text-muted-foreground text-sm">Only the owner can sign or request credit.</p> : null}
+      {!canEdit ? <p className="text-muted-foreground px-1 text-sm">{t("credit.ownerOnly")}</p> : null}
     </>
   );
 }
