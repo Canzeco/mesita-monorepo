@@ -72,9 +72,9 @@ create or replace function public.wallet_dispute_claims(
  set search_path to 'public'
 as $function$
   with charges as (
-    select distinct dh.place_id, dh.currency, lead.stripe_payment_intent_id as payment_intent
+    select distinct dh.place_id, dh.currency, ld.stripe_payment_intent_id as payment_intent
       from public.wallet_dispute_holds dh
-      join public.wallet_purchases lead on lead.id = dh.purchase_id
+      join public.wallet_purchases ld on ld.id = dh.purchase_id
      where dh.consumer_id = p_consumer_id and dh.livemode = p_livemode and dh.status = 'held'
        and (p_place_id is null or dh.place_id = p_place_id)
        and (p_currency is null or dh.currency = p_currency)
