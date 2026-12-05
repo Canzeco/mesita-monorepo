@@ -35,9 +35,10 @@ insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, cu
 values ('00000000-0000-4000-8000-0000000f5757', '00000000-0000-4000-8000-0000000a5757', '00000000-0000-4000-8000-000000015757',
         100000, 'mxn', 'open', 'acct_test_5757', 'voucher_1000', 20000, '00000000-0000-4000-8000-0000000b5757');
 -- A refunded purchase.
-insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id, voucher, bonus_cents)
+insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id, voucher, bonus_cents,
+                                     paid_at, refunded_cents)
 values ('00000000-0000-4000-8000-0000000c5757', '00000000-0000-4000-8000-0000000a5757', '00000000-0000-4000-8000-000000015757',
-        20000, 'mxn', 'refunded', 'acct_test_5757', 'voucher_200', 2000);
+        20000, 'mxn', 'refunded', 'acct_test_5757', 'voucher_200', 2000, now() - interval '1 day', 20000);
 
 create function pg_temp.arrived(p_key text) returns jsonb language sql as $$
   select payload from public.consumer_notifications where kind = 'credit_arrived' and payload ->> 'key' = p_key; $$;
