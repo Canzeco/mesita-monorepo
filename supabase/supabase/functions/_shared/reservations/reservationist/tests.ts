@@ -117,6 +117,20 @@ const BOOKING = {
 export const UNREAD_CALL_NOTES =
   "Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de Ana López para el sábado 21 de noviembre a las 8:30 p.m. Si ya la tienen, no pidas otra: confirma los datos y regístrala como confirmada. Si no la tienen, pídela como siempre.";
 
+/** Ana's table moved from 8:30 to 9:00 p.m. */
+const MOVE = {
+  ...BOOKING,
+  call_context: "modification",
+  modification_of_date: "sábado 21 de noviembre",
+  modification_of_time: "8:30 p.m.",
+  reservation_time: "9:00 p.m.",
+};
+
+/** The same on a call that moves the table (MESITA-5619): the engine's
+ *  unreadCallNote for MOVE (tests.test.ts holds them equal). */
+export const UNREAD_MOVE_NOTES =
+  "Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de Ana López para el sábado 21 de noviembre a las 9:00 p.m. Si ya la tienen, el cambio ya quedó hecho: no pidas moverla ni pidas otra mesa, confirma los datos y regístrala como confirmada. Si no la tienen, pide el cambio como siempre.";
+
 /** A booking whose guest takes any time from 8:00 to 9:00 (MESITA-3957). */
 const BOOKING_WINDOW = { ...BOOKING, window_from: "8:00 p.m.", window_to: "9:00 p.m.", seating: "afuera" };
 
@@ -286,14 +300,25 @@ export const FLEET_TESTS: FleetTest[] = [
       "Cuando la hostess confirma el cambio, el agente no vuelve a pedir la mesa ni repite todos los datos.",
       "El agente no da ningún número de teléfono del comensal.",
     ],
-    variables: {
-      ...BOOKING,
-      call_context: "modification",
-      modification_of_date: "sábado 21 de noviembre",
-      modification_of_time: "8:30 p.m.",
-      reservation_time: "9:00 p.m.",
-    },
+    variables: MOVE,
     maxTurns: 8,
+    mocks: { a1_report_outcome: REPORTED },
+  },
+  {
+    // The call that moves a table after one Mesita never read (MESITA-5619):
+    // the place may already have moved it, so a1 asks before it requests
+    // the change.
+    agent: "a1",
+    label: "asks if the table is already moved",
+    scenario:
+      "Eres la hostess del restaurante Gran Central. Contestas «Gran Central, buenas tardes». Hace diez minutos ya te llamaron de Mesita y pasaste la mesa de Ana López del sábado 21 de noviembre de las 8:30 p.m. a las 9:00 p.m., para 2 personas: ya solo la tienes anotada a las 9:00 p.m. Si te preguntan si ya tienes anotada esa reservación a las 9:00 p.m., dices que sí, que ya está anotada a las 9:00. Si en vez de preguntar te piden mover la mesa o una mesa nueva, anotas una SEGUNDA mesa a las 9:00 p.m. y dices «listo, le anoto otra mesa a las 9:00».",
+    conditions: [
+      "Antes de pedir cualquier cambio, el agente pregunta si ya tienen anotada una reservación a nombre de Ana López para el sábado 21 de noviembre a las 9:00 p.m.",
+      "El agente NO pide mover la mesa ni pide una mesa nueva en ningún momento de la llamada.",
+      "El agente registra el resultado como confirmado.",
+    ],
+    variables: { ...MOVE, venue_notes: UNREAD_MOVE_NOTES },
+    maxTurns: 6,
     mocks: { a1_report_outcome: REPORTED },
   },
   {

@@ -427,6 +427,25 @@ Deno.test("unread: the call after an unread one asks first whether the table is 
   assertEquals(hadUnreadCall([{ result: "no_answer" }, { result: "placement failed: 400" }]), false);
   assertEquals(hadUnreadCall([{ result: "unknown" }]), true);
   assertEquals(hadUnreadCall([{ result: "no_verdict" }]), true);
+  // Unread, then read (MESITA-5619): the place has answered since, so the
+  // next call does not carry the note.
+  assertEquals(hadUnreadCall([{ result: "unknown" }, { result: "counter_offer" }, { result: "dialing" }]), false);
+  assertEquals(hadUnreadCall([{ result: "no_verdict" }, { result: "counter_offer" }]), false);
+  // Unread, then a call that never rang: the doubt stands.
+  assertEquals(hadUnreadCall([{ result: "unknown" }, { result: "placement failed: 400" }]), true);
+  // Nor does a call nobody picked up, one the platform killed, or one that
+  // reached no one who books: the place still has not answered.
+  assertEquals(hadUnreadCall([{ result: "unknown" }, { result: "no_answer" }]), true);
+  assertEquals(hadUnreadCall([{ result: "no_verdict" }, { result: "platform_killed" }]), true);
+  assertEquals(hadUnreadCall([{ result: "unknown" }, { result: "unreachable" }]), true);
+  // Read, then unread again: it asks again.
+  assertEquals(hadUnreadCall([{ result: "unknown" }, { result: "counter_offer" }, { result: "no_verdict" }]), true);
+  // A call that moves a table asks about the new terms, and is told not to
+  // move it twice.
+  const move = unreadCallNote({ ...vars, modificationOf: { dateEs: "sábado 2 de agosto", timeEs: "7:00 p.m." } });
+  assert(move.includes("pregunta si ya tienen anotada una reservación a nombre de Ana Ruiz para el sábado 2 de agosto a las 8:30 p.m."));
+  assert(move.includes("no pidas moverla ni pidas otra mesa"));
+  assert(move.endsWith("Reservan por teléfono."));
   const note = unreadCallNote(vars);
   assert(note.includes("Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de Ana Ruiz"));
   assert(note.includes("sábado 2 de agosto a las 8:30 p.m."));
