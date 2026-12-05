@@ -106,6 +106,12 @@ export async function readGuestPayCode(
   const typing = waiting ? await readTyping(admin, user.id, nowMs) : null;
   // MESITA-5762: a waiter's scan was refused for this guest's hourly checkout
   // limit in the last two minutes, and no bill runs: the QR screen says so.
-  const checkoutLimit = waiting && !typing && bill?.state !== "open" ? await limitHitSince(admin, "pay_bill_checkouts_per_guest_hour", limitSubjectId(user.id), new Date(nowMs - CHECKOUT_LIMIT_SHOWN_MS).toISOString()) : false;
+  // Only a hint: a failed read answers false and never fails the poll.
+  const checkoutLimit = waiting && !typing && bill?.state !== "open"
+    ? await limitHitSince(admin, "pay_bill_checkouts_per_guest_hour", limitSubjectId(user.id), new Date(nowMs - CHECKOUT_LIMIT_SHOWN_MS).toISOString()).catch((e) => {
+      console.error("consumer-pay-code-get: checkout_limit read failed", e);
+      return false;
+    })
+    : false;
   return json({ ok: true, code, bill, typing, checkout_limit: checkoutLimit, server_time: new Date(nowMs).toISOString() });
 }
