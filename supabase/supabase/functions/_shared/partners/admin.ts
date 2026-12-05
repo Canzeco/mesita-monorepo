@@ -6,7 +6,12 @@
 //                           their codes with its status and expiry, and, per
 //                           code and per partner, the number of purchases and
 //                           the totals paid and earned per currency, in
-//                           integer minor units with the currency code.
+//                           integer minor units with the currency code; and
+//                           each partner's commissions, newest first (when,
+//                           which code, what was bought, paid, earned, and
+//                           where the commission stands), so Manage › Partners
+//                           opens a partner without a second call
+//                           (MESITA-5755).
 //   deactivatePartnerCode   admin-partner-code-deactivate: turns one code off
 //                           (deactivated_at, deactivated_by = 'admin') and
 //                           logs it in admin_operator_events naming the admin
@@ -56,6 +61,24 @@ export type AdminPartnerCode = {
   totals: CurrencyTotals[];
 };
 
+/** What a commission was earned on (partner_commissions.purchase_kind). */
+export type PartnerPurchaseKind = "place_create" | "premier";
+/** Where a commission stands (partner_commissions.status). */
+export type PartnerCommissionStatus = "pending" | "transferred" | "reversed" | "owed_back" | "void";
+
+/** One purchase that used one of the partner's codes. */
+export type AdminPartnerCommission = {
+  id: string;
+  created_at: string;
+  code: string;
+  purchase_kind: PartnerPurchaseKind;
+  amount_paid_cents: number;
+  commission_cents: number;
+  currency: string;
+  status: PartnerCommissionStatus;
+  transferred_at: string | null;
+};
+
 export type AdminPartner = {
   id: string;
   consumer_id: string | null;
@@ -66,6 +89,8 @@ export type AdminPartner = {
   codes: AdminPartnerCode[];
   purchases: number;
   totals: CurrencyTotals[];
+  /** Every commission on the partner's codes, newest first (MESITA-5755). */
+  commissions: AdminPartnerCommission[];
 };
 
 type PartnerRow = {
@@ -88,13 +113,21 @@ type CodeRow = {
   deactivated_by: string | null;
 };
 
-type CommissionRow = {
-  partner_id: string;
-  code: string;
+/** What totalsByCurrency sums. */
+type CommissionAmounts = {
   amount_paid_cents: number;
   commission_cents: number;
   currency: string;
   status: string;
+};
+
+type CommissionRow = CommissionAmounts & {
+  id: string;
+  partner_id: string;
+  code: string;
+  purchase_kind: PartnerPurchaseKind;
+  created_at: string;
+  transferred_at: string | null;
 };
 
 /** A code's status at `now`: deactivated wins over expired. Pure. */
@@ -114,7 +147,7 @@ export function partnerStripeStatus(row: { stripe_account_id: string | null; pay
 const KEPT = new Set(["pending", "transferred"]);
 
 /** Sums commission rows per currency, currencies in alphabetical order. Pure. */
-export function totalsByCurrency(rows: CommissionRow[]): CurrencyTotals[] {
+export function totalsByCurrency(rows: CommissionAmounts[]): CurrencyTotals[] {
   const by = new Map<string, CurrencyTotals>();
   for (const r of rows) {
     const t = by.get(r.currency) ??
@@ -173,6 +206,19 @@ export function foldPartners(
         codes: outCodes,
         purchases: allRows.length,
         totals: totalsByCurrency(allRows),
+        commissions: allRows
+          .map((r): AdminPartnerCommission => ({
+            id: r.id,
+            created_at: r.created_at,
+            code: r.code,
+            purchase_kind: r.purchase_kind,
+            amount_paid_cents: r.amount_paid_cents,
+            commission_cents: r.commission_cents,
+            currency: r.currency,
+            status: r.status as PartnerCommissionStatus,
+            transferred_at: r.transferred_at,
+          }))
+          .sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id)),
       };
     });
 }
@@ -200,7 +246,7 @@ export async function listPartnersForAdmin(
       ),
       readAllPages<CommissionRow>((from, to) =>
         admin.from("partner_commissions")
-          .select("partner_id, code, amount_paid_cents, commission_cents, currency, status")
+          .select("id, partner_id, code, purchase_kind, amount_paid_cents, commission_cents, currency, status, created_at, transferred_at")
           .eq("livemode", opts.livemode)
           .order("created_at", { ascending: false }).order("id").range(from, to) as unknown as Page<CommissionRow>
       ),
