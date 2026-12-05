@@ -298,7 +298,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
             bonusAt: bonus.available_at,
             currency: b.currency,
           },
-          { now: new Date(now) },
+          { now: new Date(now), locale },
         )
       : null;
     const out = e.kind === "gift_out" || e.kind === "reversal";

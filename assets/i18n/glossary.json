@@ -486,6 +486,102 @@
       "key": "place.creditsLabel",
       "term": "Credits",
       "reason": "The money in a spoken label, not the Credits screen name (MESITA-5833)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
+      "key": "inPersonText",
+      "term": "Credits",
+      "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
+      "key": "creditsFooter",
+      "term": "Credits",
+      "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
+      "key": "ruleTableTitle",
+      "term": "Pay",
+      "reason": "A verb in a sentence (pay at the table, pay the tip), not the product name; the Pay tab and button stay English (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
+      "key": "ruleTableText",
+      "term": "Credits",
+      "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
+      "key": "ruleExpireText",
+      "term": "Credits",
+      "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
+      "key": "faqNoAppA",
+      "term": "Credits",
+      "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
+      "key": "faqTipA",
+      "term": "Pay",
+      "reason": "A verb in a sentence (pay at the table, pay the tip), not the product name; the Pay tab and button stay English (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
+      "key": "faqTipA",
+      "term": "Credits",
+      "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (pt-BR)",
+      "key": "inPersonText",
+      "term": "Credits",
+      "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (pt-BR)",
+      "key": "creditsFooter",
+      "term": "Credits",
+      "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (pt-BR)",
+      "key": "ruleTableTitle",
+      "term": "Pay",
+      "reason": "A verb in a sentence (pay at the table, pay the tip), not the product name; the Pay tab and button stay English (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (pt-BR)",
+      "key": "ruleTableText",
+      "term": "Credits",
+      "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (pt-BR)",
+      "key": "ruleExpireText",
+      "term": "Credits",
+      "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (pt-BR)",
+      "key": "faqNoAppA",
+      "term": "Credits",
+      "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (pt-BR)",
+      "key": "faqTipA",
+      "term": "Pay",
+      "reason": "A verb in a sentence (pay at the table, pay the tip), not the product name; the Pay tab and button stay English (MESITA-5923)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (pt-BR)",
+      "key": "faqTipA",
+      "term": "Credits",
+      "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
     }
   ]
 }
