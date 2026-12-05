@@ -109,7 +109,7 @@ Deno.test("migrations.newest holds comments and one name; writing the name keeps
 // The whole path, on a throwaway repository: the PR was green against the
 // main it branched from, main then gained the same version, and the same
 // command over the same PR commit now refuses. Needs run and write, which
-// CI's `deno test --allow-all` grants and `deno task test` does not.
+// `deno task test` grants (--allow-all, as CI runs it); skipped under less.
 const canRun = (await Deno.permissions.query({ name: "run" })).state === "granted" &&
   (await Deno.permissions.query({ name: "write" })).state === "granted";
 

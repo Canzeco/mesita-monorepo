@@ -12,7 +12,7 @@ import type { AuthedUser } from "../core/auth.ts";
 import type { ReadEnv, StripeCall } from "../integrations/stripe/stripe.ts";
 import { type CreditAccountTerms, LOYALTY_CARDS_TERMS_VERSION } from "./payments.ts";
 import { signLoyaltyCardsContract } from "./loyalty-cards-contract.ts";
-import { SEEDED, storedTerms, termsRead } from "./credit-account-terms.test.ts";
+import { SEEDED, storedTerms, termsRead } from "./credit-account-terms.fixtures.ts";
 
 const PLACE = "11111111-1111-4111-8111-111111111111";
 const USER = { id: "55555555-5555-4555-8555-555555555555", email: "owner@example.com" } as unknown as AuthedUser;

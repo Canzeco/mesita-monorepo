@@ -7,6 +7,13 @@ name: supabase deploy
 # functions whose folder is gone from main. supabase/scripts/cleanup-retired-efs.sh
 # decides which (3 days after the folder's deletion, at most 5 per run).
 #
+# It also proves each push deployed (MESITA-5904). The integration's
+# "Supabase Preview" check stays green when Supabase's API fails under it, so
+# the `deploy proof` job reads the cloud: every declared function
+# ACTIVE, and every function the push changed redeployed after it. It lists
+# their names in the run summary and turns the commit red when the cloud
+# still lacks one 25 minutes after the push.
+#
 # REQUIRES repo secret SUPABASE_ACCESS_TOKEN (Settings → Secrets and variables
 # → Actions).
 
@@ -18,6 +25,7 @@ on:
       - "supabase/supabase/config.toml"
       - "supabase/scripts/cleanup-retired-efs.sh"
       - "supabase/scripts/retired-efs-keep.txt"
+      - "supabase/scripts/check-deploy-proof.ts"
       - ".github/workflows/supabase-deploy.yml"
   # A folder deleted from main becomes deletable 3 days later, whether or not
   # another supabase merge comes along to run this.
@@ -34,16 +42,51 @@ on:
         type: boolean
         default: false
 
-concurrency:
-  group: supabase-deploy
-  cancel-in-progress: false
-
 jobs:
+  # One push, one proof: no concurrency group, so a later push never cancels
+  # or replaces this push's wait.
+  proof:
+    name: deploy proof
+    # The job holds the access token, so it never runs a branch's script.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # The push's diff runs from github.event.before, which may be several
+          # commits back.
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.100.0
+
+      - name: Install Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.1
+
+      - name: Every declared function is live, every changed one redeployed
+        working-directory: supabase
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          BEFORE: ${{ github.event.before }}
+        run: deno task deploy-proof --sha "$GITHUB_SHA" --before "$BEFORE" --timeout 25 --interval 30
+
   cleanup:
     name: delete retired edge functions
     # The job holds the access token, so it never runs a branch's script.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    concurrency:
+      group: supabase-deploy
+      cancel-in-progress: false
     permissions:
       contents: write # the commit comment that announces a deletion
     steps:
