@@ -212,7 +212,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
               ? t("pay.send.placeLeft")
               : t("pay.giftRefusal.not_live")
             : card.pendingCents > 0
-              ? GIFT_PENDING
+              ? t(GIFT_PENDING)
               : t("pay.send.noCredit", { place: card.name })}
         </Text>
         {canSend && buy ? <Button label="Buy Credits" onPress={buy} /> : null}
