@@ -1,5 +1,5 @@
 import { listCustomers } from "@/lib/business-api";
-import { customerParam } from "@/lib/monitor";
+import { customerParam, monitorPageHref } from "@/lib/monitor";
 import { CustomersList } from "@/components/place-manage/CustomersList";
 import { MonitorCard, MonitorError } from "@/components/place-manage/MonitorList";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
@@ -17,7 +17,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { id } = await params;
   const customer = customerParam((await searchParams).id);
   const r = await listCustomers(id, customer);
-  if (!r.ok) return <MonitorError code={r.code} error={r.error} />;
+  if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(id, "customers", { id: customer })} />;
   return (
     <div className="flex flex-col gap-4 pb-8">
       {/* MESITA-5806: a place event re-reads this page; the list keeps its place. */}

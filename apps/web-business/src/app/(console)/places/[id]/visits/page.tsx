@@ -1,5 +1,5 @@
 import { listMonitor } from "@/lib/business-api";
-import { customerParam, uuidParam } from "@/lib/monitor";
+import { customerParam, monitorPageHref, uuidParam } from "@/lib/monitor";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { MonitorAnalytics } from "@/components/place-manage/MonitorAnalytics";
 import { MonitorCard, MonitorError } from "@/components/place-manage/MonitorList";
@@ -20,7 +20,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const sp = await searchParams;
   const filter = { id: uuidParam(sp.id), customer: customerParam(sp.customer) };
   const r = await listMonitor(id, "visits", filter);
-  if (!r.ok) return <MonitorError code={r.code} error={r.error} />;
+  if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(id, "visits", filter)} />;
   // Analytics on top (MESITA-4677): first, unfiltered page only.
   const analytics = r.data.analytics ? ({ kind: "visits" as const, ...r.data.analytics } as Parameters<typeof MonitorAnalytics>[0]["analytics"]) : null;
   return (
