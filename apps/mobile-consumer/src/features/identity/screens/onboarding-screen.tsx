@@ -166,7 +166,7 @@ export function OnboardingScreen() {
           entering={(dir === 1 ? FadeInUp : FadeInDown).duration(MOTION.duration).easing(MOTION.easing)}
           style={styles.block}
         >
-          <View style={styles.badge} accessibilityLabel={`Step ${step + 1} of ${COUNT}`}>
+          <View style={styles.badge} accessibilityLabel={t("me.onboarding.stepSpoken", { n: step + 1, count: String(COUNT) })}>
             <Text role="label" tone="onPhoto">
               {String(step + 1)}
             </Text>

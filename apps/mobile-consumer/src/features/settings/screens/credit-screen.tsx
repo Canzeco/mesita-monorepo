@@ -51,11 +51,11 @@ function RefundBody({ credit }: { credit: Credit }) {
       <Text role="body">{credit.place}</Text>
       <Text role="caption" tone="muted">{credit.when}</Text>
       {credit.note ? <Text role="small" tone="muted">{credit.note}</Text> : null}
-      <Panel title="Timeline">
-        {card.bought ? <Line label="Bought" value={card.bought.value} sub={card.bought.when} /> : null}
+      <Panel title={t("tickets.credit.timeline")}>
+        {card.bought ? <Line label={t("tickets.credit.bought")} value={card.bought.value} sub={card.bought.when} /> : null}
         <Line label="Refunded" value={card.amount} sub={card.refundedOn} />
       </Panel>
-      <Panel title="Refund">
+      <Panel title={t("tickets.entry.refund")}>
         <Line label={t("tickets.credit.refundedAmount")} value={card.amount} />
         {card.taken ? <Line label={t("tickets.credit.takenBack")} value={card.taken} /> : null}
         <Line label={t("tickets.credit.refundedOn")} value={card.refundedOn} />
@@ -102,28 +102,28 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
         </Panel>
       ) : credit.bought ? (
         <Panel title={t("tickets.credit.yourCredit")}>
-          <Line label="Bought" value={credit.bought} />
-          {credit.bonus ? <Line label="Bonus" value={credit.bonus} /> : null}
+          <Line label={t("tickets.credit.bought")} value={credit.bought} />
+          {credit.bonus ? <Line label={t("tickets.entry.bonus")} value={credit.bonus} /> : null}
           {credit.totalCredit ? <Line label={t("tickets.credit.total")} value={credit.totalCredit} /> : null}
         </Panel>
       ) : null}
       {credit.type ? (
-        <Panel title="Details">
-          <Line label="Type" value={credit.type} />
+        <Panel title={t("tickets.gift.details")}>
+          <Line label={t("tickets.credit.type")} value={credit.type} />
         </Panel>
       ) : null}
       {credit.refund ? (
-        <Panel title="Refund">
+        <Panel title={t("tickets.entry.refund")}>
           <Line label={t("tickets.credit.refundTicket")} value={credit.refund} sub={credit.refundWhen} />
         </Panel>
       ) : null}
-      <Panel title={`At ${credit.place}`}>
-        <Line label="Available" value={credit.available} />
+      <Panel title={t("tickets.credit.balanceAt", { place: credit.place })}>
+        <Line label={t("tickets.credit.available")} value={credit.available} />
         {credit.pending ? <Line label="Pending" value={credit.pending} /> : null}
-        <Line label="You can spend now" value={credit.spendable} />
+        <Line label={t("tickets.credit.spendNow")} value={credit.spendable} />
       </Panel>
       {credit.purchase ? (
-        <Panel title="Purchase">
+        <Panel title={t("tickets.credit.purchase")}>
           <Line label={t("tickets.credit.number")} value={credit.purchase} />
         </Panel>
       ) : null}

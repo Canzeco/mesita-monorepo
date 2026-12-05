@@ -111,7 +111,7 @@ export function AddCard({
     <Pressable accessibilityRole="button" accessibilityLabel="Add a place" onPress={onAdd} style={[styles.add, styles.addFill, { width }]} testID="search-add">
       {({ pressed }) => (
         <>
-          <Text style={styles.addHead}>Add a new place to Mesita</Text>
+          <Text style={styles.addHead}>{t("search.add.headline")}</Text>
           <Text style={styles.addLine}>{line}</Text>
           <View style={[styles.addCta, pressed && styles.ctaPressed]}>
             <Icon strokeWidth={2} name="zap" size={16} color={colors.ink} fill />

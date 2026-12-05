@@ -138,7 +138,7 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
             {place.category ? <Fact icon="tag" label={place.category} /> : null}
             {price ? <Fact icon="banknote" iconColor={colors.price} label={price} /> : null}
             {place.google.rating != null ? <Fact icon="star-filled" iconColor={colors.star} label={`${formatRating(place.google.rating)} (${place.google.count ?? 0})`} /> : null}
-            {open !== null ? <Fact icon="clock" iconColor={open ? colors.price : colors.closed} label={`${open ? "Open" : "Closed"}${when ? ` until ${toAmPm(when)}` : ""}`} tone={open ? "price" : "closed"} /> : null}
+            {open !== null ? <Fact icon="clock" iconColor={open ? colors.price : colors.closed} label={when ? t(open ? "place.hours.openUntil" : "place.hours.closedUntil", { time: toAmPm(when) }) : t(open ? "place.hours.open" : "place.hours.closed")} tone={open ? "price" : "closed"} /> : null}
             {place.zone ? <Fact icon="map-pin" iconColor={colors.closed} label={place.zone} /> : null}
             {distance != null ? <Fact icon="navigation" iconColor={colors.distance} label={formatDistanceKm(distance)} /> : null}
           </View>
@@ -184,7 +184,7 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
             <Third
               icon="calendar-check"
               word="Reserve"
-              label={reserveOn ? `Reserve a table${time ? `, from ${time.day} ${time.time}` : ""}` : "Reserve, off: this place doesn't offer reservations"}
+              label={reserveOn ? (time ? t("place.spoken.reserveFrom", { day: time.day, time: time.time }) : t("place.spoken.reserve")) : t("place.spoken.reserveOff")}
               onPress={() => (reserveOn ? onReserve() : setOff("reserve"))}
               chip={reserveOn ? styles.reserveChip : styles.offChip}
               tone={reserveOn ? "onInk" : "onInkSoft"}
@@ -194,7 +194,7 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
             <Third
               icon="tag"
               word="Offers"
-              label={offersOn ? `Offers${offer ? `: ${offer.boxWords ?? offer.spoken}` : ""}` : "Offers, off: this place has no offers"}
+              label={offersOn ? `Offers${offer ? `: ${offer.boxWords ?? offer.spoken}` : ""}` : t("place.spoken.offersOff")}
               onPress={() => (offersOn ? onOffers() : setOff("offers"))}
               chip={offer ? styles.prepayChip : styles.offChip}
               tone={offer ? "onPrepay" : "onInkSoft"}

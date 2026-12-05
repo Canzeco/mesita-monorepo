@@ -6,6 +6,7 @@ import { callEdge } from "@/lib/edge";
 
 import { giftStatus } from "./hub";
 import i18n from "@/lib/i18n/config";
+import { dateTag } from "@/lib/i18n/date-tag";
 
 const person = z.object({
   name: z.string().catch(""),
@@ -113,18 +114,7 @@ export function giftStep(gift: Pick<Gift, "status">): 1 | 2 {
  *  Receive, Receipt in English, "Enviar", "Recibir", "Recibo" in es-MX. */
 export const GIFT_STEP_KEYS = ["tickets.gift.stepSend", "tickets.gift.stepReceive", "tickets.gift.stepReceipt"] as const;
 
-/** The tag a date is written in: `lng` when the runtime accepts it, else
- *  "en-US", so a tag that is not BCP-47 reads English instead of throwing a
- *  RangeError (MESITA-5953). "en" is "en-US". */
-export function dateTag(lng: string | null | undefined): string {
-  if (!lng || lng === "en") return "en-US";
-  try {
-    new Intl.DateTimeFormat(lng);
-    return lng;
-  } catch {
-    return "en-US";
-  }
-}
+export { dateTag };
 
 /** The date and time in the phone's language (MESITA-5951): "Sat, Dec 5 ·
  *  7:30 PM", "sáb, 5 dic · 19:30". Empty for no date or one that does not

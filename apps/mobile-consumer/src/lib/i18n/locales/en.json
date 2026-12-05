@@ -225,7 +225,31 @@
       "pendingPlus": "+{{amount}} pending",
       "gone": "Your credit here stays yours; ask Mesita support to use it.",
       "removeBody": "You can add it again any time.",
-      "removeTitle": "Remove this Loyalty Card?"
+      "removeTitle": "Remove this Loyalty Card?",
+      "held": "Some credit is held by an open payment. It returns when that payment finishes or expires."
+    },
+    "strip": {
+      "bill": "Bill",
+      "payment": "Payment",
+      "receipt": "Receipt",
+      "stepOf": "Step {{n}} of {{count}}: {{name}}"
+    },
+    "addCard": {
+      "title": "Loyalty Cards add themselves",
+      "line": "A place's card appears here the first time you get credits there.",
+      "giftLine": "A friend sends you credits for a place."
+    },
+    "offersCredit": {
+      "landsAt": "{{amount}} lands at {{time}}",
+      "landsSoon": "{{amount}} lands soon"
+    },
+    "receipt": {
+      "seen": "Seen · {{time}}"
+    },
+    "openBill": {
+      "review": "Bill to review",
+      "atPlace": "Pay at the place",
+      "left": "{{time}} left"
     }
   },
   "welcome": {
@@ -350,7 +374,13 @@
   },
   "social": {
     "newPosts_one": "{{count}} new post",
-    "newPosts_other": "{{count}} new posts"
+    "newPosts_other": "{{count}} new posts",
+    "upToDate": "Up to date",
+    "checkingEvents": "Checking for new events",
+    "person": {
+      "instagramVerified": "Instagram: @{{handle}}, Verified",
+      "instagramUnverified": "Instagram: @{{handle}}, Not verified"
+    }
   },
   "bookings": {
     "reserve": {
@@ -389,7 +419,23 @@
       "alreadyReserved": "You already have a reservation here. Change or cancel it first.",
       "limitReached": "You've reached this month's reservation limit.",
       "needName": "Add the first and last name the table is under.",
-      "requestFailed": "Couldn't request the reservation."
+      "requestFailed": "Couldn't request the reservation.",
+      "step": {
+        "table": "Your table",
+        "when": "When",
+        "party": "People",
+        "you": "Details",
+        "test": "Test"
+      },
+      "backTo": "Back to {{step}}",
+      "stepCount": "{{n}} of {{count}}",
+      "party_one": "{{count}} person",
+      "party_other": "{{count}} people",
+      "noTimesLeft": "No times left",
+      "noneLeftMonth": "No reservations left this month",
+      "requesting": "Requesting…",
+      "signInToReserve": "Sign in to reserve",
+      "addName": "Add the name the table is under"
     },
     "detail": {
       "notOnAccount": "That reservation is not on this account.",
@@ -412,7 +458,9 @@
       "now": "{{place}} · now {{when}}",
       "title": "Move your table",
       "failed": "Couldn't update the reservation.",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "updating": "Updating…",
+      "askFor": "Ask for {{party}} at {{time}}"
     },
     "calendar": {
       "loadFailedTitle": "Couldn't load your calendars.",
@@ -434,7 +482,10 @@
       "isOff": "{{app}} is off. Your tables are removed on its next sync.",
       "isOn": "{{app}} is on.",
       "linksFailed": "Couldn't make new links.",
-      "linksMade": "New links made. Add your calendars again."
+      "linksMade": "New links made. Add your calendars again.",
+      "synced": "Synced",
+      "syncedNow": "Synced just now",
+      "syncedAgo": "Synced {{ago}} ago"
     },
     "actions": {
       "cancelBody": "{{place}} · {{when}}. We'll stop calling and let the place know. You can always book again.",
@@ -498,7 +549,16 @@
       "markVerified": "Verified on Mesita",
       "markNotVerified": "Not verified on Mesita",
       "markVerifiedLine": "This Instagram account is verified on Mesita: its owner proved it by message.",
-      "markNotVerifiedLine": "This Instagram account hasn't been verified."
+      "markNotVerifiedLine": "This Instagram account hasn't been verified.",
+      "vip": {
+        "followers_one": "{{n}} follower.",
+        "followers_other": "{{n}} followers.",
+        "eligible": "Your Instagram made you VIP.",
+        "notEnough": "VIP needs more than {{min}}.",
+        "notPublic": "Your account is private; VIP needs a public one.",
+        "unconfirmed": "Instagram didn't confirm your account is public."
+      },
+      "codeSpoken": "Your code {{code}}, tap to copy"
     },
     "profile": {
       "enterFirst": "Enter your first name.",
@@ -539,7 +599,8 @@
       "instagramLater": "You can add it later in Me.",
       "pickOne": "Pick one to continue.",
       "pickYear": "Pick your year of birth.",
-      "unconfirmed": "We could not confirm this was saved. Try again."
+      "unconfirmed": "We could not confirm this was saved. Try again.",
+      "stepSpoken": "Step {{n}} of {{count}}"
     },
     "photo": {
       "permissionTitle": "Mesita needs permission",
@@ -577,7 +638,10 @@
       "expiresPremier": "Expires {{date}} · Pays your Premier plan",
       "explain": "Your default is picked for you when you pay. Stripe keeps the card number; Mesita only sees the last four digits.",
       "removeFailed": "Couldn't remove the card. Try again.",
-      "removeTitle": "Remove {{card}}?"
+      "removeTitle": "Remove {{card}}?",
+      "notYet": "Not available yet",
+      "onPhone": "On this phone",
+      "notOnPhone": "Not on this phone"
     },
     "phone": {
       "enterFull": "Enter your full phone number.",
@@ -748,7 +812,8 @@
       "findTitle": "Find any place on Google",
       "notYet": "Not on Mesita yet? Takes under 10 seconds.",
       "nothing": "Nothing here yet. Takes under 10 seconds.",
-      "nothingFor": "Nothing here for {{family}} yet. Takes under 10 seconds."
+      "nothingFor": "Nothing here for {{family}} yet. Takes under 10 seconds.",
+      "headline": "Add a new place to Mesita"
     },
     "locationOffTitle": "Location is off for Mesita",
     "locationOffLine": "Allow location for Mesita in Settings, then tap again.",
@@ -768,7 +833,9 @@
     "unavailable": "Search is unavailable right now. Try again.",
     "return": {
       "wrong": "Something went wrong"
-    }
+    },
+    "placeholder": "Search places…",
+    "askAiSoonTitle": "Ask AI is coming soon"
   },
   "tickets": {
     "testModeLine": "Test mode. No real money is moving, and the offers are fake.",
@@ -787,7 +854,16 @@
       "tookBack": "You took back {{amount}} you had sent. It is in your balance at {{place}}.",
       "total": "Total credit",
       "youSent": "You sent {{amount}} of your credit at {{place}} to a friend.",
-      "yourCredit": "Your credit"
+      "yourCredit": "Your credit",
+      "bought": "Bought",
+      "type": "Type",
+      "balanceAt": "Your balance at {{place}}",
+      "timeline": "Timeline",
+      "available": "Available",
+      "spendNow": "You can spend now",
+      "purchase": "Purchase",
+      "availableSoon": "available soon",
+      "availableIn": "available in {{time}}"
     },
     "gift": {
       "you": "You",
@@ -852,6 +928,15 @@
       "typedBy": "Bill typed by",
       "waiterSuggested": "The waiter suggested {{amount}}",
       "waitingSignature": "Waiting for the waiter's signature."
+    },
+    "entry": {
+      "prepay": "Prepaid",
+      "bonus": "Bonus",
+      "story": "Instagram Story credit",
+      "refund": "Refund",
+      "giftOut": "Sent to a friend",
+      "giftIn": "From a friend",
+      "purchaseRefunded": "Purchase refunded"
     }
   },
   "place": {
@@ -859,7 +944,8 @@
       "none": "No photos yet"
     },
     "popular": {
-      "fromGoogle": "From Google"
+      "fromGoogle": "From Google",
+      "busiest": "Busiest {{range}}"
     },
     "social": {
       "loadFailed": "Couldn't load this place's activity.",
@@ -874,7 +960,8 @@
     "menu": {
       "none": "No menu yet",
       "pricesDiffer": "Prices may differ at the place.",
-      "unavailable": "This menu isn't available."
+      "unavailable": "This menu isn't available.",
+      "nutrition": "{{kcal}} kcal · {{protein}} g protein · {{carbs}} g carbs · {{fat}} g fat"
     },
     "contact": {
       "none": "No contact details yet."
@@ -903,7 +990,24 @@
       "tooMany": "You've sent a lot of reports. Try again later.",
       "why": "Why are you reporting this place?"
     },
-    "reportSub": "Something wrong with this place"
+    "reportSub": "Something wrong with this place",
+    "hours": {
+      "open": "Open",
+      "closed": "Closed",
+      "openUntil": "Open until {{time}}",
+      "closedUntil": "Closed until {{time}}"
+    },
+    "spoken": {
+      "reserve": "Reserve a table",
+      "reserveFrom": "Reserve a table, from {{day}} {{time}}",
+      "reserveOff": "Reserve, off: this place doesn't offer reservations",
+      "offersOff": "Offers, off: this place has no offers",
+      "open": "Open {{place}}",
+      "favorite": "Add {{place}} to favorites",
+      "unfavorite": "Remove {{place}} from favorites",
+      "reserveAt": "Reserve at {{place}}",
+      "wordsAt": "{{words}} at {{place}}"
+    }
   },
   "partners": {
     "comingSoon": "Coming soon"

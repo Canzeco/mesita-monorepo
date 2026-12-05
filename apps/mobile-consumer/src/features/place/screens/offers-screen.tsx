@@ -14,6 +14,8 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { checkoutLines, CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
+import i18n from "@/lib/i18n/config";
+import { guestTag } from "@/lib/i18n/date-tag";
 import { ALWAYS_SHOWN, offerLockWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, welcomeMissingWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
@@ -79,8 +81,10 @@ function creditParts(box: PlaceMoney | undefined): { ready: string; pending: str
   const ready = moneyLabel(balance.spendable_cents, currency);
   if (balance.pending_cents <= 0) return { ready, pending: null };
   const at = balance.next_ready_at ? new Date(balance.next_ready_at) : null;
-  const when = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
-  return { ready, pending: `+${moneyLabel(balance.pending_cents, currency)} ${when ? `lands at ${when}` : "lands soon"}` };
+  // In the guest's language (MESITA-5954): "+MX$150 llega a las 18:40".
+  const when = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString(guestTag(), { hour: "numeric", minute: "2-digit" }) : "";
+  const amount = `+${moneyLabel(balance.pending_cents, currency)}`;
+  return { ready, pending: when ? i18n.t("pay.offersCredit.landsAt", { amount, time: when }) : i18n.t("pay.offersCredit.landsSoon", { amount }) };
 }
 
 /** ONE BLACK HEADER (the web's OffersPageBody, MESITA-5113): drawn, never the

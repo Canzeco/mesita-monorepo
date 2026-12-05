@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Quote, StarRow } from "./review-card-parts";
 import type { PlaceDetail } from "../place-detail";
 import { usePlaceProfileLocale } from "../i18n";
-import { dateLocale } from "../lib/money";
+import { formatReviewDate } from "../lib/review-date";
 
 // One Google review card. Lives in its own client file because the
 // long-quote read-more toggle needs state.
@@ -42,36 +42,4 @@ export function ReviewCard({
       />
     </article>
   );
-}
-
-/** Enricher stores ISO `published`; mocks use relative strings — show either
- *  cleanly. In the guest's language (MESITA-5954): "Today", "Hoy", "3 days
- *  ago", "hace 3 días", from the runtime's own words. */
-export function formatReviewDate(raw: string, locale?: string | null, now: number = Date.now()): string {
-  if (!raw) return "";
-  const t = Date.parse(raw);
-  if (!Number.isFinite(t)) return raw;
-  const tag = dateLocale(locale);
-  const diffMs = now - t;
-  if (diffMs < 0) {
-    return new Date(t).toLocaleDateString(tag, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  }
-  const day = 86_400_000;
-  // "auto" says "today" and "yesterday"; past those, "always" keeps the
-  // number ("1 week ago", never "last week"). The first letter is a capital,
-  // as the English words were.
-  const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
-  const say = (n: number, unit: Intl.RelativeTimeFormatUnit) =>
-    capital(new Intl.RelativeTimeFormat(tag, { numeric: "always" }).format(-n, unit));
-  const near = new Intl.RelativeTimeFormat(tag, { numeric: "auto" });
-  if (diffMs < day) return capital(near.format(0, "day"));
-  if (diffMs < 2 * day) return capital(near.format(-1, "day"));
-  if (diffMs < 7 * day) return say(Math.floor(diffMs / day), "day");
-  if (diffMs < 30 * day) return say(Math.floor(diffMs / (7 * day)), "week");
-  if (diffMs < 365 * day) return say(Math.floor(diffMs / (30 * day)), "month");
-  return say(Math.floor(diffMs / (365 * day)), "year");
 }

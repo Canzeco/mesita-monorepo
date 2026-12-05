@@ -9,6 +9,7 @@ import { catalogStatus } from "@/lib/ticket-status";
 
 import { creditEntryStatus } from "./hub";
 import i18n from "@/lib/i18n/config";
+import { guestTag } from "@/lib/i18n/date-tag";
 
 const entrySchema = z.object({
   kind: z.string().catch(""),
@@ -28,18 +29,24 @@ type Entry = z.infer<typeof entrySchema>;
 
 const BOUGHT = new Set(["prepay", "voucher"]);
 
-const LABEL: Record<string, string> = {
-  prepay: "Prepaid",
+// The names that stay English (product and status words, Genesis L2) and the
+// ones that explain, read from the catalog in the guest's language
+// (MESITA-5954): the web's entryLabel.
+const WORD: Record<string, string> = {
   voucher: "Voucher",
-  bonus: "Bonus",
   cashback: "Cashback",
-  story: "Instagram Story credit",
   spend: "Paid",
-  reversal: "Refund",
-  refund: "Refund",
-  gift_out: "Sent to a friend",
-  gift_in: "From a friend",
   gift_back: "Taken back",
+};
+
+const LABEL_KEY: Record<string, string> = {
+  prepay: "tickets.entry.prepay",
+  bonus: "tickets.entry.bonus",
+  story: "tickets.entry.story",
+  reversal: "tickets.entry.refund",
+  refund: "tickets.entry.refund",
+  gift_out: "tickets.entry.giftOut",
+  gift_in: "tickets.entry.giftIn",
 };
 
 export type Credit = {
@@ -87,24 +94,26 @@ export type Credit = {
 function dated(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return date.toLocaleDateString(guestTag(), { month: "short", day: "numeric", year: "numeric" });
 }
 
 function when(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  const day = date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-  const time = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const tag = guestTag();
+  const day = date.toLocaleDateString(tag, { weekday: "short", month: "short", day: "numeric" });
+  const time = date.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" });
   return `${day} · ${time}`;
 }
 
 function labelOf(entry: Entry): string {
   if (entry.kind === "reversal") {
-    if (entry.purchase_id) return "Purchase refunded";
-    if (entry.payment_id) return "Credit taken back";
-    return "Refund";
+    if (entry.purchase_id) return i18n.t("tickets.entry.purchaseRefunded");
+    if (entry.payment_id) return i18n.t("tickets.credit.takenBack");
+    return i18n.t("tickets.entry.refund");
   }
-  return LABEL[entry.kind] ?? entry.kind;
+  const key = LABEL_KEY[entry.kind];
+  return key ? i18n.t(key) : (WORD[entry.kind] ?? entry.kind);
 }
 
 /** One credit line, the same wallet read the web ticket uses. */

@@ -225,7 +225,31 @@
       "pendingPlus": "+{{amount}} pendiente",
       "gone": "Tu crédito aquí sigue siendo tuyo; pide ayuda al soporte de Mesita para usarlo.",
       "removeBody": "Puedes agregarla de nuevo cuando quieras.",
-      "removeTitle": "¿Quitar esta Loyalty Card?"
+      "removeTitle": "¿Quitar esta Loyalty Card?",
+      "held": "Parte del crédito está apartada por un pago abierto. Vuelve cuando ese pago termine o expire."
+    },
+    "strip": {
+      "bill": "Cuenta",
+      "payment": "Pago",
+      "receipt": "Recibo",
+      "stepOf": "Paso {{n}} de {{count}}: {{name}}"
+    },
+    "addCard": {
+      "title": "Las Loyalty Cards se agregan solas",
+      "line": "La tarjeta de un lugar aparece aquí la primera vez que obtienes créditos ahí.",
+      "giftLine": "Un amigo te envía créditos para un lugar."
+    },
+    "offersCredit": {
+      "landsAt": "{{amount}} llega a las {{time}}",
+      "landsSoon": "{{amount}} llega pronto"
+    },
+    "receipt": {
+      "seen": "Visto · {{time}}"
+    },
+    "openBill": {
+      "review": "Cuenta por revisar",
+      "atPlace": "Paga en el lugar",
+      "left": "quedan {{time}}"
     }
   },
   "welcome": {
@@ -353,7 +377,13 @@
   "social": {
     "newPosts_one": "{{count}} publicación nueva",
     "newPosts_many": "{{count}} publicaciones nuevas",
-    "newPosts_other": "{{count}} publicaciones nuevas"
+    "newPosts_other": "{{count}} publicaciones nuevas",
+    "upToDate": "Al día",
+    "checkingEvents": "Buscando eventos nuevos",
+    "person": {
+      "instagramVerified": "Instagram: @{{handle}}, verificado",
+      "instagramUnverified": "Instagram: @{{handle}}, sin verificar"
+    }
   },
   "bookings": {
     "reserve": {
@@ -392,7 +422,23 @@
       "alreadyReserved": "Ya tienes una reserva aquí. Cámbiala o cancélala primero.",
       "limitReached": "Llegaste al límite de reservas de este mes.",
       "needName": "Agrega el nombre y apellido de la reserva.",
-      "requestFailed": "No pudimos pedir la reserva."
+      "requestFailed": "No pudimos pedir la reserva.",
+      "step": {
+        "table": "Tu mesa",
+        "when": "Cuándo",
+        "party": "Personas",
+        "you": "Detalles",
+        "test": "Prueba"
+      },
+      "backTo": "Volver a {{step}}",
+      "stepCount": "{{n}} de {{count}}",
+      "party_one": "{{count}} persona",
+      "party_other": "{{count}} personas",
+      "noTimesLeft": "No quedan horarios",
+      "noneLeftMonth": "No te quedan reservaciones este mes",
+      "requesting": "Solicitando…",
+      "signInToReserve": "Inicia sesión para reservar",
+      "addName": "Agrega el nombre de la reservación"
     },
     "detail": {
       "notOnAccount": "Esa reserva no está en esta cuenta.",
@@ -415,7 +461,9 @@
       "now": "{{place}} · ahora {{when}}",
       "title": "Mueve tu mesa",
       "failed": "No pudimos actualizar la reserva.",
-      "loading": "Cargando…"
+      "loading": "Cargando…",
+      "updating": "Actualizando…",
+      "askFor": "Pedir {{party}} a las {{time}}"
     },
     "calendar": {
       "loadFailedTitle": "No pudimos cargar tus calendarios.",
@@ -437,7 +485,10 @@
       "isOff": "{{app}} está apagado. Tus mesas se quitan en su próxima sincronización.",
       "isOn": "{{app}} está encendido.",
       "linksFailed": "No pudimos crear enlaces nuevos.",
-      "linksMade": "Enlaces nuevos listos. Vuelve a agregar tus calendarios."
+      "linksMade": "Enlaces nuevos listos. Vuelve a agregar tus calendarios.",
+      "synced": "Sincronizado",
+      "syncedNow": "Sincronizado hace un momento",
+      "syncedAgo": "Sincronizado hace {{ago}}"
     },
     "actions": {
       "cancelBody": "{{place}} · {{when}}. Dejaremos de llamar y le avisaremos al lugar. Siempre puedes reservar de nuevo.",
@@ -502,7 +553,16 @@
       "markVerified": "Verificado en Mesita",
       "markNotVerified": "No verificado en Mesita",
       "markVerifiedLine": "Esta cuenta de Instagram está verificada en Mesita: su dueño lo comprobó por mensaje.",
-      "markNotVerifiedLine": "Esta cuenta de Instagram no ha sido verificada."
+      "markNotVerifiedLine": "Esta cuenta de Instagram no ha sido verificada.",
+      "vip": {
+        "followers_one": "{{n}} seguidor.",
+        "followers_other": "{{n}} seguidores.",
+        "eligible": "Tu Instagram te hizo VIP.",
+        "notEnough": "VIP necesita más de {{min}}.",
+        "notPublic": "Tu cuenta es privada; VIP necesita una pública.",
+        "unconfirmed": "Instagram no confirmó que tu cuenta sea pública."
+      },
+      "codeSpoken": "Tu código {{code}}, toca para copiar"
     },
     "profile": {
       "enterFirst": "Escribe tu nombre.",
@@ -543,7 +603,8 @@
       "instagramLater": "Puedes agregarlo después en Me.",
       "pickOne": "Elige una opción para continuar.",
       "pickYear": "Elige tu año de nacimiento.",
-      "unconfirmed": "No pudimos confirmar que se guardó. Inténtalo de nuevo."
+      "unconfirmed": "No pudimos confirmar que se guardó. Inténtalo de nuevo.",
+      "stepSpoken": "Paso {{n}} de {{count}}"
     },
     "photo": {
       "permissionTitle": "Mesita necesita permiso",
@@ -581,7 +642,10 @@
       "expiresPremier": "Vence {{date}} · Paga tu plan Premier",
       "explain": "Tu método predeterminado se elige solo cuando pagas. Stripe guarda el número de la tarjeta; Mesita solo ve los últimos cuatro dígitos.",
       "removeFailed": "No se pudo eliminar la tarjeta. Inténtalo de nuevo.",
-      "removeTitle": "¿Eliminar {{card}}?"
+      "removeTitle": "¿Eliminar {{card}}?",
+      "notYet": "Aún no disponible",
+      "onPhone": "En este teléfono",
+      "notOnPhone": "No está en este teléfono"
     },
     "phone": {
       "enterFull": "Escribe tu número de teléfono completo.",
@@ -755,7 +819,8 @@
       "findTitle": "Encuentra cualquier lugar en Google",
       "notYet": "¿Aún no está en Mesita? Toma menos de 10 segundos.",
       "nothing": "Aún no hay nada aquí. Toma menos de 10 segundos.",
-      "nothingFor": "Aún no hay nada de {{family}} aquí. Toma menos de 10 segundos."
+      "nothingFor": "Aún no hay nada de {{family}} aquí. Toma menos de 10 segundos.",
+      "headline": "Agrega un lugar nuevo a Mesita"
     },
     "locationOffTitle": "La ubicación está apagada para Mesita",
     "locationOffLine": "Permite la ubicación para Mesita en Ajustes y vuelve a tocar.",
@@ -775,7 +840,9 @@
     "unavailable": "Search no está disponible ahora. Inténtalo de nuevo.",
     "return": {
       "wrong": "Algo salió mal"
-    }
+    },
+    "placeholder": "Buscar lugares…",
+    "askAiSoonTitle": "Ask AI llega pronto"
   },
   "tickets": {
     "testModeLine": "Modo de prueba. No se mueve dinero real y las ofertas son de prueba.",
@@ -794,7 +861,16 @@
       "tookBack": "Recuperaste {{amount}} que habías enviado. Está en tu saldo en {{place}}.",
       "total": "Crédito total",
       "youSent": "Enviaste {{amount}} de tu crédito en {{place}} a un amigo.",
-      "yourCredit": "Tu crédito"
+      "yourCredit": "Tu crédito",
+      "bought": "Comprado",
+      "type": "Tipo",
+      "balanceAt": "Tu saldo en {{place}}",
+      "timeline": "Historial",
+      "available": "Disponible",
+      "spendNow": "Puedes gastar ahora",
+      "purchase": "Compra",
+      "availableSoon": "disponible pronto",
+      "availableIn": "disponible en {{time}}"
     },
     "gift": {
       "you": "Tú",
@@ -859,6 +935,15 @@
       "typedBy": "Cuenta escrita por",
       "waiterSuggested": "El mesero sugirió {{amount}}",
       "waitingSignature": "Esperando la firma del mesero."
+    },
+    "entry": {
+      "prepay": "Prepagado",
+      "bonus": "Bono",
+      "story": "Crédito por historia de Instagram",
+      "refund": "Reembolso",
+      "giftOut": "Enviado a un amigo",
+      "giftIn": "De un amigo",
+      "purchaseRefunded": "Compra reembolsada"
     }
   },
   "place": {
@@ -866,7 +951,8 @@
       "none": "Aún no hay fotos"
     },
     "popular": {
-      "fromGoogle": "De Google"
+      "fromGoogle": "De Google",
+      "busiest": "Más lleno {{range}}"
     },
     "social": {
       "loadFailed": "No pudimos cargar la actividad de este lugar.",
@@ -881,7 +967,8 @@
     "menu": {
       "none": "Aún no hay menú",
       "pricesDiffer": "Los precios pueden variar en el lugar.",
-      "unavailable": "Este menú no está disponible."
+      "unavailable": "Este menú no está disponible.",
+      "nutrition": "{{kcal}} kcal · {{protein}} g de proteína · {{carbs}} g de carbohidratos · {{fat}} g de grasa"
     },
     "contact": {
       "none": "Aún no hay datos de contacto."
@@ -910,7 +997,24 @@
       "tooMany": "Enviaste muchos reportes. Inténtalo más tarde.",
       "why": "¿Por qué reportas este lugar?"
     },
-    "reportSub": "Algo está mal con este lugar"
+    "reportSub": "Algo está mal con este lugar",
+    "hours": {
+      "open": "Abierto",
+      "closed": "Cerrado",
+      "openUntil": "Abierto hasta las {{time}}",
+      "closedUntil": "Cerrado hasta las {{time}}"
+    },
+    "spoken": {
+      "reserve": "Reservar una mesa",
+      "reserveFrom": "Reservar una mesa, desde {{day}} {{time}}",
+      "reserveOff": "Reservar, apagado: este lugar no ofrece reservaciones",
+      "offersOff": "Offers, apagado: este lugar no tiene ofertas",
+      "open": "Abrir {{place}}",
+      "favorite": "Agregar {{place}} a favoritos",
+      "unfavorite": "Quitar {{place}} de favoritos",
+      "reserveAt": "Reservar en {{place}}",
+      "wordsAt": "{{words}} en {{place}}"
+    }
   },
   "partners": {
     "comingSoon": "Muy pronto"

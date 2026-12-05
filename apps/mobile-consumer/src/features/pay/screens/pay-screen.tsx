@@ -168,12 +168,12 @@ function AddCard({ open, onClose, onFind }: { open: boolean; onClose: () => void
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.scrim}>
         <View style={styles.dialog}>
-          <Text role="strong">Loyalty Cards add themselves</Text>
-          <Text role="small" tone="muted">{"A place's card appears here the first time you get credits there."}</Text>
+          <Text role="strong">{t("pay.addCard.title")}</Text>
+          <Text role="small" tone="muted">{t("pay.addCard.line")}</Text>
           <Text role="label">{t("pay.home.buyAtPlace")}</Text>
           <Text role="small" tone="muted">{t("pay.home.buyLine")}</Text>
           <Text role="label">{t("pay.home.getGift")}</Text>
-          <Text role="small" tone="muted">A friend sends you credits for a place.</Text>
+          <Text role="small" tone="muted">{t("pay.addCard.giftLine")}</Text>
           <Pressable accessibilityRole="button" onPress={onFind} style={styles.find}>
             <Text role="label" tone="onInk">Find a place</Text>
           </Pressable>

@@ -92,7 +92,7 @@ export function PersonScreen({
           {person.handle ? (
             <Pressable
               accessibilityRole="link"
-              accessibilityLabel={`Instagram: @${person.handle}, ${person.verified ? "Verified" : "Not verified"}`}
+              accessibilityLabel={t(person.verified ? "social.person.instagramVerified" : "social.person.instagramUnverified", { handle: person.handle })}
               style={styles.handleRow}
               onPress={() => void Linking.openURL(`https://www.instagram.com/${encodeURIComponent(person.handle ?? "")}/`)}
             >

@@ -79,9 +79,13 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
       </View>
     );
   }
+  // In the guest's language (MESITA-5954): "Pedir 2 personas a las 20:00".
   const size = Number(party);
-  const noun = size === 1 ? "person" : "people";
-  const label = busy ? "Updating…" : !time ? "No times left" : `Ask for ${size} ${noun} at ${time}`;
+  const label = busy
+    ? t("bookings.reschedule.updating")
+    : !time
+      ? t("bookings.reserve.noTimesLeft")
+      : t("bookings.reschedule.askFor", { party: t("bookings.reserve.party", { count: size }), time });
   const place = row.placeName || t("bookings.reserve.thePlace");
   return (
     <ScrollView contentContainerStyle={styles.page}>

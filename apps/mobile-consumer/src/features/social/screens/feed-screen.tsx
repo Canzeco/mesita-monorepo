@@ -97,7 +97,7 @@ const LIVE_MS = 30_000;
  *  tap reads again. */
 function Strip({ busy, held, onPress }: { busy: boolean; held: number; onPress: () => void }) {
   const t = useT();
-  const words = held > 0 ? t("social.newPosts", { count: held }) : busy ? "Checking for new events" : "Up to date";
+  const words = held > 0 ? t("social.newPosts", { count: held }) : busy ? t("social.checkingEvents") : t("social.upToDate");
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Check for new events" onPress={onPress} style={styles.strip}>
       {busy ? (

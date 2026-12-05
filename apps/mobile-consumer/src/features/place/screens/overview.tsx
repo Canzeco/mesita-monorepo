@@ -163,10 +163,17 @@ function weekdayThere(tz: string): string {
 }
 
 function Hours({ place }: { place: PlaceDetail }) {
+  const t = useT();
   const today = place.timezone ? weekdayThere(place.timezone) : "";
   const until = place.open_now ? place.closes_at : place.opens_at;
-  const word = place.open_now === true ? "Open" : place.open_now === false ? "Closed" : null;
-  const now = word && until ? `${word} until ${toAmPm(until)}` : word;
+  // In the guest's language (MESITA-5954): "Abierto hasta las 11:00 PM".
+  const open = place.open_now;
+  const now =
+    open === true || open === false
+      ? until
+        ? t(open ? "place.hours.openUntil" : "place.hours.closedUntil", { time: toAmPm(until) })
+        : t(open ? "place.hours.open" : "place.hours.closed")
+      : null;
   return (
     <Box title="Hours">
       <View style={styles.hours}>
@@ -216,7 +223,7 @@ function PopularTimes({ place }: { place: PlaceDetail }) {
           );
         })}
       </View>
-      <Text role="caption" tone="muted">{`Busiest ${featured.range}`}</Text>
+      <Text role="caption" tone="muted">{t("place.popular.busiest", { range: featured.range })}</Text>
       {bars.length > 0 ? (
         <View style={styles.bars}>
           {bars.map((value, index) => (

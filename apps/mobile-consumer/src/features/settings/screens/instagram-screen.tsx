@@ -190,7 +190,7 @@ export function InstagramScreen() {
         <>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Your code ${claim.code}, tap to copy`}
+            accessibilityLabel={t("me.instagram.codeSpoken", { code: claim.code })}
             onPress={() => {
               setSent(true);
               void Share.share({ message: claim.code }).catch(() => setSaid(t("me.instagram.copyFailed")));

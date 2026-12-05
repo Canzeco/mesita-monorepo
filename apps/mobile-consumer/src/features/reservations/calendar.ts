@@ -3,6 +3,7 @@
 // (MESITA-5308) under one query key, so either updates both.
 
 import { z } from "zod";
+import i18n from "@/lib/i18n/config";
 
 import { callEdge } from "@/lib/edge";
 
@@ -41,13 +42,15 @@ export function subscribeUrl(kind: Kind, https: string): string {
   return `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(https)}&name=${encodeURIComponent("Mesita reservations")}`;
 }
 
+/** "Synced 5m ago", in the guest's language (MESITA-5954): "Sincronizado
+ *  hace 5m". */
 export function synced(iso: string): string {
   const then = Date.parse(iso);
-  if (!Number.isFinite(then)) return "Synced";
+  if (!Number.isFinite(then)) return i18n.t("bookings.calendar.synced");
   const minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
-  if (minutes < 1) return "Synced just now";
-  if (minutes < 60) return `Synced ${minutes}m ago`;
+  if (minutes < 1) return i18n.t("bookings.calendar.syncedNow");
+  if (minutes < 60) return i18n.t("bookings.calendar.syncedAgo", { ago: `${minutes}m` });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `Synced ${hours}h ago`;
-  return `Synced ${Math.round(hours / 24)}d ago`;
+  if (hours < 24) return i18n.t("bookings.calendar.syncedAgo", { ago: `${hours}h` });
+  return i18n.t("bookings.calendar.syncedAgo", { ago: `${Math.round(hours / 24)}d` });
 }

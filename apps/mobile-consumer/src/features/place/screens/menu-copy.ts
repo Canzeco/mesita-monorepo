@@ -1,3 +1,6 @@
+import i18n from "@/lib/i18n/config";
+import { guestTag } from "@/lib/i18n/date-tag";
+
 type MenuKind = "image" | "pdf" | "drive";
 
 type Nutrition = {
@@ -14,11 +17,12 @@ export function menuKindLabel(kind: MenuKind): string {
   return "Google Drive";
 }
 
-/** Kilocalories, then protein, carbs and fat. A missing estimate prints nothing. */
+/** Kilocalories, then protein, carbs and fat, in the guest's language
+ *  (MESITA-5954). A missing estimate prints nothing. */
 export function nutritionLine(n: Nutrition | null | undefined): string | null {
   if (!n) return null;
-  const kcal = new Intl.NumberFormat("en-US").format(Math.round(n.kcal));
-  return `${kcal} kcal · ${Math.round(n.proteinG)} g protein · ${Math.round(n.carbsG)} g carbs · ${Math.round(n.fatG)} g fat`;
+  const kcal = new Intl.NumberFormat(guestTag()).format(Math.round(n.kcal));
+  return i18n.t("place.menu.nutrition", { kcal, protein: Math.round(n.proteinG), carbs: Math.round(n.carbsG), fat: Math.round(n.fatG) });
 }
 
 /** Image menus count pages. A Drive file says it is a reference preview. */
