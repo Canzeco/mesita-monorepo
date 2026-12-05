@@ -14,12 +14,25 @@
 // The mode is always the payments one (PAYMENTS_STRIPE_MODE), never Premier's
 // (STRIPE_MODE): it is read here so no caller can pass the wrong one.
 //
-// Readers: business-place-get. The Onboard page, the sidebar gate and the
-// server-side order check read this too (later issues).
+// One reader, so the rule lives in one place (MESITA-5633):
+//   business-place-get                    the three steps, from the stored rows
+//   business-loyalty-cards-contract-sign  stripe_ready alone, fresh
+//   business-credit-line-request          stripe_ready fresh, credit_account_signed
+//   business-payments-get                 blocked_by, over the account and the
+//                                         agreement the page already read
+//
+// Fresh (MESITA-5633): place_payment_accounts is a snapshot that only
+// business-payments-get refreshes. A door that would refuse on it asks Stripe
+// first: a stored row that does not charge yet in this mode is re-read from
+// Stripe and stored (refreshAccount) before the step answers "no". A row that
+// already charges is trusted as stored (the voucher sale's rule), and a place
+// with no account in this mode has nothing to ask Stripe about. When Stripe
+// cannot be asked the step is unknown (null), never a false "Connect Stripe
+// first".
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { paymentsLivemode, type ReadEnv } from "../integrations/stripe/stripe.ts";
-import { readContract, stripeStateByPlace } from "./payments.ts";
+import { paymentsLivemode, paymentsStripeKey, type ReadEnv, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
+import { type ContractView, readAccount, readContract, refreshAccount, stripeStateByPlace, stripeStateOf } from "./payments.ts";
 
 /** Each step is `null` when its read failed: "unknown", never a false "no"
  *  (as `can_sell` has always answered). */
@@ -27,6 +40,23 @@ export type OnboardingState = {
   stripe_ready: boolean | null;
   credit_account_signed: boolean | null;
   has_approved_line: boolean | null;
+};
+export type OnboardingStep = keyof OnboardingState;
+
+export type OnboardingRead<K extends OnboardingStep = OnboardingStep> = {
+  /** The steps to read; the others are neither read nor answered. Default: the three. */
+  steps?: readonly K[];
+  /** Ask Stripe before stripe_ready answers "no" (Fresh, above). */
+  fresh?: boolean;
+  /** The place's account row, when the caller already read (and refreshed)
+   *  it: stripe_ready is derived from it, with no second read. */
+  account?: PromiseLike<{ charges_enabled?: unknown; livemode?: unknown } | null>;
+  /** The place's agreement, when the caller already read it. */
+  contract?: PromiseLike<ContractView>;
+  /** The env reader and the Stripe caller: parameters only so a test can set
+   *  the two Stripe modes apart and answer for Stripe. */
+  env?: ReadEnv;
+  stripe?: StripeCall | null;
 };
 
 async function hasApprovedLine(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<boolean | null> {
@@ -38,24 +68,44 @@ async function hasApprovedLine(admin: SupabaseClient, placeId: string, livemode:
   return ((data ?? []) as unknown[]).length > 0;
 }
 
-/** One place's three steps, read together. Never throws. `read` is the env
- *  reader, a parameter only so a test can set the two Stripe modes apart. */
-export async function readOnboardingState(admin: SupabaseClient, placeId: string, read?: ReadEnv): Promise<OnboardingState> {
-  const livemode = paymentsLivemode(read);
-  const [stripe, signed, line] = await Promise.all([
-    stripeStateByPlace(admin, [placeId], livemode),
-    readContract(admin, placeId).then((c) => c.signed).catch((err) => {
-      console.error(`[onboarding-state] contract (${placeId}): ${err instanceof Error ? err.message : String(err)}`);
-      return null;
-    }),
-    hasApprovedLine(admin, placeId, livemode).catch((err) => {
-      console.error(`[onboarding-state] line (${placeId}): ${err instanceof Error ? err.message : String(err)}`);
-      return null;
-    }),
-  ]);
-  return {
-    stripe_ready: stripe ? stripe.get(placeId) === "charging" : null,
-    credit_account_signed: signed,
-    has_approved_line: line,
+/** stripe_ready; rejects when a read fails (the caller answers null). */
+async function stripeReady(admin: SupabaseClient, placeId: string, livemode: boolean, opts: OnboardingRead): Promise<boolean | null> {
+  if (opts.account) return stripeStateOf(await opts.account, livemode) === "charging";
+  if (!opts.fresh) {
+    const states = await stripeStateByPlace(admin, [placeId], livemode);
+    return states ? states.get(placeId) === "charging" : null;
+  }
+  const row = await readAccount(admin, placeId);
+  const stored = stripeStateOf(row, livemode);
+  if (!row || stored !== "onboarding") return stored === "charging";
+  let stripe = opts.stripe;
+  if (stripe === undefined) {
+    const key = paymentsStripeKey(opts.env);
+    stripe = key ? stripeClient(key) : null;
+  }
+  if (!stripe) throw new Error("no Stripe key to ask with");
+  return (await refreshAccount(admin, stripe, row, livemode)).charges_enabled === true;
+}
+
+/** One place's steps, read together. Never throws: a step whose read failed
+ *  is null. */
+export async function readOnboardingState<K extends OnboardingStep = OnboardingStep>(
+  admin: SupabaseClient,
+  placeId: string,
+  opts: OnboardingRead<K> = {},
+): Promise<Pick<OnboardingState, K>> {
+  const livemode = paymentsLivemode(opts.env);
+  const unknown = (step: string) => (err: unknown) => {
+    console.error(`[onboarding-state] ${step} (${placeId}): ${err instanceof Error ? err.message : String(err)}`);
+    return null;
   };
+  const readers: Record<OnboardingStep, () => Promise<boolean | null>> = {
+    stripe_ready: () => stripeReady(admin, placeId, livemode, opts).catch(unknown("stripe")),
+    credit_account_signed: () =>
+      Promise.resolve(opts.contract ?? readContract(admin, placeId)).then((c) => c.signed).catch(unknown("contract")),
+    has_approved_line: () => hasApprovedLine(admin, placeId, livemode).catch(unknown("line")),
+  };
+  const steps: readonly OnboardingStep[] = opts.steps ?? ["stripe_ready", "credit_account_signed", "has_approved_line"];
+  const answers = await Promise.all(steps.map((step) => readers[step]()));
+  return Object.fromEntries(steps.map((step, i) => [step, answers[i]])) as Pick<OnboardingState, K>;
 }

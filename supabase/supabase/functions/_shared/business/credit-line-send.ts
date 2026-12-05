@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
-import { readOnboardingState } from "./onboarding-state.ts";
+import { type OnboardingRead, readOnboardingState } from "./onboarding-state.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { fxStore, usdRate } from "./fx.ts";
@@ -26,18 +26,39 @@ export async function sendCreditLineRequest(
   admin: SupabaseClient,
   ctx: { placeId: string; user: AuthedUser; isOwner: boolean },
   parsed: CreditLineRequest,
+  /** The env reader and the Stripe caller; parameters only so a test can answer them. */
+  deps: Pick<OnboardingRead, "env" | "stripe"> = {},
 ): Promise<Response> {
   const { placeId, user, isOwner } = ctx;
-  const livemode = paymentsLivemode();
-  // MESITA-5577: Stripe and the Credit Account come from the one onboarding
-  // state, in the payments livemode, never from this door's own queries.
-  const [onboarding, placeRes, terms, fee] = await Promise.all([
-    readOnboardingState(admin, placeId),
+  const livemode = paymentsLivemode(deps.env);
+
+  const one = async (q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
+    const { data, error } = await q;
+    if (error) throw new Error(`place_credit_lines: ${error.message}`);
+    return (data ?? null) as CreditLineRow | null;
+  };
+  const byRequestId = (requestId: string) => one(admin.from("place_credit_lines").select(CREDIT_LINE_COLUMNS)
+    .eq("place_id", placeId).eq("request_id", requestId).maybeSingle());
+
+  // MESITA-5633: the replay comes first, as in requestCreditLine's own order.
+  // A request_id this place already stored answers its stored line (or
+  // request_id_conflict) with no onboarding read, so the retry of a request
+  // that went through never answers a 500 for a step it no longer needs.
+  const [stored, placeRes, terms, fee] = await Promise.all([
+    byRequestId(parsed.request_id),
     readVoucherPlace(admin, placeId),
     readCreditTerms(admin),
     readFeeTerms(admin),
   ]);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
+  // MESITA-5577: Stripe and the Credit Account come from the one onboarding
+  // state, in the payments livemode, never from this door's own queries.
+  // MESITA-5633: Stripe is asked before a "no" (onboarding-state.ts, Fresh),
+  // and the approved-line step, which this door does not use, is not read.
+  // A replay reads neither: requestCreditLine answers it before both guards.
+  const onboarding = stored
+    ? { stripe_ready: false, credit_account_signed: false }
+    : await readOnboardingState(admin, placeId, { ...deps, steps: ["stripe_ready", "credit_account_signed"], fresh: true });
   // A step that could not be read is unknown, not "no": a 500, as the failed
   // account read always was, never a false "Connect Stripe first".
   if (onboarding.stripe_ready === null || onboarding.credit_account_signed === null) {
@@ -45,15 +66,15 @@ export async function sendCreditLineRequest(
   }
   const currency = String(placeRes.place?.currency ?? "MXN").toUpperCase();
 
-  const one = async (q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
-    const { data, error } = await q;
-    if (error) throw new Error(`place_credit_lines: ${error.message}`);
-    return (data ?? null) as CreditLineRow | null;
-  };
-
+  // requestCreditLine's first lookup is the one made above; a later one (a
+  // lost insert race) reads again.
+  let lookedUp = false;
   const outcome = await requestCreditLine({
-    byRequestId: (requestId) => one(admin.from("place_credit_lines").select(CREDIT_LINE_COLUMNS)
-      .eq("place_id", placeId).eq("request_id", requestId).maybeSingle()),
+    byRequestId: (requestId) => {
+      if (lookedUp) return byRequestId(requestId);
+      lookedUp = true;
+      return Promise.resolve(stored);
+    },
     isOwner,
     stripeCharging: onboarding.stripe_ready,
     contractSigned: onboarding.credit_account_signed,

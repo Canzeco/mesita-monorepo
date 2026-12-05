@@ -10,7 +10,8 @@
 //
 //   required checks   the main-protection ruleset vs .github/required-checks.json
 //   merged PRs        the last 5 merges: each passed every required check it owed
-//   workflows         red on main, or red on half of the last 20 human PR runs
+//   workflows         red on main, or red on half of the last 20 human PR runs; supabase CI, the
+//                     only place pgTAP always runs, with no finished run on main for a day (MESITA-5656)
 //   edge functions    cloud slugs vs folders on main; the last functions merge redeployed
 //   bot PRs           Dependabot PRs open over 7 days (re-land the month's set under one issue)
 //   membership        cloud catalog_membership: not empty, enabled, one row per allowed Google type and no other (MESITA-4576),
@@ -49,6 +50,8 @@ export const MERGED_PRS = 5;
 export const PR_RUNS = 20;
 export const MIN_PR_RUNS = 4;
 export const BOT_PR_DAYS = 7;
+/** The workflows a clock starts on main every night: a day with no finished run there is a finding. */
+export const NIGHTLY = ["supabase.yml"];
 /** supabase-deploy deletes a retired function 3 days after its folder leaves main, and runs weekly. */
 export const RETIRED_EF_DAYS = 10;
 /** The Supabase integration deploys within minutes of a push to main; younger merges are not judged. */
@@ -109,6 +112,7 @@ export const CHECK_OF: Record<string, CheckId> = {
   "PA-NO-PR": "merged-prs",
   "PA-RED-MAIN": "workflows",
   "PA-RED-PR": "workflows",
+  "PA-STALE-MAIN": "workflows",
   "PA-EF-DRIFT": "edge-functions",
   "PA-BOT-PR": "bot-prs",
   "PA-MEMBERSHIP-DRIFT": "catalog-membership",
@@ -326,7 +330,9 @@ async function checkMerged(io: Io): Promise<Omit<CheckResult, "check">> {
 /**
  * Red on main is red. On PRs, a failure is often the PR's own bug, so a workflow is flagged only
  * when half its recent human runs failed. Bot runs are left out: Dependabot fails the closes
- * check by design, and its PRs are the bot-prs check's business.
+ * check by design, and its PRs are the bot-prs check's business. A nightly workflow must also
+ * have finished on main within a day: a cancelled run proves nothing, and a wave of merges once
+ * cancelled every one (MESITA-5656).
  */
 async function checkWorkflows(io: Io): Promise<Omit<CheckResult, "check">> {
   const files = lines(await git(io, ["ls-tree", "--name-only", `${MAIN}:.github/workflows`]))
@@ -335,10 +341,14 @@ async function checkWorkflows(io: Io): Promise<Omit<CheckResult, "check">> {
   const notes: string[] = [];
   for (const file of files) {
     const stem = file.replace(/\.ya?ml$/, "");
-    const onMain = await gh(io, `repos/${REPO}/actions/workflows/${file}/runs?branch=main&status=completed&per_page=10`, NEEDS.runs) as { workflow_runs: Run[] };
+    const onMain = await gh(io, `repos/${REPO}/actions/workflows/${file}/runs?branch=main&status=completed&per_page=100`, NEEDS.runs) as { workflow_runs: Run[] };
     const last = onMain.workflow_runs.find((r) => r.event !== "pull_request" && DECISIVE.has(r.conclusion ?? ""));
     if (last && RED.has(last.conclusion!)) {
       findings.push({ code: `PA-RED-MAIN:${stem}`, detail: `its last run on main, ${last.created_at.slice(0, 10)}, ended ${last.conclusion}: ${last.html_url}` });
+    }
+    if (NIGHTLY.includes(file) && (!last || io.now.getTime() - Date.parse(last.created_at) > DAY_MS)) {
+      const seen = last ? `the newest started ${last.created_at}: ${last.html_url}` : `none in its last ${onMain.workflow_runs.length} runs there`;
+      findings.push({ code: `PA-STALE-MAIN:${stem}`, detail: `no run on main finished (passed or failed, not cancelled) in the last day; ${seen}` });
     }
     const onPrs = await gh(io, `repos/${REPO}/actions/workflows/${file}/runs?event=pull_request&status=completed&per_page=100`, NEEDS.runs) as { workflow_runs: Run[] };
     const human = onPrs.workflow_runs.filter((r) => r.actor?.type !== "Bot" && DECISIVE.has(r.conclusion ?? "")).slice(0, PR_RUNS);
