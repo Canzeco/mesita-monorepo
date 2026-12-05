@@ -69,7 +69,7 @@ import { toReservationItem } from "@/lib/reservations-adapter";
 import { isOver } from "@/lib/reservation-status";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useCachedQuery } from "@/lib/use-cached-query";
-import { useT } from "@/i18n/useT";
+import { useSayLanguage, useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
 import {
   join,
@@ -448,12 +448,15 @@ export function RefundsPage() {
   useEffect(() => {
     if (wallet.error) reportError("me refunds wallet failed", wallet.error);
   }, [wallet.error]);
+  // The rows are said with say(): asked again when the language switches.
+  const sayLanguage = useSayLanguage();
   const rows = useMemo(
     () =>
       wallet.data
         ? walletRows(wallet.data).filter((r) => r.type === "refunds")
         : null,
-    [wallet.data],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sayLanguage re-says the rows
+    [wallet.data, sayLanguage],
   );
   return (
     <MeScreen title="Refunds">
@@ -588,6 +591,8 @@ export function TicketsBoard({
     [allVisits, placeId],
   );
 
+  // The rows are said with say(): asked again when the language switches.
+  const sayLanguage = useSayLanguage();
   const byKind = useMemo(() => {
     const visitIds = new Set(
       (visitList ?? []).flatMap((v) => v.part_payment_ids),
@@ -618,7 +623,8 @@ export function TicketsBoard({
         : null,
       vouchers: of("vouchers"),
     } satisfies Record<Exclude<TicketTab, "gifts">, Row[] | null>;
-  }, [visitList, walletData, visitCutoff]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sayLanguage re-says the rows
+  }, [visitList, walletData, visitCutoff, sayLanguage]);
 
   // PENDING TICKETS (MESITA-4623): bills waiting for the waiter, vouchers
   // still landing; their tab wears a dot. ON THE CARD PAGE, NO STRIP AND NO
