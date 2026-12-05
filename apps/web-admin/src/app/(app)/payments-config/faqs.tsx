@@ -21,11 +21,11 @@ export const OFFERS_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What is the Credits Limit?",
+    q: "What limits how much credit a place can sell?",
     a: (
       <p>
-        The most credit a place may owe its guests at once. A voucher buy that would pass it is refused. There is
-        a default per currency, and a place can have its own limit.
+        Its credit lines. The most credit a place may owe its guests at once is the sum of its live credit lines,
+        on Manage › Credit lines. A voucher buy that would pass it is refused.
       </p>
     ),
   },

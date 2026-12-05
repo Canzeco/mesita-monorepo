@@ -1,6 +1,8 @@
 import { CoinsIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
+  Chip,
+  EmptyState,
   FaqCard,
   Notice,
   PageContainer,
@@ -13,7 +15,7 @@ import {
   Th,
   Tr,
 } from "@/components/admin-ui";
-import { getBillOfferStats, getVoucherPrices, getVoucherSales, getVoucherTicket, type VoucherPriceRow } from "./actions";
+import { getBillOfferStats, getVoucherPrices, getVoucherSales, getVoucherTicket, type VoucherPriceRow, type VoucherPrices } from "./actions";
 import { CashbackDefaultsCard, type PackagePriceLabels } from "./CashbackDefaultsCard";
 import { VoucherPricesCard } from "./VoucherPricesCard";
 import { MoneyConfigCard } from "./MoneyConfigCard";
@@ -96,169 +98,248 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
         .filter((v) => v.on_sale && ORDER.includes(v.key))
         .sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key))
     : [];
+  // THE ORDER (MESITA-5718, design pass): an open dispute first, then three
+  // groups, each under its own small heading: what every place sells (the
+  // package, its prices, the catalog they make, what it costs a place, which
+  // voucher a preview shows), the money rules (the switches, Mesita's fee,
+  // the legal lines, the currencies), and how it is going (sales, the Pay
+  // Bill offer, money issues). Every card saves and reads as before; only
+  // where it sits changed. The anchors (#money, #checkout-copy,
+  // #voucher-sales, #money-issues, ...) are unchanged.
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader title="Offers" description="The same rates at every place: four vouchers, each switched on or off by the place. Cashback is off in the MVP. The voucher prices and the money switches are set here too, for every place." />
-      {/* MESITA-5138: the chargeback alert, first — Big ($MX10,000 at +50%) first within it. */}
+      <PageHeader
+        title="Offers"
+        description="The same offer at every place: four vouchers, each switched on or off by the place, at the prices and rates set here. Cashback is off in the MVP."
+      />
+      {/* MESITA-5138: the chargeback alert, first; hidden when there is none. */}
       {sales.ok ? <VoucherDisputeAlertCard disputes={sales.disputes} /> : <Notice>Couldn&apos;t load voucher disputes: {sales.error}</Notice>}
-      {/* MESITA-5595: the money section of app_config, for every place: the
-          buying pause, the wallets, the pay window, the Pay Bill graces,
-          and today's ECB rate, read-only. */}
-      <MoneyConfigCard
-        initialConfig={money.ok ? money.config : null}
-        initialUpdatedAt={money.ok ? money.updatedAt : null}
-        initialLimits={money.ok ? money.limits : null}
-        initialFx={money.ok ? money.fx : null}
-        loadError={money.ok ? null : money.error}
-      />
-      {/* MESITA-5409: Mesita's fee range (Credits Limit is now Manage › Credit lines). */}
-      <FeeRangeCard initial={res.ok ? res.fee_range : null} />
-      {/* MESITA-4698: Stage 1 of a place's Offers; editable since MESITA-4700. */}
-      <CashbackDefaultsCard initial={res.ok ? res.cashback_defaults : null} priceLabels={res.ok ? priceLabelsOf(rows, res.currencies) : {}} />
-      {/* MESITA-5586: the voucher prices, a base per currency and a
-          multiplier per voucher; a save is the price at the next read. */}
-      <VoucherPricesCard initial={res.ok ? res.price_config : null} limits={res.ok ? res.price_limits : null} stamp={res.ok ? res.price_stamp : null} />
-      {/* THE PREVIEW ORDER (MESITA-5134; editable since MESITA-5158): Home's
-          card, Search, the Wallet and the place screen show one voucher. */}
-      <PreviewOrderCard
-        initial={res.ok ? res.preview_order : null}
-        bonusBps={
-          res.ok && res.cashback_defaults
-            ? {
-                voucher_welcome: res.cashback_defaults.welcome_bonus_bps,
-                voucher_1000: res.cashback_defaults.medium_bonus_bps,
-                voucher_200: res.cashback_defaults.small_bonus_bps,
-                voucher_5000: res.cashback_defaults.big_bonus_bps,
-              }
-            : {}
-        }
-      />
-      {/* MESITA-5653: the legal lines about refunds and invoices, in English
-          and Spanish: the `checkout_copy` section, edited without a deploy. */}
-      <CheckoutCopyCard
-        initial={copy.ok ? { config: copy.config, maxChars: copy.maxChars, updatedAt: copy.updatedAt } : null}
-        loadError={copy.ok ? null : copy.error}
-      />
-      {/* WHAT EACH VOUCHER COSTS THE PLACE (MESITA-5145): from the one global
-          row (cashback_defaults) and the catalog's MXN prices, in the page. */}
-      {res.ok && res.cashback_defaults ? (
-        <SectionCard icon={<CoinsIcon aria-hidden />} title="Cost to the place" subtitle="The bonus is paid in food, at menu prices.">
-          <ul className="mt-4 flex flex-col gap-1 text-sm" data-admin-voucher-cost>
-            {voucherCostLines(res.cashback_defaults, rows).map((l) => (
-              <li key={l.key} data-voucher-cost={l.key}>
-                {l.text}
+
+      <Group id="offers-sells" title="What every place sells">
+        {/* MESITA-4698: Stage 1 of a place's Offers; editable since MESITA-4700. */}
+        <CashbackDefaultsCard initial={res.ok ? res.cashback_defaults : null} priceLabels={res.ok ? priceLabelsOf(rows, res.currencies) : {}} />
+        {/* MESITA-5586: the voucher prices, a base per currency and a
+            multiplier per voucher; a save is the price at the next read. */}
+        <VoucherPricesCard initial={res.ok ? res.price_config : null} limits={res.ok ? res.price_limits : null} stamp={res.ok ? res.price_stamp : null} />
+        <VouchersCard res={res} rows={rows} />
+        {/* WHAT EACH VOUCHER COSTS THE PLACE (MESITA-5145): from the one global
+            row (cashback_defaults) and the catalog's MXN prices, in the page. */}
+        {res.ok && res.cashback_defaults ? (
+          <SectionCard icon={<CoinsIcon aria-hidden />} title="Cost to the place" subtitle="The bonus is paid in food, at menu prices.">
+            <ul className="divide-border mt-4 flex flex-col divide-y text-sm" data-admin-voucher-cost>
+              {voucherCostLines(res.cashback_defaults, rows).map((l) => (
+                <li key={l.key} className="py-2 first:pt-0 last:pb-0" data-voucher-cost={l.key}>
+                  {l.text}
+                </li>
+              ))}
+            </ul>
+          </SectionCard>
+        ) : null}
+        {/* THE PREVIEW ORDER (MESITA-5134; editable since MESITA-5158): Home's
+            card, Search, the Wallet and the place screen show one voucher. */}
+        <PreviewOrderCard
+          initial={res.ok ? res.preview_order : null}
+          bonusBps={
+            res.ok && res.cashback_defaults
+              ? {
+                  voucher_welcome: res.cashback_defaults.welcome_bonus_bps,
+                  voucher_1000: res.cashback_defaults.medium_bonus_bps,
+                  voucher_200: res.cashback_defaults.small_bonus_bps,
+                  voucher_5000: res.cashback_defaults.big_bonus_bps,
+                }
+              : {}
+          }
+        />
+      </Group>
+
+      <Group id="offers-rules" title="Money rules">
+        {/* MESITA-5595: the money section of app_config, for every place: the
+            buying pause, the wallets, the pay window, the Pay Bill graces,
+            and today's ECB rate, read-only. */}
+        <MoneyConfigCard
+          initialConfig={money.ok ? money.config : null}
+          initialUpdatedAt={money.ok ? money.updatedAt : null}
+          initialLimits={money.ok ? money.limits : null}
+          initialFx={money.ok ? money.fx : null}
+          loadError={money.ok ? null : money.error}
+        />
+        {/* MESITA-5409: Mesita's fee range (Credits Limit is now Manage › Credit lines). */}
+        <FeeRangeCard initial={res.ok ? res.fee_range : null} />
+        {/* MESITA-5653: the legal lines about refunds and invoices, in English
+            and Spanish: the `checkout_copy` section, edited without a deploy. */}
+        <CheckoutCopyCard
+          initial={copy.ok ? { config: copy.config, maxChars: copy.maxChars, updatedAt: copy.updatedAt } : null}
+          loadError={copy.ok ? null : copy.error}
+        />
+        {res.ok && res.currency_list.length > 0 ? <CurrenciesCard list={res.currency_list} unsupported={res.unsupported} /> : null}
+      </Group>
+
+      <Group id="offers-going" title="How it is going">
+        {/* MESITA-5138: counts and money, Welcome/Small/Medium/Big, by week. */}
+        {sales.ok ? (
+          <VoucherSalesCard weeks={sales.weeks} windowWeeks={sales.window_weeks} purchases={sales.purchases} ticket={ticket} />
+        ) : (
+          <Notice>Couldn&apos;t load voucher sales: {sales.error}</Notice>
+        )}
+        <BillOfferStatsCard stats={stats} />
+        {/* MESITA-5706: Money issues left the rail for this card: the nightly
+            check, stuck purchases and payments, with Retry settle, Refund
+            (staff only) and Mark resolved. `/money-issues` lands on its anchor. */}
+        <MoneyIssuesCard initial={issues.ok ? issues : null} loadError={issues.ok ? null : issues.error} />
+      </Group>
+
+      <FaqCard items={OFFERS_FAQS} />
+    </PageContainer>
+  );
+}
+
+/** A group of cards under one small heading. */
+function Group({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <h2 id={id} className="text-muted-foreground type-label font-semibold">
+        {title}
+      </h2>
+      <div className="flex flex-col gap-6 sm:gap-8">{children}</div>
+    </section>
+  );
+}
+
+type PricesRead = Awaited<ReturnType<typeof getVoucherPrices>>;
+
+/** The catalog every place sells from, read-only: a table from `sm`, one
+ *  stacked row per voucher on a phone, so nothing scrolls sideways at 375 px. */
+function VouchersCard({ res, rows }: { res: PricesRead; rows: VoucherPriceRow[] }) {
+  return (
+    <SectionCard
+      icon={<TicketIcon aria-hidden />}
+      title="Vouchers"
+      subtitle={
+        res.ok
+          ? `What the prices and the package make. A place sells vouchers in its own currency (${res.currencies.join(", ")}). Mesita's fee today: ${res.fee_bps / 100}% of the price (Mesita's fee, under Money rules).`
+          : undefined
+      }
+    >
+      {!res.ok ? (
+        <Notice className="mt-4">Couldn&apos;t load the voucher catalog: {res.error}</Notice>
+      ) : rows.length === 0 ? (
+        <EmptyState className="mt-2">No voucher is on sale.</EmptyState>
+      ) : (
+        <>
+          <ul className="divide-border border-border mt-4 flex flex-col divide-y rounded-xl border sm:hidden" data-admin-voucher-prices-list>
+            {rows.map((v) => (
+              <li key={v.key} className="flex flex-col gap-1 px-4 py-3 text-sm" data-voucher={v.key}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">{NAME[v.key] ?? v.key}</span>
+                  <span className="text-muted-foreground tabular-nums">+{v.bonus_bps / 100}% bonus</span>
+                  <Chip tone="success" className="ml-auto">
+                    On sale
+                  </Chip>
+                </div>
+                {res.currencies.map((c) => {
+                  const p = v.prices[c];
+                  return p ? (
+                    <p key={c} className="tabular-nums">
+                      Pays {moneyLabel(p.price_cents, c)}, gets {moneyLabel(p.credit_cents, c)}
+                    </p>
+                  ) : null;
+                })}
+                <p className="text-muted-foreground">
+                  {WHO[v.key] ?? ""} · {v.available_after_sec <= 0 ? "bonus ready at once" : `bonus ready after ${wait(v.available_after_sec)}`}
+                </p>
               </li>
             ))}
           </ul>
-        </SectionCard>
-      ) : null}
-      <BillOfferStatsCard stats={stats} />
-      {/* MESITA-5138: counts and money, Welcome/Small/Medium/Big, by week. */}
-      {sales.ok ? (
-        <VoucherSalesCard weeks={sales.weeks} windowWeeks={sales.window_weeks} purchases={sales.purchases} ticket={ticket} />
-      ) : (
-        <Notice>Couldn&apos;t load voucher sales: {sales.error}</Notice>
+          <div className="mt-4 hidden sm:block">
+            <Table className="min-w-[640px]" data-admin-voucher-prices>
+              <THead>
+                <Tr>
+                  <Th>Voucher</Th>
+                  <Th numeric>Bonus</Th>
+                  {res.currencies.map((c) => (
+                    <Th key={c} numeric>
+                      {c} · pays → gets
+                    </Th>
+                  ))}
+                  <Th>Ready</Th>
+                  <Th>Who</Th>
+                  <Th>Status</Th>
+                </Tr>
+              </THead>
+              <TBody>
+                {rows.map((v) => (
+                  <Tr key={v.key} data-voucher={v.key}>
+                    <Td className="font-semibold">{NAME[v.key] ?? v.key}</Td>
+                    <Td numeric>+{v.bonus_bps / 100}%</Td>
+                    {res.currencies.map((c) => {
+                      const p = v.prices[c];
+                      return (
+                        <Td key={c} numeric className="whitespace-nowrap">
+                          {p ? `${moneyLabel(p.price_cents, c)} → ${moneyLabel(p.credit_cents, c)}` : "—"}
+                        </Td>
+                      );
+                    })}
+                    <Td className="whitespace-nowrap">{wait(v.available_after_sec)}</Td>
+                    <Td className="text-muted-foreground">{WHO[v.key] ?? ""}</Td>
+                    <Td>
+                      <Chip tone="success">On sale</Chip>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          </div>
+        </>
       )}
-      {/* MESITA-5706: Money issues left the rail for this card, under the
-          sales: the nightly check, stuck purchases and payments, with Retry
-          settle, Refund (staff only) and Mark resolved. `/money-issues`
-          lands on its anchor. */}
-      <MoneyIssuesCard initial={issues.ok ? issues : null} loadError={issues.ok ? null : issues.error} />
-      <SectionCard
-          icon={<TicketIcon aria-hidden />}
-          title="Vouchers"
-          subtitle={
-            res.ok
-              ? `A place sells vouchers in its own currency (${res.currencies.join(", ")}). Mesita's fee today: ${res.fee_bps / 100}% of the price (see Mesita's fee below).`
-              : undefined
-          }
-        >
-          {res.ok ? (
-            <div className="mt-4">
-              <Table className="min-w-[640px]" data-admin-voucher-prices>
-                <THead>
-                  <Tr>
-                    <Th>Voucher</Th>
-                    <Th>Bonus</Th>
-                    {res.currencies.map((c) => (
-                      <Th key={c} numeric>
-                        {c} · pays → gets
-                      </Th>
-                    ))}
-                    <Th>Ready</Th>
-                    <Th>Who</Th>
-                    <Th>Status</Th>
-                  </Tr>
-                </THead>
-                <TBody>
-                  {rows.map((v) => (
-                    <Tr key={v.key} data-voucher={v.key}>
-                      <Td className="font-semibold">{NAME[v.key] ?? v.key}</Td>
-                      <Td className="tabular-nums">+{v.bonus_bps / 100}%</Td>
-                      {res.currencies.map((c) => {
-                        const p = v.prices[c];
-                        return (
-                          <Td key={c} numeric className="whitespace-nowrap">
-                            {p ? `${moneyLabel(p.price_cents, c)} → ${moneyLabel(p.credit_cents, c)}` : "—"}
-                          </Td>
-                        );
-                      })}
-                      <Td className="whitespace-nowrap">{wait(v.available_after_sec)}</Td>
-                      <Td className="text-muted-foreground">{WHO[v.key] ?? ""}</Td>
-                      <Td className="whitespace-nowrap">{v.on_sale ? "On sale" : "Off sale"}</Td>
-                    </Tr>
-                  ))}
-                </TBody>
-              </Table>
-            </div>
-          ) : (
-            <Notice className="mt-4">Couldn&apos;t load the voucher catalog: {res.error}</Notice>
-          )}
-      </SectionCard>
-      {res.ok && res.currency_list.length > 0 ? (
-          <SectionCard
-            icon={<CoinsIcon aria-hidden />}
-            title="Currencies"
-            subtitle="Three countries at launch: Mexico, the United States and Canada, each in its own currency (fixed when the place signs the Loyalty Cards Agreement)."
-          >
-            <div className="mt-4">
-              <Table className="min-w-[640px]" data-admin-voucher-currencies>
-                <THead>
-                  <Tr>
-                    <Th>Currency</Th>
-                    <Th>Country</Th>
-                    <Th>Status</Th>
-                  </Tr>
-                </THead>
-                <TBody>
-                  {res.currency_list.map((c) => (
-                    <Tr key={c.code} data-currency={c.code}>
-                      <Td className="font-semibold">{c.code}</Td>
-                      <Td className="text-muted-foreground">{c.country}</Td>
-                      <Td className={c.selling ? "font-semibold whitespace-nowrap" : "text-muted-foreground whitespace-nowrap"}>
-                        {c.selling ? "Selling" : "Not yet"}
-                      </Td>
-                    </Tr>
-                  ))}
-                </TBody>
-              </Table>
-            </div>
-            {res.unsupported.length > 0 ? (
-              <div className="mt-4" data-admin-unsupported>
-                <p className="text-sm font-semibold">Not supported</p>
-                <ul className="text-muted-foreground mt-1 flex flex-col gap-1 text-sm">
-                  {res.unsupported.map((u) => (
-                    <li key={u.region}>
-                      <span className="text-foreground">{u.region}</span>: {u.why}
-                    </li>
-                  ))}
-                </ul>
-                <p className="text-muted-foreground mt-1 text-sm">Places there run Loyalty Cards and cash; no vouchers or cards.</p>
-              </div>
-            ) : null}
-          </SectionCard>
+    </SectionCard>
+  );
+}
+
+type CurrencyRow = VoucherPrices["currency_list"][number];
+type UnsupportedRow = VoucherPrices["unsupported"][number];
+
+/** The selling currencies and the regions that are not supported: three
+ *  short columns, so the table fits a phone without a minimum width. */
+function CurrenciesCard({ list, unsupported }: { list: readonly CurrencyRow[]; unsupported: readonly UnsupportedRow[] }) {
+  return (
+    <SectionCard
+      icon={<CoinsIcon aria-hidden />}
+      title="Currencies"
+      subtitle="Three countries at launch: Mexico, the United States and Canada, each in its own currency (fixed when the place signs the Loyalty Cards Agreement)."
+    >
+      <div className="mt-4">
+        <Table data-admin-voucher-currencies>
+          <THead>
+            <Tr>
+              <Th>Currency</Th>
+              <Th>Country</Th>
+              <Th>Status</Th>
+            </Tr>
+          </THead>
+          <TBody>
+            {list.map((c) => (
+              <Tr key={c.code} data-currency={c.code}>
+                <Td className="font-semibold">{c.code}</Td>
+                <Td className="text-muted-foreground">{c.country}</Td>
+                <Td>{c.selling ? <Chip tone="success">Selling</Chip> : <Chip>Not yet</Chip>}</Td>
+              </Tr>
+            ))}
+          </TBody>
+        </Table>
+      </div>
+      {unsupported.length > 0 ? (
+        <div className="mt-4" data-admin-unsupported>
+          <p className="text-sm font-semibold">Not supported</p>
+          <ul className="text-muted-foreground mt-1 flex flex-col gap-1 text-sm">
+            {unsupported.map((u) => (
+              <li key={u.region}>
+                <span className="text-foreground">{u.region}</span>: {u.why}
+              </li>
+            ))}
+          </ul>
+          <p className="text-muted-foreground mt-1 text-sm">Places there run Loyalty Cards and cash; no vouchers or cards.</p>
+        </div>
       ) : null}
-      <FaqCard items={OFFERS_FAQS} />
-    </PageContainer>
+    </SectionCard>
   );
 }

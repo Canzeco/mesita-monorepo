@@ -57,7 +57,7 @@ export function FeeRangeCard({ initial }: { initial: FeeRange | null }) {
       subtitle="A percent of each voucher's price, never the bonus. A new credit line states the range; a place pays today's fee kept inside its newest signed line's range (5% with only a carried-over line)."
     >
       {!saved ? (
-        <Notice>{"The server didn't send the fee range yet. It reads 5%."}</Notice>
+        <Notice tone="warning" className="mt-4">{"The server didn't send the fee range yet. It reads 5%."}</Notice>
       ) : (
         <>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">

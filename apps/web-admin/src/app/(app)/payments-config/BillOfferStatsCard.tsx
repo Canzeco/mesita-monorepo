@@ -1,5 +1,5 @@
 import { ChartBarIcon } from "@phosphor-icons/react/dist/ssr";
-import { Notice, SectionCard } from "@/components/admin-ui";
+import { EmptyState, Notice, SectionCard, Stat } from "@/components/admin-ui";
 import type { ActionResult } from "@/lib/action-result";
 import type { BillOfferStats } from "./actions";
 
@@ -33,14 +33,17 @@ export function BillOfferStatsCard({ stats }: { stats: ActionResult<{ stats: Bil
 function BillOfferBody({ s }: { s: BillOfferStats }) {
   const ready = leftoverShareReady(s.oldest_purchase_at);
   return (
-    <div className="mt-4 flex flex-col gap-2 text-sm" data-admin-bill-offer>
-      <p className="tabular-nums" data-bill-offer-counts>
-        Shown on {s.shown} {s.shown === 1 ? "bill" : "bills"} · bought {s.bought} · Not now {s.dismissed}
-      </p>
+    <div className="mt-4 flex flex-col gap-3 text-sm" data-admin-bill-offer>
+      {/* The three counts as stat blocks: three across even at 375 px. */}
+      <div className="grid grid-cols-3 gap-3" data-bill-offer-counts>
+        <Stat label="Shown" value={s.shown} hint={s.shown === 1 ? "bill" : "bills"} />
+        <Stat label="Bought" value={s.bought} />
+        <Stat label="Not now" value={s.dismissed} />
+      </div>
       {s.bought === 0 ? (
-        <p className="text-muted-foreground" data-bill-offer-empty>
-          No bill-offer purchases yet
-        </p>
+        <div data-bill-offer-empty>
+          <EmptyState className="py-2">No bill-offer purchases yet.</EmptyState>
+        </div>
       ) : (
         <>
           <p data-bill-offer-net-cost>

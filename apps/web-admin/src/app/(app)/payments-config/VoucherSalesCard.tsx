@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChartBarIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { Notice, SectionCard, StatusChip, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
+import { EmptyState, Notice, SectionCard, StatusChip, TBody, THead, Table, Td, Th, Tr, buttonClass } from "@/components/admin-ui";
 import { formatDateTime, formatShortDate } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
 import type { SizeTotal, VoucherPurchaseRow, VoucherSalesWeek, VoucherTicket } from "./actions";
@@ -114,7 +114,7 @@ function TicketPanel({ ticket }: { ticket: VoucherTicket }) {
         <StatusChip type="voucher" status={ticket.ticket_status} />
         <span className="text-muted-foreground text-xs">{ticket.place_name}</span>
         {ticket.paid_at ? <span className="text-muted-foreground text-xs">{formatDateTime(ticket.paid_at)}</span> : null}
-        <Link href="/payments-config#voucher-sales" scroll={false} className="text-muted-foreground ml-auto text-xs underline">
+        <Link href="/payments-config#voucher-sales" scroll={false} className={buttonClass({ tone: "ghost", size: "sm", className: "ml-auto" })}>
           Close
         </Link>
       </div>
@@ -167,12 +167,12 @@ function PurchaseList({ purchases, openId }: { purchases: VoucherPurchaseRow[]; 
                 <Td>{SIZE_NAME[p.size]}</Td>
                 <Td numeric>{moneyLabel(p.amount_cents, p.currency)}</Td>
                 <Td numeric>{moneyLabel(p.bonus_cents, p.currency)}</Td>
-                <Td>{formatDateTime(p.paid_at)}</Td>
+                <Td className="whitespace-nowrap">{formatDateTime(p.paid_at)}</Td>
                 <Td>
                   {p.id === openId ? (
-                    <span className="text-muted-foreground text-sm">Open below</span>
+                    <span className="text-muted-foreground text-sm whitespace-nowrap">Open below</span>
                   ) : (
-                    <Link href={`/payments-config?ticket=${p.id}#voucher-ticket`} className="text-sm font-medium underline">
+                    <Link href={`/payments-config?ticket=${p.id}#voucher-ticket`} className={buttonClass({ tone: "secondary", size: "sm" })}>
                       Open
                     </Link>
                   )}
@@ -206,9 +206,9 @@ export function VoucherSalesCard({
       id="voucher-sales"
     >
       {weeks.length === 0 ? (
-        <p className="text-muted-foreground mt-4 text-sm" data-admin-voucher-sales-empty>
-          No voucher sales in the window.
-        </p>
+        <div data-admin-voucher-sales-empty>
+          <EmptyState>No voucher sales in the last {windowWeeks} weeks.</EmptyState>
+        </div>
       ) : (
         weeks.map((w) => <WeekTable key={`${w.week_start}-${w.currency}`} week={w} />)
       )}

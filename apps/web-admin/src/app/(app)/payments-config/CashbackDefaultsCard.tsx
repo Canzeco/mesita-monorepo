@@ -17,7 +17,7 @@
 
 import { useState, useTransition } from "react";
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
-import { Button, ConfirmDialog, Notice, NumberCell, SectionCard, Switch, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
+import { Button, Chip, ConfirmDialog, Notice, NumberCell, SectionCard, Switch, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
 import { saveCashbackDefaults } from "./actions";
 import { PACKAGE_FIELDS, packageRuleErrors, type CashbackDefaults, type PackageField } from "./package-rules";
 
@@ -74,20 +74,23 @@ export function CashbackDefaultsCard({ initial, priceLabels = {} }: { initial: C
         <Notice className="mt-4">Couldn&apos;t load the package. Reload to edit it.</Notice>
       ) : (
         <div className="mt-4 flex flex-col gap-3">
-          <Table className="min-w-[560px]" data-admin-cashback-lines>
+          {/* Two columns, so the card fits a 375 px phone with no sideways
+              scroll: who it is for and its prices sit under the offer's name. */}
+          <Table data-admin-cashback-lines>
             <THead>
               <Tr>
                 <Th>Offer</Th>
-                <Th>Who</Th>
                 <Th numeric>Percent</Th>
               </Tr>
             </THead>
             <TBody>
               {LINES.map((l) => (
                 <Tr key={l.key} data-cashback-line={l.key}>
-                  <Td className="font-semibold">{l.name}</Td>
-                  <Td className="text-muted-foreground">
-                    {[l.who, priceLabels[l.key]].filter(Boolean).join(" · ")}
+                  <Td>
+                    <span className="font-semibold">{l.name}</span>
+                    {l.who || priceLabels[l.key] ? (
+                      <span className="text-muted-foreground block text-sm">{[l.who, priceLabels[l.key]].filter(Boolean).join(" · ")}</span>
+                    ) : null}
                     {ruleErrors[l.key] ? (
                       <span className="text-destructive mt-1 block text-sm font-medium" role="alert" data-package-rule={l.key}>
                         {ruleErrors[l.key]}
@@ -96,19 +99,19 @@ export function CashbackDefaultsCard({ initial, priceLabels = {} }: { initial: C
                   </Td>
                   <Td numeric>
                     {l.key === "returning_bps" ? (
-                      <span className="text-muted-foreground whitespace-nowrap" data-cashback-off>
+                      <Chip data-cashback-off>
                         Off in the MVP
-                      </span>
+                      </Chip>
                     ) : (
-                    <NumberCell
-                      ariaLabel={`${l.name} percent`}
-                      className="ml-auto"
-                      value={draft[l.key] / 100}
-                      min={0}
-                      max={50}
-                      disabled={pending}
-                      onChange={(v) => setDraft({ ...draft, [l.key]: Math.round(v * 100) })}
-                    />
+                      <NumberCell
+                        ariaLabel={`${l.name} percent`}
+                        className="ml-auto"
+                        value={draft[l.key] / 100}
+                        min={0}
+                        max={50}
+                        disabled={pending}
+                        onChange={(v) => setDraft({ ...draft, [l.key]: Math.round(v * 100) })}
+                      />
                     )}
                   </Td>
                 </Tr>
