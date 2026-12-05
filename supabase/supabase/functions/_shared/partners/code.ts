@@ -30,6 +30,10 @@ import { json } from "../core/http.ts";
 import { limitSubjectId, limitTake } from "../core/limits.ts";
 import { isLiveManager } from "../business/place-access.ts";
 import { isUuid } from "../places/place-id.ts";
+import { flagOn } from "../core/flags.ts";
+import { errorMessage } from "../core/errors.ts";
+import { insertPartnerCode } from "./admin.ts";
+import { partnerCodeView, partnersNotAvailable, readPartner, readPartnerCodes } from "./reads.ts";
 
 /** What a valid code takes off what a place pays Mesita (I1). */
 export const PARTNER_DISCOUNT_PERCENT = 10;
@@ -150,4 +154,113 @@ export async function answerPartnerCodeCheck(
 function refusal(word: PartnerCodeRefusal): Response {
   const { en, es } = PARTNER_CODE_SENTENCES[word];
   return json({ ok: false, code: word, error: en, message: { en, es } });
+}
+
+// ── A partner creates their code (MESITA-5743; Genesis I2, I4) ─────────────
+//
+// consumer-partner-code-create. The guest must be a partner (a partners row
+// that has not left the program). The word is any one the partner chooses:
+// trimmed, upper-cased, then 4 to 15 letters and digits, no spaces. One
+// live code per partner: a partner with a live code answers
+// has_active_code. A word is unique across Mesita for ever: a word another
+// partner holds or ever held (or this partner held before) answers taken.
+// The code works for PARTNER_CODE_MONTHS from its creation. The reads below
+// answer the common case; under a race the database is the last word
+// (admin.ts insertPartnerCode), so two creates at the same instant leave
+// one code. Behind genesis_partners: off, 404 not_available before any read.
+
+/** How long a new code works. */
+export const PARTNER_CODE_MONTHS = 12;
+
+/** When a code created at `now` expires: the same instant PARTNER_CODE_MONTHS
+ *  calendar months later, in UTC. Pure. */
+export function partnerCodeExpiry(now: number): string {
+  const d = new Date(now);
+  d.setUTCMonth(d.getUTCMonth() + PARTNER_CODE_MONTHS);
+  return d.toISOString();
+}
+
+/** Why a word cannot be a code: characters other than letters and digits
+ *  (a space included), fewer than 4, or more than 15. */
+export type PartnerCodeShapeRefusal = "characters" | "too_short" | "too_long";
+
+/** The reason a typed word cannot be stored, or null when it can. Pure. */
+export function partnerCodeShapeRefusal(raw: string): PartnerCodeShapeRefusal | null {
+  const code = raw.trim().toUpperCase();
+  if (!/^[A-Z0-9]*$/.test(code)) return "characters";
+  if (code.length < 4) return "too_short";
+  if (code.length > 15) return "too_long";
+  return null;
+}
+
+type CreateRefusal = "invalid" | "taken" | "has_active_code" | "not_partner" | "partner_deactivated";
+
+/** The sentences the partners site prints. */
+export const PARTNER_CODE_CREATE_SENTENCES: Record<Exclude<CreateRefusal, "invalid"> | PartnerCodeShapeRefusal, { en: string; es: string }> = {
+  characters: { en: "Use only letters and numbers, no spaces", es: "Usa solo letras y números, sin espacios" },
+  too_short: { en: "Use at least 4 letters or numbers", es: "Usa al menos 4 letras o números" },
+  too_long: { en: "Use at most 15 letters or numbers", es: "Usa como máximo 15 letras o números" },
+  taken: { en: "This code is taken. Try another one", es: "Este código ya está en uso. Prueba otro" },
+  has_active_code: { en: "You already have a code", es: "Ya tienes un código" },
+  not_partner: { en: "Connect Stripe first to join the Partners program", es: "Conecta Stripe primero para unirte al programa de Partners" },
+  partner_deactivated: { en: "This account is no longer in the Partners program", es: "Esta cuenta ya no está en el programa de Partners" },
+};
+
+function createRefusal(
+  word: CreateRefusal,
+  status: number,
+  sentence: keyof typeof PARTNER_CODE_CREATE_SENTENCES,
+  extra: Record<string, unknown> = {},
+): Response {
+  const { en, es } = PARTNER_CODE_CREATE_SENTENCES[sentence];
+  return json({ ok: false, code: word, ...extra, error: en, message: { en, es } }, status);
+}
+
+/** consumer-partner-code-create's whole reply, after its door.
+ *  Body: { code: string }   (any case; trimmed and upper-cased)
+ *
+ *  200 { ok: true, partner_code: { code, status: "active", created_at, expires_at, ended_at: null } }
+ *  400 { ok: false, code: "invalid", reason: "characters" | "too_short" | "too_long", error, message }
+ *  403 { ok: false, code: "not_partner", error, message }
+ *  404 { ok: false, code: "not_available", error }            genesis_partners off
+ *  409 { ok: false, code: "has_active_code", partner_code, error, message }
+ *  409 { ok: false, code: "taken" | "partner_deactivated", error, message }
+ *  500 { ok: false, error } */
+export async function createPartnerCode(
+  admin: SupabaseClient,
+  user: AuthedUser,
+  body: Record<string, unknown>,
+  now: number = Date.now(),
+): Promise<Response> {
+  if (!(await flagOn(admin, "genesis_partners"))) return partnersNotAvailable();
+
+  const raw = body.code;
+  const shape = typeof raw === "string" ? partnerCodeShapeRefusal(raw) : "characters";
+  const code = normalizePartnerCode(raw);
+  if (shape || !code) return createRefusal("invalid", 400, shape ?? "characters", { reason: shape ?? "characters" });
+
+  try {
+    const partner = await readPartner(admin, user.id);
+    if (!partner) return createRefusal("not_partner", 403, "not_partner");
+    if (partner.deactivated_at) return createRefusal("partner_deactivated", 409, "partner_deactivated");
+
+    const current = partnerCodeView(await readPartnerCodes(admin, partner.id), now);
+    if (current?.status === "active") return createRefusal("has_active_code", 409, "has_active_code", { partner_code: current });
+
+    const { data: held, error: heldErr } = await admin.from("partner_codes").select("id").eq("code", code).maybeSingle();
+    if (heldErr) throw new Error(`partner_codes: ${heldErr.message}`);
+    if (held) return createRefusal("taken", 409, "taken");
+
+    const made = await insertPartnerCode(admin, { partnerId: partner.id, code, expiresAt: partnerCodeExpiry(now) });
+    if (made.status === "taken") return createRefusal("taken", 409, "taken");
+    if (made.status === "has_active_code") {
+      const live = partnerCodeView(await readPartnerCodes(admin, partner.id), now);
+      return createRefusal("has_active_code", 409, "has_active_code", { partner_code: live?.status === "active" ? live : null });
+    }
+    console.log("partner_code_created", JSON.stringify({ partner_id: partner.id, code: made.row.code }));
+    return json({ ok: true, partner_code: partnerCodeView([made.row], now) });
+  } catch (err) {
+    console.error(`[consumer-partner-code-create] ${user.id}: ${errorMessage(err)}`);
+    return json({ ok: false, error: "The code could not be created" }, 500);
+  }
 }

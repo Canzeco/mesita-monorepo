@@ -56,6 +56,11 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   // reading its (absent) partner state is harmless.
   "consumer-partner-onboarding-start": "credit",
   "consumer-partner-get": "open",
+  // MESITA-5743: the test guest is never a partner, so it makes no code;
+  // its (empty) lists are harmless to read.
+  "consumer-partner-code-create": "credit",
+  "consumer-partner-purchases-list": "open",
+  "consumer-partner-payouts-list": "open",
   "consumer-profile-get": "open",
   "consumer-bill-get": "open",
   "consumer-voucher-purchase-get": "open",

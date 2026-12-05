@@ -1,0 +1,361 @@
+// What a partner reads about their own code and money (MESITA-5743; Genesis
+// I2, I4, point 20). The partner console has four things: Stripe onboarding
+// and its status (connect.ts), the code (code.ts creates it; this file reads
+// it), the purchases that used the code with the commission of each, and the
+// payouts.
+//
+//   readPartnerCodes / partnerCodeView
+//                       the code consumer-partner-get answers: the live one
+//                       with its expiry, or else the last one with why it
+//                       ended (expired, deactivated)
+//   listPartnerPurchases
+//                       consumer-partner-purchases-list: the partner's rows
+//                       of partner_commissions, newest first: when, what was
+//                       bought (place creation, Pro, Max, upgrade, renewal),
+//                       the place's public name, what was paid, the
+//                       commission and where it stands
+//   listPartnerPayouts  consumer-partner-payouts-list: the transfers Mesita
+//                       made to the partner's account (the commission rows
+//                       with a transfer id), and a one-time link into
+//                       Stripe's Express dashboard, where the bank payouts
+//                       live. It lists what Mesita knows; it does not copy
+//                       Stripe's payout schedule.
+//
+// Only the caller's own partner row is ever read: every read filters on the
+// partner id that readPartner found for the signed-in guest. No payer name
+// and no place owner data leave here; the place's public name is the one
+// place field. Every amount is in integer minor units with its currency.
+// Commissions are read in this server's Stripe mode only (livemode), like
+// Admin › Partners.
+//
+// Everything here is behind genesis_partners: off, 404 not_available before
+// any read of partners and without calling Stripe.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import type { AuthedUser } from "../core/auth.ts";
+import { json } from "../core/http.ts";
+import { flagOn } from "../core/flags.ts";
+import { errorMessage } from "../core/errors.ts";
+import { chunked, ID_CHUNK } from "../core/postgrest.ts";
+import { readAllPages } from "../admin/people.ts";
+import { readPlaces } from "../places/place-read.ts";
+import type { StripeCall } from "../integrations/stripe/stripe.ts";
+import {
+  type PartnerCodeStatus,
+  partnerCodeStatus,
+  type PartnerCommissionStatus,
+  type PartnerPurchaseKind,
+} from "./admin.ts";
+
+// ── The partner row ────────────────────────────────────────────────────────
+
+export type PartnerRow = {
+  id: string;
+  consumer_id: string | null;
+  stripe_account_id: string | null;
+  stripe_livemode: boolean;
+  payouts_ready: boolean;
+  deactivated_at: string | null;
+};
+
+export const PARTNER_COLUMNS = "id, consumer_id, stripe_account_id, stripe_livemode, payouts_ready, deactivated_at";
+
+/** The guest's partner row, or null. Throws on a failed read. */
+export async function readPartner(admin: SupabaseClient, consumerId: string): Promise<PartnerRow | null> {
+  const { data, error } = await admin.from("partners").select(PARTNER_COLUMNS).eq("consumer_id", consumerId).maybeSingle();
+  if (error) throw new Error(`partners: ${error.message}`);
+  return (data as PartnerRow | null) ?? null;
+}
+
+/** Every partner function's answer while genesis_partners is off. */
+export function partnersNotAvailable(): Response {
+  return json({ ok: false, code: "not_available", error: "Partners isn't available yet" }, 404);
+}
+
+// ── The code ───────────────────────────────────────────────────────────────
+
+export type PartnerCodeRow = {
+  code: string;
+  created_at: string;
+  expires_at: string;
+  deactivated_at: string | null;
+};
+
+/** What the partner reads about their code. ended_at is when a code that
+ *  no longer works stopped working (its deactivation or its expiry). */
+export type PartnerCodeView = {
+  code: string;
+  status: PartnerCodeStatus;
+  created_at: string;
+  expires_at: string;
+  ended_at: string | null;
+};
+
+/** Every code of one partner, newest first. Throws on a failed read. */
+export async function readPartnerCodes(admin: SupabaseClient, partnerId: string): Promise<PartnerCodeRow[]> {
+  const { data, error } = await admin
+    .from("partner_codes")
+    .select("code, created_at, expires_at, deactivated_at")
+    .eq("partner_id", partnerId)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`partner_codes: ${error.message}`);
+  return ((data ?? []) as PartnerCodeRow[]).slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/** The live code, or else the newest one with why it ended; null when the
+ *  partner never had one. Pure. */
+export function partnerCodeView(rows: PartnerCodeRow[], now: number): PartnerCodeView | null {
+  const sorted = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const live = sorted.find((r) => partnerCodeStatus(r, now) === "active");
+  const row = live ?? sorted[0];
+  if (!row) return null;
+  const status = partnerCodeStatus(row, now);
+  return {
+    code: row.code,
+    status,
+    created_at: row.created_at,
+    expires_at: row.expires_at,
+    ended_at: status === "deactivated" ? row.deactivated_at : status === "expired" ? row.expires_at : null,
+  };
+}
+
+// ── The purchases ──────────────────────────────────────────────────────────
+
+/** What a purchase was, in the console's words: creating a place (with a
+ *  plan's year or not), a new Pro or Max year, an upgrade to Max, or a
+ *  renewal. */
+export type PartnerBought = "place_create" | "pro" | "max" | "upgrade" | "renewal";
+export type PartnerPlan = "pro" | "max";
+
+export type PartnerPurchase = {
+  id: string;
+  created_at: string;
+  code: string;
+  bought: PartnerBought;
+  /** The plan bought with it: the bundle with a place creation, the plan of
+   *  a new year, an upgrade (always max) or a renewal; null for a place
+   *  bought alone or a purchase that can no longer be read. */
+  plan: PartnerPlan | null;
+  /** The place's public name; null when it cannot be read. */
+  place_name: string | null;
+  amount_paid_cents: number;
+  commission_cents: number;
+  currency: string;
+  status: PartnerCommissionStatus;
+};
+
+type CommissionRow = {
+  id: string;
+  code: string;
+  purchase_kind: PartnerPurchaseKind;
+  purchase_id: string;
+  amount_paid_cents: number;
+  commission_cents: number;
+  currency: string;
+  status: PartnerCommissionStatus;
+  created_at: string;
+  stripe_transfer_id: string | null;
+  transferred_at: string | null;
+  reversed_at: string | null;
+};
+
+const COMMISSION_COLUMNS =
+  "id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, status, created_at, stripe_transfer_id, transferred_at, reversed_at";
+
+type PremierPurchaseRow = { id: string; place_id: string | null; tier: number; kind: string | null };
+type PlaceCreationRow = { id: string; place_id: string | null; name: string | null; plan_tier: number | null };
+
+const planOf = (tier: number | null | undefined): PartnerPlan | null => (tier === 2 ? "max" : tier === 1 ? "pro" : null);
+
+/** What one commission's purchase was. Pure. */
+export function boughtOf(
+  row: { purchase_kind: PartnerPurchaseKind },
+  premier: PremierPurchaseRow | undefined,
+  creation: PlaceCreationRow | undefined,
+): { bought: PartnerBought; plan: PartnerPlan | null } {
+  if (row.purchase_kind === "place_create") return { bought: "place_create", plan: planOf(creation?.plan_tier) };
+  const plan = planOf(premier?.tier);
+  if (premier?.kind === "upgrade") return { bought: "upgrade", plan: "max" };
+  if (premier?.kind === "renew") return { bought: "renewal", plan };
+  return { bought: plan === "max" ? "max" : "pro", plan };
+}
+
+type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
+
+/** The partner's commissions in this Stripe mode, newest first. */
+async function readCommissions(admin: SupabaseClient, partnerId: string, livemode: boolean): Promise<CommissionRow[]> {
+  const rows = await readAllPages<CommissionRow>((from, to) =>
+    admin.from("partner_commissions")
+      .select(COMMISSION_COLUMNS)
+      .eq("partner_id", partnerId)
+      .eq("livemode", livemode)
+      .order("created_at", { ascending: false }).order("id").range(from, to) as unknown as Page<CommissionRow>
+  );
+  return rows.slice().sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
+}
+
+async function readByIds<T extends { id: string }>(
+  admin: SupabaseClient,
+  table: string,
+  columns: string,
+  ids: string[],
+): Promise<Map<string, T>> {
+  const out = new Map<string, T>();
+  for (const chunk of chunked([...new Set(ids)], ID_CHUNK)) {
+    const { data, error } = await admin.from(table).select(columns).in("id", chunk);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    for (const r of (data ?? []) as unknown as T[]) out.set(r.id, r);
+  }
+  return out;
+}
+
+async function readPlaceNames(admin: SupabaseClient, ids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (const chunk of chunked([...new Set(ids)], ID_CHUNK)) {
+    const { data, error } = await readPlaces(admin, "id, name").in("id", chunk);
+    if (error) throw new Error(`places: ${error.message}`);
+    for (const r of (data ?? []) as Array<{ id: string; name: string | null }>) if (r.name) out.set(r.id, r.name);
+  }
+  return out;
+}
+
+/** Folds the commissions and their purchases into the list. Pure. */
+export function foldPurchases(
+  rows: CommissionRow[],
+  premier: Map<string, PremierPurchaseRow>,
+  creations: Map<string, PlaceCreationRow>,
+  placeNames: Map<string, string>,
+): PartnerPurchase[] {
+  return rows.map((r) => {
+    const p = r.purchase_kind === "premier" ? premier.get(r.purchase_id) : undefined;
+    const c = r.purchase_kind === "place_create" ? creations.get(r.purchase_id) : undefined;
+    const placeId = p?.place_id ?? c?.place_id ?? null;
+    const place_name = (placeId ? placeNames.get(placeId) : undefined) ?? c?.name ?? null;
+    return {
+      id: r.id,
+      created_at: r.created_at,
+      code: r.code,
+      ...boughtOf(r, p, c),
+      place_name,
+      amount_paid_cents: r.amount_paid_cents,
+      commission_cents: r.commission_cents,
+      currency: r.currency,
+      status: r.status,
+    };
+  });
+}
+
+export type PartnerReadDeps = {
+  admin: SupabaseClient;
+  /** Mesita's payments key as a client, or null when it is not set. */
+  stripe: StripeCall | null;
+  /** The key's universe; commissions of the other mode are not read. */
+  livemode: boolean;
+};
+
+/** The door both lists share: the flag, then the caller's partner row.
+ *  A partner who left the program still reads their history. */
+async function partnerOrRefusal(admin: SupabaseClient, user: AuthedUser, fn: string): Promise<PartnerRow | Response> {
+  if (!(await flagOn(admin, "genesis_partners"))) return partnersNotAvailable();
+  let partner: PartnerRow | null;
+  try {
+    partner = await readPartner(admin, user.id);
+  } catch (err) {
+    console.error(`[${fn}] ${user.id}: ${errorMessage(err)}`);
+    return json({ ok: false, error: "Partners could not be read" }, 500);
+  }
+  if (!partner) return notPartner();
+  return partner;
+}
+
+export function notPartner(): Response {
+  return json({ ok: false, code: "not_partner", error: "Connect Stripe first to join the Partners program" }, 403);
+}
+
+/** consumer-partner-purchases-list's whole reply, after its door.
+ *  200 { ok: true, test_mode, purchases: PartnerPurchase[] }
+ *  403 not_partner · 404 not_available · 500 */
+export async function listPartnerPurchases(deps: PartnerReadDeps, user: AuthedUser): Promise<Response> {
+  const fn = "consumer-partner-purchases-list";
+  const partner = await partnerOrRefusal(deps.admin, user, fn);
+  if (partner instanceof Response) return partner;
+  try {
+    const rows = await readCommissions(deps.admin, partner.id, deps.livemode);
+    const premierIds = rows.filter((r) => r.purchase_kind === "premier").map((r) => r.purchase_id);
+    const creationIds = rows.filter((r) => r.purchase_kind === "place_create").map((r) => r.purchase_id);
+    const [premier, creations] = await Promise.all([
+      readByIds<PremierPurchaseRow>(deps.admin, "premier_refill_purchases", "id, place_id, tier, kind", premierIds),
+      readByIds<PlaceCreationRow>(deps.admin, "place_creation_payments", "id, place_id, name, plan_tier", creationIds),
+    ]);
+    const placeIds = [...premier.values(), ...creations.values()].map((r) => r.place_id).filter((id): id is string => !!id);
+    const names = await readPlaceNames(deps.admin, placeIds);
+    return json({ ok: true, test_mode: !deps.livemode, purchases: foldPurchases(rows, premier, creations, names) });
+  } catch (err) {
+    console.error(`[${fn}] ${user.id}: ${errorMessage(err)}`);
+    return json({ ok: false, error: "The purchases could not be read" }, 500);
+  }
+}
+
+// ── The payouts ────────────────────────────────────────────────────────────
+
+/** One transfer Mesita made to the partner's account. */
+export type PartnerTransfer = {
+  id: string;
+  transfer_id: string;
+  created_at: string;
+  transferred_at: string | null;
+  reversed_at: string | null;
+  amount_cents: number;
+  currency: string;
+  /** transferred, or reversed / owed_back when it was taken back. */
+  status: PartnerCommissionStatus;
+};
+
+/** The commission rows that carry a transfer, newest transfer first. Pure. */
+export function foldTransfers(rows: CommissionRow[]): PartnerTransfer[] {
+  return rows
+    .filter((r) => !!r.stripe_transfer_id)
+    .map((r) => ({
+      id: r.id,
+      transfer_id: r.stripe_transfer_id as string,
+      created_at: r.created_at,
+      transferred_at: r.transferred_at,
+      reversed_at: r.reversed_at,
+      amount_cents: r.commission_cents,
+      currency: r.currency,
+      status: r.status,
+    }))
+    .sort((a, b) =>
+      (b.transferred_at ?? b.created_at).localeCompare(a.transferred_at ?? a.created_at) || a.id.localeCompare(b.id)
+    );
+}
+
+/** consumer-partner-payouts-list's whole reply, after its door.
+ *  dashboard_url is a one-time Stripe login link into the Express dashboard
+ *  (bank payouts live there), or null when the partner has no account in
+ *  this Stripe mode, no payments key is set, or Stripe refuses one (an
+ *  account still onboarding).
+ *  200 { ok: true, test_mode, transfers: PartnerTransfer[], dashboard_url }
+ *  403 not_partner · 404 not_available · 500 */
+export async function listPartnerPayouts(deps: PartnerReadDeps, user: AuthedUser): Promise<Response> {
+  const fn = "consumer-partner-payouts-list";
+  const partner = await partnerOrRefusal(deps.admin, user, fn);
+  if (partner instanceof Response) return partner;
+  let transfers: PartnerTransfer[];
+  try {
+    transfers = foldTransfers(await readCommissions(deps.admin, partner.id, deps.livemode));
+  } catch (err) {
+    console.error(`[${fn}] ${user.id}: ${errorMessage(err)}`);
+    return json({ ok: false, error: "The payouts could not be read" }, 500);
+  }
+  let dashboardUrl: string | null = null;
+  if (deps.stripe && partner.stripe_account_id && partner.stripe_livemode === deps.livemode) {
+    try {
+      const link = await deps.stripe("POST", `accounts/${partner.stripe_account_id}/login_links`);
+      dashboardUrl = typeof link.url === "string" ? link.url : null;
+    } catch (err) {
+      console.warn(`[${fn}] ${user.id}: login link ${errorMessage(err)}`);
+    }
+  }
+  return json({ ok: true, test_mode: !deps.livemode, transfers, dashboard_url: dashboardUrl });
+}

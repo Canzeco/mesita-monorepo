@@ -970,6 +970,17 @@ verify_jwt = true
 [functions.consumer-partner-get]
 verify_jwt = true
 
+# MESITA-5743: the partner creates one code, and reads the purchases that
+# used it and the transfers Mesita made.
+[functions.consumer-partner-code-create]
+verify_jwt = true
+
+[functions.consumer-partner-purchases-list]
+verify_jwt = true
+
+[functions.consumer-partner-payouts-list]
+verify_jwt = true
+
 # MESITA-5726: Admin › Manage › Partners reads every partner, code and
 # commission, and turns a code off.
 [functions.admin-partners-list]

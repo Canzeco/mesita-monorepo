@@ -208,10 +208,10 @@ Deno.test("get: a guest reads only their own row; another guest reads not a part
   const deps = { admin: fake.client, stripe: stripe.call, livemode: false };
 
   const mine = await answerPartnerGet(deps, user(GUEST));
-  assertEquals(await mine.json(), { ok: true, partner: true, stripe_status: "ready" });
+  assertEquals(await mine.json(), { ok: true, partner: true, stripe_status: "ready", partner_code: null });
 
   const theirs = await answerPartnerGet(deps, user(OTHER));
-  assertEquals(await theirs.json(), { ok: true, partner: false, stripe_status: "none" });
+  assertEquals(await theirs.json(), { ok: true, partner: false, stripe_status: "none", partner_code: null });
   const reads = fake.ops.filter((o) => o.table === "partners");
   assert(reads.every((o) => o.filters.consumer_id === GUEST || o.filters.consumer_id === OTHER));
   assertEquals(reads.filter((o) => o.filters.consumer_id === OTHER).length, 1);
@@ -222,13 +222,13 @@ Deno.test("get: an account still onboarding is re-read from Stripe; a failed rea
   const { rows, fake } = store({ flag: true, rows: [partnerRow()] });
   const stripe = fakeStripe({ acct_partner_x: { capabilities: { transfers: "active" }, payouts_enabled: true } });
   const res = await answerPartnerGet({ admin: fake.client, stripe: stripe.call, livemode: false }, user());
-  assertEquals(await res.json(), { ok: true, partner: true, stripe_status: "ready" });
+  assertEquals(await res.json(), { ok: true, partner: true, stripe_status: "ready", partner_code: null });
   assertEquals(rows[0].payouts_ready, true);
 
   const again = store({ flag: true, rows: [partnerRow()] });
   const broken: StripeCall = () => Promise.reject(new Error("stripe down"));
   const res2 = await answerPartnerGet({ admin: again.fake.client, stripe: broken, livemode: false }, user());
-  assertEquals(await res2.json(), { ok: true, partner: true, stripe_status: "onboarding" });
+  assertEquals(await res2.json(), { ok: true, partner: true, stripe_status: "onboarding", partner_code: null });
 });
 
 // ── The Connect webhook ────────────────────────────────────────────────────
