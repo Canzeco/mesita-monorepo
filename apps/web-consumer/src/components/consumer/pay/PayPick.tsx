@@ -12,14 +12,15 @@ import { newSessionToken } from "@/components/consumer/search/search-utils";
 import { prepayOnSale, voucherPct } from "@mesita/place-profile/lib/offers";
 import { EFError } from "@/lib/api/_invoke";
 import { apiSuggestPlacesWithIdle, type PlacePrediction } from "@/lib/api/places";
-import { money, type PayPlace } from "@/lib/api/wallet";
+import { checkoutOn, money, type PayPlace } from "@/lib/api/wallet";
+import { useT } from "@/i18n/useT";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { href } from "@/lib/routes/href";
 import { PlacePhoto } from "./pay-common";
 import { PAY_FILL, type PayModal } from "./pay-sections";
 import type { Loc } from "./pay-location";
-import { usePayPlacePages } from "./use-pay-places";
+import { usePayPlaceCheckout, usePayPlacePages } from "./use-pay-places";
 
 // PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197: "Prepay and Pay
 // must be the same page, entered from two different buttons ... searchbar
@@ -259,7 +260,8 @@ export function PlaceList({
 
 /** The typed bar (MESITA-4975): every place, not the nearby list. A Mesita
  *  place the list already holds is its box, the same one; another Mesita
- *  place is a box with See Offers and Pay (its numbers are not read here). A
+ *  place is a box with Buy Credits, or on Pay Bill with Pay once its own
+ *  checkout flag says yes (MESITA-5782; its numbers are not read here). A
  *  Google-only row stays, with a mark and no way to add it. */
 function SearchHits({
   door,
@@ -320,6 +322,11 @@ function SearchHit({
   onPay: (placeId: string) => void;
 }) {
   const id = hit.mesitaId;
+  const t = useT();
+  // ASK BEFORE PAY (Pato, 2026-12-04, MESITA-5782): a hit is not in the
+  // loaded list, so on Pay Bill its flag is read first. Loading or a failed
+  // read: no button; false: "No checkout here"; true: Pay.
+  const checkout = usePayPlaceCheckout(id && door === "pay" ? id : null);
   return (
     <article className={CARD} data-pay-search-hit>
       <div className="flex min-h-12 min-w-0 items-center gap-3">
@@ -327,6 +334,9 @@ function SearchHit({
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base font-semibold">{hit.mainText}</span>
           {hit.secondaryText ? <span className="text-muted-foreground block truncate text-sm">{hit.secondaryText}</span> : null}
+          {id && door === "pay" && checkout === false ? (
+            <span className="text-muted-foreground block text-sm leading-tight" data-pay-no-checkout>{t("pay.noCheckout")}</span>
+          ) : null}
         </span>
         {id ? null : (
           <span className="type-label bg-muted text-muted-foreground shrink-0 rounded-xl px-2 py-1.5 text-center leading-tight font-semibold" data-pay-not-on-mesita>
@@ -338,9 +348,11 @@ function SearchHit({
       </div>
       {id ? (
         door === "pay" ? (
-          <div className="flex">
-            <PayBox name={hit.mainText} onPay={() => onPay(id)} />
-          </div>
+          checkout === true ? (
+            <div className="flex">
+              <PayBox name={hit.mainText} onPay={() => onPay(id)} />
+            </div>
+          ) : null
         ) : (
           <BuyCredits name={hit.mainText} onBuy={() => onPick(id, null)} />
         )
@@ -417,7 +429,7 @@ function BuyCredits({ name, onBuy, side = false }: { name: string; onBuy: () => 
 /** WHO: the photo, the name on two lines, the credits at the right, the same
  *  on both lists (MESITA-5249). Credits on every card, $0 too (MESITA-5221):
  *  above $0 in semibold ink, $0 in plain muted type, never a box. */
-function Who({ p, name, note = null }: { p: PayPlace; name: string; note?: string | null }) {
+function Who({ p, name, note = null, noteMark = "no-offers" }: { p: PayPlace; name: string; note?: string | null; noteMark?: "no-offers" | "no-checkout" }) {
   const cents = p.available_cents ?? 0;
   const where = placeWhere(p);
   return (
@@ -428,7 +440,11 @@ function Who({ p, name, note = null }: { p: PayPlace; name: string; note?: strin
         <h3 className="line-clamp-2 text-base leading-tight font-semibold">{name}</h3>
         {/* Where it is, on both lists (MESITA-5256); one line, then the ellipsis. */}
         {where ? <p className="text-muted-foreground truncate text-sm leading-tight" data-pay-where>{where}</p> : null}
-        {note ? <p className="text-muted-foreground text-sm leading-tight" data-pay-no-offers>{note}</p> : null}
+        {note ? (
+          <p className="text-muted-foreground text-sm leading-tight" data-pay-no-offers={noteMark === "no-offers" ? "" : undefined} data-pay-no-checkout={noteMark === "no-checkout" ? "" : undefined}>
+            {note}
+          </p>
+        ) : null}
       </div>
       <div className="shrink-0 text-right leading-tight" data-pay-credits-here>
         <span className={cn("block text-base tabular-nums", cents > 0 ? "font-semibold" : "text-muted-foreground")}>{money(cents, p.currency)}</span>
@@ -457,16 +473,18 @@ function PlaceCard({
   const name = p.name ?? "A Mesita place";
   const bonuses = placeBonuses(p);
   const sellsAny = bonuses.some((b) => b !== null);
+  const t = useT();
   if (door === "pay") {
     // "MUST BE VISIBLE BUT MUST NOT WORK" (Pato, 2026-11-30, MESITA-5327): a
-    // place whose bill can't be paid here (no Cash Payments or no waiter
-    // code, `outside_ok` false) stays listed, "No Pay Bill" under its name
-    // and no Pay, the way Buy Credits says "No offers". Missing (an older
-    // server) still counts as payable.
-    const payable = p.outside_ok !== false;
+    // place without checkout stays listed with no Pay. NO CHECKOUT HERE
+    // (Pato, 2026-12-04, MESITA-5782): the gray line under its name, where
+    // Buy Credits says "No offers", and the server's `checkout_ok` decides
+    // (Pay Bill on), `outside_ok` only from an older server (`checkoutOn`).
+    // The order is the server's: checkout places first (MESITA-5732).
+    const payable = checkoutOn(p);
     return (
       <article className={CARD} aria-label={name} data-pay-pick-place>
-        <Who p={p} name={name} note={payable ? null : "No Pay Bill"} />
+        <Who p={p} name={name} note={payable ? null : t("pay.noCheckout")} noteMark="no-checkout" />
         {payable || sellsAny ? (
           <div className="flex gap-2">
             {sellsAny ? <BuyCredits name={name} onBuy={() => onPick(p.place_id, null)} side /> : null}
