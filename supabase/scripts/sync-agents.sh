@@ -6,6 +6,9 @@
 #   1. Hash what this checkout would push (specHash in _shared/reservationist).
 #   2. Wait until the DEPLOYED sync function answers the same hash: the
 #      Supabase integration deploys a few minutes after the push to main.
+#      Then wait until the deployed webhook-elevenlabs-post-call answers this
+#      checkout's door version, so mode webhook never creates a webhook the
+#      live door cannot check (MESITA-5620).
 #   3. Run the sync: fleet → phones → knowledge → workflows → tests →
 #      inspect → webhook (phones binds every line to the inbound agent;
 #      webhook points the workspace post-call webhook at this project,
@@ -39,6 +42,7 @@ PROJECT_REF="${PROJECT_REF:-yjalywfzdelacdzccpgb}"
 WAIT_SECS="${WAIT_SECS:-1500}"
 TEST_WAIT_SECS="${TEST_WAIT_SECS:-600}"
 FN_URL="https://${PROJECT_REF}.supabase.co/functions/v1/internal-reservationist-sync"
+DOOR_URL="https://${PROJECT_REF}.supabase.co/functions/v1/webhook-elevenlabs-post-call"
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -47,6 +51,9 @@ fns="$here/../supabase/functions"
 want=""
 [ "$TESTS_ONLY" = 1 ] || want=$(cd "$fns" && deno eval --quiet 'import { specHash } from "./_shared/reservations/reservationist/index.ts"; console.log(await specHash())')
 [ "$TESTS_ONLY" = 1 ] || echo "main spec: $want"
+want_door=""
+[ "$TESTS_ONLY" = 1 ] || want_door=$(cd "$fns" && deno eval --quiet 'import { POST_CALL_DOOR_VERSION } from "./_shared/reservations/reservationist/post-call-webhook.ts"; console.log(POST_CALL_DOOR_VERSION)')
+[ "$TESTS_ONLY" = 1 ] || echo "main post-call door: $want_door"
 
 # The management API answers a passing 502 now and then: try a few times.
 key=""
@@ -85,6 +92,23 @@ while :; do
     exit 1
   fi
   echo "deployed spec '${got:-no version}' — waiting for the Supabase deploy"
+  sleep 30
+done
+
+# Mode webhook may create a webhook and save its secret: the door that checks
+# that secret must be this checkout's too (MESITA-5620). A GET to it answers
+# 405 with `door`, the version in post-call-webhook.ts; an older door answers none.
+while :; do
+  door=$(curl -sS --max-time 30 "$DOOR_URL" | jq -r '.door // empty' 2>/dev/null || true)
+  if [ "$door" = "$want_door" ]; then
+    echo "deployed post-call door matches main (door $door)"
+    break
+  fi
+  if [ "$SECONDS" -ge "$deadline" ]; then
+    echo "::error::the deployed webhook-elevenlabs-post-call still answers door '${door:-none}' after ${WAIT_SECS}s; main is $want_door"
+    exit 1
+  fi
+  echo "deployed post-call door '${door:-none}' — waiting for the Supabase deploy"
   sleep 30
 done
 

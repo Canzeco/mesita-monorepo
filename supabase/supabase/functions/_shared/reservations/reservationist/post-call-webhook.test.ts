@@ -47,7 +47,12 @@ Deno.test("drift: in sync, a renamed function, a missing event, an extra one, a 
 });
 
 // A tiny ElevenLabs: the settings and the webhooks, changed by the calls the mode makes.
-function fakeWorkspace(start: { selectedId: string | null; events: string[]; hooks: Array<Record<string, unknown>> }) {
+// `refuses` names calls ElevenLabs answers 500 to; `keepsDisabled` answers the
+// enable and leaves the webhook off, as it does for one it disabled itself.
+function fakeWorkspace(
+  start: { selectedId: string | null; events: string[]; hooks: Array<Record<string, unknown>> },
+  opts: { refuses?: string[]; keepsDisabled?: boolean } = {},
+) {
   const ws = { ...start, calls: [] as string[] };
   const real = globalThis.fetch;
   globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
@@ -56,6 +61,14 @@ function fakeWorkspace(start: { selectedId: string | null; events: string[]; hoo
     const body = init?.body ? JSON.parse(String(init.body)) : null;
     ws.calls.push(`${method} ${path}`);
     const answer = (v: unknown) => Promise.resolve(new Response(JSON.stringify(v), { status: 200 }));
+    if (opts.refuses?.includes(`${method} ${path}`)) {
+      return Promise.resolve(new Response(JSON.stringify({ detail: "refused" }), { status: 500 }));
+    }
+    if (path.startsWith("/v1/workspace/webhooks/") && method === "PATCH") {
+      const hook = ws.hooks.find((h) => path.endsWith(`/${h.webhook_id}`));
+      if (hook && !opts.keepsDisabled) Object.assign(hook, { is_disabled: false, is_auto_disabled: false });
+      return answer({});
+    }
     if (path === "/v1/convai/settings" && method === "GET") {
       return answer({ webhooks: { post_call_webhook_id: ws.selectedId, events: ws.events, transcript_format: "json" } });
     }
@@ -78,11 +91,16 @@ function fakeWorkspace(start: { selectedId: string | null; events: string[]; hoo
   return { ws, restore: () => (globalThis.fetch = real) };
 }
 
-function ctx(agentsConfig: Record<string, unknown>, saved: unknown[], saveFails = false): WorkspaceCtx {
+function ctx(
+  agentsConfig: Record<string, unknown>,
+  saved: unknown[],
+  saveFails = false,
+  body: WorkspaceCtx["body"] = {},
+): WorkspaceCtx {
   return {
     key: "sk_test",
     mode: "webhook",
-    body: {},
+    body,
     env: { url: "https://proj.supabase.co", anonKey: "a", serviceKey: "s" },
     agentsConfig,
     toolSecret: "t",
@@ -155,18 +173,117 @@ Deno.test("webhook mode: a secret that could not be saved selects nothing and re
   }
 });
 
-Deno.test("webhook mode: a webhook already here whose secret nobody holds fails the run", async () => {
-  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
-  const { restore } = fakeWorkspace({
+// MESITA-5620: ElevenLabs shows a webhook's secret once. A webhook this sync
+// did not create is one whose secret Mesita cannot know, whatever the env says.
+
+const HAND = { webhook_id: "wh_hand", webhook_url: URL_WANT, auth_type: "hmac" };
+const OURS = { postCallWebhook: { id: "wh_ours", url: URL_WANT, secret: "wsec_ours" } };
+
+Deno.test("webhook mode: a webhook made by hand is never adopted, even with the env secret set; a new one replaces it", async () => {
+  Deno.env.set("ELEVENLABS_WEBHOOK_SECRET", "a-secret-nobody-can-match-to-wh_hand");
+  const { ws, restore } = fakeWorkspace({
     selectedId: "wh_hand",
     events: ["transcript", "call_initiation_failure"],
-    hooks: [{ webhook_id: "wh_hand", webhook_url: URL_WANT, auth_type: "hmac" }],
+    hooks: [{ ...HAND }],
   });
   try {
-    const res = await webhook(ctx({}, []));
+    const saved: unknown[] = [];
+    // The saved webhook is another one, long gone: its secret is not wh_hand's either.
+    const res = await webhook(ctx({ postCallWebhook: { id: "wh_gone", url: URL_WANT, secret: "wsec_gone" } }, saved));
     const out = await res.json();
-    assertEquals([res.status, out.ok, out.secret], [502, false, { env: false, stored: false }]);
+    assertEquals([res.status, out.ok, out.webhook_id, out.secret], [200, true, "wh_new", { env: true, stored: true }]);
+    assertEquals(ws.selectedId, "wh_new");
+    assertEquals((saved[0] as typeof OURS).postCallWebhook.secret, "wsec_minted");
+    assertEquals(out.actions[0], "webhook wh_hand posts here but its secret is not saved: replaced, not adopted");
+    assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_hand", "wh_new"], "the old webhook stays, unselected");
+  } finally {
+    Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+    restore();
+  }
+});
+
+Deno.test("webhook mode: a hand-made webhook that cannot be replaced does not end green, env secret or not", async () => {
+  Deno.env.set("ELEVENLABS_WEBHOOK_SECRET", "a-secret-nobody-can-match-to-wh_hand");
+  const { ws, restore } = fakeWorkspace(
+    { selectedId: "wh_hand", events: ["transcript", "call_initiation_failure"], hooks: [{ ...HAND }] },
+    { refuses: ["POST /v1/workspace/webhooks"] },
+  );
+  try {
+    const saved: unknown[] = [];
+    const res = await webhook(ctx({}, saved));
+    const out = await res.json();
+    assertEquals([res.status, out.ok, saved.length, ws.selectedId], [502, false, 0, "wh_hand"]);
+    assertEquals(String(out.error).startsWith("create webhook: "), true);
+  } finally {
+    Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+    restore();
+  }
+});
+
+Deno.test("webhook mode: recreate replaces even the webhook whose secret is saved", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const { ws, restore } = fakeWorkspace({
+    selectedId: "wh_ours",
+    events: ["transcript", "call_initiation_failure"],
+    hooks: [{ webhook_id: "wh_ours", webhook_url: URL_WANT, auth_type: "hmac" }],
+  });
+  try {
+    const saved: unknown[] = [];
+    const res = await webhook(ctx({ ...OURS, toolSecret: "t" }, saved, false, { recreate: true }));
+    const out = await res.json();
+    assertEquals([res.status, out.ok, out.webhook_id, ws.selectedId], [200, true, "wh_new", "wh_new"]);
+    const kept = saved[0] as { toolSecret: string; postCallWebhook: { id: string; secret: string } };
+    assertEquals([kept.toolSecret, kept.postCallWebhook.id, kept.postCallWebhook.secret], ["t", "wh_new", "wsec_minted"]);
+    assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_ours", "wh_new"]);
   } finally {
     restore();
+  }
+});
+
+Deno.test("webhook mode: its own webhook, switched off, is switched back on and kept", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const { ws, restore } = fakeWorkspace({
+    selectedId: "wh_ours",
+    events: ["transcript", "call_initiation_failure"],
+    hooks: [{ webhook_id: "wh_ours", webhook_url: URL_WANT, auth_type: "hmac", is_disabled: true }],
+  });
+  try {
+    const saved: unknown[] = [];
+    const res = await webhook(ctx({ ...OURS }, saved));
+    const out = await res.json();
+    assertEquals([res.status, out.ok, out.drift, out.actions], [200, true, [], ["enabled webhook wh_ours"]]);
+    assertEquals([ws.hooks[0].is_disabled, saved.length], [false, 0]);
+    assertEquals(ws.calls.includes("PATCH /v1/workspace/webhooks/wh_ours"), true);
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("webhook mode: a webhook ElevenLabs keeps disabled fails the run and names recreate", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const start = () => ({
+    selectedId: "wh_ours",
+    events: ["transcript", "call_initiation_failure"],
+    hooks: [{ webhook_id: "wh_ours", webhook_url: URL_WANT, auth_type: "hmac", is_auto_disabled: true }],
+  });
+  // The enable is answered, and the webhook is still off on the read back.
+  const stuck = fakeWorkspace(start(), { keepsDisabled: true });
+  try {
+    const res = await webhook(ctx({ ...OURS }, []));
+    const out = await res.json();
+    assertEquals([res.status, out.ok], [502, false]);
+    assertEquals(String(out.error).includes('stayed disabled: run mode "webhook" with { "recreate": true }'), true);
+  } finally {
+    stuck.restore();
+  }
+  // The enable itself is refused.
+  const refused = fakeWorkspace(start(), { refuses: ["PATCH /v1/workspace/webhooks/wh_ours"] });
+  try {
+    const res = await webhook(ctx({ ...OURS }, []));
+    const out = await res.json();
+    assertEquals([res.status, out.ok], [502, false]);
+    assertEquals(String(out.error).includes('"recreate": true'), true);
+  } finally {
+    refused.restore();
   }
 });

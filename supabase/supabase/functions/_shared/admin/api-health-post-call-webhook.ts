@@ -6,14 +6,15 @@
 //   · the secret      env ELEVENLABS_WEBHOOK_SECRET, or the one the sync saved
 //   · the registration  read live from ElevenLabs and compared with the spec
 //                     (URL, signed, enabled, both events), plus ElevenLabs'
-//                     own record of its last failed delivery
+//                     own record of its last failed delivery. The reads end
+//                     at PROBE_TIMEOUT_MS (MESITA-5620)
 //   · the receipts    webhook_receipts: the last accepted event and anything
 //                     refused in the last day
 // A refused request is ElevenLabs' only if ElevenLabs also reports a failed
 // delivery; the URL is public, so anyone can knock.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { firstKeyedSecret, type ProbeSpec, type Verdict } from "./api-health-kit.ts";
+import { firstKeyedSecret, PROBE_TIMEOUT_MS, type ProbeSpec, timedFetch, type Verdict } from "./api-health-kit.ts";
 import {
   POST_CALL_WEBHOOK,
   postCallDrift,
@@ -91,7 +92,9 @@ export function postCallHealth(input: PostCallHealthInput, now: number): { verdi
       const list = refused.map((r) => `${r.count} × ${r.outcome} (last ${ago(r.lastMs, now)})`).join(", ");
       // ElevenLabs keeps its own record of a failed delivery. With none, and a
       // registration that could be read, the knock came from someone else.
-      const theirs = failedToday || reg.drift === null || refused.some((r) => r.outcome === "not_configured");
+      // A refusal that was Mesita's fault (no secret, or one it could not read) counts whoever knocked.
+      const ours = refused.some((r) => r.outcome === "not_configured" || r.outcome === "config_read_failed");
+      const theirs = failedToday || reg.drift === null || ours;
       if (theirs) worse("degraded");
       parts.push(
         theirs
@@ -145,9 +148,13 @@ export const postCallWebhookProbe: ProbeSpec = {
     if (!key?.startsWith("sk_")) {
       registration.error = "no ElevenLabs key";
     } else {
-      const read = await readPostCallState(key);
-      if (!read.ok) registration.error = read.error.slice(0, 160);
-      else {
+      // Both reads share the probe's deadline: a silent ElevenLabs is "unverified", not a hung card.
+      const read = await readPostCallState(key, timedFetch);
+      if (!read.ok) {
+        registration.error = /abort/i.test(read.error)
+          ? `ElevenLabs did not answer within ${PROBE_TIMEOUT_MS / 1000}s`
+          : read.error.slice(0, 160);
+      } else {
         registration.drift = postCallDrift(read.state, postCallWebhookUrl(ctx.supabaseUrl));
         selectedId = read.state.selectedId;
         const hook = selectedWebhook(read.state);

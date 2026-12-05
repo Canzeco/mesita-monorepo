@@ -15,14 +15,17 @@
 // workspace webhook's: ELEVENLABS_WEBHOOK_SECRET, or the one the sync saved
 // when it created the webhook (agents_config.postCallWebhook, MESITA-5565).
 // With neither this door answers 503 and changes nothing — the cron's one
-// read per owed call settles everything meanwhile.
+// read per owed call settles everything meanwhile. A request with no
+// readable signature header is refused before the database is read
+// (MESITA-5620).
 //
 // Registration is repo-owned (MESITA-5565): sync mode "webhook" points the
 // workspace at this URL with the two events above. Every request past the
 // size check is counted in webhook_receipts (accepted, not_configured,
-// bad_signature, stale_event); Admin › API health reads it.
+// config_read_failed, bad_signature, stale_event); Admin › API health reads it.
 //
-// Answers: 405 · 503 not_configured · 413 body_too_large · 400
+// Answers: 405 (with `door`, the version sync-agents.sh waits for) · 503
+// not_configured / config_read_failed · 413 body_too_large · 400
 // bad_signature / stale_event / bad JSON · 200 {ok, ignored} for an event
 // type or a conversation that owes nothing (inbound a3/a4 calls, audio
 // events, a second delivery) · 200 {ok, applied} · 500 on a database failure
@@ -36,14 +39,19 @@ import {
   INITIATION_FAILURE,
   readConversation,
 } from "../_shared/reservations/reservation-call-outcome.ts";
-import { applyPostCallEvent, postCallGate, recordReceipt } from "../_shared/reservations/call-webhook.ts";
+import {
+  applyPostCallEvent,
+  postCallGate,
+  postCallMethodNotAllowed,
+  recordReceipt,
+  refusePostCall,
+} from "../_shared/reservations/call-webhook.ts";
 
-const FN = "webhook-elevenlabs-post-call";
 // A transcript of a long call is big; anything past this is not ours.
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
 serveJson("webhook-elevenlabs-post-call", async (req) => {
-  if (req.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
+  if (req.method !== "POST") return postCallMethodNotAllowed();
 
   const envRes = readEFEnv();
   if (!envRes.ok) return envRes.response;
@@ -58,12 +66,7 @@ serveJson("webhook-elevenlabs-post-call", async (req) => {
 
   const gate = await postCallGate(admin, raw, req.headers.get("elevenlabs-signature"), Math.floor(Date.now() / 1000));
   recordReceipt(admin, gate.ok ? "accepted" : gate.code);
-  if (!gate.ok) {
-    console.error(`[${FN}] ${gate.code}`);
-    return gate.code === "not_configured"
-      ? json({ ok: false, code: gate.code, error: "no post-call webhook secret is set" }, 503)
-      : json({ ok: false, code: gate.code }, 400);
-  }
+  if (!gate.ok) return refusePostCall(gate);
 
   let event: { type?: unknown; data?: Record<string, unknown> };
   try {

@@ -2,18 +2,21 @@
 //
 // One fetch wrapper (never throws; every failure is an { ok:false, error }
 // string with method, path and status), the agent/workflow shapes the modes
-// read back, and the two write helpers more than one mode needs.
+// read back, and the two write helpers more than one mode needs. A caller
+// with a deadline passes its own fetch (Admin › API health: timedFetch).
 
 import { EL_BASE, elHeaders } from "../../../integrations/elevenlabs/elevenlabs.ts";
+
+export type ElFetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 export async function elFetch(
   key: string,
   path: string,
-  init?: { method?: string; body?: unknown },
+  init?: { method?: string; body?: unknown; fetch?: ElFetcher },
 ): Promise<{ ok: true; status: number; body: unknown } | { ok: false; error: string }> {
   let r: Response;
   try {
-    r = await fetch(`${EL_BASE}${path}`, {
+    r = await (init?.fetch ?? fetch)(`${EL_BASE}${path}`, {
       method: init?.method ?? "GET",
       headers: elHeaders(key),
       body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
