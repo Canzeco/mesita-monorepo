@@ -11,6 +11,7 @@ import {
   RETRY_FIRST_MS,
   USER_EVENT,
   liveEventFrom,
+  userTopic,
   type ChannelLike,
   type ChannelStatus,
   type Clock,
@@ -114,7 +115,12 @@ async function started() {
   const fake = fakeClient();
   const time = fakeClock();
   const listeners = new LiveListeners();
-  const live = new LiveChannel(fake.client, ME, listeners, time.clock);
+  const live = new LiveChannel(
+    fake.client,
+    userTopic(ME),
+    listeners,
+    time.clock,
+  );
   live.start();
   await flush();
   return { ...fake, ...time, listeners, live };
