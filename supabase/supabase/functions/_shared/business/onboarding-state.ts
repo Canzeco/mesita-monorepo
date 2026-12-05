@@ -12,7 +12,9 @@
 //   has_approved_line      place_credit_lines_live has a row: approved, not
 //                          ended, this mode, the place's currency
 //   ever_approved_line     place_credit_lines has a row approved in this mode,
-//                          ended or not (MESITA-5865): the place has held a
+//                          ended or not, in the place's currency (MESITA-5865;
+//                          the currency since MESITA-5895, as has_approved_line
+//                          reads it): the place has held a
 //                          line, so it has finished onboarding for good. The
 //                          Business menu's gate is one-way and reads this;
 //                          a line ended since shows on Credit, not as Onboard.
@@ -40,6 +42,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { paymentsLivemode, paymentsStripeKey, type ReadEnv, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
+import { readPlaces } from "../places/place-read.ts";
 import { type ContractView, readAccount, readContract, refreshAccount, stripeStateByPlace, stripeStateOf } from "./payments.ts";
 
 /** Each step is `null` when its read failed: "unknown", never a false "no"
@@ -79,7 +82,11 @@ async function hasApprovedLine(admin: SupabaseClient, placeId: string, livemode:
 }
 
 /** Which of these places ever held a credit line approved in this mode,
- *  ended or not (MESITA-5865), in one read. `null` when the read fails. */
+ *  ended or not (MESITA-5865), in one pair of reads. MESITA-5895: only a line
+ *  in the place's own currency counts, as place_credit_lines_live compares it
+ *  (l.currency = upper(p.currency)): a line approved in an earlier currency
+ *  opens nothing, so the gate fails closed like has_approved_line. `null`
+ *  when either read fails. */
 export async function everApprovedLineByPlace(
   admin: SupabaseClient,
   ids: readonly string[],
@@ -87,16 +94,24 @@ export async function everApprovedLineByPlace(
 ): Promise<Map<string, boolean> | null> {
   const out = new Map<string, boolean>();
   if (ids.length === 0) return out;
-  const { data, error } = await admin.from("place_credit_lines")
-    .select("place_id")
-    .in("place_id", [...ids])
-    .eq("livemode", livemode)
-    .eq("status", "approved");
+  const [lines, places] = await Promise.all([
+    admin.from("place_credit_lines")
+      .select("place_id, currency")
+      .in("place_id", [...ids])
+      .eq("livemode", livemode)
+      .eq("status", "approved"),
+    readPlaces(admin, "id, currency").in("id", [...ids]),
+  ]);
+  const error = lines.error ?? places.error;
   if (error) {
     console.error(`[onboarding-state] approved lines (${ids.length} ids): ${error.message}`);
     return null;
   }
-  const held = new Set(((data ?? []) as { place_id: string }[]).map((r) => r.place_id));
+  const currency = new Map(((places.data ?? []) as { id: string; currency: string | null }[])
+    .map((p) => [p.id, String(p.currency ?? "").toUpperCase()]));
+  const held = new Set(((lines.data ?? []) as { place_id: string; currency: string | null }[])
+    .filter((r) => !!r.currency && r.currency === currency.get(r.place_id))
+    .map((r) => r.place_id));
   for (const id of ids) out.set(id, held.has(id));
   return out;
 }

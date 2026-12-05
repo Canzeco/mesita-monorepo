@@ -270,6 +270,10 @@ Deno.test("the signed text is the one whose hash the signature stored, never ano
 
   const now = contractViewOf({ signed_at: "2026-12-04T00:00:00Z", terms_version: LOYALTY_CARDS_TERMS_VERSION, text_sha256: current }, LOYALTY_CARDS_TERMS_VERSION);
   assertEquals([now.signed, now.signed_text, now.signed_by_email], [true, LOYALTY_CARDS_TERMS_TEXT, null]);
+  // MESITA-5895: a signature Mesita made for the place shows no staff email.
+  const staff = contractViewOf({ signed_at: "2026-12-01T00:00:00Z", terms_version: "package-2026-11", signed_by_email: "staff@mesita.ai", signer_role: "superadmin", text_sha256: v2 }, LOYALTY_CARDS_TERMS_VERSION);
+  assertEquals([staff.signed_by_email, staff.signed_by_mesita], [null, true]);
+  assertEquals([old.signed_by_mesita], [false]);
 
   assertEquals(signedTextOf({ terms_version: LOYALTY_CARDS_TERMS_VERSION, text_sha256: "0".repeat(64) }), null, "unknown hash");
   assertEquals(signedTextOf({ terms_version: "package-2026-11", text_sha256: current }), null, "hash and version disagree");

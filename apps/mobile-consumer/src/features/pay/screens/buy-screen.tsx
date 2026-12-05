@@ -13,7 +13,7 @@ import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { getPlaceDetail } from "@/features/place";
+import { getPlaceDetail, paidPurchases } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
@@ -93,8 +93,10 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
   // `earlier` (MESITA-5848): the tap was answered by an earlier purchase of
   // this voucher (one this app left undecided, or one the server resumed
   // after a restart) that went through meanwhile: not a fresh "Paid". Its
-  // credit shows on the place's card, where the screen goes.
-  const done = (earlier: boolean) => {
+  // credit shows on the place's card, where the screen goes. The paid id is
+  // noted for the Offers screen, which clears its pick on it (MESITA-5886).
+  const done = (purchaseId: string, earlier: boolean) => {
+    paidPurchases.note(placeId, purchaseId);
     void client.invalidateQueries({ queryKey: ["wallet"] });
     void client.invalidateQueries({ queryKey: ["pay-credits"] });
     void client.invalidateQueries({ queryKey: ["place-detail", placeId] });
@@ -116,7 +118,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     if (end === "left") return buyAttempts.hold(key);
     if (end === "bought") {
       buyAttempts.end(key);
-      return done(earlier);
+      return done(purchaseId, earlier);
     }
     if (end === "failed") {
       buyAttempts.end(key);
@@ -159,7 +161,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
       const earlier = buyAnswerEarlier(resumed, heldAtTap);
       if (step.status === "succeeded") {
         buyAttempts.end(key);
-        return done(earlier);
+        return done(purchaseId, earlier);
       }
       if (step.status === "requires_action") await runBankCheck(step).catch(() => undefined);
       await waitFor(purchaseId, key, earlier);

@@ -16,7 +16,6 @@ import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useGate, useRequireAccount } from "@/features/auth";
-import { openWebAdd, useAddOnWeb } from "@/features/place";
 import { colors, radius, text } from "@/theme";
 
 import { FamilyStrip } from "../components/family-strip";
@@ -89,7 +88,6 @@ export function HomeScreen(nav: Nav) {
   // An account mid-onboarding browses as anonymous (MESITA-5522); only a
   // guest with no account at all is welcomed.
   const { member, signedIn } = useGate();
-  const addOnWeb = useAddOnWeb();
   const shown: ChipKey = chip === "saved" && !member ? "all" : chip;
   const onSocial = lens === "social";
   // The lens times the family (MESITA-5176); Social and Saved ask nothing.
@@ -197,11 +195,8 @@ export function HomeScreen(nav: Nav) {
           if (!onSaved && catalog.hasNextPage && !catalog.isFetching)
             void catalog.fetchNextPage();
         }}
-        addOnWeb={addOnWeb}
         onAddPlace={() => {
-          const at = location ? { lat: location.lat, lng: location.lng } : null;
-          if (addOnWeb) openWebAdd(at);
-          else nav.onAdd(at);
+          nav.onAdd(location ? { lat: location.lat, lng: location.lng } : null);
         }}
       />
     </>
@@ -237,8 +232,6 @@ type ViewProps = Nav & {
   /** Bumps on each reload so the list remounts at the top. */
   generation: number;
   onEnd: () => void;
-  /** Adding is paid: it opens mesita.ai (MESITA-5180). */
-  addOnWeb: boolean;
   /** The black row between batches (MESITA-5257). */
   onAddPlace: () => void;
 };
@@ -416,11 +409,7 @@ function Body({
             the next loads, and after the last row once nothing is left. */}
           {rank && closesBatch(rank, state.places, index, props.more) ? (
             <View style={styles.addRow}>
-              <AddPlaceRow
-                tall
-                web={props.addOnWeb}
-                onPress={props.onAddPlace}
-              />
+              <AddPlaceRow tall onPress={props.onAddPlace} />
             </View>
           ) : null}
         </>

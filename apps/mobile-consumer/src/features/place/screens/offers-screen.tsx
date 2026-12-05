@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -20,6 +20,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, disabledOpacity, pressedStyle, radius, space, text, toneFill, tracking, weight } from "@/theme";
 
 import { getPlaceDetail } from "../api";
+import { paidPurchases, paidSinceCheckout } from "../paid-purchases";
 
 const NAME: Record<VoucherKey, string> = {
   voucher_welcome: "Welcome Bonus",
@@ -62,12 +63,6 @@ const UNREAD = "…";
 /** The badge, "+15%": the server's catalog line only. */
 function bonusTag(line: VoucherCatalogLine): string {
   return line.price_cents > 0 ? `+${Math.round((line.bonus_cents * 100) / line.price_cents)}%` : UNREAD;
-}
-
-/** All the credit the guest holds here, ready or still landing: a paid
- *  purchase raises it, nothing else on this screen does. */
-function creditHeld(box: PlaceMoney | undefined): number {
-  return (box?.balance?.available_cents ?? 0) + (box?.balance?.pending_cents ?? 0);
 }
 
 function isVoucherKey(value: string): value is VoucherKey {
@@ -130,8 +125,23 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const locale = useLocale();
   // The guest's own pick; until the first tap (undefined), the asked offer.
   const [picked, setPicked] = useState<VoucherKey | null | undefined>(undefined);
-  // The guest's credit here when the checkout opened; null until then.
-  const [creditAtCheckout, setCreditAtCheckout] = useState<number | null>(null);
+  // The last purchase seen paid here when the checkout opened (null: none
+  // yet); undefined while no checkout is open.
+  const paidAtCheckout = useRef<string | null | undefined>(undefined);
+  // THE PICK CLEARS AFTER A PURCHASE (MESITA-5650, MESITA-5886): the buy
+  // screen notes each purchase it saw paid; a new one since the checkout
+  // opened clears the pick, for good. A gift raising the guest's credit, or
+  // credit spent, is no purchase. Back from a checkout that charged nothing,
+  // the pick stays.
+  useEffect(
+    () =>
+      paidPurchases.subscribe(() => {
+        if (!paidSinceCheckout(paidAtCheckout.current, paidPurchases.last(id))) return;
+        paidAtCheckout.current = undefined;
+        setPicked(null);
+      }),
+    [id],
+  );
   const back = () => router.back();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
@@ -169,13 +179,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const currency = moneyBox?.currency ?? "mxn";
   const creditLine = placeCreditWords(moneyBox?.place_credit, currency);
   const asked = isVoucherKey(offerKey) ? offerKey : null;
-  // THE PICK CLEARS AFTER A PURCHASE (MESITA-5650, the web's): the checkout
-  // re-reads this place when a purchase is paid, and the guest's credit here
-  // is then more than it was when the checkout opened. Back from a checkout
-  // that charged nothing, the pick stays.
-  const credit = creditHeld(moneyBox);
-  const bought = creditAtCheckout !== null && credit > creditAtCheckout;
-  const want = bought ? null : picked !== undefined ? picked : asked;
+  const want = picked !== undefined ? picked : asked;
   // Only a voucher this guest can buy now, with a price, is ever the pick.
   const selected = want && offerLockWord(moneyBox, want) === null && moneyBox?.catalog[want] ? want : null;
   const chosen = selected ? moneyBox?.catalog[selected] : undefined;
@@ -183,7 +187,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     if (!selected) return;
     const path = `/wallet/place/${id}/buy?voucher=${selected}&name=${encodeURIComponent(NAME[selected])}`;
     if (!requireAccount(path)) return;
-    setCreditAtCheckout(credit);
+    paidAtCheckout.current = paidPurchases.last(id);
     router.push({ pathname: "/wallet/place/[id]/buy", params: { id, voucher: selected, name: NAME[selected] } });
   };
   return (
@@ -229,7 +233,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                   return;
                 }
                 setPicked(key);
-                setCreditAtCheckout(null);
+                paidAtCheckout.current = undefined;
               }}
               style={({ pressed }) => [styles.row, on && styles.rowOn, blocked && !moneyBox?.test_mode && styles.rowOff, pressed && pressedStyle]}
               testID={`voucher-${key}`}

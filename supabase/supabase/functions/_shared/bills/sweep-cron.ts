@@ -14,9 +14,14 @@
 //
 // Each sweep is isolated: one that throws is logged and reported in `errors`,
 // and the other still runs.
+//
+// The place hears one message per tick (MESITA-5892): both sweeps gather the
+// places whose tickets they ended, and the tick tells each place once at the
+// end, { kind: "bill" } with no id, never once per ticket.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { sweepBills, sweepSilentBills } from "./pay-bill.ts";
+import { tellPlaces } from "../business/place-live.ts";
 import { errorMessage } from "../core/errors.ts";
 
 export type SweepCount = { ended: number; failed: number };
@@ -35,22 +40,32 @@ export type SweepDeps = {
   admin: SupabaseClient;
   livemode: boolean;
   now: () => number;
+  /** Tells each place once; tellPlaces by default. */
+  tell?: (places: Set<string>) => Promise<unknown>;
 };
 
 export async function runBillsSweep(deps: SweepDeps): Promise<SweepReport> {
   const started = deps.now();
   const report: SweepReport = { timer: { ended: 0, failed: 0 }, silent: { ended: 0, failed: 0 }, errors: [], ms: 0 };
+  const places = new Set<string>();
   try {
-    report.timer = await sweepBills(deps.admin, deps.livemode, deps.now());
+    report.timer = await sweepBills(deps.admin, deps.livemode, deps.now(), places);
   } catch (err) {
     report.errors.push("timer");
     console.error("[bills-sweep] timer", errorMessage(err));
   }
   try {
-    report.silent = await sweepSilentBills(deps.admin, deps.livemode, deps.now());
+    report.silent = await sweepSilentBills(deps.admin, deps.livemode, deps.now(), places);
   } catch (err) {
     report.errors.push("silent");
     console.error("[bills-sweep] silent", errorMessage(err));
+  }
+  if (places.size > 0) {
+    try {
+      await (deps.tell ?? ((p: Set<string>) => tellPlaces(deps.admin, "bill", p)))(places);
+    } catch (err) {
+      console.error("[bills-sweep] tell", errorMessage(err));
+    }
   }
   report.ms = deps.now() - started;
   return report;

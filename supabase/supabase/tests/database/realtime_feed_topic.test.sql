@@ -4,27 +4,45 @@
 -- nothing. Any signed-in guest hears the topic; nobody else, and nobody
 -- sends.
 --
--- The trigger's rules are read through a stand-in for realtime_feed_send
--- that records each call (the real one writes a realtime.messages row, which
--- needs a partition for today that Realtime may not have made in a test
--- database). The join check writes its rows inside the newest partition, as
+-- The real internal.realtime_feed_send runs (MESITA-5891): each
+-- announcement is the realtime.messages row realtime.send writes into
+-- today's partition (made here, as realtime_guest_balance.test.sql does, if
+-- Realtime has not made one), so the argument order, the private flag, the
+-- event name and the topic are what the guest app joins. The join check
+-- writes its rows inside the newest partition, as
 -- realtime_guest_topic.test.sql does.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(13);
+select plan(16);
 
--- ━━━ The stand-in: each announcement is one row here ━━━━━━━━━━━━━━━━━━━━━━━━
-
-create temp table announced (place_id uuid) on commit drop;
-grant insert, select on announced to public;
-
-create or replace function internal.realtime_feed_send(p_place_id uuid)
-returns void language sql security definer set search_path = public as $$
-  insert into announced (place_id) values (p_place_id);
+-- realtime.messages is partitioned by day and Realtime makes the partitions;
+-- realtime.send stamps now(). A partition for today, if Realtime has not made
+-- one here yet (rolled back with the test).
+do $$
+declare
+  d date := (now() at time zone 'utc')::date;
+begin
+  if not exists (
+    select 1 from pg_inherits i join pg_class c on c.oid = i.inhrelid
+     where i.inhparent = 'realtime.messages'::regclass
+       and c.relname = 'messages_' || to_char(d, 'YYYY_MM_DD')
+  ) then
+    execute format(
+      'create table realtime.%I partition of realtime.messages for values from (%L) to (%L)',
+      'messages_' || to_char(d, 'YYYY_MM_DD'), d::timestamp, (d + 1)::timestamp);
+  end if;
+exception when others then
+  raise notice 'probe partition not made: %', sqlerrm;
+end
 $$;
+
+select ok(internal.realtime_partition_ready(),
+  'realtime.messages has a partition for today: realtime.send keeps the message');
+select ok(not internal.realtime_partition_ready('1990-01-01 12:00+00'),
+  'a day with no partition reads as not ready (realtime.send would drop the message)');
 
 create function pg_temp.flag(p_on boolean) returns void language sql as $$
   update public.app_config c
@@ -32,8 +50,16 @@ create function pg_temp.flag(p_on boolean) returns void language sql as $$
    where c.id = 1;
 $$;
 
+-- The announcements on feed:all, as realtime.send wrote them: private,
+-- Broadcast, event "change", payload { kind: feed, id: <place> }.
 create function pg_temp.heard() returns bigint language sql as $$
-  select count(*) from announced;
+  select count(*) from realtime.messages m
+   where m.topic = 'feed:all'
+     and m.extension = 'broadcast'
+     and m.event = 'change'
+     and m.private
+     and m.payload ->> 'kind' = 'feed'
+     and m.payload ->> 'id' = '00000000-0000-4000-8000-0000000a5798';
 $$;
 
 -- Ana is public (born 1990); Pia is private (social_private); Tom is the
@@ -74,9 +100,16 @@ insert into public.place_activity (consumer_id, place_id, kind, created_at, quie
 values ('00000000-0000-4000-8000-00000000a798', '00000000-0000-4000-8000-0000000a5798', 'saved', now() - interval '1 hour', false);
 select is(pg_temp.heard(), 1::bigint, 'a public member''s like announces one event');
 select is(
-  (select place_id from announced limit 1),
-  '00000000-0000-4000-8000-0000000a5798'::uuid,
-  'the event names the place, and nobody'
+  (select array_agg(distinct k order by k)
+     from realtime.messages m, jsonb_object_keys(m.payload) k
+    where m.topic = 'feed:all'),
+  array['id', 'kind'],
+  'the event is { kind: feed, id: place }, privately, under "change": it names the place, and nobody'
+);
+select ok(
+  (select m.inserted_at::date = (now() at time zone 'utc')::date
+     from realtime.messages m where m.topic = 'feed:all' limit 1),
+  'the real send wrote it into today''s partition'
 );
 
 update public.place_activity set lat = 19.4, lng = -99.1
@@ -118,6 +151,7 @@ select coalesce(
   current_date
 )::timestamp + interval '12 hours' as at;
 
+delete from realtime.messages where topic = 'feed:all';
 insert into realtime.messages (topic, extension, event, payload, private, inserted_at)
 select 'feed:all', 'broadcast', 'change',
        '{"kind":"feed","id":"00000000-0000-4000-8000-0000000a5798"}'::jsonb, true, d.at

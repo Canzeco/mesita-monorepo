@@ -7,8 +7,7 @@
  * numbers too, not only $$$$ + Casual.
  */
 
-import { DEFAULT_CURRENCY } from "@mesita/place-profile/lib/money";
-import { moneyPrefix } from "@mesita/place-profile/lib/place-price";
+import { currencyPrefix, DEFAULT_CURRENCY } from "@mesita/place-profile/lib/money";
 
 const LEVEL_RANGES: Record<1 | 2 | 3 | 4, [number, number]> = {
   1: [100, 200],
@@ -43,7 +42,7 @@ export function formatPlacePriceRange(
   const level = Math.round(priceLevel) as 1 | 2 | 3 | 4;
   const [min, max] = LEVEL_RANGES[level];
   const code = (currency || DEFAULT_CURRENCY).toUpperCase();
-  const prefix = moneyPrefix(code).trim();
+  const prefix = currencyPrefix(code).trim();
   // "US$", "MX$", "CA$", "€": a symbol. "XYZ" back, or nothing: no symbol.
   const symbol = prefix !== "" && prefix !== code;
   return symbol ? `${prefix}${min}–${max} per person` : `${min}–${max} ${code} per person`;

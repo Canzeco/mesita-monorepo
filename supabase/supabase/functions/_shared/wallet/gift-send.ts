@@ -9,6 +9,7 @@ import { MONEY_CURRENCY } from "./money.ts";
 import { readMoneyConfig, sendingOn } from "./money-config.ts";
 import { readVoucherPlace } from "./wallet.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
+import { tellPlace } from "../business/place-live.ts";
 
 /** `userId` sends `input`; `env.serviceKey` seals the link's key. */
 export async function sendCredit(
@@ -60,6 +61,9 @@ export async function sendCredit(
     currency?: string; spendable_cents?: number;
   };
   console.log("[consumer-gift-send]", JSON.stringify({ outcome: res.outcome ?? res.code, place_id: input.placeId }));
+  // MESITA-5892: a new link is a new row on the place's Gifts page; a replay
+  // of the same request (already_sent) is not.
+  if (res.ok && res.outcome === "sent" && typeof res.gift_id === "string") await tellPlace(admin, "gift", res.gift_id, input.placeId);
   if (!res.ok) {
     return json({
       ok: false,

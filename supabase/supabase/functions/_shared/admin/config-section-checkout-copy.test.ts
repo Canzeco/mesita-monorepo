@@ -140,19 +140,38 @@ const range = (from: number, to: number) => Array.from({ length: to - from + 1 }
 
 /** Every C0 and C1 control, DEL and the two line separators. */
 const CONTROLS = [...range(0x00, 0x1f), ...range(0x7f, 0x9f), 0x2028, 0x2029];
-/** The bidi controls and the zero-width characters. */
-const HIDDEN = [...range(0x202a, 0x202e), ...range(0x2066, 0x2069), 0x200e, 0x200f, 0x061c, ...range(0x200b, 0x200d), 0x2060, 0xfeff];
+/** The bidi controls, the zero-width characters, and (MESITA-5887) the rest
+ *  of the invisible ones: the tag block whole, the soft hyphen, the invisible
+ *  operators, the interlinear annotation marks, the Mongolian vowel separator
+ *  and the Hangul fillers. */
+const HIDDEN = [
+  ...range(0x202a, 0x202e), ...range(0x2066, 0x2069), 0x200e, 0x200f, 0x061c, ...range(0x200b, 0x200d), 0x2060, 0xfeff,
+  ...range(0xe0000, 0xe007f), 0x00ad, ...range(0x2061, 0x2064), ...range(0xfff9, 0xfffb), 0x180e, 0x115f, 0x1160, 0x3164, 0xffa0,
+];
+const point = (c: number) => `U+${c.toString(16).toUpperCase().padStart(4, "0")}`;
 
-Deno.test("checkout_copy: a control, bidi or zero-width character inside a line is refused, each one", () => {
+Deno.test("checkout_copy: a control, bidi or invisible character inside a line is refused, each one, and the hidden one by name", () => {
   for (const [points, message] of [[CONTROLS, "must be one line"], [HIDDEN, "must not hold invisible or text-direction characters"]] as const) {
     for (const c of points) {
       // Inside the text: the trim never reaches it.
       const r = validateCheckoutCopyChanges({ no_refund: { en: `No${at(c)}refunds.` } });
-      const name = `U+${c.toString(16).toUpperCase().padStart(4, "0")}`;
-      assertEquals(r.ok, false, `accepted ${name}`);
-      if (!r.ok) assertStringIncludes(r.error, `no_refund.en ${message}`, name);
+      assertEquals(r.ok, false, `accepted ${point(c)}`);
+      if (!r.ok) assertStringIncludes(r.error, `no_refund.en ${message}`, point(c));
+      if (!r.ok && points === HIDDEN) assertStringIncludes(r.error, `it holds ${point(c)}, `, point(c));
     }
   }
+  // Every format character (Cf) is refused, not only the ones listed: the
+  // allow-list is empty.
+  for (let c = 0; c <= 0x10ffff; c++) {
+    if (c >= 0xd800 && c <= 0xdfff) continue;
+    if (!/^\p{Cf}$/u.test(at(c))) continue;
+    const r = validateCheckoutCopyChanges({ invoice: { es: `Pide${at(c)} factura.` } });
+    assertEquals(r.ok, false, `accepted ${point(c)}`);
+  }
+  // An emoji joined with ZWJ is refused, and the sentence says so.
+  const family = validateCheckoutCopyChanges({ invoice: { en: `Ask us ${at(0x1f468, 0x200d, 0x1f469, 0x200d, 0x1f467)}` } });
+  assertEquals(family.ok, false);
+  if (!family.ok) assertStringIncludes(family.error, "an emoji joined with ZWJ is refused");
   // The three the issue names, where an attacker would put them: the override
   // first, so the sentence prints backwards.
   for (const text of [`Credits are refundable${at(0x85)}not.`, `${at(0x202e)}.elbadnufer era stiderC`, `Credits are not${at(0x200b)} refundable.`]) {

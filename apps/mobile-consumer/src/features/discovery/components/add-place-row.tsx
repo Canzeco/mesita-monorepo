@@ -2,26 +2,23 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { WEB_ADD_LABEL } from "@/features/place";
 import { colors, radius, text, weight } from "@/theme";
 
 /** The web's HomeAddPlaceRow (MESITA-5257): one slim black row between
  *  Home's batches of places; it left the Categories window (MESITA-5240).
- *  `web`: adding is paid and opens mesita.ai (MESITA-5180). */
+ *  It always opens the app's own Add screen (MESITA-5885). */
 /** `tall`: Home's between-batches card, half a place card: 4:1 (MESITA-5269, MESITA-5286). */
 export function AddPlaceRow({
-  web,
   onPress,
   tall = false,
 }: {
-  web: boolean;
   onPress: () => void;
   tall?: boolean;
 }) {
   return (
     <Pressable
-      accessibilityRole={web ? "link" : "button"}
-      accessibilityLabel={web ? WEB_ADD_LABEL : "Add a place to Mesita"}
+      accessibilityRole="button"
+      accessibilityLabel="Add a place to Mesita"
       onPress={onPress}
       style={tall ? styles.tall : styles.add}
       testID="home-add-place"
@@ -50,7 +47,7 @@ export function AddPlaceRow({
               color={colors.ink}
               fill
             />
-            <Text role="label">{web ? WEB_ADD_LABEL : "Add a place"}</Text>
+            <Text role="label">Add a place</Text>
           </View>
         </>
       )}

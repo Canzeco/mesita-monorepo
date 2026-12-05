@@ -269,6 +269,28 @@ Deno.test("money: a paid owner Checkout settles through the one settle and grant
   assertEquals(w.rpcs.filter((n) => n === "premier_refill_settle").length, settles);
 });
 
+Deno.test("read (MESITA-5893): the owner's purchase reads owner, a guest's guest, Mesita's mesita", async () => {
+  const w = world({ kind: "upgrade", level: 1 }, { flag: true });
+  const run = (id: string, source: string, by: string | null) => ({ id, place_id: PLACE, tier: 1, starts_at: "2026-06-22T12:00:00Z", ends_at: PRO_ENDS, source, granted_by: by });
+  w.tables.place_manual_premier.push(run("d1", "purchase", OWNER), run("d2", "purchase", STRANGER), run("d3", "admin", "probe@mesita.ai"));
+  const body = await read(w, OWNER, "owner");
+  assertEquals((body.upgrades as Array<{ origin: string }>).map((u) => u.origin), ["owner", "guest", "mesita"]);
+});
+
+Deno.test("read (MESITA-5893): while another guest's Checkout for the place is open, no plan is offered: in_progress", async () => {
+  const w = world({ kind: "upgrade", level: 1 }, { flag: true });
+  w.tables.premier_refill_purchases.push({
+    id: "pur-x", consumer_id: STRANGER, place_id: PLACE, tier: 2, livemode: false, status: "open",
+    stripe_checkout_session_id: "cs_x", created_at: new Date().toISOString(), amount_cents: 49315, currency: "usd",
+  });
+  const mine = await read(w, OWNER, "owner");
+  assertEquals(mine.packs!.map((p) => [p.available, p.code]), [[false, "in_progress"], [false, "in_progress"]]);
+  // Its Checkout's lifetime over, the row no longer blocks the page.
+  w.tables.premier_refill_purchases[0].created_at = new Date(Date.now() - 40 * 60_000).toISOString();
+  const later = await read(w, OWNER, "owner");
+  assertEquals(later.packs!.map((p) => p.available), [true, true]);
+});
+
 Deno.test("currentPlan: the running tier's end, queued renewals counted; nothing at level 0", () => {
   const now = Date.parse("2026-12-05T00:00:00Z");
   const days = [
