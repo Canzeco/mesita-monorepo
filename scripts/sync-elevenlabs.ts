@@ -3,6 +3,10 @@
 // elevenlabs/ is its generated mirror (mirror.test.ts pins it).
 
 import { mirrorFiles } from "../supabase/supabase/functions/_shared/reservations/reservationist/mirror.ts";
+import {
+  POST_CALL_WEBHOOK,
+  postCallWebhookUrl,
+} from "../supabase/supabase/functions/_shared/reservations/reservationist/post-call-webhook.ts";
 
 const root = new URL("../elevenlabs/", import.meta.url);
 const files = await mirrorFiles();
@@ -14,3 +18,7 @@ for (const [path, content] of Object.entries(files)) {
   await Deno.writeTextFile(new URL(path, root), content);
 }
 console.log(`elevenlabs/: ${Object.keys(files).length} files written`);
+// What the deploy's sync mode "webhook" will set in the workspace (MESITA-5565).
+console.log(
+  `post-call webhook: ${postCallWebhookUrl("SUPABASE_URL")} · events ${POST_CALL_WEBHOOK.events.join(", ")}`,
+);

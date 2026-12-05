@@ -1,6 +1,6 @@
 {
   "generated": "by `deno task sync-elevenlabs` from supabase/supabase/functions/_shared/reservations/reservationist/ — never edit",
-  "spec_hash": "961b113b4892f4faa397c9bdd6e58eb200fef1f500cc5533788b2ec408a6b08e",
+  "spec_hash": "4e503c4766e791800d53d350c2a7671275e50b61d448fccfbc565b08b57cfec4",
   "knowledge_version": 14,
   "deploy": ".github/workflows/agents-deploy.yml on every merge to main (supabase/scripts/sync-agents.sh)",
   "agents": [
@@ -150,5 +150,18 @@
     "a4_cancel_reservation",
     "a4_change_reservation",
     "get_reservation"
-  ]
+  ],
+  "post_call_webhook": {
+    "name": "mesita · post-call",
+    "url": "SUPABASE_URL/functions/v1/webhook-elevenlabs-post-call",
+    "events": [
+      "transcript",
+      "call_initiation_failure"
+    ],
+    "delivers": [
+      "post_call_transcription",
+      "call_initiation_failure"
+    ],
+    "signed": "HMAC; the secret is ELEVENLABS_WEBHOOK_SECRET or the one the sync saved when it created the webhook"
+  }
 }
