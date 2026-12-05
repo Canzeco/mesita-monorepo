@@ -76,11 +76,28 @@ const STATUS_TONE: Record<StatusColor, string> = {
   red: "bg-status-red text-status-red-foreground",
 };
 
-/** A ticket's status box: the catalog's word in the catalog's colour. */
-export function StatusBox({ label, color }: { label: string; color: StatusColor }) {
+/** The one chip shape of the console (MESITA-5811): a small square-cornered
+ *  box with one word. Statuses wear StatusBox, plain tags TagBox; no page
+ *  draws its own. */
+const CHIP = "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs leading-none font-semibold whitespace-nowrap";
+
+/** A ticket's status box: the catalog's word in the catalog's colour. `dot`
+ *  adds the live dot a state that is running wears (On, Visible). */
+export function StatusBox({ label, color, dot = false }: { label: React.ReactNode; color: StatusColor; dot?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center rounded-md px-2 py-1 text-xs leading-none font-semibold whitespace-nowrap", STATUS_TONE[color])}>
+    <span className={cn(CHIP, STATUS_TONE[color])}>
+      {dot ? <span aria-hidden className="size-1.5 rounded-full bg-current" /> : null}
       {label}
+    </span>
+  );
+}
+
+/** A tag that is not a status (a role, a count, Coming, You): the same box in
+ *  grey ink, or outlined. */
+export function TagBox({ children, outline = false, strong = false }: { children: React.ReactNode; outline?: boolean; strong?: boolean }) {
+  return (
+    <span className={cn(CHIP, "tabular-nums", outline ? "border-border text-muted-foreground border" : cn("bg-muted", strong ? "text-foreground" : "text-muted-foreground"))}>
+      {children}
     </span>
   );
 }

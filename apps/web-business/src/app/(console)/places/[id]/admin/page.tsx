@@ -1,4 +1,4 @@
-import { ArrowRightIcon, SealCheckIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRightIcon, SealCheckIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { placeTabHref } from "@/lib/routes";
@@ -7,6 +7,8 @@ import { listVerifications } from "@/lib/business-api";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { SectionCard } from "@/components/ui/manage";
 import { VerificationQueue } from "@/components/admin/VerificationQueue";
+import { LoadFailed } from "@/components/shell/Page";
+import { TagBox } from "@/components/place-manage/VoucherBadge";
 import { AdminCards } from "./AdminCards";
 
 export const dynamic = "force-dynamic";
@@ -38,11 +40,7 @@ export default async function AdminPage({ params }: { params: Promise<{ id: stri
         title="Verification"
         subtitle="Requests to run this place, and reports from the claim window. Approve or reject each."
         action={
-          waiting > 0 ? (
-            <span className="bg-muted text-muted-foreground inline-flex items-center rounded-md px-2 py-1 text-xs leading-none font-semibold whitespace-nowrap tabular-nums">
-              {waiting} waiting
-            </span>
-          ) : null
+          waiting > 0 ? <TagBox>{waiting} waiting</TagBox> : null
         }
       >
         <div className="mt-4 flex min-w-0 flex-col gap-3">
@@ -56,13 +54,7 @@ export default async function AdminPage({ params }: { params: Promise<{ id: stri
           {queue.ok ? (
             <VerificationQueue pending={queue.data.pending} />
           ) : (
-            <div role="alert" className="border-destructive/40 bg-destructive/5 flex items-start gap-3 rounded-xl border p-4">
-              <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />
-              <div className="min-w-0">
-                <p className="text-destructive font-semibold">Requests didn&apos;t load.</p>
-                <p className="text-muted-foreground mt-1 text-sm break-words">{queue.error}</p>
-              </div>
-            </div>
+            <LoadFailed inline title="Requests didn’t load." message={queue.error} />
           )}
         </div>
       </SectionCard>

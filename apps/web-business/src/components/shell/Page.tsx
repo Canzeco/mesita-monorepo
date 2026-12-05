@@ -1,6 +1,8 @@
 // A page's header and body column (MESITA-3103).
 
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 
 // One header on every page (Pato, MESITA-3232): a white band across the whole
 // page, the name and one line. The negative margins undo <main>'s padding in
@@ -41,6 +43,57 @@ export function Card({
       )}
     >
       {children}
+    </section>
+  );
+}
+
+/** The quiet outlined pill every page uses for a secondary action (Sign out,
+ *  All products, Try again): 44 px tall, with the kit's focus ring. */
+export const QUIET_PILL_CLASS = cn(
+  "border-border bg-card hover:bg-muted/60 inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold whitespace-nowrap transition-colors",
+  FOCUS_RING_CLASS,
+);
+
+/**
+ * A page's read failed (MESITA-5811, the Business sweep): one shape on every
+ * page — the destructive card, the page's own sentence in the owner's
+ * language, an optional hint, the server's words, and Try again. Try again is
+ * a plain link, so it is a full fresh read of the page. `inline` drops the
+ * card's outer border for a failure inside another card (Admin's
+ * Verification).
+ */
+export function LoadFailed({
+  title,
+  hint,
+  message,
+  retryHref,
+  inline = false,
+}: {
+  title: string;
+  hint?: string;
+  message?: string | null;
+  retryHref?: string;
+  inline?: boolean;
+}) {
+  return (
+    <section
+      role="alert"
+      className={cn(
+        "border-destructive/40 bg-destructive/5 flex items-start gap-3 border",
+        inline ? "rounded-xl p-4" : "rounded-2xl p-5 sm:p-6",
+      )}
+    >
+      <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />
+      <div className="min-w-0">
+        <p className="text-destructive font-semibold">{title}</p>
+        {hint ? <p className="text-muted-foreground mt-1 text-sm text-pretty">{hint}</p> : null}
+        {message ? <p className="text-muted-foreground mt-1 text-sm break-words">{message}</p> : null}
+        {retryHref ? (
+          <a href={retryHref} className={cn(QUIET_PILL_CLASS, "mt-4")}>
+            Try again
+          </a>
+        ) : null}
+      </div>
     </section>
   );
 }

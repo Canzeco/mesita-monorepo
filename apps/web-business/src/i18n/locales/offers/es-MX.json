@@ -71,5 +71,6 @@
   "amountChanged": "El monto cambió. Actualiza esta lista.",
   "testBand": "Sandbox de Stripe: los clientes pagan con tarjetas de prueba.",
   "inCredits": "{{amount}} en crédito",
-  "markReceived": "¿Marcar {{amount}} como recibido?"
+  "markReceived": "¿Marcar {{amount}} como recibido?",
+  "loadError": "Offers no cargó."
 }

@@ -1,7 +1,7 @@
 {
   "subNew": "Encuentra tu lugar y demuestra que es tuyo. Después abres su perfil y configuras cómo prepagan tus clientes.",
   "sub": "Los lugares que manejas, y una búsqueda para encontrar otro.",
-  "loadError": "No pudimos cargar tus lugares",
+  "loadError": "Tus lugares no cargaron.",
   "selectedSub": "El lugar con el que trabaja el menú. Ábrelo para editar su perfil y configurar cómo prepagan tus clientes.",
   "yoursSub": "Los lugares que manejas o que pediste manejar. Selecciona uno para trabajar en él.",
   "unnamed": "Lugar sin nombre",

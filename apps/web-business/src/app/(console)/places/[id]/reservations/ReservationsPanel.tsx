@@ -19,6 +19,7 @@ import { CalendarCheckIcon, PhoneIcon } from "@phosphor-icons/react/dist/ssr";
 import { usePlaceContext } from "@/components/place-manage/PlaceContext";
 import { updatePlace } from "@/components/place-manage/actions";
 import { reservationsPatch } from "@/components/place-manage/sections/action-patches";
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { Card } from "@/components/shell/Page";
 import { Switch } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
@@ -48,18 +49,12 @@ function Mark({ on, children }: { on: boolean; children: React.ReactNode }) {
   );
 }
 
-/** On or Off in words, so the switch is never the only sign of the state. */
+/** On or Off in words, so the switch is never the only sign of the state:
+ *  the kit's StatusBox (MESITA-5811), green with its dot while on. */
 function StateChip({ on, saving }: { on: boolean; saving: boolean }) {
   return (
-    <span
-      aria-live="polite"
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs leading-none font-semibold whitespace-nowrap",
-        on ? "bg-status-green text-status-green-foreground" : "bg-status-grey text-status-grey-foreground",
-      )}
-    >
-      {on ? <span aria-hidden className="size-1.5 rounded-full bg-current" /> : null}
-      {saving ? "Saving…" : on ? "On" : "Off"}
+    <span aria-live="polite">
+      <StatusBox label={saving ? "Saving…" : on ? "On" : "Off"} color={on ? "green" : "grey"} dot={on} />
     </span>
   );
 }

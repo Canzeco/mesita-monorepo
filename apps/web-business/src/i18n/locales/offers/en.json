@@ -71,5 +71,6 @@
   "amountChanged": "Amount changed. Refresh this list.",
   "testBand": "Stripe sandbox: guests pay with test cards.",
   "inCredits": "{{amount}} in credits",
-  "markReceived": "Mark {{amount}} received?"
+  "markReceived": "Mark {{amount}} received?",
+  "loadError": "Offers didn't load."
 }

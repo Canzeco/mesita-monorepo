@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PLACE_TAB_META } from "@/components/shell/place-tab-meta";
 import { placeTabHref } from "@/lib/routes";
-import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { QUIET_PILL_CLASS } from "@/components/shell/Page";
 import { cn } from "@/lib/utils";
 import { ReservationsPanel } from "../reservations/ReservationsPanel";
 import { SettingsSection } from "../settings/SettingsSection";
@@ -28,10 +28,7 @@ export default async function GeneralPage({ params }: { params: Promise<{ id: st
       </div>
       <Link
         href={placeTabHref(id, "all")}
-        className={cn(
-          "border-border bg-card hover:bg-muted/60 inline-flex h-11 items-center gap-2 self-start rounded-full border px-5 text-sm font-medium transition-colors",
-          FOCUS_RING_CLASS,
-        )}
+        className={cn(QUIET_PILL_CLASS, "self-start")}
       >
         <PLACE_TAB_META.all.icon size={18} aria-hidden />
         All products

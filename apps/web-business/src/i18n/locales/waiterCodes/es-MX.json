@@ -3,7 +3,7 @@
   "about": "Un código por mesero: el mesero lo escribe al cobrar y cada cuenta guarda de quién fue el código.",
   "empty": "Aún no hay códigos de meseros. Agrega uno por mesero; cada mesero escribe el suyo al cobrar.",
   "loading": "Cargando códigos de meseros…",
-  "loadError": "No se cargaron los códigos de meseros.",
+  "loadError": "Los códigos de meseros no cargaron.",
   "active": "Activo",
   "disabled": "Desactivado",
   "bills_one": "{{count}} cuenta en los últimos 30 días",

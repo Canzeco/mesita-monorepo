@@ -5,11 +5,9 @@ import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
 import { onboardGateHref, placeTabHref } from "@/lib/routes";
 import { ShellOnboarded, ShellStripeReady } from "@/lib/shell-place";
-import Link from "next/link";
-import { Card } from "@/components/shell/Page";
-import { cn } from "@/lib/utils";
+import { LoadFailed } from "@/components/shell/Page";
+import { getServerT } from "@/i18n/server";
 import { PaymentsPanel } from "./PaymentsPanel";
-import { ACTION, QUIET } from "./rows";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Offers" };
@@ -37,7 +35,7 @@ export default async function PaymentsPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ stripe?: string }>;
 }) {
-  const [{ id }, { stripe }, gate] = await Promise.all([params, searchParams, flagOn("genesis_onboard")]);
+  const [{ id }, { stripe }, gate, t] = await Promise.all([params, searchParams, flagOn("genesis_onboard"), getServerT()]);
   const [manage, payments] = await Promise.all([getManagePlace(id), getPlacePayments(id)]);
   const stripeView = manage ? await stripeViewAfterRefresh(id, manage, payments.ok && payments.data.account.charges_enabled) : null;
   const onboarded = stripeView ? placeOnboarded(stripeView.onboarding) : null;
@@ -50,17 +48,8 @@ export default async function PaymentsPage({
       {payments.ok ? (
         <PaymentsPanel placeId={id} initial={payments.data} back={stripe === "return" ? "return" : stripe === "refresh" ? "refresh" : null} />
       ) : (
-        // A failed read (MESITA-5795): the destructive card of the kit's error
-        // state, the server's sentence and one way back.
-        <Card className="border-destructive/40 bg-destructive/5">
-          <p className="text-destructive font-semibold" role="alert">
-            Offers didn&apos;t load.
-          </p>
-          <p className="text-muted-foreground mt-1 text-sm">{payments.error}</p>
-          <Link href={placeTabHref(id, "payments")} className={cn(ACTION, QUIET, "mt-4")}>
-            Try again
-          </Link>
-        </Card>
+        // A failed read (MESITA-5795; the kit's LoadFailed since MESITA-5811).
+        <LoadFailed title={t("offers.loadError")} message={payments.error} retryHref={placeTabHref(id, "payments")} />
       )}
     </div>
   );

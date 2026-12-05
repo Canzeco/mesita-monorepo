@@ -1,7 +1,7 @@
 {
   "subNew": "Encontre seu lugar e prove que é seu. Depois você abre o perfil e define como os clientes pagam antes.",
   "sub": "Os lugares que você cuida, e uma busca para encontrar outro.",
-  "loadError": "Não foi possível carregar seus lugares",
+  "loadError": "Seus lugares não carregaram.",
   "selectedSub": "O lugar com que o menu trabalha. Abra para editar o perfil e definir como os clientes pagam antes.",
   "yoursSub": "Os lugares que você cuida ou pediu para cuidar. Selecione um para trabalhar nele.",
   "unnamed": "Lugar sem nome",
