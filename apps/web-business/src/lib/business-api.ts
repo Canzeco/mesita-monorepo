@@ -295,8 +295,8 @@ export async function decideVerification(
 /** The owner's switches. `pay_cards` is the Mesita Payments switch (MESITA-3396; the key is
  *  never renamed, renaming resets live config). Cash and Credits left with
  *  MESITA-3408. Mirrors PAYMENT_KEYS in supabase/_shared/payments.ts. */
-/** The owner's on/off switches (Main §10, MESITA-3589): Loyalty Cards, Cash
- *  Payments, Mesita Payments (`pay_cards`), Mesita Prepayments
+/** The owner's on/off switches (Main §10, MESITA-3589): Loyalty Cards, Pay
+ *  Bill (`cash_payments`, MESITA-5605), Mesita Payments (`pay_cards`), Mesita Prepayments
  *  (`prepayments`, MESITA-3597) and its six vouchers. */
 export type PaymentKey =
   /** MESITA-3946: Accept Stripe Payments, over App Payments and App Prepayments. */
@@ -311,7 +311,10 @@ export type PaymentKey =
   | "voucher_5000"
   /** MESITA-5271: "Is this your guest?" before the bill; Off by default. */
   | "guest_check";
-export type PaymentSettings = Record<PaymentKey, boolean>;
+/** `admin_vouchers_off` and `admin_pay_off` are Mesita's switches above the
+ *  owner's (MESITA-5557): read-only here, never a key this app sets; absent
+ *  from an older server. */
+export type PaymentSettings = Record<PaymentKey, boolean> & { admin_vouchers_off?: boolean; admin_pay_off?: boolean };
 /** The Loyalty Cards Agreement (MESITA-3589), independent of Stripe. */
 /** `signed` only at the current terms version (MESITA-5134); `outdated`: an
  *  older version is live, so the place signs the new one. */
