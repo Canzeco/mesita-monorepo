@@ -345,7 +345,8 @@ end;
 $function$;
 
 -- ── Settling a paid Checkout ─────────────────────────────────────────────
--- Unchanged but for an upgrade purchase: its days are the place's own Pro
+-- The body is 20270126090300's (a disputed purchase is a replay, MESITA-5672)
+-- but for an upgrade purchase: its days are the place's own Pro
 -- days turned into Max (premier_upgrade_apply, request id purchase:<id>),
 -- never a pack through premier_add_days. A refusal (no Pro days are left:
 -- someone else upgraded first, or they ran out while the guest paid) stays
@@ -366,7 +367,7 @@ begin
     raise exception 'premier_refill_settle: no purchase %', p_purchase_id using errcode = 'P0002';
   end if;
 
-  if v.status in ('granted', 'refunded', 'refund_needed', 'expired') then
+  if v.status in ('granted', 'refunded', 'refund_needed', 'expired', 'disputed') then
     return jsonb_build_object('outcome', v.status, 'replayed', true, 'ends_at', v.ends_at, 'code', v.refusal_code);
   end if;
   if v.status = 'paid' and v.refusal_code is not null then

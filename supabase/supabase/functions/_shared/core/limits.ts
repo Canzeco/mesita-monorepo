@@ -1,0 +1,101 @@
+// Limits (MESITA-5708; Genesis M3): Pato prefers limits to suspensions. Each
+// limit is a row in public.app_limits (its number, its window, on or off),
+// his to edit. The one SQL function limit_take(key, subject) counts the
+// subject's takes inside the window and either records one more, or records
+// a hit in public.app_limit_hits and refuses with the time a slot frees.
+//
+// THE one caller of limit_take. A door takes a slot before the thing it
+// guards (before Stripe is asked, before the SMS is sent):
+//
+//   const take = await limitTake(admin, "voucher_buys_per_guest_day", limitSubjectId(user.id));
+//   if (take.status === "refused") return json({ ok: false, code: "limit", retry_at: take.retryAt }, 429);
+//   if (take.status === "failed") return json({ ok: false, error: take.error }, 500);
+//
+// The subject is an id or a hash, never a phone number or a name in clear:
+// LimitSubject is only made by limitSubjectId (a uuid) and limitSubjectHash
+// (a keyed hash of anything else), and the tables refuse any other shape.
+//
+// Adding a limit: a row in app_limits by migration and one entry in LIMITS.
+// A key with no row, and a row that is off, allow and log nothing.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+
+export type LimitInfo = {
+  /** What one take is, in the console's words. */
+  counts: string;
+  /** What the subject is: whose count it is. */
+  per: string;
+};
+
+/** Every limit that exists. A name that is not here is not a limit. */
+export const LIMITS = {
+  voucher_buys_per_guest_day: { counts: "Voucher purchases", per: "guest, a day" },
+  pay_bill_checkouts_per_guest_hour: { counts: "Pay Bill checkouts", per: "guest, an hour" },
+  waiter_code_wrong_tries_per_checkout: { counts: "Wrong waiter-code tries", per: "checkout" },
+  sign_in_codes_per_phone_hour: { counts: "Sign-in code requests", per: "phone number, an hour" },
+  partner_code_checks_per_session: { counts: "Partner-code checks", per: "session" },
+  places_added_per_account_day: { counts: "Places added", per: "account, a day" },
+  credit_requests_per_place_month: { counts: "Credit requests", per: "place, a month" },
+} as const satisfies Record<string, LimitInfo>;
+
+export type LimitKey = keyof typeof LIMITS;
+
+export const LIMIT_KEYS = Object.keys(LIMITS) as LimitKey[];
+
+export function isLimitKey(value: unknown): value is LimitKey {
+  return typeof value === "string" && Object.hasOwn(LIMITS, value);
+}
+
+declare const limitSubject: unique symbol;
+/** An id or a hash: what app_limit_takes and app_limit_hits may hold. */
+export type LimitSubject = string & { readonly [limitSubject]: true };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** A row's uuid as a subject (a guest, an account, a place, a checkout). */
+export function limitSubjectId(id: string): LimitSubject {
+  const subject = id.trim().toLowerCase();
+  if (!UUID_RE.test(subject)) throw new Error("limitSubjectId: not a uuid; hash anything else with limitSubjectHash");
+  return subject as LimitSubject;
+}
+
+/** A keyed hash of a value that must not be stored in clear (a phone number,
+ *  a session token): the same value always gives the same subject, and the
+ *  table alone cannot give the value back. */
+export async function limitSubjectHash(serviceKey: string, value: string): Promise<LimitSubject> {
+  if (!serviceKey) throw new Error("limitSubjectHash: the service key is required");
+  const enc = new TextEncoder();
+  const keyBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(`limit-subject:${serviceKey}`)));
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(value)));
+  return Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("") as LimitSubject;
+}
+
+export type LimitTake =
+  /** One more take is recorded, or the limit is off or has no row. */
+  | { status: "allowed" }
+  /** Over the number: a hit is logged. retryAt is when a slot frees (ISO). */
+  | { status: "refused"; retryAt: string | null }
+  /** The take could not be asked. Nothing is known: the door decides. */
+  | { status: "failed"; error: string };
+
+/** Reads limit_take's jsonb answer. Only an explicit {ok: false, code:
+ *  "limit"} is a refusal and only an explicit {ok: true} allows; any other
+ *  shape is a failed take, never a silent yes or no. */
+export function readLimitTake(data: unknown): LimitTake {
+  if (data && typeof data === "object" && !Array.isArray(data)) {
+    const o = data as { ok?: unknown; code?: unknown; retry_at?: unknown };
+    if (o.ok === true) return { status: "allowed" };
+    if (o.ok === false && o.code === "limit") {
+      return { status: "refused", retryAt: typeof o.retry_at === "string" ? o.retry_at : null };
+    }
+  }
+  return { status: "failed", error: "limit_take: unreadable answer" };
+}
+
+/** Takes one slot of `key` for `subject`. */
+export async function limitTake(admin: SupabaseClient, key: LimitKey, subject: LimitSubject): Promise<LimitTake> {
+  const { data, error } = await admin.rpc("limit_take", { p_key: key, p_subject: subject });
+  if (error) return { status: "failed", error: `limit_take: ${error.message}` };
+  return readLimitTake(data);
+}
