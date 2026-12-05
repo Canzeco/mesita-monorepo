@@ -31,7 +31,10 @@
 // reported as `machine` is not delivered (MESITA-5890). A pick's notice
 // (offer_taken, MESITA-5918) where a1 reported `declined` (the place no longer
 // has the time the guest took) ends the ticket unresolved and tells the guest,
-// by call too when they asked for one. With no verdict from
+// by call too when they asked for one. A notice about a live table
+// (change_declined, offer_taken) that ends on a ticket cancelled while it
+// dialed arms the cancel notice the cancel itself could not (MESITA-5925).
+// With no verdict from
 // a1, a booking call
 // ends one of two ways, and both use one try while attempts remain and the
 // table's time has not passed:
@@ -415,7 +418,7 @@ export const AWAITING: Record<
 };
 
 export const OUTCOME_TICKET_COLUMNS =
-  "id, consumer_id, reference_code, reserved_at, state, place_id, run_id, claimed_at, attempts, callback_log, notice_log, reminder_log, call_attempts, attempts_planned, attempts_state, last_conversation_id, callback_state, callback_conversation_id, callback_attempts, notice_kind, notice_state, notice_attempts, notice_conversation_id, reminder_state, reminder_conversation_id, outage_retries, modification_of, consumer_notify, confirm_notify, reported_verdict, outcome_note, reported_time";
+  "id, consumer_id, reference_code, reserved_at, state, place_id, run_id, claimed_at, attempts, callback_log, notice_log, reminder_log, call_attempts, attempts_planned, attempts_state, last_conversation_id, callback_state, callback_conversation_id, callback_attempts, notice_kind, notice_state, notice_attempts, notice_conversation_id, reminder_state, reminder_conversation_id, outage_retries, modification_of, consumer_notify, confirm_notify, reported_verdict, outcome_note, reported_time, cancelled_by";
 
 export type OutcomeTicket = {
   id: string;
@@ -453,6 +456,8 @@ export type OutcomeTicket = {
   outcome_note: string | null;
   /** MESITA-3957: the time a1 took inside the guest's window, or null. */
   reported_time?: string | null;
+  /** Who called the table off (consumer · business · agent), or null. */
+  cancelled_by?: string | null;
 };
 
 export type OutcomePlace = {
@@ -712,6 +717,31 @@ function decideLeg(
   const who = isPlaceSide ? "place" : "guest";
   const label = t.notice_kind === "offer_taken" ? "offer-taken notice (place)" : `cancel notice (${who})`;
   const n = num(t.notice_attempts) + 1;
+  // A cancel that landed while a notice about the live table was dialing
+  // (MESITA-5925): the cancel could not re-arm a notice on the line
+  // (MESITA-5919), and what this call said ("the original table stands",
+  // "the guest took 8:00") is now wrong. Whatever this call earned, the side
+  // that did not cancel is owed the cancel — the place when the guest walked
+  // away, the guest when the place called it off — as a fresh notice the
+  // retry cron rings.
+  const owed = cancelOwedAfter(t);
+  if (owed) {
+    const heard = r.answered && !r.voicemail && r.machineReported !== true &&
+      r.machine !== true;
+    return {
+      patch: {
+        notice_kind: owed,
+        notice_state: "pending",
+        notice_attempts: 0,
+        notice_next_at: null,
+        last_call_state: cut(
+          `${label} ${heard ? "delivered" : "not delivered"} — the table was cancelled during the call; ${
+            owed === "place_cancel" ? "the place" : "the guest"
+          } is owed the cancel notice`,
+        ),
+      },
+    };
+  }
   // A pick's notice (MESITA-5918): the place says the time the guest took is
   // no longer free. The guest holds no table: the ticket ends unresolved, the
   // app tells them, and a2 calls when they asked for a call. a1 said so only
@@ -853,6 +883,21 @@ function decideLeg(
     };
   }
   return park(r.final ? "no answer" : "outcome unknown");
+}
+
+/** The two notices about a live table (MESITA-4073, MESITA-5918). */
+const LIVE_TABLE_NOTICES = ["change_declined", "offer_taken"];
+
+/** The cancel notice owed when a notice about a live table ends on a ticket
+ *  that was cancelled while it dialed (MESITA-5925), or null. The side that
+ *  did not cancel hears it, as cancelTicket arms it: a place's cancel
+ *  (cancelled_by business) owes the guest, any other the place. */
+function cancelOwedAfter(
+  t: OutcomeTicket,
+): "place_cancel" | "guest_cancel" | null {
+  if (t.state !== "cancelled") return null;
+  if (!LIVE_TABLE_NOTICES.includes(String(t.notice_kind))) return null;
+  return t.cancelled_by === "business" ? "guest_cancel" : "place_cancel";
 }
 
 // ── "If we can't book you: App + call me" (MESITA-4188) ─────────────────────
@@ -1344,6 +1389,11 @@ export async function applyCallResult(
     [a.conv]: conversationId,
   };
   if (t.run_id) match.run_id = t.run_id;
+  // A notice's outcome is decided on the table's state (MESITA-5925: one
+  // cancelled while it dialed owes the cancel instead), so the write lands
+  // only on the state it was decided on; a cancel in between answers
+  // lost_race and the cron's next read decides again.
+  if (leg === "notice") match.state = t.state;
   const ok = await store.write(t.id, decision.patch, match);
   if (!ok) return { applied: false, reason: "lost_race" };
   if (decision.notify) await store.notify(t, place, decision.notify);

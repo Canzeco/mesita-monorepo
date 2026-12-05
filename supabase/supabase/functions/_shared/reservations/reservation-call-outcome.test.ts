@@ -26,6 +26,7 @@ import {
 import { OUTAGE_MAX_RETRIES } from "./reservation-run.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
 import { validateReservationPatch } from "./reservation-doc.ts";
+import { noticeGate } from "./call-launch.ts";
 
 // ── Signature ──────────────────────────────────────────────────────────────
 
@@ -1684,4 +1685,133 @@ Deno.test("a guest cancel notice nobody spoke on is retried too; the guest's voi
   assert(
     String(vm.table.row.last_call_state).includes("cancel notice (guest)"),
   );
+});
+
+// ── A cancel that lands while a notice about the live table dials ─────────
+// MESITA-5925: the cancel cannot re-arm a notice on the line (MESITA-5919),
+// so the kept-table call (change_declined) or the pick's call (offer_taken)
+// ends on a cancelled ticket. Whatever it earned, the side that did not
+// cancel is owed the cancel: one more call, rung by the retry cron.
+
+/** The kept-table notice on the line, then the guest's cancel landed (the
+ *  cancel's own patch: state, cancelled_by, run_id rotated). */
+function keptTableCancelled(over: Partial<OutcomeTicket> = {}): OutcomeTicket {
+  return owedNotice({
+    state: "cancelled",
+    attempts_state: "cancelled",
+    cancelled_by: "consumer",
+    run_id: "run-cancel",
+    notice_kind: "change_declined",
+    notice_attempts: 0,
+    notice_log: [{
+      n: 1,
+      started_at: new Date().toISOString(),
+      conversation_id: "conv_n",
+      result: "ringing",
+    }],
+    ...over,
+  });
+}
+
+Deno.test("a guest cancel landing while the kept-table notice dials leaves the place told about the cancel, in one more call (MESITA-5925)", async () => {
+  const m = memoryStore(keptTableCancelled());
+  const res = await applyCallResult(m.store, "conv_n", DONE_SUCCESS);
+  assertEquals(res.applied, true);
+  assertEquals(m.table.row.state, "cancelled");
+  assertEquals(m.table.row.notice_kind, "place_cancel");
+  assertEquals(m.table.row.notice_state, "pending");
+  assertEquals(m.table.row.notice_attempts, 0);
+  assertEquals(m.table.row.notice_next_at, null);
+  assertEquals(m.table.row.claimed_at, null);
+  // The kept-table call's own row is closed, as heard.
+  const log = m.table.row.notice_log as { result: string }[];
+  assertEquals(log.length, 1);
+  assertEquals(log[0].result, "answered");
+  // The retry cron wakes it, and the engine's gate rings it: one more call.
+  assertEquals(noticeGate("cancelled", String(m.table.row.notice_kind)), { ring: true });
+  // A second delivery of the same call changes nothing.
+  const snapshot = structuredClone(m.table.row);
+  assertEquals(await applyCallResult(m.store, "conv_n", DONE_SUCCESS), { applied: false, reason: "not_awaiting" });
+  assertEquals(m.table.row, snapshot);
+});
+
+Deno.test("the place is owed the cancel whatever the kept-table call earned: no answer, voicemail, a menu, a platform kill, its last rung (MESITA-5925)", async () => {
+  const killed = readConversation({ status: "failed", metadata: { error: { code: 1002 } } });
+  const cases: [ReturnType<typeof readConversation>, Partial<OutcomeTicket>][] = [
+    [NOBODY_SPOKE, {}],
+    [VOICEMAIL, {}],
+    [MENU_ON_NOTICE, {}],
+    [killed, {}],
+    [NOBODY_SPOKE, { notice_attempts: 5 }],
+    [killed, { outage_retries: OUTAGE_MAX_RETRIES }],
+  ];
+  for (const [r, over] of cases) {
+    const m = memoryStore(keptTableCancelled(over));
+    await applyCallResult(m.store, "conv_n", r);
+    assertEquals(m.table.row.notice_kind, "place_cancel");
+    assertEquals(m.table.row.notice_state, "pending");
+    assertEquals(m.table.row.notice_attempts, 0);
+    assert(String(m.table.row.last_call_state).includes("not delivered"));
+  }
+});
+
+Deno.test("a place's cancel during the kept-table call owes the guest; a cancel during the pick's call owes the place (MESITA-5925)", async () => {
+  const byPlace = memoryStore(keptTableCancelled({ cancelled_by: "business" }));
+  await applyCallResult(byPlace.store, "conv_n", DONE_SUCCESS);
+  assertEquals(byPlace.table.row.notice_kind, "guest_cancel");
+  assertEquals(byPlace.table.row.notice_state, "pending");
+
+  const pick = memoryStore(keptTableCancelled({ notice_kind: "offer_taken" }));
+  await applyCallResult(pick.store, "conv_n", DONE_SUCCESS);
+  assertEquals(pick.table.row.notice_kind, "place_cancel");
+  assertEquals(pick.table.row.notice_state, "pending");
+  assertEquals(pick.table.row.state, "cancelled");
+});
+
+Deno.test("the kept-table call on a table still confirmed closes as before (MESITA-5925)", async () => {
+  const m = memoryStore(keptTableCancelled({
+    state: "confirmed",
+    attempts_state: "answered",
+    cancelled_by: null,
+  }));
+  await applyCallResult(m.store, "conv_n", DONE_SUCCESS);
+  assertEquals(m.table.row.notice_kind, "change_declined");
+  assertEquals(m.table.row.notice_state, "done");
+});
+
+Deno.test("a cancel landing between the outcome's read and its write: the write loses, the next read owes the place the cancel (MESITA-5925)", async () => {
+  // The kept-table call ends while the table is still confirmed; the guest's
+  // cancel lands after the outcome read the row and before it wrote. Even
+  // with the run_id unchanged, the state guard holds.
+  const m = memoryStore(keptTableCancelled({
+    state: "confirmed",
+    attempts_state: "answered",
+    cancelled_by: null,
+    run_id: "run-a",
+  }));
+  const read = m.store.findByConversation;
+  let raced = false;
+  m.store.findByConversation = async (id) => {
+    const t = await read(id);
+    if (!raced) {
+      raced = true;
+      m.table.row = {
+        ...m.table.row,
+        state: "cancelled",
+        attempts_state: "cancelled",
+        cancelled_by: "consumer",
+      };
+    }
+    return t;
+  };
+  const first = await applyCallResult(m.store, "conv_n", DONE_SUCCESS);
+  assertEquals(first, { applied: false, reason: "lost_race" });
+  assertEquals(m.table.row.notice_state, "running");
+  assertEquals(m.table.row.notice_kind, "change_declined");
+  // The webhook racing the cron, or the cron's next sweep, reads it again.
+  const second = await applyCallResult(m.store, "conv_n", DONE_SUCCESS);
+  assertEquals(second.applied, true);
+  assertEquals(m.table.row.notice_kind, "place_cancel");
+  assertEquals(m.table.row.notice_state, "pending");
+  assertEquals(m.table.row.notice_attempts, 0);
 });
