@@ -56,6 +56,10 @@
 //                     ended (MESITA-5839). A fee returned by hand in Stripe's
 //                     dashboard is Mesita's own webhook's to record
 //                     (premier/platform-events.ts, application_fee.refunded)
+//   a partner         (MESITA-5722) an account in partners, not in
+//                     place_payment_accounts: account.updated re-reads it
+//                     from Stripe and sets payouts_ready (partnerEvent);
+//                     every other type is ignored partner_account
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { tellPlace } from "../business/place-live.ts";
@@ -74,6 +78,7 @@ import { type FeeLedgerRow, recordFeeReturned } from "./fee.ts";
 import { availableAtFor, type CreditPart } from "./wallet.ts";
 import { recheckLimitAtSettle } from "./vouchers.ts";
 import { errorMessage } from "../core/errors.ts";
+import { applyPartnerAccountUpdate, partnerByAccount, type PartnerRow } from "../partners/connect.ts";
 
 export const SIGNATURE_TOLERANCE_SEC = 300;
 /** Stripe's events are a few KB; anything past this is not Stripe. */
@@ -200,10 +205,7 @@ export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): 
     console.error("[connect-events] account_read", tag, acctErr.message);
     return failed(event, "account_read", acctErr.message);
   }
-  if (!acct) {
-    console.log("[connect-events] unknown_account", tag);
-    return ignored("unknown_account");
-  }
+  if (!acct) return await partnerEvent(deps, event, tag);
 
   // The replay guard: inserted before the work, deleted on a failure. A
   // duplicate of a row left unprocessed (dead or failed) is taken and run
@@ -255,6 +257,39 @@ export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): 
   if (doneErr) console.error("[connect-events] processed_at", tag, doneErr.message);
   console.log("[connect-events] done", tag, JSON.stringify(answer.body));
   return answer;
+}
+
+/** An event for an account that is no place's (MESITA-5722): a partner's
+ *  account (partners.stripe_account_id) takes account.updated only, which
+ *  re-reads the account from Stripe and sets payouts_ready
+ *  (partners/connect.ts). It needs no replay guard: the work is a fresh read
+ *  of Stripe's state, so a repeat or a late delivery writes the truth again.
+ *  Any other event for a partner's account is acknowledged and ignored; an
+ *  account that is neither is unknown_account, as before. */
+async function partnerEvent(deps: EventDeps, event: ConnectEvent, tag: string): Promise<EventAnswer> {
+  let partner: PartnerRow | null;
+  try {
+    partner = await partnerByAccount(deps.admin, event.account as string);
+  } catch (err) {
+    console.error("[connect-events] partner_read", tag, errorMessage(err));
+    return failed(event, "partner_read", errorMessage(err));
+  }
+  if (!partner) {
+    console.log("[connect-events] unknown_account", tag);
+    return ignored("unknown_account");
+  }
+  if (event.type !== "account.updated") {
+    console.log("[connect-events] partner_unhandled", tag);
+    return ignored("partner_account");
+  }
+  try {
+    const { payouts_ready } = await applyPartnerAccountUpdate(deps.admin, deps.stripe, partner);
+    console.log("[connect-events] partner_account_updated", tag, JSON.stringify({ partner_id: partner.id, payouts_ready }));
+    return { status: 200, body: { ok: true, partner_id: partner.id, outcome: "partner_account_updated", payouts_ready } };
+  } catch (err) {
+    console.error("[connect-events] partner_update_failed", tag, errorMessage(err));
+    return failed(event, "partner_update_failed", errorMessage(err));
+  }
 }
 
 /** How long an attempt at an event's work may run before its row is read as

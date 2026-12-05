@@ -55,7 +55,8 @@ export const FLAGS = {
   // Spec M2: partner codes, commissions, the partners site, Me › Partners.
   genesis_partners: {
     about: "Partners: partner codes in the checkouts, commissions, the partners site and the Me › Partners box.",
-    reader: null,
+    reader:
+      "consumer-partner-onboarding-start and consumer-partner-get (_shared/partners/connect.ts): off, both answer 404 not_available and make no Stripe call (MESITA-5722)",
   },
   // Off, a claim accepts the test code; on, it phones the place and the
   // test code stops working (MESITA-5688).
