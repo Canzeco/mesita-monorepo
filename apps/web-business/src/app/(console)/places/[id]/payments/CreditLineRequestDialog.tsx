@@ -3,19 +3,127 @@
 // Request a credit line (MESITA-5409; a dialog since MESITA-5432, in the same
 // shell as the Credits Agreement dialog). Sending signs the request at the
 // rate shown, frozen when sent; Mesita approves or rejects it.
+//
+// MESITA-5646: the request carries the questionnaire. The dialog draws the
+// questions the server sent (`catalog.questionnaire`, never a list of its
+// own), pre-filled with the place's last answers, and sends them with the
+// request; a refused answer is marked on its question and nothing typed is
+// lost. The box is a fixed head and foot around one scrolling body, so the
+// amount, the error and the send button stay in reach on a phone.
 
 import { useEffect, useRef, useState } from "react";
 import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { blockSentence, bpsPct, money, shortDay, type CreditLineCatalog } from "@/lib/credit-lines";
+import { digitsOnly, isMoneyQuestion, type Question } from "@/lib/credit-questionnaire";
 import { QUIET } from "./rows";
 import type { UseCreditLines } from "./CreditLineRow";
+
+const FIELD = "border-border bg-card focus:border-foreground h-10 w-full rounded-lg border px-3 text-sm outline-none disabled:opacity-50";
+const BAD = "border-destructive focus:border-destructive";
+const fieldId = (key: string) => `credit-q-${key}`;
+
+/** "MX$" · "US$": what the one money format puts in front of an amount. */
+function currencyPrefix(currency: string): string {
+  const zero = money(0, currency);
+  return zero.endsWith("0") && zero.length > 1 ? zero.slice(0, -1) : `${currency.toUpperCase()} `;
+}
+
+function QuestionField({ q, currency, flow, disabled }: { q: Question; currency: string; flow: UseCreditLines; disabled: boolean }) {
+  const id = fieldId(q.key);
+  const bad = flow.badField === q.key;
+  const value = flow.answers[q.key];
+  const text = typeof value === "string" ? value : "";
+  const hintId = q.hint ? `${id}-hint` : undefined;
+  const hint = q.hint ? (
+    <span id={hintId} className="text-muted-foreground text-xs">
+      {q.hint}
+    </span>
+  ) : null;
+
+  if (q.kind === "boolean") {
+    return (
+      <div className="flex flex-col gap-1.5" role="radiogroup" aria-labelledby={`${id}-label`} aria-invalid={bad || undefined} data-credit-question={q.key}>
+        <span id={`${id}-label`} className={cn("font-medium", bad && "text-destructive")}>
+          {q.label}
+        </span>
+        <div className="flex gap-2">
+          {([true, false] as const).map((option) => (
+            <button
+              key={String(option)}
+              id={option ? id : undefined}
+              type="button"
+              role="radio"
+              aria-checked={value === option}
+              disabled={disabled}
+              className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-sm", value === option ? "" : QUIET)}
+              onClick={() => flow.answer(q.key, option)}
+            >
+              {option ? "Yes" : "No"}
+            </button>
+          ))}
+        </div>
+        {hint}
+      </div>
+    );
+  }
+
+  const shared = { id, disabled, "aria-invalid": bad || undefined, "aria-describedby": hintId };
+  const moneyField = isMoneyQuestion(q);
+  return (
+    <label htmlFor={id} className="flex flex-col gap-1.5" data-credit-question={q.key}>
+      <span className={cn("font-medium", bad && "text-destructive")}>{q.label}</span>
+      {q.kind === "choice" ? (
+        <select {...shared} className={cn(FIELD, bad && BAD)} value={text} onChange={(e) => flow.answer(q.key, e.target.value)}>
+          <option value="" disabled>
+            Pick one
+          </option>
+          {q.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      ) : q.kind === "integer" ? (
+        <span className="relative block">
+          {moneyField ? (
+            <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center" aria-hidden data-credit-currency>
+              {currencyPrefix(currency)}
+            </span>
+          ) : null}
+          <input
+            {...shared}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-label={moneyField ? `${q.label}, in ${currency.toUpperCase()}` : undefined}
+            className={cn(FIELD, "tabular-nums", moneyField && "pl-14", bad && BAD)}
+            value={text}
+            onChange={(e) => flow.answer(q.key, digitsOnly(e.target.value, q.min < 0))}
+          />
+        </span>
+      ) : (
+        <input
+          {...shared}
+          type="text"
+          autoComplete="off"
+          maxLength={q.max}
+          className={cn(FIELD, bad && BAD)}
+          value={text}
+          onChange={(e) => flow.answer(q.key, e.target.value)}
+        />
+      )}
+      {hint}
+    </label>
+  );
+}
 
 export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: CreditLineCatalog; currency: string; flow: UseCreditLines }) {
   const [showTerms, setShowTerms] = useState(false);
   const firstChip = useRef<HTMLButtonElement>(null);
   const sending = flow.busy === "send";
   const option = catalog.options.find((o) => o.usd_cents === flow.usd) ?? null;
+  const questions = catalog.questionnaire?.questions ?? [];
 
   // Focus the first amount on open; give focus back to the opener on close.
   useEffect(() => {
@@ -23,6 +131,14 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
     firstChip.current?.focus();
     return () => opener?.focus();
   }, []);
+
+  // A refused answer: bring its question into view and put the cursor on it.
+  useEffect(() => {
+    if (!flow.badField) return;
+    const el = document.getElementById(fieldId(flow.badField));
+    el?.scrollIntoView({ block: "center" });
+    el?.focus({ preventScroll: true });
+  }, [flow.badField]);
 
   const close = () => {
     if (!sending) flow.cancel();
@@ -34,7 +150,7 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
         role="dialog"
         aria-modal="true"
         aria-labelledby="credit-request-title"
-        className="bg-background flex max-h-[90vh] w-full max-w-sm flex-col gap-4 rounded-2xl p-6 text-sm shadow-xl"
+        className="bg-background flex max-h-[90dvh] w-full max-w-md flex-col gap-4 rounded-2xl p-6 text-sm shadow-xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.key === "Escape" && close()}
         data-credit-request-box
@@ -42,48 +158,59 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
         <h2 id="credit-request-title" className="text-base font-semibold">
           Request a credit line
         </h2>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Amount">
-          {catalog.options.map((o, i) => (
-            <button
-              key={o.usd_cents}
-              ref={i === 0 ? firstChip : undefined}
-              type="button"
-              role="radio"
-              aria-checked={flow.usd === o.usd_cents}
-              disabled={sending}
-              className={cn(PILL_BUTTON_CLASS, "h-10 px-3.5 text-sm", flow.usd === o.usd_cents ? "" : QUIET)}
-              onClick={() => flow.pick(o.usd_cents)}
-            >
-              {money(o.usd_cents, "USD")}
-            </button>
-          ))}
-        </div>
-        {catalog.fx ? (
-          option ? (
-            <div data-credit-preview>
-              <p className="text-base font-semibold">{`= ${money(option.local_cents, currency)}`}</p>
-              {catalog.fx.source === "identity" ? null : (
-                <p className="text-muted-foreground">{`${Number(catalog.fx.rate).toFixed(4)} ${currency} per USD (ECB, ${shortDay(catalog.fx.rate_date)}), frozen when you send.`}</p>
-              )}
-            </div>
-          ) : (
-            <p className="text-muted-foreground">Pick an amount.</p>
-          )
-        ) : (
-          <p className="text-destructive">{catalog.fx_error?.error ?? "Exchange rate unavailable, try again later"}</p>
-        )}
-        <p className="text-muted-foreground">
-          {`Mesita fee: ${bpsPct(catalog.fee.min_bps)}–${bpsPct(catalog.fee.max_bps)} of each voucher's price (not the bonus); ${bpsPct(catalog.fee.fee_bps)} today; changes inside the range with 30 days' notice.`}
-        </p>
-        <button type="button" className="self-start underline underline-offset-2" aria-expanded={showTerms} onClick={() => setShowTerms((v) => !v)}>
-          {showTerms ? "Hide terms" : "Read terms"}
-        </button>
-        {showTerms ? (
-          <div className="bg-muted/40 border-border max-h-[40vh] overflow-y-auto rounded-lg border p-3 text-xs whitespace-pre-line" data-credit-terms>
-            {catalog.terms.text}
+        <div className="-mx-6 -my-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-1" data-credit-request-body>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Amount">
+            {catalog.options.map((o, i) => (
+              <button
+                key={o.usd_cents}
+                ref={i === 0 ? firstChip : undefined}
+                type="button"
+                role="radio"
+                aria-checked={flow.usd === o.usd_cents}
+                disabled={sending}
+                className={cn(PILL_BUTTON_CLASS, "h-10 px-3.5 text-sm", flow.usd === o.usd_cents ? "" : QUIET)}
+                onClick={() => flow.pick(o.usd_cents)}
+              >
+                {money(o.usd_cents, "USD")}
+              </button>
+            ))}
           </div>
-        ) : null}
-        <p className="text-muted-foreground">{`Signing as ${catalog.signer.name ?? catalog.signer.email ?? "the owner"}. If Mesita approves, it's live at once.`}</p>
+          {catalog.fx ? (
+            option ? (
+              <div data-credit-preview>
+                <p className="text-base font-semibold">{`= ${money(option.local_cents, currency)}`}</p>
+                {catalog.fx.source === "identity" ? null : (
+                  <p className="text-muted-foreground">{`${Number(catalog.fx.rate).toFixed(4)} ${currency} per USD (ECB, ${shortDay(catalog.fx.rate_date)}), frozen when you send.`}</p>
+                )}
+              </div>
+            ) : (
+              <p className="text-muted-foreground">Pick an amount.</p>
+            )
+          ) : (
+            <p className="text-destructive">{catalog.fx_error?.error ?? "Exchange rate unavailable, try again later"}</p>
+          )}
+          {questions.length > 0 ? (
+            <fieldset className="border-border flex flex-col gap-4 border-t pt-4" data-credit-questionnaire>
+              <legend className="sr-only">About your business</legend>
+              <p className="text-muted-foreground">About your business. Mesita reads these answers with your request.</p>
+              {questions.map((q) => (
+                <QuestionField key={q.key} q={q} currency={currency} flow={flow} disabled={sending} />
+              ))}
+            </fieldset>
+          ) : null}
+          <p className="text-muted-foreground">
+            {`Mesita fee: ${bpsPct(catalog.fee.min_bps)}–${bpsPct(catalog.fee.max_bps)} of each voucher's price (not the bonus); ${bpsPct(catalog.fee.fee_bps)} today; changes inside the range with 30 days' notice.`}
+          </p>
+          <button type="button" className="self-start underline underline-offset-2" aria-expanded={showTerms} onClick={() => setShowTerms((v) => !v)}>
+            {showTerms ? "Hide terms" : "Read terms"}
+          </button>
+          {showTerms ? (
+            <div className="bg-muted/40 border-border rounded-lg border p-3 text-xs whitespace-pre-line" data-credit-terms>
+              {catalog.terms.text}
+            </div>
+          ) : null}
+          <p className="text-muted-foreground">{`Signing as ${catalog.signer.name ?? catalog.signer.email ?? "the owner"}. If Mesita approves, it's live at once.`}</p>
+        </div>
         {/* The send button is off whenever the server would refuse: say why. */}
         {!catalog.can_request ? (
           <p className="text-destructive" data-credit-blocked={catalog.blocked_by ?? "unknown"}>
