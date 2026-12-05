@@ -16,6 +16,10 @@ export const RESERVATION_KINDS: ReadonlySet<string> = new Set([
 // wallet_notify_ready_credit writes one per guest, place and ready time.
 export const CREDIT_READY_KIND = "credit_ready";
 
+// A voucher purchase credited (MESITA-5757): wallet_credit_purchase writes one
+// per purchase (a basket's lead), whoever settles it.
+export const CREDIT_ARRIVED_KIND = "credit_arrived";
+
 // A pay handshake one side left (MESITA-5230): _shared/bills/pay-bill.ts ends the
 // ticket and writes one per bill.
 export const TICKET_ENDED_KIND = "ticket_ended";
@@ -35,6 +39,7 @@ export function ticketEndedReason(payload: unknown): string {
 export const NOTIFICATION_KINDS: ReadonlySet<string> = new Set([
   ...RESERVATION_KINDS,
   CREDIT_READY_KIND,
+  CREDIT_ARRIVED_KIND,
   TICKET_ENDED_KIND,
 ]);
 
@@ -60,6 +65,30 @@ function creditReadyLabel(payload: unknown): string {
   return cents !== null && cents > 0 && currency
     ? `${money(cents, currency)} is ready to spend`
     : "Your credit is ready to spend";
+}
+
+/** How long until a bonus lands, from the minutes the row stored at credit:
+ *  "in 3 hours", "in 1 hour", "in 20 minutes". */
+function bonusWait(minutes: number | null): string {
+  if (minutes === null) return "soon";
+  if (minutes <= 0) return "now";
+  if (minutes < 60) return `in ${minutes} minute${minutes === 1 ? "" : "s"}`;
+  const hours = Math.round(minutes / 60);
+  return `in ${hours} hour${hours === 1 ? "" : "s"}`;
+}
+
+/** A credit_arrived row's words around the place (MESITA-5757):
+ *  "MX$1,000 in credits at" · place · ". Bonus of MX$150 in 3 hours." A
+ *  purchase with no bonus says the first part only. */
+export function creditArrivedWords(payload: unknown): { before: string; after: string } {
+  const cents = payloadNumber(payload, "amount_cents");
+  const bonus = payloadNumber(payload, "bonus_cents");
+  const currency = payloadString(payload, "currency");
+  const before = cents !== null && cents > 0 && currency ? `${money(cents, currency)} in credits at` : "Your credits arrived at";
+  const after = bonus !== null && bonus > 0 && currency
+    ? `. Bonus of ${money(bonus, currency)} ${bonusWait(payloadNumber(payload, "bonus_wait_minutes"))}.`
+    : ".";
+  return { before, after };
 }
 
 // What the place answered, in the guest's words. The writer
@@ -98,7 +127,8 @@ function outcomeSentence(outcome: string | null): string {
  *  reads Available (the Wallet when it names no place). It was an Activity
  *  row with the time on the right until MESITA-4000. */
 export function NotificationRow({ n }: { n: ConsumerNotification }) {
-  const credit = n.kind === CREDIT_READY_KIND;
+  const arrived = n.kind === CREDIT_ARRIVED_KIND;
+  const credit = n.kind === CREDIT_READY_KIND || arrived;
   const placeId = payloadString(n.payload, "place_id");
   const place = payloadString(n.payload, "place_name") ?? "Mesita";
   const photo = payloadString(n.payload, "place_photo_url");
@@ -133,6 +163,11 @@ export function NotificationRow({ n }: { n: ConsumerNotification }) {
         {ticket ? (
           <>
             Your ticket at <span className="font-semibold">{place}</span> ended: {ticketEndedReason(n.payload)}.
+          </>
+        ) : arrived ? (
+          <>
+            {creditArrivedWords(n.payload).before} <span className="font-semibold">{place}</span>
+            {creditArrivedWords(n.payload).after}
           </>
         ) : (
           <>
