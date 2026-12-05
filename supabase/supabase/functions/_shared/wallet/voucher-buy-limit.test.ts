@@ -12,7 +12,7 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { DAILY_LIMIT_ERROR, takeVoucherBuySlot } from "./voucher-buy.ts";
+import { DAILY_LIMIT_ERROR, settleVoucherBuySlot, takeVoucherBuySlot } from "./voucher-buy.ts";
 import { isMoneyCode } from "./money-codes.ts";
 
 const GUEST = "00000000-0000-4000-8000-00000000c576";
@@ -117,4 +117,106 @@ Deno.test("source: the slot is taken after the replay and every gate, before Str
   }
   // The refusal returns before anything else runs.
   assert(/const overLimit = await takeVoucherBuySlot\(admin, userId\);\s*if \(overLimit\) return overLimit;/.test(body));
+});
+
+/** limit_take with real take rows, the purchase rows by request_id, and the
+ *  table reads settleVoucherBuySlot makes (wallet_purchases by request,
+ *  app_limit_takes newest first, then a delete by id). */
+function fakeBuyStore(max: number) {
+  let nextId = 1;
+  const takes: Array<{ id: number; key: string; subject: string }> = [];
+  const rows = new Set<string>(); // `${consumer}:${request}`
+  const hits: string[] = [];
+  const admin = {
+    rpc: (_name: string, args: { p_key: string; p_subject: string }) => {
+      const used = takes.filter((t) => t.key === args.p_key && t.subject === args.p_subject).length;
+      if (used < max) {
+        takes.push({ id: nextId++, key: args.p_key, subject: args.p_subject });
+        return Promise.resolve({ data: { ok: true, code: "ok", used: used + 1, max }, error: null });
+      }
+      hits.push(args.p_subject);
+      return Promise.resolve({ data: { ok: false, code: "limit", max, retry_at: "2026-12-05T20:00:00+00:00" }, error: null });
+    },
+    from: (table: string) => {
+      const eqs: Record<string, unknown> = {};
+      const q = {
+        select: () => q,
+        order: () => q,
+        delete: () => q,
+        eq: (col: string, v: unknown) => {
+          eqs[col] = v;
+          return q;
+        },
+        maybeSingle: () => {
+          assertEquals(table, "wallet_purchases");
+          const has = rows.has(`${eqs.consumer_id}:${eqs.request_id}`);
+          return Promise.resolve({ data: has ? { id: "p1" } : null, error: null });
+        },
+        limit: () => {
+          assertEquals(table, "app_limit_takes");
+          const mine = takes.filter((t) => t.key === eqs.key && t.subject === eqs.subject).sort((a, b) => b.id - a.id);
+          return Promise.resolve({ data: mine.slice(0, 1).map((t) => ({ id: t.id })), error: null });
+        },
+        // The delete by id, awaited directly.
+        then: (ok: (v: unknown) => unknown) => {
+          assertEquals(table, "app_limit_takes");
+          const i = takes.findIndex((t) => t.id === eqs.id);
+          if (i >= 0) takes.splice(i, 1);
+          return Promise.resolve({ error: null }).then(ok);
+        },
+      };
+      return q;
+    },
+    // deno-lint-ignore no-explicit-any
+  } as any as SupabaseClient;
+  return { admin, takes, rows, hits };
+}
+
+/** One tap as buyVoucher runs it past the replay: the take, then the rest,
+ *  which writes the request's row or is refused before it, then the settle. */
+async function tap(f: ReturnType<typeof fakeBuyStore>, requestId: string, writesRow: boolean): Promise<number> {
+  const over = await takeVoucherBuySlot(f.admin, GUEST);
+  if (over) return over.status;
+  try {
+    if (writesRow) f.rows.add(`${GUEST}:${requestId}`);
+    return writesRow ? 200 : 502;
+  } finally {
+    await settleVoucherBuySlot(f.admin, GUEST, requestId);
+  }
+}
+
+Deno.test("a tap refused before its row gives its slot back: the same request_id retried is not refused", async () => {
+  const f = fakeBuyStore(2);
+  assertEquals(await tap(f, "req-1", true), 200); // buy 1 is paid
+  // Buy 2's first tap: Stripe unreachable (or card_not_found, place_cap,
+  // in_progress) before any row.
+  assertEquals(await tap(f, "req-2", false), 502);
+  assertEquals(f.takes.length, 1, "the refused tap holds no slot");
+  // The client keeps the request_id and taps again: no row, so it takes
+  // again, and it is not refused.
+  assertEquals(await tap(f, "req-2", true), 200);
+  assertEquals(f.takes.length, 2);
+  assertEquals(f.hits, []);
+  // A third purchase is past the number.
+  assertEquals(await tap(f, "req-3", true), 429);
+  assertEquals(f.hits.length, 1);
+});
+
+Deno.test("a tap that opened its row keeps its slot", async () => {
+  const f = fakeBuyStore(10);
+  await tap(f, "req-a", true);
+  await tap(f, "req-b", true);
+  assertEquals(f.takes.length, 2);
+});
+
+Deno.test("source: every path past the take ends in settleVoucherBuySlot", async () => {
+  const text = await Deno.readTextFile(new URL("./voucher-buy.ts", import.meta.url));
+  const body = text.slice(text.indexOf("export async function buyVoucher("));
+  const takeAt = body.indexOf("await takeVoucherBuySlot(admin, userId)");
+  const tryAt = body.indexOf("try {", takeAt);
+  const ownCardAt = body.indexOf("ownCard(", takeAt);
+  const openAt = body.indexOf("openVoucherCard(admin", takeAt);
+  const finallyAt = body.indexOf("} finally {", takeAt);
+  assert(takeAt > 0 && tryAt > takeAt && tryAt < ownCardAt && ownCardAt < openAt && openAt < finallyAt, "the try opens right after the take and holds Stripe and the row");
+  assert(/\} finally \{\s*await settleVoucherBuySlot\(admin, userId, requestId\);\s*\}\s*\}\s*$/.test(body));
 });
