@@ -8,6 +8,7 @@ import { ListPlus, Search } from "lucide-react";
 import {
   Button,
   ChoicePill,
+  EmptyState,
   Notice,
   RegionField,
   SectionCard,
@@ -215,14 +216,14 @@ export function SearchTab({
       </form>
 
       {error && (
-        <Notice className="mt-8">
+        <Notice className="mt-6">
           <p>Search failed</p>
           <p className="mt-1 font-normal">{error}</p>
         </Notice>
       )}
 
       {result && (
-        <div className="mt-10 space-y-6">
+        <div className="mt-6 space-y-6">
           <ResultSummary
             result={result}
             copied={copied}
@@ -271,7 +272,15 @@ export function SearchTab({
             </Notice>
           )}
 
-          <PlacesMap places={result.uniquePlaces} />
+          {/* No place at all: say so once, instead of a map card that
+              blames missing coordinates. Each query row below says why. */}
+          {result.uniquePlaces.length === 0 ? (
+            <EmptyState>
+              No places found. Open a query below to see why.
+            </EmptyState>
+          ) : (
+            <PlacesMap places={result.uniquePlaces} />
+          )}
 
           <SectionCard title="By query">
             <ul className="divide-border mt-3 divide-y">
