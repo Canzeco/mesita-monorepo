@@ -7,8 +7,9 @@ import { json } from "../core/http.ts";
 import { MONEY_CURRENCY } from "../wallet/money.ts";
 import { moneyState, previewVoucher } from "../wallet/money-state.ts";
 import { guestSell, readGuestBlocks } from "../wallet/vouchers.ts";
-import { listRowMoney, NO_LIST_ROW_OFFERS, type PaymentKey, type PaymentSettings, SELLING_VOUCHER_KEYS, SETTINGS_COLUMNS, settingsFromRow, withVouchersUpTo } from "../business/payments.ts";
-import { type Coords, matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, type PayDoor, type PayPlaceInput, payPlaces } from "./pay-places.ts";
+import { type AdminOffKey, listRowMoney, NO_LIST_ROW_OFFERS, type PaymentKey, type PaymentSettings, SELLING_VOUCHER_KEYS, SETTINGS_COLUMNS, settingsFromRow, withVouchersUpTo } from "../business/payments.ts";
+import { type PayBillOffBy, payBillOffBy } from "./pay-bill.ts";
+import { checkoutOk, type Coords, matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, type PayDoor, type PayPlaceInput, payPlaces } from "./pay-places.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { laneBatch, loadDiscoveryConfig, recipeRow } from "../discovery/discovery-config.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
@@ -105,8 +106,12 @@ export async function listPayPlaces(
   if (settingsRes.error) return fail("settings", settingsRes.error);
 
   const settings = new Map<string, PaymentSettings>();
-  for (const row of settingsRes.rows as ({ place_id: string } & Partial<Record<PaymentKey, unknown>>)[]) {
+  // Checkout (MESITA-5732) asks the bill-open gate about the row as stored:
+  // settingsFromRow reads a missing switch off, the gate reads it on.
+  const payOffBy = new Map<string, PayBillOffBy | null>();
+  for (const row of settingsRes.rows as ({ place_id: string } & Partial<Record<PaymentKey | AdminOffKey, unknown>>)[]) {
     settings.set(row.place_id, settingsFromRow(row));
+    payOffBy.set(row.place_id, payBillOffBy(row));
   }
   const paid = new Map<string, { payment_id: string; total_cents: number; paid_at: string }>();
   for (const p of (paidRes.data ?? []) as Array<{ id: string; place_id: string; amount_cents: number; tip_cents: number | null; paid_at: string }>) {
@@ -144,6 +149,8 @@ export async function listPayPlaces(
       available_cents: active ? (b?.spendable_cents ?? 0) : 0,
       pending_cents: active ? (b?.pending_cents ?? 0) : 0,
       outside_ok: outsideOk,
+      // No settings row: nobody switched Pay Bill off, as the gate reads it.
+      checkout_ok: checkoutOk(active, payOffBy.get(p.id) ?? null),
       // MESITA-5134: any offer on (Cashback or a voucher, each its own switch).
       // MESITA-5557: Mesita's switch is above the owner's voucher switches.
       offers_ok: active && (s.loyalty_cards === true || (s.admin_vouchers_off !== true && SELLING_VOUCHER_KEYS.some((k) => s[k] === true))),
