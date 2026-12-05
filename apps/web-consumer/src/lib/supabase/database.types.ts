@@ -95,10 +95,12 @@ export type Database = {
           discovery_config: NonNullable<Json>
           enrichment_config: NonNullable<Json>
           enrichment_triggers: Json | null
+          feature_flags: NonNullable<Json>
           id: number
           memo_config: NonNullable<Json>
           models_config: NonNullable<Json>
           money_config: NonNullable<Json>
+          notifications_config: NonNullable<Json>
           reservations_config: NonNullable<Json>
           updated_at: string
           updated_by: string | null
@@ -109,10 +111,12 @@ export type Database = {
           discovery_config?: NonNullable<Json>
           enrichment_config?: NonNullable<Json>
           enrichment_triggers?: Json | null
+          feature_flags?: NonNullable<Json>
           id?: number
           memo_config?: NonNullable<Json>
           models_config?: NonNullable<Json>
           money_config?: NonNullable<Json>
+          notifications_config?: NonNullable<Json>
           reservations_config?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
@@ -122,10 +126,12 @@ export type Database = {
           discovery_config?: NonNullable<Json>
           enrichment_config?: NonNullable<Json>
           enrichment_triggers?: Json | null
+          feature_flags?: NonNullable<Json>
           id?: number
           memo_config?: NonNullable<Json>
           models_config?: NonNullable<Json>
           money_config?: NonNullable<Json>
+          notifications_config?: NonNullable<Json>
           reservations_config?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
@@ -162,6 +168,75 @@ export type Database = {
           },
         ]
       }
+      app_limit_hits: {
+        Row: {
+          at: string
+          id: number
+          key: string
+          subject: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          id?: never
+          key: string
+          subject: string
+        }
+        Update: {
+          at?: string
+          id?: never
+          key?: string
+          subject?: string
+        }
+        Relationships: []
+      }
+      app_limit_takes: {
+        Row: {
+          at: string
+          id: number
+          key: string
+          subject: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          id?: never
+          key: string
+          subject: string
+        }
+        Update: {
+          at?: string
+          id?: never
+          key?: string
+          subject?: string
+        }
+        Relationships: []
+      }
+      app_limits: {
+        Row: {
+          enabled: boolean
+          key: string
+          max: number
+          updated_at: string
+          window_seconds: number
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          key: string
+          max: number
+          updated_at?: string
+          window_seconds: number
+        }
+        Update: {
+          enabled?: boolean
+          key?: string
+          max?: number
+          updated_at?: string
+          window_seconds?: number
+        }
+        Relationships: []
+      }
       business_search_attempts: {
         Row: {
           account_id: string
@@ -184,49 +259,64 @@ export type Database = {
       cashback_defaults: {
         Row: {
           big_bonus_bps: number
+          big_price_mult: number
           id: boolean
           medium_bonus_bps: number
+          medium_price_mult: number
           preview_order: string[]
           returning_bps: number
           small_bonus_bps: number
+          small_price_mult: number
           updated_at: string
           updated_by: string | null
+          voucher_base_cents: NonNullable<Json>
           voucher_fee_bps: number
           voucher_fee_max_bps: number
           voucher_fee_min_bps: number
           welcome_bonus_bps: number
           welcome_bps: number
+          welcome_price_mult: number
         }
         ComputedFields: never
         Insert: {
           big_bonus_bps?: number
+          big_price_mult?: number
           id?: boolean
           medium_bonus_bps?: number
+          medium_price_mult?: number
           preview_order?: string[]
           returning_bps?: number
           small_bonus_bps?: number
+          small_price_mult?: number
           updated_at?: string
           updated_by?: string | null
+          voucher_base_cents?: NonNullable<Json>
           voucher_fee_bps?: number
           voucher_fee_max_bps?: number
           voucher_fee_min_bps?: number
           welcome_bonus_bps?: number
           welcome_bps?: number
+          welcome_price_mult?: number
         }
         Update: {
           big_bonus_bps?: number
+          big_price_mult?: number
           id?: boolean
           medium_bonus_bps?: number
+          medium_price_mult?: number
           preview_order?: string[]
           returning_bps?: number
           small_bonus_bps?: number
+          small_price_mult?: number
           updated_at?: string
           updated_by?: string | null
+          voucher_base_cents?: NonNullable<Json>
           voucher_fee_bps?: number
           voucher_fee_max_bps?: number
           voucher_fee_min_bps?: number
           welcome_bonus_bps?: number
           welcome_bps?: number
+          welcome_price_mult?: number
         }
         Relationships: []
       }
@@ -489,29 +579,53 @@ export type Database = {
       consumer_push_sends: {
         Row: {
           attempts: number
-          outcome: string
-          reservation_id: string
+          claimed_at: string | null
+          event_type: string | null
+          id: string
+          notification_id: string | null
+          outcome: string | null
+          reservation_id: string | null
           sent_at: string | null
+          subject_id: string | null
         }
         ComputedFields: never
         Insert: {
           attempts?: number
-          outcome: string
-          reservation_id: string
+          claimed_at?: string | null
+          event_type?: string | null
+          id?: string
+          notification_id?: string | null
+          outcome?: string | null
+          reservation_id?: string | null
           sent_at?: string | null
+          subject_id?: string | null
         }
         Update: {
           attempts?: number
-          outcome?: string
-          reservation_id?: string
+          claimed_at?: string | null
+          event_type?: string | null
+          id?: string
+          notification_id?: string | null
+          outcome?: string | null
+          reservation_id?: string | null
           sent_at?: string | null
+          subject_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "consumer_push_sends_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "consumer_notifications"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       consumer_push_tokens: {
         Row: {
           consumer_id: string
           install_id: string
+          locale: string | null
           token: string
           updated_at: string
         }
@@ -519,12 +633,14 @@ export type Database = {
         Insert: {
           consumer_id: string
           install_id: string
+          locale?: string | null
           token: string
           updated_at?: string
         }
         Update: {
           consumer_id?: string
           install_id?: string
+          locale?: string | null
           token?: string
           updated_at?: string
         }
@@ -627,6 +743,7 @@ export type Database = {
           id: string
           is_test_guest: boolean
           last_name: string | null
+          locale: string | null
           pay_method: string | null
           phone: string | null
           plan: string
@@ -639,11 +756,13 @@ export type Database = {
           social_private: boolean
           consumer_social_level: string | null
           place_activity_visible: boolean | null
+          place_like_shown: boolean | null
           place_shown_handle: string | null
         }
         ComputedFields:
           | "consumer_social_level"
           | "place_activity_visible"
+          | "place_like_shown"
           | "place_shown_handle"
         Insert: {
           avatar_url?: string | null
@@ -657,6 +776,7 @@ export type Database = {
           id: string
           is_test_guest?: boolean
           last_name?: string | null
+          locale?: string | null
           pay_method?: string | null
           phone?: string | null
           plan?: string
@@ -680,6 +800,7 @@ export type Database = {
           id?: string
           is_test_guest?: boolean
           last_name?: string | null
+          locale?: string | null
           pay_method?: string | null
           phone?: string | null
           plan?: string
@@ -690,6 +811,34 @@ export type Database = {
           reservation_cap_override?: number | null
           sex?: string | null
           social_private?: boolean
+        }
+        Relationships: []
+      }
+      credit_account_terms: {
+        Row: {
+          created_at: string
+          created_by: string
+          seq: number
+          sha256: string
+          text: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          seq?: never
+          sha256: string
+          text: string
+          version: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          seq?: never
+          sha256?: string
+          text?: string
+          version?: string
         }
         Relationships: []
       }
@@ -883,14 +1032,165 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_codes: {
+        Row: {
+          code: string
+          created_at: string
+          deactivated_at: string | null
+          deactivated_by: string | null
+          expires_at: string
+          id: string
+          partner_id: string
+          renewed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          deactivated_at?: string | null
+          deactivated_by?: string | null
+          expires_at: string
+          id?: string
+          partner_id: string
+          renewed_at?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          deactivated_at?: string | null
+          deactivated_by?: string | null
+          expires_at?: string
+          id?: string
+          partner_id?: string
+          renewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_codes_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_commissions: {
+        Row: {
+          amount_paid_cents: number
+          code: string
+          commission_cents: number
+          created_at: string
+          currency: string
+          id: string
+          livemode: boolean
+          partner_id: string
+          purchase_id: string
+          purchase_kind: string
+          reversed_at: string | null
+          status: string
+          stripe_charge_id: string | null
+          stripe_transfer_id: string | null
+          transferred_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paid_cents: number
+          code: string
+          commission_cents: number
+          created_at?: string
+          currency: string
+          id?: string
+          livemode?: boolean
+          partner_id: string
+          purchase_id: string
+          purchase_kind: string
+          reversed_at?: string | null
+          status?: string
+          stripe_charge_id?: string | null
+          stripe_transfer_id?: string | null
+          transferred_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_paid_cents?: number
+          code?: string
+          commission_cents?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          livemode?: boolean
+          partner_id?: string
+          purchase_id?: string
+          purchase_kind?: string
+          reversed_at?: string | null
+          status?: string
+          stripe_charge_id?: string | null
+          stripe_transfer_id?: string | null
+          transferred_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_commissions_partner_code_fkey"
+            columns: ["partner_id", "code"]
+            isOneToOne: false
+            referencedRelation: "partner_codes"
+            referencedColumns: ["partner_id", "code"]
+          },
+        ]
+      }
+      partners: {
+        Row: {
+          consumer_id: string | null
+          created_at: string
+          deactivated_at: string | null
+          id: string
+          payouts_ready: boolean
+          stripe_account_id: string | null
+          stripe_livemode: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          consumer_id?: string | null
+          created_at?: string
+          deactivated_at?: string | null
+          id?: string
+          payouts_ready?: boolean
+          stripe_account_id?: string | null
+          stripe_livemode?: boolean
+        }
+        Update: {
+          consumer_id?: string | null
+          created_at?: string
+          deactivated_at?: string | null
+          id?: string
+          payouts_ready?: boolean
+          stripe_account_id?: string | null
+          stripe_livemode?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partners_consumer_id_fkey"
+            columns: ["consumer_id"]
+            isOneToOne: true
+            referencedRelation: "consumers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pay_bills: {
         Row: {
           bill_cents: number | null
+          cancel_note: string | null
+          cancel_reason: string | null
           card_cents: number | null
           cash_cents: number | null
           cashback_bps: number | null
           cashback_line: string | null
+          channel_key: string
           charging_at: string | null
+          code_tries: number
           confirmed_key_hash: string | null
           consumer_id: string
           created_at: string
@@ -926,16 +1226,21 @@ export type Database = {
           took_cents: number | null
           updated_at: string
           version: number
+          waiter_code_id: string | null
           waiter_seen_at: string | null
         }
         ComputedFields: never
         Insert: {
           bill_cents?: number | null
+          cancel_note?: string | null
+          cancel_reason?: string | null
           card_cents?: number | null
           cash_cents?: number | null
           cashback_bps?: number | null
           cashback_line?: string | null
+          channel_key?: string
           charging_at?: string | null
+          code_tries?: number
           confirmed_key_hash?: string | null
           consumer_id: string
           created_at?: string
@@ -971,15 +1276,20 @@ export type Database = {
           took_cents?: number | null
           updated_at?: string
           version?: number
+          waiter_code_id?: string | null
           waiter_seen_at?: string | null
         }
         Update: {
           bill_cents?: number | null
+          cancel_note?: string | null
+          cancel_reason?: string | null
           card_cents?: number | null
           cash_cents?: number | null
           cashback_bps?: number | null
           cashback_line?: string | null
+          channel_key?: string
           charging_at?: string | null
+          code_tries?: number
           confirmed_key_hash?: string | null
           consumer_id?: string
           created_at?: string
@@ -1015,6 +1325,7 @@ export type Database = {
           took_cents?: number | null
           updated_at?: string
           version?: number
+          waiter_code_id?: string | null
           waiter_seen_at?: string | null
         }
         Relationships: [
@@ -1030,6 +1341,13 @@ export type Database = {
             columns: ["place_id"]
             isOneToOne: false
             referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pay_bills_waiter_code_id_fkey"
+            columns: ["waiter_code_id"]
+            isOneToOne: false
+            referencedRelation: "place_waiter_codes"
             referencedColumns: ["id"]
           },
         ]
@@ -1308,14 +1626,26 @@ export type Database = {
           create_attempts: number
           created_at: string
           currency: string
+          discount_cents: number
           expires_at: string | null
           google_place_id: string
           id: string
+          list_amount_cents: number | null
           livemode: boolean
           name: string | null
           paid_at: string | null
+          partner_code: string | null
           payment_intent_id: string | null
+          place_amount_cents: number | null
           place_id: string | null
+          plan_amount_cents: number
+          plan_grant_attempts: number
+          plan_granted_at: string | null
+          plan_refund_code: string | null
+          plan_refund_id: string | null
+          plan_refunded_at: string | null
+          plan_status: string
+          plan_tier: number
           refund_attempts: number
           refund_reason: string | null
           refunded_at: string | null
@@ -1333,14 +1663,26 @@ export type Database = {
           create_attempts?: number
           created_at?: string
           currency?: string
+          discount_cents?: number
           expires_at?: string | null
           google_place_id: string
           id?: string
+          list_amount_cents?: number | null
           livemode: boolean
           name?: string | null
           paid_at?: string | null
+          partner_code?: string | null
           payment_intent_id?: string | null
+          place_amount_cents?: number | null
           place_id?: string | null
+          plan_amount_cents?: number
+          plan_grant_attempts?: number
+          plan_granted_at?: string | null
+          plan_refund_code?: string | null
+          plan_refund_id?: string | null
+          plan_refunded_at?: string | null
+          plan_status?: string
+          plan_tier?: number
           refund_attempts?: number
           refund_reason?: string | null
           refunded_at?: string | null
@@ -1357,14 +1699,26 @@ export type Database = {
           create_attempts?: number
           created_at?: string
           currency?: string
+          discount_cents?: number
           expires_at?: string | null
           google_place_id?: string
           id?: string
+          list_amount_cents?: number | null
           livemode?: boolean
           name?: string | null
           paid_at?: string | null
+          partner_code?: string | null
           payment_intent_id?: string | null
+          place_amount_cents?: number | null
           place_id?: string | null
+          plan_amount_cents?: number
+          plan_grant_attempts?: number
+          plan_granted_at?: string | null
+          plan_refund_code?: string | null
+          plan_refund_id?: string | null
+          plan_refunded_at?: string | null
+          plan_status?: string
+          plan_tier?: number
           refund_attempts?: number
           refund_reason?: string | null
           refunded_at?: string | null
@@ -1397,6 +1751,7 @@ export type Database = {
           decided_at: string | null
           decided_by: string | null
           decision_note: string | null
+          decision_seen_at: string | null
           end_note: string | null
           ended_at: string | null
           ended_by: string | null
@@ -1410,6 +1765,7 @@ export type Database = {
           livemode: boolean
           local_cents: number
           place_id: string
+          questionnaire: Json | null
           request_id: string
           signed_at: string
           signed_by: string | null
@@ -1426,6 +1782,7 @@ export type Database = {
           decided_at?: string | null
           decided_by?: string | null
           decision_note?: string | null
+          decision_seen_at?: string | null
           end_note?: string | null
           ended_at?: string | null
           ended_by?: string | null
@@ -1439,6 +1796,7 @@ export type Database = {
           livemode: boolean
           local_cents: number
           place_id: string
+          questionnaire?: Json | null
           request_id: string
           signed_at?: string
           signed_by?: string | null
@@ -1454,6 +1812,7 @@ export type Database = {
           decided_at?: string | null
           decided_by?: string | null
           decision_note?: string | null
+          decision_seen_at?: string | null
           end_note?: string | null
           ended_at?: string | null
           ended_by?: string | null
@@ -1467,6 +1826,7 @@ export type Database = {
           livemode?: boolean
           local_cents?: number
           place_id?: string
+          questionnaire?: Json | null
           request_id?: string
           signed_at?: string
           signed_by?: string | null
@@ -1875,6 +2235,63 @@ export type Database = {
           },
         ]
       }
+      place_like_counts: {
+        Row: {
+          likes: number
+          place_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          likes?: number
+          place_id: string
+          updated_at?: string
+        }
+        Update: {
+          likes?: number
+          place_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_like_counts_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: true
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      place_like_preview: {
+        Row: {
+          consumer_ids: string[]
+          liked_ats: string[]
+          place_id: string
+          refreshed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          consumer_ids?: string[]
+          liked_ats?: string[]
+          place_id: string
+          refreshed_at?: string
+        }
+        Update: {
+          consumer_ids?: string[]
+          liked_ats?: string[]
+          place_id?: string
+          refreshed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_like_preview_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: true
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       place_manual_premier: {
         Row: {
           created_at: string
@@ -1888,6 +2305,8 @@ export type Database = {
           starts_at: string
           tier: number
           updated_at: string
+          upgrade_request_id: string | null
+          upgraded_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1902,6 +2321,8 @@ export type Database = {
           starts_at?: string
           tier: number
           updated_at?: string
+          upgrade_request_id?: string | null
+          upgraded_at?: string | null
         }
         Update: {
           created_at?: string
@@ -1915,6 +2336,8 @@ export type Database = {
           starts_at?: string
           tier?: number
           updated_at?: string
+          upgrade_request_id?: string | null
+          upgraded_at?: string | null
         }
         Relationships: [
           {
@@ -2262,6 +2685,11 @@ export type Database = {
       }
       place_settings: {
         Row: {
+          admin_offers_at: string | null
+          admin_offers_by: string | null
+          admin_offers_note: string | null
+          admin_pay_off: boolean
+          admin_vouchers_off: boolean
           cash_payments: boolean
           guest_check: boolean
           loyalty_cards: boolean
@@ -2283,6 +2711,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          admin_offers_at?: string | null
+          admin_offers_by?: string | null
+          admin_offers_note?: string | null
+          admin_pay_off?: boolean
+          admin_vouchers_off?: boolean
           cash_payments?: boolean
           guest_check?: boolean
           loyalty_cards?: boolean
@@ -2303,6 +2736,11 @@ export type Database = {
           voucher_welcome?: boolean
         }
         Update: {
+          admin_offers_at?: string | null
+          admin_offers_by?: string | null
+          admin_offers_note?: string | null
+          admin_pay_off?: boolean
+          admin_vouchers_off?: boolean
           cash_payments?: boolean
           guest_check?: boolean
           loyalty_cards?: boolean
@@ -2538,6 +2976,45 @@ export type Database = {
           },
         ]
       }
+      place_waiter_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          created_by: string | null
+          disabled_at: string | null
+          id: string
+          name: string
+          place_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          created_by?: string | null
+          disabled_at?: string | null
+          id?: string
+          name: string
+          place_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          created_by?: string | null
+          disabled_at?: string | null
+          id?: string
+          name?: string
+          place_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_waiter_codes_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       places: {
         Row: {
           address: string | null
@@ -2547,6 +3024,9 @@ export type Database = {
           category: string | null
           category_label: string | null
           city: string | null
+          closed_at: string | null
+          closed_by: string | null
+          closed_note: string | null
           closes_at: string | null
           content_status: Database["public"]["Enums"]["content_state"]
           created_at: string
@@ -2594,6 +3074,9 @@ export type Database = {
           category?: string | null
           category_label?: string | null
           city?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          closed_note?: string | null
           closes_at?: string | null
           content_status?: Database["public"]["Enums"]["content_state"]
           created_at?: string
@@ -2640,6 +3123,9 @@ export type Database = {
           category?: string | null
           category_label?: string | null
           city?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          closed_note?: string | null
           closes_at?: string | null
           content_status?: Database["public"]["Enums"]["content_state"]
           created_at?: string
@@ -2722,10 +3208,14 @@ export type Database = {
           created_at: string
           currency: string
           days: number
+          discount_cents: number
           ends_at: string | null
           id: string
+          kind: string
+          list_amount_cents: number | null
           livemode: boolean
           paid_at: string | null
+          partner_code: string | null
           place_id: string
           refusal_code: string | null
           status: string
@@ -2741,10 +3231,14 @@ export type Database = {
           created_at?: string
           currency?: string
           days: number
+          discount_cents?: number
           ends_at?: string | null
           id?: string
+          kind?: string
+          list_amount_cents?: number | null
           livemode?: boolean
           paid_at?: string | null
+          partner_code?: string | null
           place_id: string
           refusal_code?: string | null
           status?: string
@@ -2759,10 +3253,14 @@ export type Database = {
           created_at?: string
           currency?: string
           days?: number
+          discount_cents?: number
           ends_at?: string | null
           id?: string
+          kind?: string
+          list_amount_cents?: number | null
           livemode?: boolean
           paid_at?: string | null
+          partner_code?: string | null
           place_id?: string
           refusal_code?: string | null
           status?: string
@@ -3324,6 +3822,34 @@ export type Database = {
         }
         Relationships: []
       }
+      stripe_platform_events: {
+        Row: {
+          created: number
+          id: string
+          last_error: string | null
+          processed_at: string | null
+          received_at: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created: number
+          id: string
+          last_error?: string | null
+          processed_at?: string | null
+          received_at?: string
+          type: string
+        }
+        Update: {
+          created?: number
+          id?: string
+          last_error?: string | null
+          processed_at?: string | null
+          received_at?: string
+          type?: string
+        }
+        Relationships: []
+      }
       super_admins: {
         Row: {
           added_by: string | null
@@ -3348,6 +3874,71 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      wallet_dispute_holds: {
+        Row: {
+          amount_cents: number
+          closed_at: string | null
+          consumer_id: string | null
+          created_at: string
+          currency: string
+          id: string
+          livemode: boolean
+          place_id: string
+          purchase_id: string
+          status: string
+          stripe_dispute_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          closed_at?: string | null
+          consumer_id?: string | null
+          created_at?: string
+          currency: string
+          id?: string
+          livemode?: boolean
+          place_id: string
+          purchase_id: string
+          status?: string
+          stripe_dispute_id: string
+        }
+        Update: {
+          amount_cents?: number
+          closed_at?: string | null
+          consumer_id?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          livemode?: boolean
+          place_id?: string
+          purchase_id?: string
+          status?: string
+          stripe_dispute_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_dispute_holds_consumer_id_fkey"
+            columns: ["consumer_id"]
+            isOneToOne: false
+            referencedRelation: "consumers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_dispute_holds_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_dispute_holds_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_purchases"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       wallet_entries: {
         Row: {
@@ -3440,6 +4031,46 @@ export type Database = {
             columns: ["purchase_id"]
             isOneToOne: false
             referencedRelation: "wallet_purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallet_entry_lines: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          entry_id: string
+          id: number
+          line_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          entry_id: string
+          id?: never
+          line_id?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          entry_id?: string
+          id?: never
+          line_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_entry_lines_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_entry_lines_line_id_fkey"
+            columns: ["line_id"]
+            isOneToOne: false
+            referencedRelation: "place_credit_lines"
             referencedColumns: ["id"]
           },
         ]
@@ -3769,6 +4400,7 @@ export type Database = {
           origin: string | null
           paid_at: string | null
           pay_source: string
+          pay_window_minutes: number | null
           pay_with: string | null
           place_id: string
           refunded_cents: number
@@ -3778,10 +4410,14 @@ export type Database = {
           stripe_account_id: string
           stripe_checkout_session_id: string | null
           stripe_error: string | null
+          stripe_fee_cents: number | null
+          stripe_fee_currency: string | null
+          stripe_fee_payer: string | null
           stripe_payment_intent_id: string | null
           uncovered_cents: number
           updated_at: string
           voucher: string | null
+          welcome_phone_hash: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3801,6 +4437,7 @@ export type Database = {
           origin?: string | null
           paid_at?: string | null
           pay_source?: string
+          pay_window_minutes?: number | null
           pay_with?: string | null
           place_id: string
           refunded_cents?: number
@@ -3810,10 +4447,14 @@ export type Database = {
           stripe_account_id: string
           stripe_checkout_session_id?: string | null
           stripe_error?: string | null
+          stripe_fee_cents?: number | null
+          stripe_fee_currency?: string | null
+          stripe_fee_payer?: string | null
           stripe_payment_intent_id?: string | null
           uncovered_cents?: number
           updated_at?: string
           voucher?: string | null
+          welcome_phone_hash?: string | null
         }
         Update: {
           amount_cents?: number
@@ -3832,6 +4473,7 @@ export type Database = {
           origin?: string | null
           paid_at?: string | null
           pay_source?: string
+          pay_window_minutes?: number | null
           pay_with?: string | null
           place_id?: string
           refunded_cents?: number
@@ -3841,10 +4483,14 @@ export type Database = {
           stripe_account_id?: string
           stripe_checkout_session_id?: string | null
           stripe_error?: string | null
+          stripe_fee_cents?: number | null
+          stripe_fee_currency?: string | null
+          stripe_fee_payer?: string | null
           stripe_payment_intent_id?: string | null
           uncovered_cents?: number
           updated_at?: string
           voucher?: string | null
+          welcome_phone_hash?: string | null
         }
         Relationships: [
           {
@@ -3991,11 +4637,40 @@ export type Database = {
           },
         ]
       }
+      webhook_receipts: {
+        Row: {
+          count: number
+          hour: string
+          last_at: string
+          outcome: string
+          webhook: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          hour: string
+          last_at?: string
+          outcome: string
+          webhook: string
+        }
+        Update: {
+          count?: number
+          hour?: string
+          last_at?: string
+          outcome?: string
+          webhook?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_close_place: {
+        Args: { p_admin: string; p_note: string; p_place_id: string }
+        Returns: Json
+      }
       admin_credit_lines: { Args: { p_livemode: boolean }; Returns: Json }
       admin_decide_credit_line: {
         Args: {
@@ -4015,6 +4690,10 @@ export type Database = {
           p_note: string
           p_place_id: string
         }
+        Returns: Json
+      }
+      admin_place_closure_statement: {
+        Args: { p_livemode: boolean; p_place_id: string }
         Returns: Json
       }
       admin_repick_family_keys: {
@@ -4076,6 +4755,26 @@ export type Database = {
       }
       consumer_instagram_set_handle: {
         Args: { p_consumer_id: string; p_handle: string; p_show?: boolean }
+        Returns: boolean
+      }
+      consumer_push_event_claim: {
+        Args: {
+          p_event_type: string
+          p_notification_id: string
+          p_subject_id: string
+        }
+        Returns: boolean
+      }
+      consumer_push_reservation_event: {
+        Args: { p_outcome: string }
+        Returns: string
+      }
+      consumer_push_send_claim: {
+        Args: {
+          p_notification_id: string
+          p_outcome: string
+          p_reservation_id: string
+        }
         Returns: boolean
       }
       consumer_social_level: {
@@ -4148,6 +4847,7 @@ export type Database = {
         Returns: number[]
       }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      limit_take: { Args: { p_key: string; p_subject: string }; Returns: Json }
       loyalty_cards_contract_resign: {
         Args: {
           p_currency: string
@@ -4197,8 +4897,10 @@ export type Database = {
           p_bill_id: string
           p_by: string
           p_consumer_id?: string
+          p_note?: string
           p_now?: string
           p_place_id?: string
+          p_reason?: string
         }
         Returns: Json
       }
@@ -4393,10 +5095,16 @@ export type Database = {
         Args: {
           p_amount_cents: number
           p_consumer_id: string
+          p_discount_cents?: number
           p_google_place_id: string
+          p_list_amount_cents?: number
           p_livemode: boolean
           p_max_open?: number
           p_name: string
+          p_partner_code?: string
+          p_place_amount_cents?: number
+          p_plan_amount_cents?: number
+          p_plan_tier?: number
         }
         Returns: Json
       }
@@ -4429,6 +5137,7 @@ export type Database = {
           decided_at: string | null
           decided_by: string | null
           decision_note: string | null
+          decision_seen_at: string | null
           end_note: string | null
           ended_at: string | null
           ended_by: string | null
@@ -4442,6 +5151,7 @@ export type Database = {
           livemode: boolean
           local_cents: number
           place_id: string
+          questionnaire: Json | null
           request_id: string
           signed_at: string
           signed_by: string | null
@@ -4527,6 +5237,19 @@ export type Database = {
         Args: { p_consumer_id: string; p_email: string }
         Returns: number
       }
+      place_like_counts_recount: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      place_like_shown: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["consumers"]["Row"],
+            Database["public"]["Tables"]["consumers"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       place_money_summary: {
         Args: {
           p_before?: string
@@ -4555,6 +5278,8 @@ export type Database = {
           avatar_url: string
           birth_year: number
           created_at: string
+          first_name: string
+          initials: string
           place_id: string
           sex: string
           total: number
@@ -4660,8 +5385,20 @@ export type Database = {
           refunded_cents: number
           status: string
           ticket: string
+          ticket_status: string
           tip_cents: number
+          waiter_name: string
         }[]
+      }
+      place_vouchers_on: {
+        Args: {
+          p_1000: boolean
+          p_200: boolean
+          p_5000: boolean
+          p_admin_off: boolean
+          p_welcome: boolean
+        }
+        Returns: number
       }
       premier_ad_record: {
         Args: { p_kind: string; p_place: string }
@@ -4680,7 +5417,12 @@ export type Database = {
       }
       premier_manual_tier: { Args: { p_place_id: string }; Returns: number }
       premier_refill_check: {
-        Args: { p_days: number; p_place_id: string; p_tier: number }
+        Args: {
+          p_days: number
+          p_place_id: string
+          p_tier: number
+          p_upgrade_ok?: boolean
+        }
         Returns: Json
       }
       premier_refill_ends: { Args: { p_place_id: string }; Returns: Json }
@@ -4690,6 +5432,20 @@ export type Database = {
       }
       premier_restack: {
         Args: { p_new_id: string; p_new_len: string; p_place_id: string }
+        Returns: undefined
+      }
+      premier_upgrade_apply: {
+        Args: { p_paid_days: number; p_place_id: string; p_request_id: string }
+        Returns: Json
+      }
+      premier_upgrade_quote: {
+        Args: { p_max_cents: number; p_place_id: string; p_pro_cents: number }
+        Returns: Json
+      }
+      realtime_flag_on: { Args: Record<PropertyKey, never>; Returns: boolean }
+      realtime_place_listener: { Args: { p_topic: string }; Returns: boolean }
+      realtime_tell_guest: {
+        Args: { p_consumer: string; p_id: string; p_kind: string }
         Returns: undefined
       }
       reservation_call_counter_bump: {
@@ -4721,6 +5477,10 @@ export type Database = {
         }
         Returns: Json
       }
+      reservation_release_idle_claims: {
+        Args: { p_in_flight: Json; p_limit: number }
+        Returns: string[]
+      }
       reservation_write: {
         Args: {
           p_calls: Json
@@ -4744,13 +5504,83 @@ export type Database = {
         Returns: undefined
       }
       seed_place_tags: { Args: Record<PropertyKey, never>; Returns: undefined }
+      service_agent_secret: { Args: { p_name: string }; Returns: Json }
+      service_agent_secret_set: {
+        Args: { p_name: string; p_ref?: string; p_secret: string }
+        Returns: undefined
+      }
+      service_agent_secrets_to_vault: {
+        Args: { p_remove?: boolean }
+        Returns: Json
+      }
       service_elevenlabs_api_key: {
         Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      ticket_gift_status: { Args: { p_status: string }; Returns: string }
+      ticket_stored_final: {
+        Args: { p_status: string; p_type: string }
+        Returns: boolean
+      }
+      ticket_visit_cancel_reason:
+        | {
+            Args: {
+              p_ended_by: string
+              p_left_by: string
+              p_not_mine: boolean
+              p_status: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_ended_by: string
+              p_left_by: string
+              p_not_mine: boolean
+              p_status: string
+              p_stored: string
+            }
+            Returns: string
+          }
+      ticket_visit_cancel_reasons: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      ticket_visit_status: { Args: { p_status: string }; Returns: string }
+      ticket_voucher_status: {
+        Args: {
+          p_bonus_available_at: string
+          p_dispute_status: string
+          p_now: string
+          p_paid_at: string
+          p_status: string
+        }
         Returns: string
       }
       visit_cashback_cap_cents: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      waiter_code_check: {
+        Args: {
+          p_bill_id: string
+          p_code_hash: string
+          p_max_tries: number
+          p_now?: string
+          p_place_id: string
+        }
+        Returns: Json
+      }
+      waiter_code_save: {
+        Args: {
+          p_by: string
+          p_code_hash: string
+          p_disabled: boolean
+          p_id: string
+          p_name: string
+          p_place_id: string
+        }
+        Returns: Json
       }
       wallet_balance: {
         Args: {
@@ -4799,7 +5629,49 @@ export type Database = {
         }
         Returns: Json
       }
+      wallet_dispute_claims: {
+        Args: {
+          p_consumer_id: string
+          p_currency?: string
+          p_livemode: boolean
+          p_now?: string
+          p_place_id?: string
+        }
+        Returns: {
+          currency: string
+          face_cents: number
+          face_pending_cents: number
+          place_id: string
+        }[]
+      }
+      wallet_dispute_held: {
+        Args: {
+          p_consumer_id: string
+          p_currency: string
+          p_livemode: boolean
+          p_now?: string
+          p_place_id: string
+        }
+        Returns: number
+      }
+      wallet_dispute_hold_close: {
+        Args: {
+          p_dispute_id: string
+          p_now?: string
+          p_outcome: string
+          p_payment_intent: string
+        }
+        Returns: Json
+      }
+      wallet_dispute_hold_open: {
+        Args: { p_dispute_id: string; p_now?: string; p_payment_intent: string }
+        Returns: Json
+      }
       wallet_expire_outside: { Args: { p_now?: string }; Returns: number }
+      wallet_fee_returned: {
+        Args: { p_fee_returned: number; p_purchase_id: string }
+        Returns: Json
+      }
       wallet_gift_link_guard: {
         Args: { p_bucket: string; p_max: number; p_miss?: boolean }
         Returns: Json
@@ -4812,9 +5684,24 @@ export type Database = {
         Args: { p_consumer_id: string; p_place_id: string }
         Returns: undefined
       }
+      wallet_notify_purchase_credited: {
+        Args: { p_bonus_at: string; p_purchase_id: string }
+        Returns: string
+      }
       wallet_notify_ready_credit: {
         Args: { p_livemode: boolean; p_now?: string; p_window?: string }
         Returns: number
+      }
+      wallet_notify_ready_credit_rows: {
+        Args: { p_livemode: boolean; p_now?: string; p_window?: string }
+        Returns: {
+          amount_cents: number
+          consumer_id: string
+          currency: string
+          notification_id: string
+          place_id: string
+          place_name: string
+        }[]
       }
       wallet_open_outside: {
         Args: {
@@ -4934,6 +5821,10 @@ export type Database = {
       wallet_take_back_gift: {
         Args: { p_gift_id: string; p_sender_id: string }
         Returns: Json
+      }
+      webhook_receipt_record: {
+        Args: { p_outcome: string; p_webhook: string }
+        Returns: undefined
       }
     }
     Enums: {
