@@ -1,0 +1,348 @@
+// MESITA-5768 — the partner's commission, a money path. A purchase charged
+// with a partner code writes one partner_commissions row of 30% of what
+// Stripe charged (half up) and one transfer of that amount in that currency
+// to the partner's account, under the key partner-commission-<row id>. Two
+// runners at once leave one row and one transfer; no code, no row and no
+// transfer; a partner not ready waits for the cron; a failed create's refund
+// voids the commission before any transfer; the flag off records nothing.
+// The database (partner_commissions with its unique key, partners,
+// partner_codes, the two purchase tables, the flag) and Stripe are fakes.
+
+import { assert, assertEquals } from "jsr:@std/assert@1";
+import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
+import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import {
+  type CommissionRow,
+  commissionCents,
+  commissionStep,
+  fromPlaceCreate,
+  fromRefillPurchase,
+  purchaseStage,
+  syncPartnerCommissions,
+  transferKey,
+} from "./commission.ts";
+import { type RefillPurchase, settleRefillPurchase } from "../premier/premier-purchase.ts";
+import { type PlaceCreateDb, type PlaceCreateRow, refundRow, type Where } from "../places/place-create-payment.ts";
+
+const PARTNER = "00000000-0000-4000-8000-0000000000a1";
+const ACCOUNT = "acct_partner1";
+const CODE = "MESA2026";
+const PURCHASE = "00000000-0000-4000-8000-0000000000b1";
+const ROW = "00000000-0000-4000-8000-0000000000c1";
+
+type Partner = { id: string; stripe_account_id: string | null; stripe_livemode: boolean; payouts_ready: boolean; deactivated_at: string | null };
+type Purchase = Record<string, unknown> & { id: string; status: string };
+
+/** The tables as Postgres would answer them: one commission per purchase
+ *  (an insert of a second is ignored, as upsert ignoreDuplicates), an UPDATE
+ *  applied only while its filters still hold. Every await yields, so two
+ *  runners interleave. */
+function store(opts: { flag?: boolean; partner?: Partial<Partner>; refills?: Purchase[]; places?: Purchase[] } = {}) {
+  const commissions: CommissionRow[] = [];
+  const partner: Partner = { id: PARTNER, stripe_account_id: ACCOUNT, stripe_livemode: false, payouts_ready: true, deactivated_at: null, ...opts.partner };
+  const refills = opts.refills ?? [];
+  const places = opts.places ?? [];
+  let n = 0;
+  const fits = (r: Record<string, unknown>, f: Record<string, unknown>) =>
+    Object.entries(f).every(([k, v]) => {
+      if (k.endsWith(":in")) return (v as unknown[]).includes(r[k.slice(0, -3)]);
+      if (k.endsWith(":not")) return r[k.slice(0, -4)] != null;
+      if (k.includes(":")) return true; // gte/lt on dates: every row is recent
+      return r[k] === v;
+    });
+  const table = async (op: FakeOp): Promise<FakeResult> => {
+    await new Promise((r) => setTimeout(r, 0));
+    if (op.table === "app_config") return { data: { feature_flags: { genesis_partners: opts.flag ?? true } } };
+    if (op.table === "partner_codes") return { data: op.filters.code === CODE ? { partner_id: PARTNER, code: CODE } : null };
+    if (op.table === "partners") return { data: op.filters.id === partner.id ? { ...partner } : null };
+    const rows = op.table === "premier_refill_purchases" ? refills : op.table === "place_creation_payments" ? places : null;
+    if (rows) {
+      const hit = rows.filter((r) => fits(r, op.filters));
+      return { data: op.single ? hit[0] ?? null : hit };
+    }
+    if (op.table !== "partner_commissions") return { data: null };
+    if (op.kind === "insert") {
+      const p = op.payload as CommissionRow;
+      if (!commissions.some((c) => c.purchase_kind === p.purchase_kind && c.purchase_id === p.purchase_id)) {
+        commissions.push({
+          ...p,
+          id: `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`,
+          stripe_transfer_id: null,
+          created_at: new Date().toISOString(),
+        });
+      }
+      return { data: null };
+    }
+    const hit = commissions.filter((c) => fits(c as unknown as Record<string, unknown>, op.filters));
+    if (op.kind === "update") {
+      for (const c of hit) Object.assign(c, op.payload);
+      return { data: hit.map((c) => ({ ...c })) };
+    }
+    return { data: op.single ? (hit[0] ? { ...hit[0] } : null) : hit.map((c) => ({ ...c })) };
+  };
+  const rpc = () => ({ data: { outcome: "granted" } });
+  return { commissions, partner, refills, places, fake: fakeAdmin({ table, rpc }) };
+}
+
+/** Stripe for these calls: a succeeded PaymentIntent (or charge) of
+ *  `charged` in `currency`; one transfer per idempotency key (a second POST
+ *  under the same key answers the first transfer), listed by transfer_group.
+ *  `refuse`: every transfer POST fails as Stripe would for a balance short. */
+function fakeStripe(opts: { charged: number; currency?: string; refuse?: boolean } = { charged: 89910 }) {
+  const calls: Array<{ method: string; path: string; params?: Record<string, unknown>; key?: string }> = [];
+  const byKey = new Map<string, Record<string, unknown>>();
+  const transfers: Array<Record<string, unknown>> = [];
+  const currency = opts.currency ?? "usd";
+  const stripe: StripeCall = async (method, path, params, o) => {
+    calls.push({ method, path, params, key: o?.idempotencyKey });
+    await new Promise((r) => setTimeout(r, 0));
+    if (method === "GET" && path.startsWith("payment_intents/")) {
+      return { id: path.split("/")[1], status: "succeeded", latest_charge: "ch_paid", amount_received: opts.charged, currency };
+    }
+    if (method === "GET" && path.startsWith("charges/")) {
+      return { id: path.split("/")[1], paid: true, status: "succeeded", amount: opts.charged, amount_captured: opts.charged, currency };
+    }
+    if (method === "GET" && path === "transfers") {
+      return { data: transfers.filter((t) => t.transfer_group === params?.transfer_group) };
+    }
+    if (method === "POST" && path === "transfers") {
+      if (opts.refuse) throw new StripeError("transfers", "invalid_request_error", "balance_insufficient", 400, "Insufficient funds");
+      const key = o?.idempotencyKey ?? "";
+      const known = byKey.get(key);
+      if (known) return known;
+      const t = { id: `tr_${transfers.length + 1}`, ...params };
+      // The POST lands at Stripe before it answers: a racing GET sees it.
+      transfers.push(t);
+      byKey.set(key, t);
+      return t;
+    }
+    throw new Error(`unexpected ${method} ${path}`);
+  };
+  return { stripe, calls, transfers, setRefuse: (v: boolean) => (opts.refuse = v) };
+}
+
+const premier = (over: Partial<Purchase> = {}): Purchase => ({
+  id: PURCHASE,
+  partner_code: CODE,
+  livemode: false,
+  stripe_payment_intent_id: "pi_1",
+  status: "granted",
+  ...over,
+});
+
+const placeRow = (over: Partial<Purchase> = {}): Purchase => ({
+  id: ROW,
+  partner_code: CODE,
+  livemode: false,
+  payment_intent_id: "pi_2",
+  stripe_charge_id: "ch_place",
+  status: "paid",
+  ...over,
+});
+
+// ── The numbers ────────────────────────────────────────────────────────────
+
+Deno.test("commission: 30% of what was paid, rounded half up, to the cent", () => {
+  assertEquals(commissionCents(89910), 26973); // 26973.0
+  assertEquals(commissionCents(900), 270);
+  assertEquals(commissionCents(900000), 270000); // MX$9,000 → MX$2,700
+  assertEquals(commissionCents(5), 2); // 1.5 → 2
+  assertEquals(commissionCents(0), 0);
+  assertEquals(transferKey("abc"), "partner-commission-abc");
+});
+
+Deno.test("commission: when each purchase is due, waits or is void", () => {
+  assertEquals(purchaseStage("premier", "granted"), "due");
+  assertEquals(purchaseStage("premier", "paid"), "wait");
+  for (const s of ["refunded", "refund_needed", "disputed", "expired"]) assertEquals(purchaseStage("premier", s), "void");
+  assertEquals(purchaseStage("place_create", "created"), "due");
+  for (const s of ["paid", "creating", "open"]) assertEquals(purchaseStage("place_create", s), "wait");
+  for (const s of ["refund_pending", "refunded", "disputed", "expired"]) assertEquals(purchaseStage("place_create", s), "void");
+});
+
+// ── Money ──────────────────────────────────────────────────────────────────
+
+Deno.test("commission: a purchase charged 89910 with a code writes 26973 and transfers 26973 in its currency, linked to the charge", async () => {
+  const s = store();
+  const st = fakeStripe({ charged: 89910, currency: "mxn" });
+  const row = await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
+  assertEquals(s.commissions.length, 1);
+  const c = s.commissions[0];
+  assertEquals([c.amount_paid_cents, c.commission_cents, c.currency, c.status, c.partner_id, c.code], [89910, 26973, "mxn", "transferred", PARTNER, CODE]);
+  assertEquals(c.stripe_charge_id, "ch_paid");
+  assertEquals(row?.stripe_transfer_id, "tr_1");
+  assertEquals(st.transfers.length, 1);
+  const t = st.transfers[0];
+  assertEquals([t.amount, t.currency, t.destination, t.source_transaction, t.transfer_group], [26973, "mxn", ACCOUNT, "ch_paid", transferKey(c.id)]);
+  assertEquals((t.metadata as Record<string, string>).commission_id, c.id);
+  const post = st.calls.find((x) => x.method === "POST");
+  assertEquals(post?.key, `partner-commission-${c.id}`);
+});
+
+Deno.test("commission: charged 900 writes 270", async () => {
+  const s = store();
+  const st = fakeStripe({ charged: 900 });
+  await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
+  assertEquals(s.commissions[0].commission_cents, 270);
+  assertEquals(st.transfers[0].amount, 270);
+});
+
+Deno.test("commission: settle twice, and the poll racing the cron, leave one commission and one transfer under one key", async () => {
+  const s = store({ refills: [premier()] });
+  const st = fakeStripe({ charged: 89910 });
+  const p = fromRefillPurchase(premier() as never);
+  await Promise.all([
+    commissionStep(s.fake.client, st.stripe, p),
+    commissionStep(s.fake.client, st.stripe, p),
+    syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 }),
+  ]);
+  await commissionStep(s.fake.client, st.stripe, p); // a late replay
+  assertEquals(s.commissions.length, 1);
+  assertEquals(s.commissions[0].status, "transferred");
+  assertEquals(st.transfers.length, 1);
+  const keys = new Set(st.calls.filter((x) => x.method === "POST").map((x) => x.key));
+  assertEquals([...keys], [`partner-commission-${s.commissions[0].id}`]);
+});
+
+Deno.test("commission: settleRefillPurchase granting a coded purchase records and transfers once", async () => {
+  const s = store();
+  const st = fakeStripe({ charged: 89910 });
+  const purchase = { ...premier({ status: "paid" }), place_id: "p", tier: 2, amount_cents: 89910, currency: "usd", stripe_checkout_session_id: "cs_1", refusal_code: null, ends_at: null, created_at: new Date().toISOString() } as unknown as RefillPurchase;
+  assertEquals(await settleRefillPurchase(s.fake.client, st.stripe, purchase, Date.now()), "granted");
+  assertEquals(await settleRefillPurchase(s.fake.client, st.stripe, purchase, Date.now()), "granted");
+  assertEquals(s.commissions.length, 1);
+  assertEquals(s.commissions[0].commission_cents, 26973);
+  assertEquals(st.transfers.length, 1);
+});
+
+Deno.test("commission: a purchase with no code writes nothing and makes no Stripe call", async () => {
+  const s = store();
+  const st = fakeStripe({ charged: 89910 });
+  assertEquals(await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier({ partner_code: null }) as never)), null);
+  const purchase = { ...premier({ status: "paid", partner_code: null }), place_id: "p", tier: 2, amount_cents: 99900, currency: "usd", stripe_checkout_session_id: "cs_1", refusal_code: null, ends_at: null, created_at: new Date().toISOString() } as unknown as RefillPurchase;
+  assertEquals(await settleRefillPurchase(s.fake.client, st.stripe, purchase, Date.now()), "granted");
+  assertEquals(s.commissions.length, 0);
+  assertEquals(st.calls.length, 0);
+  assertEquals(s.fake.ops.filter((o) => o.table === "partner_commissions").length, 0);
+});
+
+Deno.test("commission: a partner with no ready account stays pending, and the cron transfers it once the account is ready", async () => {
+  const s = store({ partner: { payouts_ready: false }, refills: [premier()] });
+  const st = fakeStripe({ charged: 89910 });
+  await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
+  assertEquals(s.commissions[0].status, "pending");
+  assertEquals(st.transfers.length, 0);
+
+  const waiting = await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
+  assertEquals((waiting as { waiting: number }).waiting, 1);
+  assertEquals(s.commissions[0].status, "pending");
+
+  s.partner.payouts_ready = true;
+  const after = await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
+  assertEquals((after as { transferred: number }).transferred, 1);
+  assertEquals(s.commissions[0].status, "transferred");
+  assertEquals(st.transfers.length, 1);
+  assertEquals(st.transfers[0].amount, 26973);
+});
+
+Deno.test("commission: a transfer Stripe refuses stays pending and the cron retries it", async () => {
+  const s = store({ refills: [premier()] });
+  const st = fakeStripe({ charged: 900, refuse: true });
+  await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
+  assertEquals(s.commissions[0].status, "pending");
+  st.setRefuse(false);
+  await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
+  assertEquals(s.commissions[0].status, "transferred");
+  assertEquals(st.transfers.length, 1);
+});
+
+Deno.test("commission: a transfer made but never written is found by its group, not made twice", async () => {
+  const s = store({ refills: [premier()] });
+  const st = fakeStripe({ charged: 900 });
+  await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
+  const c = s.commissions[0];
+  // The row write was lost; Stripe's key window has passed (a new key would
+  // make a second transfer if it were asked).
+  Object.assign(c, { status: "pending", stripe_transfer_id: null });
+  await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
+  assertEquals(c.status, "transferred");
+  assertEquals(c.stripe_transfer_id, "tr_1");
+  assertEquals(st.transfers.length, 1);
+  assertEquals(st.calls.filter((x) => x.method === "POST").length, 1);
+});
+
+Deno.test("commission: a place-creation payment refunded because the create failed voids its commission, no transfer", async () => {
+  const paid = placeRow({ status: "paid" });
+  const s = store({ places: [paid] });
+  const st = fakeStripe({ charged: 90 });
+  // Paid: recorded, not transferred (the place does not exist yet).
+  await commissionStep(s.fake.client, st.stripe, fromPlaceCreate(paid as never));
+  assertEquals(s.commissions.length, 1);
+  assertEquals([s.commissions[0].status, s.commissions[0].commission_cents], ["pending", 27]);
+
+  // The create failed: refundRow voids the commission before it refunds.
+  const rows = new Map<string, PlaceCreateRow>([[ROW, { ...paid, status: "refund_pending", refund_attempts: 0, refund_reason: "create_failed" } as unknown as PlaceCreateRow]]);
+  const db = {
+    get: (id: string) => Promise.resolve(rows.get(id) ?? null),
+    move: (id: string, where: Where, patch: Partial<PlaceCreateRow>) => {
+      const r = rows.get(id);
+      if (!r || r.status !== where.status) return Promise.resolve(null);
+      Object.assign(r, patch);
+      return Promise.resolve({ ...r });
+    },
+    partnerCommission: async (stripe: StripeCall, row: PlaceCreateRow) => {
+      paid.status = row.status;
+      await commissionStep(s.fake.client, stripe, fromPlaceCreate(row));
+    },
+  } as unknown as PlaceCreateDb;
+  const refundStripe: StripeCall = async (method, path, params, o) => {
+    if (method === "POST" && path === "refunds") return { id: "re_1" };
+    return await st.stripe(method, path, params, o);
+  };
+  const after = await refundRow(db, refundStripe, rows.get(ROW)!);
+  assertEquals(after.status, "refunded");
+  assertEquals(s.commissions[0].status, "void");
+  assertEquals(st.transfers.length, 0);
+
+  // The cron leaves it void.
+  await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
+  assertEquals(s.commissions[0].status, "void");
+  assertEquals(st.transfers.length, 0);
+});
+
+Deno.test("commission: a created place transfers its commission", async () => {
+  const s = store();
+  const st = fakeStripe({ charged: 89910 });
+  await commissionStep(s.fake.client, st.stripe, fromPlaceCreate(placeRow({ status: "created" }) as never));
+  assertEquals(s.commissions[0].status, "transferred");
+  assertEquals(st.transfers[0].amount, 26973);
+});
+
+Deno.test("commission: the cron records a coded purchase a settle path missed", async () => {
+  const s = store({ refills: [premier()], places: [placeRow({ status: "created", id: "00000000-0000-4000-8000-0000000000c2" })] });
+  const st = fakeStripe({ charged: 900 });
+  const counts = await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
+  assertEquals((counts as { recorded: number }).recorded, 2);
+  assertEquals(s.commissions.length, 2);
+  assert(s.commissions.every((c) => c.status === "transferred"));
+  assertEquals(st.transfers.length, 2);
+});
+
+Deno.test("commission: flag off, nothing is recorded even for a row that carries a code", async () => {
+  const s = store({ flag: false, refills: [premier()] });
+  const st = fakeStripe({ charged: 89910 });
+  assertEquals(await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never)), null);
+  assertEquals(await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 }), { skipped: "flag_off" });
+  assertEquals(s.commissions.length, 0);
+  assertEquals(st.calls.length, 0);
+});
+
+Deno.test("commission: a partner who left, or whose account is from the other Stripe mode, is not paid", async () => {
+  for (const partner of [{ deactivated_at: "2026-12-05T00:00:00Z" }, { stripe_livemode: true }, { stripe_account_id: null }]) {
+    const s = store({ partner });
+    const st = fakeStripe({ charged: 900 });
+    await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
+    assertEquals(s.commissions[0].status, "pending");
+    assertEquals(st.transfers.length, 0);
+  }
+});

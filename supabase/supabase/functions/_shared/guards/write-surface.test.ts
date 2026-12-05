@@ -239,6 +239,8 @@ const ONE_WRITER: Record<string, string> = {
   partner_codes: "_shared/partners/admin.ts",
   // MESITA-5722: a guest becomes a partner; Stripe's account state lands here.
   partners: "_shared/partners/connect.ts",
+  // MESITA-5768: a coded purchase's commission and its transfer.
+  partner_commissions: "_shared/partners/commission.ts",
   place_creation_attempts: "_shared/places/create-quota.ts",
   place_creation_payments: "_shared/places/place-create-payment.ts",
   place_google: "_shared/places/place-doc.ts",
