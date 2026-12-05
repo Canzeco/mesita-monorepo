@@ -5,7 +5,8 @@ import { useState } from "react";
 
 import type { ReservationItem } from "@/lib/reservation-types";
 import { cn, errMsg } from "@/lib/utils";
-import { RESERVATION_FLOW, stateMeta } from "@/lib/reservation-state";
+import { isOver, RESERVATION_FLOW } from "@/lib/reservation-status";
+import { catalogStatus } from "@/lib/ticket-status";
 import { ReservationActions } from "@/components/consumer/reservation-actions";
 import { KeepInCalendar } from "@/components/consumer/KeepInCalendar";
 import { TicketHeader } from "@/components/consumer/activity/TicketParts";
@@ -31,9 +32,10 @@ import { toast } from "@/lib/toast";
 // the state once, coloured. It replaced MESITA-3649's photo card. The
 // reference is one quiet line under it, copied on a tap.
 
-// The happy path as a stepper: created → booking → confirmed → passed. A
-// reservation that exited the path (cancelled / failed) shows the banner
-// instead — drawing a half-lit ladder for a dead one reads as "still going".
+// The happy path as a stepper, in the catalog's words (MESITA-5580): Pending
+// → Calling → Confirmed → Completed. A reservation that left the path
+// (cancelled, declined, expired) shows the note instead — drawing a half-lit
+// ladder for a dead one reads as "still going".
 function LifecycleStepper({ state }: { state: ReservationItem["state"] }) {
   const index = RESERVATION_FLOW.indexOf(state);
   if (index < 0) return null;
@@ -44,7 +46,7 @@ function LifecycleStepper({ state }: { state: ReservationItem["state"] }) {
     >
       {RESERVATION_FLOW.map((step, i) => {
         const done = i <= index;
-        const meta = stateMeta(step);
+        const label = catalogStatus("reservation", step).label;
         return (
           <div key={step} className="flex min-w-0 flex-1 flex-col gap-1.5">
             <span
@@ -63,7 +65,7 @@ function LifecycleStepper({ state }: { state: ReservationItem["state"] }) {
                     : "text-muted-foreground/60",
               )}
             >
-              {meta.label}
+              {label}
             </span>
           </div>
         );
@@ -79,13 +81,13 @@ export function ReservationDetailBody({
   r: ReservationItem;
   onChanged?: () => void;
 }) {
-  const meta = stateMeta(r.state);
-  const banner = r.stateNote ?? meta.banner;
+  const over = isOver(r.state);
+  const banner = r.stateNote;
   const supabase = useBrowserSupabase();
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const offers = (r.alternatives ?? []).filter((a) => a.time);
-  const showOffers = r.state === "booking" && offers.length > 0;
+  const showOffers = (r.state === "pending" || r.state === "calling") && offers.length > 0;
   const showAck =
     r.state === "confirmed" && !r.guestConfirmedAt && r.guestNotify === "app";
   const reference = r.referenceCode ?? null;
@@ -159,9 +161,9 @@ export function ReservationDetailBody({
           // The row's one status, in its box (MESITA-5282).
           state={r.status.label}
           tone={r.status.tone}
-          dim={meta.spent}
+          dim={over}
         />
-        {RESERVATION_FLOW.includes(r.state) && !meta.spent ? <LifecycleStepper state={r.state} /> : null}
+        {RESERVATION_FLOW.includes(r.state) && !over ? <LifecycleStepper state={r.state} /> : null}
         {reference ? (
           <button
             type="button"
@@ -182,9 +184,10 @@ export function ReservationDetailBody({
         <p
           className={cn(
             "type-body rounded-2xl px-3 py-2.5 leading-snug",
-            r.state === "booking" ||
-              r.state === "created" ||
-              r.state === "failed"
+            r.state === "pending" ||
+              r.state === "calling" ||
+              r.state === "declined" ||
+              r.state === "expired"
               ? "bg-muted text-foreground ring-foreground ring-1"
               : "bg-muted text-muted-foreground",
           )}

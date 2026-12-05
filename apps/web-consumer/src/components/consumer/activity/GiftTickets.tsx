@@ -27,7 +27,7 @@ import { PushLink } from "@/components/consumer/nav/PushLink";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { money, type GiftPerson, type GiftTicket } from "@/lib/api/wallet";
 import { href } from "@/lib/routes/href";
-import { giftHoldUntil, giftState, giftStatus } from "@/lib/gift-ticket";
+import { giftHoldUntil, giftStatus, readyIn } from "@/lib/gift-ticket";
 import { STATUS_BOX_CLASS, STATUS_TONE_CLASS } from "@/lib/ticket-status";
 import { timeAgo } from "@/lib/time-ago";
 import { cn } from "@/lib/utils";
@@ -130,7 +130,7 @@ function otherPerson(g: GiftTicket): GiftPerson | null {
 /** "To Ana", "From Ana", "Waiting for a friend", "Sent" (taken back). */
 function whoLine(g: GiftTicket): string {
   if (!g.sender.you) return `From ${g.sender.name}`;
-  if (g.status === "open") return giftState(g).label;
+  if (g.status === "open") return "Waiting for a friend";
   return g.recipient && g.status === "claimed" ? `To ${g.recipient.name}` : "Sent";
 }
 
@@ -193,16 +193,16 @@ export function GiftTicketRow({
   /** Read the wallet again after a Take back from the row. */
   onChanged?: () => void;
 }) {
-  const state = giftState(g);
+  // The one status, from the catalog (MESITA-5580): Sent · Received · Taken back.
   const status = giftStatus(g);
   const place = g.place?.name ?? "A Mesita place";
   const back = g.status === "taken_back";
   const who = whoLine(g);
   const ago = timeAgo(movedAt(g));
-  // "Taken · ready in 1 hr" is too long for the right column: it joins the
-  // grey line.
-  const held = giftHoldUntil(g) !== null;
-  const facts = [showPlace ? who : "", held ? state.label : "", ago];
+  // The receiver's credit still on hold is a fact on the grey line, never a
+  // status: "Ready in 1 hr".
+  const hold = giftHoldUntil(g);
+  const facts = [showPlace ? who : "", hold ? `Ready in ${readyIn(hold)}` : "", ago];
   const sign =
     g.status !== "claimed" ? "" : g.sender.you ? "−" : g.recipient?.you ? "+" : "";
   // TAKE BACK ON THE ROW (MESITA-4324, Pato: "remove the waiting for a
@@ -214,7 +214,7 @@ export function GiftTicketRow({
     <li className="relative">
       <PushLink
         href={href("gift", { giftId: g.gift_id })}
-        aria-label={`Gift, ${money(g.amount_cents, g.currency)} at ${place}, ${who}, ${state.label}`}
+        aria-label={`Gift, ${money(g.amount_cents, g.currency)} at ${place}, ${who}, ${status.label}`}
         className="hover:bg-muted/40 active:bg-muted/60 absolute inset-0 transition"
         data-gift-ticket={g.status}
       />

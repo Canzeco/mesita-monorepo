@@ -19,6 +19,10 @@ export type GuestTab = {
   tab_id: string;
   place: { id: string; name: string | null };
   status: TabStatus;
+  /** The bill's status from the ticket catalog and, on a Cancelled one, why
+   *  (MESITA-5543). Absent from an older answer. */
+  ticket_status?: string | null;
+  cancel_reason?: string | null;
   currency: string;
   bill_cents: number | null;
   /** The waiter's tip suggestion; the guest decides. */
@@ -226,6 +230,11 @@ export type GuestVisit = {
    *  when the waiter signed it. Older reads have neither. */
   origin?: "guest" | "waiter";
   verified_at?: string | null;
+  /** The visit's status from the ticket catalog (MESITA-5543): in_progress ·
+   *  completed · cancelled, and why a Cancelled one ended. Absent from an
+   *  older answer. */
+  ticket_status?: string | null;
+  cancel_reason?: string | null;
 };
 
 export async function apiListVisits(

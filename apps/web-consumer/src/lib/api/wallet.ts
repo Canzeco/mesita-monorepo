@@ -41,6 +41,10 @@ export type WalletEntry = {
    *  reversal's amount is the credit taken, bonus included. Absent when none
    *  was, and from an older server. */
   refunded_cents?: number;
+  /** The status, from the ticket catalog, of the purchase or the gift this
+   *  line belongs to (MESITA-5545); null on a line that belongs to neither.
+   *  Absent from an older answer. */
+  ticket_status?: string | null;
 };
 
 export type WalletBalance = {
@@ -609,6 +613,9 @@ export type GiftTicket = {
   /** `available_at`: when a received gift's credit turns Available
    *  (MESITA-4066); absent from a server before it. */
   entry: { kind: string; at: string; available_at?: string | null } | null;
+  /** The gift's status from the ticket catalog (MESITA-5545): sent ·
+   *  received · taken_back. Absent from an older answer. */
+  ticket_status?: string | null;
 };
 
 export type SentLink = {

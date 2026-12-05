@@ -1,7 +1,6 @@
 import { placeDateTime } from "@mesita/place-profile/lib/place-time";
 import type { EFReservationRow } from "@/lib/api/reservations";
-import { toReservationItem } from "@/lib/reservations-adapter";
-import { stateMeta } from "@/lib/reservation-state";
+import { reservationStatus } from "@/lib/reservation-status";
 
 // How a guest's reservation reads in one line: the Reserve page's list
 // (MESITA-3609) and the place screen's button (MESITA-3640) share it.
@@ -21,8 +20,7 @@ export function whenLine(iso: string, tz: string | null): string {
   return `${WEEKDAYS[day.getUTCDay()]} ${d} ${MONTHS[m - 1]} · ${t.time}`;
 }
 
-/** "Booking…" while Mesita calls, else the state's own label. */
+/** The reservation's status in the catalog's word (MESITA-5580). */
 export function statusLabel(row: EFReservationRow): string {
-  const phase = toReservationItem(row).state;
-  return phase === "booking" ? "Booking…" : stateMeta(phase).label;
+  return reservationStatus(row).label;
 }

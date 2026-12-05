@@ -187,6 +187,10 @@ export type EFReservationRow = {
   cancelled_by?: "consumer" | "business" | "agent" | null;
   /** Set while a confirmed table is being moved: the table it replaces. */
   modification_of?: string | null;
+  /** The reservation's status from the ticket catalog (MESITA-5546): pending ·
+   *  calling · confirmed · declined · cancelled · expired · completed. Absent
+   *  from an older answer: the catalog's mapper reads the row then. */
+  ticket_status?: string | null;
   place: {
     id: string;
     slug: string | null;

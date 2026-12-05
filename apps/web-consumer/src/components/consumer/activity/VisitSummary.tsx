@@ -64,6 +64,8 @@ import {
   type TicketTone,
 } from "./TicketParts";
 import { readyIn, VoucherSteps } from "./VoucherSteps";
+import { VISIT_CANCEL_REASONS, type VisitCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
+import { visitStatus } from "@/lib/ticket-rows";
 
 type Part = GuestTab["parts"][number];
 
@@ -199,20 +201,28 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   const cardPart = latest("card");
   const cashPart = latest("outside");
 
-  const state: [string, TicketTone] = paid
-    ? guestTab && !tab.verified_at
-      ? ["Paid · waiting for the waiter's signature", "ink"]
-      : // The date and time are written once, under the place (MESITA-5215).
-        ["Paid", "green"]
-    : tab.status === "expired"
-      ? ["Expired · nothing was paid", "grey"]
-      : tab.status === "cancelled"
-        ? ["Cancelled · nothing was paid", "grey"]
+  // THE VISIT'S ONE STATUS, FROM THE CATALOG (MESITA-5580): In progress ·
+  // Completed · Cancelled, the word and colour its row wears. What the
+  // status does not say is one quiet sentence under the place: the waiter's
+  // signature still missing, the bill's step, or why a Cancelled one ended
+  // (the catalog's reason; an older answer carries none).
+  const status = visitStatus(tab);
+  const reason =
+    tab.cancel_reason && tab.cancel_reason in VISIT_CANCEL_REASONS
+      ? VISIT_CANCEL_REASONS[tab.cancel_reason as VisitCancelReason]
+      : VISIT_CANCEL_REASONS[tab.status === "expired" ? "timed_out" : "closed"];
+  const statusNote =
+    status.key === "completed"
+      ? guestTab && !tab.verified_at
+        ? "Waiting for the waiter's signature."
+        : null
+      : status.key === "cancelled"
+        ? `${reason}. Nothing was paid.`
         : tab.status === "paying"
-          ? ["Paying", "ink"]
+          ? null
           : tab.status === "billed"
-            ? ["Billed · not paid yet", "ink"]
-            : ["Waiting for the bill", "ink"];
+            ? "Not paid yet."
+            : "Waiting for the bill.";
 
   // ── How it was (or would have been) paid ──
   const creditState: [string | null, TicketTone] = paid
@@ -317,12 +327,12 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
         marks={<PlaceMark photo={photo} kind="visit" />}
         // What the meal came to, the number its row in the list says.
         headline={tab.bill_cents == null && chosen === 0 ? "No bill" : m(tab.bill_cents != null ? tab.bill_cents + tip : total)}
-        state={state[0]}
-        tone={state[1]}
+        state={status.label}
+        tone={status.tone}
         place={placeName}
         placeHref={href("place", { id: tab.place.id })}
         when={when(tab.paid_at ?? opened)}
-        note={showReceipt ? null : "Nothing was charged."}
+        note={statusNote ?? (showReceipt ? null : "Nothing was charged.")}
         test={tab.test_mode}
         dim={!paid}
       />

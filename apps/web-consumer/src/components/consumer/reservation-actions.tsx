@@ -24,7 +24,7 @@ import { toReservationItem } from "@/lib/reservations-adapter";
 import type { ReservationItem } from "@/lib/reservation-types";
 import { placeHref } from "@/lib/place-route";
 import { href } from "@/lib/routes/href";
-import { stateMeta } from "@/lib/reservation-state";
+import { isOver } from "@/lib/reservation-status";
 import { resolveSlot, weeklyHoursFrom } from "@/lib/reservation-slots";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
@@ -111,7 +111,7 @@ export function ReservationActions({
       {/* BOOK AGAIN (MESITA-5215): a table that is over, cancelled or never
           confirmed opens the place's Reserve page; the page had nothing to do
           but View place. */}
-      {stateMeta(r.state).spent ? (
+      {isOver(r.state) ? (
         <PushLink
           href={href("placeReserve", { id: r.projectId })}
           className="hover:bg-muted flex items-center justify-between gap-3 px-4 py-3 transition"
