@@ -95,7 +95,7 @@ begin
   raise exception 'no second session can reach this database: %', v_err;
 end $$;
 
-select plan(32);
+select plan(37);
 
 -- ── The fixtures, committed ──
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -326,6 +326,26 @@ select is(
   (select sum(used_cents)::integer from public.place_credit_line_chain('00000000-0000-4000-8000-000000025553', false)),
   public.wallet_place_outstanding('00000000-0000-4000-8000-000000025553', 'mxn', false),
   'Σ used over the lines = the place''s outstanding');
+
+-- ── Two sweeps meet on one ticket past its clock: it ends once (MESITA-5720) ──
+-- The bill sweep runs every minute on its own job; a slow tick and the next
+-- one, or the old settle tick during the deploy, can end the same ticket.
+create function pg_temp.timer_ends(p_bill uuid) returns text language sql as $$
+  select format('select public.pay_bill_end(%L, ''timer'', %L, null, now() + interval ''10 minutes'')', p_bill, '00000000-0000-4000-8000-000000025553'); $$;
+create temp table w (n integer primary key, id uuid, r jsonb);
+insert into w (n, id) select g, pg_temp.sent(g) from generate_series(22, 23) g;
+update w set r = pg_temp.race(pg_temp.timer_ends(id), pg_temp.timer_ends(id)) where n = 22;
+select is((select pg_temp.said(r) from w where n = 22), 'ended > already waited',
+  'one sweep''s end in flight: the other waits for it, then reads it as already ended');
+select is((select pg_temp.stands(id) from w where n = 22), 'cancelled|0|0|none|22000|0|22000', 'ended once: nothing held, nothing spent');
+
+select is((select pg_temp.now_do(pg_temp.pay(n, id))->>'status' from w where n = 23), 'opening', 'a guest paid and both phones went: the credit is held');
+update w set r = pg_temp.at_once(pg_temp.timer_ends(id), pg_temp.timer_ends(id), false) where n = 23;
+select is((select array(select x from unnest(array[coalesce(r->'one'->>'outcome', r->'one'->>'code', r->>'error'),
+                                                    coalesce(r->'other'->>'outcome', r->'other'->>'code', r->>'error')]) x order by x)
+             from w where n = 23),
+  array['already', 'ended'], 'two sweeps at the same moment: one ends it, the other reads already');
+select is((select pg_temp.stands(id) from w where n = 23), 'expired|0|0|failed|22000|0|22000', 'the hold is freed once: the balance is whole');
 
 -- ── Leave nothing ──
 select pg_temp.hang_up();

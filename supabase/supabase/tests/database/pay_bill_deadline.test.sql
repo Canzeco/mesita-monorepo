@@ -4,7 +4,7 @@
 -- with it; nothing confirms past the clock; only the service role calls it.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(39);
+select plan(43);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5236');
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -159,6 +159,28 @@ insert into r select 'scan', public.pay_bill_open(repeat(md5('scan5290'), 2), nu
   '00000000-0000-4000-8000-000000015236', 'mxn', false, repeat('d', 64));
 select is((select deadline_at from public.pay_bills where id = (select (v->>'bill_id')::uuid from r where k = 'scan')),
   now() - interval '10 seconds' + interval '10 minutes', 'the code opens a ticket on the scan''s clock');
+
+-- ── The sweep never ends a paid bill or one whose payment is going through (MESITA-5720) ──
+-- The one-minute job ends as the timer and as a silent side; both are refused.
+insert into s select 'pd', pg_temp.ticket(10, true, true, 10000);
+select public.pay_bill_accept((select (b).id from s where k = 'pd'), (select (b).consumer_id from s where k = 'pd'), 1, repeat('a', 62) || '10');
+select public.pay_bill_receive((select (b).id from s where k = 'pd'), '00000000-0000-4000-8000-000000015236', 1, repeat('d', 64));
+select is(pg_temp.state((select (b).id from s where k = 'pd')), 'paid', 'a credits-only bill, paid');
+select is(
+  (public.pay_bill_end((select (b).id from s where k = 'pd'), 'timer', '00000000-0000-4000-8000-000000015236', null, now() + interval '10 minutes')->>'code')
+  || ' ' || (public.pay_bill_end((select (b).id from s where k = 'pd'), 'left:guest', '00000000-0000-4000-8000-000000015236', null, now() + interval '10 minutes')->>'code')
+  || ' ' || pg_temp.state((select (b).id from s where k = 'pd')),
+  'paid paid paid', 'past its clock the timer and a silent side are refused: it stays paid');
+
+insert into s select 'ch', pg_temp.ticket(11, true, true, 10000);
+select public.pay_bill_accept((select (b).id from s where k = 'ch'), (select (b).consumer_id from s where k = 'ch'), 1, repeat('a', 62) || '11');
+update public.pay_bills set charging_at = now() where id = (select (b).id from s where k = 'ch');
+select is(
+  (public.pay_bill_end((select (b).id from s where k = 'ch'), 'timer', '00000000-0000-4000-8000-000000015236', null, now() + interval '10 minutes')->>'code')
+  || ' ' || (public.pay_bill_end((select (b).id from s where k = 'ch'), 'left:waiter', '00000000-0000-4000-8000-000000015236', null, now() + interval '10 minutes')->>'code')
+  || ' ' || pg_temp.state((select (b).id from s where k = 'ch')),
+  'confirming confirming accepted', 'a payment going through is never ended, even past its clock');
+select is(pg_temp.spendable((select b from s where k = 'ch')), 12000, 'and its hold is kept for the payment');
 
 -- ── Only the service role ends a ticket ──
 select ok(not has_function_privilege('anon', 'public.pay_bill_end(uuid, text, uuid, uuid, timestamptz)', 'execute')
