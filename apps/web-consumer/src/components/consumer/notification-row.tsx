@@ -80,6 +80,8 @@ function outcomeSentence(outcome: string | null): string {
       return "didn't answer when Mesita called.";
     case "unresolved":
       return "didn't confirm your table yet.";
+    case "place_cancelled":
+      return "cancelled your table.";
     default:
       return "updated your reservation.";
   }
