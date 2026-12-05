@@ -112,6 +112,41 @@ export type FontLoad = {
   applied: boolean;
 };
 
+/** The options object that opens at `source[open]` (a `{`), braces matched
+ *  to depth and skipping strings and comments, so a nested `}` (`axes: {}`,
+ *  `fallback: f({})`) cannot end it early (MESITA-5902). Only its top-level
+ *  text is returned: a `variable` inside a nested object is not the option. */
+function topLevelOptions(source: string, open: number): string | null {
+  let depth = 0;
+  let top = "";
+  for (let i = open; i < source.length; i++) {
+    const c = source[i];
+    if (c === '"' || c === "'" || c === "`") {
+      let j = i + 1;
+      while (j < source.length && source[j] !== c) j += source[j] === "\\" ? 2 : 1;
+      if (depth === 1) top += source.slice(i, j + 1);
+      i = j;
+      continue;
+    }
+    if (c === "/" && source[i + 1] === "/") {
+      const end = source.indexOf("\n", i);
+      i = end === -1 ? source.length : end - 1;
+      continue;
+    }
+    if (c === "/" && source[i + 1] === "*") {
+      const end = source.indexOf("*/", i + 2);
+      i = end === -1 ? source.length : end + 1;
+      continue;
+    }
+    if (c === "{" || c === "(" || c === "[") depth++;
+    else if (c === "}" || c === ")" || c === "]") {
+      depth--;
+      if (depth === 0) return top;
+    } else if (depth === 1) top += c;
+  }
+  return null;
+}
+
 /** The families a source file loads from next/font/google. Imports in single
  *  or double quotes, `X as Y` aliases, one call per binding. */
 export function nextFontLoads(source: string): FontLoad[] {
@@ -124,8 +159,9 @@ export function nextFontLoads(source: string): FontLoad[] {
       return { family: family.trim(), local: (local ?? family).trim() };
     });
   return imports.map(({ family, local }) => {
-    const call = new RegExp(`(?:const|let|var)\\s+(\\w+)\\s*=\\s*${local}\\(\\s*\\{([\\s\\S]*?)\\}\\s*\\)`).exec(source);
-    const variable = call ? (/variable\s*:\s*(["'])(--[\w-]+)\1/.exec(call[2])?.[2] ?? null) : null;
+    const call = new RegExp(`(?:const|let|var)\\s+(\\w+)\\s*=\\s*${local}\\(\\s*\\{`).exec(source);
+    const options = call ? topLevelOptions(source, call.index + call[0].length - 1) : null;
+    const variable = options === null ? null : (/variable\s*:\s*(["'])(--[\w-]+)\1/.exec(options)?.[2] ?? null);
     const applied = call !== null && new RegExp(`\\b${call[1]}\\.variable\\b`).test(source);
     return { family, variable, applied };
   });

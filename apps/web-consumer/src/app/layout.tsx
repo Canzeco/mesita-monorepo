@@ -20,12 +20,15 @@ const inter = Inter({
 
 // The written word "Mesita" (assets/brand/brand.json type.wordmark): Outfit
 // 700 as --font-wordmark, set here as in every app of type.wordmark.apps.
-// The components that write the word today still load it beside themselves.
+// The components that write the word today still load it beside themselves,
+// and those loads preload it where it is drawn; this one sets the variable
+// only, so a page without the word fetches no Outfit file (MESITA-5902).
 const outfit = Outfit({
   variable: "--font-wordmark",
   subsets: ["latin"],
   weight: "700",
   display: "swap",
+  preload: false,
 });
 
 // ONE FAMILY (MESITA-4447, Pato: "i don't want different font styles"):

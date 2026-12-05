@@ -34,9 +34,18 @@ import { nextFontLoads, validate } from "./brand-check.ts";
 
 const repoRoot = dirname(dirname(fromFileUrl(import.meta.url)));
 const check = Deno.args.includes("--check");
+// A flag that takes a value and is given none (`--out` last, or followed by
+// another flag) is refused before anything is read or written: falling
+// through to the default would write into the repo (MESITA-5902).
 const argValue = (flag: string) => {
   const i = Deno.args.indexOf(flag);
-  return i === -1 ? undefined : Deno.args[i + 1];
+  if (i === -1) return undefined;
+  const value = Deno.args[i + 1];
+  if (value === undefined || value === "" || value.startsWith("--")) {
+    console.error(`sync-brand: ${flag} needs a value`);
+    Deno.exit(2);
+  }
+  return value;
 };
 const brandPath = argValue("--brand") ?? join(repoRoot, "assets", "brand", "brand.json");
 const outRoot = argValue("--out");
