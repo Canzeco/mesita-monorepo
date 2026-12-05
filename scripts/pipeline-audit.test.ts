@@ -17,6 +17,7 @@ import {
   cliError,
   efDeploy,
   type Exec,
+  ignorePaths,
   FUNCTIONS_PATH,
   type Got,
   type Io,
@@ -25,6 +26,8 @@ import {
   render,
   type Report,
   runtimeImports,
+  vercelReader,
+  VERCEL_PROJECTS,
   type WelcomeGiftRow,
   welcomeGiftStats,
 } from "./pipeline-audit.ts";
@@ -112,9 +115,68 @@ function world() {
     offers: [{ returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 }] as Record<string, number>[],
     // Every gift a Welcome buyer's own (sender_id, place_id, livemode) sent (MESITA-5139); empty by default.
     welcomeGifts: [] as WelcomeGiftRow[],
+    vercel: vercelWorld(),
+    failVercel: null as Got | null,
   };
 }
 type World = ReturnType<typeof world>;
+
+// ── The Vercel world (MESITA-5959) ──────────────────────────────────────────
+// Each project's newest main commit inside its ignore paths, the main commits after it, and its
+// production deployments as GET /v7/deployments lists them (trimmed from team canzeco, 2026-12-05:
+// every main push makes one per project; the ignore step cancels those that left the app alone).
+
+type Deploy = { uid: string; state: string; created: number; target: string; meta: { githubCommitSha: string; githubCommitRef: string } };
+type VercelProject = { sha: string; time: string; later: string[]; deploys: Deploy[] };
+
+const VERCEL_JSON: Record<string, string> = Object.fromEntries(
+  Object.values(VERCEL_PROJECTS).map((dir) => [dir, Deno.readTextFileSync(join(repoRoot, dir, "vercel.json"))]),
+);
+const deploy = (uid: string, sha: string, state: string, created: string): Deploy => ({
+  uid,
+  state,
+  created: Date.parse(created),
+  target: "production",
+  meta: { githubCommitSha: sha, githubCommitRef: "main" },
+});
+const sha40 = (seed: string) => seed.repeat(40).slice(0, 40);
+
+function vercelWorld(): Record<string, VercelProject> {
+  const out: Record<string, VercelProject> = {};
+  Object.keys(VERCEL_PROJECTS).forEach((project, i) => {
+    const sha = sha40(`${i}a`);
+    const later = sha40(`${i}b`); // a later merge that left this app alone
+    out[project] = {
+      sha,
+      time: "2026-10-18T12:00:00Z",
+      later: [later],
+      deploys: [
+        deploy(`dpl_${i}later`, later, "CANCELED", "2026-10-18T20:00:00Z"),
+        deploy(`dpl_${i}own`, sha, "READY", "2026-10-18T12:05:00Z"),
+      ],
+    };
+  });
+  return out;
+}
+
+function vercelIo(v: Record<string, VercelProject>, calls: string[]): (path: string) => Promise<Got> {
+  return (path) => {
+    calls.push(`vercel ${path}`);
+    const [route, query] = path.split("?");
+    const q = new URLSearchParams(query);
+    const p = v[q.get("projectId") ?? ""];
+    if (route !== "v7/deployments" || !p || q.get("target") !== "production" || q.get("slug") !== "canzeco") {
+      return Promise.resolve({ ok: false, status: 404, message: `unexpected call ${path}` });
+    }
+    const states = q.get("state")?.split(",");
+    const list = p.deploys
+      .filter((d) => !states || states.includes(d.state))
+      .filter((d) => !q.get("sha") || d.meta.githubCommitSha === q.get("sha"))
+      .sort((a, b) => b.created - a.created)
+      .slice(0, Number(q.get("limit") ?? 20));
+    return Promise.resolve(ok({ pagination: { count: list.length, next: null, prev: null }, deployments: list }));
+  };
+}
 
 const ok = (data: unknown): Got => ({ ok: true, data });
 const out = (stdout: string): Exec => ({ code: 0, stdout, stderr: "" });
@@ -160,6 +222,16 @@ function ioFor(w: World): Io & { calls: string[] } {
     calls.push(`git ${a}`);
     let m: RegExpExecArray | null;
     if (a === "rev-parse --short origin/main") return Promise.resolve(out("0b374f12\n"));
+    if ((m = /^show origin\/main:(apps\/[\w-]+)\/vercel\.json$/.exec(a))) return Promise.resolve(out(VERCEL_JSON[m[1]]));
+    if ((m = /^log -1 --format=%H %ct origin\/main -- (apps\/[\w-]+)/.exec(a))) {
+      const project = Object.keys(VERCEL_PROJECTS).find((k) => VERCEL_PROJECTS[k] === m![1])!;
+      const p = w.vercel[project];
+      return Promise.resolve(out(`${p.sha} ${secs(p.time)}\n`));
+    }
+    if ((m = /^rev-list (\w+)\.\.origin\/main$/.exec(a))) {
+      const p = Object.values(w.vercel).find((x) => x.sha === m![1])!;
+      return Promise.resolve(out(p.later.map((l) => `${l}\n`).join("")));
+    }
     if (a === "show origin/main:.github/required-checks.json") return Promise.resolve(out(JSON.stringify(w.required)));
     if (a === "log --first-parent -n5 --format=%H origin/main") return Promise.resolve(out(w.merges.map((x) => x.sha).join("\n") + "\n"));
     if (a === "ls-tree --name-only origin/main:.github/workflows") return Promise.resolve(out([...Object.keys(w.workflows), "pipeline-audit.yml"].join("\n")));
@@ -188,7 +260,9 @@ function ioFor(w: World): Io & { calls: string[] } {
         ? ok(w.offers)
         : w.failSql ?? ok(w.membership),
     );
-  return { github, git, functions, sql, now: NOW, calls };
+  const vercelCall = vercelIo(w.vercel, calls);
+  const vercel = (path: string) => w.failVercel ? Promise.resolve(w.failVercel) : vercelCall(path);
+  return { github, git, functions, sql, vercel, now: NOW, calls };
 }
 
 const codes = (r: Report, status?: string) => r.rows.filter((x) => !status || x.status === status).map((x) => x.code);
@@ -208,6 +282,7 @@ Deno.test("a clean pipeline passes, and every check ran", async () => {
     ["catalog-membership", true],
     ["offer-numbers", true],
     ["welcome-gift", true],
+    ["vercel-deploys", true],
   ]);
   assertStringIncludes(render(r, NOW), "**PASS**");
 });
@@ -259,6 +334,10 @@ const CASES: [string, (w: World) => void, string][] = [
   // MESITA-5134: an Admin save of the package that the landing did not follow.
   ["a live package the landing does not print", (w) => (w.offers[0].big_bonus_bps = 3000), "PA-OFFER-DRIFT:landing"],
   ["no cashback_defaults row in the cloud", (w) => (w.offers = []), "PA-OFFER-DRIFT:missing"],
+  // MESITA-5959: a merge that touched the app and whose production build failed.
+  ["an app commit whose production build failed", (w) => (w.vercel["mesita-web-admin"].deploys[1].state = "ERROR"), "PA-VERCEL-DRIFT:mesita-web-admin"],
+  ["an app commit Vercel never built", (w) => w.vercel["mesita-web-landing"].deploys.splice(1, 1), "PA-VERCEL-DRIFT:mesita-web-landing"],
+  ["an app commit the ignore step wrongly cancelled", (w) => (w.vercel["mesita-web-visit"].deploys[1].state = "CANCELED"), "PA-VERCEL-DRIFT:mesita-web-visit"],
 ];
 
 for (const [name, mutate, code] of CASES) {
@@ -345,7 +424,7 @@ Deno.test("windows: a retired slug inside 10 days, a folder or a merge under an 
   const r = await audit(ioFor(w), {});
   assertEquals(codes(r), []);
   // +1: the welcome-gift check always adds its own note (never a finding).
-  assertEquals(r.notes.length, 4, r.notes.join("\n"));
+  assertEquals(r.notes.filter((n) => !n.startsWith("vercel-deploys:")).length, 4, r.notes.join("\n"));
   const young = world();
   young.cloud[0].updated_at = T - 60_000;
   const io = { ...ioFor(young), now: new Date(T + 30 * 60_000) };
@@ -520,6 +599,117 @@ Deno.test("a git failure is unknown too: a shallow clone cannot date a folder", 
   assertStringIncludes(r.rows[0].detail, "fetch-depth: 0");
 });
 
+// ── Vercel production deploys (MESITA-5959) ─────────────────────────────────
+
+Deno.test("vercel-deploys: one line per project, each naming its live deployment", async () => {
+  const r = await audit(ioFor(world()), {});
+  const lines = r.notes.filter((n) => n.startsWith("vercel-deploys:"));
+  assertEquals(lines.length, Object.keys(VERCEL_PROJECTS).length, lines.join("\n"));
+  assertStringIncludes(lines[0], "mesita-web-admin: 0a0a0a0 is live, dpl_0own READY");
+});
+
+Deno.test("vercel-deploys: a later merge the ignore step rightly cancelled is not a finding", async () => {
+  // Every project's newest deployment is the CANCELED one of a merge that left the app alone.
+  const w = world();
+  for (const p of Object.values(w.vercel)) assertEquals(p.deploys[0].state, "CANCELED");
+  assertEquals(codes(await audit(ioFor(w), {})), []);
+});
+
+Deno.test("vercel-deploys: the finding names the commit and its deployment's state", async () => {
+  const w = world();
+  w.vercel["mesita-web-admin"].deploys[1].state = "ERROR";
+  w.vercel["mesita-web-landing"].deploys.splice(1, 1);
+  const r = await audit(ioFor(w), {});
+  assertEquals(codes(r), ["PA-VERCEL-DRIFT:mesita-web-admin", "PA-VERCEL-DRIFT:mesita-web-landing"]);
+  assertStringIncludes(r.rows[0].detail, "0a0a0a0, the newest main commit its ignore step builds (apps/web-admin, packages/place-profile, assets/i18n, assets/brand)");
+  assertStringIncludes(r.rows[0].detail, "its production deployment dpl_0own is ERROR");
+  assertStringIncludes(r.rows[1].detail, "Vercel has no production deployment for it");
+  assertEquals(r.failed, 2);
+});
+
+Deno.test("vercel-deploys: a READY redeploy at a later main commit makes the app commit live", async () => {
+  const w = world();
+  const p = w.vercel["mesita-web-consumer"];
+  p.deploys[1].state = "ERROR";
+  p.deploys.push(deploy("dpl_redeploy", p.later[0], "READY", "2026-10-18T21:00:00Z"));
+  const r = await audit(ioFor(w), {});
+  assertEquals(codes(r), []);
+  assertStringIncludes(r.notes.join("\n"), "mesita-web-consumer: 2a2a2a2 is live, dpl_redeploy READY (built at the later 2b2b2b2)");
+});
+
+Deno.test("vercel-deploys: a READY deployment of an older commit does not count", async () => {
+  const w = world();
+  const p = w.vercel["mesita-web-business"];
+  p.deploys[1].state = "BUILDING";
+  p.deploys.push(deploy("dpl_old", sha40("9z"), "READY", "2026-10-10T00:00:00Z"));
+  const r = await audit(ioFor(w), {});
+  assertEquals(codes(r), ["PA-VERCEL-DRIFT:mesita-web-business"]);
+  assertStringIncludes(r.rows[0].detail, "dpl_1own is BUILDING");
+});
+
+Deno.test("vercel-deploys: an app merge under an hour old is a note, not a finding", async () => {
+  const w = world();
+  w.vercel["mesita-web-admin"].time = "2026-10-19T14:30:00Z";
+  w.vercel["mesita-web-admin"].deploys[1].state = "BUILDING";
+  const r = await audit(ioFor(w), {});
+  assertEquals(codes(r), []);
+  assertStringIncludes(r.notes.join("\n"), "mesita-web-admin: 0a0a0a0 merged under an hour ago");
+});
+
+Deno.test("vercel-deploys: no VERCEL_TOKEN is could-not-run, never a pass", async () => {
+  let fetched = 0;
+  const read = vercelReader(undefined, () => {
+    fetched++;
+    return Promise.resolve(new Response("{}"));
+  });
+  const got = await read("v7/deployments?projectId=mesita-web-admin");
+  assertEquals(got, { ok: false, status: null, message: "VERCEL_TOKEN is not set" });
+  assertEquals(fetched, 0);
+  const w = world();
+  w.failVercel = got;
+  const r = await audit(ioFor(w), {});
+  assertEquals(codes(r), ["PA-UNKNOWN:vercel-deploys"]);
+  assertEquals(r.rows[0].status, "unknown");
+  assertStringIncludes(r.rows[0].detail, "needs VERCEL_TOKEN");
+  assertEquals(r.failed, 1);
+  assertStringIncludes(render(r, NOW), "1 check(s) that could not run");
+});
+
+Deno.test("vercel-deploys: Vercel answering an error is could-not-run, with its status and message", async () => {
+  const read = vercelReader("t", (_url, init) => {
+    assertEquals((init?.headers as Record<string, string>).Authorization, "Bearer t");
+    return Promise.resolve(new Response(JSON.stringify({ error: { code: "forbidden", message: "Not authorized" } }), { status: 403 }));
+  });
+  const got = await read("v7/deployments?projectId=mesita-web-admin");
+  assertEquals(got, { ok: false, status: 403, message: "Not authorized" });
+  const w = world();
+  w.failVercel = got;
+  const r = await audit(ioFor(w), {});
+  assertEquals(codes(r), ["PA-UNKNOWN:vercel-deploys"]);
+  assertStringIncludes(r.rows[0].detail, "HTTP 403");
+  const answer = await vercelReader("t", () => Promise.resolve(new Response(JSON.stringify({ deployments: [] }))))("x");
+  assertEquals(answer, { ok: true, data: { deployments: [] } });
+});
+
+Deno.test("vercel-deploys: every app's ignore step parses; any other command is unknown", () => {
+  assertEquals(ignorePaths(VERCEL_JSON["apps/web-admin"], "apps/web-admin"), ["apps/web-admin", "packages/place-profile", "assets/i18n", "assets/brand"]);
+  assertEquals(ignorePaths(VERCEL_JSON["apps/web-landing"], "apps/web-landing"), ["apps/web-landing"]);
+  for (const [dir, text] of Object.entries(VERCEL_JSON)) assert(ignorePaths(text, dir)[0] === dir, dir);
+  let threw = false;
+  try {
+    ignorePaths(JSON.stringify({ ignoreCommand: "bash scripts/ignore.sh" }), "apps/web-admin");
+  } catch {
+    threw = true;
+  }
+  assert(threw, "an unreadable ignore step must not pass");
+});
+
+Deno.test("vercel-deploys: an unreadable answer is unknown, not pass", async () => {
+  const w = world();
+  w.failVercel = ok({ error: "moved" });
+  assertEquals(codes(await audit(ioFor(w), {})), ["PA-UNKNOWN:vercel-deploys"]);
+});
+
 // ── Bundles ─────────────────────────────────────────────────────────────────
 
 Deno.test("runtimeImports keeps what reaches the bundle and drops what types erase", () => {
@@ -569,9 +759,11 @@ Deno.test("the workflow runs weekly and on dispatch, on main only, with its perm
   const audit = job.steps.find((s) => s.run?.includes("deno task pipeline-audit"));
   assert(audit, "no step runs deno task pipeline-audit");
   assertStringIncludes(audit.run!, "set -o pipefail");
-  assertEquals(Object.keys(audit.env ?? {}).sort(), ["GH_TOKEN", "SUPABASE_ACCESS_TOKEN"]);
+  assertEquals(Object.keys(audit.env ?? {}).sort(), ["GH_TOKEN", "SUPABASE_ACCESS_TOKEN", "VERCEL_TOKEN"]);
+  assertEquals(audit.env?.VERCEL_TOKEN, "${{ secrets.VERCEL_TOKEN }}");
   const tasks = JSON.parse(await Deno.readTextFile(join(repoRoot, "deno.json"))).tasks;
   assertStringIncludes(tasks["pipeline-audit"], "scripts/pipeline-audit.ts");
+  assertStringIncludes(tasks["pipeline-audit"], "--allow-env=VERCEL_TOKEN --allow-net=api.vercel.com");
   assertStringIncludes(tasks["test:rules"], "scripts/pipeline-audit.test.ts");
 });
 
