@@ -8,7 +8,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BankIcon } from "@phosphor-icons/react/dist/ssr";
+import { BankIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { getPayouts } from "@/lib/business-api";
 import {
   day,
@@ -18,41 +19,119 @@ import {
   type PayoutsAnswer,
 } from "@/lib/monitor";
 import { attempt } from "@/lib/attempt";
-import { MonitorCard } from "./MonitorList";
+import { useT } from "@/i18n/useT";
+import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { MonitorCard, MonitorEmpty, ROW } from "./MonitorList";
 import { Line, OPENS, RowModal, useOpenRow } from "./RowModal";
 import { cn } from "@/lib/utils";
 import { PayoutsAnalyticsCard } from "./MonitorAnalytics";
-
-const ROW =
-  "grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-sm sm:px-5";
+import { StatusBox } from "./VoucherBadge";
 
 // Stripe's arrival_date is a calendar date at midnight UTC, never a place time.
 const BANK = (size: number) => (
-  <span className="bg-muted text-muted-foreground grid place-items-center rounded-full" style={{ width: size, height: size }}>
+  <span className="bg-muted text-muted-foreground grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size }}>
     <BankIcon size={size / 2} aria-hidden />
   </span>
 );
+
+/** A payout's state in the brand's status colours (MESITA-5789). Payouts are
+ *  not tickets, so the word stays `payoutStatus`'s; only its box is coloured:
+ *  money at the bank green, on its way blue, waiting amber, failed red. */
+const PAYOUT_TONE: Record<string, StatusColor> = {
+  paid: "green",
+  in_transit: "blue",
+  pending: "amber",
+  failed: "red",
+  canceled: "grey",
+};
+
+function PayoutState({ status }: { status: string }) {
+  return <StatusBox label={payoutStatus(status)} color={PAYOUT_TONE[status] ?? "grey"} />;
+}
 
 function arrival(p: Payout): string | null {
   return p.arrival_date ? `${p.status === "paid" ? "Arrived" : "Arrives"} ${day(p.arrival_date, "UTC")}` : null;
 }
 
+/** One payout at every width: the bank over its state and arrival, the
+ *  amount with its currency on the right; Stripe's reason for a failure on
+ *  its own line, wrapping, so nothing widens the row at 375 px. */
 function PayoutRow({ p, onOpen }: { p: Payout; onOpen: () => void }) {
+  const when = arrival(p);
   return (
     <li>
-      <button type="button" onClick={onOpen} className={cn(ROW, OPENS, "w-full text-left")}>
+      <button type="button" onClick={onOpen} className={cn(ROW, OPENS, FOCUS_RING_CLASS, "min-h-14 w-full py-3 text-left")}>
         {BANK(32)}
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+        <span className="flex min-w-0 flex-col gap-1">
           <span className="truncate font-medium">{p.bank ?? "Your bank"}</span>
-          <span className="text-muted-foreground text-sm">
-            {[payoutStatus(p.status), arrival(p), p.failure_message].filter(Boolean).join(" · ")}
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <PayoutState status={p.status} />
+            {when ? <span className="text-muted-foreground text-xs whitespace-nowrap">{when}</span> : null}
           </span>
+          {p.failure_message ? <span className="text-destructive text-xs break-words">{p.failure_message}</span> : null}
         </span>
-        <span className={cn("font-semibold whitespace-nowrap tabular-nums", p.status === "failed" && "text-muted-foreground line-through")}>
+        <span
+          className={cn(
+            "self-start pt-0.5 font-semibold whitespace-nowrap tabular-nums",
+            p.status === "failed" && "text-muted-foreground line-through",
+          )}
+        >
           {money(p.amount_cents, p.currency)}
         </span>
       </button>
     </li>
+  );
+}
+
+/** The list's bones while Stripe answers: three rows in the payout row's shape. */
+function PayoutBones() {
+  return (
+    <ul className="divide-border divide-y" aria-busy="true" aria-label="Loading payouts">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className={cn(ROW, "min-h-14 py-3")}>
+          <span className="bg-muted size-8 animate-pulse rounded-full" />
+          <span className="flex min-w-0 flex-col gap-2">
+            <span className="bg-muted h-4 w-32 max-w-full animate-pulse rounded" />
+            <span className="bg-muted h-3 w-24 max-w-full animate-pulse rounded" />
+          </span>
+          <span className="bg-muted h-4 w-16 animate-pulse rounded" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Stripe did not answer: the frame's failure tone, inside the card. */
+function PayoutsFailed() {
+  const t = useT();
+  return (
+    <div className="flex items-start gap-3 px-5 py-5 sm:px-6" role="alert">
+      <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />
+      <div className="min-w-0">
+        <p className="text-destructive font-semibold">{t("payouts.failed")}</p>
+        <p className="text-muted-foreground mt-1 text-sm">{t("payouts.stripeError")}</p>
+      </div>
+    </div>
+  );
+}
+
+/** No Stripe account yet: what payouts are, and the way to Offers to connect one. */
+function PayoutsNoAccount({ placeId }: { placeId: string }) {
+  const t = useT();
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+      {BANK(44)}
+      <p className="text-muted-foreground max-w-sm text-sm">{t("payouts.noAccount")}</p>
+      <Link
+        href={`/places/${encodeURIComponent(placeId)}/payments`}
+        className={cn(
+          "bg-action-business text-action-business-foreground inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold hover:opacity-90",
+          FOCUS_RING_CLASS,
+        )}
+      >
+        Offers
+      </Link>
+    </div>
   );
 }
 
@@ -79,6 +158,7 @@ function PayoutModal({ p, onClose }: { p: Payout; onClose: () => void }) {
 }
 
 export function Payouts({ placeId }: { placeId: string }) {
+  const t = useT();
   const [answer, setAnswer] = useState<PayoutsAnswer | null>(null);
   const [rows, setRows] = useState<Payout[]>([]);
   const modal = useOpenRow();
@@ -119,42 +199,13 @@ export function Payouts({ placeId }: { placeId: string }) {
     <>
       {analytics ? <PayoutsAnalyticsCard a={analytics} /> : null}
       <MonitorCard>
-        <section className="flex flex-col">
-          {answer === null && !error ? (
-            <ul
-              className="flex flex-col gap-2 px-5 py-4 sm:px-6"
-              aria-label="Loading payouts"
-            >
-              {[0, 1, 2].map((i) => (
-                <li
-                  key={i}
-                  className="bg-muted h-10 animate-pulse rounded-lg"
-                />
-              ))}
-            </ul>
-          ) : null}
-          {answer?.state === "stripe_error" ? (
-            <p className="text-muted-foreground px-5 py-4 text-sm sm:px-6">
-              Stripe didn&apos;t answer. Try again.
-            </p>
-          ) : null}
-          {answer?.state === "no_account" ? (
-            <p className="text-muted-foreground px-5 py-4 text-sm sm:px-6">
-              Connect Stripe on{" "}
-              <Link
-                href={`/places/${encodeURIComponent(placeId)}/payments`}
-                className="font-semibold underline underline-offset-2"
-              >
-                Offers
-              </Link>{" "}
-              to get paid to your bank.
-            </p>
-          ) : null}
+        <section className="flex min-w-0 flex-col" aria-label="Payouts">
+          {answer === null && !error ? <PayoutBones /> : null}
+          {answer?.state === "stripe_error" || (answer === null && error) ? <PayoutsFailed /> : null}
+          {answer?.state === "no_account" ? <PayoutsNoAccount placeId={placeId} /> : null}
           {answer?.state === "ok" ? (
             rows.length === 0 ? (
-              <p className="text-muted-foreground px-5 py-4 text-sm sm:px-6">
-                No payouts yet.
-              </p>
+              <MonitorEmpty text={t("payouts.empty")} />
             ) : (
               <ul className="divide-border divide-y">
                 {rows.map((p) => (
@@ -163,15 +214,18 @@ export function Payouts({ placeId }: { placeId: string }) {
               </ul>
             )
           ) : null}
-          {error ? (
-            <p className="text-muted-foreground px-5 py-4 text-sm sm:px-6">
-              Stripe didn&apos;t answer. Try again.
+          {answer !== null && error ? (
+            <p className={cn(ERROR_BOX_CLASS, "mx-5 my-3 sm:mx-6")} role="alert">
+              {t("payouts.stripeError")}
             </p>
           ) : null}
           {answer?.state === "ok" && answer.next ? (
             <button
               type="button"
-              className="text-muted-foreground hover:text-foreground border-border border-t px-5 py-3 text-left text-sm font-semibold sm:px-6"
+              className={cn(
+                "text-muted-foreground hover:text-foreground hover:bg-muted/40 border-border min-h-11 border-t px-5 py-3 text-left text-sm font-semibold sm:px-6",
+                FOCUS_RING_CLASS,
+              )}
               disabled={busy}
               onClick={() => void older()}
             >
