@@ -14,7 +14,7 @@
 -- premier_refill_check already refuses to sell Pro while Max days are left
 -- (downgrade). premier_add_days now says the same for a purchase, so the
 -- settle refuses the late renewal with code downgrade and the purchase is
--- refunded like any other refusal. Mesita's own grants (admin, code) are
+-- refunded like any other refusal. Mesita's own grants (admin) are
 -- unchanged: a hand-given Pro year behind Max stays possible.
 --
 -- The order inside premier_add_days: lock → replay → place → archived →

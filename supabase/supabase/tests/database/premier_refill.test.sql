@@ -70,9 +70,9 @@ select is(
 );
 
 select is(
-  (premier_add_days('00000000-0000-4000-8000-000000163000', 1::smallint, 5, 'code', 'probe-code', 'a3') ->> 'ends_at_2x')::timestamptz,
+  (premier_add_days('00000000-0000-4000-8000-000000163000', 1::smallint, 5, 'admin', 'probe@mesita.ai', 'a3') ->> 'ends_at_2x')::timestamptz,
   now() + interval '45 days',
-  'a code-given 2X pack queues after the admin 2X'
+  'a hand-given 2X pack queues after the admin 2X'
 );
 
 select is(
