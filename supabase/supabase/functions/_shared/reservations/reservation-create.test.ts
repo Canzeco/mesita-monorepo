@@ -6,6 +6,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import {
+  bookedInTestMode,
   type CreateGuardStore,
   type CreateTicket,
   createdTicketSchedule,
@@ -133,4 +134,13 @@ Deno.test("a new ticket is born scheduled and due now, and the write door accept
   const v = validateReservationPatch({ ...sched, request_id: RID, state: "pending" });
   assertEquals(v.ok, true);
   assertEquals(validateReservationPatch({ request_id: "nope" }).ok, false);
+});
+
+Deno.test("a booking is a test exactly when test mode is on as it is made (MESITA-5921)", () => {
+  assertEquals(bookedInTestMode({ testCall: { enabled: true, target: "guest" } }), true);
+  assertEquals(bookedInTestMode({ testCall: { enabled: false, target: "guest" } }), false);
+  // No config or a malformed one reads as on, as the call path reads it: the
+  // call then rings the test line, so the booking is a test.
+  assertEquals(bookedInTestMode(null), true);
+  assertEquals(bookedInTestMode({ testCall: { enabled: "yes" } }), true);
 });

@@ -59,6 +59,7 @@ const ARGS: CappedInsertArgs = {
   p_month_start: "2026-12-01T06:00:00.000Z",
   p_cap: null,
   p_live_since: "2026-12-05T00:00:00.000Z",
+  p_is_test: false,
 };
 
 function messages(body: unknown): Array<{ topic: string; payload: unknown }> {
@@ -102,5 +103,16 @@ Deno.test("a replayed request, a live ticket or a full month tells no one", asyn
     assert(res.kind !== "created", JSON.stringify(answer));
     await guestTellsSettled();
     assertEquals(broadcasts().length, 0, JSON.stringify(answer));
+  }
+});
+
+Deno.test("the booking hands test mode to reservation_insert_capped as p_is_test (MESITA-5921)", async () => {
+  for (const isTest of [true, false]) {
+    const { admin, seen } = stubbed([{ ok: true, id: TICKET }]);
+    const res = await insertCapped(admin, { ...ARGS, p_is_test: isTest });
+    assertEquals(res.kind, "created");
+    await guestTellsSettled();
+    const rpc = seen.find((s) => s.url.includes("reservation_insert_capped"));
+    assertEquals((rpc?.body as { p_is_test?: unknown })?.p_is_test, isTest);
   }
 });
