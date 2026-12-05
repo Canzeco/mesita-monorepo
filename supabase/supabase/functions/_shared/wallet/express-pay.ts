@@ -8,8 +8,11 @@ import type { WalletDomains } from "../business/pm-domains.ts";
 export const EXPRESS_LABEL_MAX = 60;
 
 /** The kill switch's list, narrowed to the wallets whose domain is active
- *  on the place's account, in the switch's order. Pure. */
-export function expressWalletsFor(allowed: readonly ExpressWallet[], domains: WalletDomains): ExpressWallet[] {
+ *  on the place's account, in the switch's order. `domains` null: a native
+ *  app (MESITA-5929), whose Apple Pay rides the build's merchant id and whose
+ *  Google Pay needs no web domain, so the switch's list stands. Pure. */
+export function expressWalletsFor(allowed: readonly ExpressWallet[], domains: WalletDomains | null): ExpressWallet[] {
+  if (domains === null) return [...allowed];
   return allowed.filter((w) => domains[w]);
 }
 

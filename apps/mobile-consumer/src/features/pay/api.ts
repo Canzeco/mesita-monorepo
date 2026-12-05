@@ -465,7 +465,9 @@ export type ExpressSetup =
 export function expressSetup(args: { placeId: string; voucher: string }, signal?: AbortSignal): Promise<ExpressSetup> {
   return callEdge(
     "consumer-express-pay-setup",
-    { place_id: args.placeId, items: [{ voucher: args.voucher, qty: 1 }] },
+    // `native`: the phone's own wallet sheet needs no web payment method
+    // domain, so the server skips that check (MESITA-5929).
+    { place_id: args.placeId, items: [{ voucher: args.voucher, qty: 1 }], native: true },
     z.object({
       available: z.boolean().catch(false),
       code: z.string().nullish().catch(null),
