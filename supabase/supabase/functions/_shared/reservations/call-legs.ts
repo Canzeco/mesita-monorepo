@@ -45,7 +45,7 @@ import {
 } from "./reservation-doc.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
 import { type DeadEnd, type DeadEndIo, endAtDeadEnd } from "./reservation-dead-end.ts";
-import { failedEntry, openEntry } from "./call-log.ts";
+import { capInPlace, failedEntry, nextRowNumber, openEntry, thisRound } from "./call-log.ts";
 
 /** Closes a booking row that ended where it was placed. */
 function closeAtPlacement(entry: ReservationAttempt, outcome: string): void {
@@ -730,14 +730,19 @@ export async function runIntents(input: {
     for (let n = input.attemptsDone + 1; n <= attemptsPlanned; n++) {
       // An earlier call was placed and never read: this one asks first
       // whether the table is already noted (MESITA-5561).
-      const afterUnread = hadUnreadCall(attempts);
+      // Only this round's calls count: one before a reschedule was about
+      // other terms (MESITA-5654).
+      const afterUnread = hadUnreadCall(thisRound(attempts));
+      // The row's number is its place in the log, not the intent: a retry
+      // after a killed call, or a round after a reschedule, never repeats one.
       const entry: ReservationAttempt = {
-        n,
+        n: nextRowNumber(attempts),
         started_at: new Date().toISOString(),
         conversation_id: null,
         result: "dialing",
       };
       attempts.push(entry);
+      capInPlace(attempts);
       made = n;
       await record({
         attempts,
