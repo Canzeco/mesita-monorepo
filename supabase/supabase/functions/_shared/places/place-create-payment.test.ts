@@ -1288,6 +1288,24 @@ Deno.test("partner code (money): a second start with a code over an open row wit
   assertEquals([again.body.row_id, again.body.partner_code], [coded.body.row_id, "MESA2026"]);
 });
 
+Deno.test("partner code (money): a second start that finds the coded row paid meanwhile steps its commission, not only the cron (MESITA-5935)", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  const stepped: Array<{ id: string; status: string }> = [];
+  m.db.partnerCommission = (_stripe, row) => {
+    stepped.push({ id: row.id, status: row.status });
+    return Promise.resolve();
+  };
+  const first = await startPlaceCreate(withCodes(startDeps(m, s, p.places, PLANS_ON)), { ...START, plan: 1, partnerCode: "MESA2026" });
+  const row = m.rows.get(String(first.body.row_id))!;
+  s.pay(row.checkout_session_id!);
+  const again = await startPlaceCreate(withCodes(startDeps(m, s, p.places, PLANS_ON)), { ...START, plan: 1, partnerCode: "MESA2026" });
+  assertEquals(again.body.row_id, first.body.row_id);
+  assertEquals(statusOf(m, row.id), "paid");
+  assertEquals(stepped, [{ id: row.id, status: "paid" }]);
+});
+
 Deno.test("partner code (money): a discounted amount under Stripe's minimum is refused before Checkout", async () => {
   const m = memoryDb();
   const s = fakeStripe();

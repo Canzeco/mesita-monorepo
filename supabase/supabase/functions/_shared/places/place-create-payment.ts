@@ -1488,7 +1488,10 @@ async function reuseOpen(
   const read = await readPlaceCreateSession(stripe, row);
   if (read.kind === "pending" && read.open && read.url) return ok(read.url);
   if (read.kind === "paid") {
-    await markPaid(deps.db, row, read);
+    // MESITA-5935: the commission is recorded here too, as settleOpen does,
+    // so the cron is not its only path.
+    const moved = await markPaid(deps.db, row, read);
+    await stepCommission(deps.db, stripe, moved);
     return ok(back);
   }
   if (read.kind === "pending") return ok(back); // complete, payment settling (M1)

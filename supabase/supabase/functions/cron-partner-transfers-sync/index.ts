@@ -10,9 +10,13 @@
 //   2. every pending commission is stepped against its purchase as it stands
 //      now: the transfer to the partner's account when the purchase is final
 //      and the partner can receive it, void when the purchase was refunded,
-//      else it waits. Each failure is logged; the next pass retries.
-// Every move is _shared/partners/commission.ts's. Behind genesis_partners:
-// off, nothing is read past the flag and no transfer is made.
+//      else it waits. Each failure is logged; the next pass retries;
+//   3. a take-back left unsettled (a refund or a dispute whose reversal
+//      failed or found the row busy) is finished: reversed on Stripe, or
+//      owed back.
+// Every move is _shared/partners/commission.ts's. Steps 1 and 2 are behind
+// genesis_partners: off, nothing is recorded and no transfer is made (the
+// answer says skipped: flag_off). Step 3 runs either way (MESITA-5935).
 //
 // Body: { limit?: number }  (default 100, max 500)
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).

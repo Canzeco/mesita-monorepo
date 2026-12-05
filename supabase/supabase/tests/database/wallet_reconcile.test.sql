@@ -50,9 +50,9 @@ values ('00000000-0000-4000-8000-0000000a5413', '00000000-0000-4000-8000-0000000
 
 create temp table first_run as select * from public.wallet_reconcile_run();
 
-select is((select count(*)::int from first_run), 5, 'the run reports all five checks');
+select is((select count(*)::int from first_run), 7, 'the run reports all seven checks');
 select ok((select bool_and(run_ok) from first_run), 'every check ran without an error');
-select is((select count(*)::int from public.wallet_reconcile_runs where ok), 5, 'one ok run row per check');
+select is((select count(*)::int from public.wallet_reconcile_runs where ok), 7, 'one ok run row per check');
 
 select ok(
   not exists (select 1 from public.wallet_reconcile_findings
@@ -85,7 +85,7 @@ select is(
   'running again keeps one finding per check and subject'
 );
 
-select is((select count(*)::int from public.wallet_reconcile_runs), 10, 'the second run adds five more run rows');
+select is((select count(*)::int from public.wallet_reconcile_runs), 14, 'the second run adds seven more run rows');
 
 select * from finish();
 rollback;
