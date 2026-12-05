@@ -24,8 +24,9 @@ export const LOG_FIELD: Record<LogLeg, "attempts" | "callback_log" | "notice_log
   reminder: "reminder_log",
 };
 
-/** A leg keeps its newest rows; a ticket rescheduled over and over cannot
- *  grow one without bound. */
+/** A leg keeps its newest rows. A reschedule keeps the booking rows too
+ *  (keepForNewRound), so a ticket rescheduled over and over drops its oldest
+ *  rows here instead of growing without bound. */
 export const LOG_CAP = 30;
 const SUMMARY_MAX = 600;
 const OUTCOME_MAX = 200;
@@ -71,7 +72,21 @@ export function asLog(v: unknown): ReservationAttempt[] {
 }
 
 const capped = (log: ReservationAttempt[]) => log.length > LOG_CAP ? log.slice(log.length - LOG_CAP) : log;
-const nextN = (log: ReservationAttempt[]) => (log.length ? log[log.length - 1].n : 0) + 1;
+
+/** The number the leg's next row takes: one past the highest in the log, so
+ *  no two rows of a leg share one (MESITA-5654). It counts rows, not charged
+ *  tries: a retry after a call the platform killed, and the first call after
+ *  a reschedule, each take the next number. */
+export function nextRowNumber(log: ReadonlyArray<{ n: number }>): number {
+  return log.reduce((max, e) => (e.n > max ? e.n : max), 0) + 1;
+}
+const nextN = nextRowNumber;
+
+/** Drops the oldest rows past LOG_CAP, in place (the booking run keeps one
+ *  array across its writes). */
+export function capInPlace(log: ReservationAttempt[]): void {
+  if (log.length > LOG_CAP) log.splice(0, log.length - LOG_CAP);
+}
 const line = (s: string | null | undefined) => (typeof s === "string" && s !== "" ? s.slice(0, OUTCOME_MAX) : null);
 
 /** A call was placed and is on the line: one open row. */
@@ -110,10 +125,76 @@ export function failedEntry(
   ]);
 }
 
+function rowOf(rows: ReservationAttempt[], conversationId: string): number {
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (rows[i].conversation_id === conversationId) return i;
+  }
+  return -1;
+}
+
+/**
+ * The log with a row for this conversation: a copy, plus a new open row when
+ * the call has none (placed before this log existed, or its row was lost).
+ * The booking decision calls it before it sets the row's result, so a call
+ * that was read never closes as "unknown" (MESITA-5654).
+ */
+export function withEntry(
+  log: ReservationAttempt[],
+  conversationId: string,
+  facts: CallFacts = NO_FACTS,
+  now: Date = new Date(),
+): ReservationAttempt[] {
+  const rows = log.map((e) => ({ ...e }));
+  if (rowOf(rows, conversationId) >= 0) return rows;
+  rows.push({
+    n: nextN(rows),
+    started_at: facts.startedAt ??
+      (facts.durationSecs !== null
+        ? new Date(now.getTime() - facts.durationSecs * 1000).toISOString()
+        : now.toISOString()),
+    conversation_id: conversationId,
+    result: "unknown",
+  });
+  return rows;
+}
+
+// -- A reschedule (MESITA-5654) ----------------------------------------------
+// The guest's new terms start a new booking round. The earlier rows stay:
+// they are the record of what was already asked of the place. Each is marked
+// `earlier_round`, so the new round reads as a fresh start (the "already
+// noted?" opening looks at this round's calls only), and a call still open
+// is closed where it stands: its run was orphaned, so no result will land.
+
+export const SUPERSEDED_OUTCOME = "rescheduled by the guest before this call's result was read";
+
+/** The booking log a reschedule writes: every earlier row kept, closed. */
+export function keepForNewRound(log: ReservationAttempt[], now: Date = new Date()): ReservationAttempt[] {
+  return capped(log.map((e) => {
+    const row: ReservationAttempt = { ...e, earlier_round: true };
+    // Open = still dialing or ringing. A row closed before `ended_at`
+    // existed has a result and no end: it keeps what it says.
+    if (row.result === "dialing" || row.result === "ringing") {
+      row.result = "superseded";
+      row.ended_at = now.toISOString();
+      row.duration_secs = null;
+      row.outcome = SUPERSEDED_OUTCOME;
+      row.summary = null;
+    }
+    return row;
+  }));
+}
+
+/** The rows of the booking round in progress: those after the last
+ *  reschedule. */
+export function thisRound(log: ReservationAttempt[]): ReservationAttempt[] {
+  return log.filter((e) => e.earlier_round !== true);
+}
+
 /**
  * Closes the row of this conversation with how the call ended. A call with
  * no row (placed before this log existed) gets one. `result` is left as it
- * is when not given: the booking leg sets its own.
+ * is when not given: the booking leg sets its own (decideBooking, on a row
+ * withEntry guarantees).
  *
  * ended_at is the call's own end when ElevenLabs gives its start and
  * duration; otherwise the moment the outcome was applied.
@@ -125,27 +206,8 @@ export function closeEntry(
 ): ReservationAttempt[] {
   const now = end.now ?? new Date();
   const facts = end.facts ?? NO_FACTS;
-  const rows = log.map((e) => ({ ...e }));
-  let at = -1;
-  for (let i = rows.length - 1; i >= 0; i--) {
-    if (rows[i].conversation_id === conversationId) {
-      at = i;
-      break;
-    }
-  }
-  if (at < 0) {
-    rows.push({
-      n: nextN(rows),
-      started_at: facts.startedAt ??
-        (facts.durationSecs !== null
-          ? new Date(now.getTime() - facts.durationSecs * 1000).toISOString()
-          : now.toISOString()),
-      conversation_id: conversationId,
-      result: end.result ?? "unknown",
-    });
-    at = rows.length - 1;
-  }
-  const row = rows[at];
+  const rows = withEntry(log, conversationId, facts, now);
+  const row = rows[rowOf(rows, conversationId)];
   const startMs = Date.parse(facts.startedAt ?? "");
   const endedMs = Number.isFinite(startMs) && facts.durationSecs !== null
     ? startMs + facts.durationSecs * 1000

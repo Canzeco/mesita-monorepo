@@ -167,7 +167,7 @@ export function BoostPane({
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-semibold">{suitePlanName(0)}</p>
             <p className="text-muted-foreground">{VISIBILITY[0]}</p>
-            <p className="font-semibold tabular-nums">0 USD</p>
+            <p className="font-semibold tabular-nums">{usd(0)}</p>
           </div>
           {level === 0 ? (
             <span

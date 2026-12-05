@@ -194,16 +194,137 @@
     }
   },
   "type": {
-    "display": {
-      "family": "Fraunces",
-      "css": "var(--font-display)",
-      "use": "h1-h3, the wordmark, numerals in hero positions",
-      "tracking": "-0.015em"
-    },
+    "_": "ONE decision for every product (Genesis N1.4), recorded as the screens render on 2026-12-04, so nothing changes its font. sync-brand refuses an app whose layout.tsx loads another family and a type-roles.ts whose size is not the scale's. Changing what a screen renders is the design pass.",
     "body": {
       "family": "Inter",
+      "fallback": "system-ui, sans-serif",
       "css": "var(--font-body)",
-      "use": "everything else"
+      "use": "Every word of every product. In the guest app, the landing and the phone it is also the titles: semibold, at their own size."
+    },
+    "display": {
+      "family": "Fraunces",
+      "fallback": "Georgia, serif",
+      "css": "var(--font-display)",
+      "tracking": "-0.015em",
+      "apps": [
+        "web-admin",
+        "web-business"
+      ],
+      "use": "The titles of the two consoles: h1 to h3 and .font-display. No other product loads it; a guest never sees it."
+    },
+    "wordmark": {
+      "family": "Outfit",
+      "fallback": "system-ui, sans-serif",
+      "css": "var(--font-wordmark)",
+      "weight": 700,
+      "tracking": "-0.03em",
+      "drawnFrom": "Red Hat Display ExtraBold",
+      "apps": [
+        "web-consumer",
+        "web-admin",
+        "web-business",
+        "mobile-consumer"
+      ],
+      "use": "The word Mesita set as type, wherever a product writes its own name: the guest app's header, both consoles' rails, the sign-in covers, the share card. The sign-in page of Mesita Business also sets its headlines in it. The landing draws the logo and does not load it."
+    },
+    "scale": {
+      "_": "One scale. `size` and `line` are pixels at a 16px root: the web emits them in rem, the phone in points. xs to 5xl are Tailwind's own steps, which every web app renders unchanged; meta, label, body and eyebrow are the four type-* roles below xs (each app's src/lib/type-roles.ts). A size off this scale is not a brand size.",
+      "meta": {
+        "size": 10,
+        "line": 14,
+        "use": "Dense meta: the floor. Nothing is smaller."
+      },
+      "label": {
+        "size": 11,
+        "line": 15.4,
+        "use": "Group labels and dense chips."
+      },
+      "eyebrow": {
+        "size": 12,
+        "line": 15.6,
+        "use": "The uppercase line above a title; its weight and tracking are the role's."
+      },
+      "body": {
+        "size": 13,
+        "line": 19.5,
+        "use": "Help text and field labels in a dense screen."
+      },
+      "xs": {
+        "size": 12,
+        "line": 16,
+        "use": "Captions, status boxes, small buttons."
+      },
+      "sm": {
+        "size": 14,
+        "line": 20,
+        "use": "Row text and console body."
+      },
+      "base": {
+        "size": 16,
+        "line": 24,
+        "use": "Body text; the floor of a form control."
+      },
+      "lg": {
+        "size": 18,
+        "line": 28,
+        "use": "Section headings."
+      },
+      "xl": {
+        "size": 20,
+        "line": 28,
+        "use": "Sub-titles."
+      },
+      "2xl": {
+        "size": 24,
+        "line": 32,
+        "use": "Screen and page titles."
+      },
+      "3xl": {
+        "size": 30,
+        "line": 36,
+        "use": "Large titles; the written wordmark."
+      },
+      "4xl": {
+        "size": 36,
+        "line": 40,
+        "use": "Section titles of the landing."
+      },
+      "5xl": {
+        "size": 48,
+        "line": 48,
+        "use": "Hero figures and the landing hero on a phone."
+      }
+    },
+    "weight": {
+      "_": "The weights a screen may set. `apps` names the only products that use a weight; without it, every product does.",
+      "normal": {
+        "value": 400,
+        "use": "Running text."
+      },
+      "medium": {
+        "value": 500,
+        "apps": [
+          "web-admin",
+          "web-business",
+          "web-landing"
+        ],
+        "use": "Console and landing labels. The guest app and the phone refuse it (MESITA-4447): they step from normal to semibold."
+      },
+      "semibold": {
+        "value": 600,
+        "use": "Names, titles and buttons."
+      },
+      "bold": {
+        "value": 700,
+        "use": "A figure that leads (money, a bonus), and the written wordmark."
+      },
+      "extrabold": {
+        "value": 800,
+        "apps": [
+          "web-business"
+        ],
+        "use": "One headline: the sign-in page of Mesita Business, in the wordmark family. Nowhere else."
+      }
     }
   },
   "art": {
@@ -264,6 +385,46 @@
         "gap": 32.352,
         "note": "Copied from ~/Desktop/Mesita/mesita-brand/logo (Oct 2026, MESITA-2476): the mark is the full lockup height, the wordmark cap band is 0.73x it, gap = 0.26x the mark width; both bottoms sit on one line."
       }
+    },
+    "betaTag": {
+      "_": "The product is a beta and says so (Genesis L4, N1.2): one small tag, the word Beta in a thin pill, to the right of the wordmark. It is type, not outlines: the family, the weight and the floor are names of `type` above. Every length under `pill` and `gap` is in the tag's own type size. sync-brand recomputes the minimum sizes and refuses a wrong one, a tag that is not the word Beta, and a family or weight that some product does not load.",
+      "text": "Beta",
+      "type": {
+        "family": "body",
+        "weight": "semibold",
+        "floor": "meta",
+        "tracking": "0.02em",
+        "capHeight": 0.727,
+        "advance": 2.25,
+        "note": "`floor` is the step of type.scale the tag never goes under. `capHeight` and `advance` are the family's cap height and the width of the word with its tracking, per unit of type size: the SVG files centre and pin the word with them, so another font cannot move the pill."
+      },
+      "size": {
+        "ofXHeight": 0.5,
+        "ofWrittenWordmark": 0.28,
+        "note": "Beside the drawn wordmark the tag's type size is half the wordmark's x-height. Beside the word set as type (type.wordmark) it is 0.28 of that word's size, the same proportion, and never under the floor."
+      },
+      "pill": {
+        "height": 1.6,
+        "padX": 0.6,
+        "stroke": 0.12,
+        "radius": "full"
+      },
+      "gap": 1,
+      "align": "x-height-centre",
+      "color": "wordmark",
+      "colorNote": "The tag has no colour of its own: it is drawn in the colour of the wordmark beside it, word and pill. Never a fill, never an action or a status colour.",
+      "lockups": [
+        "wordmark",
+        "horizontal"
+      ],
+      "lockupsNote": "The stacked lockup and the bare mark take no tag.",
+      "clearSpace": "The tag is part of the lockup: the logo's clear space (art.clearSpace) is kept around the lockup with its tag, measured from the pill's outer edge. Nothing sits between the wordmark and the tag.",
+      "minSize": {
+        "wordmarkPx": 170,
+        "horizontalPx": 231
+      },
+      "minSizeNote": "The width at which the tag's type is the floor, 10px. A drawn lockup with the tag is never set narrower. Under it, and at the wordmark's own minimum size, use the component beside the wordmark: it holds the tag at the floor while the wordmark goes on shrinking.",
+      "use": "Beside the wordmark where a product names itself: the guest app's header, the rail and the sign-in page of Mesita Business. Once per screen. Never on the app icon, never alone, never in capitals, and no other word: the product is never called anything but a beta."
     },
     "clearSpace": 0.35,
     "minSize": {

@@ -76,6 +76,41 @@
     oklch(0.62 0.24 0) 50%,
     oklch(0.65 0.22 355)
   );
+
+  /* TYPE: one scale (size, then line height, in rem at a 16px root) and
+     this app's weights. The families are loaded in layout.tsx. */
+  --type-size-meta: 0.625rem; /* 10px · Dense meta: the floor. Nothing is smaller. */
+  --type-line-meta: 0.875rem; /* 14px */
+  --type-size-label: 0.6875rem; /* 11px · Group labels and dense chips. */
+  --type-line-label: 0.9625rem; /* 15.4px */
+  --type-size-eyebrow: 0.75rem; /* 12px · The uppercase line above a title; its weight and tracking are the role's. */
+  --type-line-eyebrow: 0.975rem; /* 15.6px */
+  --type-size-body: 0.8125rem; /* 13px · Help text and field labels in a dense screen. */
+  --type-line-body: 1.21875rem; /* 19.5px */
+  --type-size-xs: 0.75rem; /* 12px · Captions, status boxes, small buttons. */
+  --type-line-xs: 1rem; /* 16px */
+  --type-size-sm: 0.875rem; /* 14px · Row text and console body. */
+  --type-line-sm: 1.25rem; /* 20px */
+  --type-size-base: 1rem; /* 16px · Body text; the floor of a form control. */
+  --type-line-base: 1.5rem; /* 24px */
+  --type-size-lg: 1.125rem; /* 18px · Section headings. */
+  --type-line-lg: 1.75rem; /* 28px */
+  --type-size-xl: 1.25rem; /* 20px · Sub-titles. */
+  --type-line-xl: 1.75rem; /* 28px */
+  --type-size-2xl: 1.5rem; /* 24px · Screen and page titles. */
+  --type-line-2xl: 2rem; /* 32px */
+  --type-size-3xl: 1.875rem; /* 30px · Large titles; the written wordmark. */
+  --type-line-3xl: 2.25rem; /* 36px */
+  --type-size-4xl: 2.25rem; /* 36px · Section titles of the landing. */
+  --type-line-4xl: 2.5rem; /* 40px */
+  --type-size-5xl: 3rem; /* 48px · Hero figures and the landing hero on a phone. */
+  --type-line-5xl: 3rem; /* 48px */
+  --type-weight-normal: 400; /* Running text. */
+  --type-weight-medium: 500; /* Console and landing labels. The guest app and the phone refuse it (MESITA-4447): they step from normal to semibold. */
+  --type-weight-semibold: 600; /* Names, titles and buttons. */
+  --type-weight-bold: 700; /* A figure that leads (money, a bonus), and the written wordmark. */
+  --type-tracking-display: -0.015em;
+  --type-tracking-wordmark: -0.03em;
   /* BRAND-TOKENS:END */
 
   /* Status tones (MESITA-3948), admin-local, not in brand.json. Text in each

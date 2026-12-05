@@ -62,7 +62,7 @@ import type { ReservationLegVars } from "./reservation-legs.ts";
 import { rowPlaceId } from "../places/place-id.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { readPlaces } from "../places/place-read.ts";
-import { asLog, type CallFacts, callFacts, closeEntry, LOG_FIELD } from "./call-log.ts";
+import { asLog, type CallFacts, callFacts, closeEntry, LOG_FIELD, NO_FACTS, withEntry } from "./call-log.ts";
 
 // ── The signature ──────────────────────────────────────────────────────────
 
@@ -205,9 +205,25 @@ export function giveUp(why: string): CallResult {
  *  how it ended": the place may have said yes. */
 export const UNREAD_RESULTS: readonly string[] = ["unknown", "no_verdict"];
 
-/** An earlier attempt of this ticket ended unread. */
+/** Attempt results that mean "the place gave a1 its answer about this table":
+ *  whatever an earlier unread call left open is settled by it. */
+export const ANSWERED_RESULTS: readonly string[] = ["confirmed", "counter_offer", "declined"];
+
+/**
+ * The last call that says anything about the table ended unread: no call
+ * since has brought the place's answer (MESITA-5619). Once a later call is
+ * read (a counter-offer round, say) the place has answered and the question
+ * stops. What lies between does not settle it: a call that never rang (a
+ * placement failure), one nobody picked up, one the platform killed, or one
+ * that never reached someone who books.
+ */
 export function hadUnreadCall(attempts: ReadonlyArray<{ result: string }>): boolean {
-  return attempts.some((a) => UNREAD_RESULTS.includes(a.result));
+  for (let i = attempts.length - 1; i >= 0; i--) {
+    const result = attempts[i].result;
+    if (UNREAD_RESULTS.includes(result)) return true;
+    if (ANSWERED_RESULTS.includes(result)) return false;
+  }
+  return false;
 }
 
 /**
@@ -216,10 +232,17 @@ export function hadUnreadCall(attempts: ReadonlyArray<{ result: string }>): bool
  * the reservation is already noted, and only requests it when it is not. The
  * instruction rides `venue_notes`, which a1's prompt follows before asking
  * for the table, ahead of what Mesita already knows about the place.
+ *
+ * A call that MOVES a table (modificationOf) asks about the new terms: the
+ * place may already have moved it, and is then not asked to move it again.
  */
 export function unreadCallNote(v: ReservationLegVars): string {
-  const ask =
-    `Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de ${v.guestName} para el ${v.dateEs} a las ${v.timeEs}${v.timeEs.endsWith(".") ? "" : "."} Si ya la tienen, no pidas otra: confirma los datos y regístrala como confirmada. Si no la tienen, pídela como siempre.`;
+  const open =
+    `Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de ${v.guestName} para el ${v.dateEs} a las ${v.timeEs}${v.timeEs.endsWith(".") ? "" : "."}`;
+  const then = v.modificationOf
+    ? `Si ya la tienen, el cambio ya quedó hecho: no pidas moverla ni pidas otra mesa, confirma los datos y regístrala como confirmada. Si no la tienen, pide el cambio como siempre.`
+    : `Si ya la tienen, no pidas otra: confirma los datos y regístrala como confirmada. Si no la tienen, pídela como siempre.`;
+  const ask = `${open} ${then}`;
   return v.placeNotes ? `${ask} ${v.placeNotes}` : ask;
 }
 
@@ -627,9 +650,15 @@ function decideBooking(
   const planNext = n < planned ? nextAttemptAt(place?.hours ?? null, zone, n, now) : null;
   const next = planNext && tryInTime(planNext.at, t.reserved_at, n, expireBeforeMinutes) ? planNext : null;
   const spent = planNext ? lateTryNote(planNext.at, t.reserved_at, expireBeforeMinutes) : "attempts spent";
-  const attempts: ReservationAttempt[] = Array.isArray(t.attempts)
+  const prior: ReservationAttempt[] = Array.isArray(t.attempts)
     ? (t.attempts as ReservationAttempt[]).map((a) => ({ ...a }))
     : [];
+  // A call with no row gets one here, so the result this decision sets is the
+  // one its row closes with: "unknown" would make the next call open with the
+  // "already noted?" question although this call was read (MESITA-5654).
+  const attempts = typeof t.last_conversation_id === "string" && t.last_conversation_id !== ""
+    ? withEntry(prior, t.last_conversation_id, r.facts ?? NO_FACTS, now)
+    : prior;
   const entry = [...attempts].reverse().find((a) => a.conversation_id === t.last_conversation_id) ??
     null;
   const setResult = (result: string) => {
@@ -645,7 +674,8 @@ function decideBooking(
   if (!reported && platformKill) {
     // The platform killed a placed call: park on the outage clock, attempt
     // NOT charged. Its row stays in the log (MESITA-5562): the call was
-    // placed, and the retry dials under the same intent number.
+    // placed. The retry dials under the same intent number and takes the
+    // next row number (MESITA-5654).
     setResult("platform_killed");
     const next = outageRetryAt(num(t.outage_retries), now);
     return {

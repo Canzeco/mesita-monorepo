@@ -363,7 +363,8 @@ export function usePlaceVouchers(
   placeId: string,
   /** `onPaid` runs when a card payment succeeded or is still processing, never
    *  on a declined, abandoned or failed attempt: the Loyalty Card reads the
-   *  Wallet again from it (MESITA-3868). */
+   *  Wallet again from it (MESITA-3868). Processing is not bought
+   *  (MESITA-5645): the Wallet shows that purchase as processing. */
   opts: { onPaid?: () => void } = {},
 ): {
   money: PlaceMoney | null;
@@ -517,6 +518,14 @@ export function usePlaceVouchers(
     requestId: string;
     unknown: number;
   } | null>(null);
+  // "PROCESSING" IS NOT BOUGHT (MESITA-5645): a purchase the server answered
+  // "processing" for (the bank has not decided, or it is under review and was
+  // never paid) keeps its request_id here, by basket and card, until the
+  // server says succeeded or refuses it for good. The next tap for that
+  // basket and card replays the same purchase, also after another basket was
+  // paid in between: the server tells a second purchase from the first only
+  // by its request_id.
+  const undecided = useRef(new Map<string, string>());
 
   const buy = useCallback(
     async (
@@ -539,8 +548,11 @@ export function usePlaceVouchers(
         toast(BUY_REFUSAL.unconfirmedChanged, { tone: "error" });
         return "failed";
       }
+      // An undecided purchase of this basket and card is replayed, never
+      // started again (MESITA-5645).
+      const replayed = undecided.current.has(key);
       if (pending.current?.key !== key)
-        pending.current = { key, requestId: crypto.randomUUID(), unknown: 0 };
+        pending.current = { key, requestId: undecided.current.get(key) ?? crypto.randomUUID(), unknown: 0 };
       if (pending.current.unknown >= 3) {
         toast(BUY_REFUSAL.unconfirmed, { tone: "error" });
         return "failed";
@@ -574,8 +586,9 @@ export function usePlaceVouchers(
           // The same purchase again: how the card payment ended.
           r = await apiBuyVoucher(getSupabase(), args);
         }
-        if (r.card.status === "succeeded" || r.card.status === "processing") {
+        if (r.card.status === "succeeded") {
           pending.current = null;
+          undecided.current.delete(key);
           writeLastCard(userKey.current, cardId);
           // The funnel's paid side (MESITA-4375): every voucher of the basket.
           trackEvent(getSupabase(), "voucher_paid", {
@@ -590,7 +603,17 @@ export function usePlaceVouchers(
           );
           // The Offers sheet's receipt says it (MESITA-4224): no toast.
           onPaid.current?.();
-          return r.card.status === "succeeded" ? "paid" : "processing";
+          return "paid";
+        }
+        if (r.card.status === "processing") {
+          // NOT BOUGHT (MESITA-5645): no voucher_paid, the offers stay, and
+          // the request_id is kept, so the next tap reads this purchase
+          // again and never starts a second one.
+          undecided.current.set(key, args.request_id);
+          writeLastCard(userKey.current, cardId);
+          // The Wallet reads again: the purchase shows there as processing.
+          onPaid.current?.();
+          return "processing";
         }
         // The bank check failed or was abandoned (MESITA-5134): the Offers
         // page says it under the basket, which stays; the same request_id
@@ -601,9 +624,13 @@ export function usePlaceVouchers(
       } catch (err: unknown) {
         const code = err instanceof EFError ? err.code : null;
         const status = err instanceof EFError ? err.status : null;
-        const definitive = isDefinitiveRefusal(status, code, pending.current?.unknown === 0 && !bankChecked);
-        if (definitive) pending.current = null;
-        else if (pending.current) pending.current.unknown += 1;
+        // A replay of an undecided purchase is never a first try: its
+        // PaymentIntent exists, so card_failed there is not "nothing charged".
+        const definitive = isDefinitiveRefusal(status, code, pending.current?.unknown === 0 && !bankChecked && !replayed);
+        if (definitive) {
+          pending.current = null;
+          undecided.current.delete(key);
+        } else if (pending.current) pending.current.unknown += 1;
         const action = buyRefusalAction(code);
         if (action.kind === "add_card") openAddCard();
         if (action.kind === "reload_cards") void loadCards();

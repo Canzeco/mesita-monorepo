@@ -5,7 +5,8 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
-import { cancelPurchase, intentStatus, purchaseStatus, purchaseTicketStatus, storedStatus } from "./voucher-purchase.ts";
+import { cancelPurchase, intentStatus, purchaseStatus, purchaseTicketStatus, storedPurchaseStatus, storedStatus } from "./voucher-purchase.ts";
+import { replayStatus } from "./voucher-card.ts";
 import { STORED_STATUSES } from "../tickets/catalog.ts";
 
 const ID = "33333333-3333-4333-8333-333333333333";
@@ -219,6 +220,10 @@ Deno.test("purchaseTicketStatus: the stored row read after the poll decides, thr
   assertEquals(purchaseTicketStatus("paid", { ...paid, dispute_status: "needs_response" }, BONUS_AT, NOW), "disputed");
   assertEquals(purchaseTicketStatus("paid", { status: "refunded", paid_at: PAID_AT, dispute_status: "lost" }, null, NOW), "refunded");
   assertEquals(purchaseTicketStatus("paid", { status: "partly_refunded", paid_at: PAID_AT }, null, NOW), "refunded");
+  // MESITA-5643: the bank ruled against a purchase still stored paid: never Completed or Paid, bonus pending.
+  assertEquals(purchaseTicketStatus("paid", { ...paid, dispute_status: "lost" }, BONUS_AT, NOW), "disputed");
+  assertEquals(purchaseTicketStatus("paid", { ...paid, dispute_status: "lost" }, null, NOW), "disputed");
+  assertEquals(purchaseTicketStatus("paid", { status: "needs_review", paid_at: PAID_AT, dispute_status: "needs_response" }, null, NOW), "disputed");
   // Still at the bank, or waiting on the guest's bank check.
   assertEquals(purchaseTicketStatus("processing", { status: "open" }, null, NOW), "processing");
   assertEquals(purchaseTicketStatus("requires_action", { status: "open" }, null, NOW), "processing");
@@ -233,4 +238,105 @@ Deno.test("purchaseTicketStatus: with no stored row, or a status the catalog doe
   );
   assertEquals(purchaseTicketStatus("paid", null, BONUS_AT, NOW), "paid_bonus_pending");
   assertEquals(purchaseTicketStatus("paid", { status: "something_new" }, null, NOW), "completed");
+});
+
+// MESITA-5645 (money): a basket is one purchase with one answer. The poll and
+// the cancel read EVERY row by the replay's rule, so an open lead with a
+// follower under review that was never paid is processing on every door, and
+// nothing is read at Stripe, credited or released.
+const F1 = "44444444-4444-4444-8444-444444444444";
+const F2 = "55555555-5555-4555-8555-555555555555";
+const follower = (id: string, over: Partial<PurchaseCardRow> = {}) => row({ id, voucher: "voucher_200", amount_cents: 10000, bonus_cents: 1000, ...over });
+
+function basketStore(lead: PurchaseCardRow, followers: PurchaseCardRow[]) {
+  const log: string[] = [];
+  const store: PurchaseStore = {
+    read: () => Promise.resolve({ ...lead }),
+    followers: () => Promise.resolve(followers.map((f) => ({ ...f }))),
+    openPi: () => Promise.resolve(false),
+    release: (id, code) => {
+      log.push(`release:${id}:${code}`);
+      return Promise.resolve();
+    },
+    credit: (id, pi) => {
+      log.push(`credit:${id}:${pi}`);
+      return Promise.resolve("credited");
+    },
+  };
+  return { store, log };
+}
+
+Deno.test("basket poll: an open lead with a follower under review and never paid reads processing, as the replay does; no Stripe call, no credit, no release", async () => {
+  const lead = row();
+  const rest = [follower(F1, { status: "open" }), follower(F2, { status: "needs_review", paid_at: null })];
+  const s = basketStore(lead, rest);
+  // Stripe would say succeeded: the poll must not ask it.
+  const { stripe, calls } = fakeStripe(() => ({ id: "pi_1", status: "succeeded" }));
+  // Two polls and a cancel at once (two tabs, and "Pay by card instead").
+  const [a, b, c] = await Promise.all([
+    purchaseStatus(s.store, stripe, lead, NOW),
+    purchaseStatus(s.store, stripe, lead, NOW),
+    cancelPurchase(s.store, stripe, lead, NOW),
+  ]);
+  assertEquals([a, b], ["processing", "processing"]);
+  assertEquals(c, { result: "in_progress" });
+  assertEquals(calls, []);
+  assertEquals(s.log, []);
+  // The replay's own word for the same rows (voucher-card.ts, MESITA-5629).
+  assertEquals(replayStatus([lead, ...rest]), "processing");
+  assertEquals(storedPurchaseStatus([lead, ...rest]), "processing");
+});
+
+Deno.test("basket poll: a paid lead with a follower under review and never paid reads processing, never paid", async () => {
+  const lead = row({ status: "paid", paid_at: PAID_AT });
+  const s = basketStore(lead, [follower(F1, { status: "paid", paid_at: PAID_AT }), follower(F2, { status: "needs_review", paid_at: null })]);
+  const { stripe, calls } = fakeStripe(() => ({ id: "pi_1", status: "succeeded" }));
+  assertEquals(await purchaseStatus(s.store, stripe, lead, NOW), "processing");
+  assertEquals(await cancelPurchase(s.store, stripe, lead, NOW), { result: "in_progress" });
+  assertEquals(calls, []);
+  assertEquals(s.log, []);
+});
+
+Deno.test("basket poll: a paid basket still reads paid with no Stripe call; an open one is read at Stripe and every row credited or released", async () => {
+  const paidLead = row({ status: "paid", paid_at: PAID_AT });
+  const paid = basketStore(paidLead, [follower(F1, { status: "paid", paid_at: PAID_AT }), follower(F2, { status: "needs_review", paid_at: PAID_AT })]);
+  const none = fakeStripe(() => ({}));
+  assertEquals(await purchaseStatus(paid.store, none.stripe, paidLead, NOW), "paid");
+  assertEquals(none.calls, []);
+  assertEquals(paid.log, []);
+
+  const open = basketStore(row(), [follower(F1), follower(F2)]);
+  assertEquals(await purchaseStatus(open.store, fakeStripe(() => ({ status: "succeeded" })).stripe, row(), NOW), "paid");
+  assertEquals(open.log, [`credit:${ID}:pi_1`, `credit:${F1}:pi_1`, `credit:${F2}:pi_1`]);
+  const gone = basketStore(row(), [follower(F1)]);
+  assertEquals(await purchaseStatus(gone.store, fakeStripe(() => ({ status: "canceled" })).stripe, row(), NOW), "failed");
+  assertEquals(gone.log, [`release:${ID}:pi_canceled`, `release:${F1}:pi_canceled`]);
+
+  // A paid lead with a follower still open (a credit cut short): Stripe
+  // decides, and a succeeded PaymentIntent credits the rows, as the replay does.
+  const half = basketStore(paidLead, [follower(F1, { status: "open" })]);
+  const st = fakeStripe(() => ({ status: "succeeded" }));
+  assertEquals(await purchaseStatus(half.store, st.stripe, paidLead, NOW), "paid");
+  assertEquals(st.calls, ["GET payment_intents/pi_1 acct_place"]);
+  assertEquals(half.log, [`credit:${ID}:pi_1`, `credit:${F1}:pi_1`]);
+});
+
+Deno.test("storedPurchaseStatus and replayStatus never disagree: processing and paid are the same rows on both", () => {
+  const states = [
+    { status: "opening" }, { status: "open" }, { status: "paid", paid_at: PAID_AT }, { status: "refunded", paid_at: PAID_AT },
+    { status: "needs_review", paid_at: null }, { status: "needs_review", paid_at: PAID_AT }, { status: "failed" }, { status: "expired" },
+  ];
+  for (const lead of states) {
+    for (const f of [null, ...states]) {
+      const rows = f ? [lead, f] : [lead];
+      const replay = replayStatus(rows);
+      const poll = storedPurchaseStatus(rows);
+      const where = JSON.stringify(rows);
+      // The replay's two stored answers are the poll's.
+      if (replay) assertEquals(poll, replay, where);
+      // And the poll never says processing where the replay does not.
+      if (poll === "processing") assertEquals(replay, "processing", where);
+    }
+  }
+  assertEquals(storedPurchaseStatus([]), null);
 });
