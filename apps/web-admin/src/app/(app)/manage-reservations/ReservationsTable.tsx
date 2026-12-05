@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { CalendarCheckIcon } from "@phosphor-icons/react/dist/ssr";
 import {
   Chip,
   EmptyState,
@@ -22,8 +23,12 @@ import { CallLog } from "./CallLog";
 // opens in the Business app (MESITA-3104); nothing here changes a ticket.
 // The status is the ticket's one status from the ticket status catalog
 // (`ticket_status`, MESITA-5546): its word and its colour are the catalog's,
-// so a call on the line reads Calling and a waiting ticket Pending.
+// so a call on the line reads Calling (blue, with the live dot) and a waiting
+// ticket Pending (amber).
 // Under each ticket, its calls: one row per call on every leg (MESITA-5562).
+// Design pass (MESITA-5684): below md each ticket is one stacked row (status,
+// then when, place, guest, then ref and asked, then its calls), so nothing
+// scrolls sideways at 375 px; from md the seven-column table.
 
 function placeTime(iso: string, timeZone: string | undefined): string {
   try {
@@ -46,6 +51,136 @@ function guestName(r: AdminReservation): string {
   return typed || r.consumer_first_name || "—";
 }
 
+/** The member line under the guest's name, with the ticket's notes. */
+function guestMeta(r: AdminReservation): string {
+  return `${r.member_number ? `Member ${r.member_number}` : "No member"}${r.notes ? ` · ${r.notes}` : ""}`;
+}
+
+const count = (n: number) => n.toLocaleString("en-US");
+
+function hasCalls(r: AdminReservation): boolean {
+  return (r.calls ?? []).some((l) => l.entries.length > 0 || l.note);
+}
+
+/** The place, opening in the Business app; the name breaks rather than widen the row. */
+function PlaceName({ r }: { r: AdminReservation }) {
+  const href = r.place ? businessPlaceHref(r.place.id, "profile") : null;
+  if (r.place && href) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-foreground font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline"
+      >
+        {r.place.name ?? "Unnamed place"}
+      </a>
+    );
+  }
+  return <span className="[overflow-wrap:anywhere]">{r.place?.name ?? "—"}</span>;
+}
+
+/** The catalog status, with Test beside it on a test ticket. */
+function Status({ r }: { r: AdminReservation }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <StatusChip type="reservation" status={r.ticket_status} dot={r.ticket_status === "calling"} />
+      {r.is_test ? <Chip>Test</Chip> : null}
+    </span>
+  );
+}
+
+/** Below md: one stacked row per ticket, its calls under it. */
+function ReservationList({ reservations }: { reservations: AdminReservation[] }) {
+  return (
+    <ul className="divide-border border-border mt-4 divide-y border-t md:hidden" data-admin-reservations-list>
+      {reservations.map((r) => (
+        <li key={r.id} className="flex flex-col gap-1.5 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <Status r={r} />
+            <span className="type-label text-muted-foreground tabular-nums">Party of {r.party_size}</span>
+          </div>
+          <p className="text-foreground text-sm font-semibold tabular-nums">
+            {placeTime(r.reserved_at, r.place?.timezone)}
+          </p>
+          <p className="text-sm">
+            <PlaceName r={r} />
+          </p>
+          <div className="text-sm">
+            <p className="text-foreground [overflow-wrap:anywhere]">{guestName(r)}</p>
+            <p className="text-muted-foreground type-meta [overflow-wrap:anywhere]">{guestMeta(r)}</p>
+          </div>
+          <p className="text-muted-foreground type-meta">
+            {r.reference_code ? (
+              <>
+                Ref <span className="font-mono">{r.reference_code}</span> ·{" "}
+              </>
+            ) : null}
+            <span className="whitespace-nowrap">Asked {placeTime(r.created_at, r.place?.timezone)}</span>
+          </p>
+          {hasCalls(r) ? <CallLog legs={r.calls ?? []} timeZone={r.place?.timezone} /> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** From md: the table, each ticket's calls in a tinted row under it. */
+function ReservationTable({ reservations }: { reservations: AdminReservation[] }) {
+  return (
+    <div className="hidden md:block">
+      <Table className="mt-4" data-admin-reservations>
+        <THead>
+          <Tr>
+            <Th>When (place time)</Th>
+            <Th>Place</Th>
+            <Th>Under the name</Th>
+            <Th numeric>Party</Th>
+            <Th>Status</Th>
+            <Th>Ref</Th>
+            <Th>Asked</Th>
+          </Tr>
+        </THead>
+        <TBody>
+          {reservations.map((r) => (
+            <Fragment key={r.id}>
+              <Tr className={hasCalls(r) ? "border-b-0" : undefined}>
+                <Td className="align-top font-medium whitespace-nowrap tabular-nums">
+                  {placeTime(r.reserved_at, r.place?.timezone)}
+                </Td>
+                <Td className="min-w-40 align-top">
+                  <PlaceName r={r} />
+                </Td>
+                <Td className="min-w-40 align-top">
+                  <div className="[overflow-wrap:anywhere]">{guestName(r)}</div>
+                  <div className="text-muted-foreground type-meta [overflow-wrap:anywhere]">{guestMeta(r)}</div>
+                </Td>
+                <Td numeric className="align-top">
+                  {r.party_size}
+                </Td>
+                <Td className="align-top">
+                  <Status r={r} />
+                </Td>
+                <Td className="type-meta align-top font-mono whitespace-nowrap">{r.reference_code ?? "—"}</Td>
+                <Td className="text-muted-foreground type-meta align-top whitespace-nowrap tabular-nums">
+                  {placeTime(r.created_at, r.place?.timezone)}
+                </Td>
+              </Tr>
+              {hasCalls(r) ? (
+                <Tr>
+                  <Td colSpan={7} className="bg-muted/40 pt-0">
+                    <CallLog legs={r.calls ?? []} timeZone={r.place?.timezone} />
+                  </Td>
+                </Tr>
+              ) : null}
+            </Fragment>
+          ))}
+        </TBody>
+      </Table>
+    </div>
+  );
+}
+
 export function ReservationsTable({
   reservations,
   capped,
@@ -56,79 +191,28 @@ export function ReservationsTable({
   loadError: string | null;
 }) {
   return (
-    <SectionCard title="All reservations">
+    <SectionCard
+      icon={<CalendarCheckIcon aria-hidden />}
+      title="All reservations"
+      right={
+        loadError === null && reservations.length > 0 ? (
+          <span className="type-label text-muted-foreground tabular-nums">
+            {count(reservations.length)} {reservations.length === 1 ? "ticket" : "tickets"}
+          </span>
+        ) : null
+      }
+    >
       {loadError ? (
-        <Notice className="mt-4">Couldn&apos;t load reservations: {loadError}</Notice>
-      ) : null}
-      {reservations.length === 0 ? (
-        loadError === null ? <EmptyState>No reservations yet.</EmptyState> : null
+        <Notice tone="error" className="mt-4">
+          Couldn&apos;t load reservations: {loadError}. Reload the page to try again.
+        </Notice>
+      ) : reservations.length === 0 ? (
+        <EmptyState>No reservations yet.</EmptyState>
       ) : (
-        <Table className="mt-4">
-          <THead>
-            <Tr>
-              <Th>When (place time)</Th>
-              <Th>Place</Th>
-              <Th>Under the name</Th>
-              <Th numeric>Party</Th>
-              <Th>Status</Th>
-              <Th>Ref</Th>
-              <Th>Asked</Th>
-            </Tr>
-          </THead>
-          <TBody>
-            {reservations.map((r) => {
-              const href = r.place ? businessPlaceHref(r.place.id, "profile") : null;
-              const calls = r.calls ?? [];
-              const hasCalls = calls.some((l) => l.entries.length > 0 || l.note);
-              return (
-                <Fragment key={r.id}>
-                  <Tr>
-                    <Td className="whitespace-nowrap">{placeTime(r.reserved_at, r.place?.timezone)}</Td>
-                    <Td>
-                      {r.place && href ? (
-                        <a
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline-offset-4 hover:underline"
-                        >
-                          {r.place.name ?? "Unnamed place"}
-                        </a>
-                      ) : (
-                        (r.place?.name ?? "—")
-                      )}
-                    </Td>
-                    <Td>
-                      <div>{guestName(r)}</div>
-                      <div className="text-muted-foreground type-meta">
-                        {r.member_number ? `Member ${r.member_number}` : "No member"}
-                        {r.notes ? ` · ${r.notes}` : ""}
-                      </div>
-                    </Td>
-                    <Td numeric>{r.party_size}</Td>
-                    <Td>
-                      <span className="inline-flex flex-wrap items-center gap-1.5">
-                        <StatusChip type="reservation" status={r.ticket_status} dot={r.ticket_status === "calling"} />
-                        {r.is_test ? <Chip>Test</Chip> : null}
-                      </span>
-                    </Td>
-                    <Td className="font-mono type-meta">{r.reference_code ?? "—"}</Td>
-                    <Td className="text-muted-foreground whitespace-nowrap type-meta">
-                      {placeTime(r.created_at, r.place?.timezone)}
-                    </Td>
-                  </Tr>
-                  {hasCalls ? (
-                    <Tr>
-                      <Td colSpan={7} className="bg-muted/40 pt-0">
-                        <CallLog legs={calls} timeZone={r.place?.timezone} />
-                      </Td>
-                    </Tr>
-                  ) : null}
-                </Fragment>
-              );
-            })}
-          </TBody>
-        </Table>
+        <>
+          <ReservationList reservations={reservations} />
+          <ReservationTable reservations={reservations} />
+        </>
       )}
       {capped ? <p className="text-muted-foreground mt-3 type-meta">Showing the latest 500.</p> : null}
     </SectionCard>
