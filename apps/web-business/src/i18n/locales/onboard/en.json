@@ -35,5 +35,5 @@
   "stripeChecking": "Stripe is still checking your details. Reload this page in a moment.",
   "ownerOnly": "Only the owner can connect Stripe, sign or request credit. You can see where your place stands.",
   "loadFailed": "Onboard didn't load.",
-  "loadFailedHint": "Reload the page. If it keeps failing, your steps are safe: nothing changed."
+  "loadFailedHint": "Try again. If it keeps failing, your steps are safe: nothing changed."
 }

@@ -35,5 +35,5 @@
   "stripeChecking": "Stripe sigue revisando tus datos. Recarga esta página en un momento.",
   "ownerOnly": "Solo el dueño puede conectar Stripe, firmar o solicitar crédito. Puedes ver en qué paso va tu lugar.",
   "loadFailed": "Onboard no cargó.",
-  "loadFailedHint": "Recarga la página. Si sigue fallando, tus pasos están a salvo: nada cambió."
+  "loadFailedHint": "Inténtalo de nuevo. Si sigue fallando, tus pasos están a salvo: nada cambió."
 }

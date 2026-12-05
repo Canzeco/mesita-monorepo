@@ -1,7 +1,6 @@
 import { getIdentityCached } from "@/lib/identity";
 import { getServerT } from "@/i18n/server";
-import { PageHeader } from "@/components/shell/Page";
-import { PageErrorState } from "@/components/ui/PageErrorState";
+import { LoadFailed, PageHeader } from "@/components/shell/Page";
 import { ClaimSearch } from "@/components/claim/ClaimSearch";
 import { OnboardingSteps } from "@/components/claim/OnboardingSteps";
 import { PlacesBoard } from "@/components/claim/PlacesBoard";
@@ -13,7 +12,14 @@ export const metadata = { title: "Places" };
 export default async function PlacesPage() {
   const [identity, t] = await Promise.all([getIdentityCached(), getServerT()]);
   if (!identity.ok) {
-    return <PageErrorState heading={t("places.loadError")} message={identity.error} retryHref={PLACES} />;
+    // The header stays and the body is the kit's LoadFailed, as on every
+    // other console page (MESITA-5811).
+    return (
+      <>
+        <PageHeader title="Places" />
+        <LoadFailed title={t("places.loadError")} message={identity.error} retryHref={PLACES} />
+      </>
+    );
   }
   const { places, isSuperAdmin } = identity.data;
 

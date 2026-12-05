@@ -17,6 +17,7 @@
 // its Invite button share one row at every width.
 
 import { useCallback, useEffect, useState } from "react";
+import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
 import { Card } from "@/components/shell/Page";
 import { Button } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
@@ -39,7 +40,6 @@ const QUIET = cn(
 const ARMED_DANGER = "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive hover:opacity-90";
 /** An armed two-tap button: the second tap hands the place over. */
 const ARMED_MAIN = "border-action-business bg-action-business text-action-business-foreground hover:bg-action-business hover:opacity-90";
-const CHIP = "inline-flex items-center rounded-md px-2 py-1 text-xs leading-none font-semibold whitespace-nowrap";
 
 const ROLE: Record<TeamMember["role"], string> = { owner: "Owner", editor: "Editor" };
 
@@ -62,9 +62,9 @@ function Person({ m, children }: { m: TeamMember; children?: React.ReactNode }) 
           <p className="font-medium break-words">{label}</p>
           {m.email && m.email !== label ? <p className="text-muted-foreground break-all">{m.email}</p> : null}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            <span className={cn(CHIP, "bg-muted text-foreground")}>{ROLE[m.role]}</span>
-            {m.me ? <span className={cn(CHIP, "border-border text-muted-foreground border")}>You</span> : null}
-            {m.live ? null : <span className={cn(CHIP, "bg-status-amber text-status-amber-foreground")}>Verification ended</span>}
+            <TagBox strong>{ROLE[m.role]}</TagBox>
+            {m.me ? <TagBox outline>You</TagBox> : null}
+            {m.live ? null : <StatusBox label="Verification ended" color="amber" />}
           </div>
         </div>
       </div>
@@ -189,7 +189,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
                 <p className="font-medium break-all">{i.email}</p>
                 <p className="text-muted-foreground">{t("general.teamInvited", { date: day(i.created_at) })}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  <span className={cn(CHIP, "bg-status-amber text-status-amber-foreground")}>Invited</span>
+                  <StatusBox label="Invited" color="amber" />
                 </div>
               </div>
             </div>

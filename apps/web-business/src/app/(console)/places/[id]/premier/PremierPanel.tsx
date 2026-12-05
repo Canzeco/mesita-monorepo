@@ -34,8 +34,7 @@
 // The no-refunds line is the configured one, in the reader's language.
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { LockSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { PremierRosette } from "@mesita/place-profile";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
@@ -47,14 +46,13 @@ import {
   startPremier,
 } from "@/lib/business-api";
 import { INPUT_BASE } from "@/components/ui/manage";
-import { Card } from "@/components/shell/Page";
+import { Card, LoadFailed } from "@/components/shell/Page";
 import { useLanguage, useT } from "@/i18n/useT";
 import { day } from "@/lib/format";
 import { REFILL_ORIGIN } from "@/lib/premier-origin";
 import { placeTabHref } from "@/lib/routes";
 import { CTA_BUTTON_CLASS, ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { ACTION, QUIET } from "../payments/rows";
 
 /** The level's name, index = Premier level. A product name: English always. */
 const LEVEL_NAME = ["No Premier", "Pro", "Max"] as const;
@@ -195,23 +193,10 @@ export function PremierPanel({
     };
   }, [placeId, sessionId, firstStatus]);
 
-  // A failed read: the destructive card the other Business pages use, with
-  // one way back (MESITA-5802).
+  // A failed read: the kit's LoadFailed, as on every Business page
+  // (MESITA-5802; one shared shape since MESITA-5811).
   if (!data) {
-    return (
-      <Card className="border-destructive/40 bg-destructive/5 flex items-start gap-3">
-        <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />
-        <div className="min-w-0">
-          <p className="text-destructive font-semibold" role="alert">
-            {t("premier.loadError")}
-          </p>
-          {loadError ? <p className="text-muted-foreground mt-1 text-sm break-words">{loadError}</p> : null}
-          <Link href={placeTabHref(placeId, "premier")} className={cn(ACTION, QUIET, "mt-4")}>
-            Try again
-          </Link>
-        </div>
-      </Card>
-    );
+    return <LoadFailed title={t("premier.loadError")} message={loadError} retryHref={placeTabHref(placeId, "premier")} />;
   }
 
   const level = levelOf(data.level);

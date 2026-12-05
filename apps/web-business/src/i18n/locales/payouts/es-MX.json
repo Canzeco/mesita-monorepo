@@ -2,5 +2,5 @@
   "failed": "No se cargaron los depósitos.",
   "empty": "Todavía no hay depósitos. Cuando Stripe envíe dinero a tu banco, cada transferencia aparecerá aquí.",
   "noAccount": "Conecta Stripe en Offers para recibir pagos en tu banco. Después, cada depósito aparecerá aquí.",
-  "stripeError": "Stripe no respondió. Vuelve a cargar la página para intentarlo de nuevo."
+  "stripeError": "Stripe no respondió. Recarga la página para intentarlo de nuevo."
 }

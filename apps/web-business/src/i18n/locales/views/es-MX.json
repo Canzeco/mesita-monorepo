@@ -15,8 +15,8 @@
   "empty": "Nadie ha visto tu lugar todavía.",
   "emptyFiltered": "Nada coincide con este filtro.",
   "filtered": "Mostrando lo que vio {{name}}",
-  "thisGuest": "este invitado",
-  "signedOut": "Un invitado que no había iniciado sesión. No se sabe nada más.",
+  "thisGuest": "este cliente",
+  "signedOut": "Un cliente que no había iniciado sesión. No se sabe nada más.",
   "totalsLoading": "Cargando sus totales",
   "totalsError": "Sus totales no cargaron.",
   "summaryError": "El resumen no cargó. La lista de abajo sí."

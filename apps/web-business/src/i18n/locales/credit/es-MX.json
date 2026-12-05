@@ -5,7 +5,7 @@
   "decisionRejected": "Mesita no aprobó tu solicitud de una línea de crédito de {{amount}}.",
   "decisionReason": "El motivo de Mesita: {{reason}}",
   "decisionNoReason": "No se dio un motivo.",
-  "loadError": "El crédito no cargó.",
+  "loadError": "Credit no cargó.",
   "honored": "El crédito que tus clientes ya tienen siempre se respeta.",
   "ownerOnly": "Solo el dueño puede firmar o pedir crédito.",
   "agreementAbout": "Tu acuerdo con Mesita para manejar créditos.",

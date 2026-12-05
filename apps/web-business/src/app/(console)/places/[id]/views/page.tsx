@@ -19,7 +19,7 @@ export default async function ViewsPage({ params, searchParams }: { params: Prom
   const { id } = await params;
   const customer = customerParam((await searchParams).customer);
   const [views, log] = await Promise.all([getPlaceViews(id), listPlaceViewsLog(id, undefined, customer)]);
-  if (!log.ok) return <MonitorError error={log.error} />;
+  if (!log.ok) return <MonitorError code={log.code} error={log.error} />;
   return (
     <div className="flex flex-col gap-4 pb-8">
       <MonitorToolbar>

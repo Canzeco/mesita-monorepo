@@ -16,6 +16,7 @@ import { WarningCircleIcon, WhatsappLogoIcon } from "@phosphor-icons/react/dist/
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { decideVerification, type PendingRequest } from "@/lib/business-api";
+import { TagBox } from "@/components/place-manage/VoucherBadge";
 import { MonitorEmpty } from "@/components/place-manage/MonitorList";
 import { Button } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
@@ -58,9 +59,7 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-semibold break-words">{r.name}</span>
-                <span className="bg-muted text-muted-foreground inline-flex items-center rounded-md px-2 py-1 text-xs leading-none font-semibold whitespace-nowrap">
-                  {r.role}
-                </span>
+                <TagBox>{r.role}</TagBox>
               </div>
               <span className="text-muted-foreground text-xs">Asked {day(r.created_at)}</span>
               <Who name={null} phone={r.phone} handle={r.instagram_handle} member={r.member_number} />

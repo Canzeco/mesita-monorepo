@@ -1,16 +1,12 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { getPlacePayments } from "@/lib/business-api";
 import { flagOn } from "@/lib/identity";
 import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
 import { onboardGateHref, placeTabHref } from "@/lib/routes";
 import { ShellOnboarded } from "@/lib/shell-place";
-import { cn } from "@/lib/utils";
 import { getServerT } from "@/i18n/server";
-import { Card } from "@/components/shell/Page";
-import { ACTION, QUIET } from "../payments/rows";
+import { LoadFailed } from "@/components/shell/Page";
 import { CreditsPanel } from "./CreditsPanel";
 
 export const dynamic = "force-dynamic";
@@ -43,18 +39,7 @@ export default async function CreditPage({ params }: { params: Promise<{ id: str
       {payments.ok ? (
         <CreditsPanel placeId={id} initial={payments.data} decision={manage?.creditDecision ?? null} />
       ) : (
-        <Card className="border-destructive/40 bg-destructive/5 flex items-start gap-3">
-          <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />
-          <div className="min-w-0">
-            <p className="text-destructive font-semibold" role="alert">
-              {t("credit.loadError")}
-            </p>
-            <p className="text-muted-foreground mt-1 text-sm break-words">{payments.error}</p>
-            <Link href={placeTabHref(id, "credits")} className={cn(ACTION, QUIET, "mt-4")}>
-              Try again
-            </Link>
-          </div>
-        </Card>
+        <LoadFailed title={t("credit.loadError")} message={payments.error} retryHref={placeTabHref(id, "credits")} />
       )}
     </div>
   );

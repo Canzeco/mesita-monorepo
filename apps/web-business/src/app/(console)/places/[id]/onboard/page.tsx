@@ -5,7 +5,8 @@ import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
 import { onboardGateHref, placeTabHref } from "@/lib/routes";
 import { ShellOnboarded, ShellStripeReady } from "@/lib/shell-place";
-import { OnboardError } from "./OnboardError";
+import { LoadFailed } from "@/components/shell/Page";
+import { getServerT } from "@/i18n/server";
 import { OnboardPanel } from "./OnboardPanel";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export default async function OnboardPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ stripe?: string }>;
 }) {
-  const [{ id }, { stripe }, on] = await Promise.all([params, searchParams, flagOn("genesis_onboard")]);
+  const [{ id }, { stripe }, on, t] = await Promise.all([params, searchParams, flagOn("genesis_onboard"), getServerT()]);
   if (!on) notFound();
   const [manage, payments] = await Promise.all([getManagePlace(id), getPlacePayments(id)]);
   if (!manage) notFound();
@@ -54,7 +55,7 @@ export default async function OnboardPage({
           decision={manage.creditDecision}
         />
       ) : (
-        <OnboardError message={payments.error} href={placeTabHref(id, "onboard")} />
+        <LoadFailed title={t("onboard.loadFailed")} hint={t("onboard.loadFailedHint")} message={payments.error} retryHref={placeTabHref(id, "onboard")} />
       )}
     </div>
   );

@@ -15,6 +15,7 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
+import { TagBox } from "@/components/place-manage/VoucherBadge";
 import { PLACE_TAB_META } from "@/components/shell/place-tab-meta";
 import { useT } from "@/i18n/useT";
 import { placeTabHref, type PlaceTab } from "@/lib/routes";
@@ -124,9 +125,7 @@ export function ProductCatalog({ placeId }: { placeId: string }) {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <p className="text-sm font-semibold break-words sm:text-base">{name}</p>
-                  <span className="bg-muted text-muted-foreground inline-flex items-center rounded-md px-2 py-1 text-xs leading-none font-semibold whitespace-nowrap">
-                    {t("all.coming")}
-                  </span>
+                  <TagBox>{t("all.coming")}</TagBox>
                 </div>
                 <p className="text-muted-foreground mt-1 text-sm break-words">{t(`all.future.${key}`)}</p>
               </div>

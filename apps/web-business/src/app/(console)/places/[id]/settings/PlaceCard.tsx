@@ -5,9 +5,9 @@
 // above the value on a phone and beside it from sm (MESITA-5805). Visibility
 // is a status box: green while guests see the place, amber when Mesita hid it.
 
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { Card } from "@/components/shell/Page";
 import { useT } from "@/i18n/useT";
-import { cn } from "@/lib/utils";
 
 const ROW = "flex flex-col gap-1 px-5 py-3 text-sm sm:flex-row sm:items-baseline sm:gap-4 sm:px-6";
 const LABEL = "text-muted-foreground shrink-0 sm:w-24";
@@ -28,15 +28,7 @@ export function PlaceCard({
         <li className={ROW}>
           <span className={LABEL}>Visibility</span>
           <span>
-            <span
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs leading-none font-semibold",
-                listed ? "bg-status-green text-status-green-foreground" : "bg-status-amber text-status-amber-foreground",
-              )}
-            >
-              <span aria-hidden className="size-1.5 rounded-full bg-current" />
-              {listed ? t("general.visible") : t("general.hidden")}
-            </span>
+            <StatusBox label={listed ? t("general.visible") : t("general.hidden")} color={listed ? "green" : "amber"} dot />
           </span>
         </li>
         {manager ? (
