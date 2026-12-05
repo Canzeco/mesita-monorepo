@@ -54,6 +54,13 @@ grant all on table public.place_waiter_codes to service_role;
 
 -- ── The bill ────────────────────────────────────────────────────────────────
 
+-- The ALTER needs pay_bills alone for a moment, and the live checkout polls it:
+-- wait at most 20s for it, as the other pay_bills migrations do, and fail the
+-- migration over queueing every bill read behind a long transaction.
+do $lock$ begin
+  perform set_config('lock_timeout', '20s', true);
+end $lock$;
+
 alter table public.pay_bills
   add column if not exists waiter_code_id uuid references public.place_waiter_codes (id),
   add column if not exists code_tries integer not null default 0 check (code_tries >= 0);
@@ -170,6 +177,7 @@ begin
 
   perform public.pay_bill_lock(b.consumer_id);
   select * into b from public.pay_bills where id = p_bill_id for update;
+  if not found then return jsonb_build_object('ok', false, 'code', 'gone'); end if;
 
   if b.waiter_code_id is not null then
     select * into w from public.place_waiter_codes where id = b.waiter_code_id;
