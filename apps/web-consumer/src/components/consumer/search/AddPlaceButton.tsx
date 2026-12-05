@@ -3,6 +3,7 @@
 import { Zap } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 // ADD A PLACE IS THE CAROUSEL'S FIRST CARD (Pato, MESITA-2886: "the normal
 // horizontal carousel but if you scroll to the left, you see a box to add a
@@ -36,6 +37,7 @@ export function AddPlaceButton({
    *  is nothing"). */
   filterLabel?: string | null;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
@@ -50,10 +52,10 @@ export function AddPlaceButton({
       </span>
       <span className="text-paper/70 text-sm leading-5">
         {empty && filterLabel
-          ? `Nothing here for ${filterLabel} yet. Takes under 10 seconds.`
+          ? t("search.add.nothingFor", { family: filterLabel })
           : empty
-          ? "Nothing here yet. Takes under 10 seconds."
-          : "Not on Mesita yet? Takes under 10 seconds."}
+          ? t("search.add.nothing")
+          : t("search.add.notYet")}
       </span>
       <span
         className="bg-paper text-foreground mt-2 flex h-9 items-center gap-1.5 rounded-full px-5 text-sm font-semibold transition group-active:scale-[0.96]"

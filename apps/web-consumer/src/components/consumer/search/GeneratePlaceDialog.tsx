@@ -79,7 +79,7 @@ import {
   type PlaceCreatePricing,
 } from "@/lib/api/place-create";
 import { placeNoRefund } from "@/lib/api/boost";
-import { useLocale } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 import {
   defaultPlaceCreatePlan,
   paidConfirmStep,
@@ -216,6 +216,7 @@ function GenerateBody({
   onGenerated: (opened: OpenedGooglePlace) => void;
   onBusy: (busy: boolean) => void;
 }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const [phase, setPhase] = useState<Phase>("confirm");
   const [error, setError] = useState<string | null>(null);
@@ -306,7 +307,7 @@ function GenerateBody({
         onBusy(false);
         return;
       }
-      setError(errMsg(err, "Couldn't add that place right now."));
+      setError(errMsg(err, t("search.generate.failed")));
       setPhase("error");
       onBusy(false);
     }
@@ -388,27 +389,27 @@ function GenerateBody({
       ? placeCreatePrice(paidCents)
       : null;
   const placeName = preview?.name || target.name;
-  const openingCheckout = words ? words.opening : "Opening checkout…";
+  const openingCheckout = words ? words.opening : t("search.generate.openingCheckout");
   const title = price
     ? paying
       ? openingCheckout
       : opening
-        ? "Opening profile…"
+        ? t("search.generate.openingProfile")
         : failed
-          ? "Couldn't add this place"
+          ? t("search.generate.failedTitle")
           : refused
-            ? "Can't add this place"
+            ? t("search.generate.refusedTitle")
             : words
               ? words.title(placeName)
-              : `Add ${placeName} to Mesita`
+              : t("search.generate.addNamed", { name: placeName })
     : running
-      ? "Adding…"
+      ? t("search.generate.adding")
       : failed
-        ? "Couldn't add this place"
+        ? t("search.generate.failedTitle")
         : refused
-          ? "Can't add this place"
+          ? t("search.generate.refusedTitle")
           : // ADD, NOT GENERATE (Pato, 2026-11-29, MESITA-5189).
-            "Add this place?";
+            t("search.generate.addThis");
   const line = failed
     ? error
     : refused
@@ -416,8 +417,8 @@ function GenerateBody({
       : words
         ? words.line
         : price
-        ? `One payment of ${price}`
-        : "We'll build its profile from Google.";
+        ? t("search.generate.onePayment", { price })
+        : t("search.generate.fromGoogle");
 
   return (
     <div
@@ -511,14 +512,18 @@ function GenerateBody({
           <ul className="mt-4 flex w-full flex-col gap-3 text-left" data-generate-place-perks>
             <Perk
               mark={<PerkMark Icon={Sparkles} />}
-              title="An AI builds its profile"
-              line="It searches the web for the place's details"
+              title={t("search.generate.perkAiTitle")}
+              line={t("search.generate.perkAiLine")}
             />
-            <Perk mark={<PerkMark Icon={Camera} />} title="Photos, hours and more" line="What it serves, its prices, where it is" />
+            <Perk
+              mark={<PerkMark Icon={Camera} />}
+              title={t("search.generate.perkPhotosTitle")}
+              line={t("search.generate.perkPhotosLine")}
+            />
             <Perk
               mark={<PerkMark Icon={Users} />}
-              title="Seen by everyone on Mesita"
-              line="On Home, Search and the map, for every guest"
+              title={t("search.generate.perkSeenTitle")}
+              line={t("search.generate.perkSeenLine")}
             />
           </ul>
         ) : null}
@@ -577,7 +582,7 @@ function GenerateBody({
           >
             {opening || paying ? (
               <span className="text-foreground animate-in fade-in text-sm font-semibold duration-300 motion-reduce:animate-none">
-                {paying ? openingCheckout : "Opening profile…"}
+                {paying ? openingCheckout : t("search.generate.openingProfile")}
               </span>
             ) : running ? (
               <GenerateSteps key={attempt} />
@@ -697,6 +702,7 @@ export function GoogleAddPreview({
   address?: string | null;
   priceCents: number;
 }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const { openGenerate, modal } = useGenerateModal();
   const [preview, setPreview] = useState<GooglePlacePreview | null | undefined>(
@@ -716,7 +722,7 @@ export function GoogleAddPreview({
   const price = placeCreatePrice(priceCents);
   const addable = preview?.addable ?? null;
   const refused = addable !== null && !addable.canAdd;
-  const shownName = preview?.name || name || "This place";
+  const shownName = preview?.name || name || t("search.generate.thisPlace");
   const shownAddress = preview?.address || address;
   const rating = preview?.rating ? preview.rating.toFixed(1) : null;
 
@@ -747,7 +753,7 @@ export function GoogleAddPreview({
           </p>
         ) : null}
         <p className="text-muted-foreground mt-4 max-w-[280px] text-sm leading-relaxed">
-          {refused ? addable.message : "This place isn't on Mesita yet."}
+          {refused ? addable.message : t("search.generate.notOnMesita")}
         </p>
         <button
           type="button"
@@ -788,6 +794,7 @@ function PreviewHero({
    *  fit a 375px phone (MESITA-5745). */
   short?: boolean;
 }) {
+  const t = useT();
   const photo = preview?.photoUrl;
   return (
     <div
@@ -809,7 +816,7 @@ function PreviewHero({
           {/* Google requires the photo's author next to it. */}
           {preview?.photoAuthor ? (
             <span className="type-label absolute bottom-2 left-2 max-w-[80%] truncate rounded-full bg-black/55 px-2 py-0.5 text-white">
-              Photo: {preview.photoAuthor} · Google
+              {t("search.generate.photoBy", { author: preview.photoAuthor })}
             </span>
           ) : null}
         </>

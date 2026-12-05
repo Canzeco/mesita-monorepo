@@ -18,6 +18,7 @@ import { placeHref } from "@/lib/place-route";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { useOpenPlaceHref } from "@/lib/use-open-place-href";
+import { useT } from "@/i18n/useT";
 
 // Add a place (MESITA-4113). The map's camera rides along as lat/lng so
 // Google stays biased to where the guest was looking.
@@ -29,6 +30,7 @@ import { useOpenPlaceHref } from "@/lib/use-open-place-href";
 // With plans on, the same read carries the three products the confirm
 // offers (MESITA-5745); the rows' price stays the place's own.
 function AddPlaceBody() {
+  const t = useT();
   const params = useSearchParams();
   const router = useRouter();
   const supabase = useBrowserSupabase();
@@ -64,9 +66,7 @@ function AddPlaceBody() {
             const id = row.mesitaSlug || row.mesitaId;
             if (id) open(placeHref(id));
             else {
-              toast(
-                "This place is on Mesita but isn't in the map snapshot yet — opening it from search is coming soon.",
-              );
+              toast(t("search.notInSnapshot"));
             }
             return;
           }

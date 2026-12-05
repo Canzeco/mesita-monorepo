@@ -47,6 +47,8 @@ import {
 import { savedLocationKey, setActiveLocation, useActiveLocation, useActiveLocationKey } from "@/lib/active-location";
 import { PIN_LIST_FULL, PinPicker, type PinPickerMode } from "@/components/consumer/home/PinPicker";
 import { cn, errMsg } from "@/lib/utils";
+import i18n from "@/i18n/config";
+import { useT } from "@/i18n/useT";
 import { useViewer } from "@/lib/identity-context";
 import { signHref } from "@/lib/anonymous";
 
@@ -116,6 +118,7 @@ export function LocationChooser({
    *  no-location chooser keeps its own card. */
   flush?: boolean;
 }) {
+  const t = useT();
   const cardClass = flush ? FLUSH_CARD_CLASS : CARD_CLASS;
   // SIGNED OUT, NO DEAD ENDS (MESITA-4739): an anonymous visitor never makes
   // the paid Google calls behind search and the pin's address (MESITA-4246),
@@ -184,7 +187,7 @@ export function LocationChooser({
           setError(null);
         }
       } catch (err) {
-        if (!cancelled) setError(errMsg(err, "Couldn't search right now."));
+        if (!cancelled) setError(errMsg(err, i18n.t("home.location.searchFailed")));
       } finally {
         if (!cancelled) setSearching(false);
       }
@@ -231,7 +234,7 @@ export function LocationChooser({
       console.warn("[pin-picker] anchor_failed", {
         code: err && typeof err === "object" && "code" in err ? (err as { code: unknown }).code : null,
       });
-      setError("Couldn't open that place");
+      setError(t("home.location.openFailed"));
     } finally {
       setResolving(null);
       // Google bills a session per pick; the next search starts a new one.
@@ -353,7 +356,7 @@ export function LocationChooser({
       )}
       {results.length === 0 ? (
         <li className="text-muted-foreground px-4 py-5 text-center text-sm">
-          {searching ? "Searching…" : "No matches yet"}
+          {searching ? t("home.location.searching") : t("home.location.noMatches")}
         </li>
       ) : null}
     </ul>
@@ -387,7 +390,7 @@ export function LocationChooser({
       {row({
         key: "here",
         title: locationLabel(null, coords !== null, locating),
-        sub: coords !== null ? hereName : "Tap to share where you are",
+        sub: coords !== null ? hereName : t("home.location.shareHint"),
         icon: locatingHere ? (
           <Loader2 className={cn(ICON, "animate-spin")} />
         ) : (
@@ -402,7 +405,7 @@ export function LocationChooser({
         row({
           key: savedLocationKey(l.id),
           title: displayName(l),
-          sub: l.unconfirmed ? "Confirm this spot on the map" : l.formattedAddress,
+          sub: l.unconfirmed ? t("home.location.confirmHint") : l.formattedAddress,
           icon: <Bookmark className={ICON} strokeWidth={2.25} />,
           selected: activeKey === savedLocationKey(l.id) && !l.unconfirmed,
           muted: l.unconfirmed,
@@ -441,8 +444,8 @@ export function LocationChooser({
       {anonymous
         ? row({
             key: "sign",
-            title: "Sign in to search any place",
-            sub: "Then search a city or save a spot",
+            title: t("home.location.signInTitle"),
+            sub: t("home.location.signInLine"),
             icon: <LogIn className={ICON} strokeWidth={2.25} />,
             onClick: () => window.location.assign(signHref(`${window.location.pathname}${window.location.search}`)),
           })
@@ -452,7 +455,7 @@ export function LocationChooser({
       {anonymous ? null : row({
         key: "add",
         title: "Add a location",
-        sub: listFull ? PIN_LIST_FULL : "Home, work — any spot on the map",
+        sub: listFull ? t(PIN_LIST_FULL) : t("home.location.addHint"),
         icon: <Plus className={ICON} strokeWidth={2.25} />,
         disabled: listFull,
         onClick: () =>

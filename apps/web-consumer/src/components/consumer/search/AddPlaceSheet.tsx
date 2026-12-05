@@ -9,6 +9,8 @@ import { apiSuggestPlaces, type PlacePrediction } from "@/lib/api/place-search";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn, errMsg } from "@/lib/utils";
+import i18n from "@/i18n/config";
+import { useT } from "@/i18n/useT";
 
 import { BAR } from "./header-classes";
 import { SearchBar } from "./SearchBar";
@@ -45,6 +47,7 @@ export function AddPlaceSheet({
   /** What the guest typed in Search before tapping Add (MESITA-5258). */
   initialQuery?: string;
 }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<PlacePrediction[]>([]);
@@ -81,7 +84,7 @@ export function AddPlaceSheet({
       } catch (err) {
         if (cancelled) return;
         setResults([]);
-        setError(errMsg(err, "Couldn't search Google right now."));
+        setError(errMsg(err, i18n.t("search.add.googleFailed")));
       } finally {
         if (!cancelled) setSearching(false);
       }
@@ -157,11 +160,11 @@ export function AddPlaceSheet({
             <li className="text-muted-foreground flex items-center gap-2 py-3 text-sm">
               {searching ? (
                 <>
-                  <Spinner size="sm" label="Searching Google" />
-                  Searching Google…
+                  <Spinner size="sm" label={t("search.add.searchingGoogle")} />
+                  {t("search.add.searchingGoogleNow")}
                 </>
               ) : error ? null : (
-                "No places on Google match that."
+                t("search.add.noGoogleMatch")
               )}
             </li>
           ) : null}
@@ -169,11 +172,11 @@ export function AddPlaceSheet({
       ) : (
         <EmptyState
           icon={MapPin}
-          title="Find any place on Google"
+          title={t("search.add.findTitle")}
           description={
             price
-              ? `Not on Mesita yet? Add it for ${price}.`
-              : "Not on Mesita yet? Add it."
+              ? t("search.add.findLinePrice", { price })
+              : t("search.add.findLine")
           }
         />
       )}

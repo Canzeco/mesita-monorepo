@@ -143,6 +143,7 @@ import { openSignGate } from "@/lib/anonymous";
 import { href as hrefTo } from "@/lib/routes/href";
 import { useLiveFeed } from "@/lib/realtime/use-live-feed";
 import { useT } from "@/i18n/useT";
+import { Trans } from "react-i18next";
 
 // Re-exported: the rounding lives with the identity model (MESITA-2574).
 export { approxFollowers };
@@ -305,6 +306,7 @@ function FeedRow({
   fresh: boolean;
   onPerson: (item: ActivityFeedItem) => void;
 }) {
+  const t = useT();
   const ago = shortAgo(item.at);
   const href = placeHref(item.place.slug || item.place.id);
   const who = feedWho(item.person);
@@ -322,8 +324,18 @@ function FeedRow({
             things a row opens, the person and the place, so they read as
             links. The verb between them stays plain. */}
         <span className="text-foreground line-clamp-2 text-sm leading-snug">
-          <span className={LINK_WORD_CLASS}>{who}</span> {VERB[item.kind]}{" "}
-          <span className={LINK_WORD_CLASS}>{item.place.name}</span>
+          {/* IN THE GUEST'S LANGUAGE (MESITA-5818): one sentence of the
+              catalogs, `home.social.row.<kind>`, the name and the place its
+              two marked words, since a language may put them in another
+              order ("A Ana le gustó Cosmo"). */}
+          <Trans
+            i18nKey={`home.social.row.${item.kind}`}
+            values={{ who, place: item.place.name }}
+            components={{
+              who: <span className={LINK_WORD_CLASS} />,
+              place: <span className={LINK_WORD_CLASS} />,
+            }}
+          />
         </span>
         <span
           className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1 text-xs"
@@ -372,7 +384,7 @@ function FeedRow({
       <button
         type="button"
         onClick={() => onPerson(item)}
-        aria-label={`${who}'s profile`}
+        aria-label={t("home.social.profileOf", { name: who })}
         className="focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2"
         data-social-person
       >
@@ -546,6 +558,7 @@ function PersonCard({
   onTab: (tab: HistoryTab) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const [attempt, setAttempt] = useState(0);
   const history = useMemberHistory(event, attempt);
@@ -570,7 +583,7 @@ function PersonCard({
     <div
       className="bg-card flex min-h-0 flex-1 flex-col"
       role="region"
-      aria-label={`${who}'s profile`}
+      aria-label={t("home.social.profileOf", { name: who })}
     >
       {/* A TOP BAR THAT NEVER SCROLLS (Pato, MESITA-3061: "leave the name
           or something and the x not overlapping"; the X had floated on the
@@ -648,7 +661,7 @@ function PersonCard({
               className="text-muted-foreground flex flex-col items-center gap-3 py-10 text-center text-sm"
               data-social-person-failed
             >
-              <p>Couldn&apos;t load this profile</p>
+              <p>{t("home.social.profileFailed")}</p>
               <button
                 type="button"
                 onClick={() => setAttempt((n) => n + 1)}
@@ -663,7 +676,7 @@ function PersonCard({
               className="text-muted-foreground py-10 text-center text-sm"
               data-social-person-gone
             >
-              This profile isn&apos;t available
+              {t("home.social.profileGone")}
             </p>
           ) : (
             // Opened from its address before anything is known: the card's
@@ -705,6 +718,7 @@ function PersonCard({
 
 /** The member card as a page (MESITA-4113). */
 export function PersonProfile() {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const event = params ? cardEventOf(params) : null;
@@ -717,7 +731,7 @@ export function PersonProfile() {
         className="text-muted-foreground flex flex-1 items-center justify-center p-6 text-center text-sm"
         data-social-person-gone
       >
-        This profile isn&apos;t available
+        {t("home.social.profileGone")}
       </p>
     );
   }
@@ -748,8 +762,10 @@ const HISTORY_TABS: {
   Icon: typeof Eye;
   empty: string;
 }[] = [
-  { tab: "viewed", label: "Views", Icon: Eye, empty: "No views yet" },
-  { tab: "saved", label: "Likes", Icon: Heart, empty: "No likes yet" },
+  // The labels are tabs and stay English; the empty line is a key of the
+  // catalogs (MESITA-5818).
+  { tab: "viewed", label: "Views", Icon: Eye, empty: "home.social.emptyViews" },
+  { tab: "saved", label: "Likes", Icon: Heart, empty: "home.social.emptyLikes" },
 ];
 
 /** One tile per place in a tab's grid (MESITA-2854, MESITA-2951): only that
@@ -807,6 +823,7 @@ function HistoryList({
   onTab: (tab: HistoryTab) => void;
   memoryKey: string;
 }) {
+  const tr = useT();
   const supabase = useBrowserSupabase();
   // The cards fetched after the first page, null for a place no longer
   // listed, remembered so back from a place finds the grid as long as it was
@@ -935,7 +952,7 @@ function HistoryList({
           className="text-muted-foreground mt-3 px-5 text-center text-sm"
           data-social-history-empty
         >
-          {current.empty}
+          {tr(current.empty)}
         </p>
       ) : (
         <>
@@ -981,6 +998,7 @@ function HistoryTileLink({
   tile: HistoryTile;
   tab: HistoryTab;
 }) {
+  const t = useT();
   const { place, at } = tile;
   const photo = cardPhoto(place);
   const placeholder = photo ? null : placePlaceholder(place);
@@ -990,7 +1008,7 @@ function HistoryTileLink({
   return (
     <Link
       href={placeHref(place.slug || place.id)}
-      aria-label={`${tab === "saved" ? "Liked" : "Viewed"} ${place.name}, ${shortAgo(at)}`}
+      aria-label={t(`home.social.tile.${tab}`, { place: place.name, ago: shortAgo(at) })}
       className="focus-visible:ring-ring bg-muted relative block aspect-square overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset"
       data-social-history-event={tab}
     >
@@ -1154,6 +1172,7 @@ export function SocialFeed() {
 }
 
 function SocialFeedBody() {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const coords = useUserLocation();
   const origin = useActiveLocation();
@@ -1317,7 +1336,8 @@ function SocialFeedBody() {
               ? prev
               : {
                   status: "error",
-                  message: errMsg(err, "Couldn't load Social"),
+                  // Empty: the screen says it in the guest's language.
+                  message: errMsg(err, ""),
                 },
           );
         });
@@ -1484,8 +1504,8 @@ function SocialFeedBody() {
     return (
       <EmptyState
         icon={Users}
-        title="Couldn't load Social"
-        description={state.message}
+        title={t("home.social.failedTitle")}
+        description={state.message || t("home.social.failedTitle")}
         action={{
           label: "Try again",
           onClick: () => {
@@ -1497,7 +1517,11 @@ function SocialFeedBody() {
     );
   }
   if (state.status === "blocked") {
-    const { title, description, fix } = SOCIAL_BLOCKED[state.why];
+    // The words are the catalogs' (MESITA-5818); the fix is a button and
+    // stays SOCIAL_BLOCKED's English.
+    const { fix } = SOCIAL_BLOCKED[state.why];
+    const title = t(`home.social.blocked.${state.why}.title`);
+    const description = t(`home.social.blocked.${state.why}.description`);
     return (
       <EmptyState
         icon={Lock}
@@ -1513,8 +1537,8 @@ function SocialFeedBody() {
     return (
       <EmptyState
         icon={Users}
-        title="No activity yet"
-        description="When members like or view a place, it shows up here."
+        title={t("home.social.emptyTitle")}
+        description={t("home.social.emptyLine")}
       />
     );
   }
