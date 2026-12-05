@@ -81,7 +81,7 @@ export const FLAGS = {
   realtime: {
     about: "Every app: live updates over Supabase Realtime. Off, nothing is published.",
     reader:
-      "publishToUser and publishToPlace (_shared/core/realtime.ts): publish to the guest's and the place's topic only when on (MESITA-5700, MESITA-5806); business-identity-get: the Business Console opens the place's channel only when on",
+      "publishToUser and publishToPlace (_shared/core/realtime.ts): publish to the guest's and the place's topic only when on (MESITA-5700, MESITA-5806); business-identity-get: web-business opens the place's channel only when on",
   },
   // Spec C4 and G point 7: no Instagram account is verified in Genesis. The
   // DM proof stays built behind this switch for the day it comes back.
