@@ -13,8 +13,10 @@
 // THE CATALOGS. Every `locales/` directory under apps/*/src and
 // packages/*/src that holds an en.json: en.json is English and every other
 // .json beside it is one language. And place-profile's flat map
-// (packages/place-profile/src/i18n/catalog.ts). A new app's catalog, or a new
-// language's file, is checked the day it is added.
+// (packages/place-profile/src/i18n/catalog.ts). And the server's push
+// sentences (supabase/supabase/functions/_shared/notifications/push-text.ts,
+// MESITA-5826). A new app's catalog, or a new language's file, is checked the
+// day it is added.
 //
 // THE RULES, for every non-English catalog:
 //   1. A glossary term that appears in a key's English value appears, letter
@@ -35,10 +37,12 @@
 import { dirname, fromFileUrl, join, relative } from "@std/path";
 import { TICKET_CATALOG } from "../packages/place-profile/src/lib/ticket-catalog.ts";
 import { PLACE_PROFILE_CATALOGS } from "../packages/place-profile/src/i18n/catalog.ts";
+import { PUSH_TEXT } from "../supabase/supabase/functions/_shared/notifications/push-text.ts";
 
 export const GLOSSARY_FILE = "assets/i18n/glossary.json";
 export const TICKET_CATALOG_FILE = "packages/place-profile/src/lib/ticket-catalog.ts";
 export const PLACE_PROFILE_CATALOG_FILE = "packages/place-profile/src/i18n/catalog.ts";
+export const PUSH_TEXT_FILE = "supabase/supabase/functions/_shared/notifications/push-text.ts";
 
 /** Where a `locales/` directory may live. */
 export const CATALOG_ROOTS = ["apps", "packages"] as const;
@@ -205,6 +209,18 @@ export function placeProfileSet(
   };
 }
 
+/** The server's push sentences, one catalog per locale (MESITA-5826). */
+export function pushTextSet(
+  catalogs: Readonly<Record<string, Readonly<Record<string, string>>>> = PUSH_TEXT,
+): CatalogSet {
+  const at = (locale: string) => `${PUSH_TEXT_FILE} (${locale})`;
+  return {
+    en: { file: at("en"), entries: { ...catalogs.en } },
+    others: Object.keys(catalogs).filter((l) => l !== "en").sort()
+      .map((l) => ({ file: at(l), entries: { ...catalogs[l] } })),
+  };
+}
+
 export async function readGlossary(repoRoot: string): Promise<Glossary> {
   const raw = JSON.parse(await Deno.readTextFile(join(repoRoot, GLOSSARY_FILE)));
   if (!Array.isArray(raw?.terms) || !Array.isArray(raw?.exceptions)) {
@@ -219,7 +235,7 @@ export async function readGlossary(repoRoot: string): Promise<Glossary> {
 if (import.meta.main) {
   const repoRoot = join(dirname(fromFileUrl(import.meta.url)), "..");
   const glossary = await readGlossary(repoRoot);
-  const sets = [...await jsonCatalogSets(repoRoot), placeProfileSet()];
+  const sets = [...await jsonCatalogSets(repoRoot), placeProfileSet(), pushTextSet()];
   const problems = glossaryProblems(sets, glossary);
   if (problems.length) {
     console.error(`check-glossary: ${problems.length} problem(s)\n`);
