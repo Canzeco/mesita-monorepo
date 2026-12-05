@@ -13,7 +13,8 @@
 --                  cannot get in that time ends the call with SQLSTATE 55P03
 --                  (lock_not_available), its transaction rolls back, the lock
 --                  it already held is released, and no count is touched. The
---                  longest it can hold writes back is two waits, 6 seconds.
+--                  longest it can hold writes back is two waits, 6 seconds, plus the
+--                  count itself (milliseconds today; no timeout bounds it).
 --                  The next run, or a call by hand, repairs the counts.
 --   The hour.      Every day at 10:10 UTC, 04:10 in Mexico City (UTC-6 all
 --                  year, no daylight saving), instead of once a year. On live
