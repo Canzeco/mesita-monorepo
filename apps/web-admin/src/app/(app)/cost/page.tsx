@@ -28,27 +28,42 @@ function JobCard({ job }: { job: CostJob }) {
       subtitle={job.when}
       right={<Stat label="Per place" value={usd(total)} />}
     >
-      <Table className="mt-4">
+      {/* Below sm one stacked row per call, so nothing scrolls sideways at
+          375 px: the call wraps on its own line, the amount stays on the right. */}
+      <ul className="divide-border border-border mt-4 divide-y border-t sm:hidden">
+        {job.lines.map((line) => (
+          <li key={`${job.id}-${line.what}`} className="flex items-start justify-between gap-3 py-2.5">
+            <div className="min-w-0">
+              <p className="text-foreground text-sm leading-relaxed">{line.what}</p>
+              <p className="text-muted-foreground type-meta mt-0.5">
+                {line.vendor} · Count {line.count}
+              </p>
+            </div>
+            <span className="text-foreground shrink-0 text-sm tabular-nums">{usd(line.usd)}</span>
+          </li>
+        ))}
+      </ul>
+      <Table className="mt-4 hidden sm:table">
         <THead>
           <Tr>
             <Th>Vendor</Th>
             <Th>Call</Th>
             <Th numeric>Count</Th>
-            <Th numeric>USD</Th>
+            <Th numeric>Cost</Th>
           </Tr>
         </THead>
         <TBody>
           {job.lines.map((line) => (
             <Tr key={`${job.id}-${line.what}`}>
-              <Td>{line.vendor}</Td>
+              <Td className="whitespace-nowrap">{line.vendor}</Td>
               <Td>{line.what}</Td>
               <Td numeric>{line.count}</Td>
-              <Td numeric>{usd(line.usd)}</Td>
+              <Td numeric className="whitespace-nowrap">{usd(line.usd)}</Td>
             </Tr>
           ))}
         </TBody>
       </Table>
-      {job.note ? <p className="text-muted-foreground mt-3 text-sm">{job.note}</p> : null}
+      {job.note ? <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{job.note}</p> : null}
     </SectionCard>
   );
 }
@@ -64,8 +79,8 @@ export default function CostPage() {
         {SECTIONS.map((section) => (
           <section key={section.id} className="flex flex-col gap-4">
             <div>
-              <h2 className="font-display text-lg font-semibold tracking-tight">{section.title}</h2>
-              <p className="text-muted-foreground mt-0.5 text-sm">{section.lede}</p>
+              <h2 className="text-muted-foreground type-eyebrow">{section.title}</h2>
+              <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{section.lede}</p>
             </div>
             {COST_JOBS.filter((job) => job.group === section.id).map((job) => (
               <JobCard key={job.id} job={job} />
