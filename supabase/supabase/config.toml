@@ -782,7 +782,7 @@ verify_jwt = false
 # the WhatsApp rail that was its only user.
 
 # MESITA-3103: web-business, the place's own console. Every door opens with
-# a session; place doors then ask place-access (a live place_managers row or
+# a session; place doors then ask place-access (a live place_members row or
 # super_admins), and the two queue doors are super-admin only.
 [functions.business-identity-get]
 verify_jwt = true
