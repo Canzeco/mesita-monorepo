@@ -146,12 +146,12 @@ export type PayoutsAnswer =
 
 // ── Formats ─────────────────────────────────────────────────────────────
 
-/** "$1,200.00". Every place is MXN today. */
+/** "MX$1,200", "MX$170.50". Every place is MXN today. */
 export function money(cents: number, currency = "MXN"): string {
   return moneyLabel(cents, currency.toUpperCase());
 }
 
-/** "+$50.00" / "−$50.00" for the credit ledger, in normal ink. */
+/** "+MX$50" / "−MX$50" for the credit ledger, in normal ink. */
 export function signedMoney(cents: number, currency = "MXN"): string {
   if (cents === 0) return money(0, currency);
   return `${cents > 0 ? "+" : "−"}${money(Math.abs(cents), currency)}`;
