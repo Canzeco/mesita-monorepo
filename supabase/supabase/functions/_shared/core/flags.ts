@@ -80,6 +80,13 @@ export const FLAGS = {
     about: "Every app: live updates over Supabase Realtime. Off, nothing is published.",
     reader: "publishToUser (_shared/core/realtime.ts): publishes to the guest's topic only when on (MESITA-5700)",
   },
+  // Spec C4 and G point 7: no Instagram account is verified in Genesis. The
+  // DM proof stays built behind this switch for the day it comes back.
+  instagram_verification: {
+    about: "Guest app: verify an Instagram handle by sending Mesita one DM. Off, the handle stays unverified.",
+    reader:
+      "consumer-instagram-claim (channel, start_dm, dm_status) and webhook-instagram-message (receiveDms): off, no verify step and no DM proves anything (MESITA-5750)",
+  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;

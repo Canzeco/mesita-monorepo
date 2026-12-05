@@ -4,13 +4,15 @@
 // Stripe step is asked fresh, so a place that finished Stripe onboarding
 // since the last page load signs at once. Money gate, so pinned at the door:
 // the fake is the database and Stripe, the onboarding reader is the real one.
+// MESITA-5709: the version and sha256 stored are the newest stored text's.
 
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { ReadEnv, StripeCall } from "../integrations/stripe/stripe.ts";
-import { LOYALTY_CARDS_TERMS_VERSION } from "./payments.ts";
+import { type CreditAccountTerms, LOYALTY_CARDS_TERMS_VERSION } from "./payments.ts";
 import { signLoyaltyCardsContract } from "./loyalty-cards-contract.ts";
+import { SEEDED, storedTerms, termsRead } from "./credit-account-terms.test.ts";
 
 const PLACE = "11111111-1111-4111-8111-111111111111";
 const USER = { id: "55555555-5555-4555-8555-555555555555", email: "owner@example.com" } as unknown as AuthedUser;
@@ -23,12 +25,22 @@ type Account = { charges_enabled: boolean; livemode: boolean } | null;
  *  insert or a re-sign stores the new one, so the reply's re-read sees it.
  *  `account` is the stored Stripe snapshot; a refresh writes over it. */
 function fake(start: Contract, account: Account = null, accountError: { message: string } | null = null) {
-  const state = { contract: start, account, accountReads: 0, inserts: [] as Record<string, unknown>[], resigns: 0 };
+  const state = {
+    contract: start,
+    account,
+    accountReads: 0,
+    inserts: [] as Record<string, unknown>[],
+    resigns: 0,
+    resignArgs: [] as Record<string, unknown>[],
+    /** The newest row of credit_account_terms. */
+    terms: SEEDED as CreditAccountTerms,
+  };
   const sign = (version: string) => {
     state.contract = { signed_at: "2026-12-04T12:00:00Z", terms_version: version };
   };
   const client = {
     from: (table: string) => {
+      if (table === "credit_account_terms") return termsRead(() => state.terms).chain;
       if (table === "loyalty_cards_contracts") {
         return {
           select: () => ({ eq: () => ({ is: () => ({ maybeSingle: () => Promise.resolve({ data: state.contract, error: null }) }) }) }),
@@ -68,6 +80,7 @@ function fake(start: Contract, account: Account = null, accountError: { message:
     rpc: (name: string, args: { p_terms_version: string }) => {
       if (name !== "loyalty_cards_contract_resign") throw new Error(`unexpected rpc ${name}`);
       state.resigns++;
+      state.resignArgs.push(args);
       sign(args.p_terms_version);
       return Promise.resolve({ error: null });
     },
@@ -172,4 +185,56 @@ Deno.test("sign: a Stripe state that cannot be read is a 500, never a signature 
     assertEquals([res.status, body.ok, body.code], [500, false, undefined]);
     assertEquals(state.inserts.length, 0);
   }
+});
+
+// ━━━ MESITA-5709: the text signed is the stored current version ━━━━━━━━━━━━
+
+Deno.test("sign: the version and sha256 stored are the stored current row's", async () => {
+  const { client, state } = fake(null, CHARGING);
+  const res = await sign(client, stripe(true).call);
+  const body = await res.json();
+  assertEquals([res.status, body.outcome, body.contract.signed, body.contract.current_version], [200, "signed", true, SEEDED.version]);
+  assertEquals([state.inserts[0].terms_version, state.inserts[0].text_sha256], [SEEDED.version, SEEDED.sha256]);
+});
+
+Deno.test("sign: a newer stored version makes a signed place outdated; signing again stores the new text, no deploy", async () => {
+  const { client, state } = fake({ signed_at: "2026-12-01T00:00:00Z", terms_version: SEEDED.version }, CHARGING);
+  state.terms = await storedTerms("package-2027-01", "Mesita credits agreement (version package-2027-01).\n\n1. The lawyer's text.");
+  const res = await sign(client, stripe(true).call);
+  const body = await res.json();
+  assertEquals([res.status, body.outcome, body.contract.signed, body.contract.terms_version], [200, "resigned", true, "package-2027-01"]);
+  assertEquals([state.resignArgs[0].p_terms_version, state.resignArgs[0].p_text_sha256], ["package-2027-01", state.terms.sha256]);
+});
+
+Deno.test("sign: a version published while a signature is in flight leaves it at the version it read", async () => {
+  const { client, state } = fake(null, CHARGING);
+  const next = await storedTerms("package-2027-01", "Mesita credits agreement (version package-2027-01).");
+  // Publish right after the door read the terms (the Stripe step runs next).
+  const s = stripe(true);
+  const call = ((m: Parameters<StripeCall>[0], p: string) => {
+    state.terms = next;
+    return s.call(m, p);
+  }) as unknown as StripeCall;
+  state.account = { charges_enabled: false, livemode: false };
+  const body = await (await sign(client, call)).json();
+  assertEquals([body.outcome, state.inserts[0].terms_version, state.inserts[0].text_sha256], ["signed", SEEDED.version, SEEDED.sha256]);
+  assertEquals([body.contract.signed, body.contract.current_version], [true, SEEDED.version], "the reply reads against the row it signed");
+  // The next read sees the new version: the place is asked to sign it.
+  const again = await (await sign(client, stripe(true).call)).json();
+  assertEquals([again.outcome, again.contract.terms_version], ["resigned", "package-2027-01"]);
+});
+
+Deno.test("sign: a stored text that does not match its sha256 signs nothing", async () => {
+  const { client, state } = fake(null, CHARGING);
+  state.terms = { ...SEEDED, text: SEEDED.text + " " };
+  const res = await sign(client, stripe(true).call);
+  assertEquals([res.status, (await res.json()).ok, state.inserts.length, state.resigns], [500, false, 0, 0]);
+});
+
+Deno.test("sign: no stored version throws before anything is written", async () => {
+  const { client, state } = fake(null, CHARGING);
+  state.terms = null as unknown as CreditAccountTerms;
+  let threw = false;
+  await sign(client, stripe(true).call).catch(() => (threw = true));
+  assertEquals([threw, state.inserts.length], [true, 0]);
 });

@@ -17,6 +17,8 @@
 //
 // verify_jwt = false: Meta holds no Supabase JWT; the signature is the gate.
 // Off (503) until every META_IG_* secret is set (readInstagramDmConfig).
+// With the secrets set and the instagram_verification flag off (MESITA-5750,
+// Genesis), a signed POST still answers 200 and proves nothing.
 // Calls Meta with the weekly-refreshed token in meta_instagram_token when
 // there is one, else the META_IG_ACCESS_TOKEN seed (MESITA-3037).
 //

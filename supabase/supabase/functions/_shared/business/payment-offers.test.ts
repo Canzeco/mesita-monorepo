@@ -6,9 +6,9 @@ import { contractViewOf, LOYALTY_CARDS_TERMS_VERSION, OFFER_SWITCH_KEYS, type Pa
 import { anyOfferOn, guardRefusal, offerGate, offerPatch, retiredKey } from "./payment-offers.ts";
 
 const OFF: PaymentSettings = { ...settingsFromRow(null), stripe_payments: false };
-const SIGNED = contractViewOf({ signed_at: "2026-11-28T00:00:00Z", terms_version: LOYALTY_CARDS_TERMS_VERSION });
-const V1 = contractViewOf({ signed_at: "2026-11-10T00:00:00Z", terms_version: "draft-2026-11" });
-const NONE = contractViewOf(null);
+const SIGNED = contractViewOf({ signed_at: "2026-11-28T00:00:00Z", terms_version: LOYALTY_CARDS_TERMS_VERSION }, LOYALTY_CARDS_TERMS_VERSION);
+const V1 = contractViewOf({ signed_at: "2026-11-10T00:00:00Z", terms_version: "draft-2026-11" }, LOYALTY_CARDS_TERMS_VERSION);
+const NONE = contractViewOf(null, LOYALTY_CARDS_TERMS_VERSION);
 const code = (b: Record<string, unknown> | null) => (b ? [b.code, b.error] : null);
 
 Deno.test("each offer switch on needs the agreement at the current version, then Stripe charging", () => {

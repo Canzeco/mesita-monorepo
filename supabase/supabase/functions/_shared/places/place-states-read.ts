@@ -15,9 +15,9 @@ import {
   type AccountRow,
   type AccountView,
   accountView,
-  LOYALTY_CARDS_TERMS_VERSION,
   type PaymentKey,
   type PaymentSettings,
+  readCurrentTerms,
   SETTINGS_COLUMNS,
   settingsFromRow,
   type StripeState,
@@ -68,13 +68,17 @@ export async function readPlaceStatesFacts(
   const stripe = new Map<string, StripeState>();
   if (ids.length === 0) return { facts, stripe };
 
-  const [accounts, settings, contracts, managers, claims] = await Promise.all([
+  const [accounts, settings, contracts, terms, managers, claims] = await Promise.all([
     admin.from("place_payment_accounts").select(ACCOUNT_COLUMNS).in("place_id", ids),
     admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
     // Signed only at the current terms version (MESITA-5134): a place signed
-    // at an older one reads unsigned until it re-signs.
-    admin.from("loyalty_cards_contracts").select("place_id").in("place_id", ids).is("ended_at", null)
-      .eq("terms_version", LOYALTY_CARDS_TERMS_VERSION),
+    // at an older one reads unsigned until it re-signs. The current version
+    // is the newest stored row (MESITA-5709), read beside the signatures.
+    admin.from("loyalty_cards_contracts").select("place_id, terms_version").in("place_id", ids).is("ended_at", null),
+    readCurrentTerms(admin).then(
+      (t) => ({ data: t, error: null }),
+      (err: unknown) => ({ data: null, error: { message: err instanceof Error ? err.message : String(err) } }),
+    ),
     admin
       .from("place_members")
       .select("place_id, role, expires_at, revoked_at")
@@ -89,13 +93,14 @@ export async function readPlaceStatesFacts(
     ["place_payment_accounts", accounts],
     ["place_settings", settings],
     ["loyalty_cards_contracts", contracts],
+    ["credit_account_terms", terms],
     ["place_members", managers],
     ["place_verification_requests", claims],
   ] as const) {
     if (res.error) fail(name, n, res.error.message);
   }
 
-  const paymentsOk = !accounts.error && !settings.error && !contracts.error;
+  const paymentsOk = !accounts.error && !settings.error && !contracts.error && !terms.error;
 
   const accountBy = new Map<string, AccountRow>();
   for (const r of (accounts.data ?? []) as unknown as AccountRow[]) accountBy.set(r.place_id, r);
@@ -103,7 +108,12 @@ export async function readPlaceStatesFacts(
   for (const r of (settings.data ?? []) as unknown as ({ place_id: string } & Record<string, unknown>)[]) {
     settingsBy.set(r.place_id, r as Partial<Record<PaymentKey, unknown>>);
   }
-  const signed = new Set(((contracts.data ?? []) as { place_id: string }[]).map((r) => r.place_id));
+  const currentVersion = terms.data?.version;
+  const signed = new Set(
+    ((contracts.data ?? []) as { place_id: string; terms_version: string }[])
+      .filter((r) => r.terms_version === currentVersion)
+      .map((r) => r.place_id),
+  );
   const owners = new Set<string>();
   for (const r of (managers.data ?? []) as { place_id: string; expires_at: string; revoked_at: string | null }[]) {
     if (isLiveManager(r, now)) owners.add(r.place_id);

@@ -15,13 +15,20 @@
 // after Stripe onboarding was told to connect Stripe. The reader now asks
 // Stripe before it answers "no" (onboarding-state.ts, Fresh), and signing
 // reads that one step only.
+//
+// MESITA-5709: the text signed is the current stored version
+// (credit_account_terms, readCurrentTerms), read once per call: the version
+// and the sha256 stored with the signature are that row's, and the
+// already-signed check runs against the same row. A version published while
+// a signature is in flight leaves this one at the version it read; the place
+// then reads outdated and is asked to sign the new one.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import type { PlaceRole } from "./place-access.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
-import { LOYALTY_CARDS_TERMS_TEXT, LOYALTY_CARDS_TERMS_VERSION, readContract, sha256Hex } from "./payments.ts";
+import { readContract, readCurrentTerms, sha256Hex } from "./payments.ts";
 import { NEEDS_STRIPE } from "./payment-offers.ts";
 import { type OnboardingRead, readOnboardingState } from "./onboarding-state.ts";
 
@@ -33,7 +40,13 @@ export async function signLoyaltyCardsContract(
   deps: Pick<OnboardingRead, "env" | "stripe"> = {},
 ): Promise<Response> {
   const { placeId, user, role, headers } = ctx;
-  const existing = await readContract(admin, placeId);
+  const terms = await readCurrentTerms(admin);
+  // The table checks sha256 against the text; a mismatch here means the row
+  // read is not the row stored, so nothing is signed.
+  if (await sha256Hex(terms.text) !== terms.sha256) {
+    return json({ ok: false, error: `credit_account_terms: ${terms.version} does not match its sha256` }, 500);
+  }
+  const existing = await readContract(admin, placeId, terms);
   if (existing.signed) return json({ ok: true, outcome: "already_signed", contract: existing });
 
   // MESITA-5577: no new signature before Stripe charges. An unknown (failed
@@ -55,8 +68,8 @@ export async function signLoyaltyCardsContract(
     signed_by: user.id,
     signed_by_email: user.email ?? null,
     signer_role: role === "superadmin" ? "superadmin" : "owner",
-    terms_version: LOYALTY_CARDS_TERMS_VERSION,
-    text_sha256: await sha256Hex(LOYALTY_CARDS_TERMS_TEXT),
+    terms_version: terms.version,
+    text_sha256: terms.sha256,
     ip: (headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || null,
     user_agent: (headers.get("user-agent") ?? "").slice(0, 400) || null,
   };
@@ -78,8 +91,8 @@ export async function signLoyaltyCardsContract(
     if (resignErr && resignErr.code !== "23505") {
       return json({ ok: false, error: `loyalty_cards_contract_resign: ${resignErr.message}` }, 500);
     }
-    console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: LOYALTY_CARDS_TERMS_VERSION, from: existing.terms_version }));
-    return json({ ok: true, outcome: resignErr ? "already_signed" : "resigned", contract: await readContract(admin, placeId) });
+    console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: terms.version, from: existing.terms_version }));
+    return json({ ok: true, outcome: resignErr ? "already_signed" : "resigned", contract: await readContract(admin, placeId, terms) });
   }
 
   const { error } = await admin.from("loyalty_cards_contracts").insert({ place_id: placeId, ...signature });
@@ -87,6 +100,6 @@ export async function signLoyaltyCardsContract(
   if (error && error.code !== "23505") {
     return json({ ok: false, error: `loyalty_cards_contracts: ${error.message}` }, 500);
   }
-  console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: LOYALTY_CARDS_TERMS_VERSION }));
-  return json({ ok: true, outcome: error ? "already_signed" : "signed", contract: await readContract(admin, placeId) });
+  console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: terms.version }));
+  return json({ ok: true, outcome: error ? "already_signed" : "signed", contract: await readContract(admin, placeId, terms) });
 }

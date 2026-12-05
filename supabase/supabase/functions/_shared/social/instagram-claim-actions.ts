@@ -1,27 +1,47 @@
 // consumer-instagram-claim's actions (MESITA-5448): channel, set,
 // disconnect, start_dm and dm_status for the signed-in guest's own Instagram.
+//
+// The DM proof is live only when the Meta secrets are set AND the
+// instagram_verification flag is on (MESITA-5750: no account is verified in
+// Genesis). Off, channel answers "off" and start_dm / dm_status answer
+// dm_unavailable. Saving a handle never reads the flag.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json, jsonError } from "../core/http.ts";
 import type { EFEnv } from "../core/auth.ts";
 import { CLAIM_CODE_TTL_MS, claimIsLive, makeClaimCode, normalizeHandle, parseUsePhoto } from "./instagram-claim.ts";
 import { photoCopyEnabled, photoYesAllowed } from "./instagram-photo.ts";
-import { dmLink, readInstagramDmConfig } from "./instagram-dm.ts";
+import { dmLink, type InstagramDmConfig, readInstagramDmConfig } from "./instagram-dm.ts";
+import { flagOn } from "../core/flags.ts";
 import { disconnectInstagram, readInstagramStatus, readSocialStanding, writeConsumer } from "../consumers/consumer-doc.ts";
 import { socialLock } from "./social-level.ts";
 
 export type InstagramClaimBody = { action?: string; handle?: unknown; show?: unknown; usePhoto?: unknown };
 
+const DM_UNAVAILABLE = { ok: false, error: "Verifying isn’t available yet.", code: "dm_unavailable" } as const;
+
+/** The DM channel, or null while verifying is off: no Meta secrets, or the
+ *  instagram_verification flag off (MESITA-5750). */
+async function liveDm(
+  admin: SupabaseClient,
+  readDm: () => InstagramDmConfig | null,
+): Promise<InstagramDmConfig | null> {
+  const dm = readDm();
+  if (!dm) return null;
+  return (await flagOn(admin, "instagram_verification")) ? dm : null;
+}
+
 /** One action on the guest's own Instagram handle. */
 export async function runInstagramClaimAction(
   ctx: { admin: SupabaseClient; env: EFEnv; consumerId: string },
   body: InstagramClaimBody,
+  readDm: () => InstagramDmConfig | null = () => readInstagramDmConfig(),
 ): Promise<Response> {
   const { admin, env, consumerId } = ctx;
   const now = Date.now();
 
   if (body.action === "channel") {
-    const dm = readInstagramDmConfig();
+    const dm = await liveDm(admin, readDm);
     return json(
       dm
         ? { ok: true, channel: "dm", account: dm.username, link: dmLink(dm.username), photoCopyLive: photoCopyEnabled() }
@@ -75,10 +95,8 @@ export async function runInstagramClaimAction(
   }
 
   if (body.action === "start_dm") {
-    const dm = readInstagramDmConfig();
-    if (!dm) {
-      return json({ ok: false, error: "Verifying isn’t available yet.", code: "dm_unavailable" }, 409);
-    }
+    const dm = await liveDm(admin, readDm);
+    if (!dm) return json(DM_UNAVAILABLE, 409);
     const me = await readInstagramStatus(admin, consumerId);
     if (!me.ok) return jsonError(me.error, 500);
     if (!me.handle) return json({ ok: false, error: "Add your Instagram first.", code: "no_handle" }, 409);
@@ -104,6 +122,7 @@ export async function runInstagramClaimAction(
   }
 
   if (body.action === "dm_status") {
+    if (!(await liveDm(admin, readDm))) return json(DM_UNAVAILABLE, 409);
     const [claimRes, me] = await Promise.all([
       admin.from("consumer_instagram_claims").select("created_at, failed_reason").eq("consumer_id", consumerId)
         .maybeSingle(),
