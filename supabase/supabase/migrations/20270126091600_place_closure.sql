@@ -79,7 +79,9 @@ begin
   -- The purchase lock a voucher buy takes (wallet_open_purchase, and
   -- pay_bill_pay since MESITA-5875) first, in the same order they take it:
   -- a buy that holds it finishes before the close and is then in flight on
-  -- the statement. Then the place row (no key update: a purchase row's
+  -- the statement. A buy that read the switch before the close may still
+  -- open its purchase after it; it too is in flight on the live statement,
+  -- so its money is counted. Then the place row (no key update: a purchase row's
   -- foreign key share lock never waits on it). Two closes at once: the
   -- second reads the first's commit and answers already_closed.
   perform pg_advisory_xact_lock(hashtextextended('wallet_purchase_cap:' || p_place_id::text, 0));
@@ -117,7 +119,7 @@ $function$;
 revoke all on function public.admin_close_place(uuid, uuid, text) from public, anon, authenticated;
 grant execute on function public.admin_close_place(uuid, uuid, text) to service_role;
 comment on function public.admin_close_place(uuid, uuid, text) is
-  'MESITA-5579: Mesita closes a place. In one transaction: places.closed_at/closed_by/closed_note, and both of Mesita''s switches off on place_settings (admin_vouchers_off, admin_pay_off, with the admin_offers_* stamp), so no voucher sells and no bill opens there. Takes the place row lock, then the wallet_purchase_cap lock. Answers { ok, place_id, closed_at, closed_by, closed_note, admin_vouchers_off, admin_pay_off } or { ok: false, code: bad_request | note_required | not_found | already_closed }. No money moves. Called by admin-place-close. Service role only.';
+  'MESITA-5579: Mesita closes a place. In one transaction: places.closed_at/closed_by/closed_note, and both of Mesita''s switches off on place_settings (admin_vouchers_off, admin_pay_off, with the admin_offers_* stamp), so no voucher sells and no bill opens there. Takes the wallet_purchase_cap lock, then the place row lock. Answers { ok, place_id, closed_at, closed_by, closed_note, admin_vouchers_off, admin_pay_off } or { ok: false, code: bad_request | note_required | not_found | already_closed }. No money moves. Called by admin-place-close. Service role only.';
 
 -- ━━━ 2. The statement ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
