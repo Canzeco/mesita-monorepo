@@ -19,8 +19,13 @@ export type MoneyConfig = {
   /** MESITA-4384: the express-pay kill switch. Absent reads both wallets;
    *  [] turns express off; a list narrows it. Unknown names are dropped. */
   express_wallets: ExpressWallet[];
-  /** MESITA-4524: how long a guest pay ticket stays live (minutes, 5-120;
-   *  absent or bad reads 5). */
+  /** MESITA-5659: the minutes a guest has to pay for a voucher (5-120;
+   *  absent or bad reads 5; production stores 10 since its migration). Read
+   *  once when a purchase opens (voucher-buy.ts) and kept on its rows
+   *  (wallet_purchases.pay_window_minutes), so a save moves only the
+   *  purchases opened after it; the settle paths read the row
+   *  (purchasePayWindowMs), and wallet_place_outstanding holds the place's
+   *  room for that window plus 20 minutes. */
   guest_pay_window_minutes: number;
   /** MESITA-5548: Mesita's fee is taken at the voucher charge (Stripe's
    *  application fee). Off unless exactly `true`; fee.ts holds the rule.
@@ -33,9 +38,9 @@ export type MoneyConfig = {
   checkout_copy: CheckoutCopy;
 };
 
-/** FIVE MINUTES TO SIGN (Pato, 2026-11-21, MESITA-4618: "make payment
- *  confirmation 5 minutes no more"): the waiter's confirmation stays (the one
- *  proof the guest is at that table paying that amount), shorter. 15 before. */
+/** What an absent or bad key reads. Five came from the pay ticket this key
+ *  first named (MESITA-4618); the ticket has its own ten-minute clock now
+ *  (MESITA-5236) and the key is the voucher purchase's window (MESITA-5659). */
 export const GUEST_PAY_WINDOW_DEFAULT = 5;
 
 export function guestPayWindowFrom(raw: unknown): number {

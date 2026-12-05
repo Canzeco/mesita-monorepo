@@ -13,6 +13,7 @@ import {
 } from "./connect-events.ts";
 import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
+import { FEE_AT_CHARGE } from "./fee.ts";
 
 const SECRET = "whsec_test_3305";
 const ACCT = "acct_place_3305";
@@ -223,7 +224,7 @@ function feeChargeTable(op: FakeOp): FakeResult {
   if (op.table === "wallet_purchases" && op.kind === "select" && op.filters.stripe_payment_intent_id === "pi_f") {
     return op.single
       ? { data: { id: PURCHASE } }
-      : { data: [{ id: PURCHASE, amount_cents: 20000, voucher: "voucher_200", application_fee_cents: 1000, fee_collected: "application_fee", currency: "mxn" }] };
+      : { data: [{ id: PURCHASE, amount_cents: 20000, voucher: "voucher_200", application_fee_cents: 1000, fee_collected: FEE_AT_CHARGE, currency: "mxn" }] };
   }
   if (op.table === "wallet_payments" && op.kind === "select") return { data: null };
   return accountTable(true)(op);
@@ -542,6 +543,111 @@ Deno.test("dispute hold: a lost dispute whose hold cannot be ended answers 500 a
   assertEquals(fake.rpcs.map((c) => c.name), ["wallet_refund_purchase", "wallet_dispute_hold_close"]);
 });
 
+// ── MESITA-5644: a lost dispute is two writes, the reversal and the end of the
+//    hold. A delivery that died between them left its event row unprocessed
+//    (no answer, no catch, no forget); Stripe's retry must finish it, never
+//    read it as a replay. ─────────────────────────────────────────────────────
+
+/** The event rows a fake database keeps: insert, read, update, delete. */
+function eventRows(rest: (op: FakeOp) => FakeResult) {
+  const rows = new Map<string, { processed_at: string | null }>();
+  const table = (op: FakeOp): FakeResult => {
+    if (op.table !== "stripe_connect_events") return rest(op);
+    if (op.kind === "insert") {
+      const id = (op.payload as { id: string }).id;
+      if (rows.has(id)) return { error: { code: "23505", message: "duplicate key" } };
+      rows.set(id, { processed_at: null });
+      return { data: null };
+    }
+    const id = op.filters.id as string;
+    if (op.kind === "select") return { data: rows.get(id) ?? null };
+    if (op.kind === "update") rows.set(id, { processed_at: (op.payload as { processed_at: string }).processed_at });
+    if (op.kind === "delete") rows.delete(id);
+    return { data: null };
+  };
+  return { rows, table };
+}
+
+Deno.test("dispute hold: a lost dispute that died after the reversal is finished by Stripe's retry: the hold ends, the reversal runs once", async () => {
+  // What the first delivery left: the event row unprocessed, the reversal
+  // applied, the hold still open.
+  const state = { hold: "held" };
+  const store = eventRows(voucherListTable);
+  const fake = fakeAdmin({
+    table: store.table,
+    rpc: (name) => {
+      // The refund RPC is replay-safe: the same cumulative amount again is already_applied.
+      if (name === "wallet_refund_purchase") return { data: { ok: true, outcome: "already_applied", status: "refunded" } };
+      if (name === "wallet_dispute_hold_close") {
+        state.hold = "ended";
+        return { data: { ok: true, outcome: "ended", freed_cents: 0 } };
+      }
+      return { data: { ok: true } };
+    },
+  });
+  const stripe = disputeStripe({ id: "ch_v", amount: 20000, amount_refunded: 0, payment_intent: "pi_v" });
+  const e = event("charge.dispute.closed", voucherDispute("lost"));
+  store.rows.set(e.id, { processed_at: null });
+
+  const retry = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, e);
+  assertEquals(retry.status, 200);
+  assertEquals(retry.body.outcome, "already_applied");
+  assertEquals(state.hold, "ended");
+  assertEquals(fake.rpcs, [
+    { name: "wallet_refund_purchase", args: { p_purchase_id: PURCHASE, p_amount_refunded: 20000, p_reason: "dispute_lost" } },
+    { name: "wallet_dispute_hold_close", args: { p_dispute_id: "dp_1", p_payment_intent: "pi_v", p_outcome: "ended" } },
+  ]);
+  assertEquals(typeof store.rows.get(e.id)?.processed_at, "string");
+
+  // Once it finished, the same event again is a replay and moves nothing.
+  const again = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, e);
+  assertEquals(again.body, { ok: true, ignored: "replay" });
+  assertEquals(fake.rpcs.length, 2);
+});
+
+Deno.test("dispute hold: a won close that died before it released the hold is finished by the retry", async () => {
+  const store = eventRows(voucherListTable);
+  const fake = fakeAdmin({ table: store.table, rpc: holdRpc });
+  const e = event("charge.dispute.closed", voucherDispute("won"));
+  store.rows.set(e.id, { processed_at: null });
+  const retry = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, e);
+  assertEquals(retry.body.hold, "released");
+  assertEquals(fake.rpcs, [{ name: "wallet_dispute_hold_close", args: { p_dispute_id: "dp_1", p_payment_intent: "pi_v", p_outcome: "released" } }]);
+  assertEquals(typeof store.rows.get(e.id)?.processed_at, "string");
+});
+
+Deno.test("dispute hold: a retry that fails again forgets the event, so the next one runs from the start", async () => {
+  const store = eventRows(voucherListTable);
+  const fake = fakeAdmin({ table: store.table, rpc: () => ({ error: { message: "timeout" } }) });
+  const e = event("charge.dispute.closed", voucherDispute("won"));
+  store.rows.set(e.id, { processed_at: null });
+  const retry = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, e);
+  assertEquals(retry.status, 500);
+  assertEquals(store.rows.has(e.id), false);
+});
+
+Deno.test("dispute hold: an unfinished event of any other type is still a replay; an event row that cannot be read answers 500 and is kept", async () => {
+  const store = eventRows(voucherListTable);
+  const fake = fakeAdmin({ table: store.table, rpc: holdRpc });
+  const created = event("charge.dispute.created", voucherDispute("needs_response"));
+  store.rows.set(created.id, { processed_at: null });
+  const again = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, created);
+  assertEquals(again.body, { ok: true, ignored: "replay" });
+  assertEquals(fake.rpcs, []);
+
+  const blind = fakeAdmin({
+    table: (op) => {
+      if (op.table === "stripe_connect_events" && op.kind === "insert") return { error: { code: "23505", message: "duplicate key" } };
+      if (op.table === "stripe_connect_events" && op.kind === "select") return { error: { message: "timeout" } };
+      return voucherListTable(op);
+    },
+  });
+  const r = await handleConnectEvent({ admin: blind.client, stripe: noStripe, livemode: false }, event("charge.dispute.closed", voucherDispute("lost")));
+  assertEquals([r.status, r.body.reason], [500, "event_read"]);
+  assertEquals(blind.rpcs, []);
+  assertEquals(blind.ops.some((o) => o.table === "stripe_connect_events" && o.kind === "delete"), false);
+});
+
 Deno.test("dispute: lost on a payment reads the charge on the place's account and refunds the whole charge as dispute_lost", async () => {
   const calls: string[] = [];
   const fake = fakeAdmin({ table: ledgerTable, rpc: refundOk });
@@ -598,19 +704,9 @@ Deno.test("dispute: a refund arriving after the lost dispute still counts what t
 });
 
 Deno.test("dispute: the same lost event twice runs the refund once (the replay guard)", async () => {
-  const seen = new Set<string>();
-  const fake = fakeAdmin({
-    table: (op) => {
-      if (op.table === "stripe_connect_events" && op.kind === "insert") {
-        const id = (op.payload as { id: string }).id;
-        if (seen.has(id)) return { error: { code: "23505", message: "duplicate key" } };
-        seen.add(id);
-        return { data: null };
-      }
-      return ledgerTable(op);
-    },
-    rpc: refundOk,
-  });
+  // The event's row is kept as the database keeps it: the first delivery
+  // finished, so its processed_at is set (MESITA-5644 reads it).
+  const fake = fakeAdmin({ table: eventRows(ledgerTable).table, rpc: refundOk });
   const stripe = disputeStripe({ id: "ch_d", amount: 10000, amount_refunded: 0, payment_intent: "pi_d" });
   const e = event("charge.dispute.closed", dispute("lost"));
   await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, e);

@@ -7,18 +7,14 @@ import type {
   PlaceCreatePayment,
   StartPlaceCreateAnswer,
 } from "@/lib/api/place-create";
+import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { href } from "@/lib/routes/href";
 import { placeHref } from "@/lib/place-route";
 
 /** "US$1", "US$1.50": dollars, never a bare "$" (it reads as pesos in
  *  Mexico); whole dollars drop the cents. */
 export function placeCreatePrice(cents: number): string {
-  const whole = cents % 100 === 0;
-  const n = (cents / 100).toLocaleString("en-US", {
-    minimumFractionDigits: whole ? 0 : 2,
-    maximumFractionDigits: whole ? 0 : 2,
-  });
-  return `US$${n}`;
+  return moneyLabel(cents, "USD");
 }
 
 /** A refused start, in the guest's words. */

@@ -1,3 +1,4 @@
+import { moneyLabel } from "@mesita/place-profile/lib/money";
 import type { GuestPlan } from "@/lib/guest-standing";
 import {
   FREE_RESERVATIONS_PER_MONTH,
@@ -29,19 +30,21 @@ export type PlanRowWords = {
   soonPerks?: ReadonlyArray<readonly [string, string]>;
 };
 
-/** "$2" for whole dollars, "$2.50" otherwise. */
+/** A plan price in the one money format (MESITA-5615, Genesis Rule 4):
+ *  "US$2" for whole dollars, "US$2.50" otherwise. */
 export function dollars(cents: number): string {
-  return cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
+  return moneyLabel(cents, "USD");
 }
 
 // The currency is named (MESITA-3887, Pato: "mention usd"): every other
 // amount in the app is pesos ("MX$1,000"), so a bare "$1" read as pesos.
-export const PRO_PRICE_LINE = `${dollars(PRO_PRICE_CENTS)} USD a month`;
+// The prefix names it, as on every other amount: "US$1 a month".
+export const PRO_PRICE_LINE = `${dollars(PRO_PRICE_CENTS)} a month`;
 
 export const PLAN_ROWS: Record<GuestPlan, PlanRowWords> = {
   free: {
     title: "Free",
-    // "$0", not "Free" twice on one row (MESITA-4359, decision 7A); built,
+    // "US$0", not "Free" twice on one row (MESITA-4359, decision 7A); built,
     // never typed, like Pro's (class-plan.test.tsx bars a typed price).
     price: dollars(0),
     perk: `${FREE_RESERVATIONS_PER_MONTH} reservations per month`,

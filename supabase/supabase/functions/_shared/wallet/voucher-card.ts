@@ -53,7 +53,7 @@ import { toStripeAmount } from "./money.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { MoneyVoucherKey } from "./money-state.ts";
 import type { AccountRow } from "../business/payments.ts";
-import { PURCHASE_PI_TTL_MS, type PurchaseStore, purchaseStore, recordPayWith } from "./purchase-pi.ts";
+import { purchasePayWindowMs, type PurchaseStore, purchaseStore, recordPayWith } from "./purchase-pi.ts";
 import { type CardStep, isPaymentMethodId } from "../bills/tab-card.ts";
 import { type BuyRefusal, openPurchaseRow, type PurchaseOrigin, REFUSAL_FOR, sameUnits, type VoucherCatalogLine, voucherMetadata, voucherName } from "./vouchers.ts";
 import { availableAtFor, type VoucherPlace } from "./wallet.ts";
@@ -227,15 +227,16 @@ async function stepOf(
  *  Never stepOf's default branch: a requires_payment_method PI here is the
  *  normal state BEFORE the browser confirms (and after a wallet decline, when
  *  the same PI takes another payment method), so it is kept, with its rows
- *  open, while it is younger than PURCHASE_PI_TTL_MS; the cron's
- *  cancel-then-release clears it after that. A succeeded PI credits every
+ *  open, while it is inside its own pay window (MESITA-5659: the row's
+ *  pay_window_minutes, kept from the open); the cron's cancel-then-release
+ *  clears it after that. A succeeded PI credits every
  *  row and records the wallet (the one writer, purchase-pi.ts). */
 async function expressStepOf(
   store: PurchaseStore,
   stripe: StripeCall,
   row: Units,
   pi: Record<string, unknown>,
-  ctx: { publishableKey: string | null; amount: number; createdAt: string; nowMs: number },
+  ctx: { publishableKey: string | null; amount: number; createdAt: string; payWindowMinutes: number | null; nowMs: number },
 ): Promise<{ ok: true; step: ExpressStep } | CardBuyRefusal> {
   const piId = String(pi.id);
   switch (pi.status) {
@@ -251,7 +252,7 @@ async function expressStepOf(
       return refuse(409, "closed", "That payment was cancelled. Tap again to start over.");
     default: {
       // requires_payment_method | requires_action | requires_confirmation.
-      if (ctx.nowMs - Date.parse(ctx.createdAt) >= PURCHASE_PI_TTL_MS) {
+      if (ctx.nowMs - Date.parse(ctx.createdAt) >= purchasePayWindowMs(ctx.payWindowMinutes)) {
         // Too old to take a payment now; the cron cancels it, then releases.
         return refuse(409, "closed", "That payment timed out. Tap again to start over.");
       }
@@ -440,6 +441,7 @@ export async function runVoucherCard(
         publishableKey: args.publishableKey,
         amount: toStripeAmount(amount, args.currency),
         createdAt: row.created_at,
+        payWindowMinutes: row.pay_window_minutes ?? null,
         nowMs: args.nowMs,
       });
       return r.ok ? expressDone(r.step) : r;
@@ -581,6 +583,9 @@ export async function openVoucherCard(
     origin?: PurchaseOrigin | null;
     /** MESITA-5548: money_config.collect_fee (fee.ts). */
     collectFee?: boolean;
+    /** MESITA-5659: money_config.guest_pay_window_minutes as it reads now;
+     *  openPurchaseRow keeps it on the rows. */
+    payWindowMinutes?: number;
     /** MESITA-5551: the offer's catalog the guest's lines were checked
      *  against; openPurchaseRow refuses a price that moved since. */
     seen?: Record<MoneyVoucherKey, Pick<VoucherCatalogLine, "price_cents" | "credit_cents">>;

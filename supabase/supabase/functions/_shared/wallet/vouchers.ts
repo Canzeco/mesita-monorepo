@@ -10,7 +10,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { moneyLabel } from "../core/money-label.ts";
-import { MESITA_FEE_BPS_VOUCHER, MIN_CHARGE_CENTS, MONEY_CURRENCY, VOUCHER_CATALOG, type VoucherBonusBps, voucherBonusCents, voucherFeeCents, currencyForCountry, voucherPriceCents } from "./money.ts";
+import { MESITA_FEE_BPS_VOUCHER, MIN_CHARGE_CENTS, MONEY_CURRENCY, VOUCHER_CATALOG, type VoucherBonusBps, voucherBonusCents, currencyForCountry, voucherPriceCents } from "./money.ts";
+import { voucherFeeCents } from "./fee.ts";
 import { type PreviewOrderKey, readCashbackRates, readPreviewOrder, readVoucherPrices, voucherBonusFrom } from "./cashback.ts";
 import type { MoneyCode } from "./money-codes.ts";
 import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey, moneyState, previewVoucher, type VoucherReason } from "./money-state.ts";
@@ -709,8 +710,8 @@ export async function readPlaceOutstanding(admin: SupabaseClient, placeId: strin
  *  MESITA-5134: the check and the rows are ONE database call,
  *  wallet_open_purchase, under a per-place advisory lock, and
  *  wallet_place_outstanding counts the credit of purchases still being paid
- *  (opening or open, last 30 minutes), so two buys at once can never both
- *  pass the limit. A quick read here first answers the common refusal
+ *  (opening or open, for their own pay window plus 20 minutes), so two buys
+ *  at once can never both pass the limit. A quick read here first answers the common refusal
  *  without the lock. The bonus is the package's now, stored on the row, so a
  *  later change never moves a bought voucher; the price too (MESITA-5551:
  *  the stored price of this moment, kept on the row). */
@@ -734,6 +735,12 @@ export async function openPurchaseRow(
      *  a save between the two reads answers 409 price_changed, so a row is
      *  never opened at a price the guest did not see. Absent: no check. */
     seen?: Record<MoneyVoucherKey, Pick<VoucherCatalogLine, "price_cents" | "credit_cents">>;
+    /** MESITA-5659: the minutes the guest has to pay
+     *  (money_config.guest_pay_window_minutes, read by the caller for this
+     *  buy). Kept on the lead and every follower, so a later save in Admin ›
+     *  Offers never shortens a payment already started. Absent: the rows
+     *  store none and read ten minutes (purchasePayWindowMs). */
+    payWindowMinutes?: number;
   },
 ): Promise<{ ok: true; duplicate: false; purchaseId: string } | { ok: true; duplicate: true } | BuyRefusal> {
   const followers = args.followers ?? [];
@@ -775,7 +782,13 @@ export async function openPurchaseRow(
     pay_with: args.paySource === "express" ? "express" : null,
   });
   const { data, error } = await admin.rpc("wallet_open_purchase", {
-    p_lead: { ...row(args.voucher), request_id: args.requestId, ...(args.origin ? { origin: args.origin } : {}) },
+    p_lead: {
+      ...row(args.voucher),
+      request_id: args.requestId,
+      ...(args.origin ? { origin: args.origin } : {}),
+      // MESITA-5659: the lead's window is every row's (one PaymentIntent).
+      ...(args.payWindowMinutes !== undefined ? { pay_window_minutes: args.payWindowMinutes } : {}),
+    },
     p_followers: followers.map(row),
     p_limit_cents: limit,
   });

@@ -213,11 +213,51 @@ export type VoucherDispute = {
   /** The purchase's one status, a voucher key of the ticket status catalog
    *  (MESITA-5582). Null only for a stored status the catalog does not know. */
   ticket_status: string | null;
+  /** How much of the price went back to the card; less than `amount_cents`
+   *  on a part refund (MESITA-5643). 0 from a server that does not send it. */
+  refunded_cents: number;
   dispute_status: string;
   disputed_at: string;
   paid_at: string | null;
 };
-export type VoucherSales = { window_weeks: number; weeks: VoucherSalesWeek[]; disputes: VoucherDispute[] };
+/** One sold voucher on the sales card, a ticket to open (MESITA-5603). */
+export type VoucherPurchaseRow = {
+  id: string;
+  place_name: string;
+  size: VoucherSize;
+  amount_cents: number;
+  bonus_cents: number;
+  currency: string;
+  paid_at: string;
+};
+export type VoucherSales = { window_weeks: number; weeks: VoucherSalesWeek[]; disputes: VoucherDispute[]; purchases: VoucherPurchaseRow[] };
+
+/** A voucher purchase's ticket as Mesita staff see it (MESITA-5603): the
+ *  owner's Monitor breakdown, built by the same server code, plus Stripe's
+ *  processing fee and Mesita's net, which the owner never sees. A null
+ *  amount is unknown ("not recorded"), never zero. */
+export type VoucherTicket = {
+  id: string;
+  place_name: string;
+  size: VoucherSize | null;
+  currency: string;
+  ticket_status: string | null;
+  paid_at: string | null;
+  refunded_cents: number;
+  paid_cents: number;
+  place_share_cents: number | null;
+  mesita_share_cents: number | null;
+  credits_now_cents: number;
+  bonus_cents: number;
+  bonus_available_at: string | null;
+  credit_line_cents: number;
+  payment_method: string;
+  stripe_fee_cents: number | null;
+  stripe_fee_currency: string | null;
+  stripe_fee_payer: "account" | "application" | null;
+  mesita_net_cents: number | null;
+  mesita_fee_at_charge: boolean;
+};
 
 const EMPTY_TOTAL: SizeTotal = { count: 0, amount_cents: 0, bonus_cents: 0 };
 function sizeTotal(v: unknown): SizeTotal {
@@ -276,9 +316,67 @@ export async function getVoucherSales(): Promise<ActionResult<VoucherSales>> {
     currency: String(p.currency ?? "mxn").toUpperCase(),
     status: String(p.status ?? ""),
     ticket_status: voucherCatalogStatus(p, nowMs),
+    refunded_cents: typeof p.refunded_cents === "number" ? p.refunded_cents : 0,
     dispute_status: String(p.dispute_status ?? ""),
     disputed_at: String(p.disputed_at ?? ""),
     paid_at: typeof p.paid_at === "string" ? p.paid_at : null,
   }));
-  return { ok: true, window_weeks: typeof d.window_weeks === "number" ? d.window_weeks : 12, weeks, disputes };
+  const purchases = (Array.isArray(d.purchases) ? d.purchases : []).map((p: Record<string, unknown>) => ({
+    id: String(p.id ?? ""),
+    place_name: String(p.place_name ?? p.place_id ?? ""),
+    size: sizeOf(p.size) ?? "small",
+    amount_cents: typeof p.amount_cents === "number" ? p.amount_cents : 0,
+    bonus_cents: typeof p.bonus_cents === "number" ? p.bonus_cents : 0,
+    currency: String(p.currency ?? "mxn").toUpperCase(),
+    paid_at: String(p.paid_at ?? ""),
+  }));
+  return { ok: true, window_weeks: typeof d.window_weeks === "number" ? d.window_weeks : 12, weeks, disputes, purchases };
+}
+
+function sizeOf(v: unknown): VoucherSize | null {
+  return v === "welcome" || v === "small" || v === "medium" || v === "big" ? v : null;
+}
+/** A whole number of cents, or null: an amount the server did not send is
+ *  unknown, never zero. */
+function centsOrNull(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+/** One voucher purchase's ticket: admin-voucher-sales-get with its id. The
+ *  server stores Stripe's fee the first time a paid purchase without one is
+ *  opened; nothing else is written. */
+export async function getVoucherTicket(purchaseId: string): Promise<ActionResult<{ ticket: VoucherTicket }>> {
+  const r = await efInvoke<{ ticket?: Record<string, unknown> }>("admin-voucher-sales-get", { purchase_id: purchaseId });
+  if (!r.ok) return { ok: false, error: r.error };
+  const t = r.data.ticket;
+  if (!t || typeof t !== "object") return { ok: false, error: "The server sent no ticket" };
+  const b = (t.breakdown ?? {}) as Record<string, unknown>;
+  const a = (t.admin ?? {}) as Record<string, unknown>;
+  const paid = centsOrNull(b.paid_cents);
+  if (paid === null) return { ok: false, error: "The server sent no breakdown" };
+  return {
+    ok: true,
+    ticket: {
+      id: String(t.id ?? purchaseId),
+      place_name: String(t.place_name ?? t.place_id ?? ""),
+      size: sizeOf(t.size),
+      currency: String(t.currency ?? "mxn").toUpperCase(),
+      ticket_status: typeof t.ticket_status === "string" && ticketStatus("voucher", t.ticket_status) ? t.ticket_status : null,
+      paid_at: typeof t.paid_at === "string" ? t.paid_at : null,
+      refunded_cents: centsOrNull(t.refunded_cents) ?? 0,
+      paid_cents: paid,
+      place_share_cents: centsOrNull(b.place_share_cents),
+      mesita_share_cents: centsOrNull(b.mesita_share_cents),
+      credits_now_cents: centsOrNull(b.credits_now_cents) ?? paid,
+      bonus_cents: centsOrNull(b.bonus_cents) ?? 0,
+      bonus_available_at: typeof b.bonus_available_at === "string" ? b.bonus_available_at : null,
+      credit_line_cents: centsOrNull(b.credit_line_cents) ?? paid,
+      payment_method: String(b.payment_method ?? "card"),
+      stripe_fee_cents: centsOrNull(a.stripe_fee_cents),
+      stripe_fee_currency: typeof a.stripe_fee_currency === "string" ? a.stripe_fee_currency.toUpperCase() : null,
+      stripe_fee_payer: a.stripe_fee_payer === "account" || a.stripe_fee_payer === "application" ? a.stripe_fee_payer : null,
+      mesita_net_cents: centsOrNull(a.mesita_net_cents),
+      mesita_fee_at_charge: a.mesita_fee_at_charge === true,
+    },
+  };
 }

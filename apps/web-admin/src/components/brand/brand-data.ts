@@ -166,13 +166,188 @@ export const BRAND_GEOMETRY = {
   markOpticalCenterPct: 0.432,
 } as const;
 
-export const BRAND_TYPE = {
-  display: {
-    family: "Fraunces",
-    use: "h1-h3, the wordmark, numerals in hero positions",
+// The Beta tag: the word in a thin pill, to the right of the wordmark.
+// `pill` and `gap` are in the tag's own type size; `minSize` is the
+// narrowest each drawn lockup with the tag may be, where its type is
+// `floorPx`. MesitaBetaTag draws it; the files are /brand/*-beta-*.svg.
+export const BRAND_BETA_TAG = {
+  text: "Beta",
+  family: "Inter",
+  fontToken: "--font-body",
+  weight: 600,
+  tracking: "0.02em",
+  floorPx: 10,
+  sizeOfXHeight: 0.5,
+  sizeOfWrittenWordmark: 0.28,
+  pill: {
+    height: 1.6,
+    padX: 0.6,
+    stroke: 0.12,
   },
+  gap: 1,
+  lockups: ["wordmark", "horizontal"],
+  minSize: {
+    wordmarkPx: 170,
+    horizontalPx: 231,
+  },
+  clearSpace: "The tag is part of the lockup: the logo's clear space (art.clearSpace) is kept around the lockup with its tag, measured from the pill's outer edge. Nothing sits between the wordmark and the tag.",
+  use: "Beside the wordmark where a product names itself: the guest app's header, the rail and the sign-in page of Mesita Business. Once per screen. Never on the app icon, never alone, never in capitals, and no other word: the product is never called anything but a beta.",
+} as const;
+
+export const BRAND_TYPE = {
   body: {
     family: "Inter",
-    use: "everything else",
+    token: "--font-body",
+    loaded: true,
+    use: "Every word of every product. In the guest app, the landing and the phone it is also the titles: semibold, at their own size.",
+  },
+  display: {
+    family: "Fraunces",
+    token: "--font-display",
+    loaded: true,
+    use: "The titles of the two consoles: h1 to h3 and .font-display. No other product loads it; a guest never sees it.",
+  },
+  wordmark: {
+    family: "Outfit",
+    token: "--font-wordmark",
+    loaded: true,
+    use: "The word Mesita set as type, wherever a product writes its own name: the guest app's header, both consoles' rails, the sign-in covers, the share card. The sign-in page of Mesita Business also sets its headlines in it. The landing draws the logo and does not load it.",
   },
 } as const;
+
+// The one type scale: `size` and `line` are pixels at a 16px root, and
+// the two tokens hold them in rem.
+export const BRAND_TYPE_SCALE = [
+  {
+    step: "meta",
+    token: "--type-size-meta",
+    lineToken: "--type-line-meta",
+    size: 10,
+    line: 14,
+    use: "Dense meta: the floor. Nothing is smaller.",
+  },
+  {
+    step: "label",
+    token: "--type-size-label",
+    lineToken: "--type-line-label",
+    size: 11,
+    line: 15.4,
+    use: "Group labels and dense chips.",
+  },
+  {
+    step: "eyebrow",
+    token: "--type-size-eyebrow",
+    lineToken: "--type-line-eyebrow",
+    size: 12,
+    line: 15.6,
+    use: "The uppercase line above a title; its weight and tracking are the role's.",
+  },
+  {
+    step: "body",
+    token: "--type-size-body",
+    lineToken: "--type-line-body",
+    size: 13,
+    line: 19.5,
+    use: "Help text and field labels in a dense screen.",
+  },
+  {
+    step: "xs",
+    token: "--type-size-xs",
+    lineToken: "--type-line-xs",
+    size: 12,
+    line: 16,
+    use: "Captions, status boxes, small buttons.",
+  },
+  {
+    step: "sm",
+    token: "--type-size-sm",
+    lineToken: "--type-line-sm",
+    size: 14,
+    line: 20,
+    use: "Row text and console body.",
+  },
+  {
+    step: "base",
+    token: "--type-size-base",
+    lineToken: "--type-line-base",
+    size: 16,
+    line: 24,
+    use: "Body text; the floor of a form control.",
+  },
+  {
+    step: "lg",
+    token: "--type-size-lg",
+    lineToken: "--type-line-lg",
+    size: 18,
+    line: 28,
+    use: "Section headings.",
+  },
+  {
+    step: "xl",
+    token: "--type-size-xl",
+    lineToken: "--type-line-xl",
+    size: 20,
+    line: 28,
+    use: "Sub-titles.",
+  },
+  {
+    step: "2xl",
+    token: "--type-size-2xl",
+    lineToken: "--type-line-2xl",
+    size: 24,
+    line: 32,
+    use: "Screen and page titles.",
+  },
+  {
+    step: "3xl",
+    token: "--type-size-3xl",
+    lineToken: "--type-line-3xl",
+    size: 30,
+    line: 36,
+    use: "Large titles; the written wordmark.",
+  },
+  {
+    step: "4xl",
+    token: "--type-size-4xl",
+    lineToken: "--type-line-4xl",
+    size: 36,
+    line: 40,
+    use: "Section titles of the landing.",
+  },
+  {
+    step: "5xl",
+    token: "--type-size-5xl",
+    lineToken: "--type-line-5xl",
+    size: 48,
+    line: 48,
+    use: "Hero figures and the landing hero on a phone.",
+  },
+] as const;
+
+// The weights this app may set.
+export const BRAND_TYPE_WEIGHTS = [
+  {
+    name: "normal",
+    token: "--type-weight-normal",
+    value: 400,
+    use: "Running text.",
+  },
+  {
+    name: "medium",
+    token: "--type-weight-medium",
+    value: 500,
+    use: "Console and landing labels. The guest app and the phone refuse it (MESITA-4447): they step from normal to semibold.",
+  },
+  {
+    name: "semibold",
+    token: "--type-weight-semibold",
+    value: 600,
+    use: "Names, titles and buttons.",
+  },
+  {
+    name: "bold",
+    token: "--type-weight-bold",
+    value: 700,
+    use: "A figure that leads (money, a bonus), and the written wordmark.",
+  },
+] as const;

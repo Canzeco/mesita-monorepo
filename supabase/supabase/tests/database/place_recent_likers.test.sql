@@ -1,7 +1,9 @@
--- MESITA-5226 — Home's like bar: who place_recent_likers returns. Private
+-- MESITA-5226 — Home's likes preview: who place_recent_likers returns. Private
 -- members, possible minors, quiet and deleted likers never come back; at most
--- the limit per place, photo first then newest (MESITA-5344); the total counts every shown liker; no
--- consumer id leaves; only service_role may call it.
+-- three per place, by score (MESITA-5601: recency and capped followers, so
+-- with no follower count known the newest first; a photo moves nobody up); the
+-- total counts every shown liker; no consumer id and no last name leave; only
+-- service_role may call it. The ranking itself: place_like_preview.test.sql.
 
 begin;
 
@@ -38,21 +40,24 @@ select is(
 select is(
   (select array_agg(avatar_url order by created_at desc) from public.place_recent_likers(array['00000000-0000-4000-8000-000000005226']::uuid[])),
   array['https://x/ana.jpg', null, null]::text[],
-  'newest first, the photo whatever the level'
+  'newest first when no follower count is known, the photo whatever the level'
 );
--- MESITA-5344: an older liker with a photo beats newer likers without one.
+-- MESITA-5601 retires MESITA-5344's photo-first: recency and capped followers
+-- are the only inputs, so an older liker with a photo stays behind.
 update public.consumers set avatar_url = 'https://x/dani.jpg' where id = '00000000-0000-4000-8000-0000000e5226';
+update public.place_like_preview set refreshed_at = now() - interval '16 minutes'
+ where place_id = '00000000-0000-4000-8000-000000005226';
 select is(
-  (select array_agg(avatar_url order by avatar_url nulls last) from public.place_recent_likers(array['00000000-0000-4000-8000-000000005226']::uuid[])),
-  array['https://x/ana.jpg', 'https://x/dani.jpg', null]::text[],
-  'the likers with a photo first, then the newest without one'
+  (select array_agg(avatar_url order by created_at desc) from public.place_recent_likers(array['00000000-0000-4000-8000-000000005226']::uuid[])),
+  array['https://x/ana.jpg', null, null]::text[],
+  'a photo moves nobody up: the three are still the three newest'
 );
 update public.consumers set avatar_url = null where id = '00000000-0000-4000-8000-0000000e5226';
 
 select is(
   (select count(*)::int from public.place_recent_likers(array['00000000-0000-4000-8000-000000005226']::uuid[], 50)),
-  4,
-  'the limit is capped at five, so fifty returns the four likers'
+  3,
+  'the limit is capped at three, the stored faces, so fifty returns three of the four likers'
 );
 select is(
   (select max(total)::int from public.place_recent_likers(array['00000000-0000-4000-8000-000000005226']::uuid[])),
@@ -78,9 +83,10 @@ select is(
 );
 
 select ok(
-  (select not ('consumer_id' = any (proargnames)) and not ('first_name' = any (proargnames))
+  (select not ('consumer_id' = any (proargnames)) and not ('last_name' = any (proargnames))
+            and not ('instagram_followers_count' = any (proargnames))
      from pg_proc where proname = 'place_recent_likers'),
-  'no consumer id and no name leave'
+  'no consumer id, no last name and no follower count leave'
 );
 select ok(
   not has_function_privilege('anon', 'public.place_recent_likers(uuid[], integer)', 'execute')
