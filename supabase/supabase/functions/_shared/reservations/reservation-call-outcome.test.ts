@@ -13,6 +13,7 @@ import {
   hadUnreadCall,
   inFlightStep,
   INITIATION_FAILURE,
+  type OutcomePlace,
   type OutcomeStore,
   type OutcomeTicket,
   owedCallStep,
@@ -88,7 +89,11 @@ function placedBooking(over: Partial<OutcomeTicket> = {}): OutcomeTicket {
   };
 }
 
-function memoryStore(row: OutcomeTicket) {
+function memoryStore(
+  row: OutcomeTicket,
+  place: OutcomePlace = { name: "Lugar", hours: null, lng: -99.1 },
+  lead = 120,
+) {
   const table = { row: { ...row } as Record<string, unknown> };
   const notified: ReservationOutcome[] = [];
   const kicked: string[] = [];
@@ -99,7 +104,8 @@ function memoryStore(row: OutcomeTicket) {
         .reminder_conversation_id].includes(id);
       return Promise.resolve(hit ? (structuredClone(r) as OutcomeTicket) : null);
     },
-    place: () => Promise.resolve({ name: "Lugar", hours: null, lng: -99.1 }),
+    place: () => Promise.resolve(place),
+    expireBeforeMinutes: () => Promise.resolve(lead),
     write(id, patch, match) {
       // The production store goes through writeReservation: every patch the
       // door decides must pass the same validator.
@@ -232,6 +238,92 @@ Deno.test("no answer on intent 2 of 6 at a closed place parks until 30 min after
   const noon = decideLegOutcome("book", ticket("2026-08-10T18:00:00.000Z"), INITIATION_FAILURE, place, now);
   assertEquals(noon.patch.state, "unreachable");
   assertEquals(noon.notify, "unreachable");
+});
+
+// ── No try is parked that cannot ring in time (MESITA-5640) ────────────────
+// A ticket left Pending with no call coming is a dead end a build cannot
+// catch: the guest reads Pending for hours and the place is never rung.
+
+// The place opens at 13:00 every day; Mexico City is UTC−6.
+const OPENS_AT_ONE = {
+  name: "Lugar",
+  hours: {
+    monday: [{ open: "13:00", close: "22:00" }],
+    tuesday: [{ open: "13:00", close: "22:00" }],
+  },
+  lng: -99.1,
+};
+// Monday 2026-08-10, 23:05 in Mexico City: try 2 just rang out.
+const AFTER_TRY_TWO = new Date(Date.UTC(2026, 7, 11, 5, 5));
+const twoTries = (reservedAt: string, over: Partial<OutcomeTicket> = {}) =>
+  placedBooking({ call_attempts: 2, attempts_planned: 6, reserved_at: reservedAt, consumer_notify: "app", ...over });
+
+Deno.test("apply: booked while closed for a table too soon after opening, try 2 unanswered ends it at once and tells the guest", async () => {
+  // Table tomorrow at 14:00. Try 3 would ring at 13:30, past the line at
+  // 12:00 (2 hours before the table), where the sweep would end the ticket.
+  const s = memoryStore(twoTries("2026-08-11T20:00:00.000Z"), OPENS_AT_ONE);
+  const res = await applyCallResult(s.store, "conv_1", INITIATION_FAILURE, AFTER_TRY_TWO);
+  assertEquals(res.applied, true);
+  assertEquals(s.table.row.state, "unreachable");
+  assertEquals(s.table.row.attempts_state, "exhausted");
+  assertEquals(s.table.row.next_attempt_at, null);
+  assertEquals(s.notified, ["unreachable"]);
+  // The note counts the calls made (2), not the maximum (6).
+  assertEquals(
+    s.table.row.last_call_state,
+    "no answer after 2 intents — the next try would ring less than 120 min before the table's time",
+  );
+});
+
+Deno.test("apply: a try that falls before the expiry line is still parked, and one on the line is not", async () => {
+  // Table tomorrow at 20:00: try 3 at 13:30 is well before the line at 18:00.
+  const early = memoryStore(twoTries("2026-08-12T02:00:00.000Z"), OPENS_AT_ONE);
+  await applyCallResult(early.store, "conv_1", INITIATION_FAILURE, AFTER_TRY_TWO);
+  assertEquals(early.table.row.state, "pending");
+  assertEquals(early.table.row.attempts_state, "scheduled");
+  assertEquals(early.table.row.next_attempt_at, "2026-08-11T19:30:00.000Z");
+  assertEquals(early.notified, []);
+
+  // Table at 15:30: try 3 at 13:30 sits exactly on the line. The sweep that
+  // would wake it expires it first, so it is not parked either.
+  const onLine = memoryStore(twoTries("2026-08-11T21:30:00.000Z"), OPENS_AT_ONE);
+  await applyCallResult(onLine.store, "conv_1", INITIATION_FAILURE, AFTER_TRY_TWO);
+  assertEquals(onLine.table.row.state, "unreachable");
+
+  // The lead is the number on Admin › Reservations: at 60 minutes a 15:00
+  // table keeps its 13:30 try (the line is 14:00).
+  const shortLead = memoryStore(twoTries("2026-08-11T21:00:00.000Z"), OPENS_AT_ONE, 60);
+  await applyCallResult(shortLead.store, "conv_1", INITIATION_FAILURE, AFTER_TRY_TWO);
+  assertEquals(shortLead.table.row.attempts_state, "scheduled");
+});
+
+Deno.test("apply: try 2 is still parked inside the lead; only the table's time stops it", async () => {
+  // Asked at 23:05 for a table 40 minutes away: try 1 rang out, try 2 rings.
+  const s = memoryStore(
+    placedBooking({ call_attempts: 1, attempts_planned: 6, reserved_at: "2026-08-11T05:45:00.000Z" }),
+    OPENS_AT_ONE,
+  );
+  await applyCallResult(s.store, "conv_1", INITIATION_FAILURE, AFTER_TRY_TWO);
+  assertEquals(s.table.row.attempts_state, "scheduled");
+  assertEquals(s.table.row.next_attempt_at, "2026-08-11T05:10:00.000Z");
+});
+
+Deno.test("an unread call or nobody who books, with the next try past the line, ends at once too", () => {
+  const t = twoTries("2026-08-11T20:00:00.000Z");
+  const unread = decideLegOutcome("book", t, giveUp("status in-progress never final"), OPENS_AT_ONE, AFTER_TRY_TWO);
+  assertEquals(unread.patch.state, "unresolved");
+  assertEquals(unread.notify, "unresolved");
+  assert(String(unread.patch.last_call_state).includes("less than 120 min before the table's time"));
+
+  const nobody = decideLegOutcome(
+    "book",
+    { ...t, reported_verdict: "unreachable" },
+    DONE_SUCCESS,
+    OPENS_AT_ONE,
+    AFTER_TRY_TWO,
+  );
+  assertEquals(nobody.patch.state, "unreachable");
+  assertEquals(nobody.patch.next_attempt_at, null);
 });
 
 Deno.test("apply: a guest call that was answered closes the callback leg", async () => {

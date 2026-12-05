@@ -49,8 +49,8 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
-import { RETRY_SEED } from "./reservations-config.ts";
-import { nextAttemptAt } from "./reservation-retry.ts";
+import { loadReservationsConfig, RETRY_SEED } from "./reservations-config.ts";
+import { lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
 import { REMINDER_MAX_ATTEMPTS, reminderParkPatch } from "./reservation-reminder.ts";
@@ -336,8 +336,10 @@ export function decideLegOutcome(
   r: CallResult,
   place: OutcomePlace | null,
   now: Date = new Date(),
+  /** retry.expireBeforeMinutes, for a booking call's next try. */
+  expireBeforeMinutes: number = RETRY_SEED.expireBeforeMinutes,
 ): LegDecision {
-  const decided = decideLeg(leg, t, r, place, now);
+  const decided = decideLeg(leg, t, r, place, now, expireBeforeMinutes);
   const row = t as unknown as Record<string, unknown>;
   // The call is over. The claim goes with it unless another leg of the same
   // ticket is still dialing or on the line: that call's clock is the claim.
@@ -379,6 +381,7 @@ function decideLeg(
   r: CallResult,
   place: OutcomePlace | null,
   now: Date,
+  expireBeforeMinutes: number,
 ): LegDecision {
   const zone = placeZone(place);
   const reservedAt = t.reserved_at ? new Date(t.reserved_at) : null;
@@ -386,7 +389,15 @@ function decideLeg(
     classifyFailedConversation(r.errorCode) === "platform";
   const outageRetries = num(t.outage_retries);
 
-  if (leg === "book") return withNotBookedCall(decideBooking(t, r, place, platformKill, now), t, zone, reservedAt, now);
+  if (leg === "book") {
+    return withNotBookedCall(
+      decideBooking(t, r, place, platformKill, now, expireBeforeMinutes),
+      t,
+      zone,
+      reservedAt,
+      now,
+    );
+  }
 
   if (leg === "callback") {
     const label = t.state === "confirmed"
@@ -603,11 +614,19 @@ function decideBooking(
   place: OutcomePlace | null,
   platformKill: boolean,
   now: Date,
+  expireBeforeMinutes: number,
 ): LegDecision {
   const zone = placeZone(place);
   const n = num(t.call_attempts);
   // What the launch stamped from Admin › Reservations (retry.maxAttempts).
   const planned = num(t.attempts_planned) || RETRY_SEED.maxAttempts;
+  // The next try, when one is left AND it can still ring: before the table's
+  // time (MESITA-3958) and, from try 3 on, before the line where the sweep
+  // stops trying (MESITA-5640). Otherwise the ticket ends with this call, so
+  // the guest is told now and no try is parked that would never ring.
+  const planNext = n < planned ? nextAttemptAt(place?.hours ?? null, zone, n, now) : null;
+  const next = planNext && tryInTime(planNext.at, t.reserved_at, n, expireBeforeMinutes) ? planNext : null;
+  const spent = planNext ? lateTryNote(planNext.at, t.reserved_at, expireBeforeMinutes) : "attempts spent";
   const prior: ReservationAttempt[] = Array.isArray(t.attempts)
     ? (t.attempts as ReservationAttempt[]).map((a) => ({ ...a }))
     : [];
@@ -662,9 +681,7 @@ function decideBooking(
 
   if (!reported && r.final && !r.answered) {
     setResult("no_answer");
-    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, n, now) : null;
-    // Never ring the place at or after the table's time (MESITA-3958).
-    if (next && beforeTable(next.at, t.reserved_at)) {
+    if (next) {
       // The place's own hours decide when we try again; the cron wakes it.
       return {
         patch: {
@@ -683,7 +700,8 @@ function decideBooking(
         state: "unreachable",
         callback_state: "skipped",
         ...releaseOldHold,
-        last_call_state: `no answer after ${planned} intent${planned === 1 ? "" : "s"}`,
+        // The calls made, not the configured maximum (MESITA-5640).
+        last_call_state: cut(`no answer after ${n} intent${n === 1 ? "" : "s"}${planNext ? ` — ${spent}` : ""}`),
       },
       notify: "unreachable",
     };
@@ -697,8 +715,7 @@ function decideBooking(
   // Null = no retry is left: the caller ends the ticket.
   const retryUnread = (result: string, why: string): LegDecision | null => {
     setResult(result);
-    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, n, now) : null;
-    if (!next || !beforeTable(next.at, t.reserved_at)) return null;
+    if (!next) return null;
     return {
       patch: {
         attempts,
@@ -711,8 +728,6 @@ function decideBooking(
       },
     };
   };
-  const spent = n < planned ? "the table's time would pass before the retry" : "attempts spent";
-
   if (!reported && !r.final) {
     // Never learned the end of the call.
     const why = `outcome unknown (${r.unread ?? `status ${r.status}`})`;
@@ -753,8 +768,7 @@ function decideBooking(
   }
   if (verdict === "unreachable") {
     setResult("unreachable");
-    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, n, now) : null;
-    if (next && beforeTable(next.at, t.reserved_at)) {
+    if (next) {
       return {
         patch: {
           attempts,
@@ -774,7 +788,7 @@ function decideBooking(
         state: "unreachable",
         callback_state: "skipped",
         ...releaseOldHold,
-        last_call_state: `intent ${n}: no one who books was reached — giving up`,
+        last_call_state: cut(`intent ${n}: no one who books was reached — ${planNext ? spent : "giving up"}`),
       },
       notify: "unreachable",
     };
@@ -892,6 +906,8 @@ export type OutcomeStore = {
   place(placeId: string): Promise<OutcomePlace | null>;
   /** Compare-and-swap update; true when the row matched. */
   write(id: string, patch: ReservationPatch, match: Record<string, string>): Promise<boolean>;
+  /** retry.expireBeforeMinutes as Admin › Reservations has it now. */
+  expireBeforeMinutes(): Promise<number>;
   notify(t: OutcomeTicket, place: OutcomePlace | null, outcome: ReservationOutcome): Promise<void>;
   kickCallback(reservationId: string): Promise<void>;
 };
@@ -917,7 +933,9 @@ export async function applyCallResult(
   if (!leg) return { applied: false, reason: "not_awaiting" };
   const placeId = rowPlaceId(t as unknown as Record<string, unknown>);
   const place = placeId ? await store.place(placeId) : null;
-  const decision = decideLegOutcome(leg, t, result, place, now);
+  // Only a booking call plans a next try against the expiry line.
+  const lead = leg === "book" ? await store.expireBeforeMinutes() : undefined;
+  const decision = decideLegOutcome(leg, t, result, place, now, lead);
   const a = AWAITING[leg];
   const match: Record<string, string> = { [a.field]: a.state, [a.conv]: conversationId };
   if (t.run_id) match.run_id = t.run_id;
@@ -951,6 +969,10 @@ export function supabaseOutcomeStore(admin: SupabaseClient, env: EFEnv, caller: 
     async write(id, patch, match) {
       const res = await writeReservation(admin, { mode: "update", id, patch, match, select: "id" });
       return res.ok && !!res.row;
+    },
+    async expireBeforeMinutes() {
+      // A failed read answers the seed (loadReservationsConfig).
+      return (await loadReservationsConfig(admin)).retry.expireBeforeMinutes;
     },
     async notify(t, place, outcome) {
       await notifyReservationOutcome(admin, {

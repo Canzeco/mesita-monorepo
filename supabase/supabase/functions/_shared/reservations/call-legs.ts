@@ -26,7 +26,7 @@ import {
   resolveElevenLabsKey,
   resolvePhoneNumberId,
 } from "../integrations/elevenlabs/elevenlabs.ts";
-import { atOrAfterOpening, firstCallPlan, nextAttemptAt } from "./reservation-retry.ts";
+import { atOrAfterOpening, firstCallPlan, lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
 import { beforeTable, hadUnreadCall, unreadCallNote } from "./reservation-call-outcome.ts";
 import { readReservable } from "./place-reservable.ts";
@@ -618,6 +618,9 @@ export async function runIntents(input: {
   admin: SupabaseClient;
   reservationId: string;
   attemptsPlanned: number;
+  /** retry.expireBeforeMinutes: from try 3 on, a next try is parked only
+   *  when it rings before this lead ahead of the table (MESITA-5640). */
+  expireBeforeMinutes: number;
   /** Attempts already burned by earlier runs — this run resumes after them. */
   attemptsDone: number;
   /** Log carried across runs so the ticket keeps its full history. */
@@ -666,6 +669,9 @@ export async function runIntents(input: {
   };
   const end = (d: DeadEnd, reason: string, extra: Record<string, unknown> = {}) =>
     endAtDeadEnd(deadEndIo, d, reason, { ...releaseOldHold, ...extra });
+  const lead = input.expireBeforeMinutes;
+  // Tries that rang or were placed, for the end note (MESITA-5640).
+  let made = input.attemptsDone;
   try {
     // The call rings now even when the place is closed (MESITA-5009). The
     // only stop here is the table's own time: nothing rings at or after it.
@@ -737,6 +743,7 @@ export async function runIntents(input: {
       };
       attempts.push(entry);
       capInPlace(attempts);
+      made = n;
       await record({
         attempts,
         call_attempts: n,
@@ -812,8 +819,8 @@ export async function runIntents(input: {
         closeAtPlacement(entry, `intent ${n} failed: ${call.error}`);
         if (n < attemptsPlanned) {
           const next = nextAttemptAt(input.placeHours, input.placeTz, n);
-          if (!beforeTable(next.at, input.reservedAtIso)) {
-            await end("expired", `intent ${n} failed and the table's time would pass before the retry`);
+          if (!tryInTime(next.at, input.reservedAtIso, n, lead)) {
+            await end("expired", `intent ${n} failed and ${lateTryNote(next.at, input.reservedAtIso, lead)}`);
             return;
           }
           await record({
@@ -840,7 +847,7 @@ export async function runIntents(input: {
         closeAtPlacement(entry, `intent ${n}: placed without a conversation id`);
         console.error(`[reservation-call] ${reservationId} intent ${n}: placed without a conversation id`);
         const next = n < attemptsPlanned ? nextAttemptAt(input.placeHours, input.placeTz, n) : null;
-        if (next && beforeTable(next.at, input.reservedAtIso)) {
+        if (next && tryInTime(next.at, input.reservedAtIso, n, lead)) {
           await record({
             attempts,
             attempts_state: "scheduled",
@@ -860,8 +867,8 @@ export async function runIntents(input: {
           callback_state: "skipped",
           ...releaseOldHold,
           last_call_state: `intent ${n}: placed without a conversation id — ${
-            n < attemptsPlanned ? "the table's time would pass before the retry" : "attempts spent"
-          }`,
+            next ? lateTryNote(next.at, input.reservedAtIso, lead) : "attempts spent"
+          }`.slice(0, 200),
         });
         await notify("unresolved");
         return;
@@ -883,7 +890,7 @@ export async function runIntents(input: {
 
     await end(
       "no_answer",
-      `no answer after ${attemptsPlanned} intent${attemptsPlanned === 1 ? "" : "s"}`,
+      `no answer after ${made} intent${made === 1 ? "" : "s"}`,
     );
   } catch (e) {
     if (e instanceof OrphanedRunError) return; // ticket moved on — stop quietly
