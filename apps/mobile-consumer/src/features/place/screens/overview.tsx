@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { useT } from "@/lib/i18n/useT";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -28,6 +29,7 @@ function Box({ title, right, children }: { title: string; right?: ReactNode; chi
  *  times, links, families, tags, stats, score — each its own white card
  *  (PlaceDetailBody.tsx; MESITA-5111). */
 export function Overview({ place, width, photo, onPhoto }: { place: PlaceDetail; width: number; photo: number; onPhoto: (index: number) => void }) {
+  const t = useT();
   const photos = place.photos.length ? place.photos : place.profilePhoto ? [place.profilePhoto] : [];
   return (
     <View style={styles.box}>
@@ -53,7 +55,7 @@ export function Overview({ place, width, photo, onPhoto }: { place: PlaceDetail;
               </View>
             ) : null}
           </View>
-        ) : <Text role="body" tone="muted">No photos yet</Text>}
+        ) : <Text role="body" tone="muted">{t("place.photos.none")}</Text>}
       </Box>
       <Presentation text={place.long_description} />
       <Location place={place} />
@@ -111,6 +113,7 @@ function uberUrl(place: PlaceDetail): string {
 }
 
 function Location({ place }: { place: PlaceDetail }) {
+  const t = useT();
   if (!place.address && place.lat == null) return null;
   const maps = place.reviews_maps.google_maps_url ?? (place.address ? `https://maps.google.com/?q=${encodeURIComponent(place.address)}` : "");
   const distance = place.distance_km > 0 ? formatDistanceKm(place.distance_km) : null;
@@ -121,7 +124,7 @@ function Location({ place }: { place: PlaceDetail }) {
       {hasCoords ? (
         // The web's embedded map (location-hours.tsx h-36/144px); tap opens
         // Google Maps, as the web's iframe does (MESITA-5111).
-        <Pressable accessibilityRole="link" accessibilityLabel={`Open ${place.name} in Google Maps`} onPress={() => (maps ? void Linking.openURL(maps) : null)} style={styles.mapBox}>
+        <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => (maps ? void Linking.openURL(maps) : null)} style={styles.mapBox}>
           <MapView
             provider={PROVIDER_GOOGLE}
             style={styles.map}
@@ -139,7 +142,7 @@ function Location({ place }: { place: PlaceDetail }) {
       ) : null}
       <View style={styles.hour}>
         {maps ? (
-          <Pressable accessibilityRole="link" accessibilityLabel={`Open ${place.name} in Google Maps`} onPress={() => void Linking.openURL(maps)} style={styles.mapBtn}>
+          <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => void Linking.openURL(maps)} style={styles.mapBtn}>
             <Text role="label">Google Maps</Text>
           </Pressable>
         ) : null}
@@ -188,6 +191,7 @@ function Hours({ place }: { place: PlaceDetail }) {
 }
 
 function PopularTimes({ place }: { place: PlaceDetail }) {
+  const t = useT();
   const days = place.popular_times.filter((day) => day.day && day.range);
   let today = "";
   try {
@@ -201,7 +205,7 @@ function PopularTimes({ place }: { place: PlaceDetail }) {
   const featured = days.find((day) => day.day === selected) ?? days[0];
   const bars = featured.bars.filter((value) => Number.isFinite(value));
   return (
-    <Box title="Popular times" right={<Text role="caption" tone="muted">From Google</Text>}>
+    <Box title="Popular times" right={<Text role="caption" tone="muted">{t("place.popular.fromGoogle")}</Text>}>
       <View style={styles.sorts}>
         {days.map((day) => {
           const on = day.day === featured.day;

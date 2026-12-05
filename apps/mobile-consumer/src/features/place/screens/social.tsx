@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useT } from "@/lib/i18n/useT";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -8,10 +9,12 @@ import { colors, radius, space } from "@/theme";
 
 import { listPlaceActivity, type PlaceActivity } from "../api";
 
+/** The web's home.social.blocked lines, title then description, as one
+ *  sentence pair (MESITA-5833). */
 const BLOCKED = {
-  private: "Your profile is private. Make it public to see what other guests view and like.",
-  minor: "Social is for guests over 18. Your profile is always private.",
-  no_birth_year: "Add your year of birth. Then you can see what other guests view and like.",
+  private: "home.social.blocked.private",
+  minor: "home.social.blocked.minor",
+  no_birth_year: "home.social.blocked.no_birth_year",
 } as const;
 
 const VERB = { saved: "liked", viewed: "viewed" } as const;
@@ -29,6 +32,7 @@ function ago(iso: string, now: number): string {
 
 /** Who viewed and liked this place. The links live on Contact. */
 export function Social({ placeId }: { placeId: string }) {
+  const t = useT();
   const [now] = useState(() => Date.now());
   const query = useInfiniteQuery({
     queryKey: ["place-activity", placeId],
@@ -40,7 +44,7 @@ export function Social({ placeId }: { placeId: string }) {
   if (query.isError) {
     return (
       <View style={styles.card}>
-        <Text role="body" tone="muted" style={styles.center}>{"Couldn't load this place's activity."}</Text>
+        <Text role="body" tone="muted" style={styles.center}>{t("place.social.loadFailed")}</Text>
         <Button label="Try again" onPress={() => void query.refetch()} />
       </View>
     );
@@ -49,7 +53,7 @@ export function Social({ placeId }: { placeId: string }) {
   if (blocked) {
     return (
       <View style={styles.card}>
-        <Text role="body" tone="muted" style={styles.center}>{BLOCKED[blocked]}</Text>
+        <Text role="body" tone="muted" style={styles.center}>{`${t(`${BLOCKED[blocked]}.title`)}. ${t(`${BLOCKED[blocked]}.description`)}`}</Text>
       </View>
     );
   }
@@ -57,7 +61,7 @@ export function Social({ placeId }: { placeId: string }) {
   if (items.length === 0) {
     return (
       <View style={styles.card}>
-        <Text role="body" tone="muted" style={styles.center}>No one has viewed or liked this place yet.</Text>
+        <Text role="body" tone="muted" style={styles.center}>{t("place.social.none")}</Text>
       </View>
     );
   }

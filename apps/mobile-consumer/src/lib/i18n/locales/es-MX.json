@@ -451,7 +451,10 @@
   },
   "me": {
     "saved": {
-      "loadFailed": "No pudimos cargar tus lugares guardados"
+      "loadFailed": "No pudimos cargar tus lugares guardados",
+      "removeTitle": "¿Quitar de Saved?",
+      "removeNamed": "{{name}} saldrá de tus lugares en Saved.",
+      "removePlace": "Este lugar saldrá de tus lugares en Saved."
     },
     "instagram": {
       "dmOff": "La verificación por DM está apagada por ahora. Tu usuario quedó guardado.",
@@ -488,7 +491,11 @@
       "verified": "@{{handle}} está verificado",
       "verifyOff": "La verificación aún no está disponible. Tu usuario quedó guardado.",
       "waiting": "Esperando tu mensaje…",
-      "wrongAccount": "Ese mensaje vino de otra cuenta. Envía el código desde @{{handle}} o edita tu usuario."
+      "wrongAccount": "Ese mensaje vino de otra cuenta. Envía el código desde @{{handle}} o edita tu usuario.",
+      "markVerified": "Verificado en Mesita",
+      "markNotVerified": "No verificado en Mesita",
+      "markVerifiedLine": "Esta cuenta de Instagram está verificada en Mesita: su dueño lo comprobó por mensaje.",
+      "markNotVerifiedLine": "Esta cuenta de Instagram no ha sido verificada."
     },
     "profile": {
       "enterFirst": "Escribe tu nombre.",
@@ -651,6 +658,48 @@
       "noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve y para ver Social.",
       "private": "Otros invitados nunca te ven a ti ni tu actividad, y tú no ves la suya.",
       "public": "Tu actividad aparece con tu nombre, edad y sexo. Sin foto ni Instagram."
+    },
+    "notifications": {
+      "empty": "Nada nuevo por ahora",
+      "loadFailed": "No pudimos cargar tus notificaciones.",
+      "older": "Las notificaciones más antiguas no se muestran",
+      "arrived": {
+        "amount": "{{amount}} en créditos en <place>{{place}}</place>.",
+        "bonus": "Bono de {{bonus}} {{wait}}.",
+        "noAmount": "Llegaron tus créditos en <place>{{place}}</place>."
+      },
+      "ready": {
+        "amount": "<place>{{place}}</place> · {{amount}} ya están listos para usar.",
+        "noAmount": "<place>{{place}}</place> · Tu crédito ya está listo para usar."
+      },
+      "ticketEnded": "Tu ticket en <place>{{place}}</place> terminó: {{reason}}.",
+      "wait": {
+        "hours_one": "en {{count}} hora",
+        "hours_other": "en {{count}} horas",
+        "hours_many": "en {{count}} horas",
+        "minutes_one": "en {{count}} minuto",
+        "minutes_other": "en {{count}} minutos",
+        "minutes_many": "en {{count}} minutos",
+        "now": "ahora",
+        "soon": "pronto"
+      },
+      "ended": {
+        "waiter": "tu mesero lo canceló",
+        "timer": "se acabó el tiempo",
+        "guestLeft": "te fuiste antes de pagar",
+        "waiterLeft": "tu mesero se fue"
+      },
+      "outcome": {
+        "made": "<place>{{place}}</place> está recibiendo tu solicitud de mesa.",
+        "confirmed": "<place>{{place}}</place> confirmó tu mesa.",
+        "declined": "<place>{{place}}</place> no pudo darte la mesa.",
+        "counter_offer": "<place>{{place}}</place> te ofreció otro horario.",
+        "change_proposed": "<place>{{place}}</place> pidió cambiar tu mesa.",
+        "unreachable": "<place>{{place}}</place> no contestó cuando Mesita llamó.",
+        "unresolved": "<place>{{place}}</place> aún no confirma tu mesa.",
+        "place_cancelled": "<place>{{place}}</place> canceló tu mesa.",
+        "other": "<place>{{place}}</place> actualizó tu reservación."
+      }
     }
   },
   "app": {
@@ -658,8 +707,21 @@
       "offline": "Sin conexión.",
       "generic": "Algo salió mal.",
       "newerVersion": "Esta pantalla necesita la versión más nueva de Mesita.",
-      "changed": "Algo cambió de nuestro lado. Inténtalo de nuevo en un momento."
-    }
+      "changed": "Algo cambió de nuestro lado. Inténtalo de nuevo en un momento.",
+      "noConnection": "Sin conexión",
+      "screenFailed": "Esta pantalla no cargó. Inténtalo de nuevo."
+    },
+    "update": {
+      "downloading": "Descargando la versión más reciente.",
+      "failed": "No se pudo descargar la actualización.",
+      "store": "Esta versión es demasiado antigua para continuar."
+    },
+    "suspended": {
+      "title": "Tu cuenta está suspendida",
+      "line": "Se cerraron demasiados de tus tickets. Tus créditos están a salvo.",
+      "deleteBody": "Esto no se puede deshacer."
+    },
+    "openInBrowser": "Esta página se abre en el navegador"
   },
   "search": {
     "generate": {
@@ -703,7 +765,10 @@
       "signInTitle": "Inicia sesión para buscar por nombre",
       "tryFullName": "Prueba con el nombre completo o borra la búsqueda para explorar el mapa."
     },
-    "unavailable": "Search no está disponible ahora. Inténtalo de nuevo."
+    "unavailable": "Search no está disponible ahora. Inténtalo de nuevo.",
+    "return": {
+      "wrong": "Algo salió mal"
+    }
   },
   "tickets": {
     "testModeLine": "Modo de prueba. No se mueve dinero real y las ofertas son de prueba.",
@@ -782,5 +847,88 @@
       "waiterSuggested": "El mesero sugirió {{amount}}",
       "waitingSignature": "Esperando la firma del mesero."
     }
+  },
+  "place": {
+    "photos": {
+      "none": "Aún no hay fotos"
+    },
+    "popular": {
+      "fromGoogle": "De Google"
+    },
+    "social": {
+      "loadFailed": "No pudimos cargar la actividad de este lugar.",
+      "none": "Nadie ha visto ni le ha gustado este lugar todavía."
+    },
+    "gone": "Este lugar ya no está",
+    "offers": {
+      "onePerGuest": "Solo uno por persona"
+    },
+    "mapsLabel": "Abrir {{place}} en Google Maps",
+    "creditsLabel": "Créditos aquí: {{amount}}. Abre tu Loyalty Card.",
+    "menu": {
+      "none": "Aún no hay menú",
+      "pricesDiffer": "Los precios pueden variar en el lugar.",
+      "unavailable": "Este menú no está disponible."
+    },
+    "contact": {
+      "none": "Aún no hay datos de contacto."
+    },
+    "report": {
+      "failed": "No se pudo enviar tu reporte. Inténtalo de nuevo.",
+      "prompt": {
+        "closed": "¿Algo que agregar? (opcional)",
+        "duplicate": "¿Algo que agregar? (opcional)",
+        "inappropriate_photos": "¿Algo que agregar? (opcional)",
+        "other": "Cuéntanos qué está mal",
+        "wrong_info": "¿Qué está mal? (opcional)",
+        "wrong_links": "¿Cuál enlace? Instagram, Facebook, sitio web, menú…",
+        "wrong_location": "¿Algo que agregar? (opcional)"
+      },
+      "reason": {
+        "closed": "Cerró definitivamente",
+        "duplicate": "Lugar duplicado",
+        "inappropriate_photos": "Fotos inapropiadas",
+        "other": "Otra cosa",
+        "wrong_info": "Información incorrecta",
+        "wrong_links": "Enlace incorrecto o roto",
+        "wrong_location": "Ubicación incorrecta"
+      },
+      "thanks": "Gracias por avisarnos",
+      "tooMany": "Enviaste muchos reportes. Inténtalo más tarde.",
+      "why": "¿Por qué reportas este lugar?"
+    },
+    "reportSub": "Algo está mal con este lugar"
+  },
+  "partners": {
+    "comingSoon": "Muy pronto"
+  },
+  "signIn": {
+    "phoneLabel": "Número de teléfono",
+    "otp": {
+      "justSent": "Acabamos de enviar un código. Espera un minuto y vuelve a pedirlo.",
+      "tooManyTries": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+      "badCode": "Ese código no es correcto o ya expiró. Revísalo o pide uno nuevo.",
+      "phoneOff": "Entrar con teléfono no está disponible ahora. Inténtalo en un rato.",
+      "generic": "Algo salió mal. Inténtalo de nuevo.",
+      "sendFailed": "No pudimos enviar el código. Revisa el número e inténtalo de nuevo."
+    },
+    "phone": {
+      "enterFull": "Escribe tu número de teléfono completo."
+    },
+    "resendIn": "Reenviar código en {{seconds}} s",
+    "resend": "¿No te llegó? Reenviar código",
+    "signedOut": "Se cerró tu sesión. Inicia sesión de nuevo.",
+    "intent": {
+      "plain": {
+        "headline": "Descubre tu próximo lugar favorito."
+      }
+    },
+    "sent": "Te acabamos de enviar un código de {{digits}} dígitos por SMS.",
+    "terms": "Al continuar aceptas los Términos y la Política de privacidad. Pueden aplicar tarifas de SMS.",
+    "tooManyCodes_one": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minuto.",
+    "tooManyCodes_other": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
+    "tooManyCodes_many": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
+    "tooManyCodesLater": "Pediste demasiados códigos para este número. Intenta de nuevo en una hora.",
+    "valueLine": "Descubrimiento, reservaciones, descuentos y regalos en restaurantes, cafés y bares."
   }
 }

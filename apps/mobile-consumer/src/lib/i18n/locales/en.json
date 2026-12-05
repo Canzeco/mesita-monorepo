@@ -447,7 +447,10 @@
   },
   "me": {
     "saved": {
-      "loadFailed": "Couldn't load your saved places"
+      "loadFailed": "Couldn't load your saved places",
+      "removeTitle": "Remove from Saved?",
+      "removeNamed": "{{name}} will leave your Saved places.",
+      "removePlace": "This place will leave your Saved places."
     },
     "instagram": {
       "dmOff": "Verifying by DM is off right now. The handle is saved.",
@@ -484,7 +487,11 @@
       "verified": "@{{handle}} is verified",
       "verifyOff": "Verification isn't available yet. Your handle is saved.",
       "waiting": "Waiting for your message…",
-      "wrongAccount": "That message came from a different account. Send the code from @{{handle}}, or edit your handle."
+      "wrongAccount": "That message came from a different account. Send the code from @{{handle}}, or edit your handle.",
+      "markVerified": "Verified on Mesita",
+      "markNotVerified": "Not verified on Mesita",
+      "markVerifiedLine": "This Instagram account is verified on Mesita: its owner proved it by message.",
+      "markNotVerifiedLine": "This Instagram account hasn't been verified."
     },
     "profile": {
       "enterFirst": "Enter your first name.",
@@ -646,6 +653,46 @@
       "noBirthYear": "Save your year of birth to choose who sees you and to see Social.",
       "private": "Other guests never see you or your activity, and you don't see theirs.",
       "public": "Your activity shows with your first name, age and sex. No photo, no Instagram."
+    },
+    "notifications": {
+      "empty": "Nothing new yet",
+      "loadFailed": "Couldn't load notifications.",
+      "older": "Older notifications aren't shown",
+      "arrived": {
+        "amount": "{{amount}} in credits at <place>{{place}}</place>.",
+        "bonus": "Bonus of {{bonus}} {{wait}}.",
+        "noAmount": "Your credits arrived at <place>{{place}}</place>."
+      },
+      "ready": {
+        "amount": "<place>{{place}}</place> · {{amount}} is ready to spend.",
+        "noAmount": "<place>{{place}}</place> · Your credit is ready to spend."
+      },
+      "ticketEnded": "Your ticket at <place>{{place}}</place> ended: {{reason}}.",
+      "wait": {
+        "hours_one": "in {{count}} hour",
+        "hours_other": "in {{count}} hours",
+        "minutes_one": "in {{count}} minute",
+        "minutes_other": "in {{count}} minutes",
+        "now": "now",
+        "soon": "soon"
+      },
+      "ended": {
+        "waiter": "your waiter cancelled",
+        "timer": "time ran out",
+        "guestLeft": "you left before paying",
+        "waiterLeft": "your waiter left"
+      },
+      "outcome": {
+        "made": "<place>{{place}}</place> is being asked for your table.",
+        "confirmed": "<place>{{place}}</place> confirmed your table.",
+        "declined": "<place>{{place}}</place> couldn't take your table.",
+        "counter_offer": "<place>{{place}}</place> offered another time.",
+        "change_proposed": "<place>{{place}}</place> asked to change your table.",
+        "unreachable": "<place>{{place}}</place> didn't answer when Mesita called.",
+        "unresolved": "<place>{{place}}</place> didn't confirm your table yet.",
+        "place_cancelled": "<place>{{place}}</place> cancelled your table.",
+        "other": "<place>{{place}}</place> updated your reservation."
+      }
     }
   },
   "app": {
@@ -653,8 +700,21 @@
       "offline": "No connection.",
       "generic": "Something went wrong.",
       "newerVersion": "This screen needs the newer version of Mesita.",
-      "changed": "Something changed on our side. Try again in a moment."
-    }
+      "changed": "Something changed on our side. Try again in a moment.",
+      "noConnection": "No connection",
+      "screenFailed": "This screen didn't load. Try again."
+    },
+    "update": {
+      "downloading": "Getting the newest version.",
+      "failed": "The update could not be downloaded.",
+      "store": "This version is too old to continue."
+    },
+    "suspended": {
+      "title": "Your account is suspended",
+      "line": "Too many of your tickets were closed. Your credits are safe.",
+      "deleteBody": "This can't be undone."
+    },
+    "openInBrowser": "This page opens in the browser"
   },
   "search": {
     "generate": {
@@ -698,7 +758,10 @@
       "signInTitle": "Sign in to search by name",
       "tryFullName": "Try the full name, or clear the search to browse the map."
     },
-    "unavailable": "Search is unavailable right now. Try again."
+    "unavailable": "Search is unavailable right now. Try again.",
+    "return": {
+      "wrong": "Something went wrong"
+    }
   },
   "tickets": {
     "testModeLine": "Test mode. No real money is moving, and the offers are fake.",
@@ -777,5 +840,87 @@
       "waiterSuggested": "The waiter suggested {{amount}}",
       "waitingSignature": "Waiting for the waiter's signature."
     }
+  },
+  "place": {
+    "photos": {
+      "none": "No photos yet"
+    },
+    "popular": {
+      "fromGoogle": "From Google"
+    },
+    "social": {
+      "loadFailed": "Couldn't load this place's activity.",
+      "none": "No one has viewed or liked this place yet."
+    },
+    "gone": "This place is gone",
+    "offers": {
+      "onePerGuest": "Only one per guest"
+    },
+    "mapsLabel": "Open {{place}} in Google Maps",
+    "creditsLabel": "Credits here: {{amount}}. Opens your Loyalty Card.",
+    "menu": {
+      "none": "No menu yet",
+      "pricesDiffer": "Prices may differ at the place.",
+      "unavailable": "This menu isn't available."
+    },
+    "contact": {
+      "none": "No contact details yet."
+    },
+    "report": {
+      "failed": "Couldn't send your report. Try again.",
+      "prompt": {
+        "closed": "Anything to add? (optional)",
+        "duplicate": "Anything to add? (optional)",
+        "inappropriate_photos": "Anything to add? (optional)",
+        "other": "Tell us what's wrong",
+        "wrong_info": "What's wrong? (optional)",
+        "wrong_links": "Which link? Instagram, Facebook, website, menu…",
+        "wrong_location": "Anything to add? (optional)"
+      },
+      "reason": {
+        "closed": "Permanently closed",
+        "duplicate": "Duplicate place",
+        "inappropriate_photos": "Inappropriate photos",
+        "other": "Something else",
+        "wrong_info": "Wrong information",
+        "wrong_links": "Wrong or broken link",
+        "wrong_location": "Wrong location"
+      },
+      "thanks": "Thanks for letting us know",
+      "tooMany": "You've sent a lot of reports. Try again later.",
+      "why": "Why are you reporting this place?"
+    },
+    "reportSub": "Something wrong with this place"
+  },
+  "partners": {
+    "comingSoon": "Coming soon"
+  },
+  "signIn": {
+    "phoneLabel": "Phone number",
+    "otp": {
+      "justSent": "A code was just sent. Wait a minute and ask again.",
+      "tooManyTries": "Too many tries. Wait a few minutes and try again.",
+      "badCode": "That code isn't right or has expired. Check it or ask for a new one.",
+      "phoneOff": "Phone sign-in is unavailable right now. Try again shortly.",
+      "generic": "Something went wrong. Try again.",
+      "sendFailed": "We couldn't send the code. Check the number and try again."
+    },
+    "phone": {
+      "enterFull": "Enter your full phone number."
+    },
+    "resendIn": "Resend code in {{seconds}}s",
+    "resend": "Didn't get it? Resend code",
+    "signedOut": "You were signed out. Sign in again.",
+    "intent": {
+      "plain": {
+        "headline": "Discover your next favorite place."
+      }
+    },
+    "sent": "We just texted you a {{digits}}-digit code.",
+    "terms": "By continuing you accept the Terms and Privacy Policy. SMS rates may apply.",
+    "tooManyCodes_one": "Too many codes for this number. Try again in {{count}} minute.",
+    "tooManyCodes_other": "Too many codes for this number. Try again in {{count}} minutes.",
+    "tooManyCodesLater": "Too many codes for this number. Try again in an hour.",
+    "valueLine": "Discovery, reservations, discounts and gifts at restaurants, cafés and bars."
   }
 }

@@ -1,6 +1,7 @@
 // Pure rules: who is looking, and which gate the app is in.
 
 import type { AppLanguage } from "@/lib/i18n/language";
+import i18n from "@/lib/i18n/config";
 
 export type Gate = "starting" | "update" | "suspended" | "onboarding" | "open";
 
@@ -113,23 +114,24 @@ export function authMessage(err: { code?: string; status?: number; message?: str
   const text = err.message ?? "";
   const wait = signInLimitWait(text);
   if (wait !== undefined) {
-    if (wait === null) return "Too many codes for this number. Try again in an hour.";
-    return `Too many codes for this number. Try again in ${wait} ${wait === 1 ? "minute" : "minutes"}.`;
+    if (wait === null) return i18n.t("signIn.tooManyCodesLater");
+    return i18n.t("signIn.tooManyCodes", { count: wait });
   }
-  if (err.code === "over_sms_send_rate_limit") return "A code was just sent. Wait a minute and ask again.";
+  if (err.code === "over_sms_send_rate_limit") return i18n.t("signIn.otp.justSent");
   if (err.code === "over_request_rate_limit" || err.status === 429) {
-    return "Too many tries. Wait a few minutes and try again.";
+    return i18n.t("signIn.otp.tooManyTries");
   }
   if (err.code === "otp_expired" || /token|otp/i.test(text)) {
-    return "That code isn't right or has expired. Check it or ask for a new one.";
+    return i18n.t("signIn.otp.badCode");
   }
-  if (err.name === "AuthRetryableFetchError" || /network/i.test(text)) return "No connection.";
+  if (err.name === "AuthRetryableFetchError" || /network/i.test(text)) return i18n.t("pay.code.noConnection");
   if (err.code === "sms_send_failed" || err.code === "validation_failed") {
-    return "We couldn't send the code. Check the number and try again.";
+    return i18n.t("signIn.otp.sendFailed");
   }
-  if (err.code === "otp_disabled") return "Phone sign-in is unavailable right now. Try again shortly.";
-  return "Something went wrong. Try again.";
+  if (err.code === "otp_disabled") return i18n.t("signIn.otp.phoneOff");
+  return i18n.t("signIn.otp.generic");
 }
 
-export const HEADLINE = "Discover your next favorite place.";
-export const VALUE_LINE = "Discovery, reservations, discounts and gifts at restaurants, cafés and bars.";
+/** Catalog keys (MESITA-5833): the cover reads them in the guest's language. */
+export const HEADLINE = "signIn.intent.plain.headline";
+export const VALUE_LINE = "signIn.valueLine";

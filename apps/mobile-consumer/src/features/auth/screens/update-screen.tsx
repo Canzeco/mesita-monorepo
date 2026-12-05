@@ -1,4 +1,5 @@
 import * as Updates from "expo-updates";
+import { useT } from "@/lib/i18n/useT";
 import { useEffect, useState } from "react";
 import { Linking, Platform } from "react-native";
 
@@ -64,17 +65,18 @@ export function UpdateScreen() {
 }
 
 const WORDS: Record<UpdateState, string> = {
-  downloading: "Getting the newest version.",
-  failed: "The update could not be downloaded.",
-  store: "This version is too old to continue.",
+  downloading: "app.update.downloading",
+  failed: "app.update.failed",
+  store: "app.update.store",
 };
 
 export function UpdateView(props: { state: UpdateState; onRetry: () => void; onStore: () => void }) {
+  const t = useT();
   const { state, onRetry, onStore } = props;
   return (
     <Screen center>
       <Text role="title">Update Mesita</Text>
-      <Text tone="muted">{WORDS[state]}</Text>
+      <Text tone="muted">{t(WORDS[state])}</Text>
       {state === "failed" ? <Button label="Try again" onPress={onRetry} /> : null}
       {state === "downloading" ? null : (
         <Button kind={state === "failed" ? "secondary" : "primary"} label="Open the store" onPress={onStore} />
