@@ -36,7 +36,10 @@ export const ACCOUNT = "/account";
 // redirects to Offers.
 // Onboard (MESITA-5597, Genesis A1): Stripe, the Credit Account and the first
 // credit line as three steps. It exists only while the `genesis_onboard` flag
-// is on: off, the menu has no row for it and its page answers 404.
+// is on: off, the menu has no row for it and its page answers 404. On, it
+// stands in place of Offers and Credit until the place is onboarded, and
+// each of the three addresses redirects to the side that is open
+// (MESITA-5683, `onboardGateHref`).
 export const PLACE_TABS = ["views", "visits", "vouchers", "gifts", "money", "payouts", "credits", "customers", "profile", "premier", "onboard", "payments", "general", "reservations", "all", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
@@ -49,6 +52,15 @@ export const GENERAL_SECTIONS: readonly PlaceTab[] = ["reservations", "settings"
 export function placeTabHref(placeId: string, tab: PlaceTab): string {
   const base = `/places/${encodeURIComponent(placeId)}`;
   return GENERAL_SECTIONS.includes(tab) ? `${base}/general#${tab}` : `${base}/${tab}`;
+}
+
+/** Where the onboarding gate sends a place address (MESITA-5683): Onboard
+ *  until the place is onboarded, Offers after. Stripe's `?stripe=` mark on
+ *  the way back from its setup travels with it, so the page that opens still
+ *  says what happened. */
+export function onboardGateHref(placeId: string, to: "onboard" | "payments", stripe?: string): string {
+  const back = stripe === "return" || stripe === "refresh" ? `?stripe=${stripe}` : "";
+  return `${placeTabHref(placeId, to)}${back}`;
 }
 
 /** Claim one place; `added` says Mesita just added it from Google. */

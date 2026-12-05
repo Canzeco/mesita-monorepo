@@ -7,8 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/shell-place-check", () => ({ shellPlaceStatus: async () => "open" }));
 
-import { markStripeReady, nameShellPlace, needsStripeConnect } from "./shell-place";
-import { placeTabFromPathname } from "./routes";
+import { markOnboarded, markStripeReady, nameShellPlace, needsOnboarding, needsStripeConnect } from "./shell-place";
+import { onboardGateHref, placeTabFromPathname } from "./routes";
 
 describe("the Connect Stripe dot", () => {
   it("goes when the read after the Stripe refresh says the account charges, whichever effect ran first", () => {
@@ -41,5 +41,40 @@ describe("placeTabFromPathname", () => {
     expect(placeTabFromPathname("/places/p1/onboard", { onboard: false })).toBeNull();
     expect(placeTabFromPathname("/places/p1/onboard", { onboard: true })).toBe("onboard");
     expect(placeTabFromPathname("/places/p1/payments", { onboard: false })).toBe("payments");
+  });
+});
+
+// MESITA-5683: the menu lists Onboard in place of Offers and Credit only for
+// the place the server said is not onboarded. The layout is not read again on
+// a navigation inside the place, so the page's later answer must win.
+describe("the Manage rows' onboarding answer", () => {
+  it("hides Offers and Credit only on the server's no, and the last answer wins", () => {
+    // Nobody has answered for this place: it keeps Offers and Credit.
+    expect(needsOnboarding("q1")).toBe(false);
+    expect(needsOnboarding(null)).toBe(false);
+    nameShellPlace({ id: "q1", name: "Uno", photo: null }, true, false);
+    expect(needsOnboarding("q1")).toBe(true);
+    // One place's answer is not another's.
+    expect(needsOnboarding("q2")).toBe(false);
+    // The page read after the layout (the line was approved, or Stripe now
+    // charges): the menu flips on that load.
+    markOnboarded("q1", true);
+    expect(needsOnboarding("q1")).toBe(false);
+    // Another place's yes does not clear this one's no.
+    markOnboarded("q1", false);
+    markOnboarded("q2", true);
+    expect(needsOnboarding("q1")).toBe(true);
+    // The layout's newer answer is believed.
+    nameShellPlace({ id: "q1", name: "Uno", photo: null }, false, true);
+    expect(needsOnboarding("q1")).toBe(false);
+  });
+});
+
+describe("onboardGateHref", () => {
+  it("carries only Stripe's own mark across the redirect", () => {
+    expect(onboardGateHref("p1", "onboard")).toBe("/places/p1/onboard");
+    expect(onboardGateHref("p1", "onboard", "return")).toBe("/places/p1/onboard?stripe=return");
+    expect(onboardGateHref("p1", "payments", "refresh")).toBe("/places/p1/payments?stripe=refresh");
+    expect(onboardGateHref("p1", "payments", "x&next=//evil")).toBe("/places/p1/payments");
   });
 });
