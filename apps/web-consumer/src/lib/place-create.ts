@@ -19,7 +19,7 @@ export function placeCreatePrice(cents: number): string {
   return moneyLabel(cents, "USD");
 }
 
-/** A refused start, in the guest's words. */
+/** A refused start, in the guest's words (English). */
 export const START_REFUSED: Record<string, string> = {
   sign_in: "Sign in to add a place to Mesita.",
   create_off: "Adding places is paused right now. Try again later.",
@@ -35,6 +35,24 @@ export const START_REFUSED: Record<string, string> = {
   network: "Couldn't reach Mesita. Check your connection and try again.",
   plans_off: "Plans aren't on sale with a new place right now. Close this and try again.",
   partner_code_unavailable: "The code could not be checked. Try again.",
+};
+
+/** The same refusals in Spanish (MESITA-5879): an es guest reads every one. */
+export const START_REFUSED_ES: Record<string, string> = {
+  sign_in: "Inicia sesión para agregar un lugar a Mesita.",
+  create_off: "Agregar lugares está en pausa. Inténtalo más tarde.",
+  verdict: "Este lugar no se puede agregar a Mesita.",
+  too_many_open:
+    "Tienes algunos pagos abiertos. Termina uno, o espera 30 minutos, y vuelve a intentarlo.",
+  slow_down: "Demasiados intentos desde esta red. Inténtalo en una hora.",
+  create_quota_exceeded:
+    "Llegaste al límite diario para agregar lugares nuevos. Inténtalo mañana.",
+  invalid: "No pudimos iniciar este pago. Inténtalo de nuevo.",
+  stripe_unavailable: "Los pagos no están disponibles ahora. Inténtalo pronto.",
+  limit_unavailable: "No pudimos iniciar este pago. Inténtalo pronto.",
+  network: "No pudimos conectar con Mesita. Revisa tu conexión e inténtalo de nuevo.",
+  plans_off: "Los planes no están a la venta con un lugar nuevo ahora. Cierra esto y vuelve a intentarlo.",
+  partner_code_unavailable: "No pudimos revisar el código. Inténtalo de nuevo.",
 };
 
 /** Refusals a second tap may fix; the rest keep Pay off. */
@@ -55,7 +73,11 @@ export type PaidConfirmStep =
   | { go: "free" }
   | { go: "message"; text: string; retry: boolean };
 
-export function paidConfirmStep(answer: StartPlaceCreateAnswer): PaidConfirmStep {
+export function paidConfirmStep(
+  answer: StartPlaceCreateAnswer,
+  locale?: string | null,
+): PaidConfirmStep {
+  const refusedWords = cardLang(locale) === "es" ? START_REFUSED_ES : START_REFUSED;
   switch (answer.kind) {
     case "checkout":
       return { go: "checkout", url: answer.url };
@@ -69,7 +91,7 @@ export function paidConfirmStep(answer: StartPlaceCreateAnswer): PaidConfirmStep
       const text =
         answer.code === "verdict" && answer.error
           ? answer.error
-          : (START_REFUSED[answer.code] ?? START_REFUSED.invalid);
+          : (refusedWords[answer.code] ?? refusedWords.invalid);
       return { go: "message", text, retry: RETRYABLE.has(answer.code) };
     }
   }
@@ -113,6 +135,8 @@ const CARD_WORDS = {
     recommended: "Recommended",
     pay: (price: string) => `Pay ${price} · Add to Mesita`,
     cancel: "Cancel",
+    tryAgain: "Try again",
+    add: "Add",
     opening: "Opening checkout…",
     options: "What to buy",
     plan: {
@@ -127,6 +151,8 @@ const CARD_WORDS = {
     recommended: "Recomendado",
     pay: (price: string) => `Paga ${price} · Agregar a Mesita`,
     cancel: "Cancelar",
+    tryAgain: "Intentar de nuevo",
+    add: "Agregar",
     opening: "Abriendo el pago…",
     options: "Qué comprar",
     plan: {
@@ -137,7 +163,8 @@ const CARD_WORDS = {
   },
 } as const;
 
-/** The three-option card's words in the guest's language. */
+/** The card's own words in the guest's language: the three-option card's
+ *  title, line and rows, and every card's buttons (MESITA-5879). */
 export function placeCreateCardWords(locale: string | null | undefined) {
   const w = CARD_WORDS[cardLang(locale)];
   return {
@@ -146,9 +173,20 @@ export function placeCreateCardWords(locale: string | null | undefined) {
     recommended: w.recommended,
     pay: w.pay,
     cancel: w.cancel,
+    tryAgain: w.tryAgain,
+    add: w.add,
     opening: w.opening,
     options: w.options,
   };
+}
+
+/** The pricing read the paid card trusts (MESITA-5879). A read that said
+ *  adding is free (paid:false) went stale once the create answered 402:
+ *  undefined makes the card read pricing again for its options. */
+export function pricingForPaidCard<T extends { paid: boolean }>(
+  pricing: T | null | undefined,
+): T | null | undefined {
+  return pricing && !pricing.paid ? undefined : pricing;
 }
 
 /** One option's row: its name, what it includes in one line, its total in
