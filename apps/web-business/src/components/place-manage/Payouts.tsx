@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BankIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { BankIcon } from "@phosphor-icons/react/dist/ssr";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { getPayouts } from "@/lib/business-api";
 import {
@@ -20,7 +20,9 @@ import {
 } from "@/lib/monitor";
 import { attempt } from "@/lib/attempt";
 import { useT } from "@/i18n/useT";
-import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { placeTabHref } from "@/lib/routes";
+import { LoadFailed } from "@/components/shell/Page";
 import { MonitorCard, MonitorEmpty, ROW } from "./MonitorList";
 import { Line, OPENS, RowModal, useOpenRow } from "./RowModal";
 import { cn } from "@/lib/utils";
@@ -102,15 +104,13 @@ function PayoutBones() {
 }
 
 /** Stripe did not answer: the frame's failure tone, inside the card. */
-function PayoutsFailed() {
+/** The read failed or Stripe did not answer: the shell's LoadFailed, inline in
+ *  the flush card, with the server's words and Try again (MESITA-5946). */
+function PayoutsFailed({ message, retryHref, onRetry }: { message: string; retryHref?: string; onRetry?: () => void }) {
   const t = useT();
   return (
-    <div className="flex items-start gap-3 px-5 py-5 sm:px-6" role="alert">
-      <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />
-      <div className="min-w-0">
-        <p className="text-destructive font-semibold">{t("payouts.failed")}</p>
-        <p className="text-muted-foreground mt-1 text-sm">{t("payouts.stripeError")}</p>
-      </div>
+    <div className="px-5 py-4 sm:px-6">
+      <LoadFailed inline title={t("payouts.failed")} message={message} retryHref={retryHref} onRetry={onRetry} />
     </div>
   );
 }
@@ -201,7 +201,9 @@ export function Payouts({ placeId }: { placeId: string }) {
       <MonitorCard>
         <section className="flex min-w-0 flex-col" aria-label="Payouts">
           {answer === null && !error ? <PayoutBones /> : null}
-          {answer?.state === "stripe_error" || (answer === null && error) ? <PayoutsFailed /> : null}
+          {answer?.state === "stripe_error" || (answer === null && error) ? (
+            <PayoutsFailed message={error ?? t("payouts.stripeError")} retryHref={placeTabHref(placeId, "payouts")} />
+          ) : null}
           {answer?.state === "no_account" ? <PayoutsNoAccount placeId={placeId} /> : null}
           {answer?.state === "ok" ? (
             rows.length === 0 ? (
@@ -214,12 +216,15 @@ export function Payouts({ placeId }: { placeId: string }) {
               </ul>
             )
           ) : null}
+          {/* Older payouts failed: the rows read so far stay, and Try again
+              asks for the same page again in place of the Older button. */}
           {answer !== null && error ? (
-            <p className={cn(ERROR_BOX_CLASS, "mx-5 my-3 sm:mx-6")} role="alert">
-              {t("payouts.stripeError")}
-            </p>
+            <PayoutsFailed
+              message={error === "stripe_error" || error === "no_account" ? t("payouts.stripeError") : error}
+              onRetry={() => void older()}
+            />
           ) : null}
-          {answer?.state === "ok" && answer.next ? (
+          {answer?.state === "ok" && answer.next && !error ? (
             <button
               type="button"
               className={cn(

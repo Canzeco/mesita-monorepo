@@ -7,7 +7,7 @@
 import { Component, type ReactNode } from "react";
 import { Info } from "lucide-react";
 import { useT } from "@/i18n/useT";
-import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { LoadFailed } from "@/components/shell/Page";
 import { PlaceProfile } from "@mesita/place-profile";
 import { usePlaceContext } from "@/components/place-manage/PlaceContext";
 import { memberPreviewDetail } from "./member-preview";
@@ -23,7 +23,7 @@ export function PlacePreview() {
     <div className="flex h-full min-h-0 flex-col gap-3">
       {enriched ? null : <PreviewNote tone="info">{t("profile.previewEnriching")}</PreviewNote>}
       {isDirty ? <PreviewNote tone="warning">{t("profile.previewUnsaved")}</PreviewNote> : null}
-      <PreviewBoundary name={place.name}>
+      <PreviewBoundary>
         <MemberPhone
           place={place}
           tags={profile.tags}
@@ -66,34 +66,19 @@ function MemberPhone({
   );
 }
 
-function PreviewFallback({
-  name,
-  onRetry,
-}: {
-  name: string;
-  onRetry: () => void;
-}) {
+function PreviewFallback({ onRetry }: { onRetry: () => void }) {
   const t = useT();
+  // The shell's LoadFailed (MESITA-5946), in the phone's column. Try again
+  // redraws the phone in place: a page reload would close the modal.
   return (
-    <div
-      role="alert"
-      className="border-destructive/30 bg-destructive/5 mx-auto flex w-full max-w-md flex-col gap-3 rounded-3xl border px-6 py-10 text-center"
-    >
-      {name ? <p className="font-display min-w-0 text-lg font-semibold break-words">{name}</p> : null}
-      <p className="text-destructive">{t("profile.previewFailed")}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className={`border-border bg-card hover:bg-muted mx-auto inline-flex h-11 items-center rounded-full border px-5 text-sm font-semibold transition ${FOCUS_RING_CLASS}`}
-      >
-        Try again
-      </button>
+    <div className="mx-auto w-full max-w-md">
+      <LoadFailed title={t("profile.previewFailed")} onRetry={onRetry} />
     </div>
   );
 }
 
 class PreviewBoundary extends Component<
-  { name: string; children: ReactNode },
+  { children: ReactNode },
   { failed: boolean }
 > {
   state = { failed: false };
@@ -106,7 +91,6 @@ class PreviewBoundary extends Component<
     if (this.state.failed) {
       return (
         <PreviewFallback
-          name={this.props.name}
           onRetry={() => this.setState({ failed: false })}
         />
       );
