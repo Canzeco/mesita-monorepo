@@ -19,6 +19,7 @@ import {
   PHOTO_ASK_POINTS,
 } from "@/lib/instagram-photo-copy";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
+import { EFError } from "@/lib/api/_invoke";
 import {
   apiDisconnectInstagram,
   apiFetchConsumerProfile,
@@ -45,8 +46,8 @@ import { useConsumerProfile } from "@/lib/use-consumer-profile";
 // A HANDLE (Pato, 2026-11-30, MESITA-5296: "everyone can have an instagram
 // but not verified"): the handle wears Verified (black
 // ✓) or Not verified (grey ?, MESITA-5341), nothing in between. One DM from that account
-// verifies it; the DM bot is not live yet, but the Verify button stays. No
-// follower question.
+// verifies it; Verify shows only while the server answers channel "dm"
+// (off in Genesis, MESITA-5750). No follower question.
 // THE PHOTO SWITCH (MESITA-5233): "Use my Instagram profile picture on
 // Mesita", the guest's yes to a copy at the next DM check; adults only; a no
 // never takes the current picture down (MESITA-4349). The server decides
@@ -340,8 +341,16 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
           return;
         }
         setProblem(status.status === "wrong_account" ? "wrong_account" : null);
-      } catch {
-        // A failed read is retried on the next tick.
+      } catch (err) {
+        // Verifying was switched off mid-claim: stop waiting, show the off line.
+        if (err instanceof EFError && err.code === "dm_unavailable") {
+          if (cancelled) return;
+          setClaim(null);
+          setSent(false);
+          setChannel({ channel: "off" });
+          return;
+        }
+        // Any other failed read is retried on the next tick.
       }
       if (!cancelled) timer = setTimeout(tick, DM_POLL_MS);
     };

@@ -37,6 +37,7 @@ export function InstagramScreen() {
     queryFn: ({ signal }) => instagramChannel(signal),
     enabled: current != null && !editing,
   });
+  const refetchChannel = channel.refetch;
 
   useEffect(() => {
     if (!claim || !sent || !guestId) return;
@@ -60,8 +61,16 @@ export function InstagramScreen() {
           return;
         }
         setProblem(status.status === "wrong_account" ? "wrong_account" : null);
-      } catch {
-        // The next tick tries the read again.
+      } catch (err) {
+        // Verifying was switched off mid-claim: stop waiting, show the off line.
+        if (err instanceof EdgeError && err.code === "dm_unavailable") {
+          if (cancelled) return;
+          setClaim(null);
+          setSent(false);
+          void refetchChannel();
+          return;
+        }
+        // Any other failed read is tried again on the next tick.
       }
       if (!cancelled) timer = setTimeout(() => void tick(), 3000);
     };
@@ -70,7 +79,7 @@ export function InstagramScreen() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [claim, sent, guestId]);
+  }, [claim, sent, guestId, refetchChannel]);
 
   const save = () => {
     const trimmed = handle.trim().replace(/^@/, "");
