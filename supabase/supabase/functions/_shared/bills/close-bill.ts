@@ -7,6 +7,8 @@ import { json } from "../core/http.ts";
 import { callTabRpc } from "./tab.ts";
 import { billRefusal, type BillRow, endTicket } from "./pay-bill.ts";
 import { tellPlace } from "../business/place-live.ts";
+import { runInBackground } from "../core/background.ts";
+import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
 import type { VisitCancelReason } from "../tickets/catalog.ts";
 
 /** The reasons a waiter picks when they cancel a checkout (MESITA-5777):
@@ -86,6 +88,8 @@ export async function closeBillAction(
     }
     // MESITA-5806: the bill is paid; the place's open Monitor shows the visit.
     await tellPlace(admin, "bill", bill.id, staff.placeId);
+    // MESITA-5809: SQL wrote the guest's bill_paid row; its push goes after the answer.
+    if (billPaidBy(r)) runInBackground(sendBillPaidPush(admin, bill.id));
     return json({ ok: true, outcome: "received" });
   }
 
@@ -105,6 +109,8 @@ export async function closeBillAction(
     }
     // MESITA-5806: a receive that pays the bill shows on the place's open Monitor.
     await tellPlace(admin, "bill", bill.id, staff.placeId);
+    // MESITA-5809: a receive that paid it tells the guest, after the answer.
+    if (billPaidBy(r)) runInBackground(sendBillPaidPush(admin, bill.id));
     return json({ ok: true, outcome: r.outcome });
   }
 

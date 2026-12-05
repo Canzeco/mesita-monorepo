@@ -12,6 +12,8 @@ import { readPayBillGrace } from "../wallet/money-config.ts";
 import { limitHitSince, limitSubjectId } from "../core/limits.ts";
 import { BILL_PAY_MIN, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, liveBillTopic, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill } from "./pay-bill.ts";
 import { tellPlace } from "../business/place-live.ts";
+import { runInBackground } from "../core/background.ts";
+import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
 
 /** The guest's `action` on `billId`; `version` is the one on screen. */
 export async function answerBill(
@@ -56,6 +58,9 @@ export async function answerBill(
   // the place's open Monitor re-reads it. A replay ("already") moved
   // nothing. A cancel told it in endTicket.
   if (placeHears(action, r)) await tellPlace(admin, "bill", billId);
+  // MESITA-5809: an accept that came second paid the bill; SQL wrote the
+  // guest's bill_paid row, and its push goes after the answer.
+  if (action === "accept" && billPaidBy(r)) runInBackground(sendBillPaidPush(admin, billId));
   return json({ ok: true, outcome: r.outcome, attempt_id: r.attempt_id ?? null, tab_id: r.tab_id ?? null, status: r.status ?? null });
 }
 
