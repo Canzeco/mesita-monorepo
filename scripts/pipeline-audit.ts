@@ -748,7 +748,7 @@ export function vercelReader(token: string | undefined, fetchFn: typeof fetch = 
   };
 }
 
-const CHECKS: [CheckId,(io: Io) => Promise<Omit<CheckResult, "check">>][] = [
+const CHECKS: [CheckId, (io: Io) => Promise<Omit<CheckResult, "check">>][] = [
   ["required-checks", checkRequired],
   ["merged-prs", checkMerged],
   ["workflows", checkWorkflows],
