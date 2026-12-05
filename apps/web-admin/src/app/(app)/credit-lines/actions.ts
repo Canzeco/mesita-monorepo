@@ -37,6 +37,15 @@ export type AdminCreditLine = {
   /** MESITA-5598: the request's questionnaire as it was asked and answered,
    *  frozen with the signed terms; null on a line sent without one. */
   questionnaire: CreditLineAnswer[] | null;
+  /** MESITA-5690: who decided the line (approved, rejected, granted or
+   *  withdrew it) and who ended it; null when the account is gone or the line
+   *  was decided before anyone was stored. */
+  decided_by_email?: string | null;
+  ended_by_email?: string | null;
+  /** MESITA-5690: the line's row in place_credit_line_chain; null on a line
+   *  that is not live (pending, rejected, withdrawn, ended). */
+  used_cents?: number | null;
+  remaining_cents?: number | null;
 };
 
 /** One stored answer (`StoredAnswer` in _shared/business/credit-questionnaire.ts):
