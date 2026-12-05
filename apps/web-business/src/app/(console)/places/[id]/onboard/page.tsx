@@ -3,9 +3,9 @@ import { getPlacePayments } from "@/lib/business-api";
 import { flagOn } from "@/lib/identity";
 import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
-import { onboardGateHref } from "@/lib/routes";
+import { onboardGateHref, placeTabHref } from "@/lib/routes";
 import { ShellOnboarded, ShellStripeReady } from "@/lib/shell-place";
-import { Card } from "@/components/shell/Page";
+import { OnboardError } from "./OnboardError";
 import { OnboardPanel } from "./OnboardPanel";
 
 export const dynamic = "force-dynamic";
@@ -54,10 +54,7 @@ export default async function OnboardPage({
           decision={manage.creditDecision}
         />
       ) : (
-        <Card>
-          <p className="font-semibold">Onboard didn&apos;t load.</p>
-          <p className="text-muted-foreground mt-1 text-sm">{payments.error}</p>
-        </Card>
+        <OnboardError message={payments.error} href={placeTabHref(id, "onboard")} />
       )}
     </div>
   );
