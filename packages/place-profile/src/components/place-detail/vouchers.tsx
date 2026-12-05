@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Wallet, Clock, ChevronDown, CircleCheck, CreditCard, Info, Lock, Minus, PartyPopper, Plus, Store, Ticket, X, type LucideIcon } from "lucide-react";
+import { Wallet, Check, Clock, ChevronDown, CircleCheck, CreditCard, Info, Lock, PartyPopper, Store, Ticket, X, type LucideIcon } from "lucide-react";
 import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
@@ -12,7 +12,6 @@ import { CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help"
 import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, OFFERS_PAGE_TONE, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
-import { usePlaceProfileT } from "../../i18n";
 
 // THE VOUCHERS TAB IS SIX DIGITAL PRODUCTS IN ONE VERTICAL LIST (Pato,
 // MESITA-3309: "Make the Vouchers graphics. It must look like 6 digital
@@ -417,11 +416,11 @@ export function basketItems(
   });
 }
 
-/** One line of a basket as the receipt draws it, copied when Pay is tapped. */
+/** One line of a purchase as the receipt draws it, copied when Pay is tapped. */
 type ReceiptLine = { key: MoneyVoucherKey; short: string; qty: number; pay: string };
 
 /** How a basket's charge ended, built from the copy taken at Pay (never the
- *  live steppers or catalog, which may change while the bank answers). */
+ *  live pick or catalog, which may change while the bank answers). */
 type Receipt = {
   outcome: "paid" | "processing";
   lines: ReceiptLine[];
@@ -508,57 +507,17 @@ function ReceiptRow({ label, value, green }: { label: string; value: ReactNode; 
   );
 }
 
-/** − n + (MESITA-4647): one voucher's count in the basket. On a tile
- *  (MESITA-5360) it spans the tile's foot; at 0 it is one black "Add" pill. */
-function Stepper({ name, n, max, disabled, onChange }: { name: string; n: number; max: number; disabled: boolean; onChange: (n: number) => void }) {
-  const btn =
-    // Solid black (Pato, 2026-11-24, MESITA-4923: "make the - and + buttons black").
-    // 40px circles in a 44px tap area (MESITA-5360): 36px before (MESITA-5177, D5).
-    "bg-foreground text-paper relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition after:absolute after:-inset-0.5 hover:opacity-85 disabled:opacity-25";
-  if (n <= 0) {
-    return (
-      <div className="flex h-11 items-center" data-offer-stepper>
-        <button
-          type="button"
-          aria-label={`Add one ${name}`}
-          disabled={disabled || n >= max}
-          onClick={() => onChange(n + 1)}
-          // QUIET GREY (Pato, 2026-12-01, MESITA-5361: "add and select offer,
-          // como que no combinan"): the green pay button is the page's one
-          // strong button. Solid black before (MESITA-5360).
-          className="bg-muted text-foreground flex h-11 w-full items-center justify-center rounded-full text-base font-semibold transition hover:opacity-85 disabled:opacity-40"
-          data-offer-plus
-        >
-          Add
-        </button>
-      </div>
-    );
-  }
-  return (
-    <div className="flex h-11 items-center justify-between" data-offer-stepper>
-      <button type="button" aria-label={`Remove one ${name}`} disabled={disabled} onClick={() => onChange(n - 1)} className={btn} data-offer-minus>
-        <Minus className="h-3.5 w-3.5" strokeWidth={2.5} />
-      </button>
-      {/* THE COUNT READS FIRST (Pato, 2026-11-22, MESITA-4672: "make the
-          number of amount between - and + more visible"): 18px bold. */}
-      <span className="text-foreground text-lg leading-none font-bold tabular-nums" aria-live="polite" data-offer-qty>
-        {n}
-      </span>
-      <button type="button" aria-label={`Add one ${name}`} disabled={disabled || n >= max} onClick={() => onChange(n + 1)} className={btn} data-offer-plus>
-        <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
-      </button>
-    </div>
-  );
-}
-
 /** THE OFFERS PAGE IS A SHOP (Pato, 2026-11-22, MESITA-4647: "the offers can
  *  be multiselected ... don't create a special subpage ... it must feel like
  *  a shopify page. the voucher ticket is not created/saved until the sale is
- *  done"). Each buyable row has − n +; one sticky Pay bar charges the whole
- *  basket once with the saved card; a receipt replaces the list after.
- *  Nothing is stored before the card charge answers: the basket lives in
- *  this component. Each voucher's own ticket page (MESITA-4630) went.
- *  `pick` preselects one voucher (an old link) when it is buyable. */
+ *  done"). One sticky Pay bar charges once with the saved card; a receipt
+ *  replaces the list after. Nothing is stored before the card charge
+ *  answers: the pick lives in this component. Each voucher's own ticket page
+ *  (MESITA-4630) went. `pick` preselects one voucher (an old link) when it
+ *  is buyable.
+ *  ONE ROW, ONE OF IT (Pato, 2026-12-04, MESITA-5584): the screen picks a
+ *  single voucher; the − n + of the multiselect went. The server's basket
+ *  still takes many lines and keeps its caps (basketItems, BASKET_MAX). */
 /** One size for every offer badge (Pato, 2026-11-22, MESITA-4702: "boxes
  *  same size"): cashback and vouchers alike. */
 // SMALLER ON A NARROW PHONE (Pato, 2026-11-23, MESITA-4788: "info gets lost,
@@ -763,7 +722,7 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
         </>
       ),
       title: `Pay ${pay}`,
-      text: "Pick it with the + button and pay with your card.",
+      text: "Tap it, then pay with your card.",
     },
     {
       art: <ArtCredit label="Credits" amount={pay} />,
@@ -832,24 +791,25 @@ export function welcomeFirst(welcome: VoucherCatalogLine | undefined): string {
 export const PRICE_CHANGED = "Prices here changed. Check the new amounts.";
 export const BANK_DECLINED = "Your bank didn't approve the payment.";
 
-/** PREPAY (MESITA-4710): the vouchers, their steppers and the voucher Pay
- *  bar. A section of its own, so a page that stacks the sections again can
- *  reuse it; the basket stays in VouchersPane. */
+/** PREPAY (MESITA-4710): the four vouchers as rows and the pay bar. A
+ *  section of its own, so a page that stacks the sections again can reuse it;
+ *  the selection stays in VouchersPane. */
 function PrepaySection({
   products,
   co,
-  basket,
+  selected,
   locked,
   count,
   totals,
   failed,
   actions,
-  onQty,
+  onSelect,
   onPay,
 }: {
   products: Product[];
   co: Checkout;
-  basket: Basket;
+  /** The one row the guest picked, or null. */
+  selected: MoneyVoucherKey | null;
   locked: boolean;
   count: number;
   totals: ReturnType<typeof basketTotals>;
@@ -857,11 +817,10 @@ function PrepaySection({
    *  empty line offers Retry. */
   failed: boolean;
   actions: PlaceActions | undefined;
-  onQty: (k: MoneyVoucherKey, n: number) => void;
+  onSelect: (k: MoneyVoucherKey) => void;
   onPay: () => void;
 }) {
-  const { loading, dim, buyable, catalog, currency, stockOf, maxQty } = co;
-  const t = usePlaceProfileT();
+  const { loading, dim, buyable, catalog, currency, stockOf } = co;
   // MESITA-5300: the place sold all its credit; the rows stay, each Sold out.
   const notice = co.notice ?? (co.soldOutAll ? "This place has sold all its credit for now." : null);
   if (!loading && products.length === 0) {
@@ -877,6 +836,7 @@ function PrepaySection({
       </p>
     );
   }
+  const chosen = selected && count > 0 ? catalog[selected] : undefined;
   return (
     <>
       {notice ? (
@@ -884,149 +844,132 @@ function PrepaySection({
           {notice}
         </p>
       ) : null}
-      {/* ONE PLAIN LIST (Pato, 2026-11-29, MESITA-5177: "don't divide into
-          sections of special and classical, that can go inside how it works.
-          there just make the list of items"): every voucher in one card, in
-          the products' order (Welcome, then Small · Medium · Big). The
-          Special · Classic panels (MESITA-5134) are gone. */}
-      {/* A CARD PER OFFER (Pato, 2026-11-30, MESITA-5254: "better design ...
-          don't just divide by lines"): each voucher is its own white card,
-          12px apart, on the page's grey ground, as the Buy Credits and Pay
-          Bill lists (MESITA-5249). One bordered card of hairlined rows before. */}
+      {/* ONE COLUMN OF FOUR LOW ROWS, ONE WAY TO BUY (Pato, 2026-12-04,
+          Genesis B3, MESITA-5584: "the catalog is one column of four rows …
+          it should feel like buying packs"): Welcome, Small, Medium, Big,
+          each a white card. Left, the offer's colour with its name and the
+          bonus percent. Middle, "Pay MX$1,000 · Get MX$1,150" and under it
+          "MX$1,000 now · +MX$150 in 3 h" (B5: the split on every voucher,
+          before the purchase). Right, the pick mark. A tap picks the row,
+          one at a time; the bar's button then reads the row's own words. A
+          voucher that can't be bought keeps its row, grey, with its word and
+          a lock (B2). Two columns of tiles with − n + before (MESITA-5360);
+          the server's basket is untouched, the screen sends one line of one. */}
       <section className="shrink-0" aria-label="Offers" data-promos="all">
-            {/* ONE CARD OF ROWS (Pato, 2026-11-30, MESITA-5340: "this looks
-                like shit … propose 10 designs", he picked A): every offer in
-                one white card, hairlines between. A row: the bonus in its
-                colour with the name under it, "Pay X · Get Y" with the rule
-                or stock under it, the stepper. A card per offer with grey
-                Now / In 3h tiles before (MESITA-5333). */}
-            {/* ITEMS, VERTICAL (Pato, 2026-11-30, MESITA-5356: "more vertical than
-                horizontal … instead of a box, use a header … header, then box
-                + buy button"): one white card per offer, its colour as the
-                header strip, the deal and the stepper under it. One card of
-                rows with a colour box at the left before (MESITA-5340/5352). */}
-            <ul className="grid grid-cols-2 gap-3" data-voucher-catalog>
-              {products.map((p) => {
-                const line = catalog[p.key];
-                const pay = priceValue(line, currency);
-                const get = creditValue(line, currency);
-                const can = !loading && buyable(p.key);
-                const bonus = bonusValue(line);
-                const words = line ? prepayRowWords(line, currency) : null;
-                const stock = stockOf(p.key);
-                const soldOut = stock?.state === "sold_out";
-                const blocked = !loading && !can;
-                const why = blocked && !soldOut ? co.lockWord(p.key) : "";
-                // The rule: Welcome keeps "Only one per guest"; the others say
-                // nothing while they fit (Pato, 2026-12-01, MESITA-5362: "Yes,
-                // drop it"; "Few left" went with MESITA-5583, Genesis B4).
-                const rules = [p.brief].filter(Boolean);
-                const n = basket[p.key] ?? 0;
-                return (
-                  // A TILE (Pato, 2026-12-01, MESITA-5360: "i do prefer d" of the
-                  // five): two columns of white cards. The offer's colour is the
-                  // tile's top, with the name and the bonus big; under it "Get
-                  // $150", "Pay $100", the rule, and the stepper across the foot.
-                  // A picked tile wears a black ring. A full-colour ticket with a
-                  // perforated stub before (MESITA-5358). A blocked offer's top
-                  // is grey.
-                  <li
-                    key={p.key}
-                    data-voucher={p.key}
-                    data-picked={n > 0 || undefined}
-                    className={cn("bg-card flex min-w-0 flex-col overflow-hidden rounded-2xl", n > 0 && "ring-foreground ring-[3px] ring-inset", blocked && dim && "opacity-50")}
+        <ul className="flex flex-col gap-2" data-voucher-catalog>
+          {products.map((p) => {
+            const line = catalog[p.key];
+            const can = !loading && buyable(p.key);
+            const bonus = bonusValue(line);
+            const words = line ? prepayRowWords(line, currency) : null;
+            const stock = stockOf(p.key);
+            const soldOut = stock?.state === "sold_out";
+            const blocked = !loading && !can;
+            const why = blocked && !soldOut ? co.lockWord(p.key) : "";
+            // The rule: Welcome keeps "Only one per guest"; the others say
+            // nothing while they fit (Pato, 2026-12-01, MESITA-5362: "Yes,
+            // drop it"; "Few left" went with MESITA-5583, Genesis B4).
+            const rules = [p.brief].filter(Boolean);
+            const picked = selected === p.key && can;
+            const selectable = can && co.live;
+            const row = (
+              <>
+                <span className={cn("flex w-[72px] shrink-0 flex-col justify-center gap-0.5 px-2", blocked ? "bg-foreground/10 text-muted-foreground" : OFFERS_PAGE_TONE[p.key])}>
+                  <span className="truncate text-xs font-bold">{p.short}</span>
+                  <span className="text-lg leading-none font-extrabold tracking-tight tabular-nums" data-offer-bonus>
+                    {bonus}
+                  </span>
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-2.5">
+                  {/* Two halves that never break inside an amount: on a
+                      narrow screen "Get …" drops to its own line. */}
+                  <span className={cn("flex flex-wrap gap-x-1 text-sm leading-tight font-bold tracking-tight tabular-nums", blocked ? "text-muted-foreground" : "text-foreground")} data-voucher-deal>
+                    <span className="whitespace-nowrap">{words ? words.pay : `Pay ${UNREAD}`} ·</span>
+                    <span className="whitespace-nowrap">{words ? words.get : `Get ${UNREAD}`}</span>
+                  </span>
+                  {words ? (
+                    <span className="text-muted-foreground text-xs tabular-nums" data-voucher-split>
+                      {words.split}
+                    </span>
+                  ) : null}
+                  {soldOut ? (
+                    <span className="text-foreground text-xs font-semibold" data-voucher-stock="sold_out">
+                      Sold out
+                    </span>
+                  ) : blocked ? (
+                    <span className="text-foreground text-xs font-semibold" data-voucher-why>
+                      {why.replace(/\.$/, "")}
+                    </span>
+                  ) : rules.length ? (
+                    <span className="text-muted-foreground text-xs" data-voucher-limit data-voucher-stock={stock?.state}>
+                      {rules.join(" · ")}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="flex w-8 shrink-0 items-center justify-start" aria-hidden>
+                  {selectable ? (
+                    <span className={cn("flex h-5 w-5 items-center justify-center rounded-full border-2", picked ? "border-foreground bg-foreground text-paper" : "border-foreground/30")} data-offer-mark>
+                      {picked ? <Check className="h-3 w-3" strokeWidth={3.5} /> : null}
+                    </span>
+                  ) : blocked && !soldOut ? (
+                    <Lock className="text-muted-foreground h-4 w-4" strokeWidth={2.5} data-voucher-locked />
+                  ) : null}
+                </span>
+              </>
+            );
+            return (
+              <li
+                key={p.key}
+                data-voucher={p.key}
+                data-picked={picked || undefined}
+                className={cn("bg-card overflow-hidden rounded-2xl", picked && "ring-foreground ring-[3px] ring-inset", blocked && dim && "opacity-50")}
+              >
+                {selectable ? (
+                  <button
+                    type="button"
+                    aria-pressed={picked}
+                    disabled={locked}
+                    onClick={() => onSelect(p.key)}
+                    className="flex min-h-16 w-full items-stretch gap-2.5 text-left"
+                    data-offer-pick
                   >
-                    <span className={cn("flex flex-col gap-0.5 px-3.5 py-3", blocked ? "bg-foreground/10 text-muted-foreground" : OFFERS_PAGE_TONE[p.key])}>
-                      <span className="text-sm font-bold">{p.short}</span>
-                      <span className="text-3xl leading-none font-extrabold tracking-tight tabular-nums" data-offer-bonus>
-                        {bonus}
-                      </span>
-                    </span>
-                    <span className="flex flex-1 flex-col gap-0.5 px-3.5 pt-3 pb-3.5">
-                      {/* The whole credit, always (MESITA-5333): "Get $150". */}
-                      <span className={cn("text-xl leading-tight font-extrabold tracking-tight tabular-nums", blocked && "text-muted-foreground")} data-voucher-deal>
-                        {words ? words.get : `Get ${get}`}
-                      </span>
-                      <span className="text-muted-foreground text-sm tabular-nums" data-voucher-pay>
-                        {words ? words.pay : `Pay ${pay}`}
-                      </span>
-                      {soldOut ? (
-                        <span className="text-muted-foreground text-sm font-semibold" data-voucher-stock="sold_out">
-                          Sold out
-                        </span>
-                      ) : blocked ? (
-                        <span className="text-foreground flex min-w-0 items-start gap-1 text-sm font-semibold" data-voucher-why>
-                          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2.5} data-voucher-locked />
-                          <span className="min-w-0">{why.replace(/\.$/, "")}</span>
-                        </span>
-                      ) : rules.length ? (
-                        // A line each: no line starts with a separator dot.
-                        <span className="text-muted-foreground flex flex-col text-sm" data-voucher-limit data-voucher-stock={stock?.state}>
-                          {rules.map((r) => (
-                            <span key={r}>{r}</span>
-                          ))}
-                        </span>
-                      ) : null}
-                      {can && co.live ? (
-                        <span className="mt-auto block pt-2">
-                          <Stepper name={p.name} n={n} max={maxQty(p.key)} disabled={locked} onChange={(v) => onQty(p.key, v)} />
-                        </span>
-                      ) : null}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+                    {row}
+                  </button>
+                ) : (
+                  <div className="flex min-h-16 items-stretch gap-2.5" aria-disabled={blocked || undefined}>
+                    {row}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </section>
       <PrepayHowItWorks products={products} co={co} />
-      {/* THE PAY BAR (MESITA-4647), SHOWN ONCE A VOUCHER IS PICKED (MESITA-4763; always there under (Pato,
-          2026-11-22, MESITA-4659; MESITA-4710, d2a): sticky at the bottom,
-          the same lines whatever is picked — Pay, Bonus (green), then under a
-          hairline the total, You get in 3 hours (MESITA-4717: all of it lands
-          together; MESITA-4669, Pato: "a bit confusing, add a line"). Then one purple pill (MESITA-4840). Ready to charge with a saved
-          card, it splits in half (MESITA-4669, Pato: "50% of button for the
-          payment method, 50% right for the amount … pay x get y, even if a
-          bit redundant"): the card on the left (a tap cycles cards, the old
-          Change), Pay $X over Get $Y on the right. Every other state is the
-          one full-width button: with nothing picked every line reads $0 and
-          it says "Select an offer", disabled: an empty basket charges
-          nothing. The purple Go to Pay Bill moved to Checkout (MESITA-4710). */}
+      {/* THE PAY BAR, ONE BUTTON (MESITA-5584): sticky at the bottom. With
+          no row picked it reads "Select an offer", disabled, ALWAYS, even
+          with nothing to buy (Pato, 2026-12-02, MESITA-5439). With a row
+          picked it reads the row's own words, "Pay MX$1,000 · Get
+          MX$1,150", and one tap opens the confirmation (MESITA-5354). The
+          saved card is one quiet line over it; a tap steps to the next card.
+          The three sums (To use now · Bonus · You get) and the split
+          card | amount button (MESITA-4669) went: the row says both. */}
       {(() => {
-        // NO COUNT UNTIL SOMETHING IS PICKED (Pato, 2026-11-23, MESITA-4763),
-        // BUT THE BUTTON STAYS, PURPLE SINCE MESITA-4840 (Pato, 2026-11-24, MESITA-4828: "keep the
-        // black button at the bottom but say select an offer"): an empty
-        // basket draws the button alone, ALWAYS, even with nothing to buy
-        // (Pato, 2026-12-02, MESITA-5439: "display checkout even if not available").
+        if (loading || !co.live) return null;
+        const bar = "bg-card border-border sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 flex flex-col gap-1 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]";
+        const green = "flex h-12 w-full items-center justify-center rounded-full bg-[#00D66F] text-base font-semibold tabular-nums text-neutral-950";
         if (count === 0) {
-          if (loading || !co.live) return null;
           return (
-            <div className="bg-card border-border sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-offer-pay-bar>
-              <button type="button" disabled className="flex h-12 w-full items-center justify-center rounded-full bg-[#00D66F] text-base font-semibold text-neutral-950 opacity-60" data-offer-select>
+            <div className={bar} data-offer-pay-bar>
+              <button type="button" disabled className={cn(green, "opacity-60")} data-offer-select>
                 Select an offer
               </button>
             </div>
           );
         }
-        const sum = totals ?? { price: 0, bonus: 0, wait: 0 };
-        const amount = (cents: number) => pesos(cents, currency);
-        const payDisabled = count === 0 || locked || totals === null || (co.payCards !== undefined && co.payCards.state !== "ready");
-        const split = co.payCard !== null && !co.signedOut && count > 0 && totals !== null && !locked;
+        const payDisabled = locked || totals === null || (co.payCards !== undefined && co.payCards.state !== "ready");
         return (
-          <div className="bg-card border-border sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 flex flex-col gap-2 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-offer-pay-bar>
-            <dl className="flex flex-col gap-0.5 text-base" data-offer-summary>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-foreground font-semibold">To use now</dt>
-                <dd className="text-foreground font-semibold tabular-nums" data-offer-sum-pay>{amount(sum.price)}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted-foreground">Bonus {bonusWaitWords(totals ? sum.wait : undefined)}</dt>
-                <dd className="font-semibold text-[#00A85A] tabular-nums" data-offer-sum-bonus>+{amount(sum.bonus)}</dd>
-              </div>
-              <div className="border-border mt-1.5 flex items-center justify-between gap-3 border-t pt-1.5 text-lg">
-                <dt className="text-foreground font-bold">You get</dt>
-                <dd className="text-foreground font-bold tabular-nums" data-offer-sum-total>{amount(sum.price + sum.bonus)}</dd>
-              </div>
-            </dl>
+          <div className={bar} data-offer-pay-bar>
             {co.payCards?.state === "error" ? (
               <p className="flex items-center justify-between text-sm" role="alert">
                 <span className="text-foreground">Couldn&apos;t load your cards</span>
@@ -1035,45 +978,25 @@ function PrepaySection({
                 </button>
               </p>
             ) : null}
-            {split && co.payCard && totals ? (
-              <div className="flex h-14 w-full items-stretch overflow-hidden rounded-full bg-[#00D66F] text-neutral-950" data-offer-pay-split>
-                <button
-                  type="button"
-                  disabled={!co.canChange}
-                  onClick={co.nextCard}
-                  className="flex min-w-0 flex-1 items-center justify-center gap-1.5 px-3 text-sm opacity-80 disabled:cursor-default"
-                  aria-label={co.canChange ? `Paying with ${co.payCard.label} ending ${co.payCard.last4}. Change card` : `Paying with ${co.payCard.label} ending ${co.payCard.last4}`}
-                  data-pay-card-line
-                >
-                  <CreditCard className="h-4 w-4 shrink-0" aria-hidden />
-                  <span className="truncate">
-                    {co.payCard.label} •••• {co.payCard.last4}
-                  </span>
-                  {co.canChange ? <ChevronDown className="h-4 w-4 shrink-0" aria-hidden /> : null}
-                </button>
-                <span className="my-3 w-px shrink-0 bg-neutral-950/20" aria-hidden />
-                <button
-                  type="button"
-                  disabled={payDisabled}
-                  onClick={onPay}
-                  className="flex min-w-0 flex-1 flex-col items-center justify-center px-3 leading-tight disabled:opacity-60"
-                  data-offer-pay
-                >
-                  <span className="text-base font-semibold tabular-nums">Pay {amount(totals.price)}</span>
-                  <span className="text-xs tabular-nums opacity-70">Get {amount(totals.price + totals.bonus)}</span>
-                </button>
-              </div>
-            ) : (
+            {co.payCard && !co.signedOut ? (
               <button
                 type="button"
-                disabled={payDisabled}
-                onClick={onPay}
-                className="flex h-12 w-full items-center justify-center rounded-full bg-[#00D66F] text-base font-semibold text-neutral-950 hover:bg-[#00c265] disabled:opacity-60"
-                data-offer-pay
+                disabled={!co.canChange || locked}
+                onClick={co.nextCard}
+                className="text-muted-foreground flex min-h-9 items-center justify-center gap-1.5 self-center px-2 text-sm disabled:cursor-default"
+                aria-label={co.canChange ? `Paying with ${co.payCard.label} ending ${co.payCard.last4}. Change card` : `Paying with ${co.payCard.label} ending ${co.payCard.last4}`}
+                data-pay-card-line
               >
-                {locked ? "Paying…" : co.needsCard ? "Add a card" : totals ? `${t("prepay")} ${amount(totals.price)}` : t("prepay")}
+                <CreditCard className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="truncate">
+                  {co.payCard.label} •••• {co.payCard.last4}
+                </span>
+                {co.canChange ? <ChevronDown className="h-4 w-4 shrink-0" aria-hidden /> : null}
               </button>
-            )}
+            ) : null}
+            <button type="button" disabled={payDisabled} onClick={onPay} className={cn(green, "hover:bg-[#00c265] disabled:opacity-60")} data-offer-pay>
+              {locked ? "Paying…" : co.needsCard ? "Add a card" : chosen ? prepayRowWords(chosen, currency).title : "Pay"}
+            </button>
           </div>
         );
       })()}
@@ -1099,8 +1022,9 @@ export function VouchersPane({
   // The one line a refused buy leaves on the list (welcome_first,
   // price_changed, a bank that said no); the basket stays.
   const [notice, setNotice] = useState<string | null>(null);
-  // The guest's own picks; until the first tap, an asked voucher counts as one.
-  const [picked, setPicked] = useState<Basket | null>(null);
+  // ONE ROW AT A TIME (MESITA-5584): the guest's own pick; until the first
+  // tap (undefined), an asked voucher is the pick. Null after a purchase.
+  const [picked, setPicked] = useState<MoneyVoucherKey | null | undefined>(undefined);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [full, setFull] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -1108,7 +1032,10 @@ export function VouchersPane({
   const [payingNow, setPayingNow] = useState(false);
   const opened = useRef(new Set<MoneyVoucherKey>());
   const asked = !loading && pick && (MONEY_VOUCHER_KEYS as readonly string[]).includes(pick) && buyable(pick as MoneyVoucherKey) ? (pick as MoneyVoucherKey) : null;
-  const basket: Basket = picked ?? (asked ? { [asked]: 1 } : {});
+  const selected = picked !== undefined ? picked : asked;
+  // The screen's basket is one line of one; the server's basket (many lines,
+  // its own caps) is untouched (decision, MESITA-5584).
+  const basket: Basket = selected ? { [selected]: 1 } : {};
   const items = basketItems(basket, (k) => !loading && buyable(k), catalog);
   const count = items.reduce((n, i) => n + i.qty, 0);
   const totals = basketTotals(items, catalog);
@@ -1116,15 +1043,16 @@ export function VouchersPane({
   // is the basket on screen.
   const locked = co.buying || payingNow;
 
-  const setQty = (k: MoneyVoucherKey, n: number) => {
-    if (locked) return;
-    // OFFER EVENTS BASELINE (MESITA-4375): offer_sheet_opened is now the
-    // first + of each voucher, with whether a saved card is ready.
-    if (n > 0 && !opened.current.has(k)) {
+  const select = (k: MoneyVoucherKey) => {
+    // Locked while a charge is out; nothing of it fits (MESITA-5300).
+    if (locked || !buyable(k) || co.maxQty(k) < 1) return;
+    // OFFER EVENTS BASELINE (MESITA-4375): offer_sheet_opened is the first
+    // pick of each voucher, with whether a saved card is ready.
+    if (!opened.current.has(k)) {
       opened.current.add(k);
       actions?.onOfferOpened?.(k, co.payCard !== null);
     }
-    setPicked({ ...basket, [k]: Math.min(Math.max(0, n), co.maxQty(k)) });
+    setPicked(k);
   };
 
   const pay = async () => {
@@ -1166,7 +1094,7 @@ export function VouchersPane({
         card,
         at: new Date().toISOString(),
       });
-      setPicked({});
+      setPicked(null);
     } finally {
       paying.current = false;
       setPayingNow(false);
@@ -1188,13 +1116,13 @@ export function VouchersPane({
           <PrepaySection
             products={products}
             co={{ ...co, notice }}
-            basket={basket}
+            selected={selected}
             locked={locked}
             count={count}
             totals={totals}
             failed={!place.money}
             actions={actions}
-            onQty={setQty}
+            onSelect={select}
             // CONFIRM FIRST (Pato, 2026-11-30, MESITA-5354: "before buying,
             // even if saved card, display confirmation modal saying that
             // bonus lands in 3 hours"): with a card, Pay opens the

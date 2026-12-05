@@ -354,6 +354,14 @@ export function bonusWaitShort(sec: number | null | undefined): string {
   return `in ${Math.round(s / 60)}m`;
 }
 
+/** "in 3 h", "in 30 min", "now": the catalog row's bonus wait (MESITA-5584). */
+export function bonusWaitRow(sec: number | null | undefined): string {
+  const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
+  if (s === 0) return "now";
+  if (s % 3600 === 0) return `in ${s / 3600} h`;
+  return `in ${Math.round(s / 60)} min`;
+}
+
 /** A Prepay row in words. MESITA-5206 made the row explain itself; Pato,
  *  2026-11-30, MESITA-5291: "Pay X, Get Y+Z (title) · Get Y like rn · Get Z
  *  in 3h". The title is ALWAYS "Pay X · Get Y", Y the whole credit (Pato,
@@ -370,18 +378,29 @@ export function prepayRowWords(
   later: string | null;
   /** The row's two tiles (MESITA-5333): "MX$100" now; "+MX$50" and "In 3h" later. */
   tiles: { now: string; later: string | null; when: string | null };
+  /** The catalog row and the pay button, one line (Pato, 2026-12-04,
+   *  MESITA-5584): "Pay MX$1,000 · Get MX$1,150". */
+  title: string;
+  /** Under it, what lands when: "MX$1,000 now · +MX$150 in 3 h"; with no
+   *  bonus, "MX$1,000 now". */
+  split: string;
 } {
   const whole = (cents: number) => moneyLabel(cents, currency);
   const bonus = line.bonus_cents > 0;
   const wait = bonusWaitShort(bonusAfterSec(line));
+  const pay = `Pay ${whole(line.price_cents)}`;
+  const get = `Get ${whole(line.price_cents + Math.max(0, line.bonus_cents))}`;
+  const nowPart = `${whole(line.price_cents)} now`;
   return {
+    title: `${pay} · ${get}`,
+    split: bonus ? `${nowPart} · +${whole(line.bonus_cents)} ${bonusWaitRow(bonusAfterSec(line))}` : nowPart,
     tiles: {
       now: whole(line.price_cents),
       later: bonus ? `+${whole(line.bonus_cents)}` : null,
       when: bonus ? wait.charAt(0).toUpperCase() + wait.slice(1) : null,
     },
-    pay: `Pay ${whole(line.price_cents)}`,
-    get: `Get ${whole(line.price_cents + Math.max(0, line.bonus_cents))}`,
+    pay,
+    get,
     now: `Get ${whole(line.price_cents)} now`,
     later: bonus ? `Get ${whole(line.bonus_cents)} ${bonusWaitShort(bonusAfterSec(line))}` : null,
   };
