@@ -32,6 +32,20 @@ export function placeOffersRow(placeId: string, row: Record<string, unknown> | n
   };
 }
 
+/** A closed place (MESITA-5579) as All places shows it (MESITA-5735): when,
+ *  the closer's email (null when the account is gone) and the note. */
+export type PlaceClosedRow = { at: string; by_email: string | null; note: string | null };
+
+/** Pure: the places row's closed stamp, or null for an open place. */
+export function placeClosedRow(row: Record<string, unknown> | null, emailOf: Map<string, string>): PlaceClosedRow | null {
+  if (!row || typeof row.closed_at !== "string") return null;
+  return {
+    at: row.closed_at,
+    by_email: typeof row.closed_by === "string" ? emailOf.get(row.closed_by) ?? null : null,
+    note: typeof row.closed_note === "string" ? row.closed_note : null,
+  };
+}
+
 type Line = { status: string; signed_at: string; fx_rate: string | number | null; [k: string]: unknown };
 
 export async function listCreditLines(admin: SupabaseClient, input: { pendingOnly: boolean }): Promise<Response> {
@@ -59,19 +73,26 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
   // account in this mode, with its limit and outstanding in one batched read.
   // MESITA-5724: and Mesita's two switches per place (place_settings, set
   // by admin-place-offers-set), so the tab shows them as stored.
-  const [profilesRes, roomRes, offersRes] = ids.length
+  // MESITA-5735: and the closed stamp (places.closed_*, MESITA-5579).
+  const [profilesRes, roomRes, offersRes, closedRes] = ids.length
     ? await Promise.all([
       readPlaces(admin, "id, name, google_name", { raw: true }).in("id", ids),
       admin.rpc("place_credit_room_batch", { p_place_ids: ids, p_livemode: livemode }),
       admin.from("place_settings").select(`place_id, ${ADMIN_OFFERS_COLUMNS}`).in("place_id", ids),
+      admin.from("places").select("id, closed_at, closed_by, closed_note").in("id", ids).not("closed_at", "is", null),
     ])
-    : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+    : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
   if (profilesRes.error) return json({ ok: false, error: `place_profiles: ${profilesRes.error.message}` }, 500);
   if (roomRes.error) return json({ ok: false, error: `place_credit_room_batch: ${roomRes.error.message}` }, 500);
   if (offersRes.error) return json({ ok: false, error: `place_settings: ${offersRes.error.message}` }, 500);
+  if (closedRes.error) return json({ ok: false, error: `places: ${closedRes.error.message}` }, 500);
   const offersOf = new Map(((offersRes.data ?? []) as Record<string, unknown>[]).map((r) => [String(r.place_id), r]));
+  const closedOf = new Map(((closedRes.data ?? []) as Record<string, unknown>[]).map((r) => [String(r.id), r]));
   // The writers are a handful of staff accounts: one auth read each.
-  const writers = [...new Set([...offersOf.values()].map((r) => r.admin_offers_by).filter((v): v is string => typeof v === "string"))];
+  const writers = [...new Set([
+    ...[...offersOf.values()].map((r) => r.admin_offers_by),
+    ...[...closedOf.values()].map((r) => r.closed_by),
+  ].filter((v): v is string => typeof v === "string"))];
   const emailOf = new Map<string, string>();
   await Promise.all(writers.map(async (id) => {
     const { data } = await admin.auth.admin.getUserById(id);
@@ -87,6 +108,7 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
       limit_cents: p.limit_cents === null ? null : Number(p.limit_cents),
       outstanding_cents: Number(p.outstanding_cents),
       offers: placeOffersRow(p.place_id, offersOf.get(p.place_id) ?? null, emailOf),
+      closed: placeClosedRow(closedOf.get(p.place_id) ?? null, emailOf),
     }))
     .sort((a, b) => a.place_name.localeCompare(b.place_name));
   return json({

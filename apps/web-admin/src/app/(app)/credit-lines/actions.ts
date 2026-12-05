@@ -62,6 +62,37 @@ export type AdminCreditPlace = {
    *  admin_pay_off) and the stamp of the last write to either. Absent from a
    *  server older than this read. */
   offers?: PlaceOffers;
+  /** MESITA-5735: Mesita closed the place (MESITA-5579): when, by whom, why;
+   *  null when open. Absent from a server older than this read. */
+  closed?: PlaceClosed | null;
+};
+
+export type PlaceClosed = { at: string; by_email: string | null; note: string | null };
+
+/** One guest's balance at the place (admin_place_closure_statement). An open
+ *  gift is its sender's; a guest whose account is gone has a null id. */
+export type StatementGuest = {
+  consumer_id: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  balance_cents: number;
+  ledger_cents: number;
+  open_gift_cents: number;
+};
+
+/** What a place owes Mesita on closure, at face value (MESITA-5579):
+ *  owed_cents (the guest rows' sum) + in_flight_cents (purchases still being
+ *  paid, not owed) = outstanding_cents, the figure All places shows. */
+export type ClosureStatement = {
+  place_id: string;
+  place_name: string;
+  currency: string;
+  closed_at: string | null;
+  closed_note: string | null;
+  owed_cents: number;
+  in_flight_cents: number;
+  outstanding_cents: number;
+  guests: StatementGuest[];
 };
 
 export type PlaceOffers = {
@@ -121,6 +152,46 @@ export async function setPlaceOffer(
     note,
   });
   return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
+}
+
+/**
+ * Mesita closes a place (MESITA-5735) through admin-place-close (MESITA-5579):
+ * the closed stamp and both switches off in one transaction. A note is
+ * required (note_required); a second close answers already_closed. No money
+ * moves.
+ */
+export async function closePlace(placeId: string, note: string): Promise<Result<Record<never, never>>> {
+  const r = await efInvoke<unknown>("admin-place-close", { place_id: placeId, note });
+  return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
+}
+
+/** The statement of what a place owes, guest by guest, through
+ *  admin-place-closure-statement-get (MESITA-5579). Read only. */
+export async function readClosureStatement(placeId: string): Promise<Result<{ statement: ClosureStatement }>> {
+  const r = await efInvoke<Partial<ClosureStatement>>("admin-place-closure-statement-get", { place_id: placeId });
+  if (!r.ok) return { ok: false, error: r.error, code: r.code };
+  const d = r.data;
+  return {
+    ok: true,
+    statement: {
+      place_id: d.place_id ?? placeId,
+      place_name: d.place_name ?? "",
+      currency: String(d.currency ?? "").toUpperCase(),
+      closed_at: d.closed_at ?? null,
+      closed_note: d.closed_note ?? null,
+      owed_cents: Number(d.owed_cents ?? 0),
+      in_flight_cents: Number(d.in_flight_cents ?? 0),
+      outstanding_cents: Number(d.outstanding_cents ?? 0),
+      guests: (d.guests ?? []).map((g) => ({
+        consumer_id: g.consumer_id ?? null,
+        first_name: g.first_name ?? null,
+        last_name: g.last_name ?? null,
+        balance_cents: Number(g.balance_cents),
+        ledger_cents: Number(g.ledger_cents),
+        open_gift_cents: Number(g.open_gift_cents),
+      })),
+    },
+  };
 }
 
 export async function grantCreditLine(placeId: string, localCents: number, note: string): Promise<Result<LimitMove>> {
