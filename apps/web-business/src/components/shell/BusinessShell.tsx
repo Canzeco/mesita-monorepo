@@ -11,9 +11,10 @@
 //   │ Gifts · Payouts                            │
 //   └────────────────────────────────────────────┘
 //   ┌ Manage (MESITA-4528; Capabilities folded in) ┐
-//   │ Profile · Premier · Offers · General          │  General: Reservations,
+//   │ Profile · Premier · Offers · Credit · General │  General: Reservations,
 //   └───────────────────────────────────────────────┘  Money, Settings,
-//                                                      Admin (staff), All
+//     Onboard in place of Offers and Credit until      Admin (staff), All
+//     the place is onboarded (MESITA-5683)
 //   …
 //   Account   — at the foot: email, sign-out
 //
@@ -45,7 +46,7 @@ import { PLACE_TAB_META } from "./place-tab-meta";
 import { MesitaMark } from "@/components/brand/MesitaMark";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import { ACCOUNT, PLACES, placeIdFromPathname, placeTabHref, type PlaceTab } from "@/lib/routes";
-import { needsStripeConnect, useTrustedShellPlace } from "@/lib/shell-place";
+import { needsOnboarding, needsStripeConnect, useTrustedShellPlace } from "@/lib/shell-place";
 import { cn } from "@/lib/utils";
 
 // The consumer app's wordmark face (web-consumer ModeTabs).
@@ -70,7 +71,9 @@ function menu(
   place: { name: string | null; photo: string | null; role: ShellPlace["role"] } | null,
   isSuperAdmin: boolean,
   connectStripe: boolean,
-  onboard: boolean,
+  /** `genesis_onboard` is on and the server said this place is not onboarded
+   *  yet: Onboard stands in place of Offers and Credit (MESITA-5683). */
+  onboarding: boolean,
 ): { account: Row; switcher: Switcher; place: PlaceMenu } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const account: Row = { key: "account", label: "Account", icon: UserCircleIcon, href: ACCOUNT, active: pathname === ACCOUNT };
@@ -111,17 +114,24 @@ function menu(
         // Reviews lives inside Profile (MESITA-3393).
         tab("profile"),
         tab("premier"),
-        // The three steps before a place sells credits (MESITA-5597, Genesis
-        // A1), over the two pages they unlock; only while `genesis_onboard`
-        // is on. Offers and Credit stay listed: the sidebar gate is its own
-        // issue.
-        ...(onboard ? [tab("onboard")] : []),
+        // Until the place's Stripe account charges and it holds an approved
+        // credit line, Onboard (MESITA-5597, Genesis A1: the three steps
+        // before a place sells credits) stands in place of the two pages it
+        // unlocks; after, Offers and Credit and no Onboard (MESITA-5683,
+        // Pato 2026-12-04). Only while `genesis_onboard` is on: off, Offers
+        // and Credit, as before. The pages redirect the same way on the
+        // server; the rows only follow.
         // One quiet dot until the place's Stripe account can charge
-        // (MESITA-3384); Payments leads with the Connect card meanwhile.
-        { ...tab("payments"), ...(connectStripe ? { dot: "Connect Stripe" } : {}) },
-        // The agreement and the credit lines, their own page (MESITA-5460,
-        // Pato: "separate offers and credit"); Offers keeps a shortcut.
-        tab("credits"),
+        // (MESITA-3384), on the page that leads with the Connect card.
+        ...(onboarding
+          ? [{ ...tab("onboard"), ...(connectStripe ? { dot: "Connect Stripe" } : {}) }]
+          : [
+              { ...tab("payments"), ...(connectStripe ? { dot: "Connect Stripe" } : {}) },
+              // The agreement and the credit lines, their own page
+              // (MESITA-5460, Pato: "separate offers and credit"); Offers
+              // keeps a shortcut.
+              tab("credits"),
+            ]),
         {
           ...tab("general"),
           active: !!placeId && UNDER_GENERAL.some((k) => under(placeTabHref(placeId, k))),
@@ -251,7 +261,7 @@ export function BusinessShell({
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;
-  const { account, switcher, place } = menu(pathname, placeId, current, isSuperAdmin, needsStripeConnect(placeId), onboard);
+  const { account, switcher, place } = menu(pathname, placeId, current, isSuperAdmin, needsStripeConnect(placeId), onboard && needsOnboarding(placeId));
 
   // Desktop web (Pato, 2026-11-02, MESITA-3119): one side menu at every
   // width, no bottom bar; below lg it narrows to an icon rail.

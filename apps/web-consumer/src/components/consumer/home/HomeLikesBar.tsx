@@ -1,50 +1,71 @@
-import { SizedImg } from "@mesita/place-profile";
-import { SexFace } from "@/components/consumer/SexFace";
+import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
 import { CARD_BUTTON_BOX } from "@/components/consumer/place-card";
 import type { PlaceLikes } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
 
+/** The sentence beside the faces, and the bar's accessible label (MESITA-5687):
+ *  "Ana likes this" · "Ana and 1 other like this" · "Ana and 7,012 others like
+ *  this". Null when the answer names no lead (an older answer, or a lead who
+ *  gave no first name): the bar then reads as it did before the name. */
+export function likesSentence(likes: PlaceLikes): string | null {
+  const name = likes.lead?.name?.trim();
+  if (!name) return null;
+  const others = Math.max(0, Math.trunc(likes.total) - 1);
+  if (others === 0) return `${name} likes this`;
+  return `${name} and ${others.toLocaleString("en-US")} ${others === 1 ? "other" : "others"} like this`;
+}
+
 /**
- * HOME'S "LIKE THIS" BAR, WHITE THEN GREY (Pato, 2026-11-29, MESITA-5226: "create a new
- * white bar, instead of red and green … X profile likes this, just as in
- * instagram. max three profiles … the last 3 likes … no name, just profile
- * picture"; then "whatever the profile picture is. If they don't have, then
- * age and sex"):
+ * HOME'S LIKES PREVIEW (Pato, 2026-12-04, Genesis J2, MESITA-5687: "one name,
+ * up to three profile photos, and the total number of likes, for example 'Ana
+ * and 7,012 others like this'"; it reverses MESITA-5226 and MESITA-5332's "no
+ * name, just profile picture"):
  *
- *   ┌──────────────────────────────┐
- *   │ (●)(●)(●)(+9)  like this      │   Reserve's height, white, hairline
- *   └──────────────────────────────┘
+ *   (●)(●)(AM)  Ana and 7,012 others like this
  *
- * Newest liker on the left. GREY since MESITA-5248 (Pato, 2026-11-30: "a gray
- * button"): it fills whichever of the two slots (Prepay, Reserve) a ranked
- * Home row leaves empty (PlaceRowCard decides). A label, not a link: a tap falls through
- * to the card's stretched link and opens the place.
+ * No box, Reserve's height (MESITA-5332). The faces and their order are the
+ * server's answer (ranked and stored, MESITA-5601): the bar never sorts or
+ * filters, and the name is the first face's. A face is the photo, else its
+ * initials in the same disc; never the age and sex disc, never an empty one.
+ * One line: the words truncate, the faces keep their size. A label, not a
+ * link: a tap falls through to the card's stretched link and opens the place.
  */
 export function HomeLikesBar({ likes }: { likes: PlaceLikes }) {
-  // NO BOX, THE LAST THREE, NO SILHOUETTE (Pato, 2026-11-30, MESITA-5332:
-  // "an invisible box … max 3 profiles, last 3 … if no profile pic, then
-  // age/sex"): the faces and the words sit on the card; no "+N".
   const faces = likes.faces.slice(0, 3);
   if (faces.length === 0) return null;
+  const sentence = likesSentence(likes);
   return (
     <span
       className={cn(CARD_BUTTON_BOX, "pointer-events-none flex min-w-0 items-center gap-1.5")}
-      aria-label={`Liked by ${likes.total} ${likes.total === 1 ? "person" : "people"}`}
+      role="img"
+      aria-label={sentence ?? `Liked by ${likes.total} ${likes.total === 1 ? "person" : "people"}`}
       data-home-likes={likes.total}
     >
       <span className="flex shrink-0 items-center -space-x-1.5" aria-hidden>
-        {faces.map((f, i) => (
-          <span key={i} className="ring-card relative block h-6 w-6 shrink-0 rounded-full ring-2">
-            {f.avatarUrl ? (
-              <SizedImg src={f.avatarUrl} size="thumb" alt="" className="h-6 w-6 rounded-full object-cover" />
-            ) : (
-              <SexFace sex={f.sex} age={f.age} className="h-6 w-6 type-meta" />
-            )}
-          </span>
-        ))}
+        {faces.map((f, i) => {
+          const initials = f.initials?.trim().slice(0, 2).toUpperCase();
+          return (
+            <span key={i} className="ring-card relative block h-6 w-6 shrink-0 rounded-full ring-2">
+              {f.avatarUrl ? (
+                <SizedImg src={f.avatarUrl} size="thumb" alt="" className="h-6 w-6 rounded-full object-cover" />
+              ) : initials ? (
+                <span
+                  className="bg-muted text-foreground flex h-6 w-6 items-center justify-center rounded-full type-meta leading-none font-semibold"
+                  data-like-initials
+                >
+                  {initials}
+                </span>
+              ) : (
+                // No photo and no name to take initials from (or an older
+                // answer without them): the one no-photo face.
+                <DefaultAvatar className="h-6 w-6" />
+              )}
+            </span>
+          );
+        })}
       </span>
       <span className="text-foreground min-w-0 truncate text-xs font-semibold">
-        {likes.total === 1 ? "likes this" : "like this"}
+        {sentence ?? (likes.total === 1 ? "likes this" : "like this")}
       </span>
     </span>
   );
