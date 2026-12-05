@@ -20,7 +20,9 @@ const fraunces = Fraunces({
 
 // The written word "Mesita" (assets/brand/brand.json type.wordmark): Outfit
 // 700 as --font-wordmark, set here as in every app of type.wordmark.apps.
-// The components that write the word today still load it beside themselves.
+// BusinessShell's rail writes the word with it (font-wordmark); only the
+// sign-in page (page.tsx) still loads Outfit beside itself, for its 800
+// headline.
 const outfit = Outfit({
   variable: "--font-wordmark",
   subsets: ["latin"],

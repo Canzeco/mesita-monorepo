@@ -1,19 +1,22 @@
 // The guest's monthly reservation cap (MESITA-2555).
 //
 // Every reservation is a real, metered phone call to a place, so one guest
-// gets a fixed number of them per calendar month (UTC); cancelled and test
-// tickets do not count. The number depends on the guest's Plan
-// (consumers.plan: 'free' or 'premium', which every screen labels Pro), and an
-// operator can set one guest's own number from Manage › Guests
-// (consumers.reservation_cap_override, null = the plan's).
+// gets a fixed number of them per calendar month, Mexico City's month
+// (reservation-book.ts, zoneMonthStart with DEFAULT_ZONE); test tickets and
+// tickets in UNCOUNTED_STATES do not count. The number depends on the guest's Plan
+// (consumers.plan: 'free' or 'premium', which every screen labels Pro).
+// consumers.reservation_cap_override, when set, replaces the plan's number for
+// that one guest (null = the plan's); no admin screen sets it.
 // app_config.reservations_config.unlimitedReservations lifts it for testing.
 //
 // The plan table lives here, not in app_config: Me › Plan prints both numbers
 // (web-consumer's plan-perks.ts) and reservation-cap.test.ts pins them to this
 // table, so the page can never promise a cap the server does not enforce.
 //
-// web-consumer's ReservationSheet matches RESERVATION_LIMIT_CODE and prints
-// its own copy of RESERVATION_LIMIT_MESSAGE; change the two together.
+// The guest apps match RESERVATION_LIMIT_CODE. web-consumer's ReservationForm
+// prints the catalog's bookings.reserve.limitReached in the guest's language;
+// mobile-consumer (features/reservations/api.ts) prints its own copy of
+// RESERVATION_LIMIT_MESSAGE, so change that copy with this one.
 
 /** Reservations a month, by stored plan value. */
 // Free 3, Pro 10 (Pato, 2026-11-15, MESITA-4030: "Increase reservation per month
