@@ -25,6 +25,10 @@ export const CREDIT_READY_KIND = "credit_ready";
 // per purchase (a basket's lead), whoever settles it.
 export const CREDIT_ARRIVED_KIND = "credit_arrived";
 
+// A bill paid (MESITA-5809): pay_bill_pay writes one per bill, whichever side
+// paid it. It opens the visit's ticket.
+export const BILL_PAID_KIND = "bill_paid";
+
 // A pay handshake one side left (MESITA-5230): _shared/bills/pay-bill.ts ends the
 // ticket and writes one per bill.
 export const TICKET_ENDED_KIND = "ticket_ended";
@@ -47,6 +51,7 @@ export const NOTIFICATION_KINDS: ReadonlySet<string> = new Set([
   CREDIT_READY_KIND,
   CREDIT_ARRIVED_KIND,
   TICKET_ENDED_KIND,
+  BILL_PAID_KIND,
 ]);
 
 // `payload` is free-form JSON on the row. The two strings a booking row can
@@ -118,6 +123,13 @@ export function notificationSentence(
       ? { key: "me.notifications.arrived.amount", values: { amount }, bonus }
       : { key: "me.notifications.arrived.noAmount", values: {}, bonus };
   }
+  if (n.kind === BILL_PAID_KIND) {
+    // "{place} · MX$1,150 paid." The phone's twin is
+    // apps/mobile-consumer/src/features/notifications/copy.ts.
+    return amount
+      ? { key: "me.notifications.paid.amount", values: { amount }, bonus: null }
+      : { key: "me.notifications.paid.noAmount", values: {}, bonus: null };
+  }
   if (n.kind === CREDIT_READY_KIND) {
     return amount
       ? { key: "me.notifications.ready.amount", values: { amount }, bonus: null }
@@ -146,13 +158,20 @@ export function NotificationRow({ n }: { n: ConsumerNotification }) {
   const place = payloadString(n.payload, "place_name") ?? "Mesita";
   const photo = payloadString(n.payload, "place_photo_url");
   const ticket = n.kind === TICKET_ENDED_KIND;
+  const paid = n.kind === BILL_PAID_KIND;
   const sentence = notificationSentence(n, t);
   // A booking row opens its reservation (MESITA-4053, decision 2B: the
   // "Next up" card left Notifications, so "confirmed your table" carries
   // View, as the ready-to-spend rows do).
   const reservationId = payloadString(n.payload, "reservation_id");
+  // A paid bill opens its visit's ticket (MESITA-5809: the visit is the bill).
+  const visitId = payloadString(n.payload, "key");
   // An ended ticket opens Pay's QR, for the next one (MESITA-5236).
-  const href = ticket
+  const href = paid
+    ? isRouteId(visitId)
+      ? hrefTo("visit", { visitId })
+      : hrefTo("meTicketsVisits")
+    : ticket
     ? hrefTo("payCode")
     : credit
     ? isRouteId(placeId)

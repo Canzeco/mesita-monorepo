@@ -18,7 +18,13 @@
 //       always did: the webhook adds no second rule and trusts no payload.
 //   charge.refunded · charge.dispute.created
 //       the row is stamped refunded (a full refund only) or disputed, and
-//       logged. Days a pack wrote and a place a payment made stay.
+//       logged. Days a pack wrote and a place a payment made stay. A
+//       purchase paid with a partner code then takes its commission back
+//       (MESITA-5786, partners/commission.ts): all of it for a full refund or
+//       a dispute, 30% of the refunded part for a part refund.
+//   charge.dispute.closed  (MESITA-5786)
+//       a dispute Mesita won is logged for Pato with what was taken back of
+//       its commission; nothing is sent again by itself.
 //   application_fee.refunded  (MESITA-5839)
 //       Mesita's fee on a voucher charge is an ApplicationFee on Mesita's
 //       own account, so its events reach this endpoint, never the Connect
@@ -66,6 +72,8 @@ import {
   verifyStripeSignature,
 } from "../wallet/connect-events.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { readCommissionOf, takeBackCommission, type TakeBackWhy } from "../partners/commission.ts";
+import type { PartnerPurchaseKind } from "../partners/admin.ts";
 import { errorMessage } from "../core/errors.ts";
 import { isUuid } from "../places/place-id.ts";
 import { feeAtCharge, type FeeLedgerRow, recordFeeReturned } from "../wallet/fee.ts";
@@ -158,6 +166,7 @@ const HANDLERS: Record<string, Handler> = {
   "checkout.session.expired": sessionEvent,
   "charge.refunded": chargeRefunded,
   "charge.dispute.created": disputeCreated,
+  "charge.dispute.closed": disputeClosed,
   "application_fee.refunded": applicationFeeRefunded,
   "application_fee.created": applicationFeeCreated,
 };
@@ -352,9 +361,10 @@ async function chargeRefunded(deps: PlatformDeps, event: PlatformEvent, tag: str
   if (charge.refunded !== true) {
     // Part of the charge went back: the sale stands, the row keeps its status.
     console.log("[platform-events] partial_refund", tag, JSON.stringify({ ...idOf(target), amount_refunded: charge.amount_refunded ?? null }));
-    return { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "partial_refund_logged" } };
+    const answer: EventAnswer = { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "partial_refund_logged" } };
+    return await withCommission(deps, target, "refund", answer);
   }
-  return await stamp(deps, event, target, "refunded");
+  return await withCommission(deps, target, "refund", await stamp(deps, event, target, "refunded"));
 }
 
 async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
@@ -365,7 +375,62 @@ async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, tag: str
     console.log("[platform-events] dispute_unmatched", tag, pi ?? "");
     return ignored("dispute_unmatched");
   }
-  return await stamp(deps, event, target, "disputed", typeof dispute.id === "string" ? dispute.id : null);
+  const answer = await stamp(deps, event, target, "disputed", typeof dispute.id === "string" ? dispute.id : null);
+  return await withCommission(deps, target, "dispute", answer);
+}
+
+// ── The partner's commission (MESITA-5786) ─────────────────────────────────
+
+/** The purchase's partner code and mode, read from the row the event named. */
+function codeOf(target: Target): { kind: PartnerPurchaseKind; id: string; code: string | null; livemode: boolean } {
+  return target.kind === "place_create"
+    ? { kind: "place_create", id: target.row.id, code: target.row.partner_code ?? null, livemode: target.row.livemode }
+    : { kind: "premier", id: target.purchase.id, code: target.purchase.partner_code ?? null, livemode: target.purchase.livemode };
+}
+
+/** After the row's own stamp: a purchase paid with a partner code takes its
+ *  commission back (partners/commission.ts takeBackCommission): a pending
+ *  one is voided, a transferred one reversed or owed. A purchase with no
+ *  code touches no partner row. A failure throws, so the event answers 5xx
+ *  and Stripe delivers it again; the stamp is a no-op the second time. */
+async function withCommission(deps: PlatformDeps, target: Target, why: TakeBackWhy, answer: EventAnswer): Promise<EventAnswer> {
+  const p = codeOf(target);
+  if (!p.code || p.livemode !== deps.livemode || answer.status !== 200) return answer;
+  const commission = await takeBackCommission(deps.admin, deps.stripe, p.kind, p.id, why);
+  return { ...answer, body: { ...answer.body, commission } };
+}
+
+/** charge.dispute.closed: a dispute Mesita won does not send the commission
+ *  again by itself (Pato, MESITA-5786: a won dispute is rare and a second
+ *  transfer by hand is safer than an automatic one). It is logged at error
+ *  level for him with what was taken back; any other close is logged. */
+async function disputeClosed(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
+  const dispute = event.data?.object ?? {};
+  const pi = paymentIntentOf(dispute);
+  const target = pi ? await targetOfCharge(deps, {}, pi) : null;
+  if (!target) {
+    console.log("[platform-events] dispute_unmatched", tag, pi ?? "");
+    return ignored("dispute_unmatched");
+  }
+  const status = typeof dispute.status === "string" ? dispute.status : "";
+  const p = codeOf(target);
+  const row = p.code ? await readCommissionOf(deps.admin, p.kind, p.id) : null;
+  const fields = {
+    event_id: event.id,
+    dispute_id: typeof dispute.id === "string" ? dispute.id : null,
+    dispute_status: status,
+    ...idOf(target),
+    commission_id: row?.id ?? null,
+    commission_status: row?.status ?? null,
+    taken_back_cents: row?.taken_back_cents ?? 0,
+    currency: row?.currency ?? null,
+  };
+  if (status === "won" && row && row.taken_back_cents > 0) {
+    console.error("[partner-commission] dispute_won_resend_by_hand", JSON.stringify(fields));
+    return { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "dispute_won_logged", commission_id: row.id } };
+  }
+  console.log("[platform-events] dispute_closed", tag, JSON.stringify(fields));
+  return { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "dispute_closed_logged" } };
 }
 
 // ── application_fee.refunded ───────────────────────────────────────────────

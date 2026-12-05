@@ -1,6 +1,7 @@
 // Waiter-led pay (MESITA-4823), the waiter's calls. Every rule and peso is
 // the server's; nothing here names the guest.
 
+import type { WaiterCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
 import { post } from "./visit-api";
 
 export type BillState = "open" | "sent" | "accepted" | "confirming" | "paid" | "declined" | "cancelled" | "expired";
@@ -37,6 +38,9 @@ export type Bill = {
   ended_by?: "guest" | "waiter" | "timer" | null;
   /** The guest said this is not their bill. */
   not_mine?: boolean;
+  /** Why a cancelled or expired ticket ended, a key of the catalog's
+   *  VISIT_CANCEL_REASONS (MESITA-5543); null while it runs. */
+  cancel_reason?: string | null;
   /** MESITA-5773: the waiter-code step. off while the flag waiter_codes is
    *  off (older servers lack it: off); needed, done, or no_codes. */
   code_step?: CodeStep;
@@ -161,11 +165,16 @@ export const unreceiveBill = (staff: Staff, bill_id: string) =>
   call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action: "unreceive" }, "Couldn't reach Mesita. Tap again.");
 
 /** The ✕ (MESITA-5236): ends the ticket for both sides in every live state.
- *  `reason` (MESITA-5777): why, stored on the ticket; none stores
- *  waiter_cancelled. 409 paid | confirming | ended; 503 try_again reads as "failed". */
-export type CancelReason = "not_same_person" | "wrong_amount" | "guest_left" | "technical_problem" | "guest_asked" | "other";
-export const closeBill = (staff: Staff, bill_id: string, action: "cancel", reason?: CancelReason) =>
-  call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action, ...(reason ? { reason } : {}) }, "Couldn't reach Mesita. Tap again.");
+ *  Always with the reason the waiter picked (MESITA-5808; the catalog's
+ *  WAITER_CANCEL_REASONS, stored on the ticket, MESITA-5777) and, for
+ *  "other", an optional note; a blank note is none. No cancel leaves this
+ *  page without a reason. 409 paid | confirming | ended; 503 try_again reads
+ *  as "failed". */
+export type CancelWhy = { reason: WaiterCancelReason; note?: string | null };
+export const closeBill = (staff: Staff, bill_id: string, why: CancelWhy) => {
+  const note = why.reason === "other" ? (why.note ?? "").replace(/\s+/g, " ").trim() : "";
+  return call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action: "cancel", reason: why.reason, ...(note ? { note } : {}) }, "Couldn't reach Mesita. Tap again.");
+};
 
 /** The waiter's code on this bill (MESITA-5773, service-bill-code): the
  *  4 digits, sent once and kept nowhere. ok: the code's name. 409 wrong_code

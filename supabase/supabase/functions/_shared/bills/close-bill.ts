@@ -7,24 +7,16 @@ import { json } from "../core/http.ts";
 import { callTabRpc } from "./tab.ts";
 import { billRefusal, type BillRow, endTicket } from "./pay-bill.ts";
 import { tellPlace } from "../business/place-live.ts";
-import type { VisitCancelReason } from "../tickets/catalog.ts";
+import { runInBackground } from "../core/background.ts";
+import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
+import { WAITER_CANCEL_NOTE_MAX, WAITER_CANCEL_REASONS, type WaiterCancelReason } from "../tickets/catalog.ts";
 
-/** The reasons a waiter picks when they cancel a checkout (MESITA-5777):
- *  the waiter's six of the catalog's VISIT_CANCEL_REASONS. The system's
- *  reasons (timed_out, wrong_code_limit, …) are never the waiter's to send. */
-export const WAITER_CANCEL_REASONS = [
-  "not_same_person",
-  "wrong_amount",
-  "guest_left",
-  "technical_problem",
-  "guest_asked",
-  "other",
-] as const satisfies readonly VisitCancelReason[];
-
-export type WaiterCancelReason = (typeof WAITER_CANCEL_REASONS)[number];
+/** The reasons a waiter picks when they cancel a checkout (MESITA-5777): the
+ *  catalog's, the same list the waiter's page offers (MESITA-5808). */
+export { WAITER_CANCEL_REASONS, type WaiterCancelReason };
 
 /** The longest note a waiter may add, in characters (pay_bills.cancel_note). */
-export const CANCEL_NOTE_MAX = 140;
+export const CANCEL_NOTE_MAX = WAITER_CANCEL_NOTE_MAX;
 
 /** A cancel's `reason` and `note`, read from the body (MESITA-5777). Both are
  *  optional: a cancel with neither stores waiter_cancelled. The note is plain
@@ -86,6 +78,8 @@ export async function closeBillAction(
     }
     // MESITA-5806: the bill is paid; the place's open Monitor shows the visit.
     await tellPlace(admin, "bill", bill.id, staff.placeId);
+    // MESITA-5809: SQL wrote the guest's bill_paid row; its push goes after the answer.
+    if (billPaidBy(r)) runInBackground(sendBillPaidPush(admin, bill.id));
     return json({ ok: true, outcome: "received" });
   }
 
@@ -105,6 +99,8 @@ export async function closeBillAction(
     }
     // MESITA-5806: a receive that pays the bill shows on the place's open Monitor.
     await tellPlace(admin, "bill", bill.id, staff.placeId);
+    // MESITA-5809: a receive that paid it tells the guest, after the answer.
+    if (billPaidBy(r)) runInBackground(sendBillPaidPush(admin, bill.id));
     return json({ ok: true, outcome: r.outcome });
   }
 

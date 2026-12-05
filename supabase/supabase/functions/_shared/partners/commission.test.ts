@@ -18,7 +18,11 @@ import {
   fromPlaceCreate,
   fromRefillPurchase,
   purchaseStage,
+  refundTakeBackCents,
+  reverseKey,
+  statusAfter,
   syncPartnerCommissions,
+  takeBackCommission,
   transferKey,
 } from "./commission.ts";
 import { type RefillPurchase, settleRefillPurchase } from "../premier/premier-purchase.ts";
@@ -35,18 +39,26 @@ type Purchase = Record<string, unknown> & { id: string; status: string };
 
 /** The tables as Postgres would answer them: one commission per purchase
  *  (an insert of a second is ignored, as upsert ignoreDuplicates), an UPDATE
- *  applied only while its filters still hold. Every await yields, so two
- *  runners interleave. */
+ *  applied only while its filters still hold (the lease's or-filter
+ *  included), and partner_commission_net / _unnet as the SQL runs them, one
+ *  at a time (row locks). Every await yields, so two runners interleave. */
 function store(opts: { flag?: boolean; partner?: Partial<Partner>; refills?: Purchase[]; places?: Purchase[] } = {}) {
   const commissions: CommissionRow[] = [];
   const partner: Partner = { id: PARTNER, stripe_account_id: ACCOUNT, stripe_livemode: false, payouts_ready: true, deactivated_at: null, ...opts.partner };
   const refills = opts.refills ?? [];
   const places = opts.places ?? [];
+  const nettedFrom = new Map<string, Record<string, number>>();
   let n = 0;
   const fits = (r: Record<string, unknown>, f: Record<string, unknown>) =>
     Object.entries(f).every(([k, v]) => {
+      if (k === "or") {
+        // The lease: working_until.is.null,working_until.lt.<iso>
+        const cutoff = String(v).split("working_until.lt.")[1];
+        return r.working_until == null || String(r.working_until) < cutoff;
+      }
       if (k.endsWith(":in")) return (v as unknown[]).includes(r[k.slice(0, -3)]);
       if (k.endsWith(":not")) return r[k.slice(0, -4)] != null;
+      if (k.endsWith(":gt") && typeof v === "number") return Number(r[k.slice(0, -3)]) > v;
       if (k.includes(":")) return true; // gte/lt on dates: every row is recent
       return r[k] === v;
     });
@@ -62,38 +74,107 @@ function store(opts: { flag?: boolean; partner?: Partial<Partner>; refills?: Pur
     }
     if (op.table !== "partner_commissions") return { data: null };
     if (op.kind === "insert") {
-      const p = op.payload as CommissionRow;
+      const p = op.payload as Partial<CommissionRow>;
       if (!commissions.some((c) => c.purchase_kind === p.purchase_kind && c.purchase_id === p.purchase_id)) {
-        commissions.push({
+        commissions.push(<CommissionRow> {
+          taken_back_cents: 0,
+          reversed_cents: 0,
+          owed_back_cents: 0,
+          recovered_cents: 0,
+          netted_cents: null,
+          working_until: null,
           ...p,
           id: `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`,
           stripe_transfer_id: null,
-          created_at: new Date().toISOString(),
+          created_at: new Date(Date.now() + n).toISOString(),
         });
       }
       return { data: null };
     }
     const hit = commissions.filter((c) => fits(c as unknown as Record<string, unknown>, op.filters));
     if (op.kind === "update") {
-      for (const c of hit) Object.assign(c, op.payload);
+      for (const c of hit) {
+        Object.assign(c, op.payload);
+        checkRow(c);
+      }
       return { data: hit.map((c) => ({ ...c })) };
     }
     return { data: op.single ? (hit[0] ? { ...hit[0] } : null) : hit.map((c) => ({ ...c })) };
   };
-  const rpc = () => ({ data: { outcome: "granted" } });
+  /** partner_commissions_clawback_chk, as Postgres would refuse it. */
+  const checkRow = (c: CommissionRow) => {
+    assert(c.taken_back_cents >= 0 && c.taken_back_cents <= c.commission_cents, `taken_back ${c.taken_back_cents}`);
+    assert(c.reversed_cents + c.owed_back_cents <= c.taken_back_cents, `reversed+owed ${c.reversed_cents}+${c.owed_back_cents} > ${c.taken_back_cents}`);
+    assert(c.recovered_cents >= 0 && c.recovered_cents <= c.owed_back_cents, `recovered ${c.recovered_cents}`);
+    assert(c.netted_cents === null || (c.netted_cents >= 0 && c.netted_cents <= c.commission_cents), `netted ${c.netted_cents}`);
+    assert(c.status !== "transferred" || c.stripe_transfer_id !== null || c.netted_cents === c.commission_cents, "transferred without a transfer");
+  };
+  const rpc = async (name: string, args: Record<string, unknown>): Promise<FakeResult> => {
+    await new Promise((r) => setTimeout(r, 0));
+    const id = String(args.p_commission);
+    const r = commissions.find((c) => c.id === id);
+    if (name === "partner_commission_net") {
+      if (!r) return { error: { message: "not found" } };
+      if (r.netted_cents !== null) return { data: r.netted_cents };
+      if (r.status !== "pending") return { data: 0 };
+      let left = r.commission_cents;
+      let total = 0;
+      const from: Record<string, number> = {};
+      const debts = commissions
+        .filter((c) => c.partner_id === r.partner_id && c.livemode === r.livemode && c.currency === r.currency && c.id !== r.id && c.owed_back_cents > c.recovered_cents)
+        .sort((a, b) => a.created_at.localeCompare(b.created_at));
+      for (const d of debts) {
+        if (left <= 0) break;
+        const take = Math.min(left, d.owed_back_cents - d.recovered_cents);
+        d.recovered_cents += take;
+        d.status = statusAfter(d);
+        from[d.id] = take;
+        total += take;
+        left -= take;
+      }
+      r.netted_cents = total;
+      nettedFrom.set(r.id, from);
+      checkRow(r);
+      return { data: total };
+    }
+    if (name === "partner_commission_unnet") {
+      if (!r || r.status !== "pending" || r.netted_cents === null) return { data: 0 };
+      for (const [debt, cents] of Object.entries(nettedFrom.get(r.id) ?? {})) {
+        const d = commissions.find((c) => c.id === debt)!;
+        d.recovered_cents -= Math.min(cents, d.recovered_cents);
+        d.status = statusAfter(d);
+      }
+      const was = r.netted_cents;
+      r.netted_cents = null;
+      nettedFrom.delete(r.id);
+      return { data: was };
+    }
+    return { data: { outcome: "granted" } };
+  };
   return { commissions, partner, refills, places, fake: fakeAdmin({ table, rpc }) };
 }
 
 /** Stripe for these calls: a succeeded PaymentIntent (or charge) of
  *  `charged` in `currency`; one transfer per idempotency key (a second POST
- *  under the same key answers the first transfer), listed by transfer_group.
- *  `refuse`: every transfer POST fails as Stripe would for a balance short. */
+ *  under the same key answers the first transfer), listed by transfer_group;
+ *  transfer reversals, one per key, counted in the transfer's
+ *  amount_reversed. `refuse`: every transfer POST fails as Stripe would for
+ *  a balance short; `refuseReversal`: every reversal fails as Stripe does
+ *  when the partner's balance does not cover it. */
 function fakeStripe(
-  opts: { charged: number; currency?: string; refuse?: boolean; settle?: { currency: string; rate: number }; refunded?: number } = { charged: 89910 },
+  opts: {
+    charged: number;
+    currency?: string;
+    refuse?: boolean;
+    refuseReversal?: boolean;
+    settle?: { currency: string; rate: number };
+    refunded?: number;
+  } = { charged: 89910 },
 ) {
   const calls: Array<{ method: string; path: string; params?: Record<string, unknown>; key?: string }> = [];
   const byKey = new Map<string, Record<string, unknown>>();
   const transfers: Array<Record<string, unknown>> = [];
+  const reversals: Array<{ transfer: string; amount: number; key: string }> = [];
   const currency = opts.currency ?? "usd";
   // The charge with its balance transaction expanded: what Mesita's balance
   // received, in the currency the charge settled in.
@@ -104,6 +185,7 @@ function fakeStripe(
     amount: opts.charged,
     amount_captured: opts.charged,
     amount_refunded: opts.refunded ?? 0,
+    refunded: (opts.refunded ?? 0) >= opts.charged,
     currency,
     balance_transaction: {
       amount: Math.round(opts.charged * (opts.settle?.rate ?? 1)),
@@ -120,12 +202,34 @@ function fakeStripe(
     if (method === "GET" && path === "transfers") {
       return { data: transfers.filter((t) => t.transfer_group === params?.transfer_group) };
     }
+    const one = path.match(/^transfers\/([^/]+)(\/reversals)?$/);
+    if (one) {
+      const t = transfers.find((x) => x.id === decodeURIComponent(one[1]));
+      if (!t) throw new StripeError(path, "invalid_request_error", "resource_missing", 404, "No such transfer");
+      if (method === "GET" && !one[2]) return { ...t };
+      if (method === "POST" && one[2]) {
+        const key = o?.idempotencyKey ?? "";
+        const known = byKey.get(key);
+        if (known) return known;
+        if (opts.refuseReversal) {
+          throw new StripeError(path, "invalid_request_error", "balance_insufficient", 400, "Insufficient funds in the destination account");
+        }
+        const amount = Number(params?.amount);
+        const left = Number(t.amount) - Number(t.amount_reversed ?? 0);
+        if (amount > left) throw new StripeError(path, "invalid_request_error", "parameter_invalid_integer", 400, "Amount exceeds the transfer");
+        t.amount_reversed = Number(t.amount_reversed ?? 0) + amount;
+        const rev = { id: `trr_${reversals.length + 1}`, amount, transfer: t.id };
+        reversals.push({ transfer: String(t.id), amount, key });
+        byKey.set(key, rev);
+        return rev;
+      }
+    }
     if (method === "POST" && path === "transfers") {
       if (opts.refuse) throw new StripeError("transfers", "invalid_request_error", "balance_insufficient", 400, "Insufficient funds");
       const key = o?.idempotencyKey ?? "";
       const known = byKey.get(key);
       if (known) return known;
-      const t = { id: `tr_${transfers.length + 1}`, ...params };
+      const t = { id: `tr_${transfers.length + 1}`, amount_reversed: 0, ...params };
       // The POST lands at Stripe before it answers: a racing GET sees it.
       transfers.push(t);
       byKey.set(key, t);
@@ -133,7 +237,15 @@ function fakeStripe(
     }
     throw new Error(`unexpected ${method} ${path}`);
   };
-  return { stripe, calls, transfers, setRefuse: (v: boolean) => (opts.refuse = v), setRefunded: (v: number) => (opts.refunded = v) };
+  return {
+    stripe,
+    calls,
+    transfers,
+    reversals,
+    setRefuse: (v: boolean) => (opts.refuse = v),
+    setRefuseReversal: (v: boolean) => (opts.refuseReversal = v),
+    setRefunded: (v: number) => (opts.refunded = v),
+  };
 }
 
 const premier = (over: Partial<Purchase> = {}): Purchase => ({
@@ -391,4 +503,187 @@ Deno.test("commission: a partner who left, or whose account is from the other St
     assertEquals(s.commissions[0].status, "pending");
     assertEquals(st.transfers.length, 0);
   }
+});
+
+// ── Taking it back (MESITA-5786) ───────────────────────────────────────────
+
+/** A transferred commission of 26973 on a premier purchase charged 89910. */
+async function transferredRow(opts: { refuseReversal?: boolean } = {}) {
+  const s = store({ refills: [premier()] });
+  const st = fakeStripe({ charged: 89910, refuseReversal: opts.refuseReversal });
+  await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
+  assertEquals([s.commissions[0].status, s.commissions[0].commission_cents, st.transfers.length], ["transferred", 26973, 1]);
+  return { s, st, c: s.commissions[0] };
+}
+
+Deno.test("take back: the numbers — 30% of the refunded part, half up; all of it for a whole refund", () => {
+  const row = { amount_paid_cents: 89910, commission_cents: 26973 };
+  assertEquals(refundTakeBackCents(row, 0), 26973);
+  assertEquals(refundTakeBackCents(row, 44955), 13487); // 44955 × 30% = 13486.5 → 13487
+  assertEquals(refundTakeBackCents(row, 89910), 0);
+  assertEquals(refundTakeBackCents({ amount_paid_cents: 90000, commission_cents: 27000 }, 45000), 13500);
+  assertEquals(reverseKey("abc", 26973), "partner-commission-reverse-abc-26973");
+  const base = { status: "transferred" as const, commission_cents: 100, taken_back_cents: 100, reversed_cents: 60, owed_back_cents: 0, recovered_cents: 0 };
+  assertEquals(statusAfter(base), "transferred"); // 40 not settled yet
+  assertEquals(statusAfter({ ...base, reversed_cents: 100 }), "reversed");
+  assertEquals(statusAfter({ ...base, owed_back_cents: 40 }), "owed_back");
+  assertEquals(statusAfter({ ...base, owed_back_cents: 40, recovered_cents: 40 }), "reversed");
+  assertEquals(statusAfter({ ...base, taken_back_cents: 60 }), "transferred");
+});
+
+Deno.test("take back: a full refund of a transferred 26973 makes one reversal of 26973 and the row reads reversed; the same event twice makes one", async () => {
+  const { s, st, c } = await transferredRow();
+  st.setRefunded(89910);
+  const first = await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
+  const again = await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
+  assertEquals(first, { outcome: "reversed", commission_id: c.id, taken_back_cents: 26973 });
+  assertEquals(again.outcome, "reversed");
+  assertEquals(st.reversals.length, 1);
+  assertEquals([st.reversals[0].amount, st.reversals[0].transfer, st.reversals[0].key], [26973, "tr_1", reverseKey(c.id, 26973)]);
+  assertEquals([c.status, c.taken_back_cents, c.reversed_cents, c.owed_back_cents], ["reversed", 26973, 26973, 0]);
+  assert(c.working_until === null, "the lease is handed back");
+});
+
+Deno.test("take back: deliveries at once (Stripe's event, its twin, and the dispute) make one reversal", async () => {
+  const { s, st, c } = await transferredRow();
+  st.setRefunded(89910);
+  const runs = await Promise.allSettled([
+    takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund"),
+    takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund"),
+    takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "dispute"),
+  ]);
+  // A runner that found the row held is told so (the event answers 5xx and
+  // Stripe delivers it again); its retry changes nothing.
+  for (const r of runs) if (r.status === "rejected") assert(String(r.reason).includes("commission_busy"), String(r.reason));
+  await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
+  assertEquals(st.reversals.length, 1);
+  assertEquals(st.reversals[0].amount, 26973);
+  assertEquals([c.status, c.reversed_cents, c.owed_back_cents], ["reversed", 26973, 0]);
+});
+
+Deno.test("take back: a reversal Stripe refuses for the partner's balance leaves owed_back 26973; the next commission of 30000 transfers 3027 and the debt reads recovered", async () => {
+  const { s, st, c } = await transferredRow({ refuseReversal: true });
+  st.setRefunded(89910);
+  const out = await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
+  assertEquals(out.outcome, "owed_back");
+  assertEquals([c.status, c.taken_back_cents, c.reversed_cents, c.owed_back_cents, c.recovered_cents], ["owed_back", 26973, 0, 26973, 0]);
+  assertEquals(st.reversals.length, 0);
+
+  // The partner's next purchase: charged 100000, commission 30000.
+  const NEXT = "00000000-0000-4000-8000-0000000000b2";
+  s.refills.push(premier({ id: NEXT, stripe_payment_intent_id: "pi_next" }));
+  const st2 = fakeStripe({ charged: 100000 });
+  await commissionStep(s.fake.client, st2.stripe, fromRefillPurchase(premier({ id: NEXT, stripe_payment_intent_id: "pi_next" }) as never));
+  const next = s.commissions.find((x) => x.purchase_id === NEXT)!;
+  assertEquals([next.status, next.commission_cents, next.netted_cents], ["transferred", 30000, 26973]);
+  assertEquals(st2.transfers.length, 1);
+  assertEquals(st2.transfers[0].amount, 3027);
+  assertEquals([c.status, c.recovered_cents], ["reversed", 26973]);
+});
+
+Deno.test("take back: a debt larger than the next commission takes it whole (transferred for zero, no transfer), the rest waits for the one after; never a negative transfer", async () => {
+  const { s, st, c } = await transferredRow({ refuseReversal: true });
+  st.setRefunded(89910);
+  await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
+  assertEquals(c.owed_back_cents, 26973);
+
+  const small = "00000000-0000-4000-8000-0000000000b3";
+  s.refills.push(premier({ id: small }));
+  const st2 = fakeStripe({ charged: 30000 }); // commission 9000
+  await commissionStep(s.fake.client, st2.stripe, fromRefillPurchase(premier({ id: small }) as never));
+  const a = s.commissions.find((x) => x.purchase_id === small)!;
+  assertEquals([a.status, a.commission_cents, a.netted_cents, a.stripe_transfer_id], ["transferred", 9000, 9000, null]);
+  assertEquals(st2.transfers.length, 0);
+  assertEquals([c.status, c.recovered_cents], ["owed_back", 9000]);
+
+  const big = "00000000-0000-4000-8000-0000000000b4";
+  s.refills.push(premier({ id: big }));
+  const st3 = fakeStripe({ charged: 100000 }); // commission 30000
+  await commissionStep(s.fake.client, st3.stripe, fromRefillPurchase(premier({ id: big }) as never));
+  const b = s.commissions.find((x) => x.purchase_id === big)!;
+  assertEquals([b.netted_cents, st3.transfers[0].amount], [17973, 30000 - 17973]);
+  assertEquals([c.status, c.recovered_cents], ["reversed", 26973]);
+});
+
+Deno.test("take back: two of the partner's commissions transferring at once recover one debt once", async () => {
+  const first = await transferredRow({ refuseReversal: true });
+  const { s, c } = first;
+  first.st.setRefunded(89910);
+  await takeBackCommission(s.fake.client, first.st.stripe, "premier", PURCHASE, "refund");
+  const ids = ["00000000-0000-4000-8000-0000000000b5", "00000000-0000-4000-8000-0000000000b6"];
+  for (const id of ids) s.refills.push(premier({ id }));
+  const st = fakeStripe({ charged: 100000 });
+  await Promise.all(ids.map((id) => commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier({ id }) as never))));
+  const rows = ids.map((id) => s.commissions.find((x) => x.purchase_id === id)!);
+  assertEquals(rows.reduce((t, r) => t + (r.netted_cents ?? 0), 0), 26973);
+  assertEquals(c.recovered_cents, 26973);
+  assertEquals(st.transfers.reduce((t, x) => t + Number(x.amount), 0), 60000 - 26973);
+});
+
+Deno.test("take back: a refund of half the payment takes back half the commission, to the cent; the rest refunded later takes the rest", async () => {
+  const { s, st, c } = await transferredRow();
+  st.setRefunded(44955);
+  const out = await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
+  assertEquals(out, { outcome: "transferred", commission_id: c.id, taken_back_cents: 13487 });
+  assertEquals(st.reversals.map((r) => r.amount), [13487]);
+  assertEquals([c.status, c.reversed_cents, c.owed_back_cents], ["transferred", 13487, 0]);
+
+  st.setRefunded(89910);
+  await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
+  assertEquals(st.reversals.map((r) => r.amount), [13487, 13486]);
+  assertEquals([c.status, c.taken_back_cents, c.reversed_cents], ["reversed", 26973, 26973]);
+});
+
+Deno.test("take back: a dispute on a commission still pending voids it and it is never sent", async () => {
+  const s = store({ partner: { payouts_ready: false }, refills: [premier()] });
+  const st = fakeStripe({ charged: 89910 });
+  await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
+  assertEquals(s.commissions[0].status, "pending");
+  const out = await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "dispute");
+  assertEquals(out.outcome, "void");
+  s.partner.payouts_ready = true;
+  await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
+  assertEquals(s.commissions[0].status, "void");
+  assertEquals(st.transfers.length, 0);
+});
+
+Deno.test("take back: a purchase with no commission row answers none and makes no Stripe call", async () => {
+  const s = store();
+  const st = fakeStripe({ charged: 89910 });
+  assertEquals(await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "dispute"), { outcome: "none" });
+  assertEquals(st.calls.length, 0);
+  assertEquals(s.commissions.length, 0);
+});
+
+Deno.test("take back: a reversal whose answer was lost is not made twice; the cron finishes it", async () => {
+  const { s, st, c } = await transferredRow();
+  st.setRefunded(89910);
+  // Stripe makes the reversal but its answer never arrives.
+  let lose = true;
+  const flaky: StripeCall = async (method, path, params, o) => {
+    const out = await st.stripe(method, path, params, o);
+    if (lose && method === "POST" && path.endsWith("/reversals")) {
+      lose = false;
+      throw new StripeError(path, "api_error", "timeout", 500, "timeout");
+    }
+    return out;
+  };
+  let threw = false;
+  try {
+    await takeBackCommission(s.fake.client, flaky, "premier", PURCHASE, "refund");
+  } catch {
+    threw = true;
+  }
+  assert(threw, "the event answers 5xx");
+  assertEquals([c.status, c.taken_back_cents, c.reversed_cents, c.owed_back_cents], ["transferred", 26973, 0, 0]);
+  await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
+  assertEquals(st.reversals.length, 1);
+  assertEquals([c.status, c.reversed_cents, c.owed_back_cents], ["reversed", 26973, 0]);
+});
+
+Deno.test("take back: a purchase refunded by Mesita after its commission was transferred takes it back in full", async () => {
+  const { s, st, c } = await transferredRow();
+  await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier({ status: "refunded" }) as never));
+  assertEquals(st.reversals.map((r) => r.amount), [26973]);
+  assertEquals(c.status, "reversed");
 });

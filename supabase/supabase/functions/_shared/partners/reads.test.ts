@@ -19,7 +19,7 @@ import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.t
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { createPartnerCode, partnerCodeExpiry, partnerCodeShapeRefusal } from "./code.ts";
 import { answerPartnerGet } from "./connect.ts";
-import { boughtOf, listPartnerPayouts, listPartnerPurchases, partnerCodeView } from "./reads.ts";
+import { boughtOf, foldPurchases, foldTransfers, listPartnerPayouts, listPartnerPurchases, partnerCodeView } from "./reads.ts";
 
 const NOW = Date.parse("2026-12-05T12:00:00Z");
 const ANA = "11111111-1111-4111-8111-111111111111";
@@ -411,4 +411,26 @@ Deno.test("flag off: every function answers 404 not_available, reads nothing and
   }
   assertEquals(fake.ops.filter((o) => o.table !== "app_config"), []);
   assertEquals(calls, []);
+});
+
+Deno.test("MESITA-5786: the purchases list shows the commission less what a refund or a dispute took back, and what is still owed; a payout is what the transfer moved", () => {
+  const rows = [
+    // Half refunded: 13487 of 26973 taken back, reversed.
+    { ...commission({ id: "c-half", status: "transferred", stripe_transfer_id: "tr_h" }), commission_cents: 26973, taken_back_cents: 13487, owed_back_cents: 0, recovered_cents: 0, netted_cents: 0 },
+    // Disputed, Stripe refused the reversal: all owed, 9000 of it recovered.
+    { ...commission({ id: "c-owed", status: "owed_back", stripe_transfer_id: "tr_o" }), commission_cents: 26973, taken_back_cents: 26973, owed_back_cents: 26973, recovered_cents: 9000, netted_cents: 0 },
+    // A later commission that paid 17973 of a debt: 12027 was transferred.
+    { ...commission({ id: "c-net", status: "transferred", stripe_transfer_id: "tr_n" }), commission_cents: 30000, taken_back_cents: 0, owed_back_cents: 0, recovered_cents: 0, netted_cents: 17973 },
+  ];
+  const list = foldPurchases(rows as never, new Map(), new Map(), new Map());
+  assertEquals(
+    list.map((p) => [p.id, p.commission_cents, p.taken_back_cents, p.owed_back_cents, p.netted_cents, p.status]),
+    [
+      ["c-half", 13486, 13487, 0, 0, "transferred"],
+      ["c-owed", 0, 26973, 17973, 0, "owed_back"],
+      ["c-net", 30000, 0, 0, 17973, "transferred"],
+    ],
+  );
+  const payouts = foldTransfers(rows as never);
+  assertEquals(payouts.find((t) => t.id === "c-net")!.amount_cents, 12027);
 });

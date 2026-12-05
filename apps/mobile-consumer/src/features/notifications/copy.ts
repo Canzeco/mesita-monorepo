@@ -1,5 +1,6 @@
 import i18n from "@/lib/i18n/config";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import i18n from "@/lib/i18n/config";
 
 function text(payload: Record<string, unknown> | null, key: string): string | null {
   const value = payload?.[key];
@@ -33,7 +34,7 @@ function say(key: string, values: Record<string, string | number>): string {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type NoticeView = { reservationId: string } | { placeId: string } | { payCode: true };
+export type NoticeView = { reservationId: string } | { placeId: string } | { payCode: true } | { visitId: string };
 
 function routeId(payload: Record<string, unknown> | null, key: string): string | null {
   const value = text(payload, key);
@@ -61,6 +62,17 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
     const extra = bonus !== null && bonus > 0 && currency ? ` ${say("me.notifications.arrived.bonus", { bonus: moneyLabel(bonus, currency), wait: bonusWait(num(payload, "bonus_wait_minutes")) })}` : "";
     const placeId = routeId(payload, "place_id");
     return { sentence: `${arrived}${extra}`, view: placeId ? { placeId } : null };
+  }
+  if (kind === "bill_paid") {
+    // MESITA-5809, the web's bill_paid row: "{place} · MX$1,150 paid." in the
+    // app's language; it opens the visit's ticket (the visit is the bill).
+    const amount = cents(payload);
+    const currency = text(payload, "currency");
+    const line = amount !== null && amount > 0 && currency
+      ? i18n.t("notifications.billPaid", { amount: moneyLabel(amount, currency) })
+      : i18n.t("notifications.billPaidNoAmount");
+    const visitId = routeId(payload, "key");
+    return { place, sentence: `· ${line}`, view: visitId ? { visitId } : null };
   }
   if (kind === "ticket_ended") {
     // MESITA-5236, the web's ticketEndedReason: "Your ticket at {place} ended:

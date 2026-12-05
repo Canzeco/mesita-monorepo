@@ -1032,7 +1032,9 @@ export function isTemporaryStripeError(err: unknown): boolean {
 export async function refundRow(db: PlaceCreateDb, stripe: StripeCall, row: PlaceCreateRow): Promise<PlaceCreateRow> {
   if (row.status !== "refund_pending") return row;
   // The payment goes back: its partner commission is void before any
-  // transfer (MESITA-5768).
+  // transfer (MESITA-5768), or taken back in full if it was already
+  // transferred (MESITA-5786: commissionStep's void stage reverses it, or
+  // leaves it owed off the partner's next commissions).
   await stepCommission(db, stripe, row);
   const failed = async (error: string, temporary: boolean): Promise<PlaceCreateRow> => {
     const count = row.refund_attempts + 1;
