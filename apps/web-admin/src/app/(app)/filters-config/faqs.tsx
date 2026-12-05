@@ -41,7 +41,7 @@ const USES: readonly [string, string][] = [
 
 /** HOW RANKING WORKS, AS QUESTIONS (Pato, 2026-11-30, MESITA-5280: "break how
  *  ranking works and write them as FAQs"). The card's text, one question per
- *  part; Google popularity and Foursquare already had their own. */
+ *  part; Google and Foursquare already had their own. */
 export const RANKING_FAQS: readonly Faq[] = [
   {
     q: "How is a place's score worked out?",
@@ -169,7 +169,7 @@ export const RANKING_FAQS: readonly Faq[] = [
 export const DISCOVERY_FAQS: readonly Faq[] = [
   ...RANKING_FAQS,
   {
-    q: "How is Google popularity worked out?",
+    q: "How is the Google score worked out?",
     a: (
       <>
         <p>
@@ -177,7 +177,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           earned. <strong>Recent</strong> is how fast it is getting new reviews now. The mix is
         </p>
         <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
-          Google popularity = ((1 − w) × lifetime + w × recent) ^ Google exponent
+          Google = ((1 − w) × lifetime + w × recent) ^ Google exponent
         </code>
         <p>
           w is the recent share. It grows with how many days of review history we have: 20% plus 2% for every
@@ -246,10 +246,10 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     a: (
       <>
         <code className="bg-muted text-foreground w-fit rounded-md px-2 py-1 text-xs">
-          Foursquare boost = 1 + Foursquare popularity ^ Foursquare exponent
+          Foursquare boost = 1 + Foursquare raw score ^ Foursquare exponent
         </code>
         <p>
-          Foursquare popularity runs from 0 to 1. The boost multiplies Google popularity and is at most 2×. A high
+          The Foursquare raw score (Foursquare&apos;s own number) runs from 0 to 1. The boost multiplies Google and is at most 2×. A high
           exponent (the default is 20) leaves most places near 1× and gives the boost only to the very top. A
           place with no Foursquare score gets 1×.
         </p>
@@ -260,8 +260,8 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     q: "What does the Google exponent do?",
     a: (
       <p>
-        It flattens popularity. At 1, a place with ten times the reviews scores ten times higher. Lower
-        exponents shrink that gap, so popularity stops drowning out distance and the other parts of the score.
+        It flattens the Google score. At 1, a place with ten times the reviews scores ten times higher. Lower
+        exponents shrink that gap, so Google stops drowning out distance and the other parts of the score.
       </p>
     ),
   },
@@ -341,7 +341,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     q: "Where can I see one place's numbers?",
     a: (
       <p>
-        In the Business app, on the place&apos;s score card: Mesita popularity, recent, lifetime, the mix, the
+        In the Business app, on the place&apos;s score card: Google, recent, lifetime, the mix, the
         Foursquare boost and the Premier boost.
       </p>
     ),

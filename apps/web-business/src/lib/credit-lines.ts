@@ -1,6 +1,7 @@
 // Credit lines (MESITA-5409): the twin of supabase/functions/_shared/
 // credit-lines.ts as Business reads it. Display only: every amount, rate and
 // state is the server's.
+import { moneyLabel } from "@mesita/place-profile/lib/money";
 
 export type CreditLineState = "pending" | "live" | "rejected" | "withdrawn" | "ended";
 export type CreditLineKind = "signed" | "legacy" | "manual";
@@ -80,15 +81,10 @@ export function headline(limitCents: number, outstandingCents: number): { over: 
 
 export const bpsPct = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`;
 
-/** MX$18,000 · US$1,000: whole units where whole (MESITA-5432: the one
- *  formatter for the Credit line row, its table and the request dialog). */
-export function money(cents: number, currency: string): string {
-  const cur = currency.toUpperCase();
-  const whole = Math.round(cents) % 100 === 0;
-  const n = new Intl.NumberFormat("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(cents / 100);
-  const sym = cur === "USD" ? "US$" : cur === "MXN" ? "MX$" : cur === "CAD" ? "CA$" : `${cur} `;
-  return `${sym}${n}`;
-}
+/** The Credit line row, its table and the request dialog (MESITA-5432) read
+ *  in the one money format, the consumer app's: MX$18,000 · US$1,000 ·
+ *  MX$170.50. */
+export const money = (cents: number, currency: string): string => moneyLabel(cents, currency);
 
 /** The ECB date in words, "28 Nov" (a bare YYYY-MM-DD only; every other date
  *  on the page uses `day()`). */

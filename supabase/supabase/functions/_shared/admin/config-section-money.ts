@@ -62,9 +62,27 @@ export type MoneySection = {
 
 /** The pay window's range, the one guestPayWindowFrom reads by. */
 export const PAY_WINDOW_MINUTES = { min: 5, max: 120 } as const;
-/** A grace under 5 seconds would end a ticket between two polls; over ten
- *  minutes outlives most pay windows. */
-export const GRACE_SECONDS = { min: 5, max: 600 } as const;
+/** THE GRACE FLOOR AND WHAT IT STANDS ON (MESITA-5614). A side is "silent"
+ *  by the age of its last stamp, and a side that is polling on time can still
+ *  carry an old one:
+ *
+ *    BILL_POLL_SECONDS   the slowest bill poll a phone runs: POLL_MS, 5,000 ms,
+ *                        in apps/web-consumer/src/lib/bill-offer.ts and
+ *                        apps/mobile-consumer/src/features/pay/bill-offer.ts
+ *    SEEN_STAMP_SECONDS  pay_bill_seen writes one stamp per side every ten
+ *                        seconds at most, so a stamp is up to this old before
+ *                        the next poll may refresh it
+ *
+ *  The floor is the stamp's throttle plus TWO polls: one poll may be late or
+ *  lost and the ticket still stands. A number below it would end the ticket of
+ *  a guest who never left. Move a poll or the throttle and move these with it:
+ *  config-section-money.test.ts reads all three sources and fails on a drift. */
+export const BILL_POLL_SECONDS = 5;
+export const SEEN_STAMP_SECONDS = 10;
+export const GRACE_FLOOR_SECONDS = SEEN_STAMP_SECONDS + 2 * BILL_POLL_SECONDS;
+/** Under the floor a late poll ends a live ticket; over ten minutes outlives
+ *  most pay windows. */
+export const GRACE_SECONDS = { min: GRACE_FLOOR_SECONDS, max: 600 } as const;
 
 /** The ranges a save is refused by, sent with every answer so the console
  *  shows these numbers and holds no copy of them. */

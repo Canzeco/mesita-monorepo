@@ -217,7 +217,7 @@ export function rowTicket(kind: MonitorKind, row: MonitorRow): RowTicket | null 
 export function cancelReason(row: MonitorRow): string | null {
   const key = row.payload.cancel_reason;
   if (typeof key !== "string") return null;
-  return Object.hasOwn(VISIT_CANCEL_REASONS, key) ?VISIT_CANCEL_REASONS[key as keyof typeof VISIT_CANCEL_REASONS] : raw(key);
+  return Object.hasOwn(VISIT_CANCEL_REASONS, key) ? VISIT_CANCEL_REASONS[key as keyof typeof VISIT_CANCEL_REASONS] : raw(key);
 }
 
 const PAYMENT: Record<string, string> = {

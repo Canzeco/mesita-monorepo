@@ -989,11 +989,11 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
           <p>
             Google Autocomplete and Text Search answer; Mesita never searches its own places by name. On
             the guest bar the two answer together, merged with duplicates removed; Google places whose
-            Popularity (at exponent {floorExp}) is under Minimum Popularity sort after the rest and none are
-            removed. Home, the Map and Chat never hide a place for its Popularity. The Admin &amp; Business
+            Google score (at exponent {floorExp}) is under Minimum Google sort after the rest and none are
+            removed. Home, the Map and Chat never hide a place for its Google score. The Admin &amp; Business
             bar is Admin › Single Place › Find, and Business › Places when an owner claims their place: it
             keeps Google&apos;s own order (rows found by both sources first, then Text Search rank, then
-            Autocomplete rank), with no Minimum Popularity and no Locations.{" "}
+            Autocomplete rank), with no Minimum Google and no Locations.{" "}
             Both bars run the Name pipeline. A Google hit Mesita holds shows as that Mesita place; a place
             neither source returns is not found. Closed places never show and a row must be one of
             Mesita&apos;s place types. On the guest bar a Location (a city, a region) shows with a location
