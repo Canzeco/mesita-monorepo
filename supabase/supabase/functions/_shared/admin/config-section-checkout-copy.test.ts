@@ -128,6 +128,89 @@ Deno.test("checkout_copy: empty, over-long or non-text copy is refused by name, 
   }
 });
 
+// ── Characters nobody sees (MESITA-5653) ────────────────────────────────────
+// The line states the refund rule. A control, a bidi control or a zero-width
+// character in it could print the sentence in another order than the admin
+// typed, or carry text no one reads. Written as code points so this file
+// holds none of them itself.
+
+const at = (...points: number[]) => String.fromCodePoint(...points);
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+/** Every C0 and C1 control, DEL and the two line separators. */
+const CONTROLS = [...range(0x00, 0x1f), ...range(0x7f, 0x9f), 0x2028, 0x2029];
+/** The bidi controls and the zero-width characters. */
+const HIDDEN = [...range(0x202a, 0x202e), ...range(0x2066, 0x2069), 0x200e, 0x200f, 0x061c, ...range(0x200b, 0x200d), 0x2060, 0xfeff];
+
+Deno.test("checkout_copy: a control, bidi or zero-width character inside a line is refused, each one", () => {
+  for (const [points, message] of [[CONTROLS, "must be one line"], [HIDDEN, "must not hold invisible or text-direction characters"]] as const) {
+    for (const c of points) {
+      // Inside the text: the trim never reaches it.
+      const r = validateCheckoutCopyChanges({ no_refund: { en: `No${at(c)}refunds.` } });
+      const name = `U+${c.toString(16).toUpperCase().padStart(4, "0")}`;
+      assertEquals(r.ok, false, `accepted ${name}`);
+      if (!r.ok) assertStringIncludes(r.error, `no_refund.en ${message}`, name);
+    }
+  }
+  // The three the issue names, where an attacker would put them: the override
+  // first, so the sentence prints backwards.
+  for (const text of [`Credits are refundable${at(0x85)}not.`, `${at(0x202e)}.elbadnufer era stiderC`, `Credits are not${at(0x200b)} refundable.`]) {
+    assertEquals(validateCheckoutCopyChanges({ no_refund: { es: text } }).ok, false);
+  }
+});
+
+Deno.test("checkout_copy: ordinary Spanish and English punctuation, accents and symbols still pass", () => {
+  const plain = [
+    "¿Necesitas factura? ¡Pídela directamente al restaurante!",
+    "Los créditos no son reembolsables: ni en efectivo, ni a tu tarjeta (art. 5º).",
+    "Año, pingüino, señor, mañana; «comillas», “curvas” y ‘simples’ — raya, – guion, … puntos.",
+    "All sales are final. Credits can't be refunded — see Terms §4, 100% of the time.",
+    "Precio: $1,000.00 MXN · US$50 · 50 € · 10 % · n.º 3 · ½ · © Mesita®",
+    // A no-break space and an emoji are visible text, not controls.
+    `Sin${at(0xa0)}reembolsos 🙂`,
+  ];
+  for (const text of plain) {
+    assertEquals(validateCheckoutCopyChanges({ invoice: { es: text } }), { ok: true, changes: { invoice: { es: text } } }, text);
+  }
+});
+
+Deno.test("checkout_copy: a save holding U+0085, U+202E or U+200B is a 400 that writes nothing; plain Spanish lands", async () => {
+  const row: Row = { money_config: { buying_paused: true, checkout_copy: LAWYER }, updated_at: stamp(0), updated_by: null };
+  const before = structuredClone(row);
+  const admin = fakeAdmin(row);
+  for (const [c, message] of [[0x85, "must be one line"], [0x202e, "must not hold invisible"], [0x200b, "must not hold invisible"]] as const) {
+    // A good line beside the bad one: the whole save is refused.
+    const res = await save(admin, { config: { invoice: { en: "Ask the restaurant." }, no_refund: { es: `Sin${at(c)} reembolsos.` } } });
+    assertEquals(res.status, 400);
+    const body = await res.json();
+    assertEquals(body.ok, false);
+    assertStringIncludes(body.error, `no_refund.es ${message}`);
+  }
+  assertEquals(row, before, "a refused save wrote");
+
+  const es = "¿Necesitas factura? ¡Pídela al restaurante! Los créditos no son reembolsables.";
+  const res = await save(admin, { config: { invoice: { es } } });
+  assertEquals(res.status, 200);
+  assertEquals((await res.json()).config.invoice.es, es);
+  assertEquals((await readMoneyConfig(admin)).checkout_copy.invoice.es, es);
+});
+
+Deno.test("checkout_copy: a stored line holding such a character reads its default, and a save does not write it back", async () => {
+  const bad = `${at(0x202e)}.dednufer era stiderC`;
+  const stored = { no_refund: { en: bad, es: LAWYER.no_refund.es }, invoice: { en: `Ask${at(0x200b)} us.` } };
+  assertEquals(checkoutCopyFrom(stored), {
+    no_refund: { en: CHECKOUT_COPY_DEFAULTS.no_refund.en, es: LAWYER.no_refund.es },
+    invoice: CHECKOUT_COPY_DEFAULTS.invoice,
+    staff_refund: CHECKOUT_COPY_DEFAULTS.staff_refund,
+  });
+  // The guest's offer never carries it either.
+  assertEquals(moneyConfigFrom({ checkout_copy: stored }).checkout_copy.no_refund.en, CHECKOUT_COPY_DEFAULTS.no_refund.en);
+  const row: Row = { money_config: { checkout_copy: stored }, updated_at: stamp(0), updated_by: null };
+  const res = await save(fakeAdmin(row), { config: { invoice: { es: LAWYER.invoice.es } } });
+  assertEquals(res.status, 200);
+  assertEquals(row.money_config, { checkout_copy: { no_refund: { es: LAWYER.no_refund.es }, invoice: { es: LAWYER.invoice.es } } });
+});
+
 // ── What the section reads ──────────────────────────────────────────────────
 
 Deno.test("checkout_copy: today's wording is the default, and a missing or bad line reads it", async () => {

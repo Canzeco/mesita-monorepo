@@ -15,8 +15,8 @@ import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
 import { readCameBack } from "./came-back.ts";
-import { type CreditLineRow, type CreditLineView, lineViews, readCatalog, readLineUse, readPlaceLines } from "./credit-lines.ts";
-import { type AnswerValue, CREDIT_QUESTIONNAIRE, prefillAnswers, type Question, storedQuestionnaire } from "./credit-questionnaire.ts";
+import { type CreditLineRow, type CreditLineView, creditQuestions, lineViews, readCatalog, readLineUse, readPlaceLines } from "./credit-lines.ts";
+import { type AnswerValue, prefillAnswers, type Question, storedQuestionnaire } from "./credit-questionnaire.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
 
@@ -76,7 +76,8 @@ export function creditLineBlock(i: {
 }
 
 /** MESITA-5598: the credit request questionnaire as the request dialog reads
- *  it: today's questions and, for whoever may send a request, the answers of
+ *  it: today's questions, the sales ranges in the place's currency
+ *  (MESITA-5651), and, for whoever may send a request, the answers of
  *  the place's newest request that carried any (whatever became of it), to
  *  pre-fill the next one. `last_answers` is null when there are none, when
  *  the lines could not be read, or for a reader who cannot send a request:
@@ -84,6 +85,7 @@ export function creditLineBlock(i: {
 export function creditQuestionnaireView(
   rows: readonly CreditLineRow[] | null,
   canEdit: boolean,
+  currency: string,
 ): { questions: readonly Question[]; last_answers: Record<string, AnswerValue> | null } {
   let last: ReturnType<typeof storedQuestionnaire> = null;
   let lastAt = "";
@@ -93,7 +95,8 @@ export function creditQuestionnaireView(
       if (q && q.length > 0 && r.signed_at >= lastAt) [last, lastAt] = [q, r.signed_at];
     }
   }
-  return { questions: CREDIT_QUESTIONNAIRE, last_answers: last ? prefillAnswers(last) : null };
+  const questions = creditQuestions(currency);
+  return { questions, last_answers: last ? prefillAnswers(last, questions) : null };
 }
 
 /** MESITA-5409: "Signing as <owner name>": the Google profile's name. */
@@ -295,7 +298,7 @@ export async function readPaymentsPage(
     credit_limit,
     credit_lines,
     credit_line_catalog,
-    credit_questionnaire: creditQuestionnaireView(lineRows ? lineRows[0] : null, canEdit),
+    credit_questionnaire: creditQuestionnaireView(lineRows ? lineRows[0] : null, canEdit, currency),
     stock,
     instagram_url,
     contract: { ...contract, text: LOYALTY_CARDS_TERMS_TEXT },
