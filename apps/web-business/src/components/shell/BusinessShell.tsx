@@ -44,6 +44,7 @@ import { usePathname } from "next/navigation";
 import type { Icon } from "@phosphor-icons/react";
 import { StorefrontIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { PLACE_TAB_META } from "./place-tab-meta";
+import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { MesitaMark } from "@/components/brand/MesitaMark";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import { ACCOUNT, PLACES, placeIdFromPathname, placeTabHref, type PlaceTab } from "@/lib/routes";
@@ -291,12 +292,14 @@ export function BusinessShell({
       >
         {/* The name on top (Pato, MESITA-3153, reversing MESITA-3151: "just
             say Mesita like in the consumer app"): the word "Mesita" in
-            Outfit, as the consumer app's header draws it; the bare mark
-            below lg. */}
-        <Link href={PLACES} title="Mesita" className="mb-5 flex h-10 shrink-0 items-center justify-center lg:justify-start lg:px-3">
+            Outfit, as the consumer app's header draws it, with the generated
+            Beta tag beside it (MESITA-5741); the bare mark below lg, where
+            the 64 px rail has no room for the tag. */}
+        <Link href={PLACES} title="Mesita Beta" className="mb-5 flex h-10 shrink-0 items-center justify-center lg:justify-start lg:px-3">
           <MesitaMark className="size-6 shrink-0 text-(--brand-pink) lg:hidden" />
-          <span className={cn(wordmarkFont.className, "text-foreground hidden text-2xl leading-none tracking-[-0.03em] select-none lg:inline")}>
+          <span className={cn(wordmarkFont.className, "text-foreground hidden text-2xl leading-none tracking-[-0.03em] whitespace-nowrap select-none lg:inline")}>
             Mesita
+            <MesitaBetaTag />
           </span>
         </Link>
         <nav aria-label="Business" className="flex min-h-0 flex-1 flex-col">
