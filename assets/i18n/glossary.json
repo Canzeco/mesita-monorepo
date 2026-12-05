@@ -583,6 +583,66 @@
       "key": "faqTipA",
       "term": "Credits",
       "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
+      "key": "tickets.entry.giftOut",
+      "term": "Sent",
+      "reason": "A verb, not the gift's Sent status: the credit line's name says where the credit went (\"Sent to a friend\", as \"From a friend\" beside it), an explanation that reads in the guest's language (MESITA-5954)."
+    },
+    {
+      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
+      "key": "tickets.entry.giftOut",
+      "term": "Sent",
+      "reason": "A verb, not the gift's Sent status: the credit line's name says where the credit went (\"Sent to a friend\", as \"From a friend\" beside it), an explanation that reads in the guest's language (MESITA-5954)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
+      "key": "signGatePayLine",
+      "term": "Pay",
+      "reason": "The verb at the start of a sentence, not the Pay tab or the Pay Bill button: the sign-in card's line says what signing in is for (MESITA-5954)."
+    },
+    {
+      "file": "packages/place-profile/src/i18n/catalog.ts (pt-BR)",
+      "key": "signGatePayLine",
+      "term": "Pay",
+      "reason": "The verb at the start of a sentence, not the Pay tab or the Pay Bill button: the sign-in card's line says what signing in is for (MESITA-5954)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "pay.openBill.atPlace",
+      "term": "Pay",
+      "reason": "The verb at the start of a sentence, not the Pay tab or the Pay Bill button: the open bill's line tells the guest to pay at the place (MESITA-5954)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "pay.openBill.atPlace",
+      "term": "Pay",
+      "reason": "The verb at the start of a sentence, not the Pay tab or the Pay Bill button: the open bill's line tells the guest to pay at the place (MESITA-5954)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "search.placeholder",
+      "term": "Search",
+      "reason": "The verb in the search box's hint, not the Search tab's name (MESITA-5954)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "search.placeholder",
+      "term": "Search",
+      "reason": "The verb in the search box's hint, not the Search tab's name (MESITA-5954)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "tickets.entry.giftOut",
+      "term": "Sent",
+      "reason": "A verb, not the gift's Sent status: the credit line's name says where the credit went (\"Sent to a friend\", as \"From a friend\" beside it), an explanation that reads in the guest's language (MESITA-5954)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "tickets.entry.giftOut",
+      "term": "Sent",
+      "reason": "A verb, not the gift's Sent status: the credit line's name says where the credit went (\"Sent to a friend\", as \"From a friend\" beside it), an explanation that reads in the guest's language (MESITA-5954)."
     }
   ]
 }

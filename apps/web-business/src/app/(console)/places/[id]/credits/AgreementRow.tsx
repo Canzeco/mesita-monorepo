@@ -14,7 +14,8 @@
 import { useRef, useState } from "react";
 import { SignatureIcon } from "@phosphor-icons/react/dist/ssr";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
+import type { TFunction } from "i18next";
 import { ACTION, CONTROLS, MARK, QUIET, ROW, STACK, STACK_TEXT } from "../payments/rows";
 import { FOCUS_RING_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -30,10 +31,10 @@ const CURRENCY_NAME: Record<string, string> = {
   BRL: "Brazilian reais", COP: "Colombian pesos", CLP: "Chilean pesos", PEN: "Peruvian soles", JPY: "Japanese yen",
 };
 
-export function signedOn(c: LoyaltyCardsContract): string {
+export function signedOn(c: LoyaltyCardsContract, t: TFunction, lng: string): string {
   if (!c.signed_at) return "Signed";
   // One fixed zone: the server and the browser print the same day.
-  return `Signed ${day(c.signed_at)}`;
+  return t("credit.signed.on", { date: day(c.signed_at, undefined, lng) });
 }
 
 /** Signed at the current terms version, or an older signature to renew. */
@@ -97,10 +98,11 @@ export function AgreementRow({
   mark?: boolean;
 }) {
   const t = useT();
+  const { language } = useLanguage();
   const resign = needsResign(contract);
   // MESITA-5802: the state is a status box (signed green, a new version to
   // sign amber, never signed grey), the date of the signature under it.
-  const date = contract.signed_at && (contract.signed || resign) ? day(contract.signed_at) : null;
+  const date = contract.signed_at && (contract.signed || resign) ? day(contract.signed_at, undefined, language) : null;
   return (
     <li id="loyalty-cards-agreement" className={cn(ROW, STACK)} data-place-state="loyalty_cards_contract">
       <div className={cn("flex items-center gap-4", STACK_TEXT)}>
@@ -191,11 +193,12 @@ export function AgreementDialog({ contract, currency, flow }: { contract: Loyalt
  *  newer text: with no matching text it says so instead. */
 export function SignedAgreementDialog({ contract, open, onClose }: { contract: LoyaltyCardsContract; open: boolean; onClose: () => void }) {
   const t = useT();
+  const { language } = useLanguage();
   const box = useRef<HTMLDivElement>(null);
   const shown = open && hasSignature(contract);
   useModalKeys(box, shown, onClose);
   if (!shown) return null;
-  const by = contract.signed_by_mesita ? " by Mesita" : contract.signed_by_email ? ` by ${contract.signed_by_email}` : "";
+  const by = contract.signed_by_mesita ? ` ${t("credit.signed.byMesita")}` : contract.signed_by_email ? ` ${t("credit.signed.by", { email: contract.signed_by_email })}` : "";
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={onClose}>
       <div
@@ -210,7 +213,7 @@ export function SignedAgreementDialog({ contract, open, onClose }: { contract: L
           Credits Agreement
         </h2>
         <p className="text-muted-foreground mt-1 text-xs break-words" data-signed-agreement-meta>
-          {`${signedOn(contract)}${by} · Version ${contract.terms_version}`}
+          {`${signedOn(contract, t, language)}${by} · ${t("credit.signed.version", { version: contract.terms_version })}`}
         </p>
         <div className="text-muted-foreground mt-3 max-h-80 overflow-y-auto whitespace-pre-line" data-signed-agreement-text>
           {contract.signed_text ?? t("credit.agreementTextMissing")}

@@ -14,6 +14,7 @@ import {
 } from "@mesita/place-profile/lib/ticket-catalog";
 import type { TFunction } from "i18next";
 import { EN_T } from "@/i18n/english";
+import { dateLocale } from "@/i18n/date-locale";
 
 export const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments", "credits"] as const;
 export type MonitorKind = (typeof MONITOR_KINDS)[number];
@@ -229,19 +230,20 @@ export function signedMoney(cents: number, currency: string): string {
   return `${cents > 0 ? "+" : "−"}${money(Math.abs(cents), currency)}`;
 }
 
-/** "21 Nov, 14:32"; the year only when it is not this year. */
-export function when(iso: string, timezone: string): string {
+/** "21 Nov, 14:32"; the year only when it is not this year. In the
+ *  console's language when given ("21 nov, 14:32", MESITA-5954). */
+export function when(iso: string, timezone: string, lng?: string | null): string {
   const d = new Date(iso);
   const thisYear = new Date().toLocaleString("en-GB", { year: "numeric", timeZone: timezone });
   const year = d.toLocaleString("en-GB", { year: "numeric", timeZone: timezone });
-  const day = d.toLocaleString("en-GB", { day: "numeric", month: "short", timeZone: timezone });
+  const day = d.toLocaleString(dateLocale(lng, "en-GB"), { day: "numeric", month: "short", timeZone: timezone });
   const time = d.toLocaleString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: timezone });
   return `${day}${year === thisYear ? "" : ` ${year}`}, ${time}`;
 }
 
-/** "23 Nov" for a payout's arrival. */
-export function day(iso: string, timezone: string): string {
-  return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", timeZone: timezone });
+/** "23 Nov" for a payout's arrival, in the console's language when given. */
+export function day(iso: string, timezone: string, lng?: string | null): string {
+  return new Date(iso).toLocaleString(dateLocale(lng, "en-GB"), { day: "numeric", month: "short", timeZone: timezone });
 }
 
 /** "#A1B2C3": the first six hex of an id. The full id is the link target. */
@@ -292,10 +294,12 @@ export function rowTicket(kind: MonitorKind, row: MonitorRow): RowTicket | null 
 
 /** Why a visit ended Cancelled, in the catalog's words; null on any other
  *  visit. The server sends the reason's key as `cancel_reason`. */
-export function cancelReason(row: MonitorRow): string | null {
+export function cancelReason(row: MonitorRow, t: TFunction = EN_T): string | null {
   const key = row.payload.cancel_reason;
   if (typeof key !== "string") return null;
-  return Object.hasOwn(VISIT_CANCEL_REASONS, key) ? VISIT_CANCEL_REASONS[key as keyof typeof VISIT_CANCEL_REASONS] : raw(key);
+  // The catalog carries the same sentences as VISIT_CANCEL_REASONS (en), and
+  // es-MX / pt-BR beside them (MESITA-5954).
+  return Object.hasOwn(VISIT_CANCEL_REASONS, key) ? t(`monitor.reason.${key}`) : raw(key);
 }
 
 /** A payload string with something in it, trimmed; else null. */
@@ -352,11 +356,11 @@ export function payoutStatus(status: string): string {
 }
 
 /** The one status word on a row. */
-export function rowStatus(kind: MonitorKind, row: MonitorRow): string {
+export function rowStatus(kind: MonitorKind, row: MonitorRow, t: TFunction = EN_T): string {
   const ticket = rowTicket(kind, row);
   if (ticket) return ticket.label;
   if (kind === "payments") return PAYMENT[String(row.payload.status)] ?? raw(row.payload.status);
-  return creditLabel(row);
+  return creditLabel(row, t);
 }
 
 /** A gift's stored status (wallet_gifts.status) as the catalog's word. */
@@ -366,35 +370,35 @@ function giftWord(stored: unknown): string {
 }
 
 /** What a credit ledger row is (MESITA-4538, the wallet_entries kind map). */
-export function creditLabel(row: MonitorRow): string {
+export function creditLabel(row: MonitorRow, t: TFunction = EN_T): string {
   const p = row.payload;
-  const other = row.other ?? "a friend";
+  const other = row.other ?? t("monitor.credit.aFriend");
   switch (p.kind) {
     case "prepay":
     case "voucher":
-      return "Credit bought";
+      return t("monitor.credit.bought");
     case "bonus":
-      return "Bonus credit";
+      return t("monitor.credit.bonus");
     case "cashback": {
       const line = cashbackReason(p.reason);
-      return line ? `Cashback on a bill · ${line}` : "Cashback on a bill";
+      return line ? `${t("monitor.credit.cashback")} · ${line}` : t("monitor.credit.cashback");
     }
     // Instagram Stories are gone (MESITA-4766); old story credits still show.
     case "story":
-      return "Instagram Story credit";
+      return t("monitor.credit.story");
     case "spend":
-      return "Spent on a visit";
+      return t("monitor.credit.spend");
     case "refund":
-      return "Returned by a refund";
+      return t("monitor.credit.refund");
     case "reversal":
-      return "Taken back (refund or dispute)";
+      return t("monitor.credit.reversal");
     case "gift_out":
-      if (p.gift_status === "open") return "Gift link (open)";
-      return `Gift sent to ${other} · ${giftWord(p.gift_status)}`;
+      if (p.gift_status === "open") return t("monitor.credit.giftOpen");
+      return `${t("monitor.credit.giftTo", { name: other })} · ${giftWord(p.gift_status)}`;
     case "gift_in":
-      return `Gift from ${other}`;
+      return t("monitor.credit.giftFrom", { name: other });
     case "gift_back":
-      return "Gift link taken back";
+      return t("monitor.credit.giftBack");
     default:
       return raw(p.kind);
   }
@@ -409,23 +413,23 @@ export function statusWorthShowing(kind: MonitorKind, row: MonitorRow): boolean 
 }
 
 /** The grey detail after the status: what the row is about. */
-export function rowDetail(kind: MonitorKind, row: MonitorRow): string | null {
+export function rowDetail(kind: MonitorKind, row: MonitorRow, t: TFunction = EN_T): string | null {
   const p = row.payload;
   const n = (k: string) => Number(p[k] ?? 0);
   if (kind === "visits") {
-    return p.ticket ? `Ticket ${p.ticket}` : null;
+    return p.ticket ? t("monitor.detail.ticket", { ticket: String(p.ticket) }) : null;
   }
   if (kind === "vouchers") {
     // The voucher's name is its badge (VoucherBadge); the line keeps the bonus.
-    return n("bonus_cents") > 0 ? `+${money(n("bonus_cents"), row.currency)} bonus` : null;
+    return n("bonus_cents") > 0 ? t("monitor.detail.bonus", { amount: money(n("bonus_cents"), row.currency) }) : null;
   }
   if (kind === "payments") {
     const parts = [
-      n("card_cents") > 0 ? `Card ${money(n("card_cents"), row.currency)}` : null,
-      n("credit_cents") > 0 ? `Credit ${money(n("credit_cents"), row.currency)}` : null,
-      n("outside_cents") > 0 ? `Cash ${money(n("outside_cents"), row.currency)}` : null,
-      n("tip_cents") > 0 ? `Tip ${money(n("tip_cents"), row.currency)}` : null,
-      n("refunded_cents") + n("credit_refunded_cents") > 0 ? `${money(n("refunded_cents") + n("credit_refunded_cents"), row.currency)} refunded` : null,
+      n("card_cents") > 0 ? t("monitor.detail.card", { amount: money(n("card_cents"), row.currency) }) : null,
+      n("credit_cents") > 0 ? t("monitor.detail.credit", { amount: money(n("credit_cents"), row.currency) }) : null,
+      n("outside_cents") > 0 ? t("monitor.detail.cash", { amount: money(n("outside_cents"), row.currency) }) : null,
+      n("tip_cents") > 0 ? t("monitor.detail.tip", { amount: money(n("tip_cents"), row.currency) }) : null,
+      n("refunded_cents") + n("credit_refunded_cents") > 0 ? t("monitor.detail.refunded", { amount: money(n("refunded_cents") + n("credit_refunded_cents"), row.currency) }) : null,
     ].filter(Boolean);
     return parts.join(" · ") || null;
   }
@@ -484,7 +488,7 @@ function sentCents(v: unknown): number | null {
 /** A Vouchers row as its ticket; null for a row that came without the
  *  breakdown (a purchase the server's second read did not find, or an older
  *  function), which the modal then draws as it always did. */
-export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = EN_T): VoucherTicket | null {
+export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = EN_T, lng?: string | null): VoucherTicket | null {
   const p = row.payload;
   const paidCents = sentCents(p.paid_cents);
   if (paidCents === null) return null;
@@ -503,7 +507,7 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = 
   const paid: SplitBar | null =
     shares && paidCents > 0
       ? {
-          title: "What the guest paid",
+          title: t("monitor.split.paid"),
           total: money(paidCents, row.currency),
           parts: [
             { key: "place", label: "Place", cents: place, amount: money(place, row.currency) },
@@ -515,11 +519,11 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = 
 
   // A bonus the ledger never wrote (an old purchase) has no time to show.
   const hasBonus = bonus !== null && bonus > 0;
-  const bonusNote = hasBonus ? (lands ? t("monitor.bonusFrom", { when: when(lands, timezone) }) : t("monitor.bonusUnrecorded")) : undefined;
+  const bonusNote = hasBonus ? (lands ? t("monitor.bonusFrom", { when: when(lands, timezone, lng) }) : t("monitor.bonusUnrecorded")) : undefined;
   const credits: SplitBar | null =
     now !== null && bonus !== null && line !== null && line > 0
       ? {
-          title: "Credits the place issued",
+          title: t("monitor.split.issued"),
           total: money(line, row.currency),
           parts: [
             { key: "now", label: "Credits now", cents: now, amount: money(now, row.currency) },
@@ -545,7 +549,7 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = 
     ...(refunded > 0 ? [{ label: "Refunded", value: money(refunded, row.currency) }] : []),
     ...(method ? [{ label: "Payment method", value: method }] : []),
     ...(ticket ? [{ label: "Status", value: ticket.label, status: ticket.color }] : []),
-    { label: "Date", value: when(row.at, timezone) },
+    { label: "Date", value: when(row.at, timezone, lng) },
     { label: "Purchase number", value: shortId(row.id) },
   ];
   return { paid, credits, fields };

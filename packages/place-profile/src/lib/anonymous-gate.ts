@@ -17,6 +17,8 @@
 // `unknown` (a session whose profile read failed) is not anonymous: its
 // actions go through, only tracking stays quiet (MESITA-4246, E7).
 
+import { placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
+
 export type Viewer = "anonymous" | "member" | "unknown";
 
 // NO SESSION, NO MEMBER READ (MESITA-4317): these need a session (a visitor
@@ -166,38 +168,22 @@ export type SignGateReason =
 
 // SIGN IN FIRST, ASKED NOT FORCED (MESITA-4288): an anonymous visitor's gated
 // tap opens a card saying what the sign-in is for, an ink Sign in and a grey
-// Not now. It names no method (MESITA-4317).
-export const SIGN_GATE_COPY: Record<SignGateReason, { title: string; line: string }> = {
-  save: {
-    title: "Sign in to save places",
-    line: "Keep the places you love in one list, on any phone.",
-  },
-  reserve: {
-    title: "Sign in to book",
-    line: "Reserve a table in a few taps.",
-  },
-  offers: {
-    title: "Sign in to get this offer",
-    line: "Buy credit at this place and get the bonus on top.",
-  },
-  pay: {
-    title: "Sign in to pay",
-    line: "Pay the bill from your phone at the table.",
-  },
-  social: {
-    title: "Sign in to see people",
-    line: "See who goes where and what they like.",
-  },
-  gift: {
-    title: "Sign in to take your credit",
-    line: "A friend sent you credit. Sign in to keep it.",
-  },
-  place: {
-    title: "Sign in to save places",
-    line: "Keep the places you love in one list, on any phone.",
-  },
-  plain: {
-    title: "Sign in to continue",
-    line: "Save places, book tables and get offers.",
-  },
+// Not now. It names no method (MESITA-4317). The title and the line are
+// explanations and read in the visitor's language from the place catalog
+// (MESITA-5954); "Sign in" and "Not now", the buttons, stay English.
+const SIGN_GATE_KEYS: Record<SignGateReason, { title: PlaceProfileCatalogKey; line: PlaceProfileCatalogKey }> = {
+  save: { title: "signGateSaveTitle", line: "signGateSaveLine" },
+  reserve: { title: "signGateReserveTitle", line: "signGateReserveLine" },
+  offers: { title: "signGateOffersTitle", line: "signGateOffersLine" },
+  pay: { title: "signGatePayTitle", line: "signGatePayLine" },
+  social: { title: "signGateSocialTitle", line: "signGateSocialLine" },
+  gift: { title: "signGateGiftTitle", line: "signGateGiftLine" },
+  place: { title: "signGateSaveTitle", line: "signGateSaveLine" },
+  plain: { title: "signGatePlainTitle", line: "signGatePlainLine" },
 };
+
+/** The sign-in card's words for `reason`, in `locale` (English with none). */
+export function signGateCopy(reason: SignGateReason, locale?: string | null): { title: string; line: string } {
+  const keys = SIGN_GATE_KEYS[reason] ?? SIGN_GATE_KEYS.plain;
+  return { title: placeProfileWord(locale, keys.title), line: placeProfileWord(locale, keys.line) };
+}

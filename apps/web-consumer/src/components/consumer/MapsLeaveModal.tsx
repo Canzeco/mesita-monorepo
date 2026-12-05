@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n/useT";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { PhotoSignCard } from "@/components/consumer/anonymous/PhotoSignCard";
 
@@ -34,15 +35,12 @@ export function MapsLeaveModal({
   placeName: string | null;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
-    <LocalDialog open={url !== null} onClose={onClose} ariaLabel="Open Google Maps?">
+    <LocalDialog open={url !== null} onClose={onClose} ariaLabel={t("place.maps.title")}>
       <PhotoSignCard
-        title="Open Google Maps?"
-        line={
-          placeName
-            ? `You'll leave Mesita to get directions to ${placeName}.`
-            : "You'll leave Mesita to get directions."
-        }
+        title={t("place.maps.title")}
+        line={placeName ? t("place.maps.leaveTo", { place: placeName }) : t("place.maps.leave")}
         actionLabel="Open Google Maps"
         onSignIn={() => {
           if (url) window.open(url, "_blank", "noopener,noreferrer");

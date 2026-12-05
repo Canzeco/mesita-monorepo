@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { OPENS, rowOpener } from "./RowModal";
 import { StatusBox } from "./VoucherBadge";
 import { FRESH_ROW } from "@/lib/realtime/live-merge";
+import { useLanguage } from "@/i18n/useT";
 
 const CELL = "px-3 py-2.5 text-sm whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5";
 const STICKY = "bg-card sticky left-0 z-10 border-border border-r";
@@ -53,6 +54,7 @@ export function MonitorTable<R>({
   /** A row that just arrived over Realtime (MESITA-5806), marked for a moment. */
   fresh?: (row: R) => boolean;
 }) {
+  const { language } = useLanguage();
   return (
     <div className="overflow-x-auto [scrollbar-width:thin]">
       <table className="w-full border-collapse">
@@ -99,7 +101,7 @@ export function MonitorTable<R>({
                 {guest(row)}
               </th>
               {columns.map((c) => {
-                const text = c.text(row, timezone);
+                const text = c.text(row, timezone, language);
                 const href = onOpen ? null : (c.href?.(row, placeId) ?? null);
                 // A ticket's status wears the catalog's colour (MESITA-5581).
                 const color = c.tone?.(row) ?? null;

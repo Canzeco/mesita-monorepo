@@ -110,9 +110,9 @@ function visibility(t: T, level: 0 | 1 | 2): string {
 /** The button's words (English) and the plan's period, from the server's
  *  kind: a new plan reads "per year" (or its days), an upgrade "the
  *  difference" with the same end date, a renewal its new end date. */
-function packLabel(t: T, p: PremierPack): { action: string; period: string; until: string | null } {
+function packLabel(t: T, p: PremierPack, lng?: string): { action: string; period: string; until: string | null } {
   const name = LEVEL_NAME[p.tier];
-  const until = p.ends_at ? day(p.ends_at) : null;
+  const until = p.ends_at ? day(p.ends_at, undefined, lng) : null;
   switch (p.kind) {
     case "upgrade":
       return { action: `Upgrade to ${name}`, period: t("premier.periodUpgrade"), until };
@@ -151,6 +151,7 @@ export function PremierPanel({
   loadError: string | null;
 }) {
   const t = useT();
+  const { language } = useLanguage();
   // Checkout's return: read again until the purchase leaves open/paid, then
   // drop `?refill=` so a reload doesn't ask about it again.
   const firstStatus = initial?.shop?.purchase?.status;
@@ -218,7 +219,7 @@ export function PremierPanel({
             <p className="mt-1.5 text-sm">
               {shop.plan ? (
                 <span className="font-semibold">
-                  {t("premier.planUntil", { plan: `Premier ${LEVEL_NAME[shop.plan.tier]}`, date: day(shop.plan.ends_at) })}
+                  {t("premier.planUntil", { plan: `Premier ${LEVEL_NAME[shop.plan.tier]}`, date: day(shop.plan.ends_at, undefined, language) })}
                 </span>
               ) : (
                 <span className="font-semibold">{t("premier.noPlan")}</span>
@@ -261,11 +262,11 @@ export function PremierPanel({
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="font-semibold">{LEVEL_NAME[levelOf(u.tier)]}</span>
                     <span className="text-muted-foreground min-w-0 text-right text-sm">
-                      {REFILL_ORIGIN[u.origin] ?? REFILL_ORIGIN.mesita}
+                      {t(`premier.origin.${u.origin in REFILL_ORIGIN ? u.origin : "mesita"}`)}
                     </span>
                   </div>
                   <p className="text-muted-foreground mt-0.5 text-sm tabular-nums">
-                    {day(u.starts_at)} – {day(u.ends_at)}
+                    {day(u.starts_at, undefined, language)} – {day(u.ends_at, undefined, language)}
                   </p>
                 </li>
               ))}
@@ -283,11 +284,11 @@ export function PremierPanel({
                 {data.upgrades.map((u) => (
                   <tr key={`${u.starts_at}-${u.ends_at}-${u.tier}`}>
                     <td className="px-6 py-3 font-semibold">{LEVEL_NAME[levelOf(u.tier)]}</td>
-                    <td className="px-3 py-3 tabular-nums">{day(u.starts_at)}</td>
-                    <td className="px-3 py-3 tabular-nums">{day(u.ends_at)}</td>
+                    <td className="px-3 py-3 tabular-nums">{day(u.starts_at, undefined, language)}</td>
+                    <td className="px-3 py-3 tabular-nums">{day(u.ends_at, undefined, language)}</td>
                     <td className="px-6 py-3">
                       {/* The read tells the owner's purchase from a guest's (MESITA-5893). */}
-                      {REFILL_ORIGIN[u.origin] ?? REFILL_ORIGIN.mesita}
+                      {t(`premier.origin.${u.origin in REFILL_ORIGIN ? u.origin : "mesita"}`)}
                     </td>
                   </tr>
                 ))}
@@ -438,7 +439,7 @@ function PlanActions({
                     </li>
                   );
                 }
-                const { action, period, until } = packLabel(t, p);
+                const { action, period, until } = packLabel(t, p, language);
                 const coded = withCode && typeof p.with_code_cents === "number";
                 return (
                   <li key={`${p.tier}-${p.kind ?? "new"}-${p.available}`} className="border-border flex flex-col rounded-2xl border p-4">

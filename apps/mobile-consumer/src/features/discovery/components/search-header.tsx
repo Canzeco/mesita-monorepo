@@ -81,7 +81,7 @@ export function SearchHeader({ field, ...props }: Props) {
                 setFocused(false);
                 props.onFocus(false);
               }}
-              placeholder="Search places…"
+              placeholder={t("search.placeholder")}
               placeholderTextColor={colors.muted}
               autoCapitalize="none"
               autoCorrect={false}
@@ -167,7 +167,7 @@ export function SearchHeader({ field, ...props }: Props) {
           <View style={styles.soon}>
             <EmptyState
               icon="bot-message-square"
-              title="Ask AI is coming soon"
+              title={t("search.askAiSoonTitle")}
               message={t("search.askAiSoon")}
             />
           </View>

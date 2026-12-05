@@ -16,7 +16,7 @@ import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { day } from "@/lib/format";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
@@ -28,10 +28,10 @@ function lineLabel(l: CreditLineView, t: TFunction): string {
   return `${l.usd_cents !== null ? `${money(l.usd_cents, "USD")} = ` : ""}${money(l.local_cents, l.currency)}`;
 }
 
-function statusOf(l: CreditLineView): string {
-  if (l.state === "ended") return `Ended ${day(l.ended_at)}`;
-  if (l.state === "rejected") return `Not approved ${day(l.decided_at)}`;
-  return `Withdrawn ${day(l.decided_at)}`;
+function statusOf(l: CreditLineView, t: TFunction, lng: string): string {
+  if (l.state === "ended") return t("credit.table.endedOn", { date: day(l.ended_at, undefined, lng) });
+  if (l.state === "rejected") return t("credit.table.notApprovedOn", { date: day(l.decided_at, undefined, lng) });
+  return t("credit.table.withdrawnOn", { date: day(l.decided_at, undefined, lng) });
 }
 
 function stateBox(l: CreditLineView): { label: string; color: StatusColor } {
@@ -43,21 +43,22 @@ function stateBox(l: CreditLineView): { label: string; color: StatusColor } {
 
 export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
   const t = useT();
+  const { language } = useLanguage();
   const [open, setOpen] = useState<string | null>(null);
   const live = lines.filter((l) => l.state === "live").sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
   const history = lines.filter((l) => l.state === "rejected" || l.state === "withdrawn" || l.state === "ended").reverse();
   if (live.length === 0 && history.length === 0) return null;
   const summary = live.length === 0
     ? "History"
-    : `${live.length} credit ${live.length === 1 ? "line" : "lines"}${history.length ? " · History" : ""}`;
+    : `${t("credit.table.lines", { count: live.length })}${history.length ? " · History" : ""}`;
 
   const row = (l: CreditLineView, inHistory: boolean) => {
     const expanded = open === l.id;
     const note = l.state === "ended" ? l.end_note : l.decision_note;
     const box = stateBox(l);
     const detail = inHistory
-      ? t("credit.table.signedStatus", { date: day(l.signed_at), status: statusOf(l) })
-      : t("credit.table.signedUsed", { date: day(l.signed_at), amount: money(l.used_cents, l.currency) });
+      ? t("credit.table.signedStatus", { date: day(l.signed_at, undefined, language), status: statusOf(l, t, language) })
+      : t("credit.table.signedUsed", { date: day(l.signed_at, undefined, language), amount: money(l.used_cents, l.currency) });
     return (
       <li key={l.id} data-credit-line={l.state}>
         <button
@@ -77,7 +78,7 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
           {inHistory ? null : (
             <span className="shrink-0 text-right">
               <span className="block font-semibold whitespace-nowrap tabular-nums">{money(l.remaining_cents, l.currency)}</span>
-              <span className="text-muted-foreground block text-xs">left</span>
+              <span className="text-muted-foreground block text-xs">{t("credit.table.left")}</span>
             </span>
           )}
           <CaretDownIcon size={16} className={cn("text-muted-foreground mt-0.5 shrink-0 transition-transform", expanded && "rotate-180")} aria-hidden />
@@ -87,13 +88,13 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
             {l.kind === "signed" ? (
               <>
                 <dt>Rate</dt>
-                <dd className="break-words">{l.fx_source === "identity" ? "US dollars, no conversion" : `${l.fx_rate} ${l.currency} per USD (ECB, ${shortDay(l.fx_date)}), frozen when sent`}</dd>
+                <dd className="break-words">{l.fx_source === "identity" ? t("credit.table.noConversion") : t("credit.table.rateSent", { rate: l.fx_rate, currency: l.currency, date: shortDay(l.fx_date, language) })}</dd>
               </>
             ) : null}
             <dt>Terms</dt>
             <dd className="break-words">{l.terms_version}</dd>
             <dt>Disclosed range</dt>
-            <dd>{`${bpsPct(l.fee_min_bps)}–${bpsPct(l.fee_max_bps)} of each voucher's price`}</dd>
+            <dd>{t("credit.table.range", { min: bpsPct(l.fee_min_bps), max: bpsPct(l.fee_max_bps) })}</dd>
             {l.signed_by_email ? (
               <>
                 <dt>Signed by</dt>

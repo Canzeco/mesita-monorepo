@@ -5,6 +5,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { invokeEF } from "./_invoke";
+import { sayMap } from "@/i18n/say";
 
 export type SavedCard = {
   id: string;
@@ -87,13 +88,15 @@ export function expiryLabel(c: Pick<SavedCard, "exp_month" | "exp_year">): strin
   return `${String(c.exp_month).padStart(2, "0")}/${String(c.exp_year % 100).padStart(2, "0")}`;
 }
 
-export const CARD_REFUSAL: Record<string, string> = {
-  sign_in: "Sign in to save a card.",
-  too_many: "You can save up to 3 cards. Remove one to add another.",
-  in_use: "This card pays your Premier plan. Change it there first.",
-  not_found: "That card is already gone.",
-  setup_failed: "Couldn't open the card form. Try again.",
-  payments_unavailable: "Cards aren't available right now.",
-  update_app: "Reload Mesita to add a card.",
-  remove_failed: "Couldn't remove the card. Try again.",
-};
+/** A card refusal's sentence, by the EF's code, in the guest's language at
+ *  the moment it is read (MESITA-5954). */
+export const CARD_REFUSAL: Record<string, string> = sayMap("pay.cardRefusal", [
+  "sign_in",
+  "too_many",
+  "in_use",
+  "not_found",
+  "setup_failed",
+  "payments_unavailable",
+  "update_app",
+  "remove_failed",
+]);

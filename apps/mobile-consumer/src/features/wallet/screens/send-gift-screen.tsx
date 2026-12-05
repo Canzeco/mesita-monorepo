@@ -137,7 +137,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
     setOpening(giftId);
     try {
       const r = await takeBackCredit(giftId);
-      Alert.alert(`${moneyLabel(r.amountCents, r.currency)} is back in your balance.`);
+      Alert.alert(t("pay.send.backInBalance", { amount: moneyLabel(r.amountCents, r.currency) }));
       if (live) setPacked(null);
       else router.back();
     } catch (err) {

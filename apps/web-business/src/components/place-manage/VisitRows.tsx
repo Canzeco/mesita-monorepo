@@ -37,7 +37,7 @@ import { VisitBreakdown } from "./VisitBreakdown";
 import { attempt } from "@/lib/attempt";
 import { useLivePage } from "@/lib/realtime/live-page";
 import { FRESH_ROW } from "@/lib/realtime/live-merge";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
 
 const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
@@ -86,8 +86,9 @@ function PaidWith({ row }: { row: MonitorRow }) {
 
 function VisitRow({ row, timezone, onOpen, fresh }: { row: MonitorRow; timezone: string; onOpen: () => void; fresh: boolean }) {
   const t = useT();
+  const { language } = useLanguage();
   const name = row.guest ?? "Deleted guest";
-  const why = cancelReason(row);
+  const why = cancelReason(row, t);
   // An amount is struck through on a cancelled bill; a word ("No bill yet") is
   // never an amount, so it is never struck and reads quiet.
   const amount = isSplit(row) || row.payload.bill_cents != null;
@@ -107,7 +108,7 @@ function VisitRow({ row, timezone, onOpen, fresh }: { row: MonitorRow; timezone:
           {/* MESITA-5799: the waiter who handled it, when a code was entered;
               a cancelled visit's reason reads first after the time. */}
           <span className="text-muted-foreground text-xs break-words sm:text-sm">
-            {[when(row.at, timezone), why, waiterName(row)].filter(Boolean).join(" · ")}
+            {[when(row.at, timezone, language), why, waiterName(row)].filter(Boolean).join(" · ")}
           </span>
         </span>
         <span
@@ -128,21 +129,22 @@ function VisitRow({ row, timezone, onOpen, fresh }: { row: MonitorRow; timezone:
 /** One visit's modal: who and when, the total, the breakdown, where to go next. */
 function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row: MonitorRow; timezone: string; onClose: () => void }) {
   const t = useT();
+  const { language } = useLanguage();
   const ticket = row.payload.ticket ? `Ticket ${String(row.payload.ticket)}` : null;
-  const why = cancelReason(row);
+  const why = cancelReason(row, t);
   return (
     <RowModal
       face={<GuestAvatar face={row.customer ? (row.face ?? null) : null} size={40} />}
       title={row.guest ?? "Deleted guest"}
       badge={<VisitBadge status={status(row)} color={rowTicket("visits", row)?.color ?? "grey"} />}
-      sub={[when(row.at, timezone), ticket].filter(Boolean).join(" · ")}
+      sub={[when(row.at, timezone, language), ticket].filter(Boolean).join(" · ")}
       big={total(row, t)}
       strike={why !== null}
       actions={rowActions(placeId, "visits", row)}
       id={`Visit ${shortId(row.id)}`}
       onClose={onClose}
     >
-      <VisitBreakdown row={row} />
+      <VisitBreakdown row={row} t={t} />
     </RowModal>
   );
 }

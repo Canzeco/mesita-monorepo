@@ -20,6 +20,8 @@ import { useKeptScroll } from "@/lib/use-kept-scroll";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
 import { guestHintMismatches } from "@/lib/guest-hint";
 import type { PlaceDetail } from "@/lib/place-detail";
+import { say } from "@/i18n/say";
+import { useLocale } from "@/i18n/useT";
 
 /** The guest's credit here (MESITA-4224): spendable now, and the pending
  *  part with the time the next of it lands (MESITA-4714: "+$X lands at
@@ -27,17 +29,21 @@ import type { PlaceDetail } from "@/lib/place-detail";
  *  balance was read (signed out). `clock` is false in the server's HTML and
  *  while hydrating (MESITA-4805): the server would write the time in its own
  *  timezone and React refuses the mismatch (error 418). */
-function creditHere(place: PlaceDetail, clock: boolean): { label: string; ready: string; pending: string | null } | null {
+function creditHere(place: PlaceDetail, clock: boolean, lng: string): { label: string; ready: string; pending: string | null } | null {
   const balance = place.money?.balance;
   if (!balance) return null;
   const currency = place.money?.currency ?? "mxn";
   const ready = money(balance.spendable_cents, currency);
-  const at = clock && balance.next_ready_at ? readyClock(balance.next_ready_at) : "";
+  const at = clock && balance.next_ready_at ? readyClock(balance.next_ready_at, undefined, lng) : "";
   const waiting = balance.pending_cents > 0 ? `+${money(balance.pending_cents, currency)}` : null;
   // Shown "+$X pending" inline after the balance (MESITA-5144, D4); spoken
-  // with its time.
-  const pending = waiting ? `${waiting} pending` : null;
-  const spoken = waiting ? `${waiting} ${at ? `lands at ${at}` : "lands soon"}` : null;
+  // with its time. Both in the guest's language (MESITA-5954).
+  const pending = waiting ? say("pay.offersCredit.pending", { amount: waiting }, lng) : null;
+  const spoken = waiting
+    ? at
+      ? say("pay.offersCredit.landsAt", { amount: waiting, time: at }, lng)
+      : say("pay.offersCredit.landsSoon", { amount: waiting }, lng)
+    : null;
   return { label: `Credits ${ready}${spoken ? `. ${spoken}` : ""}`, ready, pending };
 }
 
@@ -69,6 +75,7 @@ function readFromPay(): boolean {
 // (usePlaceVouchers), the same a voucher's ticket uses.
 export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
   const router = useRouter();
+  const locale = useLocale();
   const profileRead = useConsumerProfile();
   const profile = profileRead.data;
   const fromWallet = useSyncExternalStore(noopSubscribe, readFromWallet, () => false);
@@ -109,7 +116,7 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
     [router, fromPay, fromWallet, fetched.id],
   );
   const place: PlaceDetail = vouchers.money ? { ...fetched, money: vouchers.money } : fetched;
-  const credit = creditHere(place, useHydrated());
+  const credit = creditHere(place, useHydrated(), locale);
 
   // THE GUEST-HINT WARNING (MESITA-5113): a charge this signed-in guest
   // differs from the phone's holds here first, asking Continue or Cancel,

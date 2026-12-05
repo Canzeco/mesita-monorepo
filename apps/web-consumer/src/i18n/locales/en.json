@@ -79,7 +79,8 @@
       "billExpired": "This bill expired; your waiter will resend it. Your credit purchase is safe.",
       "dailyLimit": "You've reached the purchase limit for now. Try again later.",
       "confirmingBank": "Confirming with your bank…",
-      "thisPlace": "this place"
+      "thisPlace": "this place",
+      "processing": "Your credit purchase is processing"
     },
     "tabRefusal": {
       "split_locked": "Friends are splitting this bill. Pay your share.",
@@ -258,7 +259,10 @@
       "bonusPending": "{{amount}} bonus pending",
       "inApp": "In the app",
       "addLabel": "Add a payment card",
-      "opening": "Opening…"
+      "opening": "Opening…",
+      "savedTapPay": "Card saved. Tap Pay to buy.",
+      "bankCheckFailed": "Couldn't open the bank check. Try again.",
+      "bankDeclined": "Your bank didn't approve the payment."
     },
     "wallet": {
       "cardsFailed": "Couldn't load your saved cards",
@@ -310,7 +314,40 @@
       "chooseCard": "Choose a card to send from",
       "giftAt": "Send a gift at",
       "upToAmount": "Up to {{amount}}"
-    }
+    },
+    "strip": {
+      "bill": "Bill",
+      "payment": "Payment",
+      "receipt": "Receipt",
+      "stepOf": "Step {{n}} of {{count}}: {{name}}",
+      "allDone": "All steps done"
+    },
+    "offersCredit": {
+      "pending": "{{amount}} pending",
+      "landsAt": "{{amount}} lands at {{time}}",
+      "landsSoon": "{{amount}} lands soon"
+    },
+    "cardRefusal": {
+      "sign_in": "Sign in to save a card.",
+      "too_many": "You can save up to 3 cards. Remove one to add another.",
+      "in_use": "This card pays your Premier plan. Change it there first.",
+      "not_found": "That card is already gone.",
+      "setup_failed": "Couldn't open the card form. Try again.",
+      "payments_unavailable": "Cards aren't available right now.",
+      "update_app": "Reload Mesita to add a card.",
+      "remove_failed": "Couldn't remove the card. Try again."
+    },
+    "guestHint": {
+      "title": "Different guest signed in",
+      "line": "You're signed in here as a different guest than in the app. Buying now spends this web account's money, not the app's."
+    },
+    "addCard": {
+      "title": "Loyalty Cards add themselves",
+      "line": "A place's card appears here the first time you get credits there.",
+      "buyLine": "Buy credits on its page and get a bonus.",
+      "giftLine": "A friend sends you credits for a place."
+    },
+    "confirmingPayment": "Confirming your payment…"
   },
   "welcome": {
     "unlocks": "Finish these three to unlock the Welcome voucher at every place.",
@@ -625,7 +662,8 @@
     },
     "valueLine": "Discovery, reservations, discounts and gifts at restaurants, cafés and bars.",
     "terms": "By continuing you accept the Terms and Privacy Policy. SMS rates may apply.",
-    "oauthFailed": "Sign-in didn't finish. Try again, or use another way."
+    "oauthFailed": "Sign-in didn't finish. Try again, or use another way.",
+    "welcomeHeadline": "Discover your next favorite place."
   },
   "social": {
     "newPosts_one": "{{count}} new post",
@@ -690,7 +728,8 @@
           "title": "Add your year of birth",
           "description": "Then you can see what other guests view and like."
         }
-      }
+      },
+      "emptyPlace": "No one has viewed or liked this place yet."
     },
     "location": {
       "searchFailed": "Couldn't search right now.",
@@ -882,7 +921,10 @@
       "cashback": "{{amount}} cashback",
       "backToCard": "Back to your card",
       "paidCash": "Paid in cash",
-      "pending": "pending"
+      "pending": "pending",
+      "bonusAmount": "{{amount}} bonus",
+      "bonusWhen": "Bonus {{when}}",
+      "landsWhen": "Lands {{when}}"
     },
     "credit": {
       "paid": "Paid with your credits: {{amount}}",
@@ -905,7 +947,8 @@
       "type": "Type",
       "refundTicket": "Refund ticket",
       "balanceAt": "Your balance at {{place}}",
-      "landing": "{{amount}} still landing"
+      "landing": "{{amount}} still landing",
+      "receipt": "Receipt"
     },
     "copied": "Copied",
     "copyFailed": "Couldn't copy",
@@ -1012,7 +1055,23 @@
       "refunds": "Couldn't load your refunds"
     },
     "paymentsFailed": "Couldn't load your payments. Visits shows your tables only.",
-    "openNow": "Open now"
+    "openNow": "Open now",
+    "entry": {
+      "prepay": "Prepaid",
+      "bonus": "Bonus",
+      "story": "Instagram Story credit",
+      "refund": "Refund",
+      "giftOut": "Sent to a friend",
+      "giftIn": "From a friend",
+      "purchaseRefunded": "Purchase refunded"
+    },
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "lands": {
+      "at": "at {{time}}",
+      "on": "on {{date}}",
+      "soon": "soon"
+    }
   },
   "place": {
     "claimSub": "Is this place yours? Manage it on Mesita",
@@ -1025,7 +1084,9 @@
     },
     "menu": {
       "unavailable": "This menu isn't available.",
-      "pricesDiffer": "Prices may differ at the place."
+      "pricesDiffer": "Prices may differ at the place.",
+      "previewFailed": "Couldn't preview this {{kind}}",
+      "openInTab": "Open it in a new tab to view the full menu."
     },
     "report": {
       "nothing": "Nothing to report for this place yet.",
@@ -1051,7 +1112,20 @@
         "duplicate": "Anything to add? (optional)",
         "other": "Tell us what's wrong"
       }
-    }
+    },
+    "maps": {
+      "title": "Open Google Maps?",
+      "leaveTo": "You'll leave Mesita to get directions to {{place}}.",
+      "leave": "You'll leave Mesita to get directions."
+    },
+    "saved": {
+      "added": "Added {{place}} to Saved",
+      "removed": "Removed {{place}} from Saved",
+      "removedPlain": "Removed from Saved"
+    },
+    "gone": "That place isn't on Mesita anymore",
+    "linkCopied": "Link copied",
+    "linkCopyFailed": "Couldn't copy the link"
   },
   "me": {
     "hub": {
@@ -1284,6 +1358,18 @@
     },
     "gift": {
       "nothingYet": "Nothing to gift yet"
+    },
+    "suspended": {
+      "title": "Your account is suspended",
+      "line": "Too many of your tickets were closed. Your credits are safe."
+    },
+    "routeError": {
+      "title": "Something went wrong",
+      "line": "This screen didn't load. Try again, or reload Mesita."
+    },
+    "notFound": {
+      "title": "This page doesn't exist",
+      "line": "The link may be broken or the page may have moved. Let's get you back to Mesita."
     }
   }
 }

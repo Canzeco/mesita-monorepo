@@ -69,6 +69,7 @@ import { openSignGate } from "@/lib/anonymous";
 import { useViewer } from "@/lib/identity-context";
 import { trackEvent } from "@/lib/analytics/track";
 import { dropBoughtOffers } from "@/lib/catalog-modes";
+import { say } from "@/i18n/say";
 
 // One hook per member surface. Contact, Report, Upgrade and a menu file are
 // pages (MESITA-4111); More is rows at the foot. The shared renderer stays
@@ -202,7 +203,7 @@ export function useMemberPlaceActions(place: PlaceDetail): {
     // A signed-out tap saved nothing: it opened Sign.
     if (!toggle(place.id)) return;
     fetchSavedPlaceCard(supabase, place.id);
-    toast.success(`Added ${place.name} to Saved`);
+    toast.success(say("place.saved.added", { place: place.name }));
   }, [place.id, place.name, saved, toggle, supabase]);
 
   // A Google Maps link asks first (MESITA-4448): it waits here for the
@@ -294,7 +295,7 @@ export function useMemberPlaceActions(place: PlaceDetail): {
         onConfirm={() => {
           setAskUnsave(false);
           if (saved) toggle(place.id);
-          toast(`Removed ${place.name} from Saved`);
+          toast(say("place.saved.removed", { place: place.name }));
         }}
         onCancel={() => setAskUnsave(false)}
       />
@@ -523,7 +524,7 @@ export function usePlaceVouchers(
   const openAddCard = useAddCardModal((id) => {
     setPayCardId(id);
     writeLastCard(userKey.current, id);
-    toast.success("Card saved. Tap Pay to buy.");
+    toast.success(say("pay.card.savedTapPay"));
     void loadCards();
   });
 
@@ -605,7 +606,7 @@ export function usePlaceVouchers(
           const checking = earlierCheckLine(charged);
           if (checking) toast(checking);
           if ((await runBankCheck(r.card)) === "unavailable") {
-            toast("Couldn't open the bank check. Try again.", {
+            toast(say("pay.card.bankCheckFailed"), {
               tone: "error",
             });
           }
@@ -650,7 +651,7 @@ export function usePlaceVouchers(
         // page says it under the basket, which stays; the same request_id
         // continues this PaymentIntent on the next tap.
         if (bankChecked) return "bank_declined";
-        toast("Your bank didn't approve the payment.", { tone: "error" });
+        toast(say("pay.card.bankDeclined"), { tone: "error" });
         return "failed";
       } catch (err: unknown) {
         const code = err instanceof EFError ? err.code : null;

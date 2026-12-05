@@ -9,6 +9,7 @@ import { colors, space } from "@/theme";
 
 import { listRefunds } from "../hub";
 import { useT } from "@/lib/i18n/useT";
+import { guestTag } from "@/lib/i18n/date-tag";
 
 /** Money the wallet says was returned. */
 export function RefundsScreen() {
@@ -28,7 +29,7 @@ export function RefundsScreen() {
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {query.data.map((row) => {
         const date = new Date(row.when);
-        const when = Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        const when = Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(guestTag(), { month: "short", day: "numeric", year: "numeric" });
         return <Text key={row.id} role="body">{[row.place, row.amount, when].filter(Boolean).join(" · ")}</Text>;
       })}
     </ScrollView>

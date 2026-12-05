@@ -67,19 +67,22 @@ import { readyIn, VoucherSteps } from "./VoucherSteps";
 import { visitCancelGuestSentence } from "@mesita/place-profile/lib/ticket-catalog";
 import { visitStatus, visitStepNote } from "@/lib/ticket-rows";
 import { say } from "@/i18n/say";
+import { dateTag } from "@/i18n/date-tag";
 import type { TFunction } from "i18next";
 
 type Part = GuestTab["parts"][number];
 
-function day(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", {
+// The date reads in the guest's language (MESITA-5954): "Sat, Dec 5",
+// "sáb, 5 dic".
+function day(iso: string, lng: string): string {
+  return new Date(iso).toLocaleDateString(dateTag(lng), {
     weekday: "short",
     month: "short",
     day: "numeric",
   });
 }
 // The date is already here: clockTime against its own day is the time alone.
-const when = (iso: string) => `${day(iso)} · ${clockTime(iso, new Date(iso))}`;
+const when = (iso: string, lng: string) => `${day(iso, lng)} · ${clockTime(iso, new Date(iso))}`;
 
 export function VisitSummary({ tabId }: { tabId: string }) {
   const t = useT();
@@ -331,7 +334,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
         tone={status.tone}
         place={placeName}
         placeHref={href("place", { id: tab.place.id })}
-        when={when(tab.paid_at ?? opened)}
+        when={when(tab.paid_at ?? opened, language)}
         note={statusNote ?? (showReceipt ? null : t("tickets.visit.nothingCharged"))}
         test={tab.test_mode}
         dim={!paid}
@@ -384,7 +387,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
         </TicketPanel>
       ) : null}
 
-      <TimelinePanel steps={events.map(([at, label, value]) => ({ label, when: when(at), value }))} />
+      <TimelinePanel steps={events.map(([at, label, value]) => ({ label, when: when(at, language), value }))} />
 
       {/* One action (MESITA-5215), and only while the bill is still open
           (MESITA-5309: a Paid visit wore "Pay Bill"). A paid, expired or

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon, PremierSeal, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
+import i18n from "@/lib/i18n/config";
 import { colors, leading, motion, radius, text, tracking, weight } from "@/theme";
 
 import { cardOffers, factsOf, placeholderOf, type CatalogPlace } from "../model";
@@ -64,7 +65,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
     <View style={[styles.card, map && styles.flex]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Open ${place.name}`}
+        accessibilityLabel={i18n.t("place.spoken.open", { place: place.name })}
         onPress={google ? onGenerate : onOpen}
         style={[styles.photoBox, map && styles.five]}
       >
@@ -194,7 +195,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               <CardButton
                 icon={saved ? "heart-filled" : "heart"}
                 label={saved ? "Saved" : "Save"}
-                spoken={saved ? `Remove ${place.name} from favorites` : `Add ${place.name} to favorites`}
+                spoken={i18n.t(saved ? "place.spoken.unfavorite" : "place.spoken.favorite", { place: place.name })}
                 onPress={onSave}
                 on={saved}
               />
@@ -210,7 +211,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
 /** `marks` false: the word alone, sharing the row with Buy Credits (MESITA-5539). */
 function reserveButton(name: string, onPress: () => void, marks = true) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Reserve at ${name}`} onPress={onPress} style={[styles.reserve, styles.flex, !marks && styles.wordOnly]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("place.spoken.reserveAt", { place: name })} onPress={onPress} style={[styles.reserve, styles.flex, !marks && styles.wordOnly]}>
       {marks ? <Icon strokeWidth={2} name="calendar-check" size={16} color={colors.onInk} /> : null}
       <Text numberOfLines={1} style={styles.reserveWord}>Reserve</Text>
     </Pressable>
@@ -224,7 +225,7 @@ function reserveButton(name: string, onPress: () => void, marks = true) {
  *  before it clips on a narrower phone or with larger system type. */
 function prepayButton(name: string, prepay: { words: string; word: string; pct: number }, onPress: () => void, bare = false, marks = true) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${prepay.words} at ${name}`} onPress={onPress} style={[styles.reserve, styles.prepay, styles.tight, styles.flex, !marks && styles.wordOnly]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("place.spoken.wordsAt", { words: prepay.words, place: name })} onPress={onPress} style={[styles.reserve, styles.prepay, styles.tight, styles.flex, !marks && styles.wordOnly]}>
       {/* Words only, with the Pay page's discounts mark (MESITA-5348). */}
       {bare && marks ? <Icon strokeWidth={2} name="badge-percent" size={16} color={colors.onPrepay} /> : null}
       <Text numberOfLines={1} adjustsFontSizeToFit={!marks} minimumFontScale={0.75} style={[styles.reserveWord, styles.onPrepay, !marks && styles.shrink]}>

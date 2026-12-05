@@ -52,7 +52,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, TrayIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { Line, OPENS, RowModal, SplitBarView, useOpenRow, type ModalAction } from "./RowModal";
 import { attempt } from "@/lib/attempt";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
 
 /** The row grid every Monitor list shares: face · text · amount. */
@@ -153,11 +153,12 @@ export function MonitorRowModal({
   onClose: () => void;
 }) {
   const t = useT();
+  const { language } = useLanguage();
   const name = row.guest ?? "Deleted guest";
-  const title = kind === "gifts" ? `${name} → ${row.other ?? (row.payload.status === "open" ? "not taken yet" : "—")}` : name;
+  const title = kind === "gifts" ? `${name} → ${row.other ?? (row.payload.status === "open" ? t("monitor.notTakenYet") : "—")}` : name;
   // A voucher is a ticket with a money split (MESITA-5606): two bars, then
   // every field. A row without the breakdown keeps the table's own lines.
-  const voucher = kind === "vouchers" ? voucherTicket(row, timezone, t) : null;
+  const voucher = kind === "vouchers" ? voucherTicket(row, timezone, t, language) : null;
   const lines = voucher
     ? voucher.fields.map((f) => (
         <Line key={f.label} label={f.label} value={f.status ? <StatusBox label={f.value} color={f.status} /> : f.value} />
@@ -167,19 +168,19 @@ export function MonitorRowModal({
         .filter((c) => c.label !== "When" && c.label !== "ID" && !(kind === "gifts" && c.label === "To"))
         .map((c) => {
           const color = c.tone?.(row) ?? null;
-          const text = c.text(row, timezone);
+          const text = c.text(row, timezone, language);
           return <Line key={c.label} label={c.group ? `${c.group} · ${c.label}` : c.label} value={color ? <StatusBox label={text} color={color} /> : text} />;
         })
     : [
-        <Line key="status" label="Status" value={rowStatus(kind, row)} />,
-        ...(rowDetail(kind, row) ? [<Line key="detail" label="Detail" value={rowDetail(kind, row)} />] : []),
+        <Line key="status" label="Status" value={rowStatus(kind, row, t)} />,
+        ...(rowDetail(kind, row, t) ? [<Line key="detail" label="Detail" value={rowDetail(kind, row, t)} />] : []),
       ];
   return (
     <RowModal
       face={<GuestAvatar face={row.customer ? (row.face ?? null) : null} size={40} />}
       title={title}
       badge={<RowBadge kind={kind} row={row} />}
-      sub={when(row.at, timezone)}
+      sub={when(row.at, timezone, language)}
       big={rowAmount(kind, row, t)}
       actions={rowActions(placeId, kind, row)}
       id={shortId(row.id)}
@@ -211,8 +212,9 @@ export function MonitorRowItem({
   fresh?: boolean;
 }) {
   const t = useT();
-  const detail = rowDetail(kind, row);
-  const lead = statusWorthShowing(kind, row) ? rowStatus(kind, row) : null;
+  const { language } = useLanguage();
+  const detail = rowDetail(kind, row, t);
+  const lead = statusWorthShowing(kind, row) ? rowStatus(kind, row, t) : null;
   const name = row.guest ?? "Deleted guest";
   return (
     <li id={row.id} className={cn(fresh && FRESH_ROW)}>
@@ -222,7 +224,7 @@ export function MonitorRowItem({
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className={cn("truncate font-medium", !row.customer && "text-muted-foreground")}>{name}</span>
           <RowBadge kind={kind} row={row} />
-          <span className={META}>{[kind === "visits" ? null : lead, detail, when(row.at, timezone)].filter(Boolean).join(" · ")}</span>
+          <span className={META}>{[kind === "visits" ? null : lead, detail, when(row.at, timezone, language)].filter(Boolean).join(" · ")}</span>
         </span>
         <span className="text-right">
           <span className="block font-semibold whitespace-nowrap tabular-nums">{rowAmount(kind, row, t)}</span>
@@ -293,6 +295,7 @@ export function MonitorList({
   // MESITA-5806: the server's re-read on a place event lands here in place.
   const { page, setPage, fresh } = useLivePage(initial, rowKeyOf);
   const t = useT();
+  const { language } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const filtered = Boolean(filter.id || filter.customer);
@@ -367,9 +370,9 @@ export function MonitorList({
           kind={kind}
           row={openRow}
           timezone={page.timezone}
-          // The modal opens on a click, so the browser's language is there to read.
-          note={refundNote(page, typeof navigator === "undefined" ? null : navigator.language)}
-          invoice={invoiceLine(page, typeof navigator === "undefined" ? null : navigator.language)}
+          // The console's language (MESITA-5954); a stored line has en and es only.
+          note={refundNote(page, language)}
+          invoice={invoiceLine(page, language)}
           onClose={modal.close}
         />
       ) : null}

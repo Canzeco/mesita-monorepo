@@ -41,7 +41,7 @@ import { GiftCardFace, GiftCardMini } from "./GiftCardFace";
 import { PlacePhotoMark } from "./PlaceCredit";
 import { type CreditRow, useWallet } from "./use-wallet";
 import { prepayReturnHref } from "./WalletPickers";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 import { say } from "@/i18n/say";
 
 // SENDING CREDIT TO A FRIEND (MESITA-3292; Pato, 2026-11-06: "word of mouth
@@ -76,6 +76,7 @@ function refusal(err: unknown, fallback: string, currency = "mxn"): string {
  *  prepay"). */
 export function SendCreditPage({ placeId }: { placeId: string }) {
   const t = useT();
+  const locale = useLocale();
   const getSupabase = useLazyBrowserSupabase();
   const router = useRouter();
   const { wallet, credits, failed, reread } = useWallet();
@@ -398,7 +399,7 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-bold tabular-nums">{money(l.amount_cents, currency)}</span>
                       <span className="text-muted-foreground block text-sm">
-                        {t("pay.send.packedOn", { date: entryDate(l.created_at) })}
+                        {t("pay.send.packedOn", { date: entryDate(l.created_at, locale) })}
                         {shareable ? "" : ` · ${t("pay.send.linkNotSaved")}`}
                       </span>
                     </span>

@@ -1,3 +1,5 @@
+import { dateLocale } from "@/i18n/date-locale";
+
 export function formatShortDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
@@ -23,9 +25,10 @@ export function formatAbsoluteUtc(iso: string): string {
  * server and the browser print the same day. Premier has no place time
  * zone, so it uses the default. "" when the date does not parse.
  */
-export function day(iso: string | null | undefined, tz = "America/Monterrey"): string {
+export function day(iso: string | null | undefined, tz = "America/Monterrey", lng?: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: tz });
+  // In the console's language when given (MESITA-5954): "4 mar 2027".
+  return d.toLocaleDateString(dateLocale(lng), { month: "short", day: "numeric", year: "numeric", timeZone: tz });
 }

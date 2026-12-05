@@ -5,6 +5,7 @@ import { Star, X } from "lucide-react";
 import { SectionCard } from "@/components/ui/manage";
 import { day } from "@/lib/format";
 import { usePlaceContext } from "../PlaceContext";
+import { useLanguage } from "@/i18n/useT";
 
 // Reviews: one box, Google Reviews, read-only (Pato, MESITA-3401: "just
 // leave Google Reviews box and don't separate by sections"). Google's rating
@@ -226,20 +227,21 @@ export function sortReviews<T extends { rating: number | null; date: string | nu
   return indexed.map((x) => x.review);
 }
 
-function reviewDate(raw: string | null): string | null {
+function reviewDate(raw: string | null, lng?: string): string | null {
   if (!raw) return null;
   const t = Date.parse(raw);
   if (!Number.isFinite(t)) return raw;
   // A date with no time is a calendar date, so it keeps its own day.
   const iso = new Date(t).toISOString();
-  return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? day(iso, "UTC") : day(iso);
+  return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? day(iso, "UTC", lng) : day(iso, undefined, lng);
 }
 
 /** One review: stars, date, the quote clamped to three lines with More. */
 function ReviewItem({ review }: { review: StoredReview }) {
   const [expanded, setExpanded] = useState(false);
+  const { language } = useLanguage();
   const long = review.quote.length > 240 || review.quote.includes("\n");
-  const when = reviewDate(review.date);
+  const when = reviewDate(review.date, language);
   return (
     <li className="flex min-w-0 flex-col gap-1 py-3">
       <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">

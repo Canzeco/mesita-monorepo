@@ -1,5 +1,6 @@
 import { z } from "zod";
 import i18n from "@/lib/i18n/config";
+import { guestTag } from "@/lib/i18n/date-tag";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
@@ -328,7 +329,7 @@ export function voucherLines(balances: WalletBalance[]): WalletLine[] {
     });
     bonuses.forEach((entry, index) => {
       if (used.has(entry)) return;
-      const words = [money(entry.amount_cents, cur), "Bonus"].join(" · ");
+      const words = [money(entry.amount_cents, cur), i18n.t("tickets.entry.bonus")].join(" · ");
       out.push(line(entry, index, words, voucherStatus({ ticket_status: entry.ticket_status, refunded: false, pending: false, bonusPending: entry.pending })));
     });
   }
@@ -433,11 +434,13 @@ export function disconnectInstagram(): Promise<void> {
   return callEdge("consumer-instagram-claim", { action: "disconnect" }, z.object({}).passthrough(), { mutation: true }).then(() => undefined);
 }
 
+/** The VIP line under Instagram, in the guest's language (MESITA-5954). */
 export function instagramVipLine(status: string | null, followers: number | null): string | null {
-  const count = typeof followers === "number" ? `${followers.toLocaleString("en-US")} followers. ` : "";
-  if (status === "eligible") return "Your Instagram made you VIP.";
-  if (status === "not_enough") return `${count}VIP needs more than 5,000.`;
-  if (status === "not_public") return `${count}Your account is private; VIP needs a public one.`;
-  if (status === "unconfirmed") return `${count}Instagram didn't confirm your account is public.`;
+  const count =
+    typeof followers === "number" ? `${i18n.t("me.instagram.vip.followers", { count: followers, n: followers.toLocaleString(guestTag()) })} ` : "";
+  if (status === "eligible") return i18n.t("me.instagram.vip.eligible");
+  if (status === "not_enough") return `${count}${i18n.t("me.instagram.vip.notEnough", { min: (5000).toLocaleString(guestTag()) })}`;
+  if (status === "not_public") return `${count}${i18n.t("me.instagram.vip.notPublic")}`;
+  if (status === "unconfirmed") return `${count}${i18n.t("me.instagram.vip.unconfirmed")}`;
   return null;
 }

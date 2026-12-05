@@ -12,12 +12,15 @@ import { colors, radius, space } from "@/theme";
 
 import { getVisit } from "../visit";
 import { useT } from "@/lib/i18n/useT";
+import { guestTag } from "@/lib/i18n/date-tag";
 
 function when(iso: string | null): string {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return `${date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+  // The guest's language (MESITA-5954): "sáb, 5 dic · 19:30".
+  const tag = guestTag();
+  return `${date.toLocaleDateString(tag, { weekday: "short", month: "short", day: "numeric" })} · ${date.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" })}`;
 }
 
 function Line({ label, value, sub }: { label: string; value: string; sub?: string | null }) {
@@ -82,7 +85,7 @@ export function VisitScreen({ id }: { id: string }) {
           {visit.creditCents === 0 && visit.cardCents === 0 && visit.cashCents === 0 ? <Line label={t("tickets.visit.noMethod")} value="" /> : null}
         </Panel>
       ) : null}
-      <Panel title="Details">
+      <Panel title={t("tickets.gift.details")}>
         {visit.bill && typedBy ? <Line label={t("tickets.visit.typedBy")} value={typedBy} /> : null}
         {visit.ticket ? <Line label="Ticket" value={`#${visit.ticket}`} /> : null}
         <Line label={t("tickets.visit.number")} value={visit.id.slice(0, 8).toUpperCase()} />

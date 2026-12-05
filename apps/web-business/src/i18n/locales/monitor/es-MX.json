@@ -34,5 +34,49 @@
   "splitCaption": "El reparto tal como se registró en la compra.",
   "splitCaptionRefunded": "El reparto tal como se registró en la compra, antes del reembolso.",
   "bonusFrom": "Disponible desde {{when}}",
-  "bonusUnrecorded": "No se registró la hora de liberación"
+  "bonusUnrecorded": "No se registró la hora de liberación",
+  "reason": {
+    "not_my_bill": "No era la cuenta del cliente",
+    "guest_cancelled": "El cliente canceló",
+    "waiter_cancelled": "El mesero canceló",
+    "timed_out": "Se acabó el tiempo",
+    "guest_disconnected": "El cliente se desconectó",
+    "waiter_disconnected": "El mesero se desconectó",
+    "closed": "Cerrada antes de pagarse",
+    "not_same_person": "No es la misma persona",
+    "wrong_amount": "Monto incorrecto",
+    "guest_left": "El cliente se fue",
+    "technical_problem": "Problema técnico",
+    "guest_asked": "El cliente pidió cancelar",
+    "other": "Otro",
+    "wrong_code_limit": "Demasiados códigos de mesero incorrectos"
+  },
+  "notTakenYet": "aún sin tomar",
+  "credit": {
+    "bought": "Crédito comprado",
+    "bonus": "Crédito de bono",
+    "cashback": "Cashback en una cuenta",
+    "story": "Crédito por Instagram Story",
+    "spend": "Usado en una visita",
+    "refund": "Devuelto por un reembolso",
+    "reversal": "Taken back (reembolso o disputa)",
+    "giftOpen": "Link de regalo (abierto)",
+    "giftTo": "Regalo enviado a {{name}}",
+    "giftFrom": "Regalo de {{name}}",
+    "giftBack": "Link de regalo retirado",
+    "aFriend": "un amigo"
+  },
+  "detail": {
+    "ticket": "Ticket {{ticket}}",
+    "bonus": "+{{amount}} de bono",
+    "card": "Tarjeta {{amount}}",
+    "credit": "Crédito {{amount}}",
+    "cash": "Efectivo {{amount}}",
+    "tip": "Propina {{amount}}",
+    "refunded": "{{amount}} reembolsado"
+  },
+  "split": {
+    "paid": "Lo que pagó el cliente",
+    "issued": "Credits que emitió el lugar"
+  }
 }

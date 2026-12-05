@@ -50,6 +50,7 @@ function currencyPrefix(currency: string): string {
 }
 
 function QuestionField({ q, currency, flow, disabled }: { q: Question; currency: string; flow: UseCreditLines; disabled: boolean }) {
+  const t = useT();
   const id = fieldId(q.key);
   const bad = flow.badField === q.key;
   const value = flow.answers[q.key];
@@ -96,7 +97,7 @@ function QuestionField({ q, currency, flow, disabled }: { q: Question; currency:
       {q.kind === "choice" ? (
         <select {...shared} className={cn(FIELD, bad && BAD)} value={text} onChange={(e) => flow.answer(q.key, e.target.value)}>
           <option value="" disabled>
-            Pick one
+            {t("credit.pickOne")}
           </option>
           {q.options.map((o) => (
             <option key={o.value} value={o.value}>
@@ -228,7 +229,7 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
             <ul className="text-muted-foreground -mt-2 flex flex-col gap-0.5 text-xs" data-credit-sizes-closed>
               {closed.map((o) => (
                 <li key={o.usd_cents} id={`credit-size-${o.usd_cents}`}>
-                  {o.closed_reason ?? `${money(o.usd_cents, "USD")} isn't open to your place yet`}
+                  {o.closed_reason ?? t("credit.sizeClosed", { amount: money(o.usd_cents, "USD") })}
                 </li>
               ))}
             </ul>
@@ -238,7 +239,7 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
               <div data-credit-preview>
                 <p className="text-base font-semibold">{`= ${money(option.local_cents, currency)}`}</p>
                 {catalog.fx.source === "identity" ? null : (
-                  <p className="text-muted-foreground">{t("credit.rateFrozen", { rate: Number(catalog.fx.rate).toFixed(4), currency, date: shortDay(catalog.fx.rate_date) })}</p>
+                  <p className="text-muted-foreground">{t("credit.rateFrozen", { rate: Number(catalog.fx.rate).toFixed(4), currency, date: shortDay(catalog.fx.rate_date, language) })}</p>
                 )}
               </div>
             ) : (

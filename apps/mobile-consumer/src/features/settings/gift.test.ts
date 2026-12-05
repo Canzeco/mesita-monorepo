@@ -12,3 +12,7 @@ test("a tag that is not BCP-47 reads English instead of throwing (MESITA-5953)",
   expect(giftWhen(at, "not a tag!")).toBe(giftWhen(at, "en"));
   expect(giftWhen("", "es-MX")).toBe("");
 });
+
+test("an unparsable date reads empty, never Invalid Date (MESITA-5954)", () => {
+  expect(giftWhen("not a date", "es-MX")).toBe("");
+});

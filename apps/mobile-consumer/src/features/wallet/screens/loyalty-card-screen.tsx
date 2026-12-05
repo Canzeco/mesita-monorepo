@@ -161,7 +161,7 @@ function Top({ card, canSend, go }: { card: LoyaltyCard; canSend: boolean; go: (
       )}
       {held ? (
         <Text role="small" tone="onInkSoft">
-          Some credit is held by an open payment. It returns when that payment finishes or expires.
+          {t("pay.card.held")}
         </Text>
       ) : null}
     </View>
@@ -175,7 +175,7 @@ function Pending({ card, now, go }: { card: LoyaltyCard; now: number; go: (path:
     <View style={styles.panel}>
       <Text role="strong">Pending Bonuses</Text>
       {pending.map((e, i) => {
-        const words = `${moneyLabel(e.amount_cents, card.currency)} ${entryLabel(e).toLowerCase()} · ${availableIn(e.available_at, now)}`;
+        const words = `${moneyLabel(e.amount_cents, card.currency)} ${entryLabel(e).toLocaleLowerCase()} · ${availableIn(e.available_at, now)}`;
         const to = entryPath(card.placeId, e);
         return (
           <Pressable key={`${e.kind}-${e.at}-${i}`} accessibilityRole={to ? "link" : undefined} disabled={!to} onPress={() => to && go(to)} style={styles.pendingBox}>

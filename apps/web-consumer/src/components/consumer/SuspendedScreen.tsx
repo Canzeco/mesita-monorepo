@@ -6,15 +6,17 @@ import { useSyncExternalStore } from "react";
 import { ShieldAlert } from "lucide-react";
 import { MESITA_SUPPORT_EMAIL } from "@/lib/mesita-contact";
 import { onSuspended, readSuspended } from "@/lib/suspended";
+import { useT } from "@/i18n/useT";
 
 export function SuspendedScreen() {
+  const t = useT();
   const on = useSyncExternalStore(onSuspended, readSuspended, () => false);
   if (!on) return null;
   return (
     <div className="bg-card fixed inset-0 z-[1000] flex flex-col items-center justify-center gap-3 px-6 text-center" role="alertdialog" aria-modal aria-labelledby="suspended-title" data-suspended>
       <ShieldAlert className="h-12 w-12 text-red-700" aria-hidden />
-      <h1 id="suspended-title" className="text-xl font-semibold">Your account is suspended</h1>
-      <p className="text-muted-foreground max-w-xs text-base">Too many of your tickets were closed. Your credits are safe.</p>
+      <h1 id="suspended-title" className="text-xl font-semibold">{t("me.suspended.title")}</h1>
+      <p className="text-muted-foreground max-w-xs text-base">{t("me.suspended.line")}</p>
       <a href={`mailto:${MESITA_SUPPORT_EMAIL}`} className="bg-foreground text-background mt-2 flex min-h-12 items-center justify-center rounded-full px-6 text-base font-semibold">
         Write to us
       </a>

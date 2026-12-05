@@ -98,7 +98,7 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
       {Platform.OS === "ios" ? (
         <Row
           title="Apple Pay"
-          line={!env.appleMerchantId ? "Not available yet" : walletReady.data ? "On this phone" : "Not on this phone"}
+          line={!env.appleMerchantId ? t("me.methods.notYet") : walletReady.data ? t("me.methods.onPhone") : t("me.methods.notOnPhone")}
           radio={env.appleMerchantId && walletReady.data ? { on: checked === "apple_pay", onPick: () => choose("apple_pay") } : null}
           saving={saving}
         />
@@ -106,7 +106,7 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
       {Platform.OS === "android" ? (
         <Row
           title="Google Pay"
-          line={walletReady.data ? "On this phone" : "Not on this phone"}
+          line={walletReady.data ? t("me.methods.onPhone") : t("me.methods.notOnPhone")}
           radio={walletReady.data ? { on: checked === "google_pay", onPick: () => choose("google_pay") } : null}
           saving={saving}
         />

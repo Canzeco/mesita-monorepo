@@ -19,7 +19,8 @@ import {
   type PayoutsAnswer,
 } from "@/lib/monitor";
 import { attempt } from "@/lib/attempt";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
+import type { TFunction } from "i18next";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { placeTabHref } from "@/lib/routes";
 import { LoadFailed } from "@/components/shell/Page";
@@ -51,21 +52,24 @@ function PayoutState({ status }: { status: string }) {
   return <StatusBox label={payoutStatus(status)} color={PAYOUT_TONE[status] ?? "grey"} />;
 }
 
-function arrival(p: Payout): string | null {
-  return p.arrival_date ? `${p.status === "paid" ? "Arrived" : "Arrives"} ${day(p.arrival_date, "UTC")}` : null;
+function arrival(p: Payout, t: TFunction, lng: string): string | null {
+  if (!p.arrival_date) return null;
+  return t(p.status === "paid" ? "payouts.arrived" : "payouts.arrives", { date: day(p.arrival_date, "UTC", lng) });
 }
 
 /** One payout at every width: the bank over its state and arrival, the
  *  amount with its currency on the right; Stripe's reason for a failure on
  *  its own line, wrapping, so nothing widens the row at 375 px. */
 function PayoutRow({ p, onOpen }: { p: Payout; onOpen: () => void }) {
-  const when = arrival(p);
+  const t = useT();
+  const { language } = useLanguage();
+  const when = arrival(p, t, language);
   return (
     <li>
       <button type="button" onClick={onOpen} className={cn(ROW, OPENS, FOCUS_RING_CLASS, "min-h-14 w-full py-3 text-left")}>
         {BANK(32)}
         <span className="flex min-w-0 flex-col gap-1">
-          <span className="truncate font-medium">{p.bank ?? "Your bank"}</span>
+          <span className="truncate font-medium">{p.bank ?? t("payouts.yourBank")}</span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <PayoutState status={p.status} />
             {when ? <span className="text-muted-foreground text-xs whitespace-nowrap">{when}</span> : null}
@@ -136,11 +140,13 @@ function PayoutsNoAccount({ placeId }: { placeId: string }) {
 
 /** One payout's modal (MESITA-5379): the bank, the amount, when, and why it failed. */
 function PayoutModal({ p, onClose }: { p: Payout; onClose: () => void }) {
+  const t = useT();
+  const { language } = useLanguage();
   return (
     <RowModal
       face={BANK(40)}
-      title={p.bank ?? "Your bank"}
-      sub={arrival(p) ?? undefined}
+      title={p.bank ?? t("payouts.yourBank")}
+      sub={arrival(p, t, language) ?? undefined}
       big={money(p.amount_cents, p.currency)}
       strike={p.status === "failed"}
       id={p.id}
@@ -148,8 +154,8 @@ function PayoutModal({ p, onClose }: { p: Payout; onClose: () => void }) {
     >
       <dl className="flex flex-col">
         <Line label="Status" value={payoutStatus(p.status)} />
-        {p.created ? <Line label="Started" value={day(p.created, "UTC")} /> : null}
-        {p.arrival_date ? <Line label={p.status === "paid" ? "Arrived" : "Arrives"} value={day(p.arrival_date, "UTC")} /> : null}
+        {p.created ? <Line label="Started" value={day(p.created, "UTC", language)} /> : null}
+        {p.arrival_date ? <Line label={p.status === "paid" ? "Arrived" : "Arrives"} value={day(p.arrival_date, "UTC", language)} /> : null}
         {p.failure_message ? <Line label="Why" value={p.failure_message} /> : null}
       </dl>
     </RowModal>

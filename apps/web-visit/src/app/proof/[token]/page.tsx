@@ -5,6 +5,7 @@ import { clockTime, moneyLabel } from "@mesita/place-profile/lib/money";
 import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
 import { getProof, markProofSeen, type Proof, VisitError } from "@/lib/visit-api";
 import { Bones } from "@/components/Bones";
+import { useTranslation } from "react-i18next";
 import { useT } from "@/i18n/I18nProvider";
 
 // /proof/<token> — the staff page for a guest's payment proof (MESITA-3304,
@@ -24,6 +25,9 @@ type Read = { kind: "loading" } | { kind: "ok"; proof: Proof; firstSeen: string 
 export default function ProofPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const t = useT();
+  // The other-day stamp reads in the page's language ("7 nov · 12:04",
+  // MESITA-5954).
+  const lng = useTranslation().i18n.language;
   const [read, setRead] = useState<Read>({ kind: "loading" });
   const [nonce, setNonce] = useState(0);
   const [seenAt, setSeenAt] = useState<string | null>(null);
@@ -111,13 +115,13 @@ export default function ProofPage({ params }: { params: Promise<{ token: string 
       ) : null}
       {firstSeen ? (
         <p className="proof-status warn" role="alert">
-          {t("proof.alreadySeen", { time: clockTime(firstSeen) })}
+          {t("proof.alreadySeen", { time: clockTime(firstSeen, undefined, lng) })}
         </p>
       ) : null}
       <p className="proof-amount">{moneyLabel(proof.amount_cents, proof.currency)}</p>
       {refunded || partly ? <p className="proof-status warn">{refunded ? "Refunded" : "Partly refunded"}</p> : null}
       <p className="proof-line">
-        Paid · {clockTime(proof.paid_at)}
+        Paid · {clockTime(proof.paid_at, undefined, lng)}
         {clock ? <span className="proof-clock"> · {t("proof.now", { time: clock })}</span> : null}
       </p>
       {proof.ticket ? <p className="proof-line">Ticket {proof.ticket}</p> : null}
@@ -126,7 +130,7 @@ export default function ProofPage({ params }: { params: Promise<{ token: string 
       <div className="proof-foot">
         {firstSeen ? null : seenAt ? (
           <p className="proof-done" role="status">
-            Seen · {clockTime(seenAt)}
+            Seen · {clockTime(seenAt, undefined, lng)}
           </p>
         ) : (
           <>

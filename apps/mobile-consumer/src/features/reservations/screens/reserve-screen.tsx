@@ -48,13 +48,14 @@ const MAX_PARTY = 10;
 // no checkout and no word on buying elsewhere (Docs › Apps, A2 part 12).
 const STEPS = ["when", "party", "you"] as const;
 type Step = "table" | (typeof STEPS)[number] | "test";
-// Plain names that match the boxes on screen (the web's MESITA-5311 D7).
+// Plain names that match the boxes on screen (the web's MESITA-5311 D7), as
+// catalog keys read in the guest's language and spoken in it (MESITA-5954).
 const STEP_LABEL: Record<Step, string> = {
-  table: "Your table",
-  when: "When",
-  party: "People",
-  you: "Details",
-  test: "Test",
+  table: "bookings.reserve.step.table",
+  when: "bookings.reserve.step.when",
+  party: "bookings.reserve.step.party",
+  you: "bookings.reserve.step.you",
+  test: "bookings.reserve.step.test",
 };
 
 type Draft = {
@@ -85,13 +86,14 @@ function ReserveNav({
   onBack: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const t = useT();
   const step = steps[at];
   return (
     <View style={[styles.nav, { paddingTop: insets.top + space.sm }]}>
       <View style={styles.navTop}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={at > 0 ? `Back to ${STEP_LABEL[steps[at - 1]]}` : "Back"}
+          accessibilityLabel={at > 0 ? t("bookings.reserve.backTo", { step: t(STEP_LABEL[steps[at - 1]]) }) : "Back"}
           onPress={onBack}
           style={({ pressed }) => [styles.navBack, pressed && pressedStyle]}
         >
@@ -101,14 +103,14 @@ function ReserveNav({
         <Text role="heading" numberOfLines={1} style={styles.navTitle}>{placeName}</Text>
       </View>
       <View style={styles.navSteps}>
-        <View style={styles.navBars} accessibilityLabel={`Step ${at + 1} of ${steps.length}: ${STEP_LABEL[step]}`}>
+        <View style={styles.navBars} accessibilityLabel={t("pay.strip.stepOf", { n: at + 1, count: String(steps.length), name: t(STEP_LABEL[step]) })}>
           {steps.map((s, i) => (
             <View key={s} style={[styles.navBar, i <= at && styles.navBarOn]} />
           ))}
         </View>
         <Text role="body" numberOfLines={1}>
-          <Text role="strong">{STEP_LABEL[step]}</Text>
-          <Text role="body" tone="muted">{` · ${at + 1} of ${steps.length}`}</Text>
+          <Text role="strong">{t(STEP_LABEL[step])}</Text>
+          <Text role="body" tone="muted">{` · ${t("bookings.reserve.stepCount", { n: at + 1, count: String(steps.length) })}`}</Text>
         </Text>
       </View>
     </View>
@@ -292,7 +294,9 @@ export function ReserveScreen({
 
   const day = options.find((option) => option.iso === draft.date);
   const dayLabel = day ? (day.weekday === "Today" ? "Today" : `${day.weekday} ${day.day}`) : "";
-  const whenLabel = `${dayLabel ? `${dayLabel} ` : ""}${draft.time || "—"} · ${party} ${party === 1 ? "person" : "people"}`;
+  // The party in the guest's language (MESITA-5954): "2 personas".
+  const partyWords = t("bookings.reserve.party", { count: party });
+  const whenLabel = `${dayLabel ? `${dayLabel} ` : ""}${draft.time || "—"} · ${partyWords}`;
   const nextBlocked = step === "when" && !draft.time;
   const next = () => {
     if (!nextBlocked) setStepAt(at + 1);
@@ -301,7 +305,9 @@ export function ReserveScreen({
     if (at > 0) setStepAt(at - 1);
     else navigation.goBack();
   };
-  const nextLabel = !draft.time ? "No times left" : step === "when" ? `Next · ${whenLabel}` : `Next · ${whenLabel}`;
+  // "Next" is the button's word and stays English; what it carries reads in
+  // the guest's language.
+  const nextLabel = !draft.time ? t("bookings.reserve.noTimesLeft") : `Next · ${whenLabel}`;
 
   // THE DONE SCREEN (MESITA-5384, the web's ReservationForm `done` block,
   // apps/web-consumer/.../ReservationForm.tsx:434-507): Place/When/People,
@@ -323,7 +329,7 @@ export function ReserveScreen({
         ),
       },
       { label: t("bookings.reserve.doneWhen"), value: `${dayLabel ? `${dayLabel} ` : ""}${draft.time || "—"}` },
-      { label: t("bookings.reserve.donePeople"), value: `${party} ${party === 1 ? "person" : "people"}` },
+      { label: t("bookings.reserve.donePeople"), value: partyWords },
     ];
     return (
       <View style={styles.screen}>
@@ -516,10 +522,10 @@ export function ReserveScreen({
             </Text>
           ) : null}
           {last && isBlocked && !busy ? (
-            <PressableButton label="No reservations left this month" disabled onPress={() => undefined} />
+            <PressableButton label={t("bookings.reserve.noneLeftMonth")} disabled onPress={() => undefined} />
           ) : last ? (
             <PressableButton
-              label={submitLabel(busy, member, draft, party, dayLabel)}
+              label={submitLabel(busy, member, draft, partyWords, dayLabel, t)}
               busy={busy}
               disabled={member && !draft.time}
               onPress={() => void send()}
@@ -599,13 +605,14 @@ function WindowPicker({
   );
 }
 
-function submitLabel(busy: boolean, member: boolean, draft: Draft, party: number, dayLabel: string): string {
-  if (busy) return "Requesting…";
-  if (!member) return "Sign in to reserve";
-  if (!draft.time) return "No times left";
-  if (!draft.firstName.trim() || !draft.lastName.trim()) return "Add the name the table is under";
-  const noun = party === 1 ? "person" : "people";
-  return `Reserve · ${dayLabel} ${draft.time} · ${party} ${noun}`;
+/** The submit button: its sentences read in the guest's language
+ *  (MESITA-5954); "Reserve", the button's own word, stays English. */
+function submitLabel(busy: boolean, member: boolean, draft: Draft, partyWords: string, dayLabel: string, t: (key: string) => string): string {
+  if (busy) return t("bookings.reserve.requesting");
+  if (!member) return t("bookings.reserve.signInToReserve");
+  if (!draft.time) return t("bookings.reserve.noTimesLeft");
+  if (!draft.firstName.trim() || !draft.lastName.trim()) return t("bookings.reserve.addName");
+  return `Reserve · ${dayLabel} ${draft.time} · ${partyWords}`;
 }
 
 function NotifyRow({

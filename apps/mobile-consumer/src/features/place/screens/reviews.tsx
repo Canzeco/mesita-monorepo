@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
+import { useLocale } from "@/lib/i18n/useT";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
+import { formatReviewDate } from "@/generated/shared/lib/review-date";
 import { colors, radius, space } from "@/theme";
 
 const PAGE = 5;
@@ -15,30 +17,6 @@ const SORTS: { key: Sort; label: string }[] = [
   { key: "worst", label: "Worst" },
 ];
 
-function when(raw: string, now: number): string {
-  const at = Date.parse(raw);
-  if (!raw || !Number.isFinite(at)) return raw;
-  const diff = now - at;
-  if (diff < 0) return new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  const day = 86_400_000;
-  if (diff < day) return "Today";
-  if (diff < 2 * day) return "Yesterday";
-  if (diff < 7 * day) {
-    const n = Math.floor(diff / day);
-    return `${n} day${n === 1 ? "" : "s"} ago`;
-  }
-  if (diff < 30 * day) {
-    const n = Math.floor(diff / (7 * day));
-    return `${n} week${n === 1 ? "" : "s"} ago`;
-  }
-  if (diff < 365 * day) {
-    const n = Math.floor(diff / (30 * day));
-    return `${n} month${n === 1 ? "" : "s"} ago`;
-  }
-  const n = Math.floor(diff / (365 * day));
-  return `${n} year${n === 1 ? "" : "s"} ago`;
-}
-
 function stars(rating: number): string {
   const full = Math.max(0, Math.min(5, Math.round(rating)));
   return `${"★".repeat(full)}${"☆".repeat(5 - full)}`;
@@ -47,6 +25,7 @@ function stars(rating: number): string {
 /** Google's reviews: stars, when, and the comment. No names. */
 export function Reviews({ place }: { place: PlaceDetail }) {
   const pt = usePlaceT();
+  const locale = useLocale();
   const [now] = useState(() => Date.now());
   const [shown, setShown] = useState(PAGE);
   const [sort, setSort] = useState<Sort>("newest");
@@ -86,7 +65,7 @@ export function Reviews({ place }: { place: PlaceDetail }) {
       </View>
       <View style={styles.card}>
         {sorted.slice(0, shown).map((review, index) => (
-          <Quote key={`${review.date}-${index}`} rating={review.rating} date={when(review.date, now)} text={review.quote} />
+          <Quote key={`${review.date}-${index}`} rating={review.rating} date={formatReviewDate(review.date, locale, now)} text={review.quote} />
         ))}
         {shown < sorted.length ? (
           <Pressable accessibilityRole="button" onPress={() => setShown((n) => n + PAGE)} style={styles.more}>

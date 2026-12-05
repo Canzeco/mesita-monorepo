@@ -6,6 +6,7 @@ import type { TFunction } from "i18next";
 import { EN_T } from "@/i18n/english";
 
 import type { CreditQuestionnaire } from "./credit-questionnaire";
+import { dateLocale } from "@/i18n/date-locale";
 
 export type CreditLineState = "pending" | "live" | "rejected" | "withdrawn" | "ended";
 export type CreditLineKind = "signed" | "legacy" | "manual";
@@ -110,11 +111,11 @@ export const money = (cents: number, currency: string): string => moneyLabel(cen
 
 /** The ECB date in words, "28 Nov" (a bare YYYY-MM-DD only; every other date
  *  on the page uses `day()`). */
-export function shortDay(isoDate: string | null): string {
+export function shortDay(isoDate: string | null, lng?: string | null): string {
   if (!isoDate) return "";
   const d = new Date(`${isoDate}T12:00:00Z`);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return d.toLocaleDateString(dateLocale(lng, "en-GB"), { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
 // ── After a send (MESITA-5432) ─────────────────────────────────────────

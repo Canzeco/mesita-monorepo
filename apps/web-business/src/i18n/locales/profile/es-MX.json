@@ -31,5 +31,10 @@
   "aboutSubtitle": "Qué es este lugar.",
   "locationSubtitle": "Dónde está.",
   "galleryMax": "Una galería guarda hasta {{max}} fotos.",
-  "pictureSubtitle": "La foto redonda que los clientes ven junto a tu nombre. Hasta que elijas una, es tu foto de portada."
+  "pictureSubtitle": "La foto redonda que los clientes ven junto a tu nombre. Hasta que elijas una, es tu foto de portada.",
+  "photosLine": "Lo que los clientes deslizan, en este orden. La primera es la portada. Arrastra o usa las flechas para reordenar; toca una foto para verla en grande. Hasta {{max}}.",
+  "photosNone": "Aún no hay fotos. Los clientes ven una tarjeta simple hasta que agregues una.",
+  "photoNoDescription": "Aún no hay descripción. Enrich escribe una para cada foto que conserva; las fotos subidas aquí, o conservadas desde Create, no tienen.",
+  "pictureKeeps": "Se queda cuando cambia la galería. Toca la foto para cambiarla.",
+  "pictureFollows": "Cambia cuando cambia la portada. Toca la foto para cambiarla."
 }

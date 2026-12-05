@@ -148,6 +148,7 @@ function EventRow({ event, timezone, onOpen }: { event: PlaceViewEvent; timezone
 function EventModal({ placeId, event, timezone, onClose }: { placeId: string; event: PlaceViewEvent; timezone: string; onClose: () => void }) {
   const t = useT();
   const when = useWhen();
+  const { language } = useLanguage();
   const { customer } = event;
   const [guest, setGuest] = useState<CustomerRow | null | "error" | "loading">(customer ? "loading" : null);
   useEffect(() => {
@@ -196,7 +197,7 @@ function EventModal({ placeId, event, timezone, onClose }: { placeId: string; ev
       ) : guest ? (
         <dl className="flex flex-col">
           {CUSTOMER_COLUMNS.map((col) => (
-            <Line key={col.label} label={col.label === "Credit" ? "Credit (you owe)" : col.label} value={col.text(guest, timezone)} />
+            <Line key={col.label} label={col.label === "Credit" ? "Credit (you owe)" : col.label} value={col.text(guest, timezone, language)} />
           ))}
         </dl>
       ) : null}

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Quote, StarRow } from "./review-card-parts";
 import type { PlaceDetail } from "../place-detail";
+import { usePlaceProfileLocale } from "../i18n";
+import { formatReviewDate } from "../lib/review-date";
 
 // One Google review card. Lives in its own client file because the
 // long-quote read-more toggle needs state.
@@ -23,13 +25,14 @@ export function ReviewCard({
   review: PlaceDetail["google_reviews"][number];
 }) {
   const [expanded, setExpanded] = useState(false);
+  const locale = usePlaceProfileLocale();
   const isLong = review.quote.length > LONG_QUOTE_THRESHOLD;
   return (
     <article className="flex w-full flex-col gap-2">
       <div className="flex items-center gap-2">
         <StarRow rating={review.rating} />
         <span className="text-muted-foreground flex-1 text-xs">
-          {formatReviewDate(review.date)}
+          {formatReviewDate(review.date, locale)}
         </span>
       </div>
       <Quote
@@ -39,36 +42,4 @@ export function ReviewCard({
       />
     </article>
   );
-}
-
-/** Enricher stores ISO `published`; mocks use relative strings — show either cleanly. */
-function formatReviewDate(raw: string): string {
-  if (!raw) return "";
-  const t = Date.parse(raw);
-  if (!Number.isFinite(t)) return raw;
-  const diffMs = Date.now() - t;
-  if (diffMs < 0) {
-    return new Date(t).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  }
-  const day = 86_400_000;
-  if (diffMs < day) return "Today";
-  if (diffMs < 2 * day) return "Yesterday";
-  if (diffMs < 7 * day) {
-    const n = Math.floor(diffMs / day);
-    return `${n} day${n === 1 ? "" : "s"} ago`;
-  }
-  if (diffMs < 30 * day) {
-    const n = Math.floor(diffMs / (7 * day));
-    return `${n} week${n === 1 ? "" : "s"} ago`;
-  }
-  if (diffMs < 365 * day) {
-    const n = Math.floor(diffMs / (30 * day));
-    return `${n} month${n === 1 ? "" : "s"} ago`;
-  }
-  const n = Math.floor(diffMs / (365 * day));
-  return `${n} year${n === 1 ? "" : "s"} ago`;
 }

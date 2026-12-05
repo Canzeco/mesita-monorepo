@@ -29,12 +29,13 @@ import { Line, OPENS, RowModal, useOpenRow } from "./RowModal";
 /** One guest's modal: their figures, then their lists filtered to them. */
 function CustomerModal({ placeId, c, timezone, onClose }: { placeId: string; c: CustomerRow; timezone: string; onClose: () => void }) {
   const t = useT();
+  const { language } = useLanguage();
   const go = (page: "visits" | "vouchers" | "views" | "gifts" | "money") => customerListHref(placeId, page, c.customer);
   return (
     <RowModal
       face={<GuestAvatar face={c.face ?? null} size={40} />}
       title={c.guest}
-      sub={`${customerLabel(c.customer)} · ${t("customers.lastSeen", { when: when(c.last_seen, timezone) })}`}
+      sub={`${customerLabel(c.customer)} · ${t("customers.lastSeen", { when: when(c.last_seen, timezone, language) })}`}
       big={money(c.spent_cents, c.currency)}
       actions={[
         { key: "visits", href: go("visits"), label: "Visits", icon: ReceiptIcon },
@@ -63,6 +64,7 @@ function customerKey(c: CustomerRow): string {
  *  at 375 px. The labels are the table's column words; the whole row opens
  *  the guest's modal, as a table row does. */
 function CustomerItem({ c, timezone, onOpen, fresh }: { c: CustomerRow; timezone: string; onOpen: () => void; fresh: boolean }) {
+  const { language } = useLanguage();
   const did = [c.saved ? "Saved" : null, `Visits ${c.visits}`, `Vouchers ${c.vouchers}`, `Spent ${money(c.spent_cents, c.currency)}`].filter(Boolean);
   return (
     <li className={cn(fresh && FRESH_ROW)}>
@@ -79,7 +81,7 @@ function CustomerItem({ c, timezone, onOpen, fresh }: { c: CustomerRow; timezone
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-medium">{c.guest}</span>
           <span className="text-muted-foreground text-xs">
-            {customerLabel(c.customer)} · <span className="whitespace-nowrap">{when(c.last_seen, timezone)}</span>
+            {customerLabel(c.customer)} · <span className="whitespace-nowrap">{when(c.last_seen, timezone, language)}</span>
           </span>
         </span>
         <span className="text-right">

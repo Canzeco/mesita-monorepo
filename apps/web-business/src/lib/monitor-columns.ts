@@ -33,7 +33,9 @@ export type Column<R> = {
   label: string;
   /** Right-aligned, tabular figures. */
   numeric?: boolean;
-  text: (row: R, timezone: string) => string;
+  /** `lng`: the console's language for a date on screen; the CSV export
+   *  passes none and keeps English (MESITA-5954). */
+  text: (row: R, timezone: string, lng?: string | null) => string;
   /** The cell is a ticket's status box in this catalog colour (the CSV keeps
    *  the word). */
   tone?: (row: R) => StatusColor | null;
@@ -60,7 +62,7 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
   // under one Bill header, read from the bill row (MESITA-4682); the tip
   // stands apart.
   visits: [
-    { label: "When", text: (r, tz) => when(r.at, tz) },
+    { label: "When", text: (r, tz, lng) => when(r.at, tz, lng) },
     { label: "Status", text: (r) => (isSplit(r) ? `Split · ${n(r, "shares")}` : rowStatus("visits", r)), tone: tone("visits") },
     // CREDIT OR CASH, NEVER CARD (Pato, 2026-11-22, MESITA-4703: "credits or
     // cash, but never mesita pay, mesita pay only for vouchers"): no Card
@@ -88,7 +90,7 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
   ],
   vouchers: [
     { label: "Voucher", text: (r) => voucherName((r.payload.voucher as string | null) ?? null) },
-    { label: "When", text: (r, tz) => when(r.at, tz) },
+    { label: "When", text: (r, tz, lng) => when(r.at, tz, lng) },
     { label: "Paid", numeric: true, text: (r) => money(n(r, "amount_cents"), r.currency) },
     { label: "Bonus", numeric: true, text: (r) => dash(n(r, "bonus_cents"), r.currency) },
     { label: "Refunded", numeric: true, text: (r) => dash(n(r, "refunded_cents"), r.currency) },
@@ -97,7 +99,7 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
   ],
   gifts: [
     { label: "To", text: (r) => r.other ?? (r.payload.status === "open" ? "Not taken yet" : "—") },
-    { label: "When", text: (r, tz) => when(r.at, tz) },
+    { label: "When", text: (r, tz, lng) => when(r.at, tz, lng) },
     { label: "Amount", numeric: true, text: (r) => money(n(r, "amount_cents"), r.currency) },
     { label: "Status", text: (r) => rowStatus("gifts", r), tone: tone("gifts") },
     { label: "ID", text: (r) => shortId(r.id) },
@@ -105,7 +107,7 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
   // Stripe card charges only (MESITA-4682, Pato: "just mention the Stripe
   // Payments events"): no refund columns.
   payments: [
-    { label: "When", text: (r, tz) => when(r.at, tz) },
+    { label: "When", text: (r, tz, lng) => when(r.at, tz, lng) },
     { label: "Amount", numeric: true, text: (r) => money(n(r, "card_cents") + n(r, "tip_cents"), r.currency) },
     { label: "Status", text: (r) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r)) },
     {
@@ -126,7 +128,7 @@ export const CUSTOMER_COLUMNS: Column<CustomerRow>[] = [
   { label: "Spent", numeric: true, text: (c) => money(c.spent_cents, c.currency) },
   { label: "Credit", numeric: true, text: (c) => money(c.owed_cents, c.currency) },
   { label: "Vouchers", numeric: true, text: (c) => String(c.vouchers), href: (c, placeId) => (c.vouchers > 0 ? customerListHref(placeId, "vouchers", c.customer) : null) },
-  { label: "Last seen", text: (c, tz) => when(c.last_seen, tz) },
+  { label: "Last seen", text: (c, tz, lng) => when(c.last_seen, tz, lng) },
 ];
 
 export function customerGuestText(c: CustomerRow): string {

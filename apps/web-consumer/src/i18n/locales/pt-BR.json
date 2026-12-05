@@ -79,7 +79,8 @@
       "billExpired": "Esta conta expirou; seu garçom vai reenviá-la. Sua compra de créditos está segura.",
       "dailyLimit": "Você atingiu o limite de compras por enquanto. Tente mais tarde.",
       "confirmingBank": "Confirmando com seu banco…",
-      "thisPlace": "este lugar"
+      "thisPlace": "este lugar",
+      "processing": "Sua compra de créditos está sendo processada"
     },
     "tabRefusal": {
       "split_locked": "Seus amigos estão dividindo esta conta. Pague a sua parte.",
@@ -258,7 +259,10 @@
       "bonusPending": "{{amount}} de bônus pendente",
       "inApp": "No app",
       "addLabel": "Adicione um cartão de pagamento",
-      "opening": "Abrindo…"
+      "opening": "Abrindo…",
+      "savedTapPay": "Cartão salvo. Toque em Pay para comprar.",
+      "bankCheckFailed": "Não foi possível abrir a verificação do banco. Tente de novo.",
+      "bankDeclined": "Seu banco não aprovou o pagamento."
     },
     "wallet": {
       "cardsFailed": "Não foi possível carregar seus cartões salvos",
@@ -310,7 +314,40 @@
       "chooseCard": "Escolha um cartão para enviar",
       "giftAt": "Envie um presente em",
       "upToAmount": "Até {{amount}}"
-    }
+    },
+    "strip": {
+      "bill": "Conta",
+      "payment": "Pagamento",
+      "receipt": "Recibo",
+      "stepOf": "Etapa {{n}} de {{count}}: {{name}}",
+      "allDone": "Todas as etapas concluídas"
+    },
+    "offersCredit": {
+      "pending": "{{amount}} a caminho",
+      "landsAt": "{{amount}} chega às {{time}}",
+      "landsSoon": "{{amount}} chega em breve"
+    },
+    "cardRefusal": {
+      "sign_in": "Entre para salvar um cartão.",
+      "too_many": "Você pode salvar até 3 cartões. Remova um para adicionar outro.",
+      "in_use": "Este cartão paga seu plano Premier. Troque-o lá primeiro.",
+      "not_found": "Esse cartão já não está aqui.",
+      "setup_failed": "Não foi possível abrir o formulário do cartão. Tente de novo.",
+      "payments_unavailable": "Os cartões não estão disponíveis agora.",
+      "update_app": "Recarregue o Mesita para adicionar um cartão.",
+      "remove_failed": "Não foi possível remover o cartão. Tente de novo."
+    },
+    "guestHint": {
+      "title": "Outra conta está conectada",
+      "line": "Aqui você entrou com uma conta diferente da do app. Comprar agora usa o dinheiro desta conta web, não o do app."
+    },
+    "addCard": {
+      "title": "Os Loyalty Cards se adicionam sozinhos",
+      "line": "O cartão de um lugar aparece aqui na primeira vez que você ganha créditos lá.",
+      "buyLine": "Compre créditos na página dele e ganhe um bônus.",
+      "giftLine": "Um amigo envia créditos para um lugar."
+    },
+    "confirmingPayment": "Confirmando seu pagamento…"
   },
   "welcome": {
     "unlocks": "Complete estes três para desbloquear o voucher Welcome em todos os lugares.",
@@ -628,7 +665,8 @@
     },
     "valueLine": "Descobertas, reservas, descontos e presentes em restaurantes, cafés e bares.",
     "terms": "Ao continuar, você aceita os Termos e a Política de Privacidade. Podem ser cobradas tarifas de SMS.",
-    "oauthFailed": "O login não terminou. Tente de novo ou use outra forma."
+    "oauthFailed": "O login não terminou. Tente de novo ou use outra forma.",
+    "welcomeHeadline": "Descubra seu próximo lugar favorito."
   },
   "social": {
     "newPosts_one": "{{count}} nova publicação",
@@ -697,7 +735,8 @@
           "title": "Adicione seu ano de nascimento",
           "description": "Assim você poderá ver o que outras pessoas veem e curtem."
         }
-      }
+      },
+      "emptyPlace": "Ninguém viu nem curtiu este lugar ainda."
     },
     "location": {
       "searchFailed": "Não foi possível buscar agora.",
@@ -889,7 +928,10 @@
       "cashback": "{{amount}} de cashback",
       "backToCard": "De volta ao seu cartão",
       "paidCash": "Pago em dinheiro",
-      "pending": "pendente"
+      "pending": "pendente",
+      "bonusAmount": "{{amount}} de bônus",
+      "bonusWhen": "Bônus {{when}}",
+      "landsWhen": "Chega {{when}}"
     },
     "credit": {
       "paid": "Pago com seus créditos: {{amount}}",
@@ -912,7 +954,8 @@
       "type": "Tipo",
       "refundTicket": "Ticket de reembolso",
       "balanceAt": "Seu saldo em {{place}}",
-      "landing": "{{amount}} ainda chegando"
+      "landing": "{{amount}} ainda chegando",
+      "receipt": "Recibo"
     },
     "copied": "Copiado",
     "copyFailed": "Não foi possível copiar",
@@ -1019,7 +1062,23 @@
       "refunds": "Não foi possível carregar seus reembolsos"
     },
     "paymentsFailed": "Não foi possível carregar seus pagamentos. Visits mostra só suas mesas.",
-    "openNow": "Abertos agora"
+    "openNow": "Abertos agora",
+    "entry": {
+      "prepay": "Pré-pago",
+      "bonus": "Bônus",
+      "story": "Crédito por story do Instagram",
+      "refund": "Reembolso",
+      "giftOut": "Enviado a um amigo",
+      "giftIn": "De um amigo",
+      "purchaseRefunded": "Compra reembolsada"
+    },
+    "today": "Hoje",
+    "yesterday": "Ontem",
+    "lands": {
+      "at": "às {{time}}",
+      "on": "em {{date}}",
+      "soon": "em breve"
+    }
   },
   "place": {
     "claimSub": "Este lugar é seu? Gerencie no Mesita",
@@ -1032,7 +1091,9 @@
     },
     "menu": {
       "unavailable": "Este cardápio não está disponível.",
-      "pricesDiffer": "Os preços podem ser diferentes no lugar."
+      "pricesDiffer": "Os preços podem ser diferentes no lugar.",
+      "previewFailed": "Não foi possível pré-visualizar este {{kind}}",
+      "openInTab": "Abra em uma nova aba para ver o cardápio completo."
     },
     "report": {
       "nothing": "Ainda não há nada para denunciar neste lugar.",
@@ -1058,7 +1119,20 @@
         "duplicate": "Algo a acrescentar? (opcional)",
         "other": "Conte o que está errado"
       }
-    }
+    },
+    "maps": {
+      "title": "Abrir o Google Maps?",
+      "leaveTo": "Você vai sair do Mesita para ver como chegar a {{place}}.",
+      "leave": "Você vai sair do Mesita para ver como chegar."
+    },
+    "saved": {
+      "added": "{{place}} foi adicionado aos Salvos",
+      "removed": "{{place}} foi removido dos Salvos",
+      "removedPlain": "Removido dos Salvos"
+    },
+    "gone": "Esse lugar não está mais no Mesita",
+    "linkCopied": "Link copiado",
+    "linkCopyFailed": "Não foi possível copiar o link"
   },
   "me": {
     "hub": {
@@ -1300,6 +1374,18 @@
     },
     "gift": {
       "nothingYet": "Ainda não há nada para presentear"
+    },
+    "suspended": {
+      "title": "Sua conta está suspensa",
+      "line": "Muitos dos seus tickets foram fechados. Seus créditos estão seguros."
+    },
+    "routeError": {
+      "title": "Algo deu errado",
+      "line": "Esta tela não carregou. Tente de novo ou recarregue o Mesita."
+    },
+    "notFound": {
+      "title": "Esta página não existe",
+      "line": "O link pode estar quebrado ou a página pode ter mudado. Vamos voltar ao Mesita."
     }
   }
 }

@@ -539,7 +539,7 @@ function Ticket({ bill, openedId, onWhy }: { bill: GuestBill; openedId: string; 
   const big = moneyLabel(quote.outsideCents, bill.currency);
   return (
     <View>
-      <Text role="strong">{bill.place.name ?? "A Mesita place"}</Text>
+      <Text role="strong">{bill.place.name ?? t("pay.code.aPlace")}</Text>
       {bill.place.id && openedId && bill.place.id !== openedId ? <Text role="small" tone="muted">{t("pay.code.otherPlace")}</Text> : null}
       <Text role="title">{t("pay.code.payWaiter")}</Text>
       <View style={styles.amount}>
@@ -601,12 +601,15 @@ function Cancel({ open, accepted, busy, onKeep, onCancel }: { open: boolean; acc
   );
 }
 
-/** The four steps (the web's StepStrip): QR · Bill · Payment · Receipt. */
-const STEPS = ["QR", "Bill", "Payment", "Receipt"] as const;
+/** The four steps (the web's StepStrip): QR · Bill · Payment · Receipt, read
+ *  in the guest's language and spoken in it (MESITA-5954); "QR" stays. */
+const STEP_KEYS = ["QR", "pay.strip.bill", "pay.strip.payment", "pay.strip.receipt"] as const;
 function Steps({ at }: { at: number }) {
+  const t = useT();
+  const steps = STEP_KEYS.map((key) => (key === "QR" ? key : t(key)));
   return (
-    <View style={styles.steps} accessibilityLabel={`Step ${at} of ${STEPS.length}: ${STEPS[at - 1]}`}>
-      {STEPS.map((name, i) => (
+    <View style={styles.steps} accessibilityLabel={t("pay.strip.stepOf", { n: at, count: String(steps.length), name: steps[at - 1] })}>
+      {steps.map((name, i) => (
         <View key={name} style={styles.step}>
           <View style={[styles.stepBar, i < at ? styles.stepOn : null]} />
           <Text role="caption" tone={i + 1 === at ? "ink" : "muted"} numberOfLines={1}>{`${i + 1} ${name}`}</Text>

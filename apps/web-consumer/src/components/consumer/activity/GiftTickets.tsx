@@ -209,7 +209,7 @@ export function GiftTicketRow({
   const place = g.place?.name ?? t("pay.code.aPlace");
   const back = g.status === "taken_back";
   const who = whoLine(g, locale);
-  const ago = timeAgo(movedAt(g));
+  const ago = timeAgo(movedAt(g), undefined, locale);
   // The receiver's credit still on hold is a fact on the grey line, never a
   // status: "Ready in 1 hr".
   const hold = giftHoldUntil(g);

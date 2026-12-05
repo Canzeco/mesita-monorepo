@@ -4,6 +4,7 @@ import { z } from "zod";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { callEdge, EdgeError } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
+import { guestTag } from "@/lib/i18n/date-tag";
 
 // THE WALLET (MESITA-5428): the web's lib/api/wallet.ts for the three native
 // pages it serves — a place's Loyalty Card (/wallet/place/<id>), Send Gift
@@ -211,23 +212,31 @@ export function isRefusal(err: unknown): boolean {
 
 // ── A card's history (the web's ENTRY_LABEL) ─────────────────────────────────
 
-const ENTRY_LABEL: Record<string, string> = {
-  prepay: "Prepaid",
+// The names that stay English (product and status words, Genesis L2) and the
+// ones that explain, from the catalog in the guest's language (MESITA-5954).
+const ENTRY_WORD: Record<string, string> = {
   voucher: "Voucher",
-  bonus: "Bonus",
   cashback: "Cashback",
-  story: "Instagram Story credit",
   spend: "Paid",
-  reversal: "Refund",
-  refund: "Refund",
-  gift_out: "Sent to a friend",
-  gift_in: "From a friend",
   gift_back: "Taken back",
 };
 
+const ENTRY_KEY: Record<string, string> = {
+  prepay: "tickets.entry.prepay",
+  bonus: "tickets.entry.bonus",
+  story: "tickets.entry.story",
+  reversal: "tickets.entry.refund",
+  refund: "tickets.entry.refund",
+  gift_out: "tickets.entry.giftOut",
+  gift_in: "tickets.entry.giftIn",
+};
+
 export function entryLabel(e: WalletEntry): string {
-  if (e.kind === "reversal") return e.purchase_id ? "Purchase refunded" : e.payment_id ? "Credit taken back" : "Refund";
-  return ENTRY_LABEL[e.kind] ?? e.kind;
+  if (e.kind === "reversal") {
+    return i18n.t(e.purchase_id ? "tickets.entry.purchaseRefunded" : e.payment_id ? "tickets.credit.takenBack" : "tickets.entry.refund");
+  }
+  const key = ENTRY_KEY[e.kind];
+  return key ? i18n.t(key) : (ENTRY_WORD[e.kind] ?? e.kind);
 }
 
 /** The rows with a page of their own: a bill's receipt, a credit movement's
@@ -241,19 +250,20 @@ export function entryPath(placeId: string, e: WalletEntry): string | null {
   return null;
 }
 
-/** "available in 25 min" for a pending entry, or "available soon". */
+/** "available in 25 min" for a pending entry, or "available soon", in the
+ *  guest's language (MESITA-5954): "disponible en 25 min". */
 export function availableIn(iso: string | null | undefined, now: number): string {
-  if (!iso) return "available soon";
+  if (!iso) return i18n.t("tickets.credit.availableSoon");
   const ms = Date.parse(iso) - now;
-  if (!(ms > 0)) return "available soon";
+  if (!(ms > 0)) return i18n.t("tickets.credit.availableSoon");
   const min = Math.ceil(ms / 60_000);
-  if (min < 60) return `available in ${min} min`;
+  if (min < 60) return i18n.t("tickets.credit.availableIn", { time: `${min} min` });
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return m ? `available in ${h} h ${m} min` : `available in ${h} h`;
+  return i18n.t("tickets.credit.availableIn", { time: m ? `${h} h ${m} min` : `${h} h` });
 }
 
 export function entryDate(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(guestTag(), { month: "short", day: "numeric", year: "numeric" });
 }

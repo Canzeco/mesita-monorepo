@@ -51,6 +51,23 @@
     "legacy": "Carried over · {{amount}}",
     "manual": "Granted by Mesita · {{amount}}",
     "signedStatus": "Signed {{date}} · {{status}}",
-    "signedUsed": "Signed {{date}} · {{amount}} used"
-  }
+    "signedUsed": "Signed {{date}} · {{amount}} used",
+    "endedOn": "Ended {{date}}",
+    "notApprovedOn": "Not approved {{date}}",
+    "withdrawnOn": "Withdrawn {{date}}",
+    "left": "left",
+    "noConversion": "US dollars, no conversion",
+    "rateSent": "{{rate}} {{currency}} per USD (ECB, {{date}}), frozen when sent",
+    "range": "{{min}}–{{max}} of each voucher's price",
+    "lines_one": "{{count}} credit line",
+    "lines_other": "{{count}} credit lines"
+  },
+  "signed": {
+    "on": "Signed {{date}}",
+    "byMesita": "by Mesita",
+    "by": "by {{email}}",
+    "version": "Version {{version}}"
+  },
+  "sizeClosed": "{{amount}} isn't open to your place yet",
+  "pickOne": "Pick one"
 }

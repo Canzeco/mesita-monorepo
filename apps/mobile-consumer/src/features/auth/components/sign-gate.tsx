@@ -3,7 +3,8 @@ import { useEffect } from "react";
 import { Modal } from "react-native";
 
 import { Window } from "@/components/window";
-import { SIGN_GATE_COPY } from "@/generated/shared/lib/anonymous-gate";
+import { signGateCopy } from "@/generated/shared/lib/anonymous-gate";
+import { useLocale } from "@/lib/i18n/useT";
 import { closeSignGate, keepSignIntent, useSignGate } from "@/lib/sign-gate";
 
 import { useGate, useSignInHref } from "../hooks";
@@ -21,13 +22,14 @@ export function SignGate() {
   const signInHref = useSignInHref();
   const router = useRouter();
   const here = usePathname();
+  const locale = useLocale();
 
   // A card asked before sign-in finished never shows to a member.
   useEffect(() => {
     if (member && gate) closeSignGate();
   }, [member, gate]);
 
-  const copy = SIGN_GATE_COPY[gate?.reason ?? "plain"];
+  const copy = signGateCopy(gate?.reason ?? "plain", locale);
   const signIn = () => {
     if (!gate) return;
     rememberTarget(gate.path ?? here);

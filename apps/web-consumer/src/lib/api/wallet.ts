@@ -10,7 +10,8 @@ import { placeMoneyFrom, type PlaceMoney, type VoucherKey } from "@mesita/place-
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { invokeEF } from "./_invoke";
 import { brandLabel, type PayMethod, type SavedCard } from "./cards";
-import { say, sayMap } from "@/i18n/say";
+import { say, sayLocale, sayMap } from "@/i18n/say";
+import { dateTag } from "@/i18n/date-tag";
 
 /** The screen cache's key for the Wallet read (lib/screen-cache.ts): Me ›
  *  Tickets, a credit movement's page and the Loyalty Card share one answer, so
@@ -567,47 +568,61 @@ export function attemptFor(
   return { requestId: mint(), placeId, amountCents };
 }
 
-/** "Nov 1, 2026". */
-export function entryDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+/** "Nov 1, 2026", "1 nov 2026", "1 de nov. de 2026": in `lng` when given
+ *  (MESITA-5954), else the shared instance's language. */
+export function entryDate(iso: string, lng?: string): string {
+  return new Date(iso).toLocaleDateString(dateTag(sayLocale(lng)), { month: "short", day: "numeric", year: "numeric" });
 }
 
-export const ENTRY_LABEL: Record<string, string> = {
-  prepay: "Prepaid",
+/** The words that name an entry and stay English in every language: product
+ *  and status words of the glossary (Genesis L2). */
+const ENTRY_WORD: Record<string, string> = {
   // The paid part of a voucher; its bonus is its own "Bonus" row (MESITA-4257).
   // "Credits received" for an hour, then Pato: "Yes, say Voucher" (MESITA-4261).
   voucher: "Voucher",
-  bonus: "Bonus",
   // MESITA-4698: earned on a paid bill, Pending 1 hour (MESITA-4717).
   // "Cashback" again (Pato, 2026-11-23, MESITA-4777: "back is too complex
   // to understand"; "Back" since MESITA-4725).
   cashback: "Cashback",
-  // MESITA-4714's story reward; Stories left (MESITA-4766) but paid entries
-  // stay in the guest's history under this name.
-  story: "Instagram Story credit",
   spend: "Paid",
-  reversal: "Refund",
-  // Credit given back on a payment (MESITA-3750: it showed the raw word).
-  refund: "Refund",
-  // Sending credit to a friend (MESITA-3292)
-  gift_out: "Sent to a friend",
-  gift_in: "From a friend",
   gift_back: "Taken back",
 };
+
+/** The entry names that explain, as catalog keys: they read in the guest's
+ *  language (MESITA-5954). */
+const ENTRY_KEY: Record<string, string> = {
+  prepay: "tickets.entry.prepay",
+  bonus: "tickets.entry.bonus",
+  // MESITA-4714's story reward; Stories left (MESITA-4766) but paid entries
+  // stay in the guest's history under this name.
+  story: "tickets.entry.story",
+  reversal: "tickets.entry.refund",
+  // Credit given back on a payment (MESITA-3750: it showed the raw word).
+  refund: "tickets.entry.refund",
+  // Sending credit to a friend (MESITA-3292)
+  gift_out: "tickets.entry.giftOut",
+  gift_in: "tickets.entry.giftIn",
+};
+
+/** An entry kind's name, in `lng` when given: "Prepaid", "Prepagado". */
+export function entryKindLabel(kind: string, lng?: string): string {
+  const key = ENTRY_KEY[kind];
+  return key ? say(key, undefined, lng) : (ENTRY_WORD[kind] ?? kind);
+}
 
 /** An entry's label (MESITA-3750). A reversal reads from what it carries: a
  *  purchase_id is a refunded purchase; a payment_id is a refunded bill's
  *  credit taken back. The wallet_entries CHECK requires one of the two on
  *  every reversal, so the plain "Refund" fallback is defensive only. */
-export function entryLabel(e: Pick<WalletEntry, "kind" | "purchase_id" | "payment_id" | "reason">): string {
+export function entryLabel(e: Pick<WalletEntry, "kind" | "purchase_id" | "payment_id" | "reason">, lng?: string): string {
   if (e.kind === "reversal") {
-    if (e.purchase_id) return "Purchase refunded";
-    if (e.payment_id) return "Credit taken back";
-    return "Refund";
+    if (e.purchase_id) return say("tickets.entry.purchaseRefunded", undefined, lng);
+    if (e.payment_id) return say("tickets.credit.takenBack", undefined, lng);
+    return say("tickets.entry.refund", undefined, lng);
   }
   // A Back entry names its line (MESITA-4766): "Cashback · Welcome Visit".
-  if (e.kind === "cashback" && e.reason && BACK_LINE_LABEL[e.reason]) return `${ENTRY_LABEL.cashback} · ${BACK_LINE_LABEL[e.reason]}`;
-  return ENTRY_LABEL[e.kind] ?? e.kind;
+  if (e.kind === "cashback" && e.reason && BACK_LINE_LABEL[e.reason]) return `${ENTRY_WORD.cashback} · ${BACK_LINE_LABEL[e.reason]}`;
+  return entryKindLabel(e.kind, lng);
 }
 
 /** The lines by a cashback entry's `reason` (MESITA-4766). ONE LINE SINCE

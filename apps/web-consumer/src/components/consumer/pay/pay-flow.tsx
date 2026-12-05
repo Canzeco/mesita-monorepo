@@ -2,12 +2,13 @@
 
 import { createContext, useContext, useEffect } from "react";
 import { Check, ChevronLeft, X } from "lucide-react";
-import { STRIP_STEPS, type StripAt } from "@/lib/guest-pay-stages";
+import { STRIP_STEP_KEYS, type StripAt } from "@/lib/guest-pay-stages";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/shared/Panel";
 import { Spinner } from "@/components/shared/Spinner";
 import { cn } from "@/lib/utils";
 import { say, sayCode } from "@/i18n/say";
+import { useT } from "@/i18n/useT";
 
 // THE GUEST-LEAD PAY FLOW'S SHARED PIECES (MESITA-3861, Pato's "14. Payments
 // Flow Guest-Lead"): the rows card, the three state colours, the Not paid reasons, the header
@@ -134,14 +135,16 @@ export function TicketHeader({ title, onBack, onClose, closeLabel = "Close", clo
  *  `at` "done" (the Receipt) lights all of them, a check on the last.
  *  `steps` is Pay Bill's by default; a voucher's ticket passes its own four
  *  (MESITA-4630). A step past the end reads as the last. */
-export function StepStrip({ at, steps = STRIP_STEPS, className }: { at: StripAt | number; steps?: readonly string[]; className?: string }) {
+export function StepStrip({ at, steps: given, className }: { at: StripAt | number; steps?: readonly string[]; className?: string }) {
+  const t = useT();
+  const steps = given ?? STRIP_STEP_KEYS.map((key) => (key === "QR" ? key : t(key)));
   const count = steps.length;
   const n = at === "done" ? count + 1 : Math.min(Math.max(1, at), count);
   return (
     <ol
       className={cn("grid shrink-0 gap-1.5", className)}
       style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
-      aria-label={at === "done" ? "All steps done" : `Step ${n} of ${count}: ${steps[n - 1]}`}
+      aria-label={at === "done" ? t("pay.strip.allDone") : t("pay.strip.stepOf", { n, count: String(count), name: steps[n - 1] })}
       data-pay-strip
     >
       {steps.map((name, i) => {
