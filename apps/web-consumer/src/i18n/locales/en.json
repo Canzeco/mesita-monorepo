@@ -382,7 +382,7 @@
     "deactivated": "This account is no longer in the Partners program.",
     "failed": "Something went wrong. Try again.",
     "codeTitle": "Your code",
-    "codeBody": "Buyers who type your code pay 10% less, and you earn 30% of what they pay.",
+    "codeBody": "Places that enter your code pay 10% less, and you earn 30% of what they pay.",
     "codeNeedsStripe": "Connect Stripe first to create your code.",
     "codeLabel": "Choose your code",
     "codeRules": "4 to 15 letters and numbers, no spaces.",

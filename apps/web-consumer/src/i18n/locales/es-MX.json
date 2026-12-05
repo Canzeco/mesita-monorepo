@@ -382,7 +382,7 @@
     "deactivated": "Esta cuenta ya no está en el programa de Partners.",
     "failed": "Algo salió mal. Inténtalo de nuevo.",
     "codeTitle": "Tu código",
-    "codeBody": "Quien escribe tu código paga 10% menos, y tú ganas el 30% de lo que paga.",
+    "codeBody": "Los lugares que escriben tu código pagan 10% menos, y tú ganas el 30% de lo que pagan.",
     "codeNeedsStripe": "Conecta Stripe primero para crear tu código.",
     "codeLabel": "Elige tu código",
     "codeRules": "De 4 a 15 letras y números, sin espacios.",
