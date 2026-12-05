@@ -6,6 +6,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { cancelPurchase, intentStatus, purchaseStatus, purchaseTicketStatus, storedStatus } from "./voucher-purchase.ts";
+import { STORED_STATUSES } from "../tickets/catalog.ts";
 
 const ID = "33333333-3333-4333-8333-333333333333";
 const NOW = Date.parse("2026-11-29T20:00:00Z");
@@ -65,9 +66,13 @@ function fakeStripe(answer: (method: string, path: string) => Record<string, unk
 }
 
 Deno.test("stored and Stripe states map to the screen's five statuses", () => {
-  assertEquals(["paid", "refunded", "partly_refunded", "needs_review", "failed", "expired", "open", "opening"].map(storedStatus), [
-    "paid", "paid", "paid", "paid", "failed", "expired", null, null,
+  assertEquals(["paid", "refunded", "partly_refunded", "failed", "expired", "open", "opening"].map((status) => storedStatus({ status })), [
+    "paid", "paid", "paid", "failed", "expired", null, null,
   ]);
+  // MESITA-5611: under review is paid only once it was paid.
+  assertEquals(storedStatus({ status: "needs_review", paid_at: PAID_AT }), "paid");
+  assertEquals(storedStatus({ status: "needs_review", paid_at: null }), "processing");
+  assertEquals(storedStatus({ status: "needs_review" }), "processing");
   assertEquals(["succeeded", "requires_action", "requires_confirmation", "canceled", "processing", "requires_payment_method"].map(intentStatus), [
     "paid", "requires_action", "requires_action", "failed", "processing", "processing",
   ]);
@@ -147,6 +152,60 @@ Deno.test("cancel-voucher: a row with no PaymentIntent yet is released; a 5xx fr
     threw = true;
   }
   assert(threw);
+});
+
+// MESITA-5611 (money): a purchase the settle gave up on was never paid. The
+// poll says processing, as the catalog does, and moves nothing.
+Deno.test("get-voucher-purchase: under review and never paid reads processing, never paid; no Stripe call, no credit, no release", async () => {
+  const review = row({ status: "needs_review", paid_at: null });
+  const s = fakeStore(review);
+  const { stripe, calls } = fakeStripe(() => ({ id: "pi_1", status: "succeeded" }));
+  // Two polls at once (two tabs, or the 5-second poll over a slow one): the same word, nothing written.
+  const answers = await Promise.all([purchaseStatus(s.store, stripe, review, NOW), purchaseStatus(s.store, stripe, review, NOW)]);
+  assertEquals(answers, ["processing", "processing"]);
+  assertEquals(calls, []);
+  assertEquals(s.log, []);
+  assertEquals(purchaseTicketStatus("processing", { status: "needs_review", paid_at: null }, null, NOW), "processing");
+  // The stored-row read failed: the fallback agrees too.
+  assertEquals(purchaseTicketStatus("processing", null, null, NOW), "processing");
+  // Under review after it was paid (a refund the credit could not cover) is still paid.
+  const refunded = row({ status: "needs_review", paid_at: PAID_AT });
+  assertEquals(await purchaseStatus(fakeStore(refunded).store, stripe, refunded, NOW), "paid");
+  assertEquals(calls, []);
+});
+
+Deno.test("get-voucher-purchase: the poll's word and the catalog's status never contradict, for every stored status", async () => {
+  const agrees: Record<string, readonly string[]> = {
+    paid: ["paid_bonus_pending", "completed", "disputed", "refunded"],
+    processing: ["processing"],
+    requires_action: ["processing"],
+    failed: ["failed"],
+    expired: ["failed"],
+  };
+  for (const status of STORED_STATUSES.voucher) {
+    for (const paid_at of [null, PAID_AT]) {
+      // No PaymentIntent: an open row answers from the row alone.
+      const r = row({ status, paid_at, stripe_payment_intent_id: null });
+      const poll = await purchaseStatus(fakeStore(r).store, fakeStripe(() => ({})).stripe, r, NOW);
+      const ticket = purchaseTicketStatus(poll, { status, paid_at }, null, NOW);
+      assert(agrees[poll].includes(ticket), `${status} paid_at=${paid_at}: poll ${poll}, ticket ${ticket}`);
+    }
+  }
+});
+
+Deno.test("cancel-voucher: under review and never paid is in_progress, neither credited nor released", async () => {
+  const review = row({ status: "needs_review", paid_at: null });
+  const s = fakeStore(review);
+  const { stripe, calls } = fakeStripe(() => ({ id: "pi_1", status: "succeeded" }));
+  assertEquals(await Promise.all([cancelPurchase(s.store, stripe, review, NOW), cancelPurchase(s.store, stripe, review, NOW)]), [
+    { result: "in_progress" },
+    { result: "in_progress" },
+  ]);
+  assertEquals(calls, []);
+  assertEquals(s.log, []);
+  // Paid, then under review: the credit stands, as before.
+  const paid = row({ status: "needs_review", paid_at: PAID_AT });
+  assertEquals(await cancelPurchase(fakeStore(paid).store, stripe, paid, NOW), { result: "credited" });
 });
 
 // MESITA-5545: the poll's answer also carries the ticket catalog's status.
