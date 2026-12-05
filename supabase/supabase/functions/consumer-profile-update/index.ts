@@ -1,7 +1,9 @@
 // Supabase Edge Function — consumer-profile-update
 //
 // Authenticated. The consumer writes their own onboarding details (name, sex,
-// birthday, avatar). Auto-creates the consumer row on first call so
+// birthday, avatar) and their language: `locale` is en | es-MX | pt-BR, or
+// null to follow the device again; anything else is a 400 and writes nothing
+// (MESITA-5707). Auto-creates the consumer row on first call so
 // onboarding works even if the user hasn't hit /qr yet to trigger
 // consumer-profile-get's lazy create.
 //

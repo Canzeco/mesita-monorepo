@@ -12,9 +12,11 @@ import { useGate, useMyProfile, type Profile } from "@/features/auth";
 import { useAvatarUpload } from "@/features/identity";
 import { useUnseenCount } from "@/features/notifications";
 import { useErrorCopy } from "@/lib/error-copy";
+import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { listTickets } from "../hub";
+import { welcomeMissing } from "../welcome";
 
 export type MeState =
   | { kind: "anonymous" }
@@ -23,6 +25,7 @@ export type MeState =
   | { kind: "profile"; profile: Profile; lastUpdated: number | null };
 
 export type MeNav = {
+  onWelcome: () => void;
   onProfile: () => void;
   onPhone: () => void;
   onInstagram: () => void;
@@ -34,9 +37,16 @@ export type MeNav = {
   onSettings: () => void;
 };
 
+type Tile = { key: keyof MeNav; label: string; icon: IconName };
+
+/** WELCOME (Genesis C2, MESITA-5748, the web's meHubGrid): a cell of the
+ *  grid, first while its three-item list is open, last before Settings once
+ *  all three are done. "Welcome" stays English in every language. */
+const WELCOME: Tile = { key: "onWelcome", label: "Welcome", icon: "circle-check" };
+
 /** The web's grid (MESITA-5346, Pato 2026-11-30: "Profile Saved / Phone
  *  Instagram / ... so on"); Phone is its own page. No Share. */
-const TILES: { key: keyof MeNav; label: string; icon: IconName }[] = [
+const TILES: Tile[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
   { key: "onSaved", label: "Saved", icon: "heart" },
   { key: "onPhone", label: "Phone", icon: "phone" },
@@ -45,10 +55,15 @@ const TILES: { key: keyof MeNav; label: string; icon: IconName }[] = [
   { key: "onNotifications", label: "Notifications", icon: "bell" },
   { key: "onTickets", label: "Tickets", icon: "ticket" },
   { key: "onPlan", label: "Plan", icon: "gem" },
-  { key: "onSettings", label: "Settings", icon: "settings" },
 ];
+const SETTINGS: Tile = { key: "onSettings", label: "Settings", icon: "settings" };
 
-/** Me: the name and Class, then the web's nine cells. Signed out, the tab is Sign. */
+/** The grid in the order this guest sees. */
+export function meTiles(welcomeDone: boolean): Tile[] {
+  return welcomeDone ? [...TILES, WELCOME, SETTINGS] : [WELCOME, ...TILES, SETTINGS];
+}
+
+/** Me: the name and Class, then the web's ten cells. Signed out, the tab is Sign. */
 export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   const member = useGate().member;
   const profile = useMyProfile();
@@ -68,14 +83,17 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   // something waits for the guest. Notifications: unseen; Tickets: open
   // bills; Profile: 1 while Last name is empty (reservations need it).
   // A read not landed yet, or failed, leaves its box plain.
+  // Welcome: its items still to do (MESITA-5748); none left draws a check.
   const open = new Set(["waiting_bill", "billed", "paying"]);
+  const welcomeLeft = profile.data ? welcomeMissing(profile.data) : null;
   const badges: Partial<Record<keyof MeNav, number>> = {
     onNotifications: unseen,
     onTickets: tickets.data?.filter((t) => open.has(t.status)).length ?? 0,
     onProfile: profile.data && !profile.data.lastName?.trim() ? 1 : 0,
+    onWelcome: welcomeLeft ?? 0,
   };
 
-  return <MeView state={state()} signIn={signIn} nav={nav} badges={badges} onRetry={() => void profile.refetch()} />;
+  return <MeView state={state()} signIn={signIn} nav={nav} badges={badges} welcomeDone={welcomeLeft === 0} onRetry={() => void profile.refetch()} />;
 }
 
 export function MeView({
@@ -83,14 +101,18 @@ export function MeView({
   signIn,
   nav,
   badges = {},
+  welcomeDone = false,
   onRetry,
 }: {
   state: MeState;
   signIn: ReactNode;
   nav?: Partial<MeNav>;
   badges?: Partial<Record<keyof MeNav, number>>;
+  /** The Welcome list is complete: its cell goes last and wears a check. */
+  welcomeDone?: boolean;
   onRetry?: () => void;
 }) {
+  const t = useT();
   const addPhoto = useAvatarUpload();
   if (state.kind === "anonymous") return signIn;
   return (
@@ -146,11 +168,20 @@ export function MeView({
             </Pressable>
           </View>
           <View style={styles.grid}>
-            {TILES.map((tile) => (
+            {meTiles(welcomeDone).map((tile) => (
               <Pressable
                 key={tile.label}
+                testID={`me-tile-${tile.label}`}
                 accessibilityRole="button"
-                accessibilityLabel={tile.label}
+                accessibilityLabel={
+                  tile.key !== "onWelcome"
+                    ? tile.label
+                    : welcomeDone
+                      ? `${tile.label}, ${t("welcome.complete")}`
+                      : (badges.onWelcome ?? 0) > 0
+                        ? `${tile.label}, ${t("welcome.left", { count: badges.onWelcome })}`
+                        : tile.label
+                }
                 onPress={nav?.[tile.key]}
                 style={({ pressed }) => [styles.tile, pressed && pressedStyle]}
               >
@@ -161,6 +192,10 @@ export function MeView({
                 {(badges[tile.key] ?? 0) > 0 ? (
                   <View style={styles.badge}>
                     <Text role="caption" tone="onInk">{badges[tile.key]}</Text>
+                  </View>
+                ) : tile.key === "onWelcome" && welcomeDone ? (
+                  <View style={styles.doneBadge} testID="welcome-complete">
+                    <Icon name="check" size={12} strokeWidth={3.5} color={colors.onInk} />
                   </View>
                 ) : null}
               </Pressable>
@@ -254,6 +289,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   tileLabel: { flex: 1 },
+  doneBadge: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   badge: {
     minWidth: 20,
     height: 20,

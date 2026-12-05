@@ -58,6 +58,18 @@ export type AdminCreditPlace = {
   currency: string;
   limit_cents: number | null;
   outstanding_cents: number;
+  /** MESITA-5724: Mesita's two switches (place_settings.admin_vouchers_off,
+   *  admin_pay_off) and the stamp of the last write to either. Absent from a
+   *  server older than this read. */
+  offers?: PlaceOffers;
+};
+
+export type PlaceOffers = {
+  vouchers_off: boolean;
+  pay_off: boolean;
+  by_email: string | null;
+  at: string | null;
+  note: string | null;
 };
 
 export type CreditLinesData = {
@@ -90,6 +102,25 @@ export async function decideCreditLine(
 ): Promise<Result<LimitMove>> {
   const r = await efInvoke<LimitMove>("admin-credit-line-decide", { line_id: lineId, action, note });
   return r.ok ? { ok: true, ...r.data } : { ok: false, error: r.error, code: r.code };
+}
+
+/**
+ * Mesita switches one of a place's sales off or back on (MESITA-5724) through
+ * admin-place-offers-set (MESITA-5557), one switch a call. Off needs a note
+ * (the server refuses one without: note_required); on takes one or none.
+ */
+export async function setPlaceOffer(
+  placeId: string,
+  which: "vouchers" | "pay",
+  off: boolean,
+  note: string | null,
+): Promise<Result<Record<never, never>>> {
+  const r = await efInvoke<unknown>("admin-place-offers-set", {
+    place_id: placeId,
+    [which === "vouchers" ? "vouchers_off" : "pay_off"]: off,
+    note,
+  });
+  return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
 }
 
 export async function grantCreditLine(placeId: string, localCents: number, note: string): Promise<Result<LimitMove>> {

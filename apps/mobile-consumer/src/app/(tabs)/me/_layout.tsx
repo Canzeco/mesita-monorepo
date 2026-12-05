@@ -6,6 +6,7 @@ import { ME_PAGES, useGate } from "@/features/auth";
 const TITLE: Record<string, string> = {
   profile: "Profile",
   phone: "Phone",
+  welcome: "Welcome",
   class: "Class",
   reservations: "Reservations",
   notifications: "Notifications",

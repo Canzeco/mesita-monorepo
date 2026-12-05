@@ -24,8 +24,8 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
   },
   "es-MX": {
     selectOffer: "Elige una oferta",
-    payGet: "Paga {pay} · Recibe {get}",
-    pay: "Pagar",
+    payGet: "Pay {pay} · Recibe {get}",
+    pay: "Pay",
     paying: "Pagando…",
     addCard: "Agrega una tarjeta",
   },

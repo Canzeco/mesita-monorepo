@@ -64,7 +64,7 @@ describe("Vouchers tab", () => {
       return <>{usePlaceProfileT()("payGet", { pay: "MX$100", get: "MX$110" })}</>;
     }
     expect(renderToStaticMarkup(<Label />)).toBe("Pay MX$100 · Get MX$110");
-    expect(renderToStaticMarkup(<PlaceProfileI18nProvider locale="es-MX"><Label /></PlaceProfileI18nProvider>)).toBe("Paga MX$100 · Recibe MX$110");
+    expect(renderToStaticMarkup(<PlaceProfileI18nProvider locale="es-MX"><Label /></PlaceProfileI18nProvider>)).toBe("Pay MX$100 · Recibe MX$110");
   });
 
   it("shows no test notice on the Offers page, test mode or not (MESITA-3454, Pato's call for now)", () => {

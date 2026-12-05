@@ -87,7 +87,24 @@ export const STRIPE_FEE_LINE_OF_MESITA = FEE_AT_CHARGE;
  *  The one computation of a charge's fee (MESITA-5610): its result is stored
  *  on the row when the purchase opens and read from there ever after. */
 export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, feeBps: number = MESITA_FEE_BPS_VOUCHER, prices?: VoucherPriceTable | null): number {
-  return bps(voucherPriceCents(key, currency, prices) ?? 0, feeBps);
+  return saleSplit(voucherPriceCents(key, currency, prices) ?? 0, feeBps).fee_cents;
+}
+
+/** The place's fee in basis points as place_credit_limit_info answers it
+ *  (its newest signed line's, clamped there), or the constant when the
+ *  answer is missing or out of 0..2000. The one reading of that number:
+ *  the buy (readPlaceCreditTerms) and the Offers page both take it here. */
+export function placeFeeBps(raw: unknown): number {
+  const fee = raw === null || raw === undefined ? NaN : Number(raw);
+  return Number.isInteger(fee) && fee >= 0 && fee <= 2000 ? fee : MESITA_FEE_BPS_VOUCHER;
+}
+
+/** How one sale at `priceCents` divides (MESITA-5695): Mesita's fee is
+ *  floor(price × fee_bps / 10000), the place receives the rest, so the two
+ *  always add up to the price. The bonus is never in it. Pure. */
+export function saleSplit(priceCents: number, feeBps: number): { fee_cents: number; place_cents: number } {
+  const fee = bps(priceCents, feeBps);
+  return { fee_cents: fee, place_cents: priceCents - fee };
 }
 
 /** The fee columns of a purchase (or payment) row. */

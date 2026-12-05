@@ -12,6 +12,7 @@ import { TICKET_KINDS } from "@/lib/ticket-kinds";
 import {
   ME_HUB_GRID,
   ME_HUB_SETTINGS,
+  meHubGrid,
 } from "@/app/(shell)/me/hub-tiles";
 import nextConfig from "../../../next.config";
 
@@ -625,7 +626,7 @@ describe("T6 — Activity's chips are Me's pages (MESITA-3855)", () => {
 // MESITA-3465). Every cell is a live door (MCP's Soon cell became
 // Integrations, MESITA-3954).
 // Plan read Soon under MESITA-3855 and opens again since it is sold
-// (MESITA-3870).
+// (MESITA-3870). Ten again with Welcome (MESITA-5748).
 describe("T8 — Me's grid is ten cells, every one a live door", () => {
   const ME = readFileSync(join(SHELL, "me", "ProfileClient.tsx"), "utf8");
   // THE CELLS ARE DATA (MESITA-2701): hub-tiles.tsx's ME_HUB_GRID and
@@ -654,7 +655,10 @@ describe("T8 — Me's grid is ten cells, every one a live door", () => {
     // Notifications · Tickets / Plan · Settings; no Share.
     // MESITA-5346 (Pato, 2026-11-30): Profile · Saved / Phone · Instagram /
     // Method · Notifications / Tickets · Plan / Settings.
+    // MESITA-5748 (Pato, 2026-12-04, Genesis C2): Welcome, a cell of the
+    // grid, first while its three-item list is open.
     expect(gridTitles()).toEqual([
+      "Welcome",
       "Profile",
       "Saved",
       "Phone",
@@ -674,6 +678,26 @@ describe("T8 — Me's grid is ten cells, every one a live door", () => {
     expect(existsSync(join(SHELL, "me", "settings", "integrations", "page.tsx"))).toBe(
       true,
     );
+  });
+
+  it("Welcome is a cell of the grid: first while open, last before Settings when done", () => {
+    // Genesis C2 (MESITA-5748): "The box sits in the grid with the others,
+    // never in the header." Done, it stays and moves to the end.
+    const open = meHubGrid(false).map((c) => c.title);
+    const done = meHubGrid(true).map((c) => c.title);
+    expect(open).toHaveLength(9);
+    expect(open[0]).toBe("Welcome");
+    expect(done.at(-1)).toBe("Welcome");
+    expect(done.slice(0, -1)).toEqual(open.slice(1));
+    // The grid draws it, in the guest's order; the header never names it.
+    const hub = readFileSync(join(SHELL, "me", "hub-tiles.tsx"), "utf8");
+    expect(hub).toContain("meHubGrid(welcomeDone).map(");
+    expect(ME).toContain("welcomeDone={");
+    expect(readFileSync(join(SHELL, "me", "IdentityBar.tsx"), "utf8")).not.toMatch(/welcome/i);
+    // A live door: its page exists and reads the three facts' pages.
+    expect(existsSync(join(SHELL, "me", "welcome", "page.tsx"))).toBe(true);
+    const page = readFileSync(join(COMPONENTS, "me", "WelcomePage.tsx"), "utf8");
+    expect(page).toContain("welcomeItems(profile)");
   });
 
   it("holds no money door and no Second Stage door", () => {

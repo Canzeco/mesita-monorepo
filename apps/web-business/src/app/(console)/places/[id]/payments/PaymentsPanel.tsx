@@ -18,7 +18,10 @@
 //                                            fixed rate and price, "Off" or
 //                                            "N%", and its own switch, disabled
 //                                            until Stripe and the agreement are
-//                                            done; the paused banner over it
+//                                            done; beside it a "?" (./VoucherSplit,
+//                                            MESITA-5695) opens how one sale
+//                                            divides, from the server's split;
+//                                            the paused banner over it
 //   Visit Checkout     #visit-checkout     · THE PAY BILL SWITCH (MESITA-5605,
 //                                            Pato 2026-12-04: "Pay Bill is
 //                                            switchable per place"): one
@@ -49,6 +52,7 @@ import { GaugeIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/s
 import { Card } from "@/components/shell/Page";
 import { ACTION, CONTROLS, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VALUE } from "./rows";
 import { openStripe, STRIPE_CHECKING, StripeRow } from "./StripeRow";
+import { VoucherSplit } from "./VoucherSplit";
 import { headline, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
@@ -346,12 +350,17 @@ export function PaymentsPanel({
                     <p className={cn(VALUE, !isOn && "text-muted-foreground")} aria-live="polite">
                       {busy === r.key ? "Saving…" : isOn ? pct(bps) : "Off"}
                     </p>
-                    <Switch
-                      on={isOn}
-                      pending={locked}
-                      onClick={() => (isOn ? setAskingOff(r.key) : void setOffer(r.key, true))}
-                      label={`${r.name}: ${isOn ? "on" : "off"}`}
-                    />
+                    <div className="flex items-center gap-2">
+                      {/* How one sale divides (MESITA-5695), on or off: the
+                          server's catalog line and the place's fee only. */}
+                      {cat ? <VoucherSplit name={r.name} line={cat} feeBps={initial.fee_bps} currency={currency} /> : null}
+                      <Switch
+                        on={isOn}
+                        pending={locked}
+                        onClick={() => (isOn ? setAskingOff(r.key) : void setOffer(r.key, true))}
+                        label={`${r.name}: ${isOn ? "on" : "off"}`}
+                      />
+                    </div>
                   </div>
                 </li>,
               ];
@@ -361,7 +370,7 @@ export function PaymentsPanel({
             <p>You pay the bonus in food: guests spend their credit here.</p>
             <p>All offers draw on the same credit line.</p>
             <p>Guests can spend what they paid right away; the bonus lands 3 hours later.</p>
-            <p>Stripe pays you when a voucher sells, minus its card fee and Mesita&apos;s.</p>
+            <p>Tap ? to see Mesita&apos;s fee on one sale. Card processing is separate.</p>
           </footer>
         </Card>
       </div>
