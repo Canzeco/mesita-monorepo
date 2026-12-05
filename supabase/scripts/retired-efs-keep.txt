@@ -15,7 +15,13 @@
 consumer-web-get-calendar-feed
 
 # Phone builds 11, 14 and 15 of apps/mobile-consumer, made before the renames
-# (6d9ff9aed), call these names (user agent Mesita/<build>).
+# (6d9ff9aed), call these names (user agent Mesita/<build>). They send contract
+# 1; the app after the renames sends 2 (MESITA-5878). Once a contract-2 build is
+# on TestFlight, MOBILE_MIN_CONTRACT=2 makes every one of these answer 426
+# update_app before its handler runs, so an old build opens to its update
+# screen. These lines leave after 7 days with no Mesita/ user agent on a
+# consumer-web-* path in function_edge_logs; the cleanup then runs with
+# max_delete=56.
 consumer-web-add-card
 consumer-web-answer-bill
 consumer-web-block-person
