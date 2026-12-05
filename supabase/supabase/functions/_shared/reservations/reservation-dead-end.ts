@@ -19,11 +19,17 @@
 //                              (reservation-negotiation.ts, MESITA-3630)
 //
 // One patch for all of them, so "ended" means the same thing everywhere: a
-// terminal state, nothing left scheduled, no guest call owed. The Me ›
-// Notifications row is written only when the end actually landed — a run
-// whose ticket moved on (reschedule, cancel) must not notify about it.
+// terminal state, nothing left scheduled for the place. The guest call is
+// one rule for every end without a table (MESITA-5920): a guest who chose
+// "Reservation not possible · App + call" (consumer_notify = call) is owed
+// a2's `not_booked` call, whatever ended it — a call's result
+// (reservation-call-outcome.ts), the sweep's give-up line, a lapsed offer,
+// or the launch's dead ends. The Me › Notifications row is written only
+// when the end actually landed — a run whose ticket moved on (reschedule,
+// cancel) must not notify about it.
 
 import type { ReservationOutcome } from "./reservation-notification.ts";
+import { deferToCallableHour } from "./reservation-callback.ts";
 
 export type DeadEnd =
   | "no_number"
@@ -40,15 +46,78 @@ export function deadEndOutcome(d: DeadEnd): Extract<ReservationOutcome, "unreach
   return d === "no_answer" ? "unreachable" : "unresolved";
 }
 
+// ── "If we can't book you: App + call me" (MESITA-4188, MESITA-5920) ────────
+// An end without a table rings the guest who asked for a call: a2's
+// `not_booked` call, inside the guest politeness window (09:00–22:00
+// place-local; held to 09:00 outside it), never at or after the table's
+// time. The app is told either way.
+
+export const NOT_BOOKED_STATES: readonly string[] = [
+  "declined",
+  "unreachable",
+  "unresolved",
+];
+
+/** What the not-booked call needs to know about the guest and the table. */
+export type NotBookedGuest = {
+  /** The ticket's consumer_notify: only `call` is rung. */
+  consumerNotify: string | null | undefined;
+  /** The place's zone, for the politeness window. */
+  zone: string | null;
+  /** The table's time; nothing is scheduled at or after it. */
+  reservedAt: string | Date | null | undefined;
+  now?: Date;
+};
+
+/**
+ * The callback fields that schedule a2's `not_booked` call on a ticket that
+ * ended in `state`, or null when none is owed: not an end without a table,
+ * an app-only guest, or a call that could only ring at or after the table.
+ * `deferred` says the call waits for 09:00 (the minute cron wakes it).
+ */
+export function notBookedCall(
+  state: unknown,
+  guest: NotBookedGuest,
+  last: unknown,
+): { patch: Record<string, unknown>; deferred: boolean } | null {
+  if (typeof state !== "string" || !NOT_BOOKED_STATES.includes(state)) return null;
+  if (guest.consumerNotify !== "call") return null;
+  const now = guest.now ?? new Date();
+  const { at, deferred } = deferToCallableHour(now, guest.zone);
+  const reservedAt = guest.reservedAt ? new Date(guest.reservedAt) : null;
+  if (reservedAt && !Number.isNaN(reservedAt.getTime()) && at.getTime() >= reservedAt.getTime()) {
+    return null;
+  }
+  return {
+    patch: {
+      callback_state: "scheduled",
+      callback_at: now.toISOString(),
+      callback_next_attempt_at: at.toISOString(),
+      // A new errand: the guest ladder starts over.
+      callback_attempts: 0,
+      last_call_state: `${typeof last === "string" ? last : state} — a2 tells the guest${
+        deferred ? " at 09:00" : ""
+      }`.slice(0, 200),
+    },
+    deferred,
+  };
+}
+
+/** Dead ends where a guest call could not ring either: a2 dials with the
+ *  same calling key. The app is the only way to tell them. */
+const NO_GUEST_CALL: readonly DeadEnd[] = ["no_key"];
+
 /** The ticket patch that ends a booking at a dead end. `extra` carries a
  *  leg's own additions (e.g. releasing the old hold after a failed
- *  modification). */
+ *  modification). With `guest`, a guest who asked for a call gets a2's
+ *  `not_booked` call scheduled (notBookedCall). */
 export function deadEndPatch(
   d: DeadEnd,
   reason: string,
   extra: Record<string, unknown> = {},
+  guest?: NotBookedGuest,
 ): Record<string, unknown> {
-  return {
+  const patch: Record<string, unknown> = {
     state: deadEndOutcome(d),
     attempts_state: "exhausted",
     next_attempt_at: null,
@@ -57,6 +126,9 @@ export function deadEndPatch(
     ...extra,
     last_call_state: reason.slice(0, 200),
   };
+  if (!guest || NO_GUEST_CALL.includes(d)) return patch;
+  const call = notBookedCall(patch.state, guest, patch.last_call_state);
+  return call ? { ...patch, ...call.patch } : patch;
 }
 
 export type DeadEndIo = {
@@ -72,8 +144,9 @@ export async function endAtDeadEnd(
   d: DeadEnd,
   reason: string,
   extra: Record<string, unknown> = {},
+  guest?: NotBookedGuest,
 ): Promise<boolean> {
-  const landed = await io.write(deadEndPatch(d, reason, extra));
+  const landed = await io.write(deadEndPatch(d, reason, extra, guest));
   if (landed) await io.notify(deadEndOutcome(d));
   return landed;
 }

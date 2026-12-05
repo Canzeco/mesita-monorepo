@@ -24,7 +24,7 @@ import {
   validateReservationPatch,
   writeReservation,
 } from "./reservation-doc.ts";
-import { deadEndPatch, deadEndOutcome } from "./reservation-dead-end.ts";
+import { deadEndOutcome, deadEndPatch, notBookedCall } from "./reservation-dead-end.ts";
 import { parkedOutOfTime, pastExpiryLine } from "./reservation-retry.ts";
 import {
   OPEN_OFFER_MATCH,
@@ -67,6 +67,35 @@ function validated(patch: Record<string, unknown>): Record<string, unknown> {
 // time, retry.expireBeforeMinutes. Mirrors the app's passed-grace window.
 const EXPIRE_AFTER_MS = 4 * 3600_000;
 
+/** A ticket the expiry pass ended, as its guest call reads it. */
+export type SweptEnd = {
+  id: string;
+  consumer_notify?: string | null;
+  reserved_at?: string | null;
+};
+
+/**
+ * The guest call a swept end owes (MESITA-5920): the expiry pass writes one
+ * patch for many tickets, so a2's `not_booked` call for a guest who chose
+ * App + call is scheduled on each ended ticket afterwards, by the same rule
+ * as every other end without a table (notBookedCall). Due at the sweep's own
+ * minute, so the wakes below ring it in this sweep; held to 09:00 outside
+ * the guest window; none at or after the table's time.
+ */
+export function sweptEndCall(
+  t: SweptEnd,
+  zone: string | null,
+  reason: string,
+  now: Date,
+): Record<string, unknown> | null {
+  const call = notBookedCall(
+    deadEndOutcome("expired"),
+    { consumerNotify: t.consumer_notify, zone, reservedAt: t.reserved_at, now },
+    reason,
+  );
+  return call?.patch ?? null;
+}
+
 /** One sweep over every parked leg, at most `limit` rows per step. */
 export async function sweepReservations(
   admin: SupabaseClient,
@@ -95,6 +124,7 @@ export async function sweepReservations(
   const cfg = cfgRead.config;
 
   const store = supabaseOutcomeStore(admin, env, "cron-reservations-retry");
+  const now = new Date(nowIso);
 
   // deno-lint-ignore no-explicit-any
   const dueIds = async (q: any): Promise<string[]> => {
@@ -134,7 +164,7 @@ export async function sweepReservations(
   const offerRows = await readTicketsAmong<OfferTicket & OutcomeTicket>(
     admin,
     offerIds,
-    "id, consumer_id, reference_code, reserved_at, place_id, state, attempts_state, reported_verdict, alternatives",
+    "id, consumer_id, reference_code, reserved_at, place_id, state, attempts_state, reported_verdict, alternatives, consumer_notify",
     (q) =>
       q.eq("status", OPEN_OFFER_MATCH.state)
         .eq("reported_verdict", OPEN_OFFER_MATCH.reported_verdict)
@@ -161,6 +191,7 @@ export async function sweepReservations(
         },
         row,
         placeZone(place),
+        now,
       );
       if (released) offersReleased++;
     } catch (e) {
@@ -188,13 +219,11 @@ export async function sweepReservations(
   // time ends as expired, before the wakes below can ring it again. A table
   // the place still holds from before a move is released by its notice.
   const lead = cfg.retry.expireBeforeMinutes;
-  const now = new Date(nowIso);
+  const unconfirmedReason = `expired: not confirmed ${lead} min before the table's time`;
+  const outOfTimeReason = `expired: the next try would ring less than ${lead} min before the table's time`;
   const { data: unconfirmedRows, error: unconfirmedErr } = await expireUnconfirmed(
     admin,
-    validated(deadEndPatch(
-      "expired",
-      `expired: not confirmed ${lead} min before the table's time`,
-    )),
+    validated(deadEndPatch("expired", unconfirmedReason)),
     validated({ notice_kind: "place_cancel", notice_state: "pending", notice_attempts: 0, notice_next_at: null }),
     new Date(now.getTime() + lead * 60_000).toISOString(),
     (t) => pastExpiryLine(t, lead, now),
@@ -207,10 +236,7 @@ export async function sweepReservations(
   // a lead raised on Admin › Reservations after the try was parked.
   const { data: outOfTimeRows, error: outOfTimeErr } = await expireParkedOutOfTime(
     admin,
-    validated(deadEndPatch(
-      "expired",
-      `expired: the next try would ring less than ${lead} min before the table's time`,
-    )),
+    validated(deadEndPatch("expired", outOfTimeReason)),
     validated({ notice_kind: "place_cancel", notice_state: "pending", notice_attempts: 0, notice_next_at: null }),
     (t) => parkedOutOfTime(t, lead),
   );
@@ -231,9 +257,43 @@ export async function sweepReservations(
   const expired = expRows as Array<
     { id: string; consumer_id: string; reference_code: string | null; place_id: string | null }
   >;
+  // A guest who chose App + call also hears it from a2 (MESITA-5920). The
+  // backstop's tables are 4 h behind us, so only the two line ends can owe
+  // one; their guests' choice is read once for all of them.
+  const reasonOf = new Map<string, string>([
+    ...(unconfirmedRows ?? []).map((t) => [t.id, unconfirmedReason] as [string, string]),
+    ...(outOfTimeRows ?? []).map((t) => [t.id, outOfTimeReason] as [string, string]),
+  ]);
+  let guests = new Map<string, SweptEnd>();
+  try {
+    guests = new Map(
+      (await readTicketsAmong<SweptEnd>(admin, [...reasonOf.keys()], "id, consumer_notify, reserved_at"))
+        .map((g) => [g.id, g]),
+    );
+  } catch (e) {
+    failed.push({ id: "*", intent: "expired_guest_call", error: e instanceof Error ? e.message : String(e) });
+  }
+  const guestCalls = { scheduled: 0 };
   for (const t of expired) {
     // A failed place read only costs the row its name and photo.
     const place = t.place_id ? await store.place(t.place_id).catch(() => null) : null;
+    const reason = reasonOf.get(t.id);
+    const guest = guests.get(t.id);
+    const call = reason && guest ? sweptEndCall(guest, placeZone(place), reason, now) : null;
+    if (call) {
+      // Only on the end this sweep wrote: a ticket that moved on is left alone.
+      const res = await writeReservation(admin, {
+        mode: "update",
+        id: t.id,
+        patch: call as ReservationPatch,
+        match: { state: deadEndOutcome("expired"), callback_state: "skipped" },
+        select: "id",
+      });
+      if (res.ok && res.row) guestCalls.scheduled++;
+      else if (!res.ok && res.code !== "PGRST116") {
+        failed.push({ id: t.id, intent: "expired_guest_call", error: res.error });
+      }
+    }
     await store.notify(t as unknown as OutcomeTicket, place, deadEndOutcome("expired"));
   }
 
@@ -419,6 +479,7 @@ export async function sweepReservations(
     expired: expRows.length,
     expired_unconfirmed: (unconfirmedRows ?? []).length,
     expired_out_of_time: (outOfTimeRows ?? []).length,
+    expired_guest_calls: guestCalls.scheduled,
     moot_notices: (mootRows ?? []).length,
     moot_reminders: (mootReminderRows ?? []).length,
     reaped,

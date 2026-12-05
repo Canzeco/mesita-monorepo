@@ -5,7 +5,7 @@
 
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { sweepReservations } from "./retry-sweep.ts";
+import { sweepReservations, sweptEndCall } from "./retry-sweep.ts";
 import { loadReservationsConfig, readReservationsConfig, RETRY_SEED } from "./reservations-config.ts";
 
 type Answer = { data: unknown; error: { message: string } | null };
@@ -113,4 +113,35 @@ Deno.test("readReservationsConfig tells a failed read from a row with no config"
   );
   assertEquals(lenient.retry, RETRY_SEED);
   assertEquals(lenient.testCall.enabled, true);
+});
+
+// MESITA-5920: the sweep's give-up-line and out-of-time ends ring a guest
+// who chose App + call, as an end a call's result decides does; an app guest
+// is told in the app only, and nothing rings at or after the table.
+Deno.test("a swept end schedules a2's not_booked call for an App + call guest, due at the sweep's minute", () => {
+  const zone = "America/Mexico_City";
+  const now = new Date("2026-11-10T18:00:00Z"); // 12:00 local
+  const table = "2026-11-10T20:00:00.000Z"; // 14:00 local
+  for (
+    const reason of [
+      "expired: not confirmed 120 min before the table's time",
+      "expired: the next try would ring less than 120 min before the table's time",
+    ]
+  ) {
+    const p = sweptEndCall({ id: "t1", consumer_notify: "call", reserved_at: table }, zone, reason, now);
+    assert(p, reason);
+    assertEquals(p.callback_state, "scheduled");
+    assertEquals(p.callback_next_attempt_at, now.toISOString());
+    assertEquals(p.callback_attempts, 0);
+    assertEquals(p.last_call_state, `${reason} — a2 tells the guest`);
+    assertEquals(
+      sweptEndCall({ id: "t1", consumer_notify: "app", reserved_at: table }, zone, reason, now),
+      null,
+    );
+  }
+  // The table is at the sweep's minute: no call.
+  assertEquals(
+    sweptEndCall({ id: "t1", consumer_notify: "call", reserved_at: now.toISOString() }, zone, "x", now),
+    null,
+  );
 });

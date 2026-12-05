@@ -19,10 +19,10 @@ import { reservationFromNumber } from "../integrations/elevenlabs/elevenlabs.ts"
 type Write = { p_row: Record<string, unknown>; p_calls: Record<string, Record<string, unknown>> };
 
 /** The ticket's writes, in order, and a meter that answers `meter`. */
-function fakeAdmin(meter: number) {
+function fakeAdmin(meter: number, reservationsEnabled = true) {
   const writes: Write[] = [];
   const rows: Record<string, unknown> = {
-    places: { reservations_enabled: true, phone: "+525511112222", hours: null, timezone: "America/Mexico_City", lng: -99.1 },
+    places: { reservations_enabled: reservationsEnabled, phone: "+525511112222", hours: null, timezone: "America/Mexico_City", lng: -99.1 },
     reservations: { id: "t1" },
   };
   const admin = {
@@ -89,8 +89,16 @@ const fullLog = (): ReservationAttempt[] =>
     ended_at: new Date(Date.now() - (LOG_CAP - i) * 3600_000 + 60_000).toISOString(),
   }));
 
-async function run(opts: { meter: number; outboundStatus: number; reservedInMin: number }) {
-  const { admin, writes } = fakeAdmin(opts.meter);
+async function run(
+  opts: {
+    meter: number;
+    outboundStatus: number;
+    reservedInMin: number;
+    reservationsEnabled?: boolean;
+    consumerNotify?: string;
+  },
+) {
+  const { admin, writes } = fakeAdmin(opts.meter, opts.reservationsEnabled ?? true);
   const notified: ReservationOutcome[] = [];
   await withElevenLabs(opts.outboundStatus, () =>
     runIntents({
@@ -121,6 +129,7 @@ async function run(opts: { meter: number; outboundStatus: number; reservedInMin:
       outageRetries: 0,
       placeCallCap: 10,
       modificationOfIso: null,
+      consumerNotify: opts.consumerNotify ?? "app",
       notify: (o) => {
         notified.push(o);
         return Promise.resolve();
@@ -185,4 +194,34 @@ Deno.test("an outage retry that would ring past the give-up line ends the reserv
   assertEquals(log.length, LOG_CAP);
   assertEquals(log[0].n, 1);
   assertEquals(notified, ["unresolved"]);
+});
+
+// MESITA-5920: a launch dead end rings a guest who chose "Reservation not
+// possible · App + call", like an end a call's result decides; an app guest
+// is only told in the app.
+Deno.test("a launch dead end schedules a2's not_booked call for an App + call guest, none for an app guest", async () => {
+  const called = await run({
+    meter: 0,
+    outboundStatus: 200,
+    reservedInMin: TWO_DAYS,
+    reservationsEnabled: false,
+    consumerNotify: "call",
+  });
+  assertEquals(called.last.p_row.status, "unresolved");
+  assertEquals(called.last.p_calls.callback.status, "scheduled");
+  assertEquals(called.last.p_calls.callback.attempts, 0);
+  const at = Date.parse(String(called.last.p_calls.callback.next_at));
+  assert(at < Date.now() + TWO_DAYS * 60_000, "the call rings before the table");
+  assertEquals(called.notified, ["unresolved"]);
+
+  const app = await run({
+    meter: 0,
+    outboundStatus: 200,
+    reservedInMin: TWO_DAYS,
+    reservationsEnabled: false,
+    consumerNotify: "app",
+  });
+  assertEquals(app.last.p_row.status, "unresolved");
+  assertEquals(app.last.p_calls.callback.status, "skipped");
+  assertEquals(app.last.p_calls.callback.next_at, null);
 });

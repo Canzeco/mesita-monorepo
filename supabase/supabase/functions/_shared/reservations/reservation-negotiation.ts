@@ -17,7 +17,9 @@
 //   unanswered    nobody picked by offerDeadline: the place is RELEASED (the
 //                  a1 place notice, call_context "offer_release") and the
 //                  ticket ends like any dead end — terminal, one guest
-//                  notification (cron-reservations-retry sweeps it).
+//                  notification, and a2's not_booked call for a guest who
+//                  asked to hear it by phone (cron-reservations-retry
+//                  sweeps it; MESITA-5920).
 //
 // A late result from an older round can't land on a newer one: the booking
 // claim rotates run_id and clears the conversation ids
@@ -87,6 +89,8 @@ export type OfferTicket = {
   reported_verdict: string | null;
   reserved_at: string;
   alternatives: unknown;
+  /** "Reservation not possible": `call` hears the lapse from a2 (MESITA-5920). */
+  consumer_notify?: string | null;
 };
 
 /** The write match that proves the offer is still open (compare-and-swap). */
@@ -132,7 +136,8 @@ export const RELEASE_PLACE: ReservationPatch = {
 
 /**
  * End an unanswered offer: the place is told to free what it held, the
- * ticket goes terminal and the guest gets one notification. `io.write` must
+ * ticket goes terminal and the guest gets one notification — and, when they
+ * chose App + call, a2's not_booked call before the table (MESITA-5920). `io.write` must
  * match OPEN_OFFER_MATCH so a pick that lands first wins. Returns whether
  * the offer was released.
  */
@@ -148,5 +153,6 @@ export async function releaseUnansweredOffer(
     "offer_unanswered",
     "the guest didn't pick one of the place's options in time — releasing the place",
     RELEASE_PLACE as Record<string, unknown>,
+    { consumerNotify: t.consumer_notify, zone, reservedAt: t.reserved_at, now },
   );
 }
