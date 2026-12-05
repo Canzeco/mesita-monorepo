@@ -6,6 +6,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";
+import { flagOn } from "../core/flags.ts";
+import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { reservationFromNumber } from "../integrations/elevenlabs/elevenlabs.ts";
 
 /** How long a said code works. */
@@ -13,12 +15,18 @@ export const CODE_MINUTES = 10;
 /** Wrong tries before the code is spent. */
 export const CODE_TRIES = 5;
 
-/** Calls are OFF while we test on the Stripe sandbox (MESITA-3594, Pato:
- *  "do enable hardcode code"; reverses MESITA-3400 for now, as MESITA-3148
- *  did): Call the place stores TEST_CODE and dials no one, so no real
- *  restaurant gets a call. Set back to true before real places are claimed. */
-export const CALLS_LIVE = false;
+/** Real calls are the feature flag `claim_calls_live` (MESITA-5688), read at
+ *  call time and at check time; a failed read is off. Off: Call the place
+ *  stores TEST_CODE and dials no one, so no real restaurant gets a call. On:
+ *  a random code, the Twilio call and the daily call limits, and a code
+ *  stored while off is never accepted. Pato flips it in Admin › feature flags. */
+export async function callsLive(admin: SupabaseClient): Promise<boolean> {
+  return await flagOn(admin, "claim_calls_live");
+}
 export const TEST_CODE = "123456";
+
+/** Which kind of code a stored hash is: one a call said, or the test code. */
+export type CodeKind = "live" | "test";
 
 /** Six random digits, leading zeros kept. */
 export function newCode(): string {
@@ -26,19 +34,42 @@ export function newCode(): string {
   return String(n).padStart(6, "0");
 }
 
-/** SHA-256 hex of the code, bound to its place and guest. */
-export async function hashCode(placeId: string, consumerId: string, code: string): Promise<string> {
-  const bytes = new TextEncoder().encode(`${placeId}:${consumerId}:${code}`);
+/** SHA-256 hex of the code, bound to its place and guest. A test code hashes
+ *  under its own prefix, so the same six digits stored as a test code never
+ *  match a live check (MESITA-5688). */
+export async function hashCode(placeId: string, consumerId: string, code: string, kind: CodeKind = "live"): Promise<string> {
+  const prefix = kind === "test" ? "test:" : "";
+  const bytes = new TextEncoder().encode(`${prefix}${placeId}:${consumerId}:${code}`);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Whether the typed code is the stored one. A code a call said always
+ *  counts; a test code counts only while calls are off. */
+export async function codeMatches(
+  live: boolean,
+  placeId: string,
+  consumerId: string,
+  typed: string,
+  storedHash: string,
+): Promise<boolean> {
+  if (timingSafeEqual(await hashCode(placeId, consumerId, typed, "live"), storedHash)) return true;
+  if (live) return false;
+  return timingSafeEqual(await hashCode(placeId, consumerId, typed, "test"), storedHash);
+}
+
 /** Stores a fresh code for (place, guest), replacing any earlier one. */
-export async function storeCode(admin: SupabaseClient, placeId: string, consumerId: string, code: string) {
+export async function storeCode(
+  admin: SupabaseClient,
+  placeId: string,
+  consumerId: string,
+  code: string,
+  kind: CodeKind = "live",
+) {
   return await admin.from("place_verification_codes").upsert({
     place_id: placeId,
     consumer_id: consumerId,
-    code_hash: await hashCode(placeId, consumerId, code),
+    code_hash: await hashCode(placeId, consumerId, code, kind),
     attempts: 0,
     expires_at: new Date(Date.now() + CODE_MINUTES * 60_000).toISOString(),
     created_at: new Date().toISOString(),

@@ -1,10 +1,12 @@
 // Supabase Edge Function — business-place-code-check
 //
-// MESITA-3127. The 6-digit code the claim call said. Right → the code is
+// MESITA-3127. The 6-digit code the claim call said (the check itself is
+// _shared/business/place-code-check.ts). Right → the code is
 // spent and place_verification_approve writes the guest in (method
 // 'phone_code', owner while the seat is free, else editor). Wrong → one of
 // five tries is used (counted in the DB, so parallel guesses each pay). A
-// code lives 10 minutes.
+// code lives 10 minutes. While the claim_calls_live flag is off the test code
+// 123456 passes; on, only a code a call said does (MESITA-5688).
 //
 // Body: { place_id: uuid, code: "123456" }
 // Response: { ok: true, outcome: "verified" }
@@ -14,11 +16,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { VERIFICATION_DAYS } from "../_shared/business/place-verification.ts";
-import { timingSafeEqual } from "../_shared/core/timing-safe-equal.ts";
-import { CODE_TRIES, hashCode, spendCode } from "../_shared/business/place-call-code.ts";
-
-const EXPIRED = { ok: false, code: "expired", error: "This code ended. Call the place again for a new one." };
+import { checkPlaceCode } from "../_shared/business/place-code-check.ts";
 
 serveJson("business-place-code-check", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -33,37 +31,5 @@ serveJson("business-place-code-check", async (req) => {
     return json({ ok: false, code: "invalid", error: "The code is six digits" }, 400);
   }
 
-  // One try is spent before the compare (place_take_code_try), so parallel
-  // guesses each pay; null = no live code or no tries left.
-  const { data: hash, error: tryErr } = await admin.rpc("place_take_code_try", {
-    p_place_id: placeId,
-    p_consumer_id: user.id,
-    p_max: CODE_TRIES,
-  });
-  if (tryErr) return json({ ok: false, error: tryErr.message }, 500);
-  if (typeof hash !== "string") return json(EXPIRED, 410);
-
-  if (!timingSafeEqual(await hashCode(placeId, user.id, code.trim()), hash)) {
-    const { data: left } = await admin.from("place_verification_codes").select("attempts")
-      .eq("place_id", placeId).eq("consumer_id", user.id).maybeSingle();
-    const triesLeft = Math.max(0, CODE_TRIES - (left?.attempts ?? CODE_TRIES));
-    if (triesLeft === 0) return json(EXPIRED, 410);
-    const tries = triesLeft === 1 ? "1 try left" : `${triesLeft} tries left`;
-    return json({ ok: false, code: "wrong_code", tries_left: triesLeft, error: `That's not the code the call said. ${tries}.` }, 400);
-  }
-
-  // Spend the code first: only one request can delete the row.
-  const { data: spent, error: delErr } = await spendCode(admin, placeId, user.id, hash);
-  if (delErr) return json({ ok: false, error: delErr.message }, 500);
-  if (!spent || spent.length === 0) return json(EXPIRED, 410);
-
-  const { error } = await admin.rpc("place_verification_approve", {
-    p_place_id: placeId,
-    p_consumer_id: user.id,
-    p_method: "phone_code",
-    p_days: VERIFICATION_DAYS,
-  });
-  if (error) return json({ ok: false, error: error.message }, 500);
-  console.log(JSON.stringify({ fn: "business-place-code-check", place_id: placeId, outcome: "verified" }));
-  return json({ ok: true, outcome: "verified" });
+  return await checkPlaceCode(admin, user, placeId, code.trim());
 });
