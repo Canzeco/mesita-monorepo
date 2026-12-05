@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Fraunces, Inter, Outfit } from "next/font/google";
 import { DeploymentWatcher } from "@/components/shell/DeploymentWatcher";
 import "./globals.css";
 
@@ -14,6 +14,16 @@ const fraunces = Fraunces({
   subsets: ["latin"],
   display: "swap",
   axes: ["opsz"],
+});
+
+// The written word "Mesita" (assets/brand/brand.json type.wordmark): Outfit
+// 700 as --font-wordmark, set here as in every app of type.wordmark.apps.
+// The components that write the word today still load it beside themselves.
+const outfit = Outfit({
+  variable: "--font-wordmark",
+  subsets: ["latin"],
+  weight: "700",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -33,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${fraunces.variable} ${outfit.variable} h-full antialiased`}>
       <body className="bg-background text-foreground min-h-full">
         {children}
         <DeploymentWatcher />
