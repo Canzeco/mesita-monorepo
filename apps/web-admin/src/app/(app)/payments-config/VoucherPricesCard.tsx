@@ -93,10 +93,12 @@ export function VoucherPricesCard({ initial, limits, stamp: initialStamp }: { in
         <Notice className="mt-4">Couldn&apos;t load the stored prices. Reload to edit them.</Notice>
       ) : (
         <div className="mt-4 flex flex-col gap-3">
+          {/* Six columns: on a phone the table scrolls inside the card with the
+              currency pinned, never the page. */}
           <Table className="min-w-[640px]" data-admin-voucher-base>
             <THead>
               <Tr>
-                <Th>Currency</Th>
+                <Th sticky>Currency</Th>
                 <Th numeric>Base price</Th>
                 {PRICE_MULT_FIELDS.map((f) => (
                   <Th key={f} numeric>
@@ -108,7 +110,7 @@ export function VoucherPricesCard({ initial, limits, stamp: initialStamp }: { in
             <TBody>
               {priceCurrencies(draft).map((cur) => (
                 <Tr key={cur} data-price-base={cur}>
-                  <Td className="font-semibold">
+                  <Td sticky className="font-semibold">
                     {cur.toUpperCase()}
                     {ruleErrors[`base:${cur}`] ? (
                       <span className="text-destructive mt-1 block text-sm font-medium" role="alert" data-price-rule={`base:${cur}`}>
@@ -143,20 +145,22 @@ export function VoucherPricesCard({ initial, limits, stamp: initialStamp }: { in
               ))}
             </TBody>
           </Table>
-          <Table className="min-w-[560px]" data-admin-voucher-mult>
+          {/* Two columns, so it fits a 375 px phone: the rule sits under the name. */}
+          <Table data-admin-voucher-mult>
             <THead>
               <Tr>
                 <Th>Voucher</Th>
-                <Th>Rule</Th>
                 <Th numeric>Multiplier (1–{limits.mult_max})</Th>
               </Tr>
             </THead>
             <TBody>
               {PRICE_MULT_FIELDS.map((f) => (
                 <Tr key={f} data-price-mult={f}>
-                  <Td className="font-semibold">{PRICE_MULT_NAME[f]}</Td>
-                  <Td className="text-muted-foreground">
-                    {f === "welcome_price_mult" ? "A guest's first time at each place, once" : "Small ≤ Medium ≤ Big"}
+                  <Td>
+                    <span className="font-semibold">{PRICE_MULT_NAME[f]}</span>
+                    <span className="text-muted-foreground block text-sm">
+                      {f === "welcome_price_mult" ? "A guest's first time at each place, once" : "Small ≤ Medium ≤ Big"}
+                    </span>
                     {ruleErrors[f] ? (
                       <span className="text-destructive mt-1 block text-sm font-medium" role="alert" data-price-rule={f}>
                         {ruleErrors[f]}

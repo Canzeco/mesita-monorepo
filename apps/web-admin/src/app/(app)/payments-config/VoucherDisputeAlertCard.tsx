@@ -56,7 +56,7 @@ export function VoucherDisputeAlertCard({ disputes }: { disputes: VoucherDispute
       subtitle="Stripe opened these against a voucher purchase. A lost one takes the credit back and then reads Refunded; the rest still wait on Stripe."
       id="voucher-disputes"
     >
-      <ul className="mt-5 space-y-2" data-admin-voucher-disputes>
+      <ul className="mt-4 flex flex-col gap-2" data-admin-voucher-disputes>
         {disputes.map((d) => (
           <li key={d.id} className="border-border bg-card flex flex-col gap-1 rounded-xl border p-3" data-voucher-dispute={d.id}>
             <div className="flex flex-wrap items-center gap-2">
