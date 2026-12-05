@@ -33,6 +33,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { MAX_PAYMENT_INPUT_CENTS } from "../wallet/money.ts";
+import { type PayBillGrace, readPayBillGrace } from "../wallet/money-config.ts";
 import { isUuid } from "../places/place-id.ts";
 import { isProofToken, mintProofToken, payCodeUrl } from "./proof.ts";
 import { callTabRpc } from "./tab.ts";
@@ -191,12 +192,14 @@ export const QUIET_SHOWN_SECONDS = 20;
  *  viewer's own poll is what ends the ticket for the other side, so it is the
  *  viewer who is told. Null when the other side is not watched now (not their
  *  turn) or has polled within QUIET_SHOWN_SECONDS. `closes_in_s` can be up to
- *  10 s early (stamps are throttled), so the screens say "about". Pure. */
+ *  10 s early (stamps are throttled), so the screens say "about". It counts
+ *  down to the configured grace (MESITA-5715). Pure. */
 export function otherQuiet(
   b: Pick<BillRow, "status" | "version" | "received_version" | "updated_at" | "deadline_at" | "ended_by" | "left_by" | "guest_seen_at" | "waiter_seen_at"> &
     Partial<Pick<BillRow, "charging_at" | "ending_at">>,
   viewer: "guest" | "waiter",
   nowMs: number,
+  grace: PayBillGrace,
 ): { quiet_s: number; closes_in_s: number } | null {
   if (!["open", "sent", "declined", "accepted"].includes(b.status) || b.ended_by || b.left_by) return null;
   if (b.status === "accepted" && (b.charging_at || b.ending_at)) return null;
@@ -210,7 +213,7 @@ export function otherQuiet(
   const otherAt = Math.max(seen ? Date.parse(seen) : changed, changed);
   const quiet = Math.floor((nowMs - otherAt) / 1000);
   if (!Number.isFinite(quiet) || quiet < QUIET_SHOWN_SECONDS) return null;
-  const closesIn = Math.max(goneSeconds(viewer) - quiet, 0);
+  const closesIn = Math.max(goneSeconds(viewer, grace) - quiet, 0);
   // The 10-minute clock ends it first: the screens show that clock instead.
   const clockLeft = Math.floor((Date.parse(b.deadline_at) - nowMs) / 1000);
   if (Number.isFinite(clockLeft) && clockLeft <= closesIn) return null;
@@ -218,27 +221,27 @@ export function otherQuiet(
 }
 
 /** The guest's read: every number they accept. Pure. */
-export function guestBillView(b: BillRow, nowMs: number) {
+export function guestBillView(b: BillRow, nowMs: number, grace: PayBillGrace) {
   return {
     ...view(b, nowMs),
     quote: b.status === "open" ? null : b.quote,
     // The app's two ids for a bill it accepted and a bill paid: one row now.
     attempt_id: b.tender ? b.id : null,
     tab_id: b.status === "paid" ? b.id : null,
-    other_quiet: otherQuiet(b, "guest", nowMs),
+    other_quiet: otherQuiet(b, "guest", nowMs, grace),
   };
 }
 
 /** The waiter's read: what to collect and why, from the moment it is sent
  *  (MESITA-4889). Never the cashback. Pure. */
-export function staffBillView(b: BillRow, nowMs: number) {
+export function staffBillView(b: BillRow, nowMs: number, grace: PayBillGrace) {
   const q = b.status === "accepted" || b.status === "paid" || b.status === "sent" ? b.quote : null;
   return {
     ...view(b, nowMs),
     credit_cents: q?.credit_cents ?? 0,
     outside_bill_cents: q?.outside_bill_cents ?? null,
     outside_cents: q?.outside_cents ?? null,
-    other_quiet: otherQuiet(b, "waiter", nowMs),
+    other_quiet: otherQuiet(b, "waiter", nowMs, grace),
   };
 }
 
@@ -354,29 +357,25 @@ export async function readGuestActiveBill(
 }
 
 // ── A dropped handshake (MESITA-5230) ───────────────────────────────────────
-// Pato, 2026-11-29: "if someone disconnects during handshake, then terminate
-// ticket, send notification, is okay". Each poll stamps its side; a bill sent
-// or accepted whose other side has been silent this long ends. A hidden page
-// stops polling, so this is also a locked phone: a minute is the slack.
-export const GONE_SECONDS = 60;
-/** THE GUEST GETS MORE SLACK (Pato, MESITA-5271: "if the guest disconnects be
- *  more tolerant than if the waiter disconnects"): a guest looks for cash,
- *  takes a call, loses signal at the table; a waiter is working the ticket.
- *  A silent waiter ends it in a minute, a silent guest in three. */
-export const GUEST_GONE_SECONDS = 180;
+// Each poll stamps its side; a bill whose other side has been silent on its
+// turn for its grace ends. THE GRACE IS CONFIGURATION (MESITA-5715): the two
+// numbers saved on Admin › Offers, read once per request by readPayBillGrace
+// (money-config.ts) and handed down to every function here. The constants are
+// the defaults that reader falls back to, kept exported from this file.
+export { GONE_SECONDS, GUEST_GONE_SECONDS } from "../wallet/money-config.ts";
 
 /** How long the OTHER side may be silent before `side`'s poll ends the
  *  ticket: the waiter's poll judges the guest, the guest's the waiter. Pure. */
-export function goneSeconds(side: "guest" | "waiter"): number {
-  return side === "waiter" ? GUEST_GONE_SECONDS : GONE_SECONDS;
+export function goneSeconds(side: "guest" | "waiter", grace: PayBillGrace): number {
+  return side === "waiter" ? grace.guest_seconds : grace.waiter_seconds;
 }
 
 /** Stamps `side` on the bill; when the other side is gone or the clock ran
  *  out, ends the ticket through endTicket. Returns the bill as it now stands.
  *  Never throws on the ending: a failed end leaves it for the next poll. */
-export async function seeBill(admin: SupabaseClient, b: BillRow, side: "guest" | "waiter"): Promise<BillRow> {
+export async function seeBill(admin: SupabaseClient, b: BillRow, side: "guest" | "waiter", grace: PayBillGrace): Promise<BillRow> {
   if (!["open", "sent", "declined", "accepted"].includes(b.status) || b.ended_by || b.left_by) return b;
-  const r = await callTabRpc(admin, "pay_bill_seen", { p_bill_id: b.id, p_side: side, p_gone_seconds: goneSeconds(side) });
+  const r = await callTabRpc(admin, "pay_bill_seen", { p_bill_id: b.id, p_side: side, p_gone_seconds: goneSeconds(side, grace) });
   const left = r.ok === true && (r.left === "guest" || r.left === "waiter") ? r.left : null;
   const by: EndBy | null = r.ok === true && r.deadline_passed === true ? "timer" : left ? `left:${left}` : null;
   if (!by) return b;
@@ -459,31 +458,35 @@ async function tellGuest(admin: SupabaseClient, b: BillRow, by: Exclude<EndBy, "
 
 /** Which side has gone silent past its limit on its turn, or null (MESITA-5273):
  *  the twin of pay_bill_seen read from both sides at once, for the cron when no
- *  phone is left to poll. The waiter is checked first (its 60 s run out first).
- *  A ticket whose clock ran out is the timer's, not a silence. Pure. */
-export function silentSide(b: Parameters<typeof otherQuiet>[0], nowMs: number): "guest" | "waiter" | null {
-  if (otherQuiet(b, "guest", nowMs)?.closes_in_s === 0) return "waiter";
-  if (otherQuiet(b, "waiter", nowMs)?.closes_in_s === 0) return "guest";
+ *  phone is left to poll. The waiter is checked first: where both are watched
+ *  and both ran out, it is the waiter who left. A ticket whose clock ran out
+ *  is the timer's, not a silence. Pure. */
+export function silentSide(b: Parameters<typeof otherQuiet>[0], nowMs: number, grace: PayBillGrace): "guest" | "waiter" | null {
+  if (otherQuiet(b, "guest", nowMs, grace)?.closes_in_s === 0) return "waiter";
+  if (otherQuiet(b, "waiter", nowMs, grace)?.closes_in_s === 0) return "guest";
   return null;
 }
 
 /** THE SILENT SWEEP (MESITA-5273): with both phones gone nobody polls, so a
  *  side silent past its limit was ended only by the 10-minute clock. The cron
  *  ends it as that side leaving, through endTicket, so the hold comes back
- *  minutes sooner and the guest is told why. Only tickets unchanged for a
- *  minute are read. */
+ *  minutes sooner and the guest is told why. The grace is read here, once per
+ *  sweep (MESITA-5715). Only tickets unchanged for the shorter of the two
+ *  graces are read: no side can be past its limit on a newer one. */
 export async function sweepSilentBills(admin: SupabaseClient, livemode: boolean, nowMs = Date.now()): Promise<{ ended: number; failed: number }> {
+  const grace = await readPayBillGrace(admin);
+  const shortest = Math.min(grace.guest_seconds, grace.waiter_seconds);
   const { data, error } = await admin.from("pay_bills").select(BILL_COLUMNS)
     .eq("livemode", livemode).in("status", ["open", "sent", "declined", "accepted"])
     .is("ended_by", null).is("left_by", null)
     .gt("deadline_at", new Date(nowMs).toISOString())
-    .lte("updated_at", new Date(nowMs - GONE_SECONDS * 1000).toISOString())
+    .lte("updated_at", new Date(nowMs - shortest * 1000).toISOString())
     .order("updated_at", { ascending: true }).limit(200);
   if (error) throw new Error(`pay_bills_silent_sweep: ${error.message}`);
   let ended = 0, failed = 0;
   for (const b of (data ?? []) as BillRow[]) {
     try {
-      const side = silentSide(b, nowMs);
+      const side = silentSide(b, nowMs, grace);
       if (!side) continue;
       const r = await endTicket(admin, b, `left:${side}`);
       if (r.ok && r.outcome === "ended") ended++;
