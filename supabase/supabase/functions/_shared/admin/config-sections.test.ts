@@ -226,13 +226,14 @@ const CASES: Record<string, SectionCase> = {
   flags: {
     // One flag flipped on. A name that is not a flag (retired, or a typo) is
     // dropped, and the flag the save did not send stays off.
-    valid: { config: { genesis_onboard: true, retired_flag: true } },
+    // The stamp the page loaded rides along: flags refuse a save without it.
+    valid: { config: { genesis_onboard: true, retired_flag: true }, expectedUpdatedAt: STAMP },
     assertSaved: (saved, row) => {
       assertEquals(saved.config, { credit_account_document: false, genesis_onboard: true });
       assertEquals(row.feature_flags, { credit_account_document: false, genesis_onboard: true });
     },
     // Refused, never read as off: "yes" is not a switch position.
-    invalid: { config: { genesis_onboard: "yes" } },
+    invalid: { config: { genesis_onboard: "yes" }, expectedUpdatedAt: STAMP },
     refuse: { status: 400, contains: "genesis_onboard must be true or false" },
   },
 
@@ -515,4 +516,30 @@ Deno.test("flags: expectedUpdatedAt makes the write conditional; a stale page ge
   );
   assertEquals(bad.status, 400);
   assertEquals(row.feature_flags, { credit_account_document: true, genesis_onboard: true });
+});
+
+// ── MESITA-5617: a flags save with no stamp is refused, never written blind ──
+
+Deno.test("flags: a save with no expectedUpdatedAt gets 409 config_conflict and writes nothing", async () => {
+  const row = seedRow();
+  row.feature_flags = { genesis_onboard: true };
+  const admin = fakeAdmin(row);
+  const before = { ...row };
+  for (const stamp of [{}, { expectedUpdatedAt: null }, { expectedUpdatedAt: "" }]) {
+    const res = await writeConfigSection(
+      { admin, userId: USER, body: { config: { genesis_onboard: false }, ...stamp } },
+      "flags",
+    );
+    assertEquals(res.status, 409, `a save with ${JSON.stringify(stamp)} was not refused`);
+    const refused = await body(res);
+    assertEquals([refused.ok, refused.code], [false, "config_conflict"]);
+    assertEquals(row, before, `a save with ${JSON.stringify(stamp)} still wrote`);
+  }
+  // The same save with the stamp the page loaded lands.
+  const ok = await writeConfigSection(
+    { admin, userId: USER, body: { config: { genesis_onboard: false }, expectedUpdatedAt: STAMP } },
+    "flags",
+  );
+  assertEquals(ok.status, 200);
+  assertEquals(row.feature_flags, { credit_account_document: false, genesis_onboard: false });
 });
