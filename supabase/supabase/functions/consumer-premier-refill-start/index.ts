@@ -1,7 +1,7 @@
 // Supabase Edge Function — consumer-premier-refill-start
 //
 // MESITA-3168: a signed-in guest buys an Upgrade pack for a place (one year
-// of Mesita Pro for 99 USD or of Mesita Max for 999 USD, MESITA-3919; no owner check). The checks run
+// of Mesita Pro for US$99 or of Mesita Max for US$999, MESITA-3919; no owner check). The checks run
 // first (premier_refill_check, the same refusals premier_add_days would
 // answer); then a purchase row and a Stripe Checkout `payment`, card only.
 // Nothing is granted here: the days land when consumer-premier-refill-get

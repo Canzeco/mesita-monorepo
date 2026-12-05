@@ -11,6 +11,12 @@ on:
       - "apps/*/public/brand/**"
       - "apps/mobile-consumer/src/generated/brand.ts"
       - "scripts/sync-brand.ts"
+      # The phone's tokens and tab order come from the web guest app
+      # (scripts/sync-brand-mobile.ts): its globals.css, above, and its routes.
+      - "apps/mobile-consumer/src/generated/design-tokens.ts"
+      - "apps/mobile-consumer/src/generated/route-map.ts"
+      - "apps/web-consumer/src/lib/routes/map.ts"
+      - "scripts/sync-brand-mobile.ts"
       # The status colour names are the ticket catalog's (STATUS_COLORS).
       - "packages/place-profile/src/lib/ticket-catalog.ts"
       - "deno.json"
@@ -43,6 +49,10 @@ jobs:
               - 'apps/*/public/brand/**'
               - 'apps/mobile-consumer/src/generated/brand.ts'
               - 'scripts/sync-brand.ts'
+              - 'apps/mobile-consumer/src/generated/design-tokens.ts'
+              - 'apps/mobile-consumer/src/generated/route-map.ts'
+              - 'apps/web-consumer/src/lib/routes/map.ts'
+              - 'scripts/sync-brand-mobile.ts'
               - 'packages/place-profile/src/lib/ticket-catalog.ts'
               - 'deno.json'
               - '.github/workflows/brand.yml'
@@ -72,3 +82,9 @@ jobs:
       # scripts/render-brand-raster.mjs, which needs a local browser.
       - name: Check
         run: deno task sync-brand:check
+
+      # The phone's colours, corner radii and tab order are generated from the
+      # web guest app. Nothing ran this check, so a token the web deleted
+      # stayed in the phone's file (MESITA-5592).
+      - name: Check the phone's tokens
+        run: deno task sync-brand:mobile:check

@@ -11,6 +11,7 @@
 // read by the caller; a request before the signature is needs_contract.
 
 import { type CreditLineErrorCode, type CreditLineRequest, type CreditLineRow, inCatalog } from "./credit-lines.ts";
+import { moneyLabel } from "../core/money-label.ts";
 import { type FxError, type FxRate, fxSupported, localCents, rate4 } from "./fx.ts";
 
 export type RequestDeps = {
@@ -62,13 +63,11 @@ export type RequestOutcome =
 const fail = (code: CreditLineErrorCode, error: string, extra?: Record<string, unknown>): RequestOutcome =>
   ({ ok: false, code, error, ...(extra ? { extra } : {}) });
 
-const usd = (cents: number) => `US$${(cents / 100).toLocaleString("en-US")}`;
-
 export async function requestCreditLine(deps: RequestDeps, req: CreditLineRequest): Promise<RequestOutcome> {
   const stored = await deps.byRequestId(req.request_id);
   if (stored) {
     if (stored.usd_cents === req.usd_cents && stored.livemode === deps.livemode) return { ok: true, replay: true, line: stored };
-    return fail("request_id_conflict", `This request was already sent for ${stored.usd_cents === null ? "another amount" : usd(stored.usd_cents)}`, {
+    return fail("request_id_conflict", `This request was already sent for ${stored.usd_cents === null ? "another amount" : moneyLabel(stored.usd_cents, "USD")}`, {
       line_id: stored.id, usd_cents: stored.usd_cents,
     });
   }

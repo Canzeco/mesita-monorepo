@@ -35,6 +35,10 @@
 // after a place confirms or counter-offers: it is parked due now and the
 // engine is kicked with intent callback_retry (the cron wakes it within a
 // minute if the kick is lost).
+//
+// Every outcome also closes the call's row in its leg's log (MESITA-5562,
+// call-log.ts): when it ended, how long it lasted, the line it earned and the
+// agent's summary. The row is written in the same compare-and-swap patch.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
@@ -52,6 +56,7 @@ import type { ReservationLegVars } from "./reservation-legs.ts";
 import { rowPlaceId } from "../places/place-id.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { asLog, type CallFacts, callFacts, closeEntry, LOG_FIELD } from "./call-log.ts";
 
 // ── The signature ──────────────────────────────────────────────────────────
 
@@ -128,6 +133,8 @@ export type CallResult = {
   /** Why the result was never read (the cron's give-up only): the read
    *  failed, or the status never became final. Goes on the ticket's note. */
   unread?: string;
+  /** Start, duration and the agent's summary, when the conversation was read. */
+  facts?: CallFacts;
 };
 
 /** The conversation object — the GET /v1/convai/conversations/{id} body and
@@ -157,6 +164,7 @@ export function readConversation(conv: unknown): CallResult {
       : null,
     errorCode: err && typeof err.code === "number" ? err.code : null,
     voicemail,
+    facts: callFacts(conv),
   };
 }
 
@@ -223,7 +231,7 @@ export const AWAITING: Record<Leg, { conv: string; field: string; state: string 
 };
 
 export const OUTCOME_TICKET_COLUMNS =
-  "id, consumer_id, reference_code, reserved_at, state, place_id, run_id, claimed_at, attempts, call_attempts, attempts_planned, attempts_state, last_conversation_id, callback_state, callback_conversation_id, callback_attempts, notice_kind, notice_state, notice_attempts, notice_conversation_id, reminder_state, reminder_conversation_id, outage_retries, modification_of, consumer_notify, confirm_notify, reported_verdict, outcome_note, reported_time";
+  "id, consumer_id, reference_code, reserved_at, state, place_id, run_id, claimed_at, attempts, callback_log, notice_log, reminder_log, call_attempts, attempts_planned, attempts_state, last_conversation_id, callback_state, callback_conversation_id, callback_attempts, notice_kind, notice_state, notice_attempts, notice_conversation_id, reminder_state, reminder_conversation_id, outage_retries, modification_of, consumer_notify, confirm_notify, reported_verdict, outcome_note, reported_time";
 
 export type OutcomeTicket = {
   id: string;
@@ -235,6 +243,10 @@ export type OutcomeTicket = {
   run_id: string | null;
   claimed_at?: string | null;
   attempts: unknown;
+  /** The other three legs' logs (MESITA-5562); absent reads as empty. */
+  callback_log?: unknown;
+  notice_log?: unknown;
+  reminder_log?: unknown;
   call_attempts: number | null;
   attempts_planned: number | null;
   attempts_state: string | null;
@@ -292,13 +304,52 @@ const REPORTABLE = ["confirmed", "declined", "counter_offer", "unreachable", "wr
 const num = (v: number | null | undefined) => (typeof v === "number" ? v : 0);
 const cut = (s: string) => s.slice(0, 200);
 
-/** The patch one finished call earns — the rules the poller applied. */
+/** The patch one finished call earns — the rules the poller applied — with
+ *  the call's row in its leg's log closed (MESITA-5562). */
 export function decideLegOutcome(
   leg: Leg,
   t: OutcomeTicket,
   r: CallResult,
   place: OutcomePlace | null,
   now: Date = new Date(),
+): LegDecision {
+  const d = decideLeg(leg, t, r, place, now);
+  const row = t as unknown as Record<string, unknown>;
+  const conv = row[AWAITING[leg].conv];
+  if (typeof conv !== "string" || conv === "") return d;
+  const field = LOG_FIELD[leg];
+  const patch = d.patch as Record<string, unknown>;
+  // The booking decision already carries its log, each row's result set.
+  const log = asLog(leg === "book" && Array.isArray(patch.attempts) ? patch.attempts : row[field]);
+  return {
+    ...d,
+    patch: {
+      ...d.patch,
+      [field]: closeEntry(log, conv, {
+        result: leg === "book" ? undefined : guestCallResult(r),
+        outcome: typeof patch.last_call_state === "string" ? patch.last_call_state : null,
+        facts: r.facts,
+        now,
+      }),
+    },
+  };
+}
+
+/** A guest call's, notice's or reminder's result code. */
+function guestCallResult(r: CallResult): string {
+  if (r.answered) return r.voicemail ? "voicemail" : "answered";
+  if (r.final && r.status === "failed" && classifyFailedConversation(r.errorCode) === "platform") {
+    return "platform_killed";
+  }
+  return r.final ? "no_answer" : "unknown";
+}
+
+function decideLeg(
+  leg: Leg,
+  t: OutcomeTicket,
+  r: CallResult,
+  place: OutcomePlace | null,
+  now: Date,
 ): LegDecision {
   const zone = placeZone(place);
   const reservedAt = t.reserved_at ? new Date(t.reserved_at) : null;
@@ -544,13 +595,14 @@ function decideBooking(
 
   if (!reported && platformKill) {
     // The platform killed a placed call: park on the outage clock, attempt
-    // NOT charged.
-    const kept = attempts.filter((a) => a !== entry);
+    // NOT charged. Its row stays in the log (MESITA-5562): the call was
+    // placed, and the retry dials under the same intent number.
+    setResult("platform_killed");
     const next = outageRetryAt(num(t.outage_retries), now);
     return {
       patch: next
         ? {
-          attempts: kept,
+          attempts,
           call_attempts: n - 1,
           outage_retries: num(t.outage_retries) + 1,
           attempts_state: "scheduled",
@@ -558,7 +610,7 @@ function decideBooking(
           last_call_state: cut(`intent ${n}: platform killed the call (code ${r.errorCode}) — ${next.reason}`),
         }
         : {
-          attempts: kept,
+          attempts,
           call_attempts: n - 1,
           attempts_state: "exhausted",
           next_attempt_at: null,

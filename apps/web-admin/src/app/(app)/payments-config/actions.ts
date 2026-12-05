@@ -8,6 +8,7 @@
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
+import { ticketStatus, voucherTicketStatus } from "@mesita/place-profile/lib/ticket-catalog";
 import {
   PACKAGE_FIELDS,
   PRICE_MULT_FIELDS,
@@ -195,6 +196,9 @@ export type VoucherDispute = {
   bonus_cents: number;
   currency: string;
   status: string;
+  /** The purchase's one status, a voucher key of the ticket status catalog
+   *  (MESITA-5582). Null only for a stored status the catalog does not know. */
+  ticket_status: string | null;
   dispute_status: string;
   disputed_at: string;
   paid_at: string | null;
@@ -213,6 +217,21 @@ function totalsOf(v: unknown): Record<VoucherSize, SizeTotal> {
   return { welcome: sizeTotal(r.welcome), small: sizeTotal(r.small), medium: sizeTotal(r.medium), big: sizeTotal(r.big) };
 }
 
+/** A disputed purchase's catalog status. The server's `ticket_status` when it
+ *  is a voucher key of the catalog; a server that has not sent one yet is read
+ *  through the catalog's own mapper, so the word never comes from here. */
+function voucherCatalogStatus(p: Record<string, unknown>, nowMs: number): string | null {
+  if (typeof p.ticket_status === "string" && ticketStatus("voucher", p.ticket_status)) return p.ticket_status;
+  return voucherTicketStatus(
+    {
+      status: String(p.status ?? ""),
+      dispute_status: typeof p.dispute_status === "string" ? p.dispute_status : null,
+      paid_at: typeof p.paid_at === "string" ? p.paid_at : null,
+    },
+    nowMs,
+  );
+}
+
 /** Admin › Offers' voucher sales by week, per place and in total, plus the
  *  dispute/chargeback alert — admin-voucher-sales-get. Nothing here
  *  writes; the dispute is written by Stripe through connect-events.ts. */
@@ -220,6 +239,7 @@ export async function getVoucherSales(): Promise<ActionResult<VoucherSales>> {
   const r = await efInvoke<Record<string, unknown>>("admin-voucher-sales-get", {});
   if (!r.ok) return { ok: false, error: r.error };
   const d = r.data;
+  const nowMs = Date.now();
   const weeks = (Array.isArray(d.weeks) ? d.weeks : []).map((w: Record<string, unknown>) => ({
     week_start: String(w.week_start ?? ""),
     currency: String(w.currency ?? "mxn").toUpperCase(),
@@ -241,6 +261,7 @@ export async function getVoucherSales(): Promise<ActionResult<VoucherSales>> {
     bonus_cents: typeof p.bonus_cents === "number" ? p.bonus_cents : 0,
     currency: String(p.currency ?? "mxn").toUpperCase(),
     status: String(p.status ?? ""),
+    ticket_status: voucherCatalogStatus(p, nowMs),
     dispute_status: String(p.dispute_status ?? ""),
     disputed_at: String(p.disputed_at ?? ""),
     paid_at: typeof p.paid_at === "string" ? p.paid_at : null,

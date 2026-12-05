@@ -54,10 +54,14 @@ export type PurchaseCardRow = {
    *  (application_fee) or not (invoice, the default). fee.ts reads both. */
   application_fee_cents?: number | null;
   fee_collected?: string | null;
+  /** MESITA-5611: when the purchase was credited; null while it never was
+   *  (absent on an older read: never). Tells a `needs_review` row the settle
+   *  gave up on from one a refund left behind. */
+  paid_at?: string | null;
 };
 
 const COLUMNS =
-  "id, status, consumer_id, place_id, voucher, amount_cents, bonus_cents, stripe_account_id, stripe_checkout_session_id, stripe_payment_intent_id, created_at, basket_lead_id, pay_source, pay_with, application_fee_cents, fee_collected";
+  "id, status, consumer_id, place_id, voucher, amount_cents, bonus_cents, stripe_account_id, stripe_checkout_session_id, stripe_payment_intent_id, created_at, basket_lead_id, pay_source, pay_with, application_fee_cents, fee_collected, paid_at";
 
 /** The purchase row's writes, behind one seam so the money tests can fake it. */
 export type PurchaseStore = {

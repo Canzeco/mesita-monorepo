@@ -15,8 +15,15 @@
 //    `{ ok: false, code: "config_conflict", error: "config changed, reload" }`.
 //    Without it the write is unconditional, as before (older consoles).
 //
+// 3. THE LIKES RANKING PARAMETERS ARE REFUSED, NOT CLAMPED (MESITA-5588).
+//    `social` merges one level down like `params` and `map`, so the Social
+//    box's `{ latestEvents }` save keeps `halfLifeHours`, `followerCap` and
+//    `unknownFollowers`, and a save of those keeps `latestEvents`. A sent
+//    likes key outside its bounds is 400 and nothing is written.
+//
 // Answer: `{ ok, config, updatedAt }`, the saved config normalized.
 import { asRecord } from "../core/config-coerce.ts";
+import { socialLikesError } from "../discovery/discovery-config.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
 import { readAppConfig, writeAppConfig } from "./write-config.ts";
 import {
@@ -26,7 +33,7 @@ import {
 } from "./config-section-base.ts";
 
 /** The stored blob with the incoming one laid over it: top-level keys
- *  replace, `params` and `map` merge one level down. */
+ *  replace, `params`, `map` and `social` merge one level down. */
 export function mergeDiscoveryWrite(stored: unknown, incoming: unknown): Record<string, unknown> {
   const s = asRecord(stored);
   const i = asRecord(incoming);
@@ -35,6 +42,7 @@ export function mergeDiscoveryWrite(stored: unknown, incoming: unknown): Record<
     ...i,
     params: { ...asRecord(s.params), ...asRecord(i.params) },
     map: { ...asRecord(s.map), ...asRecord(i.map) },
+    social: { ...asRecord(s.social), ...asRecord(i.social) },
   };
 }
 
@@ -46,6 +54,8 @@ export async function writeDiscoverySection(
   if (expected !== undefined && expected !== null && typeof expected !== "string") {
     return jsonError("expectedUpdatedAt must be the updatedAt string the page loaded", 400);
   }
+  const refused = socialLikesError(asRecord(ctx.body.config).social);
+  if (refused) return jsonError(refused, 400);
   const cur = await readAppConfig(ctx.admin, `${section.column}, updated_at`, `${section.column}_read`);
   if (!cur.ok) return cur.response;
   if (!cur.row) return appConfigMissing();

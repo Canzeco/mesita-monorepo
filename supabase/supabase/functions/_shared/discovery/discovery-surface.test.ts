@@ -30,7 +30,7 @@ Deno.test("the model is Pato's: four sources (Google Nearby gone, MESITA-2872), 
     "Mesita Social Search",
   ]);
   assertEquals(DISCOVERY_PIPELINES.map((p) => p.label), ["Name", "Map", "Catalog", "Deep"]);
-  assertEquals(DISCOVERY_SIGNALS.map((s) => s.label), ["Description", "Proximity", "Popularity"]);
+  assertEquals(DISCOVERY_SIGNALS.map((s) => s.label), ["Description", "Proximity", "Google"]);
   assertEquals(DISCOVERY_GATES.map((g) => g.label), ["Family", "Radius"]);
   // The Map ranks by Popularity alone; only the Catalog reads Proximity and
   // only the Map gates on a radius (MESITA-2909).

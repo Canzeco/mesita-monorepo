@@ -1,4 +1,5 @@
-import { Badge } from "./ui/badge";
+import { ticketStatus, type TicketType } from "@mesita/place-profile/lib/ticket-catalog";
+import { Badge, StatusBadge } from "./ui/badge";
 
 export type ChipTone = "neutral" | "success" | "warning" | "danger";
 
@@ -26,5 +27,35 @@ export function Chip({
       {dot ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" /> : null}
       {children}
     </Badge>
+  );
+}
+
+/**
+ * A ticket's status, word and colour both from the ticket status catalog
+ * (packages/place-profile/src/lib/ticket-catalog.ts, MESITA-5582): the same
+ * ticket reads the same word here, in the Business Monitor and in the
+ * consumer app. `status` is a catalog key (the server's `ticket_status`); a
+ * key the catalog does not hold, or none, reads Unknown, never the raw
+ * string. `dot` marks a status that is running now.
+ */
+export function StatusChip({
+  type,
+  status,
+  dot = false,
+  className,
+}: {
+  type: TicketType;
+  status: string | null | undefined;
+  dot?: boolean;
+  /** Layout only (margin). */
+  className?: string;
+}) {
+  const row = status ? ticketStatus(type, status) : null;
+  if (!row) return <Chip className={className}>Unknown</Chip>;
+  return (
+    <StatusBadge color={row.color} className={className} data-ticket-status={row.key}>
+      {dot ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" /> : null}
+      {row.label}
+    </StatusBadge>
   );
 }

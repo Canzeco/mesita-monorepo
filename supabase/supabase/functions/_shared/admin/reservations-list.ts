@@ -4,8 +4,10 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { attachPlaces } from "../reservations/reservation-places.ts";
-import { PASSED_GRACE_MS, ticketSelect, withLegs } from "../reservations/reservation-doc.ts";
+import { PASSED_GRACE_MS, ticketSelect } from "../reservations/reservation-doc.ts";
 import { withTicketStatus } from "../reservations/reservation-list.ts";
+import { CALL_COLUMNS, type CallRow, flattenLegs } from "../reservations/reservation-split.ts";
+import { callLegViews } from "../reservations/call-log.ts";
 
 const ROW_CAP = 500;
 // `.in()` travels in the GET query string; look ids up in slices.
@@ -47,16 +49,30 @@ export async function listAllReservations(admin: SupabaseClient): Promise<Respon
     console.error("[admin-reservations-list] tickets_read", error.message);
     return json({ ok: false, error: `tickets_read: ${error.message}` }, 500);
   }
-  let all: TicketRow[];
-  try {
-    all = await withLegs<TicketRow>(admin, data as unknown as TicketRow[], ADMIN_COLUMNS);
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    console.error("[admin-reservations-list] calls_read", msg);
-    return json({ ok: false, error: `tickets_read: ${msg}` }, 500);
+  const page = (data ?? []) as unknown as Array<Record<string, unknown>>;
+  const capped = page.length > ROW_CAP;
+  // Each ticket's four calls, read once: attempts_state for the row, and
+  // every leg's own note and log rows for its call history (MESITA-5562).
+  const calls: CallRow[] = [];
+  const ticketIds = page.slice(0, ROW_CAP).map((r) => String(r.id));
+  for (let i = 0; i < ticketIds.length; i += LOOKUP_CHUNK) {
+    const c = await admin
+      .from("reservation_calls")
+      .select(CALL_COLUMNS)
+      .in("reservation_id", ticketIds.slice(i, i + LOOKUP_CHUNK));
+    if (c.error) {
+      console.error("[admin-reservations-list] calls_read", c.error.message);
+      return json({ ok: false, error: `tickets_read: ${c.error.message}` }, 500);
+    }
+    calls.push(...((c.data ?? []) as unknown as CallRow[]));
   }
-  const capped = all.length > ROW_CAP;
-  const rows = all.slice(0, ROW_CAP);
+  const callsOf = new Map<string, CallRow[]>();
+  for (const c of calls) {
+    const list = callsOf.get(c.reservation_id);
+    if (list) list.push(c);
+    else callsOf.set(c.reservation_id, [c]);
+  }
+  const rows = flattenLegs(page.slice(0, ROW_CAP), ADMIN_COLUMNS, calls, []) as unknown as TicketRow[];
 
   const guests = new Map<string, GuestRow>();
   const consumerIds = [...new Set(rows.map((r) => r.consumer_id).filter((v): v is string => !!v))];
@@ -103,6 +119,7 @@ export async function listAllReservations(admin: SupabaseClient): Promise<Respon
         guest_last_name: r.guest_last_name,
         is_test: r.is_test === true,
         attempts_state: r.attempts_state,
+        calls: callLegViews(callsOf.get(r.id) ?? []),
         created_at: r.created_at,
         confirmed_at: r.confirmed_at,
         cancelled_at: r.cancelled_at,

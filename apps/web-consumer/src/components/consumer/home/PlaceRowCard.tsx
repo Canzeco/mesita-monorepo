@@ -81,16 +81,15 @@ function ScoreLabel({
     : null;
   const rows: Array<[string, string]> = [
     ["Lane", (lane && LANE_NAMES[lane]) || (ad ? "Inorganic" : "Organic")],
-    // Popularity = Google × the Foursquare boost (MESITA-4515, MESITA-4517).
+    ["Proximity", scoreNumber(area.signals.proximity)],
+    // Google × the Foursquare boost is the old Popularity (MESITA-4515,
+    // MESITA-4517); it has no row of its own since MESITA-5618.
     // The row shows only our boost, not Foursquare's raw 0–1 score (Pato,
     // MESITA-4692: "show boost implicit").
     ...(area.google !== undefined ? [["Google", scoreNumber(area.google)] as [string, string]] : []),
     ...(area.foursquare
       ? [["Foursquare", `×${scoreNumber(area.foursquare.boost)}`] as [string, string]]
       : []),
-    ["Popularity", scoreNumber(area.signals.popularity)],
-    ["Proximity", scoreNumber(area.signals.proximity)],
-    ["Premier", `×${scoreNumber(area.premierBoost ?? area.selectedFactor ?? 1)}`],
     // Timing (MESITA-5253, MESITA-5294): one row, the multiplier; open hours,
     // Visiting hours and closeness are all inside it.
     ...(area.timing !== undefined
@@ -98,6 +97,7 @@ function ScoreLabel({
           ["Timing", `×${scoreNumber(area.timing)}`] as [string, string],
         ]
       : []),
+    ["Premier", `×${scoreNumber(area.premierBoost ?? area.selectedFactor ?? 1)}`],
     ["Final", scoreNumber(area.final)],
   ];
   return (

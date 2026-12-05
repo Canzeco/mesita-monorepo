@@ -1,11 +1,13 @@
 /**
  * @vitest-environment happy-dom
  */
-// Money (MESITA-4647): the Offers shop charges exactly the basket on screen,
-// once, with the guest's selected saved card; the steppers are locked while
-// the charge is out; the receipt is the copy taken at Pay. A declined charge
-// keeps the basket; with no usable card Pay opens Add a card and charges
-// nothing. A money guard under the MVP test rule, not a layout pin.
+// Money (MESITA-4647): the Offers shop charges exactly the row picked on
+// screen, once, with the guest's selected saved card; the rows are locked
+// while the charge is out; the receipt is the copy taken at Pay. A declined
+// charge keeps the pick; with no usable card Pay opens Add a card and charges
+// nothing. One row at a time, one of it (MESITA-5584); the server's basket
+// and its caps are untouched. A money guard under the MVP test rule, not a
+// layout pin.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -45,19 +47,21 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function mount(actions: PlaceActions, opts: { pick?: string } = {}) {
+function mount(actions: PlaceActions, opts: { pick?: string; money?: PlaceMoney } = {}) {
   document.body.innerHTML = `<div id="host"></div>`;
   root = createRoot(document.getElementById("host")!);
-  const place = { name: "Probe", photos: [], money: MONEY } as unknown as PlaceDetail;
+  const place = { name: "Probe", photos: [], money: opts.money ?? MONEY } as unknown as PlaceDetail;
   act(() => {
     root!.render(<VouchersPane place={place} actions={actions} pick={opts.pick} />);
   });
 }
 
 const q = (sel: string) => document.querySelector<HTMLButtonElement>(sel);
-function plus(key: string) {
-  act(() => q(`[data-voucher="${key}"] [data-offer-plus]`)!.click());
+/** Tap a row: it becomes the one picked row. */
+function pick(key: string) {
+  act(() => q(`[data-voucher="${key}"] [data-offer-pick]`)!.click());
 }
+const pickedKeys = () => [...document.querySelectorAll("[data-voucher][data-picked]")].map((el) => el.getAttribute("data-voucher"));
 /** Pay, then the confirmation's Pay (MESITA-5354): nothing is charged before it. */
 function payTap() {
   act(() => {
@@ -80,20 +84,23 @@ async function pay() {
 }
 
 describe("the Offers shop's charge (MESITA-4647)", () => {
-  it("charges the whole basket once with the selected saved card; the receipt is what was sent", async () => {
+  it("charges the one picked row once with the selected saved card; the receipt is what was sent", async () => {
     const buy = vi.fn(async (_items: VoucherBasketItem[], _card: string | null): Promise<VoucherBuyOutcome> => "paid");
     mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" });
-    // An empty basket charges nothing: no totals and no Pay until a voucher
-    // is picked; the black "Select an offer" is disabled (MESITA-4828).
+    // Nothing picked charges nothing: no Pay until a row is picked; "Select
+    // an offer" is disabled (MESITA-4828).
     expect(q("[data-offer-select]")!.disabled).toBe(true);
     expect(q("[data-offer-pay]")).toBeNull();
     expect(buy).not.toHaveBeenCalled();
-    // One Big per purchase (MESITA-5134): the second + is refused.
-    plus("voucher_5000");
-    expect(q('[data-voucher="voucher_5000"] [data-offer-plus]')!.disabled).toBe(true);
-    plus("voucher_5000");
-    plus("voucher_200");
-    expect(q("[data-offer-pay]")!.textContent).toContain("MX$10,100");
+    // SINGLE SELECT (MESITA-5584): a second tap on the same row adds
+    // nothing, and a tap on another row replaces the pick.
+    pick("voucher_200");
+    pick("voucher_200");
+    expect(pickedKeys()).toEqual(["voucher_200"]);
+    pick("voucher_5000");
+    expect(pickedKeys()).toEqual(["voucher_5000"]);
+    // The button names the row's pay and get amounts.
+    expect(q("[data-offer-pay]")!.textContent).toBe("Pay MX$10,000 · Get MX$15,000");
     // CONFIRM FIRST (MESITA-5354): Pay opens the confirmation and charges
     // nothing; Cancel keeps the basket and charges nothing.
     act(() => {
@@ -109,77 +116,88 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     await pay();
     expect(buy).toHaveBeenCalledTimes(1);
     // Each line carries the price the guest saw (expected_cents).
-    expect(buy).toHaveBeenCalledWith(
-      [
-        { voucher: "voucher_200", qty: 1, expected_cents: { price_cents: 10000, credit_cents: 11000 } },
-        { voucher: "voucher_5000", qty: 1, expected_cents: { price_cents: 1000000, credit_cents: 1500000 } },
-      ],
-      "pm_pick",
-    );
+    expect(buy).toHaveBeenCalledWith([{ voucher: "voucher_5000", qty: 1, expected_cents: { price_cents: 1000000, credit_cents: 1500000 } }], "pm_pick");
     const receipt = document.querySelector("[data-offer-receipt]")!;
     expect(receipt.getAttribute("data-offer-receipt")).toBe("paid");
     expect(receipt.textContent).toContain("1 × Big");
-    expect(receipt.textContent).toContain("MX$10,100");
-    expect(receipt.textContent).toContain("MX$15,110");
+    expect(receipt.textContent).toContain("MX$10,000");
+    expect(receipt.textContent).toContain("MX$15,000");
+    expect(receipt.textContent).not.toContain("Small");
   });
 
-  it("locks the steppers while the charge is out", async () => {
+  it("locks the rows while the charge is out", async () => {
     let answer: (v: VoucherBuyOutcome) => void = () => {};
     const buy = vi.fn(() => new Promise<VoucherBuyOutcome>((r) => (answer = r)));
     mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" });
-    plus("voucher_200");
+    pick("voucher_200");
     payTap();
-    expect(q('[data-voucher="voucher_200"] [data-offer-plus]')!.disabled).toBe(true);
-    plus("voucher_200");
+    // No row can be picked while the card answers: the charge out is the
+    // row on screen.
+    expect(q('[data-voucher="voucher_1000"] [data-offer-pick]')!.disabled).toBe(true);
+    pick("voucher_1000");
+    expect(pickedKeys()).toEqual(["voucher_200"]);
     await act(async () => answer("failed"));
     expect(buy).toHaveBeenCalledTimes(1);
     expect(buy).toHaveBeenCalledWith([{ voucher: "voucher_200", qty: 1, expected_cents: { price_cents: 10000, credit_cents: 11000 } }], "pm_pick");
   });
 
-  it("a declined charge keeps the basket; no card opens Add a card and charges nothing", async () => {
+  it("a declined charge keeps the pick; no card opens Add a card and charges nothing", async () => {
     const declined = vi.fn(async (): Promise<VoucherBuyOutcome> => "failed");
     mount({ onBuyVoucher: declined, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" });
-    plus("voucher_5000");
+    pick("voucher_5000");
     await pay();
     expect(declined).toHaveBeenCalledTimes(1);
     expect(document.querySelector("[data-offer-receipt]")).toBeNull();
-    expect(q('[data-voucher="voucher_5000"] [data-offer-qty]')!.textContent).toBe("1");
+    expect(pickedKeys()).toEqual(["voucher_5000"]);
     act(() => root?.unmount());
 
     const buy = vi.fn(async (): Promise<VoucherBuyOutcome> => "paid");
     const addCard = vi.fn();
     mount({ onBuyVoucher: buy, onAddPayCard: addCard, payCards: { state: "ready", cards: [] }, payCardId: null });
-    plus("voucher_5000");
+    pick("voucher_5000");
     await pay();
     expect(buy).not.toHaveBeenCalled();
     expect(addCard).toHaveBeenCalledTimes(1);
-    expect(q('[data-voucher="voucher_5000"] [data-offer-qty]')!.textContent).toBe("1");
+    expect(pickedKeys()).toEqual(["voucher_5000"]);
   });
 
-  // MESITA-4710, one list since MESITA-5169: an asked voucher opens in the
-  // basket, a second pick joins it, and Pay charges exactly the steppers'
-  // items, once, even when tapped again while the charge is out.
-  it("an asked voucher opens in the basket and Pay charges the steppers' items once (MESITA-4710)", async () => {
+  // MESITA-4710, one list since MESITA-5169: an asked voucher opens picked,
+  // a tap on another row replaces it (MESITA-5584), and Pay charges exactly
+  // the picked row, once, even when tapped again while the charge is out.
+  it("an asked voucher opens picked and Pay charges the picked row once (MESITA-4710)", async () => {
     let answer: (v: VoucherBuyOutcome) => void = () => {};
     const buy = vi.fn((_items: VoucherBasketItem[], _card: string | null) => new Promise<VoucherBuyOutcome>((r) => (answer = r)));
     mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }, { pick: "voucher_200" });
     expect(document.querySelector("[data-offers-tab]")).toBeNull();
-    expect(q('[data-voucher="voucher_200"] [data-offer-qty]')!.textContent).toBe("1");
-    plus("voucher_1000");
+    expect(pickedKeys()).toEqual(["voucher_200"]);
+    expect(q("[data-offer-pay]")!.textContent).toBe("Pay MX$100 · Get MX$110");
+    pick("voucher_1000");
+    expect(pickedKeys()).toEqual(["voucher_1000"]);
     payTap();
     payTap();
     await act(async () => answer("paid"));
     expect(buy).toHaveBeenCalledTimes(1);
-    expect(buy).toHaveBeenCalledWith(
-      [
-        { voucher: "voucher_200", qty: 1, expected_cents: { price_cents: 10000, credit_cents: 11000 } },
-        { voucher: "voucher_1000", qty: 1, expected_cents: { price_cents: 100000, credit_cents: 115000 } },
-      ],
-      "pm_pick",
-    );
+    expect(buy).toHaveBeenCalledWith([{ voucher: "voucher_1000", qty: 1, expected_cents: { price_cents: 100000, credit_cents: 115000 } }], "pm_pick");
   });
 
-  it("the basket keeps the server's caps and drops what can't be bought", () => {
+  // B2 (MESITA-5584): a voucher that is off, sold out or already used keeps
+  // its row and can't be picked, so Pay never carries it.
+  it("a voucher that can't be bought is on show and can't be picked", () => {
+    const buy = vi.fn(async (): Promise<VoucherBuyOutcome> => "paid");
+    mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }, { pick: "voucher_welcome", money: { ...MONEY, sell: ["voucher_1000"], unavailable: { voucher_welcome: "used", voucher_200: "off" }, stock: { voucher_5000: { state: "sold_out", max_qty: 0 } } } });
+    expect(document.querySelectorAll("[data-voucher]")).toHaveLength(4);
+    for (const k of ["voucher_welcome", "voucher_200", "voucher_5000"]) expect(q(`[data-voucher="${k}"] [data-offer-pick]`)).toBeNull();
+    expect(q('[data-voucher="voucher_welcome"]')!.textContent).toContain("You had yours here");
+    expect(q('[data-voucher="voucher_200"]')!.textContent).toContain("Not at this place yet");
+    expect(q('[data-voucher="voucher_5000"]')!.textContent).toContain("Sold out");
+    // An asked voucher that can't be bought is not picked: nothing to pay.
+    expect(pickedKeys()).toEqual([]);
+    expect(q("[data-offer-select]")!.disabled).toBe(true);
+    expect(q("[data-offer-pay]")).toBeNull();
+    expect(q('[data-voucher="voucher_1000"] [data-offer-pick]')).not.toBeNull();
+  });
+
+  it("the server's basket keeps its caps and drops what can't be bought", () => {
     expect(basketItems({ voucher_welcome: 2, voucher_200: 9, voucher_1000: 1, voucher_5000: 3 }, (k) => k !== "voucher_1000")).toEqual([
       { voucher: "voucher_welcome", qty: 1 },
       { voucher: "voucher_200", qty: 5 },
@@ -194,13 +212,16 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
       ["price_changed", "Prices here changed. Check the new amounts."],
       ["bank_declined", "Your bank didn't approve the payment."],
     ] as const) {
-      const buy = vi.fn(async (): Promise<VoucherBuyOutcome> => out);
+      const buy = vi.fn(async (_items: VoucherBasketItem[], _card: string | null): Promise<VoucherBuyOutcome> => out);
       mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" });
-      plus("voucher_1000");
+      pick("voucher_1000");
       await pay();
+      // The request carries the price the guest saw, so the door can answer
+      // 409 price_changed (MESITA-5134).
+      expect(buy).toHaveBeenCalledWith([{ voucher: "voucher_1000", qty: 1, expected_cents: { price_cents: 100000, credit_cents: 115000 } }], "pm_pick");
       expect(document.querySelector("[data-offer-receipt]")).toBeNull();
       expect(document.querySelector("[data-offers-notice]")!.textContent).toBe(line);
-      expect(q('[data-voucher="voucher_1000"] [data-offer-qty]')!.textContent).toBe("1");
+      expect(pickedKeys()).toEqual(["voucher_1000"]);
       act(() => root?.unmount());
     }
   });

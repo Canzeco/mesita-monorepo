@@ -70,9 +70,11 @@
 //     normalizes every write into (see its header: prose-string entries were
 //     retired because nothing could tell a place's own offer from a new
 //     guest idea).
-//   - attempts, if set, is an array of ReservationAttempt ({n, started_at,
-//     conversation_id, result}); internal-reservation-call-place is its
-//     only writer.
+//   - attempts / callback_log / notice_log / reminder_log, if set, are each an
+//     array of ReservationAttempt ({n, started_at, conversation_id, result}
+//     plus the optional ended_at, duration_secs, outcome, summary): one row
+//     per call (call-log.ts). The call engine opens a row when it dials and
+//     reservation-call-outcome.ts closes it.
 //
 // WHAT THIS VALIDATOR DELIBERATELY DOES NOT DO: couple `state` to
 // `reported_verdict`/`alternatives`/`outcome_note` in one invariant. Per this
@@ -206,12 +208,23 @@ export type ReservationAlternative = {
   note?: string;
 };
 
-/** One placement attempt, written by internal-reservation-call-place. */
+/** One call of one leg (booking, guest call, notice or reminder): a row of
+ *  that leg's log (MESITA-5562). The engine opens it when it dials; the
+ *  outcome door closes it with the last four fields (call-log.ts). */
 export type ReservationAttempt = {
   n: number;
   started_at: string;
   conversation_id: string | null;
+  /** A short code: dialing, ringing, confirmed, no_answer, answered, … */
   result: string;
+  /** When the call ended, or when Mesita stopped waiting for its result. */
+  ended_at?: string | null;
+  /** Seconds on the line, as ElevenLabs reports them; null when unknown. */
+  duration_secs?: number | null;
+  /** What this call earned, in one line: the ticket's note at that moment. */
+  outcome?: string | null;
+  /** The agent's summary of the conversation, from ElevenLabs. */
+  summary?: string | null;
 };
 
 export type ReservationDoc = {
@@ -235,6 +248,10 @@ export type ReservationDoc = {
   place_phone: string | null;
   consumer_phone: string | null;
   attempts: ReservationAttempt[];
+  /** The guest call's, the notice's and the reminder's own logs (MESITA-5562). */
+  callback_log: ReservationAttempt[];
+  notice_log: ReservationAttempt[];
+  reminder_log: ReservationAttempt[];
   attempts_planned: number;
   attempts_state: AttemptsState;
   callback_state: CallbackState;
@@ -329,6 +346,9 @@ export const RESERVATION_PATCH_KEYS = [
   "place_phone",
   "consumer_phone",
   "attempts",
+  "callback_log",
+  "notice_log",
+  "reminder_log",
   "attempts_planned",
   "attempts_state",
   "callback_state",
@@ -507,7 +527,12 @@ function isReservationAttempt(v: unknown): v is ReservationAttempt {
     typeof o.n === "number" &&
     typeof o.started_at === "string" &&
     (o.conversation_id === null || typeof o.conversation_id === "string") &&
-    typeof o.result === "string"
+    typeof o.result === "string" &&
+    (o.ended_at === undefined || o.ended_at === null || typeof o.ended_at === "string") &&
+    (o.duration_secs === undefined || o.duration_secs === null ||
+      (typeof o.duration_secs === "number" && Number.isFinite(o.duration_secs) && o.duration_secs >= 0)) &&
+    (o.outcome === undefined || o.outcome === null || typeof o.outcome === "string") &&
+    (o.summary === undefined || o.summary === null || typeof o.summary === "string")
   );
 }
 
@@ -694,15 +719,16 @@ export function validateReservationPatch(input: unknown): ReservationValidationR
     }
     patch.alternatives = v as ReservationAlternative[];
   }
-  if ("attempts" in raw) {
-    const v = raw.attempts;
+  for (const key of ["attempts", "callback_log", "notice_log", "reminder_log"] as const) {
+    if (!(key in raw)) continue;
+    const v = raw[key];
     if (!Array.isArray(v) || !v.every(isReservationAttempt)) {
       return {
         ok: false,
-        error: "attempts must be an array of {n, started_at, conversation_id, result} entries",
+        error: `${key} must be an array of {n, started_at, conversation_id, result} entries`,
       };
     }
-    patch.attempts = v as ReservationAttempt[];
+    patch[key] = v as ReservationAttempt[];
   }
 
   return { ok: true, patch };

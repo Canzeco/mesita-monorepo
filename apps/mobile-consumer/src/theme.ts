@@ -34,8 +34,8 @@ export const colors = {
   danger: WEB_COLORS.destructive,
   /** The web's bg-destructive/10: the red no-location box. */
   dangerSoft: "rgba(230, 0, 12, 0.1)",
-  vip: WEB_COLORS.vip,
-  onVip: "#141414",
+  /** The Premier gold (the web's --premier): the Premier pill's fill. */
+  premierGold: WEB_COLORS.premier,
   /** Mesita One's card on the reserve flow's hidden Pro step (MESITA-4393/
    *  5383): the web's pink-600 (ProOffer.tsx's gradient, flattened — no
    *  gradient library on mobile). */

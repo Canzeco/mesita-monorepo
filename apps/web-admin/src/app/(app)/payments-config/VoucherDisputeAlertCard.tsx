@@ -1,6 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { Chip, SectionCard } from "@/components/admin-ui";
+import { SectionCard, StatusChip } from "@/components/admin-ui";
 import { formatDateTime } from "@/lib/format";
 import type { VoucherDispute } from "./actions";
 import type { VoucherSize } from "./package-rules";
@@ -12,12 +12,14 @@ import type { VoucherSize } from "./package-rules";
 // straight back here, same card shape as Logs' NeedsAttentionCard — the
 // one alert style this console has left after Pato killed the Alerts rail
 // (MESITA-2745). Hidden when there is nothing to show.
+//
+// The chip is the purchase's one status from the ticket status catalog
+// (`ticket_status`, MESITA-5582): Disputed while the bank decides, Refunded
+// once the money went back, Completed or Paid, bonus pending after a win. Its
+// word and colour are the catalog's. The line under the money says what
+// Stripe's dispute did, in a sentence; Stripe's own word is never printed.
 
 const SIZE_NAME: Record<VoucherSize, string> = { welcome: "Welcome", small: "Small", medium: "Medium", big: "Big" };
-
-function statusTone(status: string): "danger" | "warning" {
-  return status === "lost" ? "danger" : "warning";
-}
 
 function statusWord(status: string): string {
   switch (status) {
@@ -51,7 +53,7 @@ export function VoucherDisputeAlertCard({ disputes }: { disputes: VoucherDispute
           <li key={d.id} className="border-border bg-card flex flex-col gap-1 rounded-xl border p-3" data-voucher-dispute={d.id}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{SIZE_NAME[d.size] ?? d.size}</span>
-              <Chip tone={statusTone(d.dispute_status)}>{d.dispute_status}</Chip>
+              <StatusChip type="voucher" status={d.ticket_status} />
               <span className="text-muted-foreground text-xs">{d.place_name}</span>
               <span className="text-muted-foreground text-xs">{formatDateTime(d.disputed_at)}</span>
             </div>

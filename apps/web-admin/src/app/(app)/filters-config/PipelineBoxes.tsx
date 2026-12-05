@@ -772,7 +772,7 @@ export function ScoreOverlayBox(seed: ConfigSeed<DiscoveryConfig>) {
           label="Show scores on photos"
           checked={cfg.general.showScores}
           pending={off}
-          hint="Lane, Google, Foursquare, Popularity, Proximity, Premier and Final. Ranking does not change."
+          hint="Lane, Proximity, Google, Foursquare, Timing, Premier and Final. Ranking does not change."
           onCheckedChange={(showScores) => {
             setOk(false);
             setCfg((c) => ({ ...c, general: { ...c.general, showScores } }));
@@ -940,7 +940,7 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
               onCheckedChange={(locations) => name({ locations })}
             />
             <NumberField
-              label="Minimum Popularity"
+              label="Minimum Google"
               value={cfg.name.popularityFloor}
               min={NAME_POPULARITY_FLOOR_MIN}
               max={NAME_POPULARITY_FLOOR_MAX}

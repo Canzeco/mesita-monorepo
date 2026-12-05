@@ -167,7 +167,7 @@ export const DISCOVERY_SIGNALS: readonly DiscoverySignalFact[] = [
   },
   {
     key: "popularity",
-    label: "Popularity",
+    label: "Google",
     formula: "((1 − w) × stars × reviews + w × growth) ^ Google exponent × (1 + raw ^ Foursquare exponent)",
     requires: ["rating", "review_count"],
     query: "Nothing. Growth is read from Fast Update snapshots, not from the guest.",

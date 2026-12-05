@@ -21,7 +21,14 @@
 //                     on the place's account and amount_refunded + the
 //                     disputed amount goes to the same refund RPCs with
 //                     p_reason dispute_lost (MESITA-3460); created, won and
-//                     warning_closed log only
+//                     warning_closed move none
+//   a dispute's hold  (MESITA-5578) on a voucher purchase, created holds the
+//                     guest's credit at the place up to the purchase's face
+//                     value (wallet_dispute_hold_open); closed and not lost
+//                     releases it, lost ends it after the refund RPC's
+//                     reversal (wallet_dispute_hold_close). A balance hold,
+//                     one row per dispute id, never lot tracking; both RPCs
+//                     are replay-safe and a failure answers 500
 //   every log line    carries event.id and event.account
 //   a basket          (MESITA-3841) several purchase rows on one PaymentIntent:
 //                     payment_intent.* credits or releases every row; what a
@@ -331,18 +338,38 @@ async function refundGone(
   return await refundRow(admin, row, gone, reason);
 }
 
+/** The purchase rows a dispute's PaymentIntent names (a basket: several). */
+type DisputedPurchase = { id: string; amount_cents: number; voucher: string | null };
+
+/** The hold on the guest's credit while a purchase is disputed (MESITA-5578).
+ *  Open: charge.dispute.created holds min(the guest's credit at the place,
+ *  the purchase's face value). Close: released when the dispute closed and
+ *  was not lost, ended when it was lost (after the reversal). SQL decides the
+ *  amount under the wallet's lock and is replay-safe by the dispute's id. An
+ *  error or a refusal throws: the event answers 500 and Stripe retries. */
+async function disputeHold(
+  admin: SupabaseClient,
+  disputeId: string,
+  pi: string,
+  close?: "released" | "ended",
+): Promise<{ outcome?: string; held_cents?: number; freed_cents?: number }> {
+  const fn = close ? "wallet_dispute_hold_close" : "wallet_dispute_hold_open";
+  const args: Record<string, unknown> = { p_dispute_id: disputeId, p_payment_intent: pi };
+  if (close) args.p_outcome = close;
+  const { data, error } = await admin.rpc(fn, args);
+  if (error) throw new Error(`${fn}: ${error.message}`);
+  const res = data as { ok?: boolean; code?: string; outcome?: string; held_cents?: number; freed_cents?: number } | null;
+  if (!res?.ok) throw new Error(`${fn}: ${res?.code ?? "unknown"}`);
+  return res;
+}
+
 /** Flags every voucher purchase on this PaymentIntent with Stripe's own
  *  dispute status, win or lose, open or closed (MESITA-5138) — so Admin
  *  sees a dispute the moment Stripe opens it, not only once a lost one
  *  moves money. A basket's followers share the lead's PI and are flagged
  *  too, like a refund's spread. Never writes a non-voucher (wallet_payments)
  *  row. A read or write failure throws: the event is retried. */
-async function flagVoucherDispute(admin: SupabaseClient, pi: string, status: string, createdSec: number | undefined): Promise<void> {
-  const rows = await purchasesByPaymentIntent<{ id: string; amount_cents: number; voucher: string | null }>(
-    admin,
-    pi,
-    "id, amount_cents, voucher",
-  );
+async function flagVoucherDispute(admin: SupabaseClient, rows: DisputedPurchase[], status: string, createdSec: number | undefined): Promise<void> {
   const ids = rows.filter((r) => r.voucher).map((r) => r.id);
   if (ids.length === 0) return;
   const disputedAt = typeof createdSec === "number" ? new Date(createdSec * 1000).toISOString() : new Date().toISOString();
@@ -455,16 +482,33 @@ async function dispatch(
       // is — this runs before the early return below, so Admin sees it the
       // moment it opens, win or lose.
       const disputePi = paymentIntentOf(obj);
-      if (disputePi && disputeStatus) {
-        await flagVoucherDispute(admin, disputePi, disputeStatus, event.created);
-      }
+      const disputeId = typeof obj.id === "string" && obj.id ? obj.id : null;
+      const purchases = disputePi ? await purchasesByPaymentIntent<DisputedPurchase>(admin, disputePi, "id, amount_cents, voucher") : [];
+      if (disputeStatus) await flagVoucherDispute(admin, purchases, disputeStatus, event.created);
+      // MESITA-5578: the hold on the guest's credit, only where the dispute's
+      // PaymentIntent names a purchase of ours (a bill's payment holds none).
+      const holdPi = disputeId && disputePi && purchases.length > 0 ? disputePi : null;
       if (event.type === "charge.dispute.created" || disputeStatus !== "lost") {
-        // Opened, won or warning_closed: Stripe holds the money; nothing moves here.
-        console.log("[connect-events] dispute_logged", tag, chargeId ?? "", disputeStatus ?? "");
-        return { status: 200, body: { ok: true, outcome: "dispute_logged", dispute_status: disputeStatus } };
+        // Opened, won or warning_closed: Stripe holds the money; no credit
+        // moves here. Opened holds the guest's credit; closed gives it back.
+        const hold = holdPi
+          ? await disputeHold(admin, disputeId as string, holdPi, event.type === "charge.dispute.created" ? undefined : "released")
+          : null;
+        console.log("[connect-events] dispute_logged", tag, chargeId ?? "", disputeStatus ?? "", hold ? JSON.stringify(hold) : "");
+        return {
+          status: 200,
+          body: {
+            ok: true,
+            outcome: "dispute_logged",
+            dispute_status: disputeStatus,
+            ...(hold ? { hold: hold.outcome ?? null, held_cents: hold.held_cents ?? 0 } : {}),
+          },
+        };
       }
       const disputed = typeof obj.amount === "number" ? obj.amount : null;
       if (!chargeId || disputed === null) {
+        // Lost, with nothing to reverse by: the dispute is over, so is its hold.
+        if (holdPi) await disputeHold(admin, disputeId as string, holdPi, "ended");
         console.log("[connect-events] dispute_shape", tag);
         return { status: 200, body: { ok: true, ignored: "dispute_shape" } };
       }
@@ -479,6 +523,10 @@ async function dispatch(
       }
       const refunded = typeof charge.amount_refunded === "number" ? charge.amount_refunded : 0;
       const res = await refundGone(admin, row, pi as string, goneCents(charge, refunded, disputed), "dispute_lost");
+      // MESITA-5578: the reversal first (it reads Available, which a hold
+      // does not lower), then the hold ends: the held credit is never
+      // spendable in between, and the guest never loses it twice.
+      if (disputeId && row.kind === "purchase") await disputeHold(admin, disputeId, pi as string, "ended");
       return {
         status: 200,
         body: {

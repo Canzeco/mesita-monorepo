@@ -400,22 +400,71 @@ export type DiscoveryConfig = {
   deep: DeepConfig;
   chat: { prompt: string };
   /** Home › Social (MESITA-4572): how many of the newest events near the
-   *  guest the all-places feed shows before it ends. */
+   *  guest the all-places feed shows before it ends. Since MESITA-5588 it
+   *  also holds the three parameters that rank a place's likers. */
   social: SocialConfig;
 };
 
-export type SocialConfig = { latestEvents: number };
+/** `latestEvents` is the Social feed's length. The other three rank who
+ *  shows in a place's likes preview (MESITA-5588):
+ *  score = (1/2)^(ageHours / halfLifeHours) × log10(1 + min(followers, followerCap)),
+ *  and a liker whose follower count was never read counts as
+ *  `unknownFollowers`. Nothing reads the three yet. */
+export type SocialConfig = {
+  latestEvents: number;
+  halfLifeHours: number;
+  followerCap: number;
+  unknownFollowers: number;
+};
 export const SOCIAL_LATEST_EVENTS_MIN = 1;
 export const SOCIAL_LATEST_EVENTS_MAX = 500;
-export const DEFAULT_SOCIAL: SocialConfig = { latestEvents: 100 };
+/** Whole numbers. The half-life runs from an hour to a year; the cap is at
+ *  least 1 so the follower term is never zero for everyone; 0 unknown
+ *  followers is allowed and scores such a like at zero. */
+export const SOCIAL_LIKES_BOUNDS = {
+  halfLifeHours: { min: 1, max: 8760 },
+  followerCap: { min: 1, max: 10_000_000 },
+  unknownFollowers: { min: 0, max: 100_000 },
+} as const;
+export type SocialLikesKey = keyof typeof SOCIAL_LIKES_BOUNDS;
+export const SOCIAL_LIKES_KEYS = Object.keys(SOCIAL_LIKES_BOUNDS) as SocialLikesKey[];
+export const DEFAULT_SOCIAL: SocialConfig = {
+  latestEvents: 100,
+  halfLifeHours: 48,
+  followerCap: 10_000,
+  unknownFollowers: 100,
+};
 
 export function normalizeSocialConfig(raw: unknown): SocialConfig {
   const r = (raw ?? {}) as Record<string, unknown>;
+  const likes = (k: SocialLikesKey) =>
+    Math.round(num(r[k], DEFAULT_SOCIAL[k], SOCIAL_LIKES_BOUNDS[k].min, SOCIAL_LIKES_BOUNDS[k].max));
   return {
     latestEvents: Math.round(
       num(r.latestEvents, DEFAULT_SOCIAL.latestEvents, SOCIAL_LATEST_EVENTS_MIN, SOCIAL_LATEST_EVENTS_MAX),
     ),
+    halfLifeHours: likes("halfLifeHours"),
+    followerCap: likes("followerCap"),
+    unknownFollowers: likes("unknownFollowers"),
   };
+}
+
+/** Why a save's `social` is refused, or null. Only the three likes keys are
+ *  judged, and only when sent: each must be a whole number inside its
+ *  bounds. The normalizer clamps a stored value; a save that asks for an
+ *  out-of-range one is told so instead (MESITA-5588). */
+export function socialLikesError(social: unknown): string | null {
+  if (social === null || typeof social !== "object" || Array.isArray(social)) return null;
+  const r = social as Record<string, unknown>;
+  for (const k of SOCIAL_LIKES_KEYS) {
+    if (r[k] === undefined) continue;
+    const { min, max } = SOCIAL_LIKES_BOUNDS[k];
+    const v = r[k];
+    if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) {
+      return `social.${k} must be an integer ${min}-${max}`;
+    }
+  }
+  return null;
 }
 
 /** Ceiling for discovery_config.chat.prompt. The console textarea matches it. */

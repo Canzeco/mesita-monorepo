@@ -254,7 +254,7 @@ function Score({ place }: { place: PlaceDetail }) {
   if (!score) return null;
   const rows: { key: string; label: string; value: string; strong?: boolean }[] = [
     { key: "proximity", label: "Proximity", value: scoreNumber(score.proximity) },
-    { key: "popularity", label: "Popularity", value: scoreNumber(score.popularity) },
+    { key: "popularity", label: "Google", value: scoreNumber(score.popularity) },
     { key: "premier", label: "Premier", value: `×${scoreNumber(score.premier, 0)}` },
     ...(score.timing !== undefined
       ? [

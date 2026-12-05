@@ -399,3 +399,108 @@ Deno.test("not booked: nobody who books answered, last try — the guest who ask
   assertEquals(table.row.callback_state, "scheduled");
   assertEquals(kicked, ["t1"]);
 });
+
+// ── One log row per call, on every leg (MESITA-5562) ───────────────────────
+
+type LogRow = {
+  n: number;
+  conversation_id: string | null;
+  result: string;
+  ended_at?: string | null;
+  duration_secs?: number | null;
+  outcome?: string | null;
+  summary?: string | null;
+};
+
+Deno.test("log: a booking call's row keeps how it ended, and the next call does not rewrite it", async () => {
+  const { store, table } = memoryStore(placedBooking());
+  await applyCallResult(store, "conv_1", giveUp("status in-progress never final"));
+  const [row] = table.row.attempts as LogRow[];
+  assertEquals(row.result, "unknown");
+  assert(row.ended_at);
+  assert(row.outcome?.includes("outcome unknown (status in-progress never final)"), row.outcome ?? "");
+  const closed = structuredClone(row);
+
+  // Intent 2 rings and the place confirms: row 1 is untouched.
+  const attempts = [...(table.row.attempts as LogRow[]), {
+    n: 2,
+    started_at: new Date().toISOString(),
+    conversation_id: "conv_2",
+    result: "ringing",
+  }];
+  Object.assign(table.row, {
+    attempts,
+    call_attempts: 2,
+    attempts_state: "running",
+    last_conversation_id: "conv_2",
+    reported_verdict: "confirmed",
+  });
+  await applyCallResult(
+    store,
+    "conv_2",
+    readConversation({
+      status: "done",
+      transcript: [{ role: "user", message: "Sí" }],
+      metadata: { call_duration_secs: 70, start_time_unix_secs: 1_800_000_000 },
+      analysis: { call_successful: "success", transcript_summary: "The place confirmed the table." },
+    }),
+  );
+  const rows = table.row.attempts as LogRow[];
+  assertEquals(rows[0], closed);
+  assertEquals(rows[1].result, "confirmed");
+  assertEquals(rows[1].duration_secs, 70);
+  assertEquals(rows[1].summary, "The place confirmed the table.");
+  assertEquals(rows[1].ended_at, new Date((1_800_000_000 + 70) * 1000).toISOString());
+  assert(rows[1].outcome?.startsWith("intent 2: place confirmed"));
+});
+
+Deno.test("log: the guest call, the notice and the reminder each write a row on their own leg only", async () => {
+  const guest = memoryStore(placedBooking({
+    state: "confirmed",
+    attempts_state: "answered",
+    callback_state: "ringing",
+    callback_conversation_id: "conv_g",
+    callback_log: [{ n: 1, started_at: new Date().toISOString(), conversation_id: "conv_g", result: "ringing" }],
+  }));
+  const bookingLog = structuredClone(guest.table.row.attempts);
+  await applyCallResult(guest.store, "conv_g", INITIATION_FAILURE);
+  const [g] = guest.table.row.callback_log as LogRow[];
+  assertEquals(g.result, "no_answer");
+  assert(g.outcome?.includes("guest didn't answer"));
+  assertEquals(guest.table.row.attempts, bookingLog);
+
+  // A second delivery of the same event adds no row.
+  await applyCallResult(guest.store, "conv_g", INITIATION_FAILURE);
+  assertEquals((guest.table.row.callback_log as LogRow[]).length, 1);
+
+  const notice = memoryStore(placedBooking({
+    state: "cancelled",
+    attempts_state: "answered",
+    notice_kind: "place_cancel",
+    notice_state: "running",
+    notice_conversation_id: "conv_n",
+  }));
+  await applyCallResult(notice.store, "conv_n", DONE_SUCCESS);
+  const [n] = notice.table.row.notice_log as LogRow[];
+  assertEquals([n.conversation_id, n.result, n.outcome], ["conv_n", "answered", "cancel notice (place) delivered"]);
+  assertEquals(n.duration_secs, 70);
+
+  const reminder = memoryStore(placedBooking({
+    state: "confirmed",
+    attempts_state: "answered",
+    reminder_state: "ringing",
+    reminder_conversation_id: "conv_r",
+  }));
+  await applyCallResult(reminder.store, "conv_r", INITIATION_FAILURE);
+  const [r] = reminder.table.row.reminder_log as LogRow[];
+  assertEquals([r.result, r.outcome], ["no_answer", "reminder — guest didn't answer; app is the fallback"]);
+});
+
+Deno.test("log: a call the platform killed keeps its row, uncharged", async () => {
+  const { store, table } = memoryStore(placedBooking());
+  await applyCallResult(store, "conv_1", readConversation({ status: "failed", metadata: { error: { code: 1002 } } }));
+  assertEquals(table.row.call_attempts, 0);
+  const [row] = table.row.attempts as LogRow[];
+  assertEquals(row.result, "platform_killed");
+  assert(row.outcome?.includes("platform killed the call"));
+});

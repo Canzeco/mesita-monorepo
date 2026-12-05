@@ -45,16 +45,15 @@ export function ScoreLabel({ area, ad, lane, rank }: { area: Area | null; ad: bo
   const head = rank ? (rank.pre !== null ? `#${rank.pre} → ${ordinal(rank.shown)}` : ordinal(rank.shown)) : null;
   const rows: [string, string][] = [
     ["Lane", lane ? (LANE_NAMES[lane] ?? lane) : ad ? "Inorganic" : "Organic"],
+    ["Proximity", scoreNumber(area.signals.proximity)],
     ...(area.google !== undefined ? [["Google", scoreNumber(area.google)] as [string, string]] : []),
     ...(area.foursquare ? [["Foursquare", `×${scoreNumber(area.foursquare.boost)}`] as [string, string]] : []),
-    ["Popularity", scoreNumber(area.signals.popularity)],
-    ["Proximity", scoreNumber(area.signals.proximity)],
-    ["Premier", `×${scoreNumber(area.premierBoost ?? area.selectedFactor ?? 1)}`],
     ...(area.timing !== undefined
       ? [
           ["Timing", `×${scoreNumber(area.timing)}`] as [string, string],
         ]
       : []),
+    ["Premier", `×${scoreNumber(area.premierBoost ?? area.selectedFactor ?? 1)}`],
     ["Final", scoreNumber(area.final)],
   ];
   const all: [string, string, boolean][] = [

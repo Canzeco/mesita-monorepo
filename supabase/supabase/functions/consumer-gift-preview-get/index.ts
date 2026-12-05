@@ -2,7 +2,7 @@
 //
 // MESITA-4229: a friend's gift link, before sign-in. A signed-out friend who
 // taps <origin>/wallet/gift/<token> lands on sign-in with `?next=`; this
-// read lets that page and its link card say "$200.00MX of credit at
+// read lets that page and its link card say "MX$200 of credit at
 // Orinoco. Sign in to take it." Public (no session yet) and narrow: an open
 // or claimed link of this payments mode answers with its state, amount,
 // currency, place and sender (MESITA-4367: a claimed link's card says

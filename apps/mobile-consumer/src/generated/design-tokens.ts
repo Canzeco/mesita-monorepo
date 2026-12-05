@@ -46,7 +46,6 @@ export const WEB_COLORS = {
   ring: "#171717",
   secondary: "#404040",
   secondaryForeground: "#ffffff",
-  vip: "#e9c46a",
 } as const;
 
 // The web's corner-radius scale (globals.css's @theme inline block),
