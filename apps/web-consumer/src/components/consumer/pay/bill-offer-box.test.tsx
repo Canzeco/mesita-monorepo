@@ -135,7 +135,7 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     await act(async () => release({ money: MONEY }));
     await flush();
     const box = q('[data-bill-offer="offer"]')!;
-    expect(box.textContent).toContain("Prepay MX$1,000 here and pay this bill with it");
+    expect(box.textContent).toContain("Buy Credits for MX$1,000 here and pay this bill with it");
     expect(box.textContent).toContain("MX$500 pays this bill");
     expect(box.textContent).toContain("MX$500 + MX$150 bonus stays at Probe for your next visit");
     const prepay = q("[data-bill-offer-prepay]")!;
@@ -168,7 +168,7 @@ describe("the Pay Bill box (MESITA-5145)", () => {
       expect.objectContaining({ placeId: b.place.id, voucher: "voucher_1000", cardId: "pm_1", priceCents: 100_000, creditCents: 115_000, requestId: billOfferRequestId({ billId: b.id, voucher: "voucher_1000", cardId: "pm_1", attempt: 0 }) }),
     );
     expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(true);
-    expect(q("[data-pay]")!.textContent).toBe("Your Prepay is processing");
+    expect(q("[data-pay]")!.textContent).toBe("Your credit purchase is processing");
     expect(q('[data-bill-offer="processing"]')!.textContent).toContain("Confirming with your bank…");
     api.status.mockResolvedValue("paid");
     await act(async () => vi.advanceTimersByTime(POLL_MS));
@@ -176,7 +176,7 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     expect(refresh).toHaveBeenCalled();
     // The server's re-quote: the credit paid the bill, only the tip is left.
     await mount({ ...b, version: 2, quote: { ...b.quote!, credit_cents: 50_000, outside_bill_cents: 0, outside_cents: 5_000 } }, refresh);
-    expect(q('[data-bill-offer="bought"]')!.textContent).toBe("✓ Prepay bought · MX$500 applied to this bill");
+    expect(q('[data-bill-offer="bought"]')!.textContent).toBe("✓ Credits bought · MX$500 applied to this bill");
     expect(q("[data-pay]")!.textContent).toBe("Pay MX$50");
     expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(false);
   });
@@ -216,7 +216,7 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     await act(async () => vi.advanceTimersByTime(POLL_MS));
     await flush();
     expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(false);
-    expect(q('[data-bill-offer="error"]')!.textContent).toBe("We couldn't confirm your Prepay. Pay by card; if it lands, it stays as credits.");
+    expect(q('[data-bill-offer="error"]')!.textContent).toBe("We couldn't confirm your credit purchase. Pay by card; if it lands, it stays as credits.");
   });
 
   it("wakes Pay by card instead at 60 seconds and cancels before card pay opens", async () => {
@@ -246,7 +246,7 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     api.cancel.mockResolvedValue("credited");
     await click("[data-bill-offer-card-instead]");
     expect(refresh).toHaveBeenCalled();
-    expect(q('[data-bill-offer="bought"]')!.textContent).toContain("Your Prepay went through; credits applied.");
+    expect(q('[data-bill-offer="bought"]')!.textContent).toContain("Your credit purchase went through; credits applied.");
   });
 
   it("says the written lines for the buy door's refusals", async () => {
@@ -254,7 +254,7 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     api.buy.mockRejectedValue(new EFError("cap", { fn: "consumer-voucher-buy", code: "place_cap", status: 409 }));
     await mount(bill());
     await click("[data-bill-offer-prepay]");
-    expect(q('[data-bill-offer="error"]')!.textContent).toBe("This place's Prepay limit is reached.");
+    expect(q('[data-bill-offer="error"]')!.textContent).toBe("This place's credit limit is reached.");
 
     api.buy.mockRejectedValue(new EFError("price", { fn: "consumer-voucher-buy", code: "price_changed", status: 409, body: { lines: [{ price_cents: 120_000 }] } }));
     await mount(bill());

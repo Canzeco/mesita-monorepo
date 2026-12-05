@@ -255,7 +255,7 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
   } else if (phase === "bought") {
     box = (
       <View style={styles.box} testID="bill-offer">
-        <Text role="small">{`✓ Prepay bought · ${moneyLabel(partCents, currency)} applied to this bill`}</Text>
+        <Text role="small">{`✓ Credits bought · ${moneyLabel(partCents, currency)} applied to this bill`}</Text>
         {error === "credited" ? <Text role="small" tone="muted">{billOfferErrorLine("credited")}</Text> : null}
       </View>
     );

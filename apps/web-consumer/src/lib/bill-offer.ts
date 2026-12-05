@@ -37,11 +37,11 @@ export function billOfferWords(offer: BillOffer, currency: string, place: string
     pays: say("pay.offer.pays", { amount: part }),
     stays: say("pay.offer.stays", { left: moneyLabel(offer.left_cents, currency), bonus: moneyLabel(offer.bonus_cents, currency), place }),
     bonusWhen: bonusWhenLine(offer.bonus_after_sec),
-    button: `Prepay ${price}`,
+    button: `Buy Credits ${price}`,
   };
 }
 
-/** "✓ Prepay bought · MX$500 applied to this bill". */
+/** "✓ Credits bought · MX$500 applied to this bill". */
 export function boughtWords(partCents: number, currency: string): string {
   return say("pay.offer.bought", { amount: moneyLabel(partCents, currency) });
 }
@@ -65,7 +65,7 @@ export function billOfferErrorLine(error: BillOfferError, newPrice?: string | nu
       return say("pay.offer.credited");
     case "bill_expired":
       return say("pay.offer.billExpired");
-    // MESITA-5760: the guest's voucher purchases reached the limit (the box
+    // MESITA-5760: the guest's credit purchases reached the limit (the box
     // says when it opens again from retry_at, MESITA-5896).
     case "daily_limit":
       return say("pay.offer.dailyLimit");
@@ -103,12 +103,12 @@ export const POLL_MS = 5_000;
  *  waiting on a Prepay must never wait forever. */
 export const LIVE_SAFETY_POLL_MS = 15_000;
 
-/** The Payment view's one filled button while the box matters: "Your Prepay is
- *  processing" (card pay locked), then after a Prepay "Confirm" when nothing is
- *  left, else "Pay {what is left, the tip at least}". Null: the screen keeps its
+/** The Payment view's one filled button while the box matters: "Your credit
+ *  purchase is processing" (card pay locked), then after the purchase
+ *  "Confirm" when nothing is left, else "Pay {what is left, the tip at least}". Null: the screen keeps its
  *  own label. */
 export function payLabel(state: { processing: boolean; bought: boolean; owedCents: number; currency: string }): string | null {
-  if (state.processing) return "Your Prepay is processing";
+  if (state.processing) return "Your credit purchase is processing";
   if (!state.bought) return null;
   return state.owedCents === 0 ? "Confirm" : `Pay ${moneyLabel(state.owedCents, state.currency)}`;
 }

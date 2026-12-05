@@ -89,8 +89,8 @@ export const CARD_INSTEAD_AFTER_MS = 60_000;
 /** The purchase's status is read this often while it processes. */
 export const POLL_MS = 5_000;
 
-/** The Payment step's one filled button: "Your Prepay is processing" while a
- *  Prepay runs (card pay locked), "Confirm" when nothing is left, "Pay {x}"
+/** The Payment step's one filled button: "Your credit purchase is processing"
+ *  while a Prepay runs (card pay locked), "Confirm" when nothing is left, "Pay {x}"
  *  after a Prepay paid the bill (the tip, or what is left). Else null: the
  *  screen keeps its own label. */
 export function payLabel(state: { processing: boolean; bought: boolean; owedCents: number; currency: string }): string | null {
