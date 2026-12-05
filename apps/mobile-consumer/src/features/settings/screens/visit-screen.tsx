@@ -49,8 +49,9 @@ export function VisitScreen({ id }: { id: string }) {
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const visit = query.data;
   if (!visit) return <Text role="body">{"Couldn't load this visit"}</Text>;
-  const paid = visit.status === "paid";
-  const open = visit.status === "waiting_bill" || visit.status === "billed" || visit.status === "paying";
+  // The catalog status alone (MESITA-5804), never the older tab word.
+  const paid = visit.state.key === "completed";
+  const open = visit.state.key === "in_progress";
   const unpaid = !paid && !open;
   const showReceipt = visit.bill != null || !unpaid;
   const typedBy = visit.guestTyped ? null : "The waiter";
