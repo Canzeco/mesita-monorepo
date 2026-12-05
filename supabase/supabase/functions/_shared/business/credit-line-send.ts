@@ -21,6 +21,7 @@ import {
   type SizeHistoryLine,
 } from "./credit-lines.ts";
 import { requestCreditLine } from "./credit-line-request.ts";
+import { limitSubjectId, limitTake } from "../core/limits.ts";
 
 /** Signs and stores one request; `isOwner` is canManage(access.role), decided by the door. */
 export async function sendCreditLineRequest(
@@ -90,6 +91,8 @@ export async function sendCreditLineRequest(
       return (data ?? []) as SizeHistoryLine[];
     },
     rate: (cur) => usdRate(fxStore(admin), cur),
+    // MESITA-5766: one slot of the place's monthly requests, both modes alike.
+    takeSlot: () => limitTake(admin, "credit_requests_per_place_month", limitSubjectId(placeId)),
     insert: async (row) => {
       const { data, error } = await insertCreditLine(admin, placeId, row);
       if (error?.code === "23505") return error.message.includes("one_pending") ? "pending_exists" : "replay";

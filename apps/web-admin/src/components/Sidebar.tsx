@@ -18,6 +18,7 @@ import { SECURITY_PARENT } from "@/app/(app)/security/nav";
 import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
 import { MONEY_ISSUES_PARENT } from "@/app/(app)/money-issues/nav";
+import { NOTIFICATIONS_PARENT } from "@/app/(app)/notifications/nav";
 import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/nav";
 import {
   CREATION_PARENT,
@@ -66,7 +67,9 @@ const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCir
 // Reservations closes the group (MESITA-3960): every reservation ticket, a
 // record; its policy stays on Configurations › Reservations. Then the people
 // (MESITA-5386): Consumers is every guest; Managers is everyone who runs a
-// place on Mesita Business (not Admins).
+// place on Mesita Business (not Admins). Notifications closes it (Pato,
+// 2026-12-04, MESITA-5728): which events send a push, under Manage and not
+// under Activity.
 export const MANAGE_NAV: NavItem[] = [
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
   DB_PARENT,
@@ -77,6 +80,7 @@ export const MANAGE_NAV: NavItem[] = [
   MANAGERS_PARENT,
   MONEY_ISSUES_PARENT,
   CREDIT_LINES_PARENT,
+  NOTIFICATIONS_PARENT,
 ];
 
 // Configurations. Models, then Atlas (the Mesita Families,

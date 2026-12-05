@@ -337,7 +337,7 @@ export function ReserveScreen({
               <Text role="strong" style={styles.doneStatusText}>
                 {testCall
                   ? `Mesita calls your number, not ${placeName}. Answer as the waiter.`
-                  : `Mesita calls ${placeName} as soon as it is open`}
+                  : `Mesita is calling ${placeName} now`}
               </Text>
             </View>
           </View>

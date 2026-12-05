@@ -7,6 +7,7 @@ import { OTP_LENGTH, otpErrorMessage } from "@/lib/phone-otp";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { ERROR_BOX_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn, errMsg } from "@/lib/utils";
+import { useGuestLanguage } from "@/i18n/GuestLanguageProvider";
 
 // VERIFY A PHONE (MESITA-5295, Pato 2026-11-30: "Google (ask for phone on
 // onboarding, optional, verification)"). The profile already holds the
@@ -42,6 +43,8 @@ export function PhoneVerify({
   cancelLabel?: string;
 }) {
   const getSupabase = useLazyBrowserSupabase();
+  // MESITA-5758: the per-number refusal reads in the guest's language.
+  const { active: language } = useGuestLanguage();
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -53,7 +56,7 @@ export function PhoneVerify({
     const { error: sendError } = await getSupabase().auth.updateUser({ phone });
     setLoading(false);
     if (sendError) {
-      setError(otpErrorMessage(sendError));
+      setError(otpErrorMessage(sendError, OTP_LENGTH, language));
       return;
     }
     setCode("");
