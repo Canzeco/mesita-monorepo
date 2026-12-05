@@ -26,10 +26,39 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 // ── The world ──────────────────────────────────────────────────────────────
 
+type EventRow = { processed_at: string | null; received_at: string; last_error: string | null };
+
+/** stripe_platform_events as Postgres runs it: the insert's unique key, and
+ *  each UPDATE applied only when its filters (processed_at is null, the
+ *  claim's or-filter) still hold, one at a time. */
+function eventTable(events: Map<string, EventRow>, op: FakeOp): FakeResult {
+  if (op.kind === "insert") {
+    const id = (op.payload as { id: string }).id;
+    if (events.has(id)) return { error: { code: "23505", message: "duplicate key" } };
+    events.set(id, { processed_at: null, received_at: new Date(NOW_SEC * 1000).toISOString(), last_error: null });
+    return { data: null };
+  }
+  const id = String(op.filters.id);
+  const row = events.get(id);
+  if (op.kind === "select") return { data: row ? { ...row } : null };
+  if (op.kind === "delete") events.delete(id);
+  if (op.kind === "update") {
+    if (!row) return { data: [] };
+    if ("processed_at:is" in op.filters && row.processed_at !== null) return { data: [] };
+    if (typeof op.filters.or === "string") {
+      const cutoff = op.filters.or.split("received_at.lt.")[1];
+      if (!row.last_error && !(Date.parse(row.received_at) < Date.parse(cutoff))) return { data: [] };
+    }
+    Object.assign(row, op.payload);
+    return { data: [{ id }] };
+  }
+  return { data: null };
+}
+
 function world(seed: { row?: Partial<PlaceCreateRow>; pack?: Partial<RefillPurchase> } = {}) {
   const rows = new Map<string, PlaceCreateRow>();
   const packs = new Map<string, RefillPurchase>();
-  const events = new Map<string, { processed_at: string | null }>();
+  const events = new Map<string, EventRow>();
   const sessions = new Map<string, Record<string, unknown>>();
   const grants: string[] = [];
   const background: Promise<unknown>[] = [];
@@ -140,18 +169,7 @@ function world(seed: { row?: Partial<PlaceCreateRow>; pack?: Partial<RefillPurch
   };
 
   const table = (op: FakeOp): FakeResult => {
-    if (op.table === "stripe_platform_events") {
-      if (op.kind === "insert") {
-        const id = (op.payload as { id: string }).id;
-        if (events.has(id)) return { error: { code: "23505", message: "duplicate key" } };
-        events.set(id, { processed_at: null });
-        return { data: null };
-      }
-      const id = String(op.filters.id);
-      if (op.kind === "delete") events.delete(id);
-      if (op.kind === "update") Object.assign(events.get(id) ?? {}, op.payload);
-      return { data: null };
-    }
+    if (op.table === "stripe_platform_events") return eventTable(events, op);
     if (op.table === "premier_refill_purchases") {
       const found = [...packs.values()].find((p) =>
         op.filters.id !== undefined ? p.id === op.filters.id : p.stripe_payment_intent_id === op.filters.stripe_payment_intent_id
@@ -307,8 +325,9 @@ Deno.test("the payload is never trusted: a completed event for a session Stripe 
   assertEquals([r.status, r.body.reason], [500, "still_open"]);
   assertEquals(w.rows.get(ROW)!.status, "open");
   assertEquals(w.creates(), 0);
-  // The event row is gone, so Stripe's next delivery runs the work.
-  assertEquals(w.events.has(e.id), false);
+  // The event row stays unprocessed with why, so Stripe's next delivery runs the work.
+  assertEquals(w.events.get(e.id)!.processed_at, null);
+  assert(w.events.get(e.id)!.last_error?.includes("still open"));
 });
 
 // ── checkout.session.completed: an Upgrade pack ────────────────────────────
@@ -430,19 +449,93 @@ Deno.test("a dispute finds its row by PaymentIntent and marks it disputed: a pai
   assertEquals([w.creates(), w.grants.length, w.admin.rpcs.length], [0, 0, 0]);
 });
 
-Deno.test("a row a runner holds is not stamped: the event answers 5xx and is forgotten, so Stripe delivers it again", async () => {
+Deno.test("a row a runner holds is not stamped: the event answers 5xx and stays unprocessed, so Stripe's next delivery runs it", async () => {
   const w = world({ row: { status: "creating", payment_intent_id: "pi_row" } });
   const e = event("charge.refunded", charge({ mesita_kind: "place_create", row_id: ROW }, "pi_row"));
   const r = await handlePlatformEvent(w.deps, e);
   assertEquals([r.status, r.body.code], [500, "settle_failed"]);
   assertEquals(w.rows.get(ROW)!.status, "creating");
-  assertEquals(w.events.has(e.id), false);
+  assertEquals(w.events.get(e.id)!.processed_at, null);
+  assert(w.events.get(e.id)!.last_error?.startsWith("row_busy"));
 
   // The runner finished: the same event, delivered again, lands.
   w.rows.get(ROW)!.status = "created";
   w.rows.get(ROW)!.place_id = PLACE;
   const again = await handlePlatformEvent(w.deps, e);
   assertEquals([again.status, again.body.outcome, w.rows.get(ROW)!.status], [200, "refunded", "refunded"]);
+});
+
+// ── MESITA-5874: an event whose work died halfway ──────────────────────────
+
+const OLD = new Date((NOW_SEC - 11 * 60) * 1000).toISOString();
+const FRESH = new Date((NOW_SEC - 60) * 1000).toISOString();
+
+Deno.test("an event whose delivery died before it finished (row unprocessed, older than the window) is run again by Stripe's retry and stamps the row", async () => {
+  const w = world({
+    row: { status: "created", payment_intent_id: "pi_row", place_id: PLACE },
+    pack: { status: "granted", stripe_payment_intent_id: "pi_pack", ends_at: "2028-01-15T00:00:00Z" },
+  });
+  // What the dead deliveries left: their rows, no processed_at, no note.
+  const refund = event("charge.refunded", charge({ mesita_kind: "place_create", row_id: ROW }, "pi_row"));
+  const dispute = event("charge.dispute.created", { id: "dp_5874", object: "dispute", payment_intent: "pi_pack", status: "needs_response" });
+  for (const e of [refund, dispute]) w.events.set(e.id, { processed_at: null, received_at: OLD, last_error: null });
+
+  const a = await handlePlatformEvent(w.deps, refund);
+  assertEquals(a.body, { ok: true, kind: "place_create", row_id: ROW, outcome: "refunded", from: "created" });
+  assertEquals(w.rows.get(ROW)!.status, "refunded");
+  assert(w.events.get(refund.id)!.processed_at);
+
+  const b = await handlePlatformEvent(w.deps, dispute);
+  assertEquals(b.body, { ok: true, kind: "premier_refill", purchase_id: PACK, outcome: "disputed", from: "granted" });
+  assertEquals(w.packs.get(PACK)!.status, "disputed");
+  assert(w.events.get(dispute.id)!.processed_at);
+
+  // Finished: the same events again are replays and move nothing.
+  const again = await Promise.all([handlePlatformEvent(w.deps, refund), handlePlatformEvent(w.deps, dispute)]);
+  assertEquals(again.map((x) => x.body.ignored), ["replay", "replay"]);
+});
+
+Deno.test("a duplicate of an event another delivery is working on (fresh unprocessed row) is not run: 409, so Stripe comes back, and nothing moves", async () => {
+  const w = world({ row: { status: "created", payment_intent_id: "pi_row", place_id: PLACE } });
+  const e = event("charge.refunded", charge({ mesita_kind: "place_create", row_id: ROW }, "pi_row"));
+  w.events.set(e.id, { processed_at: null, received_at: FRESH, last_error: null });
+  const r = await handlePlatformEvent(w.deps, e);
+  assertEquals(r, { status: 409, body: { ok: false, code: "replay_in_progress", event_id: e.id } });
+  assertEquals(w.rows.get(ROW)!.status, "created");
+  assertEquals(w.events.get(e.id), { processed_at: null, received_at: FRESH, last_error: null });
+});
+
+Deno.test("two retries at once of a dead event: one takes the row and runs the work, the other answers 409; the pack's days are written once", async () => {
+  const w = world({ pack: {} });
+  const e = event("checkout.session.completed", w.pay("cs_pack", "pi_pack"));
+  w.events.set(e.id, { processed_at: null, received_at: OLD, last_error: null });
+  const answers = await Promise.all([handlePlatformEvent(w.deps, e), handlePlatformEvent(w.deps, e)]);
+  assertEquals(answers.map((a) => a.status).sort(), [200, 409]);
+  assertEquals(w.grants, [PACK]);
+  assertEquals(w.admin.rpcs.length, 1);
+  assert(w.events.get(e.id)!.processed_at);
+});
+
+Deno.test("a refund on a row that never settles is not silent: an error line each time, and the event row stays unprocessed with why for the nightly check", async () => {
+  const w = world({ pack: { status: "open" } });
+  const e = event("charge.refunded", charge({ mesita_kind: "premier_refill", purchase_id: PACK }, "pi_pack"));
+  const lines: string[] = [];
+  const real = console.error;
+  console.error = (...args: unknown[]) => void lines.push(args.map(String).join(" "));
+  try {
+    // Stripe's deliveries over its three days: every one finds the pack open.
+    for (let i = 0; i < 3; i++) {
+      const r = await handlePlatformEvent(w.deps, e);
+      assertEquals([r.status, r.body.code], [500, "settle_failed"]);
+    }
+  } finally {
+    console.error = real;
+  }
+  assertEquals(lines.filter((l) => l.includes("stamp_waiting") && l.includes(e.id)).length, 3);
+  const row = w.events.get(e.id)!;
+  assertEquals(row.processed_at, null);
+  assertEquals(row.last_error, `row_busy: premier_refill ${PACK} is open`);
+  assertEquals(w.packs.get(PACK)!.status, "open");
 });
 
 // ── What is not Mesita's to settle here ────────────────────────────────────
