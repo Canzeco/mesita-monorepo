@@ -43,6 +43,8 @@ import {
   RESERVATION_LIMIT_MESSAGE,
 } from "./reservation-cap.ts";
 import { effectivePlan, needsRefresh, PLAN_COLUMNS, type PlanRow, syncPlan } from "../consumers/guest-plan.ts";
+import { runInBackground } from "../core/background.ts";
+import { notifyReservationOutcome } from "./reservation-notification.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 
 export type CreateBody = {
@@ -444,6 +446,19 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     });
     if (!wrote.ok) console.error("[consumer-reservation-create] consumer_phone:", wrote.error);
   }
+
+  // Me › Notifications says the table is being asked for, and the phone hears
+  // it when the "Reservation made" switch is on (MESITA-5723). After the
+  // answer: the row and the push never hold up or fail the booking.
+  const place = (withPlace as { place?: { name?: string | null; photos?: unknown } | null } | undefined)?.place;
+  runInBackground(notifyReservationOutcome(admin, {
+    consumerId,
+    reservationId: reservation.id,
+    referenceCode: typeof reservation.reference_code === "string" ? reservation.reference_code : null,
+    outcome: "made",
+    placeName: place?.name ?? null,
+    placePhotos: place?.photos ?? null,
+  }));
 
   // Hand off to the Reservationist. It rings now, open or closed
   // (MESITA-5009, _shared/reservations/reservation-retry.ts firstCallPlan).
