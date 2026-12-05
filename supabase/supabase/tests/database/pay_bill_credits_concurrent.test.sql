@@ -1,0 +1,278 @@
+-- MESITA-5553 (Genesis E7, O1 point 23) — the concurrent orders of paying a
+-- bill with credits. Two real sessions (dblink) meet on one bill:
+--   · the guest's Pay and the waiter's Receive, at once: the bill closes once
+--     and the credit is spent once;
+--   · Pay and an end (✕), at once: the credit is spent or freed, never both;
+--   · Receive and an end, at once: the same.
+-- Each pair is run both ways with the first call held open inside its
+-- transaction, so the second is seen WAITING for it (pay_bill_lock ·
+-- wallet_lock), and then again with both sent at the same moment.
+--
+-- Other sessions only see committed rows, so this file is NOT one rolled-back
+-- transaction like its neighbours: it commits its fixtures and deletes them at
+-- the end, and deletes any left by a run that died before starting. Every id
+-- ends in 5553. Nothing here changes the schema or a function; dblink is
+-- installed for the run and dropped after if it was not there.
+--
+-- The effects, to the cent, are in pay_bill_credits.test.sql.
+
+create extension if not exists pgtap with schema public;
+
+-- ── Clean: before (a run that died) and after ──
+create function pg_temp.clean() returns void language plpgsql as $$
+declare p uuid := '00000000-0000-4000-8000-000000025553';
+begin
+  delete from public.wallet_entries where place_id = p;
+  delete from public.wallet_payments where place_id = p;
+  delete from public.pay_bills where place_id = p;
+  delete from public.wallet_purchases where place_id = p;
+  delete from public.places where id = p;
+  delete from public.consumers where id::text like '00000000-0000-4000-8000-00009___5553';
+  delete from auth.users where id::text like '00000000-0000-4000-8000-00009___5553';
+end $$;
+select pg_temp.clean();
+
+create temp table had as select exists (select 1 from pg_extension where extname = 'dblink') as dblink;
+create extension if not exists dblink with schema extensions;
+
+-- ── A second door into this database ──
+-- A role that is not a superuser must log in with a password, so the route
+-- over the network address comes first; the local stack's password is the
+-- Supabase default.
+create temp table door (dsn text);
+do $$
+declare
+  c text;
+  v_err text := '';
+begin
+  foreach c in array array[
+    format('host=%s port=%s dbname=%s user=%s password=postgres connect_timeout=5',
+           coalesce(host(inet_server_addr()), '127.0.0.1'), coalesce(inet_server_port(), current_setting('port')::integer),
+           current_database(), current_user),
+    format('host=127.0.0.1 port=%s dbname=%s user=%s password=postgres connect_timeout=5',
+           current_setting('port'), current_database(), current_user),
+    format('port=%s dbname=%s user=%s password=postgres connect_timeout=5',
+           current_setting('port'), current_database(), current_user)
+  ] loop
+    begin
+      perform dblink_connect('probe5553', c);
+      perform dblink_disconnect('probe5553');
+      insert into door values (c);
+      return;
+    exception when others then
+      v_err := v_err || sqlerrm || ' · ';
+    end;
+  end loop;
+  raise exception 'no second session can reach this database: %', v_err;
+end $$;
+
+select plan(26);
+
+-- ── The fixtures, committed ──
+insert into public.places (id, slug, status, content_status, currency, name) values
+  ('00000000-0000-4000-8000-000000025553', 'mesita-5553-concurrent', 'active', 'generating', 'MXN', 'Concurrent Probe');
+update public.place_google set google_name = 'Concurrent Probe' where place_id = '00000000-0000-4000-8000-000000025553';
+
+create function pg_temp.guest(p_n integer) returns uuid language sql as $$
+  select ('00000000-0000-4000-8000-0000' || (9000 + p_n)::text || '5553')::uuid; $$;
+-- A new guest with MX$220 of credit and a sent credits-only bill of MX$123.45.
+create function pg_temp.sent(p_n integer) returns uuid language plpgsql as $$
+declare
+  g uuid := pg_temp.guest(p_n);
+  p uuid := '00000000-0000-4000-8000-000000025553';
+  h text := repeat(md5('qr5553c-' || p_n), 2);
+  o jsonb;
+begin
+  insert into auth.users (id) values (g);
+  insert into public.consumers (id, first_name) values (g, 'Guest') on conflict do nothing;
+  insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
+                                       voucher, bonus_cents, application_fee_cents, stripe_checkout_session_id)
+  values (g, g, p, 20000, 'mxn', 'open', 'acct_test_5553c', 'voucher_200', 2000, 1000, 'cs_test_5553c_' || p_n);
+  perform public.wallet_credit_purchase(g, 'pi_test_5553c_' || p_n, now() - interval '1 minute', now() - interval '1 minute');
+  perform public.pay_code_set(g, h);
+  o := public.pay_bill_open(h, null, p, 'mxn', false, repeat('d', 64));
+  perform public.pay_bill_send((o->>'bill_id')::uuid, p, 0, 12345, 0, repeat('d', 64), 15, now());
+  return (o->>'bill_id')::uuid;
+end $$;
+
+-- ── The calls, as text another session runs ──
+create function pg_temp.pay(p_n integer, p_bill uuid) returns text language sql as $$
+  select format('select public.pay_bill_accept(%L, %L, 1, %L)', p_bill, pg_temp.guest(p_n), repeat(md5('tok' || p_bill::text), 2)); $$;
+create function pg_temp.take(p_bill uuid) returns text language sql as $$
+  select format('select public.pay_bill_receive(%L, %L, 1, %L)', p_bill, '00000000-0000-4000-8000-000000025553', repeat('e', 64)); $$;
+create function pg_temp.guest_ends(p_n integer, p_bill uuid) returns text language sql as $$
+  select format('select public.pay_bill_end(%L, ''guest'', null, %L)', p_bill, pg_temp.guest(p_n)); $$;
+create function pg_temp.waiter_ends(p_bill uuid) returns text language sql as $$
+  select format('select public.pay_bill_end(%L, ''waiter'', %L, null)', p_bill, '00000000-0000-4000-8000-000000025553'); $$;
+-- Here, committed at once: the half of a handshake that came before the race.
+create function pg_temp.now_do(p_sql text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin
+  execute p_sql into r;
+  return r;
+end $$;
+
+create function pg_temp.hang_up() returns void language plpgsql as $$
+declare c text;
+begin
+  foreach c in array array['a5553', 'b5553'] loop
+    if c = any (coalesce(dblink_get_connections(), '{}')) then perform dblink_disconnect(c); end if;
+  end loop;
+end $$;
+create function pg_temp.dial() returns void language plpgsql as $$
+declare c text;
+begin
+  perform pg_temp.hang_up();
+  foreach c in array array['a5553', 'b5553'] loop
+    perform dblink_connect(c, (select dsn from door));
+    perform dblink_exec(c, 'set statement_timeout = ''30s''');
+  end loop;
+end $$;
+
+-- The first call runs and stays open in its transaction; the second is sent
+-- and must wait; the first commits; the second answers.
+create function pg_temp.race(p_first text, p_second text) returns jsonb language plpgsql as $$
+declare
+  a jsonb;
+  b jsonb;
+  v_busy integer;
+begin
+  perform pg_temp.dial();
+  perform dblink_exec('a5553', 'begin');
+  select r into a from dblink('a5553', p_first) as t(r jsonb);
+  perform dblink_send_query('b5553', p_second);
+  perform pg_sleep(0.5);
+  v_busy := dblink_is_busy('b5553');
+  perform dblink_exec('a5553', 'commit');
+  select r into b from dblink_get_result('b5553') as t(r jsonb);
+  perform pg_temp.hang_up();
+  return jsonb_build_object('first', a, 'second', b, 'waited', v_busy = 1);
+exception when others then
+  perform pg_temp.hang_up();
+  return jsonb_build_object('error', sqlerrm);
+end $$;
+-- Both sent at the same moment, the first or the second a hair ahead.
+create function pg_temp.at_once(p_one text, p_other text, p_swap boolean) returns jsonb language plpgsql as $$
+declare
+  a jsonb;
+  b jsonb;
+begin
+  perform pg_temp.dial();
+  if p_swap then
+    perform dblink_send_query('b5553', p_other);
+    perform dblink_send_query('a5553', p_one);
+  else
+    perform dblink_send_query('a5553', p_one);
+    perform dblink_send_query('b5553', p_other);
+  end if;
+  select r into a from dblink_get_result('a5553') as t(r jsonb);
+  select r into b from dblink_get_result('b5553') as t(r jsonb);
+  perform pg_temp.hang_up();
+  return jsonb_build_object('one', a, 'other', b);
+exception when others then
+  perform pg_temp.hang_up();
+  return jsonb_build_object('error', sqlerrm);
+end $$;
+
+-- How a bill stands: status|its spends|their sum|its payment rows|the guest's available|held|spendable.
+create function pg_temp.stands(p_bill uuid) returns text language sql as $$
+  select concat_ws('|', b.status,
+    (select count(*) from public.wallet_entries e join public.wallet_payments w on w.id = e.payment_id
+      where w.bill_id = b.id and e.kind = 'spend'),
+    (select coalesce(sum(e.amount_cents), 0) from public.wallet_entries e join public.wallet_payments w on w.id = e.payment_id
+      where w.bill_id = b.id and e.kind = 'spend'),
+    (select coalesce(string_agg(w.status, ',' order by w.created_at), 'none') from public.wallet_payments w where w.bill_id = b.id),
+    v.available_cents, v.held_cents, v.spendable_cents)
+  from public.pay_bills b
+  cross join lateral public.wallet_balance(b.consumer_id, b.place_id, 'mxn', false) v
+  where b.id = p_bill; $$;
+-- What a race said: first answer > second answer, and whether the second waited.
+create function pg_temp.said(p jsonb) returns text language sql as $$
+  select coalesce('error: ' || (p->>'error'),
+    concat_ws(' ', coalesce(p->'first'->>'outcome', p->'first'->>'code'), '>',
+              coalesce(p->'second'->>'outcome', p->'second'->>'code'),
+              case when (p->>'waited')::boolean then 'waited' else 'did not wait' end)); $$;
+
+create temp table s (n integer primary key, id uuid, r jsonb);
+insert into s (n, id) select g, pg_temp.sent(g) from generate_series(1, 7) g;
+
+-- ── Pay and Receive at once: the bill closes once ──
+update s set r = pg_temp.race(pg_temp.pay(1, id), pg_temp.take(id)) where n = 1;
+select is((select pg_temp.said(r) from s where n = 1), 'accepted > paid waited', 'Pay in flight: Receive waits for it, then closes the bill');
+select is((select pg_temp.stands(id) from s where n = 1), 'paid|1|-12345|paid|9655|0|9655', 'closed once: one payment, one spend of the credit part');
+
+update s set r = pg_temp.race(pg_temp.take(id), pg_temp.pay(2, id)) where n = 2;
+select is((select pg_temp.said(r) || ' ' || (r->'second'->>'status') from s where n = 2), 'ready > accepted waited closed',
+  'Receive in flight: Pay waits for it, then closes the bill');
+select is((select pg_temp.stands(id) from s where n = 2), 'paid|1|-12345|paid|9655|0|9655', 'closed once: one payment, one spend of the credit part');
+
+-- ── Pay and an end at once: spent or freed, never both ──
+-- The waiter already tapped Receive, so this Pay is the half that spends.
+select is((select pg_temp.now_do(pg_temp.take(id))->>'outcome' from s where n = 3), 'ready', 'the waiter tapped first');
+update s set r = pg_temp.race(pg_temp.pay(3, id), pg_temp.waiter_ends(id)) where n = 3;
+select is((select pg_temp.said(r) from s where n = 3), 'accepted > paid waited', 'Pay in flight spends: the end waits and is refused, paid');
+select is((select pg_temp.stands(id) from s where n = 3), 'paid|1|-12345|paid|9655|0|9655', 'spent once, nothing freed');
+
+update s set r = pg_temp.race(pg_temp.waiter_ends(id), pg_temp.pay(4, id)) where n = 4;
+select is((select pg_temp.said(r) from s where n = 4), 'ended > ended waited', 'the end in flight: Pay waits and is refused, ended');
+select is((select pg_temp.stands(id) from s where n = 4), 'cancelled|0|0|none|22000|0|22000', 'nothing held, nothing spent');
+
+update s set r = pg_temp.race(pg_temp.pay(5, id), pg_temp.guest_ends(5, id)) where n = 5;
+select is((select pg_temp.said(r) from s where n = 5), 'accepted > ended waited', 'Pay in flight only holds: the end waits, then frees the hold');
+select is((select pg_temp.stands(id) from s where n = 5), 'cancelled|0|0|failed|22000|0|22000', 'freed, never spent: the balance is whole');
+
+-- ── Receive and an end at once, on a bill the guest already paid ──
+select is((select pg_temp.now_do(pg_temp.pay(6, id))->>'status' from s where n = 6), 'opening', 'the guest paid first: the credit is held');
+update s set r = pg_temp.race(pg_temp.take(id), pg_temp.guest_ends(6, id)) where n = 6;
+select is((select pg_temp.said(r) from s where n = 6), 'paid > paid waited', 'Receive in flight spends: the guest''s ✕ waits and is refused, paid');
+select is((select pg_temp.stands(id) from s where n = 6), 'paid|1|-12345|paid|9655|0|9655', 'spent once, nothing freed');
+
+select is((select pg_temp.now_do(pg_temp.pay(7, id))->>'status' from s where n = 7), 'opening', 'the guest paid first: the credit is held');
+update s set r = pg_temp.race(pg_temp.guest_ends(7, id), pg_temp.take(id)) where n = 7;
+select is((select pg_temp.said(r) from s where n = 7), 'ended > ended waited', 'the guest''s ✕ in flight frees: Receive waits and is refused, ended');
+select is((select pg_temp.stands(id) from s where n = 7), 'cancelled|0|0|failed|22000|0|22000', 'freed, never spent: the balance is whole');
+
+-- ── The same pairs with nothing held open: both sent at the same moment ──
+create temp table f (n integer primary key, id uuid, pair text, r jsonb);
+insert into f (n, id, pair)
+select g, pg_temp.sent(g), case when g <= 13 then 'receive' else 'end' end from generate_series(8, 19) g;
+
+update f set r = pg_temp.at_once(pg_temp.pay(n, id), pg_temp.take(id), n % 2 = 0) where pair = 'receive';
+select is((select string_agg(distinct r->>'error', ' · ') from f where pair = 'receive'), null, 'Pay and Receive at the same moment, six bills: no call fails');
+select is((select array_agg(distinct pg_temp.stands(id)) from f where pair = 'receive'), array['paid|1|-12345|paid|9655|0|9655'],
+  'every one closes once, with one spend of the credit part');
+
+update f set r = pg_temp.now_do(pg_temp.take(id)) where pair = 'end';
+select is((select count(*)::integer from f where pair = 'end' and r->>'outcome' = 'ready'), 6, 'six bills the waiter already received');
+update f set r = pg_temp.at_once(pg_temp.pay(n, id), pg_temp.waiter_ends(id), n % 2 = 0) where pair = 'end';
+select is((select string_agg(distinct r->>'error', ' · ') from f where pair = 'end'), null, 'Pay and the waiter''s ✕ at the same moment: no call fails');
+select is((select array_agg(pg_temp.stands(id)) from f
+            where pair = 'end'
+              and pg_temp.stands(id) not in ('paid|1|-12345|paid|9655|0|9655', 'cancelled|0|0|none|22000|0|22000')),
+  null, 'every one is paid with one spend, or ended with the balance whole: never both');
+
+-- ── The place, after all nineteen bills ──
+select is(public.wallet_place_outstanding('00000000-0000-4000-8000-000000025553', 'mxn', false),
+  19 * 22000 - 12345 * (select count(*)::integer from public.pay_bills
+                         where place_id = '00000000-0000-4000-8000-000000025553' and status = 'paid'),
+  'the outstanding is what nineteen guests bought less one credit part per paid bill, to the cent');
+select is((select count(*)::integer from public.wallet_entries where place_id = '00000000-0000-4000-8000-000000025553' and kind = 'spend'),
+  (select count(*)::integer from public.pay_bills where place_id = '00000000-0000-4000-8000-000000025553' and status = 'paid'),
+  'one spend per paid bill');
+select is((select count(*)::integer from public.wallet_payments
+            where place_id = '00000000-0000-4000-8000-000000025553' and status in ('opening', 'open')), 0, 'no hold is left behind');
+
+-- ── Leave nothing ──
+select pg_temp.hang_up();
+select pg_temp.clean();
+select is(
+  (select count(*)::integer from public.places where id = '00000000-0000-4000-8000-000000025553')
+  + (select count(*)::integer from auth.users where id::text like '00000000-0000-4000-8000-00009___5553')
+  + (select count(*)::integer from public.consumers where id::text like '00000000-0000-4000-8000-00009___5553'),
+  0, 'the committed fixtures are deleted');
+
+select * from finish();
+
+do $$ begin
+  if not (select dblink from had) then drop extension dblink; end if;
+end $$;
