@@ -6,7 +6,8 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { PREMIER_CURRENCY } from "./boost.ts";
-import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "../business/place-access.ts";
+import { isLiveManager, type ManagerRow } from "../business/place-access.ts";
+import { mayBuyRefill, refillSeats } from "./refill-checkout.ts";
 import {
   checkRefill,
   PURCHASE_COLUMNS,
@@ -73,7 +74,7 @@ export async function readRefill(
 
   // ── The place's Premier now ─────────────────────────────────────────────
   const nowIso = new Date().toISOString();
-  const [checks, rowsRes, managersRes] = await Promise.all([
+  const [checks, rowsRes, managers] = await Promise.all([
     Promise.all(([1, 2] as RefillTier[]).map((t) => checkRefill(admin, placeId, t))),
     admin
       .from("place_manual_premier")
@@ -82,10 +83,13 @@ export async function readRefill(
       .gt("ends_at", nowIso)
       .order("starts_at", { ascending: true })
       .limit(50),
-    admin.from("place_members").select(MANAGER_COLUMNS).eq("place_id", placeId).is("revoked_at", null),
+    refillSeats(admin, placeId).then(
+      (rows) => ({ rows, error: null }),
+      (err: unknown) => ({ rows: [] as ManagerRow[], error: err instanceof Error ? err.message : String(err) }),
+    ),
   ]);
   if (rowsRes.error) return json({ ok: false, error: `refill: ${rowsRes.error.message}` }, 500);
-  if (managersRes.error) return json({ ok: false, error: `managers: ${managersRes.error.message}` }, 500);
+  if (managers.error) return json({ ok: false, error: `managers: ${managers.error}` }, 500);
   if (checks[0].result !== "ok" && checks[0].code === "not_found") {
     return json({ ok: false, code: "not_found", error: "This place isn't on Mesita yet." }, 404);
   }
@@ -93,12 +97,16 @@ export async function readRefill(
   // A zero-length row is an ended grant kept for replay: never shown.
   const refill = ((rowsRes.data ?? []) as Array<{ tier: number; starts_at: string; ends_at: string; source: string }>)
     .filter((r) => r.ends_at > r.starts_at);
-  const seats = ((managersRes.data ?? []) as unknown as ManagerRow[]).filter((r) => isLiveManager(r));
+  const seats = managers.rows.filter((r) => isLiveManager(r));
   const owner = user && seats.some((r) => r.consumer_id === user.id)
     ? "you"
     : seats.some((r) => r.role === "owner")
     ? "other"
     : "none";
+  // The same rule consumer-premier-refill-start enforces (MESITA-5668): a
+  // claimed place sells only to its owner, so nobody else is shown a pack to
+  // press. An editor reads owner "you" (the ownership box) and is refused too.
+  const mayBuy = mayBuyRefill(managers.rows, user?.id ?? null);
 
   return json({
     ok: true,
@@ -115,8 +123,8 @@ export async function readRefill(
         days: REFILL_PACK_DAYS,
         price_cents: REFILL_PACK_CENTS[tier],
         currency: PREMIER_CURRENCY,
-        available: c.result === "ok",
-        ...(c.result === "ok" ? {} : { code: c.code }),
+        available: c.result === "ok" && mayBuy,
+        ...(c.result !== "ok" ? { code: c.code } : mayBuy ? {} : { code: "owner_only" }),
         ...(notice ? { notice } : {}),
       };
     }),
