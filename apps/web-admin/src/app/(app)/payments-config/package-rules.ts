@@ -200,10 +200,14 @@ export function voucherPriceErrors(c: VoucherPriceConfig, l: VoucherPriceLimits)
   const out: Record<string, string> = {};
   for (const [cur, b] of Object.entries(c.voucher_base_cents)) {
     if (!whole(b)) out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be a whole number of cents.`;
-    else if (b < l.base_min_cents || b > l.base_max_cents) {
-      out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be between ${money(l.base_min_cents, cur)} and ${money(l.base_max_cents, cur)}.`;
-    } else if (b < baseMinCents(cur, l)) {
-      out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be at least ${money(baseMinCents(cur, l), cur)}, the least Stripe charges.`;
+    else {
+      // The same minimum the footnote prints (priceLimitsText, MESITA-5889):
+      // the range's, or Stripe's least charge when that is more.
+      const min = baseMinCents(cur, l);
+      const why = min > l.base_min_cents ? ", the least Stripe charges," : "";
+      if (b < min || b > l.base_max_cents) {
+        out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be between ${money(min, cur)}${why} and ${money(l.base_max_cents, cur)}.`;
+      }
     }
   }
   for (const f of PRICE_MULT_FIELDS) {

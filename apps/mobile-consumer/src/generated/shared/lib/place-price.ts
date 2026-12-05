@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, moneyLabel } from "./money";
+import { currencyPrefix, DEFAULT_CURRENCY } from "./money";
 
 /**
  * Place price labels — two surfaces, two formats.
@@ -15,14 +15,6 @@ const LEVEL_RANGES = {
   4: [500, 800],
 } as const satisfies Record<1 | 2 | 3 | 4, readonly [number, number]>;
 
-/** What moneyLabel writes before the digits in a currency: "MX$", "US$",
- *  "€". For a price range ("MX$200–300") and an amount still being typed
- *  (the phone's Send gift), so neither builds its own "$". It lives here and
- *  not in money.ts, whose bytes are also the server's copy. */
-export function moneyPrefix(currency: string): string {
-  return /^\D*/.exec(moneyLabel(0, currency))?.[0] ?? "";
-}
-
 function withPerPerson(label: string): string {
   if (/per person/i.test(label)) return label;
   return `${label} per person`;
@@ -35,7 +27,7 @@ function fallbackFromLevel(
   if (priceLevel == null || priceLevel < 1 || priceLevel > 4) return null;
   const level = Math.round(priceLevel) as 1 | 2 | 3 | 4;
   const [min, max] = LEVEL_RANGES[level];
-  return `${moneyPrefix(currency || DEFAULT_CURRENCY)}${min}–${max}`;
+  return `${currencyPrefix(currency || DEFAULT_CURRENCY)}${min}–${max}`;
 }
 
 function clampPriceLevel(
@@ -61,8 +53,8 @@ function withCurrency(raw: string, currency: string | null | undefined): string 
   if (!raw.startsWith("$")) return raw;
   const mx = /^\$\s*[\d.,]+(?:\s*[–-]\s*[\d.,]+)?\s*MX\b/.test(raw);
   const rest = raw.slice(1).trimStart();
-  if (mx) return `${moneyPrefix("MXN")}${rest.replace(/\s*MX\b/, "")}`;
-  return `${moneyPrefix(currency || DEFAULT_CURRENCY)}${rest}`;
+  if (mx) return `${currencyPrefix("MXN")}${rest.replace(/\s*MX\b/, "")}`;
+  return `${currencyPrefix(currency || DEFAULT_CURRENCY)}${rest}`;
 }
 
 /** Place profile: numeric range when available (e.g. MX$500–800 per person). */

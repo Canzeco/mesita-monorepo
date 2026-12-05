@@ -5,8 +5,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, Linking, Pressable, Share, StyleSheet, View } from "react-native";
 
-import { moneyLabel, readAmount } from "@/generated/shared/lib/money";
-import { moneyPrefix } from "@/generated/shared/lib/place-price";
+import { currencyPrefix, moneyLabel, readAmount } from "@/generated/shared/lib/money";
 import { AmountKeypad, pressKey } from "@/components/amount-keypad";
 import { Button } from "@/components/button";
 import { InstagramChannelMark, MessagesChannelMark, WhatsAppChannelMark } from "@/components/channel-marks";
@@ -233,7 +232,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
       {placePanel}
       <View style={styles.giftPanel}>
         <Text role="strong">Gift</Text>
-        <Text role="hero" style={styles.center} accessibilityLabel={`Gift ${amount || "0"}`}>{`${moneyPrefix(currency)}${(amount || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`}</Text>
+        <Text role="hero" style={styles.center} accessibilityLabel={`Gift ${amount || "0"}`}>{`${currencyPrefix(currency)}${(amount || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`}</Text>
         {error || over ? (
           <Text role="small" tone="danger" style={styles.center} accessibilityRole="alert">
             {error ?? `You can send up to ${moneyLabel(spendable, currency)} here.`}

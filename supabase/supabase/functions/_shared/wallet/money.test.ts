@@ -71,6 +71,17 @@ Deno.test("the fallback catalog is the package's seed: 5% cashback, 50 · 10 · 
   assertEquals(voucherBonusCents("voucher_5000") > 10 * voucherBonusCents("voucher_1000"), true);
 });
 
+Deno.test("every Stripe zero-decimal currency converts at the boundary; ISK and UGX stay as Stripe writes them (MESITA-5889)", () => {
+  for (const cur of ["krw", "VND", "xof", "pyg"]) {
+    assertEquals(toStripeAmount(25_000_00, cur), 25_000, cur);
+    assertEquals(fromStripeAmount(25_000, cur), 25_000_00, cur);
+  }
+  for (const cur of ["isk", "ugx", "mxn", "eur", null, undefined, "constructor"]) {
+    assertEquals(toStripeAmount(25_000_00, cur), 25_000_00, String(cur));
+    assertEquals(fromStripeAmount(25_000, cur), 25_000, String(cur));
+  }
+});
+
 Deno.test("Stripe gets yen and Chilean pesos in whole units; the ledger keeps hundredths (MESITA-3923)", () => {
   assertEquals(toStripeAmount(1_000_00, "jpy"), 1000);
   assertEquals(toStripeAmount(1_000_00, "JPY"), 1000);
