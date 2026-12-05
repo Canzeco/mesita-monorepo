@@ -17,5 +17,10 @@
     "errorTitle": "No pudimos cargar tu lista",
     "errorLine": "Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Reintentar"
+  },
+  "settings": {
+    "language": "Idioma",
+    "deviceLanguage": "Idioma del dispositivo",
+    "languageNotSaved": "No pudimos guardar tu idioma"
   }
 }

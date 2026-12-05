@@ -58,6 +58,15 @@ export type ConsumerProfile = {
   // MESITA-2553: the Plan (free or pro). Set by an operator only; absent or
   // unknown reads as the plain value (lib/guest-standing).
   plan?: string;
+  // MESITA-5707: the language the guest chose (en | es-MX | pt-BR); null =
+  // never chose, the app follows the device. Optional (older EF payloads).
+  locale?: string | null;
+};
+
+/** The feature flags the guest app reads, from consumer-profile-get beside
+ *  the row (MESITA-5734). Absent (an older EF) reads as all off. */
+export type GuestFlags = {
+  guest_language: boolean;
 };
 
 type ConsumerOnboardingInput = {
@@ -100,6 +109,12 @@ type ConsumerPhonePatch = {
   phone: string | null;
 };
 
+/** The Settings › Language choice (MESITA-5734): a catalog code, or null
+ *  for Device language. */
+type ConsumerLocalePatch = {
+  locale: "en" | "es-MX" | "pt-BR" | null;
+};
+
 export async function apiUpdateConsumerProfile(
   client: SupabaseClient,
   input:
@@ -108,7 +123,8 @@ export async function apiUpdateConsumerProfile(
     | ConsumerHandleShownPatch
     | ConsumerUsePhotoPatch
     | ConsumerSocialLevelPatch
-    | ConsumerPhonePatch,
+    | ConsumerPhonePatch
+    | ConsumerLocalePatch,
 ): Promise<ConsumerProfile> {
   const { consumer } = await invokeEF<{ consumer: ConsumerProfile }>(
     client,
@@ -123,15 +139,19 @@ export async function apiUpdateConsumerProfile(
 
 // consumer-profile-get lazily creates the row, so a brand-new account
 // reads back successfully (just with null fields).
+// `flags` rides beside the row (MESITA-5734); an older EF without it reads
+// as every flag off.
 export async function apiFetchConsumerProfile(
   client: SupabaseClient,
-): Promise<{ consumer: ConsumerProfile }> {
-  const { consumer } = await invokeEF<{ consumer: ConsumerProfile }>(
-    client,
-    "consumer-profile-get",
-    {},
-  );
-  return { consumer };
+): Promise<{ consumer: ConsumerProfile; flags: GuestFlags }> {
+  const { consumer, flags } = await invokeEF<{
+    consumer: ConsumerProfile;
+    flags?: Partial<GuestFlags>;
+  }>(client, "consumer-profile-get", {});
+  return {
+    consumer,
+    flags: { guest_language: flags?.guest_language === true },
+  };
 }
 
 // ─── Instagram claim ─────────────────────────────────────────────────────
@@ -144,8 +164,12 @@ export type InstagramChannel =
 
 const CLAIM_EF = "consumer-instagram-claim";
 
-export async function apiInstagramChannel(client: SupabaseClient): Promise<InstagramChannel> {
-  return await invokeEF<InstagramChannel>(client, CLAIM_EF, { action: "channel" });
+export async function apiInstagramChannel(
+  client: SupabaseClient,
+): Promise<InstagramChannel> {
+  return await invokeEF<InstagramChannel>(client, CLAIM_EF, {
+    action: "channel",
+  });
 }
 
 /** Saves the handle, unverified. `show` absent keeps the choice, or starts
@@ -166,14 +190,25 @@ export async function apiSetInstagram(
 }
 
 /** Takes the Instagram off the account. The page confirms first. */
-export async function apiDisconnectInstagram(client: SupabaseClient): Promise<void> {
+export async function apiDisconnectInstagram(
+  client: SupabaseClient,
+): Promise<void> {
   await invokeEF(client, CLAIM_EF, { action: "disconnect" });
 }
 
-export type InstagramDmClaim = { code: string; handle: string; account: string; link: string };
+export type InstagramDmClaim = {
+  code: string;
+  handle: string;
+  account: string;
+  link: string;
+};
 
-export async function apiStartInstagramDm(client: SupabaseClient): Promise<InstagramDmClaim> {
-  return await invokeEF<InstagramDmClaim>(client, CLAIM_EF, { action: "start_dm" });
+export async function apiStartInstagramDm(
+  client: SupabaseClient,
+): Promise<InstagramDmClaim> {
+  return await invokeEF<InstagramDmClaim>(client, CLAIM_EF, {
+    action: "start_dm",
+  });
 }
 
 export type InstagramDmStatus = {
@@ -182,13 +217,21 @@ export type InstagramDmStatus = {
   provedAt: string | null;
 };
 
-export async function apiInstagramDmStatus(client: SupabaseClient): Promise<InstagramDmStatus> {
-  return await invokeEF<InstagramDmStatus>(client, CLAIM_EF, { action: "dm_status" });
+export async function apiInstagramDmStatus(
+  client: SupabaseClient,
+): Promise<InstagramDmStatus> {
+  return await invokeEF<InstagramDmStatus>(client, CLAIM_EF, {
+    action: "dm_status",
+  });
 }
 
 /** The DM landed: the code is spent and this handle is proved. */
 export function dmVerified(status: InstagramDmStatus, handle: string): boolean {
-  return status.status === "none" && status.handle === handle && status.provedAt != null;
+  return (
+    status.status === "none" &&
+    status.handle === handle &&
+    status.provedAt != null
+  );
 }
 
 // ─── Account deletion ────────────────────────────────────────────────────

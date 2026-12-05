@@ -26,6 +26,7 @@ import {
   type ConsumerProfile,
 } from "@/lib/api/profile";
 import { ConsumerIdentityProvider } from "@/lib/identity-context";
+import { GuestLanguageProvider } from "@/i18n/GuestLanguageProvider";
 import { ShareLinkTracker } from "@/components/consumer/share/ShareLinkTracker";
 import { consumerCanBrowse } from "@/lib/consumer-onboarding";
 import { isOpenToAnonymous } from "@/lib/routes/map";
@@ -111,9 +112,7 @@ export default async function ConsumerShellLayout({
     if (!authUser && isTransientAuthError(userError)) throw userError;
     if (!openHere) {
       redirect(
-        authUser
-          ? withNext(hrefTo("sign"), here)
-          : clearSessionHref(here),
+        authUser ? withNext(hrefTo("sign"), here) : clearSessionHref(here),
       );
     }
   }
@@ -137,6 +136,9 @@ export default async function ConsumerShellLayout({
   // 2026-08-22). Only this catch knows the difference, so it says so.
   let profileUnavailable = false;
   let profile: ConsumerProfile | null = null;
+  // The `guest_language` flag (MESITA-5734), answered beside the row. A
+  // visitor with no profile read, or a failed one, reads it as off.
+  let guestLanguage = false;
   if (user) {
     const read = profileRead
       ? await profileRead
@@ -146,6 +148,7 @@ export default async function ConsumerShellLayout({
         );
     if (read.ok) {
       profile = read.value.consumer;
+      guestLanguage = read.value.flags.guest_language;
       needsOnboarding = !consumerCanBrowse(profile);
       instagramHandle = profile.instagram_handle?.trim() || null;
       instagramFollowers = profile.instagram_followers_count ?? null;
@@ -204,54 +207,58 @@ export default async function ConsumerShellLayout({
         profile={profile}
         viewer={viewer}
       >
-        <ShareLinkTracker />
-        <div className="relative flex flex-1 flex-col overflow-hidden">
-          {/* A ticket left open, on every screen with the bar (MESITA-3906),
+        {/* The guest's language (MESITA-5734): i18next, the place screen's
+            catalog and <html lang>; English while the flag is off. */}
+        <GuestLanguageProvider enabled={guestLanguage && viewer === "member"}>
+          <ShareLinkTracker />
+          <div className="relative flex flex-1 flex-col overflow-hidden">
+            {/* A ticket left open, on every screen with the bar (MESITA-3906),
               at the very top of the app above every header (MESITA-4069,
               Pato: "this message must go on top of the header, at the top
               of the app, like the yellow warning"; above the tab bar under
               MESITA-4051). */}
-          <PendingTicketBanner />
-          {/* Body + modal host only: the @modal slot must not sit above
+            <PendingTicketBanner />
+            {/* Body + modal host only: the @modal slot must not sit above
               BottomNav. An `inset-0` host as a sibling after the tab bar
               covered its hit targets even with pointer-events-none on the
               wrapper (MESITA-2747). Where the bar shows is the route
               map's `bar` (the place screen hides it, MESITA-3300). */}
-          {/* The stage: a drill-in slides the new screen in over the old
+            {/* The stage: a drill-in slides the new screen in over the old
               one, Back slides it away (MESITA-3644). */}
-          <ScreenStage>
-            {children}
-            {/* Home and Search need a location (MESITA-4589, narrowed by
+            <ScreenStage>
+              {children}
+              {/* Home and Search need a location (MESITA-4589, narrowed by
                 Pato 2026-11-21: "location only needed for home and for
                 search, not for all the app"): over their screen, under the
                 tab bar, so Pay and Me stay reachable. */}
-            <LocationGate />
-            {/* The tapped tab's placeholder, drawn on finger-down over the
+              <LocationGate />
+              {/* The tapped tab's placeholder, drawn on finger-down over the
                 old screen until the new one commits (MESITA-2846). */}
-            <PendingScreen
-              frames={Object.fromEntries(
-                BAR_HREFS.map((href) => [
-                  href,
-                  <ShellLoadingFor key={href} bare={href} />,
-                ]),
-              )}
-            />
-            <div
-              className={cn(
-                "pointer-events-none absolute inset-0",
-                Z_ROUTE_MODAL,
-              )}
-            >
-              {modal}
-            </div>
-          </ScreenStage>
-          <BottomNav />
-          <PendingSignIntent />
-          <WelcomeModal />
-          <SignGateModal />
-          <AddCardModal />
-          <SuspendedScreen />
-        </div>
+              <PendingScreen
+                frames={Object.fromEntries(
+                  BAR_HREFS.map((href) => [
+                    href,
+                    <ShellLoadingFor key={href} bare={href} />,
+                  ]),
+                )}
+              />
+              <div
+                className={cn(
+                  "pointer-events-none absolute inset-0",
+                  Z_ROUTE_MODAL,
+                )}
+              >
+                {modal}
+              </div>
+            </ScreenStage>
+            <BottomNav />
+            <PendingSignIntent />
+            <WelcomeModal />
+            <SignGateModal />
+            <AddCardModal />
+            <SuspendedScreen />
+          </div>
+        </GuestLanguageProvider>
       </ConsumerIdentityProvider>
       <Toaster />
     </MobileFrame>

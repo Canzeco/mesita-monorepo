@@ -68,6 +68,13 @@ export const FLAGS = {
     about: "Business app: the Language row on Account; the console follows the owner's choice, else the browser's language.",
     reader: "business-identity-get: the Business app's language and Account's Language row (MESITA-5825)",
   },
+  // Genesis L2 point 19 (MESITA-5734): the guest app follows the guest's
+  // language (saved choice, else the device's) and Settings has a Language
+  // row. Off, the app stays in English and the row is hidden.
+  guest_language: {
+    about: "Guest app: the app reads in the guest's language (English, Spanish or Brazilian Portuguese) and Settings has a Language row.",
+    reader: "consumer-profile-get: flags.guest_language, read by the web guest app's shell (MESITA-5734)",
+  },
   // Spec L1: Supabase Realtime, one private topic per signed-in guest.
   realtime: {
     about: "Every app: live updates over Supabase Realtime. Off, nothing is published.",

@@ -1,7 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { FileText, HandCoins, MessageSquare, MessageSquareHeart, Plug, ScrollText } from "lucide-react";
+import {
+  FileText,
+  HandCoins,
+  MessageSquare,
+  MessageSquareHeart,
+  Plug,
+  ScrollText,
+} from "lucide-react";
 import { MESITA_PRIVACY_URL, MESITA_TERMS_URL } from "@/lib/mesita-contact";
 import { APP_VERSION } from "@/lib/app-version";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
@@ -12,6 +19,7 @@ import {
   SettingsLinkRow,
 } from "@/components/consumer/me/settings-rows";
 import { PhoneRow } from "@/components/consumer/me/PhoneRow";
+import { LanguageRow } from "@/components/consumer/me/LanguageRow";
 import { SettingsFaqs } from "@/components/consumer/me/SettingsFaqs";
 import { Skeleton, SkeletonLine } from "@/components/shared";
 import { href } from "@/lib/routes/href";
@@ -33,7 +41,8 @@ import { cn } from "@/lib/utils";
 // Feedback sat under "Your account", Social and Session were one-row groups,
 // Sign out drew a different row, and Terms and Privacy showed raw URLs.
 //
-//   ACCOUNT   Phone (a fact) · Refunds (a door). Plan was a door
+//   ACCOUNT   Phone (a fact) · Language (a choice, behind the
+//             guest_language flag, MESITA-5734) · Refunds (a door). Plan was a door
 //             here while Me's Plan cell read Soon (MESITA-3855); it went
 //             back to the grid when Plan was sold again (MESITA-3870)
 //   HELP      Contact · Send feedback
@@ -118,6 +127,9 @@ export function SettingsModal() {
         <>
           {/* The login phone left Me's card for here (MESITA-2547). */}
           <PhoneRow />
+          {/* Language (MESITA-5734): only while guest_language is on; it
+              draws its own hairline. */}
+          <LanguageRow />
           <RowDivider />
           {/* Refunds left Tickets for here (Pato, MESITA-4402). */}
           <SettingsLinkRow

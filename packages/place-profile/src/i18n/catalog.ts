@@ -6,7 +6,9 @@
 // read by the hook in ./index.tsx. Add a key here, in every locale, when a
 // screen needs one; nothing here switches the active locale by itself.
 
-export type PlaceProfileLocale = "en" | "es-MX";
+// THREE LOCALES (MESITA-5734): English, Spanish and Brazilian Portuguese,
+// the host passing the guest's one through PlaceProfileI18nProvider.
+export type PlaceProfileLocale = "en" | "es-MX" | "pt-BR";
 
 // THE PAY BUTTON (MESITA-5650): the one button on Buy Credits that takes
 // money reads here in each of its states. `payGet` is a sentence with two
@@ -28,5 +30,12 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     pay: "Pay",
     paying: "Pagando…",
     addCard: "Agrega una tarjeta",
+  },
+  "pt-BR": {
+    selectOffer: "Escolha uma oferta",
+    payGet: "Pay {pay} · Receba {get}",
+    pay: "Pay",
+    paying: "Pagando…",
+    addCard: "Adicione um cartão",
   },
 };

@@ -17,5 +17,10 @@
     "errorTitle": "Couldn't load your list",
     "errorLine": "Check your connection and try again.",
     "retry": "Try again"
+  },
+  "settings": {
+    "language": "Language",
+    "deviceLanguage": "Device language",
+    "languageNotSaved": "Couldn't save your language"
   }
 }
