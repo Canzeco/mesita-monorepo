@@ -1,8 +1,10 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getPlacePayments } from "@/lib/business-api";
 import { flagOn } from "@/lib/identity";
+import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
-import { ShellStripeReady } from "@/lib/shell-place";
+import { onboardGateHref } from "@/lib/routes";
+import { ShellOnboarded, ShellStripeReady } from "@/lib/shell-place";
 import { Card } from "@/components/shell/Page";
 import { OnboardPanel } from "./OnboardPanel";
 
@@ -18,6 +20,11 @@ export const metadata = { title: "Onboard" };
 // (business-place-get, the layout's request-cached read) says which steps are
 // locked; business-payments-get (the Offers and Credit read) fills the rows.
 // The first is asked once more only when the two disagree about Stripe.
+// THE GATE (MESITA-5683): once the place is onboarded (placeOnboarded: a
+// Stripe account that charges and an approved credit line) this address
+// lands on Offers, and the menu lists Offers and Credit in its place. An
+// unread step counts as done, so it lands on Offers too: a failed read never
+// keeps an owner from them.
 export default async function OnboardPage({
   params,
   searchParams,
@@ -33,9 +40,11 @@ export default async function OnboardPage({
   // (stripeViewAfterRefresh): step 2 opens and the menu's Connect Stripe dot
   // goes on this load.
   const { canSell, onboarding } = await stripeViewAfterRefresh(id, manage, payments.ok && payments.data.account.charges_enabled);
+  if (placeOnboarded(onboarding)) redirect(onboardGateHref(id, "payments", stripe));
   return (
     <div className="flex flex-col gap-4 pb-8">
       {canSell === true ? <ShellStripeReady id={id} /> : null}
+      <ShellOnboarded id={id} onboarded={false} />
       {payments.ok ? (
         <OnboardPanel
           placeId={id}

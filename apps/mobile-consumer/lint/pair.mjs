@@ -31,8 +31,9 @@ the web's own home-indicator strip is cropped.
            that link; the store build does not). The web gets the same change
            to the answers its browser receives; what its server renders stays real.
   --out    where the files go (default: pairs/, which git ignores).
-  --web    another web origin than https://mesita.ai, for a wave that changes
-           the web: that PR's preview address, share link included.
+  --web    another web origin than https://mesita.ai. Vercel builds only main,
+           so a PR has no address of its own: a wave that changes the web
+           is paired after its merge.
 
 Errors go to stderr as TYPE: what happened, then the command that fixes it:
   NO SIM SESSION, NO REUSABLE BUILD, WRONG WIDTH, WRONG STATE, SIGN-IN FAILED,
@@ -311,7 +312,7 @@ async function captureWeb(browser, session, opts, route, file) {
           : call.fulfill({ response, json: stubAnswer(opts.state, json) });
       });
     }
-    // A protected preview's share link sets its own cookie first.
+    // An origin given with a query sets its own cookie first.
     if (new URL(opts.web).search) await page.goto(opts.web, { timeout: 30_000 }).catch(() => null);
     const answer = await page
       .goto(origin + route.web, {

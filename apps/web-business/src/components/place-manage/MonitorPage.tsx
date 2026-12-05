@@ -56,7 +56,7 @@ export async function MonitorPage({
         <ExportButton placeId={placeId} kind={kind} filter={filter} name={page === "money" ? "payments" : page} />
       </MonitorToolbar>
       {off ? <CapabilityNote placeId={placeId} off={off} /> : null}
-      {analytics ? <MonitorAnalytics analytics={analytics} /> : null}
+      {analytics ? <MonitorAnalytics analytics={analytics} currency={r.data.currency} /> : null}
       <MonitorCard>
         <MonitorList
           key={`${filter.id ?? ""}|${filter.customer ?? ""}`}
@@ -97,7 +97,7 @@ export async function PayoutsPage({ placeId }: { placeId: string }) {
         </MonitorToolbar>
       ) : null}
       {off ? <CapabilityNote placeId={placeId} off={off} /> : null}
-      <Payouts placeId={placeId} />
+      <Payouts placeId={placeId} currency={r.data.currency} />
     </div>
   );
 }

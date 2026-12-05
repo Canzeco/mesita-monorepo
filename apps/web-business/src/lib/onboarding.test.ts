@@ -4,7 +4,7 @@
 // unread step is unknown, not open.
 import { describe, expect, it } from "vitest";
 import type { CreditLineView } from "./credit-lines";
-import { onboardSteps, readOnboarding } from "./onboarding";
+import { onboardGateUnread, onboardSteps, placeOnboarded, readOnboarding } from "./onboarding";
 
 const line = (o: Partial<CreditLineView>): CreditLineView => ({
   id: "l1", seq: null, state: "pending", kind: "signed", usd_cents: 100_000, currency: "MXN", local_cents: 1_800_000,
@@ -57,5 +57,31 @@ describe("onboardSteps", () => {
   });
   it("an approved line finishes Onboard, whatever the lines list says", () => {
     expect(onboardSteps(state(true, true, true), [line({})])).toMatchObject({ line: "done", complete: true });
+  });
+});
+
+// The Manage gate (MESITA-5683): Onboard stands in place of Offers and Credit
+// until Stripe charges and one line is approved. A failed read must never
+// take Offers from an owner who had it.
+describe("placeOnboarded", () => {
+  it("needs a Stripe account that charges and an approved line; the signature is not asked", () => {
+    expect(placeOnboarded(state(true, true, true))).toBe(true);
+    expect(placeOnboarded(state(true, false, true))).toBe(true);
+    expect(placeOnboarded(state(false, false, false))).toBe(false);
+    expect(placeOnboarded(state(true, true, false))).toBe(false);
+    expect(placeOnboarded(state(false, true, true))).toBe(false);
+  });
+  it("an unread step is unknown, never no: the place keeps the pages it would have with the step true", () => {
+    expect(placeOnboarded(state(null, null, null))).toBe(true);
+    expect(placeOnboarded(state(null, true, true))).toBe(true);
+    expect(placeOnboarded(state(true, true, null))).toBe(true);
+    // The step that was read still counts.
+    expect(placeOnboarded(state(null, true, false))).toBe(false);
+    expect(placeOnboarded(state(false, null, null))).toBe(false);
+  });
+  it("says when a step it uses was not read, so the caller logs it", () => {
+    expect(onboardGateUnread(state(true, null, true))).toBe(false);
+    expect(onboardGateUnread(state(null, true, true))).toBe(true);
+    expect(onboardGateUnread(state(true, true, null))).toBe(true);
   });
 });

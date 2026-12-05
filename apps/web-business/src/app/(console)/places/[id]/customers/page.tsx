@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <MonitorToolbar>
         <ExportButton placeId={id} kind="customers" filter={{ id: customer }} name="customers" />
       </MonitorToolbar>
-      {r.data.analytics ? <CustomersAnalyticsCard a={r.data.analytics} /> : null}
+      {r.data.analytics ? <CustomersAnalyticsCard a={r.data.analytics} currency={r.data.currency} /> : null}
       <MonitorCard>
         <CustomersList key={customer ?? ""} placeId={id} initial={r.data} customer={customer} />
       </MonitorCard>

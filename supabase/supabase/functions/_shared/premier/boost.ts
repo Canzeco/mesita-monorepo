@@ -62,20 +62,24 @@ export async function readCustomer(admin: SupabaseClient, consumerId: string, li
   return (data as { stripe_customer: string } | null)?.stripe_customer ?? null;
 }
 
-/** The place, through the browse view: name, state and its current tier. */
+export type BoostPlace = {
+  id: string;
+  name: string | null;
+  state: string | null;
+  boost_tier: number;
+  timezone: string | null;
+  currency: string | null;
+};
+
+/** The place, through the browse view: name, state and its current tier, and
+ *  the timezone and currency its Monitor reads in (MESITA-5850). */
 export async function readBoostPlace(
   admin: SupabaseClient,
   placeId: string,
-): Promise<
-  | {
-    ok: true;
-    place: { id: string; name: string | null; state: string | null; boost_tier: number; timezone: string | null } | null;
-  }
-  | { ok: false; error: string }
-> {
-  const { data, error } = await readPlaces(admin, "id, name, state, boost_tier, timezone")
+): Promise<{ ok: true; place: BoostPlace | null } | { ok: false; error: string }> {
+  const { data, error } = await readPlaces(admin, "id, name, state, boost_tier, timezone, currency")
     .eq("id", placeId)
     .maybeSingle();
   if (error) return { ok: false, error: `place_read: ${error.message}` };
-  return { ok: true, place: (data ?? null) as { id: string; name: string | null; state: string | null; boost_tier: number; timezone: string | null } | null };
+  return { ok: true, place: (data ?? null) as BoostPlace | null };
 }
