@@ -44,25 +44,29 @@ import { useCachedQuery } from "@/lib/use-cached-query";
 import { GiftFaces, giftSentence } from "./GiftTickets";
 import { TakeBack } from "./GiftTakeBack";
 import { PlaceMark, TicketHero, TicketLine, TicketPanel, TicketSkeleton } from "./TicketParts";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 import { say } from "@/i18n/say";
 
 // The date is already here: clockTime against its own day is the time alone.
 const when = (iso: string) =>
   `${new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${clockTime(iso, new Date(iso))}`;
 
-const nameOf = (p: GiftPerson | null, none: string) => (p ? (p.you ? say("pay.code.you") : p.name) : none);
+const nameOf = (p: GiftPerson | null, none: string, lng?: string) => (p ? (p.you ? say("pay.code.you", undefined, lng) : p.name) : none);
 
-/** The Receipt's one plain line (Pato: "keep things cleaner"). */
-export function giftOutcome(g: GiftTicket): string {
+/** The Receipt's one plain line (Pato: "keep things cleaner"), in `lng`
+ *  (the screen's language, MESITA-5937). */
+export function giftOutcome(g: GiftTicket, lng?: string): string {
   const amount = money(g.amount_cents, g.currency);
-  if (g.status === "open") return say("tickets.gift.waitingTake");
-  if (g.status === "taken_back") return g.sender.you ? say("tickets.gift.youTookBack", { amount }) : say("tickets.gift.theyTookBack", { name: g.sender.name });
-  if (g.recipient?.you) return say("tickets.gift.youTook", { amount, name: g.sender.name });
-  return say("tickets.gift.theyTook", { name: nameOf(g.recipient, say("tickets.gift.aFriend")), amount });
+  if (g.status === "open") return say("tickets.gift.waitingTake", undefined, lng);
+  if (g.status === "taken_back")
+    return g.sender.you ? say("tickets.gift.youTookBack", { amount }, lng) : say("tickets.gift.theyTookBack", { name: g.sender.name }, lng);
+  if (g.recipient?.you) return say("tickets.gift.youTook", { amount, name: g.sender.name }, lng);
+  return say("tickets.gift.theyTook", { name: nameOf(g.recipient, say("tickets.gift.aFriend", undefined, lng), lng), amount }, lng);
 }
 
 function GiftHero({ g }: { g: GiftTicket }) {
+  const t = useT();
+  const locale = useLocale();
   // The row's one status, word and colour, from the catalog (MESITA-5580).
   const status = giftStatus(g);
   return (
@@ -74,10 +78,10 @@ function GiftHero({ g }: { g: GiftTicket }) {
           <PlaceMark photo={g.place?.photo} />
         </>
       }
-      headline={giftSentence(g)}
+      headline={giftSentence(g, locale)}
       state={status.label}
       tone={status.tone}
-      place={g.place?.name ?? "A Mesita place"}
+      place={g.place?.name ?? t("pay.code.aPlace")}
       placeHref={href("walletPlace", { placeId: g.place_id })}
     />
   );
@@ -86,13 +90,14 @@ function GiftHero({ g }: { g: GiftTicket }) {
 /** One step's body. */
 function StepView({ g, view }: { g: GiftTicket; view: 1 | 2 | 3 }) {
   const t = useT();
+  const locale = useLocale();
   const amount = money(g.amount_cents, g.currency);
   if (view === 1) {
     return (
       <>
         <GiftHero g={g} />
         <TicketPanel title="Sent">
-          <TicketLine label={t("tickets.gift.from")} value={nameOf(g.sender, t("tickets.gift.someone"))} />
+          <TicketLine label={t("tickets.gift.from")} value={nameOf(g.sender, t("tickets.gift.someone"), locale)} />
           <TicketLine label={t("tickets.gift.when")} value={when(g.created_at)} />
           <TicketLine label={t("tickets.gift.amount")} value={amount} strong />
         </TicketPanel>
@@ -114,9 +119,9 @@ function StepView({ g, view }: { g: GiftTicket; view: 1 | 2 | 3 }) {
             </>
           ) : (
             <>
-              <TicketLine label={t("tickets.gift.takenBy")} value={nameOf(g.recipient, t("tickets.gift.aFriend"))} />
+              <TicketLine label={t("tickets.gift.takenBy")} value={nameOf(g.recipient, t("tickets.gift.aFriend"), locale)} />
               {g.claimed_at ? <TicketLine label={t("tickets.gift.when")} value={when(g.claimed_at)} /> : null}
-              {hold ? <TicketLine label={t("tickets.gift.readyToSpend")} value={t("tickets.gift.inTime", { time: readyIn(hold) })} /> : null}
+              {hold ? <TicketLine label={t("tickets.gift.readyToSpend")} value={t("tickets.gift.inTime", { time: readyIn(hold, undefined, locale) })} /> : null}
             </>
           )}
         </TicketPanel>
@@ -127,11 +132,11 @@ function StepView({ g, view }: { g: GiftTicket; view: 1 | 2 | 3 }) {
     <>
       <GiftHero g={g} />
       <p className="text-foreground text-left text-lg leading-snug font-semibold" role="status" data-gift-outcome={g.status}>
-        {giftOutcome(g)}
+        {giftOutcome(g, locale)}
       </p>
       <TicketPanel title={t("tickets.gift.details")}>
-        <TicketLine label={t("tickets.gift.from")} value={nameOf(g.sender, t("tickets.gift.someone"))} />
-        <TicketLine label={t("tickets.gift.to")} value={nameOf(g.recipient, t("tickets.gift.nobody"))} />
+        <TicketLine label={t("tickets.gift.from")} value={nameOf(g.sender, t("tickets.gift.someone"), locale)} />
+        <TicketLine label={t("tickets.gift.to")} value={nameOf(g.recipient, t("tickets.gift.nobody"), locale)} />
         <TicketLine label={t("tickets.gift.amount")} value={amount} strong />
       </TicketPanel>
     </>

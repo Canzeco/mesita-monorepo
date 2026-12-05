@@ -16,11 +16,11 @@ import { money, type PayPlace } from "@/lib/api/wallet";
 import { billCreditLines } from "@/lib/ticket-rows";
 import { untilLabel } from "@/components/consumer/wallet/WalletLists";
 import { cn } from "@/lib/utils";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { trackEvent } from "@/lib/analytics/track";
-import { BAD, BOX_TINT, GOOD, MoneyRow, NOT_PAID_REASON, PaySection, PayTitle, StepBody, StepFooter, StepStrip, WAIT } from "./pay-flow";
+import { BAD, BOX_TINT, GOOD, MoneyRow, notPaidReason, PaySection, PayTitle, StepBody, StepFooter, StepStrip, WAIT } from "./pay-flow";
 import { forgetGuestTab, networkFailure, QUIET_BUTTON_CLASS, readGuestQr, rememberGuestTab, CancelBillButtons } from "./pay-common";
 
 // THE GUEST'S BILL (MESITA-3861), at /pay/bill/<id>, after "Show the waiter".
@@ -72,6 +72,7 @@ export function GuestTabView({
   registerBack?: (back: (() => boolean) | null) => void;
 }) {
   const t = useT();
+  const locale = useLocale();
   const [tab, setTab] = useState(first);
   // MESITA-4813: the Cashback the paid bill earned; undefined = not read yet.
   const [back, setBack] = useState<TabRead["back"]>(undefined);
@@ -345,9 +346,7 @@ export function GuestTabView({
 
   // NOT PAID.
   if (ended) {
-    const reason =
-      NOT_PAID_REASON[tab.end_reason ?? ""] ??
-      (outcome === "expired" ? NOT_PAID_REASON.expired : NOT_PAID_REASON.cancelled);
+    const reason = notPaidReason(tab.end_reason, outcome === "expired" ? "expired" : "cancelled", locale);
     return (
       <div className="flex min-h-0 flex-1 flex-col" data-guest-tab="not-paid">
         <PayTitle title="Not paid" />

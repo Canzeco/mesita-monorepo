@@ -44,7 +44,8 @@ import {
   type PartnerSentence,
 } from "@/lib/api/partner-code";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
-import { useLocale } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
+import { wordsLanguage } from "@/i18n/language";
 import { INPUT_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
@@ -53,38 +54,9 @@ const CHECK_AFTER_MS = 600;
 /** The longest a limit's re-check is put off in one timer (setTimeout's own cap). */
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
-type Lang = "en" | "es";
-const langOf = (locale: string | null | undefined): Lang =>
-  (locale ?? "").toLowerCase().startsWith("es") ? "es" : "en";
-
-const WORDS = {
-  en: {
-    label: "Partner code (optional)",
-    checking: "Checking the code…",
-    off: (pct: number) => `${pct}% off`,
-    failed: "Couldn't check this code. Try again.",
-    refused: {
-      not_found: "This code doesn't exist",
-      expired: "This code has expired",
-      own_code: "You can't use your own code",
-      limit: "Too many codes tried. Try again later",
-      partner_codes_off: "Partner codes aren't available right now. Remove the code to pay the full price",
-    },
-  },
-  es: {
-    label: "Código de partner (opcional)",
-    checking: "Revisando el código…",
-    off: (pct: number) => `${pct}% de descuento`,
-    failed: "No se pudo revisar el código. Intenta de nuevo.",
-    refused: {
-      not_found: "Este código no existe",
-      expired: "Este código ya expiró",
-      own_code: "No puedes usar tu propio código",
-      limit: "Demasiados códigos probados. Intenta más tarde",
-      partner_codes_off: "Los códigos de partner no están disponibles ahora. Quita el código para pagar el precio completo",
-    },
-  },
-} as const;
+// The field's words live in the three catalogs (upgrade.partnerCode.*,
+// MESITA-5937); a refusal the server words itself ({ en, es }) reads its
+// own sentence in English and Spanish, the catalog's in Portuguese.
 
 /** One check's answer: for which code, and (an ok one) for which amounts. */
 type Checked = { code: string; amounts: string; answer: PartnerCodeAnswer };
@@ -256,26 +228,26 @@ export function PartnerCodeField({
   className?: string;
 }) {
   const id = useId();
-  const lang = langOf(useLocale());
-  const w = WORDS[lang];
+  const t = useT();
+  const lang = wordsLanguage(useLocale());
   if (!state.on) return null;
 
   const answer = state.checked?.answer ?? null;
   const refused = answer && answer.status !== "ok" && answer.status !== "error" ? answer : null;
   const line = state.checking
-    ? w.checking
+    ? t("upgrade.partnerCode.checking")
     : answer?.status === "ok"
-      ? w.off(answer.discountPercent)
+      ? t("upgrade.partnerCode.off", { pct: answer.discountPercent })
       : refused
-        ? (refused.message?.[lang] ?? w.refused[refused.status])
+        ? ((lang !== "pt" ? refused.message?.[lang] : undefined) ?? t(`upgrade.partnerCode.refused.${refused.status}`))
         : answer?.status === "error"
-          ? w.failed
+          ? t("upgrade.partnerCode.failed")
           : null;
 
   return (
     <div className={cn("flex w-full flex-col gap-1.5 text-left", className)} data-partner-code>
       <label htmlFor={id} className="text-foreground text-sm font-semibold">
-        {w.label}
+        {t("upgrade.partnerCode.label")}
       </label>
       <input
         id={id}

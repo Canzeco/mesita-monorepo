@@ -86,6 +86,7 @@ import type {
   ReservationPatch,
 } from "./reservation-doc.ts";
 import {
+  owedNotice,
   readTicket,
   ticketIdByConversation,
   writeReservation,
@@ -739,10 +740,14 @@ function decideLeg(
       r.machine !== true;
     return {
       patch: {
-        notice_kind: owed,
-        notice_state: "pending",
-        notice_attempts: 0,
-        notice_next_at: null,
+        ...owedNotice(owed),
+        // A pick's notice nobody heard (MESITA-5945): the place still holds
+        // every time it offered, the one the guest took included, so the
+        // owed call frees them all (offer_release, call-launch.ts) rather
+        // than cancelling only the taken time.
+        ...(t.notice_kind === "offer_taken" && !heard && owed === "place_cancel"
+          ? { reported_verdict: "counter_offer" as const }
+          : {}),
         last_call_state: cut(
           `${label} ${
             heard ? "delivered" : "not delivered"
@@ -997,12 +1002,7 @@ function decideBooking(
   // Failed to book new terms while the place still HOLDS the old slot → the
   // old hold must be released (leg 5); the cron sweeps the owed notice.
   const releaseOldHold: ReservationPatch = t.modification_of
-    ? {
-      notice_kind: "place_cancel",
-      notice_state: "pending",
-      notice_attempts: 0,
-      notice_next_at: null,
-    }
+    ? owedNotice("place_cancel")
     : {};
   const verdictReported =
     t.reported_verdict && REPORTABLE.includes(t.reported_verdict)

@@ -1,7 +1,9 @@
 // A GIFT LINK'S CARD (Pato, 2026-11-18, MESITA-4363: "the image must be the
 // actual gift card and place"): what the Sign and cover pages, where a
 // signed-out gift link lands, put in their link tags. Pure, so the two pages
-// and the image say the same words.
+// and the image say the same words. The card's words stay English: a chat
+// app's crawler has no guest language. The pages' own lines under the
+// headline are catalog keys (signIn.gift.*, MESITA-5819, MESITA-5937).
 
 import type { Metadata } from "next";
 
@@ -24,11 +26,6 @@ export function giftCardImagePath(token: string, claimed = false): string {
  *  "From Patricio on Mesita. Someone already took it." */
 export function giftDescription(senderName: string | null, claimed = false): string {
   return `From ${senderName ?? "a friend"} on Mesita. ${claimed ? "Someone already took it." : "Sign in to take it."}`;
-}
-
-/** The sign-in page's line under the headline. */
-export function giftSignTitle(gift: { line: string; claimed: boolean }): string {
-  return gift.claimed ? `${gift.line}. Someone already took it.` : `${gift.line}. Sign in to take it.`;
 }
 
 /** "MX$100 of credit at Orinoco", or "Claimed: MX$100 of credit at

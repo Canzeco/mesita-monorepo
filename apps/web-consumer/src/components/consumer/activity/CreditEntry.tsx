@@ -347,7 +347,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
               <TicketLine
                 key={p.key}
                 label={p.label}
-                sub={p.releaseAt ? readyIn(Date.parse(p.releaseAt), now) : null}
+                sub={p.releaseAt ? readyIn(Date.parse(p.releaseAt), now, locale) : null}
                 value={p.amount}
                 state={p.words}
                 // A note beside the status, never a second one: ink once it

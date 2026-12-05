@@ -17,7 +17,7 @@ import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClie
 export async function expressPaySetup(
   admin: SupabaseClient,
   user: { id: string },
-  input: { placeId: string; items: BasketItem[] },
+  input: { placeId: string; items: BasketItem[]; native?: boolean },
 ): Promise<Response> {
   const { placeId } = input;
   const units = basketUnits(input.items);
@@ -45,7 +45,11 @@ export async function expressPaySetup(
   const publishableKey = paymentsPublishableKey(livemode);
   if (!key || !publishableKey) return json({ ok: false, error: "Payments are not available right now" }, 503);
 
-  const domains = await walletDomainsForSetup(admin, stripeClient(key), {
+  // MESITA-5929: payment method domains are the web's (Stripe's Express
+  // Checkout Element on mesita.ai). The phone app's wallet sheet needs none,
+  // so a native caller skips the check (no Stripe call, no stamp) and never
+  // answers domains_inactive.
+  const domains = input.native ? null : await walletDomainsForSetup(admin, stripeClient(key), {
     placeId,
     accountId: account.stripe_account_id,
     livemode,

@@ -1848,3 +1848,50 @@ Deno.test("a cancel landing between the outcome's read and its write: the write 
   assertEquals(m.table.row.notice_state, "pending");
   assertEquals(m.table.row.notice_attempts, 0);
 });
+
+// ── An owed cancel starts with a full outage budget (MESITA-5945) ──────────
+// outage_retries is the ticket's one count. The kept-table call that spent it
+// is over once the cancel is owed: the cancel notice must survive its own
+// first platform failure instead of going straight to failed.
+
+Deno.test("an armed cancel notice starts with a full outage budget and survives its first platform kill (MESITA-5945)", async () => {
+  const killed = readConversation({ status: "failed", metadata: { error: { code: 1002 } } });
+  const m = memoryStore(keptTableCancelled({ outage_retries: OUTAGE_MAX_RETRIES }));
+  await applyCallResult(m.store, "conv_n", killed);
+  assertEquals(m.table.row.notice_kind, "place_cancel");
+  assertEquals(m.table.row.notice_state, "pending");
+  assertEquals(m.table.row.outage_retries, 0);
+  // The engine rings it; the platform kills that call too.
+  m.table.row = {
+    ...m.table.row,
+    notice_state: "running",
+    notice_conversation_id: "conv_c",
+    notice_log: [{ n: 1, started_at: new Date().toISOString(), conversation_id: "conv_c", result: "ringing" }],
+  };
+  await applyCallResult(m.store, "conv_c", killed);
+  assertEquals(m.table.row.notice_state, "scheduled");
+  assertEquals(m.table.row.outage_retries, 1);
+});
+
+Deno.test("a move that ends on a spent outage budget still owes the release with a full one (MESITA-5945)", async () => {
+  const m = memoryStore(
+    placedBooking({ modification_of: "t0", reported_verdict: "wrong_number", outage_retries: OUTAGE_MAX_RETRIES }),
+  );
+  await applyCallResult(m.store, "conv_1", DONE_SUCCESS);
+  assertEquals(m.table.row.notice_kind, "place_cancel");
+  assertEquals(m.table.row.notice_state, "pending");
+  assertEquals(m.table.row.outage_retries, 0);
+});
+
+Deno.test("a pick's notice nobody heard owes the place every held time; one a person heard owes the cancel of the taken time (MESITA-5945)", async () => {
+  const unheard = memoryStore(keptTableCancelled({ notice_kind: "offer_taken", reported_verdict: "confirmed" }));
+  await applyCallResult(unheard.store, "conv_n", NOBODY_SPOKE);
+  assertEquals(unheard.table.row.notice_kind, "place_cancel");
+  // The engine reads counter_offer with no move as offer_release, every offer.
+  assertEquals(unheard.table.row.reported_verdict, "counter_offer");
+
+  const heard = memoryStore(keptTableCancelled({ notice_kind: "offer_taken", reported_verdict: "confirmed" }));
+  await applyCallResult(heard.store, "conv_n", DONE_SUCCESS);
+  assertEquals(heard.table.row.notice_kind, "place_cancel");
+  assertEquals(heard.table.row.reported_verdict, "confirmed");
+});

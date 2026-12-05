@@ -381,10 +381,18 @@ export function rowOfferSlides(
 /** The bonus wait when a catalog line is older than `bonus_after_sec`. */
 export const BONUS_WAIT_SEC_DEFAULT = 3 * 60 * 60;
 
+/** The bonus wait every screen says, in whole seconds: `bonus_after_sec`
+ *  (3 hours when absent) rounded, never below 0. A screen that picks
+ *  between "lands in …" and "now" asks this, never the raw value, so a wait
+ *  under half a second reads "now" and not "lands now" (MESITA-5937). */
+export function bonusWaitSec(sec: number | null | undefined): number {
+  return Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
+}
+
 /** "in 3 hours", "in 90 minutes", "now", in the guest's language
  *  (MESITA-5923; English with no locale). */
 export function bonusWaitWords(sec: number | null | undefined, locale?: string | null): string {
-  const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
+  const s = bonusWaitSec(sec);
   if (s === 0) return placeProfileWord(locale, "waitNow");
   if (s % 3600 === 0) return s === 3600 ? placeProfileWord(locale, "waitHour") : placeProfileWord(locale, "waitHours", { n: s / 3600 });
   const m = Math.round(s / 60);
@@ -411,7 +419,7 @@ export function prepaySplitWords(
 
 /** "in 3h", "in 30m", "now": the Offers row's short bonus wait. */
 export function bonusWaitShort(sec: number | null | undefined): string {
-  const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
+  const s = bonusWaitSec(sec);
   if (s === 0) return "now";
   if (s % 3600 === 0) return `in ${s / 3600}h`;
   return `in ${Math.round(s / 60)}m`;
@@ -420,7 +428,7 @@ export function bonusWaitShort(sec: number | null | undefined): string {
 /** "in 3 h", "in 30 min", "now": the catalog row's bonus wait (MESITA-5584),
  *  in the guest's language (MESITA-5923; English with no locale). */
 export function bonusWaitRow(sec: number | null | undefined, locale?: string | null): string {
-  const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
+  const s = bonusWaitSec(sec);
   if (s === 0) return placeProfileWord(locale, "waitNow");
   if (s % 3600 === 0) return placeProfileWord(locale, "waitRowHours", { n: s / 3600 });
   return placeProfileWord(locale, "waitRowMinutes", { n: Math.round(s / 60) });
