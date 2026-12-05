@@ -27,7 +27,12 @@
 //                idempotency_error) and voucher-card.ts reads that as "in
 //                progress", releasing nothing. The try that owns the
 //                PaymentIntent checks it against the rows once they name it
-//                (chargeFollowsRows) and before it can take money.
+//                (chargeFollowsRows) and before it can take money; the same
+//                tap's replay applies the same rule to the PaymentIntent it
+//                reads (intentFollowsRows, MESITA-5838). A PaymentIntent
+//                that already took money without the fee is never cancelled:
+//                its rows' mark is corrected to 'invoice' instead, so no row
+//                says "fee taken at the charge" over a charge that took none.
 //   The refund   Mesita makes of a row marked 'application_fee' asks Stripe to
 //                return the fee's share with the money
 //                (refund_application_fee; Stripe returns it in proportion).
@@ -131,8 +136,8 @@ export type FeeStore = { markFee?(leadId: string): Promise<boolean> };
  *  read AFTER the rows name it (MESITA-5608). From then on no mark can land
  *  (markFee writes only rows with no PaymentIntent), so the answer is final.
  *
- *  A try that sent the fee marked its rows first and a mark is never undone:
- *  true. A try that sent none can have been overtaken: a twin that read the
+ *  A try that sent the fee marked its rows first, and a mark is undone only
+ *  over a charge that already took money without the fee: true. A try that sent none can have been overtaken: a twin that read the
  *  switch on marked the rows between this try's read and its PaymentIntent.
  *  The twin's own create was refused by Stripe (same key, other body), so
  *  this PaymentIntent, with no fee, is the only one. False then: the caller
@@ -148,6 +153,26 @@ export async function chargeFollowsRows(
   if (storedFeeCents(rows) <= 0) return true;
   const lead = await store.read(leadId);
   return lead !== null && lead.fee_collected !== FEE_AT_CHARGE;
+}
+
+/** wallet_purchases.fee_collected on a charge that carried no fee: the
+ *  column's default. Written by one statement only, the correction of a mark
+ *  over a charge that already took money without the fee (MESITA-5838,
+ *  purchases.ts markPurchaseFeeNotTaken). */
+export const NO_FEE_AT_CHARGE = "invoice";
+
+/** The same rule as chargeFollowsRows, on the same tap's replay
+ *  (MESITA-5838), from the PaymentIntent the replay already read: false
+ *  when any of the rows says 'application_fee' with a stored fee and the
+ *  PaymentIntent carries no application_fee_amount. Rows with no mark, or
+ *  with no stored fee, have nothing to disagree on (every row while
+ *  collect_fee is off). A PaymentIntent WITH a fee over unmarked rows cannot
+ *  exist (the mark is written before the create). Pure. */
+export function intentFollowsRows(rows: readonly FeeRow[], pi: Record<string, unknown>): boolean {
+  if (!rows.some((r) => r.fee_collected === FEE_AT_CHARGE)) return true;
+  if (storedFeeCents(rows) <= 0) return true;
+  const fee = pi.application_fee_amount;
+  return typeof fee === "number" && fee > 0;
 }
 
 /** The fee part of a voucher PaymentIntent's create params: `{}` (today's

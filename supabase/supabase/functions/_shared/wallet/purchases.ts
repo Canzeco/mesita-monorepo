@@ -8,7 +8,7 @@
 // every wallet, bills and admin module can call it without an import cycle.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { FEE_AT_CHARGE } from "./fee.ts";
+import { FEE_AT_CHARGE, NO_FEE_AT_CHARGE } from "./fee.ts";
 
 /** opening/open → expired (a Checkout Stripe reports expired). */
 export async function expireOpenPurchase(admin: SupabaseClient, id: string) {
@@ -56,6 +56,19 @@ export async function markPurchaseFeeAtCharge(admin: SupabaseClient, id: string)
     .update({ fee_collected: FEE_AT_CHARGE, updated_at: new Date().toISOString() })
     .or(`id.eq.${id},basket_lead_id.eq.${id}`).eq("status", "opening")
     .is("stripe_payment_intent_id", null)
+    .select("id");
+}
+
+/** MESITA-5838: the charge the rows name already took money (or is taking
+ *  it) WITHOUT Mesita's fee, over rows marked FEE_AT_CHARGE: the mark is
+ *  corrected to what the charge took (NO_FEE_AT_CHARGE), on the row and every
+ *  basket follower of it, only on rows that name this PaymentIntent and still
+ *  carry the mark. The stored amount (application_fee_cents) is not touched. */
+export async function markPurchaseFeeNotTaken(admin: SupabaseClient, id: string, pi: string) {
+  return await admin.from("wallet_purchases")
+    .update({ fee_collected: NO_FEE_AT_CHARGE, updated_at: new Date().toISOString() })
+    .or(`id.eq.${id},basket_lead_id.eq.${id}`).eq("stripe_payment_intent_id", pi)
+    .eq("fee_collected", FEE_AT_CHARGE)
     .select("id");
 }
 
