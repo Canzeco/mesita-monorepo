@@ -32,7 +32,7 @@ Deno.test("the model is Pato's: four sources (Google Nearby gone, MESITA-2872), 
   assertEquals(DISCOVERY_PIPELINES.map((p) => p.label), ["Name", "Map", "Catalog", "Deep"]);
   assertEquals(DISCOVERY_SIGNALS.map((s) => s.label), ["Description", "Proximity", "Google"]);
   assertEquals(DISCOVERY_GATES.map((g) => g.label), ["Family", "Radius"]);
-  // The Map ranks by Popularity alone; only the Catalog reads Proximity and
+  // The Map ranks by Google alone; only the Catalog reads Proximity and
   // only the Map gates on a radius (MESITA-2909).
   assertEquals(pipelinesUsingSignal("proximity"), ["catalog"]);
   assertEquals(pipelinesUsingSignal("popularity"), ["map", "catalog"]);
@@ -155,21 +155,21 @@ Deno.test("Deep is not live while no guest reaches Chat; Name, Map and Catalog a
 // ── MESITA-2379: one pool; MESITA-2872: two Mesita sources;
 //    MESITA-2925: Premier is the factor, never a signal ──────────────────
 
-Deno.test("Map: Family and Radius gate, Popularity × the Premier factor (MESITA-2909, MESITA-2925)", () => {
+Deno.test("Map: Family and Radius gate, Google × the Premier factor (MESITA-2909, MESITA-2925)", () => {
   const map = DISCOVERY_PIPELINES.find((p) => p.key === "map")!;
   assertEquals(map.gates, ["family", "radius"]);
   assertEquals(map.signals, ["popularity"]);
   assertEquals(map.factors.length, 1);
   assert(map.factors[0].startsWith("Premier (MESITA-2925)"));
-  assert(map.scoring.startsWith("Popularity × s"));
+  assert(map.scoring.startsWith("Google × s"));
   assertEquals(JSON.stringify(map).includes("rectangle"), false);
 });
 
-Deno.test("Catalog: Family only, Proximity × Popularity × the Premier factor, Chat reads every ready place (MESITA-2909, MESITA-2925)", () => {
+Deno.test("Catalog: Family only, Proximity × Google × the Premier factor, Chat reads every ready place (MESITA-2909, MESITA-2925)", () => {
   const catalog = DISCOVERY_PIPELINES.find((p) => p.key === "catalog")!;
   assertEquals(catalog.gates, ["family"]);
   assertEquals(catalog.signals, ["proximity", "popularity"]);
-  assert(catalog.scoring.startsWith("Proximity × Popularity × s"));
+  assert(catalog.scoring.startsWith("Proximity × Google × s"));
   assert(catalog.rules.includes("Chat reads every ready Mesita place inside a fixed 15 km (Selected only until MESITA-2925; the current-location radius knob retired in MESITA-3086)."));
   assert(catalog.callers.includes("Chat (Mesita)"));
   for (const p of [catalog, DISCOVERY_PIPELINES.find((x) => x.key === "map")!]) {
