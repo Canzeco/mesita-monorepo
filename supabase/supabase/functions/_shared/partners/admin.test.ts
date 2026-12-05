@@ -1,0 +1,262 @@
+// Partners in the admin console (MESITA-5726): only a super-admin gets in;
+// the list folds partners, codes and commissions into per-currency totals in
+// minor units; a deactivated code answers not_found at the check and frees
+// the partner to make a new one; a deactivate logs one ledger row naming the
+// admin and the code; twice (or twice at once) is harmless; an unknown id is
+// a 404.
+
+import { assert, assertEquals } from "jsr:@std/assert@1";
+import { fromFileUrl } from "jsr:@std/path@1";
+import type { AuthedUser } from "../core/auth.ts";
+import { requireSuperAdmin } from "../core/auth-super-admin.ts";
+import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
+import { checkPartnerCode } from "./code.ts";
+import { deactivatePartnerCode, foldPartners, listPartnersForAdmin, partnerCodeStatus, totalsByCurrency } from "./admin.ts";
+
+const NOW = Date.parse("2026-12-05T12:00:00Z");
+const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const PAYER = "11111111-1111-4111-8111-111111111111";
+const PARTNER = "22222222-2222-4222-8222-222222222222";
+const PARTNER_ACCOUNT = "33333333-3333-4333-8333-333333333333";
+const CODE_ID = "44444444-4444-4444-8444-444444444444";
+const OTHER_CODE_ID = "55555555-5555-4555-8555-555555555555";
+
+const user = (over: Partial<AuthedUser> = {}) =>
+  ({ id: PAYER, email: "guest@example.com", emailLower: "guest@example.com", phone: null, raw: {}, ...over }) as unknown as AuthedUser;
+
+// ── the door ────────────────────────────────────────────────────────────────
+
+Deno.test("a signed-in guest who is not a super-admin gets 403", async () => {
+  const { client } = fakeAdmin({ table: (op) => ({ data: op.table === "super_admins" ? null : [] }) });
+  const r = await requireSuperAdmin(client, user());
+  assert(!r.ok);
+  assertEquals(r.response.status, 403);
+});
+
+Deno.test("a super-admin gets in", async () => {
+  const { client } = fakeAdmin({
+    table: (op) => ({ data: op.table === "super_admins" ? { email: "guest@example.com", user_id: PAYER } : null }),
+  });
+  assertEquals(await requireSuperAdmin(client, user()), { ok: true });
+});
+
+Deno.test("both functions open with requireAdminRequest before any work", async () => {
+  for (const fn of ["admin-partners-list", "admin-partner-code-deactivate"]) {
+    const src = await Deno.readTextFile(fromFileUrl(new URL(`../../${fn}/index.ts`, import.meta.url)));
+    const door = src.indexOf("await requireAdminRequest(req)");
+    assert(door > 0, `${fn} has the admin door`);
+    assert(door < src.indexOf("ctx.admin"), `${fn} checks the door before it reads`);
+  }
+});
+
+// ── the list ────────────────────────────────────────────────────────────────
+
+type CommissionRow = Parameters<typeof totalsByCurrency>[0][number];
+const commission = (over: Partial<CommissionRow> = {}): CommissionRow => ({
+  partner_id: PARTNER,
+  code: "MESA2026",
+  amount_paid_cents: 90000,
+  commission_cents: 27000,
+  currency: "mxn",
+  status: "pending",
+  ...over,
+});
+
+Deno.test("a code's status: deactivated wins, then expired, else active", () => {
+  assertEquals(partnerCodeStatus({ expires_at: "2027-06-01T00:00:00Z", deactivated_at: null }, NOW), "active");
+  assertEquals(partnerCodeStatus({ expires_at: "2026-12-01T00:00:00Z", deactivated_at: null }, NOW), "expired");
+  assertEquals(partnerCodeStatus({ expires_at: "2026-12-05T12:00:00Z", deactivated_at: null }, NOW), "expired");
+  assertEquals(partnerCodeStatus({ expires_at: "2026-12-01T00:00:00Z", deactivated_at: "2026-11-01T00:00:00Z" }, NOW), "deactivated");
+});
+
+Deno.test("totals are per currency in minor units; a reversed, owed-back or void commission is not kept", () => {
+  const t = totalsByCurrency([
+    commission(),
+    commission({ status: "transferred" }),
+    commission({ status: "reversed" }),
+    commission({ status: "void", commission_cents: 0 }),
+    commission({ currency: "usd", amount_paid_cents: 4500, commission_cents: 1350, status: "owed_back" }),
+  ]);
+  assertEquals(t, [
+    { currency: "mxn", purchases: 4, paid_cents: 360000, commission_cents: 54000, transferred_cents: 27000 },
+    { currency: "usd", purchases: 1, paid_cents: 4500, commission_cents: 0, transferred_cents: 0 },
+  ]);
+  for (const row of t) for (const v of [row.paid_cents, row.commission_cents, row.transferred_cents]) assert(Number.isInteger(v));
+});
+
+Deno.test("the list returns each partner with their codes, statuses and totals", async () => {
+  const partners = [
+    {
+      id: PARTNER,
+      consumer_id: PARTNER_ACCOUNT,
+      stripe_account_id: "acct_1",
+      payouts_ready: true,
+      created_at: "2026-11-01T00:00:00Z",
+      deactivated_at: null,
+      consumer: { full_name: "Ana Pérez", first_name: null, last_name: null },
+    },
+    {
+      id: "66666666-6666-4666-8666-666666666666",
+      consumer_id: null,
+      stripe_account_id: null,
+      payouts_ready: false,
+      created_at: "2026-10-01T00:00:00Z",
+      deactivated_at: null,
+      consumer: null,
+    },
+  ];
+  const codes = [
+    { id: OTHER_CODE_ID, code: "OLD2026", partner_id: PARTNER, created_at: "2026-11-01T00:00:00Z", expires_at: "2027-11-01T00:00:00Z", deactivated_at: "2026-11-15T00:00:00Z", deactivated_by: "admin" },
+    { id: CODE_ID, code: "MESA2026", partner_id: PARTNER, created_at: "2026-11-15T00:00:00Z", expires_at: "2027-11-15T00:00:00Z", deactivated_at: null, deactivated_by: null },
+  ];
+  const commissions = [commission(), commission({ code: "OLD2026", status: "transferred" })];
+  const { client, ops } = fakeAdmin({
+    table: (op) => ({ data: op.table === "partners" ? partners : op.table === "partner_codes" ? codes : commissions }),
+  });
+
+  const res = await listPartnersForAdmin(client, { livemode: false, now: NOW });
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.test_mode, true);
+  assertEquals(ops.find((o) => o.table === "partner_commissions")?.filters.livemode, false, "commissions of this Stripe mode only");
+  assert(ops.every((o) => o.kind === "select"), "the list writes nothing");
+
+  const [ana, gone] = body.partners;
+  assertEquals(ana.name, "Ana Pérez");
+  assertEquals(ana.stripe_status, "ready");
+  assertEquals(ana.codes.map((c: { code: string; status: string; purchases: number }) => [c.code, c.status, c.purchases]), [
+    ["MESA2026", "active", 1],
+    ["OLD2026", "deactivated", 1],
+  ]);
+  assertEquals(ana.purchases, 2);
+  assertEquals(ana.totals, [{ currency: "mxn", purchases: 2, paid_cents: 180000, commission_cents: 54000, transferred_cents: 27000 }]);
+  assertEquals(gone.name, "Deleted account");
+  assertEquals(gone.stripe_status, "none");
+  assertEquals(gone.codes, []);
+  assertEquals(gone.totals, []);
+});
+
+Deno.test("a commission is counted on its own partner's code only", () => {
+  const out = foldPartners(
+    [{ id: PARTNER, consumer_id: null, stripe_account_id: "acct_2", payouts_ready: false, created_at: "2026-11-01T00:00:00Z", deactivated_at: null, consumer: null }],
+    [{ id: CODE_ID, code: "MESA2026", partner_id: PARTNER, created_at: "2026-11-01T00:00:00Z", expires_at: "2027-11-01T00:00:00Z", deactivated_at: null, deactivated_by: null }],
+    [commission({ partner_id: "77777777-7777-4777-8777-777777777777" })],
+    NOW,
+  );
+  assertEquals(out[0].stripe_status, "onboarding");
+  assertEquals(out[0].purchases, 0);
+});
+
+Deno.test("a failed read is a 500, never a partial list", async () => {
+  const { client } = fakeAdmin({
+    table: (op) => op.table === "partner_commissions" ? { error: { message: "boom" } } : { data: [] },
+  });
+  const res = await listPartnersForAdmin(client, { livemode: true, now: NOW });
+  assertEquals(res.status, 500);
+});
+
+// ── the switch ──────────────────────────────────────────────────────────────
+
+type StoredCode = {
+  id: string;
+  code: string;
+  partner_id: string;
+  created_at: string;
+  expires_at: string;
+  deactivated_at: string | null;
+  deactivated_by: string | null;
+};
+
+/** A database with one live code; updates and ledger inserts change it. */
+function liveDb() {
+  const code: StoredCode = {
+    id: CODE_ID,
+    code: "MESA2026",
+    partner_id: PARTNER,
+    created_at: "2026-11-01T00:00:00Z",
+    expires_at: "2027-11-01T00:00:00Z",
+    deactivated_at: null,
+    deactivated_by: null,
+  };
+  const events: Array<Record<string, unknown>> = [];
+  const table = (op: FakeOp): FakeResult => {
+    if (op.table === "admin_operator_events" && op.kind === "insert") {
+      events.push(op.payload as Record<string, unknown>);
+      return { data: null };
+    }
+    if (op.table !== "partner_codes") return { data: null };
+    const hit = op.filters.id === code.id || op.filters.code === code.code;
+    if (op.kind === "update") {
+      if (!hit || (op.filters["deactivated_at:is"] === null && code.deactivated_at !== null)) return { data: null };
+      Object.assign(code, op.payload);
+      return { data: { ...code } };
+    }
+    if (!hit) return { data: null };
+    return { data: { ...code, partner: { consumer_id: PARTNER_ACCOUNT, deactivated_at: null } } };
+  };
+  return { code, events, ...fakeAdmin({ table }) };
+}
+
+Deno.test("after a deactivate the code check answers not_found, and the partner can make a new code from that moment", async () => {
+  const db = liveDb();
+  assertEquals((await checkPartnerCode(db.client, { code: "MESA2026", payerId: PAYER }, NOW)).status, "ok");
+
+  const res = await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }, NOW);
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body, { ok: true, code_id: CODE_ID, code: "MESA2026", deactivated_at: new Date(NOW).toISOString(), already: false });
+  assertEquals(db.code.deactivated_by, "admin");
+
+  assertEquals(await checkPartnerCode(db.client, { code: "mesa2026", payerId: PAYER }, NOW + 1), { status: "not_found" });
+
+  // partner_codes_one_live_per_partner: a code is live over
+  // [created_at, least(expires_at, deactivated_at)). Deactivating ends that
+  // range now, so a new code created from now on does not overlap it.
+  const liveEnd = Math.min(Date.parse(db.code.expires_at), Date.parse(db.code.deactivated_at!));
+  assert(liveEnd <= NOW, "the old code's live range ends at the deactivate");
+});
+
+Deno.test("a deactivate writes one admin_operator_events row naming the admin and the code", async () => {
+  const db = liveDb();
+  await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }, NOW);
+  assertEquals(db.events.length, 1);
+  assertEquals(db.events[0].actor_user_id, ADMIN);
+  assertEquals(db.events[0].verb, "update");
+  assertEquals(db.events[0].outcome, "succeeded");
+  assertEquals(db.events[0].source, "admin-partner-code-deactivate");
+  assertEquals(db.events[0].detail, { action: "partner_code_deactivate", code_id: CODE_ID, code: "MESA2026", partner_id: PARTNER });
+});
+
+Deno.test("deactivating twice is harmless: the first time stays, nothing more is logged", async () => {
+  const db = liveDb();
+  await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }, NOW);
+  const again = await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }, NOW + 60_000);
+  assertEquals(again.status, 200);
+  const body = await again.json();
+  assertEquals(body.already, true);
+  assertEquals(body.deactivated_at, new Date(NOW).toISOString());
+  assertEquals(db.code.deactivated_at, new Date(NOW).toISOString());
+  assertEquals(db.events.length, 1);
+});
+
+Deno.test("two deactivates at once: one changes the code and logs, the other answers already", async () => {
+  const db = liveDb();
+  const answers = await Promise.all([
+    deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }, NOW),
+    deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }, NOW + 1),
+  ]);
+  const bodies = await Promise.all(answers.map((r) => r.json()));
+  assertEquals(bodies.map((b) => b.already).sort(), [false, true]);
+  assertEquals(db.events.length, 1);
+});
+
+Deno.test("an unknown code id answers 404; a malformed one 400; neither logs", async () => {
+  const db = liveDb();
+  const unknown = await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: OTHER_CODE_ID }, NOW);
+  assertEquals(unknown.status, 404);
+  assertEquals((await unknown.json()).code, "not_found");
+  const bad = await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: "MESA2026" }, NOW);
+  assertEquals(bad.status, 400);
+  assertEquals(db.events.length, 0);
+  assertEquals(db.code.deactivated_at, null);
+});
