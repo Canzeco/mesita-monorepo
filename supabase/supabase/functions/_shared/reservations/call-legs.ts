@@ -712,14 +712,21 @@ export async function runIntents(input: {
     if (!lines.ok) {
       // Our calling line, not the place: ride the outage clock like any
       // platform failure, and end the ticket once it is spent.
+      // A retry that would ring past the give-up line is not parked: the
+      // ticket ends now, as the outcome path ends it (MESITA-5851).
       const next = outageRetryAt(input.outageRetries);
-      if (next) {
+      if (next && tryInTime(next.at, input.reservedAtIso, input.attemptsDone, lead)) {
         await record({
           outage_retries: input.outageRetries + 1,
           attempts_state: "scheduled",
           next_attempt_at: next.at.toISOString(),
           last_call_state: `line resolution failed: ${lines.error} — ${next.reason}`.slice(0, 200),
         });
+      } else if (next) {
+        await end(
+          "expired",
+          `line resolution failed: ${lines.error} — ${lateTryNote(next.at, input.reservedAtIso, lead)}`,
+        );
       } else {
         await end("no_line", `line resolution failed: ${lines.error} — outage clock spent`);
       }
@@ -742,8 +749,10 @@ export async function runIntents(input: {
         conversation_id: null,
         result: "dialing",
       };
+      // Not capped yet: the row may still be taken back (the two pops below),
+      // and a call that never rang must not cost the log its oldest row. The
+      // cap applies once the row stays (MESITA-5851).
       attempts.push(entry);
-      capInPlace(attempts);
       made = n;
       await record({
         attempts,
@@ -763,8 +772,15 @@ export async function runIntents(input: {
           at: held.at,
           reason: held.open === "closed" ? "next call 30 min after it opens" : "next call in 6 h",
         };
-        if (!beforeTable(paced.at, input.reservedAtIso)) {
-          await end("expired", `intent ${n}: daily place-call cap — the table's time would pass before the next call`);
+        // A held try past the give-up line is not parked (MESITA-5851).
+        if (!tryInTime(paced.at, input.reservedAtIso, n - 1, lead)) {
+          await end(
+            "expired",
+            `intent ${n}: daily place-call cap (${input.placeCallCap}) reached — ${
+              lateTryNote(paced.at, input.reservedAtIso, lead)
+            }`,
+            { attempts, call_attempts: n - 1 },
+          );
           return;
         }
         await record({
@@ -789,33 +805,43 @@ export async function runIntents(input: {
         ),
       });
 
-      if (!call.ok) {
-        // OUR outage (quota, 5xx, network) is not the place's silence: the
-        // attempt is uncharged and the ticket parks on the outage clock.
-        if (classifyPlacementFailure(call.httpStatus) === "platform") {
-          attempts.pop();
-          const next = outageRetryAt(input.outageRetries);
-          if (next && beforeTable(next.at, input.reservedAtIso)) {
-            await record({
-              attempts,
-              call_attempts: n - 1,
-              outage_retries: input.outageRetries + 1,
-              attempts_state: "scheduled",
-              next_attempt_at: next.at.toISOString(),
-              last_call_state:
-                `intent ${n}: not placed (HTTP ${call.httpStatus ?? "network"}) — ${next.reason}`
-                  .slice(0, 200),
-            });
-          } else if (next) {
-            await end("expired", `intent ${n}: platform outage — the table's time would pass before the retry`);
-          } else {
-            await end("outage", `intent ${n}: platform outage persisted — ended`, {
-              attempts,
-              call_attempts: n - 1,
-            });
-          }
-          return;
+      // OUR outage (quota, 5xx, network) is not the place's silence: the
+      // attempt is uncharged and the ticket parks on the outage clock.
+      if (!call.ok && classifyPlacementFailure(call.httpStatus) === "platform") {
+        attempts.pop(); // never rang — the entry must not count
+        const next = outageRetryAt(input.outageRetries);
+        // A retry past the give-up line is not parked (MESITA-5851).
+        if (next && tryInTime(next.at, input.reservedAtIso, n - 1, lead)) {
+          await record({
+            attempts,
+            call_attempts: n - 1,
+            outage_retries: input.outageRetries + 1,
+            attempts_state: "scheduled",
+            next_attempt_at: next.at.toISOString(),
+            last_call_state:
+              `intent ${n}: not placed (HTTP ${call.httpStatus ?? "network"}) — ${next.reason}`
+                .slice(0, 200),
+          });
+        } else if (next) {
+          await end(
+            "expired",
+            `intent ${n}: not placed (HTTP ${call.httpStatus ?? "network"}) — ${
+              lateTryNote(next.at, input.reservedAtIso, lead)
+            }`,
+            { attempts, call_attempts: n - 1 },
+          );
+        } else {
+          await end("outage", `intent ${n}: platform outage persisted — ended`, {
+            attempts,
+            call_attempts: n - 1,
+          });
         }
+        return;
+      }
+      // The row stays from here on: only now may the oldest give way.
+      capInPlace(attempts);
+
+      if (!call.ok) {
         entry.result = `placement failed: ${call.error}`.slice(0, 160);
         closeAtPlacement(entry, `intent ${n} failed: ${call.error}`);
         if (n < attemptsPlanned) {

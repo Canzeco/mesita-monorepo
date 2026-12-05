@@ -4,11 +4,12 @@ import { useState } from "react";
 import { Bug, RefreshCw } from "lucide-react";
 import { Button, ChoicePill, Notice, SectionCard, Stat } from "@/components/admin-ui";
 import type { ActionResult } from "@/lib/action-result";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, money } from "@/lib/format";
 import { getApifyUsage } from "./actions";
 import { APIFY_WINDOWS, type ApifyScraper, type ApifyUsage, type ApifyWindow } from "./apify-usage";
 
-const usd = (v: number | null, digits = 2) => (v === null ? "—" : `$${v.toFixed(digits)}`);
+// Dollars in the one format; `digits` only where a cost goes below a cent.
+const usd = (v: number | null, digits?: number) => money(v === null ? null : v * 100, "USD", { digits });
 const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v * 100)}%`);
 const when = (iso: string | null) => (iso ? formatDateTime(iso) : "—");
 const secs = (v: number | null) =>

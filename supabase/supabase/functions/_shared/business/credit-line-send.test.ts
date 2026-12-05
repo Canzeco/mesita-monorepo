@@ -9,7 +9,8 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { ReadEnv, StripeCall } from "../integrations/stripe/stripe.ts";
-import { LOYALTY_CARDS_TERMS_VERSION } from "./payments.ts";
+import { type CreditAccountTerms, LOYALTY_CARDS_TERMS_VERSION } from "./payments.ts";
+import { SEEDED, storedTerms } from "./credit-account-terms.test.ts";
 import { CREDIT_TERMS_VERSION } from "./credit-lines.ts";
 import { sendCreditLineRequest } from "./credit-line-send.ts";
 import { checkQuestionnaire } from "./credit-questionnaire.ts";
@@ -27,6 +28,8 @@ type World = {
   accountError?: boolean;
   contract?: { signed_at: string; terms_version: string } | null;
   contractError?: boolean;
+  /** The newest stored Credit Account version (MESITA-5709); default the seed. */
+  terms?: CreditAccountTerms;
   lines?: Line[];
   /** Another call stores this line between this call's lookup and its insert. */
   racer?: Line;
@@ -55,6 +58,8 @@ function fake(world: World) {
         switch (table) {
           case "places":
             return { data: { id: PLACE, currency: "USD" }, error: null };
+          case "credit_account_terms":
+            return { data: world.terms ?? SEEDED, error: null };
           case "credit_terms":
             return { data: { version: CREDIT_TERMS_VERSION, text: "terms", sha256: "a".repeat(64) }, error: null };
           case "cashback_defaults":
@@ -96,7 +101,7 @@ function fake(world: World) {
         throw new Error(`unexpected table ${table}`);
       };
       const chain: Record<string, unknown> = {};
-      for (const m of ["select", "is", "in", "limit"]) chain[m] = () => chain;
+      for (const m of ["select", "is", "in", "limit", "order"]) chain[m] = () => chain;
       chain.eq =(column: string, value: unknown) => {
         filters[column] = value;
         return chain;
@@ -195,6 +200,19 @@ Deno.test("request door: no current signature answers needs_contract and writes 
     assertEquals([res.status, body.ok, body.code], [409, false, "needs_contract"]);
     assertEquals([state.inserts.length, state.lines.length], [0, 0]);
   }
+});
+
+// MESITA-5709: publishing a newer Credit Account version is an insert; the
+// door reads it at once and a place signed at the old one is refused.
+Deno.test("request door: a newer stored Credit Account version answers needs_contract, no deploy", async () => {
+  const signedOk = fake({ account: CHARGING, contract: SIGNED });
+  assertEquals((await send(signedOk.client)).status, 200, "signed at the current version: the request goes through");
+  const terms = await storedTerms("package-2027-01", "Mesita credits agreement (version package-2027-01).");
+  const { client, state } = fake({ account: CHARGING, contract: SIGNED, terms });
+  const res = await send(client);
+  const body = await res.json();
+  assertEquals([res.status, body.ok, body.code], [409, false, "needs_contract"]);
+  assertEquals([state.inserts.length, state.lines.length], [0, 0]);
 });
 
 Deno.test("request door: Stripe comes first, asked before a refusal", async () => {

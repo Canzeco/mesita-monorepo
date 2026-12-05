@@ -822,13 +822,15 @@ export async function ticketIdByConversation(
   return (data as { reservation_id?: string } | null)?.reservation_id ?? null;
 }
 
-/** Tickets with a call a human must act on (Admin › Configurations ›
- *  Reservations' Needs attention): a failed notice, guest call or reminder,
- *  or a booking run that errored. */
-export async function failedCallTicketIds(admin: SupabaseClient): Promise<string[]> {
+/** A call a human must act on, with its own note. */
+export type FailedCall = { reservation_id: string; kind: string; note: string | null };
+
+/** The calls a human must act on (Admin › Logs' Needs attention): a failed
+ *  notice, guest call or reminder, or a booking run that errored. */
+export async function failedCalls(admin: SupabaseClient): Promise<FailedCall[]> {
   const { data, error } = await admin
     .from("reservation_calls")
-    .select("reservation_id")
+    .select("reservation_id, kind, note")
     .or(
       "and(kind.eq.notice,status.eq.failed)," +
         "and(kind.eq.attempt,status.eq.error)," +
@@ -836,7 +838,34 @@ export async function failedCallTicketIds(admin: SupabaseClient): Promise<string
         "and(kind.eq.reminder,status.eq.failed)",
     );
   if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
-  return [...new Set((data ?? []).map((r) => String((r as { reservation_id: string }).reservation_id)))];
+  return ((data ?? []) as FailedCall[]).map((r) => ({
+    reservation_id: String(r.reservation_id),
+    kind: String(r.kind),
+    note: typeof r.note === "string" ? r.note : null,
+  }));
+}
+
+/** The order Needs attention names why a ticket is listed (the screen's
+ *  whyAttention): a failed notice, a dead booking run, a failed guest call,
+ *  a failed reminder. */
+const ATTENTION_ORDER = ["notice", "attempt", "callback", "reminder"];
+
+/**
+ * Each listed ticket with the note of the call it is listed for (MESITA-5851):
+ * the notice's or the guest call's when that call failed, not the booking
+ * note the flat ticket reads by default, which is about another call. A
+ * ticket with several failed calls shows the one the screen names first.
+ */
+export function withAttentionNotes<T extends { id: string; last_call_state?: string | null }>(
+  rows: T[],
+  failed: ReadonlyArray<FailedCall>,
+): T[] {
+  return rows.map((r) => {
+    const mine = failed.filter((c) => c.reservation_id === r.id);
+    const why = ATTENTION_ORDER.map((k) => mine.find((c) => c.kind === k)).find((c) => c !== undefined);
+    // A failed call with no note of its own keeps the ticket's note visible.
+    return why ? { ...r, last_call_state: why.note ?? r.last_call_state ?? null } : r;
+  });
 }
 
 /** Call statuses that mean a leg is owed, parked or on the line. */
@@ -1154,9 +1183,9 @@ export async function expireUnconfirmed(
  * Cron 1: pending tickets parked on a try that `late` says can no longer ring
  * in time (parkedOutOfTime: the try falls past the expiry line) → `patch`,
  * now and not when the line comes (MESITA-5640). `release` as above. The
- * guards repeat the rule under the row lock: a ticket whose call started, or
- * whose table the guest moved later, between the read and the write is left
- * alone.
+ * guards repeat the rule under the row lock: a ticket whose call started,
+ * whose table the guest moved later, or whose try was parked again, between
+ * the read and the write is left alone.
  */
 export async function expireParkedOutOfTime(
   admin: SupabaseClient,
@@ -1177,6 +1206,10 @@ export async function expireParkedOutOfTime(
     const res = await sweepWrite(admin, [t], t.modification_of ? { ...patch, ...release } : patch, [
       ...WAITING_GUARDS,
       { field: "reserved_at", op: "lte", v: t.reserved_at },
+      // The try `late` judged, and no other: a ticket re-parked since the read
+      // is judged again by the next sweep, not ended on this reading
+      // (MESITA-5851).
+      { field: "next_attempt_at", op: "at", v: t.next_attempt_at },
     ]);
     data.push(...(res.data as WaitingTicket[]));
     error ??= res.error;
@@ -1249,37 +1282,37 @@ export async function reapUnplacedClaims(
   return { data: [...stale.data, ...clockless.data], error: stale.error ?? clockless.error };
 }
 
-/** Call statuses that mean a call is being dialed or is on the line, on any
- *  kind (the outcome door's IN_FLIGHT, flattened). */
-const IN_FLIGHT_CALL_STATUSES = ["running", "calling", "ringing"];
-
 /**
  * Cron 3c (MESITA-5564): a ticket that still carries a claim time while none
- * of its four calls is being dialed or is on the line → `patch` (claimed_at
- * null). The outcome door releases the claim itself; this takes the ones a
- * run left behind without passing it (a dead end, a parked retry) and the
- * tickets that finished before the door did. `inFlight` is each leg's status
- * field and its in-flight states, checked again under the row lock, so a
- * claim made between the read and the write is left alone.
+ * of its four calls is being dialed or is on the line → claimed_at null. The
+ * outcome door releases the claim itself; this takes the ones a run left
+ * behind without passing it (a dead end, a parked retry) and the tickets that
+ * finished before the door did.
+ *
+ * One statement (reservation_release_idle_claims, MESITA-5851): at most
+ * `limit` tickets per sweep, oldest claim first. Each is locked and checked
+ * again before it is written, so a claim made since the read is left alone,
+ * and a release leaves updated_at as it was: nothing the guest sees changed.
+ * `inFlight` is each leg's status field and its in-flight states
+ * (reservation-call-outcome.ts IN_FLIGHT).
  */
 export async function releaseIdleClaims(
   admin: SupabaseClient,
-  patch: Record<string, unknown>,
   inFlight: ReadonlyArray<{ field: string; states: readonly string[] }>,
-) {
-  const [claimed, live] = await Promise.all([
-    admin.from("reservations").select("id").not("claimed_at", "is", null),
-    admin.from("reservation_calls").select("reservation_id").in("status", IN_FLIGHT_CALL_STATUSES),
-  ]);
-  for (const r of [claimed, live]) {
-    if (r.error) return { data: [] as SweepRow[], error: r.error.message };
+  limit: number,
+): Promise<{ data: SweepRow[]; error: string | null }> {
+  const byKind: Record<string, string[]> = {};
+  for (const f of inFlight) {
+    const leg = CALL_FIELDS[f.field];
+    if (!leg) throw new Error(`releaseIdleClaims: ${f.field} is not a call status`);
+    (byKind[leg[0]] ??= []).push(...f.states);
   }
-  const busy = new Set((live.data ?? []).map((c) => String((c as { reservation_id: string }).reservation_id)));
-  const rows = ((claimed.data ?? []) as SweepRow[]).filter((r) => !busy.has(r.id));
-  return await sweepWrite(admin, rows, patch, [
-    { field: "claimed_at", op: "not_null" },
-    ...inFlight.map((f): FlatGuard => ({ field: f.field, op: "not_in", v: [...f.states] })),
-  ]);
+  const { data, error } = await admin.rpc("reservation_release_idle_claims", {
+    p_limit: limit,
+    p_in_flight: byKind,
+  });
+  if (error) return { data: [], error: error.message };
+  return { data: ((data ?? []) as unknown[]).map((id) => ({ id: String(id) })), error: null };
 }
 
 /** Call engine: claim a ticket's owed notice, compare-and-swap on notice_state. */

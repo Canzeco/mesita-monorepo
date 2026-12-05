@@ -31,6 +31,7 @@ import { storeInstagramPhoto } from "./instagram-photo-store.ts";
 import { readInstagramPhotoFacts } from "../consumers/consumer-doc.ts";
 import { runInBackground } from "../core/background.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
+import { flagOn } from "../core/flags.ts";
 
 const GRAPH = `https://graph.instagram.com/${META_GRAPH_VERSION}`;
 const PROFILE_TIMEOUT_MS = 10_000;
@@ -161,13 +162,20 @@ export async function handleDm(d: HandleDeps, senderId: string, code: string): P
 }
 
 /** A signed POST's message events: the live token, then each DM that carries a
- *  code. Never throws per message; the caller answers 200 either way. */
+ *  code. Never throws per message; the caller answers 200 either way.
+ *  While instagram_verification is off (MESITA-5750) the events are received
+ *  and nothing is proved or answered: no claim is read, Meta is never asked. */
 export async function receiveDms(
   admin: SupabaseClient,
   cfg: InstagramDmConfig,
   supabaseUrl: string,
   raw: string,
+  opts: { fetchImpl?: typeof fetch; background?: (task: Promise<unknown>) => void } = {},
 ): Promise<void> {
+  if (!(await flagOn(admin, "instagram_verification"))) {
+    console.log("instagram_dm", JSON.stringify({ outcome: "verification_off" }));
+    return;
+  }
   const { data: stored, error: tokenErr } = await admin
     .from("meta_instagram_token")
     .select("access_token")
@@ -191,7 +199,8 @@ export async function receiveDms(
         cfg: live,
         supabaseUrl,
         copyEnabled: photoCopyEnabled(),
-        background: runInBackground,
+        background: opts.background ?? runInBackground,
+        fetchImpl: opts.fetchImpl,
       }, m.senderId, code);
     } catch (e) {
       // Never e.message: a fetch error can carry a URL.

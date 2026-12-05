@@ -329,11 +329,13 @@ export async function sweepReservations(
   // ── 3c · Idle claims: no call in flight, no claim time ────────────────────
   // claimed_at is the clock of a call being dialed or on the line. The outcome
   // door clears it; this clears what a run left behind without passing that
-  // door (a dead end, a parked retry, the expiry above), MESITA-5564.
+  // door (a dead end, a parked retry, the expiry above), MESITA-5564. At most
+  // `limit` per sweep, oldest claim first, without stamping updated_at
+  // (MESITA-5851): a backlog drains over the next minutes.
   const { data: releasedRows, error: releaseErr } = await releaseIdleClaims(
     admin,
-    validated({ claimed_at: null }),
     Object.values(IN_FLIGHT),
+    limit,
   );
   if (releaseErr) failed.push({ id: "*", intent: "release_claims", error: releaseErr });
 

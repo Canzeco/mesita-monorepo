@@ -2,6 +2,7 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Outfit } from "next/font/google";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { MesitaMark } from "@/components/brand/MesitaMark";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
@@ -73,10 +74,14 @@ export default async function SignInPage({
     <div className="bg-background text-foreground min-h-dvh">
       <header className="bg-black text-white">
         <div className={`${WRAP} flex items-center justify-between gap-4 py-4`}>
-          <span className="flex items-center gap-2.5">
+          <span className="flex items-center gap-2.5" title="Mesita Beta">
             <MesitaMark className="h-7 w-7" />
-            <span className={`${display.className} text-2xl leading-none tracking-[-0.03em]`}>
+            {/* The generated Beta tag beside the word (MESITA-5741), at
+                every width: at 375 px "for places" and "How it works" are
+                already hidden, so the tag fits beside the sign-in button. */}
+            <span className={`${display.className} text-2xl leading-none tracking-[-0.03em] whitespace-nowrap`}>
               Mesita
+              <MesitaBetaTag />
             </span>
             <span className="ml-1 hidden border-l border-white/25 pl-2.5 text-sm text-white/65 sm:inline">
               for places

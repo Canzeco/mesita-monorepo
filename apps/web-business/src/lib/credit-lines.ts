@@ -186,6 +186,10 @@ export type CreditLineRowCase = {
   line: string;
   link: { href: string; label: string } | null;
   action: CreditLineAction;
+  /** MESITA-5604: why Mesita did not approve the last request, its
+   *  `decision_note`, shown under the line when the line says "Last request
+   *  not approved"; absent otherwise. */
+  reason?: string | null;
 };
 
 export type CreditLineCaseInputs = {
@@ -245,6 +249,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   const signed = i.lines.filter((l) => l.kind === "signed");
   const latestSigned = signed.slice().sort((a, b) => Date.parse(b.signed_at) - Date.parse(a.signed_at))[0] ?? null;
   const lastRejected = latestSigned?.state === "rejected";
+  const reason = lastRejected ? latestSigned.decision_note?.trim() || null : null;
   const usd = (l: CreditLineView) => (l.usd_cents !== null ? money(l.usd_cents, "USD") : money(l.local_cents, l.currency));
 
   if (i.limit === null) return { case: 1, line: "Couldn't read your limit. Reload the page.", link: null, action: "none" };
@@ -273,7 +278,9 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   }
   if (!live) {
     const base = owner ? "No credit line yet. Request one to start selling vouchers." : "No credit line yet. The owner can request one.";
-    return { case: 7, line: lastRejected ? `${base} · Last request not approved` : base, link: null, action: owner ? "request" : "none" };
+    return lastRejected
+      ? { case: 7, line: `${base} · Last request not approved`, link: null, action: owner ? "request" : "none", reason }
+      : { case: 7, line: base, link: null, action: owner ? "request" : "none" };
   }
 
   const approved = signed
@@ -284,6 +291,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   if (owner && !pending && i.catalog.blocked_by === "needs_contract") {
     return { case: 8, line: usage, link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credits Agreement to request more" }, action: "none" };
   }
+  const rejectedSuffix = !pending && !approved && lastRejected;
   const suffix = pending
     ? ` · ${usd(pending)} waiting for Mesita`
     : approved
@@ -293,5 +301,8 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
         : !owner
           ? " · The owner can request more"
           : "";
-  return { case: 8, line: `${usage}${suffix}`, link: null, action: !owner ? "none" : pending ? "withdraw" : "request_more" };
+  const action = !owner ? "none" : pending ? "withdraw" : "request_more";
+  return rejectedSuffix
+    ? { case: 8, line: `${usage}${suffix}`, link: null, action, reason }
+    : { case: 8, line: `${usage}${suffix}`, link: null, action };
 }

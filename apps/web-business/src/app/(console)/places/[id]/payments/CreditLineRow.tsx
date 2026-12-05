@@ -250,6 +250,12 @@ export function CreditLineRow({
                 </>
               ) : null}
             </p>
+            {/* MESITA-5604: the reason Mesita wrote when it did not approve. */}
+            {rowCase.reason ? (
+              <p className="text-muted-foreground mt-1 text-xs break-words" data-credit-reason>
+                Reason: {rowCase.reason}
+              </p>
+            ) : null}
           </div>
           {room && limit?.limit_cents != null ? <Bar lines={lines} limitCents={limit.limit_cents} outstandingCents={limit.outstanding_cents} /> : null}
         </div>

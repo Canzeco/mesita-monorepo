@@ -8,8 +8,9 @@
 //
 // Body:
 //   { action: "channel" } → { ok, channel: "dm", account, link, photoCopyLive } | { ok, channel: "off", photoCopyLive: false }
-//     Whether verifying works: the Meta secrets are set (readInstagramDmConfig);
-//     photoCopyLive: the DM is on and INSTAGRAM_PHOTO_COPY=on.
+//     Whether verifying works: the Meta secrets are set (readInstagramDmConfig)
+//     and the instagram_verification flag is on (MESITA-5750: off in Genesis,
+//     no account is verified); photoCopyLive: the DM is on and INSTAGRAM_PHOTO_COPY=on.
 //   { action: "set", handle, show?, usePhoto? } → { ok, handle, shown, photo_saved? }
 //     usePhoto (boolean) is the photo yes; a minor's is saved false. If the
 //     handle saves but the yes does not: 200 photo_saved:false, code photo_pref_not_saved.
@@ -21,9 +22,11 @@
 //   { action: "start_dm" } → { ok, code, handle, account, link, issuedAt, expiresAt }
 //     A fresh 15-minute, single-use code tied to this guest and this handle.
 //     The webhook never asks Meta for the follower count (MESITA-5455: only
-//     the deleted VIP check needed it). 409 no_handle · dm_unavailable.
+//     the deleted VIP check needed it). 409 no_handle · dm_unavailable (no
+//     secrets, or the flag off: no claim row is written).
 //   { action: "dm_status" } → { ok, status: "pending" | "wrong_account" | "expired" | "none",
 //                               handle, provedAt }
+//     409 dm_unavailable while verifying is off.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

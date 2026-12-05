@@ -3,7 +3,7 @@
 // entry tells the guest their credit moved the wrong way. Time text is never
 // asserted, so the time zone cannot change a result.
 import { describe, expect, it } from "vitest";
-import type { GuestVisit } from "@/lib/api/tab";
+import { type GuestVisit, tabOutcome } from "@/lib/api/tab";
 import { money, type Wallet, type WalletEntry } from "@/lib/api/wallet";
 import { KIND_WORD, landsWhen, visitRows, walletRows, type Row } from "@/lib/ticket-rows";
 
@@ -123,10 +123,11 @@ describe("visit rows", () => {
     expect(visitRows([visit({ ticket_status: "cancelled", paid_at: null })], facts)).toHaveLength(0);
   });
 
-  it("a read with status missing, or an old word in it, renders the same", () => {
+  it("a read with status missing, or an old word in it (an answer before MESITA-5810), renders the same", () => {
+    const older = { status: "paying" };
     for (const ticket_status of ["in_progress", "completed"]) {
       const bare = only(visitRows([visit({ ticket_status })], facts));
-      const worded = only(visitRows([visit({ ticket_status, status: "paying" })], facts));
+      const worded = only(visitRows([visit({ ticket_status, ...older })], facts));
       expect(shape(worded)).toEqual(shape(bare));
     }
   });
@@ -245,5 +246,22 @@ describe("a pre-merge voucher_200 receipt", () => {
     expect(r.big).toBe(money(20000, "MXN"));
     expect(r.big).toBe("MX$200");
     expect(r.line).toContain(`+${money(2000, "MXN")} bonus`);
+  });
+});
+
+// MESITA-5810: the pay screen knows a bill ended from its catalog status, not
+// an older tab word. Money-adjacent: a paid bill read as live never shows the
+// receipt, a live one read as ended hides the Pay.
+describe("tabOutcome (MESITA-5810)", () => {
+  it("reads paid, expired and cancelled from the catalog, live as null", () => {
+    expect(tabOutcome({ ticket_status: "completed", state: "paid" })).toBe("paid");
+    expect(tabOutcome({ ticket_status: "cancelled", state: "expired" })).toBe("expired");
+    expect(tabOutcome({ ticket_status: "cancelled", state: "cancelled" })).toBe("cancelled");
+    expect(tabOutcome({ ticket_status: "in_progress", state: "confirming" })).toBeNull();
+  });
+
+  it("an answer without the step still tells expired from its end reason", () => {
+    expect(tabOutcome({ ticket_status: "cancelled", end_reason: "expired" })).toBe("expired");
+    expect(tabOutcome({ ticket_status: "cancelled", end_reason: "rejected" })).toBe("cancelled");
   });
 });
