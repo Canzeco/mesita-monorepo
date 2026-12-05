@@ -7,6 +7,7 @@ import { readBoostPlace } from "../premier/boost.ts";
 import { chunked } from "../core/postgrest.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
+import { guestCheckoutCopy } from "../wallet/checkout-copy.ts";
 import { maskMonitorRow, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVoucherBreakdown } from "./monitor.ts";
 import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./monitor-analytics.ts";
 
@@ -85,8 +86,18 @@ export async function listMonitor(
     next: s.next ?? null,
     ...(analytics ? { analytics: analytics.value } : {}),
     // MESITA-5649: a voucher row has no refund; this line says who makes one.
-    ...(b.kind === "vouchers" ? { refund_note: (await readMoneyConfig(admin)).checkout_copy.staff_refund } : {}),
+    // MESITA-5876: and the ticket's invoice line, the guest's own (Admin ›
+    // Offers › Checkout copy), so a saved wording reaches the owner too.
+    ...(b.kind === "vouchers" ? await voucherNotes(admin) : {}),
   });
+}
+
+/** A Vouchers page's two configured lines, each { en, es }: where a refund
+ *  would be (staff_refund) and the ticket's invoice line, read through
+ *  guestCheckoutCopy so only the guest's own lines reach the ticket. */
+async function voucherNotes(admin: SupabaseClient) {
+  const copy = (await readMoneyConfig(admin)).checkout_copy;
+  return { refund_note: copy.staff_refund, invoice_note: guestCheckoutCopy(copy).invoice };
 }
 
 /** The money columns of one page of voucher purchases and when each bonus

@@ -122,16 +122,29 @@ export type MonitorPage = {
   /** Vouchers only (MESITA-5649): the line drawn where a refund would be,
    *  from Mesita's configuration. Only Mesita staff refund a voucher purchase. */
   refund_note?: { en: string; es: string } | null;
+  /** Vouchers only (MESITA-5876): the ticket's invoice line, the guest's own
+   *  wording from Admin › Offers › Checkout copy. */
+  invoice_note?: { en: string; es: string } | null;
 };
 
-/** A voucher row's refund line in the reader's language: Spanish for a
- *  browser set to Spanish, else English; null when the server sent none. The
- *  console has no language setting yet, so the browser's is the owner's. */
-export function refundNote(page: Pick<MonitorPage, "refund_note">, language: string | null | undefined): string | null {
-  const note = page.refund_note;
+/** One configured line in the reader's language: Spanish for a browser set
+ *  to Spanish, else English; null when the server sent none. The console has
+ *  no language setting yet, so the browser's is the owner's. */
+function noteIn(note: { en: string; es: string } | null | undefined, language: string | null | undefined): string | null {
   if (!note) return null;
   const text = (language ?? "").toLowerCase().startsWith("es") ? note.es : note.en;
   return typeof text === "string" && text.trim() ? text : null;
+}
+
+/** A voucher row's refund line in the reader's language, or null. */
+export function refundNote(page: Pick<MonitorPage, "refund_note">, language: string | null | undefined): string | null {
+  return noteIn(page.refund_note, language);
+}
+
+/** The voucher ticket's invoice line in the reader's language: the stored
+ *  wording, else VOUCHER_INVOICE_LINE for an answer without it. */
+export function invoiceLine(page: Pick<MonitorPage, "invoice_note">, language: string | null | undefined): string {
+  return noteIn(page.invoice_note, language) ?? VOUCHER_INVOICE_LINE;
 }
 
 export type MonitorFilter = { id?: string | null; customer?: string | null };
@@ -421,7 +434,8 @@ export type SplitBar = { title: string; total: string; parts: SplitPart[]; capti
 export type TicketField = { label: string; value: string; status?: StatusColor };
 export type VoucherTicket = { paid: SplitBar | null; credits: SplitBar | null; fields: TicketField[] };
 
-/** B6 (Genesis): the invoice is the restaurant's to give, never Mesita's. */
+/** B6 (Genesis): the invoice is the restaurant's to give, never Mesita's.
+ *  The default wording, for a page that carries no `invoice_note`. */
 export const VOUCHER_INVOICE_LINE = "Need an invoice? Ask the restaurant directly.";
 
 const PAYMENT_METHOD: Record<string, string> = {

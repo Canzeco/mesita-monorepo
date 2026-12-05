@@ -71,6 +71,30 @@ Deno.test("a page of 500 vouchers reads its money at most 100 ids a query, and e
   }
 });
 
+// MESITA-5876: the Vouchers page carries the ticket's invoice line as saved in
+// Admin › Offers › Checkout copy (legal copy, B6), and with nothing stored, its
+// default; the owner's staff_refund line stays refund_note, never the invoice.
+for (const stored of [true, false]) {
+  Deno.test(`a Vouchers page carries the invoice line ${stored ? "as stored" : "as its default when nothing is stored"}`, async () => {
+    const invoice = { en: "Invoices come from the restaurant.", es: "La factura la da el restaurante." };
+    const a = fakeAdmin({
+      rpc: () => ({ data: { rows: [], next: null } }),
+      table: (op: FakeOp): FakeResult => {
+        if (op.table === "places") return { data: { id: PLACE, name: "La Terraza", state: "live", boost_tier: 0, timezone: "America/Mexico_City" } };
+        if (op.table === "app_config") return { data: stored ? { money_config: { checkout_copy: { invoice } } } : null };
+        return { data: [] };
+      },
+    });
+    const res = await listMonitor(a.client, { place_id: PLACE, kind: "vouchers" }, { rank: 0, at: "2026-12-05T00:00:00+00:00", id: PLACE });
+    const body = await res.json();
+    assertEquals(
+      body.invoice_note,
+      stored ? invoice : { en: "Need an invoice? Ask the restaurant directly.", es: "¿Necesitas factura? Pídela directamente al restaurante." },
+    );
+    assert(body.refund_note.en.startsWith("Voucher purchases are not refunded."));
+  });
+}
+
 // MESITA-5850: the list read says the currency, so no screen guesses one. A
 // wrong label on money is a wrong amount to whoever reads it.
 Deno.test("a USD place's page says USD, a visit takes the place's currency and a row that carries one keeps its own", async () => {
