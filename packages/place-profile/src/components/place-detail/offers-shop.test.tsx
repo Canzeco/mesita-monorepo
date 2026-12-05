@@ -197,6 +197,32 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     expect(q('[data-voucher="voucher_1000"] [data-offer-pick]')).not.toBeNull();
   });
 
+  // Genesis B4 (MESITA-5599): the amounts are the server's, in the one money
+  // format; an answer with none draws no line and moves nothing else.
+  it("says the place's credit in one line above the rows, and nothing when the read carries no amounts", () => {
+    const line = () => q("[data-place-credit]")?.textContent ?? null;
+    mount({}, { money: { ...MONEY, place_credit: { available_cents: 400000, limit_cents: 600000 } } });
+    expect(line()).toBe("MX$4,000 of MX$6,000 credits available");
+    expect(q("[data-voucher-catalog]")!.previousElementSibling).toBe(q("[data-place-credit]"));
+    act(() => root?.unmount());
+    mount({}, { money: { ...MONEY, currency: "usd", place_credit: { available_cents: 12550, limit_cents: 300000 } } });
+    expect(line()).toBe("US$125.50 of US$3,000 credits available");
+    act(() => root?.unmount());
+    // Sold out: the line reads zero, the notice and each row's word stay.
+    mount({}, { money: { ...MONEY, vouchers_on_sale: false, vouchers_paused: "limit", place_credit: { available_cents: 0, limit_cents: 600000 } } });
+    expect(line()).toBe("MX$0 of MX$6,000 credits available");
+    expect(q("[data-offers-notice]")!.textContent).toBe("This place has sold all its credit for now.");
+    expect(q('[data-voucher="voucher_5000"]')!.textContent).toContain("Sold out");
+    act(() => root?.unmount());
+    for (const place_credit of [null, undefined, { available_cents: 0, limit_cents: 0 }]) {
+      mount({}, { money: { ...MONEY, place_credit } });
+      expect(line()).toBeNull();
+      expect(document.querySelectorAll("[data-voucher]")).toHaveLength(4);
+      expect(document.body.textContent).not.toContain("Few left");
+      act(() => root?.unmount());
+    }
+  });
+
   it("the server's basket keeps its caps and drops what can't be bought", () => {
     expect(basketItems({ voucher_welcome: 2, voucher_200: 9, voucher_1000: 1, voucher_5000: 3 }, (k) => k !== "voucher_1000")).toEqual([
       { voucher: "voucher_welcome", qty: 1 },

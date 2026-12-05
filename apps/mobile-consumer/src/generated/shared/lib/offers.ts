@@ -406,6 +406,23 @@ export function prepayRowWords(
   };
 }
 
+/** The place's credit as the guest reads it, one line above the catalog
+ *  (Pato, 2026-12-04, Genesis B4, MESITA-5599: "show the place's available
+ *  credit to the guest"): "MX$4,000 of MX$6,000 credits available", the
+ *  amounts the offer read carries (place_credit, MESITA-5583), which are the
+ *  Business Credit page's. Null, so no line, when the read carries no
+ *  amounts (older server, failed capacity read) or the place has no limit at
+ *  all (0 of 0 says nothing a guest can use). Web and phone read the same
+ *  words. */
+export function placeCreditWords(
+  credit: { available_cents: number; limit_cents: number } | null | undefined,
+  currency: string,
+): string | null {
+  if (!credit || !Number.isFinite(credit.available_cents) || !Number.isFinite(credit.limit_cents) || credit.limit_cents <= 0) return null;
+  const available = Math.min(Math.max(credit.available_cents, 0), credit.limit_cents);
+  return `${moneyLabel(available, currency)} of ${moneyLabel(credit.limit_cents, currency)} credits available`;
+}
+
 /** "18:40" in the place's timezone (the device's when unknown). */
 export function placeClock(iso: string, timeZone?: string | null): string {
   const d = new Date(iso);

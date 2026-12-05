@@ -9,7 +9,7 @@ import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { cn } from "../../lib/cn";
 import { moneyLabel } from "../../lib/money";
 import { CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
-import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, OFFERS_PAGE_TONE, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
+import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
@@ -296,7 +296,9 @@ function offerRules(money: PlaceDetail["money"]) {
   // Why a blocked offer is locked, in a word or two (MESITA-5439), the
   // phone's words too (lib/offers).
   const lockWord = (k: MoneyVoucherKey): string => offerLockWord(money, k) ?? tag(unavailable[k]);
-  return { unavailable, dim, buyable, show, stockOf, maxQty, soldOutAll, lockWord };
+  // The place's credit in one line (MESITA-5599); null draws no line.
+  const creditLine = placeCreditWords(money?.place_credit, money?.currency ?? "mxn");
+  return { unavailable, dim, buyable, show, stockOf, maxQty, soldOutAll, lockWord, creditLine };
 }
 
 /** How a voucher stands on the Offers page for this guest (MESITA-4603). */
@@ -856,6 +858,15 @@ function PrepaySection({
           a lock (B2). Two columns of tiles with − n + before (MESITA-5360);
           the server's basket is untouched, the screen sends one line of one. */}
       <section className="shrink-0" aria-label="Offers" data-promos="all">
+        {/* THE PLACE'S CREDIT, ONE THIN LINE (Pato, 2026-12-04, Genesis B4,
+            MESITA-5599): "MX$4,000 of MX$6,000 credits available", the
+            server's amounts, above the rows. No line when the read carries
+            none. */}
+        {!loading && co.creditLine ? (
+          <p className="text-muted-foreground mb-2 px-1 text-xs tabular-nums" data-place-credit>
+            {co.creditLine}
+          </p>
+        ) : null}
         <ul className="flex flex-col gap-2" data-voucher-catalog>
           {products.map((p) => {
             const line = catalog[p.key];
