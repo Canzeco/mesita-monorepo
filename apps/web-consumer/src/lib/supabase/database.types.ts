@@ -4660,6 +4660,7 @@ export type Database = {
           refunded_cents: number
           status: string
           ticket: string
+          ticket_status: string
           tip_cents: number
         }[]
       }
@@ -4746,6 +4747,27 @@ export type Database = {
       seed_place_tags: { Args: Record<PropertyKey, never>; Returns: undefined }
       service_elevenlabs_api_key: {
         Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      ticket_gift_status: { Args: { p_status: string }; Returns: string }
+      ticket_visit_cancel_reason: {
+        Args: {
+          p_ended_by: string
+          p_left_by: string
+          p_not_mine: boolean
+          p_status: string
+        }
+        Returns: string
+      }
+      ticket_visit_status: { Args: { p_status: string }; Returns: string }
+      ticket_voucher_status: {
+        Args: {
+          p_bonus_available_at: string
+          p_dispute_status: string
+          p_now: string
+          p_paid_at: string
+          p_status: string
+        }
         Returns: string
       }
       visit_cashback_cap_cents: {
