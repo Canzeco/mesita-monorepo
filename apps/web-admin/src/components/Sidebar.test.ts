@@ -48,8 +48,8 @@ describe("Activity rail", () => {
 });
 
 describe("Security rail", () => {
-  it("is exactly Suspensions (MESITA-4899)", () => {
-    expect(SECURITY_NAV.map((i) => [i.label, i.href])).toEqual([["Suspensions", "/security"]]);
+  it("is exactly Limits, on the /security route (MESITA-5756)", () => {
+    expect(SECURITY_NAV.map((i) => [i.label, i.href])).toEqual([["Limits", "/security"]]);
     expect(existsSync(join(APP, "security", "page.tsx"))).toBe(true);
   });
 });

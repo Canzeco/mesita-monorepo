@@ -70,7 +70,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   // MESITA-5158: the preview order, the known keys only; anything else is absent.
   const previewOrder = Array.isArray(m.preview_order) ? m.preview_order.filter(isKey) : undefined;
   // MESITA-5300: why Prepay is off, and each voucher's stock; anything else is absent.
-  const paused = ["off", "stripe", "paused", "limit"].includes(String(m.vouchers_paused)) ? (m.vouchers_paused as PlaceMoney["vouchers_paused"]) : undefined;
+  const paused = ["off", "stripe", "paused", "no_line", "limit"].includes(String(m.vouchers_paused)) ? (m.vouchers_paused as PlaceMoney["vouchers_paused"]) : undefined;
   const st = m.stock && typeof m.stock === "object" ? (m.stock as Record<string, unknown>) : null;
   const stock: PlaceMoney["stock"] = st ? {} : undefined;
   if (st && stock) {

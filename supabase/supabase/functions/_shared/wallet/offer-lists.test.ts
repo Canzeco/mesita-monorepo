@@ -21,7 +21,7 @@ function query(data: unknown) {
   return self;
 }
 
-function admin(opts: { paused: boolean; handle: string | null; followers: number }) {
+function admin(opts: { paused: boolean; handle: string | null; followers: number; limitCents?: number | null; outstandingCents?: number }) {
   const settings = {
     place_id: PLACE,
     stripe_payments: true,
@@ -33,6 +33,12 @@ function admin(opts: { paused: boolean; handle: string | null; followers: number
     voucher_welcome: true,
   };
   return {
+    // MESITA-5744: the page's one batched room read (place_credit_room_batch);
+    // without a `limitCents` the call fails, so the room is unknown.
+    rpc(name: string) {
+      if (name !== "place_credit_room_batch" || opts.limitCents === undefined) return Promise.resolve({ data: null, error: { message: "no fake" } });
+      return Promise.resolve({ data: [{ place_id: PLACE, currency: "mxn", outstanding_cents: opts.outstandingCents ?? 0, limit_cents: opts.limitCents }], error: null });
+    },
     from(table: string) {
       if (table === "wallet_purchases" || table === "wallet_payments") return query([]);
       if (table === "consumers") {
@@ -72,6 +78,26 @@ Deno.test("withVouchersUpTo sells nothing while buying is paused", async () => {
   assert(open[0].offers.sell.includes("voucher_200"), "an open place sells Small");
   const paused = await withVouchersUpTo(admin({ paused: true, handle: "ana", followers: 5000 }) as never, [{ id: PLACE }]);
   assertEquals(paused[0].offers.sell, []);
+});
+
+// MESITA-5744 (Genesis B2 point 5): a place with Stripe charging and its
+// switches on but no approved credit line has nothing on sale: the Buy
+// Credits row reads "No offers" and has no Buy Credits button (both apps
+// draw the button only where vouchers_on_sale is true). Its first line
+// approved, the next read sells. Credit used up is off sale too (the
+// Offers page reads Sold out); an unknown room still sells.
+Deno.test("withVouchersUpTo: no credit line is off sale; a line approved sells at the next read; unknown sells", async () => {
+  Deno.env.set("PAYMENTS_STRIPE_MODE", "test");
+  const base = { paused: false, handle: "ana", followers: 5000 };
+  const noLine = await withVouchersUpTo(admin({ ...base, limitCents: 0 }) as never, [{ id: PLACE }]);
+  assertEquals([noLine[0].vouchers_on_sale, noLine[0].mesita_pay], [false, true]);
+  const line = await withVouchersUpTo(admin({ ...base, limitCents: 6_000_000 }) as never, [{ id: PLACE }]);
+  assertEquals(line[0].vouchers_on_sale, true);
+  assertEquals(line[0].offers.sell, ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]);
+  const usedUp = await withVouchersUpTo(admin({ ...base, limitCents: 6_000_000, outstandingCents: 6_000_000 }) as never, [{ id: PLACE }]);
+  assertEquals(usedUp[0].vouchers_on_sale, false);
+  const unknown = await withVouchersUpTo(admin(base) as never, [{ id: PLACE }]);
+  assertEquals(unknown[0].vouchers_on_sale, true);
 });
 
 // No Story chip since MESITA-4641 (Stories are gone); Welcome is back (MESITA-4645).

@@ -22,6 +22,7 @@ import { type CashbackRates, type PreviewOrderKey, readCashbackRatesMany, readPr
 import { errorMessage } from "../core/errors.ts";
 import { type VoucherBonusBps, voucherBonusBps, voucherBonusCents, voucherPriceCents, vouchersUpToPct } from "../wallet/money.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
+import { roomPause } from "../wallet/credit-room.ts";
 import { paymentsLivemode, type StripeCall } from "../integrations/stripe/stripe.ts";
 
 // ── Settings ───────────────────────────────────────────────────────────────
@@ -360,19 +361,19 @@ export async function creditRoomByPlace(
 }
 
 /** Would this place's cheapest voucher on sale still fit under its Credits
- *  Limit room (vouchersOnSale's room branch in _shared/wallet/vouchers.ts, same
- *  cost overCreditLimit counts: price + bonus)? `room` absent reads as room
- *  enough, same as a failed single-place read (readCreditRoom). */
+ *  Limit room? The offer read's own rule, roomPause (_shared/wallet/credit-room.ts,
+ *  what vouchersOnSale asks; same cost overCreditLimit counts: price + bonus):
+ *  a place with no live credit line (MESITA-5744) or its credit used up does
+ *  not. `room` absent reads as room enough, same as a failed single-place
+ *  read (readCreditRoom). */
 export function vouchersFitRoom(
   room: CreditRoomRow | undefined,
   sell: readonly MoneyVoucherKey[],
   bonus?: VoucherBonusBps | null,
 ): boolean {
   if (!room) return true;
-  if (room.limitCents === null) return false;
   const credits = sell.map((k) => (voucherPriceCents(k, room.currency, bonus?.prices) ?? 0) + voucherBonusCents(k, room.currency, bonus));
-  const cheapest = credits.length ? Math.min(...credits) : 0;
-  return room.outstandingCents + cheapest <= room.limitCents;
+  return roomPause(room, credits.length ? Math.min(...credits) : 0) === null;
 }
 
 /** THE OFFER BUTTON'S SLIDES (MESITA-3467, Pato: "a carousel of offers ...

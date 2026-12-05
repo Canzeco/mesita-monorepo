@@ -224,6 +224,24 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     }
   });
 
+  // MESITA-5744 (Genesis B2 point 5): a place with no approved credit line
+  // has sold nothing. Its four rows are locked with the place's word, never
+  // "Sold out", with no sold-out notice and no credit line, even if an
+  // older server sends every voucher's stock as sold out.
+  it("a place with no credit line reads no Sold out anywhere", () => {
+    const stock = { voucher_welcome: { state: "sold_out" as const, max_qty: 0 }, voucher_200: { state: "sold_out" as const, max_qty: 0 }, voucher_1000: { state: "sold_out" as const, max_qty: 0 }, voucher_5000: { state: "sold_out" as const, max_qty: 0 } };
+    for (const s of [null, stock]) {
+      mount({}, { money: { ...MONEY, vouchers_on_sale: false, vouchers_paused: "no_line", stock: s, place_credit: { available_cents: 0, limit_cents: 0 } } });
+      expect(document.body.textContent).not.toContain("Sold out");
+      expect(q("[data-offers-notice]")).toBeNull();
+      expect(q("[data-place-credit]")).toBeNull();
+      expect(document.querySelectorAll("[data-voucher]")).toHaveLength(4);
+      expect(q('[data-voucher="voucher_1000"]')!.textContent).toContain("Not at this place yet");
+      expect(q("[data-offer-pay]")).toBeNull();
+      act(() => root?.unmount());
+    }
+  });
+
   it("the server's basket keeps its caps and drops what can't be bought", () => {
     expect(basketItems({ voucher_welcome: 2, voucher_200: 9, voucher_1000: 1, voucher_5000: 3 }, (k) => k !== "voucher_1000")).toEqual([
       { voucher: "voucher_welcome", qty: 1 },

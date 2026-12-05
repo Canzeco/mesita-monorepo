@@ -288,8 +288,10 @@ function offerRules(money: PlaceDetail["money"]) {
   };
   // MESITA-5300: the stock word and how many fit (the basket cap otherwise).
   const soldOutAll = money?.vouchers_on_sale === false && money?.vouchers_paused === "limit";
+  // MESITA-5744: no credit line has no stock to count, never Sold out.
+  const noLine = money?.vouchers_on_sale === false && money?.vouchers_paused === "no_line";
   const stockOf = (k: MoneyVoucherKey): { state: "plenty" | "sold_out"; max_qty: number } | null =>
-    soldOutAll ? { state: "sold_out", max_qty: 0 } : (money?.stock?.[k] ?? null);
+    soldOutAll ? { state: "sold_out", max_qty: 0 } : noLine ? null : (money?.stock?.[k] ?? null);
   const maxQty = (k: MoneyVoucherKey) => Math.min(BASKET_MAX[k], stockOf(k)?.max_qty ?? BASKET_MAX[k]);
   // Why a blocked offer is locked, in a word or two (MESITA-5439), the
   // phone's words too (lib/offers). A row the client locks while the server

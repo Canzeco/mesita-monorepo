@@ -46,6 +46,8 @@ const RULE: Partial<Record<VoucherKey, string>> = {
 /** The stock word, the server's; none when the room is unknown. */
 function stockWord(box: PlaceMoney | undefined, key: VoucherKey): string | null {
   const soldOutAll = box?.vouchers_on_sale === false && box?.vouchers_paused === "limit";
+  // MESITA-5744: no credit line has no stock to count, never Sold out.
+  if (box?.vouchers_on_sale === false && box?.vouchers_paused === "no_line") return null;
   const s = soldOutAll ? "sold_out" : box?.stock?.[key]?.state;
   return s === "sold_out" ? "Sold out" : null;
 }

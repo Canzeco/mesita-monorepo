@@ -25,7 +25,7 @@
 //             catalog: { voucher_*: { price_cents, bonus_cents, credit_cents,
 //                          available_after_sec } }  the read-only table, in the
 //                          place's currency (MESITA-5134)
-//             vouchers_on_sale, vouchers_paused: off|stripe|paused|limit|null
+//             vouchers_on_sale, vouchers_paused: off|stripe|paused|no_line|limit|null
 //                          the one Prepay flag and why not (the banner)
 //             stock (MESITA-5300): { room_cents, left: { voucher: n } } | null,
 //             credit_limit: { limit_cents, outstanding_cents, currency,
