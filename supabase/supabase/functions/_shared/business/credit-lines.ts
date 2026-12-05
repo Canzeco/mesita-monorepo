@@ -21,7 +21,11 @@ import { checkQuestionnaire, type StoredQuestionnaire } from "./credit-questionn
 
 /** US$1,000 · US$10,000 · US$100,000, in cents. Nothing else is requestable. */
 export const CREDIT_LINE_CATALOG_USD_CENTS = [100_000, 1_000_000, 10_000_000] as const;
-export const CREDIT_TERMS_VERSION = "credit-2026-12";
+/** The text a request signs today. `credit-2026-12-2` (MESITA-5637): clause 4
+ *  says what the ledger does, redeemed credit frees the oldest line first.
+ *  `credit-2026-12` said newest first; it stays stored as signed and lines
+ *  signed at it keep it. A new text is a new version in a migration. */
+export const CREDIT_TERMS_VERSION = "credit-2026-12-2";
 export const LEGACY_TERMS_VERSION = "legacy-2026-12";
 
 export type CreditLineErrorCode =
