@@ -179,5 +179,11 @@
     "tooManyCodes_one": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minuto.",
     "tooManyCodes_other": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
     "tooManyCodesLater": "Pediste demasiados códigos para este número. Intenta de nuevo en una hora."
+  },
+  "social": {
+    "newPosts_one": "{{count}} publicación nueva",
+    "newPosts_other": "{{count}} publicaciones nuevas",
+    "checking": "Buscando publicaciones nuevas",
+    "upToDate": "Al día"
   }
 }
