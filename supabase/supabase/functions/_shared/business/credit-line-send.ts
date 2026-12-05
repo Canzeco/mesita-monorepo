@@ -18,6 +18,7 @@ import {
   lineViews,
   readCreditTerms,
   readFeeTerms,
+  type SizeHistoryLine,
 } from "./credit-lines.ts";
 import { requestCreditLine } from "./credit-line-request.ts";
 
@@ -81,6 +82,13 @@ export async function sendCreditLineRequest(
     currency,
     pending: () => one(admin.from("place_credit_lines").select(CREDIT_LINE_COLUMNS)
       .eq("place_id", placeId).eq("livemode", livemode).eq("status", "pending").maybeSingle()),
+    // MESITA-5686: what opens the next size, read in this livemode.
+    approvedLines: async () => {
+      const { data, error } = await admin.from("place_credit_lines").select("usd_cents, status, fx_source")
+        .eq("place_id", placeId).eq("livemode", livemode).eq("status", "approved");
+      if (error) throw new Error(`place_credit_lines: ${error.message}`);
+      return (data ?? []) as SizeHistoryLine[];
+    },
     rate: (cur) => usdRate(fxStore(admin), cur),
     insert: async (row) => {
       const { data, error } = await insertCreditLine(admin, placeId, row);

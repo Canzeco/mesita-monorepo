@@ -10,11 +10,15 @@
 // request; a refused answer is marked on its question and nothing typed is
 // lost. The box is a fixed head and foot around one scrolling body, so the
 // amount, the error and the send button stay in reach on a phone.
+//
+// MESITA-5686: sizes open in order, US$1,000 first. The server marks each
+// size open or closed (`sizeOpen`); a closed one is greyed, cannot be picked,
+// and its reason reads under the chips. The rule is the server's alone.
 
 import { useEffect, useRef, useState } from "react";
 import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { blockSentence, bpsPct, money, shortDay, type CreditLineCatalog } from "@/lib/credit-lines";
+import { blockSentence, bpsPct, money, shortDay, sizeOpen, type CreditLineCatalog } from "@/lib/credit-lines";
 import { digitsOnly, isMoneyQuestion, type Question } from "@/lib/credit-questionnaire";
 import { QUIET } from "./rows";
 import type { UseCreditLines } from "./CreditLineRow";
@@ -125,6 +129,9 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
   const firstChip = useRef<HTMLButtonElement>(null);
   const sending = flow.busy === "send";
   const option = catalog.options.find((o) => o.usd_cents === flow.usd) ?? null;
+  const optionOpen = option !== null && sizeOpen(option);
+  const closed = catalog.options.filter((o) => !sizeOpen(o));
+  const firstOpen = catalog.options.findIndex(sizeOpen);
   const questions = catalog.questionnaire?.questions ?? [];
 
   // Focus the first amount on open; give focus back to the opener on close.
@@ -173,23 +180,38 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
         </h2>
         <div className="-mx-6 -my-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-1" data-credit-request-body>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Amount">
-            {catalog.options.map((o, i) => (
-              <button
-                key={o.usd_cents}
-                ref={i === 0 ? firstChip : undefined}
-                type="button"
-                role="radio"
-                aria-checked={flow.usd === o.usd_cents}
-                disabled={sending}
-                className={cn(PILL_BUTTON_CLASS, "h-10 px-3.5 text-sm", flow.usd === o.usd_cents ? "" : QUIET)}
-                onClick={() => flow.pick(o.usd_cents)}
-              >
-                {money(o.usd_cents, "USD")}
-              </button>
-            ))}
+            {catalog.options.map((o, i) => {
+              const open = sizeOpen(o);
+              return (
+                <button
+                  key={o.usd_cents}
+                  ref={i === firstOpen ? firstChip : undefined}
+                  type="button"
+                  role="radio"
+                  aria-checked={flow.usd === o.usd_cents}
+                  aria-describedby={open ? undefined : `credit-size-${o.usd_cents}`}
+                  disabled={sending || !open}
+                  data-credit-size={o.usd_cents}
+                  data-credit-size-open={open}
+                  className={cn(PILL_BUTTON_CLASS, "h-10 px-3.5 text-sm", flow.usd === o.usd_cents ? "" : QUIET, !open && "cursor-not-allowed line-through disabled:opacity-40")}
+                  onClick={() => flow.pick(o.usd_cents)}
+                >
+                  {money(o.usd_cents, "USD")}
+                </button>
+              );
+            })}
           </div>
+          {closed.length > 0 ? (
+            <ul className="text-muted-foreground -mt-2 flex flex-col gap-0.5 text-xs" data-credit-sizes-closed>
+              {closed.map((o) => (
+                <li key={o.usd_cents} id={`credit-size-${o.usd_cents}`}>
+                  {o.closed_reason ?? `${money(o.usd_cents, "USD")} isn't open to your place yet`}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {catalog.fx ? (
-            option ? (
+            option && optionOpen ? (
               <div data-credit-preview>
                 <p className="text-base font-semibold">{`= ${money(option.local_cents, currency)}`}</p>
                 {catalog.fx.source === "identity" ? null : (
@@ -247,7 +269,7 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
           <button
             type="button"
             className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-sm")}
-            disabled={!option || !catalog.fx || sending || !catalog.can_request}
+            disabled={!option || !optionOpen || !catalog.fx || sending || !catalog.can_request}
             onClick={() => void flow.send()}
           >
             {sending ? "Sending…" : "Sign and send"}

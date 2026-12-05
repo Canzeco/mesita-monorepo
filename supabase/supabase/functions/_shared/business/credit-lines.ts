@@ -33,6 +33,7 @@ export type CreditLineErrorCode =
   | "stripe_not_charging"
   | "needs_contract"
   | "amount_not_in_catalog"
+  | "size_locked"
   | "pending_exists"
   | "not_owner"
   | "currency_unsupported"
@@ -56,6 +57,9 @@ export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; r
   // MESITA-5577: the Credit Account is not signed at the current terms version.
   needs_contract: { status: 409, retryable: false },
   amount_not_in_catalog: { status: 400, retryable: false },
+  // MESITA-5686: the size below this one was never approved for the place;
+  // answers { needs_usd_cents }.
+  size_locked: { status: 409, retryable: false },
   pending_exists: { status: 409, retryable: false },
   not_owner: { status: 403, retryable: false },
   currency_unsupported: { status: 409, retryable: false },
@@ -269,6 +273,26 @@ export function catalogOptions(rate: string): CatalogOption[] {
   return CREDIT_LINE_CATALOG_USD_CENTS.map((usd) => ({ usd_cents: usd, local_cents: localCents(usd, rate) }));
 }
 
+/** A catalog option as business-payments-get answers it (MESITA-5686):
+ *  open or closed by sizeOpening, with the sentence a closed one reads. */
+export type CatalogOptionView = CatalogOption & { open: boolean; needs_usd_cents: number | null; closed_reason: string | null };
+
+/** Marks each option by the place's lines of this livemode. `lines` null
+ *  (the read failed): every size above the first reads closed with a reload
+ *  sentence; the door still decides by its own read. */
+export function markCatalogOptions(options: readonly CatalogOption[], lines: readonly SizeHistoryLine[] | null): CatalogOptionView[] {
+  return options.map((o) => {
+    if (lines === null) {
+      const first = o.usd_cents === CREDIT_LINE_CATALOG_USD_CENTS[0];
+      return { ...o, open: first, needs_usd_cents: null, closed_reason: first ? null : "Couldn't read your credit lines. Reload the page." };
+    }
+    const s = sizeOpening(lines, o.usd_cents);
+    return s.open
+      ? { ...o, open: true, needs_usd_cents: null, closed_reason: null }
+      : { ...o, open: false, needs_usd_cents: s.needs_usd_cents, closed_reason: sizeClosedSentence(o.usd_cents, s.needs_usd_cents) };
+  });
+}
+
 /** The request box's preview: today's rate and each catalog amount at it. */
 export async function readCatalog(admin: SupabaseClient, currency: string): Promise<CreditLineCatalog> {
   const cur = currency.toUpperCase();
@@ -339,6 +363,38 @@ export function parseCreditLineRequest(
 
 export function inCatalog(usdCents: number): boolean {
   return (CREDIT_LINE_CATALOG_USD_CENTS as readonly number[]).includes(usdCents);
+}
+
+// ── The order of sizes (MESITA-5686, Genesis A2) ────────────────────────
+// A place requests US$1,000 first, then US$10,000, then US$100,000. A size
+// opens once the place holds an approved catalog line of the size below it:
+// a line it signed at a catalog amount (fx_source ecb or identity) that
+// Mesita approved, live or ended since (the place had it). A carried-over or
+// granted line (legacy, manual) opens nothing. Several lines of one size are
+// legal, so a size held is still open. The caller passes the lines of one
+// livemode: a test-mode line never opens a live size. This is the one rule:
+// the request door refuses by it and business-payments-get marks the
+// catalog by it, so the dialog never computes it.
+
+/** The fields of a line the rule reads. */
+export type SizeHistoryLine = Pick<CreditLineRow, "usd_cents" | "status" | "fx_source">;
+
+export type SizeOpening = { open: true } | { open: false; needs_usd_cents: number };
+
+/** Whether `usdCents` (a catalog size) is open to a place with these lines. */
+export function sizeOpening(lines: readonly SizeHistoryLine[], usdCents: number): SizeOpening {
+  const i = (CREDIT_LINE_CATALOG_USD_CENTS as readonly number[]).indexOf(usdCents);
+  if (i <= 0) return { open: true };
+  const below = CREDIT_LINE_CATALOG_USD_CENTS[i - 1];
+  const held = lines.some((l) =>
+    l.status === "approved" && (l.fx_source === "ecb" || l.fx_source === "identity") && Number(l.usd_cents) === below
+  );
+  return held ? { open: true } : { open: false, needs_usd_cents: below };
+}
+
+/** The sentence a closed size reads, in the dialog and in the refusal. */
+export function sizeClosedSentence(usdCents: number, needsUsdCents: number): string {
+  return `${moneyLabel(usdCents, "USD")} opens once Mesita approves a ${moneyLabel(needsUsdCents, "USD")} line`;
 }
 
 /** Admin › Offers' fee inputs (MESITA-5409): each optional (absent keeps the

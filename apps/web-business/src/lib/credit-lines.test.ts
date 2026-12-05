@@ -62,6 +62,11 @@ describe("afterSend", () => {
       close: false, newRequestId: true, refresh: true, openTerms: true, dialogError: TERMS_CHANGED, pageError: null,
     });
   });
+  it("size_locked refetches so the dialog greys the size, keeps the id and stays open (MESITA-5686)", () => {
+    expect(afterSend({ ok: false, error: "US$10,000 opens once Mesita approves a US$1,000 line", code: "size_locked", extra: { needs_usd_cents: 100_000 } })).toEqual({
+      close: false, newRequestId: false, refresh: true, openTerms: false, dialogError: "US$10,000 opens once Mesita approves a US$1,000 line", pageError: null,
+    });
+  });
   it("any other refusal keeps the id and stays open", () => {
     expect(afterSend({ ok: false, error: "No", code: "amount_not_in_catalog" })).toEqual({
       close: false, newRequestId: false, refresh: false, openTerms: false, dialogError: "No", pageError: null,

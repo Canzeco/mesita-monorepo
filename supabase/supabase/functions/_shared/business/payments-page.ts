@@ -16,7 +16,16 @@ import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
 import { readCameBack } from "./came-back.ts";
-import { type CreditLineRow, type CreditLineView, creditQuestions, lineViews, readCatalog, readLineUse, readPlaceLines } from "./credit-lines.ts";
+import {
+  type CreditLineRow,
+  type CreditLineView,
+  creditQuestions,
+  lineViews,
+  markCatalogOptions,
+  readCatalog,
+  readLineUse,
+  readPlaceLines,
+} from "./credit-lines.ts";
 import { type AnswerValue, prefillAnswers, type Question, storedQuestionnaire } from "./credit-questionnaire.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
@@ -309,8 +318,16 @@ export async function readPaymentsPage(
     pending: pendingLine !== null,
     fxError: catalogBase ? catalogBase.fx_error?.code ?? null : "fx_unavailable",
   });
+  // MESITA-5686: each size open or closed by the request door's own rule,
+  // over the lines of this livemode read above.
   const credit_line_catalog = catalogBase
-    ? { ...catalogBase, can_request: blocked_by === null, blocked_by, signer: { name: signerName(user.raw?.user_metadata), email: user.email } }
+    ? {
+      ...catalogBase,
+      options: markCatalogOptions(catalogBase.options, lineRows ? lineRows[0] : null),
+      can_request: blocked_by === null,
+      blocked_by,
+      signer: { name: signerName(user.raw?.user_metadata), email: user.email },
+    }
     : null;
   const igRaw = (profileRes.data as { instagram_url?: unknown } | null)?.instagram_url;
   const instagram_url = typeof igRaw === "string" && igRaw.trim() ? igRaw.trim() : null;
