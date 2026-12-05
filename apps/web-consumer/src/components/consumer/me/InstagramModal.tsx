@@ -19,6 +19,7 @@ import {
   PHOTO_ASK_POINTS,
 } from "@/lib/instagram-photo-copy";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
+import { EFError } from "@/lib/api/_invoke";
 import {
   apiDisconnectInstagram,
   apiFetchConsumerProfile,
@@ -45,8 +46,8 @@ import { useConsumerProfile } from "@/lib/use-consumer-profile";
 // A HANDLE (Pato, 2026-11-30, MESITA-5296: "everyone can have an instagram
 // but not verified"): the handle wears Verified (black
 // ✓) or Not verified (grey ?, MESITA-5341), nothing in between. One DM from that account
-// verifies it; the DM bot is not live yet, but the Verify button stays. No
-// follower question.
+// verifies it; Verify shows only while the server answers channel "dm"
+// (off in Genesis, MESITA-5750). No follower question.
 // THE PHOTO SWITCH (MESITA-5233): "Use my Instagram profile picture on
 // Mesita", the guest's yes to a copy at the next DM check; adults only; a no
 // never takes the current picture down (MESITA-4349). The server decides
@@ -292,8 +293,9 @@ function HandleForm({ current, onDone }: { current: string | null; onDone: () =>
 
 // VERIFY BY ONE DM. Verify fetches the code, so the send button is a plain
 // link: the tap copies the code and opens Instagram in one gesture (an await
-// would get the tab blocked on iOS). While the DM bot is off the button stays,
-// disabled, with a line that says so (MESITA-5296: "still leave the button").
+// would get the tab blocked on iOS). Verify shows only while the server answers
+// channel "dm"; off (no Meta secrets, or instagram_verification off: Genesis,
+// MESITA-5750) there is no way to verify, only a line that says so.
 function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; handle: string; onEdit: () => void }) {
   const supabase = useBrowserSupabase();
   const reload = useReload();
@@ -339,8 +341,16 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
           return;
         }
         setProblem(status.status === "wrong_account" ? "wrong_account" : null);
-      } catch {
-        // A failed read is retried on the next tick.
+      } catch (err) {
+        // Verifying was switched off mid-claim: stop waiting, show the off line.
+        if (err instanceof EFError && err.code === "dm_unavailable") {
+          if (cancelled) return;
+          setClaim(null);
+          setSent(false);
+          setChannel({ channel: "off" });
+          return;
+        }
+        // Any other failed read is retried on the next tick.
       }
       if (!cancelled) timer = setTimeout(tick, DM_POLL_MS);
     };
@@ -437,16 +447,18 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
           </>
         ) : !verified ? (
           <>
-            <Button
-              type="button"
-              onClick={() => void start()}
-              disabled={busy || !live}
-              className={cn(ME_BUTTON_CLASS, "w-full")}
-              data-instagram-verify-start
-            >
-              {busy ? <Spinner size="sm" /> : null}
-              Verify
-            </Button>
+            {live && (
+              <Button
+                type="button"
+                onClick={() => void start()}
+                disabled={busy}
+                className={cn(ME_BUTTON_CLASS, "w-full")}
+                data-instagram-verify-start
+              >
+                {busy ? <Spinner size="sm" /> : null}
+                Verify
+              </Button>
+            )}
             {channel && !live && (
               <p className="text-muted-foreground type-label text-center" data-instagram-verify-off>
                 Verification isn&apos;t available yet. Your handle is saved.

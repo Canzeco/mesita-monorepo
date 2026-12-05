@@ -17,8 +17,9 @@ import { disconnectInstagram, instagramChannel, instagramDmStatus, setInstagramH
 const ADD_LINE = "Add your Instagram username. It shows in Social only if you choose Public + Instagram.";
 
 /** The web's Me › Instagram (MESITA-5296): the handle, Verified or Not
- *  verified, and Verify (one DM). No VIP, no follower question. While the DM
- *  bot is off the Verify button stays, disabled, with a line. */
+ *  verified, and Verify (one DM). No VIP, no follower question. Verify shows
+ *  only while the server answers channel "dm"; off (Genesis, MESITA-5750)
+ *  there is no way to verify, only a line. */
 export function InstagramScreen() {
   const guestId = useSession().guestId;
   const profile = useMyProfile().data;
@@ -36,6 +37,7 @@ export function InstagramScreen() {
     queryFn: ({ signal }) => instagramChannel(signal),
     enabled: current != null && !editing,
   });
+  const refetchChannel = channel.refetch;
 
   useEffect(() => {
     if (!claim || !sent || !guestId) return;
@@ -59,8 +61,16 @@ export function InstagramScreen() {
           return;
         }
         setProblem(status.status === "wrong_account" ? "wrong_account" : null);
-      } catch {
-        // The next tick tries the read again.
+      } catch (err) {
+        // Verifying was switched off mid-claim: stop waiting, show the off line.
+        if (err instanceof EdgeError && err.code === "dm_unavailable") {
+          if (cancelled) return;
+          setClaim(null);
+          setSent(false);
+          void refetchChannel();
+          return;
+        }
+        // Any other failed read is tried again on the next tick.
       }
       if (!cancelled) timer = setTimeout(() => void tick(), 3000);
     };
@@ -69,7 +79,7 @@ export function InstagramScreen() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [claim, sent, guestId]);
+  }, [claim, sent, guestId, refetchChannel]);
 
   const save = () => {
     const trimmed = handle.trim().replace(/^@/, "");
@@ -198,7 +208,7 @@ export function InstagramScreen() {
         </>
       ) : !proved ? (
         <>
-          <Button label="Verify" busy={busy} disabled={!live} onPress={start} />
+          {live ? <Button label="Verify" busy={busy} onPress={start} /> : null}
           {channel.data?.channel === "off" ? <Text role="caption" tone="muted">{"Verification isn't available yet. Your handle is saved."}</Text> : null}
         </>
       ) : null}
