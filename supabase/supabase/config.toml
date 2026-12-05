@@ -832,6 +832,12 @@ verify_jwt = true
 [functions.business-verifications-list]
 verify_jwt = true
 
+# Admin › Manage › Verifications (MESITA-5674): every pending ownership
+# request across places, oldest first, with the contact number. Super-admin
+# only. Read-only.
+[functions.admin-verifications-list]
+verify_jwt = true
+
 [functions.business-verification-decide]
 verify_jwt = true
 
