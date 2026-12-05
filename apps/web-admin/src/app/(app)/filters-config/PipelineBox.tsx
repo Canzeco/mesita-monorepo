@@ -102,7 +102,7 @@ export function HowItWorks({
             return (
               <li key={key} className="flex flex-col gap-0.5 text-sm">
                 <span className="font-semibold">{sig.label}</span>
-                <code className="bg-muted w-fit rounded-md px-2 py-0.5 text-xs">{sig.formula}</code>
+                <code className="bg-muted w-fit max-w-full rounded-md px-2 py-0.5 text-xs break-words whitespace-normal">{sig.formula}</code>
                 <span className="text-muted-foreground">
                   Reads {sig.requires.map((f) => DISCOVERY_FIELD_LABELS[f]).join(" · ")} · asks{" "}
                   {sig.query}
