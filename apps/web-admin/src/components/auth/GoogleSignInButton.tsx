@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { Notice } from "@/components/admin-ui";
+import { FOCUS_RING_CLASS, Notice } from "@/components/admin-ui";
 
 function getAuthBaseUrl() {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -55,10 +55,11 @@ export function GoogleSignInButton() {
         type="button"
         onClick={onClick}
         disabled={pending}
-        className="border-border bg-background hover:bg-muted flex h-11 w-full items-center justify-center gap-2 rounded-full border text-sm font-semibold transition disabled:opacity-60"
+        aria-busy={pending}
+        className={`border-border bg-card text-foreground hover:bg-muted flex h-11 w-full items-center justify-center gap-3 rounded-full border text-sm font-semibold transition disabled:cursor-wait disabled:opacity-60 ${FOCUS_RING_CLASS}`}
       >
         {pending ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loader2 aria-hidden className="text-muted-foreground h-[18px] w-[18px] animate-spin" />
         ) : (
           <GoogleGlyph />
         )}
