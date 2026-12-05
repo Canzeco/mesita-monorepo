@@ -3,6 +3,8 @@
 // state is the server's.
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 
+import type { CreditQuestionnaire } from "./credit-questionnaire";
+
 export type CreditLineState = "pending" | "live" | "rejected" | "withdrawn" | "ended";
 export type CreditLineKind = "signed" | "legacy" | "manual";
 
@@ -44,6 +46,10 @@ export type CreditLineBlock =
   | "fx_stale";
 
 export type CreditLineCatalog = {
+  /** MESITA-5646: the request questionnaire (`credit_questionnaire` on the
+   *  wire, a sibling of the catalog), carried here so the request dialog
+   *  reads one object; null from an older server: the dialog asks nothing. */
+  questionnaire?: CreditQuestionnaire | null;
   currency: string;
   supported: boolean;
   fx: { rate: string; rate_date: string; source: "ecb" | "identity" } | null;
@@ -128,6 +134,11 @@ export function afterSend(r: SendResult): AfterSend {
   }
   if (r.code === "request_id_conflict") {
     return { close: false, newRequestId: true, refresh: true, dialogError: r.error, pageError: null };
+  }
+  // MESITA-5646: the question list changed under an open dialog. Refetch it
+  // so the dialog draws today's questions; what was typed stays, by key.
+  if (r.code === "bad_questionnaire" && r.extra?.reason === "unknown_question") {
+    return { close: false, newRequestId: false, refresh: true, dialogError: r.error, pageError: null };
   }
   if (r.code === null) {
     return { close: false, newRequestId: false, refresh: true, dialogError: r.error, pageError: null };

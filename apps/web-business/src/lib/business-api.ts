@@ -9,6 +9,7 @@ import type { RefillOrigin } from "@/lib/premier-origin";
 import type { CustomerCursor, CustomersPage, MonitorCursor, MonitorFilter, MonitorKind, MonitorPage, PayoutsAnswer } from "@/lib/monitor";
 
 import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
+import { type AnswerValue, readCreditQuestionnaire } from "@/lib/credit-questionnaire";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; code?: string | null };
 
@@ -452,9 +453,17 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
       ...(["off", "stripe", "paused", "limit", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
       credit_limit: readCreditLimit(r.data.credit_limit),
       credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
-      credit_line_catalog: readCreditLineCatalog((r.data as { credit_line_catalog?: unknown }).credit_line_catalog),
+      credit_line_catalog: catalogWithQuestionnaire(r.data),
     },
   };
+}
+
+/** MESITA-5646: the request box and the questionnaire it asks, as one object
+ *  for the dialog (`credit_line_catalog` and `credit_questionnaire` on the wire). */
+function catalogWithQuestionnaire(data: unknown): CreditLineCatalog | null {
+  const d = data as { credit_line_catalog?: unknown; credit_questionnaire?: unknown };
+  const catalog = readCreditLineCatalog(d.credit_line_catalog);
+  return catalog ? { ...catalog, questionnaire: readCreditQuestionnaire(d.credit_questionnaire) } : null;
 }
 
 /** MESITA-5409: sends (signs) a credit line request. Idempotent on
@@ -465,9 +474,13 @@ export async function requestCreditLine(
   requestId: string,
   usdCents: number,
   fxDate: string | null,
+  /** MESITA-5646: the questionnaire's answers by question key; null only
+   *  when the server sent no questions. */
+  questionnaire: Record<string, AnswerValue> | null = null,
 ): Promise<{ ok: true; data: CreditLineView } | { ok: false; error: string; code: string | null; extra: Record<string, unknown> | null }> {
   const r = await efInvoke<{ line: CreditLineView }>("business-credit-line-request", {
     place_id: placeId, request_id: requestId, usd_cents: usdCents, fx_date: fxDate,
+    ...(questionnaire ? { questionnaire } : {}),
   });
   if (!r.ok) return { ok: false, error: r.error, code: r.code, extra: r.data && typeof r.data === "object" ? (r.data as Record<string, unknown>) : null };
   return { ok: true, data: r.data.line };
