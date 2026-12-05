@@ -6,7 +6,7 @@
 // refusal names, and what the card holds after a 409.
 
 /** The lines of the `checkout_copy` section, in the order the card shows them. */
-export const COPY_LINES = ["no_refund", "invoice", "staff_refund"] as const;
+export const COPY_LINES = ["no_refund", "invoice", "staff_refund", "place_no_refund"] as const;
 export type CopyLine = (typeof COPY_LINES)[number];
 export const COPY_LANGS = ["en", "es"] as const;
 export type CopyLang = (typeof COPY_LANGS)[number];
@@ -21,6 +21,9 @@ export type CheckoutCopy = {
    *  purchase would be (the Business Console's voucher row, and the 403
    *  staff_only refusal): Mesita makes those. */
   staff_refund: Line;
+  /** MESITA-5670: the no-refunds line for what a place pays Mesita (adding a
+   *  place, Premier Pro and Max, an upgrade, a renewal). */
+  place_no_refund: Line;
 };
 export type CheckoutCopyChanges = { [K in CopyLine]?: Partial<Line> };
 
