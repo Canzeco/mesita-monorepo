@@ -1,0 +1,55 @@
+"use client";
+
+// The decision notice (MESITA-5737, Genesis A1 point 33): Mesita approved or
+// rejected the place's credit line request, and nobody who runs the place has
+// read it yet (business-place-get's `credit_decision`). At the top of Credit,
+// or of Onboard before the place is onboarded: one sentence with the amount
+// in the one money format and, for a rejection, Mesita's reason.
+//
+// Drawing it marks it read: the menu's dot goes at once, and the server
+// stamps the line (business-credit-line-seen), so the next load on any
+// device shows neither. The notice itself stays for this visit. Mesita staff
+// on a place they do not run see it without stamping it (the server's rule).
+
+import { useEffect } from "react";
+import { useT } from "@/i18n/useT";
+import { Card } from "@/components/shell/Page";
+import { markCreditDecisionSeen } from "@/lib/business-api";
+import { attempt } from "@/lib/attempt";
+import { money, type CreditDecision } from "@/lib/credit-lines";
+import { markCreditDecisionShown } from "@/lib/shell-place";
+
+/** The amount the owner is told: the line in the place's currency, with the
+ *  US$ it was requested at when that is another currency. */
+function amountOf(d: CreditDecision): string {
+  const local = money(d.local_cents, d.currency);
+  return d.usd_cents === null || d.currency === "USD" ? local : `${local} (${money(d.usd_cents, "USD")})`;
+}
+
+export function CreditDecisionNotice({ placeId, decision }: { placeId: string; decision: CreditDecision }) {
+  const t = useT();
+  const lineId = decision.line_id;
+  useEffect(() => {
+    markCreditDecisionShown(lineId);
+    // Idempotent on the server: a second call (Strict Mode, another tab)
+    // stamps nothing. A failed one leaves it unread for the next load.
+    void attempt(markCreditDecisionSeen(placeId, lineId)).then((r) => {
+      if (!r.ok) console.error("[business] credit decision not marked read:", r.error);
+    });
+  }, [placeId, lineId]);
+
+  const approved = decision.decision === "approved";
+  const amount = amountOf(decision);
+  return (
+    <Card className="flex flex-col gap-1 text-sm">
+      <p role="status" className="text-foreground text-base font-semibold" data-credit-decision={decision.decision}>
+        {approved ? t("credit.decisionApproved", { amount }) : t("credit.decisionRejected", { amount })}
+      </p>
+      {approved ? null : (
+        <p className="text-muted-foreground" data-credit-decision-reason>
+          {decision.note ? t("credit.decisionReason", { reason: decision.note }) : t("credit.decisionNoReason")}
+        </p>
+      )}
+    </Card>
+  );
+}

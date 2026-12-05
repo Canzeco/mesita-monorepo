@@ -27,10 +27,21 @@ import { stripeTakesCards } from "@/lib/offers-state";
 import { day } from "@/lib/format";
 import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type PlacePayments } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
+import type { CreditDecision } from "@/lib/credit-lines";
+import { CreditDecisionNotice } from "./CreditDecisionNotice";
 
 const FOOT = "border-border bg-muted/40 text-muted-foreground space-y-1 border-t px-5 py-3 text-xs sm:px-6";
 
-export function CreditsPanel({ placeId, initial }: { placeId: string; initial: PlacePayments }) {
+export function CreditsPanel({
+  placeId,
+  initial,
+  decision = null,
+}: {
+  placeId: string;
+  initial: PlacePayments;
+  /** MESITA-5737: Mesita's unread decision on a request, shown on top. */
+  decision?: CreditDecision | null;
+}) {
   const currency = initial.currency ?? "MXN";
   const { can_edit: canEdit, test_mode: testMode } = initial;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
@@ -82,6 +93,7 @@ export function CreditsPanel({ placeId, initial }: { placeId: string; initial: P
 
   return (
     <>
+      {decision ? <CreditDecisionNotice placeId={placeId} decision={decision} /> : null}
       {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail="Stripe sandbox: guests pay with test cards." /> : null}
 
       <Card className="flex flex-col overflow-hidden p-0 sm:p-0">

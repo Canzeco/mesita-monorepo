@@ -335,3 +335,37 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
     ? { case: 8, line: `${usage}${suffix}`, link: null, action, reason }
     : { case: 8, line: `${usage}${suffix}`, link: null, action };
 }
+
+// ── The decision notice (MESITA-5737) ───────────────────────────────────
+
+/** business-place-get's `credit_decision`: the place's newest credit line
+ *  request Mesita approved or rejected that nobody who runs the place has
+ *  read yet. The side menu's dot and the notice on Credit or Onboard. */
+export type CreditDecision = {
+  line_id: string;
+  decision: "approved" | "rejected";
+  usd_cents: number | null;
+  local_cents: number;
+  currency: string;
+  /** Mesita's reason on a rejection; null when none was written. */
+  note: string | null;
+  decided_at: string;
+};
+
+/** The server's `credit_decision`, or null when it sent none (an older
+ *  server, or a shape this build cannot read: no dot rather than a wrong one). */
+export function readCreditDecision(v: unknown): CreditDecision | null {
+  if (!v || typeof v !== "object") return null;
+  const d = v as Record<string, unknown>;
+  if (typeof d.line_id !== "string" || (d.decision !== "approved" && d.decision !== "rejected")) return null;
+  if (typeof d.local_cents !== "number" || typeof d.currency !== "string" || typeof d.decided_at !== "string") return null;
+  return {
+    line_id: d.line_id,
+    decision: d.decision,
+    usd_cents: typeof d.usd_cents === "number" ? d.usd_cents : null,
+    local_cents: d.local_cents,
+    currency: d.currency,
+    note: typeof d.note === "string" && d.note.trim() ? d.note : null,
+    decided_at: d.decided_at,
+  };
+}

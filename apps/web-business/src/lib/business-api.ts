@@ -549,6 +549,15 @@ export async function withdrawCreditLine(placeId: string, lineId: string): Promi
   return { ok: true, data: true };
 }
 
+/** MESITA-5737: the page showed Mesita's decision on this line; it is read
+ *  now on every device. Mesita staff on a place they do not run stamp
+ *  nothing (the server answers ok). */
+export async function markCreditDecisionSeen(placeId: string, lineId: string): Promise<Result<true>> {
+  const r = await efInvoke<Record<string, unknown>>("business-credit-line-seen", { place_id: placeId, line_id: lineId });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: true };
+}
+
 // ── Monitor lists (MESITA-4538) ─────────────────────────
 
 /** One page of a Monitor list: visits, vouchers, payments or credits, each

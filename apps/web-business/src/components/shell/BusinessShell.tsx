@@ -48,7 +48,7 @@ import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { MesitaMark } from "@/components/brand/MesitaMark";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import { ACCOUNT, PLACES, placeIdFromPathname, placeTabHref, type PlaceTab } from "@/lib/routes";
-import { needsStripeConnect, useNeedsOnboarding, useTrustedShellPlace } from "@/lib/shell-place";
+import { creditDecisionDot, needsStripeConnect, useNeedsOnboarding, useTrustedShellPlace } from "@/lib/shell-place";
 import { cn } from "@/lib/utils";
 
 // The consumer app's wordmark face (web-consumer ModeTabs).
@@ -84,6 +84,8 @@ function menu(
   /** `genesis_onboard` is on and the server said this place is not onboarded
    *  yet: Onboard stands in place of Offers and Credit (MESITA-5683). */
   onboarding: boolean,
+  /** MESITA-5737: the unread credit line decision's words, or null. */
+  creditDot: string | null = null,
 ): { account: Row; switcher: Switcher; place: PlaceMenu } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const account: Row = { key: "account", label: "Account", icon: UserCircleIcon, href: ACCOUNT, active: pathname === ACCOUNT };
@@ -133,14 +135,17 @@ function menu(
         // server; the rows only follow.
         // One quiet dot until the place's Stripe account can charge
         // (MESITA-3384), on the page that leads with the Connect card.
+        // MESITA-5737: one dot, the same way, while Mesita's decision on a
+        // credit line request is unread, on the row whose page shows it:
+        // Onboard before the place is onboarded, Credit after.
         ...(onboarding
-          ? [{ ...tab("onboard"), ...(connectStripe ? { dot: "Connect Stripe" } : {}) }]
+          ? [{ ...tab("onboard"), ...(creditDot ? { dot: creditDot } : connectStripe ? { dot: "Connect Stripe" } : {}) }]
           : [
               { ...tab("payments"), ...(connectStripe ? { dot: "Connect Stripe" } : {}) },
               // The agreement and the credit lines, their own page
               // (MESITA-5460, Pato: "separate offers and credit"); Offers
               // keeps a shortcut.
-              tab("credits"),
+              { ...tab("credits"), ...(creditDot ? { dot: creditDot } : {}) },
             ]),
         {
           ...tab("general"),
@@ -275,7 +280,15 @@ export function BusinessShell({
   // and the pages' later reads win, and a "not yet" is asked again on every
   // navigation, so an approval shows on the next one.
   const notOnboarded = useNeedsOnboarding(placeId, mine?.onboarded, onboard, pathname);
-  const { account, switcher, place } = menu(pathname, placeId, current, isSuperAdmin, needsStripeConnect(placeId), onboard && notOnboarded);
+  const { account, switcher, place } = menu(
+    pathname,
+    placeId,
+    current,
+    isSuperAdmin,
+    needsStripeConnect(placeId),
+    onboard && notOnboarded,
+    creditDecisionDot(placeId),
+  );
 
   // Desktop web (Pato, 2026-11-02, MESITA-3119): one side menu at every
   // width, no bottom bar; below lg it narrows to an icon rail.

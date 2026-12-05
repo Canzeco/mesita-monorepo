@@ -37,6 +37,15 @@ let stripeReadyFor: string | null = null;
  *  layout served with the place list (`needsOnboarding`'s `served`). Never
  *  remembered across reloads. */
 const onboardedAnswer = new Map<string, boolean>();
+/** MESITA-5737: the open place's newest credit line decision nobody who runs
+ *  the place has read yet, as the place layout read it (business-place-get's
+ *  `credit_decision`): the menu draws a dot on the row whose page shows it.
+ *  Set only by the place layout; never remembered across reloads. */
+let creditDecisionFor: { placeId: string; lineId: string; decision: "approved" | "rejected" } | null = null;
+/** Lines whose decision a page showed in this visit: the dot goes at once,
+ *  without waiting for the layout's next read (it is not read again on a
+ *  navigation). */
+const creditDecisionShown = new Set<string>();
 
 const STORE_KEY = "mesita.business.selected-place";
 
@@ -150,6 +159,32 @@ export function markStripeReady(id: string) {
   for (const fn of listeners) fn();
 }
 
+/** MESITA-5737: the words the menu's dot says for this place's unread credit
+ *  line decision, or null when there is none to tell. */
+export function creditDecisionDot(placeId: string | null): string | null {
+  const d = creditDecisionFor;
+  if (!placeId || !d || d.placeId !== placeId || creditDecisionShown.has(d.lineId)) return null;
+  return d.decision === "approved" ? "Credit line approved" : "Credit line not approved";
+}
+
+function setCreditDecision(next: typeof creditDecisionFor) {
+  const same =
+    creditDecisionFor?.placeId === next?.placeId && creditDecisionFor?.lineId === next?.lineId && creditDecisionFor?.decision === next?.decision;
+  if (same) return;
+  creditDecisionFor = next;
+  // A fresh object, so the menu's snapshot changes and it draws again.
+  if (current) current = { ...current };
+  for (const fn of listeners) fn();
+}
+
+/** A page showed this decision's notice: the dot goes now (MESITA-5737). */
+export function markCreditDecisionShown(lineId: string) {
+  if (creditDecisionShown.has(lineId)) return;
+  creditDecisionShown.add(lineId);
+  if (current) current = { ...current };
+  for (const fn of listeners) fn();
+}
+
 /** Whether the menu lists Onboard in place of Offers and Credit for this
  *  place (MESITA-5683). `served` is the console layout's answer from the
  *  place list (MESITA-5865), right from the first frame; an answer read in
@@ -207,10 +242,16 @@ export function useNeedsOnboarding(placeId: string | null, served: boolean | und
  *  the layout itself says the account charges it has caught up with the mark,
  *  so the mark is dropped and a later "connect Stripe" from the layout is
  *  believed. */
-export function nameShellPlace(place: NamedPlace, connectStripe: boolean, onboarded = true) {
+export function nameShellPlace(
+  place: NamedPlace,
+  connectStripe: boolean,
+  onboarded = true,
+  creditDecision: { lineId: string; decision: "approved" | "rejected" } | null = null,
+) {
   if (!connectStripe && stripeReadyFor === place.id) stripeReadyFor = null;
   set(place, connectStripe);
   markOnboarded(place.id, onboarded);
+  setCreditDecision(creditDecision ? { placeId: place.id, ...creditDecision } : null);
   // The place layout read it from the server: it opens.
   confirm(place.id);
 }
@@ -236,10 +277,19 @@ export function ShellPlaceName({
   photo,
   connectStripe = false,
   onboarded = true,
-}: NamedPlace & { connectStripe?: boolean; onboarded?: boolean }) {
+  creditDecisionLine = null,
+  creditDecision = null,
+}: NamedPlace & {
+  connectStripe?: boolean;
+  onboarded?: boolean;
+  /** MESITA-5737: the unread decision's line and what Mesita decided. */
+  creditDecisionLine?: string | null;
+  creditDecision?: "approved" | "rejected" | null;
+}) {
   useEffect(() => {
-    nameShellPlace({ id, name, photo }, connectStripe, onboarded);
-  }, [id, name, photo, connectStripe, onboarded]);
+    const decision = creditDecisionLine && creditDecision ? { lineId: creditDecisionLine, decision: creditDecision } : null;
+    nameShellPlace({ id, name, photo }, connectStripe, onboarded, decision);
+  }, [id, name, photo, connectStripe, onboarded, creditDecisionLine, creditDecision]);
   return null;
 }
 

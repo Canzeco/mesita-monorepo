@@ -38,6 +38,8 @@ import { placeTabHref } from "@/lib/routes";
 import { day } from "@/lib/format";
 import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type PlacePayments } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
+import type { CreditDecision } from "@/lib/credit-lines";
+import { CreditDecisionNotice } from "../credits/CreditDecisionNotice";
 
 const SECTION = "flex flex-col overflow-hidden p-0 sm:p-0";
 const NOTE = "border-border text-muted-foreground border-t px-5 py-3 text-sm sm:px-6";
@@ -79,12 +81,15 @@ export function OnboardPanel({
   onboarding,
   initial,
   back,
+  decision = null,
 }: {
   placeId: string;
   /** The server's onboarding state; fresh after each router.refresh(). */
   onboarding: OnboardingState;
   initial: PlacePayments;
   back: "return" | "refresh" | null;
+  /** MESITA-5737: Mesita's unread decision on a request, shown on top. */
+  decision?: CreditDecision | null;
 }) {
   const router = useRouter();
   const currency = initial.currency ?? "MXN";
@@ -174,6 +179,7 @@ export function OnboardPanel({
 
   return (
     <>
+      {decision ? <CreditDecisionNotice placeId={placeId} decision={decision} /> : null}
       {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail="Stripe sandbox: guests pay with test cards." /> : null}
 
       {steps.complete ? (

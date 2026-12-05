@@ -51,6 +51,7 @@ export default async function OnboardPage({
           onboarding={onboarding}
           initial={payments.data}
           back={stripe === "return" ? "return" : stripe === "refresh" ? "refresh" : null}
+          decision={manage.creditDecision}
         />
       ) : (
         <Card>
