@@ -34,6 +34,15 @@
 // an approved catalog line is size_locked with needs_usd_cents, and nothing
 // is stored. A replay is answered before it, so a request stored before this
 // rule still answers its line.
+//
+// MESITA-5766: a place sends at most app_limits'
+// credit_requests_per_place_month requests in the window (Pato's number, in
+// Admin). After every other guard and right before the row is written, the
+// request takes one slot (limit_take, _shared/core/limits.ts); past the
+// number it is request_limit with retry_at, nothing is stored, and the hit is
+// logged in app_limit_hits. A replay is answered before it and takes no slot.
+// A take that could not be asked throws (a 500): a request is never stored
+// uncounted.
 
 import {
   type CreditLineErrorCode,
@@ -48,6 +57,7 @@ import {
 import { moneyLabel } from "../core/money-label.ts";
 import { type FxError, type FxRate, fxSupported, localCents, rate4 } from "./fx.ts";
 import { checkQuestionnaire, sameAnswers, storedQuestionnaire, type StoredQuestionnaire } from "./credit-questionnaire.ts";
+import type { LimitTake } from "../core/limits.ts";
 
 export type RequestDeps = {
   /** The line this place already stored under request_id, if any. */
@@ -67,6 +77,9 @@ export type RequestDeps = {
    *  included: what opens the next size. */
   approvedLines(): Promise<readonly SizeHistoryLine[]>;
   rate(currency: string): Promise<FxRate | FxError>;
+  /** MESITA-5766: takes one of the place's monthly request slots
+   *  (limit_take('credit_requests_per_place_month', place id)). */
+  takeSlot(): Promise<LimitTake>;
   /** Inserts the pending line; "pending_exists" / "replay" when a unique index refuses it. */
   insert(row: NewLine): Promise<CreditLineRow | "pending_exists" | "replay">;
   terms: { version: string; sha256: string };
@@ -99,6 +112,9 @@ export type NewLine = {
 export type RequestOutcome =
   | { ok: true; replay: boolean; line: CreditLineRow }
   | { ok: false; code: CreditLineErrorCode; error: string; extra?: Record<string, unknown> };
+
+/** MESITA-5766: what request_limit says (the console reads its own catalog). */
+export const REQUEST_LIMIT_SENTENCE = "Your place has reached this month's limit of credit requests. You can ask again next month";
 
 const fail = (code: CreditLineErrorCode, error: string, extra?: Record<string, unknown>): RequestOutcome =>
   ({ ok: false, code, error, ...(extra ? { extra } : {}) });
@@ -150,6 +166,14 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
     return fail("rate_changed", `The rate changed to ${rate4(fx.rate)}. Review and send again`, {
       fx_rate: rate4(fx.rate), fx_date: fx.rate_date, local_cents: local,
     });
+  }
+
+  // MESITA-5766: the last step before the write; nothing refused above it
+  // spends a slot.
+  const take = await deps.takeSlot();
+  if (take.status === "failed") throw new Error(`credit request limit: ${take.error}`);
+  if (take.status === "refused") {
+    return fail("request_limit", REQUEST_LIMIT_SENTENCE, { retry_at: take.retryAt });
   }
 
   const row: NewLine = {
