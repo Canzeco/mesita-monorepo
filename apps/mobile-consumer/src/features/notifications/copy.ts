@@ -1,4 +1,3 @@
-import i18n from "@/lib/i18n/config";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import i18n from "@/lib/i18n/config";
 
@@ -72,7 +71,7 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
       ? i18n.t("notifications.billPaid", { amount: moneyLabel(amount, currency) })
       : i18n.t("notifications.billPaidNoAmount");
     const visitId = routeId(payload, "key");
-    return { place, sentence: `· ${line}`, view: visitId ? { visitId } : null };
+    return { sentence: `${place} · ${line}`, view: visitId ? { visitId } : null };
   }
   if (kind === "ticket_ended") {
     // MESITA-5236, the web's ticketEndedReason: "Your ticket at {place} ended:
