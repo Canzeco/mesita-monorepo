@@ -9,7 +9,8 @@
 //   404 gone · 409 stale (+version) | accepted | expired | guest_busy | too_many |
 //   code_needed (+code_step needed | no_codes; MESITA-5773, only while the
 //   flag waiter_codes is on: no amount reaches the guest before the waiter's
-//   code is on the bill)
+//   code is on the bill) · 503 code_unchecked (MESITA-5933: the flag could
+//   not be read, so nothing is sent; the gate fails closed)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
